@@ -10,6 +10,8 @@ export default defineConfig({
 	testDir: './e2e',
 	testMatch: '**/*.e2e.ts',
 	workers: 1,
+	// A stray `test.only` would quietly skip the rest in CI.
+	forbidOnly: process.env['CI'] !== undefined,
 	// pt-BR, the app's reference language: the tests read its texts.
 	use: { baseURL: WEB_URL, locale: 'pt-BR', trace: 'retain-on-failure' },
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
