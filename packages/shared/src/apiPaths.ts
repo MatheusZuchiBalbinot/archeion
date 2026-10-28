@@ -17,6 +17,9 @@ export const API_PATHS = {
 	uploads: '/api/uploads',
 	uploadComplete: '/api/uploads/:uploadId/complete',
 	fileDownload: '/api/files/:fileId/download',
+	fileShareLinks: '/api/files/:fileId/share-links',
+	shareLinkRevoke: '/api/share-links/:linkId/revoke',
+	publicShare: '/api/public/shares/:token',
 } as const;
 
 const PATH_PARAM = /:([A-Za-z]+)/g;

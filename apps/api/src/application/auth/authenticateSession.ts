@@ -1,6 +1,7 @@
 import type { User } from '../../domain/users/user';
+import { hashToken } from '../secureTokens';
 import type { SessionRepository } from './ports';
-import { hashSessionToken, SESSION_IDLE_TIMEOUT_SECONDS, SESSION_TOUCH_INTERVAL_SECONDS } from './sessionPolicy';
+import { SESSION_IDLE_TIMEOUT_SECONDS, SESSION_TOUCH_INTERVAL_SECONDS } from './sessionPolicy';
 
 export type AuthenticateSession = (sessionToken: string) => Promise<User | null>;
 
@@ -10,7 +11,7 @@ export type AuthenticateSession = (sessionToken: string) => Promise<User | null>
 export function buildAuthenticateSession(sessions: SessionRepository): AuthenticateSession {
 	return async function authenticateSession(sessionToken: string): Promise<User | null> {
 		const query = {
-			tokenHash: hashSessionToken(sessionToken),
+			tokenHash: hashToken(sessionToken),
 			idleTimeoutSeconds: SESSION_IDLE_TIMEOUT_SECONDS,
 			touchIntervalSeconds: SESSION_TOUCH_INTERVAL_SECONDS,
 		};

@@ -8,6 +8,7 @@ export * from './ids';
 export * from './limits';
 export * from './nodeName';
 export * from './pagination';
+export * from './shares';
 export * from './trash';
 export * from './uploads';
 export * from './webRoutes';

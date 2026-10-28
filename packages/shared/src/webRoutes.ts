@@ -6,6 +6,8 @@ export type SignInError = z.infer<typeof signInErrorSchema>;
 export const WEB_ROUTES = {
 	home: '/',
 	signIn: '/sign-in',
+	// The public page of a share link; the token is the only thing in the path.
+	share: '/s/:token',
 } as const;
 
 // The sign-in page reads this query parameter to tell why the person is back there.

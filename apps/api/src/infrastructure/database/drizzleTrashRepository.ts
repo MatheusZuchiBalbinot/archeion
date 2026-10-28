@@ -19,7 +19,7 @@ import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { isVisible, nodeColumns, translateNameConflict } from './drizzleNodeRepository';
 import { toDriveNode, toFolder, toNodeId, type NodeRow } from './rowMapping';
-import { nodes, objectDeletions, trashBatches, users } from './schema';
+import { nodes, objectDeletions, shareLinks, trashBatches, users } from './schema';
 
 type TrashedRow = {
 	readonly kind: 'folder' | 'file';
@@ -151,6 +151,11 @@ async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId)
 		update nodes set deleted_at = now(), deleted_batch_id = ${batchId} where id in (select id from subtree)
 	`);
 	await executor.insert(trashBatches).values({ id: batchId, ownerId, rootNodeId: nodeId });
+	// Trashing cuts access: the links stop working now, and a restore does not bring them back.
+	await executor.execute(sql`
+		update share_links set revoked_at = now()
+		where revoked_at is null and node_id in (select id from nodes where deleted_batch_id = ${batchId})
+	`);
 
 	return batchId;
 }
@@ -204,6 +209,7 @@ async function emptyAll(executor: Executor, ownerId: UserId): Promise<EmptiedTra
 	}
 
 	await executor.delete(trashBatches).where(eq(trashBatches.ownerId, ownerId));
+	await executor.delete(shareLinks).where(inArray(shareLinks.nodeId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed)));
 	await deleteTrashedNodes(executor, ownerId);
 	await executor
 		.update(users)

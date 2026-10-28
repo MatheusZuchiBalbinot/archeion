@@ -51,3 +51,7 @@ export class RestoreConflictError extends Error {
 		this.conflicts = conflicts;
 	}
 }
+
+export class ShareLinkLimitReachedError extends Error {
+	override readonly name = 'ShareLinkLimitReachedError';
+}

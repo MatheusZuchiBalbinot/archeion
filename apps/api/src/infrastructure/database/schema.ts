@@ -97,7 +97,34 @@ export const sessions = pgTable(
 	(table) => [index('sessions_user_id_idx').on(table.userId)],
 );
 
-export const auditAction = pgEnum('audit_action', ['sign_in', 'sign_out', 'sign_out_everywhere', 'trash_emptied']);
+export const auditAction = pgEnum('audit_action', [
+	'sign_in',
+	'sign_out',
+	'sign_out_everywhere',
+	'trash_emptied',
+	'share_link_created',
+	'share_link_revoked',
+]);
+
+// A link that lets anyone holding the token download one file until it expires or is revoked.
+// Only the SHA-256 of the token is kept: the token itself is shown once, when the link is made.
+export const shareLinks = pgTable(
+	'share_links',
+	{
+		id: primaryId(),
+		nodeId: uuid('node_id')
+			.notNull()
+			.references(() => nodes.id, { onDelete: 'restrict' }),
+		createdBy: uuid('created_by')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		tokenHash: text('token_hash').notNull().unique(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		revokedAt: timestamp('revoked_at', { withTimezone: true }),
+		createdAt: timestampColumn('created_at'),
+	},
+	(table) => [index('share_links_node_id_idx').on(table.nodeId)],
+);
 
 // One row per "move to trash": the item the person trashed. Its subtree shares the batch id.
 export const trashBatches = pgTable(

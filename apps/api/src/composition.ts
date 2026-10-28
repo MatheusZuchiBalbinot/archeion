@@ -13,6 +13,10 @@ import { buildCreateFolder } from './application/folders/createFolder';
 import { buildGetFolderPath } from './application/folders/getFolderPath';
 import { buildListFolderChildren } from './application/folders/listFolderChildren';
 import { buildUpdateNode } from './application/nodes/updateNode';
+import { buildCreateShareLink } from './application/shares/createShareLink';
+import { buildListShareLinks } from './application/shares/listShareLinks';
+import { buildResolvePublicShare } from './application/shares/resolvePublicShare';
+import { buildRevokeShareLink } from './application/shares/revokeShareLink';
 import { buildEmptyTrash } from './application/trash/emptyTrash';
 import { buildListTrash } from './application/trash/listTrash';
 import { buildMoveToTrash } from './application/trash/moveToTrash';
@@ -22,6 +26,7 @@ import { createAccountRepository } from './infrastructure/database/drizzleAccoun
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
+import { createShareLinkRepository } from './infrastructure/database/drizzleShareLinkRepository';
 import { createTrashRepository } from './infrastructure/database/drizzleTrashRepository';
 import { createUploadRepository } from './infrastructure/database/drizzleUploadRepository';
 import type { AppServices } from './interfaces/http/appServices';
@@ -45,6 +50,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const nodes = createNodeRepository(database);
 	const uploads = createUploadRepository(database);
 	const trash = createTrashRepository(database);
+	const shares = createShareLinkRepository(database);
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
@@ -66,5 +72,9 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listTrash: buildListTrash(trash),
 		restoreFromTrash: buildRestoreFromTrash(trash),
 		emptyTrash: buildEmptyTrash({ trash, storage, auditLog }),
+		createShareLink: buildCreateShareLink({ shares, auditLog }),
+		listShareLinks: buildListShareLinks({ nodes, shares }),
+		revokeShareLink: buildRevokeShareLink({ shares, auditLog }),
+		resolvePublicShare: buildResolvePublicShare({ shares, signer }),
 	};
 }

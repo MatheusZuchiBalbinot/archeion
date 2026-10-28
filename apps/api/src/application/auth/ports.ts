@@ -22,7 +22,7 @@ export type ActiveSession = {
 	readonly isTouchDue: boolean;
 };
 
-export type AuditAction = 'sign_in' | 'sign_out' | 'sign_out_everywhere' | 'trash_emptied';
+export type AuditAction = 'sign_in' | 'sign_out' | 'sign_out_everywhere' | 'trash_emptied' | 'share_link_created' | 'share_link_revoked';
 
 export type AuditEvent = {
 	readonly actorId: UserId;

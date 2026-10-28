@@ -8,7 +8,9 @@ import type { Config } from '../../config';
 import { authRoutes } from './routes/authRoutes';
 import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
+import { publicShareRoutes } from './routes/publicShareRoutes';
 import { sessionRoutes } from './routes/sessionRoutes';
+import { shareRoutes } from './routes/shareRoutes';
 import { trashRoutes } from './routes/trashRoutes';
 import { uploadRoutes } from './routes/uploadRoutes';
 import type { AppServices } from './appServices';
@@ -52,6 +54,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	await registerRateLimits(app);
 	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase });
 	await app.register(authRoutes, authOptions);
+	await app.register(publicShareRoutes, services);
 	await app.register(registerSessionScope, services);
 
 	return app;
@@ -64,4 +67,5 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	await scope.register(folderRoutes, services);
 	await scope.register(uploadRoutes, services);
 	await scope.register(trashRoutes, services);
+	await scope.register(shareRoutes, services);
 }

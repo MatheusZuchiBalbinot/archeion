@@ -1,7 +1,7 @@
 import type { UserId } from '@archeion/shared';
 
+import { hashToken } from '../secureTokens';
 import type { AuditLog, SessionRepository } from './ports';
-import { hashSessionToken } from './sessionPolicy';
 
 export type SignOutDependencies = {
 	readonly sessions: SessionRepository;
@@ -29,7 +29,7 @@ export function buildSignOut(dependencies: SignOutDependencies): SignOut {
 	const { sessions, auditLog } = dependencies;
 
 	return async function signOut(input: SignOutInput): Promise<void> {
-		const userId = await sessions.revoke(hashSessionToken(input.sessionToken));
+		const userId = await sessions.revoke(hashToken(input.sessionToken));
 
 		if (userId === null) {
 			return;

@@ -1,7 +1,8 @@
 import type { User } from '../../domain/users/user';
+import { generateToken, hashToken } from '../secureTokens';
 import type { VerifiedIdentity } from './identityProvider';
 import type { AccountRepository, AuditLog, SessionRepository } from './ports';
-import { generateSessionToken, hashSessionToken, SESSION_MAX_AGE_SECONDS } from './sessionPolicy';
+import { SESSION_MAX_AGE_SECONDS } from './sessionPolicy';
 
 export type CompleteSignInDependencies = {
 	readonly accounts: AccountRepository;
@@ -27,8 +28,8 @@ export function buildCompleteSignIn(dependencies: CompleteSignInDependencies): C
 
 	return async function completeSignIn(input: CompleteSignInInput): Promise<SignedIn> {
 		const user = await accounts.findOrCreateBySubject(input.identity);
-		const sessionToken = generateSessionToken();
-		const newSession = { userId: user.id, tokenHash: hashSessionToken(sessionToken), maxAgeSeconds: SESSION_MAX_AGE_SECONDS };
+		const sessionToken = generateToken();
+		const newSession = { userId: user.id, tokenHash: hashToken(sessionToken), maxAgeSeconds: SESSION_MAX_AGE_SECONDS };
 
 		await sessions.deleteEndedForUser(user.id);
 		await sessions.create(newSession);

@@ -9,6 +9,9 @@ export const RATE_LIMITS = {
 	startUpload: { max: 60, timeWindow: '1 minute' },
 	// Each download link costs transfer out of the account (PLAN.md, Fase 8).
 	download: { max: 120, timeWindow: '1 minute' },
+	createShareLink: { max: 30, timeWindow: '1 minute' },
+	// Public and keyed by IP: what makes trying tokens one after another pointless (PLAN.md, Fase 9).
+	publicShare: { max: 30, timeWindow: '1 minute' },
 } as const;
 
 /**

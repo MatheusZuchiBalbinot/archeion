@@ -14,6 +14,7 @@ import {
 	QuotaExceededError,
 	RestoreConflictError,
 	RootFolderImmutableError,
+	ShareLinkLimitReachedError,
 	UploadNotReceivedError,
 } from '../../domain/errors';
 import { UnauthenticatedError, UntrustedOriginError } from './httpErrors';
@@ -54,6 +55,12 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		status: HTTP_STATUS.conflict,
 		code: 'item_limit_reached',
 		message: 'The item limit of this account is reached',
+	},
+	{
+		errorClass: ShareLinkLimitReachedError,
+		status: HTTP_STATUS.conflict,
+		code: 'share_link_limit_reached',
+		message: 'This file has as many active links as it may',
 	},
 	{ errorClass: QuotaExceededError, status: HTTP_STATUS.conflict, code: 'quota_exceeded', message: 'The file does not fit in the storage quota' },
 	{ errorClass: FileTypeNotAllowedError, status: HTTP_STATUS.badRequest, code: 'file_type_not_allowed', message: 'This file type is not allowed' },
