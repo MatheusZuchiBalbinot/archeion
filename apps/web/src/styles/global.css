@@ -214,8 +214,9 @@ a {
 	list-style: none;
 }
 
+/* The empty alternative text keeps screen readers from reading the separator out loud. */
 .breadcrumbs li:not(:last-child)::after {
-	content: '/';
+	content: '/' / '';
 	margin-left: var(--space-2);
 	color: var(--color-text-muted);
 }

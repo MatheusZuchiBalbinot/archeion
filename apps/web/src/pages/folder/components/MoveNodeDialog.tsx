@@ -39,6 +39,8 @@ export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveN
 	const error = moveState.status === 'browsing' ? moveState.error : null;
 	const destinationName = path.status === 'ready' ? labelOf(path.folder) : '';
 	const destinations = children.status === 'ready' ? children.nodes.filter(isDestination) : [];
+	// The folders above the destination: none at the root, and then no navigation to announce.
+	const ancestors = path.status === 'ready' ? path.items.slice(0, -1) : [];
 
 	// The button that was clicked is gone after opening a folder; focus lands on where the person is now.
 	useEffect(() => {
@@ -85,10 +87,10 @@ export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveN
 			<p ref={locationRef} tabIndex={-1} className="move-location">
 				{t('folders.moveDialog.location', { name: destinationName })}
 			</p>
-			{path.status === 'ready' && (
+			{ancestors.length > 0 && (
 				<nav aria-label={t('folders.moveDialog.pathLabel')} className="breadcrumbs">
 					<ol>
-						{path.items.slice(0, -1).map((ancestor) => (
+						{ancestors.map((ancestor) => (
 							<li key={ancestor.id}>
 								<button type="button" className="button button-quiet" onClick={() => openFolder(ancestor.id)}>
 									{labelOf(ancestor)}

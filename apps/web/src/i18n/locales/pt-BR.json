@@ -134,6 +134,7 @@
 		"trashedAt": "na lixeira desde {{date}}",
 		"restore": "Restaurar",
 		"restoreLabel": "Restaurar {{name}}",
+		"restoreSelected_zero": "Restaurar selecionados",
 		"restoreSelected_one": "Restaurar {{count}} selecionado",
 		"restoreSelected_other": "Restaurar {{count}} selecionados",
 		"empty": {

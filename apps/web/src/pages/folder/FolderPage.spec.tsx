@@ -150,13 +150,18 @@ describe('FolderPage', () => {
 		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.title', { name: 'Trabalho' }) });
 		const moveHere = within(dialog).getByRole('button', { name: i18n.t('folders.moveDialog.submit') });
 
+		const pathNavigation = { name: i18n.t('folders.moveDialog.pathLabel') };
+
 		// Already in the root: moving there would change nothing, and Trabalho itself is not offered.
+		// Nothing is above the root, so there is no way back to announce.
 		expect(moveHere).toHaveProperty('disabled', true);
+		expect(within(dialog).queryByRole('navigation', pathNavigation)).toBeNull();
 		expect(within(dialog).queryByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'Trabalho' }) })).toBeNull();
 
 		await user.click(await within(dialog).findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'Casa' }) }));
 
 		expect(await within(dialog).findByText(i18n.t('folders.moveDialog.location', { name: 'Casa' }))).toBeDefined();
+		expect(within(dialog).getByRole('navigation', pathNavigation)).toBeDefined();
 		await user.click(moveHere);
 
 		expect(await screen.findByText(i18n.t('folders.toasts.moved.folder', { name: 'Trabalho' }))).toBeDefined();

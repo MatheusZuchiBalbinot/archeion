@@ -81,6 +81,8 @@ describe('TrashPage', () => {
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('trash.heading') })).toBeDefined();
 		expect(await screen.findByRole('checkbox', { name: /Notas/ })).toBeDefined();
 		expect(screen.getByText(/Arquivo · 2 kB/)).toBeDefined();
+		// Not "0 selected" while nothing is.
+		expect(screen.getByRole('button', { name: i18n.t('trash.restoreSelected', { count: 0 }) }).textContent).toBe('Restaurar selecionados');
 		expect(screen.getByRole('link', { name: i18n.t('nav.trash') }).getAttribute('aria-current')).toBe('page');
 	});
 

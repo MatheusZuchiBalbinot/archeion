@@ -58,6 +58,19 @@ test('has no accessibility violations in a real browser, colour contrast include
 	expect(results.violations).toEqual([]);
 });
 
+test('reads the folder path to a screen reader without its separators', async ({ page }) => {
+	const name = unique('Caminho');
+
+	await createFolder(page, name);
+	await page.getByRole('link', { name, exact: true }).click();
+
+	const folderPath = page.getByRole('navigation', { name: 'Caminho da pasta' });
+
+	await expect(folderPath.getByRole('link', { name: 'Meus arquivos' })).toBeVisible();
+	// The tree a screen reader gets: the "/" drawn between the items must not be in it.
+	expect(await folderPath.ariaSnapshot()).not.toMatch(/text: \//);
+});
+
 test('works from the keyboard: the dialog takes focus, keeps it, closes on Escape and gives it back', async ({ page }) => {
 	const opener = page.getByRole('button', { name: 'Nova pasta' });
 	const name = unique('Pelo teclado');

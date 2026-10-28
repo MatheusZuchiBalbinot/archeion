@@ -134,6 +134,7 @@
 		"trashedAt": "in the trash since {{date}}",
 		"restore": "Restore",
 		"restoreLabel": "Restore {{name}}",
+		"restoreSelected_zero": "Restore selected",
 		"restoreSelected_one": "Restore {{count}} selected",
 		"restoreSelected_other": "Restore {{count}} selected",
 		"empty": {
