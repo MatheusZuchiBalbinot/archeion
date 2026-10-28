@@ -1,3 +1,5 @@
+import type { RestoreConflict } from './trash/restoreConflict';
+
 // Expected outcomes of a use case. The HTTP layer maps each class to a status and an error
 // code in one place (interfaces/http/errorHandling.ts); nothing else picks a status.
 export class NotFoundError extends Error {
@@ -38,4 +40,14 @@ export class UploadNotReceivedError extends Error {
 
 export class FileContentRejectedError extends Error {
 	override readonly name = 'FileContentRejectedError';
+}
+
+export class RestoreConflictError extends Error {
+	override readonly name = 'RestoreConflictError';
+	readonly conflicts: ReadonlyArray<RestoreConflict>;
+
+	constructor(conflicts: ReadonlyArray<RestoreConflict>) {
+		super(`${conflicts.length} item(s) cannot be restored under their name`);
+		this.conflicts = conflicts;
+	}
 }

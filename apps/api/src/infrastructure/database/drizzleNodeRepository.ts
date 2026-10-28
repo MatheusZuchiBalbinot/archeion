@@ -1,4 +1,4 @@
-import { and, asc, eq, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { NodeId, UserId } from '@archeion/shared';
@@ -12,7 +12,7 @@ import type {
 	NodeSortKey,
 	NodeTransaction,
 } from '../../application/nodes/nodeRepository';
-import { NameConflictError } from '../../domain/errors';
+import { NameConflictError, NotFoundError } from '../../domain/errors';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 import { takeItemSlot, type Executor } from './accountUsage';
 import type { Database } from './database';
@@ -35,8 +35,8 @@ export const nodeColumns = {
 	updatedAt: nodes.updatedAt,
 };
 
-// Folders, and files whose content was checked: what the drive shows. Pending uploads stay out.
-const isVisible = or(eq(nodes.kind, 'folder'), eq(nodes.status, 'ready'));
+// Folders, and files whose content was checked, outside the trash: what the drive shows.
+export const isVisible = and(or(eq(nodes.kind, 'folder'), eq(nodes.status, 'ready')), isNull(nodes.deletedAt));
 
 // Rows of the recursive query, which Drizzle returns untyped and in snake_case.
 const ancestryRowSchema = z.object({
@@ -81,6 +81,18 @@ export function translateNameConflict(error: unknown): unknown {
 	return error;
 }
 
+/**
+ * Throws NotFoundError unless the folder is the owner's and outside the trash. Called after the
+ * owner's row is locked, so a folder cannot go to the trash between this check and the insert.
+ */
+export async function assertOwnFolder(executor: Executor, ownerId: UserId, folderId: NodeId): Promise<void> {
+	const folder = await findOwnedFolder(executor, ownerId, folderId);
+
+	if (folder === null) {
+		throw new NotFoundError('Parent folder not found');
+	}
+}
+
 function bindTransaction(executor: Executor, ownerId: UserId): NodeTransaction {
 	return {
 		findOwnedNode: (nodeId) => findOwnedNode(executor, ownerId, nodeId),
@@ -98,14 +110,14 @@ async function findOwnedNode(executor: Executor, ownerId: UserId, nodeId: NodeId
 }
 
 async function findOwnedFolder(executor: Executor, ownerId: UserId, folderId: NodeId): Promise<Folder | null> {
-	const isOwnFolder = and(eq(nodes.id, folderId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'folder'));
+	const isOwnFolder = and(eq(nodes.id, folderId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'folder'), isNull(nodes.deletedAt));
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnFolder);
 
 	return row === undefined ? null : toFolder(row);
 }
 
 async function findOwnedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {
-	const isOwnReadyFile = and(eq(nodes.id, fileId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'));
+	const isOwnReadyFile = and(eq(nodes.id, fileId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible);
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnReadyFile);
 
 	return row === undefined ? null : toStoredFile(row);
@@ -117,6 +129,7 @@ async function createFolder(database: Database, folder: NewFolder): Promise<Fold
 	try {
 		return await database.transaction(async (transaction) => {
 			await takeItemSlot(transaction, folder.ownerId, folder.itemLimit);
+			await assertOwnFolder(transaction, folder.ownerId, folder.parentId);
 
 			const [row] = await transaction.insert(nodes).values(values).returning(nodeColumns);
 
@@ -150,7 +163,7 @@ async function listAncestry(executor: Executor, ownerId: UserId, folderId: NodeI
 		with recursive ancestry as (
 			select id, owner_id, parent_id, name, created_at, updated_at, 0 as depth
 			from nodes
-			where id = ${folderId} and owner_id = ${ownerId} and kind = 'folder'
+			where id = ${folderId} and owner_id = ${ownerId} and kind = 'folder' and deleted_at is null
 			union all
 			select parent.id, parent.owner_id, parent.parent_id, parent.name, parent.created_at, parent.updated_at, ancestry.depth + 1
 			from nodes parent

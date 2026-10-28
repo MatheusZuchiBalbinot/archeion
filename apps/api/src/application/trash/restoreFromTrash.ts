@@ -1,0 +1,102 @@
+import type { NodeId, RestoreResolution, TrashBatchId, UserId } from '@archeion/shared';
+
+import { NotFoundError, RestoreConflictError } from '../../domain/errors';
+import type { DriveNode, Folder } from '../../domain/nodes/node';
+import { suffixedName } from '../../domain/nodes/suffixedName';
+import type { RestoreConflict } from '../../domain/trash/restoreConflict';
+import type { TrashBatch, TrashRepository, TrashTransaction } from './trashRepository';
+
+export type RestoreItem = {
+	readonly batchId: TrashBatchId;
+	readonly resolution?: RestoreResolution;
+};
+
+export type RestoreFromTrashInput = {
+	readonly ownerId: UserId;
+	readonly items: ReadonlyArray<RestoreItem>;
+};
+
+export type RestoreFromTrash = (input: RestoreFromTrashInput) => Promise<ReadonlyArray<DriveNode>>;
+
+type RestoreOutcome = { readonly node: DriveNode } | { readonly conflict: RestoreConflict };
+
+// Past this many copies, renaming gives up rather than look further.
+const MAX_SUFFIX_ATTEMPTS = 1000;
+const FIRST_SUFFIX = 2;
+
+/**
+ * Brings trashed items back to where they were, or to the root when that folder is gone too.
+ * All or nothing: if any item would take a name already in use and came without a resolution,
+ * nothing is restored and every such conflict is reported at once (PLAN.md, Fase 9).
+ */
+export function buildRestoreFromTrash(trash: TrashRepository): RestoreFromTrash {
+	return function restoreFromTrash(input: RestoreFromTrashInput): Promise<ReadonlyArray<DriveNode>> {
+		return trash.runExclusive(input.ownerId, async (transaction) => {
+			const outcomes: RestoreOutcome[] = [];
+
+			// One at a time: an item restored earlier in the same request may take the name of a later one.
+			for (const item of input.items) {
+				outcomes.push(await restoreOne(transaction, item));
+			}
+
+			const conflicts = outcomes.flatMap((outcome) => ('conflict' in outcome ? [outcome.conflict] : []));
+
+			if (conflicts.length > 0) {
+				// Thrown inside the transaction: whatever was restored before the conflict is rolled back.
+				throw new RestoreConflictError(conflicts);
+			}
+
+			return outcomes.flatMap((outcome) => ('node' in outcome ? [outcome.node] : []));
+		});
+	};
+}
+
+async function restoreOne(transaction: TrashTransaction, item: RestoreItem): Promise<RestoreOutcome> {
+	const batch = await transaction.findBatch(item.batchId);
+
+	if (batch === null) {
+		throw new NotFoundError('Trash item not found');
+	}
+
+	const destination = await destinationOf(transaction, batch);
+	const holder = await transaction.findNameHolder(destination.id, batch.root.name);
+
+	if (holder === null) {
+		return { node: await transaction.restore({ batchId: batch.id, parentId: destination.id, name: batch.root.name }) };
+	}
+
+	if (item.resolution === undefined) {
+		const destinationSummary = { id: destination.id, name: destination.name, isRoot: destination.parentId === null };
+
+		return { conflict: { batchId: batch.id, name: batch.root.name, kind: batch.root.kind, destination: destinationSummary, existing: holder } };
+	}
+
+	if (item.resolution === 'overwrite') {
+		// The item in the way goes to the trash, not away: overwriting can be undone.
+		await transaction.trash(holder.id);
+
+		return { node: await transaction.restore({ batchId: batch.id, parentId: destination.id, name: batch.root.name }) };
+	}
+
+	const freeName = await findFreeName(transaction, destination.id, batch.root);
+
+	return { node: await transaction.restore({ batchId: batch.id, parentId: destination.id, name: freeName }) };
+}
+
+async function destinationOf(transaction: TrashTransaction, batch: TrashBatch): Promise<Folder> {
+	const originalParent = batch.root.parentId === null ? null : await transaction.findVisibleFolder(batch.root.parentId);
+
+	return originalParent ?? (await transaction.findRootFolder());
+}
+
+async function findFreeName(transaction: TrashTransaction, folderId: NodeId, node: DriveNode): Promise<string> {
+	for (let attempt = FIRST_SUFFIX; attempt < FIRST_SUFFIX + MAX_SUFFIX_ATTEMPTS; attempt += 1) {
+		const candidate = suffixedName(node.name, node.kind, attempt);
+
+		if ((await transaction.findNameHolder(folderId, candidate)) === null) {
+			return candidate;
+		}
+	}
+
+	throw new Error(`No free name for ${node.name} after ${MAX_SUFFIX_ATTEMPTS} attempts`);
+}

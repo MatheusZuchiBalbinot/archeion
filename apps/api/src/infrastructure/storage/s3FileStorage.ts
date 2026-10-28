@@ -1,10 +1,18 @@
-import { CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, S3Client, S3ServiceException } from '@aws-sdk/client-s3';
+import {
+	CopyObjectCommand,
+	DeleteObjectCommand,
+	DeleteObjectsCommand,
+	GetObjectCommand,
+	HeadObjectCommand,
+	S3Client,
+	S3ServiceException,
+} from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { fileTypeFromStream } from 'file-type';
 
 import type { FileStorage, SampleInput, UploadForm, UploadFormInput } from '../../application/files/fileStorage';
 import type { ContentSample } from '../../domain/files/contentCheck';
-import type { StorageKey } from '../../domain/files/storageKey';
+import { storageKeySchema, type StorageKey } from '../../domain/files/storageKey';
 
 export type StorageSettings = {
 	readonly bucket: string;
@@ -32,7 +40,7 @@ export function createS3Client(settings: StorageSettings): S3Client {
 }
 
 export function createS3FileStorage(client: S3Client, bucket: string): FileStorage {
-	return { createUploadForm, getPendingSize, samplePendingContent, publish, deletePending };
+	return { createUploadForm, getPendingSize, samplePendingContent, publish, deletePending, deletePublished };
 
 	async function createUploadForm(input: UploadFormInput): Promise<UploadForm> {
 		// A POST, not a PUT: its policy makes the storage itself refuse any other size (PLAN.md, Fase 7).
@@ -112,6 +120,17 @@ export function createS3FileStorage(client: S3Client, bucket: string): FileStora
 	async function deletePending(storageKey: StorageKey): Promise<void> {
 		await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: pendingKey(storageKey) }));
 	}
+
+	async function deletePublished(storageKeys: ReadonlyArray<StorageKey>): Promise<ReadonlyArray<StorageKey>> {
+		if (storageKeys.length === 0) {
+			return [];
+		}
+
+		const objects = storageKeys.map((storageKey) => ({ Key: publishedKey(storageKey) }));
+		const result = await client.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: objects, Quiet: false } }));
+
+		return (result.Deleted ?? []).flatMap(toStorageKey);
+	}
 }
 
 export function publishedKey(storageKey: StorageKey): string {
@@ -120,6 +139,14 @@ export function publishedKey(storageKey: StorageKey): string {
 
 function pendingKey(storageKey: StorageKey): string {
 	return `${PENDING_PREFIX}${storageKey}`;
+}
+
+// Back from "objects/<key>" to the key; anything else is not ours and is ignored.
+function toStorageKey(deleted: { readonly Key?: string }): ReadonlyArray<StorageKey> {
+	const key = deleted.Key ?? '';
+	const parsed = storageKeySchema.safeParse(key.slice(PUBLISHED_PREFIX.length));
+
+	return key.startsWith(PUBLISHED_PREFIX) && parsed.success ? [parsed.data] : [];
 }
 
 function isNotFound(error: unknown): boolean {

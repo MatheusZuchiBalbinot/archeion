@@ -1,4 +1,4 @@
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 
 import type { NodeId, UserId } from '@archeion/shared';
 
@@ -7,7 +7,7 @@ import { storageKeySchema } from '../../domain/files/storageKey';
 import type { StoredFile } from '../../domain/nodes/node';
 import { releaseUploads, reserveUpload, type Executor } from './accountUsage';
 import type { Database } from './database';
-import { nodeColumns, translateNameConflict } from './drizzleNodeRepository';
+import { assertOwnFolder, nodeColumns, translateNameConflict } from './drizzleNodeRepository';
 import { toNodeId, toStoredFile } from './rowMapping';
 import { nodes, users } from './schema';
 
@@ -47,6 +47,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 			return await database.transaction(async (transaction) => {
 				await releaseStaleUploads(transaction, upload.ownerId, upload.staleAfterSeconds);
 				await reserveUpload(transaction, reservation);
+				await assertOwnFolder(transaction, upload.ownerId, upload.parentId);
 
 				const [row] = await transaction.insert(nodes).values(values).returning(pendingColumns);
 
@@ -62,7 +63,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 	}
 
 	async function findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null> {
-		const isOwnFile = and(eq(nodes.id, uploadId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'));
+		const isOwnFile = and(eq(nodes.id, uploadId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isNull(nodes.deletedAt));
 		const [row] = await database
 			.select({ ...nodeColumns, ...pendingColumns, status: nodes.status })
 			.from(nodes)
@@ -77,7 +78,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 
 	function markReady(input: MarkReadyInput): Promise<StoredFile | null> {
 		return database.transaction(async (transaction) => {
-			const isOwnPending = and(eq(nodes.id, input.uploadId), eq(nodes.ownerId, input.ownerId), eq(nodes.status, 'pending'));
+			const isOwnPending = and(eq(nodes.id, input.uploadId), eq(nodes.ownerId, input.ownerId), eq(nodes.status, 'pending'), isNull(nodes.deletedAt));
 			const readyValues = { status: 'ready' as const, contentType: input.contentType, uploadExpiresAt: null, updatedAt: sql`now()` };
 			const [row] = await transaction.update(nodes).set(readyValues).where(isOwnPending).returning(nodeColumns);
 

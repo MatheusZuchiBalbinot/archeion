@@ -1,0 +1,70 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { z } from 'zod';
+
+import {
+	API_PATHS,
+	emptyTrashResponseSchema,
+	nodeParamsSchema,
+	pageQuerySchema,
+	restoreRequestSchema,
+	restoreResponseSchema,
+	trashedNodeResponseSchema,
+	trashPageSchema,
+	type TrashPage,
+} from '@archeion/shared';
+
+import type { EmptyTrash } from '../../../application/trash/emptyTrash';
+import type { ListTrash } from '../../../application/trash/listTrash';
+import type { MoveToTrash } from '../../../application/trash/moveToTrash';
+import type { RestoreFromTrash } from '../../../application/trash/restoreFromTrash';
+import { toNodeDto } from '../nodeDto';
+import { getCurrentUser } from '../session';
+
+export type TrashRoutesOptions = {
+	readonly moveToTrash: MoveToTrash;
+	readonly listTrash: ListTrash;
+	readonly restoreFromTrash: RestoreFromTrash;
+	readonly emptyTrash: EmptyTrash;
+};
+
+type TrashNodeRoute = { Params: z.output<typeof nodeParamsSchema> };
+type ListTrashRoute = { Querystring: z.output<typeof pageQuerySchema> };
+type RestoreRoute = { Body: z.output<typeof restoreRequestSchema> };
+
+/**
+ * The trash of the signed-in person. Registered inside a session scope.
+ */
+export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOptions): Promise<void> {
+	app.post<TrashNodeRoute>(API_PATHS.nodeTrash, { schema: { params: nodeParamsSchema, response: { 200: trashedNodeResponseSchema } } }, handleTrash);
+	app.get<ListTrashRoute>(API_PATHS.trash, { schema: { querystring: pageQuerySchema, response: { 200: trashPageSchema } } }, handleList);
+	app.post<RestoreRoute>(API_PATHS.trashRestore, { schema: { body: restoreRequestSchema, response: { 200: restoreResponseSchema } } }, handleRestore);
+	app.post(API_PATHS.trashEmpty, { schema: { response: { 200: emptyTrashResponseSchema } } }, handleEmpty);
+
+	async function handleTrash(request: FastifyRequest<TrashNodeRoute>): Promise<z.output<typeof trashedNodeResponseSchema>> {
+		const { id: ownerId } = getCurrentUser(request);
+		const batchId = await options.moveToTrash({ ownerId, nodeId: request.params.nodeId });
+
+		return { batchId };
+	}
+
+	async function handleList(request: FastifyRequest<ListTrashRoute>): Promise<TrashPage> {
+		const { id: ownerId } = getCurrentUser(request);
+		const listing = await options.listTrash({ ownerId, cursor: request.query.cursor, limit: request.query.limit });
+		const items = listing.items.map((batch) => ({ batchId: batch.id, node: toNodeDto(batch.root), trashedAt: batch.trashedAt.toISOString() }));
+
+		return { items, nextCursor: listing.nextCursor };
+	}
+
+	async function handleRestore(request: FastifyRequest<RestoreRoute>): Promise<z.output<typeof restoreResponseSchema>> {
+		const { id: ownerId } = getCurrentUser(request);
+		const restored = await options.restoreFromTrash({ ownerId, items: request.body.items });
+
+		return { items: restored.map(toNodeDto) };
+	}
+
+	async function handleEmpty(request: FastifyRequest): Promise<z.output<typeof emptyTrashResponseSchema>> {
+		const { id: ownerId } = getCurrentUser(request);
+
+		return options.emptyTrash({ ownerId, requestId: request.id });
+	}
+}

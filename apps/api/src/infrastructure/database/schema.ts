@@ -54,6 +54,9 @@ export const nodes = pgTable(
 		storageKey: uuid('storage_key').unique(),
 		status: fileStatus('status'),
 		uploadExpiresAt: timestamp('upload_expires_at', { withTimezone: true }),
+		// Set on a node and its whole subtree when it goes to the trash, cleared when it comes back.
+		deletedAt: timestamp('deleted_at', { withTimezone: true }),
+		deletedBatchId: uuid('deleted_batch_id'),
 		createdAt: timestampColumn('created_at'),
 		updatedAt: timestampColumn('updated_at'),
 	},
@@ -67,7 +70,11 @@ export const nodes = pgTable(
 		uniqueIndex('nodes_one_root_per_owner')
 			.on(table.ownerId)
 			.where(sql`${table.parentId} is null`),
-		uniqueIndex('nodes_unique_name_in_parent').on(table.parentId, table.nameKey),
+		// Only among what is not in the trash: a trashed name can be reused, and a restore checks it again.
+		uniqueIndex('nodes_unique_name_in_parent')
+			.on(table.parentId, table.nameKey)
+			.where(sql`${table.deletedAt} is null`),
+		index('nodes_deleted_batch_idx').on(table.deletedBatchId),
 		index('nodes_owner_id_idx').on(table.ownerId),
 		// The root, and only the root, has no parent and an empty name.
 		check('nodes_root_has_empty_name', sql`(${table.parentId} is null) = (${table.name} = '')`),
@@ -90,7 +97,37 @@ export const sessions = pgTable(
 	(table) => [index('sessions_user_id_idx').on(table.userId)],
 );
 
-export const auditAction = pgEnum('audit_action', ['sign_in', 'sign_out', 'sign_out_everywhere']);
+export const auditAction = pgEnum('audit_action', ['sign_in', 'sign_out', 'sign_out_everywhere', 'trash_emptied']);
+
+// One row per "move to trash": the item the person trashed. Its subtree shares the batch id.
+export const trashBatches = pgTable(
+	'trash_batches',
+	{
+		id: uuid('id').primaryKey(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		rootNodeId: uuid('root_node_id')
+			.notNull()
+			.references(() => nodes.id, { onDelete: 'restrict' }),
+		trashedAt: timestampColumn('trashed_at'),
+	},
+	(table) => [index('trash_batches_listing_idx').on(table.ownerId, table.trashedAt, table.id)],
+);
+
+// Objects whose rows are gone but whose bytes may still be in storage: deleted after the commit
+// that removed the rows, and retried while any are left (PLAN.md, Fase 9).
+export const objectDeletions = pgTable(
+	'object_deletions',
+	{
+		storageKey: uuid('storage_key').primaryKey(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		queuedAt: timestampColumn('queued_at'),
+	},
+	(table) => [index('object_deletions_owner_idx').on(table.ownerId)],
+);
 
 export const auditEvents = pgTable(
 	'audit_events',

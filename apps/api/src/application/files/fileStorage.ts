@@ -31,4 +31,7 @@ export interface FileStorage {
 	samplePendingContent(input: SampleInput): Promise<ContentSample>;
 	publish(storageKey: StorageKey, contentType: string): Promise<void>;
 	deletePending(storageKey: StorageKey): Promise<void>;
+	// Deletes published objects, at most 1000 per call. Returns the keys that are gone, those
+	// that were already missing included; a key not returned may still be in storage.
+	deletePublished(storageKeys: ReadonlyArray<StorageKey>): Promise<ReadonlyArray<StorageKey>>;
 }

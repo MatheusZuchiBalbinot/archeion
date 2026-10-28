@@ -42,8 +42,9 @@ export type NodeChanges = {
 export interface NodeRepository {
 	findOwnedFolder(ownerId: UserId, folderId: NodeId): Promise<Folder | null>;
 	findOwnedFile(ownerId: UserId, fileId: NodeId): Promise<StoredFile | null>;
-	// Throws NameConflictError when the parent already has a node with that name, and
-	// ItemLimitReachedError when the owner is at the limit. Neither failure uses up a slot.
+	// Throws NotFoundError when the parent is not the owner's folder (or is in the trash),
+	// NameConflictError when it already has a node with that name, and ItemLimitReachedError
+	// when the owner is at the limit. No failure uses up a slot.
 	createFolder(folder: NewFolder): Promise<Folder>;
 	listChildren(query: ListChildrenQuery): Promise<ReadonlyArray<NodeEntry>>;
 	// From the root down to the folder; empty when the folder is not the owner's.

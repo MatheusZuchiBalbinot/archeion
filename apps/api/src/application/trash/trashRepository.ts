@@ -1,0 +1,62 @@
+import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
+
+import type { StorageKey } from '../../domain/files/storageKey';
+import type { DriveNode, Folder } from '../../domain/nodes/node';
+
+export type TrashBatch = {
+	readonly id: TrashBatchId;
+	// The item the person trashed, as it was: its parent may be gone since.
+	readonly root: DriveNode;
+	readonly trashedAt: Date;
+};
+
+export type TrashCursor = {
+	readonly trashedAt: Date;
+	readonly id: TrashBatchId;
+};
+
+export type ListTrashQuery = {
+	readonly ownerId: UserId;
+	readonly after: TrashCursor | null;
+	readonly limit: number;
+};
+
+// Whatever holds a name in a folder: a folder, a file, or an upload still pending.
+export type NameHolder = {
+	readonly id: NodeId;
+	readonly kind: 'folder' | 'file';
+};
+
+export type RestoreTarget = {
+	readonly batchId: TrashBatchId;
+	readonly parentId: NodeId;
+	readonly name: string;
+};
+
+export type EmptiedTrash = {
+	readonly removedItems: number;
+};
+
+export interface TrashRepository {
+	// Runs `work` holding the owner's lock, like every move: trash, restore and empty never
+	// interleave with each other, with moves, or with a creation in the folders involved.
+	runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T>;
+	listBatches(query: ListTrashQuery): Promise<ReadonlyArray<TrashBatch>>;
+	// Objects of emptied files not deleted from storage yet, this time's and earlier failures.
+	listQueuedDeletions(ownerId: UserId): Promise<ReadonlyArray<StorageKey>>;
+	forgetQueuedDeletions(storageKeys: ReadonlyArray<StorageKey>): Promise<void>;
+}
+
+export interface TrashTransaction {
+	findVisibleNode(nodeId: NodeId): Promise<DriveNode | null>;
+	findVisibleFolder(folderId: NodeId): Promise<Folder | null>;
+	findRootFolder(): Promise<Folder>;
+	findBatch(batchId: TrashBatchId): Promise<TrashBatch | null>;
+	findNameHolder(parentId: NodeId, name: string): Promise<NameHolder | null>;
+	// Marks the node and its subtree as trashed, in a new batch.
+	trash(nodeId: NodeId): Promise<TrashBatchId>;
+	// Brings the whole batch back, its top item under `parentId` with `name`.
+	restore(target: RestoreTarget): Promise<DriveNode>;
+	// Deletes every trashed row, queues their objects for deletion and gives the slots and bytes back.
+	emptyAll(): Promise<EmptiedTrash>;
+}

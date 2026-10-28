@@ -13,11 +13,16 @@ import { buildCreateFolder } from './application/folders/createFolder';
 import { buildGetFolderPath } from './application/folders/getFolderPath';
 import { buildListFolderChildren } from './application/folders/listFolderChildren';
 import { buildUpdateNode } from './application/nodes/updateNode';
+import { buildEmptyTrash } from './application/trash/emptyTrash';
+import { buildListTrash } from './application/trash/listTrash';
+import { buildMoveToTrash } from './application/trash/moveToTrash';
+import { buildRestoreFromTrash } from './application/trash/restoreFromTrash';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
+import { createTrashRepository } from './infrastructure/database/drizzleTrashRepository';
 import { createUploadRepository } from './infrastructure/database/drizzleUploadRepository';
 import type { AppServices } from './interfaces/http/appServices';
 
@@ -39,6 +44,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const auditLog = createAuditLog(database);
 	const nodes = createNodeRepository(database);
 	const uploads = createUploadRepository(database);
+	const trash = createTrashRepository(database);
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
@@ -53,8 +59,12 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listFolderChildren: buildListFolderChildren(nodes),
 		getFolderPath: buildGetFolderPath(nodes),
 		updateNode: buildUpdateNode(nodes),
-		startUpload: buildStartUpload({ nodes, uploads, storage }),
+		startUpload: buildStartUpload({ uploads, storage }),
 		completeUpload: buildCompleteUpload({ uploads, storage }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
+		moveToTrash: buildMoveToTrash(trash),
+		listTrash: buildListTrash(trash),
+		restoreFromTrash: buildRestoreFromTrash(trash),
+		emptyTrash: buildEmptyTrash({ trash, storage, auditLog }),
 	};
 }

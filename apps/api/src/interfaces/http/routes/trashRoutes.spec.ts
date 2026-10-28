@@ -1,0 +1,272 @@
+import type { LightMyRequestResponse } from 'fastify';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import {
+	API_PATHS,
+	errorResponseSchema,
+	fillApiPath,
+	restoreConflictDetailsSchema,
+	restoreResponseSchema,
+	trashedNodeResponseSchema,
+	trashPageSchema,
+	type RestoreResolution,
+} from '@archeion/shared';
+
+import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+import { SAMPLE_FILES } from '../../../test/sampleFiles';
+
+type RestoreItem = { readonly batchId: string; readonly resolution?: RestoreResolution };
+
+describe('trash', () => {
+	let testApp: TestApp;
+	let actions: ApiActions;
+	let ana: Person;
+
+	beforeEach(async () => {
+		testApp = await buildTestApp();
+		actions = createApiActions(testApp);
+		ana = await actions.signInPerson('ana@example.com');
+	});
+
+	afterEach(async () => {
+		await testApp.close();
+	});
+
+	async function trashNode(person: Person, nodeId: string): Promise<string> {
+		const response = await actions.send(person, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId }));
+
+		expect(response.statusCode).toBe(200);
+
+		return trashedNodeResponseSchema.parse(response.json()).batchId;
+	}
+
+	function restore(person: Person, items: ReadonlyArray<RestoreItem>): Promise<LightMyRequestResponse> {
+		return actions.send(person, 'POST', API_PATHS.trashRestore, { items });
+	}
+
+	async function listTrash(person: Person, query = ''): Promise<ReturnType<typeof trashPageSchema.parse>> {
+		const response = await actions.send(person, 'GET', `${API_PATHS.trash}${query}`);
+
+		return trashPageSchema.parse(response.json());
+	}
+
+	async function trashedNames(person: Person): Promise<ReadonlyArray<string>> {
+		return (await listTrash(person)).items.map((entry) => entry.node.name);
+	}
+
+	describe('moving to the trash', () => {
+		it('takes a folder and everything inside it out of the drive, but keeps it counted', async () => {
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+			const reports = await actions.createFolder(ana, work.id, 'Relatórios');
+			const file = await actions.uploadFile(ana, reports.id, 'relatório.pdf', SAMPLE_FILES.pdf);
+
+			await trashNode(ana, work.id);
+
+			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual([]);
+			expect(await trashedNames(ana)).toEqual(['Trabalho']);
+			expect((await actions.send(ana, 'GET', fillApiPath(API_PATHS.folderPath, { folderId: reports.id }))).statusCode).toBe(404);
+			expect((await actions.send(ana, 'GET', fillApiPath(API_PATHS.fileDownload, { fileId: file.id }))).statusCode).toBe(404);
+			expect(await actions.readUsage(ana)).toEqual({ itemCount: 3, usedBytes: SAMPLE_FILES.pdf.length, reservedBytes: 0 });
+		});
+
+		it('refuses to trash the root folder', async () => {
+			const response = await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: ana.rootFolderId }));
+
+			expect(errorCodeOf(response)).toBe('root_folder_immutable');
+		});
+
+		it('lets nothing be created in a trashed folder', async () => {
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+
+			await trashNode(ana, work.id);
+
+			const folder = await actions.send(ana, 'POST', API_PATHS.folders, { parentId: work.id, name: 'Nova' });
+			const upload = await actions.send(ana, 'POST', API_PATHS.uploads, { parentId: work.id, name: 'a.txt', sizeBytes: 3 });
+
+			expect(folder.statusCode).toBe(404);
+			expect(upload.statusCode).toBe(404);
+		});
+
+		it('frees the name for a new item', async () => {
+			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
+
+			await trashNode(ana, notes.id);
+			await actions.createFolder(ana, ana.rootFolderId, 'notas');
+
+			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['folder:notas']);
+		});
+
+		it('lists the most recently trashed first, page by page', async () => {
+			for (const name of ['Primeira', 'Segunda', 'Terceira']) {
+				await trashNode(ana, (await actions.createFolder(ana, ana.rootFolderId, name)).id);
+			}
+
+			const firstPage = await listTrash(ana, '?limit=2');
+			const secondPage = await listTrash(ana, `?limit=2&cursor=${firstPage.nextCursor ?? ''}`);
+
+			expect(firstPage.items.map((entry) => entry.node.name)).toEqual(['Terceira', 'Segunda']);
+			expect(secondPage.items.map((entry) => entry.node.name)).toEqual(['Primeira']);
+			expect(secondPage.nextCursor).toBeNull();
+		});
+	});
+
+	describe('restoring', () => {
+		it('brings the folder back where it was, with everything inside it', async () => {
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+			const reports = await actions.createFolder(ana, work.id, 'Relatórios');
+			const batchId = await trashNode(ana, work.id);
+			const response = await restore(ana, [{ batchId }]);
+
+			expect(restoreResponseSchema.parse(response.json()).items.map((item) => item.name)).toEqual(['Trabalho']);
+			expect(await actions.listNames(ana, work.id)).toEqual(['folder:Relatórios']);
+			expect(await actions.listNames(ana, reports.id)).toEqual([]);
+			expect(await trashedNames(ana)).toEqual([]);
+		});
+
+		it('brings an item back to the root when its folder is in the trash too', async () => {
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+			const loose = await actions.createFolder(ana, work.id, 'Solta');
+			const looseBatch = await trashNode(ana, loose.id);
+
+			await trashNode(ana, work.id);
+			await restore(ana, [{ batchId: looseBatch }]);
+
+			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['folder:Solta']);
+		});
+
+		it('leaves inside the trash what was trashed on its own before its folder', async () => {
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+			const file = await actions.uploadFile(ana, work.id, 'notas.txt', SAMPLE_FILES.text);
+			const fileBatch = await trashNode(ana, file.id);
+			const folderBatch = await trashNode(ana, work.id);
+
+			await restore(ana, [{ batchId: folderBatch }]);
+			expect(await actions.listNames(ana, work.id)).toEqual([]);
+			await restore(ana, [{ batchId: fileBatch }]);
+			expect(await actions.listNames(ana, work.id)).toEqual(['file:notas.txt']);
+		});
+
+		it('reports a taken name, with what holds it and where, and restores nothing', async () => {
+			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
+			const batchId = await trashNode(ana, notes.id);
+			const existing = await actions.createFolder(ana, ana.rootFolderId, 'notas');
+			const response = await restore(ana, [{ batchId }]);
+			const error = errorResponseSchema.parse(response.json()).error;
+			const details = restoreConflictDetailsSchema.parse(error.details);
+
+			expect(response.statusCode).toBe(409);
+			expect(error.code).toBe('restore_conflict');
+			expect(details.conflicts).toEqual([
+				{
+					batchId,
+					name: 'Notas',
+					kind: 'folder',
+					destination: { id: ana.rootFolderId, name: '', isRoot: true },
+					existing: { id: existing.id, kind: existing.kind },
+				},
+			]);
+			expect(await trashedNames(ana)).toEqual(['Notas']);
+		});
+
+		it('renames with the first free suffix, keeping the extension', async () => {
+			const first = await actions.uploadFile(ana, ana.rootFolderId, 'relatório.pdf', SAMPLE_FILES.pdf);
+			const firstBatch = await trashNode(ana, first.id);
+
+			await actions.uploadFile(ana, ana.rootFolderId, 'relatório.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, ana.rootFolderId, 'relatório (2).pdf', SAMPLE_FILES.pdf);
+
+			const response = await restore(ana, [{ batchId: firstBatch, resolution: 'rename' }]);
+
+			expect(restoreResponseSchema.parse(response.json()).items[0]?.name).toBe('relatório (3).pdf');
+		});
+
+		it('overwrites by sending the item in the way to the trash, where it can be restored', async () => {
+			const old = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
+			const batchId = await trashNode(ana, old.id);
+			const newer = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
+
+			await actions.createFolder(ana, newer.id, 'Dentro da nova');
+
+			const response = await restore(ana, [{ batchId, resolution: 'overwrite' }]);
+
+			expect(response.statusCode).toBe(200);
+			expect(await actions.listNames(ana, old.id)).toEqual([]);
+			expect(await trashedNames(ana)).toEqual(['Notas']);
+			expect((await listTrash(ana)).items[0]?.node.id).toBe(newer.id);
+		});
+
+		it('sees a conflict between two items restored together, and resolves both when asked', async () => {
+			const first = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
+			const firstBatch = await trashNode(ana, first.id);
+			const second = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
+			const secondBatch = await trashNode(ana, second.id);
+			const unresolved = await restore(ana, [{ batchId: firstBatch }, { batchId: secondBatch }]);
+			const conflicts = restoreConflictDetailsSchema.parse(errorResponseSchema.parse(unresolved.json()).error.details).conflicts;
+
+			expect(conflicts.map((conflict) => conflict.batchId)).toEqual([secondBatch]);
+			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual([]);
+
+			await restore(ana, [
+				{ batchId: firstBatch, resolution: 'rename' },
+				{ batchId: secondBatch, resolution: 'rename' },
+			]);
+
+			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['folder:Notas', 'folder:Notas (2)']);
+		});
+
+		it('refuses more items than a request may carry', async () => {
+			const items = Array.from({ length: 101 }, () => ({ batchId: '01900000-0000-7000-8000-000000000001' }));
+
+			expect(errorCodeOf(await restore(ana, items))).toBe('validation_failed');
+		});
+	});
+
+	describe('emptying', () => {
+		it('deletes the trashed rows and objects for good and gives back the slots and the bytes', async () => {
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+			const nested = await actions.createFolder(ana, work.id, 'Fundo');
+			const file = await actions.uploadFile(ana, nested.id, 'relatório.pdf', SAMPLE_FILES.pdf);
+			const kept = await actions.uploadFile(ana, ana.rootFolderId, 'fica.txt', SAMPLE_FILES.text);
+			const storageKey = await actions.storageKeyOf(file.id);
+
+			await trashNode(ana, work.id);
+
+			const response = await actions.send(ana, 'POST', API_PATHS.trashEmpty);
+			const audit = await testApp.database.pool.query(`select count(*)::int as total from audit_events where action = 'trash_emptied'`);
+			const queued = await testApp.database.pool.query('select count(*)::int as total from object_deletions');
+
+			expect(response.json()).toEqual({ removedItems: 3 });
+			expect(await trashedNames(ana)).toEqual([]);
+			expect(await actions.readUsage(ana)).toEqual({ itemCount: 1, usedBytes: SAMPLE_FILES.text.length, reservedBytes: 0 });
+			expect(await testApp.storage.readPublished(storageKey)).toBeNull();
+			expect(await testApp.storage.readPublished(await actions.storageKeyOf(kept.id))).not.toBeNull();
+			expect(audit.rows[0]?.total).toBe(1);
+			expect(queued.rows[0]?.total).toBe(0);
+		});
+
+		it('gives back the bytes held by an upload that was pending inside a trashed folder', async () => {
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+
+			await actions.send(ana, 'POST', API_PATHS.uploads, { parentId: work.id, name: 'a.txt', sizeBytes: 50 });
+			await trashNode(ana, work.id);
+			await actions.send(ana, 'POST', API_PATHS.trashEmpty);
+
+			expect(await actions.readUsage(ana)).toEqual({ itemCount: 0, usedBytes: 0, reservedBytes: 0 });
+		});
+	});
+
+	describe('for another person', () => {
+		it('cannot trash, see or restore what is not theirs', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+			const brunoTrashAttempt = await actions.send(bruno, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: work.id }));
+			const batchId = await trashNode(ana, work.id);
+
+			expect(brunoTrashAttempt.statusCode).toBe(404);
+			expect(await trashedNames(bruno)).toEqual([]);
+			expect((await restore(bruno, [{ batchId }])).statusCode).toBe(404);
+			expect(await trashedNames(ana)).toEqual(['Trabalho']);
+		});
+	});
+});

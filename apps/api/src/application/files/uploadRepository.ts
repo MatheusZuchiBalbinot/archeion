@@ -35,8 +35,9 @@ export type MarkReadyInput = {
 
 export interface UploadRepository {
 	// In one transaction: frees the owner's stale pending uploads, takes an item slot, reserves
-	// the bytes and inserts the pending file. Throws ItemLimitReachedError, QuotaExceededError or
-	// NameConflictError, and then changes nothing.
+	// the bytes and inserts the pending file. Throws ItemLimitReachedError, QuotaExceededError,
+	// NotFoundError (the parent is not the owner's folder) or NameConflictError, and then changes
+	// nothing.
 	createPending(upload: NewUpload): Promise<PendingUpload>;
 	findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null>;
 	// Moves the reserved bytes to the used ones. Null when the upload was no longer pending

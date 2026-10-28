@@ -9,6 +9,7 @@ import { authRoutes } from './routes/authRoutes';
 import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { sessionRoutes } from './routes/sessionRoutes';
+import { trashRoutes } from './routes/trashRoutes';
 import { uploadRoutes } from './routes/uploadRoutes';
 import type { AppServices } from './appServices';
 import { registerErrorHandling } from './errorHandling';
@@ -62,4 +63,5 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	await scope.register(sessionRoutes, { identityProvider: services.identityProvider, signOutEverywhere: services.signOutEverywhere });
 	await scope.register(folderRoutes, services);
 	await scope.register(uploadRoutes, services);
+	await scope.register(trashRoutes, services);
 }

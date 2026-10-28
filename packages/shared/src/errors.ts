@@ -16,6 +16,7 @@ export const errorCodeSchema = z.enum([
 	'invalid_move',
 	'root_folder_immutable',
 	'item_limit_reached',
+	'restore_conflict',
 	'quota_exceeded',
 	'file_type_not_allowed',
 	'upload_not_received',
@@ -26,4 +27,5 @@ export const errorCodeSchema = z.enum([
 	'internal_error',
 ]);
 
-export const errorResponseSchema = z.object({ error: z.object({ code: errorCodeSchema, message: z.string() }) });
+// `details` carries what a client needs to act on some errors, such as the conflicts of a restore.
+export const errorResponseSchema = z.object({ error: z.object({ code: errorCodeSchema, message: z.string(), details: z.unknown().optional() }) });

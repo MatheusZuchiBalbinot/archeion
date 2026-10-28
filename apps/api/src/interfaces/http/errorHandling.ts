@@ -12,6 +12,7 @@ import {
 	NameConflictError,
 	NotFoundError,
 	QuotaExceededError,
+	RestoreConflictError,
 	RootFolderImmutableError,
 	UploadNotReceivedError,
 } from '../../domain/errors';
@@ -46,7 +47,7 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		errorClass: RootFolderImmutableError,
 		status: HTTP_STATUS.conflict,
 		code: 'root_folder_immutable',
-		message: 'The root folder cannot be renamed or moved',
+		message: 'The root folder cannot be renamed, moved or trashed',
 	},
 	{
 		errorClass: ItemLimitReachedError,
@@ -88,6 +89,14 @@ function handleNotFound(_request: FastifyRequest, reply: FastifyReply): FastifyR
 function handleError(error: FastifyError, request: FastifyRequest, reply: FastifyReply): FastifyReply {
 	if (hasZodFastifySchemaValidationErrors(error)) {
 		return reply.code(HTTP_STATUS.badRequest).send(buildErrorResponse('validation_failed', 'Request validation failed'));
+	}
+
+	// The one error whose response carries details: the client needs each conflict to ask what to do.
+	if (error instanceof RestoreConflictError) {
+		const details = { conflicts: error.conflicts };
+		const body = { error: { code: 'restore_conflict' as const, message: 'Some items cannot be restored under their name', details } };
+
+		return reply.code(HTTP_STATUS.conflict).send(body);
 	}
 
 	const mapping = ERROR_MAPPINGS.find((candidate) => error instanceof candidate.errorClass);

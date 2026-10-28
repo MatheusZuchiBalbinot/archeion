@@ -9,6 +9,10 @@ import type { CreateFolder } from '../../application/folders/createFolder';
 import type { GetFolderPath } from '../../application/folders/getFolderPath';
 import type { ListFolderChildren } from '../../application/folders/listFolderChildren';
 import type { UpdateNode } from '../../application/nodes/updateNode';
+import type { EmptyTrash } from '../../application/trash/emptyTrash';
+import type { ListTrash } from '../../application/trash/listTrash';
+import type { MoveToTrash } from '../../application/trash/moveToTrash';
+import type { RestoreFromTrash } from '../../application/trash/restoreFromTrash';
 
 // What the HTTP layer needs from the rest of the app: use cases and the identity provider.
 export type AppServices = {
@@ -25,4 +29,8 @@ export type AppServices = {
 	readonly startUpload: StartUpload;
 	readonly completeUpload: CompleteUpload;
 	readonly getDownloadUrl: GetDownloadUrl;
+	readonly moveToTrash: MoveToTrash;
+	readonly listTrash: ListTrash;
+	readonly restoreFromTrash: RestoreFromTrash;
+	readonly emptyTrash: EmptyTrash;
 };
