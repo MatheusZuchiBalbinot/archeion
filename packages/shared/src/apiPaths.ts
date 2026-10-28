@@ -1,3 +1,34 @@
+// Fastify route patterns; clients fill the `:params` with `fillApiPath`.
 export const API_PATHS = {
 	health: '/api/health',
+	signIn: '/api/auth/login',
+	signInCallback: '/api/auth/callback',
+	signOut: '/api/auth/logout',
+	signOutEverywhere: '/api/auth/logout-all',
+	me: '/api/me',
+	folders: '/api/folders',
+	folderChildren: '/api/folders/:folderId/children',
+	folderPath: '/api/folders/:folderId/path',
+	node: '/api/nodes/:nodeId',
 } as const;
+
+const PATH_PARAM = /:([A-Za-z]+)/g;
+
+/**
+ * Replaces each `:param` of a route pattern with its URL-encoded value.
+ */
+export function fillApiPath(pattern: string, params: Readonly<Record<string, string>>): string {
+	return pattern.replace(PATH_PARAM, buildParamReplacer(params));
+}
+
+function buildParamReplacer(params: Readonly<Record<string, string>>): (match: string, name: string) => string {
+	return function replaceParam(_match: string, name: string): string {
+		const value = params[name];
+
+		if (value === undefined) {
+			throw new Error(`Missing path parameter: ${name}`);
+		}
+
+		return encodeURIComponent(value);
+	};
+}

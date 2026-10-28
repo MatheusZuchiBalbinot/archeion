@@ -8,7 +8,13 @@ export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 export const errorCodeSchema = z.enum([
 	'bad_request',
 	'validation_failed',
+	'invalid_cursor',
+	'unauthorized',
+	'forbidden',
 	'not_found',
+	'name_conflict',
+	'invalid_move',
+	'root_folder_immutable',
 	'payload_too_large',
 	'unsupported_media_type',
 	'internal_error',
