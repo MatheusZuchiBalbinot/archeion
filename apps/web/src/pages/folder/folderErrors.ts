@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next';
 
+import { MAX_ITEMS_PER_USER } from '@archeion/shared';
+
 import type { ApiErrorCode } from '@/api/client';
 
 // The failures the person can fix in the form itself; anything else goes to a toast.
@@ -20,6 +22,17 @@ export function describeFieldError(code: ApiErrorCode, t: TFunction): string | n
 	}
 
 	return t(FIELD_ERROR_KEYS[code]);
+}
+
+/**
+ * The toast for a failure the form cannot fix: the item limit has its own message, the rest a generic one.
+ */
+export function describeActionError(code: ApiErrorCode, t: TFunction): string {
+	if (code === 'item_limit_reached') {
+		return t('folders.errors.itemLimitReached', { limit: MAX_ITEMS_PER_USER });
+	}
+
+	return t('folders.errors.generic');
 }
 
 function isFieldErrorCode(code: ApiErrorCode): code is FieldErrorCode {

@@ -7,7 +7,7 @@ import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
 import Dialog from '@/components/ui/Dialog';
 
-import { describeFieldError } from '../folderErrors';
+import { describeActionError, describeFieldError } from '../folderErrors';
 
 type FolderNameDialogProps = {
 	readonly title: string;
@@ -72,7 +72,7 @@ export default function FolderNameDialog({ title, submitLabel, initialName, onSu
 		}
 
 		setFormState({ status: 'editing', error: null });
-		showToast({ tone: 'error', message: t('folders.errors.generic') });
+		showToast({ tone: 'error', message: describeActionError(result.error, t) });
 	}
 
 	return (

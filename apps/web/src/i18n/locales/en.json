@@ -65,6 +65,7 @@
 			"invalidName": "Use 1 to 255 characters, no / or \\, and a name other than . and ..",
 			"nameConflict": "A folder with this name already exists here.",
 			"invalidMove": "A folder cannot go inside itself.",
+			"itemLimitReached": "This account has reached its limit of {{limit, number}} items.",
 			"generic": "Something went wrong. Try again."
 		},
 		"toasts": {

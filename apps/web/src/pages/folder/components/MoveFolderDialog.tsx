@@ -8,7 +8,7 @@ import { useToast } from '@/components/toast/toastContext';
 import Dialog from '@/components/ui/Dialog';
 import { isRootFolder } from '@/domain/folders';
 
-import { describeFieldError } from '../folderErrors';
+import { describeActionError, describeFieldError } from '../folderErrors';
 import { useFolderChildren } from '../hooks/useFolderChildren';
 import { useFolderPath } from '../hooks/useFolderPath';
 
@@ -75,7 +75,7 @@ export default function MoveFolderDialog({ folder, startAt, onMove, onClose }: M
 		setMoveState({ status: 'browsing', error: fieldError });
 
 		if (fieldError === null) {
-			showToast({ tone: 'error', message: t('folders.errors.generic') });
+			showToast({ tone: 'error', message: describeActionError(result.error, t) });
 		}
 	}
 

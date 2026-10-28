@@ -65,6 +65,7 @@
 			"invalidName": "Use de 1 a 255 caracteres, sem / nem \\, e um nome diferente de . e ..",
 			"nameConflict": "Já existe uma pasta com esse nome aqui.",
 			"invalidMove": "Uma pasta não pode ir para dentro dela mesma.",
+			"itemLimitReached": "Esta conta chegou ao limite de {{limit, number}} itens.",
 			"generic": "Algo deu errado. Tente de novo."
 		},
 		"toasts": {

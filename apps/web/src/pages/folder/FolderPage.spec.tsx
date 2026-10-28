@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { API_PATHS, fillApiPath, type FolderDto } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/app/routes';
+import { changeLanguage } from '@/i18n/i18n';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import {
 	ANA,
@@ -184,6 +185,23 @@ describe('FolderPage', () => {
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitCreate') }));
 
 		expect(await screen.findByText(i18n.t('folders.errors.generic'))).toBeDefined();
+	});
+
+	it.each([
+		['pt-BR', 'Esta conta chegou ao limite de 10.000 itens.'],
+		['en', 'This account has reached its limit of 10,000 items.'],
+	] as const)('tells, in %s, that the item limit is reached', async (language, message) => {
+		mockDrive({ [`POST ${API_PATHS.folders}`]: () => errorResponse(409, 'item_limit_reached') });
+		await changeLanguage(language);
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('folders.newFolder') }));
+		await user.type(screen.getByLabelText(i18n.t('folders.nameDialog.nameLabel')), 'Contratos');
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitCreate') }));
+
+		expect(await screen.findByText(message)).toBeDefined();
 	});
 
 	it('renames a folder from its own button', async () => {
