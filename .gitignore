@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+.env
+.env.*
+!.env.example
+
+# Terraform: state and local plugin cache never go to git (the state lives in S3).
+.terraform
+*.tfstate
+*.tfstate.*
+*.tfplan

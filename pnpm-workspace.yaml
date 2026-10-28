@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+# A version published less than a day ago fails the install instead of being
+# excluded from the release-age check on its own.
+minimumReleaseAgeStrict: true
+
+# Install scripts run only for packages listed here as true. esbuild ships its
+# binary as an optional dependency, so its postinstall check is not needed.
+allowBuilds:
+  esbuild: false
