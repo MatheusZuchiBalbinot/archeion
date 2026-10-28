@@ -1,0 +1,29 @@
+{
+	"app": {
+		"name": "Archeion"
+	},
+	"layout": {
+		"skipToContent": "Skip to main content",
+		"languageLabel": "Language",
+		"languages": {
+			"pt-BR": "Português (Brasil)",
+			"en": "English"
+		}
+	},
+	"home": {
+		"title": "Home",
+		"heading": "Archeion",
+		"intro": "Your files, kept with care.",
+		"apiHealth": {
+			"loading": "Checking the API…",
+			"ready": "API at version {{version}}.",
+			"unavailable": "The API did not answer."
+		}
+	},
+	"notFound": {
+		"title": "Page not found",
+		"heading": "Page not found",
+		"description": "The address you opened does not exist.",
+		"backHome": "Back to home"
+	}
+}
