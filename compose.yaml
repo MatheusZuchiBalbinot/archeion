@@ -1,5 +1,7 @@
-# Local development only: the database, and Dex standing in for Cognito so the
-# API runs the real OIDC flow. `docker compose up -d`, then `pnpm dev`.
+# Local development only: the database, Dex standing in for Cognito so the API
+# runs the real OIDC flow, and RustFS standing in for S3 (it enforces presigned
+# POST policies like S3 does). `docker compose up -d`, `pnpm local:setup`, then
+# `pnpm dev`.
 name: archeion
 
 services:
@@ -30,5 +32,17 @@ services:
     volumes:
       - ./deploy/local/dex.yaml:/etc/dex/archeion.yaml:ro
 
+  storage:
+    image: rustfs/rustfs:1.0.4@sha256:ed9210d6411d77ffceb70d94b964a3cb7d225983368bc25bebe01e995293dcc2
+    environment:
+      RUSTFS_ACCESS_KEY: archeion-local
+      RUSTFS_SECRET_KEY: change-me-local-storage-secret
+    # Only the S3 API is published; the web console (port 9001) stays inside the container.
+    ports:
+      - 127.0.0.1:9000:9000
+    volumes:
+      - storage-data:/data
+
 volumes:
   postgres-data:
+  storage-data:
