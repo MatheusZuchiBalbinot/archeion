@@ -1,0 +1,93 @@
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
+
+import { errorResponseSchema } from '@archeion/shared';
+
+import { buildTestApp, type TestApp } from '../../test/buildTestApp';
+
+const ECHO_PATH = '/test/echo';
+const FAILURE_PATH = '/test/failure';
+const INTERNAL_DETAIL = 'connection to 10.0.0.5 refused';
+const PINO_ERROR_LEVEL = 50;
+// Over the 64 KiB body limit.
+const OVERSIZED_BODY = JSON.stringify({ name: 'x'.repeat(70 * 1024) });
+
+describe('error handling', () => {
+	let testApp: TestApp;
+
+	beforeEach(async () => {
+		testApp = await buildTestApp();
+		registerTestRoutes(testApp.app);
+	});
+
+	afterEach(async () => {
+		await testApp.app.close();
+	});
+
+	it('answers an unknown route with not_found', async () => {
+		const response = await testApp.app.inject({ method: 'GET', url: '/api/nothing-here' });
+
+		expect(response.statusCode).toBe(404);
+		expect(readErrorCode(response.json())).toBe('not_found');
+	});
+
+	it('answers a body that fails its schema with validation_failed', async () => {
+		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, payload: { name: '' } });
+
+		expect(response.statusCode).toBe(400);
+		expect(readErrorCode(response.json())).toBe('validation_failed');
+	});
+
+	it('answers malformed JSON with bad_request', async () => {
+		const headers = { 'content-type': 'application/json' };
+		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers, payload: '{"name":' });
+
+		expect(response.statusCode).toBe(400);
+		expect(readErrorCode(response.json())).toBe('bad_request');
+	});
+
+	it('answers a body over the limit with payload_too_large', async () => {
+		const headers = { 'content-type': 'application/json' };
+		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers, payload: OVERSIZED_BODY });
+
+		expect(response.statusCode).toBe(413);
+		expect(readErrorCode(response.json())).toBe('payload_too_large');
+	});
+
+	it('answers an unsupported content type with unsupported_media_type', async () => {
+		const headers = { 'content-type': 'application/xml' };
+		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers, payload: '<name>a</name>' });
+
+		expect(response.statusCode).toBe(415);
+		expect(readErrorCode(response.json())).toBe('unsupported_media_type');
+	});
+
+	it('hides the detail of an unexpected error from the client and logs it', async () => {
+		const response = await testApp.app.inject({ method: 'GET', url: FAILURE_PATH });
+		const loggedErrors = testApp.readLogs().filter(isErrorLog);
+
+		expect(response.statusCode).toBe(500);
+		expect(errorResponseSchema.parse(response.json())).toEqual({ error: { code: 'internal_error', message: 'Internal server error' } });
+		expect(response.body).not.toContain(INTERNAL_DETAIL);
+		expect(JSON.stringify(loggedErrors)).toContain(INTERNAL_DETAIL);
+	});
+});
+
+function registerTestRoutes(app: FastifyInstance): void {
+	const echoSchema = { body: z.object({ name: z.string().min(1) }) };
+
+	app.withTypeProvider<ZodTypeProvider>().post(ECHO_PATH, { schema: echoSchema }, (request) => request.body);
+	app.get(FAILURE_PATH, () => {
+		throw new Error(INTERNAL_DETAIL);
+	});
+}
+
+function readErrorCode(body: unknown): string {
+	return errorResponseSchema.parse(body).error.code;
+}
+
+function isErrorLog(line: Record<string, unknown>): boolean {
+	return line['level'] === PINO_ERROR_LEVEL;
+}
