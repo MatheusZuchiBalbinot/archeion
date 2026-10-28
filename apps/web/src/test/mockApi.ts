@@ -1,0 +1,82 @@
+import { vi } from 'vitest';
+
+import { API_PATHS, folderSchema, meResponseSchema, type FolderDto, type MeResponse } from '@archeion/shared';
+
+export type MockRequest = {
+	readonly method: string;
+	readonly path: string;
+	readonly query: URLSearchParams;
+	readonly body: unknown;
+};
+
+export type MockResponse = {
+	readonly status: number;
+	readonly body: unknown;
+};
+
+// Keyed by "METHOD /path", without the query string.
+export type MockRoutes = Readonly<Record<string, (request: MockRequest) => MockResponse>>;
+
+export type MockApi = {
+	readonly requests: ReadonlyArray<MockRequest>;
+};
+
+export const ROOT_FOLDER_ID = '01900000-0000-7000-8000-000000000001';
+export const ANA: MeResponse = meResponseSchema.parse({
+	id: '01900000-0000-7000-8000-0000000000aa',
+	email: 'ana@example.com',
+	rootFolderId: ROOT_FOLDER_ID,
+});
+export const TEST_API_VERSION = 'test-version';
+
+const FIXED_DATE = '2026-10-28T12:00:00.000Z';
+
+const DEFAULT_ROUTES: MockRoutes = {
+	[`GET ${API_PATHS.health}`]: () => ({ status: 200, body: { status: 'ok', version: TEST_API_VERSION } }),
+};
+
+/**
+ * Answers `fetch` like the API would, route by route; anything unmocked gets the API's 404.
+ * Vitest restores the spy after each test.
+ */
+export function mockApi(routes: MockRoutes): MockApi {
+	const requests: MockRequest[] = [];
+	const allRoutes: MockRoutes = { ...DEFAULT_ROUTES, ...routes };
+
+	vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
+
+	async function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+		const url = new URL(urlOf(input), 'http://localhost');
+		const method = init?.method ?? 'GET';
+		const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+		const request = { method, path: url.pathname, query: url.searchParams, body };
+		const route = allRoutes[`${method} ${url.pathname}`];
+		const response = route === undefined ? errorResponse(404, 'not_found') : route(request);
+
+		requests.push(request);
+
+		return new Response(JSON.stringify(response.body), { status: response.status });
+	}
+
+	return { requests };
+}
+
+export function errorResponse(status: number, code: string): MockResponse {
+	return { status, body: { error: { code, message: code } } };
+}
+
+export function okResponse(body: unknown): MockResponse {
+	return { status: 200, body };
+}
+
+export function folder(id: string, parentId: string | null, name: string): FolderDto {
+	return folderSchema.parse({ id, parentId, name, createdAt: FIXED_DATE, updatedAt: FIXED_DATE });
+}
+
+function urlOf(input: RequestInfo | URL): string {
+	if (typeof input === 'string') {
+		return input;
+	}
+
+	return input instanceof URL ? input.href : input.url;
+}

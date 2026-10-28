@@ -4,13 +4,12 @@ import type { HealthResponse } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { getHealth } from '@/api/healthApi';
+import { QUERY_KEYS } from '@/api/queryKeys';
 
 export type ApiHealth = { status: 'loading' } | { status: 'ready'; version: string } | { status: 'unavailable' };
 
-const HEALTH_QUERY_KEY = ['health'] as const;
-
 export function useApiHealth(): ApiHealth {
-	const { data } = useQuery({ queryKey: HEALTH_QUERY_KEY, queryFn: getHealth });
+	const { data } = useQuery({ queryKey: QUERY_KEYS.health, queryFn: getHealth });
 
 	return toApiHealth(data);
 }

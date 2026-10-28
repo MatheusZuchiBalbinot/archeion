@@ -3,16 +3,33 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
+import { API_PATHS, fillApiPath } from '@archeion/shared';
+
+import { ROUTES } from '@/app/routes';
 import { STORAGE_KEYS } from '@/app/storageKeys';
 import { LOCALES } from '@/i18n/i18n';
-import { mockFetchFailure } from '@/test/mockFetch';
+import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, TEST_API_VERSION, type MockRoutes } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
 
 const UNKNOWN_PATH = '/no-such-page';
 
+// A signed-in person whose root folder is empty; `signedIn` turns false once they sign out.
+function signedInRoutes(session: { signedIn: boolean }): MockRoutes {
+	return {
+		[`GET ${API_PATHS.me}`]: () => (session.signedIn ? okResponse(ANA) : errorResponse(401, 'unauthorized')),
+		[`GET ${fillApiPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
+		[`GET ${fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+		[`POST ${API_PATHS.signOut}`]: () => {
+			session.signedIn = false;
+
+			return okResponse({ logoutUrl: null });
+		},
+	};
+}
+
 describe('AppLayout', () => {
 	it('makes the skip link the first Tab stop and points it at the main landmark', async () => {
-		mockFetchFailure();
+		mockApi({});
 		renderRoute(UNKNOWN_PATH);
 
 		const user = userEvent.setup();
@@ -25,27 +42,27 @@ describe('AppLayout', () => {
 	});
 
 	it('moves focus to the new page heading after a navigation', async () => {
-		mockFetchFailure();
+		mockApi(signedInRoutes({ signedIn: true }));
 		renderRoute(UNKNOWN_PATH);
 
 		const user = userEvent.setup();
 
 		await user.click(screen.getByRole('link', { name: i18n.t('notFound.backHome') }));
 
-		const homeHeading = await screen.findByRole('heading', { level: 1, name: i18n.t('home.heading') });
+		const heading = await screen.findByRole('heading', { level: 1, name: i18n.t('folders.rootName') });
 
-		expect(document.activeElement).toBe(homeHeading);
+		expect(document.activeElement).toBe(heading);
 	});
 
 	it('keeps the browser focus on the first load', () => {
-		mockFetchFailure();
+		mockApi({});
 		renderRoute(UNKNOWN_PATH);
 
 		expect(document.activeElement).toBe(document.body);
 	});
 
 	it('switches the language, updates <html lang> and remembers the choice', async () => {
-		mockFetchFailure();
+		mockApi({});
 		renderRoute(UNKNOWN_PATH);
 
 		const user = userEvent.setup();
@@ -55,5 +72,39 @@ describe('AppLayout', () => {
 		expect(await screen.findByRole('heading', { level: 1, name: LOCALES.en.notFound.heading })).toBeDefined();
 		expect(document.documentElement.lang).toBe('en');
 		expect(localStorage.getItem(STORAGE_KEYS.language)).toBe('en');
+	});
+
+	it('shows the API version in the footer', async () => {
+		mockApi({});
+		renderRoute(UNKNOWN_PATH);
+
+		expect(await screen.findByText(i18n.t('layout.apiHealth.ready', { version: TEST_API_VERSION }))).toBeDefined();
+	});
+
+	it('shows who is signed in and signs them out to the sign-in page', async () => {
+		const api = mockApi(signedInRoutes({ signedIn: true }));
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		expect(await screen.findByText(i18n.t('session.signedInAs', { email: ANA.email }))).toBeDefined();
+		await user.click(screen.getByRole('button', { name: i18n.t('session.signOut') }));
+
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('signIn.heading') })).toBeDefined();
+		expect(api.requests.some((request) => request.method === 'POST' && request.path === API_PATHS.signOut)).toBe(true);
+		expect(screen.queryByText(i18n.t('session.signedInAs', { email: ANA.email }))).toBeNull();
+	});
+
+	it('stays signed in and says so when signing out fails', async () => {
+		mockApi({ ...signedInRoutes({ signedIn: true }), [`POST ${API_PATHS.signOut}`]: () => errorResponse(500, 'internal_error') });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('session.signOut') }));
+
+		expect(await screen.findByText(i18n.t('session.signOutFailed'))).toBeDefined();
+		expect(screen.getByRole('heading', { level: 1, name: i18n.t('folders.rootName') })).toBeDefined();
 	});
 });

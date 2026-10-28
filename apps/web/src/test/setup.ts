@@ -3,6 +3,8 @@ import { afterEach, beforeAll } from 'vitest';
 
 import { changeLanguage, initI18n } from '@/i18n/i18n';
 
+installDialogShim();
+
 beforeAll(async () => {
 	await initI18n();
 });
@@ -13,3 +15,20 @@ afterEach(async () => {
 	await changeLanguage('pt-BR');
 	localStorage.clear();
 });
+
+// jsdom (checked on version 30) has no showModal or close. The shim only toggles `open`, so
+// tests can reach the dialog content; the browser's modal behavior (focus trap, inert page,
+// Escape turning into `cancel`) is checked by hand.
+function installDialogShim(): void {
+	if (typeof HTMLDialogElement.prototype.showModal === 'function') {
+		return;
+	}
+
+	HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement): void {
+		this.setAttribute('open', '');
+	};
+
+	HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement): void {
+		this.removeAttribute('open');
+	};
+}

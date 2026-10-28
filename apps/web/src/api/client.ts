@@ -7,13 +7,23 @@ export type ApiErrorCode = ErrorCode | 'network_error' | 'invalid_response';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorCode };
 
-const JSON_HEADERS = { accept: 'application/json' } as const;
+export type ApiRequest<T> = {
+	readonly method: 'GET' | 'POST' | 'PATCH';
+	readonly path: string;
+	readonly schema: z.ZodType<T>;
+	readonly body?: unknown;
+	readonly query?: Readonly<Record<string, string>>;
+};
+
+const ACCEPT_JSON = { accept: 'application/json' } as const;
+const SEND_JSON = { ...ACCEPT_JSON, 'content-type': 'application/json' } as const;
 
 /**
- * GETs a JSON resource and parses it at the boundary. Never throws: every failure is an `ApiResult`.
+ * Calls the API and parses the answer at the boundary. Never throws: every failure is an `ApiResult`.
+ * The session travels in its cookie, and the browser adds the `Origin` the API checks.
  */
-export async function getJson<T>(path: string, schema: z.ZodType<T>): Promise<ApiResult<T>> {
-	const response = await fetchOrNull(path);
+export async function requestJson<T>(request: ApiRequest<T>): Promise<ApiResult<T>> {
+	const response = await fetchOrNull(request);
 
 	if (response === null) {
 		return { ok: false, error: 'network_error' };
@@ -25,7 +35,7 @@ export async function getJson<T>(path: string, schema: z.ZodType<T>): Promise<Ap
 		return { ok: false, error: readErrorCode(body) };
 	}
 
-	const parsed = schema.safeParse(body);
+	const parsed = request.schema.safeParse(body);
 
 	if (!parsed.success) {
 		return { ok: false, error: 'invalid_response' };
@@ -34,13 +44,33 @@ export async function getJson<T>(path: string, schema: z.ZodType<T>): Promise<Ap
 	return { ok: true, data: parsed.data };
 }
 
-async function fetchOrNull(path: string): Promise<Response | null> {
+export function getJson<T>(path: string, schema: z.ZodType<T>, query?: Readonly<Record<string, string>>): Promise<ApiResult<T>> {
+	return requestJson({ method: 'GET', path, schema, query });
+}
+
+async function fetchOrNull<T>(request: ApiRequest<T>): Promise<Response | null> {
+	const hasBody = request.body !== undefined;
+	const init: RequestInit = {
+		method: request.method,
+		headers: hasBody ? SEND_JSON : ACCEPT_JSON,
+		body: hasBody ? JSON.stringify(request.body) : undefined,
+	};
+	const url = buildUrl(request.path, request.query);
+
 	try {
-		return await fetch(path, { headers: JSON_HEADERS });
+		return await fetch(url, init);
 	} catch {
 		// fetch only rejects when no answer arrived (offline, DNS, aborted); the caller reports network_error.
 		return null;
 	}
+}
+
+function buildUrl(path: string, query: Readonly<Record<string, string>> | undefined): string {
+	if (query === undefined) {
+		return path;
+	}
+
+	return `${path}?${new URLSearchParams(query).toString()}`;
 }
 
 async function readJsonOrNull(response: Response): Promise<unknown> {

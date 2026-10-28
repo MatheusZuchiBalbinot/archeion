@@ -8,22 +8,78 @@
 		"languages": {
 			"pt-BR": "Português (Brasil)",
 			"en": "English"
-		}
-	},
-	"home": {
-		"title": "Home",
-		"heading": "Archeion",
-		"intro": "Your files, kept with care.",
+		},
 		"apiHealth": {
 			"loading": "Checking the API…",
 			"ready": "API at version {{version}}.",
 			"unavailable": "The API did not answer."
 		}
 	},
+	"session": {
+		"checking": "Checking your session…",
+		"unavailable": "Archeion cannot be reached right now.",
+		"retry": "Try again",
+		"signedInAs": "Signed in as {{email}}",
+		"signOut": "Sign out",
+		"signOutEverywhere": "Sign out of all devices",
+		"signOutFailed": "Could not sign out. Try again."
+	},
+	"signIn": {
+		"title": "Sign in",
+		"heading": "Sign in to Archeion",
+		"intro": "Use the account you were invited with.",
+		"action": "Sign in",
+		"failed": "Could not sign in. Try again."
+	},
+	"folders": {
+		"rootName": "My files",
+		"breadcrumbLabel": "Folder path",
+		"newFolder": "New folder",
+		"empty": "This folder is empty.",
+		"loading": "Loading…",
+		"loadFailed": "This folder could not be loaded.",
+		"loadMore": "Load more",
+		"notFound": "Folder not found",
+		"rename": "Rename",
+		"renameLabel": "Rename {{name}}",
+		"move": "Move",
+		"moveLabel": "Move {{name}}",
+		"nameDialog": {
+			"createTitle": "New folder",
+			"renameTitle": "Rename folder",
+			"nameLabel": "Name",
+			"submitCreate": "Create",
+			"submitRename": "Rename",
+			"cancel": "Cancel"
+		},
+		"moveDialog": {
+			"title": "Move “{{name}}”",
+			"location": "Destination: {{name}}",
+			"pathLabel": "Back to",
+			"open": "Open {{name}}",
+			"noSubfolders": "No other folder in here.",
+			"submit": "Move here",
+			"cancel": "Cancel"
+		},
+		"errors": {
+			"invalidName": "Use 1 to 255 characters, no / or \\, and a name other than . and ..",
+			"nameConflict": "A folder with this name already exists here.",
+			"invalidMove": "A folder cannot go inside itself.",
+			"generic": "Something went wrong. Try again."
+		},
+		"toasts": {
+			"created": "Folder “{{name}}” created.",
+			"renamed": "Folder renamed to “{{name}}”.",
+			"moved": "Folder “{{name}}” moved."
+		}
+	},
+	"toast": {
+		"dismiss": "Dismiss"
+	},
 	"notFound": {
 		"title": "Page not found",
 		"heading": "Page not found",
 		"description": "The address you opened does not exist.",
-		"backHome": "Back to home"
+		"backHome": "Back to My files"
 	}
 }

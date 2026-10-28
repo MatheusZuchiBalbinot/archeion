@@ -1,0 +1,64 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+
+import type { SignOutResponse } from '@archeion/shared';
+
+import type { ApiResult } from '@/api/client';
+import { signOut, signOutEverywhere } from '@/api/sessionApi';
+import { ROUTES } from '@/app/routes';
+import { useToast } from '@/components/toast/toastContext';
+import { isHttpUrl } from '@/lib/url';
+
+export type SignOutScope = 'thisDevice' | 'everywhere';
+
+export type SignOutControls = {
+	readonly signOutFrom: (scope: SignOutScope) => void;
+	readonly isSigningOut: boolean;
+};
+
+const SIGN_OUT_REQUESTS: Readonly<Record<SignOutScope, () => Promise<ApiResult<SignOutResponse>>>> = {
+	thisDevice: signOut,
+	everywhere: signOutEverywhere,
+};
+
+export function useSignOut(): SignOutControls {
+	const { t } = useTranslation();
+	const queryClient = useQueryClient();
+	const navigate = useNavigate();
+	const { showToast } = useToast();
+	const [isSigningOut, setIsSigningOut] = useState(false);
+
+	async function signOutAndLeave(scope: SignOutScope): Promise<void> {
+		setIsSigningOut(true);
+
+		const result = await SIGN_OUT_REQUESTS[scope]();
+
+		setIsSigningOut(false);
+
+		// A session that had already ended is as good as a successful sign-out.
+		const hasSignedOut = result.ok || result.error === 'unauthorized';
+
+		if (!hasSignedOut) {
+			showToast({ tone: 'error', message: t('session.signOutFailed') });
+
+			return;
+		}
+
+		// Nothing of the person who left may stay in the cache for the next one.
+		queryClient.clear();
+
+		const logoutUrl = result.ok ? result.data.logoutUrl : null;
+
+		if (logoutUrl !== null && isHttpUrl(logoutUrl)) {
+			window.location.assign(logoutUrl);
+
+			return;
+		}
+
+		await navigate(ROUTES.signIn, { replace: true });
+	}
+
+	return { signOutFrom: (scope) => void signOutAndLeave(scope), isSigningOut };
+}

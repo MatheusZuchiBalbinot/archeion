@@ -1,0 +1,9 @@
+// Every TanStack Query key in one place; `folders` prefixes all folder queries so a change can
+// invalidate them together.
+export const QUERY_KEYS = {
+	health: ['health'],
+	me: ['me'],
+	folders: ['folders'],
+	folderChildren: (folderId: string) => ['folders', folderId, 'children'] as const,
+	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
+} as const;

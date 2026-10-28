@@ -8,22 +8,78 @@
 		"languages": {
 			"pt-BR": "Português (Brasil)",
 			"en": "English"
-		}
-	},
-	"home": {
-		"title": "Início",
-		"heading": "Archeion",
-		"intro": "Seus arquivos, guardados com cuidado.",
+		},
 		"apiHealth": {
 			"loading": "Conferindo a API…",
 			"ready": "API na versão {{version}}.",
 			"unavailable": "A API não respondeu."
 		}
 	},
+	"session": {
+		"checking": "Conferindo sua sessão…",
+		"unavailable": "Não foi possível falar com o Archeion agora.",
+		"retry": "Tentar de novo",
+		"signedInAs": "Conectado como {{email}}",
+		"signOut": "Sair",
+		"signOutEverywhere": "Sair de todos os dispositivos",
+		"signOutFailed": "Não foi possível sair. Tente de novo."
+	},
+	"signIn": {
+		"title": "Entrar",
+		"heading": "Entrar no Archeion",
+		"intro": "Use a conta que você recebeu por convite.",
+		"action": "Entrar",
+		"failed": "Não foi possível entrar. Tente de novo."
+	},
+	"folders": {
+		"rootName": "Meus arquivos",
+		"breadcrumbLabel": "Caminho da pasta",
+		"newFolder": "Nova pasta",
+		"empty": "Esta pasta está vazia.",
+		"loading": "Carregando…",
+		"loadFailed": "Não foi possível carregar esta pasta.",
+		"loadMore": "Carregar mais",
+		"notFound": "Pasta não encontrada",
+		"rename": "Renomear",
+		"renameLabel": "Renomear {{name}}",
+		"move": "Mover",
+		"moveLabel": "Mover {{name}}",
+		"nameDialog": {
+			"createTitle": "Nova pasta",
+			"renameTitle": "Renomear pasta",
+			"nameLabel": "Nome",
+			"submitCreate": "Criar",
+			"submitRename": "Renomear",
+			"cancel": "Cancelar"
+		},
+		"moveDialog": {
+			"title": "Mover “{{name}}”",
+			"location": "Destino: {{name}}",
+			"pathLabel": "Voltar para",
+			"open": "Abrir {{name}}",
+			"noSubfolders": "Nenhuma outra pasta aqui dentro.",
+			"submit": "Mover para cá",
+			"cancel": "Cancelar"
+		},
+		"errors": {
+			"invalidName": "Use de 1 a 255 caracteres, sem / nem \\, e um nome diferente de . e ..",
+			"nameConflict": "Já existe uma pasta com esse nome aqui.",
+			"invalidMove": "Uma pasta não pode ir para dentro dela mesma.",
+			"generic": "Algo deu errado. Tente de novo."
+		},
+		"toasts": {
+			"created": "Pasta “{{name}}” criada.",
+			"renamed": "Pasta renomeada para “{{name}}”.",
+			"moved": "Pasta “{{name}}” movida."
+		}
+	},
+	"toast": {
+		"dismiss": "Fechar"
+	},
 	"notFound": {
 		"title": "Página não encontrada",
 		"heading": "Página não encontrada",
 		"description": "O endereço que você abriu não existe.",
-		"backHome": "Voltar para o início"
+		"backHome": "Voltar para Meus arquivos"
 	}
 }

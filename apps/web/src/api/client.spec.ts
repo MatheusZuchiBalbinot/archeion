@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { mockFetchFailure, mockFetchResponse } from '@/test/mockFetch';
 
-import { getJson } from './client';
+import { getJson, requestJson } from './client';
 
 const itemSchema = z.object({ name: z.string() });
 
@@ -46,5 +46,16 @@ describe('getJson', () => {
 		const result = await getJson('/api/item', itemSchema);
 
 		expect(result).toEqual({ ok: false, error: 'network_error' });
+	});
+
+	it('sends a body as JSON, with the method and the query string', async () => {
+		mockFetchResponse(200, JSON.stringify({ name: 'report.pdf' }));
+
+		await requestJson({ method: 'PATCH', path: '/api/item', schema: itemSchema, body: { name: 'report.pdf' }, query: { cursor: 'abc' } });
+
+		const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
+
+		expect(url).toBe('/api/item?cursor=abc');
+		expect(init).toMatchObject({ method: 'PATCH', body: '{"name":"report.pdf"}', headers: { 'content-type': 'application/json' } });
 	});
 });

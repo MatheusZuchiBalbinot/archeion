@@ -1,0 +1,72 @@
+import { useCallback, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { ToastContext, type ToastInput } from './toastContext';
+import { useAutoDismiss } from './useAutoDismiss';
+
+type Toast = ToastInput & { readonly id: number };
+
+type ToastItemProps = {
+	readonly toast: Toast;
+	readonly onDismiss: (id: number) => void;
+};
+
+const MAX_VISIBLE_TOASTS = 3;
+// Successes fade after a while; errors stay until the person closes them.
+const SUCCESS_DURATION_MS = 6000;
+
+export default function ToastProvider({ children }: { readonly children: ReactNode }): ReactElement {
+	const [toasts, setToasts] = useState<ReadonlyArray<Toast>>([]);
+	const nextIdRef = useRef(0);
+
+	const showToast = useCallback((toast: ToastInput) => {
+		const id = nextIdRef.current;
+
+		nextIdRef.current += 1;
+		setToasts((current) => [...current, { ...toast, id }].slice(-MAX_VISIBLE_TOASTS));
+	}, []);
+
+	const dismissToast = useCallback((id: number) => {
+		setToasts((current) => current.filter((toast) => toast.id !== id));
+	}, []);
+
+	// Stable, so components can call showToast from effects without re-running them.
+	const toastApi = useMemo(() => ({ showToast }), [showToast]);
+	const successes = toasts.filter((toast) => toast.tone === 'success');
+	const errors = toasts.filter((toast) => toast.tone === 'error');
+
+	return (
+		<ToastContext value={toastApi}>
+			{children}
+			{/* Both regions are always in the DOM: screen readers only announce what changes inside a live region. */}
+			<div className="toast-region">
+				<div role="status">
+					{successes.map((toast) => (
+						<ToastItem key={toast.id} toast={toast} onDismiss={dismissToast} />
+					))}
+				</div>
+				<div role="alert">
+					{errors.map((toast) => (
+						<ToastItem key={toast.id} toast={toast} onDismiss={dismissToast} />
+					))}
+				</div>
+			</div>
+		</ToastContext>
+	);
+}
+
+function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
+	const { t } = useTranslation();
+	const delayMs = toast.tone === 'success' ? SUCCESS_DURATION_MS : null;
+
+	useAutoDismiss(() => onDismiss(toast.id), delayMs);
+
+	return (
+		<div className={`toast toast-${toast.tone}`}>
+			<p>{toast.message}</p>
+			<button type="button" className="button button-quiet" onClick={() => onDismiss(toast.id)}>
+				{t('toast.dismiss')}
+			</button>
+		</div>
+	);
+}
