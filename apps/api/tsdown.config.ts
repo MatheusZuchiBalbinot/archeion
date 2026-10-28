@@ -2,8 +2,9 @@ import { defineConfig } from 'tsdown';
 
 // @archeion/shared is a devDependency on purpose: it is TypeScript source, so it is
 // bundled here, and the production install (`pnpm deploy --prod`) leaves it out.
+// Two entries: the API, and the migration runner the deploy calls before switching versions.
 export default defineConfig({
-	entry: ['src/main.ts'],
+	entry: { main: 'src/main.ts', migrate: 'src/infrastructure/database/migrate.ts' },
 	format: 'esm',
 	platform: 'node',
 	target: 'node24',

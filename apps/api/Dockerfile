@@ -29,6 +29,8 @@ WORKDIR /app
 COPY --from=build --chown=node:node /prod/api/package.json ./
 COPY --from=build --chown=node:node /prod/api/node_modules ./node_modules
 COPY --from=build --chown=node:node /prod/api/dist ./dist
+# Read at run time by dist/migrate.mjs (`node dist/migrate.mjs`, as the migrator role).
+COPY --from=build --chown=node:node /prod/api/drizzle ./drizzle
 
 # Last, so a new version only rebuilds this layer.
 ARG APP_VERSION=dev
