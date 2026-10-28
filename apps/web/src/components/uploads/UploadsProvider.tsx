@@ -1,0 +1,36 @@
+import type { ReactElement, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { isFinished, UploadsContext } from './uploadsContext';
+import { announceFinished } from './uploadTexts';
+import { useUploadQueue } from './useUploadQueue';
+import { useWarnBeforeUnload } from './useWarnBeforeUnload';
+
+type UploadsProviderProps = {
+	readonly children: ReactNode;
+};
+
+/**
+ * Keeps the uploads going while the person moves between pages of the session; signing out ends
+ * them. The live region announces each file as it finishes, on whatever page is open, and is
+ * rendered even when empty, because screen readers only announce changes.
+ */
+export default function UploadsProvider({ children }: UploadsProviderProps): ReactElement {
+	const { t, i18n } = useTranslation();
+	const uploads = useUploadQueue();
+	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const lastFinished = uploads.uploads.findLast(isFinished);
+	const announcement = lastFinished === undefined ? '' : announceFinished(lastFinished, t, locale);
+	const hasUnfinished = uploads.uploads.some((upload) => !isFinished(upload));
+
+	useWarnBeforeUnload(hasUnfinished);
+
+	return (
+		<UploadsContext value={uploads}>
+			{children}
+			<div role="status" className="visually-hidden">
+				{announcement}
+			</div>
+		</UploadsContext>
+	);
+}

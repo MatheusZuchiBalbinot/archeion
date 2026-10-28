@@ -97,6 +97,7 @@
 		"choose": "Enviar arquivos",
 		"heading": "Envios",
 		"progressLabel": "Enviando {{name}}",
+		"destination": "para {{folder}}",
 		"clearFinished": "Limpar concluídos",
 		"status": {
 			"waiting": "Na fila",

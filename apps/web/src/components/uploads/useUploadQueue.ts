@@ -4,34 +4,16 @@ import { useEffect, useRef, useState } from 'react';
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { completeUpload, sendToStorage, startUpload } from '@/api/uploadsApi';
+import { checkBeforeUpload, uploadFailureOf } from '@/domain/uploadFailures';
 
-import { checkBeforeUpload, uploadFailureOf, type UploadFailure } from '../uploadFailures';
-
-export type UploadState =
-	| { status: 'waiting' }
-	| { status: 'sending'; progress: number }
-	| { status: 'checking' }
-	| { status: 'done' }
-	| { status: 'failed'; failure: UploadFailure };
-
-export type Upload = {
-	readonly id: number;
-	readonly name: string;
-	readonly state: UploadState;
-};
-
-export type FileUploads = {
-	readonly uploads: ReadonlyArray<Upload>;
-	readonly enqueue: (files: ReadonlyArray<File>) => void;
-	readonly clearFinished: () => void;
-};
+import { isFinished, type Upload, type UploadDestination, type Uploads, type UploadState } from './uploadsContext';
 
 /**
- * Sends files to a folder one at a time: ticket from the API, bytes straight to storage, then the
- * API's content check. Leaving the folder cancels what is still in flight; an abandoned upload is
+ * Sends files one at a time: ticket from the API, bytes straight to storage, then the API's
+ * content check. Unmounting (signing out) cancels what is still in flight; an abandoned upload is
  * freed by the API later on.
  */
-export function useFileUploads(folderId: string): FileUploads {
+export function useUploadQueue(): Uploads {
 	const queryClient = useQueryClient();
 	const [uploads, setUploads] = useState<ReadonlyArray<Upload>>([]);
 	const queueRef = useRef<Promise<void>>(Promise.resolve());
@@ -50,7 +32,7 @@ export function useFileUploads(folderId: string): FileUploads {
 		setUploads((current) => current.map((upload) => (upload.id === id ? { ...upload, state } : upload)));
 	}
 
-	async function upload(id: number, file: File): Promise<void> {
+	async function upload(id: number, file: File, folderId: string): Promise<void> {
 		const signal = abortControllerRef.current.signal;
 		const earlyFailure = checkBeforeUpload(file);
 
@@ -91,15 +73,17 @@ export function useFileUploads(folderId: string): FileUploads {
 		updateState(id, { status: 'failed', failure: uploadFailureOf(result.error) });
 	}
 
-	function enqueue(files: ReadonlyArray<File>): void {
+	function enqueue(files: ReadonlyArray<File>, destination: UploadDestination): void {
 		const added = files.map((file) => ({ id: takeId(), file }));
-		const waiting: ReadonlyArray<Upload> = added.map(({ id, file }) => ({ id, name: file.name, state: { status: 'waiting' } }));
+		const waiting: ReadonlyArray<Upload> = added.map(({ id, file }) => ({ id, name: file.name, destination, state: { status: 'waiting' } }));
 
 		setUploads((current) => [...current, ...waiting]);
 
 		for (const { id, file } of added) {
 			// The catch keeps the queue going: one file failing unexpectedly must not stop the next ones.
-			queueRef.current = queueRef.current.then(() => upload(id, file)).catch(() => updateState(id, { status: 'failed', failure: 'generic' }));
+			queueRef.current = queueRef.current
+				.then(() => upload(id, file, destination.folderId))
+				.catch(() => updateState(id, { status: 'failed', failure: 'generic' }));
 		}
 	}
 
@@ -110,12 +94,8 @@ export function useFileUploads(folderId: string): FileUploads {
 	}
 
 	function clearFinished(): void {
-		setUploads((current) => current.filter(isUnfinished));
+		setUploads((current) => current.filter((upload) => !isFinished(upload)));
 	}
 
 	return { uploads, enqueue, clearFinished };
-}
-
-function isUnfinished(upload: Upload): boolean {
-	return upload.state.status !== 'done' && upload.state.status !== 'failed';
 }

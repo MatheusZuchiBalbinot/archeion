@@ -5,12 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillApiPath } from '@archeion/shared';
 
-import { ROUTES } from '@/app/routes';
+import { folderRoute, ROUTES } from '@/app/routes';
 import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { installFakeStorage } from '@/test/fakeStorage';
+import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
 import { errorResponse, file, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
-import { findRequest, mockDrive, STORAGE_URL, UPLOAD_ID } from '@/test/mockDrive';
+import { findRequest, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
 // Following a download link is browser navigation, which jsdom cannot do.
@@ -80,6 +80,31 @@ describe('files in a folder', () => {
 		expect(sentFields.map(([name]) => name)).toEqual(['key', 'policy', 'Content-Type', 'file']);
 		expect(findRequest(api, 'POST', COMPLETE_PATH)).toBeDefined();
 		expect(await screen.findAllByText('relatório.pdf')).toHaveLength(2);
+	});
+
+	it('keeps uploading after the person leaves the folder, and says where the file went', async () => {
+		const storage = installHeldStorage(STORAGE_ACCEPTED);
+		const trashListing = { [`GET ${API_PATHS.trash}`]: () => okResponse({ items: [], nextCursor: null }) };
+		const api = mockDrive({ extraRoutes: trashListing });
+		const user = userEvent.setup();
+
+		renderRoute(folderRoute(WORK.id));
+		await chooseFiles(pdfNamed('relatório.pdf'));
+		await vi.waitFor(() => expect(storage.sent).toHaveLength(1));
+		await user.click(screen.getByRole('link', { name: i18n.t('nav.trash') }));
+		await screen.findByRole('heading', { level: 1, name: i18n.t('trash.title') });
+		expect(isLeavingThePageQuestioned()).toBe(true);
+		storage.release();
+
+		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'relatório.pdf' }));
+		expect(findRequest(api, 'POST', COMPLETE_PATH)).toBeDefined();
+		expect(isLeavingThePageQuestioned()).toBe(false);
+
+		await user.click(screen.getByRole('link', { name: i18n.t('app.name') }));
+
+		const panel = await screen.findByRole('region', { name: i18n.t('uploads.heading') });
+
+		expect(within(panel).getByText(i18n.t('uploads.destination', { folder: 'Trabalho' }))).toBeDefined();
 	});
 
 	it('refuses a file type before calling the API', async () => {
@@ -281,6 +306,15 @@ describe('files in a folder', () => {
 		await expectNoAxeViolations();
 	});
 });
+
+// The browser asks before closing the tab when a beforeunload listener cancels the event.
+function isLeavingThePageQuestioned(): boolean {
+	const event = new Event('beforeunload', { cancelable: true });
+
+	window.dispatchEvent(event);
+
+	return event.defaultPrevented;
+}
 
 async function expectAnnouncement(text: string): Promise<void> {
 	await screen.findByText(text, { selector: '.visually-hidden' });

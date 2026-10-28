@@ -9,12 +9,40 @@ export type FakeStorage = {
 	readonly sent: ReadonlyArray<SentForm>;
 };
 
+export type HeldStorage = FakeStorage & {
+	// Answers every form sent so far.
+	readonly release: () => void;
+};
+
+type Answer = () => void;
+
 /**
  * Replaces XMLHttpRequest, which only the direct upload to storage uses. Each form sent reports
  * half and then all of its progress, and is answered with `status`. Vitest restores the global
  * after each test (`unstubGlobals`).
  */
 export function installFakeStorage(status: number): FakeStorage {
+	return stubXmlHttpRequest(status, queueMicrotask);
+}
+
+/**
+ * Like `installFakeStorage`, but each form waits for `release`: an upload stays in flight for as
+ * long as the test needs.
+ */
+export function installHeldStorage(status: number): HeldStorage {
+	const held: Answer[] = [];
+	const storage = stubXmlHttpRequest(status, (answer) => held.push(answer));
+
+	function release(): void {
+		for (const answer of held.splice(0)) {
+			answer();
+		}
+	}
+
+	return { ...storage, release };
+}
+
+function stubXmlHttpRequest(status: number, scheduleAnswer: (answer: Answer) => void): FakeStorage {
 	const sent: SentForm[] = [];
 
 	class FakeXMLHttpRequest {
@@ -33,7 +61,7 @@ export function installFakeStorage(status: number): FakeStorage {
 
 		send(body: FormData): void {
 			sent.push({ url: this.url, fields: [...body.entries()] });
-			queueMicrotask(() => this.answer());
+			scheduleAnswer(() => this.answer());
 		}
 
 		abort(): void {

@@ -7,11 +7,12 @@ import type { FileDto, FolderDto, NodeDto, NodeName } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { ROUTES } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
+import UploadPanel from '@/components/uploads/UploadPanel';
+import { useUploads } from '@/components/uploads/uploadsContext';
 import { isRootFolder } from '@/domain/folders';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import { useFileDownload } from '../hooks/useFileDownload';
-import { useFileUploads } from '../hooks/useFileUploads';
 import { useFolderChildren } from '../hooks/useFolderChildren';
 import { useFolderMutations } from '../hooks/useFolderMutations';
 import { useFolderPath, type FolderPathState } from '../hooks/useFolderPath';
@@ -21,7 +22,6 @@ import FolderChildrenSection from './FolderChildrenSection';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
 import ShareDialog from './ShareDialog';
-import UploadPanel from './UploadPanel';
 
 type FolderViewProps = {
 	readonly folderId: string;
@@ -35,7 +35,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const path = useFolderPath(folderId);
 	const listing = useFolderChildren(folderId);
 	const folderMutations = useFolderMutations();
-	const fileUploads = useFileUploads(folderId);
+	const { enqueue } = useUploads();
 	const downloadFile = useFileDownload();
 	const trashNode = useMoveToTrash();
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -51,7 +51,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	function handleFilesChosen(event: ChangeEvent<HTMLInputElement>): void {
 		const files = Array.from(event.target.files ?? []);
 
-		fileUploads.enqueue(files);
+		enqueue(files, { folderId, folderName: title });
 		// Cleared so that choosing the same file again still fires a change.
 		event.target.value = '';
 	}
@@ -124,7 +124,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 						</button>
 						<input ref={fileInputRef} type="file" multiple hidden onChange={handleFilesChosen} />
 					</div>
-					<UploadPanel uploads={fileUploads.uploads} onClearFinished={fileUploads.clearFinished} />
+					<UploadPanel currentFolderId={folderId} />
 					<FolderChildrenSection
 						listing={listing}
 						onRename={(node) => setActiveDialog({ type: 'rename', node })}

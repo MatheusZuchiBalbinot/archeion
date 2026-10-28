@@ -97,6 +97,7 @@
 		"choose": "Upload files",
 		"heading": "Uploads",
 		"progressLabel": "Uploading {{name}}",
+		"destination": "to {{folder}}",
 		"clearFinished": "Clear finished",
 		"status": {
 			"waiting": "Waiting",
