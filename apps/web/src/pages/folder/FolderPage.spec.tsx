@@ -20,6 +20,7 @@ describe('FolderPage', () => {
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('folders.rootName') })).toBeDefined();
 		expect((await screen.findByRole('link', { name: 'Trabalho' })).getAttribute('href')).toBe(folderRoute(WORK.id));
 		expect(screen.getByRole('link', { name: 'Casa' })).toBeDefined();
+		expect(screen.queryByRole('navigation', { name: i18n.t('folders.breadcrumbLabel') })).toBeNull();
 		expect(document.title).toBe(`${i18n.t('folders.rootName')} · Archeion`);
 	});
 

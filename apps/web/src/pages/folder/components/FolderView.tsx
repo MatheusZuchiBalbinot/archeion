@@ -103,7 +103,8 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 
 	return (
 		<>
-			{path.status === 'ready' && <FolderBreadcrumbs path={path.items} />}
+			{/* At the root the path would only repeat the heading. */}
+			{path.status === 'ready' && path.items.length > 1 && <FolderBreadcrumbs path={path.items} />}
 			{/* Always rendered, with a loading title at first, so focus can land on it right after navigating. */}
 			<h1 tabIndex={-1}>{title}</h1>
 			{path.status === 'notFound' && (

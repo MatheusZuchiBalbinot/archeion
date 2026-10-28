@@ -68,6 +68,12 @@ a {
 	outline-offset: 2px;
 }
 
+/* Headings and regions that only take focus from code (after navigating, or from the skip link)
+   are not controls: a ring around them reads as something to press. */
+[tabindex='-1']:focus {
+	outline: none;
+}
+
 .skip-link {
 	position: absolute;
 	top: var(--space-2);
@@ -257,6 +263,7 @@ a {
 
 .row-actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: var(--space-1);
 }
 
@@ -286,6 +293,10 @@ a {
 	flex-wrap: wrap;
 	gap: var(--space-2);
 	margin-top: var(--space-4);
+}
+
+.dialog-actions + .field {
+	margin-top: var(--space-3);
 }
 
 .move-location {

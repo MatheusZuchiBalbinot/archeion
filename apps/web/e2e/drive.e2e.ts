@@ -71,6 +71,16 @@ test('reads the folder path to a screen reader without its separators', async ({
 	expect(await folderPath.ariaSnapshot()).not.toMatch(/text: \//);
 });
 
+test('fits a 320 px wide screen without scrolling sideways', async ({ page }) => {
+	await uploadPdf(page, `${unique('estreito')}.pdf`);
+	// 320 CSS px: the width WCAG 1.4.10 asks content to reflow into (1280 px at 400% zoom).
+	await page.setViewportSize({ width: 320, height: 640 });
+
+	const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+	expect(overflow).toBe(0);
+});
+
 test('works from the keyboard: the dialog takes focus, keeps it, closes on Escape and gives it back', async ({ page }) => {
 	const opener = page.getByRole('button', { name: 'Nova pasta' });
 	const name = unique('Pelo teclado');
