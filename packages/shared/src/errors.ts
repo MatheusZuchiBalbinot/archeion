@@ -15,6 +15,7 @@ export const errorCodeSchema = z.enum([
 	'name_conflict',
 	'invalid_move',
 	'root_folder_immutable',
+	'item_limit_reached',
 	'payload_too_large',
 	'unsupported_media_type',
 	'internal_error',
