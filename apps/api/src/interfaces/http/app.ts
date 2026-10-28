@@ -6,6 +6,7 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 
 import type { Config } from '../../config';
 import { authRoutes } from './routes/authRoutes';
+import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { sessionRoutes } from './routes/sessionRoutes';
 import type { AppServices } from './appServices';
@@ -56,4 +57,5 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 async function registerSessionScope(scope: FastifyInstance, services: AppServices): Promise<void> {
 	requireSession(scope, services.authenticateSession);
 	await scope.register(sessionRoutes, { identityProvider: services.identityProvider, signOutEverywhere: services.signOutEverywhere });
+	await scope.register(folderRoutes, services);
 }

@@ -1,0 +1,87 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { z } from 'zod';
+
+import {
+	API_PATHS,
+	createFolderRequestSchema,
+	folderPageSchema,
+	folderParamsSchema,
+	folderPathSchema,
+	folderSchema,
+	nodeParamsSchema,
+	pageQuerySchema,
+	updateNodeRequestSchema,
+	type FolderDto,
+	type FolderPage,
+	type FolderPath,
+} from '@archeion/shared';
+
+import type { CreateFolder } from '../../../application/folders/createFolder';
+import type { GetFolderPath } from '../../../application/folders/getFolderPath';
+import type { ListFolderChildren } from '../../../application/folders/listFolderChildren';
+import type { UpdateFolder } from '../../../application/folders/updateFolder';
+import { toFolderDto } from '../folderDto';
+import { getCurrentUser } from '../session';
+
+export type FolderRoutesOptions = {
+	readonly createFolder: CreateFolder;
+	readonly listFolderChildren: ListFolderChildren;
+	readonly getFolderPath: GetFolderPath;
+	readonly updateFolder: UpdateFolder;
+};
+
+// Fastify validates with these schemas before the handler runs, and hands it the parsed values.
+type CreateFolderRoute = { Body: z.output<typeof createFolderRequestSchema> };
+type ListChildrenRoute = { Params: z.output<typeof folderParamsSchema>; Querystring: z.output<typeof pageQuerySchema> };
+type FolderPathRoute = { Params: z.output<typeof folderParamsSchema> };
+type UpdateNodeRoute = { Params: z.output<typeof nodeParamsSchema>; Body: z.output<typeof updateNodeRequestSchema> };
+
+const HTTP_CREATED = 201;
+
+/**
+ * Folders of the signed-in person. Registered inside a session scope; every use case is scoped
+ * to the current user, so someone else's folder answers 404, never 403.
+ */
+export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOptions): Promise<void> {
+	const createSchema = { body: createFolderRequestSchema, response: { [HTTP_CREATED]: folderSchema } };
+	const listSchema = { params: folderParamsSchema, querystring: pageQuerySchema, response: { 200: folderPageSchema } };
+	const pathSchema = { params: folderParamsSchema, response: { 200: folderPathSchema } };
+	const updateSchema = { params: nodeParamsSchema, body: updateNodeRequestSchema, response: { 200: folderSchema } };
+
+	app.post<CreateFolderRoute>(API_PATHS.folders, { schema: createSchema }, handleCreate);
+	app.get<ListChildrenRoute>(API_PATHS.folderChildren, { schema: listSchema }, handleListChildren);
+	app.get<FolderPathRoute>(API_PATHS.folderPath, { schema: pathSchema }, handlePath);
+	app.patch<UpdateNodeRoute>(API_PATHS.node, { schema: updateSchema }, handleUpdate);
+
+	async function handleCreate(request: FastifyRequest<CreateFolderRoute>, reply: FastifyReply): Promise<FolderDto> {
+		const { id: ownerId } = getCurrentUser(request);
+		const folder = await options.createFolder({ ownerId, parentId: request.body.parentId, name: request.body.name });
+
+		reply.code(HTTP_CREATED);
+
+		return toFolderDto(folder);
+	}
+
+	async function handleListChildren(request: FastifyRequest<ListChildrenRoute>): Promise<FolderPage> {
+		const { id: ownerId } = getCurrentUser(request);
+		const { cursor, limit } = request.query;
+		const page = await options.listFolderChildren({ ownerId, folderId: request.params.folderId, cursor, limit });
+
+		return { items: page.items.map(toFolderDto), nextCursor: page.nextCursor };
+	}
+
+	async function handlePath(request: FastifyRequest<FolderPathRoute>): Promise<FolderPath> {
+		const { id: ownerId } = getCurrentUser(request);
+		const ancestry = await options.getFolderPath({ ownerId, folderId: request.params.folderId });
+
+		return { items: ancestry.map(toFolderDto) };
+	}
+
+	async function handleUpdate(request: FastifyRequest<UpdateNodeRoute>): Promise<FolderDto> {
+		const { id: ownerId } = getCurrentUser(request);
+		const updateInput = { ownerId, folderId: request.params.nodeId, name: request.body.name, parentId: request.body.parentId };
+		const folder = await options.updateFolder(updateInput);
+
+		return toFolderDto(folder);
+	}
+}

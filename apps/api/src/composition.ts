@@ -4,9 +4,14 @@ import { buildAuthenticateSession } from './application/auth/authenticateSession
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
 import { buildSignOut, buildSignOutEverywhere } from './application/auth/signOut';
+import { buildCreateFolder } from './application/folders/createFolder';
+import { buildGetFolderPath } from './application/folders/getFolderPath';
+import { buildListFolderChildren } from './application/folders/listFolderChildren';
+import { buildUpdateFolder } from './application/folders/updateFolder';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
+import { createFolderRepository } from './infrastructure/database/drizzleFolderRepository';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
 import type { AppServices } from './interfaces/http/appServices';
 
@@ -23,6 +28,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const database = createDatabase(pool);
 	const sessions = createSessionRepository(database);
 	const auditLog = createAuditLog(database);
+	const folders = createFolderRepository(database);
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
@@ -33,5 +39,9 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		authenticateSession: buildAuthenticateSession(sessions),
 		signOut: buildSignOut(signOutDependencies),
 		signOutEverywhere: buildSignOutEverywhere(signOutDependencies),
+		createFolder: buildCreateFolder(folders),
+		listFolderChildren: buildListFolderChildren(folders),
+		getFolderPath: buildGetFolderPath(folders),
+		updateFolder: buildUpdateFolder(folders),
 	};
 }
