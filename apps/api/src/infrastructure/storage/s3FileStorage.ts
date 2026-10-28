@@ -114,12 +114,12 @@ export function createS3FileStorage(client: S3Client, bucket: string): FileStora
 	}
 }
 
-function pendingKey(storageKey: StorageKey): string {
-	return `${PENDING_PREFIX}${storageKey}`;
+export function publishedKey(storageKey: StorageKey): string {
+	return `${PUBLISHED_PREFIX}${storageKey}`;
 }
 
-function publishedKey(storageKey: StorageKey): string {
-	return `${PUBLISHED_PREFIX}${storageKey}`;
+function pendingKey(storageKey: StorageKey): string {
+	return `${PENDING_PREFIX}${storageKey}`;
 }
 
 function isNotFound(error: unknown): boolean {

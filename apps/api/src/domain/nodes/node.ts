@@ -1,5 +1,7 @@
 import type { NodeId, UserId } from '@archeion/shared';
 
+import type { StorageKey } from '../files/storageKey';
+
 export type Folder = NodeFields & {
 	readonly kind: 'folder';
 	// Only the root folder has no parent; every user has exactly one.
@@ -12,6 +14,8 @@ export type StoredFile = NodeFields & {
 	readonly parentId: NodeId;
 	readonly sizeBytes: number;
 	readonly contentType: string;
+	// Where the bytes live; never sent to a client.
+	readonly storageKey: StorageKey;
 };
 
 export type DriveNode = Folder | StoredFile;

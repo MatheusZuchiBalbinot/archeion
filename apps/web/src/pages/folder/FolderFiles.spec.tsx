@@ -1,20 +1,26 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillApiPath } from '@archeion/shared';
 
 import { ROUTES } from '@/app/routes';
+import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage } from '@/test/fakeStorage';
-import { errorResponse, file, ROOT_FOLDER_ID } from '@/test/mockApi';
+import { errorResponse, file, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
 import { findRequest, mockDrive, STORAGE_URL, UPLOAD_ID } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
+
+// Following a download link is browser navigation, which jsdom cannot do.
+vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn(() => true) }));
 
 const CONTRACT = file('01900000-0000-7000-8000-000000000020', ROOT_FOLDER_ID, 'contrato.pdf', 1536);
 const STORAGE_ACCEPTED = 204;
 const COMPLETE_PATH = fillApiPath(API_PATHS.uploadComplete, { uploadId: UPLOAD_ID });
+const CONTRACT_DOWNLOAD_PATH = fillApiPath(API_PATHS.fileDownload, { fileId: CONTRACT.id });
+const SIGNED_URL = 'http://storage.test/archeion-files/objects/abc?X-Amz-Signature=xyz';
 
 function pdfNamed(name: string): File {
 	return new File(['%PDF-1.7 conteúdo'], name, { type: 'application/pdf' });
@@ -120,6 +126,30 @@ describe('files in a folder', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('uploads.clearFinished') }));
 
 		expect(screen.queryByRole('heading', { name: i18n.t('uploads.heading') })).toBeNull();
+	});
+
+	it('follows the download link the API signs', async () => {
+		const routes = { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }) };
+
+		mockDrive({ files: [CONTRACT], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('folders.downloadLabel', { name: 'contrato.pdf' }) }));
+
+		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));
+	});
+
+	it('says so when a download link cannot be had', async () => {
+		mockDrive({ files: [CONTRACT], extraRoutes: { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => errorResponse(404, 'not_found') } });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('folders.downloadLabel', { name: 'contrato.pdf' }) }));
+
+		expect(await screen.findByText(i18n.t('folders.errors.downloadFailed', { name: 'contrato.pdf' }))).toBeDefined();
 	});
 
 	it('renames a file, and explains why another type of extension is refused', async () => {

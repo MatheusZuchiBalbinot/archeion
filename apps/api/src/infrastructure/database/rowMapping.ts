@@ -1,5 +1,6 @@
 import { nodeIdSchema, userIdSchema, type NodeId, type UserId } from '@archeion/shared';
 
+import { storageKeySchema } from '../../domain/files/storageKey';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 
 export type NodeRow = {
@@ -10,6 +11,7 @@ export type NodeRow = {
 	readonly name: string;
 	readonly sizeBytes: number | null;
 	readonly contentType: string | null;
+	readonly storageKey: string | null;
 	readonly createdAt: Date;
 	readonly updatedAt: Date;
 };
@@ -50,8 +52,8 @@ export function toFolder(row: NodeRow): Folder {
 }
 
 export function toStoredFile(row: NodeRow): StoredFile {
-	const { parentId, sizeBytes, contentType } = row;
-	const isCompleteFile = row.kind === 'file' && parentId !== null && sizeBytes !== null && contentType !== null;
+	const { parentId, sizeBytes, contentType, storageKey } = row;
+	const isCompleteFile = row.kind === 'file' && parentId !== null && sizeBytes !== null && contentType !== null && storageKey !== null;
 
 	if (!isCompleteFile) {
 		throw new Error(`Node ${row.id} is not a ready file`);
@@ -59,5 +61,5 @@ export function toStoredFile(row: NodeRow): StoredFile {
 
 	const fields = { id: toNodeId(row.id), ownerId: toUserId(row.ownerId), name: row.name, createdAt: row.createdAt, updatedAt: row.updatedAt };
 
-	return { ...fields, kind: 'file', parentId: toNodeId(parentId), sizeBytes, contentType };
+	return { ...fields, kind: 'file', parentId: toNodeId(parentId), sizeBytes, contentType, storageKey: storageKeySchema.parse(storageKey) };
 }

@@ -7,6 +7,8 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 export const RATE_LIMITS = {
 	// Generous for a person dropping a folder of files, tight for a script.
 	startUpload: { max: 60, timeWindow: '1 minute' },
+	// Each download link costs transfer out of the account (PLAN.md, Fase 8).
+	download: { max: 120, timeWindow: '1 minute' },
 } as const;
 
 /**

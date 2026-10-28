@@ -3,7 +3,9 @@ import { inject } from 'vitest';
 
 import type { UploadTicket } from '@archeion/shared';
 
+import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import type { FileStorage } from '../application/files/fileStorage';
+import { createS3DownloadUrlSigner } from '../infrastructure/storage/s3DownloadUrlSigner';
 import { createS3FileStorage } from '../infrastructure/storage/s3FileStorage';
 import { TEST_BUCKET, TEST_ORIGIN, TEST_STORAGE_CREDENTIALS } from './testConstants';
 
@@ -14,6 +16,7 @@ export type StoredObject = {
 
 export type TestStorage = {
 	readonly storage: FileStorage;
+	readonly signer: DownloadUrlSigner;
 	// Sends the bytes the way the browser does: the ticket's form fields, then the file.
 	readonly postToStorage: (ticket: UploadTicket, bytes: Uint8Array) => Promise<number>;
 	readonly readPublished: (storageKey: string) => Promise<StoredObject | null>;
@@ -73,7 +76,10 @@ export function createTestStorage(): TestStorage {
 		return (listing.Contents ?? []).map((object) => object.Key ?? '');
 	}
 
-	return { storage: createS3FileStorage(client, TEST_BUCKET), postToStorage, readPublished, listKeys };
+	const storage = createS3FileStorage(client, TEST_BUCKET);
+	const signer = createS3DownloadUrlSigner(client, TEST_BUCKET);
+
+	return { storage, signer, postToStorage, readPublished, listKeys };
 }
 
 function hasStatus(metadata: unknown, status: number): boolean {

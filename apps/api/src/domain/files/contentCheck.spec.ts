@@ -4,6 +4,7 @@ import { allowedFileTypeOf, nodeIdSchema, userIdSchema, type ExpectedContent } f
 
 import type { StoredFile } from '../nodes/node';
 import { checkContent, keepsContentType } from './contentCheck';
+import { newStorageKey } from './storageKey';
 
 const TEXT = new TextEncoder().encode('linha 1\nlinha 2\n');
 const PHOTO: StoredFile = {
@@ -14,6 +15,7 @@ const PHOTO: StoredFile = {
 	name: 'foto.jpg',
 	sizeBytes: 22,
 	contentType: 'image/jpeg',
+	storageKey: newStorageKey(),
 	createdAt: new Date('2026-10-28T12:00:00Z'),
 	updatedAt: new Date('2026-10-28T12:00:00Z'),
 };

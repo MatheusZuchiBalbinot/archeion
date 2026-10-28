@@ -44,6 +44,8 @@
 		"renameLabel": "Rename {{name}}",
 		"move": "Move",
 		"moveLabel": "Move {{name}}",
+		"download": "Download",
+		"downloadLabel": "Download {{name}}",
 		"nameDialog": {
 			"createTitle": "New folder",
 			"renameTitle": {
@@ -70,7 +72,8 @@
 			"invalidMove": "A folder cannot go inside itself.",
 			"fileTypeNotAllowed": "Keep an extension of the same file type, such as .jpg and .jpeg.",
 			"itemLimitReached": "This account has reached its limit of {{limit, number}} items.",
-			"generic": "Something went wrong. Try again."
+			"generic": "Something went wrong. Try again.",
+			"downloadFailed": "Could not download “{{name}}”. Try again."
 		},
 		"toasts": {
 			"created": "Folder “{{name}}” created.",

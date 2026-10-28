@@ -12,6 +12,7 @@ export const API_PATHS = {
 	node: '/api/nodes/:nodeId',
 	uploads: '/api/uploads',
 	uploadComplete: '/api/uploads/:uploadId/complete',
+	fileDownload: '/api/files/:fileId/download',
 } as const;
 
 const PATH_PARAM = /:([A-Za-z]+)/g;

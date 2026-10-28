@@ -3,6 +3,7 @@ import type { CompleteSignIn } from '../../application/auth/completeSignIn';
 import type { IdentityProvider } from '../../application/auth/identityProvider';
 import type { SignOut, SignOutEverywhere } from '../../application/auth/signOut';
 import type { CompleteUpload } from '../../application/files/completeUpload';
+import type { GetDownloadUrl } from '../../application/files/getDownloadUrl';
 import type { StartUpload } from '../../application/files/startUpload';
 import type { CreateFolder } from '../../application/folders/createFolder';
 import type { GetFolderPath } from '../../application/folders/getFolderPath';
@@ -23,4 +24,5 @@ export type AppServices = {
 	readonly updateNode: UpdateNode;
 	readonly startUpload: StartUpload;
 	readonly completeUpload: CompleteUpload;
+	readonly getDownloadUrl: GetDownloadUrl;
 };

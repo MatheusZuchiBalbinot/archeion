@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
 	API_PATHS,
+	downloadLinkSchema,
 	errorResponseSchema,
 	fileSchema,
 	fillApiPath,
@@ -360,6 +361,38 @@ describe('uploads', () => {
 			const ticket = await startUploadOrFail(ana, 'pendente.txt', 10);
 
 			expect((await patchNode(ticket.uploadId, { name: 'outro.txt' })).statusCode).toBe(404);
+		});
+	});
+
+	describe('download links', () => {
+		function getDownload(person: Person, fileId: string): Promise<LightMyRequestResponse> {
+			return testApp.app.inject({ method: 'GET', url: fillApiPath(API_PATHS.fileDownload, { fileId }), headers: { cookie: person.cookie } });
+		}
+
+		it('downloads the exact bytes, as an attachment with the original name and the checked type', async () => {
+			const file = await uploadFileOrFail(ana, 'relatório final.pdf', SAMPLE_FILES.pdf);
+			const link = downloadLinkSchema.parse((await getDownload(ana, file.id)).json());
+			const download = await fetch(link.url);
+			const secondsLeft = (new Date(link.expiresAt).getTime() - Date.now()) / 1000;
+
+			expect(download.status).toBe(200);
+			expect(download.headers.get('content-type')).toBe('application/pdf');
+			expect(download.headers.get('content-disposition')).toBe(
+				`attachment; filename="relatorio final.pdf"; filename*=UTF-8''relat%C3%B3rio%20final.pdf`,
+			);
+			expect(new Uint8Array(await download.arrayBuffer())).toEqual(SAMPLE_FILES.pdf);
+			expect(secondsLeft).toBeGreaterThan(240);
+			expect(secondsLeft).toBeLessThanOrEqual(300);
+		});
+
+		it('answers 404 for a folder, a pending upload and someone else file', async () => {
+			const bruno = await signInPerson('bruno@example.com');
+			const file = await uploadFileOrFail(ana, 'relatório.pdf', SAMPLE_FILES.pdf);
+			const pending = await startUploadOrFail(ana, 'pendente.txt', 10);
+
+			expect((await getDownload(ana, ana.rootFolderId)).statusCode).toBe(404);
+			expect((await getDownload(ana, pending.uploadId)).statusCode).toBe(404);
+			expect((await getDownload(bruno, file.id)).statusCode).toBe(404);
 		});
 	});
 

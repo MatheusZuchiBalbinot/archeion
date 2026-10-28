@@ -1,6 +1,6 @@
 import type { NodeId, NodeName, UserId } from '@archeion/shared';
 
-import type { DriveNode, Folder } from '../../domain/nodes/node';
+import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 
 // Where a node sits in its folder's listing: folders first, then the database's lowercase
 // name, then the id.
@@ -41,6 +41,7 @@ export type NodeChanges = {
  */
 export interface NodeRepository {
 	findOwnedFolder(ownerId: UserId, folderId: NodeId): Promise<Folder | null>;
+	findOwnedFile(ownerId: UserId, fileId: NodeId): Promise<StoredFile | null>;
 	// Throws NameConflictError when the parent already has a node with that name, and
 	// ItemLimitReachedError when the owner is at the limit. Neither failure uses up a slot.
 	createFolder(folder: NewFolder): Promise<Folder>;

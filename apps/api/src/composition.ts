@@ -5,7 +5,9 @@ import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
 import { buildSignOut, buildSignOutEverywhere } from './application/auth/signOut';
 import { buildCompleteUpload } from './application/files/completeUpload';
+import type { DownloadUrlSigner } from './application/files/downloadUrlSigner';
 import type { FileStorage } from './application/files/fileStorage';
+import { buildGetDownloadUrl } from './application/files/getDownloadUrl';
 import { buildStartUpload } from './application/files/startUpload';
 import { buildCreateFolder } from './application/folders/createFolder';
 import { buildGetFolderPath } from './application/folders/getFolderPath';
@@ -23,6 +25,7 @@ export type ServiceDependencies = {
 	readonly pool: pg.Pool;
 	readonly identityProvider: IdentityProvider;
 	readonly storage: FileStorage;
+	readonly signer: DownloadUrlSigner;
 };
 
 /**
@@ -30,7 +33,7 @@ export type ServiceDependencies = {
  * and the storage container of the test run.
  */
 export function buildAppServices(dependencies: ServiceDependencies): AppServices {
-	const { pool, identityProvider, storage } = dependencies;
+	const { pool, identityProvider, storage, signer } = dependencies;
 	const database = createDatabase(pool);
 	const sessions = createSessionRepository(database);
 	const auditLog = createAuditLog(database);
@@ -52,5 +55,6 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		updateNode: buildUpdateNode(nodes),
 		startUpload: buildStartUpload({ nodes, uploads, storage }),
 		completeUpload: buildCompleteUpload({ uploads, storage }),
+		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 	};
 }

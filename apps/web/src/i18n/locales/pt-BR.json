@@ -44,6 +44,8 @@
 		"renameLabel": "Renomear {{name}}",
 		"move": "Mover",
 		"moveLabel": "Mover {{name}}",
+		"download": "Baixar",
+		"downloadLabel": "Baixar {{name}}",
 		"nameDialog": {
 			"createTitle": "Nova pasta",
 			"renameTitle": {
@@ -70,7 +72,8 @@
 			"invalidMove": "Uma pasta não pode ir para dentro dela mesma.",
 			"fileTypeNotAllowed": "Mantenha uma extensão do mesmo tipo de arquivo, como .jpg e .jpeg.",
 			"itemLimitReached": "Esta conta chegou ao limite de {{limit, number}} itens.",
-			"generic": "Algo deu errado. Tente de novo."
+			"generic": "Algo deu errado. Tente de novo.",
+			"downloadFailed": "Não foi possível baixar “{{name}}”. Tente de novo."
 		},
 		"toasts": {
 			"created": "Pasta “{{name}}” criada.",

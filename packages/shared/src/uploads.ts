@@ -8,6 +8,8 @@ export type StartUploadRequest = z.input<typeof startUploadRequestSchema>;
 
 export type UploadTicket = z.infer<typeof uploadTicketSchema>;
 
+export type DownloadLink = z.infer<typeof downloadLinkSchema>;
+
 export const startUploadRequestSchema = z.object({
 	parentId: nodeIdSchema,
 	name: nodeNameSchema,
@@ -25,3 +27,8 @@ export const uploadTicketSchema = z.object({
 });
 
 export const uploadParamsSchema = z.object({ uploadId: nodeIdSchema });
+
+export const fileParamsSchema = z.object({ fileId: nodeIdSchema });
+
+// A URL that downloads the file as an attachment, good for a few minutes only.
+export const downloadLinkSchema = z.object({ url: z.url(), expiresAt: z.iso.datetime() });

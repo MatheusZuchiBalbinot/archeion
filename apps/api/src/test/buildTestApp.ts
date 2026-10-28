@@ -52,7 +52,7 @@ export async function buildTestApp(overrides: Partial<AppServices> = {}): Promis
 	const database = await createTestDatabase();
 	const identityProvider = createFakeIdentityProvider();
 	const storage = createTestStorage();
-	const services = { ...buildAppServices({ pool: database.pool, identityProvider, storage: storage.storage }), ...overrides };
+	const services = { ...buildAppServices({ pool: database.pool, identityProvider, storage: storage.storage, signer: storage.signer }), ...overrides };
 	const app = await buildApp({ config, services, logStream });
 
 	function captureLogLine(chunk: Buffer, _encoding: BufferEncoding, callback: () => void): void {

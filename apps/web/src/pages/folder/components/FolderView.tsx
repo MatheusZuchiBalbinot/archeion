@@ -10,6 +10,7 @@ import { useToast } from '@/components/toast/toastContext';
 import { isRootFolder } from '@/domain/folders';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
+import { useFileDownload } from '../hooks/useFileDownload';
 import { useFileUploads } from '../hooks/useFileUploads';
 import { useFolderChildren } from '../hooks/useFolderChildren';
 import { useFolderMutations } from '../hooks/useFolderMutations';
@@ -33,6 +34,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const listing = useFolderChildren(folderId);
 	const folderMutations = useFolderMutations();
 	const fileUploads = useFileUploads(folderId);
+	const downloadFile = useFileDownload();
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [activeDialog, setActiveDialog] = useState<ActiveDialog | null>(null);
 	const title = describeTitle(path);
@@ -124,6 +126,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 						listing={listing}
 						onRename={(node) => setActiveDialog({ type: 'rename', node })}
 						onMove={(node) => setActiveDialog({ type: 'move', node })}
+						onDownload={downloadFile}
 					/>
 				</>
 			)}

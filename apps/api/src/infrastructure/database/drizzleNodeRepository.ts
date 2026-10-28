@@ -13,11 +13,11 @@ import type {
 	NodeTransaction,
 } from '../../application/nodes/nodeRepository';
 import { NameConflictError } from '../../domain/errors';
-import type { DriveNode, Folder } from '../../domain/nodes/node';
+import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 import { takeItemSlot, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { isUniqueViolation } from './postgresErrors';
-import { toDriveNode, toFolder, type NodeRow } from './rowMapping';
+import { toDriveNode, toFolder, toStoredFile, type NodeRow } from './rowMapping';
 import { nodes, users } from './schema';
 
 const UNIQUE_NAME_CONSTRAINT = 'nodes_unique_name_in_parent';
@@ -30,6 +30,7 @@ export const nodeColumns = {
 	name: nodes.name,
 	sizeBytes: nodes.sizeBytes,
 	contentType: nodes.contentType,
+	storageKey: nodes.storageKey,
 	createdAt: nodes.createdAt,
 	updatedAt: nodes.updatedAt,
 };
@@ -52,6 +53,7 @@ const existsRowSchema = z.object({ found: z.boolean() });
 export function createNodeRepository(database: Database): NodeRepository {
 	return {
 		findOwnedFolder: (ownerId, folderId) => findOwnedFolder(database, ownerId, folderId),
+		findOwnedFile: (ownerId, fileId) => findOwnedFile(database, ownerId, fileId),
 		createFolder: (folder) => createFolder(database, folder),
 		listChildren: (query) => listChildren(database, query),
 		listAncestry: (ownerId, folderId) => listAncestry(database, ownerId, folderId),
@@ -100,6 +102,13 @@ async function findOwnedFolder(executor: Executor, ownerId: UserId, folderId: No
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnFolder);
 
 	return row === undefined ? null : toFolder(row);
+}
+
+async function findOwnedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {
+	const isOwnReadyFile = and(eq(nodes.id, fileId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'));
+	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnReadyFile);
+
+	return row === undefined ? null : toStoredFile(row);
 }
 
 async function createFolder(database: Database, folder: NewFolder): Promise<Folder> {
@@ -210,6 +219,7 @@ function parseAncestryRow(row: unknown): Folder {
 		name: parsed.name,
 		sizeBytes: null,
 		contentType: null,
+		storageKey: null,
 		createdAt: parsed.created_at,
 		updatedAt: parsed.updated_at,
 	};

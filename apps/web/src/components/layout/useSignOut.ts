@@ -9,7 +9,7 @@ import type { ApiResult } from '@/api/client';
 import { signOut, signOutEverywhere } from '@/api/sessionApi';
 import { ROUTES } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
-import { isHttpUrl } from '@/lib/url';
+import { navigateTo } from '@/lib/navigation';
 
 export type SignOutScope = 'thisDevice' | 'everywhere';
 
@@ -51,9 +51,7 @@ export function useSignOut(): SignOutControls {
 
 		const logoutUrl = result.ok ? result.data.logoutUrl : null;
 
-		if (logoutUrl !== null && isHttpUrl(logoutUrl)) {
-			window.location.assign(logoutUrl);
-
+		if (logoutUrl !== null && navigateTo(logoutUrl)) {
 			return;
 		}
 
