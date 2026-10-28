@@ -1,13 +1,20 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { check, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
-export const users = pgTable('users', {
-	id: primaryId(),
-	oidcSubject: text('oidc_subject').notNull().unique(),
-	email: text('email').notNull(),
-	createdAt: timestampColumn('created_at'),
-	updatedAt: timestampColumn('updated_at'),
-});
+export const users = pgTable(
+	'users',
+	{
+		id: primaryId(),
+		oidcSubject: text('oidc_subject').notNull().unique(),
+		email: text('email').notNull(),
+		// How many items (folders and files, the root not counted) the user owns, kept in step with
+		// `nodes` in the same transaction, so the item limit is one conditional UPDATE.
+		itemCount: integer('item_count').notNull().default(0),
+		createdAt: timestampColumn('created_at'),
+		updatedAt: timestampColumn('updated_at'),
+	},
+	(table) => [check('users_item_count_not_negative', sql`${table.itemCount} >= 0`)],
+);
 
 export const nodeKind = pgEnum('node_kind', ['folder']);
 

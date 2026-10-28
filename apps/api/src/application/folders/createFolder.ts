@@ -1,4 +1,4 @@
-import type { NodeId, NodeName, UserId } from '@archeion/shared';
+import { MAX_ITEMS_PER_USER, type NodeId, type NodeName, type UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { Folder } from '../../domain/folders/folder';
@@ -20,6 +20,6 @@ export function buildCreateFolder(folders: FolderRepository): CreateFolder {
 			throw new NotFoundError('Parent folder not found');
 		}
 
-		return folders.create(input);
+		return folders.create({ ...input, itemLimit: MAX_ITEMS_PER_USER });
 	};
 }

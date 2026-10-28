@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, lt, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { NodeId, UserId } from '@archeion/shared';
@@ -12,7 +12,7 @@ import type {
 	ListChildrenQuery,
 	NewFolder,
 } from '../../application/folders/folderRepository';
-import { NameConflictError } from '../../domain/errors';
+import { ItemLimitReachedError, NameConflictError } from '../../domain/errors';
 import type { Folder } from '../../domain/folders/folder';
 import type { Database } from './database';
 import { isUniqueViolation } from './postgresErrors';
@@ -80,19 +80,38 @@ async function findOwnedFolder(executor: Executor, ownerId: UserId, folderId: No
 	return row === undefined ? null : toFolder(row);
 }
 
-async function createFolder(executor: Executor, folder: NewFolder): Promise<Folder> {
+async function createFolder(database: Database, folder: NewFolder): Promise<Folder> {
 	const values = { ownerId: folder.ownerId, parentId: folder.parentId, kind: 'folder' as const, name: folder.name };
 
 	try {
-		const [row] = await executor.insert(nodes).values(values).returning(folderColumns);
+		return await database.transaction(async (transaction) => {
+			await takeItemSlot(transaction, folder.ownerId, folder.itemLimit);
 
-		if (row === undefined) {
-			throw new Error('Inserting the folder returned no row');
-		}
+			const [row] = await transaction.insert(nodes).values(values).returning(folderColumns);
 
-		return toFolder(row);
+			if (row === undefined) {
+				throw new Error('Inserting the folder returned no row');
+			}
+
+			return toFolder(row);
+		});
 	} catch (error) {
 		throw translateNameConflict(error);
+	}
+}
+
+// One statement checks and counts, so two creations at the last free slot cannot both pass.
+// A failure later in the transaction (a name conflict) rolls the count back with it.
+async function takeItemSlot(executor: Executor, ownerId: UserId, itemLimit: number): Promise<void> {
+	const hasFreeSlot = and(eq(users.id, ownerId), lt(users.itemCount, itemLimit));
+	const [owner] = await executor
+		.update(users)
+		.set({ itemCount: sql`${users.itemCount} + 1` })
+		.where(hasFreeSlot)
+		.returning({ id: users.id });
+
+	if (owner === undefined) {
+		throw new ItemLimitReachedError(`The owner already has ${itemLimit} items`);
 	}
 }
 

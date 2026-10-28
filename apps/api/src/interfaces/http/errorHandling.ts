@@ -3,7 +3,14 @@ import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 
 import type { ErrorCode, ErrorResponse } from '@archeion/shared';
 
-import { InvalidCursorError, InvalidMoveError, NameConflictError, NotFoundError, RootFolderImmutableError } from '../../domain/errors';
+import {
+	InvalidCursorError,
+	InvalidMoveError,
+	ItemLimitReachedError,
+	NameConflictError,
+	NotFoundError,
+	RootFolderImmutableError,
+} from '../../domain/errors';
 import { UnauthenticatedError, UntrustedOriginError } from './httpErrors';
 
 type ErrorMapping = {
@@ -35,6 +42,12 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		status: HTTP_STATUS.conflict,
 		code: 'root_folder_immutable',
 		message: 'The root folder cannot be renamed or moved',
+	},
+	{
+		errorClass: ItemLimitReachedError,
+		status: HTTP_STATUS.conflict,
+		code: 'item_limit_reached',
+		message: 'The item limit of this account is reached',
 	},
 ];
 

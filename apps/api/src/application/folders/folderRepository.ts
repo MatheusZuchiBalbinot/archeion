@@ -17,6 +17,8 @@ export type NewFolder = {
 	readonly ownerId: UserId;
 	readonly parentId: NodeId;
 	readonly name: NodeName;
+	// The most items the owner may have; the new folder is refused when they already have that many.
+	readonly itemLimit: number;
 };
 
 export type ListChildrenQuery = {
@@ -36,7 +38,8 @@ export type FolderChanges = {
  */
 export interface FolderRepository {
 	findOwned(ownerId: UserId, folderId: NodeId): Promise<Folder | null>;
-	// Throws NameConflictError when the parent already has a folder with that name.
+	// Throws NameConflictError when the parent already has a folder with that name, and
+	// ItemLimitReachedError when the owner is at the limit. Neither failure uses up a slot.
 	create(folder: NewFolder): Promise<Folder>;
 	listChildren(query: ListChildrenQuery): Promise<ReadonlyArray<FolderEntry>>;
 	// From the root down to the folder; empty when the folder is not the owner's.

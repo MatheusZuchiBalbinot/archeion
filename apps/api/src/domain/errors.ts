@@ -16,6 +16,10 @@ export class RootFolderImmutableError extends Error {
 	override readonly name = 'RootFolderImmutableError';
 }
 
+export class ItemLimitReachedError extends Error {
+	override readonly name = 'ItemLimitReachedError';
+}
+
 export class InvalidCursorError extends Error {
 	override readonly name = 'InvalidCursorError';
 }

@@ -8,6 +8,7 @@ import {
 	folderPageSchema,
 	folderPathSchema,
 	folderSchema,
+	MAX_ITEMS_PER_USER,
 	meResponseSchema,
 	type FolderDto,
 } from '@archeion/shared';
@@ -15,6 +16,7 @@ import {
 import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
 
 type Person = {
+	readonly id: string;
 	readonly cookie: string;
 	readonly rootFolderId: string;
 };
@@ -36,7 +38,9 @@ describe('folders', () => {
 		const cookie = await testApp.signIn(email);
 		const me = await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie } });
 
-		return { cookie, rootFolderId: meResponseSchema.parse(me.json()).rootFolderId };
+		const { id, rootFolderId } = meResponseSchema.parse(me.json());
+
+		return { id, cookie, rootFolderId };
 	}
 
 	function postFolder(person: Person, parentId: string, name: string): Promise<LightMyRequestResponse> {
@@ -208,6 +212,61 @@ describe('folders', () => {
 		const response = await testApp.app.inject({ method: 'GET', url: fillApiPath(API_PATHS.folderChildren, { folderId: ana.rootFolderId }) });
 
 		expect(response.statusCode).toBe(401);
+	});
+
+	describe('item limit', () => {
+		async function setItemCount(person: Person, itemCount: number): Promise<void> {
+			await testApp.database.pool.query('update users set item_count = $1 where id = $2', [itemCount, person.id]);
+		}
+
+		async function readItemCount(person: Person): Promise<number> {
+			const result = await testApp.database.pool.query('select item_count from users where id = $1', [person.id]);
+
+			return Number(result.rows[0]?.item_count);
+		}
+
+		it('counts every new folder, but not the root', async () => {
+			await createFolder(ana, ana.rootFolderId, 'Trabalho');
+
+			expect(await readItemCount(ana)).toBe(1);
+		});
+
+		it('refuses a new folder once the account has the maximum number of items', async () => {
+			await setItemCount(ana, MAX_ITEMS_PER_USER - 1);
+			await createFolder(ana, ana.rootFolderId, 'A última');
+
+			const response = await postFolder(ana, ana.rootFolderId, 'Uma a mais');
+
+			expect(response.statusCode).toBe(409);
+			expect(errorCodeOf(response)).toBe('item_limit_reached');
+			expect(await readItemCount(ana)).toBe(MAX_ITEMS_PER_USER);
+		});
+
+		it('gives the slot back when the name conflicts', async () => {
+			await createFolder(ana, ana.rootFolderId, 'Trabalho');
+			await postFolder(ana, ana.rootFolderId, 'trabalho');
+
+			expect(await readItemCount(ana)).toBe(1);
+		});
+
+		it('lets only one of two folders through the last free slot', async () => {
+			await setItemCount(ana, MAX_ITEMS_PER_USER - 1);
+
+			const responses = await Promise.all([postFolder(ana, ana.rootFolderId, 'Primeira'), postFolder(ana, ana.rootFolderId, 'Segunda')]);
+			const statusCodes = responses.map((response) => response.statusCode).toSorted((first, second) => first - second);
+
+			expect(statusCodes).toEqual([201, 409]);
+			expect(await readItemCount(ana)).toBe(MAX_ITEMS_PER_USER);
+		});
+
+		it('does not count a move', async () => {
+			const work = await createFolder(ana, ana.rootFolderId, 'Trabalho');
+			const loose = await createFolder(ana, ana.rootFolderId, 'Solta');
+
+			await patchNode(ana, loose.id, { parentId: work.id });
+
+			expect(await readItemCount(ana)).toBe(2);
+		});
 	});
 
 	describe('for another person', () => {
