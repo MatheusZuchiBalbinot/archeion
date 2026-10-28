@@ -1,0 +1,61 @@
+import type { NodeId, NodeName, UserId } from '@archeion/shared';
+
+import type { DriveNode, Folder } from '../../domain/nodes/node';
+
+// Where a node sits in its folder's listing: folders first, then the database's lowercase
+// name, then the id.
+export type NodeSortKey = {
+	readonly kindOrder: number;
+	readonly nameKey: string;
+	readonly id: NodeId;
+};
+
+export type NodeEntry = {
+	readonly node: DriveNode;
+	readonly sortKey: NodeSortKey;
+};
+
+export type NewFolder = {
+	readonly ownerId: UserId;
+	readonly parentId: NodeId;
+	readonly name: NodeName;
+	// The most items the owner may have; the new folder is refused when they already have that many.
+	readonly itemLimit: number;
+};
+
+export type ListChildrenQuery = {
+	readonly ownerId: UserId;
+	readonly parentId: NodeId;
+	readonly after: NodeSortKey | null;
+	readonly limit: number;
+};
+
+export type NodeChanges = {
+	readonly name?: NodeName;
+	readonly parentId?: NodeId;
+};
+
+/**
+ * Folders and checked files. Every read is scoped to an owner: a node of someone else is not
+ * found, and neither is an upload still pending.
+ */
+export interface NodeRepository {
+	findOwnedFolder(ownerId: UserId, folderId: NodeId): Promise<Folder | null>;
+	// Throws NameConflictError when the parent already has a node with that name, and
+	// ItemLimitReachedError when the owner is at the limit. Neither failure uses up a slot.
+	createFolder(folder: NewFolder): Promise<Folder>;
+	listChildren(query: ListChildrenQuery): Promise<ReadonlyArray<NodeEntry>>;
+	// From the root down to the folder; empty when the folder is not the owner's.
+	listAncestry(ownerId: UserId, folderId: NodeId): Promise<ReadonlyArray<Folder>>;
+	// Runs `work` in a transaction that holds the owner's lock, so that two moves of the same
+	// owner never interleave (two crossed moves would otherwise build a cycle).
+	runExclusive<T>(ownerId: UserId, work: (transaction: NodeTransaction) => Promise<T>): Promise<T>;
+}
+
+export interface NodeTransaction {
+	findOwnedNode(nodeId: NodeId): Promise<DriveNode | null>;
+	findOwnedFolder(folderId: NodeId): Promise<Folder | null>;
+	isSelfOrDescendant(candidateId: NodeId, ancestorId: NodeId): Promise<boolean>;
+	// Throws NameConflictError when the destination already has a node with that name.
+	update(nodeId: NodeId, changes: NodeChanges): Promise<DriveNode>;
+}

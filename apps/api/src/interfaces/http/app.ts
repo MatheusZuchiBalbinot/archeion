@@ -9,9 +9,11 @@ import { authRoutes } from './routes/authRoutes';
 import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { sessionRoutes } from './routes/sessionRoutes';
+import { uploadRoutes } from './routes/uploadRoutes';
 import type { AppServices } from './appServices';
 import { registerErrorHandling } from './errorHandling';
 import { buildLoggerOptions } from './logging';
+import { registerRateLimits } from './rateLimits';
 import { requireSameOrigin } from './sameOrigin';
 import { registerCurrentUser, requireSession } from './session';
 
@@ -46,6 +48,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	registerCurrentUser(app);
 	requireSameOrigin(app, config.appOrigin);
 	await app.register(cookie);
+	await registerRateLimits(app);
 	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase });
 	await app.register(authRoutes, authOptions);
 	await app.register(registerSessionScope, services);
@@ -58,4 +61,5 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	requireSession(scope, services.authenticateSession);
 	await scope.register(sessionRoutes, { identityProvider: services.identityProvider, signOutEverywhere: services.signOutEverywhere });
 	await scope.register(folderRoutes, services);
+	await scope.register(uploadRoutes, services);
 }

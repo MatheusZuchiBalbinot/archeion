@@ -8,6 +8,7 @@ const REQUIRED_ENV = {
 	OIDC_ISSUER_URL: 'http://localhost:5556/dex',
 	OIDC_CLIENT_ID: 'archeion-local',
 	OIDC_CLIENT_SECRET: 'change-me-local-oidc-client-secret',
+	S3_BUCKET: 'archeion-files-local',
 };
 
 const PRODUCTION_ENV = {
@@ -17,6 +18,7 @@ const PRODUCTION_ENV = {
 	OIDC_ISSUER_URL: 'https://cognito-idp.us-east-1.amazonaws.com/us-east-1_abc',
 	OIDC_CLIENT_ID: 'client',
 	OIDC_CLIENT_SECRET: 'a-real-secret',
+	S3_BUCKET: 'archeion-files-prod',
 };
 
 describe('loadConfig', () => {
@@ -41,6 +43,14 @@ describe('loadConfig', () => {
 		expect(() => loadConfig(env)).toThrow(new RegExp(name));
 	});
 
+	it('talks to AWS itself without an endpoint, and to the given server with one', () => {
+		const withoutEndpoint = loadConfig(REQUIRED_ENV);
+		const withEndpoint = loadConfig({ ...REQUIRED_ENV, S3_ENDPOINT: 'http://127.0.0.1:9000' });
+
+		expect(withoutEndpoint.storage).toEqual({ bucket: 'archeion-files-local', endpoint: null, region: 'us-east-1' });
+		expect(withEndpoint.storage.endpoint?.href).toBe('http://127.0.0.1:9000/');
+	});
+
 	it.each(['0', '65536', 'abc', '80.5'])('rejects the port %s', (port) => {
 		expect(() => loadConfig({ ...REQUIRED_ENV, PORT: port })).toThrow(/PORT/);
 	});
@@ -56,6 +66,7 @@ describe('loadConfig', () => {
 	it.each([
 		['OIDC_CLIENT_SECRET', 'change-me-local-oidc-client-secret'],
 		['DATABASE_URL', 'postgres://archeion_app:change-me-local-app-password@db:5432/archeion'],
+		['AWS_SECRET_ACCESS_KEY', 'change-me-local-storage-secret'],
 	])('refuses the placeholder of %s in production', (name, value) => {
 		expect(() => loadConfig({ ...PRODUCTION_ENV, [name]: value })).toThrow(new RegExp(`${name} still has a placeholder`));
 	});

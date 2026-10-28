@@ -4,30 +4,32 @@ import type { z } from 'zod';
 import {
 	API_PATHS,
 	createFolderRequestSchema,
-	folderPageSchema,
 	folderParamsSchema,
 	folderPathSchema,
 	folderSchema,
+	nodePageSchema,
 	nodeParamsSchema,
+	nodeSchema,
 	pageQuerySchema,
 	updateNodeRequestSchema,
 	type FolderDto,
-	type FolderPage,
 	type FolderPath,
+	type NodeDto,
+	type NodePage,
 } from '@archeion/shared';
 
 import type { CreateFolder } from '../../../application/folders/createFolder';
 import type { GetFolderPath } from '../../../application/folders/getFolderPath';
 import type { ListFolderChildren } from '../../../application/folders/listFolderChildren';
-import type { UpdateFolder } from '../../../application/folders/updateFolder';
-import { toFolderDto } from '../folderDto';
+import type { UpdateNode } from '../../../application/nodes/updateNode';
+import { toFolderDto, toNodeDto } from '../nodeDto';
 import { getCurrentUser } from '../session';
 
 export type FolderRoutesOptions = {
 	readonly createFolder: CreateFolder;
 	readonly listFolderChildren: ListFolderChildren;
 	readonly getFolderPath: GetFolderPath;
-	readonly updateFolder: UpdateFolder;
+	readonly updateNode: UpdateNode;
 };
 
 // Fastify validates with these schemas before the handler runs, and hands it the parsed values.
@@ -39,14 +41,14 @@ type UpdateNodeRoute = { Params: z.output<typeof nodeParamsSchema>; Body: z.outp
 const HTTP_CREATED = 201;
 
 /**
- * Folders of the signed-in person. Registered inside a session scope; every use case is scoped
+ * Folders, and the files listed in them, of the signed-in person. Registered inside a session scope; every use case is scoped
  * to the current user, so someone else's folder answers 404, never 403.
  */
 export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOptions): Promise<void> {
 	const createSchema = { body: createFolderRequestSchema, response: { [HTTP_CREATED]: folderSchema } };
-	const listSchema = { params: folderParamsSchema, querystring: pageQuerySchema, response: { 200: folderPageSchema } };
+	const listSchema = { params: folderParamsSchema, querystring: pageQuerySchema, response: { 200: nodePageSchema } };
 	const pathSchema = { params: folderParamsSchema, response: { 200: folderPathSchema } };
-	const updateSchema = { params: nodeParamsSchema, body: updateNodeRequestSchema, response: { 200: folderSchema } };
+	const updateSchema = { params: nodeParamsSchema, body: updateNodeRequestSchema, response: { 200: nodeSchema } };
 
 	app.post<CreateFolderRoute>(API_PATHS.folders, { schema: createSchema }, handleCreate);
 	app.get<ListChildrenRoute>(API_PATHS.folderChildren, { schema: listSchema }, handleListChildren);
@@ -62,12 +64,12 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 		return toFolderDto(folder);
 	}
 
-	async function handleListChildren(request: FastifyRequest<ListChildrenRoute>): Promise<FolderPage> {
+	async function handleListChildren(request: FastifyRequest<ListChildrenRoute>): Promise<NodePage> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { cursor, limit } = request.query;
 		const page = await options.listFolderChildren({ ownerId, folderId: request.params.folderId, cursor, limit });
 
-		return { items: page.items.map(toFolderDto), nextCursor: page.nextCursor };
+		return { items: page.items.map(toNodeDto), nextCursor: page.nextCursor };
 	}
 
 	async function handlePath(request: FastifyRequest<FolderPathRoute>): Promise<FolderPath> {
@@ -77,11 +79,11 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 		return { items: ancestry.map(toFolderDto) };
 	}
 
-	async function handleUpdate(request: FastifyRequest<UpdateNodeRoute>): Promise<FolderDto> {
+	async function handleUpdate(request: FastifyRequest<UpdateNodeRoute>): Promise<NodeDto> {
 		const { id: ownerId } = getCurrentUser(request);
-		const updateInput = { ownerId, folderId: request.params.nodeId, name: request.body.name, parentId: request.body.parentId };
-		const folder = await options.updateFolder(updateInput);
+		const updateInput = { ownerId, nodeId: request.params.nodeId, name: request.body.name, parentId: request.body.parentId };
+		const node = await options.updateNode(updateInput);
 
-		return toFolderDto(folder);
+		return toNodeDto(node);
 	}
 }

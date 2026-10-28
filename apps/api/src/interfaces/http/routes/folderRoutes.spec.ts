@@ -5,11 +5,11 @@ import {
 	API_PATHS,
 	errorResponseSchema,
 	fillApiPath,
-	folderPageSchema,
 	folderPathSchema,
 	folderSchema,
 	MAX_ITEMS_PER_USER,
 	meResponseSchema,
+	nodePageSchema,
 	type FolderDto,
 } from '@archeion/shared';
 
@@ -121,7 +121,7 @@ describe('folders', () => {
 
 		do {
 			const query: Record<string, string> = cursor === null ? { limit: '3' } : { limit: '3', cursor };
-			const page = folderPageSchema.parse((await getChildren(ana, ana.rootFolderId, query)).json());
+			const page = nodePageSchema.parse((await getChildren(ana, ana.rootFolderId, query)).json());
 
 			listed.push(...page.items.map((item) => item.name));
 			cursor = page.nextCursor;

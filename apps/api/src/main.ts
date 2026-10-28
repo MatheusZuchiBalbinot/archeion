@@ -3,6 +3,7 @@ import type pg from 'pg';
 
 import { createPool } from './infrastructure/database/database';
 import { createOpenIdConnectProvider } from './infrastructure/oidc/openIdConnectProvider';
+import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { buildApp } from './interfaces/http/app';
 import { buildAppServices } from './composition';
 import { loadConfig } from './config';
@@ -28,7 +29,8 @@ async function start(): Promise<void> {
 	const pool = createPool(config.databaseUrl);
 	// Discovery fails fast when the provider is down: run `docker compose up -d` first locally.
 	const identityProvider = await createOpenIdConnectProvider(config.oidc);
-	const services = buildAppServices({ pool, identityProvider });
+	const storage = createS3FileStorage(createS3Client(config.storage), config.storage.bucket);
+	const services = buildAppServices({ pool, identityProvider, storage });
 	const app = await buildApp({ config, services });
 	const runningApp = { app, pool };
 

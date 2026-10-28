@@ -1,0 +1,176 @@
+import { screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import i18n from 'i18next';
+import { describe, expect, it } from 'vitest';
+
+import { API_PATHS, fillApiPath } from '@archeion/shared';
+
+import { ROUTES } from '@/app/routes';
+import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
+import { installFakeStorage } from '@/test/fakeStorage';
+import { errorResponse, file, ROOT_FOLDER_ID } from '@/test/mockApi';
+import { findRequest, mockDrive, STORAGE_URL, UPLOAD_ID } from '@/test/mockDrive';
+import { renderRoute } from '@/test/renderRoute';
+
+const CONTRACT = file('01900000-0000-7000-8000-000000000020', ROOT_FOLDER_ID, 'contrato.pdf', 1536);
+const STORAGE_ACCEPTED = 204;
+const COMPLETE_PATH = fillApiPath(API_PATHS.uploadComplete, { uploadId: UPLOAD_ID });
+
+function pdfNamed(name: string): File {
+	return new File(['%PDF-1.7 conteúdo'], name, { type: 'application/pdf' });
+}
+
+// The input stays hidden behind the "Upload files" button, so it has no role or label to query by.
+function fileInput(): HTMLInputElement {
+	const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+
+	if (input === null) {
+		throw new Error('No file input on the page');
+	}
+
+	return input;
+}
+
+async function chooseFiles(...files: File[]): Promise<void> {
+	const user = userEvent.setup();
+
+	await screen.findByRole('button', { name: i18n.t('uploads.choose') });
+	await user.upload(fileInput(), files);
+}
+
+function liveAnnouncement(): string {
+	const regions = screen.getAllByRole('status').filter((region) => region.classList.contains('visually-hidden'));
+
+	return regions[0]?.textContent ?? '';
+}
+
+describe('files in a folder', () => {
+	it('lists a file after the folders, with its size, without a link', async () => {
+		mockDrive({ files: [CONTRACT] });
+		renderRoute(ROUTES.home);
+
+		const fileName = await screen.findByText('contrato.pdf');
+		const rows = screen.getAllByRole('listitem');
+
+		expect(fileName.closest('a')).toBeNull();
+		expect(screen.getByText('1,5 kB')).toBeDefined();
+		expect(rows.at(-1)?.textContent).toContain('contrato.pdf');
+	});
+
+	it('uploads a chosen file straight to storage, then announces it and lists it', async () => {
+		const storage = installFakeStorage(STORAGE_ACCEPTED);
+		const api = mockDrive();
+		const chosen = pdfNamed('relatório.pdf');
+
+		renderRoute(ROUTES.home);
+		await chooseFiles(chosen);
+
+		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'relatório.pdf' }));
+
+		const sentFields = storage.sent[0]?.fields ?? [];
+
+		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toEqual({ parentId: ROOT_FOLDER_ID, name: 'relatório.pdf', sizeBytes: chosen.size });
+		expect(storage.sent[0]?.url).toBe(STORAGE_URL);
+		expect(sentFields.map(([name]) => name)).toEqual(['key', 'policy', 'Content-Type', 'file']);
+		expect(findRequest(api, 'POST', COMPLETE_PATH)).toBeDefined();
+		expect(await screen.findAllByText('relatório.pdf')).toHaveLength(2);
+	});
+
+	it('refuses a file type before calling the API', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const api = mockDrive();
+
+		renderRoute(ROUTES.home);
+		await chooseFiles(new File(['<html></html>'], 'pagina.html', { type: 'text/html' }));
+
+		expect(await screen.findByText(i18n.t('uploads.failures.typeNotAllowed'))).toBeDefined();
+		expect(findRequest(api, 'POST', API_PATHS.uploads)).toBeUndefined();
+	});
+
+	it('says when the content does not match the extension', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive({ extraRoutes: { [`POST ${COMPLETE_PATH}`]: () => errorResponse(422, 'file_content_rejected') } });
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('programa.pdf'));
+
+		const reason = i18n.t('uploads.failures.contentRejected');
+
+		expect(await screen.findByText(reason)).toBeDefined();
+		await expectAnnouncement(i18n.t('uploads.announce.failed', { name: 'programa.pdf', reason }));
+	});
+
+	it('says how much space there is when the file does not fit', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive({ extraRoutes: { [`POST ${API_PATHS.uploads}`]: () => errorResponse(409, 'quota_exceeded') } });
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('grande.pdf'));
+
+		expect(await screen.findByText('Não cabe no seu espaço de 1 GB.')).toBeDefined();
+	});
+
+	it('clears the finished uploads from the panel', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive();
+		renderRoute(ROUTES.home);
+		await chooseFiles(new File(['x'], 'pagina.html'));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('uploads.clearFinished') }));
+
+		expect(screen.queryByRole('heading', { name: i18n.t('uploads.heading') })).toBeNull();
+	});
+
+	it('renames a file, and explains why another type of extension is refused', async () => {
+		mockDrive({
+			files: [CONTRACT],
+			extraRoutes: { [`PATCH ${fillApiPath(API_PATHS.node, { nodeId: CONTRACT.id })}`]: () => errorResponse(400, 'file_type_not_allowed') },
+		});
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('folders.renameLabel', { name: 'contrato.pdf' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.nameDialog.renameTitle.file') });
+		const input = within(dialog).getByLabelText(i18n.t('folders.nameDialog.nameLabel'));
+
+		await user.clear(input);
+		await user.type(input, 'contrato.exe');
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('folders.nameDialog.submitRename') }));
+
+		expect(await within(dialog).findByText(i18n.t('folders.errors.fileTypeNotAllowed'))).toBeDefined();
+		expect(input.getAttribute('aria-invalid')).toBe('true');
+	});
+
+	it('offers only folders as destinations when moving a file', async () => {
+		mockDrive({ files: [CONTRACT, file('01900000-0000-7000-8000-000000000021', ROOT_FOLDER_ID, 'outro.pdf', 10)] });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('folders.moveLabel', { name: 'contrato.pdf' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.title', { name: 'contrato.pdf' }) });
+
+		expect(await within(dialog).findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'Trabalho' }) })).toBeDefined();
+		expect(within(dialog).queryByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'outro.pdf' }) })).toBeNull();
+	});
+
+	it('has no automatically detectable accessibility violations with the upload panel open', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive({ files: [CONTRACT] });
+		renderRoute(ROUTES.home);
+		await chooseFiles(new File(['x'], 'pagina.html'));
+		await screen.findByText(i18n.t('uploads.failures.typeNotAllowed'));
+
+		await expectNoAxeViolations();
+	});
+});
+
+async function expectAnnouncement(text: string): Promise<void> {
+	await screen.findByText(text, { selector: '.visually-hidden' });
+
+	expect(liveAnnouncement()).toBe(text);
+}

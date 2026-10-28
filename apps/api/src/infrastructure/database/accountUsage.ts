@@ -1,0 +1,85 @@
+import { and, eq, lt, sql } from 'drizzle-orm';
+
+import type { UserId } from '@archeion/shared';
+
+import { ItemLimitReachedError, QuotaExceededError } from '../../domain/errors';
+import type { Database } from './database';
+import { users } from './schema';
+
+export type Executor = Pick<Database, 'select' | 'insert' | 'update' | 'delete' | 'execute'>;
+
+export type Reservation = {
+	readonly ownerId: UserId;
+	readonly itemLimit: number;
+	readonly quotaBytes: number;
+	readonly sizeBytes: number;
+};
+
+export type Release = {
+	readonly ownerId: UserId;
+	readonly items: number;
+	readonly reservedBytes: number;
+};
+
+// Each check-and-count below is one UPDATE with the limit in its WHERE, so two requests at the
+// last free slot or byte cannot both pass. Run inside the transaction that inserts the node: a
+// failure later on (a name conflict) rolls the count back with it.
+
+/**
+ * Takes one item slot for a new folder.
+ */
+export async function takeItemSlot(executor: Executor, ownerId: UserId, itemLimit: number): Promise<void> {
+	const hasFreeSlot = and(eq(users.id, ownerId), lt(users.itemCount, itemLimit));
+	const [owner] = await executor
+		.update(users)
+		.set({ itemCount: sql`${users.itemCount} + 1` })
+		.where(hasFreeSlot)
+		.returning({ id: users.id });
+
+	if (owner === undefined) {
+		throw new ItemLimitReachedError(`The owner already has ${itemLimit} items`);
+	}
+}
+
+/**
+ * Takes one item slot and reserves the bytes of a new upload.
+ */
+export async function reserveUpload(executor: Executor, reservation: Reservation): Promise<void> {
+	const { ownerId, itemLimit, quotaBytes, sizeBytes } = reservation;
+	const fitsLimits = and(
+		eq(users.id, ownerId),
+		lt(users.itemCount, itemLimit),
+		sql`${users.usedBytes} + ${users.reservedBytes} + ${sizeBytes} <= ${quotaBytes}`,
+	);
+	const [owner] = await executor
+		.update(users)
+		.set({ itemCount: sql`${users.itemCount} + 1`, reservedBytes: sql`${users.reservedBytes} + ${sizeBytes}` })
+		.where(fitsLimits)
+		.returning({ id: users.id });
+
+	if (owner !== undefined) {
+		return;
+	}
+
+	// Refused: read the counters only to tell which limit it was.
+	const [current] = await executor.select({ itemCount: users.itemCount }).from(users).where(eq(users.id, ownerId));
+
+	if (current !== undefined && current.itemCount >= itemLimit) {
+		throw new ItemLimitReachedError(`The owner already has ${itemLimit} items`);
+	}
+
+	throw new QuotaExceededError('The upload does not fit in the quota');
+}
+
+/**
+ * Gives back the slots and reserved bytes of uploads that will not become files.
+ */
+export async function releaseUploads(executor: Executor, release: Release): Promise<void> {
+	if (release.items === 0) {
+		return;
+	}
+
+	const counters = { itemCount: sql`${users.itemCount} - ${release.items}`, reservedBytes: sql`${users.reservedBytes} - ${release.reservedBytes}` };
+
+	await executor.update(users).set(counters).where(eq(users.id, release.ownerId));
+}

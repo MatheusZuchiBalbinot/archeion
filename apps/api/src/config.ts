@@ -23,6 +23,12 @@ const rawConfigSchema = z.object({
 	OIDC_ISSUER_URL: z.url({ protocol: /^https?$/ }),
 	OIDC_CLIENT_ID: z.string().min(1),
 	OIDC_CLIENT_SECRET: z.string().min(1),
+	S3_BUCKET: z.string().min(3),
+	// Only for an S3-compatible server (RustFS locally); unset, the SDK talks to AWS itself.
+	S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+	AWS_REGION: z.string().min(1).default('us-east-1'),
+	// Read by the AWS SDK itself; listed here only so production can refuse the local placeholder.
+	AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
 });
 
 type RawConfig = z.infer<typeof rawConfigSchema>;
@@ -48,7 +54,11 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 		return;
 	}
 
-	const secrets = { DATABASE_URL: env.DATABASE_URL, OIDC_CLIENT_SECRET: env.OIDC_CLIENT_SECRET };
+	const secrets = {
+		DATABASE_URL: env.DATABASE_URL,
+		OIDC_CLIENT_SECRET: env.OIDC_CLIENT_SECRET,
+		AWS_SECRET_ACCESS_KEY: env.AWS_SECRET_ACCESS_KEY ?? '',
+	};
 	const origins = { APP_ORIGIN: env.APP_ORIGIN, OIDC_ISSUER_URL: env.OIDC_ISSUER_URL };
 
 	for (const [name, value] of Object.entries(secrets)) {
@@ -72,6 +82,7 @@ function toConfig(env: RawConfig) {
 		clientSecret: env.OIDC_CLIENT_SECRET,
 		redirectUri: new URL(API_PATHS.signInCallback, appOrigin),
 	};
+	const storage = { bucket: env.S3_BUCKET, endpoint: env.S3_ENDPOINT === undefined ? null : new URL(env.S3_ENDPOINT), region: env.AWS_REGION };
 
 	return {
 		nodeEnv: env.NODE_ENV,
@@ -82,5 +93,6 @@ function toConfig(env: RawConfig) {
 		databaseUrl: env.DATABASE_URL,
 		appOrigin,
 		oidc,
+		storage,
 	};
 }

@@ -1,8 +1,8 @@
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { FolderDto, NodeName } from '@archeion/shared';
+import type { FolderDto, NodeDto, NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { ROUTES } from '@/app/routes';
@@ -10,25 +10,21 @@ import { useToast } from '@/components/toast/toastContext';
 import { isRootFolder } from '@/domain/folders';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
-import { useFolderChildren, type FolderChildren } from '../hooks/useFolderChildren';
+import { useFileUploads } from '../hooks/useFileUploads';
+import { useFolderChildren } from '../hooks/useFolderChildren';
 import { useFolderMutations } from '../hooks/useFolderMutations';
 import { useFolderPath, type FolderPathState } from '../hooks/useFolderPath';
 import FolderBreadcrumbs from './FolderBreadcrumbs';
-import FolderList from './FolderList';
-import FolderNameDialog from './FolderNameDialog';
-import MoveFolderDialog from './MoveFolderDialog';
+import FolderChildrenSection from './FolderChildrenSection';
+import MoveNodeDialog from './MoveNodeDialog';
+import NameDialog from './NameDialog';
+import UploadPanel from './UploadPanel';
 
 type FolderViewProps = {
 	readonly folderId: string;
 };
 
-type ActiveDialog = { type: 'create' } | { type: 'rename'; folder: FolderDto } | { type: 'move'; folder: FolderDto };
-
-type FolderChildrenSectionProps = {
-	readonly listing: FolderChildren;
-	readonly onRename: (folder: FolderDto) => void;
-	readonly onMove: (folder: FolderDto) => void;
-};
+type ActiveDialog = { type: 'create' } | { type: 'rename'; node: NodeDto } | { type: 'move'; node: NodeDto };
 
 export default function FolderView({ folderId }: FolderViewProps): ReactElement {
 	const { t } = useTranslation();
@@ -36,6 +32,8 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const path = useFolderPath(folderId);
 	const listing = useFolderChildren(folderId);
 	const folderMutations = useFolderMutations();
+	const fileUploads = useFileUploads(folderId);
+	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [activeDialog, setActiveDialog] = useState<ActiveDialog | null>(null);
 	const title = describeTitle(path);
 
@@ -43,6 +41,14 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 
 	function closeDialog(): void {
 		setActiveDialog(null);
+	}
+
+	function handleFilesChosen(event: ChangeEvent<HTMLInputElement>): void {
+		const files = Array.from(event.target.files ?? []);
+
+		fileUploads.enqueue(files);
+		// Cleared so that choosing the same file again still fires a change.
+		event.target.value = '';
 	}
 
 	async function handleCreate(name: NodeName): Promise<ApiResult<FolderDto>> {
@@ -56,23 +62,23 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 		return result;
 	}
 
-	async function handleRename(folder: FolderDto, name: NodeName): Promise<ApiResult<FolderDto>> {
-		const result = await folderMutations.update(folder.id, { name });
+	async function handleRename(node: NodeDto, name: NodeName): Promise<ApiResult<NodeDto>> {
+		const result = await folderMutations.update(node.id, { name });
 
 		if (result.ok) {
 			closeDialog();
-			showToast({ tone: 'success', message: t('folders.toasts.renamed', { name: result.data.name }) });
+			showToast({ tone: 'success', message: t(`folders.toasts.renamed.${result.data.kind}`, { name: result.data.name }) });
 		}
 
 		return result;
 	}
 
-	async function handleMove(folder: FolderDto, destinationId: string): Promise<ApiResult<FolderDto>> {
-		const result = await folderMutations.update(folder.id, { parentId: destinationId });
+	async function handleMove(node: NodeDto, destinationId: string): Promise<ApiResult<NodeDto>> {
+		const result = await folderMutations.update(node.id, { parentId: destinationId });
 
 		if (result.ok) {
 			closeDialog();
-			showToast({ tone: 'success', message: t('folders.toasts.moved', { name: result.data.name }) });
+			showToast({ tone: 'success', message: t(`folders.toasts.moved.${result.data.kind}`, { name: result.data.name }) });
 		}
 
 		return result;
@@ -107,16 +113,22 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 						<button type="button" className="button" onClick={() => setActiveDialog({ type: 'create' })}>
 							{t('folders.newFolder')}
 						</button>
+						{/* The input stays hidden; the button opens the file picker, and both work from the keyboard. */}
+						<button type="button" className="button button-secondary" onClick={() => fileInputRef.current?.click()}>
+							{t('uploads.choose')}
+						</button>
+						<input ref={fileInputRef} type="file" multiple hidden onChange={handleFilesChosen} />
 					</div>
+					<UploadPanel uploads={fileUploads.uploads} onClearFinished={fileUploads.clearFinished} />
 					<FolderChildrenSection
 						listing={listing}
-						onRename={(folder) => setActiveDialog({ type: 'rename', folder })}
-						onMove={(folder) => setActiveDialog({ type: 'move', folder })}
+						onRename={(node) => setActiveDialog({ type: 'rename', node })}
+						onMove={(node) => setActiveDialog({ type: 'move', node })}
 					/>
 				</>
 			)}
 			{activeDialog?.type === 'create' && (
-				<FolderNameDialog
+				<NameDialog
 					title={t('folders.nameDialog.createTitle')}
 					submitLabel={t('folders.nameDialog.submitCreate')}
 					initialName=""
@@ -125,55 +137,21 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 				/>
 			)}
 			{activeDialog?.type === 'rename' && (
-				<FolderNameDialog
-					title={t('folders.nameDialog.renameTitle')}
+				<NameDialog
+					title={t(`folders.nameDialog.renameTitle.${activeDialog.node.kind}`)}
 					submitLabel={t('folders.nameDialog.submitRename')}
-					initialName={activeDialog.folder.name}
-					onSubmit={(name) => handleRename(activeDialog.folder, name)}
+					initialName={activeDialog.node.name}
+					onSubmit={(name) => handleRename(activeDialog.node, name)}
 					onClose={closeDialog}
 				/>
 			)}
 			{activeDialog?.type === 'move' && (
-				<MoveFolderDialog
-					folder={activeDialog.folder}
+				<MoveNodeDialog
+					node={activeDialog.node}
 					startAt={folderId}
-					onMove={(destinationId) => handleMove(activeDialog.folder, destinationId)}
+					onMove={(destinationId) => handleMove(activeDialog.node, destinationId)}
 					onClose={closeDialog}
 				/>
-			)}
-		</>
-	);
-}
-
-function FolderChildrenSection({ listing, onRename, onMove }: FolderChildrenSectionProps): ReactElement {
-	const { t } = useTranslation();
-
-	if (listing.status === 'loading') {
-		return <p role="status">{t('folders.loading')}</p>;
-	}
-
-	if (listing.status === 'failed') {
-		return (
-			<div role="alert">
-				<p>{t('folders.loadFailed')}</p>
-				<button type="button" className="button" onClick={listing.retry}>
-					{t('session.retry')}
-				</button>
-			</div>
-		);
-	}
-
-	if (listing.folders.length === 0) {
-		return <p className="muted">{t('folders.empty')}</p>;
-	}
-
-	return (
-		<>
-			<FolderList folders={listing.folders} onRename={onRename} onMove={onMove} />
-			{listing.hasMore && (
-				<button type="button" className="button button-secondary" disabled={listing.isLoadingMore} onClick={listing.loadMore}>
-					{t('folders.loadMore')}
-				</button>
 			)}
 		</>
 	);

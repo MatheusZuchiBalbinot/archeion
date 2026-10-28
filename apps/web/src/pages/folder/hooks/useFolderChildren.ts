@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
-import type { FolderDto, FolderPage } from '@archeion/shared';
+import type { NodeDto, NodePage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { listFolderChildren } from '@/api/foldersApi';
@@ -9,10 +9,10 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 export type FolderChildren =
 	| { status: 'loading' }
 	| { status: 'failed'; retry: () => void }
-	| { status: 'ready'; folders: ReadonlyArray<FolderDto>; hasMore: boolean; isLoadingMore: boolean; loadMore: () => void };
+	| { status: 'ready'; nodes: ReadonlyArray<NodeDto>; hasMore: boolean; isLoadingMore: boolean; loadMore: () => void };
 
 /**
- * The subfolders, one server page at a time: the next page is fetched only when the person asks.
+ * The subfolders and files, one server page at a time: the next page is fetched only when the person asks.
  */
 export function useFolderChildren(folderId: string): FolderChildren {
 	const initialPageParam: string | null = null;
@@ -20,7 +20,7 @@ export function useFolderChildren(folderId: string): FolderChildren {
 	const options = infiniteQueryOptions({ queryKey, queryFn: fetchPage, initialPageParam, getNextPageParam: readNextCursor });
 	const query = useInfiniteQuery(options);
 
-	function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<FolderPage>> {
+	function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<NodePage>> {
 		return listFolderChildren(folderId, pageParam);
 	}
 
@@ -35,18 +35,18 @@ export function useFolderChildren(folderId: string): FolderChildren {
 		return { status: 'failed', retry: () => void query.refetch() };
 	}
 
-	const folders = pages.flatMap((page) => (page.ok ? page.data.items : []));
+	const nodes = pages.flatMap((page) => (page.ok ? page.data.items : []));
 
 	return {
 		status: 'ready',
-		folders,
+		nodes,
 		hasMore: query.hasNextPage,
 		isLoadingMore: query.isFetchingNextPage,
 		loadMore: () => void query.fetchNextPage(),
 	};
 }
 
-function readNextCursor(lastPage: ApiResult<FolderPage>): string | undefined {
+function readNextCursor(lastPage: ApiResult<NodePage>): string | undefined {
 	if (!lastPage.ok) {
 		return undefined;
 	}

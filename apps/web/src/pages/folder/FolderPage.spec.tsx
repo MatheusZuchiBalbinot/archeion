@@ -2,101 +2,15 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 
-import { API_PATHS, fillApiPath, type FolderDto } from '@archeion/shared';
+import { API_PATHS, fillApiPath } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/app/routes';
 import { changeLanguage } from '@/i18n/i18n';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import {
-	ANA,
-	errorResponse,
-	folder,
-	mockApi,
-	okResponse,
-	ROOT_FOLDER_ID,
-	type MockApi,
-	type MockRequest,
-	type MockResponse,
-	type MockRoutes,
-} from '@/test/mockApi';
+import { errorResponse, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
+import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
-
-const WORK = folder('01900000-0000-7000-8000-000000000002', ROOT_FOLDER_ID, 'Trabalho');
-const HOME = folder('01900000-0000-7000-8000-000000000003', ROOT_FOLDER_ID, 'Casa');
-const ROOT = folder(ROOT_FOLDER_ID, null, '');
-const createBodySchema = z.object({ parentId: z.string(), name: z.string() });
-const updateBodySchema = z.object({ name: z.string().optional(), parentId: z.string().optional() });
-
-type Tree = Map<string, FolderDto[]>;
-
-/**
- * A small in-memory drive behind the mocked API: listings, paths, create, rename and move
- * change the same tree, so the page sees its own changes after refetching.
- */
-function mockDrive(extraRoutes: MockRoutes = {}): MockApi {
-	const tree: Tree = new Map([
-		[ROOT_FOLDER_ID, [HOME, WORK]],
-		[HOME.id, []],
-		[WORK.id, []],
-	]);
-	const byId = new Map<string, FolderDto>([ROOT, HOME, WORK].map((item) => [item.id, item]));
-	const routes: Record<string, (request: MockRequest) => MockResponse> = {
-		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
-		[`POST ${API_PATHS.folders}`]: createInTree,
-	};
-
-	for (const id of byId.keys()) {
-		routes[`GET ${fillApiPath(API_PATHS.folderChildren, { folderId: id })}`] = () => okResponse({ items: tree.get(id) ?? [], nextCursor: null });
-		routes[`GET ${fillApiPath(API_PATHS.folderPath, { folderId: id })}`] = () => okResponse({ items: pathOf(id) });
-		routes[`PATCH ${fillApiPath(API_PATHS.node, { nodeId: id })}`] = (request) => updateInTree(id, request);
-	}
-
-	function pathOf(id: string): FolderDto[] {
-		const current = byId.get(id);
-
-		if (current === undefined) {
-			return [];
-		}
-
-		return current.parentId === null ? [current] : [...pathOf(current.parentId), current];
-	}
-
-	function createInTree(request: MockRequest): MockResponse {
-		const { parentId, name } = createBodySchema.parse(request.body);
-		const created = folder('01900000-0000-7000-8000-0000000000ff', parentId, name);
-
-		tree.set(parentId, [...(tree.get(parentId) ?? []), created]);
-
-		return { status: 201, body: created };
-	}
-
-	function updateInTree(id: string, request: MockRequest): MockResponse {
-		const current = byId.get(id);
-		const changes = updateBodySchema.parse(request.body);
-
-		if (current === undefined || current.parentId === null) {
-			return errorResponse(409, 'root_folder_immutable');
-		}
-
-		const destinationId = changes.parentId ?? current.parentId;
-		const updated = folder(id, destinationId, changes.name ?? current.name);
-		const remainingSiblings = (tree.get(current.parentId) ?? []).filter((item) => item.id !== id);
-
-		tree.set(current.parentId, remainingSiblings);
-		tree.set(destinationId, [...(tree.get(destinationId) ?? []), updated]);
-		byId.set(id, updated);
-
-		return okResponse(updated);
-	}
-
-	return mockApi({ ...routes, ...extraRoutes });
-}
-
-function findRequest(api: MockApi, method: string, path: string): MockRequest | undefined {
-	return api.requests.find((request) => request.method === method && request.path === path);
-}
 
 describe('FolderPage', () => {
 	it('shows the root as "Meus arquivos", with its subfolders as links', async () => {
@@ -161,7 +75,7 @@ describe('FolderPage', () => {
 	});
 
 	it('shows a name conflict next to the field and keeps the dialog open', async () => {
-		mockDrive({ [`POST ${API_PATHS.folders}`]: () => errorResponse(409, 'name_conflict') });
+		mockDrive({ extraRoutes: { [`POST ${API_PATHS.folders}`]: () => errorResponse(409, 'name_conflict') } });
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
@@ -175,7 +89,7 @@ describe('FolderPage', () => {
 	});
 
 	it('reports an unexpected failure in a toast', async () => {
-		mockDrive({ [`POST ${API_PATHS.folders}`]: () => errorResponse(500, 'internal_error') });
+		mockDrive({ extraRoutes: { [`POST ${API_PATHS.folders}`]: () => errorResponse(500, 'internal_error') } });
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
@@ -191,7 +105,7 @@ describe('FolderPage', () => {
 		['pt-BR', 'Esta conta chegou ao limite de 10.000 itens.'],
 		['en', 'This account has reached its limit of 10,000 items.'],
 	] as const)('tells, in %s, that the item limit is reached', async (language, message) => {
-		mockDrive({ [`POST ${API_PATHS.folders}`]: () => errorResponse(409, 'item_limit_reached') });
+		mockDrive({ extraRoutes: { [`POST ${API_PATHS.folders}`]: () => errorResponse(409, 'item_limit_reached') } });
 		await changeLanguage(language);
 		renderRoute(ROUTES.home);
 
@@ -245,7 +159,7 @@ describe('FolderPage', () => {
 		expect(await within(dialog).findByText(i18n.t('folders.moveDialog.location', { name: 'Casa' }))).toBeDefined();
 		await user.click(moveHere);
 
-		expect(await screen.findByText(i18n.t('folders.toasts.moved', { name: 'Trabalho' }))).toBeDefined();
+		expect(await screen.findByText(i18n.t('folders.toasts.moved.folder', { name: 'Trabalho' }))).toBeDefined();
 		expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ parentId: HOME.id });
 		expect(screen.queryByRole('link', { name: 'Trabalho' })).toBeNull();
 	});
@@ -269,7 +183,9 @@ describe('FolderPage', () => {
 		const firstPage = { items: [WORK], nextCursor: 'next-page' };
 		const secondPage = { items: [HOME], nextCursor: null };
 		const childrenPath = fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID });
-		const api = mockDrive({ [`GET ${childrenPath}`]: (request) => okResponse(request.query.get('cursor') === 'next-page' ? secondPage : firstPage) });
+		const api = mockDrive({
+			extraRoutes: { [`GET ${childrenPath}`]: (request) => okResponse(request.query.get('cursor') === 'next-page' ? secondPage : firstPage) },
+		});
 
 		renderRoute(ROUTES.home);
 
@@ -287,7 +203,7 @@ describe('FolderPage', () => {
 	it('says so when the folder does not exist or is not the person', async () => {
 		const missingId = '01900000-0000-7000-8000-0000000000ee';
 
-		mockDrive({ [`GET ${fillApiPath(API_PATHS.folderPath, { folderId: missingId })}`]: () => errorResponse(404, 'not_found') });
+		mockDrive({ extraRoutes: { [`GET ${fillApiPath(API_PATHS.folderPath, { folderId: missingId })}`]: () => errorResponse(404, 'not_found') } });
 		renderRoute(folderRoute(missingId));
 
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('folders.notFound') })).toBeDefined();

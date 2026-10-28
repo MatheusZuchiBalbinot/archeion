@@ -10,6 +10,8 @@ export const API_PATHS = {
 	folderChildren: '/api/folders/:folderId/children',
 	folderPath: '/api/folders/:folderId/path',
 	node: '/api/nodes/:nodeId',
+	uploads: '/api/uploads',
+	uploadComplete: '/api/uploads/:uploadId/complete',
 } as const;
 
 const PATH_PARAM = /:([A-Za-z]+)/g;

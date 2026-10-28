@@ -9,6 +9,8 @@ const FIELD_ERROR_KEYS = {
 	validation_failed: 'folders.errors.invalidName',
 	name_conflict: 'folders.errors.nameConflict',
 	invalid_move: 'folders.errors.invalidMove',
+	// Renaming a file: the new extension must be one of the same content type.
+	file_type_not_allowed: 'folders.errors.fileTypeNotAllowed',
 } as const;
 
 type FieldErrorCode = keyof typeof FIELD_ERROR_KEYS;

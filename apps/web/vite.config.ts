@@ -10,5 +10,5 @@ export default defineConfig({
 	plugins: [react()],
 	resolve: { alias: { '@': sourceDir } },
 	server: { proxy: { '/api': API_DEV_SERVER } },
-	test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], restoreMocks: true },
+	test: { environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], restoreMocks: true, unstubGlobals: true },
 });

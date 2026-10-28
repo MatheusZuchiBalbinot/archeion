@@ -9,7 +9,7 @@ import Dialog from '@/components/ui/Dialog';
 
 import { describeActionError, describeFieldError } from '../folderErrors';
 
-type FolderNameDialogProps = {
+type NameDialogProps = {
 	readonly title: string;
 	readonly submitLabel: string;
 	readonly initialName: string;
@@ -21,10 +21,10 @@ type FolderNameDialogProps = {
 type FormState = { status: 'editing'; error: string | null } | { status: 'submitting' };
 
 /**
- * The name form shared by "new folder" and "rename": checks the name with the same rules as the
+ * The name form shared by "new folder" and "rename" (of a folder or a file): checks the name with the same rules as the
  * API, and shows a conflict next to the field.
  */
-export default function FolderNameDialog({ title, submitLabel, initialName, onSubmit, onClose }: FolderNameDialogProps): ReactElement {
+export default function NameDialog({ title, submitLabel, initialName, onSubmit, onClose }: NameDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const inputRef = useRef<HTMLInputElement>(null);

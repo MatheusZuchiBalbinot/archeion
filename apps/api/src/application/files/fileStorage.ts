@@ -1,0 +1,34 @@
+import type { ContentSample } from '../../domain/files/contentCheck';
+import type { StorageKey } from '../../domain/files/storageKey';
+
+// A form the browser posts straight to storage: `fields` first, the file last.
+export type UploadForm = {
+	readonly url: string;
+	readonly fields: Readonly<Record<string, string>>;
+};
+
+export type UploadFormInput = {
+	readonly storageKey: StorageKey;
+	readonly sizeBytes: number;
+	readonly expiresInSeconds: number;
+};
+
+export type SampleInput = {
+	readonly storageKey: StorageKey;
+	readonly sizeBytes: number;
+	readonly headBytes: number;
+};
+
+/**
+ * Object storage (S3 in production, RustFS locally). An upload lands under a pending key and is
+ * only published, where downloads can reach it, after its content passed the check.
+ */
+export interface FileStorage {
+	// The storage itself refuses a file of any other size than `sizeBytes`, or after the expiry.
+	createUploadForm(input: UploadFormInput): Promise<UploadForm>;
+	// Null when nothing was uploaded under that key.
+	getPendingSize(storageKey: StorageKey): Promise<number | null>;
+	samplePendingContent(input: SampleInput): Promise<ContentSample>;
+	publish(storageKey: StorageKey, contentType: string): Promise<void>;
+	deletePending(storageKey: StorageKey): Promise<void>;
+}

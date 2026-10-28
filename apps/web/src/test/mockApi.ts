@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import { API_PATHS, folderSchema, meResponseSchema, type FolderDto, type MeResponse } from '@archeion/shared';
+import { API_PATHS, fileSchema, folderSchema, meResponseSchema, type FileDto, type FolderDto, type MeResponse } from '@archeion/shared';
 
 export type MockRequest = {
 	readonly method: string;
@@ -70,7 +70,13 @@ export function okResponse(body: unknown): MockResponse {
 }
 
 export function folder(id: string, parentId: string | null, name: string): FolderDto {
-	return folderSchema.parse({ id, parentId, name, createdAt: FIXED_DATE, updatedAt: FIXED_DATE });
+	return folderSchema.parse({ kind: 'folder', id, parentId, name, createdAt: FIXED_DATE, updatedAt: FIXED_DATE });
+}
+
+export function file(id: string, parentId: string, name: string, sizeBytes: number): FileDto {
+	const contentType = 'application/octet-stream';
+
+	return fileSchema.parse({ kind: 'file', id, parentId, name, sizeBytes, contentType, createdAt: FIXED_DATE, updatedAt: FIXED_DATE });
 }
 
 function urlOf(input: RequestInfo | URL): string {

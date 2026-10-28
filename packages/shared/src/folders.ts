@@ -5,7 +5,11 @@ import { nodeNameSchema } from './nodeName';
 
 export type FolderDto = z.infer<typeof folderSchema>;
 
-export type FolderPage = z.infer<typeof folderPageSchema>;
+export type FileDto = z.infer<typeof fileSchema>;
+
+export type NodeDto = z.infer<typeof nodeSchema>;
+
+export type NodePage = z.infer<typeof nodePageSchema>;
 
 export type FolderPath = z.infer<typeof folderPathSchema>;
 
@@ -14,16 +18,24 @@ export type CreateFolderRequest = z.input<typeof createFolderRequestSchema>;
 
 export type UpdateNodeRequest = z.input<typeof updateNodeRequestSchema>;
 
-// The root folder has no parent and an empty name: clients show it under their own label.
-export const folderSchema = z.object({
+const nodeFields = {
 	id: nodeIdSchema,
 	parentId: nodeIdSchema.nullable(),
 	name: z.string(),
 	createdAt: z.iso.datetime(),
 	updatedAt: z.iso.datetime(),
-});
+};
 
-export const folderPageSchema = z.object({ items: z.array(folderSchema), nextCursor: z.string().nullable() });
+// The root folder has no parent and an empty name: clients show it under their own label.
+export const folderSchema = z.object({ kind: z.literal('folder'), ...nodeFields });
+
+// Only files whose content was checked: a pending upload never shows up in a listing.
+export const fileSchema = z.object({ kind: z.literal('file'), ...nodeFields, sizeBytes: z.number().int().nonnegative(), contentType: z.string() });
+
+export const nodeSchema = z.discriminatedUnion('kind', [folderSchema, fileSchema]);
+
+// Folders first, then files, each by name.
+export const nodePageSchema = z.object({ items: z.array(nodeSchema), nextCursor: z.string().nullable() });
 
 // From the root down to the folder itself.
 export const folderPathSchema = z.object({ items: z.array(folderSchema) });
@@ -34,6 +46,7 @@ export const nodeParamsSchema = z.object({ nodeId: nodeIdSchema });
 
 export const createFolderRequestSchema = z.object({ parentId: nodeIdSchema, name: nodeNameSchema });
 
+// Renames and/or moves a folder or a file.
 export const updateNodeRequestSchema = z
 	.object({ name: nodeNameSchema.optional(), parentId: nodeIdSchema.optional() })
 	.refine(hasSomeChange, { message: 'Send a new name, a new parent or both' });

@@ -5,8 +5,11 @@ import { changeLanguage, initI18n } from '@/i18n/i18n';
 
 installDialogShim();
 
+// jsdom's browser language is en-US, so detection alone would start the first test in English.
 beforeAll(async () => {
 	await initI18n();
+	await changeLanguage('pt-BR');
+	localStorage.clear();
 });
 
 // Every test starts in pt-BR with empty storage, whatever the previous one switched to.

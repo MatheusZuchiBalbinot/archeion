@@ -2,8 +2,9 @@ import type { z } from 'zod';
 
 import { errorResponseSchema, type ErrorCode } from '@archeion/shared';
 
-// The API's own codes, plus the two failures that never reach it or never come back readable.
-export type ApiErrorCode = ErrorCode | 'network_error' | 'invalid_response';
+// The API's own codes, plus the failures that never reach it, never come back readable, or come
+// from the storage a file is sent to directly.
+export type ApiErrorCode = ErrorCode | 'network_error' | 'invalid_response' | 'storage_rejected';
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorCode };
 

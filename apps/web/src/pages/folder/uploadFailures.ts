@@ -1,0 +1,50 @@
+import { allowedFileTypeOf, MAX_FILE_SIZE_BYTES, nodeNameSchema, type ErrorCode } from '@archeion/shared';
+
+import type { ApiErrorCode } from '@/api/client';
+
+// Why a file was not uploaded, in terms the person can act on.
+export type UploadFailure =
+	| 'typeNotAllowed'
+	| 'empty'
+	| 'tooLarge'
+	| 'invalidName'
+	| 'nameConflict'
+	| 'quotaExceeded'
+	| 'itemLimitReached'
+	| 'contentRejected'
+	| 'tooManyUploads'
+	| 'generic';
+
+const FAILURE_BY_ERROR_CODE: ReadonlyMap<ApiErrorCode, UploadFailure> = new Map<ErrorCode, UploadFailure>([
+	['file_type_not_allowed', 'typeNotAllowed'],
+	['validation_failed', 'invalidName'],
+	['name_conflict', 'nameConflict'],
+	['quota_exceeded', 'quotaExceeded'],
+	['item_limit_reached', 'itemLimitReached'],
+	['file_content_rejected', 'contentRejected'],
+	['rate_limited', 'tooManyUploads'],
+]);
+
+/**
+ * The checks the browser can make before asking the API, with the same rules: a file that fails
+ * here never leaves the computer. Null when the file may be sent.
+ */
+export function checkBeforeUpload(file: File): UploadFailure | null {
+	if (allowedFileTypeOf(file.name) === null) {
+		return 'typeNotAllowed';
+	}
+
+	if (file.size === 0) {
+		return 'empty';
+	}
+
+	if (file.size > MAX_FILE_SIZE_BYTES) {
+		return 'tooLarge';
+	}
+
+	return nodeNameSchema.safeParse(file.name).success ? null : 'invalidName';
+}
+
+export function uploadFailureOf(code: ApiErrorCode): UploadFailure {
+	return FAILURE_BY_ERROR_CODE.get(code) ?? 'generic';
+}

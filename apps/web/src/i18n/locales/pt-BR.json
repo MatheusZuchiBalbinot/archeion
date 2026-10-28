@@ -46,7 +46,10 @@
 		"moveLabel": "Mover {{name}}",
 		"nameDialog": {
 			"createTitle": "Nova pasta",
-			"renameTitle": "Renomear pasta",
+			"renameTitle": {
+				"folder": "Renomear pasta",
+				"file": "Renomear arquivo"
+			},
 			"nameLabel": "Nome",
 			"submitCreate": "Criar",
 			"submitRename": "Renomear",
@@ -63,15 +66,50 @@
 		},
 		"errors": {
 			"invalidName": "Use de 1 a 255 caracteres, sem / nem \\, e um nome diferente de . e ..",
-			"nameConflict": "Já existe uma pasta com esse nome aqui.",
+			"nameConflict": "Já existe um item com esse nome aqui.",
 			"invalidMove": "Uma pasta não pode ir para dentro dela mesma.",
+			"fileTypeNotAllowed": "Mantenha uma extensão do mesmo tipo de arquivo, como .jpg e .jpeg.",
 			"itemLimitReached": "Esta conta chegou ao limite de {{limit, number}} itens.",
 			"generic": "Algo deu errado. Tente de novo."
 		},
 		"toasts": {
 			"created": "Pasta “{{name}}” criada.",
-			"renamed": "Pasta renomeada para “{{name}}”.",
-			"moved": "Pasta “{{name}}” movida."
+			"renamed": {
+				"folder": "Pasta renomeada para “{{name}}”.",
+				"file": "Arquivo renomeado para “{{name}}”."
+			},
+			"moved": {
+				"folder": "Pasta “{{name}}” movida.",
+				"file": "Arquivo “{{name}}” movido."
+			}
+		}
+	},
+	"uploads": {
+		"choose": "Enviar arquivos",
+		"heading": "Envios",
+		"progressLabel": "Enviando {{name}}",
+		"clearFinished": "Limpar concluídos",
+		"status": {
+			"waiting": "Na fila",
+			"sending": "Enviando… {{progress, number(style: percent)}}",
+			"checking": "Conferindo o conteúdo…",
+			"done": "Enviado"
+		},
+		"failures": {
+			"typeNotAllowed": "Este tipo de arquivo não é aceito.",
+			"empty": "O arquivo está vazio.",
+			"tooLarge": "O arquivo passa de {{maxSize}}.",
+			"invalidName": "O nome do arquivo não é aceito.",
+			"nameConflict": "Já existe um item com esse nome aqui.",
+			"quotaExceeded": "Não cabe no seu espaço de {{quota}}.",
+			"itemLimitReached": "Esta conta chegou ao limite de {{limit, number}} itens.",
+			"contentRejected": "O conteúdo não corresponde à extensão do arquivo.",
+			"tooManyUploads": "Muitos envios seguidos. Espere um minuto e tente de novo.",
+			"generic": "Não foi possível enviar. Tente de novo."
+		},
+		"announce": {
+			"done": "“{{name}}” enviado.",
+			"failed": "“{{name}}” não foi enviado. {{reason}}"
 		}
 	},
 	"toast": {

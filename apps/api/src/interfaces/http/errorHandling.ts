@@ -4,12 +4,16 @@ import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 import type { ErrorCode, ErrorResponse } from '@archeion/shared';
 
 import {
+	FileContentRejectedError,
+	FileTypeNotAllowedError,
 	InvalidCursorError,
 	InvalidMoveError,
 	ItemLimitReachedError,
 	NameConflictError,
 	NotFoundError,
+	QuotaExceededError,
 	RootFolderImmutableError,
+	UploadNotReceivedError,
 } from '../../domain/errors';
 import { UnauthenticatedError, UntrustedOriginError } from './httpErrors';
 
@@ -26,6 +30,7 @@ const HTTP_STATUS = {
 	forbidden: 403,
 	notFound: 404,
 	conflict: 409,
+	unprocessableContent: 422,
 	internalServerError: 500,
 } as const;
 
@@ -49,6 +54,15 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		code: 'item_limit_reached',
 		message: 'The item limit of this account is reached',
 	},
+	{ errorClass: QuotaExceededError, status: HTTP_STATUS.conflict, code: 'quota_exceeded', message: 'The file does not fit in the storage quota' },
+	{ errorClass: FileTypeNotAllowedError, status: HTTP_STATUS.badRequest, code: 'file_type_not_allowed', message: 'This file type is not allowed' },
+	{ errorClass: UploadNotReceivedError, status: HTTP_STATUS.conflict, code: 'upload_not_received', message: 'The file was not uploaded yet' },
+	{
+		errorClass: FileContentRejectedError,
+		status: HTTP_STATUS.unprocessableContent,
+		code: 'file_content_rejected',
+		message: 'The content of the file does not match its extension',
+	},
 ];
 
 // Client errors Fastify raises on its own (malformed JSON, body over the limit, wrong
@@ -56,6 +70,7 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 const FRAMEWORK_ERROR_CODES: ReadonlyMap<number, ErrorCode> = new Map([
 	[413, 'payload_too_large'],
 	[415, 'unsupported_media_type'],
+	[429, 'rate_limited'],
 ]);
 
 /**

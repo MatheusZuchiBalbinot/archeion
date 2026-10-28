@@ -23,3 +23,19 @@ export class ItemLimitReachedError extends Error {
 export class InvalidCursorError extends Error {
 	override readonly name = 'InvalidCursorError';
 }
+
+export class QuotaExceededError extends Error {
+	override readonly name = 'QuotaExceededError';
+}
+
+export class FileTypeNotAllowedError extends Error {
+	override readonly name = 'FileTypeNotAllowedError';
+}
+
+export class UploadNotReceivedError extends Error {
+	override readonly name = 'UploadNotReceivedError';
+}
+
+export class FileContentRejectedError extends Error {
+	override readonly name = 'FileContentRejectedError';
+}

@@ -1,14 +1,17 @@
 import { nodeIdSchema, userIdSchema, type NodeId, type UserId } from '@archeion/shared';
 
-import type { Folder } from '../../domain/folders/folder';
+import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 
-export type FolderRow = {
-	id: string;
-	ownerId: string;
-	parentId: string | null;
-	name: string;
-	createdAt: Date;
-	updatedAt: Date;
+export type NodeRow = {
+	readonly id: string;
+	readonly ownerId: string;
+	readonly parentId: string | null;
+	readonly kind: 'folder' | 'file';
+	readonly name: string;
+	readonly sizeBytes: number | null;
+	readonly contentType: string | null;
+	readonly createdAt: Date;
+	readonly updatedAt: Date;
 };
 
 // Ids come back from Postgres as plain strings; parsing them is what gives them their brand.
@@ -20,8 +23,41 @@ export function toNodeId(value: string): NodeId {
 	return nodeIdSchema.parse(value);
 }
 
-export function toFolder(row: FolderRow): Folder {
+/**
+ * A folder or a ready file. Only call it on rows the query already limited to those two: a
+ * pending upload lacks its content type and fails here.
+ */
+export function toDriveNode(row: NodeRow): DriveNode {
+	return row.kind === 'folder' ? toFolder(row) : toStoredFile(row);
+}
+
+export function toFolder(row: NodeRow): Folder {
+	if (row.kind !== 'folder') {
+		throw new Error(`Node ${row.id} is not a folder`);
+	}
+
 	const parentId = row.parentId === null ? null : toNodeId(row.parentId);
 
-	return { id: toNodeId(row.id), ownerId: toUserId(row.ownerId), parentId, name: row.name, createdAt: row.createdAt, updatedAt: row.updatedAt };
+	return {
+		kind: 'folder',
+		id: toNodeId(row.id),
+		ownerId: toUserId(row.ownerId),
+		parentId,
+		name: row.name,
+		createdAt: row.createdAt,
+		updatedAt: row.updatedAt,
+	};
+}
+
+export function toStoredFile(row: NodeRow): StoredFile {
+	const { parentId, sizeBytes, contentType } = row;
+	const isCompleteFile = row.kind === 'file' && parentId !== null && sizeBytes !== null && contentType !== null;
+
+	if (!isCompleteFile) {
+		throw new Error(`Node ${row.id} is not a ready file`);
+	}
+
+	const fields = { id: toNodeId(row.id), ownerId: toUserId(row.ownerId), name: row.name, createdAt: row.createdAt, updatedAt: row.updatedAt };
+
+	return { ...fields, kind: 'file', parentId: toNodeId(parentId), sizeBytes, contentType };
 }

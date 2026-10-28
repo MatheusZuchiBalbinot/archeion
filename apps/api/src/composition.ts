@@ -4,31 +4,38 @@ import { buildAuthenticateSession } from './application/auth/authenticateSession
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
 import { buildSignOut, buildSignOutEverywhere } from './application/auth/signOut';
+import { buildCompleteUpload } from './application/files/completeUpload';
+import type { FileStorage } from './application/files/fileStorage';
+import { buildStartUpload } from './application/files/startUpload';
 import { buildCreateFolder } from './application/folders/createFolder';
 import { buildGetFolderPath } from './application/folders/getFolderPath';
 import { buildListFolderChildren } from './application/folders/listFolderChildren';
-import { buildUpdateFolder } from './application/folders/updateFolder';
+import { buildUpdateNode } from './application/nodes/updateNode';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
-import { createFolderRepository } from './infrastructure/database/drizzleFolderRepository';
+import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
+import { createUploadRepository } from './infrastructure/database/drizzleUploadRepository';
 import type { AppServices } from './interfaces/http/appServices';
 
 export type ServiceDependencies = {
 	readonly pool: pg.Pool;
 	readonly identityProvider: IdentityProvider;
+	readonly storage: FileStorage;
 };
 
 /**
- * Wires the use cases to their real adapters. The tests call it too, with a fake identity provider.
+ * Wires the use cases to their real adapters. The tests call it too, with a fake identity provider
+ * and the storage container of the test run.
  */
 export function buildAppServices(dependencies: ServiceDependencies): AppServices {
-	const { pool, identityProvider } = dependencies;
+	const { pool, identityProvider, storage } = dependencies;
 	const database = createDatabase(pool);
 	const sessions = createSessionRepository(database);
 	const auditLog = createAuditLog(database);
-	const folders = createFolderRepository(database);
+	const nodes = createNodeRepository(database);
+	const uploads = createUploadRepository(database);
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
@@ -39,9 +46,11 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		authenticateSession: buildAuthenticateSession(sessions),
 		signOut: buildSignOut(signOutDependencies),
 		signOutEverywhere: buildSignOutEverywhere(signOutDependencies),
-		createFolder: buildCreateFolder(folders),
-		listFolderChildren: buildListFolderChildren(folders),
-		getFolderPath: buildGetFolderPath(folders),
-		updateFolder: buildUpdateFolder(folders),
+		createFolder: buildCreateFolder(nodes),
+		listFolderChildren: buildListFolderChildren(nodes),
+		getFolderPath: buildGetFolderPath(nodes),
+		updateNode: buildUpdateNode(nodes),
+		startUpload: buildStartUpload({ nodes, uploads, storage }),
+		completeUpload: buildCompleteUpload({ uploads, storage }),
 	};
 }

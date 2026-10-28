@@ -1,23 +1,25 @@
 import {
 	API_PATHS,
 	fillApiPath,
-	folderPageSchema,
 	folderPathSchema,
 	folderSchema,
+	nodePageSchema,
+	nodeSchema,
 	type CreateFolderRequest,
 	type FolderDto,
-	type FolderPage,
 	type FolderPath,
+	type NodeDto,
+	type NodePage,
 	type UpdateNodeRequest,
 } from '@archeion/shared';
 
 import { getJson, requestJson, type ApiResult } from './client';
 
-export function listFolderChildren(folderId: string, cursor: string | null): Promise<ApiResult<FolderPage>> {
+export function listFolderChildren(folderId: string, cursor: string | null): Promise<ApiResult<NodePage>> {
 	const path = fillApiPath(API_PATHS.folderChildren, { folderId });
 	const query = cursor === null ? undefined : { cursor };
 
-	return getJson(path, folderPageSchema, query);
+	return getJson(path, nodePageSchema, query);
 }
 
 export function getFolderPath(folderId: string): Promise<ApiResult<FolderPath>> {
@@ -30,8 +32,9 @@ export function createFolder(request: CreateFolderRequest): Promise<ApiResult<Fo
 	return requestJson({ method: 'POST', path: API_PATHS.folders, schema: folderSchema, body: request });
 }
 
-export function updateNode(nodeId: string, request: UpdateNodeRequest): Promise<ApiResult<FolderDto>> {
+// Renames and/or moves a folder or a file.
+export function updateNode(nodeId: string, request: UpdateNodeRequest): Promise<ApiResult<NodeDto>> {
 	const path = fillApiPath(API_PATHS.node, { nodeId });
 
-	return requestJson({ method: 'PATCH', path, schema: folderSchema, body: request });
+	return requestJson({ method: 'PATCH', path, schema: nodeSchema, body: request });
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FolderDto } from '@archeion/shared';
+import type { FolderDto, NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
@@ -12,9 +12,9 @@ import { describeActionError, describeFieldError } from '../folderErrors';
 import { useFolderChildren } from '../hooks/useFolderChildren';
 import { useFolderPath } from '../hooks/useFolderPath';
 
-type MoveFolderDialogProps = {
-	// Never the root: the root cannot move, so it has no Move button.
-	readonly folder: FolderDto;
+type MoveNodeDialogProps = {
+	// A file or a folder, never the root: the root cannot move, so it has no Move button.
+	readonly node: NodeDto;
 	readonly startAt: string;
 	readonly onMove: (destinationId: string) => Promise<ApiResult<unknown>>;
 	readonly onClose: () => void;
@@ -24,9 +24,10 @@ type MoveState = { status: 'browsing'; error: string | null } | { status: 'submi
 
 /**
  * Picks a destination by walking the tree inside the dialog: open a subfolder, go back through
- * the path, then "Move here". The folder being moved is left out, so nobody walks into it.
+ * the path, then "Move here". Only folders are destinations, and a folder being moved is left out,
+ * so nobody walks into it.
  */
-export default function MoveFolderDialog({ folder, startAt, onMove, onClose }: MoveFolderDialogProps): ReactElement {
+export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveNodeDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const [destinationId, setDestinationId] = useState(startAt);
@@ -34,10 +35,10 @@ export default function MoveFolderDialog({ folder, startAt, onMove, onClose }: M
 	const locationRef = useRef<HTMLParagraphElement>(null);
 	const path = useFolderPath(destinationId);
 	const children = useFolderChildren(destinationId);
-	const isCurrentParent = destinationId === folder.parentId;
+	const isCurrentParent = destinationId === node.parentId;
 	const error = moveState.status === 'browsing' ? moveState.error : null;
 	const destinationName = path.status === 'ready' ? labelOf(path.folder) : '';
-	const destinations = children.status === 'ready' ? children.folders.filter(isOtherFolder) : [];
+	const destinations = children.status === 'ready' ? children.nodes.filter(isDestination) : [];
 
 	// The button that was clicked is gone after opening a folder; focus lands on where the person is now.
 	useEffect(() => {
@@ -57,8 +58,8 @@ export default function MoveFolderDialog({ folder, startAt, onMove, onClose }: M
 		setDestinationId(folderId);
 	}
 
-	function isOtherFolder(candidate: FolderDto): boolean {
-		return candidate.id !== folder.id;
+	function isDestination(candidate: NodeDto): candidate is FolderDto {
+		return candidate.kind === 'folder' && candidate.id !== node.id;
 	}
 
 	async function handleMove(): Promise<void> {
@@ -80,7 +81,7 @@ export default function MoveFolderDialog({ folder, startAt, onMove, onClose }: M
 	}
 
 	return (
-		<Dialog title={t('folders.moveDialog.title', { name: folder.name })} onClose={onClose}>
+		<Dialog title={t('folders.moveDialog.title', { name: node.name })} onClose={onClose}>
 			<p ref={locationRef} tabIndex={-1} className="move-location">
 				{t('folders.moveDialog.location', { name: destinationName })}
 			</p>

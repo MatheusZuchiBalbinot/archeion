@@ -1,0 +1,22 @@
+import rateLimit from '@fastify/rate-limit';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+
+// Every limiter of the API, by name. A route opts in with `config: { rateLimit: RATE_LIMITS.x }`.
+// The counters live in memory: there is a single API instance (PLAN.md, 1.6), and the store keeps
+// a bounded number of keys.
+export const RATE_LIMITS = {
+	// Generous for a person dropping a folder of files, tight for a script.
+	startUpload: { max: 60, timeWindow: '1 minute' },
+} as const;
+
+/**
+ * Registers the limiter without applying it anywhere by default. It runs as a preHandler, after
+ * the session hook, so a signed-in person is counted by id and anyone else by IP.
+ */
+export async function registerRateLimits(app: FastifyInstance): Promise<void> {
+	await app.register(rateLimit, { global: false, hook: 'preHandler', keyGenerator: rateLimitKeyOf });
+}
+
+function rateLimitKeyOf(request: FastifyRequest): string {
+	return request.currentUser === null ? `ip:${request.ip}` : `user:${request.currentUser.id}`;
+}

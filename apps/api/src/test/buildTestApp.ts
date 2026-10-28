@@ -9,12 +9,15 @@ import { buildApp } from '../interfaces/http/app';
 import type { AppServices } from '../interfaces/http/appServices';
 import { SESSION_COOKIE, SIGN_IN_COOKIE } from '../interfaces/http/cookies';
 import { createFakeIdentityProvider, type FakeIdentityProvider } from './fakeIdentityProvider';
+import { TEST_BUCKET, TEST_ORIGIN } from './testConstants';
 import { createTestDatabase, type TestDatabase } from './testDatabase';
+import { createTestStorage, type TestStorage } from './testStorage';
 
 export type TestApp = {
 	readonly app: FastifyInstance;
 	readonly database: TestDatabase;
 	readonly identityProvider: FakeIdentityProvider;
+	readonly storage: TestStorage;
 	// The JSON log lines the app wrote so far, parsed.
 	readonly readLogs: () => ReadonlyArray<Record<string, unknown>>;
 	// Signs a person in through the real routes and returns their `cookie` header.
@@ -23,8 +26,6 @@ export type TestApp = {
 };
 
 export const TEST_VERSION = 'test-version';
-export const TEST_ORIGIN = 'http://app.test';
-
 // Every request that changes state must come from the app (interfaces/http/sameOrigin.ts).
 export const SAME_ORIGIN = { origin: TEST_ORIGIN } as const;
 
@@ -36,10 +37,12 @@ const TEST_ENV = {
 	OIDC_ISSUER_URL: 'https://idp.test',
 	OIDC_CLIENT_ID: 'archeion-test',
 	OIDC_CLIENT_SECRET: 'test-secret',
+	S3_BUCKET: TEST_BUCKET,
 };
 
 /**
- * The real app on its own database, with the fake identity provider and the logs in memory.
+ * The real app on its own database and the storage of the run, with the fake identity provider
+ * and the logs in memory.
  * `overrides` replaces single services, for the failures a real database cannot be made to show.
  */
 export async function buildTestApp(overrides: Partial<AppServices> = {}): Promise<TestApp> {
@@ -48,7 +51,8 @@ export async function buildTestApp(overrides: Partial<AppServices> = {}): Promis
 	const config = loadConfig(TEST_ENV);
 	const database = await createTestDatabase();
 	const identityProvider = createFakeIdentityProvider();
-	const services = { ...buildAppServices({ pool: database.pool, identityProvider }), ...overrides };
+	const storage = createTestStorage();
+	const services = { ...buildAppServices({ pool: database.pool, identityProvider, storage: storage.storage }), ...overrides };
 	const app = await buildApp({ config, services, logStream });
 
 	function captureLogLine(chunk: Buffer, _encoding: BufferEncoding, callback: () => void): void {
@@ -76,7 +80,7 @@ export async function buildTestApp(overrides: Partial<AppServices> = {}): Promis
 		await database.drop();
 	}
 
-	return { app, database, identityProvider, readLogs, signIn, close };
+	return { app, database, identityProvider, storage, readLogs, signIn, close };
 }
 
 /**
