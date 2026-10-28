@@ -15,6 +15,10 @@
 			"unavailable": "A API não respondeu."
 		}
 	},
+	"nav": {
+		"label": "Principal",
+		"trash": "Lixeira"
+	},
 	"session": {
 		"checking": "Conferindo sua sessão…",
 		"unavailable": "Não foi possível falar com o Archeion agora.",
@@ -46,6 +50,8 @@
 		"moveLabel": "Mover {{name}}",
 		"download": "Baixar",
 		"downloadLabel": "Baixar {{name}}",
+		"trash": "Lixeira",
+		"trashLabel": "Mandar {{name}} para a lixeira",
 		"nameDialog": {
 			"createTitle": "Nova pasta",
 			"renameTitle": {
@@ -113,6 +119,50 @@
 		"announce": {
 			"done": "“{{name}}” enviado.",
 			"failed": "“{{name}}” não foi enviado. {{reason}}"
+		}
+	},
+	"trash": {
+		"title": "Lixeira",
+		"heading": "Lixeira",
+		"intro": "Os itens na lixeira ainda contam no seu espaço, até você esvaziá-la.",
+		"isEmpty": "A lixeira está vazia.",
+		"kind": {
+			"folder": "Pasta",
+			"file": "Arquivo"
+		},
+		"trashedAt": "na lixeira desde {{date}}",
+		"restore": "Restaurar",
+		"restoreLabel": "Restaurar {{name}}",
+		"restoreSelected_one": "Restaurar {{count}} selecionado",
+		"restoreSelected_other": "Restaurar {{count}} selecionados",
+		"empty": {
+			"open": "Esvaziar lixeira",
+			"title": "Esvaziar a lixeira?",
+			"warning": "Tudo o que está na lixeira será apagado para sempre. Isso não pode ser desfeito.",
+			"confirm": "Esvaziar para sempre",
+			"cancel": "Cancelar"
+		},
+		"conflict": {
+			"title": "Nome já usado",
+			"progress": "Conflito {{current}} de {{total}}",
+			"message": {
+				"folder": "“{{name}}” não pode voltar para {{folder}}: já existe uma pasta com esse nome lá.",
+				"file": "“{{name}}” não pode voltar para {{folder}}: já existe um arquivo com esse nome lá."
+			},
+			"renameHint": "Renomear: o item volta com um número no nome, como “nome (2)”.",
+			"overwriteHint": "Sobrescrever: o item que está lá vai para a lixeira, de onde ainda dá para recuperá-lo.",
+			"applyToAll_one": "Aplicar a todos ({{count}} conflito)",
+			"applyToAll_other": "Aplicar a todos ({{count}} conflitos)",
+			"rename": "Renomear",
+			"overwrite": "Sobrescrever",
+			"cancel": "Cancelar"
+		},
+		"toasts": {
+			"trashed": "“{{name}}” foi para a lixeira.",
+			"restored_one": "{{count}} item restaurado.",
+			"restored_other": "{{count}} itens restaurados.",
+			"emptied_one": "Lixeira esvaziada: {{count}} item apagado.",
+			"emptied_other": "Lixeira esvaziada: {{count}} itens apagados."
 		}
 	},
 	"toast": {

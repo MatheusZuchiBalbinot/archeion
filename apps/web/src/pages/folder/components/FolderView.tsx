@@ -15,6 +15,7 @@ import { useFileUploads } from '../hooks/useFileUploads';
 import { useFolderChildren } from '../hooks/useFolderChildren';
 import { useFolderMutations } from '../hooks/useFolderMutations';
 import { useFolderPath, type FolderPathState } from '../hooks/useFolderPath';
+import { useMoveToTrash } from '../hooks/useMoveToTrash';
 import FolderBreadcrumbs from './FolderBreadcrumbs';
 import FolderChildrenSection from './FolderChildrenSection';
 import MoveNodeDialog from './MoveNodeDialog';
@@ -35,6 +36,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const folderMutations = useFolderMutations();
 	const fileUploads = useFileUploads(folderId);
 	const downloadFile = useFileDownload();
+	const trashNode = useMoveToTrash();
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [activeDialog, setActiveDialog] = useState<ActiveDialog | null>(null);
 	const title = describeTitle(path);
@@ -127,6 +129,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 						onRename={(node) => setActiveDialog({ type: 'rename', node })}
 						onMove={(node) => setActiveDialog({ type: 'move', node })}
 						onDownload={downloadFile}
+						onTrash={trashNode}
 					/>
 				</>
 			)}

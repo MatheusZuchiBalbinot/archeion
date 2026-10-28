@@ -6,7 +6,8 @@ import { errorResponseSchema, type ErrorCode } from '@archeion/shared';
 // from the storage a file is sent to directly.
 export type ApiErrorCode = ErrorCode | 'network_error' | 'invalid_response' | 'storage_rejected';
 
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorCode };
+// `details` is what some errors carry for the client to act on, such as the conflicts of a restore.
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorCode; details?: unknown };
 
 export type ApiRequest<T> = {
 	readonly method: 'GET' | 'POST' | 'PATCH';
@@ -33,7 +34,7 @@ export async function requestJson<T>(request: ApiRequest<T>): Promise<ApiResult<
 	const body = await readJsonOrNull(response);
 
 	if (!response.ok) {
-		return { ok: false, error: readErrorCode(body) };
+		return readError(body);
 	}
 
 	const parsed = request.schema.safeParse(body);
@@ -83,8 +84,12 @@ async function readJsonOrNull(response: Response): Promise<unknown> {
 	}
 }
 
-function readErrorCode(body: unknown): ApiErrorCode {
+function readError(body: unknown): { ok: false; error: ApiErrorCode; details?: unknown } {
 	const parsed = errorResponseSchema.safeParse(body);
 
-	return parsed.success ? parsed.data.error.code : 'invalid_response';
+	if (!parsed.success) {
+		return { ok: false, error: 'invalid_response' };
+	}
+
+	return { ok: false, error: parsed.data.error.code, details: parsed.data.error.details };
 }

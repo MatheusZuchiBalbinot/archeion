@@ -15,6 +15,10 @@
 			"unavailable": "The API did not answer."
 		}
 	},
+	"nav": {
+		"label": "Main",
+		"trash": "Trash"
+	},
 	"session": {
 		"checking": "Checking your session…",
 		"unavailable": "Archeion cannot be reached right now.",
@@ -46,6 +50,8 @@
 		"moveLabel": "Move {{name}}",
 		"download": "Download",
 		"downloadLabel": "Download {{name}}",
+		"trash": "Trash",
+		"trashLabel": "Move {{name}} to the trash",
 		"nameDialog": {
 			"createTitle": "New folder",
 			"renameTitle": {
@@ -113,6 +119,50 @@
 		"announce": {
 			"done": "“{{name}}” uploaded.",
 			"failed": "“{{name}}” was not uploaded. {{reason}}"
+		}
+	},
+	"trash": {
+		"title": "Trash",
+		"heading": "Trash",
+		"intro": "Items in the trash still count toward your space until you empty it.",
+		"isEmpty": "The trash is empty.",
+		"kind": {
+			"folder": "Folder",
+			"file": "File"
+		},
+		"trashedAt": "in the trash since {{date}}",
+		"restore": "Restore",
+		"restoreLabel": "Restore {{name}}",
+		"restoreSelected_one": "Restore {{count}} selected",
+		"restoreSelected_other": "Restore {{count}} selected",
+		"empty": {
+			"open": "Empty trash",
+			"title": "Empty the trash?",
+			"warning": "Everything in the trash will be deleted for good. This cannot be undone.",
+			"confirm": "Empty for good",
+			"cancel": "Cancel"
+		},
+		"conflict": {
+			"title": "Name already taken",
+			"progress": "Conflict {{current}} of {{total}}",
+			"message": {
+				"folder": "“{{name}}” cannot go back to {{folder}}: a folder with that name is there.",
+				"file": "“{{name}}” cannot go back to {{folder}}: a file with that name is there."
+			},
+			"renameHint": "Rename: the item comes back with a number in its name, like “name (2)”.",
+			"overwriteHint": "Overwrite: the item that is there goes to the trash, where it can still be recovered.",
+			"applyToAll_one": "Apply to all ({{count}} conflict)",
+			"applyToAll_other": "Apply to all ({{count}} conflicts)",
+			"rename": "Rename",
+			"overwrite": "Overwrite",
+			"cancel": "Cancel"
+		},
+		"toasts": {
+			"trashed": "“{{name}}” went to the trash.",
+			"restored_one": "{{count}} item restored.",
+			"restored_other": "{{count}} items restored.",
+			"emptied_one": "Trash emptied: {{count}} item deleted.",
+			"emptied_other": "Trash emptied: {{count}} items deleted."
 		}
 	},
 	"toast": {

@@ -8,6 +8,7 @@ import ToastProvider from '@/components/toast/ToastProvider';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import LanguageSwitcher from './LanguageSwitcher';
+import MainNav from './MainNav';
 import SessionMenu from './SessionMenu';
 import { useApiHealth, type ApiHealth } from './useApiHealth';
 import { useFocusHeadingOnNavigation } from './useFocusHeadingOnNavigation';
@@ -30,6 +31,7 @@ export default function AppLayout(): ReactElement {
 				<Link className="app-name" to={ROUTES.home}>
 					{t('app.name')}
 				</Link>
+				<MainNav />
 				<div className="header-controls">
 					<SessionMenu />
 					<LanguageSwitcher />

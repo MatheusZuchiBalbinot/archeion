@@ -6,6 +6,7 @@ export const ROUTES = {
 	home: WEB_ROUTES.home,
 	signIn: WEB_ROUTES.signIn,
 	folder: '/folders/:folderId',
+	trash: '/trash',
 } as const;
 
 export function folderRoute(folderId: string): string {

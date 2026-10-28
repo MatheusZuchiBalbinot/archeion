@@ -4,6 +4,7 @@ export const QUERY_KEYS = {
 	health: ['health'],
 	me: ['me'],
 	folders: ['folders'],
+	trash: ['trash'],
 	folderChildren: (folderId: string) => ['folders', folderId, 'children'] as const,
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
 } as const;

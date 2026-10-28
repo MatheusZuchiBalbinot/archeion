@@ -385,3 +385,43 @@ a {
 	width: 8rem;
 	accent-color: var(--color-accent);
 }
+
+/* Trash and navigation */
+
+.main-nav ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.main-nav a {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--target-size);
+}
+
+.main-nav a[aria-current='page'] {
+	font-weight: 700;
+}
+
+.trash-entry {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1) var(--space-3);
+	align-items: center;
+	min-height: var(--target-size);
+}
+
+.trash-entry input {
+	width: 1.5rem;
+	height: 1.5rem;
+}
+
+.button[aria-pressed='true'] {
+	background: var(--color-accent);
+	color: var(--color-on-accent);
+	border-color: var(--color-accent);
+}

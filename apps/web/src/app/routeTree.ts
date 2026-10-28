@@ -5,6 +5,7 @@ import RequireSession from '@/components/session/RequireSession';
 import FolderPage from '@/pages/folder/FolderPage';
 import NotFoundPage from '@/pages/notFound/NotFoundPage';
 import SignInPage from '@/pages/signIn/SignInPage';
+import TrashPage from '@/pages/trash/TrashPage';
 
 import { ROUTES } from './routes';
 
@@ -19,6 +20,7 @@ export const ROUTE_TREE: RouteObject[] = [
 				children: [
 					{ index: true, Component: FolderPage },
 					{ path: ROUTES.folder, Component: FolderPage },
+					{ path: ROUTES.trash, Component: TrashPage },
 				],
 			},
 			{ path: '*', Component: NotFoundPage },

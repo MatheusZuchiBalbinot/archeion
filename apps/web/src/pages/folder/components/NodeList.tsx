@@ -12,9 +12,10 @@ type NodeListProps = {
 	readonly onRename: (node: NodeDto) => void;
 	readonly onMove: (node: NodeDto) => void;
 	readonly onDownload: (file: FileDto) => void;
+	readonly onTrash: (node: NodeDto) => void;
 };
 
-export default function NodeList({ nodes, onRename, onMove, onDownload }: NodeListProps): ReactElement {
+export default function NodeList({ nodes, onRename, onMove, onDownload, onTrash }: NodeListProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 
@@ -59,6 +60,14 @@ export default function NodeList({ nodes, onRename, onMove, onDownload }: NodeLi
 							onClick={() => onMove(node)}
 						>
 							{t('folders.move')}
+						</button>
+						<button
+							type="button"
+							className="button button-quiet"
+							aria-label={t('folders.trashLabel', { name: node.name })}
+							onClick={() => onTrash(node)}
+						>
+							{t('folders.trash')}
 						</button>
 					</div>
 				</li>
