@@ -27,3 +27,13 @@ pnpm typecheck
 pnpm test
 pnpm build
 ```
+
+## Browser tests
+
+`pnpm test:e2e` runs the main flows (sign-in, folders, keyboard use of the dialogs, upload and download, share links, trash and restore) in Chromium with Playwright, and checks each page with axe. They run against the local stack, so start it as in [Running locally](#running-locally) first; Playwright starts `pnpm dev` when it isn't already running. Install the browser once:
+
+```sh
+pnpm --filter @archeion/web exec playwright install --with-deps chromium
+```
+
+Without root access, `--with-deps` can't install the system libraries Chromium needs. Extract them from their packages (`apt-get download` and `dpkg -x`) into a folder of your own and point `LD_LIBRARY_PATH` at it. Set `E2E_EXTERNAL_SERVER=1` when the app is served by something other than `pnpm dev` on this machine.
