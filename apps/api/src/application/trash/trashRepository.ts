@@ -1,6 +1,5 @@
 import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
 
-import type { StorageKey } from '../../domain/files/storageKey';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 
 export type TrashBatch = {
@@ -42,9 +41,6 @@ export interface TrashRepository {
 	// interleave with each other, with moves, or with a creation in the folders involved.
 	runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T>;
 	listBatches(query: ListTrashQuery): Promise<ReadonlyArray<TrashBatch>>;
-	// Objects of emptied files not deleted from storage yet, this time's and earlier failures.
-	listQueuedDeletions(ownerId: UserId): Promise<ReadonlyArray<StorageKey>>;
-	forgetQueuedDeletions(storageKeys: ReadonlyArray<StorageKey>): Promise<void>;
 }
 
 export interface TrashTransaction {

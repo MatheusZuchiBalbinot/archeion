@@ -4,6 +4,7 @@ import { API_PATHS, fillApiPath, userIdSchema } from '@archeion/shared';
 
 import { createDatabase } from '../../infrastructure/database/database';
 import { createAuditLog } from '../../infrastructure/database/drizzleAuditLog';
+import { createObjectDeletionQueue } from '../../infrastructure/database/drizzleObjectDeletionQueue';
 import { createTrashRepository } from '../../infrastructure/database/drizzleTrashRepository';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
@@ -29,7 +30,14 @@ describe('emptyTrash when the storage fails', () => {
 	function buildWith(storage: FileStorage): EmptyTrash {
 		const database = createDatabase(testApp.database.pool);
 
-		return buildEmptyTrash({ trash: createTrashRepository(database), storage, auditLog: createAuditLog(database) });
+		const emptyTrashDependencies = {
+			trash: createTrashRepository(database),
+			deletionQueue: createObjectDeletionQueue(database),
+			storage,
+			auditLog: createAuditLog(database),
+		};
+
+		return buildEmptyTrash(emptyTrashDependencies);
 	}
 
 	async function countQueued(): Promise<number> {

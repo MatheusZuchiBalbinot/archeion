@@ -3,10 +3,13 @@ import type { UserId } from '@archeion/shared';
 import type { StorageKey } from '../../domain/files/storageKey';
 import type { AuditLog } from '../auth/ports';
 import type { FileStorage } from '../files/fileStorage';
+import { deleteQueuedBatch, MAX_KEYS_PER_DELETE } from './deleteQueuedObjects';
+import type { ObjectDeletionQueue } from './objectDeletionQueue';
 import type { EmptiedTrash, TrashRepository } from './trashRepository';
 
 export type EmptyTrashDependencies = {
 	readonly trash: TrashRepository;
+	readonly deletionQueue: ObjectDeletionQueue;
 	readonly storage: FileStorage;
 	readonly auditLog: AuditLog;
 };
@@ -18,16 +21,13 @@ export type EmptyTrashInput = {
 
 export type EmptyTrash = (input: EmptyTrashInput) => Promise<EmptiedTrash>;
 
-// The most keys one DeleteObjects call takes.
-const MAX_KEYS_PER_DELETE = 1000;
-
 /**
  * Deletes everything in the trash for good. The rows go first, in one transaction that also
  * queues their objects; the objects are deleted after the commit, and any that fail stay queued
- * for the next time, so a storage hiccup never leaves a row pointing at a deleted object.
+ * for the next empty or the next start of the API (`purgeObjectDeletions`), so a storage hiccup never leaves a row pointing at a deleted object.
  */
 export function buildEmptyTrash(dependencies: EmptyTrashDependencies): EmptyTrash {
-	const { trash, storage, auditLog } = dependencies;
+	const { trash, deletionQueue, storage, auditLog } = dependencies;
 
 	return async function emptyTrash(input: EmptyTrashInput): Promise<EmptiedTrash> {
 		const emptied = await trash.runExclusive(input.ownerId, (transaction) => transaction.emptyAll());
@@ -39,7 +39,7 @@ export function buildEmptyTrash(dependencies: EmptyTrashDependencies): EmptyTras
 	};
 
 	async function deleteQueuedObjects(ownerId: UserId): Promise<void> {
-		const queued = await trash.listQueuedDeletions(ownerId);
+		const queued = await deletionQueue.listForOwner(ownerId);
 
 		for (let start = 0; start < queued.length; start += MAX_KEYS_PER_DELETE) {
 			await deleteBatchQuietly(queued.slice(start, start + MAX_KEYS_PER_DELETE));
@@ -48,11 +48,9 @@ export function buildEmptyTrash(dependencies: EmptyTrashDependencies): EmptyTras
 
 	async function deleteBatchQuietly(storageKeys: ReadonlyArray<StorageKey>): Promise<void> {
 		try {
-			const deleted = await storage.deletePublished(storageKeys);
-
-			await trash.forgetQueuedDeletions(deleted);
+			await deleteQueuedBatch({ deletionQueue, storage }, storageKeys);
 		} catch {
-			// The keys stay in object_deletions and are tried again on the next empty. Nothing
+			// The keys stay in object_deletions and are tried again later. Nothing
 			// reaches these objects any more: their rows are already gone.
 		}
 	}

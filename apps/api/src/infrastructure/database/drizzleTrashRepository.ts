@@ -13,7 +13,6 @@ import type {
 	TrashRepository,
 	TrashTransaction,
 } from '../../application/trash/trashRepository';
-import { storageKeySchema, type StorageKey } from '../../domain/files/storageKey';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
@@ -30,11 +29,9 @@ type TrashedRow = {
 
 const batchColumns = { batchId: trashBatches.id, trashedAt: trashBatches.trashedAt, ...nodeColumns };
 const countRowSchema = z.object({ removed: z.coerce.number() });
-// Enough for the 10,000 items an account may hold.
-const MAX_QUEUED_DELETIONS = 10_000;
 
 export function createTrashRepository(database: Database): TrashRepository {
-	return { runExclusive, listBatches, listQueuedDeletions, forgetQueuedDeletions };
+	return { runExclusive, listBatches };
 
 	function runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T> {
 		return database.transaction(async (transaction) => {
@@ -58,24 +55,6 @@ export function createTrashRepository(database: Database): TrashRepository {
 			.limit(query.limit);
 
 		return rows.map(toTrashBatch);
-	}
-
-	async function listQueuedDeletions(ownerId: UserId): Promise<ReadonlyArray<StorageKey>> {
-		const rows = await database
-			.select({ storageKey: objectDeletions.storageKey })
-			.from(objectDeletions)
-			.where(eq(objectDeletions.ownerId, ownerId))
-			.limit(MAX_QUEUED_DELETIONS);
-
-		return rows.map((row) => storageKeySchema.parse(row.storageKey));
-	}
-
-	async function forgetQueuedDeletions(storageKeys: ReadonlyArray<StorageKey>): Promise<void> {
-		if (storageKeys.length === 0) {
-			return;
-		}
-
-		await database.delete(objectDeletions).where(inArray(objectDeletions.storageKey, [...storageKeys]));
 	}
 }
 

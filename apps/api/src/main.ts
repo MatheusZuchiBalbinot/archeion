@@ -6,7 +6,7 @@ import { createOpenIdConnectProvider } from './infrastructure/oidc/openIdConnect
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { buildApp } from './interfaces/http/app';
-import { buildAppServices } from './composition';
+import { buildAppServices, buildStartupTasks, type StartupTasks } from './composition';
 import { loadConfig } from './config';
 
 type RunningApp = {
@@ -42,6 +42,19 @@ async function start(): Promise<void> {
 	}
 
 	await app.listen({ host: config.host, port: config.port });
+	// Not awaited: the API serves requests while the leftovers go.
+	void purgeObjectDeletions(app, buildStartupTasks({ pool, storage }));
+}
+
+async function purgeObjectDeletions(app: FastifyInstance, tasks: StartupTasks): Promise<void> {
+	try {
+		const deletedObjects = await tasks.purgeObjectDeletions();
+
+		app.log.info({ deletedObjects }, 'purged queued object deletions');
+	} catch (error) {
+		// Safe to leave: the keys stay queued for the owner's next empty or the next start.
+		app.log.warn({ err: error }, 'could not purge queued object deletions');
+	}
 }
 
 async function shutDown(runningApp: RunningApp, signal: NodeJS.Signals): Promise<void> {

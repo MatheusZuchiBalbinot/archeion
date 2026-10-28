@@ -20,11 +20,13 @@ import { buildRevokeShareLink } from './application/shares/revokeShareLink';
 import { buildEmptyTrash } from './application/trash/emptyTrash';
 import { buildListTrash } from './application/trash/listTrash';
 import { buildMoveToTrash } from './application/trash/moveToTrash';
+import { buildPurgeObjectDeletions, type PurgeObjectDeletions } from './application/trash/purgeObjectDeletions';
 import { buildRestoreFromTrash } from './application/trash/restoreFromTrash';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
+import { createObjectDeletionQueue } from './infrastructure/database/drizzleObjectDeletionQueue';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
 import { createShareLinkRepository } from './infrastructure/database/drizzleShareLinkRepository';
 import { createTrashRepository } from './infrastructure/database/drizzleTrashRepository';
@@ -36,6 +38,13 @@ export type ServiceDependencies = {
 	readonly identityProvider: IdentityProvider;
 	readonly storage: FileStorage;
 	readonly signer: DownloadUrlSigner;
+};
+
+export type StartupTaskDependencies = Pick<ServiceDependencies, 'pool' | 'storage'>;
+
+// Work the API runs once when it starts, besides serving requests.
+export type StartupTasks = {
+	readonly purgeObjectDeletions: PurgeObjectDeletions;
 };
 
 /**
@@ -51,6 +60,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const uploads = createUploadRepository(database);
 	const trash = createTrashRepository(database);
 	const shares = createShareLinkRepository(database);
+	const deletionQueue = createObjectDeletionQueue(database);
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
@@ -71,10 +81,16 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		moveToTrash: buildMoveToTrash(trash),
 		listTrash: buildListTrash(trash),
 		restoreFromTrash: buildRestoreFromTrash(trash),
-		emptyTrash: buildEmptyTrash({ trash, storage, auditLog }),
+		emptyTrash: buildEmptyTrash({ trash, deletionQueue, storage, auditLog }),
 		createShareLink: buildCreateShareLink({ shares, auditLog }),
 		listShareLinks: buildListShareLinks({ nodes, shares }),
 		revokeShareLink: buildRevokeShareLink({ shares, auditLog }),
 		resolvePublicShare: buildResolvePublicShare({ shares, signer }),
 	};
+}
+
+export function buildStartupTasks(dependencies: StartupTaskDependencies): StartupTasks {
+	const deletionQueue = createObjectDeletionQueue(createDatabase(dependencies.pool));
+
+	return { purgeObjectDeletions: buildPurgeObjectDeletions({ deletionQueue, storage: dependencies.storage }) };
 }
