@@ -8,9 +8,9 @@ You need [pnpm](https://pnpm.io) (the version in `package.json`, for example thr
 
 ```sh
 pnpm install
-docker compose up -d                       # Postgres, and Dex as the OpenID Connect provider
+docker compose up -d                       # Postgres, Dex as the OpenID Connect provider, RustFS as S3
 cp apps/api/.env.example apps/api/.env
-pnpm db:migrate
+pnpm local:setup                           # migrations, and the local bucket
 pnpm dev
 ```
 
