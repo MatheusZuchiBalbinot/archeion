@@ -165,6 +165,46 @@
 			"emptied_other": "Trash emptied: {{count}} items deleted."
 		}
 	},
+	"shares": {
+		"share": "Share",
+		"shareLabel": "Share {{name}}",
+		"dialog": {
+			"title": "Share “{{name}}”",
+			"expiryLabel": "The link works for",
+			"expiry": {
+				"hour": "1 hour",
+				"day": "1 day",
+				"week": "7 days",
+				"month": "30 days"
+			},
+			"create": "Create link",
+			"newLinkLabel": "New link",
+			"shownOnce": "Copy the link now: it will not be shown again.",
+			"copy": "Copy link",
+			"activeHeading": "Active links",
+			"none": "No active link.",
+			"expires": "Expires on {{date}}",
+			"revoke": "Revoke",
+			"revokeLabel": "Revoke the link that expires on {{date}}",
+			"close": "Close"
+		},
+		"toasts": {
+			"copied": "Link copied.",
+			"revoked": "Link revoked."
+		},
+		"errors": {
+			"limitReached": "This file has as many active links as it may. Revoke one to make another.",
+			"copyFailed": "Could not copy. Select the link and copy it by hand."
+		},
+		"public": {
+			"title": "Shared file",
+			"sharedFile": "File shared with you · {{size}}",
+			"download": "Download",
+			"downloadFailed": "Could not download. The link may have just expired.",
+			"unavailableHeading": "Link unavailable",
+			"unavailable": "This link has expired, was revoked or does not exist."
+		}
+	},
 	"toast": {
 		"dismiss": "Dismiss"
 	},

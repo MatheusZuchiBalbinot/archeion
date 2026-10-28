@@ -165,6 +165,46 @@
 			"emptied_other": "Lixeira esvaziada: {{count}} itens apagados."
 		}
 	},
+	"shares": {
+		"share": "Compartilhar",
+		"shareLabel": "Compartilhar {{name}}",
+		"dialog": {
+			"title": "Compartilhar “{{name}}”",
+			"expiryLabel": "O link vale por",
+			"expiry": {
+				"hour": "1 hora",
+				"day": "1 dia",
+				"week": "7 dias",
+				"month": "30 dias"
+			},
+			"create": "Criar link",
+			"newLinkLabel": "Novo link",
+			"shownOnce": "Copie o link agora: ele não aparece de novo.",
+			"copy": "Copiar link",
+			"activeHeading": "Links ativos",
+			"none": "Nenhum link ativo.",
+			"expires": "Expira em {{date}}",
+			"revoke": "Revogar",
+			"revokeLabel": "Revogar o link que expira em {{date}}",
+			"close": "Fechar"
+		},
+		"toasts": {
+			"copied": "Link copiado.",
+			"revoked": "Link revogado."
+		},
+		"errors": {
+			"limitReached": "Este arquivo já tem o máximo de links ativos. Revogue um para criar outro.",
+			"copyFailed": "Não foi possível copiar. Selecione o link e copie à mão."
+		},
+		"public": {
+			"title": "Arquivo compartilhado",
+			"sharedFile": "Arquivo compartilhado com você · {{size}}",
+			"download": "Baixar",
+			"downloadFailed": "Não foi possível baixar. O link pode ter acabado de expirar.",
+			"unavailableHeading": "Link indisponível",
+			"unavailable": "Este link expirou, foi revogado ou não existe."
+		}
+	},
 	"toast": {
 		"dismiss": "Fechar"
 	},

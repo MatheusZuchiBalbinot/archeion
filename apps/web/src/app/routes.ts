@@ -7,7 +7,13 @@ export const ROUTES = {
 	signIn: WEB_ROUTES.signIn,
 	folder: '/folders/:folderId',
 	trash: '/trash',
+	share: WEB_ROUTES.share,
 } as const;
+
+// The public page a share link opens: what the person sends to someone else.
+export function shareRoute(token: string): string {
+	return `/s/${encodeURIComponent(token)}`;
+}
 
 export function folderRoute(folderId: string): string {
 	return `/folders/${encodeURIComponent(folderId)}`;

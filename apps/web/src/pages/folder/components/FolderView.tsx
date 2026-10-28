@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { FolderDto, NodeDto, NodeName } from '@archeion/shared';
+import type { FileDto, FolderDto, NodeDto, NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { ROUTES } from '@/app/routes';
@@ -20,13 +20,14 @@ import FolderBreadcrumbs from './FolderBreadcrumbs';
 import FolderChildrenSection from './FolderChildrenSection';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
+import ShareDialog from './ShareDialog';
 import UploadPanel from './UploadPanel';
 
 type FolderViewProps = {
 	readonly folderId: string;
 };
 
-type ActiveDialog = { type: 'create' } | { type: 'rename'; node: NodeDto } | { type: 'move'; node: NodeDto };
+type ActiveDialog = { type: 'create' } | { type: 'rename'; node: NodeDto } | { type: 'move'; node: NodeDto } | { type: 'share'; file: FileDto };
 
 export default function FolderView({ folderId }: FolderViewProps): ReactElement {
 	const { t } = useTranslation();
@@ -130,6 +131,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 						onMove={(node) => setActiveDialog({ type: 'move', node })}
 						onDownload={downloadFile}
 						onTrash={trashNode}
+						onShare={(file) => setActiveDialog({ type: 'share', file })}
 					/>
 				</>
 			)}
@@ -151,6 +153,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 					onClose={closeDialog}
 				/>
 			)}
+			{activeDialog?.type === 'share' && <ShareDialog file={activeDialog.file} onClose={closeDialog} />}
 			{activeDialog?.type === 'move' && (
 				<MoveNodeDialog
 					node={activeDialog.node}

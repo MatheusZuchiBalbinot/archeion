@@ -12,9 +12,10 @@ type FolderChildrenSectionProps = {
 	readonly onMove: (node: NodeDto) => void;
 	readonly onDownload: (file: FileDto) => void;
 	readonly onTrash: (node: NodeDto) => void;
+	readonly onShare: (file: FileDto) => void;
 };
 
-export default function FolderChildrenSection({ listing, onRename, onMove, onDownload, onTrash }: FolderChildrenSectionProps): ReactElement {
+export default function FolderChildrenSection({ listing, onRename, onMove, onDownload, onTrash, onShare }: FolderChildrenSectionProps): ReactElement {
 	const { t } = useTranslation();
 
 	if (listing.status === 'loading') {
@@ -38,7 +39,7 @@ export default function FolderChildrenSection({ listing, onRename, onMove, onDow
 
 	return (
 		<>
-			<NodeList nodes={listing.nodes} onRename={onRename} onMove={onMove} onDownload={onDownload} onTrash={onTrash} />
+			<NodeList nodes={listing.nodes} onRename={onRename} onMove={onMove} onDownload={onDownload} onTrash={onTrash} onShare={onShare} />
 			{listing.hasMore && (
 				<button type="button" className="button button-secondary" disabled={listing.isLoadingMore} onClick={listing.loadMore}>
 					{t('folders.loadMore')}

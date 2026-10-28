@@ -178,6 +178,7 @@ a {
 }
 
 .language-switcher select,
+.field select,
 .field input {
 	min-height: var(--target-size);
 	padding: 0 var(--space-2);

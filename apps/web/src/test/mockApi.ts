@@ -30,6 +30,7 @@ export const ANA: MeResponse = meResponseSchema.parse({
 export const TEST_API_VERSION = 'test-version';
 
 const FIXED_DATE = '2026-10-28T12:00:00.000Z';
+const HTTP_NO_CONTENT = 204;
 
 const DEFAULT_ROUTES: MockRoutes = {
 	[`GET ${API_PATHS.health}`]: () => ({ status: 200, body: { status: 'ok', version: TEST_API_VERSION } }),
@@ -55,7 +56,10 @@ export function mockApi(routes: MockRoutes): MockApi {
 
 		requests.push(request);
 
-		return new Response(JSON.stringify(response.body), { status: response.status });
+		// A 204 carries no body, as the real API sends it; a Response refuses one anyway.
+		const responseBody = response.status === HTTP_NO_CONTENT ? null : JSON.stringify(response.body);
+
+		return new Response(responseBody, { status: response.status });
 	}
 
 	return { requests };

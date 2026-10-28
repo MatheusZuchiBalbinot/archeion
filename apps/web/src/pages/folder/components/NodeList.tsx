@@ -13,9 +13,10 @@ type NodeListProps = {
 	readonly onMove: (node: NodeDto) => void;
 	readonly onDownload: (file: FileDto) => void;
 	readonly onTrash: (node: NodeDto) => void;
+	readonly onShare: (file: FileDto) => void;
 };
 
-export default function NodeList({ nodes, onRename, onMove, onDownload, onTrash }: NodeListProps): ReactElement {
+export default function NodeList({ nodes, onRename, onMove, onDownload, onTrash, onShare }: NodeListProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 
@@ -43,6 +44,16 @@ export default function NodeList({ nodes, onRename, onMove, onDownload, onTrash 
 								onClick={() => onDownload(node)}
 							>
 								{t('folders.download')}
+							</button>
+						)}
+						{node.kind === 'file' && (
+							<button
+								type="button"
+								className="button button-quiet"
+								aria-label={t('shares.shareLabel', { name: node.name })}
+								onClick={() => onShare(node)}
+							>
+								{t('shares.share')}
 							</button>
 						)}
 						<button

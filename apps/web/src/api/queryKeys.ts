@@ -7,4 +7,6 @@ export const QUERY_KEYS = {
 	trash: ['trash'],
 	folderChildren: (folderId: string) => ['folders', folderId, 'children'] as const,
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
+	shareLinks: (fileId: string) => ['shareLinks', fileId] as const,
+	publicShare: (token: string) => ['publicShare', token] as const,
 } as const;

@@ -152,6 +152,89 @@ describe('files in a folder', () => {
 		expect(await screen.findByText(i18n.t('folders.errors.downloadFailed', { name: 'contrato.pdf' }))).toBeDefined();
 	});
 
+	describe('sharing', () => {
+		const LINKS_PATH = fillApiPath(API_PATHS.fileShareLinks, { fileId: CONTRACT.id });
+		const TOKEN = 'k7Qe2s9vXbN4pL0aZr8tYwk7Qe2s9vXbN4pL0aZr8tY';
+		const LINK = { id: '01900000-0000-7000-8000-0000000000d1', expiresAt: '2026-11-04T12:00:00.000Z', createdAt: '2026-10-28T12:00:00.000Z' };
+
+		function mockSharing(): ReturnType<typeof mockDrive> {
+			let links: ReadonlyArray<typeof LINK> = [];
+			const routes = {
+				[`GET ${LINKS_PATH}`]: () => okResponse({ items: links }),
+				[`POST ${LINKS_PATH}`]: () => {
+					links = [LINK];
+
+					return { status: 201, body: { link: LINK, token: TOKEN } };
+				},
+				[`POST ${fillApiPath(API_PATHS.shareLinkRevoke, { linkId: LINK.id })}`]: () => {
+					links = [];
+
+					return { status: 204, body: null };
+				},
+			};
+
+			return mockDrive({ files: [CONTRACT], extraRoutes: routes });
+		}
+
+		async function openShareDialog(): Promise<HTMLElement> {
+			const user = userEvent.setup();
+
+			await user.click(await screen.findByRole('button', { name: i18n.t('shares.shareLabel', { name: 'contrato.pdf' }) }));
+
+			return screen.getByRole('dialog', { name: i18n.t('shares.dialog.title', { name: 'contrato.pdf' }) });
+		}
+
+		it('makes a link that expires when asked, and shows it once', async () => {
+			const api = mockSharing();
+
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+			const dialog = await openShareDialog();
+
+			await user.selectOptions(within(dialog).getByLabelText(i18n.t('shares.dialog.expiryLabel')), i18n.t('shares.dialog.expiry.day'));
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+
+			const field = await within(dialog).findByLabelText(i18n.t('shares.dialog.newLinkLabel'));
+
+			expect(field).toHaveProperty('value', `${window.location.origin}/s/${TOKEN}`);
+			expect(findRequest(api, 'POST', LINKS_PATH)?.body).toEqual({ expiresInSeconds: 86_400 });
+			expect(await within(dialog).findByRole('button', { name: /Revogar o link que expira em/ })).toBeDefined();
+		});
+
+		it('revokes an active link', async () => {
+			mockSharing();
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+			const dialog = await openShareDialog();
+
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+			await user.click(await within(dialog).findByRole('button', { name: /Revogar o link que expira em/ }));
+
+			expect(await screen.findByText(i18n.t('shares.toasts.revoked'))).toBeDefined();
+			expect(await within(dialog).findByText(i18n.t('shares.dialog.none'))).toBeDefined();
+		});
+
+		it('explains the limit of active links', async () => {
+			mockDrive({
+				files: [CONTRACT],
+				extraRoutes: {
+					[`GET ${LINKS_PATH}`]: () => okResponse({ items: [] }),
+					[`POST ${LINKS_PATH}`]: () => errorResponse(409, 'share_link_limit_reached'),
+				},
+			});
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+			const dialog = await openShareDialog();
+
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+
+			expect(await screen.findByText(i18n.t('shares.errors.limitReached'))).toBeDefined();
+		});
+	});
+
 	it('renames a file, and explains why another type of extension is refused', async () => {
 		mockDrive({
 			files: [CONTRACT],
