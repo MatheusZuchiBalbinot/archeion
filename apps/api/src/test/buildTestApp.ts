@@ -1,25 +1,55 @@
 import { Writable } from 'node:stream';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 
+import { API_PATHS } from '@archeion/shared';
+
+import { buildAppServices } from '../composition';
 import { loadConfig } from '../config';
 import { buildApp } from '../interfaces/http/app';
+import type { AppServices } from '../interfaces/http/appServices';
+import { SESSION_COOKIE, SIGN_IN_COOKIE } from '../interfaces/http/cookies';
+import { createFakeIdentityProvider, type FakeIdentityProvider } from './fakeIdentityProvider';
+import { createTestDatabase, type TestDatabase } from './testDatabase';
 
 export type TestApp = {
 	readonly app: FastifyInstance;
+	readonly database: TestDatabase;
+	readonly identityProvider: FakeIdentityProvider;
 	// The JSON log lines the app wrote so far, parsed.
 	readonly readLogs: () => ReadonlyArray<Record<string, unknown>>;
+	// Signs a person in through the real routes and returns their `cookie` header.
+	readonly signIn: (email: string) => Promise<string>;
+	readonly close: () => Promise<void>;
 };
 
 export const TEST_VERSION = 'test-version';
+export const TEST_ORIGIN = 'http://app.test';
+
+// Every request that changes state must come from the app (interfaces/http/sameOrigin.ts).
+export const SAME_ORIGIN = { origin: TEST_ORIGIN } as const;
+
+const TEST_ENV = {
+	NODE_ENV: 'test',
+	APP_VERSION: TEST_VERSION,
+	APP_ORIGIN: TEST_ORIGIN,
+	DATABASE_URL: 'postgres://unused@localhost/unused',
+	OIDC_ISSUER_URL: 'https://idp.test',
+	OIDC_CLIENT_ID: 'archeion-test',
+	OIDC_CLIENT_SECRET: 'test-secret',
+};
 
 /**
- * The real app, with a fixed version and its logs captured in memory.
+ * The real app on its own database, with the fake identity provider and the logs in memory.
+ * `overrides` replaces single services, for the failures a real database cannot be made to show.
  */
-export async function buildTestApp(): Promise<TestApp> {
+export async function buildTestApp(overrides: Partial<AppServices> = {}): Promise<TestApp> {
 	const logLines: string[] = [];
 	const logStream = new Writable({ write: captureLogLine });
-	const config = loadConfig({ NODE_ENV: 'test', APP_VERSION: TEST_VERSION });
-	const app = await buildApp({ config, logStream });
+	const config = loadConfig(TEST_ENV);
+	const database = await createTestDatabase();
+	const identityProvider = createFakeIdentityProvider();
+	const services = { ...buildAppServices({ pool: database.pool, identityProvider }), ...overrides };
+	const app = await buildApp({ config, services, logStream });
 
 	function captureLogLine(chunk: Buffer, _encoding: BufferEncoding, callback: () => void): void {
 		logLines.push(chunk.toString());
@@ -30,7 +60,36 @@ export async function buildTestApp(): Promise<TestApp> {
 		return logLines.map(parseLogLine);
 	}
 
-	return { app, readLogs };
+	async function signIn(email: string): Promise<string> {
+		const start = await app.inject({ method: 'GET', url: API_PATHS.signIn });
+		const state = new URL(start.headers.location ?? '').searchParams.get('state') ?? '';
+		const code = identityProvider.issueCode({ subject: `subject-of-${email}`, email });
+		const signInCookie = `${SIGN_IN_COOKIE}=${readCookie(start, SIGN_IN_COOKIE)}`;
+		const query = { code, state };
+		const callback = await app.inject({ method: 'GET', url: API_PATHS.signInCallback, query, headers: { cookie: signInCookie } });
+
+		return `${SESSION_COOKIE}=${readCookie(callback, SESSION_COOKIE)}`;
+	}
+
+	async function close(): Promise<void> {
+		await app.close();
+		await database.drop();
+	}
+
+	return { app, database, identityProvider, readLogs, signIn, close };
+}
+
+/**
+ * The value a response set for a cookie; fails the test when the response did not set it.
+ */
+export function readCookie(response: LightMyRequestResponse, name: string): string {
+	const cookie = response.cookies.find((candidate) => candidate.name === name);
+
+	if (cookie === undefined) {
+		throw new Error(`The response did not set the ${name} cookie`);
+	}
+
+	return cookie.value;
 }
 
 function parseLogLine(line: string): Record<string, unknown> {

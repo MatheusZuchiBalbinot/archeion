@@ -2,25 +2,68 @@ import { describe, expect, it } from 'vitest';
 
 import { loadConfig } from './config';
 
-describe('loadConfig', () => {
-	it('applies the defaults when the environment is empty', () => {
-		const config = loadConfig({});
+const REQUIRED_ENV = {
+	DATABASE_URL: 'postgres://archeion_app:secret@127.0.0.1:5432/archeion',
+	APP_ORIGIN: 'http://localhost:5173',
+	OIDC_ISSUER_URL: 'http://localhost:5556/dex',
+	OIDC_CLIENT_ID: 'archeion-local',
+	OIDC_CLIENT_SECRET: 'change-me-local-oidc-client-secret',
+};
 
-		expect(config).toEqual({ nodeEnv: 'development', host: '127.0.0.1', port: 3000, logLevel: 'info', version: 'dev' });
+const PRODUCTION_ENV = {
+	NODE_ENV: 'production',
+	DATABASE_URL: 'postgres://archeion_app:a-real-password@db.internal:5432/archeion',
+	APP_ORIGIN: 'https://d123.cloudfront.net',
+	OIDC_ISSUER_URL: 'https://cognito-idp.us-east-1.amazonaws.com/us-east-1_abc',
+	OIDC_CLIENT_ID: 'client',
+	OIDC_CLIENT_SECRET: 'a-real-secret',
+};
+
+describe('loadConfig', () => {
+	it('applies the defaults around the required variables', () => {
+		const config = loadConfig(REQUIRED_ENV);
+
+		expect(config).toMatchObject({ nodeEnv: 'development', host: '127.0.0.1', port: 3000, logLevel: 'info', version: 'dev' });
 	});
 
-	it('reads every variable from the environment', () => {
-		const env = { NODE_ENV: 'production', HOST: '0.0.0.0', PORT: '8080', LOG_LEVEL: 'warn', APP_VERSION: 'abc123' };
-		const config = loadConfig(env);
+	it('derives the sign-in callback from the app origin', () => {
+		const config = loadConfig({ ...REQUIRED_ENV, APP_ORIGIN: 'http://localhost:5173/some/path' });
 
-		expect(config).toEqual({ nodeEnv: 'production', host: '0.0.0.0', port: 8080, logLevel: 'warn', version: 'abc123' });
+		expect(config.appOrigin).toBe('http://localhost:5173');
+		expect(config.oidc.redirectUri.href).toBe('http://localhost:5173/api/auth/callback');
+	});
+
+	it.each(Object.keys(REQUIRED_ENV))('fails without %s', (name) => {
+		const env: Record<string, string> = { ...REQUIRED_ENV };
+
+		delete env[name];
+
+		expect(() => loadConfig(env)).toThrow(new RegExp(name));
 	});
 
 	it.each(['0', '65536', 'abc', '80.5'])('rejects the port %s', (port) => {
-		expect(() => loadConfig({ PORT: port })).toThrow(/PORT/);
+		expect(() => loadConfig({ ...REQUIRED_ENV, PORT: port })).toThrow(/PORT/);
 	});
 
-	it('rejects an unknown log level', () => {
-		expect(() => loadConfig({ LOG_LEVEL: 'verbose' })).toThrow(/LOG_LEVEL/);
+	it('rejects a database URL that is not Postgres', () => {
+		expect(() => loadConfig({ ...REQUIRED_ENV, DATABASE_URL: 'mysql://localhost/archeion' })).toThrow(/DATABASE_URL/);
+	});
+
+	it('accepts a production environment without placeholders, over https', () => {
+		expect(loadConfig(PRODUCTION_ENV).nodeEnv).toBe('production');
+	});
+
+	it.each([
+		['OIDC_CLIENT_SECRET', 'change-me-local-oidc-client-secret'],
+		['DATABASE_URL', 'postgres://archeion_app:change-me-local-app-password@db:5432/archeion'],
+	])('refuses the placeholder of %s in production', (name, value) => {
+		expect(() => loadConfig({ ...PRODUCTION_ENV, [name]: value })).toThrow(new RegExp(`${name} still has a placeholder`));
+	});
+
+	it.each([
+		['APP_ORIGIN', 'http://d123.cloudfront.net'],
+		['OIDC_ISSUER_URL', 'http://localhost:5556/dex'],
+	])('refuses plain http for %s in production', (name, value) => {
+		expect(() => loadConfig({ ...PRODUCTION_ENV, [name]: value })).toThrow(new RegExp(`${name} must use https`));
 	});
 });

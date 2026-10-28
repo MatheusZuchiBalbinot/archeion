@@ -1,15 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import type { Writable } from 'node:stream';
+import cookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 
 import type { Config } from '../../config';
+import { authRoutes } from './routes/authRoutes';
 import { healthRoutes } from './routes/healthRoutes';
+import { sessionRoutes } from './routes/sessionRoutes';
+import type { AppServices } from './appServices';
 import { registerErrorHandling } from './errorHandling';
 import { buildLoggerOptions } from './logging';
+import { requireSameOrigin } from './sameOrigin';
+import { registerCurrentUser, requireSession } from './session';
 
 export type BuildAppInput = {
 	readonly config: Config;
+	readonly services: AppServices;
 	// Where the JSON logs go; stdout when absent. Tests pass a stream to read them.
 	readonly logStream?: Writable;
 };
@@ -21,15 +28,32 @@ const BODY_LIMIT_BYTES = 64 * 1024;
  * Builds the Fastify app with every route registered, ready to listen or to be injected in tests.
  */
 export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
-	const { config, logStream } = input;
+	const { config, services, logStream } = input;
 	const loggerInput = { level: config.logLevel, stream: logStream };
 	const logger = buildLoggerOptions(loggerInput);
 	const app = Fastify({ logger, bodyLimit: BODY_LIMIT_BYTES, genReqId: () => randomUUID() });
+	const authOptions = {
+		appOrigin: config.appOrigin,
+		identityProvider: services.identityProvider,
+		completeSignIn: services.completeSignIn,
+		signOut: services.signOut,
+	};
 
 	app.setValidatorCompiler(validatorCompiler);
 	app.setSerializerCompiler(serializerCompiler);
 	registerErrorHandling(app);
-	await app.register(healthRoutes, { version: config.version });
+	registerCurrentUser(app);
+	requireSameOrigin(app, config.appOrigin);
+	await app.register(cookie);
+	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase });
+	await app.register(authRoutes, authOptions);
+	await app.register(registerSessionScope, services);
 
 	return app;
+}
+
+// Everything registered here needs a signed-in person.
+async function registerSessionScope(scope: FastifyInstance, services: AppServices): Promise<void> {
+	requireSession(scope, services.authenticateSession);
+	await scope.register(sessionRoutes, { identityProvider: services.identityProvider, signOutEverywhere: services.signOutEverywhere });
 }

@@ -3,11 +3,40 @@ import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 
 import type { ErrorCode, ErrorResponse } from '@archeion/shared';
 
+import { InvalidCursorError, InvalidMoveError, NameConflictError, NotFoundError, RootFolderImmutableError } from '../../domain/errors';
+import { UnauthenticatedError, UntrustedOriginError } from './httpErrors';
+
+type ErrorMapping = {
+	readonly errorClass: new (...args: never[]) => Error;
+	readonly status: number;
+	readonly code: ErrorCode;
+	readonly message: string;
+};
+
 const HTTP_STATUS = {
 	badRequest: 400,
+	unauthorized: 401,
+	forbidden: 403,
 	notFound: 404,
+	conflict: 409,
 	internalServerError: 500,
 } as const;
+
+// Every expected error, in one table. The message is fixed here so that nothing internal leaks.
+const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
+	{ errorClass: InvalidCursorError, status: HTTP_STATUS.badRequest, code: 'invalid_cursor', message: 'The cursor is not valid' },
+	{ errorClass: UnauthenticatedError, status: HTTP_STATUS.unauthorized, code: 'unauthorized', message: 'Sign in to continue' },
+	{ errorClass: UntrustedOriginError, status: HTTP_STATUS.forbidden, code: 'forbidden', message: 'The request did not come from the app' },
+	{ errorClass: NotFoundError, status: HTTP_STATUS.notFound, code: 'not_found', message: 'Not found' },
+	{ errorClass: NameConflictError, status: HTTP_STATUS.conflict, code: 'name_conflict', message: 'An item with this name already exists here' },
+	{ errorClass: InvalidMoveError, status: HTTP_STATUS.conflict, code: 'invalid_move', message: 'A folder cannot move into itself or its subfolders' },
+	{
+		errorClass: RootFolderImmutableError,
+		status: HTTP_STATUS.conflict,
+		code: 'root_folder_immutable',
+		message: 'The root folder cannot be renamed or moved',
+	},
+];
 
 // Client errors Fastify raises on its own (malformed JSON, body over the limit, wrong
 // content type). Anything else in the 4xx range falls back to `bad_request`.
@@ -31,6 +60,12 @@ function handleNotFound(_request: FastifyRequest, reply: FastifyReply): FastifyR
 function handleError(error: FastifyError, request: FastifyRequest, reply: FastifyReply): FastifyReply {
 	if (hasZodFastifySchemaValidationErrors(error)) {
 		return reply.code(HTTP_STATUS.badRequest).send(buildErrorResponse('validation_failed', 'Request validation failed'));
+	}
+
+	const mapping = ERROR_MAPPINGS.find((candidate) => error instanceof candidate.errorClass);
+
+	if (mapping !== undefined) {
+		return reply.code(mapping.status).send(buildErrorResponse(mapping.code, mapping.message));
 	}
 
 	const statusCode = error.statusCode ?? HTTP_STATUS.internalServerError;

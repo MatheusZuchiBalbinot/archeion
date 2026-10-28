@@ -1,22 +1,33 @@
 import { z } from 'zod';
 
+import { API_PATHS } from '@archeion/shared';
+
 export type Config = z.output<typeof configSchema>;
 
 export type LogLevel = Config['logLevel'];
 
 const DEFAULT_PORT = 3000;
 const MAX_PORT = 65_535;
+// .env.example marks its local-only values with this; production must replace every one.
+const PLACEHOLDER_MARKER = 'change-me';
 
-const configSchema = z
-	.object({
-		NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-		// Loopback by default; the container image sets 0.0.0.0.
-		HOST: z.string().min(1).default('127.0.0.1'),
-		PORT: z.coerce.number().int().min(1).max(MAX_PORT).default(DEFAULT_PORT),
-		LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-		APP_VERSION: z.string().min(1).default('dev'),
-	})
-	.transform((env) => ({ nodeEnv: env.NODE_ENV, host: env.HOST, port: env.PORT, logLevel: env.LOG_LEVEL, version: env.APP_VERSION }));
+const rawConfigSchema = z.object({
+	NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+	// Loopback by default; the container image sets 0.0.0.0.
+	HOST: z.string().min(1).default('127.0.0.1'),
+	PORT: z.coerce.number().int().min(1).max(MAX_PORT).default(DEFAULT_PORT),
+	LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+	APP_VERSION: z.string().min(1).default('dev'),
+	DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+	APP_ORIGIN: z.url({ protocol: /^https?$/ }),
+	OIDC_ISSUER_URL: z.url({ protocol: /^https?$/ }),
+	OIDC_CLIENT_ID: z.string().min(1),
+	OIDC_CLIENT_SECRET: z.string().min(1),
+});
+
+type RawConfig = z.infer<typeof rawConfigSchema>;
+
+const configSchema = rawConfigSchema.superRefine(checkProductionValues).transform(toConfig);
 
 /**
  * Reads the configuration from the environment and fails fast when it is invalid.
@@ -29,4 +40,47 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 	}
 
 	return result.data;
+}
+
+// Production refuses placeholders and plain HTTP: a copied .env.example must never go live.
+function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
+	if (env.NODE_ENV !== 'production') {
+		return;
+	}
+
+	const secrets = { DATABASE_URL: env.DATABASE_URL, OIDC_CLIENT_SECRET: env.OIDC_CLIENT_SECRET };
+	const origins = { APP_ORIGIN: env.APP_ORIGIN, OIDC_ISSUER_URL: env.OIDC_ISSUER_URL };
+
+	for (const [name, value] of Object.entries(secrets)) {
+		if (value.includes(PLACEHOLDER_MARKER)) {
+			context.addIssue({ code: 'custom', path: [name], message: `${name} still has a placeholder value` });
+		}
+	}
+
+	for (const [name, value] of Object.entries(origins)) {
+		if (!value.startsWith('https://')) {
+			context.addIssue({ code: 'custom', path: [name], message: `${name} must use https in production` });
+		}
+	}
+}
+
+function toConfig(env: RawConfig) {
+	const appOrigin = new URL(env.APP_ORIGIN).origin;
+	const oidc = {
+		issuerUrl: new URL(env.OIDC_ISSUER_URL),
+		clientId: env.OIDC_CLIENT_ID,
+		clientSecret: env.OIDC_CLIENT_SECRET,
+		redirectUri: new URL(API_PATHS.signInCallback, appOrigin),
+	};
+
+	return {
+		nodeEnv: env.NODE_ENV,
+		host: env.HOST,
+		port: env.PORT,
+		logLevel: env.LOG_LEVEL,
+		version: env.APP_VERSION,
+		databaseUrl: env.DATABASE_URL,
+		appOrigin,
+		oidc,
+	};
 }

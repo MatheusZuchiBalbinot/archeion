@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { errorResponseSchema } from '@archeion/shared';
 
-import { buildTestApp, type TestApp } from '../../test/buildTestApp';
+import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../test/buildTestApp';
 
 const ECHO_PATH = '/test/echo';
 const FAILURE_PATH = '/test/failure';
@@ -13,6 +13,7 @@ const INTERNAL_DETAIL = 'connection to 10.0.0.5 refused';
 const PINO_ERROR_LEVEL = 50;
 // Over the 64 KiB body limit.
 const OVERSIZED_BODY = JSON.stringify({ name: 'x'.repeat(70 * 1024) });
+const JSON_HEADERS = { ...SAME_ORIGIN, 'content-type': 'application/json' };
 
 describe('error handling', () => {
 	let testApp: TestApp;
@@ -23,7 +24,7 @@ describe('error handling', () => {
 	});
 
 	afterEach(async () => {
-		await testApp.app.close();
+		await testApp.close();
 	});
 
 	it('answers an unknown route with not_found', async () => {
@@ -34,30 +35,28 @@ describe('error handling', () => {
 	});
 
 	it('answers a body that fails its schema with validation_failed', async () => {
-		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, payload: { name: '' } });
+		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers: SAME_ORIGIN, payload: { name: '' } });
 
 		expect(response.statusCode).toBe(400);
 		expect(readErrorCode(response.json())).toBe('validation_failed');
 	});
 
 	it('answers malformed JSON with bad_request', async () => {
-		const headers = { 'content-type': 'application/json' };
-		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers, payload: '{"name":' });
+		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers: JSON_HEADERS, payload: '{"name":' });
 
 		expect(response.statusCode).toBe(400);
 		expect(readErrorCode(response.json())).toBe('bad_request');
 	});
 
 	it('answers a body over the limit with payload_too_large', async () => {
-		const headers = { 'content-type': 'application/json' };
-		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers, payload: OVERSIZED_BODY });
+		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers: JSON_HEADERS, payload: OVERSIZED_BODY });
 
 		expect(response.statusCode).toBe(413);
 		expect(readErrorCode(response.json())).toBe('payload_too_large');
 	});
 
 	it('answers an unsupported content type with unsupported_media_type', async () => {
-		const headers = { 'content-type': 'application/xml' };
+		const headers = { ...SAME_ORIGIN, 'content-type': 'application/xml' };
 		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers, payload: '<name>a</name>' });
 
 		expect(response.statusCode).toBe(415);

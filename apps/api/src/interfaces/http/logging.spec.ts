@@ -14,11 +14,13 @@ describe('request logging', () => {
 	});
 
 	afterEach(async () => {
-		await testApp.app.close();
+		await testApp.close();
 	});
 
 	it('logs a matched request by its route template, without headers', async () => {
-		await testApp.app.inject({ method: 'GET', url: `${API_PATHS.health}?token=${SECRET_IN_PATH}`, headers: { cookie: 'session=abc' } });
+		const headers = { cookie: 'session=abc' };
+
+		await testApp.app.inject({ method: 'GET', url: `${API_PATHS.health}?token=${SECRET_IN_PATH}`, headers });
 
 		const requestLogs = testApp.readLogs().filter(hasRequestField);
 
