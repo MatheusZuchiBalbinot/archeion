@@ -6,7 +6,12 @@ packages:
 # excluded from the release-age check on its own.
 minimumReleaseAgeStrict: true
 
-# Install scripts run only for packages listed here as true. esbuild ships its
-# binary as an optional dependency, so its postinstall check is not needed.
+# Install scripts run only for packages listed here as true. None is needed yet:
+# esbuild ships its binary as an optional dependency, ssh2 and cpu-features
+# (pulled in by testcontainers) only compile optional native speedups, and
+# protobufjs only checks its own version.
 allowBuilds:
+  cpu-features: false
   esbuild: false
+  protobufjs: false
+  ssh2: false
