@@ -22,6 +22,7 @@ import { buildRevokeShareLink } from './application/shares/revokeShareLink';
 import { buildEmptyTrash } from './application/trash/emptyTrash';
 import { buildListTrash } from './application/trash/listTrash';
 import { buildMoveToTrash } from './application/trash/moveToTrash';
+import { buildPurgeExpiredTrash, type PurgeExpiredTrash } from './application/trash/purgeExpiredTrash';
 import { buildPurgeObjectDeletions, type PurgeObjectDeletions } from './application/trash/purgeObjectDeletions';
 import { buildRestoreFromTrash } from './application/trash/restoreFromTrash';
 import { buildListRecent } from './application/views/listRecent';
@@ -53,6 +54,7 @@ export type StartupTaskDependencies = Pick<ServiceDependencies, 'pool' | 'storag
 // Work the API runs once when it starts, besides serving requests.
 export type StartupTasks = {
 	readonly purgeObjectDeletions: PurgeObjectDeletions;
+	readonly purgeExpiredTrash: PurgeExpiredTrash;
 };
 
 /**
@@ -105,7 +107,12 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 }
 
 export function buildStartupTasks(dependencies: StartupTaskDependencies): StartupTasks {
-	const deletionQueue = createObjectDeletionQueue(createDatabase(dependencies.pool));
+	const database = createDatabase(dependencies.pool);
+	const deletionQueue = createObjectDeletionQueue(database);
+	const purgeDependencies = { deletionQueue, storage: dependencies.storage };
 
-	return { purgeObjectDeletions: buildPurgeObjectDeletions({ deletionQueue, storage: dependencies.storage }) };
+	return {
+		purgeObjectDeletions: buildPurgeObjectDeletions(purgeDependencies),
+		purgeExpiredTrash: buildPurgeExpiredTrash({ ...purgeDependencies, trash: createTrashRepository(database) }),
+	};
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { trashBatchIdSchema, type NodeId, type TrashBatchId, type UserId } from '@archeion/shared';
@@ -17,8 +17,11 @@ import type { DriveNode, Folder } from '../../domain/nodes/node';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { isVisible, nodeColumns, translateNameConflict } from './drizzleNodeRepository';
-import { toDriveNode, toFolder, toNodeId, type NodeRow } from './rowMapping';
+import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
 import { nodes, objectDeletions, shareLinks, trashBatches, users } from './schema';
+
+// Everything in the owner's trash, or only some batches of it.
+type TrashScope = { readonly kind: 'all' } | { readonly kind: 'batches'; readonly batchIds: ReadonlyArray<string> };
 
 type TrashedRow = {
 	readonly kind: 'folder' | 'file';
@@ -31,7 +34,7 @@ const batchColumns = { batchId: trashBatches.id, trashedAt: trashBatches.trashed
 const countRowSchema = z.object({ removed: z.coerce.number() });
 
 export function createTrashRepository(database: Database): TrashRepository {
-	return { runExclusive, listBatches };
+	return { runExclusive, listBatches, listOwnersWithBatchesBefore };
 
 	function runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T> {
 		return database.transaction(async (transaction) => {
@@ -40,6 +43,12 @@ export function createTrashRepository(database: Database): TrashRepository {
 
 			return work(bindTransaction(transaction, ownerId));
 		});
+	}
+
+	async function listOwnersWithBatchesBefore(cutoff: Date): Promise<ReadonlyArray<UserId>> {
+		const rows = await database.selectDistinct({ ownerId: trashBatches.ownerId }).from(trashBatches).where(lt(trashBatches.trashedAt, cutoff));
+
+		return rows.map((row) => toUserId(row.ownerId));
 	}
 
 	async function listBatches(query: ListTrashQuery): Promise<ReadonlyArray<TrashBatch>> {
@@ -98,6 +107,7 @@ function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction 
 		trash: (nodeId) => trashSubtree(executor, ownerId, nodeId),
 		restore: (target) => restoreBatch(executor, ownerId, target),
 		emptyAll: () => emptyAll(executor, ownerId),
+		emptyBefore: (cutoff) => emptyBefore(executor, ownerId, cutoff),
 	};
 }
 
@@ -174,7 +184,25 @@ async function restoreBatch(executor: Executor, ownerId: UserId, target: Restore
 }
 
 async function emptyAll(executor: Executor, ownerId: UserId): Promise<EmptiedTrash> {
-	const isOwnTrashed = and(eq(nodes.ownerId, ownerId), isNotNull(nodes.deletedAt));
+	return removeTrashed(executor, ownerId, { kind: 'all' });
+}
+
+async function emptyBefore(executor: Executor, ownerId: UserId, cutoff: Date): Promise<EmptiedTrash> {
+	const isExpired = and(eq(trashBatches.ownerId, ownerId), lt(trashBatches.trashedAt, cutoff));
+	const expired = await executor.select({ id: trashBatches.id }).from(trashBatches).where(isExpired);
+
+	if (expired.length === 0) {
+		return { removedItems: 0 };
+	}
+
+	return removeTrashed(executor, ownerId, { kind: 'batches', batchIds: expired.map((batch) => batch.id) });
+}
+
+// Deletes the trashed rows in scope, queues their objects for deletion and gives the slots and bytes back.
+async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashScope): Promise<EmptiedTrash> {
+	const isInScope = scope.kind === 'all' ? undefined : inArray(nodes.deletedBatchId, [...scope.batchIds]);
+	const isOwnTrashed = and(eq(nodes.ownerId, ownerId), isNotNull(nodes.deletedAt), isInScope);
+	const isScopedBatch = scope.kind === 'all' ? eq(trashBatches.ownerId, ownerId) : inArray(trashBatches.id, [...scope.batchIds]);
 	const trashed = await executor
 		.select({ kind: nodes.kind, status: nodes.status, sizeBytes: nodes.sizeBytes, storageKey: nodes.storageKey })
 		.from(nodes)
@@ -187,9 +215,9 @@ async function emptyAll(executor: Executor, ownerId: UserId): Promise<EmptiedTra
 		await executor.insert(objectDeletions).values(queued).onConflictDoNothing();
 	}
 
-	await executor.delete(trashBatches).where(eq(trashBatches.ownerId, ownerId));
+	await executor.delete(trashBatches).where(isScopedBatch);
 	await executor.delete(shareLinks).where(inArray(shareLinks.nodeId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed)));
-	await deleteTrashedNodes(executor, ownerId);
+	await deleteTrashedNodes(executor, ownerId, scope);
 	await executor
 		.update(users)
 		.set({
@@ -203,15 +231,22 @@ async function emptyAll(executor: Executor, ownerId: UserId): Promise<EmptiedTra
 }
 
 // parent_id is ON DELETE RESTRICT, checked row by row, so a folder can only go once its
-// children are gone: leaves first, one level per round, until nothing trashed is left.
-async function deleteTrashedNodes(executor: Executor, ownerId: UserId): Promise<void> {
+// children are gone: leaves first, one level per round, until nothing trashed in scope is left.
+async function deleteTrashedNodes(executor: Executor, ownerId: UserId, scope: TrashScope): Promise<void> {
+	const isInScope =
+		scope.kind === 'all'
+			? sql`true`
+			: sql`node.deleted_batch_id in (${sql.join(
+					scope.batchIds.map((batchId) => sql`${batchId}::uuid`),
+					sql`, `,
+				)})`;
 	let removed: number;
 
 	do {
 		const result = await executor.execute(sql`
 			with deleted as (
 				delete from nodes node
-				where node.owner_id = ${ownerId} and node.deleted_at is not null
+				where node.owner_id = ${ownerId} and node.deleted_at is not null and ${isInScope}
 					and not exists (select 1 from nodes child where child.parent_id = node.id)
 				returning 1
 			)

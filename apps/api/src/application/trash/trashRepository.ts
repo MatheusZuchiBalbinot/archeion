@@ -41,6 +41,8 @@ export interface TrashRepository {
 	// interleave with each other, with moves, or with a creation in the folders involved.
 	runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T>;
 	listBatches(query: ListTrashQuery): Promise<ReadonlyArray<TrashBatch>>;
+	// Whoever has something in the trash since before `cutoff`, for the daily clean-up.
+	listOwnersWithBatchesBefore(cutoff: Date): Promise<ReadonlyArray<UserId>>;
 }
 
 export interface TrashTransaction {
@@ -55,4 +57,6 @@ export interface TrashTransaction {
 	restore(target: RestoreTarget): Promise<DriveNode>;
 	// Deletes every trashed row, queues their objects for deletion and gives the slots and bytes back.
 	emptyAll(): Promise<EmptiedTrash>;
+	// The same, only for what went to the trash before `cutoff`.
+	emptyBefore(cutoff: Date): Promise<EmptiedTrash>;
 }

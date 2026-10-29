@@ -28,7 +28,8 @@
 		"shared": "Compartilhados"
 	},
 	"folderTree": {
-		"toggle": "Subpastas de {{name}}"
+		"toggle": "Subpastas de {{name}}",
+		"more": "Mostrar mais pastas"
 	},
 	"sorting": {
 		"label": "Ordenar por",
@@ -264,14 +265,15 @@
 	"trash": {
 		"title": "Lixeira",
 		"heading": "Lixeira",
-		"intro": "Os itens na lixeira ainda contam no seu espaço, até você esvaziá-la.",
+		"intro": "Os itens ficam aqui por {{days}} dias e depois são apagados para sempre. Até lá, ainda contam no seu espaço.",
 		"isEmpty": "A lixeira está vazia.",
 		"kind": {
 			"folder": "Pasta",
 			"file": "Arquivo"
 		},
 		"columns": {
-			"trashedAt": "Enviado à lixeira"
+			"trashedAt": "Enviado à lixeira",
+			"deletesOn": "Apagado em"
 		},
 		"restore": "Restaurar",
 		"restoreLabel": "Restaurar {{name}}",

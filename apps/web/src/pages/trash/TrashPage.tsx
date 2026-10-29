@@ -3,7 +3,7 @@ import { RotateCcw, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { TrashEntry } from '@archeion/shared';
+import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { emptyTrash } from '@/api/trashApi';
@@ -69,7 +69,7 @@ export default function TrashPage(): ReactElement {
 					<h1 tabIndex={-1} className="page-title">
 						{t('trash.heading')}
 					</h1>
-					<p className="page-desc">{t('trash.intro')}</p>
+					<p className="page-desc">{t('trash.intro', { days: TRASH_RETENTION_DAYS })}</p>
 				</div>
 				{entries.length > 0 && (
 					<div className="page-actions">

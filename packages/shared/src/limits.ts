@@ -10,3 +10,6 @@ export const MAX_FILE_SIZE_BYTES = 100_000_000;
 
 // Pending uploads count from the moment they start, so parallel uploads cannot overshoot it.
 export const USER_QUOTA_BYTES = 1_000_000_000;
+
+// What sits in the trash longer than this is deleted for good, as the known drives do.
+export const TRASH_RETENTION_DAYS = 30;

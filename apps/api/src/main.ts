@@ -12,11 +12,14 @@ import { loadConfig } from './config';
 type RunningApp = {
 	readonly app: FastifyInstance;
 	readonly pool: pg.Pool;
+	readonly cleanupTimer: NodeJS.Timeout;
 };
 
 const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
 // In-flight requests get this long to finish before the process gives up on them.
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+// The trash retention counts in days: once a day is often enough to honor it.
+const TRASH_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 try {
 	await start();
@@ -35,7 +38,12 @@ async function start(): Promise<void> {
 	const signer = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
 	const services = buildAppServices({ pool, identityProvider, storage, signer });
 	const app = await buildApp({ config, services });
-	const runningApp = { app, pool };
+	const tasks = buildStartupTasks({ pool, storage });
+	const cleanupTimer = setInterval(() => void purgeExpiredTrash(app, tasks), TRASH_CLEANUP_INTERVAL_MS);
+	const runningApp = { app, pool, cleanupTimer };
+
+	// The timer alone does not keep the process up; the server does.
+	cleanupTimer.unref();
 
 	for (const signal of SHUTDOWN_SIGNALS) {
 		process.once(signal, () => void shutDown(runningApp, signal));
@@ -43,7 +51,18 @@ async function start(): Promise<void> {
 
 	await app.listen({ host: config.host, port: config.port });
 	// Not awaited: the API serves requests while the leftovers go.
-	void purgeObjectDeletions(app, buildStartupTasks({ pool, storage }));
+	void purgeObjectDeletions(app, tasks).then(() => purgeExpiredTrash(app, tasks));
+}
+
+async function purgeExpiredTrash(app: FastifyInstance, tasks: StartupTasks): Promise<void> {
+	try {
+		const purged = await tasks.purgeExpiredTrash(new Date());
+
+		app.log.info(purged, 'purged expired trash');
+	} catch (error) {
+		// Safe to leave: the rows that went are gone, their objects stay queued, the rest waits for tomorrow.
+		app.log.warn({ err: error }, 'could not purge expired trash');
+	}
 }
 
 async function purgeObjectDeletions(app: FastifyInstance, tasks: StartupTasks): Promise<void> {
@@ -58,9 +77,10 @@ async function purgeObjectDeletions(app: FastifyInstance, tasks: StartupTasks): 
 }
 
 async function shutDown(runningApp: RunningApp, signal: NodeJS.Signals): Promise<void> {
-	const { app, pool } = runningApp;
+	const { app, pool, cleanupTimer } = runningApp;
 
 	app.log.info({ signal }, 'shutting down');
+	clearInterval(cleanupTimer);
 
 	const forceExitTimer = setTimeout(forceExit, SHUTDOWN_TIMEOUT_MS);
 

@@ -2459,3 +2459,19 @@ tr[draggable='true'],
 	min-height: 2rem;
 	font-size: var(--text-xs);
 }
+
+.tree-more {
+	min-height: 2rem;
+	padding: 0.25rem 0.75rem;
+	border: 0;
+	border-radius: var(--radius-full);
+	background: none;
+	color: var(--muted);
+	font-size: var(--text-xs);
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.tree-more:hover {
+	color: var(--fg);
+}

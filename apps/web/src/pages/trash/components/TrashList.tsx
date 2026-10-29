@@ -2,7 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { TrashEntry } from '@archeion/shared';
+import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import NodeIcon from '@/components/drive/NodeIcon';
 import { useNow } from '@/hooks/useNow';
@@ -27,11 +27,12 @@ type TrashRowProps = {
 };
 
 const ICON_SIZE = 16;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export default function TrashList({ entries, selected, onToggle, onRestore }: TrashListProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
 	const now = useNow();
 
 	return (
@@ -45,6 +46,9 @@ export default function TrashList({ entries, selected, onToggle, onRestore }: Tr
 					</th>
 					<th scope="col" className="column-numeric">
 						{t('trash.columns.trashedAt')}
+					</th>
+					<th scope="col" className="column-numeric">
+						{t('trash.columns.deletesOn')}
 					</th>
 					<th scope="col" className="column-actions">
 						<span className="visually-hidden">{t('folders.columns.actions')}</span>
@@ -75,6 +79,7 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 	const size = node.kind === 'file' ? formatBytes(node.sizeBytes, locale) : null;
 	const trashedDate = new Date(entry.trashedAt);
 	const trashedAt = formatRelativeDate(trashedDate, now, locale);
+	const deletesOn = new Date(trashedDate.getTime() + TRASH_RETENTION_DAYS * MS_PER_DAY);
 
 	return (
 		<tr>
@@ -98,6 +103,9 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 				<time dateTime={entry.trashedAt} title={fullDateFormat.format(trashedDate)}>
 					{trashedAt}
 				</time>
+			</td>
+			<td className="column-numeric">
+				<time dateTime={deletesOn.toISOString()}>{fullDateFormat.format(deletesOn)}</time>
 			</td>
 			<td className="column-actions">
 				<button

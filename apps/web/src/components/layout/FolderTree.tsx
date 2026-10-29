@@ -100,9 +100,9 @@ function Subfolders({ parentId, listId, depth, tree }: SubfoldersProps): ReactEl
 }
 
 function SubfolderItems({ parentId, depth, tree }: Omit<SubfoldersProps, 'listId'>): ReactElement | null {
+	const { t } = useTranslation();
 	const children = useFolderChildren(parentId, DEFAULT_ORDER);
 
-	// Only the first page of subfolders: the folder's own page lists the rest.
 	if (children.status !== 'ready') {
 		return null;
 	}
@@ -112,6 +112,14 @@ function SubfolderItems({ parentId, depth, tree }: Omit<SubfoldersProps, 'listId
 			{children.nodes.filter(isFolder).map((folder) => (
 				<TreeItem key={folder.id} folder={folder} depth={depth} tree={tree} />
 			))}
+			{/* Pages list folders first: while there is another page, it may hold more folders. */}
+			{children.hasMore && (
+				<li style={indentOf(depth)}>
+					<button type="button" className="tree-more" disabled={children.isLoadingMore} onClick={children.loadMore}>
+						{t('folderTree.more')}
+					</button>
+				</li>
+			)}
 		</>
 	);
 }
