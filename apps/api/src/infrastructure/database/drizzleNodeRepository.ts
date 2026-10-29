@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
-import type { NodeId, SortField, UserId } from '@archeion/shared';
+import type { FolderColor, NodeId, SortField, UserId } from '@archeion/shared';
 
 import type {
 	ChildEntry,
@@ -35,6 +35,7 @@ export const nodeColumns = {
 	createdAt: nodes.createdAt,
 	updatedAt: nodes.updatedAt,
 	starredAt: nodes.starredAt,
+	color: nodes.color,
 };
 
 // Folders, and files whose content was checked, outside the trash: what the drive shows.
@@ -49,6 +50,7 @@ const ancestryRowSchema = z.object({
 	created_at: z.coerce.date(),
 	updated_at: z.coerce.date(),
 	starred_at: z.coerce.date().nullable(),
+	color: z.string().nullable(),
 });
 
 const existsRowSchema = z.object({ found: z.boolean() });
@@ -75,6 +77,7 @@ export function createNodeRepository(database: Database): NodeRepository {
 		listChildren: (query) => listChildren(database, query),
 		listAncestry: (ownerId, folderId) => listAncestry(database, ownerId, folderId),
 		setStarred: (ownerId, nodeId, isStarred) => setStarred(database, ownerId, nodeId, isStarred),
+		setFolderColor: (ownerId, folderId, color) => setFolderColor(database, ownerId, folderId, color),
 		runExclusive,
 	};
 
@@ -181,15 +184,15 @@ async function listAncestry(executor: Executor, ownerId: UserId, folderId: NodeI
 	// Starts from a folder only: a file has no path of its own to list.
 	const result = await executor.execute(sql`
 		with recursive ancestry as (
-			select id, owner_id, parent_id, name, created_at, updated_at, starred_at, 0 as depth
+			select id, owner_id, parent_id, name, created_at, updated_at, starred_at, color, 0 as depth
 			from nodes
 			where id = ${folderId} and owner_id = ${ownerId} and kind = 'folder' and deleted_at is null
 			union all
-			select parent.id, parent.owner_id, parent.parent_id, parent.name, parent.created_at, parent.updated_at, parent.starred_at, ancestry.depth + 1
+			select parent.id, parent.owner_id, parent.parent_id, parent.name, parent.created_at, parent.updated_at, parent.starred_at, parent.color, ancestry.depth + 1
 			from nodes parent
 			join ancestry on parent.id = ancestry.parent_id
 		)
-		select id, owner_id, parent_id, name, created_at, updated_at, starred_at from ancestry order by depth desc
+		select id, owner_id, parent_id, name, created_at, updated_at, starred_at, color from ancestry order by depth desc
 	`);
 
 	return result.rows.map(parseAncestryRow);
@@ -202,6 +205,19 @@ async function setStarred(executor: Executor, ownerId: UserId, nodeId: NodeId, i
 	const [row] = await executor.update(nodes).set({ starredAt }).where(isOwnStarrableNode).returning(nodeColumns);
 
 	return row === undefined ? null : toDriveNode(row);
+}
+
+async function setFolderColor(executor: Executor, ownerId: UserId, folderId: NodeId, color: FolderColor | null): Promise<Folder | null> {
+	const isOwnFolder = and(
+		eq(nodes.id, folderId),
+		eq(nodes.ownerId, ownerId),
+		eq(nodes.kind, 'folder'),
+		isNull(nodes.deletedAt),
+		isNotNull(nodes.parentId),
+	);
+	const [row] = await executor.update(nodes).set({ color }).where(isOwnFolder).returning(nodeColumns);
+
+	return row === undefined ? null : toFolder(row);
 }
 
 async function isSelfOrDescendant(executor: Executor, candidateId: NodeId, ancestorId: NodeId): Promise<boolean> {
@@ -269,6 +285,7 @@ function parseAncestryRow(row: unknown): Folder {
 		createdAt: parsed.created_at,
 		updatedAt: parsed.updated_at,
 		starredAt: parsed.starred_at,
+		color: parsed.color,
 	};
 
 	return toFolder(nodeRow);

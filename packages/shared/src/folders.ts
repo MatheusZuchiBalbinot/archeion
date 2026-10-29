@@ -6,6 +6,8 @@ import { pageQuerySchema } from './pagination';
 
 export type FolderDto = z.infer<typeof folderSchema>;
 
+export type FolderColor = z.infer<typeof folderColorSchema>;
+
 export type FileDto = z.infer<typeof fileSchema>;
 
 export type NodeDto = z.infer<typeof nodeSchema>;
@@ -35,8 +37,13 @@ const nodeFields = {
 	isStarred: z.boolean(),
 };
 
+// The colors a folder can wear, as the known drives offer them; null is the default look.
+export const folderColorSchema = z.enum(['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink']);
+
+export const setFolderColorRequestSchema = z.object({ color: folderColorSchema.nullable() });
+
 // The root folder has no parent and an empty name: clients show it under their own label.
-export const folderSchema = z.object({ kind: z.literal('folder'), ...nodeFields });
+export const folderSchema = z.object({ kind: z.literal('folder'), ...nodeFields, color: folderColorSchema.nullable() });
 
 // Only files whose content was checked: a pending upload never shows up in a listing.
 export const fileSchema = z.object({ kind: z.literal('file'), ...nodeFields, sizeBytes: z.number().int().nonnegative(), contentType: z.string() });

@@ -1,15 +1,19 @@
+import { useQueryClient } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { NodeDto, NodeName } from '@archeion/shared';
+import type { FolderColor, FolderDto, NodeDto, NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { setFolderColor } from '@/api/foldersApi';
+import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
 import { useFileDownload } from '@/hooks/useFileDownload';
 import { useFolderMutations } from '@/hooks/useFolderMutations';
 import { useUndo } from '@/hooks/useUndo';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
+import FolderColorDialog from './FolderColorDialog';
 import ImageViewer from './ImageViewer';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
@@ -32,6 +36,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	const bulkActions = useBulkActions();
 	const undo = useUndo();
 	const download = useFileDownload();
+	const queryClient = useQueryClient();
 
 	async function handleRename(node: NodeDto, name: NodeName): Promise<ApiResult<NodeDto>> {
 		const result = await folderMutations.update(node.id, { name });
@@ -69,6 +74,20 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		return result;
 	}
 
+	async function applyColor(folder: FolderDto, color: FolderColor | null): Promise<void> {
+		onClose();
+
+		const result = await setFolderColor(folder.id, color);
+
+		if (!result.ok) {
+			showToast({ tone: 'error', message: t('folders.errors.generic') });
+
+			return;
+		}
+
+		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
+	}
+
 	if (dialog === null) {
 		return null;
 	}
@@ -95,6 +114,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			);
 		case 'share':
 			return <ShareDialog file={dialog.file} onClose={onClose} />;
+		case 'color':
+			return <FolderColorDialog folder={dialog.folder} onApply={(color) => void applyColor(dialog.folder, color)} onClose={onClose} />;
 		case 'view':
 			return <ImageViewer images={dialog.images} startIndex={dialog.startIndex} onDownload={download} onClose={onClose} />;
 		default:

@@ -31,6 +31,23 @@
 		"toggle": "Subpastas de {{name}}",
 		"more": "Mostrar mais pastas"
 	},
+	"folderColor": {
+		"action": "Cor da pasta",
+		"title": "Cor de “{{name}}”",
+		"legend": "Cores",
+		"apply": "Aplicar",
+		"colors": {
+			"none": "Sem cor",
+			"red": "Vermelho",
+			"orange": "Laranja",
+			"yellow": "Amarelo",
+			"green": "Verde",
+			"teal": "Azul-esverdeado",
+			"blue": "Azul",
+			"purple": "Roxo",
+			"pink": "Rosa"
+		}
+	},
 	"sorting": {
 		"label": "Ordenar por",
 		"options": {

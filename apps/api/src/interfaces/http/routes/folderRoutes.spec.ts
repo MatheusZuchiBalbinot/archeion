@@ -202,6 +202,19 @@ describe('folders', () => {
 		expect(errorCodeOf(response)).toBe(code);
 	});
 
+	it('paints a folder, takes the color off, and refuses an unknown color or the root', async () => {
+		const work = await createFolder(ana, ana.rootFolderId, 'Trabalho');
+		const headers = { ...SAME_ORIGIN, cookie: ana.cookie };
+		const paint = (folderId: string, color: string | null): Promise<LightMyRequestResponse> =>
+			testApp.app.inject({ method: 'PUT', url: fillApiPath(API_PATHS.folderColor, { folderId }), headers, payload: { color } });
+
+		expect(folderSchema.parse((await paint(work.id, 'teal')).json()).color).toBe('teal');
+		expect(nodePageSchema.parse((await getChildren(ana, ana.rootFolderId)).json()).items[0]).toMatchObject({ color: 'teal' });
+		expect(folderSchema.parse((await paint(work.id, null)).json()).color).toBeNull();
+		expect((await paint(work.id, 'gold')).statusCode).toBe(400);
+		expect((await paint(ana.rootFolderId, 'red')).statusCode).toBe(404);
+	});
+
 	it('returns the path from the root down to the folder', async () => {
 		const work = await createFolder(ana, ana.rootFolderId, 'Trabalho');
 		const reports = await createFolder(ana, work.id, 'Relatórios');

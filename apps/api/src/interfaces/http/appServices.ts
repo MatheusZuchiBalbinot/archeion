@@ -10,6 +10,7 @@ import type { StartUpload } from '../../application/files/startUpload';
 import type { CreateFolder } from '../../application/folders/createFolder';
 import type { GetFolderPath } from '../../application/folders/getFolderPath';
 import type { ListFolderChildren } from '../../application/folders/listFolderChildren';
+import type { SetFolderColor } from '../../application/nodes/setFolderColor';
 import type { SetStarred } from '../../application/nodes/setStarred';
 import type { UpdateNode } from '../../application/nodes/updateNode';
 import type { CreateShareLink } from '../../application/shares/createShareLink';
@@ -39,6 +40,7 @@ export type AppServices = {
 	readonly getFolderPath: GetFolderPath;
 	readonly updateNode: UpdateNode;
 	readonly listNodeActivity: ListNodeActivity;
+	readonly setFolderColor: SetFolderColor;
 	readonly setStarred: SetStarred;
 	readonly listStarred: ListStarred;
 	readonly listRecent: ListRecent;

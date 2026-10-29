@@ -1,4 +1,4 @@
-import { fileCategoryOf, type FileDto, type NodeDto } from '@archeion/shared';
+import { fileCategoryOf, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
 
 import { useFileDownload } from '@/hooks/useFileDownload';
 import { useMoveToTrash } from '@/hooks/useMoveToTrash';
@@ -11,7 +11,8 @@ export type NodeDialog =
 	| { type: 'rename'; node: NodeDto }
 	| { type: 'move'; nodes: ReadonlyArray<NodeDto> }
 	| { type: 'share'; file: FileDto }
-	| { type: 'view'; images: ReadonlyArray<FileDto>; startIndex: number };
+	| { type: 'view'; images: ReadonlyArray<FileDto>; startIndex: number }
+	| { type: 'color'; folder: FolderDto };
 
 export type NodeActionsInput = {
 	readonly openDialog: (dialog: NodeDialog) => void;
@@ -47,6 +48,7 @@ export function useNodeActions({ openDialog, showDetails, items }: NodeActionsIn
 		onRename: (node) => openDialog({ type: 'rename', node }),
 		onMove: (node) => openDialog({ type: 'move', nodes: [node] }),
 		onShare: (file) => openDialog({ type: 'share', file }),
+		onPickColor: (folder) => openDialog({ type: 'color', folder }),
 		onDownload: download,
 		onTrash: trash,
 		onToggleStar: toggleStar,

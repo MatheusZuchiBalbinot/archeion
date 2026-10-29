@@ -86,7 +86,7 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 			<th scope="row">
 				<label className="node-name">
 					<input type="checkbox" checked={isSelected} onChange={() => onToggle(entry)} />
-					<NodeIcon kind={node.kind} name={node.name} />
+					<NodeIcon kind={node.kind} name={node.name} color={node.kind === 'folder' ? node.color : null} />
 					<span className="node-name-text">
 						<span className="node-label">{node.name}</span>
 						{/* On narrow screens the size and date columns give way to this line under the name. */}

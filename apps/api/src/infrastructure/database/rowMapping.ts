@@ -1,4 +1,4 @@
-import { nodeIdSchema, userIdSchema, type NodeId, type UserId } from '@archeion/shared';
+import { folderColorSchema, nodeIdSchema, userIdSchema, type NodeId, type UserId } from '@archeion/shared';
 
 import { storageKeySchema } from '../../domain/files/storageKey';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
@@ -15,6 +15,7 @@ export type NodeRow = {
 	readonly createdAt: Date;
 	readonly updatedAt: Date;
 	readonly starredAt: Date | null;
+	readonly color: string | null;
 };
 
 // Ids come back from Postgres as plain strings; parsing them is what gives them their brand.
@@ -50,6 +51,7 @@ export function toFolder(row: NodeRow): Folder {
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,
 		starredAt: row.starredAt,
+		color: folderColorSchema.nullable().parse(row.color),
 	};
 }
 

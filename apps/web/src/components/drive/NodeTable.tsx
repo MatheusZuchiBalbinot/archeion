@@ -117,7 +117,7 @@ function NodeRow({ item, actions, extraColumns, selection, now, fullDateFormat }
 			)}
 			<th scope="row">
 				<div className="node-name">
-					<NodeIcon kind={node.kind} name={node.name} />
+					<NodeIcon kind={node.kind} name={node.name} color={node.kind === 'folder' ? node.color : null} />
 					<span className="node-name-text">
 						<ItemName item={item} actions={actions} />
 						<span className="node-meta">{meta}</span>

@@ -231,3 +231,41 @@
 		opacity: 0.45;
 	}
 }
+
+/* Folder colors: the icon's chip takes the color, as the known drives paint folders. */
+[data-color='red'] {
+	--folder-color: oklch(0.72 0.17 25);
+}
+
+[data-color='orange'] {
+	--folder-color: oklch(0.78 0.15 55);
+}
+
+[data-color='yellow'] {
+	--folder-color: oklch(0.86 0.15 95);
+}
+
+[data-color='green'] {
+	--folder-color: oklch(0.76 0.15 150);
+}
+
+[data-color='teal'] {
+	--folder-color: oklch(0.78 0.11 190);
+}
+
+[data-color='blue'] {
+	--folder-color: oklch(0.72 0.13 250);
+}
+
+[data-color='purple'] {
+	--folder-color: oklch(0.72 0.15 300);
+}
+
+[data-color='pink'] {
+	--folder-color: oklch(0.76 0.15 350);
+}
+
+.node-icon[data-category='folder'][data-color] {
+	background: color-mix(in oklch, var(--folder-color) 22%, var(--surface));
+	color: var(--folder-color);
+}

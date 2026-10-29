@@ -31,6 +31,23 @@
 		"toggle": "Subfolders of {{name}}",
 		"more": "Show more folders"
 	},
+	"folderColor": {
+		"action": "Folder color",
+		"title": "Color of “{{name}}”",
+		"legend": "Colors",
+		"apply": "Apply",
+		"colors": {
+			"none": "No color",
+			"red": "Red",
+			"orange": "Orange",
+			"yellow": "Yellow",
+			"green": "Green",
+			"teal": "Teal",
+			"blue": "Blue",
+			"purple": "Purple",
+			"pink": "Pink"
+		}
+	},
 	"sorting": {
 		"label": "Sort by",
 		"options": {

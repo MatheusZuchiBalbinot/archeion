@@ -59,6 +59,8 @@ export const nodes = pgTable(
 		deletedBatchId: uuid('deleted_batch_id'),
 		// When the owner starred it; null when it is not a favorite.
 		starredAt: timestamp('starred_at', { withTimezone: true }),
+		// A folder's color, one of folderColorSchema; null is the default look and every file's.
+		color: text('color'),
 		createdAt: timestampColumn('created_at'),
 		updatedAt: timestampColumn('updated_at'),
 	},
@@ -77,6 +79,11 @@ export const nodes = pgTable(
 			.on(table.parentId, table.nameKey)
 			.where(sql`${table.deletedAt} is null`),
 		index('nodes_deleted_batch_idx').on(table.deletedBatchId),
+		// Only folders wear a color, and only one of the known ones.
+		check(
+			'nodes_folder_color',
+			sql`${table.color} is null or (${table.kind} = 'folder' and ${table.color} in ('red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'))`,
+		),
 		index('nodes_owner_id_idx').on(table.ownerId),
 		// The Favorites and Recent views, newest first.
 		index('nodes_owner_starred_idx')

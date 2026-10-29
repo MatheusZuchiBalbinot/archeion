@@ -279,6 +279,24 @@ describe('FolderPage', () => {
 		});
 	});
 
+	it('paints a folder with a color picked by name', async () => {
+		const colorPath = fillApiPath(API_PATHS.folderColor, { folderId: HOME.id });
+		const api = mockDrive({ extraRoutes: { [`PUT ${colorPath}`]: () => okResponse({ ...HOME, color: 'blue' }) } });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Casa', i18n.t('folderColor.action'));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('folderColor.title', { name: 'Casa' }) });
+
+		await user.click(within(dialog).getByRole('radio', { name: i18n.t('folderColor.colors.blue') }));
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('folderColor.apply') }));
+
+		await vi.waitFor(() => expect(findRequest(api, 'PUT', colorPath)?.body).toEqual({ color: 'blue' }));
+	});
+
 	it('loads the next page only when asked', async () => {
 		const firstPage = { items: [WORK], nextCursor: 'next-page' };
 		const secondPage = { items: [HOME], nextCursor: null };

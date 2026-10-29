@@ -10,7 +10,7 @@ export function toNodeDto(node: DriveNode): NodeDto {
 }
 
 export function toFolderDto(folder: Folder): FolderDto {
-	return { kind: 'folder', ...commonFields(folder) };
+	return { kind: 'folder', ...commonFields(folder), color: folder.color };
 }
 
 export function toFileDto(file: StoredFile): FileDto {
@@ -21,7 +21,7 @@ export function toLocatedNodeDto(entry: LocatedEntry<unknown>): LocatedNode {
 	return { node: toNodeDto(entry.node), location: entry.location, sharedUntil: entry.sharedUntil?.toISOString() ?? null };
 }
 
-function commonFields(node: DriveNode): Omit<FolderDto, 'kind'> {
+function commonFields(node: DriveNode): Omit<FolderDto, 'kind' | 'color'> {
 	return {
 		id: node.id,
 		parentId: node.parentId,

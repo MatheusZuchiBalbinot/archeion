@@ -1,4 +1,4 @@
-import type { NodeId, UserId } from '@archeion/shared';
+import type { FolderColor, NodeId, UserId } from '@archeion/shared';
 
 import type { StorageKey } from '../files/storageKey';
 
@@ -6,6 +6,7 @@ export type Folder = NodeFields & {
 	readonly kind: 'folder';
 	// Only the root folder has no parent; every user has exactly one.
 	readonly parentId: NodeId | null;
+	readonly color: FolderColor | null;
 };
 
 // A file whose content was checked. Uploads still pending are not nodes of the drive yet.

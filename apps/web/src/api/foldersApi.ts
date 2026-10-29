@@ -6,6 +6,7 @@ import {
 	nodePageSchema,
 	nodeSchema,
 	type CreateFolderRequest,
+	type FolderColor,
 	type FolderDto,
 	type FolderPath,
 	type NodeDto,
@@ -40,4 +41,10 @@ export function updateNode(nodeId: string, request: UpdateNodeRequest): Promise<
 	const path = fillApiPath(API_PATHS.node, { nodeId });
 
 	return requestJson({ method: 'PATCH', path, schema: nodeSchema, body: request });
+}
+
+export function setFolderColor(folderId: string, color: FolderColor | null): Promise<ApiResult<FolderDto>> {
+	const path = fillApiPath(API_PATHS.folderColor, { folderId });
+
+	return requestJson({ method: 'PUT', path, schema: folderSchema, body: { color } });
 }

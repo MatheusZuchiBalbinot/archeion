@@ -14,6 +14,7 @@ import { buildStartUpload } from './application/files/startUpload';
 import { buildCreateFolder } from './application/folders/createFolder';
 import { buildGetFolderPath } from './application/folders/getFolderPath';
 import { buildListFolderChildren } from './application/folders/listFolderChildren';
+import { buildSetFolderColor } from './application/nodes/setFolderColor';
 import { buildSetStarred } from './application/nodes/setStarred';
 import { buildUpdateNode } from './application/nodes/updateNode';
 import { buildCreateShareLink } from './application/shares/createShareLink';
@@ -92,6 +93,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		updateNode: buildUpdateNode({ nodes, events }),
 		listNodeActivity: buildListNodeActivity({ nodes, events }),
 		setStarred: buildSetStarred(nodes),
+		setFolderColor: buildSetFolderColor(nodes),
 		listStarred: buildListStarred(views),
 		listRecent: buildListRecent(views),
 		listShared: buildListShared(views),

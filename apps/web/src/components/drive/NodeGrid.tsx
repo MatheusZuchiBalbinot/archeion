@@ -125,7 +125,7 @@ function Tile({ item, actions, selection, now }: TileProps): ReactElement {
 				</div>
 			)}
 			<div className="tile-body">
-				{node.kind === 'folder' && <NodeIcon kind="folder" name={node.name} size={FOLDER_ICON_SIZE} />}
+				{node.kind === 'folder' && <NodeIcon kind="folder" name={node.name} size={FOLDER_ICON_SIZE} color={node.color} />}
 				<div className="tile-text">
 					<ItemName item={item} actions={actions} />
 					<span className="tile-meta">{item.location === null ? details : <LocationLink location={item.location} />}</span>

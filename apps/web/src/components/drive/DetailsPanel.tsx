@@ -89,7 +89,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 				{node.kind === 'file' ? (
 					<Thumbnail file={node} iconSize={PREVIEW_ICON_SIZE} />
 				) : (
-					<NodeIcon kind="folder" name={node.name} size={PREVIEW_ICON_SIZE} />
+					<NodeIcon kind="folder" name={node.name} size={PREVIEW_ICON_SIZE} color={node.color} />
 				)}
 			</div>
 			<h3 className="details-name">{node.name}</h3>

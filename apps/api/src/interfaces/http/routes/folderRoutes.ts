@@ -11,6 +11,7 @@ import {
 	nodePageSchema,
 	nodeParamsSchema,
 	nodeSchema,
+	setFolderColorRequestSchema,
 	updateNodeRequestSchema,
 	type FolderDto,
 	type FolderPath,
@@ -21,6 +22,7 @@ import {
 import type { CreateFolder } from '../../../application/folders/createFolder';
 import type { GetFolderPath } from '../../../application/folders/getFolderPath';
 import type { ListFolderChildren } from '../../../application/folders/listFolderChildren';
+import type { SetFolderColor } from '../../../application/nodes/setFolderColor';
 import type { UpdateNode } from '../../../application/nodes/updateNode';
 import { toFolderDto, toNodeDto } from '../nodeDto';
 import { getCurrentUser } from '../session';
@@ -30,12 +32,14 @@ export type FolderRoutesOptions = {
 	readonly listFolderChildren: ListFolderChildren;
 	readonly getFolderPath: GetFolderPath;
 	readonly updateNode: UpdateNode;
+	readonly setFolderColor: SetFolderColor;
 };
 
 // Fastify validates with these schemas before the handler runs, and hands it the parsed values.
 type CreateFolderRoute = { Body: z.output<typeof createFolderRequestSchema> };
 type ListChildrenRoute = { Params: z.output<typeof folderParamsSchema>; Querystring: z.output<typeof childrenQuerySchema> };
 type FolderPathRoute = { Params: z.output<typeof folderParamsSchema> };
+type FolderColorRoute = { Params: z.output<typeof folderParamsSchema>; Body: z.output<typeof setFolderColorRequestSchema> };
 type UpdateNodeRoute = { Params: z.output<typeof nodeParamsSchema>; Body: z.output<typeof updateNodeRequestSchema> };
 
 const HTTP_CREATED = 201;
@@ -48,12 +52,22 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 	const createSchema = { body: createFolderRequestSchema, response: { [HTTP_CREATED]: folderSchema } };
 	const listSchema = { params: folderParamsSchema, querystring: childrenQuerySchema, response: { 200: nodePageSchema } };
 	const pathSchema = { params: folderParamsSchema, response: { 200: folderPathSchema } };
+	const colorSchema = { params: folderParamsSchema, body: setFolderColorRequestSchema, response: { 200: folderSchema } };
 	const updateSchema = { params: nodeParamsSchema, body: updateNodeRequestSchema, response: { 200: nodeSchema } };
 
 	app.post<CreateFolderRoute>(API_PATHS.folders, { schema: createSchema }, handleCreate);
 	app.get<ListChildrenRoute>(API_PATHS.folderChildren, { schema: listSchema }, handleListChildren);
 	app.get<FolderPathRoute>(API_PATHS.folderPath, { schema: pathSchema }, handlePath);
 	app.patch<UpdateNodeRoute>(API_PATHS.node, { schema: updateSchema }, handleUpdate);
+	// PUT: setting the same color twice changes nothing.
+	app.put<FolderColorRoute>(API_PATHS.folderColor, { schema: colorSchema }, handleColor);
+
+	async function handleColor(request: FastifyRequest<FolderColorRoute>): Promise<FolderDto> {
+		const { id: ownerId } = getCurrentUser(request);
+		const folder = await options.setFolderColor({ ownerId, folderId: request.params.folderId, color: request.body.color });
+
+		return toFolderDto(folder);
+	}
 
 	async function handleCreate(request: FastifyRequest<CreateFolderRoute>, reply: FastifyReply): Promise<FolderDto> {
 		const { id: ownerId } = getCurrentUser(request);

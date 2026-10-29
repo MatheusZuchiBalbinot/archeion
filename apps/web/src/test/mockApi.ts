@@ -74,7 +74,7 @@ export function okResponse(body: unknown): MockResponse {
 }
 
 export function folder(id: string, parentId: string | null, name: string): FolderDto {
-	return folderSchema.parse({ kind: 'folder', id, parentId, name, createdAt: FIXED_DATE, updatedAt: FIXED_DATE, isStarred: false });
+	return folderSchema.parse({ kind: 'folder', id, parentId, name, createdAt: FIXED_DATE, updatedAt: FIXED_DATE, isStarred: false, color: null });
 }
 
 export function file(id: string, parentId: string, name: string, sizeBytes: number): FileDto {
