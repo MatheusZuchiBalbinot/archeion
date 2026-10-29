@@ -6,7 +6,7 @@ import type { NodeDto } from '@archeion/shared';
 
 import IconButton from '@/components/ui/IconButton';
 
-type BulkBarProps = {
+export type BulkBarProps = {
 	readonly selected: ReadonlyArray<NodeDto>;
 	readonly onStar: () => void;
 	readonly onMove: () => void;

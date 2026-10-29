@@ -62,6 +62,20 @@ describe('StarredPage', () => {
 		expect(findRequest(api, 'DELETE', fillApiPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id }))).toBeDefined();
 	});
 
+	it('selects favorites and takes their stars away at once', async () => {
+		const api = mockApi(starredRoutes());
+
+		renderRoute(ROUTES.starred);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.select', { name: 'contrato.pdf' }) }));
+		await user.click(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('bulk.unstar') }));
+
+		expect(await screen.findByText(i18n.t('bulk.toasts.unstarred', { count: 1 }))).toBeDefined();
+		expect(findRequest(api, 'DELETE', fillApiPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id }))).toBeDefined();
+	});
+
 	it('switches to the grid, remembers it, and has no detectable accessibility violations there', async () => {
 		mockApi(starredRoutes());
 		renderRoute(ROUTES.starred);

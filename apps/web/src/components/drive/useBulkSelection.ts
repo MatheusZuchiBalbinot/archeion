@@ -1,0 +1,51 @@
+import type { NodeDto } from '@archeion/shared';
+
+import { useEscapeKey } from '@/components/ui/useEscapeKey';
+
+import type { BulkBarProps } from './BulkBar';
+import { useBulkActions } from './useBulkActions';
+import { useSelection, type Selection } from './useSelection';
+
+export type BulkSelectionInput = {
+	readonly nodes: ReadonlyArray<NodeDto>;
+	// Escape belongs to an open dialog first.
+	readonly isDialogOpen: boolean;
+	readonly onMove: (nodes: ReadonlyArray<NodeDto>) => void;
+};
+
+export type BulkSelection = {
+	readonly selection: Selection;
+	// What the bar needs, or null while nothing is selected and the bar stays hidden.
+	readonly bulkBar: BulkBarProps | null;
+};
+
+/**
+ * Selecting items on a page and acting on them at once: the same on a folder and on the views
+ * across folders. Escape clears the selection.
+ */
+export function useBulkSelection({ nodes, isDialogOpen, onMove }: BulkSelectionInput): BulkSelection {
+	const { selection, selected, clear } = useSelection(nodes);
+	const bulkActions = useBulkActions();
+	const hasSelection = selected.length > 0;
+
+	useEscapeKey(hasSelection && !isDialogOpen, clear);
+
+	async function starSelected(): Promise<void> {
+		await bulkActions.starAll(selected);
+		clear();
+	}
+
+	async function trashSelected(): Promise<void> {
+		await bulkActions.trashAll(selected);
+		clear();
+	}
+
+	if (!hasSelection) {
+		return { selection, bulkBar: null };
+	}
+
+	return {
+		selection,
+		bulkBar: { selected, onStar: () => void starSelected(), onMove: () => onMove(selected), onTrash: () => void trashSelected(), onClear: clear },
+	};
+}
