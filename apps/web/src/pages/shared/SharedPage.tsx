@@ -14,6 +14,7 @@ export default function SharedPage(): ReactElement {
 
 	return (
 		<LocatedView
+			extraColumns={['location', 'sharedUntil']}
 			title={t('sharedView.title')}
 			description={t('sharedView.description')}
 			caption={t('sharedView.title')}

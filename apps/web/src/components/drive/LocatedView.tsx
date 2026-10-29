@@ -11,7 +11,7 @@ import { useLocatedNodes, type LocatedNodes, type LocatedNodesSource } from '@/h
 import BulkBar from './BulkBar';
 import DetailsPanel from './DetailsPanel';
 import { pickDetailsSubject } from './detailsSubject';
-import { fromLocatedNode } from './driveItem';
+import { fromLocatedNode, type ExtraColumn } from './driveItem';
 import DriveItems, { type DriveItemsListing, type EmptyState } from './DriveItems';
 import NodeDialogs from './NodeDialogs';
 import { useBulkSelection, type BulkSelectionInput } from './useBulkSelection';
@@ -24,13 +24,14 @@ type LocatedViewProps = {
 	readonly caption: string;
 	readonly source: LocatedNodesSource;
 	readonly empty: EmptyState;
+	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 };
 
 /**
  * A page of items from any folder (recent, favorites, shared, search results): the same list, grid
  * and actions as a folder, with where each item is.
  */
-export default function LocatedView({ title, description, caption, source, empty }: LocatedViewProps): ReactElement {
+export default function LocatedView({ title, description, caption, source, empty, extraColumns }: LocatedViewProps): ReactElement {
 	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
@@ -70,7 +71,7 @@ export default function LocatedView({ title, description, caption, source, empty
 						caption={caption}
 						listing={toListing(located)}
 						actions={actions}
-						hasLocation
+						extraColumns={extraColumns}
 						sorting={null}
 						selection={selection}
 						empty={empty}

@@ -126,7 +126,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 							caption={t('folders.tableCaption', { name: title })}
 							listing={toListing(listing)}
 							actions={actions}
-							hasLocation={false}
+							extraColumns={[]}
 							sorting={sorting}
 							selection={selection}
 							empty={{ icon: FolderOpen, title: t('folders.empty'), text: t('folders.emptyHint') }}

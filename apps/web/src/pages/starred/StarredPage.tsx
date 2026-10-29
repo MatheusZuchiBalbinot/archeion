@@ -13,6 +13,7 @@ export default function StarredPage(): ReactElement {
 
 	return (
 		<LocatedView
+			extraColumns={['location']}
 			title={t('favorites.title')}
 			description={t('favorites.description')}
 			caption={t('favorites.title')}

@@ -142,7 +142,8 @@
 		"title": "Shared",
 		"description": "The files with an active link. The links are in each one’s “⋯” menu.",
 		"empty": "No shared files.",
-		"emptyHint": "Open the “⋯” menu of a file and choose “Share” to make a link."
+		"emptyHint": "Open the “⋯” menu of a file and choose “Share” to make a link.",
+		"until": "Link valid until"
 	},
 	"quickAccess": {
 		"title": "Quick access"

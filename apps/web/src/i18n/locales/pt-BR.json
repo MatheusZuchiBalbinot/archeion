@@ -142,7 +142,8 @@
 		"title": "Compartilhados",
 		"description": "Os arquivos com um link ativo. Os links ficam no menu “⋯” de cada um.",
 		"empty": "Nenhum arquivo compartilhado.",
-		"emptyHint": "Abra o menu “⋯” de um arquivo e escolha “Compartilhar” para criar um link."
+		"emptyHint": "Abra o menu “⋯” de um arquivo e escolha “Compartilhar” para criar um link.",
+		"until": "Link vale até"
 	},
 	"quickAccess": {
 		"title": "Acesso rápido"

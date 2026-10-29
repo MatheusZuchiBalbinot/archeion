@@ -15,6 +15,7 @@ export default function RecentPage(): ReactElement {
 
 	return (
 		<LocatedView
+			extraColumns={['location']}
 			title={t('recent.title')}
 			description={t('recent.description')}
 			caption={t('recent.title')}

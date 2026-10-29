@@ -28,6 +28,7 @@ export default function SearchPage(): ReactElement {
 
 	return (
 		<LocatedView
+			extraColumns={['location']}
 			// A new search starts from its first page and the top.
 			key={text}
 			title={t('search.resultsTitle', { text })}

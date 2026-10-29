@@ -8,7 +8,7 @@ import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
-import type { DriveItem } from './driveItem';
+import type { DriveItem, ExtraColumn } from './driveItem';
 import ItemName from './ItemName';
 import LocationLink from './LocationLink';
 import { menuItemsOf, type NodeActions } from './nodeActions';
@@ -23,8 +23,8 @@ type NodeTableProps = {
 	readonly caption: string;
 	readonly items: ReadonlyArray<DriveItem>;
 	readonly actions: NodeActions;
-	// Across folders, a column says where each item is.
-	readonly hasLocation: boolean;
+	// Across folders, a column says where each item is; in Shared, another says until when.
+	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 	// Inside a folder the headers sort it; across folders the order is the view's own.
 	readonly sorting: TableSorting | null;
 	// Inside a folder each row can be selected, for actions on several at once.
@@ -34,7 +34,7 @@ type NodeTableProps = {
 type NodeRowProps = {
 	readonly item: DriveItem;
 	readonly actions: NodeActions;
-	readonly hasLocation: boolean;
+	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 	readonly selection: Selection | null;
 	readonly now: Date;
 	readonly fullDateFormat: Intl.DateTimeFormat;
@@ -42,7 +42,7 @@ type NodeRowProps = {
 
 const ICON_SIZE = 16;
 
-export default function NodeTable({ caption, items, actions, hasLocation, sorting, selection }: NodeTableProps): ReactElement {
+export default function NodeTable({ caption, items, actions, extraColumns, sorting, selection }: NodeTableProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
@@ -59,9 +59,14 @@ export default function NodeTable({ caption, items, actions, hasLocation, sortin
 						</td>
 					)}
 					<SortableHeader field="name" label={t('folders.columns.name')} sorting={sorting} />
-					{hasLocation && (
+					{extraColumns.includes('location') && (
 						<th scope="col" className="column-location">
 							{t('folders.columns.location')}
+						</th>
+					)}
+					{extraColumns.includes('sharedUntil') && (
+						<th scope="col" className="column-numeric">
+							{t('sharedView.until')}
 						</th>
 					)}
 					<SortableHeader field="size" label={t('folders.columns.size')} sorting={sorting} className="column-numeric" />
@@ -77,7 +82,7 @@ export default function NodeTable({ caption, items, actions, hasLocation, sortin
 						key={item.node.id}
 						item={item}
 						actions={actions}
-						hasLocation={hasLocation}
+						extraColumns={extraColumns}
 						selection={selection}
 						now={now}
 						fullDateFormat={fullDateFormat}
@@ -88,7 +93,7 @@ export default function NodeTable({ caption, items, actions, hasLocation, sortin
 	);
 }
 
-function NodeRow({ item, actions, hasLocation, selection, now, fullDateFormat }: NodeRowProps): ReactElement {
+function NodeRow({ item, actions, extraColumns, selection, now, fullDateFormat }: NodeRowProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const { node } = item;
@@ -119,7 +124,12 @@ function NodeRow({ item, actions, hasLocation, selection, now, fullDateFormat }:
 					</span>
 				</div>
 			</th>
-			{hasLocation && <td className="column-location">{item.location !== null && <LocationLink location={item.location} />}</td>}
+			{extraColumns.includes('location') && (
+				<td className="column-location">{item.location !== null && <LocationLink location={item.location} />}</td>
+			)}
+			{extraColumns.includes('sharedUntil') && (
+				<td className="column-numeric">{item.sharedUntil === null ? null : fullDateFormat.format(new Date(item.sharedUntil))}</td>
+			)}
 			<td className="column-numeric">{size ?? <span aria-hidden="true">—</span>}</td>
 			<td className="column-numeric">
 				<time dateTime={node.updatedAt} title={fullDateFormat.format(updatedAt)}>

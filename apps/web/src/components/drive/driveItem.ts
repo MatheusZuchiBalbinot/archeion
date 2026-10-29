@@ -8,6 +8,9 @@ export type DriveItem = {
 	readonly sharedUntil: string | null;
 };
 
+// The columns a table adds to name, size and date.
+export type ExtraColumn = 'location' | 'sharedUntil';
+
 export function fromNode(node: NodeDto): DriveItem {
 	return { node, location: null, sharedUntil: null };
 }

@@ -190,3 +190,44 @@
 .node-table tbody th[scope='row'] {
 	min-width: 12rem;
 }
+
+/* Loading: rows of grey bars in the shape of the list, gently pulsing (still for reduced motion). */
+.loading-row {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.75rem 1rem;
+	border-bottom: 1px solid var(--border);
+}
+
+.loading-row:last-child {
+	border-bottom: 0;
+}
+
+.loading-icon,
+.loading-bar {
+	border-radius: var(--radius-md);
+	background: var(--surface-hover);
+	animation: loading-pulse 1.4s ease-in-out infinite;
+}
+
+.loading-icon {
+	width: 2rem;
+	height: 2rem;
+}
+
+.loading-bar {
+	flex: 0 1 16rem;
+	height: 0.75rem;
+}
+
+.loading-bar-short {
+	flex-basis: 5rem;
+	margin-left: auto;
+}
+
+@keyframes loading-pulse {
+	50% {
+		opacity: 0.45;
+	}
+}
