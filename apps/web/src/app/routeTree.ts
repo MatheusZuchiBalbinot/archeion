@@ -1,40 +1,43 @@
+import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 
 import AppLayout from '@/components/layout/AppLayout';
 import RequireSession from '@/components/session/RequireSession';
 import FolderPage from '@/pages/folder/FolderPage';
 import NotFoundPage from '@/pages/notFound/NotFoundPage';
-import RecentPage from '@/pages/recent/RecentPage';
-import SearchPage from '@/pages/search/SearchPage';
-import SharePage from '@/pages/share/SharePage';
-import SharedPage from '@/pages/shared/SharedPage';
-import SignInPage from '@/pages/signIn/SignInPage';
-import StarredPage from '@/pages/starred/StarredPage';
-import TrashPage from '@/pages/trash/TrashPage';
 
 import { ROUTES } from './routes';
 
-// Shared by the browser router and the memory router of the tests.
+type PageModule = { readonly default: ComponentType };
+
+type LazyPage = { readonly lazy: () => Promise<{ Component: ComponentType }> };
+
+// Shared by the browser router and the memory router of the tests. The folder, where people land,
+// comes with the app; every other page is fetched when first opened.
 export const ROUTE_TREE: RouteObject[] = [
 	{
 		Component: AppLayout,
 		children: [
-			{ path: ROUTES.signIn, Component: SignInPage },
+			{ path: ROUTES.signIn, ...lazyPage(() => import('@/pages/signIn/SignInPage')) },
 			// Public: whoever has the link may open it, signed in or not.
-			{ path: ROUTES.share, Component: SharePage },
+			{ path: ROUTES.share, ...lazyPage(() => import('@/pages/share/SharePage')) },
 			{
 				Component: RequireSession,
 				children: [
 					{ index: true, Component: FolderPage },
 					{ path: ROUTES.folder, Component: FolderPage },
-					{ path: ROUTES.trash, Component: TrashPage },
-					{ path: ROUTES.recent, Component: RecentPage },
-					{ path: ROUTES.starred, Component: StarredPage },
-					{ path: ROUTES.shared, Component: SharedPage },
-					{ path: ROUTES.search, Component: SearchPage },
+					{ path: ROUTES.trash, ...lazyPage(() => import('@/pages/trash/TrashPage')) },
+					{ path: ROUTES.recent, ...lazyPage(() => import('@/pages/recent/RecentPage')) },
+					{ path: ROUTES.starred, ...lazyPage(() => import('@/pages/starred/StarredPage')) },
+					{ path: ROUTES.shared, ...lazyPage(() => import('@/pages/shared/SharedPage')) },
+					{ path: ROUTES.search, ...lazyPage(() => import('@/pages/search/SearchPage')) },
 				],
 			},
 			{ path: '*', Component: NotFoundPage },
 		],
 	},
 ];
+
+function lazyPage(load: () => Promise<PageModule>): LazyPage {
+	return { lazy: async () => ({ Component: (await load()).default }) };
+}
