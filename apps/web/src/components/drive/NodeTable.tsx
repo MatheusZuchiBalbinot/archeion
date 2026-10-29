@@ -13,7 +13,9 @@ import ItemName from './ItemName';
 import LocationLink from './LocationLink';
 import { menuItemsOf, type NodeActions } from './nodeActions';
 import NodeIcon from './NodeIcon';
+import SelectAllCheckbox from './SelectAllCheckbox';
 import SortableHeader, { type TableSorting } from './SortableHeader';
+import type { Selection } from './useSelection';
 
 type NodeTableProps = {
 	readonly caption: string;
@@ -23,19 +25,22 @@ type NodeTableProps = {
 	readonly hasLocation: boolean;
 	// Inside a folder the headers sort it; across folders the order is the view's own.
 	readonly sorting: TableSorting | null;
+	// Inside a folder each row can be selected, for actions on several at once.
+	readonly selection: Selection | null;
 };
 
 type NodeRowProps = {
 	readonly item: DriveItem;
 	readonly actions: NodeActions;
 	readonly hasLocation: boolean;
+	readonly selection: Selection | null;
 	readonly now: Date;
 	readonly fullDateFormat: Intl.DateTimeFormat;
 };
 
 const ICON_SIZE = 16;
 
-export default function NodeTable({ caption, items, actions, hasLocation, sorting }: NodeTableProps): ReactElement {
+export default function NodeTable({ caption, items, actions, hasLocation, sorting, selection }: NodeTableProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
@@ -46,6 +51,11 @@ export default function NodeTable({ caption, items, actions, hasLocation, sortin
 			<caption className="visually-hidden">{caption}</caption>
 			<thead>
 				<tr>
+					{selection !== null && (
+						<td className="column-select">
+							<SelectAllCheckbox selection={selection} />
+						</td>
+					)}
 					<SortableHeader field="name" label={t('folders.columns.name')} sorting={sorting} />
 					{hasLocation && (
 						<th scope="col" className="column-location">
@@ -61,14 +71,22 @@ export default function NodeTable({ caption, items, actions, hasLocation, sortin
 			</thead>
 			<tbody>
 				{items.map((item) => (
-					<NodeRow key={item.node.id} item={item} actions={actions} hasLocation={hasLocation} now={now} fullDateFormat={fullDateFormat} />
+					<NodeRow
+						key={item.node.id}
+						item={item}
+						actions={actions}
+						hasLocation={hasLocation}
+						selection={selection}
+						now={now}
+						fullDateFormat={fullDateFormat}
+					/>
 				))}
 			</tbody>
 		</table>
 	);
 }
 
-function NodeRow({ item, actions, hasLocation, now, fullDateFormat }: NodeRowProps): ReactElement {
+function NodeRow({ item, actions, hasLocation, selection, now, fullDateFormat }: NodeRowProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const { node } = item;
@@ -77,9 +95,15 @@ function NodeRow({ item, actions, hasLocation, now, fullDateFormat }: NodeRowPro
 	const size = node.kind === 'file' ? formatBytes(node.sizeBytes, locale) : null;
 	// On narrow screens the size and date columns give way to this line under the name.
 	const meta = size === null ? modified : `${size} · ${modified}`;
+	const isSelected = selection?.isSelected(node.id) === true;
 
 	return (
-		<tr>
+		<tr data-selected={isSelected ? '' : undefined}>
+			{selection !== null && (
+				<td className="column-select">
+					<input type="checkbox" aria-label={t('bulk.select', { name: node.name })} checked={isSelected} onChange={() => selection.onToggle(node)} />
+				</td>
+			)}
 			<th scope="row">
 				<div className="node-name">
 					<NodeIcon kind={node.kind} name={node.name} />

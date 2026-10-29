@@ -34,7 +34,7 @@ export default function QuickAccess({ actions }: QuickAccessProps): ReactElement
 			<h2 id={headingId} className="grid-heading">
 				{t('quickAccess.title')}
 			</h2>
-			<TileList kind="file" items={items} actions={actions} />
+			<TileList kind="file" items={items} actions={actions} selection={null} />
 		</section>
 	);
 }

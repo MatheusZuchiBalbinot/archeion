@@ -47,6 +47,30 @@
 			}
 		}
 	},
+	"bulk": {
+		"selected_one": "{{count}} selecionado",
+		"selected_other": "{{count}} selecionados",
+		"label": "Itens selecionados",
+		"star": "Favoritar",
+		"unstar": "Remover dos favoritos",
+		"move": "Mover",
+		"trash": "Mover para a lixeira",
+		"clear": "Limpar seleção",
+		"select": "Selecionar {{name}}",
+		"selectAll": "Selecionar todos",
+		"toasts": {
+			"starred_one": "{{count}} item adicionado aos favoritos.",
+			"starred_other": "{{count}} itens adicionados aos favoritos.",
+			"unstarred_one": "{{count}} item removido dos favoritos.",
+			"unstarred_other": "{{count}} itens removidos dos favoritos.",
+			"trashed_one": "{{count}} item foi para a lixeira.",
+			"trashed_other": "{{count}} itens foram para a lixeira.",
+			"moved_one": "{{count}} item movido.",
+			"moved_other": "{{count}} itens movidos.",
+			"failed_one": "{{count}} item não pôde ser alterado: o nome pode já existir no destino.",
+			"failed_other": "{{count}} itens não puderam ser alterados: o nome pode já existir no destino."
+		}
+	},
 	"newMenu": {
 		"label": "Novo",
 		"target": "Em {{folder}}"
@@ -139,6 +163,7 @@
 		},
 		"moveDialog": {
 			"title": "Mover “{{name}}”",
+			"titleMany": "Mover {{count}} itens",
 			"location": "Destino: {{name}}",
 			"pathLabel": "Voltar para",
 			"open": "Abrir {{name}}",

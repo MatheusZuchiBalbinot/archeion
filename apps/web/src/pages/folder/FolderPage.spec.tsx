@@ -9,7 +9,7 @@ import { folderRoute, ROUTES } from '@/app/routes';
 import { STORAGE_KEYS } from '@/app/storageKeys';
 import { changeLanguage } from '@/i18n/i18n';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { errorResponse, okResponse, ROOT_FOLDER_ID, type MockApi } from '@/test/mockApi';
+import { errorResponse, okResponse, ROOT_FOLDER_ID, type MockApi, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { openNewFolderDialog, pickRowAction } from '@/test/rowActions';
@@ -206,6 +206,62 @@ describe('FolderPage', () => {
 		expect((screen.getByLabelText(i18n.t('sorting.label')) as HTMLSelectElement).selectedOptions[0]?.textContent).toBe(
 			i18n.t('sorting.options.modified.asc'),
 		);
+	});
+
+	describe('with several items selected', () => {
+		function trashRoutes(): MockRoutes {
+			const trashed = (nodeId: string) =>
+				[`POST ${fillApiPath(API_PATHS.nodeTrash, { nodeId })}`, () => okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa' })] as const;
+
+			return Object.fromEntries([trashed(WORK.id), trashed(HOME.id)]);
+		}
+
+		it('selects every item, sends them to the trash at once and says how many went', async () => {
+			const api = mockDrive({ extraRoutes: trashRoutes() });
+
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+
+			await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.selectAll') }));
+
+			const bar = screen.getByRole('region', { name: i18n.t('bulk.label') });
+
+			expect(within(bar).getByText(i18n.t('bulk.selected', { count: 2 }))).toBeDefined();
+			await user.click(within(bar).getByRole('button', { name: i18n.t('bulk.trash') }));
+
+			expect(await screen.findByText(i18n.t('bulk.toasts.trashed', { count: 2 }))).toBeDefined();
+			expect(findRequest(api, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: WORK.id }))).toBeDefined();
+			expect(findRequest(api, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: HOME.id }))).toBeDefined();
+		});
+
+		it('marks the select-all box as mixed while only some are selected, and clears on Escape', async () => {
+			mockDrive();
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+
+			await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.select', { name: 'Casa' }) }));
+
+			expect((screen.getByRole('checkbox', { name: i18n.t('bulk.selectAll') }) as HTMLInputElement).indeterminate).toBe(true);
+			expect(screen.getByRole('region', { name: i18n.t('bulk.label') })).toBeDefined();
+			await user.keyboard('{Escape}');
+			expect(screen.queryByRole('region', { name: i18n.t('bulk.label') })).toBeNull();
+		});
+
+		it('moves the selected items through the move dialog, which names how many', async () => {
+			mockDrive();
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+
+			await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.selectAll') }));
+			await user.click(screen.getByRole('button', { name: i18n.t('bulk.move') }));
+
+			expect(screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.titleMany', { count: 2 }) })).toBeDefined();
+			// Both folders are moving, so neither is offered as the destination.
+			expect(screen.getByText(i18n.t('folders.moveDialog.noSubfolders'))).toBeDefined();
+		});
 	});
 
 	it('loads the next page only when asked', async () => {

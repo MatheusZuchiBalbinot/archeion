@@ -15,8 +15,9 @@ import { useFolderPath } from '@/hooks/useFolderPath';
 import { describeActionError, describeFieldError } from './folderErrors';
 
 type MoveNodeDialogProps = {
-	// A file or a folder, never the root: the root cannot move, so it has no Move button.
-	readonly node: NodeDto;
+	// Files and folders, never the root: the root cannot move, so it has no Move button. Several
+	// at once when they were selected together, all from the same folder.
+	readonly nodes: ReadonlyArray<NodeDto>;
 	readonly startAt: string;
 	readonly onMove: (destinationId: string) => Promise<ApiResult<unknown>>;
 	readonly onClose: () => void;
@@ -28,10 +29,10 @@ type MoveState = { status: 'browsing'; error: string | null } | { status: 'submi
 
 /**
  * Picks a destination by walking the tree inside the dialog: open a subfolder, go back through
- * the path, then "Move here". Only folders are destinations, and a folder being moved is left out,
- * so nobody walks into it.
+ * the path, then "Move here". Only folders are destinations, and the folders being moved are left
+ * out, so nobody walks into them.
  */
-export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveNodeDialogProps): ReactElement {
+export default function MoveNodeDialog({ nodes, startAt, onMove, onClose }: MoveNodeDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const [destinationId, setDestinationId] = useState(startAt);
@@ -39,7 +40,13 @@ export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveN
 	const locationRef = useRef<HTMLParagraphElement>(null);
 	const path = useFolderPath(destinationId);
 	const children = useFolderChildren(destinationId, DEFAULT_ORDER);
-	const isCurrentParent = destinationId === node.parentId;
+	const movingIds = new Set(nodes.map((node) => node.id));
+	const isCurrentParent = nodes.every((node) => node.parentId === destinationId);
+	const [firstNode] = nodes;
+	const title =
+		nodes.length === 1 && firstNode !== undefined
+			? t('folders.moveDialog.title', { name: firstNode.name })
+			: t('folders.moveDialog.titleMany', { count: nodes.length });
 	const error = moveState.status === 'browsing' ? moveState.error : null;
 	const destinationName = path.status === 'ready' ? labelOf(path.folder) : '';
 	const destinations = children.status === 'ready' ? children.nodes.filter(isDestination) : [];
@@ -65,7 +72,7 @@ export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveN
 	}
 
 	function isDestination(candidate: NodeDto): candidate is FolderDto {
-		return candidate.kind === 'folder' && candidate.id !== node.id;
+		return candidate.kind === 'folder' && !movingIds.has(candidate.id);
 	}
 
 	async function handleMove(): Promise<void> {
@@ -87,7 +94,7 @@ export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveN
 	}
 
 	return (
-		<Dialog title={t('folders.moveDialog.title', { name: node.name })} onClose={onClose}>
+		<Dialog title={title} onClose={onClose}>
 			<p ref={locationRef} tabIndex={-1} className="move-location">
 				{t('folders.moveDialog.location', { name: destinationName })}
 			</p>

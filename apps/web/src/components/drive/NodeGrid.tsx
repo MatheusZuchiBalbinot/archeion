@@ -13,10 +13,12 @@ import ItemName from './ItemName';
 import LocationLink from './LocationLink';
 import { menuItemsOf, type NodeActions } from './nodeActions';
 import NodeIcon from './NodeIcon';
+import type { Selection } from './useSelection';
 
 type NodeGridProps = {
 	readonly items: ReadonlyArray<DriveItem>;
 	readonly actions: NodeActions;
+	readonly selection: Selection | null;
 };
 
 type GridSectionProps = {
@@ -24,18 +26,21 @@ type GridSectionProps = {
 	readonly kind: 'folder' | 'file';
 	readonly items: ReadonlyArray<DriveItem>;
 	readonly actions: NodeActions;
+	readonly selection: Selection | null;
 };
 
 type TileListProps = {
 	readonly kind: 'folder' | 'file';
 	readonly items: ReadonlyArray<DriveItem>;
 	readonly actions: NodeActions;
+	readonly selection: Selection | null;
 };
 
 type TileProps = {
 	readonly item: DriveItem;
 	readonly actions: NodeActions;
 	readonly now: Date;
+	readonly selection: Selection | null;
 };
 
 const ICON_SIZE = 16;
@@ -46,33 +51,35 @@ const FILE_PREVIEW_ICON_SIZE = 36;
  * The grid view: folders as compact tiles on top, files as cards below, each group under its own
  * heading, as the drives people already know lay them out.
  */
-export default function NodeGrid({ items, actions }: NodeGridProps): ReactElement {
+export default function NodeGrid({ items, actions, selection }: NodeGridProps): ReactElement {
 	const { t } = useTranslation();
 	const folders = items.filter((item) => item.node.kind === 'folder');
 	const files = items.filter((item) => item.node.kind === 'file');
 
 	return (
 		<div className="node-grid">
-			{folders.length > 0 && <GridSection title={t('folders.sections.folders')} kind="folder" items={folders} actions={actions} />}
-			{files.length > 0 && <GridSection title={t('folders.sections.files')} kind="file" items={files} actions={actions} />}
+			{folders.length > 0 && (
+				<GridSection title={t('folders.sections.folders')} kind="folder" items={folders} actions={actions} selection={selection} />
+			)}
+			{files.length > 0 && <GridSection title={t('folders.sections.files')} kind="file" items={files} actions={actions} selection={selection} />}
 		</div>
 	);
 }
 
 // Folders as compact tiles, files as cards; also the quick access strip of My files.
-export function TileList({ kind, items, actions }: TileListProps): ReactElement {
+export function TileList({ kind, items, actions, selection }: TileListProps): ReactElement {
 	const now = useNow();
 
 	return (
 		<ul className="tile-list" data-kind={kind}>
 			{items.map((item) => (
-				<Tile key={item.node.id} item={item} actions={actions} now={now} />
+				<Tile key={item.node.id} item={item} actions={actions} selection={selection} now={now} />
 			))}
 		</ul>
 	);
 }
 
-function GridSection({ title, kind, items, actions }: GridSectionProps): ReactElement {
+function GridSection({ title, kind, items, actions, selection }: GridSectionProps): ReactElement {
 	const headingId = useId();
 
 	return (
@@ -80,20 +87,30 @@ function GridSection({ title, kind, items, actions }: GridSectionProps): ReactEl
 			<h2 id={headingId} className="grid-heading">
 				{title}
 			</h2>
-			<TileList kind={kind} items={items} actions={actions} />
+			<TileList kind={kind} items={items} actions={actions} selection={selection} />
 		</section>
 	);
 }
 
-function Tile({ item, actions, now }: TileProps): ReactElement {
+function Tile({ item, actions, selection, now }: TileProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const { node } = item;
 	const modified = formatRelativeDate(new Date(node.updatedAt), now, locale);
+	const isSelected = selection?.isSelected(node.id) === true;
 	const details = node.kind === 'file' ? `${formatBytes(node.sizeBytes, locale)} · ${modified}` : modified;
 
 	return (
-		<li className="tile" data-kind={node.kind}>
+		<li className="tile" data-kind={node.kind} data-selected={isSelected ? '' : undefined}>
+			{selection !== null && (
+				<input
+					type="checkbox"
+					className="tile-select"
+					aria-label={t('bulk.select', { name: node.name })}
+					checked={isSelected}
+					onChange={() => selection.onToggle(node)}
+				/>
+			)}
 			{node.kind === 'file' && (
 				<div className="tile-preview" data-category={fileCategoryOf(node.name)} aria-hidden="true">
 					<NodeIcon kind="file" name={node.name} size={FILE_PREVIEW_ICON_SIZE} />

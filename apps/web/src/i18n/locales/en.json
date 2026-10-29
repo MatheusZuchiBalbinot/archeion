@@ -47,6 +47,30 @@
 			}
 		}
 	},
+	"bulk": {
+		"selected_one": "{{count}} selected",
+		"selected_other": "{{count}} selected",
+		"label": "Selected items",
+		"star": "Star",
+		"unstar": "Remove from starred",
+		"move": "Move",
+		"trash": "Move to trash",
+		"clear": "Clear selection",
+		"select": "Select {{name}}",
+		"selectAll": "Select all",
+		"toasts": {
+			"starred_one": "{{count}} item starred.",
+			"starred_other": "{{count}} items starred.",
+			"unstarred_one": "{{count}} item removed from starred.",
+			"unstarred_other": "{{count}} items removed from starred.",
+			"trashed_one": "{{count}} item moved to the trash.",
+			"trashed_other": "{{count}} items moved to the trash.",
+			"moved_one": "{{count}} item moved.",
+			"moved_other": "{{count}} items moved.",
+			"failed_one": "{{count}} item could not be changed: the name may already exist there.",
+			"failed_other": "{{count}} items could not be changed: the name may already exist there."
+		}
+	},
 	"newMenu": {
 		"label": "New",
 		"target": "In {{folder}}"
@@ -139,6 +163,7 @@
 		},
 		"moveDialog": {
 			"title": "Move “{{name}}”",
+			"titleMany": "Move {{count}} items",
 			"location": "Destination: {{name}}",
 			"pathLabel": "Back to",
 			"open": "Open {{name}}",

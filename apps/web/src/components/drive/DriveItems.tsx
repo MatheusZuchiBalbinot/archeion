@@ -10,6 +10,7 @@ import NodeGrid from './NodeGrid';
 import NodeTable from './NodeTable';
 import type { TableSorting } from './SortableHeader';
 import StateMessage from './StateMessage';
+import type { Selection } from './useSelection';
 
 export type DriveItemsListing =
 	| { status: 'loading' }
@@ -28,6 +29,7 @@ type DriveItemsProps = {
 	readonly actions: NodeActions;
 	readonly hasLocation: boolean;
 	readonly sorting: TableSorting | null;
+	readonly selection: Selection | null;
 	readonly empty: EmptyState;
 };
 
@@ -35,7 +37,7 @@ type DriveItemsProps = {
  * The items of a page, in the view the person picked (list or grid), with the loading, failed and
  * empty states around them and the button for the next page.
  */
-export default function DriveItems({ caption, listing, actions, hasLocation, sorting, empty }: DriveItemsProps): ReactElement {
+export default function DriveItems({ caption, listing, actions, hasLocation, sorting, selection, empty }: DriveItemsProps): ReactElement {
 	const { t } = useTranslation();
 	const { viewMode } = useViewMode();
 
@@ -60,10 +62,10 @@ export default function DriveItems({ caption, listing, actions, hasLocation, sor
 	return (
 		<>
 			{isGrid ? (
-				<NodeGrid items={listing.items} actions={actions} />
+				<NodeGrid items={listing.items} actions={actions} selection={selection} />
 			) : (
 				<div className="card">
-					<NodeTable caption={caption} items={listing.items} actions={actions} hasLocation={hasLocation} sorting={sorting} />
+					<NodeTable caption={caption} items={listing.items} actions={actions} hasLocation={hasLocation} sorting={sorting} selection={selection} />
 				</div>
 			)}
 			{listing.hasMore && (

@@ -11,6 +11,7 @@ import { assertUnreachable } from '@/lib/assertUnreachable';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
 import ShareDialog from './ShareDialog';
+import { useBulkActions } from './useBulkActions';
 import type { NodeDialog } from './useNodeActions';
 
 type NodeDialogsProps = {
@@ -25,6 +26,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const folderMutations = useFolderMutations();
+	const bulkActions = useBulkActions();
 
 	async function handleRename(node: NodeDto, name: NodeName): Promise<ApiResult<NodeDto>> {
 		const result = await folderMutations.update(node.id, { name });
@@ -37,7 +39,17 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		return result;
 	}
 
-	async function handleMove(node: NodeDto, destinationId: string): Promise<ApiResult<NodeDto>> {
+	async function handleMove(nodes: ReadonlyArray<NodeDto>, destinationId: string): Promise<ApiResult<unknown>> {
+		const [node] = nodes;
+
+		// Several at once: the toast says how many moved; a single one shows its error in the dialog.
+		if (nodes.length > 1 || node === undefined) {
+			onClose();
+			await bulkActions.moveAll(nodes, destinationId);
+
+			return { ok: true, data: null };
+		}
+
 		const result = await folderMutations.update(node.id, { parentId: destinationId });
 
 		if (result.ok) {
@@ -66,9 +78,9 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		case 'move':
 			return (
 				<MoveNodeDialog
-					node={dialog.node}
-					startAt={startOfMove(dialog.node)}
-					onMove={(destinationId) => handleMove(dialog.node, destinationId)}
+					nodes={dialog.nodes}
+					startAt={startOfMove(dialog.nodes)}
+					onMove={(destinationId) => handleMove(dialog.nodes, destinationId)}
 					onClose={onClose}
 				/>
 			);
@@ -79,11 +91,14 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	}
 }
 
-// Only the root has no parent, and the root is never listed, so it never reaches the move dialog.
-function startOfMove(node: NodeDto): string {
-	if (node.parentId === null) {
+// Where the first item is: the items moved together come from one folder. Only the root has no
+// parent, and the root is never listed, so it never reaches the move dialog.
+function startOfMove(nodes: ReadonlyArray<NodeDto>): string {
+	const parentId = nodes[0]?.parentId ?? null;
+
+	if (parentId === null) {
 		throw new Error('The root folder cannot be moved');
 	}
 
-	return node.parentId;
+	return parentId;
 }
