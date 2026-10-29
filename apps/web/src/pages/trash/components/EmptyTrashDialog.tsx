@@ -16,11 +16,11 @@ export default function EmptyTrashDialog({ onConfirm, onCancel }: EmptyTrashDial
 		<Dialog title={t('trash.empty.title')} onClose={onCancel}>
 			<p>{t('trash.empty.warning')}</p>
 			<div className="dialog-actions">
-				<button type="button" className="button" onClick={onConfirm}>
-					{t('trash.empty.confirm')}
-				</button>
 				<button type="button" className="button button-secondary" onClick={onCancel}>
 					{t('trash.empty.cancel')}
+				</button>
+				<button type="button" className="button button-danger" onClick={onConfirm}>
+					{t('trash.empty.confirm')}
 				</button>
 			</div>
 		</Dialog>

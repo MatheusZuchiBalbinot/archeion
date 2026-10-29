@@ -1,6 +1,8 @@
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import NodeIcon from '@/components/files/NodeIcon';
+
 import { isFinished, useUploads } from './uploadsContext';
 import { describeUploadState } from './uploadTexts';
 
@@ -25,27 +27,38 @@ export default function UploadPanel({ currentFolderId }: UploadPanelProps): Reac
 	}
 
 	return (
-		<section aria-labelledby={headingId} className="upload-panel">
-			<h2 id={headingId}>{t('uploads.heading')}</h2>
+		<section aria-labelledby={headingId} className="card">
+			<div className="card-header">
+				<h2 id={headingId} className="card-title">
+					{t('uploads.heading')}
+				</h2>
+				{hasFinished && (
+					<button type="button" className="button button-quiet" onClick={clearFinished}>
+						{t('uploads.clearFinished')}
+					</button>
+				)}
+			</div>
 			<ul className="upload-list">
 				{uploads.map((upload) => (
 					<li key={upload.id} className="upload-row">
-						<span className="file-name">{upload.name}</span>
-						{upload.destination.folderId !== currentFolderId && (
-							<span className="muted">{t('uploads.destination', { folder: upload.destination.folderName })}</span>
-						)}
-						{upload.state.status === 'sending' && (
-							<progress value={upload.state.progress} max={1} aria-label={t('uploads.progressLabel', { name: upload.name })} />
-						)}
-						<span className={upload.state.status === 'failed' ? 'error-text' : 'muted'}>{describeUploadState(upload.state, t, locale)}</span>
+						<NodeIcon kind="file" name={upload.name} />
+						<div className="upload-body">
+							<p className="upload-title">
+								<span className="upload-name">{upload.name}</span>
+								{upload.destination.folderId !== currentFolderId && (
+									<span className="upload-destination">{t('uploads.destination', { folder: upload.destination.folderName })}</span>
+								)}
+							</p>
+							<div className="upload-state">
+								{upload.state.status === 'sending' && (
+									<progress value={upload.state.progress} max={1} aria-label={t('uploads.progressLabel', { name: upload.name })} />
+								)}
+								<span className={upload.state.status === 'failed' ? 'error-text' : undefined}>{describeUploadState(upload.state, t, locale)}</span>
+							</div>
+						</div>
 					</li>
 				))}
 			</ul>
-			{hasFinished && (
-				<button type="button" className="button button-secondary" onClick={clearFinished}>
-					{t('uploads.clearFinished')}
-				</button>
-			)}
 		</section>
 	);
 }

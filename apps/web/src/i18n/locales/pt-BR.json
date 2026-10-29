@@ -1,6 +1,7 @@
 {
 	"app": {
-		"name": "Archeion"
+		"name": "Archeion",
+		"tagline": "drive de arquivos"
 	},
 	"layout": {
 		"skipToContent": "Pular para o conteúdo",
@@ -24,6 +25,7 @@
 		"unavailable": "Não foi possível falar com o Archeion agora.",
 		"retry": "Tentar de novo",
 		"signedInAs": "Conectado como {{email}}",
+		"accountLabel": "Conta de {{email}}",
 		"signOut": "Sair",
 		"signOutEverywhere": "Sair de todos os dispositivos",
 		"signOutFailed": "Não foi possível sair. Tente de novo."
@@ -40,18 +42,23 @@
 		"breadcrumbLabel": "Caminho da pasta",
 		"newFolder": "Nova pasta",
 		"empty": "Esta pasta está vazia.",
+		"emptyHint": "Arraste arquivos para cá ou use “Enviar arquivos”.",
 		"loading": "Carregando…",
 		"loadFailed": "Não foi possível carregar esta pasta.",
 		"loadMore": "Carregar mais",
 		"notFound": "Pasta não encontrada",
+		"tableCaption": "Itens de {{name}}",
+		"columns": {
+			"name": "Nome",
+			"size": "Tamanho",
+			"modified": "Modificado",
+			"actions": "Ações"
+		},
+		"actionsLabel": "Ações de {{name}}",
 		"rename": "Renomear",
-		"renameLabel": "Renomear {{name}}",
 		"move": "Mover",
-		"moveLabel": "Mover {{name}}",
 		"download": "Baixar",
-		"downloadLabel": "Baixar {{name}}",
-		"trash": "Lixeira",
-		"trashLabel": "Mandar {{name}} para a lixeira",
+		"trash": "Mover para a lixeira",
 		"nameDialog": {
 			"createTitle": "Nova pasta",
 			"renameTitle": {
@@ -131,6 +138,9 @@
 			"folder": "Pasta",
 			"file": "Arquivo"
 		},
+		"columns": {
+			"trashedAt": "Na lixeira desde"
+		},
 		"trashedAt": "na lixeira desde {{date}}",
 		"restore": "Restaurar",
 		"restoreLabel": "Restaurar {{name}}",
@@ -169,7 +179,6 @@
 	},
 	"shares": {
 		"share": "Compartilhar",
-		"shareLabel": "Compartilhar {{name}}",
 		"dialog": {
 			"title": "Compartilhar “{{name}}”",
 			"expiryLabel": "O link vale por",
@@ -200,7 +209,7 @@
 		},
 		"public": {
 			"title": "Arquivo compartilhado",
-			"sharedFile": "Arquivo compartilhado com você · {{size}}",
+			"eyebrow": "Compartilhado com você",
 			"download": "Baixar",
 			"downloadFailed": "Não foi possível baixar. O link pode ter acabado de expirar.",
 			"unavailableHeading": "Link indisponível",

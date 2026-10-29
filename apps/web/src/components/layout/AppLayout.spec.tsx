@@ -74,7 +74,7 @@ describe('AppLayout', () => {
 		expect(localStorage.getItem(STORAGE_KEYS.language)).toBe('en');
 	});
 
-	it('shows the API version in the footer', async () => {
+	it('shows the API version', async () => {
 		mockApi({});
 		renderRoute(UNKNOWN_PATH);
 
@@ -88,12 +88,13 @@ describe('AppLayout', () => {
 
 		const user = userEvent.setup();
 
-		expect(await screen.findByText(i18n.t('session.signedInAs', { email: ANA.email }))).toBeDefined();
+		await user.click(await screen.findByRole('button', { name: i18n.t('session.accountLabel', { email: ANA.email }) }));
+		expect(screen.getByText(i18n.t('session.signedInAs', { email: ANA.email }))).toBeDefined();
 		await user.click(screen.getByRole('button', { name: i18n.t('session.signOut') }));
 
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('signIn.heading') })).toBeDefined();
 		expect(api.requests.some((request) => request.method === 'POST' && request.path === API_PATHS.signOut)).toBe(true);
-		expect(screen.queryByText(i18n.t('session.signedInAs', { email: ANA.email }))).toBeNull();
+		expect(screen.queryByRole('button', { name: i18n.t('session.accountLabel', { email: ANA.email }) })).toBeNull();
 	});
 
 	it('stays signed in and says so when signing out fails', async () => {
@@ -102,7 +103,8 @@ describe('AppLayout', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('session.signOut') }));
+		await user.click(await screen.findByRole('button', { name: i18n.t('session.accountLabel', { email: ANA.email }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('session.signOut') }));
 
 		expect(await screen.findByText(i18n.t('session.signOutFailed'))).toBeDefined();
 		expect(screen.getByRole('heading', { level: 1, name: i18n.t('folders.rootName') })).toBeDefined();

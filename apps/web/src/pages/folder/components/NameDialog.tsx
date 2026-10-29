@@ -98,11 +98,11 @@ export default function NameDialog({ title, submitLabel, initialName, onSubmit, 
 					)}
 				</div>
 				<div className="dialog-actions">
-					<button type="submit" className="button" disabled={formState.status === 'submitting'}>
-						{submitLabel}
-					</button>
 					<button type="button" className="button button-secondary" onClick={onClose}>
 						{t('folders.nameDialog.cancel')}
+					</button>
+					<button type="submit" className="button" disabled={formState.status === 'submitting'}>
+						{submitLabel}
 					</button>
 				</div>
 			</form>

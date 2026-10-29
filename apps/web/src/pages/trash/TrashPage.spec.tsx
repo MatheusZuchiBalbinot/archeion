@@ -29,6 +29,7 @@ import {
 } from '@/test/mockApi';
 import { mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
+import { pickRowAction } from '@/test/rowActions';
 
 const NOTES_BATCH = '01900000-0000-7000-8000-0000000000b1';
 const REPORT_BATCH = '01900000-0000-7000-8000-0000000000b2';
@@ -215,7 +216,7 @@ describe('moving to the trash from a folder', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.trashLabel', { name: 'Trabalho' }) }));
+		await pickRowAction(user, 'Trabalho', i18n.t('folders.trash'));
 
 		expect(await screen.findByText(i18n.t('trash.toasts.trashed', { name: 'Trabalho' }))).toBeDefined();
 		expect(api.requests.some((request) => request.method === 'POST' && request.path === fillApiPath(API_PATHS.nodeTrash, { nodeId: WORK.id }))).toBe(
@@ -229,7 +230,7 @@ describe('moving to the trash from a folder', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.trashLabel', { name: 'Trabalho' }) }));
+		await pickRowAction(user, 'Trabalho', i18n.t('folders.trash'));
 
 		expect(await screen.findByText(i18n.t('folders.errors.generic'))).toBeDefined();
 	});

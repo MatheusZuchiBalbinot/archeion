@@ -1,28 +1,50 @@
+import { ChevronsUpDown, LogOut, MonitorSmartphone, UserRound } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import Menu, { type MenuItem } from '@/components/ui/Menu';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
+import LanguageSwitcher from './LanguageSwitcher';
 import { useSignOut } from './useSignOut';
+
+const CHEVRON_SIZE = 14;
+const AVATAR_ICON_SIZE = 15;
 
 export default function SessionMenu(): ReactElement | null {
 	const { t } = useTranslation();
 	const currentUser = useCurrentUser();
-	const { signOutFrom, isSigningOut } = useSignOut();
+	const { signOutFrom } = useSignOut();
 
 	if (currentUser.status !== 'signedIn') {
 		return null;
 	}
 
+	const { email } = currentUser.user;
+	const items: ReadonlyArray<MenuItem> = [
+		{ key: 'signOut', label: t('session.signOut'), icon: LogOut, onSelect: () => signOutFrom('thisDevice') },
+		{ key: 'signOutEverywhere', label: t('session.signOutEverywhere'), icon: MonitorSmartphone, onSelect: () => signOutFrom('everywhere') },
+	];
+
 	return (
-		<div className="session-menu">
-			<span className="muted">{t('session.signedInAs', { email: currentUser.user.email })}</span>
-			<button type="button" className="button button-secondary" disabled={isSigningOut} onClick={() => signOutFrom('thisDevice')}>
-				{t('session.signOut')}
-			</button>
-			<button type="button" className="button button-quiet" disabled={isSigningOut} onClick={() => signOutFrom('everywhere')}>
-				{t('session.signOutEverywhere')}
-			</button>
-		</div>
+		<Menu
+			className="account-menu"
+			label={t('session.accountLabel', { email })}
+			triggerClassName="account-trigger"
+			trigger={
+				<>
+					{/* An icon, not the address's first letter: a letter would be visible text missing from the name. */}
+					<span className="avatar" aria-hidden="true">
+						<UserRound size={AVATAR_ICON_SIZE} />
+					</span>
+					<span className="account-email">{email}</span>
+					<ChevronsUpDown size={CHEVRON_SIZE} aria-hidden="true" />
+				</>
+			}
+			placement="above-start"
+			header={<p className="menu-header">{t('session.signedInAs', { email })}</p>}
+			footer={<LanguageSwitcher />}
+			items={items}
+		/>
 	);
 }

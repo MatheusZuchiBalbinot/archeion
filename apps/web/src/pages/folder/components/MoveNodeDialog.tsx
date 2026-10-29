@@ -1,3 +1,4 @@
+import { Folder } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -19,6 +20,8 @@ type MoveNodeDialogProps = {
 	readonly onMove: (destinationId: string) => Promise<ApiResult<unknown>>;
 	readonly onClose: () => void;
 };
+
+const FOLDER_ICON_SIZE = 16;
 
 type MoveState = { status: 'browsing'; error: string | null } | { status: 'submitting' };
 
@@ -88,7 +91,7 @@ export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveN
 				{t('folders.moveDialog.location', { name: destinationName })}
 			</p>
 			{ancestors.length > 0 && (
-				<nav aria-label={t('folders.moveDialog.pathLabel')} className="breadcrumbs">
+				<nav aria-label={t('folders.moveDialog.pathLabel')} className="breadcrumbs move-path">
 					<ol>
 						{ancestors.map((ancestor) => (
 							<li key={ancestor.id}>
@@ -104,15 +107,16 @@ export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveN
 			{children.status === 'failed' && <p role="alert">{t('folders.loadFailed')}</p>}
 			{children.status === 'ready' && (
 				<>
-					<ul className="move-list">
+					<ul className="dialog-list">
 						{destinations.map((child) => (
 							<li key={child.id}>
 								<button
 									type="button"
-									className="button button-quiet"
+									className="button button-quiet folder-choice"
 									aria-label={t('folders.moveDialog.open', { name: child.name })}
 									onClick={() => openFolder(child.id)}
 								>
+									<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
 									{child.name}
 								</button>
 							</li>
@@ -132,11 +136,11 @@ export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveN
 				</p>
 			)}
 			<div className="dialog-actions">
-				<button type="button" className="button" disabled={isCurrentParent || moveState.status === 'submitting'} onClick={() => void handleMove()}>
-					{t('folders.moveDialog.submit')}
-				</button>
 				<button type="button" className="button button-secondary" onClick={onClose}>
 					{t('folders.moveDialog.cancel')}
+				</button>
+				<button type="button" className="button" disabled={isCurrentParent || moveState.status === 'submitting'} onClick={() => void handleMove()}>
+					{t('folders.moveDialog.submit')}
 				</button>
 			</div>
 		</Dialog>

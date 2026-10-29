@@ -1,3 +1,4 @@
+import { FolderPlus, Upload } from 'lucide-react';
 import { useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -13,6 +14,7 @@ import { isRootFolder } from '@/domain/folders';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import { useFileDownload } from '../hooks/useFileDownload';
+import { useFileDrop } from '../hooks/useFileDrop';
 import { useFolderChildren } from '../hooks/useFolderChildren';
 import { useFolderMutations } from '../hooks/useFolderMutations';
 import { useFolderPath, type FolderPathState } from '../hooks/useFolderPath';
@@ -21,11 +23,14 @@ import FolderBreadcrumbs from './FolderBreadcrumbs';
 import FolderChildrenSection from './FolderChildrenSection';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
+import type { NodeActions } from './NodeList';
 import ShareDialog from './ShareDialog';
 
 type FolderViewProps = {
 	readonly folderId: string;
 };
+
+const ACTION_ICON_SIZE = 16;
 
 type ActiveDialog = { type: 'create' } | { type: 'rename'; node: NodeDto } | { type: 'move'; node: NodeDto } | { type: 'share'; file: FileDto };
 
@@ -41,6 +46,14 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [activeDialog, setActiveDialog] = useState<ActiveDialog | null>(null);
 	const title = describeTitle(path);
+	const fileDrop = useFileDrop(uploadTo);
+	const nodeActions: NodeActions = {
+		onRename: (node) => setActiveDialog({ type: 'rename', node }),
+		onMove: (node) => setActiveDialog({ type: 'move', node }),
+		onDownload: downloadFile,
+		onTrash: trashNode,
+		onShare: (file) => setActiveDialog({ type: 'share', file }),
+	};
 
 	useDocumentTitle(title);
 
@@ -48,10 +61,12 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 		setActiveDialog(null);
 	}
 
-	function handleFilesChosen(event: ChangeEvent<HTMLInputElement>): void {
-		const files = Array.from(event.target.files ?? []);
-
+	function uploadTo(files: ReadonlyArray<File>): void {
 		enqueue(files, { folderId, folderName: title });
+	}
+
+	function handleFilesChosen(event: ChangeEvent<HTMLInputElement>): void {
+		uploadTo(Array.from(event.target.files ?? []));
 		// Cleared so that choosing the same file again still fires a change.
 		event.target.value = '';
 	}
@@ -103,10 +118,30 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 
 	return (
 		<>
-			{/* At the root the path would only repeat the heading. */}
-			{path.status === 'ready' && path.items.length > 1 && <FolderBreadcrumbs path={path.items} />}
-			{/* Always rendered, with a loading title at first, so focus can land on it right after navigating. */}
-			<h1 tabIndex={-1}>{title}</h1>
+			<div className="page-header">
+				<div className="page-heading">
+					{/* At the root the path would only repeat the heading. */}
+					{path.status === 'ready' && path.items.length > 1 && <FolderBreadcrumbs path={path.items} />}
+					{/* Always rendered, with a loading title at first, so focus can land on it right after navigating. */}
+					<h1 tabIndex={-1} className="page-title">
+						{title}
+					</h1>
+				</div>
+				{path.status === 'ready' && (
+					<div className="page-actions">
+						<button type="button" className="button button-secondary" onClick={() => setActiveDialog({ type: 'create' })}>
+							<FolderPlus size={ACTION_ICON_SIZE} aria-hidden="true" />
+							{t('folders.newFolder')}
+						</button>
+						{/* The input stays hidden; the button opens the file picker, and both work from the keyboard. */}
+						<button type="button" className="button" onClick={() => fileInputRef.current?.click()}>
+							<Upload size={ACTION_ICON_SIZE} aria-hidden="true" />
+							{t('uploads.choose')}
+						</button>
+						<input ref={fileInputRef} type="file" multiple hidden onChange={handleFilesChosen} />
+					</div>
+				)}
+			</div>
 			{path.status === 'notFound' && (
 				<p>
 					<Link to={ROUTES.home}>{t('notFound.backHome')}</Link>
@@ -114,27 +149,19 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 			)}
 			{path.status === 'failed' && <p role="alert">{t('folders.loadFailed')}</p>}
 			{path.status === 'ready' && (
-				<>
-					<div className="toolbar">
-						<button type="button" className="button" onClick={() => setActiveDialog({ type: 'create' })}>
-							{t('folders.newFolder')}
-						</button>
-						{/* The input stays hidden; the button opens the file picker, and both work from the keyboard. */}
-						<button type="button" className="button button-secondary" onClick={() => fileInputRef.current?.click()}>
-							{t('uploads.choose')}
-						</button>
-						<input ref={fileInputRef} type="file" multiple hidden onChange={handleFilesChosen} />
-					</div>
+				<div
+					className="drop-target"
+					data-dragging={fileDrop.isDragging ? '' : undefined}
+					onDragEnter={fileDrop.onDragEnter}
+					onDragOver={fileDrop.onDragOver}
+					onDragLeave={fileDrop.onDragLeave}
+					onDrop={fileDrop.onDrop}
+				>
 					<UploadPanel currentFolderId={folderId} />
-					<FolderChildrenSection
-						listing={listing}
-						onRename={(node) => setActiveDialog({ type: 'rename', node })}
-						onMove={(node) => setActiveDialog({ type: 'move', node })}
-						onDownload={downloadFile}
-						onTrash={trashNode}
-						onShare={(file) => setActiveDialog({ type: 'share', file })}
-					/>
-				</>
+					<div className="card">
+						<FolderChildrenSection caption={t('folders.tableCaption', { name: title })} listing={listing} actions={nodeActions} />
+					</div>
+				</div>
 			)}
 			{activeDialog?.type === 'create' && (
 				<NameDialog

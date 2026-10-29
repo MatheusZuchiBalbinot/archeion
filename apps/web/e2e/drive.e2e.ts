@@ -1,6 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+import { API_PATHS, folderSchema, meResponseSchema } from '@archeion/shared';
+
+import { folderRoute } from '../src/app/routes';
+
 // The local Dex users (deploy/local/dex.yaml).
 const EMAIL = 'ana@example.com';
 const PASSWORD = 'password';
@@ -33,10 +37,27 @@ async function createFolder(page: Page, name: string): Promise<void> {
 	await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
 }
 
+// Runs pile up in the root folder until a new item lands past the first page of its list: each
+// test works in a folder of its own, made through the API and opened by its address.
+async function openWorkspace(page: Page): Promise<void> {
+	const headers = { Origin: new URL(page.url()).origin };
+	const me = meResponseSchema.parse(await (await page.request.get(API_PATHS.me)).json());
+	const workspaceRequest = { headers, data: { parentId: me.rootFolderId, name: unique('e2e') } };
+	const workspace = folderSchema.parse(await (await page.request.post(API_PATHS.folders, workspaceRequest)).json());
+
+	await page.goto(folderRoute(workspace.id));
+	await expect(page.getByRole('heading', { level: 1, name: workspace.name })).toBeVisible();
+}
+
 async function uploadPdf(page: Page, name: string): Promise<void> {
 	await page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'application/pdf', buffer: PDF });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
-	await expect(page.locator('.folder-list').getByText(name, { exact: true })).toBeVisible();
+	await expect(page.getByRole('table').getByText(name, { exact: true })).toBeVisible();
+}
+
+async function pickRowAction(page: Page, itemName: string, action: string): Promise<void> {
+	await page.getByRole('button', { name: `Ações de ${itemName}`, exact: true }).click();
+	await page.getByRole('button', { name: action, exact: true }).click();
 }
 
 function isFocusInDialogOrBrowser(): boolean {
@@ -48,6 +69,7 @@ function isFocusInDialogOrBrowser(): boolean {
 test.beforeEach(async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await signIn(page);
+	await openWorkspace(page);
 });
 
 test('has no accessibility violations in a real browser, colour contrast included', async ({ page }) => {
@@ -108,12 +130,34 @@ test('works from the keyboard: the dialog takes focus, keeps it, closes on Escap
 	await expect(opener).toBeFocused();
 });
 
+test('opens the actions of an item from the keyboard and gives focus back to them', async ({ page }) => {
+	const name = unique('Ações');
+	const trigger = page.getByRole('button', { name: `Ações de ${name}`, exact: true });
+
+	await createFolder(page, name);
+	await trigger.focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('button', { name: 'Renomear', exact: true })).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(page.getByRole('button', { name: 'Mover', exact: true })).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: 'Mover', exact: true })).toBeHidden();
+	await expect(trigger).toBeFocused();
+
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('Enter');
+	await expect(nameField(page)).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(trigger).toBeFocused();
+});
+
 test('uploads a file straight to storage and downloads it under its own name', async ({ page }) => {
 	const name = `${unique('relatório')}.pdf`;
 
 	await uploadPdf(page, name);
 
-	const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: `Baixar ${name}` }).click()]);
+	const [download] = await Promise.all([page.waitForEvent('download'), pickRowAction(page, name, 'Baixar')]);
 
 	expect(download.suggestedFilename()).toBe(name);
 });
@@ -122,7 +166,7 @@ test('a share link opens for someone signed out, and downloads the file', async 
 	const name = `${unique('compartilhado')}.pdf`;
 
 	await uploadPdf(page, name);
-	await page.getByRole('button', { name: `Compartilhar ${name}` }).click();
+	await pickRowAction(page, name, 'Compartilhar');
 	await page.getByRole('button', { name: 'Criar link' }).click();
 
 	const shareUrl = await page.getByLabel('Novo link').inputValue();
@@ -142,9 +186,12 @@ test('restores from the trash through the conflict dialog', async ({ page }) => 
 	const name = unique('Conflito');
 
 	await createFolder(page, name);
-	await page.getByRole('button', { name: `Mandar ${name} para a lixeira` }).click();
+	await pickRowAction(page, name, 'Mover para a lixeira');
 	await expect(page.getByText(`“${name}” foi para a lixeira.`)).toBeVisible();
 	await createFolder(page, name);
+
+	const workspaceUrl = page.url();
+
 	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Lixeira' }).click();
 	await page.getByRole('button', { name: `Restaurar ${name}` }).click();
 
@@ -155,6 +202,6 @@ test('restores from the trash through the conflict dialog', async ({ page }) => 
 	expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
 	await dialog.getByRole('button', { name: 'Renomear' }).click();
 	await expect(page.getByText('1 item restaurado.')).toBeVisible();
-	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Meus arquivos' }).click();
+	await page.goto(workspaceUrl);
 	await expect(page.getByRole('link', { name: `${name} (2)`, exact: true })).toBeVisible();
 });

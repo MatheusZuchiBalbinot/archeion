@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Copy, Link2 } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -25,6 +26,7 @@ const EXPIRY_OPTIONS = [
 	{ key: 'month', seconds: 30 * SECONDS_PER_DAY },
 ] as const;
 const DEFAULT_EXPIRY_SECONDS = 7 * SECONDS_PER_DAY;
+const ICON_SIZE = 16;
 
 /**
  * Makes links to one file and lists the active ones, each revocable. A new link is shown only
@@ -86,37 +88,41 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 		<Dialog title={t('shares.dialog.title', { name: file.name })} onClose={onClose}>
 			<div className="field">
 				<label htmlFor={expiryId}>{t('shares.dialog.expiryLabel')}</label>
-				<select id={expiryId} value={expiresInSeconds} onChange={handleExpiryChange}>
-					{EXPIRY_OPTIONS.map((option) => (
-						<option key={option.key} value={option.seconds}>
-							{t(`shares.dialog.expiry.${option.key}`)}
-						</option>
-					))}
-				</select>
-			</div>
-			<div className="dialog-actions">
-				<button type="button" className="button" onClick={() => void create()}>
-					{t('shares.dialog.create')}
-				</button>
+				<div className="field-row">
+					<select id={expiryId} value={expiresInSeconds} onChange={handleExpiryChange}>
+						{EXPIRY_OPTIONS.map((option) => (
+							<option key={option.key} value={option.seconds}>
+								{t(`shares.dialog.expiry.${option.key}`)}
+							</option>
+						))}
+					</select>
+					<button type="button" className="button" onClick={() => void create()}>
+						<Link2 size={ICON_SIZE} aria-hidden="true" />
+						{t('shares.dialog.create')}
+					</button>
+				</div>
 			</div>
 			{createdUrl !== null && (
 				<div className="field" role="status">
 					<label htmlFor={linkFieldId}>{t('shares.dialog.newLinkLabel')}</label>
-					<input id={linkFieldId} type="text" readOnly value={createdUrl} onFocus={(event) => event.target.select()} />
-					<p className="muted">{t('shares.dialog.shownOnce')}</p>
-					<button type="button" className="button button-secondary" onClick={() => void copy(createdUrl)}>
-						{t('shares.dialog.copy')}
-					</button>
+					<div className="field-row">
+						<input id={linkFieldId} type="text" readOnly value={createdUrl} onFocus={(event) => event.target.select()} />
+						<button type="button" className="button button-secondary" onClick={() => void copy(createdUrl)}>
+							<Copy size={ICON_SIZE} aria-hidden="true" />
+							{t('shares.dialog.copy')}
+						</button>
+					</div>
+					<p className="field-hint notice">{t('shares.dialog.shownOnce')}</p>
 				</div>
 			)}
 			<h3>{t('shares.dialog.activeHeading')}</h3>
 			{activeLinks.length === 0 ? (
 				<p className="muted">{t('shares.dialog.none')}</p>
 			) : (
-				<ul className="move-list">
+				<ul className="dialog-list">
 					{activeLinks.map((link) => (
-						<li key={link.id} className="folder-row">
-							<span>{t('shares.dialog.expires', { date: dateFormat.format(new Date(link.expiresAt)) })}</span>
+						<li key={link.id}>
+							<span className="muted">{t('shares.dialog.expires', { date: dateFormat.format(new Date(link.expiresAt)) })}</span>
 							<button
 								type="button"
 								className="button button-quiet"

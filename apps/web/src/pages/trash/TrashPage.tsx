@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { RotateCcw, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,6 +15,9 @@ import RestoreConflictDialog from './components/RestoreConflictDialog';
 import TrashList from './components/TrashList';
 import { useRestore } from './hooks/useRestore';
 import { useTrashListing } from './hooks/useTrashListing';
+
+const ACTION_ICON_SIZE = 16;
+const STATE_ICON_SIZE = 22;
 
 export default function TrashPage(): ReactElement {
 	const { t } = useTranslation();
@@ -60,36 +64,57 @@ export default function TrashPage(): ReactElement {
 
 	return (
 		<>
-			<h1 tabIndex={-1}>{t('trash.heading')}</h1>
-			<p className="muted">{t('trash.intro')}</p>
-			{listing.status === 'loading' && <p role="status">{t('folders.loading')}</p>}
-			{listing.status === 'failed' && (
-				<div role="alert">
-					<p>{t('folders.loadFailed')}</p>
-					<button type="button" className="button" onClick={listing.retry}>
-						{t('session.retry')}
-					</button>
+			<div className="page-header">
+				<div className="page-heading">
+					<h1 tabIndex={-1} className="page-title">
+						{t('trash.heading')}
+					</h1>
+					<p className="page-desc">{t('trash.intro')}</p>
 				</div>
-			)}
-			{listing.status === 'ready' && entries.length === 0 && <p>{t('trash.isEmpty')}</p>}
-			{entries.length > 0 && (
-				<>
-					<div className="toolbar">
-						<button type="button" className="button" disabled={selectedIds.length === 0} onClick={() => restore(selectedIds)}>
-							{t('trash.restoreSelected', { count: selectedIds.length })}
-						</button>
+				{entries.length > 0 && (
+					<div className="page-actions">
 						<button type="button" className="button button-secondary" onClick={() => setIsConfirmingEmpty(true)}>
+							<Trash2 size={ACTION_ICON_SIZE} aria-hidden="true" />
 							{t('trash.empty.open')}
 						</button>
+						<button type="button" className="button" disabled={selectedIds.length === 0} onClick={() => restore(selectedIds)}>
+							<RotateCcw size={ACTION_ICON_SIZE} aria-hidden="true" />
+							{t('trash.restoreSelected', { count: selectedIds.length })}
+						</button>
 					</div>
-					<TrashList entries={entries} selected={selected} onToggle={toggle} onRestore={(entry) => restore([entry.batchId])} />
-					{listing.status === 'ready' && listing.hasMore && (
+				)}
+			</div>
+			<div className="card">
+				{listing.status === 'loading' && (
+					<p role="status" className="state muted">
+						{t('folders.loading')}
+					</p>
+				)}
+				{listing.status === 'failed' && (
+					<div role="alert" className="state">
+						<p className="state-title">{t('folders.loadFailed')}</p>
+						<button type="button" className="button button-secondary" onClick={listing.retry}>
+							{t('session.retry')}
+						</button>
+					</div>
+				)}
+				{listing.status === 'ready' && entries.length === 0 && (
+					<div className="state">
+						<span className="state-icon">
+							<Trash2 size={STATE_ICON_SIZE} aria-hidden="true" />
+						</span>
+						<p className="state-title">{t('trash.isEmpty')}</p>
+					</div>
+				)}
+				{entries.length > 0 && <TrashList entries={entries} selected={selected} onToggle={toggle} onRestore={(entry) => restore([entry.batchId])} />}
+				{listing.status === 'ready' && listing.hasMore && (
+					<div className="list-footer">
 						<button type="button" className="button button-secondary" disabled={listing.isLoadingMore} onClick={listing.loadMore}>
 							{t('folders.loadMore')}
 						</button>
-					)}
-				</>
-			)}
+					</div>
+				)}
+			</div>
 			{restoring.conflicts !== null && (
 				<RestoreConflictDialog
 					// A new set of conflicts starts the dialog from its first one.

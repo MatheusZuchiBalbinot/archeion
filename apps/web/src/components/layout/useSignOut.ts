@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
@@ -15,7 +15,6 @@ export type SignOutScope = 'thisDevice' | 'everywhere';
 
 export type SignOutControls = {
 	readonly signOutFrom: (scope: SignOutScope) => void;
-	readonly isSigningOut: boolean;
 };
 
 const SIGN_OUT_REQUESTS: Readonly<Record<SignOutScope, () => Promise<ApiResult<SignOutResponse>>>> = {
@@ -28,14 +27,19 @@ export function useSignOut(): SignOutControls {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const { showToast } = useToast();
-	const [isSigningOut, setIsSigningOut] = useState(false);
+	// A second request while the first is on its way would only fail.
+	const isSigningOutRef = useRef(false);
 
 	async function signOutAndLeave(scope: SignOutScope): Promise<void> {
-		setIsSigningOut(true);
+		if (isSigningOutRef.current) {
+			return;
+		}
+
+		isSigningOutRef.current = true;
 
 		const result = await SIGN_OUT_REQUESTS[scope]();
 
-		setIsSigningOut(false);
+		isSigningOutRef.current = false;
 
 		// A session that had already ended is as good as a successful sign-out.
 		const hasSignedOut = result.ok || result.error === 'unauthorized';
@@ -58,5 +62,5 @@ export function useSignOut(): SignOutControls {
 		await navigate(ROUTES.signIn, { replace: true });
 	}
 
-	return { signOutFrom: (scope) => void signOutAndLeave(scope), isSigningOut };
+	return { signOutFrom: (scope) => void signOutAndLeave(scope) };
 }

@@ -1,5 +1,8 @@
+import { CircleAlert, CircleCheck, X } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import IconButton from '@/components/ui/IconButton';
 
 import { ToastContext, type ToastInput } from './toastContext';
 import { useAutoDismiss } from './useAutoDismiss';
@@ -14,6 +17,7 @@ type ToastItemProps = {
 const MAX_VISIBLE_TOASTS = 3;
 // Successes fade after a while; errors stay until the person closes them.
 const SUCCESS_DURATION_MS = 6000;
+const TONE_ICON_SIZE = 18;
 
 export default function ToastProvider({ children }: { readonly children: ReactNode }): ReactElement {
 	const [toasts, setToasts] = useState<ReadonlyArray<Toast>>([]);
@@ -61,12 +65,13 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 
 	useAutoDismiss(() => onDismiss(toast.id), delayMs);
 
+	const ToneIcon = toast.tone === 'success' ? CircleCheck : CircleAlert;
+
 	return (
 		<div className={`toast toast-${toast.tone}`}>
+			<ToneIcon size={TONE_ICON_SIZE} aria-hidden="true" />
 			<p>{toast.message}</p>
-			<button type="button" className="button button-quiet" onClick={() => onDismiss(toast.id)}>
-				{t('toast.dismiss')}
-			</button>
+			<IconButton label={t('toast.dismiss')} icon={X} onClick={() => onDismiss(toast.id)} />
 		</div>
 	);
 }

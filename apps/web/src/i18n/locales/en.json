@@ -1,6 +1,7 @@
 {
 	"app": {
-		"name": "Archeion"
+		"name": "Archeion",
+		"tagline": "file drive"
 	},
 	"layout": {
 		"skipToContent": "Skip to main content",
@@ -24,6 +25,7 @@
 		"unavailable": "Archeion cannot be reached right now.",
 		"retry": "Try again",
 		"signedInAs": "Signed in as {{email}}",
+		"accountLabel": "Account of {{email}}",
 		"signOut": "Sign out",
 		"signOutEverywhere": "Sign out of all devices",
 		"signOutFailed": "Could not sign out. Try again."
@@ -40,18 +42,23 @@
 		"breadcrumbLabel": "Folder path",
 		"newFolder": "New folder",
 		"empty": "This folder is empty.",
+		"emptyHint": "Drag files here or use “Upload files”.",
 		"loading": "Loading…",
 		"loadFailed": "This folder could not be loaded.",
 		"loadMore": "Load more",
 		"notFound": "Folder not found",
+		"tableCaption": "Items in {{name}}",
+		"columns": {
+			"name": "Name",
+			"size": "Size",
+			"modified": "Modified",
+			"actions": "Actions"
+		},
+		"actionsLabel": "Actions for {{name}}",
 		"rename": "Rename",
-		"renameLabel": "Rename {{name}}",
 		"move": "Move",
-		"moveLabel": "Move {{name}}",
 		"download": "Download",
-		"downloadLabel": "Download {{name}}",
-		"trash": "Trash",
-		"trashLabel": "Move {{name}} to the trash",
+		"trash": "Move to trash",
 		"nameDialog": {
 			"createTitle": "New folder",
 			"renameTitle": {
@@ -131,6 +138,9 @@
 			"folder": "Folder",
 			"file": "File"
 		},
+		"columns": {
+			"trashedAt": "In the trash since"
+		},
 		"trashedAt": "in the trash since {{date}}",
 		"restore": "Restore",
 		"restoreLabel": "Restore {{name}}",
@@ -169,7 +179,6 @@
 	},
 	"shares": {
 		"share": "Share",
-		"shareLabel": "Share {{name}}",
 		"dialog": {
 			"title": "Share “{{name}}”",
 			"expiryLabel": "The link works for",
@@ -200,7 +209,7 @@
 		},
 		"public": {
 			"title": "Shared file",
-			"sharedFile": "File shared with you · {{size}}",
+			"eyebrow": "Shared with you",
 			"download": "Download",
 			"downloadFailed": "Could not download. The link may have just expired.",
 			"unavailableHeading": "Link unavailable",

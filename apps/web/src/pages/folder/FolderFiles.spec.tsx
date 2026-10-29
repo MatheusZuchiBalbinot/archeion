@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
 import { errorResponse, file, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
 import { findRequest, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
+import { pickRowAction } from '@/test/rowActions';
 
 // Following a download link is browser navigation, which jsdom cannot do.
 vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn(() => true) }));
@@ -56,7 +57,7 @@ describe('files in a folder', () => {
 		renderRoute(ROUTES.home);
 
 		const fileName = await screen.findByText('contrato.pdf');
-		const rows = screen.getAllByRole('listitem');
+		const rows = screen.getAllByRole('row');
 
 		expect(fileName.closest('a')).toBeNull();
 		expect(screen.getByText('1,5 kB')).toBeDefined();
@@ -100,11 +101,26 @@ describe('files in a folder', () => {
 		expect(findRequest(api, 'POST', COMPLETE_PATH)).toBeDefined();
 		expect(isLeavingThePageQuestioned()).toBe(false);
 
-		await user.click(screen.getByRole('link', { name: i18n.t('app.name') }));
+		await user.click(screen.getByRole('link', { name: i18n.t('folders.rootName') }));
 
 		const panel = await screen.findByRole('region', { name: i18n.t('uploads.heading') });
 
 		expect(within(panel).getByText(i18n.t('uploads.destination', { folder: 'Trabalho' }))).toBeDefined();
+	});
+
+	it('uploads the files dropped onto the folder', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive();
+		renderRoute(ROUTES.home);
+
+		const table = await screen.findByRole('table');
+		const dataTransfer = { files: [pdfNamed('arrastado.pdf')], types: ['Files'] };
+
+		fireEvent.dragEnter(table, { dataTransfer });
+		fireEvent.dragOver(table, { dataTransfer });
+		fireEvent.drop(table, { dataTransfer });
+
+		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'arrastado.pdf' }));
 	});
 
 	it('refuses a file type before calling the API', async () => {
@@ -161,7 +177,7 @@ describe('files in a folder', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.downloadLabel', { name: 'contrato.pdf' }) }));
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.download'));
 
 		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));
 	});
@@ -172,7 +188,7 @@ describe('files in a folder', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.downloadLabel', { name: 'contrato.pdf' }) }));
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.download'));
 
 		expect(await screen.findByText(i18n.t('folders.errors.downloadFailed', { name: 'contrato.pdf' }))).toBeDefined();
 	});
@@ -204,7 +220,7 @@ describe('files in a folder', () => {
 		async function openShareDialog(): Promise<HTMLElement> {
 			const user = userEvent.setup();
 
-			await user.click(await screen.findByRole('button', { name: i18n.t('shares.shareLabel', { name: 'contrato.pdf' }) }));
+			await pickRowAction(user, 'contrato.pdf', i18n.t('shares.share'));
 
 			return screen.getByRole('dialog', { name: i18n.t('shares.dialog.title', { name: 'contrato.pdf' }) });
 		}
@@ -269,7 +285,7 @@ describe('files in a folder', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.renameLabel', { name: 'contrato.pdf' }) }));
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.rename'));
 
 		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.nameDialog.renameTitle.file') });
 		const input = within(dialog).getByLabelText(i18n.t('folders.nameDialog.nameLabel'));
@@ -288,7 +304,7 @@ describe('files in a folder', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.moveLabel', { name: 'contrato.pdf' }) }));
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.move'));
 
 		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.title', { name: 'contrato.pdf' }) });
 

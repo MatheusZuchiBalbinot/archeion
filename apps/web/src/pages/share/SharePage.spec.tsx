@@ -32,7 +32,8 @@ describe('SharePage', () => {
 		const user = userEvent.setup();
 
 		expect(await screen.findByRole('heading', { level: 1, name: 'relatório.pdf' })).toBeDefined();
-		expect(screen.getByText(i18n.t('shares.public.sharedFile', { size: '2 kB' }))).toBeDefined();
+		expect(screen.getByText(i18n.t('shares.public.eyebrow'))).toBeDefined();
+		expect(screen.getByText('2 kB')).toBeDefined();
 		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.download') }));
 
 		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));

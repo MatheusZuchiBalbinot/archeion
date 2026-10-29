@@ -1,32 +1,37 @@
+import { FolderOpen, TriangleAlert } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FileDto, NodeDto } from '@archeion/shared';
-
 import type { FolderChildren } from '../hooks/useFolderChildren';
-import NodeList from './NodeList';
+import NodeList, { type NodeActions } from './NodeList';
 
 type FolderChildrenSectionProps = {
+	readonly caption: string;
 	readonly listing: FolderChildren;
-	readonly onRename: (node: NodeDto) => void;
-	readonly onMove: (node: NodeDto) => void;
-	readonly onDownload: (file: FileDto) => void;
-	readonly onTrash: (node: NodeDto) => void;
-	readonly onShare: (file: FileDto) => void;
+	readonly actions: NodeActions;
 };
 
-export default function FolderChildrenSection({ listing, onRename, onMove, onDownload, onTrash, onShare }: FolderChildrenSectionProps): ReactElement {
+const STATE_ICON_SIZE = 22;
+
+export default function FolderChildrenSection({ caption, listing, actions }: FolderChildrenSectionProps): ReactElement {
 	const { t } = useTranslation();
 
 	if (listing.status === 'loading') {
-		return <p role="status">{t('folders.loading')}</p>;
+		return (
+			<p role="status" className="state muted">
+				{t('folders.loading')}
+			</p>
+		);
 	}
 
 	if (listing.status === 'failed') {
 		return (
-			<div role="alert">
-				<p>{t('folders.loadFailed')}</p>
-				<button type="button" className="button" onClick={listing.retry}>
+			<div role="alert" className="state">
+				<span className="state-icon">
+					<TriangleAlert size={STATE_ICON_SIZE} aria-hidden="true" />
+				</span>
+				<p className="state-title">{t('folders.loadFailed')}</p>
+				<button type="button" className="button button-secondary" onClick={listing.retry}>
 					{t('session.retry')}
 				</button>
 			</div>
@@ -34,16 +39,26 @@ export default function FolderChildrenSection({ listing, onRename, onMove, onDow
 	}
 
 	if (listing.nodes.length === 0) {
-		return <p className="muted">{t('folders.empty')}</p>;
+		return (
+			<div className="state">
+				<span className="state-icon">
+					<FolderOpen size={STATE_ICON_SIZE} aria-hidden="true" />
+				</span>
+				<p className="state-title">{t('folders.empty')}</p>
+				<p className="state-text">{t('folders.emptyHint')}</p>
+			</div>
+		);
 	}
 
 	return (
 		<>
-			<NodeList nodes={listing.nodes} onRename={onRename} onMove={onMove} onDownload={onDownload} onTrash={onTrash} onShare={onShare} />
+			<NodeList caption={caption} nodes={listing.nodes} actions={actions} />
 			{listing.hasMore && (
-				<button type="button" className="button button-secondary" disabled={listing.isLoadingMore} onClick={listing.loadMore}>
-					{t('folders.loadMore')}
-				</button>
+				<div className="list-footer">
+					<button type="button" className="button button-secondary" disabled={listing.isLoadingMore} onClick={listing.loadMore}>
+						{t('folders.loadMore')}
+					</button>
+				</div>
 			)}
 		</>
 	);

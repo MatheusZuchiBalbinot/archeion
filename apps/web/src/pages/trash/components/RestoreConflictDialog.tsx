@@ -57,14 +57,15 @@ export default function RestoreConflictDialog({ conflicts, onResolved, onCancel 
 				</button>
 			)}
 			<div className="dialog-actions">
-				<button type="button" className="button" onClick={() => choose('rename')}>
-					{t('trash.conflict.rename')}
-				</button>
-				<button type="button" className="button" onClick={() => choose('overwrite')}>
-					{t('trash.conflict.overwrite')}
-				</button>
 				<button type="button" className="button button-secondary" onClick={onCancel}>
 					{t('trash.conflict.cancel')}
+				</button>
+				{/* Not the main action: it sends what is already there to the trash. */}
+				<button type="button" className="button button-secondary" onClick={() => choose('overwrite')}>
+					{t('trash.conflict.overwrite')}
+				</button>
+				<button type="button" className="button" onClick={() => choose('rename')}>
+					{t('trash.conflict.rename')}
 				</button>
 			</div>
 		</Dialog>

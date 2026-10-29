@@ -11,6 +11,7 @@ import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { errorResponse, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
+import { pickRowAction } from '@/test/rowActions';
 
 describe('FolderPage', () => {
 	it('shows the root as "Meus arquivos", with its subfolders as links', async () => {
@@ -126,7 +127,7 @@ describe('FolderPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.renameLabel', { name: 'Trabalho' }) }));
+		await pickRowAction(user, 'Trabalho', i18n.t('folders.rename'));
 
 		const input = screen.getByLabelText(i18n.t('folders.nameDialog.nameLabel'));
 
@@ -146,7 +147,7 @@ describe('FolderPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.moveLabel', { name: 'Trabalho' }) }));
+		await pickRowAction(user, 'Trabalho', i18n.t('folders.move'));
 
 		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.title', { name: 'Trabalho' }) });
 		const moveHere = within(dialog).getByRole('button', { name: i18n.t('folders.moveDialog.submit') });
@@ -230,7 +231,7 @@ describe('FolderPage', () => {
 
 		await screen.findByRole('link', { name: 'Trabalho' });
 		await expectNoAxeViolations();
-		await user.click(screen.getByRole('button', { name: i18n.t('folders.moveLabel', { name: 'Trabalho' }) }));
+		await pickRowAction(user, 'Trabalho', i18n.t('folders.move'));
 		await screen.findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'Casa' }) });
 		await expectNoAxeViolations();
 	});
