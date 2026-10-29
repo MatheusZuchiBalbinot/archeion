@@ -99,6 +99,16 @@
 		"position": "{{current}} de {{total}}",
 		"close": "Fechar"
 	},
+	"shortcuts": {
+		"title": "Atalhos de teclado",
+		"enable": "Usar atalhos de uma tecla",
+		"actions": {
+			"search": "Ir para a busca",
+			"newFolder": "Criar uma pasta",
+			"upload": "Enviar arquivos",
+			"help": "Ver esta lista"
+		}
+	},
 	"newMenu": {
 		"label": "Novo",
 		"target": "Em {{folder}}"

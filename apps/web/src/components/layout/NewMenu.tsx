@@ -8,6 +8,7 @@ import type { FolderDto, NodeName } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { ROUTES } from '@/app/routes';
 import NameDialog from '@/components/drive/NameDialog';
+import { useShortcut } from '@/components/shortcuts/useShortcut';
 import { useToast } from '@/components/toast/toastContext';
 import Menu, { type MenuItem } from '@/components/ui/Menu';
 import { useUploads } from '@/components/uploads/uploadsContext';
@@ -41,6 +42,9 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 		// Still inside the click, so the browser lets the hidden input open its picker.
 		{ key: 'files', label: t('uploads.choose'), icon: Upload, onSelect: () => fileInputRef.current?.click() },
 	];
+
+	useShortcut('n', () => setIsCreating(true));
+	useShortcut('u', () => fileInputRef.current?.click());
 
 	function handleFilesChosen(event: ChangeEvent<HTMLInputElement>): void {
 		enqueue(Array.from(event.target.files ?? []), { folderId: targetId, folderName: targetName });

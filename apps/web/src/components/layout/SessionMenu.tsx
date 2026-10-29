@@ -1,7 +1,8 @@
-import { ChevronsUpDown, LogOut, MonitorSmartphone, UserRound } from 'lucide-react';
+import { ChevronsUpDown, Keyboard, LogOut, MonitorSmartphone, UserRound } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import Menu, { type MenuItem } from '@/components/ui/Menu';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
@@ -17,6 +18,7 @@ export default function SessionMenu(): ReactElement | null {
 	const currentUser = useCurrentUser();
 	const { signOutFrom } = useSignOut();
 	const apiHealth = useApiHealth();
+	const { openHelp } = useShortcutsSettings();
 
 	if (currentUser.status !== 'signedIn') {
 		return null;
@@ -24,6 +26,7 @@ export default function SessionMenu(): ReactElement | null {
 
 	const { email } = currentUser.user;
 	const items: ReadonlyArray<MenuItem> = [
+		{ key: 'shortcuts', label: t('shortcuts.title'), icon: Keyboard, onSelect: openHelp },
 		{ key: 'signOut', label: t('session.signOut'), icon: LogOut, onSelect: () => signOutFrom('thisDevice') },
 		{ key: 'signOutEverywhere', label: t('session.signOutEverywhere'), icon: MonitorSmartphone, onSelect: () => signOutFrom('everywhere') },
 	];

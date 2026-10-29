@@ -1,11 +1,12 @@
 import { Search } from 'lucide-react';
-import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
+import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 
 import { MAX_SEARCH_LENGTH } from '@archeion/shared';
 
 import { SEARCH_PARAM, searchRoute } from '@/app/routes';
+import { useShortcut } from '@/components/shortcuts/useShortcut';
 
 const ICON_SIZE = 16;
 
@@ -19,6 +20,9 @@ export default function SearchForm(): ReactElement {
 	const [searchParams] = useSearchParams();
 	const inputId = useId();
 	const [text, setText] = useState(searchParams.get(SEARCH_PARAM) ?? '');
+	const inputRef = useRef<HTMLInputElement>(null);
+
+	useShortcut('/', () => inputRef.current?.focus());
 
 	function handleChange(event: ChangeEvent<HTMLInputElement>): void {
 		setText(event.target.value);
@@ -42,7 +46,7 @@ export default function SearchForm(): ReactElement {
 				<Search size={ICON_SIZE} aria-hidden="true" />
 				{t('search.label')}
 			</label>
-			<input id={inputId} type="search" value={text} maxLength={MAX_SEARCH_LENGTH} autoComplete="off" onChange={handleChange} />
+			<input ref={inputRef} id={inputId} type="search" value={text} maxLength={MAX_SEARCH_LENGTH} autoComplete="off" onChange={handleChange} />
 		</form>
 	);
 }

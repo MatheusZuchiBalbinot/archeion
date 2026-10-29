@@ -99,6 +99,16 @@
 		"position": "{{current}} of {{total}}",
 		"close": "Close"
 	},
+	"shortcuts": {
+		"title": "Keyboard shortcuts",
+		"enable": "Use single-key shortcuts",
+		"actions": {
+			"search": "Go to search",
+			"newFolder": "Create a folder",
+			"upload": "Upload files",
+			"help": "See this list"
+		}
+	},
 	"newMenu": {
 		"label": "New",
 		"target": "In {{folder}}"

@@ -5,6 +5,7 @@ import { Link, Outlet, useMatch } from 'react-router';
 
 import { ROUTES } from '@/app/routes';
 import ItemDragProvider from '@/components/drive/ItemDragProvider';
+import ShortcutsProvider from '@/components/shortcuts/ShortcutsProvider';
 import ToastProvider from '@/components/toast/ToastProvider';
 import UploadsProvider from '@/components/uploads/UploadsProvider';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -87,7 +88,9 @@ export default function AppLayout(): ReactElement {
 			{/* Always mounted, so the shell is not rebuilt when the session resolves; the uploads still belong to it. */}
 			<UploadsProvider sessionKey={user?.id ?? null}>
 				<ViewModeProvider>
-					<ItemDragProvider>{shell}</ItemDragProvider>
+					<ShortcutsProvider>
+						<ItemDragProvider>{shell}</ItemDragProvider>
+					</ShortcutsProvider>
 				</ViewModeProvider>
 			</UploadsProvider>
 		</ToastProvider>
