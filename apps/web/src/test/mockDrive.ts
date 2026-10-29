@@ -80,7 +80,9 @@ export function mockDrive(options: MockDriveOptions = {}): MockApi {
 	function startUpload(request: MockRequest): MockResponse {
 		pendingUpload = startUploadBodySchema.parse(request.body);
 
-		return { status: 201, body: { uploadId: UPLOAD_ID, url: STORAGE_URL, fields: TICKET_FIELDS, expiresAt: '2026-10-28T12:10:00.000Z' } };
+		const ticket = { uploadId: UPLOAD_ID, name: pendingUpload.name, url: STORAGE_URL, fields: TICKET_FIELDS, expiresAt: '2026-10-28T12:10:00.000Z' };
+
+		return { status: 201, body: ticket };
 	}
 
 	function completeUpload(): MockResponse {

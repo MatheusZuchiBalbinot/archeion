@@ -12,6 +12,7 @@ import {
 	uploadTicketSchema,
 	type FileDto,
 	type FolderDto,
+	type NameConflictChoice,
 } from '@archeion/shared';
 
 import { SAME_ORIGIN, type TestApp } from './buildTestApp';
@@ -37,7 +38,7 @@ export type ApiActions = {
 		payload?: object,
 	) => Promise<LightMyRequestResponse>;
 	readonly createFolder: (person: Person, parentId: string, name: string) => Promise<FolderDto>;
-	readonly uploadFile: (person: Person, parentId: string, name: string, bytes: Uint8Array) => Promise<FileDto>;
+	readonly uploadFile: (person: Person, parentId: string, name: string, bytes: Uint8Array, onConflict?: NameConflictChoice) => Promise<FileDto>;
 	readonly listNames: (person: Person, folderId: string) => Promise<ReadonlyArray<string>>;
 	readonly readUsage: (person: Person) => Promise<Usage>;
 	readonly storageKeyOf: (fileId: string) => Promise<string>;
@@ -70,8 +71,14 @@ export function createApiActions(testApp: TestApp): ApiActions {
 		return folderSchema.parse(response.json());
 	}
 
-	async function uploadFile(person: Person, parentId: string, name: string, bytes: Uint8Array): Promise<FileDto> {
-		const start = await send(person, 'POST', API_PATHS.uploads, { parentId, name, sizeBytes: bytes.length });
+	async function uploadFile(
+		person: Person,
+		parentId: string,
+		name: string,
+		bytes: Uint8Array,
+		onConflict: NameConflictChoice = 'fail',
+	): Promise<FileDto> {
+		const start = await send(person, 'POST', API_PATHS.uploads, { parentId, name, sizeBytes: bytes.length, onConflict });
 		const ticket = uploadTicketSchema.parse(start.json());
 
 		expect(await testApp.storage.postToStorage(ticket, bytes)).toBe(STORAGE_ACCEPTED);

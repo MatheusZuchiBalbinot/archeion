@@ -11,12 +11,14 @@ import {
 	MAX_ITEMS_PER_USER,
 	meResponseSchema,
 	nodePageSchema,
+	trashPageSchema,
 	uploadTicketSchema,
 	USER_QUOTA_BYTES,
 	type FileDto,
 	type UploadTicket,
 } from '@archeion/shared';
 
+import { createApiActions, type ApiActions } from '../../../test/apiActions';
 import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
@@ -406,6 +408,46 @@ describe('uploads', () => {
 			expect((await startUpload(bruno, 'intruso.txt', 10, ana.rootFolderId)).statusCode).toBe(404);
 			expect((await completeUpload(bruno, ticket.uploadId)).statusCode).toBe(404);
 			expect((await completeUpload(ana, ticket.uploadId)).statusCode).toBe(200);
+		});
+	});
+
+	describe('when the name is taken', () => {
+		let actions: ApiActions;
+
+		beforeEach(() => {
+			actions = createApiActions(testApp);
+		});
+
+		it('keeps both, the new file under the first free "name (n)"', async () => {
+			await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, ana.rootFolderId, 'contrato (2).pdf', SAMPLE_FILES.pdf);
+
+			const kept = await actions.uploadFile(ana, ana.rootFolderId, 'Contrato.pdf', SAMPLE_FILES.pdf, 'keepBoth');
+
+			expect(kept.name).toBe('Contrato (3).pdf');
+			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['file:contrato (2).pdf', 'file:Contrato (3).pdf', 'file:contrato.pdf']);
+		});
+
+		it('replaces a file, which goes to the trash', async () => {
+			const old = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text);
+			const replacement = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text, 'replace');
+			const trash = trashPageSchema.parse((await actions.send(ana, 'GET', API_PATHS.trash)).json());
+
+			expect(replacement.id).not.toBe(old.id);
+			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['file:notas.txt']);
+			expect(trash.items.map((item) => item.node.id)).toEqual([old.id]);
+		});
+
+		it('never replaces a folder, and still refuses by default', async () => {
+			await actions.createFolder(ana, ana.rootFolderId, 'relatorio.pdf');
+
+			for (const onConflict of ['replace', 'fail'] as const) {
+				const payload = { parentId: ana.rootFolderId, name: 'relatorio.pdf', sizeBytes: SAMPLE_FILES.pdf.length, onConflict };
+				const response = await actions.send(ana, 'POST', API_PATHS.uploads, payload);
+
+				expect(response.statusCode).toBe(409);
+				expect(errorCodeOf(response)).toBe('name_conflict');
+			}
 		});
 	});
 });

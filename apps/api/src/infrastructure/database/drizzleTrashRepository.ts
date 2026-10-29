@@ -58,6 +58,36 @@ export function createTrashRepository(database: Database): TrashRepository {
 	}
 }
 
+// The unique index decides what holds a name: anything outside the trash, pending uploads included.
+export async function findNameHolder(executor: Executor, ownerId: UserId, parentId: NodeId, name: string): Promise<NameHolder | null> {
+	const holdsName = and(eq(nodes.ownerId, ownerId), eq(nodes.parentId, parentId), isNull(nodes.deletedAt), sql`${nodes.nameKey} = lower(${name})`);
+	const [row] = await executor.select({ id: nodes.id, kind: nodes.kind }).from(nodes).where(holdsName);
+
+	return row === undefined ? null : { id: toNodeId(row.id), kind: row.kind };
+}
+
+export async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<TrashBatchId> {
+	const batchId = trashBatchIdSchema.parse(randomUUID());
+
+	// The whole subtree shares the batch, pending uploads included, so it comes back, or goes, together.
+	await executor.execute(sql`
+		with recursive subtree as (
+			select id from nodes where id = ${nodeId} and owner_id = ${ownerId} and deleted_at is null
+			union all
+			select child.id from nodes child join subtree on child.parent_id = subtree.id where child.deleted_at is null
+		)
+		update nodes set deleted_at = now(), deleted_batch_id = ${batchId} where id in (select id from subtree)
+	`);
+	await executor.insert(trashBatches).values({ id: batchId, ownerId, rootNodeId: nodeId });
+	// Trashing cuts access: the links stop working now, and a restore does not bring them back.
+	await executor.execute(sql`
+		update share_links set revoked_at = now()
+		where revoked_at is null and node_id in (select id from nodes where deleted_batch_id = ${batchId})
+	`);
+
+	return batchId;
+}
+
 function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction {
 	return {
 		findVisibleNode: (nodeId) => findVisibleNode(executor, ownerId, nodeId),
@@ -107,36 +137,6 @@ async function findBatch(executor: Executor, ownerId: UserId, batchId: TrashBatc
 		.where(and(eq(trashBatches.id, batchId), eq(trashBatches.ownerId, ownerId)));
 
 	return row === undefined ? null : toTrashBatch(row);
-}
-
-// The unique index decides what holds a name: anything outside the trash, pending uploads included.
-async function findNameHolder(executor: Executor, ownerId: UserId, parentId: NodeId, name: string): Promise<NameHolder | null> {
-	const holdsName = and(eq(nodes.ownerId, ownerId), eq(nodes.parentId, parentId), isNull(nodes.deletedAt), sql`${nodes.nameKey} = lower(${name})`);
-	const [row] = await executor.select({ id: nodes.id, kind: nodes.kind }).from(nodes).where(holdsName);
-
-	return row === undefined ? null : { id: toNodeId(row.id), kind: row.kind };
-}
-
-async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<TrashBatchId> {
-	const batchId = trashBatchIdSchema.parse(randomUUID());
-
-	// The whole subtree shares the batch, pending uploads included, so it comes back, or goes, together.
-	await executor.execute(sql`
-		with recursive subtree as (
-			select id from nodes where id = ${nodeId} and owner_id = ${ownerId} and deleted_at is null
-			union all
-			select child.id from nodes child join subtree on child.parent_id = subtree.id where child.deleted_at is null
-		)
-		update nodes set deleted_at = now(), deleted_batch_id = ${batchId} where id in (select id from subtree)
-	`);
-	await executor.insert(trashBatches).values({ id: batchId, ownerId, rootNodeId: nodeId });
-	// Trashing cuts access: the links stop working now, and a restore does not bring them back.
-	await executor.execute(sql`
-		update share_links set revoked_at = now()
-		where revoked_at is null and node_id in (select id from nodes where deleted_batch_id = ${batchId})
-	`);
-
-	return batchId;
 }
 
 async function restoreBatch(executor: Executor, ownerId: UserId, target: RestoreTarget): Promise<DriveNode> {

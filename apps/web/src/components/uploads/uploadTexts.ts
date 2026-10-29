@@ -20,6 +20,8 @@ export function describeUploadState(state: UploadState, t: TFunction, locale: st
 			return t('uploads.status.done');
 		case 'failed':
 			return describeFailure(state.failure, t, locale);
+		case 'conflict':
+			return t('uploads.status.conflict');
 		default:
 			return assertUnreachable(state);
 	}
@@ -27,11 +29,14 @@ export function describeUploadState(state: UploadState, t: TFunction, locale: st
 
 // What the live region says when an upload finishes.
 export function announceFinished(upload: Upload, t: TFunction, locale: string): string {
-	if (upload.state.status === 'failed') {
-		return t('uploads.announce.failed', { name: upload.name, reason: describeFailure(upload.state.failure, t, locale) });
+	switch (upload.state.status) {
+		case 'failed':
+			return t('uploads.announce.failed', { name: upload.name, reason: describeFailure(upload.state.failure, t, locale) });
+		case 'conflict':
+			return t('uploads.announce.conflict', { name: upload.name });
+		default:
+			return t('uploads.announce.done', { name: upload.name });
 	}
-
-	return t('uploads.announce.done', { name: upload.name });
 }
 
 function describeFailure(failure: UploadFailure, t: TFunction, locale: string): string {

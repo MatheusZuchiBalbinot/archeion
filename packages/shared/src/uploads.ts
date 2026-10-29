@@ -8,19 +8,28 @@ export type StartUploadRequest = z.input<typeof startUploadRequestSchema>;
 
 export type UploadTicket = z.infer<typeof uploadTicketSchema>;
 
+export type NameConflictChoice = z.infer<typeof nameConflictChoiceSchema>;
+
 export type DownloadLink = z.infer<typeof downloadLinkSchema>;
+
+export const nameConflictChoiceSchema = z.enum(['fail', 'keepBoth', 'replace']);
 
 export const startUploadRequestSchema = z.object({
 	parentId: nodeIdSchema,
 	name: nodeNameSchema,
 	// At least one byte: an empty file has no content to check, and some storages refuse it.
 	sizeBytes: z.number().int().min(1).max(MAX_FILE_SIZE_BYTES),
+	// When the folder already has an item with that name: refuse, keep both (the new one gets
+	// "name (2)"), or send the file that is there to the trash and take its place.
+	onConflict: nameConflictChoiceSchema.default('fail'),
 });
 
 // The browser sends the file straight to storage: a form POST to `url` with `fields` first and
 // the file last. The storage refuses a file of any size other than the declared one.
 export const uploadTicketSchema = z.object({
 	uploadId: nodeIdSchema,
+	// The name the file gets, which differs from the one sent when both are kept.
+	name: z.string(),
 	url: z.url(),
 	fields: z.record(z.string(), z.string()),
 	expiresAt: z.iso.datetime(),

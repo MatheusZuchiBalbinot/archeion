@@ -17,7 +17,7 @@ const PERCENT = 100;
  */
 export default function UploadDock(): ReactElement | null {
 	const { t, i18n } = useTranslation();
-	const { uploads, clearFinished } = useUploads();
+	const { uploads, clearFinished, resolveConflict } = useUploads();
 	const [isExpanded, setIsExpanded] = useState(true);
 	const listId = useId();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -58,6 +58,26 @@ export default function UploadDock(): ReactElement | null {
 								)}
 								<span className={upload.state.status === 'failed' ? 'error-text' : undefined}>{describeUploadState(upload.state, t, locale)}</span>
 							</div>
+							{upload.state.status === 'conflict' && (
+								<div className="upload-choices">
+									<button
+										type="button"
+										className="button button-secondary"
+										aria-label={t('uploads.keepBothLabel', { name: upload.name })}
+										onClick={() => resolveConflict(upload.id, 'keepBoth')}
+									>
+										{t('uploads.keepBoth')}
+									</button>
+									<button
+										type="button"
+										className="button button-quiet"
+										aria-label={t('uploads.replaceLabel', { name: upload.name })}
+										onClick={() => resolveConflict(upload.id, 'replace')}
+									>
+										{t('uploads.replace')}
+									</button>
+								</div>
+							)}
 						</div>
 					</li>
 				))}
@@ -70,8 +90,14 @@ function summarize(uploads: ReadonlyArray<Upload>, t: TFunction): string {
 	const active = uploads.filter((upload) => !isFinished(upload)).length;
 	const failed = uploads.filter((upload) => upload.state.status === 'failed').length;
 
+	const conflicts = uploads.filter((upload) => upload.state.status === 'conflict').length;
+
 	if (active > 0) {
 		return t('uploads.summary.active', { count: active });
+	}
+
+	if (conflicts > 0) {
+		return t('uploads.summary.conflicts', { count: conflicts });
 	}
 
 	if (failed > 0) {

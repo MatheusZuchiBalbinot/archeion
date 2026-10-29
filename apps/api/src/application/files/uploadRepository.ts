@@ -1,4 +1,4 @@
-import type { NodeId, NodeName, UserId } from '@archeion/shared';
+import type { NameConflictChoice, NodeId, NodeName, UserId } from '@archeion/shared';
 
 import type { StorageKey } from '../../domain/files/storageKey';
 import type { StoredFile } from '../../domain/nodes/node';
@@ -14,6 +14,7 @@ export type NewUpload = {
 	readonly quotaBytes: number;
 	// Pending uploads of the owner this much past their expiry give their slot and bytes back.
 	readonly staleAfterSeconds: number;
+	readonly onConflict: NameConflictChoice;
 };
 
 export type PendingUpload = {

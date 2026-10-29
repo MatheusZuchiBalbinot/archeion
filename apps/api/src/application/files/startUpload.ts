@@ -1,4 +1,12 @@
-import { allowedFileTypeOf, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES, type NodeId, type NodeName, type UserId } from '@archeion/shared';
+import {
+	allowedFileTypeOf,
+	MAX_ITEMS_PER_USER,
+	USER_QUOTA_BYTES,
+	type NameConflictChoice,
+	type NodeId,
+	type NodeName,
+	type UserId,
+} from '@archeion/shared';
 
 import { FileTypeNotAllowedError } from '../../domain/errors';
 import { newStorageKey } from '../../domain/files/storageKey';
@@ -16,10 +24,12 @@ export type StartUploadInput = {
 	readonly parentId: NodeId;
 	readonly name: NodeName;
 	readonly sizeBytes: number;
+	readonly onConflict: NameConflictChoice;
 };
 
 export type UploadTicket = UploadForm & {
 	readonly uploadId: NodeId;
+	readonly name: string;
 	readonly expiresAt: Date;
 };
 
@@ -49,6 +59,6 @@ export function buildStartUpload(dependencies: StartUploadDependencies): StartUp
 		const formInput = { storageKey: pending.storageKey, sizeBytes: pending.sizeBytes, expiresInSeconds: UPLOAD_TICKET_TTL_SECONDS };
 		const form = await storage.createUploadForm(formInput);
 
-		return { ...form, uploadId: pending.id, expiresAt: pending.expiresAt };
+		return { ...form, uploadId: pending.id, name: pending.name, expiresAt: pending.expiresAt };
 	};
 }

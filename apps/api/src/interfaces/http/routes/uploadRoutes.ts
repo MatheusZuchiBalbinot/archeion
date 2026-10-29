@@ -48,12 +48,12 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 
 	async function handleStart(request: FastifyRequest<StartUploadRoute>, reply: FastifyReply): Promise<UploadTicket> {
 		const { id: ownerId } = getCurrentUser(request);
-		const { parentId, name, sizeBytes } = request.body;
-		const ticket = await options.startUpload({ ownerId, parentId, name, sizeBytes });
+		const { parentId, name, sizeBytes, onConflict } = request.body;
+		const ticket = await options.startUpload({ ownerId, parentId, name, sizeBytes, onConflict });
 
 		reply.code(HTTP_CREATED);
 
-		return { uploadId: ticket.uploadId, url: ticket.url, fields: ticket.fields, expiresAt: ticket.expiresAt.toISOString() };
+		return { uploadId: ticket.uploadId, name: ticket.name, url: ticket.url, fields: ticket.fields, expiresAt: ticket.expiresAt.toISOString() };
 	}
 
 	async function handleComplete(request: FastifyRequest<CompleteUploadRoute>): Promise<FileDto> {

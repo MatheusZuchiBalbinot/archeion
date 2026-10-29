@@ -10,7 +10,7 @@ import { ITEM_DRAG_TYPE } from '@/components/drive/dragContext';
 import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
-import { errorResponse, file, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
+import { errorResponse, file, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { findRequest, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { pickRowAction } from '@/test/rowActions';
@@ -78,7 +78,12 @@ describe('files in a folder', () => {
 
 		const sentFields = storage.sent[0]?.fields ?? [];
 
-		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toEqual({ parentId: ROOT_FOLDER_ID, name: 'relatório.pdf', sizeBytes: chosen.size });
+		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toEqual({
+			parentId: ROOT_FOLDER_ID,
+			name: 'relatório.pdf',
+			sizeBytes: chosen.size,
+			onConflict: 'fail',
+		});
 		expect(storage.sent[0]?.url).toBe(STORAGE_URL);
 		expect(sentFields.map(([name]) => name)).toEqual(['key', 'policy', 'Content-Type', 'file']);
 		expect(findRequest(api, 'POST', COMPLETE_PATH)).toBeDefined();
@@ -123,6 +128,27 @@ describe('files in a folder', () => {
 		fireEvent.drop(table, { dataTransfer });
 
 		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'arrastado.pdf' }));
+	});
+
+	it('asks what to do when the name is taken, and sends the file again with the choice', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const nameTaken: MockRoutes = { [`POST ${API_PATHS.uploads}`]: () => errorResponse(409, 'name_conflict') };
+		const api = mockDrive({ extraRoutes: nameTaken });
+
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('relatório.pdf'));
+
+		const user = userEvent.setup();
+		const keepBoth = await screen.findByRole('button', { name: i18n.t('uploads.keepBothLabel', { name: 'relatório.pdf' }) });
+
+		await expectAnnouncement(i18n.t('uploads.announce.conflict', { name: 'relatório.pdf' }));
+		expect(screen.getByRole('button', { name: i18n.t('uploads.replaceLabel', { name: 'relatório.pdf' }) })).toBeDefined();
+		await user.click(keepBoth);
+
+		await vi.waitFor(() =>
+			expect(api.requests.filter((request) => request.path === API_PATHS.uploads).at(-1)?.body).toMatchObject({ onConflict: 'keepBoth' }),
+		);
 	});
 
 	it('refuses a file type before calling the API', async () => {
