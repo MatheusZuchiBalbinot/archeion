@@ -1,9 +1,21 @@
-import { API_PATHS, meResponseSchema, signOutResponseSchema, type MeResponse, type SignOutResponse } from '@archeion/shared';
+import {
+	API_PATHS,
+	meResponseSchema,
+	signOutResponseSchema,
+	usageResponseSchema,
+	type MeResponse,
+	type SignOutResponse,
+	type UsageResponse,
+} from '@archeion/shared';
 
 import { getJson, requestJson, type ApiResult } from './client';
 
 export function getMe(): Promise<ApiResult<MeResponse>> {
 	return getJson(API_PATHS.me, meResponseSchema);
+}
+
+export function getUsage(): Promise<ApiResult<UsageResponse>> {
+	return getJson(API_PATHS.meUsage, usageResponseSchema);
 }
 
 export function signOut(): Promise<ApiResult<SignOutResponse>> {

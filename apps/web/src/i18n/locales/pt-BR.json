@@ -58,6 +58,7 @@
 		"rename": "Renomear",
 		"move": "Mover",
 		"download": "Baixar",
+		"downloadLabel": "Baixar {{name}}",
 		"trash": "Mover para a lixeira",
 		"nameDialog": {
 			"createTitle": "Nova pasta",
@@ -104,8 +105,7 @@
 		"choose": "Enviar arquivos",
 		"heading": "Envios",
 		"progressLabel": "Enviando {{name}}",
-		"destination": "para {{folder}}",
-		"clearFinished": "Limpar concluídos",
+		"destination": "em {{folder}}",
 		"status": {
 			"waiting": "Na fila",
 			"sending": "Enviando… {{progress, number(style: percent)}}",
@@ -127,6 +127,15 @@
 		"announce": {
 			"done": "“{{name}}” enviado.",
 			"failed": "“{{name}}” não foi enviado. {{reason}}"
+		},
+		"listToggle": "Lista de envios",
+		"close": "Fechar envios",
+		"summary": {
+			"active_one": "Enviando {{count}} arquivo",
+			"active_other": "Enviando {{count}} arquivos",
+			"done_one": "{{count}} arquivo enviado",
+			"done_other": "{{count}} arquivos enviados",
+			"someFailed": "{{done}} de {{total}} enviados"
 		}
 	},
 	"trash": {
@@ -139,9 +148,8 @@
 			"file": "Arquivo"
 		},
 		"columns": {
-			"trashedAt": "Na lixeira desde"
+			"trashedAt": "Enviado à lixeira"
 		},
-		"trashedAt": "na lixeira desde {{date}}",
 		"restore": "Restaurar",
 		"restoreLabel": "Restaurar {{name}}",
 		"restoreSelected_zero": "Restaurar selecionados",
@@ -176,6 +184,12 @@
 			"emptied_one": "Lixeira esvaziada: {{count}} item apagado.",
 			"emptied_other": "Lixeira esvaziada: {{count}} itens apagados."
 		}
+	},
+	"storage": {
+		"label": "Espaço usado",
+		"bytes": "{{used}} de {{quota}}",
+		"items_one": "{{count, number}} de {{limit, number}} item",
+		"items_other": "{{count, number}} de {{limit, number}} itens"
 	},
 	"shares": {
 		"share": "Compartilhar",

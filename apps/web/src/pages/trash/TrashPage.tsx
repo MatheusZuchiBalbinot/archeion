@@ -58,7 +58,7 @@ export default function TrashPage(): ReactElement {
 			return;
 		}
 
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash });
+		await Promise.all([queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash }), queryClient.invalidateQueries({ queryKey: QUERY_KEYS.usage })]);
 		showToast({ tone: 'success', message: t('trash.toasts.emptied', { count: result.data.removedItems }) });
 	}
 

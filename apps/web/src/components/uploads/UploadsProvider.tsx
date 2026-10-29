@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import UploadDock from './UploadDock';
 import { isFinished, UploadsContext } from './uploadsContext';
 import { announceFinished } from './uploadTexts';
 import { useUploadQueue } from './useUploadQueue';
@@ -28,6 +29,7 @@ export default function UploadsProvider({ children }: UploadsProviderProps): Rea
 	return (
 		<UploadsContext value={uploads}>
 			{children}
+			<UploadDock />
 			<div role="status" className="visually-hidden">
 				{announcement}
 			</div>

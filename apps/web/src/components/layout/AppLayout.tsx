@@ -12,6 +12,7 @@ import { assertUnreachable } from '@/lib/assertUnreachable';
 import LanguageSwitcher from './LanguageSwitcher';
 import MainNav from './MainNav';
 import SessionMenu from './SessionMenu';
+import StorageMeter from './StorageMeter';
 import { useApiHealth, type ApiHealth } from './useApiHealth';
 import { useFocusHeadingOnNavigation } from './useFocusHeadingOnNavigation';
 
@@ -48,6 +49,7 @@ export default function AppLayout(): ReactElement {
 						</span>
 					</Link>
 					<MainNav />
+					{layout === 'app' && <StorageMeter />}
 					<div className="sidebar-foot">
 						<p role="status" className="api-status" data-state={apiHealth.status}>
 							{describeApiHealth(apiHealth, t)}

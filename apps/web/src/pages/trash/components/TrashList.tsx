@@ -6,6 +6,7 @@ import type { TrashEntry } from '@archeion/shared';
 
 import NodeIcon from '@/components/files/NodeIcon';
 import { formatBytes } from '@/lib/formatBytes';
+import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
 type TrashListProps = {
 	readonly entries: ReadonlyArray<TrashEntry>;
@@ -20,7 +21,8 @@ type TrashRowProps = {
 	readonly onToggle: (entry: TrashEntry) => void;
 	readonly onRestore: (entry: TrashEntry) => void;
 	readonly locale: string;
-	readonly dateFormat: Intl.DateTimeFormat;
+	readonly now: Date;
+	readonly fullDateFormat: Intl.DateTimeFormat;
 };
 
 const ICON_SIZE = 16;
@@ -28,7 +30,8 @@ const ICON_SIZE = 16;
 export default function TrashList({ entries, selected, onToggle, onRestore }: TrashListProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const now = new Date();
 
 	return (
 		<table className="node-table">
@@ -56,7 +59,8 @@ export default function TrashList({ entries, selected, onToggle, onRestore }: Tr
 						onToggle={onToggle}
 						onRestore={onRestore}
 						locale={locale}
-						dateFormat={dateFormat}
+						now={now}
+						fullDateFormat={fullDateFormat}
 					/>
 				))}
 			</tbody>
@@ -64,11 +68,12 @@ export default function TrashList({ entries, selected, onToggle, onRestore }: Tr
 	);
 }
 
-function TrashRow({ entry, isSelected, onToggle, onRestore, locale, dateFormat }: TrashRowProps): ReactElement {
+function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDateFormat }: TrashRowProps): ReactElement {
 	const { t } = useTranslation();
 	const { node } = entry;
 	const size = node.kind === 'file' ? formatBytes(node.sizeBytes, locale) : null;
-	const trashedAt = dateFormat.format(new Date(entry.trashedAt));
+	const trashedDate = new Date(entry.trashedAt);
+	const trashedAt = formatRelativeDate(trashedDate, now, locale);
 
 	return (
 		<tr>
@@ -82,13 +87,17 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, dateFormat }
 						<span className="node-meta">
 							{t(`trash.kind.${node.kind}`)}
 							{size !== null && ` · ${size}`}
-							{` · ${t('trash.trashedAt', { date: trashedAt })}`}
+							{` · ${trashedAt}`}
 						</span>
 					</span>
 				</label>
 			</th>
-			<td className="column-numeric">{size}</td>
-			<td className="column-numeric">{trashedAt}</td>
+			<td className="column-numeric">{size ?? <span aria-hidden="true">—</span>}</td>
+			<td className="column-numeric">
+				<time dateTime={entry.trashedAt} title={fullDateFormat.format(trashedDate)}>
+					{trashedAt}
+				</time>
+			</td>
 			<td className="column-actions">
 				<button
 					type="button"

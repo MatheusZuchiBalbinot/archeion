@@ -1,3 +1,4 @@
+import type { GetUsage } from '../../application/account/getUsage';
 import type { AuthenticateSession } from '../../application/auth/authenticateSession';
 import type { CompleteSignIn } from '../../application/auth/completeSignIn';
 import type { IdentityProvider } from '../../application/auth/identityProvider';
@@ -26,6 +27,7 @@ export type AppServices = {
 	readonly authenticateSession: AuthenticateSession;
 	readonly signOut: SignOut;
 	readonly signOutEverywhere: SignOutEverywhere;
+	readonly getUsage: GetUsage;
 	readonly createFolder: CreateFolder;
 	readonly listFolderChildren: ListFolderChildren;
 	readonly getFolderPath: GetFolderPath;

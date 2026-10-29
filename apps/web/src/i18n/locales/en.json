@@ -58,6 +58,7 @@
 		"rename": "Rename",
 		"move": "Move",
 		"download": "Download",
+		"downloadLabel": "Download {{name}}",
 		"trash": "Move to trash",
 		"nameDialog": {
 			"createTitle": "New folder",
@@ -104,8 +105,7 @@
 		"choose": "Upload files",
 		"heading": "Uploads",
 		"progressLabel": "Uploading {{name}}",
-		"destination": "to {{folder}}",
-		"clearFinished": "Clear finished",
+		"destination": "in {{folder}}",
 		"status": {
 			"waiting": "Waiting",
 			"sending": "Uploading… {{progress, number(style: percent)}}",
@@ -127,6 +127,15 @@
 		"announce": {
 			"done": "“{{name}}” uploaded.",
 			"failed": "“{{name}}” was not uploaded. {{reason}}"
+		},
+		"listToggle": "Upload list",
+		"close": "Close uploads",
+		"summary": {
+			"active_one": "Uploading {{count}} file",
+			"active_other": "Uploading {{count}} files",
+			"done_one": "{{count}} file uploaded",
+			"done_other": "{{count}} files uploaded",
+			"someFailed": "{{done}} of {{total}} uploaded"
 		}
 	},
 	"trash": {
@@ -139,9 +148,8 @@
 			"file": "File"
 		},
 		"columns": {
-			"trashedAt": "In the trash since"
+			"trashedAt": "Trashed"
 		},
-		"trashedAt": "in the trash since {{date}}",
 		"restore": "Restore",
 		"restoreLabel": "Restore {{name}}",
 		"restoreSelected_zero": "Restore selected",
@@ -176,6 +184,12 @@
 			"emptied_one": "Trash emptied: {{count}} item deleted.",
 			"emptied_other": "Trash emptied: {{count}} items deleted."
 		}
+	},
+	"storage": {
+		"label": "Storage used",
+		"bytes": "{{used}} of {{quota}}",
+		"items_one": "{{count, number}} of {{limit, number}} item",
+		"items_other": "{{count, number}} of {{limit, number}} items"
 	},
 	"shares": {
 		"share": "Share",

@@ -6,6 +6,7 @@ export const API_PATHS = {
 	signOut: '/api/auth/logout',
 	signOutEverywhere: '/api/auth/logout-all',
 	me: '/api/me',
+	meUsage: '/api/me/usage',
 	folders: '/api/folders',
 	folderChildren: '/api/folders/:folderId/children',
 	folderPath: '/api/folders/:folderId/path',

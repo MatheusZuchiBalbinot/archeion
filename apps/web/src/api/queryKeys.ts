@@ -5,6 +5,8 @@ export const QUERY_KEYS = {
 	me: ['me'],
 	folders: ['folders'],
 	trash: ['trash'],
+	// Under `folders`: whatever changes the drive refreshes it as well.
+	usage: ['folders', 'usage'],
 	folderChildren: (folderId: string) => ['folders', folderId, 'children'] as const,
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
 	shareLinks: (fileId: string) => ['shareLinks', fileId] as const,

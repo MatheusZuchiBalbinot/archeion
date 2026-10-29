@@ -63,7 +63,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 // Everything registered here needs a signed-in person.
 async function registerSessionScope(scope: FastifyInstance, services: AppServices): Promise<void> {
 	requireSession(scope, services.authenticateSession);
-	await scope.register(sessionRoutes, { identityProvider: services.identityProvider, signOutEverywhere: services.signOutEverywhere });
+	await scope.register(sessionRoutes, services);
 	await scope.register(folderRoutes, services);
 	await scope.register(uploadRoutes, services);
 	await scope.register(trashRoutes, services);

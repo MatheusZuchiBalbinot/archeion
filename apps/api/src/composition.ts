@@ -1,5 +1,6 @@
 import type pg from 'pg';
 
+import { buildGetUsage } from './application/account/getUsage';
 import { buildAuthenticateSession } from './application/auth/authenticateSession';
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
@@ -22,6 +23,7 @@ import { buildListTrash } from './application/trash/listTrash';
 import { buildMoveToTrash } from './application/trash/moveToTrash';
 import { buildPurgeObjectDeletions, type PurgeObjectDeletions } from './application/trash/purgeObjectDeletions';
 import { buildRestoreFromTrash } from './application/trash/restoreFromTrash';
+import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
@@ -71,6 +73,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		authenticateSession: buildAuthenticateSession(sessions),
 		signOut: buildSignOut(signOutDependencies),
 		signOutEverywhere: buildSignOutEverywhere(signOutDependencies),
+		getUsage: buildGetUsage(createUsageReader(database)),
 		createFolder: buildCreateFolder(nodes),
 		listFolderChildren: buildListFolderChildren(nodes),
 		getFolderPath: buildGetFolderPath(nodes),

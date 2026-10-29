@@ -8,7 +8,6 @@ import type { FileDto, FolderDto, NodeDto, NodeName } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { ROUTES } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
-import UploadPanel from '@/components/uploads/UploadPanel';
 import { useUploads } from '@/components/uploads/uploadsContext';
 import { isRootFolder } from '@/domain/folders';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -157,7 +156,6 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 					onDragLeave={fileDrop.onDragLeave}
 					onDrop={fileDrop.onDrop}
 				>
-					<UploadPanel currentFolderId={folderId} />
 					<div className="card">
 						<FolderChildrenSection caption={t('folders.tableCaption', { name: title })} listing={listing} actions={nodeActions} />
 					</div>

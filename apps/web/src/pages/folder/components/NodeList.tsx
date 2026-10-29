@@ -10,6 +10,7 @@ import { folderRoute } from '@/app/routes';
 import NodeIcon from '@/components/files/NodeIcon';
 import Menu, { type MenuItem } from '@/components/ui/Menu';
 import { formatBytes } from '@/lib/formatBytes';
+import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
 export type NodeActions = {
 	readonly onRename: (node: NodeDto) => void;
@@ -29,7 +30,8 @@ type NodeRowProps = {
 	readonly node: NodeDto;
 	readonly actions: NodeActions;
 	readonly locale: string;
-	readonly dateFormat: Intl.DateTimeFormat;
+	readonly now: Date;
+	readonly fullDateFormat: Intl.DateTimeFormat;
 };
 
 const ICON_SIZE = 16;
@@ -37,7 +39,8 @@ const ICON_SIZE = 16;
 export default function NodeList({ caption, nodes, actions }: NodeListProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const now = new Date();
 
 	return (
 		<table className="node-table">
@@ -58,16 +61,17 @@ export default function NodeList({ caption, nodes, actions }: NodeListProps): Re
 			</thead>
 			<tbody>
 				{nodes.map((node) => (
-					<NodeRow key={node.id} node={node} actions={actions} locale={locale} dateFormat={dateFormat} />
+					<NodeRow key={node.id} node={node} actions={actions} locale={locale} now={now} fullDateFormat={fullDateFormat} />
 				))}
 			</tbody>
 		</table>
 	);
 }
 
-function NodeRow({ node, actions, locale, dateFormat }: NodeRowProps): ReactElement {
+function NodeRow({ node, actions, locale, now, fullDateFormat }: NodeRowProps): ReactElement {
 	const { t } = useTranslation();
-	const modified = dateFormat.format(new Date(node.updatedAt));
+	const updatedAt = new Date(node.updatedAt);
+	const modified = formatRelativeDate(updatedAt, now, locale);
 	const size = node.kind === 'file' ? formatBytes(node.sizeBytes, locale) : null;
 	// On narrow screens the size and date columns give way to this line under the name.
 	const meta = size === null ? modified : `${size} · ${modified}`;
@@ -83,14 +87,26 @@ function NodeRow({ node, actions, locale, dateFormat }: NodeRowProps): ReactElem
 								{node.name}
 							</Link>
 						) : (
-							<span className="node-label">{node.name}</span>
+							// Like opening it: a file's name downloads it.
+							<button
+								type="button"
+								className="node-link node-button"
+								aria-label={t('folders.downloadLabel', { name: node.name })}
+								onClick={() => actions.onDownload(node)}
+							>
+								{node.name}
+							</button>
 						)}
 						<span className="node-meta">{meta}</span>
 					</span>
 				</div>
 			</th>
-			<td className="column-numeric">{size}</td>
-			<td className="column-numeric">{modified}</td>
+			<td className="column-numeric">{size ?? <span aria-hidden="true">—</span>}</td>
+			<td className="column-numeric">
+				<time dateTime={node.updatedAt} title={fullDateFormat.format(updatedAt)}>
+					{modified}
+				</time>
+			</td>
 			<td className="column-actions">
 				<Menu
 					label={t('folders.actionsLabel', { name: node.name })}

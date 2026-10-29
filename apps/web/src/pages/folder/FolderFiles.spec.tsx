@@ -164,9 +164,9 @@ describe('files in a folder', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('uploads.clearFinished') }));
+		await user.click(await screen.findByRole('button', { name: i18n.t('uploads.close') }));
 
-		expect(screen.queryByRole('heading', { name: i18n.t('uploads.heading') })).toBeNull();
+		expect(screen.queryByRole('region', { name: i18n.t('uploads.heading') })).toBeNull();
 	});
 
 	it('follows the download link the API signs', async () => {

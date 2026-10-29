@@ -2,6 +2,7 @@ import { and, eq, lt, sql } from 'drizzle-orm';
 
 import type { UserId } from '@archeion/shared';
 
+import type { AccountCounters, UsageReader } from '../../application/account/getUsage';
 import { ItemLimitReachedError, QuotaExceededError } from '../../domain/errors';
 import type { Database } from './database';
 import { users } from './schema';
@@ -82,4 +83,25 @@ export async function releaseUploads(executor: Executor, release: Release): Prom
 	const counters = { itemCount: sql`${users.itemCount} - ${release.items}`, reservedBytes: sql`${users.reservedBytes} - ${release.reservedBytes}` };
 
 	await executor.update(users).set(counters).where(eq(users.id, release.ownerId));
+}
+
+/**
+ * Reads the counters the limits are checked against, for showing them.
+ */
+export function createUsageReader(executor: Executor): UsageReader {
+	return {
+		async readCounters(ownerId: UserId): Promise<AccountCounters> {
+			const [owner] = await executor
+				.select({ itemCount: users.itemCount, usedBytes: sql<number>`${users.usedBytes} + ${users.reservedBytes}`.mapWith(Number) })
+				.from(users)
+				.where(eq(users.id, ownerId));
+
+			// The session that called this belongs to the user, so the row is there.
+			if (owner === undefined) {
+				throw new Error('The signed-in user has no account row');
+			}
+
+			return owner;
+		},
+	};
 }

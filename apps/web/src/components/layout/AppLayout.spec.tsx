@@ -1,9 +1,9 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath } from '@archeion/shared';
+import { API_PATHS, fillApiPath, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
 
 import { ROUTES } from '@/app/routes';
 import { STORAGE_KEYS } from '@/app/storageKeys';
@@ -79,6 +79,18 @@ describe('AppLayout', () => {
 		renderRoute(UNKNOWN_PATH);
 
 		expect(await screen.findByText(i18n.t('layout.apiHealth.ready', { version: TEST_API_VERSION }))).toBeDefined();
+	});
+
+	it('shows how much of the account is taken', async () => {
+		const usage = { usedBytes: 1536, quotaBytes: USER_QUOTA_BYTES, itemCount: 3, itemLimit: MAX_ITEMS_PER_USER };
+
+		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
+		renderRoute(ROUTES.home);
+
+		const storage = await screen.findByRole('region', { name: i18n.t('storage.label') });
+
+		expect(within(storage).getByText(i18n.t('storage.bytes', { used: '1,5 kB', quota: '1 GB' }))).toBeDefined();
+		expect(within(storage).getByText(i18n.t('storage.items', { count: 3, limit: MAX_ITEMS_PER_USER }))).toBeDefined();
 	});
 
 	it('shows who is signed in and signs them out to the sign-in page', async () => {
