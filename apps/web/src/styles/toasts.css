@@ -52,3 +52,10 @@
 	width: 1.75rem;
 	min-height: 1.75rem;
 }
+
+.toast-action {
+	min-height: 1.75rem;
+	padding: 0.125rem 0.5rem;
+	color: var(--primary);
+	font-weight: 600;
+}

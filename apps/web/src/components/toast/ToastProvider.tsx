@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
 
-import { ToastContext, type ToastInput } from './toastContext';
+import { ToastContext, type ToastAction, type ToastInput } from './toastContext';
 import { useAutoDismiss } from './useAutoDismiss';
 
 type Toast = ToastInput & { readonly id: number };
@@ -61,16 +61,28 @@ export default function ToastProvider({ children }: { readonly children: ReactNo
 
 function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 	const { t } = useTranslation();
-	const delayMs = toast.tone === 'success' ? SUCCESS_DURATION_MS : null;
+	// A toast that offers an action stays until it is used or closed: a time limit on "Undo" would
+	// take it away from whoever reads or reaches it slowly (WCAG 2.2.1).
+	const delayMs = toast.tone === 'success' && toast.action === undefined ? SUCCESS_DURATION_MS : null;
 
 	useAutoDismiss(() => onDismiss(toast.id), delayMs);
 
 	const ToneIcon = toast.tone === 'success' ? CircleCheck : CircleAlert;
 
+	function runAction(action: ToastAction | undefined): void {
+		onDismiss(toast.id);
+		action?.onAction();
+	}
+
 	return (
 		<div className={`toast toast-${toast.tone}`}>
 			<ToneIcon size={TONE_ICON_SIZE} aria-hidden="true" />
 			<p>{toast.message}</p>
+			{toast.action !== undefined && (
+				<button type="button" className="button button-quiet toast-action" onClick={() => runAction(toast.action)}>
+					{toast.action.label}
+				</button>
+			)}
 			<IconButton label={t('toast.dismiss')} icon={X} onClick={() => onDismiss(toast.id)} />
 		</div>
 	);

@@ -6,6 +6,7 @@ import type { NodeDto, NodeName } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
 import { useFolderMutations } from '@/hooks/useFolderMutations';
+import { useUndo } from '@/hooks/useUndo';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import MoveNodeDialog from './MoveNodeDialog';
@@ -27,6 +28,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	const { showToast } = useToast();
 	const folderMutations = useFolderMutations();
 	const bulkActions = useBulkActions();
+	const undo = useUndo();
 
 	async function handleRename(node: NodeDto, name: NodeName): Promise<ApiResult<NodeDto>> {
 		const result = await folderMutations.update(node.id, { name });
@@ -54,7 +56,11 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 
 		if (result.ok) {
 			onClose();
-			showToast({ tone: 'success', message: t(`folders.toasts.moved.${result.data.kind}`, { name: result.data.name }) });
+			showToast({
+				tone: 'success',
+				message: t(`folders.toasts.moved.${result.data.kind}`, { name: result.data.name }),
+				action: undo.undoMove([node]),
+			});
 		}
 
 		return result;

@@ -367,7 +367,10 @@
 		"badge": "compartilhado"
 	},
 	"toast": {
-		"dismiss": "Fechar"
+		"dismiss": "Fechar",
+		"undo": "Desfazer",
+		"undone": "Desfeito.",
+		"undoFailed": "Não foi possível desfazer: algo com o mesmo nome já ocupa o lugar."
 	},
 	"notFound": {
 		"title": "Página não encontrada",

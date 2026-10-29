@@ -2,9 +2,16 @@ import { createContext, useContext } from 'react';
 
 export type ToastTone = 'success' | 'error';
 
+// One thing the toast offers to do, such as undoing what it reports.
+export type ToastAction = {
+	readonly label: string;
+	readonly onAction: () => void;
+};
+
 export type ToastInput = {
 	readonly tone: ToastTone;
 	readonly message: string;
+	readonly action?: ToastAction;
 };
 
 export type ToastApi = {

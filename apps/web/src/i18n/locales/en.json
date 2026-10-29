@@ -367,7 +367,10 @@
 		"badge": "shared"
 	},
 	"toast": {
-		"dismiss": "Dismiss"
+		"dismiss": "Dismiss",
+		"undo": "Undo",
+		"undone": "Undone.",
+		"undoFailed": "Could not undo: something with the same name is already there."
 	},
 	"notFound": {
 		"title": "Page not found",

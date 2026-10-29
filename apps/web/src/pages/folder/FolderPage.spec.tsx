@@ -235,6 +235,21 @@ describe('FolderPage', () => {
 			expect(findRequest(api, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: HOME.id }))).toBeDefined();
 		});
 
+		it('brings them back from the trash with the toast’s Undo', async () => {
+			const restore: MockRoutes = { [`POST ${API_PATHS.trashRestore}`]: () => okResponse({ items: [] }) };
+			const api = mockDrive({ extraRoutes: { ...trashRoutes(), ...restore } });
+
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+
+			await pickRowAction(user, 'Casa', i18n.t('folders.trash'));
+			await user.click(await screen.findByRole('button', { name: i18n.t('toast.undo') }));
+
+			expect(await screen.findByText(i18n.t('toast.undone'))).toBeDefined();
+			expect(findRequest(api, 'POST', API_PATHS.trashRestore)?.body).toEqual({ items: [{ batchId: '01900000-0000-7000-8000-0000000000aa' }] });
+		});
+
 		it('marks the select-all box as mixed while only some are selected, and clears on Escape', async () => {
 			mockDrive();
 			renderRoute(ROUTES.home);
