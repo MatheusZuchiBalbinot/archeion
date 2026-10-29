@@ -3,6 +3,8 @@ import { useId, useRef, type ReactElement, type ReactNode, type SyntheticEvent }
 import { useModalDialog } from './useModalDialog';
 
 type DialogProps = {
+	// "wide" for content that needs the screen, such as an image.
+	readonly size?: 'regular' | 'wide';
 	readonly title: string;
 	readonly onClose: () => void;
 	readonly children: ReactNode;
@@ -12,7 +14,7 @@ type DialogProps = {
  * A modal dialog on the native `<dialog>`. It is open while mounted: the parent closes it by not
  * rendering it, and Escape asks the parent to do so through `onClose`.
  */
-export default function Dialog({ title, onClose, children }: DialogProps): ReactElement {
+export default function Dialog({ title, onClose, children, size = 'regular' }: DialogProps): ReactElement {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const titleId = useId();
 
@@ -25,7 +27,7 @@ export default function Dialog({ title, onClose, children }: DialogProps): React
 	}
 
 	return (
-		<dialog ref={dialogRef} className="dialog" aria-modal="true" aria-labelledby={titleId} onCancel={handleCancel}>
+		<dialog ref={dialogRef} className="dialog" data-size={size} aria-modal="true" aria-labelledby={titleId} onCancel={handleCancel}>
 			<h2 id={titleId}>{title}</h2>
 			{children}
 		</dialog>

@@ -269,6 +269,24 @@ describe('files in a folder', () => {
 		expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: CONTRACT.id }))?.body).toEqual({ parentId: WORK.id });
 	});
 
+	it('opens an image in the viewer, which walks the folder’s images with the arrow keys', async () => {
+		const beach = file('01900000-0000-7000-8000-000000000041', ROOT_FOLDER_ID, 'praia.png', 2048);
+		const mountain = file('01900000-0000-7000-8000-000000000042', ROOT_FOLDER_ID, 'serra.png', 2048);
+
+		mockDrive({ files: [CONTRACT, beach, mountain] });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
+
+		expect(screen.getByRole('dialog', { name: 'praia.png' })).toBeDefined();
+		expect(screen.getByText(i18n.t('viewer.position', { current: 1, total: 2 }))).toBeDefined();
+		await user.keyboard('{ArrowRight}');
+		expect(screen.getByRole('dialog', { name: 'serra.png' })).toBeDefined();
+		expect(screen.getByRole('button', { name: i18n.t('viewer.next') }).hasAttribute('disabled')).toBe(true);
+	});
+
 	it('follows the download link the API signs', async () => {
 		const routes = { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }) };
 

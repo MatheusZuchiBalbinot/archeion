@@ -34,9 +34,9 @@ export default function LocatedView({ title, description, caption, source, empty
 	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show });
 	const located = useLocatedNodes(source);
 	const nodes = located.status === 'ready' ? located.items.map((item) => item.node) : [];
+	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes });
 	const bulkSelectionInput: BulkSelectionInput = {
 		nodes,
 		isDialogOpen: dialog !== null || details.isOpen,

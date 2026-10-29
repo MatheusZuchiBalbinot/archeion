@@ -92,6 +92,13 @@
 			"other": "Arquivo"
 		}
 	},
+	"viewer": {
+		"openLabel": "Abrir {{name}}",
+		"previous": "Anterior",
+		"next": "Próxima",
+		"position": "{{current}} de {{total}}",
+		"close": "Fechar"
+	},
 	"newMenu": {
 		"label": "Novo",
 		"target": "Em {{folder}}"

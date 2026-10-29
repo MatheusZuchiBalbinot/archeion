@@ -44,7 +44,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const { enqueue } = useUploads();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show });
+	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: listing.status === 'ready' ? listing.nodes : [] });
 	const title = describeTitle(path);
 	const fileDrop = useFileDrop((files) => enqueue(files, { folderId, folderName: title }));
 	const isRoot = path.status === 'ready' && isRootFolder(path.folder);

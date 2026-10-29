@@ -13,6 +13,8 @@ export type NodeActions = {
 	readonly onShare: (file: FileDto) => void;
 	readonly onToggleStar: (node: NodeDto) => void;
 	readonly onShowDetails: (node: NodeDto) => void;
+	// Opening a file: an image shows in the viewer, anything else downloads.
+	readonly onOpen: (file: FileDto) => void;
 };
 
 /**

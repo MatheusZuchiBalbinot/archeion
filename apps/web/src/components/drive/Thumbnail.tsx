@@ -1,11 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
 
 import type { FileDto } from '@archeion/shared';
 
-import { getDownloadLink } from '@/api/filesApi';
-import { QUERY_KEYS } from '@/api/queryKeys';
 import { fileCategoryOf } from '@/domain/fileCategory';
+import { useImageUrl } from '@/hooks/useImageUrl';
 import { useInView } from '@/hooks/useInView';
 
 import NodeIcon from './NodeIcon';
@@ -14,9 +12,6 @@ type ThumbnailProps = {
 	readonly file: FileDto;
 	readonly iconSize: number;
 };
-
-// The signed link lasts five minutes; a loaded image stays on screen past that.
-const LINK_STALE_MS = 4 * 60 * 1000;
 
 /**
  * An image file shows itself; any other file, an image that fails to load or one not near the
@@ -28,14 +23,7 @@ export default function Thumbnail({ file, iconSize }: ThumbnailProps): ReactElem
 	const isImage = fileCategoryOf(file.name) === 'image';
 	const [frameRef, isInView] = useInView<HTMLSpanElement>();
 	const [hasFailed, setHasFailed] = useState(false);
-	const link = useQuery({
-		queryKey: QUERY_KEYS.thumbnail(file.id, file.updatedAt),
-		queryFn: () => getDownloadLink(file.id),
-		enabled: isImage && isInView,
-		staleTime: LINK_STALE_MS,
-		refetchOnWindowFocus: false,
-	});
-	const url = link.data?.ok === true ? link.data.data.url : null;
+	const url = useImageUrl(file, isImage && isInView);
 	const canShowImage = url !== null && !hasFailed;
 
 	return (

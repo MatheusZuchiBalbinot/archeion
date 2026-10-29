@@ -92,6 +92,13 @@
 			"other": "File"
 		}
 	},
+	"viewer": {
+		"openLabel": "Open {{name}}",
+		"previous": "Previous",
+		"next": "Next",
+		"position": "{{current}} of {{total}}",
+		"close": "Close"
+	},
 	"newMenu": {
 		"label": "New",
 		"target": "In {{folder}}"

@@ -5,10 +5,12 @@ import type { NodeDto, NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
+import { useFileDownload } from '@/hooks/useFileDownload';
 import { useFolderMutations } from '@/hooks/useFolderMutations';
 import { useUndo } from '@/hooks/useUndo';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
+import ImageViewer from './ImageViewer';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
 import ShareDialog from './ShareDialog';
@@ -29,6 +31,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	const folderMutations = useFolderMutations();
 	const bulkActions = useBulkActions();
 	const undo = useUndo();
+	const download = useFileDownload();
 
 	async function handleRename(node: NodeDto, name: NodeName): Promise<ApiResult<NodeDto>> {
 		const result = await folderMutations.update(node.id, { name });
@@ -92,6 +95,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			);
 		case 'share':
 			return <ShareDialog file={dialog.file} onClose={onClose} />;
+		case 'view':
+			return <ImageViewer images={dialog.images} startIndex={dialog.startIndex} onDownload={download} onClose={onClose} />;
 		default:
 			return assertUnreachable(dialog);
 	}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { folderRoute } from '@/app/routes';
+import { fileCategoryOf } from '@/domain/fileCategory';
 
 import type { DriveItem } from './driveItem';
 import type { NodeActions } from './nodeActions';
@@ -22,6 +23,8 @@ const BADGE_SIZE = 13;
 export default function ItemName({ item, actions }: ItemNameProps): ReactElement {
 	const { t } = useTranslation();
 	const { node } = item;
+	// An image opens in the viewer; any other file downloads.
+	const isImage = node.kind === 'file' && fileCategoryOf(node.name) === 'image';
 
 	return (
 		<span className="item-name">
@@ -33,8 +36,8 @@ export default function ItemName({ item, actions }: ItemNameProps): ReactElement
 				<button
 					type="button"
 					className="node-link node-button"
-					aria-label={t('folders.downloadLabel', { name: node.name })}
-					onClick={() => actions.onDownload(node)}
+					aria-label={t(isImage ? 'viewer.openLabel' : 'folders.downloadLabel', { name: node.name })}
+					onClick={() => actions.onOpen(node)}
 				>
 					{node.name}
 				</button>
