@@ -2,12 +2,13 @@ import type { NodeId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { DriveNode } from '../../domain/nodes/node';
-import { decodeNodeCursor, encodeNodeCursor } from '../nodes/nodeCursor';
-import type { NodeRepository } from '../nodes/nodeRepository';
+import { decodeChildrenCursor, encodeChildrenCursor } from '../nodes/childrenCursor';
+import type { ChildrenOrder, NodeRepository } from '../nodes/nodeRepository';
 
 export type ListFolderChildrenInput = {
 	readonly ownerId: UserId;
 	readonly folderId: NodeId;
+	readonly order: ChildrenOrder;
 	readonly cursor: string | undefined;
 	readonly limit: number;
 };
@@ -21,7 +22,7 @@ export type ListFolderChildren = (input: ListFolderChildrenInput) => Promise<Fol
 
 export function buildListFolderChildren(nodes: NodeRepository): ListFolderChildren {
 	return async function listFolderChildren(input: ListFolderChildrenInput): Promise<FolderChildrenPage> {
-		const after = input.cursor === undefined ? null : decodeNodeCursor(input.cursor);
+		const after = input.cursor === undefined ? null : decodeChildrenCursor(input.cursor, input.order);
 		const folder = await nodes.findOwnedFolder(input.ownerId, input.folderId);
 
 		if (folder === null) {
@@ -29,12 +30,12 @@ export function buildListFolderChildren(nodes: NodeRepository): ListFolderChildr
 		}
 
 		// One extra row tells whether another page exists without a count query.
-		const query = { ownerId: input.ownerId, parentId: input.folderId, after, limit: input.limit + 1 };
+		const query = { ownerId: input.ownerId, parentId: input.folderId, order: input.order, after, limit: input.limit + 1 };
 		const entries = await nodes.listChildren(query);
 		const pageEntries = entries.slice(0, input.limit);
 		const lastEntry = pageEntries.at(-1);
 		const hasNextPage = entries.length > input.limit && lastEntry !== undefined;
-		const nextCursor = hasNextPage ? encodeNodeCursor(lastEntry.sortKey) : null;
+		const nextCursor = hasNextPage ? encodeChildrenCursor(input.order, lastEntry.sortKey) : null;
 
 		return { items: pageEntries.map((entry) => entry.node), nextCursor };
 	};

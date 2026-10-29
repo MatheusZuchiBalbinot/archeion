@@ -1,18 +1,32 @@
-import type { NodeId, NodeName, UserId } from '@archeion/shared';
+import type { NodeId, NodeName, SortDirection, SortField, UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 
-// Where a node sits in its folder's listing: folders first, then the database's lowercase
-// name, then the id.
+// Where a node sits in a listing by name: folders first, then the database's lowercase name,
+// then the id.
 export type NodeSortKey = {
 	readonly kindOrder: number;
 	readonly nameKey: string;
 	readonly id: NodeId;
 };
 
-export type NodeEntry = {
+export type ChildrenOrder = {
+	readonly field: SortField;
+	readonly direction: SortDirection;
+};
+
+// Where a node sits in its folder's listing under an order: folders first, then the sorted
+// field's value (as text, as the database wrote it), then the lowercase name and the id.
+export type ChildrenSortKey = {
+	readonly kindOrder: number;
+	readonly value: string;
+	readonly nameKey: string;
+	readonly id: NodeId;
+};
+
+export type ChildEntry = {
 	readonly node: DriveNode;
-	readonly sortKey: NodeSortKey;
+	readonly sortKey: ChildrenSortKey;
 };
 
 export type NewFolder = {
@@ -26,7 +40,8 @@ export type NewFolder = {
 export type ListChildrenQuery = {
 	readonly ownerId: UserId;
 	readonly parentId: NodeId;
-	readonly after: NodeSortKey | null;
+	readonly order: ChildrenOrder;
+	readonly after: ChildrenSortKey | null;
 	readonly limit: number;
 };
 
@@ -46,7 +61,7 @@ export interface NodeRepository {
 	// NameConflictError when it already has a node with that name, and ItemLimitReachedError
 	// when the owner is at the limit. No failure uses up a slot.
 	createFolder(folder: NewFolder): Promise<Folder>;
-	listChildren(query: ListChildrenQuery): Promise<ReadonlyArray<NodeEntry>>;
+	listChildren(query: ListChildrenQuery): Promise<ReadonlyArray<ChildEntry>>;
 	// From the root down to the folder; empty when the folder is not the owner's.
 	listAncestry(ownerId: UserId, folderId: NodeId): Promise<ReadonlyArray<Folder>>;
 	// Null when the node is not the owner's, is in the trash, or is the root (which has no star).

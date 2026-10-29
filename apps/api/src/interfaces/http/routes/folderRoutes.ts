@@ -3,6 +3,7 @@ import type { z } from 'zod';
 
 import {
 	API_PATHS,
+	childrenQuerySchema,
 	createFolderRequestSchema,
 	folderParamsSchema,
 	folderPathSchema,
@@ -10,7 +11,6 @@ import {
 	nodePageSchema,
 	nodeParamsSchema,
 	nodeSchema,
-	pageQuerySchema,
 	updateNodeRequestSchema,
 	type FolderDto,
 	type FolderPath,
@@ -34,7 +34,7 @@ export type FolderRoutesOptions = {
 
 // Fastify validates with these schemas before the handler runs, and hands it the parsed values.
 type CreateFolderRoute = { Body: z.output<typeof createFolderRequestSchema> };
-type ListChildrenRoute = { Params: z.output<typeof folderParamsSchema>; Querystring: z.output<typeof pageQuerySchema> };
+type ListChildrenRoute = { Params: z.output<typeof folderParamsSchema>; Querystring: z.output<typeof childrenQuerySchema> };
 type FolderPathRoute = { Params: z.output<typeof folderParamsSchema> };
 type UpdateNodeRoute = { Params: z.output<typeof nodeParamsSchema>; Body: z.output<typeof updateNodeRequestSchema> };
 
@@ -46,7 +46,7 @@ const HTTP_CREATED = 201;
  */
 export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOptions): Promise<void> {
 	const createSchema = { body: createFolderRequestSchema, response: { [HTTP_CREATED]: folderSchema } };
-	const listSchema = { params: folderParamsSchema, querystring: pageQuerySchema, response: { 200: nodePageSchema } };
+	const listSchema = { params: folderParamsSchema, querystring: childrenQuerySchema, response: { 200: nodePageSchema } };
 	const pathSchema = { params: folderParamsSchema, response: { 200: folderPathSchema } };
 	const updateSchema = { params: nodeParamsSchema, body: updateNodeRequestSchema, response: { 200: nodeSchema } };
 
@@ -66,8 +66,9 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 
 	async function handleListChildren(request: FastifyRequest<ListChildrenRoute>): Promise<NodePage> {
 		const { id: ownerId } = getCurrentUser(request);
-		const { cursor, limit } = request.query;
-		const page = await options.listFolderChildren({ ownerId, folderId: request.params.folderId, cursor, limit });
+		const { cursor, limit, sort, direction } = request.query;
+		const listInput = { ownerId, folderId: request.params.folderId, order: { field: sort, direction }, cursor, limit };
+		const page = await options.listFolderChildren(listInput);
 
 		return { items: page.items.map(toNodeDto), nextCursor: page.nextCursor };
 	}

@@ -13,7 +13,9 @@ import {
 	type FolderDto,
 } from '@archeion/shared';
 
+import { createApiActions, type ApiActions } from '../../../test/apiActions';
 import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
+import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
 type Person = {
 	readonly id: string;
@@ -128,6 +130,66 @@ describe('folders', () => {
 		} while (cursor !== null);
 
 		expect(listed).toEqual(['Alfa', 'bravo', 'Charlie', 'delta', 'eco', 'Foxtrot', 'golf']);
+	});
+
+	describe('in another order', () => {
+		let actions: ApiActions;
+
+		// Two folders and three files of different sizes, uploaded one after the other.
+		beforeEach(async () => {
+			actions = createApiActions(testApp);
+			await createFolder(ana, ana.rootFolderId, 'Zulu');
+			await createFolder(ana, ana.rootFolderId, 'alfa');
+			await actions.uploadFile(ana, ana.rootFolderId, 'pequeno.txt', SAMPLE_FILES.text);
+			await actions.uploadFile(ana, ana.rootFolderId, 'grande.zip', SAMPLE_FILES.zip);
+			await actions.uploadFile(ana, ana.rootFolderId, 'medio.pdf', SAMPLE_FILES.pdf);
+		});
+
+		async function listAll(query: Record<string, string>): Promise<ReadonlyArray<string>> {
+			const listed: string[] = [];
+			let cursor: string | null = null;
+
+			do {
+				const pageQuery: Record<string, string> = cursor === null ? { ...query, limit: '2' } : { ...query, limit: '2', cursor };
+				const page = nodePageSchema.parse((await getChildren(ana, ana.rootFolderId, pageQuery)).json());
+
+				listed.push(...page.items.map((item) => item.name));
+				cursor = page.nextCursor;
+			} while (cursor !== null);
+
+			return listed;
+		}
+
+		it('keeps folders first and sorts the files by size, page by page', async () => {
+			const bySize = [SAMPLE_FILES.text, SAMPLE_FILES.zip, SAMPLE_FILES.pdf].map((bytes) => bytes.byteLength);
+
+			expect(new Set(bySize).size).toBe(bySize.length);
+			// Folders have no size: they tie, and the name breaks the tie in the same direction.
+			expect(await listAll({ sort: 'size', direction: 'desc' })).toEqual(['Zulu', 'alfa', ...namesBySizeDescending()]);
+		});
+
+		it('sorts by last change, newest first, and by name backwards', async () => {
+			expect(await listAll({ sort: 'modified', direction: 'desc' })).toEqual(['alfa', 'Zulu', 'medio.pdf', 'grande.zip', 'pequeno.txt']);
+			expect(await listAll({ sort: 'name', direction: 'desc' })).toEqual(['Zulu', 'alfa', 'pequeno.txt', 'medio.pdf', 'grande.zip']);
+		});
+
+		it('refuses a cursor made for another order', async () => {
+			const firstPage = nodePageSchema.parse((await getChildren(ana, ana.rootFolderId, { sort: 'size', direction: 'desc', limit: '2' })).json());
+			const response = await getChildren(ana, ana.rootFolderId, { sort: 'name', limit: '2', cursor: firstPage.nextCursor ?? '' });
+
+			expect(response.statusCode).toBe(400);
+			expect(errorCodeOf(response)).toBe('invalid_cursor');
+		});
+
+		function namesBySizeDescending(): ReadonlyArray<string> {
+			const files = [
+				['pequeno.txt', SAMPLE_FILES.text.byteLength],
+				['grande.zip', SAMPLE_FILES.zip.byteLength],
+				['medio.pdf', SAMPLE_FILES.pdf.byteLength],
+			] as const;
+
+			return files.toSorted((left, right) => right[1] - left[1]).map(([name]) => name);
+		}
 	});
 
 	it.each([

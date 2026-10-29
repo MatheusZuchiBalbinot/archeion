@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { nodeIdSchema } from './ids';
 import { nodeNameSchema } from './nodeName';
+import { pageQuerySchema } from './pagination';
 
 export type FolderDto = z.infer<typeof folderSchema>;
 
@@ -17,6 +18,12 @@ export type FolderPath = z.infer<typeof folderPathSchema>;
 export type CreateFolderRequest = z.input<typeof createFolderRequestSchema>;
 
 export type UpdateNodeRequest = z.input<typeof updateNodeRequestSchema>;
+
+export type SortField = z.infer<typeof sortFieldSchema>;
+
+export type SortDirection = z.infer<typeof sortDirectionSchema>;
+
+export type ChildrenQuery = z.output<typeof childrenQuerySchema>;
 
 const nodeFields = {
 	id: nodeIdSchema,
@@ -36,7 +43,14 @@ export const fileSchema = z.object({ kind: z.literal('file'), ...nodeFields, siz
 
 export const nodeSchema = z.discriminatedUnion('kind', [folderSchema, fileSchema]);
 
-// Folders first, then files, each by name.
+export const sortFieldSchema = z.enum(['name', 'modified', 'size']);
+
+export const sortDirectionSchema = z.enum(['asc', 'desc']);
+
+// A folder's listing: folders always first, then by the field asked for (by name unless told
+// otherwise), name and id breaking ties.
+export const childrenQuerySchema = pageQuerySchema.extend({ sort: sortFieldSchema.default('name'), direction: sortDirectionSchema.default('asc') });
+
 export const nodePageSchema = z.object({ items: z.array(nodeSchema), nextCursor: z.string().nullable() });
 
 // From the root down to the folder itself.

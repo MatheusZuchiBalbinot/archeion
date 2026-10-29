@@ -1,15 +1,16 @@
-import { and, asc, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
-import type { NodeId, UserId } from '@archeion/shared';
+import type { NodeId, SortField, UserId } from '@archeion/shared';
 
 import type {
+	ChildEntry,
+	ChildrenOrder,
+	ChildrenSortKey,
 	ListChildrenQuery,
 	NewFolder,
 	NodeChanges,
-	NodeEntry,
 	NodeRepository,
-	NodeSortKey,
 	NodeTransaction,
 } from '../../application/nodes/nodeRepository';
 import { NameConflictError, NotFoundError } from '../../domain/errors';
@@ -51,6 +52,20 @@ const ancestryRowSchema = z.object({
 });
 
 const existsRowSchema = z.object({ found: z.boolean() });
+
+// What each order sorts by inside its kind (a folder has no size: 0 leaves folders by name).
+const SORT_VALUES: Readonly<Record<SortField, SQL>> = {
+	name: sql`${nodes.nameKey}`,
+	modified: sql`${nodes.updatedAt}`,
+	size: sql`coalesce(${nodes.sizeBytes}, 0)`,
+};
+
+// A cursor carries the value as text; this reads it back as the column's type.
+const CURSOR_VALUE_CASTS: Readonly<Record<SortField, (value: string) => SQL>> = {
+	name: (value) => sql`${value}`,
+	modified: (value) => sql`${value}::timestamptz`,
+	size: (value) => sql`${value}::bigint`,
+};
 
 export function createNodeRepository(database: Database): NodeRepository {
 	return {
@@ -147,17 +162,19 @@ async function createFolder(database: Database, folder: NewFolder): Promise<Fold
 	}
 }
 
-async function listChildren(executor: Executor, query: ListChildrenQuery): Promise<ReadonlyArray<NodeEntry>> {
-	const isAfterCursor = query.after === null ? undefined : comesAfter(query.after);
+async function listChildren(executor: Executor, query: ListChildrenQuery): Promise<ReadonlyArray<ChildEntry>> {
+	const sortValue = SORT_VALUES[query.order.field];
+	const inDirection = query.order.direction === 'asc' ? asc : desc;
+	const isAfterCursor = query.after === null ? undefined : comesAfter(query.order, query.after);
 	const isListedChild = and(eq(nodes.ownerId, query.ownerId), eq(nodes.parentId, query.parentId), isVisible, isAfterCursor);
 	const rows = await executor
-		.select({ ...nodeColumns, kindOrder: nodes.kindOrder, nameKey: nodes.nameKey })
+		.select({ ...nodeColumns, kindOrder: nodes.kindOrder, nameKey: nodes.nameKey, sortValue: sql<string>`(${sortValue})::text` })
 		.from(nodes)
 		.where(isListedChild)
-		.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
+		.orderBy(asc(nodes.kindOrder), inDirection(sortValue), inDirection(nodes.nameKey), inDirection(nodes.id))
 		.limit(query.limit);
 
-	return rows.map(toNodeEntry);
+	return rows.map(toChildEntry);
 }
 
 async function listAncestry(executor: Executor, ownerId: UserId, folderId: NodeId): Promise<ReadonlyArray<Folder>> {
@@ -222,16 +239,20 @@ async function updateNode(executor: Executor, ownerId: UserId, nodeId: NodeId, c
 	}
 }
 
-// Keyset pagination: strictly after the last row of the previous page, in listing order. A row
-// comparison, which the (parent_id, kind_order, name_key, id) index serves directly.
-function comesAfter(sortKey: NodeSortKey): SQL {
-	return sql`(${nodes.kindOrder}, ${nodes.nameKey}, ${nodes.id}) > (${sortKey.kindOrder}, ${sortKey.nameKey}, ${sortKey.id}::uuid)`;
+// Keyset pagination: strictly after the last row of the previous page, in listing order. Folders
+// always come first, whatever the direction, so the kind is compared on its own.
+function comesAfter(order: ChildrenOrder, sortKey: ChildrenSortKey): SQL {
+	const operator = order.direction === 'asc' ? sql`>` : sql`<`;
+	const value = CURSOR_VALUE_CASTS[order.field](sortKey.value);
+	const isLaterInKind = sql`(${SORT_VALUES[order.field]}, ${nodes.nameKey}, ${nodes.id}) ${operator} (${value}, ${sortKey.nameKey}, ${sortKey.id}::uuid)`;
+
+	return sql`(${nodes.kindOrder} > ${sortKey.kindOrder} or (${nodes.kindOrder} = ${sortKey.kindOrder} and ${isLaterInKind}))`;
 }
 
-function toNodeEntry(row: NodeRow & { readonly kindOrder: number; readonly nameKey: string }): NodeEntry {
+function toChildEntry(row: NodeRow & { readonly kindOrder: number; readonly nameKey: string; readonly sortValue: string }): ChildEntry {
 	const node = toDriveNode(row);
 
-	return { node, sortKey: { kindOrder: row.kindOrder, nameKey: row.nameKey, id: node.id } };
+	return { node, sortKey: { kindOrder: row.kindOrder, value: row.sortValue, nameKey: row.nameKey, id: node.id } };
 }
 
 function parseAncestryRow(row: unknown): Folder {
