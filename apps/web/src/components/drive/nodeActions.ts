@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { Download, FolderInput, Link2, PencilLine, Star, StarOff, Trash2 } from 'lucide-react';
+import { Download, FolderInput, Info, Link2, PencilLine, Star, StarOff, Trash2 } from 'lucide-react';
 
 import type { FileDto, NodeDto } from '@archeion/shared';
 
@@ -12,6 +12,7 @@ export type NodeActions = {
 	readonly onTrash: (node: NodeDto) => void;
 	readonly onShare: (file: FileDto) => void;
 	readonly onToggleStar: (node: NodeDto) => void;
+	readonly onShowDetails: (node: NodeDto) => void;
 };
 
 /**
@@ -22,6 +23,7 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 	const star: MenuItem = node.isStarred
 		? { key: 'star', label: t('favorites.remove'), icon: StarOff, onSelect: () => actions.onToggleStar(node) }
 		: { key: 'star', label: t('favorites.add'), icon: Star, onSelect: () => actions.onToggleStar(node) };
+	const details: MenuItem = { key: 'details', label: t('details.title'), icon: Info, onSelect: () => actions.onShowDetails(node) };
 	const changes: ReadonlyArray<MenuItem> = [
 		star,
 		{ key: 'rename', label: t('folders.rename'), icon: PencilLine, onSelect: () => actions.onRename(node) },
@@ -30,10 +32,11 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 	];
 
 	if (node.kind === 'folder') {
-		return changes;
+		return [details, ...changes];
 	}
 
 	return [
+		details,
 		{ key: 'download', label: t('folders.download'), icon: Download, onSelect: () => actions.onDownload(node) },
 		{ key: 'share', label: t('shares.share'), icon: Link2, onSelect: () => actions.onShare(node) },
 		...changes,

@@ -7,6 +7,7 @@ export type SelectionState = 'none' | 'some' | 'all';
 // What a table or a grid needs to show and change which items are selected.
 export type Selection = {
 	readonly isSelected: (nodeId: string) => boolean;
+	readonly selected: ReadonlyArray<NodeDto>;
 	readonly onToggle: (node: NodeDto) => void;
 	readonly allState: SelectionState;
 	readonly onToggleAll: () => void;
@@ -42,7 +43,7 @@ export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 	}
 
 	return {
-		selection: { isSelected: (nodeId) => selectedIds.has(nodeId), onToggle, allState, onToggleAll },
+		selection: { isSelected: (nodeId) => selectedIds.has(nodeId), selected, onToggle, allState, onToggleAll },
 		selected,
 		clear: () => setSelectedIds(new Set()),
 	};

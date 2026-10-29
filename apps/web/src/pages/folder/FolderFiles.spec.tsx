@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { API_PATHS, fillApiPath } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/app/routes';
+import { ITEM_DRAG_TYPE } from '@/components/drive/dragContext';
 import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
@@ -183,6 +184,63 @@ describe('files in a folder', () => {
 		await user.click(star);
 
 		expect(findRequest(api, 'PUT', starPath)).toBeDefined();
+	});
+
+	it('shows a file’s details beside the list, and gives focus back to its menu on Escape', async () => {
+		mockDrive({ files: [CONTRACT] });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('details.title'));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+
+		expect(within(panel).getByRole('heading', { level: 3, name: 'contrato.pdf' })).toBeDefined();
+		expect(within(panel).getByText(`${i18n.t('details.kinds.document')} · PDF`)).toBeDefined();
+		expect(within(panel).getByText('1,5 kB')).toBeDefined();
+		expect(document.activeElement).toBe(within(panel).getByRole('heading', { level: 2 }));
+
+		await user.keyboard('{Escape}');
+
+		expect(screen.queryByRole('region', { name: i18n.t('details.title') })).toBeNull();
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'contrato.pdf' }) }));
+	});
+
+	it('describes the folder on screen when nothing is selected', async () => {
+		mockDrive();
+		renderRoute(folderRoute(WORK.id));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('details.title') }));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+
+		expect(within(panel).getByRole('heading', { level: 3, name: 'Trabalho' })).toBeDefined();
+		expect(within(panel).getByRole('link', { name: i18n.t('folders.rootName') })).toBeDefined();
+	});
+
+	it('moves a file dragged onto a folder row, the keyboard having the Move action for the same', async () => {
+		const api = mockDrive({ files: [CONTRACT] });
+
+		renderRoute(ROUTES.home);
+
+		const fileRow = (await screen.findByText('contrato.pdf')).closest('tr');
+		const folderRow = screen.getByRole('link', { name: 'Trabalho' }).closest('tr');
+		const dataTransfer = { setData: vi.fn(), types: [ITEM_DRAG_TYPE], effectAllowed: 'none', dropEffect: 'none' };
+
+		if (fileRow === null || folderRow === null) {
+			throw new Error('Both rows should be listed');
+		}
+
+		fireEvent.dragStart(fileRow, { dataTransfer });
+		fireEvent.dragOver(folderRow, { dataTransfer });
+		expect(folderRow.hasAttribute('data-drop-over')).toBe(true);
+		fireEvent.drop(folderRow, { dataTransfer });
+
+		expect(await screen.findByText(i18n.t('bulk.toasts.moved', { count: 1 }))).toBeDefined();
+		expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: CONTRACT.id }))?.body).toEqual({ parentId: WORK.id });
 	});
 
 	it('follows the download link the API signs', async () => {

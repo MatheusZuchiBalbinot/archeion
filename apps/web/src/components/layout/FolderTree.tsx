@@ -6,6 +6,7 @@ import { Link, useMatch } from 'react-router';
 import type { FolderDto, NodeDto } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/app/routes';
+import { useFolderDropTarget } from '@/components/drive/useFolderDropTarget';
 import IconButton from '@/components/ui/IconButton';
 import { DEFAULT_ORDER } from '@/domain/childrenOrder';
 import { useFolderChildren } from '@/hooks/useFolderChildren';
@@ -65,11 +66,12 @@ export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElem
 	}
 
 	const tree: TreeState = { currentId, isExpanded, toggle };
+	const rootDropTarget = useFolderDropTarget(rootFolderId);
 
 	return (
 		<li className="tree-root">
 			<div className="tree-row">
-				<Link to={ROUTES.home} aria-current={isAtRoot ? 'page' : undefined}>
+				<Link to={ROUTES.home} aria-current={isAtRoot ? 'page' : undefined} {...rootDropTarget}>
 					<FolderClosed size={ICON_SIZE} aria-hidden="true" />
 					{t('folders.rootName')}
 				</Link>
@@ -117,11 +119,12 @@ function SubfolderItems({ parentId, depth, tree }: Omit<SubfoldersProps, 'listId
 function TreeItem({ folder, depth, tree }: TreeItemProps): ReactElement {
 	const { t } = useTranslation();
 	const listId = useId();
+	const dropTarget = useFolderDropTarget(folder.id);
 
 	return (
 		<li style={indentOf(depth)}>
 			<div className="tree-row">
-				<Link to={folderRoute(folder.id)} aria-current={tree.currentId === folder.id ? 'page' : undefined}>
+				<Link to={folderRoute(folder.id)} aria-current={tree.currentId === folder.id ? 'page' : undefined} {...dropTarget}>
 					<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
 					<span className="tree-name">{folder.name}</span>
 				</Link>

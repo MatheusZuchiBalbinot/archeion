@@ -18,4 +18,6 @@ export const QUERY_KEYS = {
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
 	shareLinks: (fileId: string) => ['shareLinks', fileId] as const,
 	publicShare: (token: string) => ['publicShare', token] as const,
+	// Outside `folders`: a change to the drive must not ask for every image's link again.
+	thumbnail: (fileId: string, updatedAt: string) => ['thumbnail', fileId, updatedAt] as const,
 } as const;

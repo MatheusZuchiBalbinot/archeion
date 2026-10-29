@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useMatch } from 'react-router';
 
 import { ROUTES } from '@/app/routes';
+import ItemDragProvider from '@/components/drive/ItemDragProvider';
 import ToastProvider from '@/components/toast/ToastProvider';
 import UploadsProvider from '@/components/uploads/UploadsProvider';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -85,7 +86,9 @@ export default function AppLayout(): ReactElement {
 			</a>
 			{/* Always mounted, so the shell is not rebuilt when the session resolves; the uploads still belong to it. */}
 			<UploadsProvider sessionKey={user?.id ?? null}>
-				<ViewModeProvider>{shell}</ViewModeProvider>
+				<ViewModeProvider>
+					<ItemDragProvider>{shell}</ItemDragProvider>
+				</ViewModeProvider>
 			</UploadsProvider>
 		</ToastProvider>
 	);

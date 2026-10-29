@@ -1,14 +1,21 @@
+import { Info } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
+import IconButton from '@/components/ui/IconButton';
+import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useLocatedNodes, type LocatedNodes, type LocatedNodesSource } from '@/hooks/useLocatedNodes';
 
 import BulkBar from './BulkBar';
+import DetailsPanel from './DetailsPanel';
+import { pickDetailsSubject } from './detailsSubject';
 import { fromLocatedNode } from './driveItem';
 import DriveItems, { type DriveItemsListing, type EmptyState } from './DriveItems';
 import NodeDialogs from './NodeDialogs';
 import { useBulkSelection, type BulkSelectionInput } from './useBulkSelection';
+import { useDetailsPanel } from './useDetailsPanel';
 import { useNodeActions, type NodeDialog } from './useNodeActions';
 
 type LocatedViewProps = {
@@ -24,18 +31,23 @@ type LocatedViewProps = {
  * and actions as a folder, with where each item is.
  */
 export default function LocatedView({ title, description, caption, source, empty }: LocatedViewProps): ReactElement {
+	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
-	const actions = useNodeActions(setDialog);
+	const details = useDetailsPanel();
+	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show });
 	const located = useLocatedNodes(source);
 	const nodes = located.status === 'ready' ? located.items.map((item) => item.node) : [];
 	const bulkSelectionInput: BulkSelectionInput = {
 		nodes,
-		isDialogOpen: dialog !== null,
+		isDialogOpen: dialog !== null || details.isOpen,
 		onMove: (moving) => setDialog({ type: 'move', nodes: moving }),
 	};
-	const { selection, bulkBar } = useBulkSelection(bulkSelectionInput);
+	const { selection, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
+	const items = located.status === 'ready' ? located.items.map(fromLocatedNode) : [];
+	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items, fallback: null });
 
 	useDocumentTitle(title);
+	useEscapeKey(details.isOpen && dialog === null, details.close);
 
 	return (
 		<>
@@ -48,10 +60,24 @@ export default function LocatedView({ title, description, caption, source, empty
 				</div>
 				<div className="page-actions">
 					<ViewModeToggle />
+					<IconButton label={t('details.title')} icon={Info} isPressed={details.isOpen} onClick={details.toggle} />
 				</div>
 			</div>
-			{bulkBar !== null && <BulkBar {...bulkBar} />}
-			<DriveItems caption={caption} listing={toListing(located)} actions={actions} hasLocation sorting={null} selection={selection} empty={empty} />
+			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
+				<div>
+					{bulkBar !== null && <BulkBar {...bulkBar} />}
+					<DriveItems
+						caption={caption}
+						listing={toListing(located)}
+						actions={actions}
+						hasLocation
+						sorting={null}
+						selection={selection}
+						empty={empty}
+					/>
+				</div>
+				{details.isOpen && <DetailsPanel subject={detailsSubject} actions={actions} onClose={details.close} />}
+			</div>
 			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
 		</>
 	);

@@ -5,7 +5,14 @@ import { Link } from 'react-router';
 import type { FolderDto } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/app/routes';
+import { useFolderDropTarget } from '@/components/drive/useFolderDropTarget';
 import { isRootFolder } from '@/domain/folders';
+
+type CrumbLinkProps = {
+	readonly folder: FolderDto;
+	readonly to: string;
+	readonly label: string;
+};
 
 type FolderBreadcrumbsProps = {
 	// From the root down to the current folder.
@@ -29,10 +36,25 @@ export default function FolderBreadcrumbs({ path }: FolderBreadcrumbsProps): Rea
 			<ol>
 				{path.map((folder, index) => (
 					<li key={folder.id}>
-						{index === lastIndex ? <span aria-current="page">{labelOf(folder)}</span> : <Link to={linkOf(folder)}>{labelOf(folder)}</Link>}
+						{index === lastIndex ? (
+							<span aria-current="page">{labelOf(folder)}</span>
+						) : (
+							<CrumbLink folder={folder} to={linkOf(folder)} label={labelOf(folder)} />
+						)}
 					</li>
 				))}
 			</ol>
 		</nav>
+	);
+}
+
+// A folder above the one on screen: a way back to it, and a place to drop items into it.
+function CrumbLink({ folder, to, label }: CrumbLinkProps): ReactElement {
+	const dropTarget = useFolderDropTarget(folder.id);
+
+	return (
+		<Link to={to} {...dropTarget}>
+			{label}
+		</Link>
 	);
 }

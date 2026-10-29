@@ -71,6 +71,26 @@
 			"failed_other": "{{count}} itens não puderam ser alterados: o nome pode já existir no destino."
 		}
 	},
+	"details": {
+		"title": "Detalhes",
+		"close": "Fechar detalhes",
+		"emptyHint": "Selecione um item para ver os detalhes dele.",
+		"created": "Criado",
+		"starred": "Favorito",
+		"yes": "Sim",
+		"no": "Não",
+		"sharing": "Links ativos",
+		"manageLinks": "Gerenciar links",
+		"kinds": {
+			"folder": "Pasta",
+			"image": "Imagem",
+			"document": "Documento",
+			"spreadsheet": "Planilha",
+			"presentation": "Apresentação",
+			"archive": "Arquivo compactado",
+			"other": "Arquivo"
+		}
+	},
 	"newMenu": {
 		"label": "Novo",
 		"target": "Em {{folder}}"
@@ -293,7 +313,7 @@
 			"archive": "Compactados",
 			"other": "Outros"
 		},
-		"details": "Detalhes"
+		"details": "Ver por tipo"
 	},
 	"shares": {
 		"share": "Compartilhar",

@@ -15,6 +15,8 @@ import { menuItemsOf, type NodeActions } from './nodeActions';
 import NodeIcon from './NodeIcon';
 import SelectAllCheckbox from './SelectAllCheckbox';
 import SortableHeader, { type TableSorting } from './SortableHeader';
+import { useFolderDropTarget } from './useFolderDropTarget';
+import { useItemDragSource } from './useItemDragSource';
 import type { Selection } from './useSelection';
 
 type NodeTableProps = {
@@ -96,9 +98,13 @@ function NodeRow({ item, actions, hasLocation, selection, now, fullDateFormat }:
 	// On narrow screens the size and date columns give way to this line under the name.
 	const meta = size === null ? modified : `${size} · ${modified}`;
 	const isSelected = selection?.isSelected(node.id) === true;
+	const dragSource = useItemDragSource(node, selection);
+	const dropTarget = useFolderDropTarget(node.id);
+	// Only a folder takes dropped items.
+	const dropProps = node.kind === 'folder' ? dropTarget : {};
 
 	return (
-		<tr data-selected={isSelected ? '' : undefined}>
+		<tr data-selected={isSelected ? '' : undefined} {...dragSource} {...dropProps}>
 			{selection !== null && (
 				<td className="column-select">
 					<input type="checkbox" aria-label={t('bulk.select', { name: node.name })} checked={isSelected} onChange={() => selection.onToggle(node)} />

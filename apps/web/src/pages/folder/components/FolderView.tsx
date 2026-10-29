@@ -1,21 +1,26 @@
-import { FolderOpen } from 'lucide-react';
+import { FolderOpen, Info } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { NodeDto, SortField } from '@archeion/shared';
+import type { FolderDto, NodeDto, NodeLocation, SortField } from '@archeion/shared';
 
 import { ROUTES } from '@/app/routes';
 import BulkBar from '@/components/drive/BulkBar';
+import DetailsPanel from '@/components/drive/DetailsPanel';
+import { pickDetailsSubject } from '@/components/drive/detailsSubject';
 import { fromNode } from '@/components/drive/driveItem';
 import DriveItems, { type DriveItemsListing } from '@/components/drive/DriveItems';
 import NodeDialogs from '@/components/drive/NodeDialogs';
 import type { TableSorting } from '@/components/drive/SortableHeader';
 import SortSelect from '@/components/drive/SortSelect';
 import { useBulkSelection, type BulkSelectionInput } from '@/components/drive/useBulkSelection';
+import { useDetailsPanel } from '@/components/drive/useDetailsPanel';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
 import { useViewMode } from '@/components/layout/viewMode';
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
+import IconButton from '@/components/ui/IconButton';
+import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useUploads } from '@/components/uploads/uploadsContext';
 import { nextOrder } from '@/domain/childrenOrder';
 import { isRootFolder } from '@/domain/folders';
@@ -38,7 +43,8 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const listing = useFolderChildren(folderId, order);
 	const { enqueue } = useUploads();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
-	const actions = useNodeActions(setDialog);
+	const details = useDetailsPanel();
+	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show });
 	const title = describeTitle(path);
 	const fileDrop = useFileDrop((files) => enqueue(files, { folderId, folderName: title }));
 	const isRoot = path.status === 'ready' && isRootFolder(path.folder);
@@ -46,12 +52,18 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const sorting: TableSorting = { order, onSort: handleSort };
 	const bulkSelectionInput: BulkSelectionInput = {
 		nodes: listing.status === 'ready' ? listing.nodes : [],
-		isDialogOpen: dialog !== null,
+		// The panel and the dialogs take Escape before the selection.
+		isDialogOpen: dialog !== null || details.isOpen,
 		onMove: openMoveDialog,
 	};
-	const { selection, bulkBar } = useBulkSelection(bulkSelectionInput);
+	const { selection, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
+	const here = locationOf(path);
+	const items = listing.status === 'ready' ? listing.nodes.map((node) => ({ ...fromNode(node), location: here })) : [];
+	const folderSubject = path.status === 'ready' ? { node: path.folder, location: parentLocationOf(path.items) } : null;
+	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items, fallback: folderSubject });
 
 	useDocumentTitle(title);
+	useEscapeKey(details.isOpen && dialog === null, details.close);
 
 	function handleSort(field: SortField): void {
 		setOrder(nextOrder(order, field));
@@ -88,6 +100,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 					<div className="page-actions">
 						<SortSelect />
 						<ViewModeToggle />
+						<IconButton label={t('details.title')} icon={Info} isPressed={details.isOpen} onClick={details.toggle} />
 					</div>
 				)}
 			</div>
@@ -98,30 +111,53 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 			)}
 			{path.status === 'failed' && <p role="alert">{t('folders.loadFailed')}</p>}
 			{path.status === 'ready' && (
-				<div
-					className="drop-target"
-					data-dragging={fileDrop.isDragging ? '' : undefined}
-					onDragEnter={fileDrop.onDragEnter}
-					onDragOver={fileDrop.onDragOver}
-					onDragLeave={fileDrop.onDragLeave}
-					onDrop={fileDrop.onDrop}
-				>
-					{bulkBar !== null && <BulkBar {...bulkBar} />}
-					{isRoot && <QuickAccess actions={actions} />}
-					<DriveItems
-						caption={t('folders.tableCaption', { name: title })}
-						listing={toListing(listing)}
-						actions={actions}
-						hasLocation={false}
-						sorting={sorting}
-						selection={selection}
-						empty={{ icon: FolderOpen, title: t('folders.empty'), text: t('folders.emptyHint') }}
-					/>
+				<div className="page-body" data-details={details.isOpen ? '' : undefined}>
+					<div
+						className="drop-target"
+						data-dragging={fileDrop.isDragging ? '' : undefined}
+						onDragEnter={fileDrop.onDragEnter}
+						onDragOver={fileDrop.onDragOver}
+						onDragLeave={fileDrop.onDragLeave}
+						onDrop={fileDrop.onDrop}
+					>
+						{bulkBar !== null && <BulkBar {...bulkBar} />}
+						{isRoot && <QuickAccess actions={actions} />}
+						<DriveItems
+							caption={t('folders.tableCaption', { name: title })}
+							listing={toListing(listing)}
+							actions={actions}
+							hasLocation={false}
+							sorting={sorting}
+							selection={selection}
+							empty={{ icon: FolderOpen, title: t('folders.empty'), text: t('folders.emptyHint') }}
+						/>
+					</div>
+					{details.isOpen && <DetailsPanel subject={detailsSubject} actions={actions} onClose={details.close} />}
 				</div>
 			)}
 			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
 		</>
 	);
+}
+
+// The folder on screen, as the location of the items in it.
+function locationOf(path: FolderPathState): NodeLocation | null {
+	if (path.status !== 'ready') {
+		return null;
+	}
+
+	return { id: path.folder.id, name: path.folder.name, isRoot: isRootFolder(path.folder) };
+}
+
+// Where the folder on screen is: its parent, or nowhere for the root.
+function parentLocationOf(pathItems: ReadonlyArray<FolderDto>): NodeLocation | null {
+	const parent = pathItems.at(-2);
+
+	if (parent === undefined) {
+		return null;
+	}
+
+	return { id: parent.id, name: parent.name, isRoot: isRootFolder(parent) };
 }
 
 function toListing(listing: FolderChildren): DriveItemsListing {

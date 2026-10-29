@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 
@@ -6,8 +6,18 @@ import i18n from 'i18next';
  * Opens the actions menu of the item called `itemName` and picks the action labelled `actionLabel`.
  */
 export async function pickRowAction(user: UserEvent, itemName: string, actionLabel: string): Promise<void> {
-	await user.click(await screen.findByRole('button', { name: i18n.t('folders.actionsLabel', { name: itemName }) }));
-	await user.click(screen.getByRole('button', { name: actionLabel }));
+	const trigger = await screen.findByRole('button', { name: i18n.t('folders.actionsLabel', { name: itemName }) });
+
+	await user.click(trigger);
+
+	// Inside the menu that opened: a page can have a button with the same label elsewhere.
+	const menu = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
+
+	if (menu === null) {
+		throw new Error(`The actions menu of ${itemName} did not open`);
+	}
+
+	await user.click(within(menu).getByRole('button', { name: actionLabel }));
 }
 
 /**

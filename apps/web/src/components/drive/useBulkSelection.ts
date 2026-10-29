@@ -15,6 +15,7 @@ export type BulkSelectionInput = {
 
 export type BulkSelection = {
 	readonly selection: Selection;
+	readonly selected: ReadonlyArray<NodeDto>;
 	// What the bar needs, or null while nothing is selected and the bar stays hidden.
 	readonly bulkBar: BulkBarProps | null;
 };
@@ -41,11 +42,12 @@ export function useBulkSelection({ nodes, isDialogOpen, onMove }: BulkSelectionI
 	}
 
 	if (!hasSelection) {
-		return { selection, bulkBar: null };
+		return { selection, selected, bulkBar: null };
 	}
 
 	return {
 		selection,
+		selected,
 		bulkBar: { selected, onStar: () => void starSelected(), onMove: () => onMove(selected), onTrash: () => void trashSelected(), onClear: clear },
 	};
 }

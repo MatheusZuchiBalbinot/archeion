@@ -13,6 +13,9 @@ import ItemName from './ItemName';
 import LocationLink from './LocationLink';
 import { menuItemsOf, type NodeActions } from './nodeActions';
 import NodeIcon from './NodeIcon';
+import Thumbnail from './Thumbnail';
+import { useFolderDropTarget } from './useFolderDropTarget';
+import { useItemDragSource } from './useItemDragSource';
 import type { Selection } from './useSelection';
 
 type NodeGridProps = {
@@ -98,10 +101,14 @@ function Tile({ item, actions, selection, now }: TileProps): ReactElement {
 	const { node } = item;
 	const modified = formatRelativeDate(new Date(node.updatedAt), now, locale);
 	const isSelected = selection?.isSelected(node.id) === true;
+	const dragSource = useItemDragSource(node, selection);
+	const dropTarget = useFolderDropTarget(node.id);
+	// Only a folder takes dropped items.
+	const dropProps = node.kind === 'folder' ? dropTarget : {};
 	const details = node.kind === 'file' ? `${formatBytes(node.sizeBytes, locale)} · ${modified}` : modified;
 
 	return (
-		<li className="tile" data-kind={node.kind} data-selected={isSelected ? '' : undefined}>
+		<li className="tile" data-kind={node.kind} data-selected={isSelected ? '' : undefined} {...dragSource} {...dropProps}>
 			{selection !== null && (
 				<input
 					type="checkbox"
@@ -113,7 +120,7 @@ function Tile({ item, actions, selection, now }: TileProps): ReactElement {
 			)}
 			{node.kind === 'file' && (
 				<div className="tile-preview" data-category={fileCategoryOf(node.name)} aria-hidden="true">
-					<NodeIcon kind="file" name={node.name} size={FILE_PREVIEW_ICON_SIZE} />
+					<Thumbnail file={node} iconSize={FILE_PREVIEW_ICON_SIZE} />
 				</div>
 			)}
 			<div className="tile-body">

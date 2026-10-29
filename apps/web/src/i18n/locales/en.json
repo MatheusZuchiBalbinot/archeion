@@ -71,6 +71,26 @@
 			"failed_other": "{{count}} items could not be changed: the name may already exist there."
 		}
 	},
+	"details": {
+		"title": "Details",
+		"close": "Close details",
+		"emptyHint": "Select an item to see its details.",
+		"created": "Created",
+		"starred": "Starred",
+		"yes": "Yes",
+		"no": "No",
+		"sharing": "Active links",
+		"manageLinks": "Manage links",
+		"kinds": {
+			"folder": "Folder",
+			"image": "Image",
+			"document": "Document",
+			"spreadsheet": "Spreadsheet",
+			"presentation": "Presentation",
+			"archive": "Archive",
+			"other": "File"
+		}
+	},
 	"newMenu": {
 		"label": "New",
 		"target": "In {{folder}}"
@@ -293,7 +313,7 @@
 			"archive": "Archives",
 			"other": "Other"
 		},
-		"details": "Details"
+		"details": "By type"
 	},
 	"shares": {
 		"share": "Share",

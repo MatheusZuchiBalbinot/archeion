@@ -57,8 +57,14 @@ async function uploadPdf(page: Page, name: string): Promise<void> {
 }
 
 async function pickRowAction(page: Page, itemName: string, action: string): Promise<void> {
-	await page.getByRole('button', { name: `Ações de ${itemName}`, exact: true }).click();
-	await page.getByRole('button', { name: action, exact: true }).click();
+	const trigger = page.getByRole('button', { name: `Ações de ${itemName}`, exact: true });
+
+	await trigger.click();
+	// Inside the menu that opened: the page can have a button with the same label elsewhere.
+	await page
+		.locator(`#${await trigger.getAttribute('aria-controls')}`)
+		.getByRole('button', { name: action, exact: true })
+		.click();
 }
 
 function isFocusInDialogOrBrowser(): boolean {
@@ -137,18 +143,21 @@ test('works from the keyboard: the dialog takes focus, keeps it, closes on Escap
 test('opens the actions of an item from the keyboard and gives focus back to them', async ({ page }) => {
 	const name = unique('Ações');
 	const trigger = page.getByRole('button', { name: `Ações de ${name}`, exact: true });
+	const menu = page.locator('.menu-panel');
 
 	await createFolder(page, name);
 	await trigger.focus();
 	await page.keyboard.press('Enter');
-	await expect(page.getByRole('button', { name: 'Adicionar aos favoritos', exact: true })).toBeFocused();
+	await expect(menu.getByRole('button', { name: 'Detalhes', exact: true })).toBeFocused();
 	await page.keyboard.press('ArrowDown');
-	await expect(page.getByRole('button', { name: 'Renomear', exact: true })).toBeFocused();
+	await expect(menu.getByRole('button', { name: 'Adicionar aos favoritos', exact: true })).toBeFocused();
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('button', { name: 'Renomear', exact: true })).toBeHidden();
+	await expect(menu).toBeHidden();
 	await expect(trigger).toBeFocused();
 
+	// Details, star, then Rename: the third action.
 	await page.keyboard.press('Enter');
+	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('Enter');
 	await expect(nameField(page)).toBeFocused();
@@ -180,6 +189,29 @@ test('uploads a file straight to storage and downloads it under its own name', a
 	const [download] = await Promise.all([page.waitForEvent('download'), pickRowAction(page, name, 'Baixar')]);
 
 	expect(download.suggestedFilename()).toBe(name);
+});
+
+test('moves a file dragged onto a folder, and shows its details beside the list', async ({ page }) => {
+	const fileName = `${unique('arrastado')}.pdf`;
+	const folderName = unique('Destino');
+
+	await createFolder(page, folderName);
+	await uploadPdf(page, fileName);
+	await page
+		.getByRole('row')
+		.filter({ hasText: fileName })
+		.dragTo(page.getByRole('row').filter({ hasText: folderName }));
+	await expect(page.getByText('1 item movido.')).toBeVisible();
+	await expect(page.getByRole('table').getByText(fileName, { exact: true })).toBeHidden();
+
+	await page.getByRole('table').getByRole('link', { name: folderName, exact: true }).click();
+	await pickRowAction(page, fileName, 'Detalhes');
+
+	const panel = page.getByRole('region', { name: 'Detalhes' });
+
+	await expect(panel.getByRole('heading', { level: 3, name: fileName })).toBeVisible();
+	await expect(panel.getByRole('link', { name: folderName })).toBeVisible();
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test('a share link opens for someone signed out, and downloads the file', async ({ page, browser }) => {
