@@ -22,6 +22,7 @@
 		"db:migrate": "pnpm --filter @archeion/api db:migrate",
 		"storage:setup": "pnpm --filter @archeion/api storage:setup",
 		"local:setup": "pnpm db:migrate && pnpm storage:setup",
+		"local:reset": "docker compose down --volumes && docker compose up -d --wait && pnpm local:setup",
 		"test:e2e": "pnpm --filter @archeion/web test:e2e"
 	},
 	"devDependencies": {
