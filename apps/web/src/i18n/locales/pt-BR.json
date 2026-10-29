@@ -278,7 +278,10 @@
 		"keepBoth": "Manter os dois",
 		"keepBothLabel": "Manter os dois: {{name}}",
 		"replace": "Substituir",
-		"replaceLabel": "Substituir {{name}}"
+		"replaceLabel": "Substituir {{name}}",
+		"folderFailed_one": "{{count}} arquivo não foi enviado: a pasta dele não pôde ser criada.",
+		"folderFailed_other": "{{count}} arquivos não foram enviados: a pasta deles não pôde ser criada.",
+		"chooseFolder": "Enviar pasta"
 	},
 	"trash": {
 		"title": "Lixeira",

@@ -50,7 +50,7 @@ export default function FolderBreadcrumbs({ path }: FolderBreadcrumbsProps): Rea
 
 // A folder above the one on screen: a way back to it, and a place to drop items into it.
 function CrumbLink({ folder, to, label }: CrumbLinkProps): ReactElement {
-	const dropTarget = useFolderDropTarget(folder.id);
+	const dropTarget = useFolderDropTarget(folder.id, label);
 
 	return (
 		<Link to={to} {...dropTarget}>

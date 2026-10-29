@@ -104,7 +104,7 @@ function NodeRow({ item, actions, extraColumns, selection, now, fullDateFormat }
 	const meta = size === null ? modified : `${size} · ${modified}`;
 	const isSelected = selection?.isSelected(node.id) === true;
 	const dragSource = useItemDragSource(node, selection);
-	const dropTarget = useFolderDropTarget(node.id);
+	const dropTarget = useFolderDropTarget(node.id, node.name);
 	// Only a folder takes dropped items.
 	const dropProps = node.kind === 'folder' ? dropTarget : {};
 

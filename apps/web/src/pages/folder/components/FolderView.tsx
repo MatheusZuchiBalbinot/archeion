@@ -21,7 +21,7 @@ import { useViewMode } from '@/components/layout/viewMode';
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
 import IconButton from '@/components/ui/IconButton';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
-import { useUploads } from '@/components/uploads/uploadsContext';
+import { useUploadEntries } from '@/components/uploads/useUploadEntries';
 import { nextOrder } from '@/domain/childrenOrder';
 import { isRootFolder } from '@/domain/folders';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -41,12 +41,12 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const path = useFolderPath(folderId);
 	const { order, setOrder } = useViewMode();
 	const listing = useFolderChildren(folderId, order);
-	const { enqueue } = useUploads();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: listing.status === 'ready' ? listing.nodes : [] });
 	const title = describeTitle(path);
-	const fileDrop = useFileDrop((files) => enqueue(files, { folderId, folderName: title }));
+	const uploadEntries = useUploadEntries();
+	const fileDrop = useFileDrop((files) => uploadEntries(files, { folderId, folderName: title }));
 	const isRoot = path.status === 'ready' && isRootFolder(path.folder);
 
 	const sorting: TableSorting = { order, onSort: handleSort };

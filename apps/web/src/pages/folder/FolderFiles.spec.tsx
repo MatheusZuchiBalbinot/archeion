@@ -11,7 +11,7 @@ import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
 import { errorResponse, file, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
-import { findRequest, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
+import { CREATED_FOLDER_ID, findRequest, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { pickRowAction } from '@/test/rowActions';
 
@@ -149,6 +149,30 @@ describe('files in a folder', () => {
 		await vi.waitFor(() =>
 			expect(api.requests.filter((request) => request.path === API_PATHS.uploads).at(-1)?.body).toMatchObject({ onConflict: 'keepBoth' }),
 		);
+	});
+
+	it('uploads a picked folder: creates it, then sends its files into it', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const api = mockDrive();
+		const photo = pdfNamed('relatório.pdf');
+
+		// What the browser gives a file picked with its folder.
+		Object.defineProperty(photo, 'webkitRelativePath', { value: 'Viagem/relatório.pdf' });
+		renderRoute(ROUTES.home);
+		await screen.findByRole('button', { name: i18n.t('newMenu.label') });
+
+		const folderInput = document.querySelector<HTMLInputElement>('input[webkitdirectory]');
+
+		if (folderInput === null) {
+			throw new Error('New should have a folder picker');
+		}
+
+		await userEvent.setup().upload(folderInput, photo);
+
+		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'relatório.pdf' }));
+		expect(findRequest(api, 'POST', API_PATHS.folders)?.body).toEqual({ parentId: ROOT_FOLDER_ID, name: 'Viagem' });
+		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({ parentId: CREATED_FOLDER_ID, name: 'relatório.pdf' });
 	});
 
 	it('refuses a file type before calling the API', async () => {

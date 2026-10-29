@@ -278,7 +278,10 @@
 		"keepBoth": "Keep both",
 		"keepBothLabel": "Keep both: {{name}}",
 		"replace": "Replace",
-		"replaceLabel": "Replace {{name}}"
+		"replaceLabel": "Replace {{name}}",
+		"folderFailed_one": "{{count}} file was not uploaded: its folder could not be created.",
+		"folderFailed_other": "{{count}} files were not uploaded: their folder could not be created.",
+		"chooseFolder": "Upload folder"
 	},
 	"trash": {
 		"title": "Trash",

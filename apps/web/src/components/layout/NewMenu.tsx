@@ -1,5 +1,5 @@
-import { FolderPlus, Plus, Upload } from 'lucide-react';
-import { useRef, useState, type ChangeEvent, type ReactElement } from 'react';
+import { FolderPlus, FolderUp, Plus, Upload } from 'lucide-react';
+import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
 
@@ -12,7 +12,9 @@ import { useShortcut } from '@/components/shortcuts/useShortcut';
 import { useToast } from '@/components/toast/toastContext';
 import Menu, { type MenuItem } from '@/components/ui/Menu';
 import { useUploads } from '@/components/uploads/uploadsContext';
+import { useUploadEntries } from '@/components/uploads/useUploadEntries';
 import { isRootFolder } from '@/domain/folders';
+import type { RelativeFile } from '@/domain/folderUploadPlan';
 import { useFolderMutations } from '@/hooks/useFolderMutations';
 import { useFolderPath } from '@/hooks/useFolderPath';
 
@@ -31,7 +33,9 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 	const { showToast } = useToast();
 	const { enqueue } = useUploads();
 	const folderMutations = useFolderMutations();
+	const uploadEntries = useUploadEntries();
 	const fileInputRef = useRef<HTMLInputElement>(null);
+	const folderInputRef = useRef<HTMLInputElement>(null);
 	const [isCreating, setIsCreating] = useState(false);
 	const folderMatch = useMatch(ROUTES.folder);
 	const targetId = folderMatch?.params.folderId ?? rootFolderId;
@@ -41,7 +45,13 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 		{ key: 'folder', label: t('folders.newFolder'), icon: FolderPlus, onSelect: () => setIsCreating(true) },
 		// Still inside the click, so the browser lets the hidden input open its picker.
 		{ key: 'files', label: t('uploads.choose'), icon: Upload, onSelect: () => fileInputRef.current?.click() },
+		{ key: 'folderUpload', label: t('uploads.chooseFolder'), icon: FolderUp, onSelect: () => folderInputRef.current?.click() },
 	];
+
+	// React has no prop for it: the picker of folders is an attribute only.
+	useEffect(() => {
+		folderInputRef.current?.setAttribute('webkitdirectory', '');
+	}, []);
 
 	useShortcut('n', () => setIsCreating(true));
 	useShortcut('u', () => fileInputRef.current?.click());
@@ -49,6 +59,13 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 	function handleFilesChosen(event: ChangeEvent<HTMLInputElement>): void {
 		enqueue(Array.from(event.target.files ?? []), { folderId: targetId, folderName: targetName });
 		// Cleared so that choosing the same file again still fires a change.
+		event.target.value = '';
+	}
+
+	function handleFolderChosen(event: ChangeEvent<HTMLInputElement>): void {
+		const files = Array.from(event.target.files ?? []).map(withRelativePath);
+
+		uploadEntries(files, { folderId: targetId, folderName: targetName });
 		event.target.value = '';
 	}
 
@@ -79,6 +96,7 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 				items={items}
 			/>
 			<input ref={fileInputRef} type="file" multiple hidden onChange={handleFilesChosen} />
+			<input ref={folderInputRef} type="file" multiple hidden onChange={handleFolderChosen} />
 			{isCreating && (
 				<NameDialog
 					title={t('folders.nameDialog.createTitle')}
@@ -90,4 +108,9 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 			)}
 		</div>
 	);
+}
+
+// A file picked with its folder knows where it sat inside it: "Fotos/2024/praia.png".
+function withRelativePath(file: File): RelativeFile<File> {
+	return { file, relativePath: file.webkitRelativePath === '' ? file.name : file.webkitRelativePath };
 }

@@ -1,5 +1,8 @@
 import { useRef, useState, type DragEvent } from 'react';
 
+import { readDroppedFiles } from '@/components/uploads/readDroppedFiles';
+import type { RelativeFile } from '@/domain/folderUploadPlan';
+
 export type FileDrop = {
 	readonly isDragging: boolean;
 	readonly onDragEnter: (event: DragEvent<HTMLElement>) => void;
@@ -9,10 +12,10 @@ export type FileDrop = {
 };
 
 /**
- * Handlers that take files dragged onto an element. Dragging is never the only way: the page
+ * Handlers that take files (and folders) dragged onto an element. Dragging is never the only way: the page
  * keeps its "Upload files" button (WCAG 2.5.7).
  */
-export function useFileDrop(onFiles: (files: ReadonlyArray<File>) => void): FileDrop {
+export function useFileDrop(onFiles: (files: ReadonlyArray<RelativeFile<File>>) => void): FileDrop {
 	const [isDragging, setIsDragging] = useState(false);
 	// Entering a child fires dragenter on it before dragleave on the parent: a count, not a flag,
 	// says when the pointer really left.
@@ -59,7 +62,8 @@ export function useFileDrop(onFiles: (files: ReadonlyArray<File>) => void): File
 		event.preventDefault();
 		depthRef.current = 0;
 		setIsDragging(false);
-		onFiles(Array.from(event.dataTransfer.files));
+		// Read now, while the drop lasts; folders are walked after.
+		void readDroppedFiles(event.dataTransfer).then(onFiles);
 	}
 
 	return { isDragging, onDragEnter: handleDragEnter, onDragOver: handleDragOver, onDragLeave: handleDragLeave, onDrop: handleDrop };

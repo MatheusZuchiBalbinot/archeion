@@ -66,7 +66,7 @@ export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElem
 	}
 
 	const tree: TreeState = { currentId, isExpanded, toggle };
-	const rootDropTarget = useFolderDropTarget(rootFolderId);
+	const rootDropTarget = useFolderDropTarget(rootFolderId, t('folders.rootName'));
 
 	return (
 		<li className="tree-root">
@@ -127,7 +127,7 @@ function SubfolderItems({ parentId, depth, tree }: Omit<SubfoldersProps, 'listId
 function TreeItem({ folder, depth, tree }: TreeItemProps): ReactElement {
 	const { t } = useTranslation();
 	const listId = useId();
-	const dropTarget = useFolderDropTarget(folder.id);
+	const dropTarget = useFolderDropTarget(folder.id, folder.name);
 
 	return (
 		<li style={indentOf(depth)}>

@@ -27,7 +27,8 @@ export const UPLOAD_ID = '01900000-0000-7000-8000-0000000000fe';
 export const STORAGE_URL = 'http://storage.test/archeion-files';
 
 const ROOT = folder(ROOT_FOLDER_ID, null, '');
-const CREATED_FOLDER_ID = '01900000-0000-7000-8000-0000000000ff';
+
+export const CREATED_FOLDER_ID = '01900000-0000-7000-8000-0000000000ff';
 const TICKET_FIELDS = { key: `pending/${UPLOAD_ID}`, policy: 'signed-policy', 'Content-Type': 'application/octet-stream' };
 const createFolderBodySchema = z.object({ parentId: z.string(), name: z.string() });
 const startUploadBodySchema = z.object({ parentId: z.string(), name: z.string(), sizeBytes: z.number() });

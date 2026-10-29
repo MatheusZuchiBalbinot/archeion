@@ -102,7 +102,7 @@ function Tile({ item, actions, selection, now }: TileProps): ReactElement {
 	const modified = formatRelativeDate(new Date(node.updatedAt), now, locale);
 	const isSelected = selection?.isSelected(node.id) === true;
 	const dragSource = useItemDragSource(node, selection);
-	const dropTarget = useFolderDropTarget(node.id);
+	const dropTarget = useFolderDropTarget(node.id, node.name);
 	// Only a folder takes dropped items.
 	const dropProps = node.kind === 'folder' ? dropTarget : {};
 	const details = node.kind === 'file' ? `${formatBytes(node.sizeBytes, locale)} · ${modified}` : modified;
