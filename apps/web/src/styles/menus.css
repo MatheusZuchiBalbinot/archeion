@@ -7,7 +7,9 @@
 
 .menu-panel {
 	position: absolute;
-	z-index: 30;
+	/* Above the upload dock and the toasts: a menu is open only while the person is using it, and its
+	   last actions would otherwise sit under the dock in the corner. */
+	z-index: 55;
 	width: max-content;
 	min-width: 13rem;
 	max-width: min(20rem, calc(100vw - 2rem));
