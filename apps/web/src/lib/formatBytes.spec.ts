@@ -6,8 +6,8 @@ describe('formatBytes', () => {
 	it.each([
 		[22, 'pt-BR', '22 bytes'],
 		[1536, 'pt-BR', '1,5 kB'],
-		[91_540_000, 'pt-BR', '87,3 MB'],
-		[1024 ** 3, 'en', '1 GB'],
+		[91_540_000, 'pt-BR', '91,5 MB'],
+		[1_000_000_000, 'en', '1 GB'],
 		[1536, 'en', '1.5 kB'],
 	])('shows %i bytes in %s as %s', (bytes, locale, expected) => {
 		expect(formatBytes(bytes, locale)).toBe(expected);

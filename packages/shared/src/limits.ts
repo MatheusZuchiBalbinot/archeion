@@ -5,7 +5,8 @@
 export const MAX_ITEMS_PER_USER = 10_000;
 
 // Fits one presigned POST; bigger files would need a multipart upload (after the first cut).
-export const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024;
+// Decimal, as the web writes sizes (MB, GB): the limit reads as a round number.
+export const MAX_FILE_SIZE_BYTES = 100_000_000;
 
 // Pending uploads count from the moment they start, so parallel uploads cannot overshoot it.
-export const USER_QUOTA_BYTES = 1024 * 1024 * 1024;
+export const USER_QUOTA_BYTES = 1_000_000_000;
