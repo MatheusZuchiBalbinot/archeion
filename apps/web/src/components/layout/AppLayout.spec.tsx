@@ -8,6 +8,7 @@ import { API_PATHS, fillApiPath, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@a
 import { ROUTES } from '@/app/routes';
 import { STORAGE_KEYS } from '@/app/storageKeys';
 import { LOCALES } from '@/i18n/i18n';
+import { chooseOption } from '@/test/chooseOption';
 import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, TEST_API_VERSION, type MockRoutes } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
 
@@ -67,7 +68,7 @@ describe('AppLayout', () => {
 
 		const user = userEvent.setup();
 
-		await user.selectOptions(screen.getByLabelText(i18n.t('layout.languageLabel')), 'en');
+		await chooseOption(user, screen.getByRole('combobox', { name: i18n.t('layout.languageLabel') }), i18n.t('layout.languages.en'));
 
 		expect(await screen.findByRole('heading', { level: 1, name: LOCALES.en.notFound.heading })).toBeDefined();
 		expect(document.documentElement.lang).toBe('en');
@@ -79,14 +80,14 @@ describe('AppLayout', () => {
 		renderRoute(UNKNOWN_PATH);
 
 		const user = userEvent.setup();
-		const theme = screen.getByLabelText(i18n.t('theme.label'));
+		const theme = screen.getByRole('combobox', { name: i18n.t('theme.label') });
 
-		await user.selectOptions(theme, 'light');
+		await chooseOption(user, theme, i18n.t('theme.choices.light'));
 
 		expect(document.documentElement.dataset['theme']).toBe('light');
 		expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe('light');
 
-		await user.selectOptions(theme, 'system');
+		await chooseOption(user, theme, i18n.t('theme.choices.system'));
 
 		expect(document.documentElement.dataset['theme']).toBeUndefined();
 		expect(localStorage.getItem(STORAGE_KEYS.theme)).toBeNull();

@@ -37,10 +37,6 @@ export async function changeLanguage(language: Language): Promise<void> {
 	await i18n.changeLanguage(language);
 }
 
-export function isLanguage(value: unknown): value is Language {
-	return SUPPORTED_LANGUAGES.some((language) => language === value);
-}
-
 /**
  * The supported language i18next resolved to, or the default before it has resolved one.
  */
@@ -96,4 +92,8 @@ function storeLanguage(language: Language): void {
 
 function syncDocumentLanguage(language: string): void {
 	document.documentElement.lang = language;
+}
+
+function isLanguage(value: unknown): value is Language {
+	return SUPPORTED_LANGUAGES.some((language) => language === value);
 }

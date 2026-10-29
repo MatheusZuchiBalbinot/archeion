@@ -8,6 +8,7 @@ import { API_PATHS, fillApiPath } from '@archeion/shared';
 import { folderRoute, ROUTES } from '@/app/routes';
 import { ITEM_DRAG_TYPE } from '@/components/drive/dragContext';
 import { navigateTo } from '@/lib/navigation';
+import { chooseOption } from '@/test/chooseOption';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
 import { errorResponse, file, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
@@ -399,7 +400,11 @@ describe('files in a folder', () => {
 			const user = userEvent.setup();
 			const dialog = await openShareDialog();
 
-			await user.selectOptions(within(dialog).getByLabelText(i18n.t('shares.dialog.expiryLabel')), i18n.t('shares.dialog.expiry.day'));
+			await chooseOption(
+				user,
+				within(dialog).getByRole('combobox', { name: i18n.t('shares.dialog.expiryLabel') }),
+				i18n.t('shares.dialog.expiry.day'),
+			);
 			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
 
 			const field = await within(dialog).findByLabelText(i18n.t('shares.dialog.newLinkLabel'));

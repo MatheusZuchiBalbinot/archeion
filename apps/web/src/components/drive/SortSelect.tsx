@@ -1,23 +1,26 @@
-import { useId, type ChangeEvent, type ReactElement } from 'react';
+import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SortDirection, SortField } from '@archeion/shared';
 
 import { useViewMode } from '@/components/layout/viewMode';
-import { isSameOrder } from '@/domain/childrenOrder';
+import Select, { type SelectOption } from '@/components/ui/Select';
+
+type SortKey = `${SortField}:${SortDirection}`;
 
 type SortOption = {
+	readonly key: SortKey;
 	readonly field: SortField;
 	readonly direction: SortDirection;
 };
 
 const SORT_OPTIONS: ReadonlyArray<SortOption> = [
-	{ field: 'name', direction: 'asc' },
-	{ field: 'name', direction: 'desc' },
-	{ field: 'modified', direction: 'desc' },
-	{ field: 'modified', direction: 'asc' },
-	{ field: 'size', direction: 'desc' },
-	{ field: 'size', direction: 'asc' },
+	{ key: 'name:asc', field: 'name', direction: 'asc' },
+	{ key: 'name:desc', field: 'name', direction: 'desc' },
+	{ key: 'modified:desc', field: 'modified', direction: 'desc' },
+	{ key: 'modified:asc', field: 'modified', direction: 'asc' },
+	{ key: 'size:desc', field: 'size', direction: 'desc' },
+	{ key: 'size:asc', field: 'size', direction: 'asc' },
 ];
 
 /**
@@ -27,10 +30,14 @@ const SORT_OPTIONS: ReadonlyArray<SortOption> = [
 export default function SortSelect(): ReactElement {
 	const { t } = useTranslation();
 	const { order, setOrder } = useViewMode();
-	const selectId = useId();
+	const labelId = useId();
+	const options: ReadonlyArray<SelectOption<SortKey>> = SORT_OPTIONS.map((option) => ({
+		value: option.key,
+		label: t(`sorting.options.${option.field}.${option.direction}`),
+	}));
 
-	function handleChange(event: ChangeEvent<HTMLSelectElement>): void {
-		const picked = SORT_OPTIONS[Number(event.target.value)];
+	function handleChange(key: SortKey): void {
+		const picked = SORT_OPTIONS.find((option) => option.key === key);
 
 		if (picked === undefined) {
 			return;
@@ -39,18 +46,10 @@ export default function SortSelect(): ReactElement {
 		setOrder(picked);
 	}
 
-	const selectedIndex = SORT_OPTIONS.findIndex((option) => isSameOrder(option, order));
-
 	return (
 		<div className="sort-select">
-			<label htmlFor={selectId}>{t('sorting.label')}</label>
-			<select id={selectId} value={selectedIndex} onChange={handleChange}>
-				{SORT_OPTIONS.map((option, index) => (
-					<option key={`${option.field}-${option.direction}`} value={index}>
-						{t(`sorting.options.${option.field}.${option.direction}`)}
-					</option>
-				))}
-			</select>
+			<span id={labelId}>{t('sorting.label')}</span>
+			<Select labelId={labelId} value={`${order.field}:${order.direction}`} options={options} onChange={handleChange} />
 		</div>
 	);
 }

@@ -304,14 +304,15 @@
 	font-size: var(--text-xs);
 }
 
-.language-switcher select {
+/* One width for the language and the theme, so the two boxes line up. */
+.language-switcher .select {
+	width: 10rem;
+}
+
+.language-switcher .select-trigger {
 	min-height: 2rem;
-	padding: 0 0.5rem;
-	border: 1px solid var(--border-control);
+	padding-left: 0.5rem;
 	border-radius: var(--radius-md);
-	background: var(--surface);
-	color: var(--fg);
-	font-size: var(--text-sm);
 }
 
 .new-menu {

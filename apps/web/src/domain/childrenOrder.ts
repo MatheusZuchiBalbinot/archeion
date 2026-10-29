@@ -21,7 +21,3 @@ export function nextOrder(current: ChildrenOrder, field: SortField): ChildrenOrd
 
 	return { field, direction: current.direction === 'asc' ? 'desc' : 'asc' };
 }
-
-export function isSameOrder(left: ChildrenOrder, right: ChildrenOrder): boolean {
-	return left.field === right.field && left.direction === right.direction;
-}

@@ -5,10 +5,6 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 
 export const THEME_CHOICES: ReadonlyArray<ThemeChoice> = ['system', 'light', 'dark'];
 
-export function isThemeChoice(value: unknown): value is ThemeChoice {
-	return THEME_CHOICES.some((choice) => choice === value);
-}
-
 export function readStoredTheme(): ThemeChoice {
 	try {
 		const stored = localStorage.getItem(STORAGE_KEYS.theme);
@@ -46,4 +42,8 @@ export function storeTheme(choice: ThemeChoice): void {
 	} catch {
 		// Blocked storage: the choice lasts until the page closes.
 	}
+}
+
+function isThemeChoice(value: unknown): value is ThemeChoice {
+	return THEME_CHOICES.some((choice) => choice === value);
 }

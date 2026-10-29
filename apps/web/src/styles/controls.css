@@ -151,13 +151,13 @@
 	margin-top: 1rem;
 }
 
-.field label {
+.field label,
+.field-label {
 	font-size: var(--text-sm);
 	font-weight: 500;
 }
 
-.field input,
-.field select {
+.field input {
 	width: 100%;
 	min-height: 2.5rem;
 	padding: 0 0.75rem;
@@ -165,6 +165,12 @@
 	border-radius: var(--radius-md);
 	background: var(--bg);
 	color: var(--fg);
+}
+
+.field .select-trigger {
+	min-height: 2.5rem;
+	border-radius: var(--radius-md);
+	background: var(--bg);
 }
 
 .field input[readonly] {
@@ -188,7 +194,7 @@
 }
 
 .field-row input,
-.field-row select {
+.field-row .select {
 	flex: 1;
 	min-width: 0;
 }
