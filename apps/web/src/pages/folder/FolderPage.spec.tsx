@@ -1,14 +1,15 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillApiPath } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/app/routes';
+import { STORAGE_KEYS } from '@/app/storageKeys';
 import { changeLanguage } from '@/i18n/i18n';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { errorResponse, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
+import { errorResponse, okResponse, ROOT_FOLDER_ID, type MockApi } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { openNewFolderDialog, pickRowAction } from '@/test/rowActions';
@@ -187,6 +188,26 @@ describe('FolderPage', () => {
 		expect(document.activeElement).toBe(opener);
 	});
 
+	it('sorts from a column header, turns it around on a second click, and remembers the order', async () => {
+		const api = mockDrive();
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const modified = await screen.findByRole('button', { name: i18n.t('folders.columns.modified') });
+
+		await user.click(modified);
+
+		expect(screen.getByRole('columnheader', { name: i18n.t('folders.columns.modified') }).getAttribute('aria-sort')).toBe('descending');
+		await vi.waitFor(() => expect(lastChildrenQuery(api)).toEqual({ sort: 'modified', direction: 'desc' }));
+		await user.click(modified);
+		await vi.waitFor(() => expect(lastChildrenQuery(api)).toEqual({ sort: 'modified', direction: 'asc' }));
+		expect(localStorage.getItem(STORAGE_KEYS.order)).toBe('modified:asc');
+		expect((screen.getByLabelText(i18n.t('sorting.label')) as HTMLSelectElement).selectedOptions[0]?.textContent).toBe(
+			i18n.t('sorting.options.modified.asc'),
+		);
+	});
+
 	it('loads the next page only when asked', async () => {
 		const firstPage = { items: [WORK], nextCursor: 'next-page' };
 		const secondPage = { items: [HOME], nextCursor: null };
@@ -237,3 +258,10 @@ describe('FolderPage', () => {
 		await expectNoAxeViolations();
 	});
 });
+
+function lastChildrenQuery(api: MockApi): Record<string, string | null> | undefined {
+	const childrenPath = fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID });
+	const request = api.requests.findLast((candidate) => candidate.path === childrenPath);
+
+	return request === undefined ? undefined : { sort: request.query.get('sort'), direction: request.query.get('direction') };
+}

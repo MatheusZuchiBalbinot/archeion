@@ -170,6 +170,21 @@ describe('files in a folder', () => {
 		expect(screen.queryByRole('region', { name: i18n.t('uploads.heading') })).toBeNull();
 	});
 
+	it('stars a file from its row, which the API is asked to keep', async () => {
+		const starPath = fillApiPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id });
+		const api = mockDrive({ files: [CONTRACT], extraRoutes: { [`PUT ${starPath}`]: () => okResponse({ ...CONTRACT, isStarred: true }) } });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const star = await screen.findByRole('button', { name: i18n.t('favorites.toggle', { name: 'contrato.pdf' }) });
+
+		expect(star.getAttribute('aria-pressed')).toBe('false');
+		await user.click(star);
+
+		expect(findRequest(api, 'PUT', starPath)).toBeDefined();
+	});
+
 	it('follows the download link the API signs', async () => {
 		const routes = { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }) };
 

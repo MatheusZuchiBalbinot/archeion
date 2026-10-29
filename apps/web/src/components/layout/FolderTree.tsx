@@ -7,6 +7,7 @@ import type { FolderDto, NodeDto } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/app/routes';
 import IconButton from '@/components/ui/IconButton';
+import { DEFAULT_ORDER } from '@/domain/childrenOrder';
 import { useFolderChildren } from '@/hooks/useFolderChildren';
 import { useFolderPath } from '@/hooks/useFolderPath';
 
@@ -97,7 +98,7 @@ function Subfolders({ parentId, listId, depth, tree }: SubfoldersProps): ReactEl
 }
 
 function SubfolderItems({ parentId, depth, tree }: Omit<SubfoldersProps, 'listId'>): ReactElement | null {
-	const children = useFolderChildren(parentId);
+	const children = useFolderChildren(parentId, DEFAULT_ORDER);
 
 	// Only the first page of subfolders: the folder's own page lists the rest.
 	if (children.status !== 'ready') {

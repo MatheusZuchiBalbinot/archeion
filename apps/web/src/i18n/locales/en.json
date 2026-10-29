@@ -30,6 +30,23 @@
 	"folderTree": {
 		"toggle": "Subfolders of {{name}}"
 	},
+	"sorting": {
+		"label": "Sort by",
+		"options": {
+			"name": {
+				"asc": "Name (A–Z)",
+				"desc": "Name (Z–A)"
+			},
+			"modified": {
+				"desc": "Modified: newest",
+				"asc": "Modified: oldest"
+			},
+			"size": {
+				"desc": "Size: largest first",
+				"asc": "Size: smallest first"
+			}
+		}
+	},
 	"newMenu": {
 		"label": "New",
 		"target": "In {{folder}}"
@@ -56,6 +73,7 @@
 		"emptyHint": "Open the “⋯” menu of a folder or file and choose “Add to starred”.",
 		"add": "Add to starred",
 		"remove": "Remove from starred",
+		"toggle": "Star {{name}}",
 		"badge": "starred"
 	},
 	"sharedView": {
@@ -254,6 +272,7 @@
 	},
 	"shares": {
 		"share": "Share",
+		"shareLabel": "Share {{name}}",
 		"dialog": {
 			"title": "Share “{{name}}”",
 			"expiryLabel": "The link works for",

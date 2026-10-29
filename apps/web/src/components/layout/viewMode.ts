@@ -1,10 +1,15 @@
 import { createContext, useContext } from 'react';
 
+import type { ChildrenOrder } from '@/domain/childrenOrder';
+
 export type ViewMode = 'list' | 'grid';
 
 export type ViewModeApi = {
 	readonly viewMode: ViewMode;
 	readonly setViewMode: (viewMode: ViewMode) => void;
+	// How folders list, the same in every folder, as in the known drives.
+	readonly order: ChildrenOrder;
+	readonly setOrder: (order: ChildrenOrder) => void;
 };
 
 export const VIEW_MODES: ReadonlyArray<ViewMode> = ['list', 'grid'];
@@ -12,7 +17,7 @@ export const VIEW_MODES: ReadonlyArray<ViewMode> = ['list', 'grid'];
 export const ViewModeContext = createContext<ViewModeApi | null>(null);
 
 /**
- * How the drive's items are laid out, the same on every page, as the person last picked it.
+ * How the drive's items are laid out and ordered, the same on every page, as the person last picked it.
  */
 export function useViewMode(): ViewModeApi {
 	const api = useContext(ViewModeContext);

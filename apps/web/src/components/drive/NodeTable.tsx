@@ -1,7 +1,8 @@
-import { MoreHorizontal } from 'lucide-react';
+import { Link2, MoreHorizontal, Star } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import IconButton from '@/components/ui/IconButton';
 import Menu from '@/components/ui/Menu';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
@@ -12,6 +13,7 @@ import ItemName from './ItemName';
 import LocationLink from './LocationLink';
 import { menuItemsOf, type NodeActions } from './nodeActions';
 import NodeIcon from './NodeIcon';
+import SortableHeader, { type TableSorting } from './SortableHeader';
 
 type NodeTableProps = {
 	readonly caption: string;
@@ -19,6 +21,8 @@ type NodeTableProps = {
 	readonly actions: NodeActions;
 	// Across folders, a column says where each item is.
 	readonly hasLocation: boolean;
+	// Inside a folder the headers sort it; across folders the order is the view's own.
+	readonly sorting: TableSorting | null;
 };
 
 type NodeRowProps = {
@@ -31,7 +35,7 @@ type NodeRowProps = {
 
 const ICON_SIZE = 16;
 
-export default function NodeTable({ caption, items, actions, hasLocation }: NodeTableProps): ReactElement {
+export default function NodeTable({ caption, items, actions, hasLocation, sorting }: NodeTableProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
@@ -42,18 +46,14 @@ export default function NodeTable({ caption, items, actions, hasLocation }: Node
 			<caption className="visually-hidden">{caption}</caption>
 			<thead>
 				<tr>
-					<th scope="col">{t('folders.columns.name')}</th>
+					<SortableHeader field="name" label={t('folders.columns.name')} sorting={sorting} />
 					{hasLocation && (
 						<th scope="col" className="column-location">
 							{t('folders.columns.location')}
 						</th>
 					)}
-					<th scope="col" className="column-numeric">
-						{t('folders.columns.size')}
-					</th>
-					<th scope="col" className="column-numeric">
-						{t('folders.columns.modified')}
-					</th>
+					<SortableHeader field="size" label={t('folders.columns.size')} sorting={sorting} className="column-numeric" />
+					<SortableHeader field="modified" label={t('folders.columns.modified')} sorting={sorting} className="column-numeric" />
 					<th scope="col" className="column-actions">
 						<span className="visually-hidden">{t('folders.columns.actions')}</span>
 					</th>
@@ -97,14 +97,27 @@ function NodeRow({ item, actions, hasLocation, now, fullDateFormat }: NodeRowPro
 				</time>
 			</td>
 			<td className="column-actions">
-				<Menu
-					label={t('folders.actionsLabel', { name: node.name })}
-					tooltip={t('folders.actionsLabel', { name: node.name })}
-					triggerClassName="button button-quiet button-icon"
-					trigger={<MoreHorizontal size={ICON_SIZE} aria-hidden="true" />}
-					placement="below-end"
-					items={menuItemsOf(node, actions, t)}
-				/>
+				<div className="row-actions">
+					<span className="row-quick" data-starred={node.isStarred ? '' : undefined}>
+						{node.kind === 'file' && (
+							<IconButton label={t('shares.shareLabel', { name: node.name })} icon={Link2} onClick={() => actions.onShare(node)} />
+						)}
+						<IconButton
+							label={t('favorites.toggle', { name: node.name })}
+							icon={Star}
+							isPressed={node.isStarred}
+							onClick={() => actions.onToggleStar(node)}
+						/>
+					</span>
+					<Menu
+						label={t('folders.actionsLabel', { name: node.name })}
+						tooltip={t('folders.actionsLabel', { name: node.name })}
+						triggerClassName="button button-quiet button-icon"
+						trigger={<MoreHorizontal size={ICON_SIZE} aria-hidden="true" />}
+						placement="below-end"
+						items={menuItemsOf(node, actions, t)}
+					/>
+				</div>
 			</td>
 		</tr>
 	);

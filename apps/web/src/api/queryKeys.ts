@@ -1,3 +1,5 @@
+import type { ChildrenOrder } from '@/domain/childrenOrder';
+
 // Every TanStack Query key in one place; `folders` prefixes all folder queries so a change can
 // invalidate them together.
 export const QUERY_KEYS = {
@@ -12,7 +14,7 @@ export const QUERY_KEYS = {
 	recent: (limit: number) => ['folders', 'recent', limit] as const,
 	shared: ['folders', 'shared'],
 	search: (text: string) => ['folders', 'search', text] as const,
-	folderChildren: (folderId: string) => ['folders', folderId, 'children'] as const,
+	folderChildren: (folderId: string, order: ChildrenOrder) => ['folders', folderId, 'children', order.field, order.direction] as const,
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
 	shareLinks: (fileId: string) => ['shareLinks', fileId] as const,
 	publicShare: (token: string) => ['publicShare', token] as const,

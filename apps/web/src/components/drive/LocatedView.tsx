@@ -41,7 +41,7 @@ export default function LocatedView({ title, description, caption, source, empty
 					<ViewModeToggle />
 				</div>
 			</div>
-			<DriveItems caption={caption} listing={toListing(located)} actions={actions} hasLocation empty={empty} />
+			<DriveItems caption={caption} listing={toListing(located)} actions={actions} hasLocation sorting={null} empty={empty} />
 			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
 		</>
 	);

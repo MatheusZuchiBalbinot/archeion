@@ -3,13 +3,19 @@ import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import type { SortField } from '@archeion/shared';
+
 import { ROUTES } from '@/app/routes';
 import { fromNode } from '@/components/drive/driveItem';
 import DriveItems, { type DriveItemsListing } from '@/components/drive/DriveItems';
 import NodeDialogs from '@/components/drive/NodeDialogs';
+import type { TableSorting } from '@/components/drive/SortableHeader';
+import SortSelect from '@/components/drive/SortSelect';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
+import { useViewMode } from '@/components/layout/viewMode';
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
 import { useUploads } from '@/components/uploads/uploadsContext';
+import { nextOrder } from '@/domain/childrenOrder';
 import { isRootFolder } from '@/domain/folders';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useFolderChildren, type FolderChildren } from '@/hooks/useFolderChildren';
@@ -26,7 +32,8 @@ type FolderViewProps = {
 export default function FolderView({ folderId }: FolderViewProps): ReactElement {
 	const { t } = useTranslation();
 	const path = useFolderPath(folderId);
-	const listing = useFolderChildren(folderId);
+	const { order, setOrder } = useViewMode();
+	const listing = useFolderChildren(folderId, order);
 	const { enqueue } = useUploads();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const actions = useNodeActions(setDialog);
@@ -34,7 +41,13 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const fileDrop = useFileDrop((files) => enqueue(files, { folderId, folderName: title }));
 	const isRoot = path.status === 'ready' && isRootFolder(path.folder);
 
+	const sorting: TableSorting = { order, onSort: handleSort };
+
 	useDocumentTitle(title);
+
+	function handleSort(field: SortField): void {
+		setOrder(nextOrder(order, field));
+	}
 
 	function describeTitle(state: FolderPathState): string {
 		if (state.status === 'notFound') {
@@ -61,6 +74,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 				</div>
 				{path.status === 'ready' && (
 					<div className="page-actions">
+						<SortSelect />
 						<ViewModeToggle />
 					</div>
 				)}
@@ -86,6 +100,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 						listing={toListing(listing)}
 						actions={actions}
 						hasLocation={false}
+						sorting={sorting}
 						empty={{ icon: FolderOpen, title: t('folders.empty'), text: t('folders.emptyHint') }}
 					/>
 				</div>

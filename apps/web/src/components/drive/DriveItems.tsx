@@ -8,6 +8,7 @@ import type { DriveItem } from './driveItem';
 import type { NodeActions } from './nodeActions';
 import NodeGrid from './NodeGrid';
 import NodeTable from './NodeTable';
+import type { TableSorting } from './SortableHeader';
 import StateMessage from './StateMessage';
 
 export type DriveItemsListing =
@@ -26,6 +27,7 @@ type DriveItemsProps = {
 	readonly listing: DriveItemsListing;
 	readonly actions: NodeActions;
 	readonly hasLocation: boolean;
+	readonly sorting: TableSorting | null;
 	readonly empty: EmptyState;
 };
 
@@ -33,7 +35,7 @@ type DriveItemsProps = {
  * The items of a page, in the view the person picked (list or grid), with the loading, failed and
  * empty states around them and the button for the next page.
  */
-export default function DriveItems({ caption, listing, actions, hasLocation, empty }: DriveItemsProps): ReactElement {
+export default function DriveItems({ caption, listing, actions, hasLocation, sorting, empty }: DriveItemsProps): ReactElement {
 	const { t } = useTranslation();
 	const { viewMode } = useViewMode();
 
@@ -61,7 +63,7 @@ export default function DriveItems({ caption, listing, actions, hasLocation, emp
 				<NodeGrid items={listing.items} actions={actions} />
 			) : (
 				<div className="card">
-					<NodeTable caption={caption} items={listing.items} actions={actions} hasLocation={hasLocation} />
+					<NodeTable caption={caption} items={listing.items} actions={actions} hasLocation={hasLocation} sorting={sorting} />
 				</div>
 			)}
 			{listing.hasMore && (

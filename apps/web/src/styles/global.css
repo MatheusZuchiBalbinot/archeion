@@ -2032,3 +2032,131 @@ progress::-moz-progress-bar {
 		height: 3rem;
 	}
 }
+
+/* Sorting: column headers that are buttons, and the select for the grid */
+
+.sort-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	margin: -0.25rem -0.375rem;
+	padding: 0.25rem 0.375rem;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.sort-button:hover,
+.sort-button[data-sorted] {
+	color: var(--fg);
+}
+
+.sort-select {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	color: var(--faint);
+	font-size: var(--text-xs);
+}
+
+.sort-select select {
+	min-height: 2.375rem;
+	padding: 0 0.625rem;
+	border: 1px solid var(--border-control);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	color: var(--fg);
+	font-size: var(--text-sm);
+}
+
+.page-actions {
+	align-items: center;
+}
+
+/* Row actions: share and star show when the row is pointed at or focused, the menu always */
+
+.row-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.125rem;
+}
+
+.row-quick {
+	display: inline-flex;
+	gap: 0.125rem;
+	opacity: 0;
+	transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+tr:hover .row-quick,
+tr:focus-within .row-quick {
+	opacity: 1;
+}
+
+/* A favorite keeps its star in view; the badge next to the name would only repeat it. */
+.row-quick[data-starred] {
+	opacity: 1;
+}
+
+.row-quick[data-starred] .button-icon:not([aria-pressed='true']) {
+	opacity: 0;
+}
+
+tr:hover .row-quick[data-starred] .button-icon,
+tr:focus-within .row-quick[data-starred] .button-icon {
+	opacity: 1;
+}
+
+.node-table .item-badge[data-badge='star'] {
+	display: none;
+}
+
+.button-icon[aria-pressed='true'] {
+	border-color: transparent;
+	background: transparent;
+	color: var(--warning);
+}
+
+.button-icon[aria-pressed='true'] svg {
+	fill: currentColor;
+}
+
+.view-toggle .button-icon[aria-pressed='true'] {
+	background: var(--primary-soft);
+	color: var(--primary-on-soft);
+}
+
+.view-toggle .button-icon[aria-pressed='true'] svg {
+	fill: none;
+}
+
+/* Without a pointer that hovers, the quick actions are always there. */
+@media (hover: none) {
+	.row-quick,
+	.row-quick[data-starred] .button-icon:not([aria-pressed='true']) {
+		opacity: 1;
+	}
+}
+
+.node-table .column-numeric {
+	width: 8.5rem;
+}
+
+.node-table tbody th,
+.node-table tbody td {
+	padding-block: 0.25rem;
+}
+
+/* Narrow: no room for quick actions; the star goes back next to the name. */
+@media (max-width: 40rem) {
+	.row-quick {
+		display: none;
+	}
+
+	.node-table .item-badge[data-badge='star'] {
+		display: inline-flex;
+	}
+}

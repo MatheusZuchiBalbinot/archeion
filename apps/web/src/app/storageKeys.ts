@@ -2,4 +2,5 @@
 export const STORAGE_KEYS = {
 	language: 'archeion.language',
 	viewMode: 'archeion.viewMode',
+	order: 'archeion.order',
 } as const;

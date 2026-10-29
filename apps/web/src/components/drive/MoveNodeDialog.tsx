@@ -7,6 +7,7 @@ import type { FolderDto, NodeDto } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
 import Dialog from '@/components/ui/Dialog';
+import { DEFAULT_ORDER } from '@/domain/childrenOrder';
 import { isRootFolder } from '@/domain/folders';
 import { useFolderChildren } from '@/hooks/useFolderChildren';
 import { useFolderPath } from '@/hooks/useFolderPath';
@@ -37,7 +38,7 @@ export default function MoveNodeDialog({ node, startAt, onMove, onClose }: MoveN
 	const [moveState, setMoveState] = useState<MoveState>({ status: 'browsing', error: null });
 	const locationRef = useRef<HTMLParagraphElement>(null);
 	const path = useFolderPath(destinationId);
-	const children = useFolderChildren(destinationId);
+	const children = useFolderChildren(destinationId, DEFAULT_ORDER);
 	const isCurrentParent = destinationId === node.parentId;
 	const error = moveState.status === 'browsing' ? moveState.error : null;
 	const destinationName = path.status === 'ready' ? labelOf(path.folder) : '';

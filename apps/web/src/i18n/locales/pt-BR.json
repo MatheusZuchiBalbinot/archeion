@@ -30,6 +30,23 @@
 	"folderTree": {
 		"toggle": "Subpastas de {{name}}"
 	},
+	"sorting": {
+		"label": "Ordenar por",
+		"options": {
+			"name": {
+				"asc": "Nome (A–Z)",
+				"desc": "Nome (Z–A)"
+			},
+			"modified": {
+				"desc": "Modificado: mais recente",
+				"asc": "Modificado: mais antigo"
+			},
+			"size": {
+				"desc": "Tamanho: maior primeiro",
+				"asc": "Tamanho: menor primeiro"
+			}
+		}
+	},
 	"newMenu": {
 		"label": "Novo",
 		"target": "Em {{folder}}"
@@ -56,6 +73,7 @@
 		"emptyHint": "Abra o menu “⋯” de uma pasta ou arquivo e escolha “Adicionar aos favoritos”.",
 		"add": "Adicionar aos favoritos",
 		"remove": "Remover dos favoritos",
+		"toggle": "Favoritar {{name}}",
 		"badge": "favorito"
 	},
 	"sharedView": {
@@ -254,6 +272,7 @@
 	},
 	"shares": {
 		"share": "Compartilhar",
+		"shareLabel": "Compartilhar {{name}}",
 		"dialog": {
 			"title": "Compartilhar “{{name}}”",
 			"expiryLabel": "O link vale por",
