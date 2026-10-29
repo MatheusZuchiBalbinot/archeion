@@ -1,6 +1,5 @@
-import type { FileDto, NodeDto } from '@archeion/shared';
+import { fileCategoryOf, type FileDto, type NodeDto } from '@archeion/shared';
 
-import { fileCategoryOf } from '@/domain/fileCategory';
 import { useFileDownload } from '@/hooks/useFileDownload';
 import { useMoveToTrash } from '@/hooks/useMoveToTrash';
 import { useStarToggle } from '@/hooks/useStarToggle';

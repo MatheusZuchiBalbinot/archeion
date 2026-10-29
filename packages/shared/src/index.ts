@@ -1,6 +1,7 @@
 export * from './apiPaths';
 export * from './auth';
 export * from './errors';
+export * from './fileCategories';
 export * from './fileTypes';
 export * from './folders';
 export * from './health';

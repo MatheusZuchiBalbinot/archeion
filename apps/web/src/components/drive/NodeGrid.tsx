@@ -2,8 +2,9 @@ import { MoreHorizontal } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { fileCategoryOf } from '@archeion/shared';
+
 import Menu from '@/components/ui/Menu';
-import { fileCategoryOf } from '@/domain/fileCategory';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';

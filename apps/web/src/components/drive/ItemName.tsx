@@ -3,8 +3,9 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { fileCategoryOf } from '@archeion/shared';
+
 import { folderRoute } from '@/app/routes';
-import { fileCategoryOf } from '@/domain/fileCategory';
 
 import type { DriveItem } from './driveItem';
 import type { NodeActions } from './nodeActions';

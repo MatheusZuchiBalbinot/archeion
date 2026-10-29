@@ -1,8 +1,7 @@
 import { useState, type ReactElement } from 'react';
 
-import type { FileDto } from '@archeion/shared';
+import { fileCategoryOf, type FileDto } from '@archeion/shared';
 
-import { fileCategoryOf } from '@/domain/fileCategory';
 import { useImageUrl } from '@/hooks/useImageUrl';
 import { useInView } from '@/hooks/useInView';
 

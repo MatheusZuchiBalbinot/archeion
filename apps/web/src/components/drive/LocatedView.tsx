@@ -1,5 +1,5 @@
 import { Info } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
@@ -25,13 +25,15 @@ type LocatedViewProps = {
 	readonly source: LocatedNodesSource;
 	readonly empty: EmptyState;
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
+	// Controls between the heading and the items, such as the filters of a search.
+	readonly toolbar?: ReactNode;
 };
 
 /**
  * A page of items from any folder (recent, favorites, shared, search results): the same list, grid
  * and actions as a folder, with where each item is.
  */
-export default function LocatedView({ title, description, caption, source, empty, extraColumns }: LocatedViewProps): ReactElement {
+export default function LocatedView({ title, description, caption, source, empty, extraColumns, toolbar }: LocatedViewProps): ReactElement {
 	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
@@ -64,6 +66,7 @@ export default function LocatedView({ title, description, caption, source, empty
 					<IconButton label={t('details.title')} icon={Info} isPressed={details.isOpen} onClick={details.toggle} />
 				</div>
 			</div>
+			{toolbar}
 			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
 				<div>
 					{bulkBar !== null && <BulkBar {...bulkBar} />}

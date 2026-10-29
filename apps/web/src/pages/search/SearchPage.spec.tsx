@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, locatedNodeSchema, type LocatedNode } from '@archeion/shared';
 
@@ -33,6 +33,38 @@ describe('SearchPage', () => {
 		expect(await screen.findByText('notas da reunião.txt')).toBeDefined();
 		expect(within(screen.getByRole('table')).getByRole('link', { name: i18n.t('folders.rootName') })).toBeDefined();
 		expect(findRequest(api, 'GET', API_PATHS.search)?.query.get('q')).toBe('notas');
+	});
+
+	it('narrows the search with the filter chips, which stay in the address', async () => {
+		const api = mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.search}`]: () => okResponse({ items: [NOTES], nextCursor: null }),
+		});
+
+		renderRoute(searchRoute('notas'));
+
+		const user = userEvent.setup();
+		const types = await screen.findByRole('group', { name: i18n.t('search.filters.type') });
+
+		await user.click(within(types).getByRole('button', { name: i18n.t('search.filters.types.document') }));
+		await user.click(
+			within(screen.getByRole('group', { name: i18n.t('search.filters.modified') })).getByRole('button', {
+				name: i18n.t('search.filters.periods.week'),
+			}),
+		);
+
+		await vi.waitFor(() => expect(api.requests.findLast((request) => request.path === API_PATHS.search)?.query.get('modifiedSince')).not.toBeNull());
+
+		const last = api.requests.findLast((request) => request.path === API_PATHS.search);
+
+		const typesNow = screen.getByRole('group', { name: i18n.t('search.filters.type') });
+
+		expect(last?.query.get('type')).toBe('document');
+		expect(
+			within(typesNow)
+				.getByRole('button', { name: i18n.t('search.filters.types.document') })
+				.getAttribute('aria-pressed'),
+		).toBe('true');
 	});
 
 	it('says when nothing matched', async () => {

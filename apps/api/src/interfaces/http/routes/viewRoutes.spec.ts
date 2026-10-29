@@ -142,6 +142,22 @@ describe('views across folders', () => {
 			expect(page.items[1]?.location.name).toBe('Contratos');
 		});
 
+		it('narrows to a kind of item and to what changed since a date', async () => {
+			const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+
+			await actions.uploadFile(ana, trip.id, 'viagem.png', SAMPLE_FILES.png);
+			await actions.uploadFile(ana, trip.id, 'viagem.txt', SAMPLE_FILES.text);
+			await actions.uploadFile(ana, trip.id, 'viagem.csv', SAMPLE_FILES.text);
+
+			const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+
+			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&type=image`)).toEqual(['viagem.png']);
+			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&type=folder`)).toEqual(['Viagem']);
+			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&type=spreadsheet`)).toEqual(['viagem.csv']);
+			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&type=document`)).toEqual(['viagem.txt']);
+			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&modifiedSince=${encodeURIComponent(tomorrow)}`)).toEqual([]);
+		});
+
 		it('takes % and _ as typed, not as wildcards', async () => {
 			await actions.createFolder(ana, ana.rootFolderId, 'desconto 50%');
 			await actions.createFolder(ana, ana.rootFolderId, 'desconto 500');

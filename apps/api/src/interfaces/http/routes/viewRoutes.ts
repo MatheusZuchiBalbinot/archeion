@@ -66,9 +66,17 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 
 	async function handleSearch(request: FastifyRequest<SearchRoute>): Promise<LocatedNodePage> {
 		const { id: ownerId } = getCurrentUser(request);
-		const { q, cursor, limit } = request.query;
+		const { q, type, modifiedSince, cursor, limit } = request.query;
+		const searchInput = {
+			ownerId,
+			text: q,
+			type: type ?? null,
+			modifiedSince: modifiedSince === undefined ? null : new Date(modifiedSince),
+			cursor,
+			limit,
+		};
 
-		return toPageDto(await options.searchNodes({ ownerId, text: q, cursor, limit }));
+		return toPageDto(await options.searchNodes(searchInput));
 	}
 }
 

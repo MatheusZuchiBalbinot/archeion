@@ -3,17 +3,43 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
+import type { SearchType } from '@archeion/shared';
+
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { searchNodes } from '@/api/viewsApi';
-import { SEARCH_PARAM } from '@/app/routes';
+import { SEARCH_MODIFIED_PARAM, SEARCH_PARAM, SEARCH_TYPE_PARAM } from '@/app/routes';
 import LocatedView from '@/components/drive/LocatedView';
 import StateMessage from '@/components/drive/StateMessage';
 
+import SearchFilters from './components/SearchFilters';
+import { sinceNow, toModifiedPeriod, toSearchType, type ModifiedPeriod } from './searchFilters';
+
 export default function SearchPage(): ReactElement {
 	const { t } = useTranslation();
-	const [searchParams] = useSearchParams();
+	const [searchParams, setSearchParams] = useSearchParams();
 	const text = (searchParams.get(SEARCH_PARAM) ?? '').trim();
-	const source = { queryKey: QUERY_KEYS.search(text), fetchPage: (cursor: string | null) => searchNodes(text, cursor) };
+	const type = toSearchType(searchParams.get(SEARCH_TYPE_PARAM));
+	const period = toModifiedPeriod(searchParams.get(SEARCH_MODIFIED_PARAM));
+	const source = { queryKey: QUERY_KEYS.search(text, type, period), fetchPage };
+
+	// The period becomes a date when the page is asked for, so "last 7 days" ends now.
+	function fetchPage(cursor: string | null): ReturnType<typeof searchNodes> {
+		const filters = { type, modifiedSince: period === null ? null : sinceNow(period) };
+
+		return searchNodes(text, filters, cursor);
+	}
+
+	function setFilter(name: string, value: string | null): void {
+		const next = new URLSearchParams(searchParams);
+
+		next.delete(name);
+
+		if (value !== null) {
+			next.set(name, value);
+		}
+
+		setSearchParams(next);
+	}
 
 	if (text === '') {
 		return (
@@ -28,13 +54,21 @@ export default function SearchPage(): ReactElement {
 
 	return (
 		<LocatedView
+			// A new search, or new filters, start from the first page.
+			key={`${text}|${type ?? ''}|${period ?? ''}`}
 			extraColumns={['location']}
-			// A new search starts from its first page and the top.
-			key={text}
 			title={t('search.resultsTitle', { text })}
 			description={t('search.description')}
 			caption={t('search.resultsTitle', { text })}
 			source={source}
+			toolbar={
+				<SearchFilters
+					type={type}
+					period={period}
+					onTypeChange={(value: SearchType | null) => setFilter(SEARCH_TYPE_PARAM, value)}
+					onPeriodChange={(value: ModifiedPeriod | null) => setFilter(SEARCH_MODIFIED_PARAM, value)}
+				/>
+			}
 			empty={{ icon: SearchX, title: t('search.empty', { text }), text: t('search.emptyHint') }}
 		/>
 	);

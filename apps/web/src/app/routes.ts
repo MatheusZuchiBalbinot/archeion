@@ -21,6 +21,9 @@ export function shareRoute(token: string): string {
 
 // The search page reads the text from this query parameter, so a search has its own address.
 export const SEARCH_PARAM = 'q';
+// The filters of a search, beside its text.
+export const SEARCH_TYPE_PARAM = 'type';
+export const SEARCH_MODIFIED_PARAM = 'modified';
 
 export function searchRoute(text: string): string {
 	return `${ROUTES.search}?${new URLSearchParams({ [SEARCH_PARAM]: text }).toString()}`;

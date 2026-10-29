@@ -13,7 +13,7 @@ export const QUERY_KEYS = {
 	starred: ['folders', 'starred'],
 	recent: (limit: number) => ['folders', 'recent', limit] as const,
 	shared: ['folders', 'shared'],
-	search: (text: string) => ['folders', 'search', text] as const,
+	search: (text: string, type: string | null, modified: string | null) => ['folders', 'search', text, type, modified] as const,
 	folderChildren: (folderId: string, order: ChildrenOrder) => ['folders', folderId, 'children', order.field, order.direction] as const,
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
 	shareLinks: (fileId: string) => ['shareLinks', fileId] as const,

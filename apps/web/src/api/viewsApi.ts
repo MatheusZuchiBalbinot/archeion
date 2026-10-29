@@ -1,6 +1,11 @@
-import { API_PATHS, fillApiPath, locatedNodePageSchema, nodeSchema, type LocatedNodePage, type NodeDto } from '@archeion/shared';
+import { API_PATHS, fillApiPath, locatedNodePageSchema, nodeSchema, type LocatedNodePage, type NodeDto, type SearchType } from '@archeion/shared';
 
 import { getJson, requestJson, type ApiResult } from './client';
+
+export type SearchFilters = {
+	readonly type: SearchType | null;
+	readonly modifiedSince: string | null;
+};
 
 export function listStarred(cursor: string | null): Promise<ApiResult<LocatedNodePage>> {
 	return getJson(API_PATHS.starred, locatedNodePageSchema, pageQuery(cursor));
@@ -14,8 +19,13 @@ export function listShared(cursor: string | null): Promise<ApiResult<LocatedNode
 	return getJson(API_PATHS.shared, locatedNodePageSchema, pageQuery(cursor));
 }
 
-export function searchNodes(text: string, cursor: string | null): Promise<ApiResult<LocatedNodePage>> {
-	return getJson(API_PATHS.search, locatedNodePageSchema, { ...pageQuery(cursor), q: text });
+export function searchNodes(text: string, filters: SearchFilters, cursor: string | null): Promise<ApiResult<LocatedNodePage>> {
+	const filterQuery = {
+		...(filters.type === null ? {} : { type: filters.type }),
+		...(filters.modifiedSince === null ? {} : { modifiedSince: filters.modifiedSince }),
+	};
+
+	return getJson(API_PATHS.search, locatedNodePageSchema, { ...pageQuery(cursor), ...filterQuery, q: text });
 }
 
 // PUT stars and DELETE unstars: repeating either changes nothing.

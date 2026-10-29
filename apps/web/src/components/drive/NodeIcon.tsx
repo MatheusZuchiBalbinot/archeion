@@ -1,7 +1,7 @@
 import { File, FileArchive, FileImage, FileSpreadsheet, FileText, Folder, Presentation, type LucideIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 
-import { fileCategoryOf, type FileCategory } from '@/domain/fileCategory';
+import { fileCategoryOf, type FileCategory } from '@archeion/shared';
 
 type NodeIconProps = {
 	readonly kind: 'folder' | 'file';

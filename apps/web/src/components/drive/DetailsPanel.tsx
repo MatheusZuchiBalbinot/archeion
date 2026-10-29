@@ -4,12 +4,11 @@ import { Download, FolderInput, PencilLine, Star, StarOff, X } from 'lucide-reac
 import { useEffect, useId, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fileExtensionOf, type NodeDto, type NodeLocation } from '@archeion/shared';
+import { fileCategoryOf, fileExtensionOf, type NodeDto, type NodeLocation } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { listShareLinks } from '@/api/sharesApi';
 import IconButton from '@/components/ui/IconButton';
-import { fileCategoryOf } from '@/domain/fileCategory';
 import { formatBytes } from '@/lib/formatBytes';
 
 import LocationLink from './LocationLink';

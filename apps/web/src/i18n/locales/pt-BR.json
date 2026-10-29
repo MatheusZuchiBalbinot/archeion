@@ -120,7 +120,25 @@
 		"resultsTitle": "Resultados para “{{text}}”",
 		"description": "Pastas e arquivos com esse trecho no nome, em qualquer pasta.",
 		"empty": "Nada com “{{text}}” no nome.",
-		"emptyHint": "Confira a grafia ou busque por um trecho menor do nome."
+		"emptyHint": "Confira a grafia ou busque por um trecho menor do nome.",
+		"filters": {
+			"type": "Tipo",
+			"modified": "Modificado",
+			"any": "Qualquer",
+			"types": {
+				"folder": "Pastas",
+				"image": "Imagens",
+				"document": "Documentos",
+				"spreadsheet": "Planilhas",
+				"presentation": "Apresentações",
+				"archive": "Compactados"
+			},
+			"periods": {
+				"week": "Últimos 7 dias",
+				"month": "Últimos 30 dias",
+				"year": "Último ano"
+			}
+		}
 	},
 	"recent": {
 		"title": "Recentes",

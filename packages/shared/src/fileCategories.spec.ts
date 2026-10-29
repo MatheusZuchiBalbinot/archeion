@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fileCategoryOf, fileCategoryOfContentType } from './fileCategory';
+import { fileCategoryOf, fileCategoryOfContentType, mediaTypesOf } from './fileCategories';
 
 describe('fileCategoryOf', () => {
 	it.each([
@@ -28,5 +28,15 @@ describe('fileCategoryOfContentType', () => {
 		['application/octet-stream', 'other'],
 	])('reads %s as %s', (contentType, category) => {
 		expect(fileCategoryOfContentType(contentType)).toBe(category);
+	});
+});
+
+describe('mediaTypesOf', () => {
+	it('lists the media types of a category, which read back as it', () => {
+		expect(mediaTypesOf('spreadsheet')).toEqual(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv']);
+
+		for (const mediaType of mediaTypesOf('document')) {
+			expect(fileCategoryOfContentType(mediaType)).toBe('document');
+		}
 	});
 });

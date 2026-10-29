@@ -2,11 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { UsageResponse } from '@archeion/shared';
+import { fileCategoryOfContentType, type FileCategory, type UsageResponse } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getUsage } from '@/api/sessionApi';
-import { fileCategoryOfContentType, type FileCategory } from '@/domain/fileCategory';
 import { formatBytes } from '@/lib/formatBytes';
 
 type CategoryShare = {

@@ -120,7 +120,25 @@
 		"resultsTitle": "Results for “{{text}}”",
 		"description": "Folders and files with this text in their name, in any folder.",
 		"empty": "Nothing named with “{{text}}”.",
-		"emptyHint": "Check the spelling or search for a shorter part of the name."
+		"emptyHint": "Check the spelling or search for a shorter part of the name.",
+		"filters": {
+			"type": "Type",
+			"modified": "Modified",
+			"any": "Any",
+			"types": {
+				"folder": "Folders",
+				"image": "Images",
+				"document": "Documents",
+				"spreadsheet": "Spreadsheets",
+				"presentation": "Presentations",
+				"archive": "Archives"
+			},
+			"periods": {
+				"week": "Last 7 days",
+				"month": "Last 30 days",
+				"year": "Last year"
+			}
+		}
 	},
 	"recent": {
 		"title": "Recent",

@@ -12,6 +12,8 @@ export type LocatedNodePage = z.infer<typeof locatedNodePageSchema>;
 
 export type SearchQuery = z.output<typeof searchQuerySchema>;
 
+export type SearchType = z.infer<typeof searchTypeSchema>;
+
 export const MAX_SEARCH_LENGTH = 100;
 
 // The folder an item sits in, so a view that mixes folders (favorites, recent, search) can say where.
@@ -26,4 +28,12 @@ export const locatedNodeSchema = z.object({
 
 export const locatedNodePageSchema = z.object({ items: z.array(locatedNodeSchema), nextCursor: z.string().nullable() });
 
-export const searchQuerySchema = pageQuerySchema.extend({ q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH) });
+// What a search can be narrowed to: folders, or files of one kind.
+export const searchTypeSchema = z.enum(['folder', 'image', 'document', 'spreadsheet', 'presentation', 'archive']);
+
+export const searchQuerySchema = pageQuerySchema.extend({
+	q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH),
+	type: searchTypeSchema.optional(),
+	// Only what changed since then.
+	modifiedSince: z.iso.datetime().optional(),
+});

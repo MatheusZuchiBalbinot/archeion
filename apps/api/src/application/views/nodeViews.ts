@@ -1,4 +1,4 @@
-import type { NodeId, UserId } from '@archeion/shared';
+import type { NodeId, SearchType, UserId } from '@archeion/shared';
 
 import type { DriveNode } from '../../domain/nodes/node';
 import type { NodeSortKey } from '../nodes/nodeRepository';
@@ -31,6 +31,8 @@ export type ViewQuery<TSortKey> = {
 
 export type SearchViewQuery = ViewQuery<NodeSortKey> & {
 	readonly text: string;
+	readonly type: SearchType | null;
+	readonly modifiedSince: Date | null;
 };
 
 /**

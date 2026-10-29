@@ -1,5 +1,7 @@
-import { and, asc, desc, eq, exists, gt, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+
+import { IMAGE_TYPE_PREFIX, mediaTypesOf, type SearchType } from '@archeion/shared';
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type { LocatedEntry, NodeViews, SearchViewQuery, TimeSortKey, ViewQuery } from '../../application/views/nodeViews';
@@ -71,8 +73,10 @@ export function createNodeViews(database: Database): NodeViews {
 		const pattern = `%${query.text.toLowerCase().replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
 		const isMatch = sql`${nodes.nameKey} like ${pattern}`;
 		const isAfterCursor = query.after === null ? undefined : comesAfterByName(query.after);
+		const isOfType = query.type === null ? undefined : typeFilterOf(query.type);
+		const isRecentEnough = query.modifiedSince === null ? undefined : gte(nodes.updatedAt, query.modifiedSince);
 		const rows = await selectLocated()
-			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, isMatch, isAfterCursor))
+			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, isMatch, isOfType, isRecentEnough, isAfterCursor))
 			.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
 			.limit(query.limit);
 
@@ -86,6 +90,21 @@ export function createNodeViews(database: Database): NodeViews {
 
 function buildLocatedSelect(database: Database) {
 	return database.select(locatedColumns).from(nodes).innerJoin(location, eq(location.id, nodes.parentId)).$dynamic();
+}
+
+// Folders, images by their media type's prefix, the other kinds by the media types they list.
+function typeFilterOf(type: SearchType): SQL | undefined {
+	if (type === 'folder') {
+		return eq(nodes.kind, 'folder');
+	}
+
+	const mediaType = sql`split_part(${nodes.contentType}, ';', 1)`;
+
+	if (type === 'image') {
+		return and(eq(nodes.kind, 'file'), sql`${mediaType} like ${`${IMAGE_TYPE_PREFIX}%`}`);
+	}
+
+	return and(eq(nodes.kind, 'file'), inArray(mediaType, [...mediaTypesOf(type)]));
 }
 
 // Keyset pagination, newest first: strictly older than the last row of the previous page.
