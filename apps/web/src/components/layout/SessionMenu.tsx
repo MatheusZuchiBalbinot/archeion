@@ -6,6 +6,7 @@ import Menu, { type MenuItem } from '@/components/ui/Menu';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
 import LanguageSwitcher from './LanguageSwitcher';
+import { describeApiHealth, useApiHealth } from './useApiHealth';
 import { useSignOut } from './useSignOut';
 
 const CHEVRON_SIZE = 14;
@@ -15,6 +16,7 @@ export default function SessionMenu(): ReactElement | null {
 	const { t } = useTranslation();
 	const currentUser = useCurrentUser();
 	const { signOutFrom } = useSignOut();
+	const apiHealth = useApiHealth();
 
 	if (currentUser.status !== 'signedIn') {
 		return null;
@@ -43,7 +45,14 @@ export default function SessionMenu(): ReactElement | null {
 			}
 			placement="above-start"
 			header={<p className="menu-header">{t('session.signedInAs', { email })}</p>}
-			footer={<LanguageSwitcher />}
+			footer={
+				<>
+					<LanguageSwitcher />
+					<p className="menu-note" data-state={apiHealth.status}>
+						{describeApiHealth(apiHealth, t)}
+					</p>
+				</>
+			}
 			items={items}
 		/>
 	);

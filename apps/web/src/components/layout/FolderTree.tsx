@@ -1,0 +1,146 @@
+import { ChevronRight, Folder, FolderClosed } from 'lucide-react';
+import { useId, useState, type CSSProperties, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useMatch } from 'react-router';
+
+import type { FolderDto, NodeDto } from '@archeion/shared';
+
+import { folderRoute, ROUTES } from '@/app/routes';
+import IconButton from '@/components/ui/IconButton';
+import { useFolderChildren } from '@/hooks/useFolderChildren';
+import { useFolderPath } from '@/hooks/useFolderPath';
+
+type TreeState = {
+	readonly currentId: string | null;
+	readonly isExpanded: (folderId: string) => boolean;
+	readonly toggle: (folderId: string) => void;
+};
+
+type FolderTreeProps = {
+	readonly rootFolderId: string;
+};
+
+type SubfoldersProps = {
+	readonly parentId: string;
+	readonly listId: string;
+	readonly depth: number;
+	readonly tree: TreeState;
+};
+
+type TreeItemProps = {
+	readonly folder: FolderDto;
+	readonly depth: number;
+	readonly tree: TreeState;
+};
+
+const ICON_SIZE = 17;
+const FOLDER_ICON_SIZE = 15;
+
+/**
+ * "My files" with its folders under it, as the known drives show them: each folder opens in place
+ * with its arrow, and the folders above the one on screen open on their own. Links and
+ * disclosure buttons, not an ARIA tree: Tab walks them and screen readers read them as they are.
+ */
+export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElement {
+	const { t } = useTranslation();
+	const listId = useId();
+	const folderMatch = useMatch(ROUTES.folder);
+	const isAtRoot = useMatch(ROUTES.home) !== null;
+	const currentId = folderMatch?.params.folderId ?? null;
+	const currentPath = useFolderPath(currentId ?? rootFolderId);
+	// Every folder above the one on screen; the root among them as soon as a folder is open.
+	const ancestorIds = new Set<string>(
+		currentPath.status === 'ready' && currentId !== null ? currentPath.items.slice(0, -1).map((folder) => folder.id) : [],
+	);
+	// What the person opened or closed by hand wins over what opens on its own.
+	const [manual, setManual] = useState<ReadonlyMap<string, boolean>>(new Map());
+
+	function isExpanded(folderId: string): boolean {
+		return manual.get(folderId) ?? ancestorIds.has(folderId);
+	}
+
+	function toggle(folderId: string): void {
+		setManual(new Map(manual).set(folderId, !isExpanded(folderId)));
+	}
+
+	const tree: TreeState = { currentId, isExpanded, toggle };
+
+	return (
+		<li className="tree-root">
+			<div className="tree-row">
+				<Link to={ROUTES.home} aria-current={isAtRoot ? 'page' : undefined}>
+					<FolderClosed size={ICON_SIZE} aria-hidden="true" />
+					{t('folders.rootName')}
+				</Link>
+				<IconButton
+					label={t('folderTree.toggle', { name: t('folders.rootName') })}
+					icon={ChevronRight}
+					expandedControls={{ isExpanded: isExpanded(rootFolderId), controls: listId }}
+					onClick={() => toggle(rootFolderId)}
+				/>
+			</div>
+			<Subfolders parentId={rootFolderId} listId={listId} depth={1} tree={tree} />
+		</li>
+	);
+}
+
+// The list is always there, hidden while closed, so the arrow's aria-controls points at something;
+// its folders are only asked for once it opens.
+function Subfolders({ parentId, listId, depth, tree }: SubfoldersProps): ReactElement {
+	const isOpen = tree.isExpanded(parentId);
+
+	return (
+		<ul id={listId} className="folder-tree" hidden={!isOpen}>
+			{isOpen && <SubfolderItems parentId={parentId} depth={depth} tree={tree} />}
+		</ul>
+	);
+}
+
+function SubfolderItems({ parentId, depth, tree }: Omit<SubfoldersProps, 'listId'>): ReactElement | null {
+	const children = useFolderChildren(parentId);
+
+	// Only the first page of subfolders: the folder's own page lists the rest.
+	if (children.status !== 'ready') {
+		return null;
+	}
+
+	return (
+		<>
+			{children.nodes.filter(isFolder).map((folder) => (
+				<TreeItem key={folder.id} folder={folder} depth={depth} tree={tree} />
+			))}
+		</>
+	);
+}
+
+function TreeItem({ folder, depth, tree }: TreeItemProps): ReactElement {
+	const { t } = useTranslation();
+	const listId = useId();
+
+	return (
+		<li style={indentOf(depth)}>
+			<div className="tree-row">
+				<Link to={folderRoute(folder.id)} aria-current={tree.currentId === folder.id ? 'page' : undefined}>
+					<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
+					<span className="tree-name">{folder.name}</span>
+				</Link>
+				<IconButton
+					label={t('folderTree.toggle', { name: folder.name })}
+					icon={ChevronRight}
+					expandedControls={{ isExpanded: tree.isExpanded(folder.id), controls: listId }}
+					onClick={() => tree.toggle(folder.id)}
+				/>
+			</div>
+			<Subfolders parentId={folder.id} listId={listId} depth={depth + 1} tree={tree} />
+		</li>
+	);
+}
+
+function isFolder(node: NodeDto): node is FolderDto {
+	return node.kind === 'folder';
+}
+
+// Each level steps in by the width of its arrow, through a CSS variable the rows read.
+function indentOf(depth: number): CSSProperties & Record<'--depth', number> {
+	return { '--depth': depth };
+}

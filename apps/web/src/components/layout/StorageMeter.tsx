@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ReactElement } from 'react';
+import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { UsageResponse } from '@archeion/shared';
@@ -26,6 +26,8 @@ export default function StorageMeter(): ReactElement | null {
 	const { t, i18n } = useTranslation();
 	const { data } = useQuery({ queryKey: QUERY_KEYS.usage, queryFn: getUsage });
 	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const detailsId = useId();
+	const [isShowingDetails, setIsShowingDetails] = useState(false);
 
 	if (data?.ok !== true) {
 		return null;
@@ -39,23 +41,36 @@ export default function StorageMeter(): ReactElement | null {
 
 	return (
 		<section className="storage" aria-label={t('storage.label')} data-nearly-full={isNearlyFull ? '' : undefined}>
-			<p className="storage-bytes">{t('storage.bytes', { used, quota })}</p>
 			<div className="storage-bar" aria-hidden="true">
 				{shares.map((share) => (
 					<span key={share.category} data-category={share.category} style={{ width: `${(share.bytes / usage.quotaBytes) * PERCENT}%` }} />
 				))}
 			</div>
-			{shares.length > 0 && (
-				<ul className="storage-legend">
-					{shares.map((share) => (
-						<li key={share.category} data-category={share.category}>
-							{t(`storage.categories.${share.category}`)}
-							<span>{formatBytes(share.bytes, locale)}</span>
-						</li>
-					))}
-				</ul>
-			)}
-			<p className="storage-items">{t('storage.items', { count: usage.itemCount, limit: usage.itemLimit })}</p>
+			<div className="storage-summary">
+				<p className="storage-bytes">{t('storage.bytes', { used, quota })}</p>
+				<button
+					type="button"
+					className="storage-toggle"
+					aria-expanded={isShowingDetails}
+					aria-controls={detailsId}
+					onClick={() => setIsShowingDetails(!isShowingDetails)}
+				>
+					{t('storage.details')}
+				</button>
+			</div>
+			<div id={detailsId} className="storage-details" hidden={!isShowingDetails}>
+				{shares.length > 0 && (
+					<ul className="storage-legend">
+						{shares.map((share) => (
+							<li key={share.category} data-category={share.category}>
+								{t(`storage.categories.${share.category}`)}
+								<span>{formatBytes(share.bytes, locale)}</span>
+							</li>
+						))}
+					</ul>
+				)}
+				<p className="storage-items">{t('storage.items', { count: usage.itemCount, limit: usage.itemLimit })}</p>
+			</div>
 		</section>
 	);
 }

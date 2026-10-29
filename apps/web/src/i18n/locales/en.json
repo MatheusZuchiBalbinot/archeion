@@ -1,7 +1,6 @@
 {
 	"app": {
-		"name": "Archeion",
-		"tagline": "file drive"
+		"name": "Archeion"
 	},
 	"layout": {
 		"skipToContent": "Skip to main content",
@@ -27,6 +26,9 @@
 		"recent": "Recent",
 		"starred": "Starred",
 		"shared": "Shared"
+	},
+	"folderTree": {
+		"toggle": "Subfolders of {{name}}"
 	},
 	"newMenu": {
 		"label": "New",
@@ -237,7 +239,7 @@
 	},
 	"storage": {
 		"label": "Storage used",
-		"bytes": "{{used}} of {{quota}}",
+		"bytes": "{{used}} of {{quota}} used",
 		"items_one": "{{count, number}} of {{limit, number}} item",
 		"items_other": "{{count, number}} of {{limit, number}} items",
 		"categories": {
@@ -247,7 +249,8 @@
 			"presentation": "Presentations",
 			"archive": "Archives",
 			"other": "Other"
-		}
+		},
+		"details": "Details"
 	},
 	"shares": {
 		"share": "Share",

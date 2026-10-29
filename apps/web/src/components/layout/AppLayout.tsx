@@ -1,4 +1,3 @@
-import type { TFunction } from 'i18next';
 import { Archive } from 'lucide-react';
 import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +7,6 @@ import { ROUTES } from '@/app/routes';
 import ToastProvider from '@/components/toast/ToastProvider';
 import UploadsProvider from '@/components/uploads/UploadsProvider';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import LanguageSwitcher from './LanguageSwitcher';
 import MainNav from './MainNav';
@@ -16,7 +14,7 @@ import NewMenu from './NewMenu';
 import SearchForm from './SearchForm';
 import SessionMenu from './SessionMenu';
 import StorageMeter from './StorageMeter';
-import { useApiHealth, type ApiHealth } from './useApiHealth';
+import { describeApiHealth, useApiHealth } from './useApiHealth';
 import { useFocusHeadingOnNavigation } from './useFocusHeadingOnNavigation';
 import ViewModeProvider from './ViewModeProvider';
 
@@ -46,10 +44,7 @@ export default function AppLayout(): ReactElement {
 					<span className="brand-mark" aria-hidden="true">
 						<Archive size={BRAND_ICON_SIZE} strokeWidth={2.25} />
 					</span>
-					<span className="brand-text">
-						<span className="brand-name">{t('app.name')}</span>
-						<span className="brand-sub">{t('app.tagline')}</span>
-					</span>
+					<span className="brand-name">{t('app.name')}</span>
 				</Link>
 				<div className="sidebar-nav">
 					{user !== null && <NewMenu rootFolderId={user.rootFolderId} />}
@@ -57,11 +52,15 @@ export default function AppLayout(): ReactElement {
 				</div>
 				{user !== null && <StorageMeter />}
 				<div className="sidebar-foot">
-					<p role="status" className="api-status" data-state={apiHealth.status}>
-						{describeApiHealth(apiHealth, t)}
-					</p>
-					{/* Signed in, the language picker lives in the account menu instead. */}
-					{user === null && <LanguageSwitcher />}
+					{/* Signed in, the API status and the language picker live in the account menu instead. */}
+					{user === null && (
+						<>
+							<p role="status" className="api-status" data-state={apiHealth.status}>
+								{describeApiHealth(apiHealth, t)}
+							</p>
+							<LanguageSwitcher />
+						</>
+					)}
 					<SessionMenu />
 				</div>
 			</header>
@@ -90,17 +89,4 @@ export default function AppLayout(): ReactElement {
 			</UploadsProvider>
 		</ToastProvider>
 	);
-}
-
-function describeApiHealth(apiHealth: ApiHealth, t: TFunction): string {
-	switch (apiHealth.status) {
-		case 'loading':
-			return t('layout.apiHealth.loading');
-		case 'ready':
-			return t('layout.apiHealth.ready', { version: apiHealth.version });
-		case 'unavailable':
-			return t('layout.apiHealth.unavailable');
-		default:
-			return assertUnreachable(apiHealth);
-	}
 }

@@ -91,6 +91,7 @@ describe('AppLayout', () => {
 		const storage = await screen.findByRole('region', { name: i18n.t('storage.label') });
 
 		expect(within(storage).getByText(i18n.t('storage.bytes', { used: '1,5 kB', quota: '1 GB' }))).toBeDefined();
+		await userEvent.setup().click(within(storage).getByRole('button', { name: i18n.t('storage.details') }));
 		expect(within(storage).getByText(i18n.t('storage.items', { count: 3, limit: MAX_ITEMS_PER_USER }))).toBeDefined();
 		expect(within(storage).getByRole('listitem').textContent).toBe(`${i18n.t('storage.categories.document')}1,5 kB`);
 	});
