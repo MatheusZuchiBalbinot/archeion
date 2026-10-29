@@ -37,3 +37,19 @@ export const searchQuerySchema = pageQuerySchema.extend({
 	// Only what changed since then.
 	modifiedSince: z.iso.datetime().optional(),
 });
+
+export type NodeActivity = z.infer<typeof nodeActivitySchema>;
+
+export type NodeEventDto = z.infer<typeof nodeEventSchema>;
+
+export const nodeEventSchema = z.object({
+	kind: z.enum(['created', 'renamed', 'moved', 'restored', 'shared']),
+	at: z.iso.datetime(),
+	// The name it got, for "created" and "renamed".
+	name: z.string().nullable(),
+	// Where it went, for "moved"; null when that folder is gone.
+	folder: nodeLocationSchema.nullable(),
+});
+
+// Newest first, the last few only.
+export const nodeActivitySchema = z.object({ items: z.array(nodeEventSchema) });

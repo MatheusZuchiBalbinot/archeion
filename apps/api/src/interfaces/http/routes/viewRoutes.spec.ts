@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, createdShareLinkSchema, fillApiPath, locatedNodePageSchema, nodeSchema, type LocatedNodePage } from '@archeion/shared';
+import {
+	API_PATHS,
+	createdShareLinkSchema,
+	fillApiPath,
+	locatedNodePageSchema,
+	nodeActivitySchema,
+	nodeSchema,
+	type LocatedNodePage,
+} from '@archeion/shared';
 
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
@@ -173,6 +181,30 @@ describe('views across folders', () => {
 
 			expect(await namesIn(ana, `${API_PATHS.search}?q=segredo`)).toEqual([]);
 			expect((await actions.send(ana, 'GET', `${API_PATHS.search}?q=%20`)).statusCode).toBe(400);
+		});
+	});
+
+	describe('activity of an item', () => {
+		it('tells what happened to it, newest first, with where it went', async () => {
+			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
+			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
+
+			await actions.send(ana, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: notes.id }), { name: 'Anotações' });
+			await actions.send(ana, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: notes.id }), { parentId: home.id });
+
+			const response = await actions.send(ana, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: notes.id }));
+			const activity = nodeActivitySchema.parse(response.json());
+
+			expect(activity.items.map((event) => event.kind)).toEqual(['moved', 'renamed', 'created']);
+			expect(activity.items[0]?.folder).toEqual({ id: home.id, name: 'Casa', isRoot: false });
+			expect(activity.items[1]?.name).toBe('Anotações');
+		});
+
+		it('answers 404 for an item of someone else', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
+
+			expect((await actions.send(bruno, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: notes.id }))).statusCode).toBe(404);
 		});
 	});
 });

@@ -90,6 +90,16 @@
 			"presentation": "Apresentação",
 			"archive": "Arquivo compactado",
 			"other": "Arquivo"
+		},
+		"activity": "Atividade",
+		"noActivity": "Nada registrado ainda.",
+		"events": {
+			"created": "Criado como “{{name}}”",
+			"renamed": "Renomeado para “{{name}}”",
+			"moved": "Movido para {{folder}}",
+			"movedGone": "Movido para uma pasta que não existe mais",
+			"restored": "Restaurado da lixeira",
+			"shared": "Compartilhado por link"
 		}
 	},
 	"viewer": {

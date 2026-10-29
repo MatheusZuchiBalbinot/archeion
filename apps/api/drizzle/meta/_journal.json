@@ -43,6 +43,13 @@
 			"when": 1793277807310,
 			"tag": "0005_starred_and_recent",
 			"breakpoints": true
+		},
+		{
+			"idx": 6,
+			"version": "7",
+			"when": 1793297340998,
+			"tag": "0006_node_events",
+			"breakpoints": true
 		}
 	]
 }

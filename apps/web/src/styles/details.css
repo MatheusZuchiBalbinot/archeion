@@ -146,3 +146,24 @@
 .page-body[data-details] .column-location {
 	display: none;
 }
+
+.activity-list {
+	display: grid;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	font-size: var(--text-sm);
+	list-style: none;
+}
+
+.activity-list li {
+	display: grid;
+	gap: 0.125rem;
+	padding-left: 0.75rem;
+	border-left: 2px solid var(--border-strong);
+}
+
+.activity-list time {
+	color: var(--faint);
+	font-size: var(--text-xs);
+}

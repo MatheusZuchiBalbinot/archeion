@@ -257,7 +257,10 @@ describe('files in a folder', () => {
 	});
 
 	it('shows a file’s details beside the list, and gives focus back to its menu on Escape', async () => {
-		mockDrive({ files: [CONTRACT] });
+		const activity = { items: [{ kind: 'renamed', at: '2026-10-28T12:00:00.000Z', name: 'contrato.pdf', folder: null }] };
+		const activityRoute: MockRoutes = { [`GET ${fillApiPath(API_PATHS.nodeActivity, { nodeId: CONTRACT.id })}`]: () => okResponse(activity) };
+
+		mockDrive({ files: [CONTRACT], extraRoutes: activityRoute });
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
@@ -269,6 +272,7 @@ describe('files in a folder', () => {
 		expect(within(panel).getByRole('heading', { level: 3, name: 'contrato.pdf' })).toBeDefined();
 		expect(within(panel).getByText(`${i18n.t('details.kinds.document')} · PDF`)).toBeDefined();
 		expect(within(panel).getByText('1,5 kB')).toBeDefined();
+		expect(await within(panel).findByText(i18n.t('details.events.renamed', { name: 'contrato.pdf' }))).toBeDefined();
 		expect(document.activeElement).toBe(within(panel).getByRole('heading', { level: 2 }));
 
 		await user.keyboard('{Escape}');

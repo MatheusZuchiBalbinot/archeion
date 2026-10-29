@@ -1,4 +1,14 @@
-import { API_PATHS, fillApiPath, locatedNodePageSchema, nodeSchema, type LocatedNodePage, type NodeDto, type SearchType } from '@archeion/shared';
+import {
+	API_PATHS,
+	fillApiPath,
+	locatedNodePageSchema,
+	nodeActivitySchema,
+	nodeSchema,
+	type LocatedNodePage,
+	type NodeActivity,
+	type NodeDto,
+	type SearchType,
+} from '@archeion/shared';
 
 import { getJson, requestJson, type ApiResult } from './client';
 
@@ -33,6 +43,10 @@ export function setStarred(nodeId: string, isStarred: boolean): Promise<ApiResul
 	const path = fillApiPath(API_PATHS.nodeStar, { nodeId });
 
 	return requestJson({ method: isStarred ? 'PUT' : 'DELETE', path, schema: nodeSchema });
+}
+
+export function getNodeActivity(nodeId: string): Promise<ApiResult<NodeActivity>> {
+	return getJson(fillApiPath(API_PATHS.nodeActivity, { nodeId }), nodeActivitySchema);
 }
 
 function pageQuery(cursor: string | null): Readonly<Record<string, string>> {

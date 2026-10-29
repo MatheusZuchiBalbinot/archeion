@@ -1,6 +1,7 @@
 import type pg from 'pg';
 
 import { buildGetUsage } from './application/account/getUsage';
+import { buildListNodeActivity } from './application/activity/listNodeActivity';
 import { buildAuthenticateSession } from './application/auth/authenticateSession';
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
@@ -33,6 +34,7 @@ import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
+import { createNodeEventLog } from './infrastructure/database/drizzleNodeEventLog';
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
 import { createNodeViews } from './infrastructure/database/drizzleNodeViews';
 import { createObjectDeletionQueue } from './infrastructure/database/drizzleObjectDeletionQueue';
@@ -68,6 +70,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const auditLog = createAuditLog(database);
 	const nodes = createNodeRepository(database);
 	const views = createNodeViews(database);
+	const events = createNodeEventLog(database);
 	const uploads = createUploadRepository(database);
 	const trash = createTrashRepository(database);
 	const shares = createShareLinkRepository(database);
@@ -83,23 +86,24 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		signOut: buildSignOut(signOutDependencies),
 		signOutEverywhere: buildSignOutEverywhere(signOutDependencies),
 		getUsage: buildGetUsage(createUsageReader(database)),
-		createFolder: buildCreateFolder(nodes),
+		createFolder: buildCreateFolder({ nodes, events }),
 		listFolderChildren: buildListFolderChildren(nodes),
 		getFolderPath: buildGetFolderPath(nodes),
-		updateNode: buildUpdateNode(nodes),
+		updateNode: buildUpdateNode({ nodes, events }),
+		listNodeActivity: buildListNodeActivity({ nodes, events }),
 		setStarred: buildSetStarred(nodes),
 		listStarred: buildListStarred(views),
 		listRecent: buildListRecent(views),
 		listShared: buildListShared(views),
 		searchNodes: buildSearchNodes(views),
 		startUpload: buildStartUpload({ uploads, storage }),
-		completeUpload: buildCompleteUpload({ uploads, storage }),
+		completeUpload: buildCompleteUpload({ uploads, storage, events }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 		moveToTrash: buildMoveToTrash(trash),
 		listTrash: buildListTrash(trash),
-		restoreFromTrash: buildRestoreFromTrash(trash),
+		restoreFromTrash: buildRestoreFromTrash({ trash, events }),
 		emptyTrash: buildEmptyTrash({ trash, deletionQueue, storage, auditLog }),
-		createShareLink: buildCreateShareLink({ shares, auditLog }),
+		createShareLink: buildCreateShareLink({ shares, auditLog, events }),
 		listShareLinks: buildListShareLinks({ nodes, shares }),
 		revokeShareLink: buildRevokeShareLink({ shares, auditLog }),
 		resolvePublicShare: buildResolvePublicShare({ shares, signer }),

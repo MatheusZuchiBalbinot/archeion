@@ -3,6 +3,7 @@ import type { NodeId, NodeName, UserId } from '@archeion/shared';
 import { FileTypeNotAllowedError, InvalidMoveError, NotFoundError, RootFolderImmutableError } from '../../domain/errors';
 import { keepsContentType } from '../../domain/files/contentCheck';
 import { isRootFolder, type DriveNode } from '../../domain/nodes/node';
+import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { NodeRepository, NodeTransaction } from './nodeRepository';
 
 export type UpdateNodeInput = {
@@ -18,13 +19,28 @@ export type UpdateNode = (input: UpdateNodeInput) => Promise<DriveNode>;
  * Renames and/or moves a folder or a file. The root stays where it is, a folder never moves into
  * itself or one of its own descendants, and a file keeps its content type.
  */
-export function buildUpdateNode(nodes: NodeRepository): UpdateNode {
-	return function updateNode(input: UpdateNodeInput): Promise<DriveNode> {
-		return nodes.runExclusive(input.ownerId, (transaction) => applyUpdate(transaction, input));
+export type UpdateNodeDependencies = {
+	readonly nodes: NodeRepository;
+	readonly events: NodeEventLog;
+};
+
+export function buildUpdateNode({ nodes, events }: UpdateNodeDependencies): UpdateNode {
+	return async function updateNode(input: UpdateNodeInput): Promise<DriveNode> {
+		const { before, after } = await nodes.runExclusive(input.ownerId, (transaction) => applyUpdate(transaction, input));
+
+		if (after.name !== before.name) {
+			await events.record({ kind: 'renamed', ownerId: input.ownerId, nodeId: after.id, name: after.name });
+		}
+
+		if (after.parentId !== before.parentId && after.parentId !== null) {
+			await events.record({ kind: 'moved', ownerId: input.ownerId, nodeId: after.id, folderId: after.parentId });
+		}
+
+		return after;
 	};
 }
 
-async function applyUpdate(transaction: NodeTransaction, input: UpdateNodeInput): Promise<DriveNode> {
+async function applyUpdate(transaction: NodeTransaction, input: UpdateNodeInput): Promise<{ readonly before: DriveNode; readonly after: DriveNode }> {
 	const node = await transaction.findOwnedNode(input.nodeId);
 
 	if (node === null) {
@@ -48,7 +64,7 @@ async function applyUpdate(transaction: NodeTransaction, input: UpdateNodeInput)
 		await assertValidDestination(transaction, node, destinationId);
 	}
 
-	return transaction.update(node.id, { name: input.name, parentId: input.parentId });
+	return { before: node, after: await transaction.update(node.id, { name: input.name, parentId: input.parentId }) };
 }
 
 async function assertValidDestination(transaction: NodeTransaction, node: DriveNode, destinationId: NodeId): Promise<void> {

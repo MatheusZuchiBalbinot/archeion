@@ -3,12 +3,14 @@ import { allowedFileTypeOf, type NodeId, type UserId } from '@archeion/shared';
 import { FileContentRejectedError, NotFoundError, UploadNotReceivedError } from '../../domain/errors';
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import type { StoredFile } from '../../domain/nodes/node';
+import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { FileStorage } from './fileStorage';
 import type { PendingUpload, UploadRecord, UploadRepository } from './uploadRepository';
 
 export type CompleteUploadDependencies = {
 	readonly uploads: UploadRepository;
 	readonly storage: FileStorage;
+	readonly events: NodeEventLog;
 };
 
 export type CompleteUploadInput = {
@@ -23,7 +25,7 @@ export type CompleteUpload = (input: CompleteUploadInput) => Promise<StoredFile>
  * again for a file already published returns that file: a retried request is harmless.
  */
 export function buildCompleteUpload(dependencies: CompleteUploadDependencies): CompleteUpload {
-	const { uploads, storage } = dependencies;
+	const { uploads, storage, events } = dependencies;
 
 	return async function completeUpload(input: CompleteUploadInput): Promise<StoredFile> {
 		const upload = await findUploadOrFail(input);
@@ -48,6 +50,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		const file = (await uploads.markReady({ ...input, contentType })) ?? (await findReadyFileOrFail(input));
 
 		await deletePendingQuietly(upload);
+		await events.record({ kind: 'created', ownerId: input.ownerId, nodeId: file.id, name: file.name });
 
 		return file;
 	};

@@ -13,6 +13,7 @@ export const API_PATHS = {
 	node: '/api/nodes/:nodeId',
 	nodeTrash: '/api/nodes/:nodeId/trash',
 	nodeStar: '/api/nodes/:nodeId/star',
+	nodeActivity: '/api/nodes/:nodeId/activity',
 	starred: '/api/starred',
 	recent: '/api/recent',
 	shared: '/api/shared',

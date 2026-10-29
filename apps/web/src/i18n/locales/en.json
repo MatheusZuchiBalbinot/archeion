@@ -90,6 +90,16 @@
 			"presentation": "Presentation",
 			"archive": "Archive",
 			"other": "File"
+		},
+		"activity": "Activity",
+		"noActivity": "Nothing recorded yet.",
+		"events": {
+			"created": "Created as “{{name}}”",
+			"renamed": "Renamed to “{{name}}”",
+			"moved": "Moved to {{folder}}",
+			"movedGone": "Moved to a folder that no longer exists",
+			"restored": "Restored from the trash",
+			"shared": "Shared by link"
 		}
 	},
 	"viewer": {

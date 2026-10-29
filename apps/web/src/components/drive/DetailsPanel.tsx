@@ -13,6 +13,7 @@ import { formatBytes } from '@/lib/formatBytes';
 
 import LocationLink from './LocationLink';
 import type { NodeActions } from './nodeActions';
+import NodeActivityList from './NodeActivityList';
 import NodeIcon from './NodeIcon';
 import Thumbnail from './Thumbnail';
 
@@ -125,6 +126,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 				<dd>{t(node.isStarred ? 'details.yes' : 'details.no')}</dd>
 			</dl>
 			{node.kind === 'file' && <FileSharing fileId={node.id} onManage={() => actions.onShare(node)} />}
+			<NodeActivityList nodeId={node.id} />
 		</>
 	);
 }

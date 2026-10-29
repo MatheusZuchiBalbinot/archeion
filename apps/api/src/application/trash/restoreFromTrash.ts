@@ -4,6 +4,7 @@ import { NotFoundError, RestoreConflictError } from '../../domain/errors';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import { suffixedName } from '../../domain/nodes/suffixedName';
 import type { RestoreConflict } from '../../domain/trash/restoreConflict';
+import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { TrashBatch, TrashRepository, TrashTransaction } from './trashRepository';
 
 export type RestoreItem = {
@@ -29,9 +30,14 @@ const FIRST_SUFFIX = 2;
  * All or nothing: if any item would take a name already in use and came without a resolution,
  * nothing is restored and every such conflict is reported at once (PLAN.md, Fase 9).
  */
-export function buildRestoreFromTrash(trash: TrashRepository): RestoreFromTrash {
-	return function restoreFromTrash(input: RestoreFromTrashInput): Promise<ReadonlyArray<DriveNode>> {
-		return trash.runExclusive(input.ownerId, async (transaction) => {
+export type RestoreFromTrashDependencies = {
+	readonly trash: TrashRepository;
+	readonly events: NodeEventLog;
+};
+
+export function buildRestoreFromTrash({ trash, events }: RestoreFromTrashDependencies): RestoreFromTrash {
+	return async function restoreFromTrash(input: RestoreFromTrashInput): Promise<ReadonlyArray<DriveNode>> {
+		const restored = await trash.runExclusive(input.ownerId, async (transaction) => {
 			const outcomes: RestoreOutcome[] = [];
 
 			// One at a time: an item restored earlier in the same request may take the name of a later one.
@@ -48,6 +54,12 @@ export function buildRestoreFromTrash(trash: TrashRepository): RestoreFromTrash 
 
 			return outcomes.flatMap((outcome) => ('node' in outcome ? [outcome.node] : []));
 		});
+
+		for (const node of restored) {
+			await events.record({ kind: 'restored', ownerId: input.ownerId, nodeId: node.id });
+		}
+
+		return restored;
 	};
 }
 

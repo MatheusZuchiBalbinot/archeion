@@ -187,3 +187,27 @@ function primaryId() {
 function timestampColumn(name: string) {
 	return timestamp(name, { withTimezone: true }).notNull().defaultNow();
 }
+
+export const nodeEventKind = pgEnum('node_event_kind', ['created', 'renamed', 'moved', 'restored', 'shared']);
+
+// What happened to an item, for its activity in the details panel. CASCADE on purpose: when the
+// item is deleted for good, its history goes with it; the security trail is audit_log's job.
+export const nodeEvents = pgTable(
+	'node_events',
+	{
+		id: primaryId(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		nodeId: uuid('node_id')
+			.notNull()
+			.references(() => nodes.id, { onDelete: 'cascade' }),
+		kind: nodeEventKind('kind').notNull(),
+		// The name it got, when it was created or renamed.
+		name: text('name'),
+		// Where it went, when it was moved; read with that folder's current name.
+		folderId: uuid('folder_id').references((): AnyPgColumn => nodes.id, { onDelete: 'set null' }),
+		createdAt: timestampColumn('created_at'),
+	},
+	(table) => [index('node_events_node_idx').on(table.nodeId, table.createdAt)],
+);

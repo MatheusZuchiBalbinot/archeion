@@ -4,14 +4,17 @@ import type { z } from 'zod';
 import {
 	API_PATHS,
 	locatedNodePageSchema,
+	nodeActivitySchema,
 	nodeParamsSchema,
 	nodeSchema,
 	pageQuerySchema,
 	searchQuerySchema,
 	type LocatedNodePage,
+	type NodeActivity,
 	type NodeDto,
 } from '@archeion/shared';
 
+import type { ListNodeActivity } from '../../../application/activity/listNodeActivity';
 import type { SetStarred } from '../../../application/nodes/setStarred';
 import type { ListRecent } from '../../../application/views/listRecent';
 import type { ListShared } from '../../../application/views/listShared';
@@ -27,8 +30,10 @@ export type ViewRoutesOptions = {
 	readonly listRecent: ListRecent;
 	readonly listShared: ListShared;
 	readonly searchNodes: SearchNodes;
+	readonly listNodeActivity: ListNodeActivity;
 };
 
+// The routes about one item: its star and its activity.
 type StarRoute = { Params: z.output<typeof nodeParamsSchema> };
 type PageRoute = { Querystring: z.output<typeof pageQuerySchema> };
 type SearchRoute = { Querystring: z.output<typeof searchQuerySchema> };
@@ -40,6 +45,7 @@ type SearchRoute = { Querystring: z.output<typeof searchQuerySchema> };
 export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOptions): Promise<void> {
 	const starSchema = { params: nodeParamsSchema, response: { 200: nodeSchema } };
 	const pageSchema = { querystring: pageQuerySchema, response: { 200: locatedNodePageSchema } };
+	const activitySchema = { params: nodeParamsSchema, response: { 200: nodeActivitySchema } };
 	const searchSchema = { querystring: searchQuerySchema, response: { 200: locatedNodePageSchema } };
 
 	// PUT and DELETE, so repeating either is harmless.
@@ -49,6 +55,14 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 	app.get<PageRoute>(API_PATHS.recent, { schema: pageSchema }, (request) => handlePage(request, options.listRecent));
 	app.get<PageRoute>(API_PATHS.shared, { schema: pageSchema }, (request) => handlePage(request, options.listShared));
 	app.get<SearchRoute>(API_PATHS.search, { schema: searchSchema }, handleSearch);
+	app.get<StarRoute>(API_PATHS.nodeActivity, { schema: activitySchema }, handleActivity);
+
+	async function handleActivity(request: FastifyRequest<StarRoute>): Promise<NodeActivity> {
+		const { id: ownerId } = getCurrentUser(request);
+		const events = await options.listNodeActivity({ ownerId, nodeId: request.params.nodeId });
+
+		return { items: events.map((event) => ({ kind: event.kind, at: event.at.toISOString(), name: event.name, folder: event.folder })) };
+	}
 
 	async function handleStar(request: FastifyRequest<StarRoute>, isStarred: boolean): Promise<NodeDto> {
 		const { id: ownerId } = getCurrentUser(request);

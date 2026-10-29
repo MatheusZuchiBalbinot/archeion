@@ -1,4 +1,5 @@
 import type { GetUsage } from '../../application/account/getUsage';
+import type { ListNodeActivity } from '../../application/activity/listNodeActivity';
 import type { AuthenticateSession } from '../../application/auth/authenticateSession';
 import type { CompleteSignIn } from '../../application/auth/completeSignIn';
 import type { IdentityProvider } from '../../application/auth/identityProvider';
@@ -37,6 +38,7 @@ export type AppServices = {
 	readonly listFolderChildren: ListFolderChildren;
 	readonly getFolderPath: GetFolderPath;
 	readonly updateNode: UpdateNode;
+	readonly listNodeActivity: ListNodeActivity;
 	readonly setStarred: SetStarred;
 	readonly listStarred: ListStarred;
 	readonly listRecent: ListRecent;
