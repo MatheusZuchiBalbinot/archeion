@@ -11,6 +11,7 @@ type ShortcutsDialogProps = {
 
 // The keys and what they do, in the order people reach for them.
 const SHORTCUTS = [
+	{ key: 'Ctrl K', action: 'palette' },
 	{ key: '/', action: 'search' },
 	{ key: 'N', action: 'newFolder' },
 	{ key: 'U', action: 'upload' },

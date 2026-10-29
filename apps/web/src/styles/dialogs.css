@@ -244,3 +244,14 @@ kbd {
 	border-radius: 50%;
 	background: var(--folder-color, transparent);
 }
+
+/* Command palette */
+.palette-list {
+	display: grid;
+	gap: 1px;
+	max-height: 50svh;
+	margin: 0.75rem 0 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}

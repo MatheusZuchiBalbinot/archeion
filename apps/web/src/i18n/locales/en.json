@@ -130,11 +130,20 @@
 		"title": "Keyboard shortcuts",
 		"enable": "Use single-key shortcuts",
 		"actions": {
+			"palette": "Open “Go to…”",
 			"search": "Go to search",
 			"newFolder": "Create a folder",
 			"upload": "Upload files",
 			"help": "See this list"
 		}
+	},
+	"palette": {
+		"title": "Go to…",
+		"label": "View, action or folder name",
+		"openFolder": "Open the folder {{name}}",
+		"count_one": "{{count}} option",
+		"count_other": "{{count}} options",
+		"empty": "Nothing by that name."
 	},
 	"newMenu": {
 		"label": "New",

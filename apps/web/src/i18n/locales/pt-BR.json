@@ -130,11 +130,20 @@
 		"title": "Atalhos de teclado",
 		"enable": "Usar atalhos de uma tecla",
 		"actions": {
+			"palette": "Abrir “Ir para…”",
 			"search": "Ir para a busca",
 			"newFolder": "Criar uma pasta",
 			"upload": "Enviar arquivos",
 			"help": "Ver esta lista"
 		}
+	},
+	"palette": {
+		"title": "Ir para…",
+		"label": "Vista, ação ou nome de pasta",
+		"openFolder": "Abrir a pasta {{name}}",
+		"count_one": "{{count}} opção",
+		"count_other": "{{count}} opções",
+		"empty": "Nada com esse nome."
 	},
 	"newMenu": {
 		"label": "Novo",

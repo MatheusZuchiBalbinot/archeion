@@ -5,6 +5,7 @@ import { Link, Outlet, useMatch } from 'react-router';
 
 import { ROUTES } from '@/app/routes';
 import ItemDragProvider from '@/components/drive/ItemDragProvider';
+import CommandPaletteHost from '@/components/palette/CommandPaletteHost';
 import ShortcutsProvider from '@/components/shortcuts/ShortcutsProvider';
 import ToastProvider from '@/components/toast/ToastProvider';
 import UploadsProvider from '@/components/uploads/UploadsProvider';
@@ -70,6 +71,7 @@ export default function AppLayout(): ReactElement {
 				{user !== null && (
 					<div className="topbar">
 						<SearchForm key={searchFormKey} />
+						<CommandPaletteHost />
 					</div>
 				)}
 				{/* tabIndex -1: the skip link moves focus here without adding a Tab stop. */}
