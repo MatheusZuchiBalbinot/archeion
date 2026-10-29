@@ -1,0 +1,89 @@
+/* Pages without the drive around them: sign-in, shared file, missing page */
+
+.center-page {
+	display: grid;
+	place-items: center;
+	min-height: 60svh;
+}
+
+.hero-card {
+	display: grid;
+	justify-items: center;
+	gap: 0.75rem;
+	width: min(26rem, 100%);
+	padding: 2.25rem 1.75rem;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-xl);
+	background:
+		radial-gradient(circle at 50% 0%, oklch(0.36 0.08 225 / 45%), transparent 60%), linear-gradient(145deg, var(--surface), var(--surface-dim));
+	box-shadow: var(--shadow-modal);
+	text-align: center;
+}
+
+.hero-card h1 {
+	font-size: var(--text-2xl);
+	font-weight: 600;
+	letter-spacing: -0.03em;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.hero-card .button {
+	width: 100%;
+	margin-top: 0.75rem;
+}
+
+.hero-icon {
+	display: grid;
+	place-items: center;
+	width: 3.5rem;
+	height: 3.5rem;
+	margin-bottom: 0.25rem;
+	border-radius: var(--radius-xl);
+	background: var(--primary-soft);
+	box-shadow: 0 0 0 6px color-mix(in oklch, var(--primary-soft) 45%, transparent);
+	color: var(--primary);
+}
+
+.hero-icon[data-tone='danger'] {
+	background: var(--danger-soft);
+	box-shadow: 0 0 0 6px color-mix(in oklch, var(--danger-soft) 45%, transparent);
+	color: var(--danger);
+}
+
+.eyebrow {
+	color: var(--primary);
+	font-size: var(--text-2xs);
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+@keyframes enter-rise {
+	from {
+		opacity: 0;
+		transform: translateY(4px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+	}
+}
+
+.hero-card > .node-icon {
+	width: 3.5rem;
+	height: 3.5rem;
+	margin-bottom: 0.25rem;
+	border-radius: var(--radius-xl);
+}

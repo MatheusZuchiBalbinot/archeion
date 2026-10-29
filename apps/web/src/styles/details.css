@@ -1,0 +1,148 @@
+/* Details panel: beside the list on wide screens, over it on narrow ones */
+
+.page-body[data-details] {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 20rem;
+	align-items: start;
+	gap: 1.25rem;
+}
+
+.details-panel {
+	position: sticky;
+	top: 5rem;
+	display: grid;
+	align-content: start;
+	gap: 0.875rem;
+	max-height: calc(100svh - 6rem);
+	padding: 1rem;
+	overflow-y: auto;
+	border: 1px solid color-mix(in oklch, var(--border) 90%, white);
+	border-radius: var(--radius-lg);
+	background: linear-gradient(160deg, var(--surface), var(--surface-dim));
+	box-shadow: var(--inset-highlight);
+	animation: enter-rise var(--duration-base) var(--ease-out);
+}
+
+.details-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.details-title {
+	color: var(--muted);
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+
+.details-preview {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	background:
+		radial-gradient(circle at 50% 120%, color-mix(in oklch, var(--category-color, var(--muted)) 24%, transparent), transparent 70%), var(--bg);
+}
+
+.details-preview .node-icon {
+	width: 5rem;
+	height: 5rem;
+	border-radius: var(--radius-xl);
+}
+
+.details-name {
+	font-size: var(--text-lg);
+	font-weight: 600;
+	line-height: 1.3;
+	overflow-wrap: anywhere;
+}
+
+.details-kind,
+.details-hint {
+	margin-top: -0.5rem;
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
+.details-hint {
+	margin-top: 0;
+}
+
+.details-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.details-actions .button-secondary {
+	margin-right: auto;
+}
+
+.details-list {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 0.5rem 1rem;
+	margin: 0;
+	padding-top: 0.875rem;
+	border-top: 1px solid var(--border);
+	font-size: var(--text-sm);
+}
+
+.details-list dt {
+	color: var(--faint);
+}
+
+.details-list dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.details-sharing {
+	display: grid;
+	gap: 0.5rem;
+	padding-top: 0.875rem;
+	border-top: 1px solid var(--border);
+}
+
+.details-subtitle {
+	color: var(--faint);
+	font-size: var(--text-sm);
+	font-weight: 500;
+}
+
+.details-links {
+	display: grid;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	font-size: var(--text-sm);
+	list-style: none;
+}
+
+@media (max-width: 64rem) {
+	.page-body[data-details] {
+		display: block;
+	}
+
+	/* No room beside the list: the panel slides over it from the right edge. */
+	.details-panel {
+		position: fixed;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 40;
+		width: min(22rem, 100vw);
+		max-height: none;
+		border-radius: 0;
+		box-shadow: var(--shadow-modal);
+	}
+}
+
+/* With the panel open the list is narrower: the panel says where an item is, the column goes. */
+.page-body[data-details] .column-location {
+	display: none;
+}

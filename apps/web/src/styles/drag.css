@@ -1,0 +1,16 @@
+/* Dragging items: a folder that would take them lights up under the pointer */
+
+[data-drop-over] {
+	outline: 2px dashed var(--primary);
+	outline-offset: -2px;
+	background: var(--primary-soft) !important;
+}
+
+.node-table tr[data-drop-over] > * {
+	background: var(--primary-soft);
+}
+
+tr[draggable='true'],
+.tile[draggable='true'] {
+	cursor: grab;
+}

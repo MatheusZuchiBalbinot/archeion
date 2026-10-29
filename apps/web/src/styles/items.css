@@ -1,0 +1,192 @@
+/* Item tables: the drive and the trash */
+
+.node-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--text-sm);
+}
+
+.node-table thead th {
+	padding: 0.625rem 1rem;
+	border-bottom: 1px solid var(--border);
+	color: var(--faint);
+	font-size: var(--text-xs);
+	font-weight: 500;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.node-table tbody th,
+.node-table tbody td {
+	padding: 0.375rem 1rem;
+	border-bottom: 1px solid var(--border);
+	font-weight: 400;
+	text-align: left;
+	vertical-align: middle;
+}
+
+.node-table tbody tr:last-child > * {
+	border-bottom: 0;
+}
+
+.node-table tbody tr:hover > * {
+	background: color-mix(in oklch, var(--surface-2) 70%, transparent);
+}
+
+.node-table .column-numeric {
+	width: 9rem;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.node-table .column-actions {
+	width: 1%;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.node-name {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 2.5rem;
+	min-width: 0;
+}
+
+.node-name-text {
+	display: grid;
+	min-width: 0;
+}
+
+.node-link,
+.node-label {
+	color: var(--fg);
+	font-weight: 500;
+	overflow-wrap: break-word;
+	text-decoration: none;
+}
+
+.node-button {
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	font-weight: 500;
+	text-align: left;
+	cursor: pointer;
+}
+
+.node-link:hover {
+	color: var(--primary);
+	text-decoration: underline;
+}
+
+.node-meta {
+	display: none;
+	color: var(--faint);
+	font-size: var(--text-xs);
+}
+
+.node-icon {
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	border-radius: var(--radius-md);
+	background: var(--surface-2);
+	color: var(--muted);
+}
+
+.node-icon[data-category='folder'] {
+	background: var(--primary-soft);
+	color: var(--primary);
+}
+
+.node-icon[data-category='image'] {
+	background: var(--pink-soft);
+	color: var(--pink);
+}
+
+.node-icon[data-category='document'] {
+	background: oklch(0.3 0.06 250);
+	color: oklch(0.78 0.11 250);
+}
+
+.node-icon[data-category='spreadsheet'] {
+	background: var(--success-soft);
+	color: var(--success);
+}
+
+.node-icon[data-category='presentation'] {
+	background: var(--warning-soft);
+	color: var(--warning);
+}
+
+.node-icon[data-category='archive'] {
+	background: var(--violet-soft);
+	color: var(--violet);
+}
+
+.list-footer {
+	display: flex;
+	justify-content: center;
+	padding: 0.75rem;
+	border-top: 1px solid var(--border);
+}
+
+/* Narrow screens: size and date move under the name, so the row never scrolls sideways. */
+@media (max-width: 40rem) {
+	.node-table thead .column-numeric,
+	.node-table tbody .column-numeric {
+		display: none;
+	}
+
+	.node-meta {
+		display: block;
+	}
+
+	.node-table tbody th,
+	.node-table tbody td {
+		padding-inline: 0.75rem;
+	}
+}
+
+/* Empty, loading and failed states */
+
+.state {
+	display: grid;
+	justify-items: center;
+	gap: 0.5rem;
+	padding: 3rem 1.5rem;
+	text-align: center;
+}
+
+.state-icon {
+	display: grid;
+	place-items: center;
+	width: 3rem;
+	height: 3rem;
+	margin-bottom: 0.25rem;
+	border-radius: 50%;
+	background: var(--surface-2);
+	color: var(--muted);
+}
+
+.state-title {
+	font-size: var(--text-lg);
+	font-weight: 600;
+}
+
+.state-text {
+	max-width: 32rem;
+	color: var(--muted);
+}
+
+.state .button {
+	margin-top: 0.5rem;
+}
+
+.node-table tbody th[scope='row'] {
+	min-width: 12rem;
+}

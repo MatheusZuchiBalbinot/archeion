@@ -1,0 +1,185 @@
+/* The tokens and primitives of the Centavo panel, so the projects read as one family. Dark only, as
+   there. Contrast was checked against the lightest surface each color sits on: text at 4.5:1 or
+   more, borders of controls, icons and the focus ring at 3:1 or more. */
+:root {
+	color-scheme: dark;
+
+	--bg: oklch(0.165 0.008 264);
+	--surface: oklch(0.205 0.009 264);
+	--surface-2: oklch(0.235 0.011 264);
+	--surface-dim: oklch(0.195 0.009 264);
+	--surface-hover: oklch(0.27 0.014 264);
+	--elevated: oklch(0.255 0.012 264);
+	--chrome: oklch(0.185 0.009 264);
+	--fg: oklch(0.96 0.004 264);
+	--muted: oklch(0.73 0.014 264);
+	--faint: oklch(0.67 0.014 264);
+	--border: oklch(0.29 0.012 264);
+	--border-strong: oklch(0.36 0.014 264);
+	/* Inputs and checkboxes are controls: their edge needs 3:1, which the card border does not reach. */
+	--border-control: oklch(0.55 0.014 264);
+
+	--primary: oklch(0.72 0.14 220);
+	--primary-fg: oklch(0.16 0.02 264);
+	--primary-soft: oklch(0.29 0.05 224);
+	--primary-hover: oklch(0.78 0.13 220);
+	--primary-active: oklch(0.66 0.13 220);
+	--primary-on-soft: oklch(0.92 0.03 220);
+	--primary-glow: oklch(0.6 0.14 230 / 35%);
+
+	--success: oklch(0.74 0.14 158);
+	--success-soft: oklch(0.32 0.05 158);
+	--warning: oklch(0.81 0.13 78);
+	--warning-soft: oklch(0.34 0.05 78);
+	--danger: oklch(0.7 0.18 25);
+	--danger-soft: oklch(0.32 0.07 25);
+	--violet: oklch(0.74 0.13 300);
+	--violet-soft: oklch(0.3 0.06 300);
+	--pink: oklch(0.75 0.15 350);
+	--pink-soft: oklch(0.31 0.06 350);
+
+	--focus: oklch(0.82 0.13 205);
+	--overlay: oklch(0 0 0 / 60%);
+	--hairline-light: oklch(1 0 0 / 8%);
+	--inset-highlight: inset 0 1px 0 oklch(1 0 0 / 4%);
+	--shadow: 0 1px 2px oklch(0 0 0 / 40%), 0 8px 24px oklch(0 0 0 / 25%);
+	--shadow-modal: 0 24px 60px oklch(0 0 0 / 35%);
+
+	--text-2xs: 0.6875rem;
+	--text-xs: 0.75rem;
+	--text-sm: 0.8125rem;
+	--text-md: 0.875rem;
+	--text-lg: 1rem;
+	--text-xl: 1.25rem;
+	--text-2xl: 1.5rem;
+
+	--radius-sm: 0.25rem;
+	--radius-md: 0.375rem;
+	--radius-lg: 0.625rem;
+	--radius-xl: 0.875rem;
+	--radius-full: 999px;
+
+	--duration-fast: 100ms;
+	--duration-base: 160ms;
+	--ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+	--sidebar-width: 15.25rem;
+	--content-width: 72rem;
+	--dialog-width: 30rem;
+	--control-height: 2.25rem;
+
+	--font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', monospace;
+}
+
+/* A finger needs a bigger target than a mouse pointer. */
+@media (pointer: coarse) {
+	:root {
+		--control-height: 2.75rem;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	overflow-x: clip;
+}
+
+/* While a modal is open, the page under it stays put. */
+:root:has(dialog:modal) {
+	overflow: hidden;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--fg);
+	font-family: var(--font-sans);
+	font-size: var(--text-md);
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+	margin: 0;
+}
+
+button,
+input,
+select {
+	font: inherit;
+}
+
+a {
+	color: var(--primary);
+}
+
+:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+
+/* Headings and regions that only take focus from code (after navigating, or from the skip link)
+   are not controls: a ring around them reads as something to press. */
+[tabindex='-1']:focus {
+	outline: none;
+}
+
+::selection {
+	background: var(--primary);
+	color: var(--primary-fg);
+}
+
+svg {
+	flex-shrink: 0;
+}
+
+/* A class that sets `display` would otherwise show what `hidden` hides. */
+[hidden] {
+	display: none !important;
+}
+
+.skip-link {
+	position: absolute;
+	top: -10rem;
+	left: 1rem;
+	z-index: 100;
+	padding: 0.5rem 0.875rem;
+	border-radius: var(--radius-md);
+	background: var(--primary);
+	color: var(--primary-fg);
+	font-weight: 600;
+}
+
+.skip-link:focus {
+	top: 0.625rem;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.muted {
+	color: var(--muted);
+}
+
+.mono {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+.error-text {
+	color: var(--danger);
+}
