@@ -7,7 +7,7 @@ import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
 import Dialog from '@/components/ui/Dialog';
 
-import { describeActionError, describeFieldError } from '../folderErrors';
+import { describeActionError, describeFieldError } from './folderErrors';
 
 type NameDialogProps = {
 	readonly title: string;

@@ -13,7 +13,7 @@ export type MenuItem = {
 	readonly onSelect: () => void;
 };
 
-export type MenuPlacement = 'below-end' | 'above-start';
+export type MenuPlacement = 'below-end' | 'below-start' | 'above-start';
 
 type MenuProps = {
 	// The trigger's accessible name; it contains whatever the trigger shows.

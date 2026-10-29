@@ -1,0 +1,119 @@
+import { MoreHorizontal } from 'lucide-react';
+import { useId, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import Menu from '@/components/ui/Menu';
+import { fileCategoryOf } from '@/domain/fileCategory';
+import { useNow } from '@/hooks/useNow';
+import { formatBytes } from '@/lib/formatBytes';
+import { formatRelativeDate } from '@/lib/formatRelativeDate';
+
+import type { DriveItem } from './driveItem';
+import ItemName from './ItemName';
+import LocationLink from './LocationLink';
+import { menuItemsOf, type NodeActions } from './nodeActions';
+import NodeIcon from './NodeIcon';
+
+type NodeGridProps = {
+	readonly items: ReadonlyArray<DriveItem>;
+	readonly actions: NodeActions;
+};
+
+type GridSectionProps = {
+	readonly title: string;
+	readonly kind: 'folder' | 'file';
+	readonly items: ReadonlyArray<DriveItem>;
+	readonly actions: NodeActions;
+};
+
+type TileListProps = {
+	readonly kind: 'folder' | 'file';
+	readonly items: ReadonlyArray<DriveItem>;
+	readonly actions: NodeActions;
+};
+
+type TileProps = {
+	readonly item: DriveItem;
+	readonly actions: NodeActions;
+	readonly now: Date;
+};
+
+const ICON_SIZE = 16;
+const FOLDER_ICON_SIZE = 18;
+const FILE_PREVIEW_ICON_SIZE = 36;
+
+/**
+ * The grid view: folders as compact tiles on top, files as cards below, each group under its own
+ * heading, as the drives people already know lay them out.
+ */
+export default function NodeGrid({ items, actions }: NodeGridProps): ReactElement {
+	const { t } = useTranslation();
+	const folders = items.filter((item) => item.node.kind === 'folder');
+	const files = items.filter((item) => item.node.kind === 'file');
+
+	return (
+		<div className="node-grid">
+			{folders.length > 0 && <GridSection title={t('folders.sections.folders')} kind="folder" items={folders} actions={actions} />}
+			{files.length > 0 && <GridSection title={t('folders.sections.files')} kind="file" items={files} actions={actions} />}
+		</div>
+	);
+}
+
+// Folders as compact tiles, files as cards; also the quick access strip of My files.
+export function TileList({ kind, items, actions }: TileListProps): ReactElement {
+	const now = useNow();
+
+	return (
+		<ul className="tile-list" data-kind={kind}>
+			{items.map((item) => (
+				<Tile key={item.node.id} item={item} actions={actions} now={now} />
+			))}
+		</ul>
+	);
+}
+
+function GridSection({ title, kind, items, actions }: GridSectionProps): ReactElement {
+	const headingId = useId();
+
+	return (
+		<section aria-labelledby={headingId} className="grid-section">
+			<h2 id={headingId} className="grid-heading">
+				{title}
+			</h2>
+			<TileList kind={kind} items={items} actions={actions} />
+		</section>
+	);
+}
+
+function Tile({ item, actions, now }: TileProps): ReactElement {
+	const { t, i18n } = useTranslation();
+	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const { node } = item;
+	const modified = formatRelativeDate(new Date(node.updatedAt), now, locale);
+	const details = node.kind === 'file' ? `${formatBytes(node.sizeBytes, locale)} · ${modified}` : modified;
+
+	return (
+		<li className="tile" data-kind={node.kind}>
+			{node.kind === 'file' && (
+				<div className="tile-preview" data-category={fileCategoryOf(node.name)} aria-hidden="true">
+					<NodeIcon kind="file" name={node.name} size={FILE_PREVIEW_ICON_SIZE} />
+				</div>
+			)}
+			<div className="tile-body">
+				{node.kind === 'folder' && <NodeIcon kind="folder" name={node.name} size={FOLDER_ICON_SIZE} />}
+				<div className="tile-text">
+					<ItemName item={item} actions={actions} />
+					<span className="tile-meta">{item.location === null ? details : <LocationLink location={item.location} />}</span>
+				</div>
+				<Menu
+					label={t('folders.actionsLabel', { name: node.name })}
+					tooltip={t('folders.actionsLabel', { name: node.name })}
+					triggerClassName="button button-quiet button-icon"
+					trigger={<MoreHorizontal size={ICON_SIZE} aria-hidden="true" />}
+					placement="below-end"
+					items={menuItemsOf(node, actions, t)}
+				/>
+			</div>
+		</li>
+	);
+}

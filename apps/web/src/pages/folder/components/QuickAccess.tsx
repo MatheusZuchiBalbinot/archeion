@@ -1,0 +1,40 @@
+import { useQuery } from '@tanstack/react-query';
+import { useId, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { QUERY_KEYS } from '@/api/queryKeys';
+import { listRecent } from '@/api/viewsApi';
+import { fromLocatedNode } from '@/components/drive/driveItem';
+import type { NodeActions } from '@/components/drive/nodeActions';
+import { TileList } from '@/components/drive/NodeGrid';
+
+type QuickAccessProps = {
+	readonly actions: NodeActions;
+};
+
+// One row of cards on a wide screen: the files most likely to be opened next.
+const QUICK_ACCESS_SIZE = 4;
+
+/**
+ * The files worked on last, on top of My files, so the usual next step is one click away.
+ * Nothing shows until there is something to show.
+ */
+export default function QuickAccess({ actions }: QuickAccessProps): ReactElement | null {
+	const { t } = useTranslation();
+	const headingId = useId();
+	const { data } = useQuery({ queryKey: QUERY_KEYS.recent(QUICK_ACCESS_SIZE), queryFn: () => listRecent(null, QUICK_ACCESS_SIZE) });
+	const items = data?.ok === true ? data.data.items.map(fromLocatedNode) : [];
+
+	if (items.length === 0) {
+		return null;
+	}
+
+	return (
+		<section aria-labelledby={headingId} className="quick-access">
+			<h2 id={headingId} className="grid-heading">
+				{t('quickAccess.title')}
+			</h2>
+			<TileList kind="file" items={items} actions={actions} />
+		</section>
+	);
+}

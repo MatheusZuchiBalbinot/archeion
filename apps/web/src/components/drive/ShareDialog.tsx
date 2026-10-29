@@ -49,7 +49,11 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 	}
 
 	async function refreshLinks(): Promise<void> {
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.shareLinks(file.id) });
+		// The Shared view lists the files with an active link, so it changes with them.
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.shareLinks(file.id) }),
+			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.shared }),
+		]);
 	}
 
 	async function create(): Promise<void> {

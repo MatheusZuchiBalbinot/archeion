@@ -14,12 +14,14 @@ type IconButtonProps = {
 	readonly label: string;
 	readonly icon: LucideIcon;
 	readonly expandedControls?: ExpandedControls;
+	// For a toggle: whether it is on.
+	readonly isPressed?: boolean;
 	readonly onClick: () => void;
 };
 
 const ICON_SIZE = 16;
 
-export default function IconButton({ label, icon: Icon, expandedControls, onClick }: IconButtonProps): ReactElement {
+export default function IconButton({ label, icon: Icon, expandedControls, isPressed, onClick }: IconButtonProps): ReactElement {
 	const tooltip = useDismissibleTooltip();
 
 	return (
@@ -29,6 +31,7 @@ export default function IconButton({ label, icon: Icon, expandedControls, onClic
 			aria-label={label}
 			aria-expanded={expandedControls?.isExpanded}
 			aria-controls={expandedControls?.controls}
+			aria-pressed={isPressed}
 			data-tooltip={label}
 			onClick={onClick}
 			{...tooltip}

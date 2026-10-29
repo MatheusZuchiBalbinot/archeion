@@ -7,6 +7,11 @@ export const QUERY_KEYS = {
 	trash: ['trash'],
 	// Under `folders`: whatever changes the drive refreshes it as well.
 	usage: ['folders', 'usage'],
+	// The views across folders are under `folders` too, for the same reason.
+	starred: ['folders', 'starred'],
+	recent: (limit: number) => ['folders', 'recent', limit] as const,
+	shared: ['folders', 'shared'],
+	search: (text: string) => ['folders', 'search', text] as const,
 	folderChildren: (folderId: string) => ['folders', folderId, 'children'] as const,
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
 	shareLinks: (fileId: string) => ['shareLinks', fileId] as const,

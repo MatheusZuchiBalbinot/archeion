@@ -74,13 +74,23 @@ export function okResponse(body: unknown): MockResponse {
 }
 
 export function folder(id: string, parentId: string | null, name: string): FolderDto {
-	return folderSchema.parse({ kind: 'folder', id, parentId, name, createdAt: FIXED_DATE, updatedAt: FIXED_DATE });
+	return folderSchema.parse({ kind: 'folder', id, parentId, name, createdAt: FIXED_DATE, updatedAt: FIXED_DATE, isStarred: false });
 }
 
 export function file(id: string, parentId: string, name: string, sizeBytes: number): FileDto {
 	const contentType = 'application/octet-stream';
 
-	return fileSchema.parse({ kind: 'file', id, parentId, name, sizeBytes, contentType, createdAt: FIXED_DATE, updatedAt: FIXED_DATE });
+	return fileSchema.parse({
+		kind: 'file',
+		id,
+		parentId,
+		name,
+		sizeBytes,
+		contentType,
+		createdAt: FIXED_DATE,
+		updatedAt: FIXED_DATE,
+		isStarred: false,
+	});
 }
 
 function urlOf(input: RequestInfo | URL): string {

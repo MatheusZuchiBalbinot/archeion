@@ -10,23 +10,31 @@ import { isFinished, type Upload, type UploadDestination, type Uploads, type Upl
 
 /**
  * Sends files one at a time: ticket from the API, bytes straight to storage, then the API's
- * content check. Unmounting (signing out) cancels what is still in flight; an abandoned upload is
- * freed by the API later on.
+ * content check. A new session (signing out, someone else signing in) or unmounting cancels what
+ * is still in flight and empties the list; an abandoned upload is freed by the API later on.
  */
-export function useUploadQueue(): Uploads {
+export function useUploadQueue(sessionKey: string | null): Uploads {
 	const queryClient = useQueryClient();
 	const [uploads, setUploads] = useState<ReadonlyArray<Upload>>([]);
+	const [queueSession, setQueueSession] = useState(sessionKey);
 	const queueRef = useRef<Promise<void>>(Promise.resolve());
 	const nextIdRef = useRef(0);
 	const abortControllerRef = useRef(new AbortController());
 
+	// Reset while rendering, React's way to drop state that belonged to the previous session.
+	if (queueSession !== sessionKey) {
+		setQueueSession(sessionKey);
+		setUploads([]);
+	}
+
+	// One controller per session: a new session aborts the uploads of the one before.
 	useEffect(() => {
 		const abortController = new AbortController();
 
 		abortControllerRef.current = abortController;
 
 		return () => abortController.abort();
-	}, []);
+	}, [sessionKey]);
 
 	function updateState(id: number, state: UploadState): void {
 		setUploads((current) => current.map((upload) => (upload.id === id ? { ...upload, state } : upload)));

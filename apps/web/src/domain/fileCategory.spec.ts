@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fileCategoryOf } from './fileCategory';
+import { fileCategoryOf, fileCategoryOfContentType } from './fileCategory';
 
 describe('fileCategoryOf', () => {
 	it.each([
@@ -16,5 +16,17 @@ describe('fileCategoryOf', () => {
 
 	it.each(['sem-extensao', '.bashrc', 'x.constructor', 'video.mp4'])('falls back to other for %s', (name) => {
 		expect(fileCategoryOf(name)).toBe('other');
+	});
+});
+
+describe('fileCategoryOfContentType', () => {
+	it.each([
+		['image/webp', 'image'],
+		['text/csv; charset=utf-8', 'spreadsheet'],
+		['Application/PDF', 'document'],
+		['application/zip', 'archive'],
+		['application/octet-stream', 'other'],
+	])('reads %s as %s', (contentType, category) => {
+		expect(fileCategoryOfContentType(contentType)).toBe(category);
 	});
 });

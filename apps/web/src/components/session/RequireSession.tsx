@@ -5,7 +5,6 @@ import { Navigate, Outlet } from 'react-router';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { ROUTES } from '@/app/routes';
-import UploadsProvider from '@/components/uploads/UploadsProvider';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
@@ -40,9 +39,7 @@ export default function RequireSession(): ReactElement {
 		case 'signedIn':
 			return (
 				<SignedInUserContext value={currentUser.user}>
-					<UploadsProvider>
-						<Outlet />
-					</UploadsProvider>
+					<Outlet />
 				</SignedInUserContext>
 			);
 		default:

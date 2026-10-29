@@ -8,6 +8,8 @@ import { useUploadQueue } from './useUploadQueue';
 import { useWarnBeforeUnload } from './useWarnBeforeUnload';
 
 type UploadsProviderProps = {
+	// The signed-in person, or null: a change cancels and clears the uploads.
+	readonly sessionKey: string | null;
 	readonly children: ReactNode;
 };
 
@@ -16,9 +18,9 @@ type UploadsProviderProps = {
  * them. The live region announces each file as it finishes, on whatever page is open, and is
  * rendered even when empty, because screen readers only announce changes.
  */
-export default function UploadsProvider({ children }: UploadsProviderProps): ReactElement {
+export default function UploadsProvider({ sessionKey, children }: UploadsProviderProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const uploads = useUploadQueue();
+	const uploads = useUploadQueue(sessionKey);
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const lastFinished = uploads.uploads.findLast(isFinished);
 	const announcement = lastFinished === undefined ? '' : announceFinished(lastFinished, t, locale);

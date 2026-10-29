@@ -7,12 +7,23 @@ export const ROUTES = {
 	signIn: WEB_ROUTES.signIn,
 	folder: '/folders/:folderId',
 	trash: '/trash',
+	recent: '/recent',
+	starred: '/starred',
+	shared: '/shared',
+	search: '/search',
 	share: WEB_ROUTES.share,
 } as const;
 
 // The public page a share link opens: what the person sends to someone else.
 export function shareRoute(token: string): string {
 	return `/s/${encodeURIComponent(token)}`;
+}
+
+// The search page reads the text from this query parameter, so a search has its own address.
+export const SEARCH_PARAM = 'q';
+
+export function searchRoute(text: string): string {
+	return `${ROUTES.search}?${new URLSearchParams({ [SEARCH_PARAM]: text }).toString()}`;
 }
 
 export function folderRoute(folderId: string): string {

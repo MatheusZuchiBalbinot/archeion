@@ -11,7 +11,7 @@ import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { errorResponse, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
-import { pickRowAction } from '@/test/rowActions';
+import { openNewFolderDialog, pickRowAction } from '@/test/rowActions';
 
 describe('FolderPage', () => {
 	it('shows the root as "Meus arquivos", with its subfolders as links', async () => {
@@ -43,7 +43,7 @@ describe('FolderPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.newFolder') }));
+		await openNewFolderDialog(user);
 
 		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.nameDialog.createTitle') });
 
@@ -63,7 +63,7 @@ describe('FolderPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.newFolder') }));
+		await openNewFolderDialog(user);
 
 		const input = screen.getByLabelText(i18n.t('folders.nameDialog.nameLabel'));
 
@@ -82,7 +82,7 @@ describe('FolderPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.newFolder') }));
+		await openNewFolderDialog(user);
 		await user.type(screen.getByLabelText(i18n.t('folders.nameDialog.nameLabel')), 'trabalho');
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitCreate') }));
 
@@ -96,7 +96,7 @@ describe('FolderPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.newFolder') }));
+		await openNewFolderDialog(user);
 		await user.type(screen.getByLabelText(i18n.t('folders.nameDialog.nameLabel')), 'Contratos');
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitCreate') }));
 
@@ -113,7 +113,7 @@ describe('FolderPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.newFolder') }));
+		await openNewFolderDialog(user);
 		await user.type(screen.getByLabelText(i18n.t('folders.nameDialog.nameLabel')), 'Contratos');
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitCreate') }));
 
@@ -171,14 +171,15 @@ describe('FolderPage', () => {
 		expect(screen.queryByRole('link', { name: 'Trabalho' })).toBeNull();
 	});
 
-	it('closes a dialog on Escape and gives the focus back to the button that opened it', async () => {
+	it('closes a dialog on Escape and gives the focus back to the New button that opened it', async () => {
 		mockDrive();
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
-		const opener = await screen.findByRole('button', { name: i18n.t('folders.newFolder') });
+		const opener = await screen.findByRole('button', { name: i18n.t('newMenu.label') });
 
-		await user.click(opener);
+		// Picking the action hands focus back to "New", where the dialog returns it.
+		await openNewFolderDialog(user);
 		// The browser turns Escape into `cancel` on a modal dialog; jsdom does not, so the test sends it.
 		fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
 

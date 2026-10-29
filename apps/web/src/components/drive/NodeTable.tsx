@@ -1,0 +1,111 @@
+import { MoreHorizontal } from 'lucide-react';
+import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import Menu from '@/components/ui/Menu';
+import { useNow } from '@/hooks/useNow';
+import { formatBytes } from '@/lib/formatBytes';
+import { formatRelativeDate } from '@/lib/formatRelativeDate';
+
+import type { DriveItem } from './driveItem';
+import ItemName from './ItemName';
+import LocationLink from './LocationLink';
+import { menuItemsOf, type NodeActions } from './nodeActions';
+import NodeIcon from './NodeIcon';
+
+type NodeTableProps = {
+	readonly caption: string;
+	readonly items: ReadonlyArray<DriveItem>;
+	readonly actions: NodeActions;
+	// Across folders, a column says where each item is.
+	readonly hasLocation: boolean;
+};
+
+type NodeRowProps = {
+	readonly item: DriveItem;
+	readonly actions: NodeActions;
+	readonly hasLocation: boolean;
+	readonly now: Date;
+	readonly fullDateFormat: Intl.DateTimeFormat;
+};
+
+const ICON_SIZE = 16;
+
+export default function NodeTable({ caption, items, actions, hasLocation }: NodeTableProps): ReactElement {
+	const { t, i18n } = useTranslation();
+	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const now = useNow();
+
+	return (
+		<table className="node-table">
+			<caption className="visually-hidden">{caption}</caption>
+			<thead>
+				<tr>
+					<th scope="col">{t('folders.columns.name')}</th>
+					{hasLocation && (
+						<th scope="col" className="column-location">
+							{t('folders.columns.location')}
+						</th>
+					)}
+					<th scope="col" className="column-numeric">
+						{t('folders.columns.size')}
+					</th>
+					<th scope="col" className="column-numeric">
+						{t('folders.columns.modified')}
+					</th>
+					<th scope="col" className="column-actions">
+						<span className="visually-hidden">{t('folders.columns.actions')}</span>
+					</th>
+				</tr>
+			</thead>
+			<tbody>
+				{items.map((item) => (
+					<NodeRow key={item.node.id} item={item} actions={actions} hasLocation={hasLocation} now={now} fullDateFormat={fullDateFormat} />
+				))}
+			</tbody>
+		</table>
+	);
+}
+
+function NodeRow({ item, actions, hasLocation, now, fullDateFormat }: NodeRowProps): ReactElement {
+	const { t, i18n } = useTranslation();
+	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const { node } = item;
+	const updatedAt = new Date(node.updatedAt);
+	const modified = formatRelativeDate(updatedAt, now, locale);
+	const size = node.kind === 'file' ? formatBytes(node.sizeBytes, locale) : null;
+	// On narrow screens the size and date columns give way to this line under the name.
+	const meta = size === null ? modified : `${size} · ${modified}`;
+
+	return (
+		<tr>
+			<th scope="row">
+				<div className="node-name">
+					<NodeIcon kind={node.kind} name={node.name} />
+					<span className="node-name-text">
+						<ItemName item={item} actions={actions} />
+						<span className="node-meta">{meta}</span>
+					</span>
+				</div>
+			</th>
+			{hasLocation && <td className="column-location">{item.location !== null && <LocationLink location={item.location} />}</td>}
+			<td className="column-numeric">{size ?? <span aria-hidden="true">—</span>}</td>
+			<td className="column-numeric">
+				<time dateTime={node.updatedAt} title={fullDateFormat.format(updatedAt)}>
+					{modified}
+				</time>
+			</td>
+			<td className="column-actions">
+				<Menu
+					label={t('folders.actionsLabel', { name: node.name })}
+					tooltip={t('folders.actionsLabel', { name: node.name })}
+					triggerClassName="button button-quiet button-icon"
+					trigger={<MoreHorizontal size={ICON_SIZE} aria-hidden="true" />}
+					placement="below-end"
+					items={menuItemsOf(node, actions, t)}
+				/>
+			</td>
+		</tr>
+	);
+}

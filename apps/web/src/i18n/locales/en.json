@@ -14,11 +14,56 @@
 			"loading": "Checking the API…",
 			"ready": "API at version {{version}}.",
 			"unavailable": "The API did not answer."
+		},
+		"viewMode": {
+			"label": "View",
+			"list": "List view",
+			"grid": "Grid view"
 		}
 	},
 	"nav": {
 		"label": "Main",
-		"trash": "Trash"
+		"trash": "Trash",
+		"recent": "Recent",
+		"starred": "Starred",
+		"shared": "Shared"
+	},
+	"newMenu": {
+		"label": "New",
+		"target": "In {{folder}}"
+	},
+	"search": {
+		"label": "Search",
+		"title": "Search",
+		"noText": "Type what you are looking for in the search bar.",
+		"resultsTitle": "Results for “{{text}}”",
+		"description": "Folders and files with this text in their name, in any folder.",
+		"empty": "Nothing named with “{{text}}”.",
+		"emptyHint": "Check the spelling or search for a shorter part of the name."
+	},
+	"recent": {
+		"title": "Recent",
+		"description": "The files uploaded or changed last, newest first.",
+		"empty": "No files yet.",
+		"emptyHint": "The files you upload show up here."
+	},
+	"favorites": {
+		"title": "Starred",
+		"description": "What you marked with a star, to find it fast.",
+		"empty": "Nothing starred yet.",
+		"emptyHint": "Open the “⋯” menu of a folder or file and choose “Add to starred”.",
+		"add": "Add to starred",
+		"remove": "Remove from starred",
+		"badge": "starred"
+	},
+	"sharedView": {
+		"title": "Shared",
+		"description": "The files with an active link. The links are in each one’s “⋯” menu.",
+		"empty": "No shared files.",
+		"emptyHint": "Open the “⋯” menu of a file and choose “Share” to make a link."
+	},
+	"quickAccess": {
+		"title": "Quick access"
 	},
 	"session": {
 		"checking": "Checking your session…",
@@ -42,7 +87,7 @@
 		"breadcrumbLabel": "Folder path",
 		"newFolder": "New folder",
 		"empty": "This folder is empty.",
-		"emptyHint": "Drag files here or use “Upload files”.",
+		"emptyHint": "Drag files here or use “New”.",
 		"loading": "Loading…",
 		"loadFailed": "This folder could not be loaded.",
 		"loadMore": "Load more",
@@ -52,7 +97,8 @@
 			"name": "Name",
 			"size": "Size",
 			"modified": "Modified",
-			"actions": "Actions"
+			"actions": "Actions",
+			"location": "Location"
 		},
 		"actionsLabel": "Actions for {{name}}",
 		"rename": "Rename",
@@ -99,6 +145,10 @@
 				"folder": "Folder “{{name}}” moved.",
 				"file": "File “{{name}}” moved."
 			}
+		},
+		"sections": {
+			"folders": "Folders",
+			"files": "Files"
 		}
 	},
 	"uploads": {
@@ -189,7 +239,15 @@
 		"label": "Storage used",
 		"bytes": "{{used}} of {{quota}}",
 		"items_one": "{{count, number}} of {{limit, number}} item",
-		"items_other": "{{count, number}} of {{limit, number}} items"
+		"items_other": "{{count, number}} of {{limit, number}} items",
+		"categories": {
+			"image": "Images",
+			"document": "Documents",
+			"spreadsheet": "Spreadsheets",
+			"presentation": "Presentations",
+			"archive": "Archives",
+			"other": "Other"
+		}
 	},
 	"shares": {
 		"share": "Share",
@@ -228,7 +286,8 @@
 			"downloadFailed": "Could not download. The link may have just expired.",
 			"unavailableHeading": "Link unavailable",
 			"unavailable": "This link has expired, was revoked or does not exist."
-		}
+		},
+		"badge": "shared"
 	},
 	"toast": {
 		"dismiss": "Dismiss"

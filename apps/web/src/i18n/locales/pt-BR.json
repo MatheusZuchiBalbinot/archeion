@@ -14,11 +14,56 @@
 			"loading": "Conferindo a API…",
 			"ready": "API na versão {{version}}.",
 			"unavailable": "A API não respondeu."
+		},
+		"viewMode": {
+			"label": "Visualização",
+			"list": "Ver em lista",
+			"grid": "Ver em grade"
 		}
 	},
 	"nav": {
 		"label": "Principal",
-		"trash": "Lixeira"
+		"trash": "Lixeira",
+		"recent": "Recentes",
+		"starred": "Favoritos",
+		"shared": "Compartilhados"
+	},
+	"newMenu": {
+		"label": "Novo",
+		"target": "Em {{folder}}"
+	},
+	"search": {
+		"label": "Buscar",
+		"title": "Busca",
+		"noText": "Digite o que procura na barra de busca.",
+		"resultsTitle": "Resultados para “{{text}}”",
+		"description": "Pastas e arquivos com esse trecho no nome, em qualquer pasta.",
+		"empty": "Nada com “{{text}}” no nome.",
+		"emptyHint": "Confira a grafia ou busque por um trecho menor do nome."
+	},
+	"recent": {
+		"title": "Recentes",
+		"description": "Os arquivos enviados ou alterados por último, do mais novo para o mais antigo.",
+		"empty": "Nenhum arquivo ainda.",
+		"emptyHint": "Os arquivos que você enviar aparecem aqui."
+	},
+	"favorites": {
+		"title": "Favoritos",
+		"description": "O que você marcou com estrela, para achar rápido.",
+		"empty": "Nenhum favorito ainda.",
+		"emptyHint": "Abra o menu “⋯” de uma pasta ou arquivo e escolha “Adicionar aos favoritos”.",
+		"add": "Adicionar aos favoritos",
+		"remove": "Remover dos favoritos",
+		"badge": "favorito"
+	},
+	"sharedView": {
+		"title": "Compartilhados",
+		"description": "Os arquivos com um link ativo. Os links ficam no menu “⋯” de cada um.",
+		"empty": "Nenhum arquivo compartilhado.",
+		"emptyHint": "Abra o menu “⋯” de um arquivo e escolha “Compartilhar” para criar um link."
+	},
+	"quickAccess": {
+		"title": "Acesso rápido"
 	},
 	"session": {
 		"checking": "Conferindo sua sessão…",
@@ -42,7 +87,7 @@
 		"breadcrumbLabel": "Caminho da pasta",
 		"newFolder": "Nova pasta",
 		"empty": "Esta pasta está vazia.",
-		"emptyHint": "Arraste arquivos para cá ou use “Enviar arquivos”.",
+		"emptyHint": "Arraste arquivos para cá ou use “Novo”.",
 		"loading": "Carregando…",
 		"loadFailed": "Não foi possível carregar esta pasta.",
 		"loadMore": "Carregar mais",
@@ -52,7 +97,8 @@
 			"name": "Nome",
 			"size": "Tamanho",
 			"modified": "Modificado",
-			"actions": "Ações"
+			"actions": "Ações",
+			"location": "Local"
 		},
 		"actionsLabel": "Ações de {{name}}",
 		"rename": "Renomear",
@@ -99,6 +145,10 @@
 				"folder": "Pasta “{{name}}” movida.",
 				"file": "Arquivo “{{name}}” movido."
 			}
+		},
+		"sections": {
+			"folders": "Pastas",
+			"files": "Arquivos"
 		}
 	},
 	"uploads": {
@@ -189,7 +239,15 @@
 		"label": "Espaço usado",
 		"bytes": "{{used}} de {{quota}}",
 		"items_one": "{{count, number}} de {{limit, number}} item",
-		"items_other": "{{count, number}} de {{limit, number}} itens"
+		"items_other": "{{count, number}} de {{limit, number}} itens",
+		"categories": {
+			"image": "Imagens",
+			"document": "Documentos",
+			"spreadsheet": "Planilhas",
+			"presentation": "Apresentações",
+			"archive": "Compactados",
+			"other": "Outros"
+		}
 	},
 	"shares": {
 		"share": "Compartilhar",
@@ -228,7 +286,8 @@
 			"downloadFailed": "Não foi possível baixar. O link pode ter acabado de expirar.",
 			"unavailableHeading": "Link indisponível",
 			"unavailable": "Este link expirou, foi revogado ou não existe."
-		}
+		},
+		"badge": "compartilhado"
 	},
 	"toast": {
 		"dismiss": "Fechar"

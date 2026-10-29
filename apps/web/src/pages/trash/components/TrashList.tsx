@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { TrashEntry } from '@archeion/shared';
 
-import NodeIcon from '@/components/files/NodeIcon';
+import NodeIcon from '@/components/drive/NodeIcon';
+import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
@@ -31,7 +32,7 @@ export default function TrashList({ entries, selected, onToggle, onRestore }: Tr
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
-	const now = new Date();
+	const now = useNow();
 
 	return (
 		<table className="node-table">

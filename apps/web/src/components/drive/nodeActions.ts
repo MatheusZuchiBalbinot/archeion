@@ -1,0 +1,41 @@
+import type { TFunction } from 'i18next';
+import { Download, FolderInput, Link2, PencilLine, Star, StarOff, Trash2 } from 'lucide-react';
+
+import type { FileDto, NodeDto } from '@archeion/shared';
+
+import type { MenuItem } from '@/components/ui/Menu';
+
+export type NodeActions = {
+	readonly onRename: (node: NodeDto) => void;
+	readonly onMove: (node: NodeDto) => void;
+	readonly onDownload: (file: FileDto) => void;
+	readonly onTrash: (node: NodeDto) => void;
+	readonly onShare: (file: FileDto) => void;
+	readonly onToggleStar: (node: NodeDto) => void;
+};
+
+/**
+ * The actions menu of one item: what reads it first (download, share), then what changes it, and
+ * the trash last, in red.
+ */
+export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): ReadonlyArray<MenuItem> {
+	const star: MenuItem = node.isStarred
+		? { key: 'star', label: t('favorites.remove'), icon: StarOff, onSelect: () => actions.onToggleStar(node) }
+		: { key: 'star', label: t('favorites.add'), icon: Star, onSelect: () => actions.onToggleStar(node) };
+	const changes: ReadonlyArray<MenuItem> = [
+		star,
+		{ key: 'rename', label: t('folders.rename'), icon: PencilLine, onSelect: () => actions.onRename(node) },
+		{ key: 'move', label: t('folders.move'), icon: FolderInput, onSelect: () => actions.onMove(node) },
+		{ key: 'trash', label: t('folders.trash'), icon: Trash2, tone: 'danger', onSelect: () => actions.onTrash(node) },
+	];
+
+	if (node.kind === 'folder') {
+		return changes;
+	}
+
+	return [
+		{ key: 'download', label: t('folders.download'), icon: Download, onSelect: () => actions.onDownload(node) },
+		{ key: 'share', label: t('shares.share'), icon: Link2, onSelect: () => actions.onShare(node) },
+		...changes,
+	];
+}

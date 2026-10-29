@@ -82,7 +82,8 @@ describe('AppLayout', () => {
 	});
 
 	it('shows how much of the account is taken', async () => {
-		const usage = { usedBytes: 1536, quotaBytes: USER_QUOTA_BYTES, itemCount: 3, itemLimit: MAX_ITEMS_PER_USER };
+		const byContentType = [{ contentType: 'application/pdf', bytes: 1536, files: 1 }];
+		const usage = { usedBytes: 1536, quotaBytes: USER_QUOTA_BYTES, itemCount: 3, itemLimit: MAX_ITEMS_PER_USER, byContentType };
 
 		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
 		renderRoute(ROUTES.home);
@@ -91,6 +92,7 @@ describe('AppLayout', () => {
 
 		expect(within(storage).getByText(i18n.t('storage.bytes', { used: '1,5 kB', quota: '1 GB' }))).toBeDefined();
 		expect(within(storage).getByText(i18n.t('storage.items', { count: 3, limit: MAX_ITEMS_PER_USER }))).toBeDefined();
+		expect(within(storage).getByRole('listitem').textContent).toBe(`${i18n.t('storage.categories.document')}1,5 kB`);
 	});
 
 	it('shows who is signed in and signs them out to the sign-in page', async () => {

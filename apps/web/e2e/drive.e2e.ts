@@ -31,6 +31,7 @@ function nameField(page: Page): ReturnType<Page['getByRole']> {
 }
 
 async function createFolder(page: Page, name: string): Promise<void> {
+	await page.getByRole('button', { name: 'Novo', exact: true }).click();
 	await page.getByRole('button', { name: 'Nova pasta' }).click();
 	await nameField(page).fill(name);
 	await page.getByRole('button', { name: 'Criar' }).click();
@@ -104,10 +105,12 @@ test('fits a 320 px wide screen without scrolling sideways', async ({ page }) =>
 });
 
 test('works from the keyboard: the dialog takes focus, keeps it, closes on Escape and gives it back', async ({ page }) => {
-	const opener = page.getByRole('button', { name: 'Nova pasta' });
+	// "New" opens on its first action, "New folder"; picking it hands focus back to "New".
+	const opener = page.getByRole('button', { name: 'Novo', exact: true });
 	const name = unique('Pelo teclado');
 
 	await opener.focus();
+	await page.keyboard.press('Enter');
 	await page.keyboard.press('Enter');
 	await expect(nameField(page)).toBeFocused();
 
@@ -124,6 +127,7 @@ test('works from the keyboard: the dialog takes focus, keeps it, closes on Escap
 	await expect(opener).toBeFocused();
 
 	await page.keyboard.press('Enter');
+	await page.keyboard.press('Enter');
 	await page.keyboard.type(name);
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
@@ -137,19 +141,35 @@ test('opens the actions of an item from the keyboard and gives focus back to the
 	await createFolder(page, name);
 	await trigger.focus();
 	await page.keyboard.press('Enter');
-	await expect(page.getByRole('button', { name: 'Renomear', exact: true })).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Adicionar aos favoritos', exact: true })).toBeFocused();
 	await page.keyboard.press('ArrowDown');
-	await expect(page.getByRole('button', { name: 'Mover', exact: true })).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Renomear', exact: true })).toBeFocused();
 	await page.keyboard.press('Escape');
-	await expect(page.getByRole('button', { name: 'Mover', exact: true })).toBeHidden();
+	await expect(page.getByRole('button', { name: 'Renomear', exact: true })).toBeHidden();
 	await expect(trigger).toBeFocused();
 
 	await page.keyboard.press('Enter');
+	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('Enter');
 	await expect(nameField(page)).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(trigger).toBeFocused();
+});
+
+test('stars an item, which then shows in Favorites, and finds it by search', async ({ page }) => {
+	const name = unique('Favorita');
+
+	await createFolder(page, name);
+	await pickRowAction(page, name, 'Adicionar aos favoritos');
+	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Favoritos' }).click();
+	await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+
+	await page.getByRole('searchbox', { name: 'Buscar' }).fill(name);
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { level: 1, name: `Resultados para “${name}”` })).toBeVisible();
+	await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test('uploads a file straight to storage and downloads it under its own name', async ({ page }) => {

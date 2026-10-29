@@ -8,10 +8,10 @@ import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
 import Dialog from '@/components/ui/Dialog';
 import { isRootFolder } from '@/domain/folders';
+import { useFolderChildren } from '@/hooks/useFolderChildren';
+import { useFolderPath } from '@/hooks/useFolderPath';
 
-import { describeActionError, describeFieldError } from '../folderErrors';
-import { useFolderChildren } from '../hooks/useFolderChildren';
-import { useFolderPath } from '../hooks/useFolderPath';
+import { describeActionError, describeFieldError } from './folderErrors';
 
 type MoveNodeDialogProps = {
 	// A file or a folder, never the root: the root cannot move, so it has no Move button.

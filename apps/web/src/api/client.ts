@@ -10,7 +10,7 @@ export type ApiErrorCode = ErrorCode | 'network_error' | 'invalid_response' | 's
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorCode; details?: unknown };
 
 export type ApiRequest<T> = {
-	readonly method: 'GET' | 'POST' | 'PATCH';
+	readonly method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 	readonly path: string;
 	readonly schema: z.ZodType<T>;
 	readonly body?: unknown;

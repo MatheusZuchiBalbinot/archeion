@@ -8,7 +8,7 @@ import { shareTokenSchema } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getPublicShare } from '@/api/sharesApi';
-import NodeIcon from '@/components/files/NodeIcon';
+import NodeIcon from '@/components/drive/NodeIcon';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { formatBytes } from '@/lib/formatBytes';
 import { navigateTo } from '@/lib/navigation';

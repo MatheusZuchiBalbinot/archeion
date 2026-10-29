@@ -1,0 +1,55 @@
+import { infiniteQueryOptions, useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
+
+import type { LocatedNode, LocatedNodePage } from '@archeion/shared';
+
+import type { ApiResult } from '@/api/client';
+
+export type LocatedNodes =
+	| { status: 'loading' }
+	| { status: 'failed'; retry: () => void }
+	| { status: 'ready'; items: ReadonlyArray<LocatedNode>; hasMore: boolean; isLoadingMore: boolean; loadMore: () => void };
+
+export type LocatedNodesSource = {
+	readonly queryKey: QueryKey;
+	readonly fetchPage: (cursor: string | null) => Promise<ApiResult<LocatedNodePage>>;
+};
+
+/**
+ * A view across folders (favorites, recent, shared, search), one server page at a time.
+ */
+export function useLocatedNodes(source: LocatedNodesSource): LocatedNodes {
+	const initialPageParam: string | null = null;
+	const options = infiniteQueryOptions({ queryKey: source.queryKey, queryFn: fetchPage, initialPageParam, getNextPageParam: readNextCursor });
+	const query = useInfiniteQuery(options);
+
+	function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<LocatedNodePage>> {
+		return source.fetchPage(pageParam);
+	}
+
+	if (query.data === undefined) {
+		return { status: 'loading' };
+	}
+
+	const pages = query.data.pages;
+	const hasFailedPage = pages.some((page) => !page.ok);
+
+	if (hasFailedPage) {
+		return { status: 'failed', retry: () => void query.refetch() };
+	}
+
+	return {
+		status: 'ready',
+		items: pages.flatMap((page) => (page.ok ? page.data.items : [])),
+		hasMore: query.hasNextPage,
+		isLoadingMore: query.isFetchingNextPage,
+		loadMore: () => void query.fetchNextPage(),
+	};
+}
+
+function readNextCursor(lastPage: ApiResult<LocatedNodePage>): string | undefined {
+	if (!lastPage.ok) {
+		return undefined;
+	}
+
+	return lastPage.data.nextCursor ?? undefined;
+}

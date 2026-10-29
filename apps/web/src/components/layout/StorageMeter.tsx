@@ -2,17 +2,25 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { UsageResponse } from '@archeion/shared';
+
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getUsage } from '@/api/sessionApi';
+import { fileCategoryOfContentType, type FileCategory } from '@/domain/fileCategory';
 import { formatBytes } from '@/lib/formatBytes';
 
-// From here on the bar turns amber: an upload may no longer fit.
+type CategoryShare = {
+	readonly category: FileCategory;
+	readonly bytes: number;
+};
+
+// From here on the space left is shown in amber: an upload may no longer fit.
 const NEARLY_FULL_RATIO = 0.9;
 const PERCENT = 100;
 
 /**
- * How much of the account's space is taken, so the limit is known before an upload fails on it.
- * The bar only draws what the words already say.
+ * How much of the account's space is taken, and by what kind of file, in the colors of the file
+ * icons. The bar only draws what the words already say.
  */
 export default function StorageMeter(): ReactElement | null {
 	const { t, i18n } = useTranslation();
@@ -24,18 +32,43 @@ export default function StorageMeter(): ReactElement | null {
 	}
 
 	const usage = data.data;
-	const ratio = Math.min(1, usage.usedBytes / usage.quotaBytes);
-	const isNearlyFull = ratio >= NEARLY_FULL_RATIO;
+	const shares = sharesByCategory(usage);
+	const isNearlyFull = usage.usedBytes / usage.quotaBytes >= NEARLY_FULL_RATIO;
 	const used = formatBytes(usage.usedBytes, locale);
 	const quota = formatBytes(usage.quotaBytes, locale);
 
 	return (
-		<section className="storage" aria-label={t('storage.label')}>
+		<section className="storage" aria-label={t('storage.label')} data-nearly-full={isNearlyFull ? '' : undefined}>
 			<p className="storage-bytes">{t('storage.bytes', { used, quota })}</p>
-			<div className="storage-bar" data-nearly-full={isNearlyFull ? '' : undefined} aria-hidden="true">
-				<span style={{ width: `${ratio * PERCENT}%` }} />
+			<div className="storage-bar" aria-hidden="true">
+				{shares.map((share) => (
+					<span key={share.category} data-category={share.category} style={{ width: `${(share.bytes / usage.quotaBytes) * PERCENT}%` }} />
+				))}
 			</div>
+			{shares.length > 0 && (
+				<ul className="storage-legend">
+					{shares.map((share) => (
+						<li key={share.category} data-category={share.category}>
+							{t(`storage.categories.${share.category}`)}
+							<span>{formatBytes(share.bytes, locale)}</span>
+						</li>
+					))}
+				</ul>
+			)}
 			<p className="storage-items">{t('storage.items', { count: usage.itemCount, limit: usage.itemLimit })}</p>
 		</section>
 	);
+}
+
+// The bytes of each kind of file, largest first.
+function sharesByCategory(usage: UsageResponse): ReadonlyArray<CategoryShare> {
+	const totals = new Map<FileCategory, number>();
+
+	for (const entry of usage.byContentType) {
+		const category = fileCategoryOfContentType(entry.contentType);
+
+		totals.set(category, (totals.get(category) ?? 0) + entry.bytes);
+	}
+
+	return Array.from(totals, ([category, bytes]) => ({ category, bytes })).toSorted((left, right) => right.bytes - left.bytes);
 }

@@ -41,7 +41,8 @@ function fileInput(): HTMLInputElement {
 async function chooseFiles(...files: File[]): Promise<void> {
 	const user = userEvent.setup();
 
-	await screen.findByRole('button', { name: i18n.t('uploads.choose') });
+	// The hidden input of New; its button only opens the browser's file picker.
+	await screen.findByRole('button', { name: i18n.t('newMenu.label') });
 	await user.upload(fileInput(), files);
 }
 
