@@ -5,11 +5,18 @@ import { useTranslation } from 'react-i18next';
 
 import NodeIcon from '@/components/drive/NodeIcon';
 import IconButton from '@/components/ui/IconButton';
+import { isRetryable } from '@/domain/uploadFailures';
 
 import { isFinished, useUploads, type Upload } from './uploadsContext';
 import { describeUploadState } from './uploadTexts';
 
 const PERCENT = 100;
+
+type RowControlsProps = {
+	readonly upload: Upload;
+	readonly onCancel: (uploadId: number) => void;
+	readonly onRetry: (uploadId: number) => void;
+};
 
 /**
  * The uploads of this session, in a corner of every page: they keep going while the person moves
@@ -17,7 +24,7 @@ const PERCENT = 100;
  */
 export default function UploadDock(): ReactElement | null {
 	const { t, i18n } = useTranslation();
-	const { uploads, clearFinished, resolveConflict } = useUploads();
+	const { uploads, clearFinished, resolveConflict, cancel, retry } = useUploads();
 	const [isExpanded, setIsExpanded] = useState(true);
 	const listId = useId();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -58,6 +65,7 @@ export default function UploadDock(): ReactElement | null {
 								)}
 								<span className={upload.state.status === 'failed' ? 'error-text' : undefined}>{describeUploadState(upload.state, t, locale)}</span>
 							</div>
+							<RowControls upload={upload} onCancel={cancel} onRetry={retry} />
 							{upload.state.status === 'conflict' && (
 								<div className="upload-choices">
 									<button
@@ -105,4 +113,35 @@ function summarize(uploads: ReadonlyArray<Upload>, t: TFunction): string {
 	}
 
 	return t('uploads.summary.done', { count: uploads.length });
+}
+
+// Cancel while it waits or sends; try again after a cancel, or a failure another try can fix.
+function RowControls({ upload, onCancel, onRetry }: RowControlsProps): ReactElement | null {
+	const { t } = useTranslation();
+	const { state } = upload;
+	const canCancel = state.status === 'waiting' || state.status === 'sending';
+	const canRetry = state.status === 'canceled' || (state.status === 'failed' && isRetryable(state.failure));
+
+	if (canCancel) {
+		return (
+			<button
+				type="button"
+				className="upload-control"
+				aria-label={t('uploads.cancelLabel', { name: upload.name })}
+				onClick={() => onCancel(upload.id)}
+			>
+				{t('uploads.cancel')}
+			</button>
+		);
+	}
+
+	if (canRetry) {
+		return (
+			<button type="button" className="upload-control" aria-label={t('uploads.retryLabel', { name: upload.name })} onClick={() => onRetry(upload.id)}>
+				{t('uploads.retry')}
+			</button>
+		);
+	}
+
+	return null;
 }

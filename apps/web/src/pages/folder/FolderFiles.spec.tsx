@@ -175,6 +175,26 @@ describe('files in a folder', () => {
 		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({ parentId: CREATED_FOLDER_ID, name: 'relatório.pdf' });
 	});
 
+	it('sends three at a time; one still waiting can be canceled and tried again', async () => {
+		const storage = installHeldStorage(STORAGE_ACCEPTED);
+
+		mockDrive();
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('um.pdf'), pdfNamed('dois.pdf'), pdfNamed('tres.pdf'), pdfNamed('quatro.pdf'));
+
+		const user = userEvent.setup();
+		const panel = await screen.findByRole('region', { name: i18n.t('uploads.heading') });
+
+		await vi.waitFor(() => expect(storage.sent).toHaveLength(3));
+		await user.click(within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'quatro.pdf' }) }));
+
+		expect(within(panel).getByText(i18n.t('uploads.status.canceled'))).toBeDefined();
+		await user.click(within(panel).getByRole('button', { name: i18n.t('uploads.retryLabel', { name: 'quatro.pdf' }) }));
+		storage.release();
+
+		await vi.waitFor(() => expect(storage.sent).toHaveLength(4));
+	});
+
 	it('refuses a file type before calling the API', async () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 

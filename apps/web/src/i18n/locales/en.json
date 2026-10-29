@@ -245,7 +245,8 @@
 			"sending": "Uploading… {{progress, number(style: percent)}}",
 			"checking": "Checking the content…",
 			"done": "Uploaded",
-			"conflict": "An item with this name is already here."
+			"conflict": "An item with this name is already here.",
+			"canceled": "Canceled"
 		},
 		"failures": {
 			"typeNotAllowed": "This file type is not accepted.",
@@ -262,7 +263,8 @@
 		"announce": {
 			"done": "“{{name}}” uploaded.",
 			"failed": "“{{name}}” was not uploaded. {{reason}}",
-			"conflict": "“{{name}}” is already in this folder. Choose to keep both or replace."
+			"conflict": "“{{name}}” is already in this folder. Choose to keep both or replace.",
+			"canceled": "Upload of “{{name}}” canceled."
 		},
 		"listToggle": "Upload list",
 		"close": "Close uploads",
@@ -281,7 +283,11 @@
 		"replaceLabel": "Replace {{name}}",
 		"folderFailed_one": "{{count}} file was not uploaded: its folder could not be created.",
 		"folderFailed_other": "{{count}} files were not uploaded: their folder could not be created.",
-		"chooseFolder": "Upload folder"
+		"chooseFolder": "Upload folder",
+		"cancel": "Cancel",
+		"cancelLabel": "Cancel the upload of {{name}}",
+		"retry": "Try again",
+		"retryLabel": "Try uploading {{name}} again"
 	},
 	"trash": {
 		"title": "Trash",

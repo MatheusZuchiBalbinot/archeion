@@ -245,7 +245,8 @@
 			"sending": "Enviando… {{progress, number(style: percent)}}",
 			"checking": "Conferindo o conteúdo…",
 			"done": "Enviado",
-			"conflict": "Já existe um item com esse nome aqui."
+			"conflict": "Já existe um item com esse nome aqui.",
+			"canceled": "Cancelado"
 		},
 		"failures": {
 			"typeNotAllowed": "Este tipo de arquivo não é aceito.",
@@ -262,7 +263,8 @@
 		"announce": {
 			"done": "“{{name}}” enviado.",
 			"failed": "“{{name}}” não foi enviado. {{reason}}",
-			"conflict": "“{{name}}” já existe nesta pasta. Escolha manter os dois ou substituir."
+			"conflict": "“{{name}}” já existe nesta pasta. Escolha manter os dois ou substituir.",
+			"canceled": "Envio de “{{name}}” cancelado."
 		},
 		"listToggle": "Lista de envios",
 		"close": "Fechar envios",
@@ -281,7 +283,11 @@
 		"replaceLabel": "Substituir {{name}}",
 		"folderFailed_one": "{{count}} arquivo não foi enviado: a pasta dele não pôde ser criada.",
 		"folderFailed_other": "{{count}} arquivos não foram enviados: a pasta deles não pôde ser criada.",
-		"chooseFolder": "Enviar pasta"
+		"chooseFolder": "Enviar pasta",
+		"cancel": "Cancelar",
+		"cancelLabel": "Cancelar o envio de {{name}}",
+		"retry": "Tentar de novo",
+		"retryLabel": "Tentar enviar {{name}} de novo"
 	},
 	"trash": {
 		"title": "Lixeira",

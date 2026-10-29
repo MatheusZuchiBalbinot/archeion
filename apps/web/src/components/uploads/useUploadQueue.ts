@@ -10,20 +10,35 @@ import { checkBeforeUpload, uploadFailureOf } from '@/domain/uploadFailures';
 
 import { isFinished, type ConflictChoice, type Upload, type UploadDestination, type Uploads, type UploadState } from './uploadsContext';
 
+type QueuedFile = {
+	readonly file: File;
+	readonly folderId: string;
+};
+
+type Task = {
+	readonly id: number;
+	readonly onConflict: NameConflictChoice;
+};
+
+// A few at once fill the connection without one big file holding the rest back; the API's limit
+// on starts per minute stays far away.
+const MAX_PARALLEL_UPLOADS = 3;
+
 /**
- * Sends files one at a time: ticket from the API, bytes straight to storage, then the API's
- * content check. A new session (signing out, someone else signing in) or unmounting cancels what
- * is still in flight and empties the list; an abandoned upload is freed by the API later on.
+ * Sends files a few at a time: ticket from the API, bytes straight to storage, then the API's
+ * content check. Each can be canceled while it waits or sends, and tried again after a failure a
+ * second try can fix. A new session (signing out, someone else signing in) or unmounting cancels
+ * what is still in flight and empties the list; an abandoned upload is freed by the API later on.
  */
 export function useUploadQueue(sessionKey: string | null): Uploads {
 	const queryClient = useQueryClient();
 	const [uploads, setUploads] = useState<ReadonlyArray<Upload>>([]);
 	const [queueSession, setQueueSession] = useState(sessionKey);
-	const queueRef = useRef<Promise<void>>(Promise.resolve());
 	const nextIdRef = useRef(0);
-	const abortControllerRef = useRef(new AbortController());
-	// The files waiting for a choice about their name, to send again once it is made.
-	const conflictingRef = useRef(new Map<number, { readonly file: File; readonly folderId: string }>());
+	const filesRef = useRef(new Map<number, QueuedFile>());
+	const pendingRef = useRef<Task[]>([]);
+	const runningRef = useRef(0);
+	const controllersRef = useRef(new Map<number, AbortController>());
 
 	// Reset while rendering, React's way to drop state that belonged to the previous session.
 	if (queueSession !== sessionKey) {
@@ -31,25 +46,78 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 		setUploads([]);
 	}
 
-	// One controller per session: a new session aborts the uploads of the one before.
+	// A new session, or leaving, aborts every upload of the one before.
 	useEffect(() => {
-		const abortController = new AbortController();
+		const controllers = controllersRef.current;
+		const pending = pendingRef.current;
 
-		abortControllerRef.current = abortController;
+		return () => {
+			pending.length = 0;
 
-		return () => abortController.abort();
+			for (const controller of controllers.values()) {
+				controller.abort();
+			}
+
+			controllers.clear();
+		};
 	}, [sessionKey]);
 
 	function updateState(id: number, state: UploadState): void {
 		setUploads((current) => current.map((upload) => (upload.id === id ? { ...upload, state } : upload)));
 	}
 
-	async function upload(id: number, file: File, folderId: string, onConflict: NameConflictChoice): Promise<void> {
-		const signal = abortControllerRef.current.signal;
+	function rename(id: number, name: string): void {
+		setUploads((current) => current.map((upload) => (upload.id === id ? { ...upload, name } : upload)));
+	}
+
+	function schedule(task: Task): void {
+		pendingRef.current.push(task);
+		updateState(task.id, { status: 'waiting' });
+		pump();
+	}
+
+	function pump(): void {
+		while (runningRef.current < MAX_PARALLEL_UPLOADS && pendingRef.current.length > 0) {
+			const task = pendingRef.current.shift();
+
+			if (task === undefined) {
+				return;
+			}
+
+			runningRef.current += 1;
+			void run(task).finally(() => {
+				runningRef.current -= 1;
+				pump();
+			});
+		}
+	}
+
+	async function run(task: Task): Promise<void> {
+		const queued = filesRef.current.get(task.id);
+
+		if (queued === undefined) {
+			return;
+		}
+
+		const controller = new AbortController();
+
+		controllersRef.current.set(task.id, controller);
+
+		try {
+			await upload(task, queued, controller.signal);
+		} catch {
+			// One file failing unexpectedly must not stop the others.
+			updateState(task.id, { status: 'failed', failure: 'generic' });
+		} finally {
+			controllersRef.current.delete(task.id);
+		}
+	}
+
+	async function upload({ id, onConflict }: Task, { file, folderId }: QueuedFile, signal: AbortSignal): Promise<void> {
 		const earlyFailure = checkBeforeUpload(file);
 
-		if (earlyFailure !== null || signal.aborted) {
-			updateState(id, { status: 'failed', failure: earlyFailure ?? 'generic' });
+		if (earlyFailure !== null) {
+			updateState(id, { status: 'failed', failure: earlyFailure });
 
 			return;
 		}
@@ -58,11 +126,12 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 
 		const ticket = await startUpload({ parentId: folderId, name: file.name, sizeBytes: file.size, onConflict });
 
-		if (!ticket.ok && ticket.error === 'name_conflict' && onConflict === 'fail') {
-			conflictingRef.current.set(id, { file, folderId });
-			updateState(id, { status: 'conflict' });
+		if (signal.aborted) {
+			return updateState(id, { status: 'canceled' });
+		}
 
-			return;
+		if (!ticket.ok && ticket.error === 'name_conflict' && onConflict === 'fail') {
+			return updateState(id, { status: 'conflict' });
 		}
 
 		if (!ticket.ok) {
@@ -76,6 +145,10 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 
 		const onProgress = (progress: number): void => updateState(id, { status: 'sending', progress });
 		const sent = await sendToStorage({ ticket: ticket.data, file, onProgress, signal });
+
+		if (signal.aborted) {
+			return updateState(id, { status: 'canceled' });
+		}
 
 		if (!sent.ok) {
 			return fail(id, sent);
@@ -93,10 +166,6 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
 	}
 
-	function rename(id: number, name: string): void {
-		setUploads((current) => current.map((upload) => (upload.id === id ? { ...upload, name } : upload)));
-	}
-
 	function fail(id: number, result: ApiResult<unknown> & { ok: false }): void {
 		updateState(id, { status: 'failed', failure: uploadFailureOf(result.error) });
 	}
@@ -108,10 +177,8 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 		setUploads((current) => [...current, ...waiting]);
 
 		for (const { id, file } of added) {
-			// The catch keeps the queue going: one file failing unexpectedly must not stop the next ones.
-			queueRef.current = queueRef.current
-				.then(() => upload(id, file, destination.folderId, 'fail'))
-				.catch(() => updateState(id, { status: 'failed', failure: 'generic' }));
+			filesRef.current.set(id, { file, folderId: destination.folderId });
+			schedule({ id, onConflict: 'fail' });
 		}
 	}
 
@@ -122,24 +189,36 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 	}
 
 	function resolveConflict(id: number, choice: ConflictChoice): void {
-		const conflicting = conflictingRef.current.get(id);
+		schedule({ id, onConflict: choice });
+	}
 
-		if (conflicting === undefined) {
+	function retry(id: number): void {
+		schedule({ id, onConflict: 'fail' });
+	}
+
+	// Waiting: it leaves the queue. Sending: its request is aborted, and the run marks it canceled.
+	function cancel(id: number): void {
+		const waitingIndex = pendingRef.current.findIndex((task) => task.id === id);
+
+		if (waitingIndex !== -1) {
+			pendingRef.current.splice(waitingIndex, 1);
+			updateState(id, { status: 'canceled' });
+
 			return;
 		}
 
-		conflictingRef.current.delete(id);
-		updateState(id, { status: 'waiting' });
-		queueRef.current = queueRef.current
-			.then(() => upload(id, conflicting.file, conflicting.folderId, choice))
-			.catch(() => updateState(id, { status: 'failed', failure: 'generic' }));
+		controllersRef.current.get(id)?.abort();
 	}
 
 	function clearFinished(): void {
-		// The files waiting for a choice leave with their rows.
-		conflictingRef.current.clear();
+		const finishedIds = uploads.filter(isFinished).map((upload) => upload.id);
+
+		for (const id of finishedIds) {
+			filesRef.current.delete(id);
+		}
+
 		setUploads((current) => current.filter((upload) => !isFinished(upload)));
 	}
 
-	return { uploads, enqueue, clearFinished, resolveConflict };
+	return { uploads, enqueue, clearFinished, resolveConflict, cancel, retry };
 }

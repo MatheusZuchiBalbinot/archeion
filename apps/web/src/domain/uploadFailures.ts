@@ -48,3 +48,10 @@ export function checkBeforeUpload(file: File): UploadFailure | null {
 export function uploadFailureOf(code: ApiErrorCode): UploadFailure {
 	return FAILURE_BY_ERROR_CODE.get(code) ?? 'generic';
 }
+
+// What a second try can fix: a hiccup, or the API asking to slow down. The rest needs a change first.
+const RETRYABLE_FAILURES: ReadonlySet<UploadFailure> = new Set<UploadFailure>(['generic', 'tooManyUploads']);
+
+export function isRetryable(failure: UploadFailure): boolean {
+	return RETRYABLE_FAILURES.has(failure);
+}

@@ -9,7 +9,8 @@ export type UploadState =
 	| { status: 'done' }
 	| { status: 'failed'; failure: UploadFailure }
 	// The folder already has an item with that name: waiting for the person to keep both or replace.
-	| { status: 'conflict' };
+	| { status: 'conflict' }
+	| { status: 'canceled' };
 
 // The folder a file goes to, with the name it had when the person chose the file.
 export type UploadDestination = {
@@ -29,6 +30,8 @@ export type Uploads = {
 	readonly enqueue: (files: ReadonlyArray<File>, destination: UploadDestination) => void;
 	readonly clearFinished: () => void;
 	readonly resolveConflict: (uploadId: number, choice: ConflictChoice) => void;
+	readonly cancel: (uploadId: number) => void;
+	readonly retry: (uploadId: number) => void;
 };
 
 export type ConflictChoice = 'keepBoth' | 'replace';
@@ -48,7 +51,9 @@ export function useUploads(): Uploads {
 	return uploads;
 }
 
-// Nothing more happens on its own: done, failed, or waiting for a choice about the name.
+const FINISHED_STATUSES: ReadonlySet<UploadState['status']> = new Set<UploadState['status']>(['done', 'failed', 'conflict', 'canceled']);
+
+// Nothing more happens on its own: done, failed, canceled, or waiting for a choice about the name.
 export function isFinished(upload: Upload): boolean {
-	return upload.state.status === 'done' || upload.state.status === 'failed' || upload.state.status === 'conflict';
+	return FINISHED_STATUSES.has(upload.state.status);
 }

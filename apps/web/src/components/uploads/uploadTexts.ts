@@ -22,6 +22,8 @@ export function describeUploadState(state: UploadState, t: TFunction, locale: st
 			return describeFailure(state.failure, t, locale);
 		case 'conflict':
 			return t('uploads.status.conflict');
+		case 'canceled':
+			return t('uploads.status.canceled');
 		default:
 			return assertUnreachable(state);
 	}
@@ -34,6 +36,8 @@ export function announceFinished(upload: Upload, t: TFunction, locale: string): 
 			return t('uploads.announce.failed', { name: upload.name, reason: describeFailure(upload.state.failure, t, locale) });
 		case 'conflict':
 			return t('uploads.announce.conflict', { name: upload.name });
+		case 'canceled':
+			return t('uploads.announce.canceled', { name: upload.name });
 		default:
 			return t('uploads.announce.done', { name: upload.name });
 	}
