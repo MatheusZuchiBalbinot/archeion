@@ -11,4 +11,5 @@ export * from './pagination';
 export * from './shares';
 export * from './trash';
 export * from './uploads';
+export * from './views';
 export * from './webRoutes';

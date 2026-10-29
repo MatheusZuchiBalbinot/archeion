@@ -9,6 +9,7 @@ import type { StartUpload } from '../../application/files/startUpload';
 import type { CreateFolder } from '../../application/folders/createFolder';
 import type { GetFolderPath } from '../../application/folders/getFolderPath';
 import type { ListFolderChildren } from '../../application/folders/listFolderChildren';
+import type { SetStarred } from '../../application/nodes/setStarred';
 import type { UpdateNode } from '../../application/nodes/updateNode';
 import type { CreateShareLink } from '../../application/shares/createShareLink';
 import type { ListShareLinks } from '../../application/shares/listShareLinks';
@@ -18,6 +19,10 @@ import type { EmptyTrash } from '../../application/trash/emptyTrash';
 import type { ListTrash } from '../../application/trash/listTrash';
 import type { MoveToTrash } from '../../application/trash/moveToTrash';
 import type { RestoreFromTrash } from '../../application/trash/restoreFromTrash';
+import type { ListRecent } from '../../application/views/listRecent';
+import type { ListShared } from '../../application/views/listShared';
+import type { ListStarred } from '../../application/views/listStarred';
+import type { SearchNodes } from '../../application/views/searchNodes';
 
 // What the HTTP layer needs from the rest of the app: use cases and the identity provider.
 export type AppServices = {
@@ -32,6 +37,11 @@ export type AppServices = {
 	readonly listFolderChildren: ListFolderChildren;
 	readonly getFolderPath: GetFolderPath;
 	readonly updateNode: UpdateNode;
+	readonly setStarred: SetStarred;
+	readonly listStarred: ListStarred;
+	readonly listRecent: ListRecent;
+	readonly listShared: ListShared;
+	readonly searchNodes: SearchNodes;
 	readonly startUpload: StartUpload;
 	readonly completeUpload: CompleteUpload;
 	readonly getDownloadUrl: GetDownloadUrl;

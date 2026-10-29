@@ -1,0 +1,162 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { API_PATHS, createdShareLinkSchema, fillApiPath, locatedNodePageSchema, nodeSchema, type LocatedNodePage } from '@archeion/shared';
+
+import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+import { SAMPLE_FILES } from '../../../test/sampleFiles';
+
+const ONE_DAY_SECONDS = 24 * 3600;
+
+describe('views across folders', () => {
+	let testApp: TestApp;
+	let actions: ApiActions;
+	let ana: Person;
+
+	beforeEach(async () => {
+		testApp = await buildTestApp();
+		actions = createApiActions(testApp);
+		ana = await actions.signInPerson('ana@example.com');
+	});
+
+	afterEach(async () => {
+		await testApp.close();
+	});
+
+	async function readPage(person: Person, url: string): Promise<LocatedNodePage> {
+		const response = await actions.send(person, 'GET', url);
+
+		expect(response.statusCode).toBe(200);
+
+		return locatedNodePageSchema.parse(response.json());
+	}
+
+	async function namesIn(person: Person, url: string): Promise<ReadonlyArray<string>> {
+		return (await readPage(person, url)).items.map((item) => item.node.name);
+	}
+
+	function star(person: Person, nodeId: string, method: 'PUT' | 'DELETE' = 'PUT'): ReturnType<ApiActions['send']> {
+		return actions.send(person, method, fillApiPath(API_PATHS.nodeStar, { nodeId }));
+	}
+
+	describe('favorites', () => {
+		it('stars and unstars an item, newest star first, and says where each one is', async () => {
+			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
+			const contract = await actions.uploadFile(ana, home.id, 'contrato.pdf', SAMPLE_FILES.pdf);
+
+			const starred = await star(ana, contract.id);
+
+			expect(starred.statusCode).toBe(200);
+			expect(nodeSchema.parse(starred.json()).isStarred).toBe(true);
+			await star(ana, home.id);
+
+			const page = await readPage(ana, API_PATHS.starred);
+
+			expect(page.items.map((item) => item.node.name)).toEqual(['Casa', 'contrato.pdf']);
+			expect(page.items[1]?.location).toEqual({ id: home.id, name: 'Casa', isRoot: false });
+			expect(page.items[0]?.location.isRoot).toBe(true);
+
+			await star(ana, home.id, 'DELETE');
+
+			expect(await namesIn(ana, API_PATHS.starred)).toEqual(['contrato.pdf']);
+		});
+
+		it('keeps the first star when starred again', async () => {
+			const first = await actions.createFolder(ana, ana.rootFolderId, 'Primeira');
+			const second = await actions.createFolder(ana, ana.rootFolderId, 'Segunda');
+
+			await star(ana, first.id);
+			await star(ana, second.id);
+			await star(ana, first.id);
+
+			expect(await namesIn(ana, API_PATHS.starred)).toEqual(['Segunda', 'Primeira']);
+		});
+
+		it('answers 404 for the root and for an item of someone else, and leaves the trash out', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
+
+			expect((await star(ana, ana.rootFolderId)).statusCode).toBe(404);
+			expect((await star(bruno, notes.id)).statusCode).toBe(404);
+
+			await star(ana, notes.id);
+			await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: notes.id }));
+
+			expect(await namesIn(ana, API_PATHS.starred)).toEqual([]);
+		});
+	});
+
+	describe('recent files', () => {
+		it('lists files only, last changed first, a page at a time', async () => {
+			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
+
+			await actions.uploadFile(ana, home.id, 'antigo.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, ana.rootFolderId, 'novo.txt', SAMPLE_FILES.text);
+
+			const firstPage = await readPage(ana, `${API_PATHS.recent}?limit=1`);
+			const secondPage = await readPage(ana, `${API_PATHS.recent}?limit=1&cursor=${firstPage.nextCursor ?? ''}`);
+
+			expect(firstPage.items.map((item) => item.node.name)).toEqual(['novo.txt']);
+			expect(secondPage.items.map((item) => item.node.name)).toEqual(['antigo.pdf']);
+			expect(secondPage.nextCursor).toBeNull();
+		});
+
+		it('refuses a cursor it did not make', async () => {
+			const response = await actions.send(ana, 'GET', `${API_PATHS.recent}?cursor=nope`);
+
+			expect(response.statusCode).toBe(400);
+		});
+	});
+
+	describe('shared files', () => {
+		it('lists the files with an active link, until when, and drops one whose links were revoked', async () => {
+			const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
+
+			await actions.uploadFile(ana, ana.rootFolderId, 'privado.pdf', SAMPLE_FILES.pdf);
+
+			const created = await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: contract.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			});
+			const { link } = createdShareLinkSchema.parse(created.json());
+			const page = await readPage(ana, API_PATHS.shared);
+
+			expect(page.items.map((item) => item.node.name)).toEqual(['contrato.pdf']);
+			expect(page.items[0]?.sharedUntil).toBe(link.expiresAt);
+
+			await actions.send(ana, 'POST', fillApiPath(API_PATHS.shareLinkRevoke, { linkId: link.id }));
+
+			expect(await namesIn(ana, API_PATHS.shared)).toEqual([]);
+		});
+	});
+
+	describe('search', () => {
+		it('finds folders and files by part of the name, ignoring case, in any folder', async () => {
+			const home = await actions.createFolder(ana, ana.rootFolderId, 'Contratos');
+
+			await actions.uploadFile(ana, home.id, 'CONTRATO aluguel.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, ana.rootFolderId, 'foto.png', SAMPLE_FILES.png);
+
+			const page = await readPage(ana, `${API_PATHS.search}?q=${encodeURIComponent('contrat')}`);
+
+			expect(page.items.map((item) => item.node.name)).toEqual(['Contratos', 'CONTRATO aluguel.pdf']);
+			expect(page.items[1]?.location.name).toBe('Contratos');
+		});
+
+		it('takes % and _ as typed, not as wildcards', async () => {
+			await actions.createFolder(ana, ana.rootFolderId, 'desconto 50%');
+			await actions.createFolder(ana, ana.rootFolderId, 'desconto 500');
+
+			expect(await namesIn(ana, `${API_PATHS.search}?q=${encodeURIComponent('50%')}`)).toEqual(['desconto 50%']);
+			expect(await namesIn(ana, `${API_PATHS.search}?q=${encodeURIComponent('_')}`)).toEqual([]);
+		});
+
+		it('never finds what belongs to someone else, and refuses an empty search', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+
+			await actions.createFolder(bruno, bruno.rootFolderId, 'Segredo');
+
+			expect(await namesIn(ana, `${API_PATHS.search}?q=segredo`)).toEqual([]);
+			expect((await actions.send(ana, 'GET', `${API_PATHS.search}?q=%20`)).statusCode).toBe(400);
+		});
+	});
+});

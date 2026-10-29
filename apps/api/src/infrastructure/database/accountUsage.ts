@@ -1,11 +1,11 @@
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNotNull, lt, sql } from 'drizzle-orm';
 
 import type { UserId } from '@archeion/shared';
 
-import type { AccountCounters, UsageReader } from '../../application/account/getUsage';
+import type { AccountCounters, ContentTypeUsage, UsageReader } from '../../application/account/getUsage';
 import { ItemLimitReachedError, QuotaExceededError } from '../../domain/errors';
 import type { Database } from './database';
-import { users } from './schema';
+import { nodes, users } from './schema';
 
 export type Executor = Pick<Database, 'select' | 'insert' | 'update' | 'delete' | 'execute'>;
 
@@ -102,6 +102,19 @@ export function createUsageReader(executor: Executor): UsageReader {
 			}
 
 			return owner;
+		},
+
+		async readContentTypes(ownerId: UserId): Promise<ReadonlyArray<ContentTypeUsage>> {
+			const bytes = sql<number>`sum(${nodes.sizeBytes})`.mapWith(Number);
+			const isOwnReadyFile = and(eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isNotNull(nodes.contentType));
+			const rows = await executor
+				.select({ contentType: nodes.contentType, bytes, files: count() })
+				.from(nodes)
+				.where(isOwnReadyFile)
+				.groupBy(nodes.contentType)
+				.orderBy(desc(bytes));
+
+			return rows.map((row) => ({ contentType: row.contentType ?? '', bytes: row.bytes, files: row.files }));
 		},
 	};
 }

@@ -26,6 +26,7 @@ type NodeFields = {
 	readonly name: string;
 	readonly createdAt: Date;
 	readonly updatedAt: Date;
+	readonly starredAt: Date | null;
 };
 
 export function isRootFolder(node: DriveNode): boolean {

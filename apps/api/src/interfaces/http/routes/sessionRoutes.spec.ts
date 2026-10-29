@@ -30,7 +30,13 @@ describe('usage', () => {
 	}
 
 	it('starts empty, with the limits of the account', async () => {
-		expect(await readUsage(ana)).toEqual({ usedBytes: 0, quotaBytes: USER_QUOTA_BYTES, itemCount: 0, itemLimit: MAX_ITEMS_PER_USER });
+		expect(await readUsage(ana)).toEqual({
+			usedBytes: 0,
+			quotaBytes: USER_QUOTA_BYTES,
+			itemCount: 0,
+			itemLimit: MAX_ITEMS_PER_USER,
+			byContentType: [],
+		});
 	});
 
 	it('counts the folders and the bytes of the files, and only those of the person asking', async () => {
@@ -39,7 +45,11 @@ describe('usage', () => {
 		await actions.createFolder(ana, ana.rootFolderId, 'Casa');
 		await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
 
-		expect(await readUsage(ana)).toMatchObject({ usedBytes: SAMPLE_FILES.pdf.byteLength, itemCount: 2 });
+		expect(await readUsage(ana)).toMatchObject({
+			usedBytes: SAMPLE_FILES.pdf.byteLength,
+			itemCount: 2,
+			byContentType: [{ contentType: 'application/pdf', bytes: SAMPLE_FILES.pdf.byteLength, files: 1 }],
+		});
 		expect(await readUsage(bruno)).toMatchObject({ usedBytes: 0, itemCount: 0 });
 	});
 

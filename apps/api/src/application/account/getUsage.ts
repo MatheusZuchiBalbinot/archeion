@@ -6,21 +6,30 @@ export type AccountCounters = {
 	readonly itemCount: number;
 };
 
+export type ContentTypeUsage = {
+	readonly contentType: string;
+	readonly bytes: number;
+	readonly files: number;
+};
+
 export type AccountUsage = AccountCounters & {
 	readonly quotaBytes: number;
 	readonly itemLimit: number;
+	readonly byContentType: ReadonlyArray<ContentTypeUsage>;
 };
 
 export type UsageReader = {
 	readonly readCounters: (ownerId: UserId) => Promise<AccountCounters>;
+	// Ready files, the trash included, largest share first.
+	readonly readContentTypes: (ownerId: UserId) => Promise<ReadonlyArray<ContentTypeUsage>>;
 };
 
 export type GetUsage = (ownerId: UserId) => Promise<AccountUsage>;
 
 export function buildGetUsage(reader: UsageReader): GetUsage {
 	return async function getUsage(ownerId: UserId): Promise<AccountUsage> {
-		const counters = await reader.readCounters(ownerId);
+		const [counters, byContentType] = await Promise.all([reader.readCounters(ownerId), reader.readContentTypes(ownerId)]);
 
-		return { ...counters, quotaBytes: USER_QUOTA_BYTES, itemLimit: MAX_ITEMS_PER_USER };
+		return { ...counters, byContentType, quotaBytes: USER_QUOTA_BYTES, itemLimit: MAX_ITEMS_PER_USER };
 	};
 }

@@ -49,6 +49,8 @@ export interface NodeRepository {
 	listChildren(query: ListChildrenQuery): Promise<ReadonlyArray<NodeEntry>>;
 	// From the root down to the folder; empty when the folder is not the owner's.
 	listAncestry(ownerId: UserId, folderId: NodeId): Promise<ReadonlyArray<Folder>>;
+	// Null when the node is not the owner's, is in the trash, or is the root (which has no star).
+	setStarred(ownerId: UserId, nodeId: NodeId, isStarred: boolean): Promise<DriveNode | null>;
 	// Runs `work` in a transaction that holds the owner's lock, so that two moves of the same
 	// owner never interleave (two crossed moves would otherwise build a cycle).
 	runExclusive<T>(ownerId: UserId, work: (transaction: NodeTransaction) => Promise<T>): Promise<T>;

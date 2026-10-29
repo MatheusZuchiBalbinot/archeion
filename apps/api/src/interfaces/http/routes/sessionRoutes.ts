@@ -37,7 +37,9 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	}
 
 	async function handleUsage(request: FastifyRequest): Promise<UsageResponse> {
-		return options.getUsage(getCurrentUser(request).id);
+		const usage = await options.getUsage(getCurrentUser(request).id);
+
+		return { ...usage, byContentType: [...usage.byContentType] };
 	}
 
 	async function handleSignOutEverywhere(request: FastifyRequest, reply: FastifyReply): Promise<SignOutResponse> {

@@ -24,6 +24,8 @@ const nodeFields = {
 	name: z.string(),
 	createdAt: z.iso.datetime(),
 	updatedAt: z.iso.datetime(),
+	// Starred by its owner, for the Favorites view.
+	isStarred: z.boolean(),
 };
 
 // The root folder has no parent and an empty name: clients show it under their own label.

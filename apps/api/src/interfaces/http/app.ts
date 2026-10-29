@@ -13,6 +13,7 @@ import { sessionRoutes } from './routes/sessionRoutes';
 import { shareRoutes } from './routes/shareRoutes';
 import { trashRoutes } from './routes/trashRoutes';
 import { uploadRoutes } from './routes/uploadRoutes';
+import { viewRoutes } from './routes/viewRoutes';
 import type { AppServices } from './appServices';
 import { registerErrorHandling } from './errorHandling';
 import { buildLoggerOptions } from './logging';
@@ -68,4 +69,5 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	await scope.register(uploadRoutes, services);
 	await scope.register(trashRoutes, services);
 	await scope.register(shareRoutes, services);
+	await scope.register(viewRoutes, services);
 }

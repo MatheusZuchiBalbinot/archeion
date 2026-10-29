@@ -14,6 +14,7 @@ export type NodeRow = {
 	readonly storageKey: string | null;
 	readonly createdAt: Date;
 	readonly updatedAt: Date;
+	readonly starredAt: Date | null;
 };
 
 // Ids come back from Postgres as plain strings; parsing them is what gives them their brand.
@@ -48,6 +49,7 @@ export function toFolder(row: NodeRow): Folder {
 		name: row.name,
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,
+		starredAt: row.starredAt,
 	};
 }
 
@@ -59,7 +61,14 @@ export function toStoredFile(row: NodeRow): StoredFile {
 		throw new Error(`Node ${row.id} is not a ready file`);
 	}
 
-	const fields = { id: toNodeId(row.id), ownerId: toUserId(row.ownerId), name: row.name, createdAt: row.createdAt, updatedAt: row.updatedAt };
+	const fields = {
+		id: toNodeId(row.id),
+		ownerId: toUserId(row.ownerId),
+		name: row.name,
+		createdAt: row.createdAt,
+		updatedAt: row.updatedAt,
+		starredAt: row.starredAt,
+	};
 
 	return { ...fields, kind: 'file', parentId: toNodeId(parentId), sizeBytes, contentType, storageKey: storageKeySchema.parse(storageKey) };
 }

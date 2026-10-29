@@ -30,7 +30,12 @@ export type Usage = {
 
 export type ApiActions = {
 	readonly signInPerson: (email: string) => Promise<Person>;
-	readonly send: (person: Person, method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object) => Promise<LightMyRequestResponse>;
+	readonly send: (
+		person: Person,
+		method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+		url: string,
+		payload?: object,
+	) => Promise<LightMyRequestResponse>;
 	readonly createFolder: (person: Person, parentId: string, name: string) => Promise<FolderDto>;
 	readonly uploadFile: (person: Person, parentId: string, name: string, bytes: Uint8Array) => Promise<FileDto>;
 	readonly listNames: (person: Person, folderId: string) => Promise<ReadonlyArray<string>>;
@@ -51,7 +56,7 @@ export function createApiActions(testApp: TestApp): ApiActions {
 		return { id: me.id, cookie, rootFolderId: me.rootFolderId };
 	}
 
-	function send(person: Person, method: 'GET' | 'POST' | 'PATCH', url: string, payload?: object): Promise<LightMyRequestResponse> {
+	function send(person: Person, method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, payload?: object): Promise<LightMyRequestResponse> {
 		const headers = method === 'GET' ? { cookie: person.cookie } : { ...SAME_ORIGIN, cookie: person.cookie };
 
 		return testApp.app.inject({ method, url, headers, payload });

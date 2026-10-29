@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { NodeId, UserId } from '@archeion/shared';
@@ -33,6 +33,7 @@ export const nodeColumns = {
 	storageKey: nodes.storageKey,
 	createdAt: nodes.createdAt,
 	updatedAt: nodes.updatedAt,
+	starredAt: nodes.starredAt,
 };
 
 // Folders, and files whose content was checked, outside the trash: what the drive shows.
@@ -46,6 +47,7 @@ const ancestryRowSchema = z.object({
 	name: z.string(),
 	created_at: z.coerce.date(),
 	updated_at: z.coerce.date(),
+	starred_at: z.coerce.date().nullable(),
 });
 
 const existsRowSchema = z.object({ found: z.boolean() });
@@ -57,6 +59,7 @@ export function createNodeRepository(database: Database): NodeRepository {
 		createFolder: (folder) => createFolder(database, folder),
 		listChildren: (query) => listChildren(database, query),
 		listAncestry: (ownerId, folderId) => listAncestry(database, ownerId, folderId),
+		setStarred: (ownerId, nodeId, isStarred) => setStarred(database, ownerId, nodeId, isStarred),
 		runExclusive,
 	};
 
@@ -161,18 +164,27 @@ async function listAncestry(executor: Executor, ownerId: UserId, folderId: NodeI
 	// Starts from a folder only: a file has no path of its own to list.
 	const result = await executor.execute(sql`
 		with recursive ancestry as (
-			select id, owner_id, parent_id, name, created_at, updated_at, 0 as depth
+			select id, owner_id, parent_id, name, created_at, updated_at, starred_at, 0 as depth
 			from nodes
 			where id = ${folderId} and owner_id = ${ownerId} and kind = 'folder' and deleted_at is null
 			union all
-			select parent.id, parent.owner_id, parent.parent_id, parent.name, parent.created_at, parent.updated_at, ancestry.depth + 1
+			select parent.id, parent.owner_id, parent.parent_id, parent.name, parent.created_at, parent.updated_at, parent.starred_at, ancestry.depth + 1
 			from nodes parent
 			join ancestry on parent.id = ancestry.parent_id
 		)
-		select id, owner_id, parent_id, name, created_at, updated_at from ancestry order by depth desc
+		select id, owner_id, parent_id, name, created_at, updated_at, starred_at from ancestry order by depth desc
 	`);
 
 	return result.rows.map(parseAncestryRow);
+}
+
+async function setStarred(executor: Executor, ownerId: UserId, nodeId: NodeId, isStarred: boolean): Promise<DriveNode | null> {
+	// One UPDATE, so no lock: starring never breaks a rule another request relies on.
+	const starredAt = isStarred ? sql`coalesce(${nodes.starredAt}, now())` : null;
+	const isOwnStarrableNode = and(eq(nodes.id, nodeId), eq(nodes.ownerId, ownerId), isVisible, isNotNull(nodes.parentId));
+	const [row] = await executor.update(nodes).set({ starredAt }).where(isOwnStarrableNode).returning(nodeColumns);
+
+	return row === undefined ? null : toDriveNode(row);
 }
 
 async function isSelfOrDescendant(executor: Executor, candidateId: NodeId, ancestorId: NodeId): Promise<boolean> {
@@ -235,6 +247,7 @@ function parseAncestryRow(row: unknown): Folder {
 		storageKey: null,
 		createdAt: parsed.created_at,
 		updatedAt: parsed.updated_at,
+		starredAt: parsed.starred_at,
 	};
 
 	return toFolder(nodeRow);

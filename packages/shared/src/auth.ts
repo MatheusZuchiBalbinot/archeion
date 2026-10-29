@@ -16,6 +16,8 @@ export const usageResponseSchema = z.object({
 	quotaBytes: z.number().int().positive(),
 	itemCount: z.number().int().nonnegative(),
 	itemLimit: z.number().int().positive(),
+	// The bytes of the files by type, the trash included, largest first.
+	byContentType: z.array(z.object({ contentType: z.string(), bytes: z.number().int().nonnegative(), files: z.number().int().positive() })),
 });
 
 export const signOutResponseSchema = z.object({ logoutUrl: z.url().nullable() });

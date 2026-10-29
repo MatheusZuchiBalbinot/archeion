@@ -57,6 +57,8 @@ export const nodes = pgTable(
 		// Set on a node and its whole subtree when it goes to the trash, cleared when it comes back.
 		deletedAt: timestamp('deleted_at', { withTimezone: true }),
 		deletedBatchId: uuid('deleted_batch_id'),
+		// When the owner starred it; null when it is not a favorite.
+		starredAt: timestamp('starred_at', { withTimezone: true }),
 		createdAt: timestampColumn('created_at'),
 		updatedAt: timestampColumn('updated_at'),
 	},
@@ -76,6 +78,11 @@ export const nodes = pgTable(
 			.where(sql`${table.deletedAt} is null`),
 		index('nodes_deleted_batch_idx').on(table.deletedBatchId),
 		index('nodes_owner_id_idx').on(table.ownerId),
+		// The Favorites and Recent views, newest first.
+		index('nodes_owner_starred_idx')
+			.on(table.ownerId, table.starredAt, table.id)
+			.where(sql`${table.starredAt} is not null`),
+		index('nodes_owner_updated_idx').on(table.ownerId, table.updatedAt, table.id),
 		// The root, and only the root, has no parent and an empty name.
 		check('nodes_root_has_empty_name', sql`(${table.parentId} is null) = (${table.name} = '')`),
 	],

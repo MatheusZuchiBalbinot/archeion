@@ -13,6 +13,7 @@ import { buildStartUpload } from './application/files/startUpload';
 import { buildCreateFolder } from './application/folders/createFolder';
 import { buildGetFolderPath } from './application/folders/getFolderPath';
 import { buildListFolderChildren } from './application/folders/listFolderChildren';
+import { buildSetStarred } from './application/nodes/setStarred';
 import { buildUpdateNode } from './application/nodes/updateNode';
 import { buildCreateShareLink } from './application/shares/createShareLink';
 import { buildListShareLinks } from './application/shares/listShareLinks';
@@ -23,11 +24,16 @@ import { buildListTrash } from './application/trash/listTrash';
 import { buildMoveToTrash } from './application/trash/moveToTrash';
 import { buildPurgeObjectDeletions, type PurgeObjectDeletions } from './application/trash/purgeObjectDeletions';
 import { buildRestoreFromTrash } from './application/trash/restoreFromTrash';
+import { buildListRecent } from './application/views/listRecent';
+import { buildListShared } from './application/views/listShared';
+import { buildListStarred } from './application/views/listStarred';
+import { buildSearchNodes } from './application/views/searchNodes';
 import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
+import { createNodeViews } from './infrastructure/database/drizzleNodeViews';
 import { createObjectDeletionQueue } from './infrastructure/database/drizzleObjectDeletionQueue';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
 import { createShareLinkRepository } from './infrastructure/database/drizzleShareLinkRepository';
@@ -59,6 +65,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const sessions = createSessionRepository(database);
 	const auditLog = createAuditLog(database);
 	const nodes = createNodeRepository(database);
+	const views = createNodeViews(database);
 	const uploads = createUploadRepository(database);
 	const trash = createTrashRepository(database);
 	const shares = createShareLinkRepository(database);
@@ -78,6 +85,11 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listFolderChildren: buildListFolderChildren(nodes),
 		getFolderPath: buildGetFolderPath(nodes),
 		updateNode: buildUpdateNode(nodes),
+		setStarred: buildSetStarred(nodes),
+		listStarred: buildListStarred(views),
+		listRecent: buildListRecent(views),
+		listShared: buildListShared(views),
+		searchNodes: buildSearchNodes(views),
 		startUpload: buildStartUpload({ uploads, storage }),
 		completeUpload: buildCompleteUpload({ uploads, storage }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),

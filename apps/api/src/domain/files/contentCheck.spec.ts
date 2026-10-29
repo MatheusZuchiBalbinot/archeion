@@ -18,6 +18,7 @@ const PHOTO: StoredFile = {
 	storageKey: newStorageKey(),
 	createdAt: new Date('2026-10-28T12:00:00Z'),
 	updatedAt: new Date('2026-10-28T12:00:00Z'),
+	starredAt: null,
 };
 
 function expectedFor(name: string): ExpectedContent {
