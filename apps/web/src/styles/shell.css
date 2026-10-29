@@ -33,11 +33,11 @@
 	width: 1.875rem;
 	height: 1.875rem;
 	border-radius: var(--radius-lg);
-	background: linear-gradient(140deg, oklch(0.8 0.12 200), oklch(0.62 0.15 250));
+	background: linear-gradient(140deg, var(--brand-from), var(--brand-to));
 	box-shadow:
 		0 0 0 1px var(--hairline-light),
 		0 4px 12px var(--primary-glow);
-	color: oklch(0.18 0.02 264);
+	color: var(--on-brand);
 }
 
 .brand-name {
@@ -204,7 +204,7 @@
 }
 
 [data-category='document'] {
-	--category-color: oklch(0.78 0.11 250);
+	--category-color: var(--document);
 }
 
 [data-category='spreadsheet'] {

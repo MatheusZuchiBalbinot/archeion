@@ -109,8 +109,8 @@
 }
 
 .node-icon[data-category='document'] {
-	background: oklch(0.3 0.06 250);
-	color: oklch(0.78 0.11 250);
+	background: var(--document-soft);
+	color: var(--document);
 }
 
 .node-icon[data-category='spreadsheet'] {
@@ -234,35 +234,35 @@
 
 /* Folder colors: the icon's chip takes the color, as the known drives paint folders. */
 [data-color='red'] {
-	--folder-color: oklch(0.72 0.17 25);
+	--folder-color: var(--folder-red);
 }
 
 [data-color='orange'] {
-	--folder-color: oklch(0.78 0.15 55);
+	--folder-color: var(--folder-orange);
 }
 
 [data-color='yellow'] {
-	--folder-color: oklch(0.86 0.15 95);
+	--folder-color: var(--folder-yellow);
 }
 
 [data-color='green'] {
-	--folder-color: oklch(0.76 0.15 150);
+	--folder-color: var(--folder-green);
 }
 
 [data-color='teal'] {
-	--folder-color: oklch(0.78 0.11 190);
+	--folder-color: var(--folder-teal);
 }
 
 [data-color='blue'] {
-	--folder-color: oklch(0.72 0.13 250);
+	--folder-color: var(--folder-blue);
 }
 
 [data-color='purple'] {
-	--folder-color: oklch(0.72 0.15 300);
+	--folder-color: var(--folder-purple);
 }
 
 [data-color='pink'] {
-	--folder-color: oklch(0.76 0.15 350);
+	--folder-color: var(--folder-pink);
 }
 
 .node-icon[data-category='folder'][data-color] {

@@ -7,6 +7,7 @@ import Menu, { type MenuItem } from '@/components/ui/Menu';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
 import LanguageSwitcher from './LanguageSwitcher';
+import ThemeSwitcher from './ThemeSwitcher';
 import { describeApiHealth, useApiHealth } from './useApiHealth';
 import { useSignOut } from './useSignOut';
 
@@ -51,6 +52,7 @@ export default function SessionMenu(): ReactElement | null {
 			footer={
 				<>
 					<LanguageSwitcher />
+					<ThemeSwitcher />
 					<p className="menu-note" data-state={apiHealth.status}>
 						{describeApiHealth(apiHealth, t)}
 					</p>

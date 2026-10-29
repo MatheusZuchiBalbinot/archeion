@@ -15,6 +15,7 @@ beforeAll(async () => {
 // Every test starts in pt-BR with empty storage, whatever the previous one switched to.
 afterEach(async () => {
 	cleanup();
+	delete document.documentElement.dataset['theme'];
 	await changeLanguage('pt-BR');
 	localStorage.clear();
 });

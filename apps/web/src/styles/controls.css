@@ -81,12 +81,12 @@
 }
 
 .button-danger:hover:not(:disabled) {
-	border-color: oklch(0.76 0.16 25);
-	background: oklch(0.76 0.16 25);
+	border-color: var(--danger-hover);
+	background: var(--danger-hover);
 }
 
 .button-danger:active:not(:disabled) {
-	background: oklch(0.64 0.18 25);
+	background: var(--danger-active);
 }
 
 .button-large {

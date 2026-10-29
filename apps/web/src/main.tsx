@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import App from '@/app/App';
 import { initI18n } from '@/i18n/i18n';
+import { applyTheme, readStoredTheme } from '@/theme/theme';
 
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
@@ -14,6 +15,7 @@ if (rootElement === null) {
 	throw new Error('Missing the #root element in index.html');
 }
 
+applyTheme(readStoredTheme());
 await initI18n();
 
 createRoot(rootElement).render(

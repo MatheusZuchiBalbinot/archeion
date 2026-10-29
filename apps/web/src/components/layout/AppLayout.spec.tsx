@@ -74,6 +74,24 @@ describe('AppLayout', () => {
 		expect(localStorage.getItem(STORAGE_KEYS.language)).toBe('en');
 	});
 
+	it('switches between the light and dark themes, and back to the system’s', async () => {
+		mockApi({});
+		renderRoute(UNKNOWN_PATH);
+
+		const user = userEvent.setup();
+		const theme = screen.getByLabelText(i18n.t('theme.label'));
+
+		await user.selectOptions(theme, 'light');
+
+		expect(document.documentElement.dataset['theme']).toBe('light');
+		expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe('light');
+
+		await user.selectOptions(theme, 'system');
+
+		expect(document.documentElement.dataset['theme']).toBeUndefined();
+		expect(localStorage.getItem(STORAGE_KEYS.theme)).toBeNull();
+	});
+
 	it('shows the API version', async () => {
 		mockApi({});
 		renderRoute(UNKNOWN_PATH);

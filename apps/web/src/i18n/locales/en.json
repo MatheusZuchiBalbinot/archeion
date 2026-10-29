@@ -145,6 +145,14 @@
 		"count_other": "{{count}} options",
 		"empty": "Nothing by that name."
 	},
+	"theme": {
+		"label": "Theme",
+		"choices": {
+			"system": "System",
+			"light": "Light",
+			"dark": "Dark"
+		}
+	},
 	"newMenu": {
 		"label": "New",
 		"target": "In {{folder}}"

@@ -17,6 +17,7 @@ import NewMenu from './NewMenu';
 import SearchForm from './SearchForm';
 import SessionMenu from './SessionMenu';
 import StorageMeter from './StorageMeter';
+import ThemeSwitcher from './ThemeSwitcher';
 import { describeApiHealth, useApiHealth } from './useApiHealth';
 import { useFocusHeadingOnNavigation } from './useFocusHeadingOnNavigation';
 import ViewModeProvider from './ViewModeProvider';
@@ -62,6 +63,7 @@ export default function AppLayout(): ReactElement {
 								{describeApiHealth(apiHealth, t)}
 							</p>
 							<LanguageSwitcher />
+							<ThemeSwitcher />
 						</>
 					)}
 					<SessionMenu />

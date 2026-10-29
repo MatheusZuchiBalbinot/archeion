@@ -51,7 +51,7 @@ async function openWorkspace(page: Page): Promise<void> {
 }
 
 async function uploadPdf(page: Page, name: string): Promise<void> {
-	await page.locator('input[type="file"]').setInputFiles({ name, mimeType: 'application/pdf', buffer: PDF });
+	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({ name, mimeType: 'application/pdf', buffer: PDF });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 	await expect(page.getByRole('table').getByText(name, { exact: true })).toBeVisible();
 }
@@ -79,12 +79,17 @@ test.beforeEach(async ({ page }) => {
 	await openWorkspace(page);
 });
 
-test('has no accessibility violations in a real browser, colour contrast included', async ({ page }) => {
+test('has no accessibility violations in a real browser, colour contrast included, in both themes', async ({ page }) => {
 	await createFolder(page, unique('Acessível'));
 
-	const results = await new AxeBuilder({ page }).analyze();
+	for (const colorScheme of ['light', 'dark'] as const) {
+		// The theme follows the system's: emulating it switches the page between the two.
+		await page.emulateMedia({ colorScheme });
 
-	expect(results.violations).toEqual([]);
+		const results = await new AxeBuilder({ page }).analyze();
+
+		expect(results.violations).toEqual([]);
+	}
 });
 
 test('reads the folder path to a screen reader without its separators', async ({ page }) => {
@@ -150,13 +155,14 @@ test('opens the actions of an item from the keyboard and gives focus back to the
 	await page.keyboard.press('Enter');
 	await expect(menu.getByRole('button', { name: 'Detalhes', exact: true })).toBeFocused();
 	await page.keyboard.press('ArrowDown');
-	await expect(menu.getByRole('button', { name: 'Adicionar aos favoritos', exact: true })).toBeFocused();
+	await expect(menu.getByRole('button', { name: 'Cor da pasta', exact: true })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 	await expect(trigger).toBeFocused();
 
-	// Details, star, then Rename: the third action.
+	// Details, color, star, then Rename: the fourth action.
 	await page.keyboard.press('Enter');
+	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('Enter');

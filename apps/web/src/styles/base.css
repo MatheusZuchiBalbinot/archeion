@@ -1,5 +1,6 @@
-/* The tokens and primitives of the Centavo panel, so the projects read as one family. Dark only, as
-   there. Contrast was checked against the lightest surface each color sits on: text at 4.5:1 or
+/* The tokens and primitives of the Centavo panel, so the projects read as one family: dark first,
+   as there, with a light theme that follows the system or the person's pick (data-theme on <html>).
+   Contrast was checked in both against the lightest surface each color sits on: text at 4.5:1 or
    more, borders of controls, icons and the focus ring at 3:1 or more. */
 :root {
 	color-scheme: dark;
@@ -37,6 +38,23 @@
 	--violet-soft: oklch(0.3 0.06 300);
 	--pink: oklch(0.75 0.15 350);
 	--pink-soft: oklch(0.31 0.06 350);
+	--document: oklch(0.78 0.11 250);
+	--document-soft: oklch(0.3 0.06 250);
+	--danger-hover: oklch(0.76 0.16 25);
+	--danger-active: oklch(0.64 0.18 25);
+	--hero-glow: oklch(0.36 0.08 225 / 45%);
+	--brand-from: oklch(0.8 0.12 200);
+	--brand-to: oklch(0.62 0.15 250);
+	--on-brand: oklch(0.18 0.02 264);
+
+	--folder-red: oklch(0.72 0.17 25);
+	--folder-orange: oklch(0.78 0.15 55);
+	--folder-yellow: oklch(0.86 0.15 95);
+	--folder-green: oklch(0.76 0.15 150);
+	--folder-teal: oklch(0.78 0.11 190);
+	--folder-blue: oklch(0.72 0.13 250);
+	--folder-purple: oklch(0.72 0.15 300);
+	--folder-pink: oklch(0.76 0.15 350);
 
 	--focus: oklch(0.82 0.13 205);
 	--overlay: oklch(0 0 0 / 60%);
@@ -70,6 +88,126 @@
 
 	--font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', monospace;
+}
+
+/* The light theme: picked, or following the system when nothing is picked. The two blocks hold the
+   same values: CSS cannot share one block between a media query and an attribute. */
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme='dark']) {
+		color-scheme: light;
+
+		--bg: oklch(0.975 0.004 264);
+		--surface: oklch(1 0 0);
+		--surface-2: oklch(0.96 0.005 264);
+		--surface-dim: oklch(0.985 0.003 264);
+		--surface-hover: oklch(0.935 0.007 264);
+		--elevated: oklch(1 0 0);
+		--chrome: oklch(0.965 0.005 264);
+		--fg: oklch(0.22 0.015 264);
+		--muted: oklch(0.44 0.015 264);
+		--faint: oklch(0.5 0.015 264);
+		--border: oklch(0.9 0.006 264);
+		--border-strong: oklch(0.84 0.008 264);
+		--border-control: oklch(0.6 0.012 264);
+
+		--primary: oklch(0.52 0.13 235);
+		--primary-fg: oklch(1 0 0);
+		--primary-soft: oklch(0.93 0.035 230);
+		--primary-hover: oklch(0.47 0.13 235);
+		--primary-active: oklch(0.42 0.12 235);
+		--primary-on-soft: oklch(0.36 0.09 235);
+		--primary-glow: oklch(0.6 0.14 230 / 20%);
+
+		--success: oklch(0.5 0.13 155);
+		--success-soft: oklch(0.93 0.05 155);
+		--warning: oklch(0.53 0.13 70);
+		--warning-soft: oklch(0.94 0.05 85);
+		--danger: oklch(0.52 0.19 25);
+		--danger-soft: oklch(0.94 0.04 25);
+		--violet: oklch(0.5 0.17 300);
+		--violet-soft: oklch(0.94 0.04 300);
+		--pink: oklch(0.52 0.18 350);
+		--pink-soft: oklch(0.94 0.04 350);
+		--document: oklch(0.5 0.13 255);
+		--document-soft: oklch(0.93 0.04 255);
+		--danger-hover: oklch(0.47 0.19 25);
+		--danger-active: oklch(0.42 0.18 25);
+		--hero-glow: oklch(0.85 0.08 225 / 50%);
+
+		--folder-red: oklch(0.55 0.19 25);
+		--folder-orange: oklch(0.6 0.15 55);
+		--folder-yellow: oklch(0.65 0.14 90);
+		--folder-green: oklch(0.55 0.14 150);
+		--folder-teal: oklch(0.55 0.1 195);
+		--folder-blue: oklch(0.52 0.14 255);
+		--folder-purple: oklch(0.52 0.17 300);
+		--folder-pink: oklch(0.55 0.18 350);
+
+		--focus: oklch(0.55 0.17 245);
+		--overlay: oklch(0.2 0.02 264 / 35%);
+		--hairline-light: oklch(0 0 0 / 6%);
+		--inset-highlight: inset 0 1px 0 oklch(1 0 0 / 60%);
+		--shadow: 0 1px 2px oklch(0 0 0 / 8%), 0 8px 24px oklch(0 0 0 / 8%);
+		--shadow-modal: 0 24px 60px oklch(0 0 0 / 18%);
+	}
+}
+
+:root[data-theme='light'] {
+	color-scheme: light;
+
+	--bg: oklch(0.975 0.004 264);
+	--surface: oklch(1 0 0);
+	--surface-2: oklch(0.96 0.005 264);
+	--surface-dim: oklch(0.985 0.003 264);
+	--surface-hover: oklch(0.935 0.007 264);
+	--elevated: oklch(1 0 0);
+	--chrome: oklch(0.965 0.005 264);
+	--fg: oklch(0.22 0.015 264);
+	--muted: oklch(0.44 0.015 264);
+	--faint: oklch(0.5 0.015 264);
+	--border: oklch(0.9 0.006 264);
+	--border-strong: oklch(0.84 0.008 264);
+	--border-control: oklch(0.6 0.012 264);
+
+	--primary: oklch(0.52 0.13 235);
+	--primary-fg: oklch(1 0 0);
+	--primary-soft: oklch(0.93 0.035 230);
+	--primary-hover: oklch(0.47 0.13 235);
+	--primary-active: oklch(0.42 0.12 235);
+	--primary-on-soft: oklch(0.36 0.09 235);
+	--primary-glow: oklch(0.6 0.14 230 / 20%);
+
+	--success: oklch(0.5 0.13 155);
+	--success-soft: oklch(0.93 0.05 155);
+	--warning: oklch(0.53 0.13 70);
+	--warning-soft: oklch(0.94 0.05 85);
+	--danger: oklch(0.52 0.19 25);
+	--danger-soft: oklch(0.94 0.04 25);
+	--violet: oklch(0.5 0.17 300);
+	--violet-soft: oklch(0.94 0.04 300);
+	--pink: oklch(0.52 0.18 350);
+	--pink-soft: oklch(0.94 0.04 350);
+	--document: oklch(0.5 0.13 255);
+	--document-soft: oklch(0.93 0.04 255);
+	--danger-hover: oklch(0.47 0.19 25);
+	--danger-active: oklch(0.42 0.18 25);
+	--hero-glow: oklch(0.85 0.08 225 / 50%);
+
+	--folder-red: oklch(0.55 0.19 25);
+	--folder-orange: oklch(0.6 0.15 55);
+	--folder-yellow: oklch(0.65 0.14 90);
+	--folder-green: oklch(0.55 0.14 150);
+	--folder-teal: oklch(0.55 0.1 195);
+	--folder-blue: oklch(0.52 0.14 255);
+	--folder-purple: oklch(0.52 0.17 300);
+	--folder-pink: oklch(0.55 0.18 350);
+
+	--focus: oklch(0.55 0.17 245);
+	--overlay: oklch(0.2 0.02 264 / 35%);
+	--hairline-light: oklch(0 0 0 / 6%);
+	--inset-highlight: inset 0 1px 0 oklch(1 0 0 / 60%);
+	--shadow: 0 1px 2px oklch(0 0 0 / 8%), 0 8px 24px oklch(0 0 0 / 8%);
+	--shadow-modal: 0 24px 60px oklch(0 0 0 / 18%);
 }
 
 /* A finger needs a bigger target than a mouse pointer. */
