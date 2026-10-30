@@ -67,7 +67,9 @@
 				"desc": "Size: largest first",
 				"asc": "Size: smallest first"
 			}
-		}
+		},
+		"sortByHint": "Sort by {{column}}",
+		"reverseHint": "Reverse the order"
 	},
 	"bulk": {
 		"selected_one": "{{count}} selected",
@@ -222,7 +224,12 @@
 		"accountLabel": "Account of {{email}}",
 		"signOut": "Sign out",
 		"signOutEverywhere": "Sign out of all devices",
-		"signOutFailed": "Could not sign out. Try again."
+		"signOutFailed": "Could not sign out. Try again.",
+		"signOutEverywhereConfirm": {
+			"title": "Sign out of every device?",
+			"text": "Every session of {{email}} will end, this one included. To come back, you will have to sign in again on each device.",
+			"confirm": "Sign out everywhere"
+		}
 	},
 	"signIn": {
 		"title": "Sign in",
@@ -403,9 +410,9 @@
 		"empty": {
 			"open": "Empty trash",
 			"title": "Empty the trash?",
-			"warning": "Everything in the trash will be deleted for good. This cannot be undone.",
 			"confirm": "Empty for good",
-			"cancel": "Cancel"
+			"warning_one": "The item in the trash, with everything inside it, will be deleted for good. This cannot be undone.",
+			"warning_other": "The {{count}} items in the trash, with everything inside them, will be deleted for good. This cannot be undone."
 		},
 		"conflict": {
 			"title": "Name already taken",
@@ -485,7 +492,12 @@
 			"unavailable": "This link has expired, was revoked or does not exist.",
 			"unavailableEyebrow": "Shared link"
 		},
-		"badge": "shared"
+		"badge": "shared",
+		"revokeConfirm": {
+			"title": "Revoke this link?",
+			"text": "Whoever has the link to “{{name}}” valid until {{date}} will no longer be able to open the file. A revoked link does not come back.",
+			"confirm": "Revoke link"
+		}
 	},
 	"toast": {
 		"dismiss": "Dismiss",
@@ -499,5 +511,12 @@
 		"description": "The address you opened does not exist.",
 		"backHome": "Back to My files",
 		"eyebrow": "Error 404"
+	},
+	"confirm": {
+		"cancel": "Cancel"
+	},
+	"drag": {
+		"items_one": "{{count}} item",
+		"items_other": "{{count}} items"
 	}
 }

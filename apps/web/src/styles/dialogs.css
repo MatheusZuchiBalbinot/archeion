@@ -255,3 +255,29 @@ kbd {
 	overflow-y: auto;
 	list-style: none;
 }
+
+/* Confirmations: a warning sign beside what will happen, in the danger color the button repeats. */
+.confirm-body {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.875rem;
+}
+
+.confirm-icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 50%;
+	background: var(--danger-soft);
+	color: var(--danger);
+}
+
+.confirm-text {
+	display: grid;
+	gap: 0.5rem;
+	padding-top: 0.5rem;
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}

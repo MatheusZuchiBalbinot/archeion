@@ -67,7 +67,9 @@
 				"desc": "Tamanho: maior primeiro",
 				"asc": "Tamanho: menor primeiro"
 			}
-		}
+		},
+		"sortByHint": "Ordenar por {{column}}",
+		"reverseHint": "Inverter a ordem"
 	},
 	"bulk": {
 		"selected_one": "{{count}} selecionado",
@@ -222,7 +224,12 @@
 		"accountLabel": "Conta de {{email}}",
 		"signOut": "Sair",
 		"signOutEverywhere": "Sair de todos os dispositivos",
-		"signOutFailed": "Não foi possível sair. Tente de novo."
+		"signOutFailed": "Não foi possível sair. Tente de novo.",
+		"signOutEverywhereConfirm": {
+			"title": "Sair de todos os dispositivos?",
+			"text": "Todas as sessões de {{email}} serão encerradas, inclusive esta. Para voltar, será preciso entrar de novo em cada aparelho.",
+			"confirm": "Sair de todos"
+		}
 	},
 	"signIn": {
 		"title": "Entrar",
@@ -403,9 +410,9 @@
 		"empty": {
 			"open": "Esvaziar lixeira",
 			"title": "Esvaziar a lixeira?",
-			"warning": "Tudo o que está na lixeira será apagado para sempre. Isso não pode ser desfeito.",
 			"confirm": "Esvaziar para sempre",
-			"cancel": "Cancelar"
+			"warning_one": "O item que está na lixeira, com tudo o que há dentro dele, será apagado para sempre. Isso não pode ser desfeito.",
+			"warning_other": "Os {{count}} itens que estão na lixeira, com tudo o que há dentro deles, serão apagados para sempre. Isso não pode ser desfeito."
 		},
 		"conflict": {
 			"title": "Nome já usado",
@@ -485,7 +492,12 @@
 			"unavailable": "Este link expirou, foi revogado ou não existe.",
 			"unavailableEyebrow": "Link compartilhado"
 		},
-		"badge": "compartilhado"
+		"badge": "compartilhado",
+		"revokeConfirm": {
+			"title": "Revogar este link?",
+			"text": "Quem tiver o link de “{{name}}” que vale até {{date}} não vai mais conseguir abrir o arquivo. Um link revogado não volta.",
+			"confirm": "Revogar link"
+		}
 	},
 	"toast": {
 		"dismiss": "Fechar",
@@ -499,5 +511,12 @@
 		"description": "O endereço que você abriu não existe.",
 		"backHome": "Voltar para Meus arquivos",
 		"eyebrow": "Erro 404"
+	},
+	"confirm": {
+		"cancel": "Cancelar"
+	},
+	"drag": {
+		"items_one": "{{count}} item",
+		"items_other": "{{count}} itens"
 	}
 }

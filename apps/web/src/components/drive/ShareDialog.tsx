@@ -9,6 +9,7 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { createShareLink, listShareLinks, revokeShareLink } from '@/api/sharesApi';
 import { shareRoute } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
 import Select, { type SelectOption } from '@/components/ui/Select';
 
@@ -44,6 +45,8 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 	const linkFieldId = useId();
 	const [expiry, setExpiry] = useState<ExpiryKey>(DEFAULT_EXPIRY);
 	const [createdUrl, setCreatedUrl] = useState<string | null>(null);
+	// The link a person asked to revoke, until they confirm or change their mind.
+	const [revoking, setRevoking] = useState<ShareLinkDto | null>(null);
 	const links = useQuery({ queryKey: QUERY_KEYS.shareLinks(file.id), queryFn: () => listShareLinks(file.id) });
 	const activeLinks = links.data?.ok === true ? links.data.data.items : [];
 	const expiryOptions: ReadonlyArray<SelectOption<ExpiryKey>> = EXPIRY_KEYS.map((key) => ({ value: key, label: t(`shares.dialog.expiry.${key}`) }));
@@ -85,62 +88,79 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 	async function revoke(link: ShareLinkDto): Promise<void> {
 		const result = await revokeShareLink(link.id);
 
+		setRevoking(null);
 		showToast(result.ok ? { tone: 'success', message: t('shares.toasts.revoked') } : { tone: 'error', message: t('folders.errors.generic') });
 		await refreshLinks();
 	}
 
+	function formatExpiry(link: ShareLinkDto): string {
+		return dateFormat.format(new Date(link.expiresAt));
+	}
+
 	return (
-		<Dialog title={t('shares.dialog.title', { name: file.name })} onClose={onClose}>
-			<div className="field">
-				<span id={expiryLabelId} className="field-label">
-					{t('shares.dialog.expiryLabel')}
-				</span>
-				<div className="field-row">
-					<Select labelId={expiryLabelId} value={expiry} options={expiryOptions} onChange={setExpiry} />
-					<button type="button" className="button" onClick={() => void create()}>
-						<Link2 size={ICON_SIZE} aria-hidden="true" />
-						{t('shares.dialog.create')}
-					</button>
-				</div>
-			</div>
-			{createdUrl !== null && (
-				<div className="field" role="status">
-					<label htmlFor={linkFieldId}>{t('shares.dialog.newLinkLabel')}</label>
+		<>
+			<Dialog title={t('shares.dialog.title', { name: file.name })} onClose={onClose}>
+				<div className="field">
+					<span id={expiryLabelId} className="field-label">
+						{t('shares.dialog.expiryLabel')}
+					</span>
 					<div className="field-row">
-						<input id={linkFieldId} type="text" readOnly value={createdUrl} onFocus={(event) => event.target.select()} />
-						<button type="button" className="button button-secondary" onClick={() => void copy(createdUrl)}>
-							<Copy size={ICON_SIZE} aria-hidden="true" />
-							{t('shares.dialog.copy')}
+						<Select labelId={expiryLabelId} value={expiry} options={expiryOptions} onChange={setExpiry} />
+						<button type="button" className="button" onClick={() => void create()}>
+							<Link2 size={ICON_SIZE} aria-hidden="true" />
+							{t('shares.dialog.create')}
 						</button>
 					</div>
-					<p className="field-hint notice">{t('shares.dialog.shownOnce')}</p>
 				</div>
-			)}
-			<h3>{t('shares.dialog.activeHeading')}</h3>
-			{activeLinks.length === 0 ? (
-				<p className="muted">{t('shares.dialog.none')}</p>
-			) : (
-				<ul className="dialog-list">
-					{activeLinks.map((link) => (
-						<li key={link.id}>
-							<span className="muted">{t('shares.dialog.expires', { date: dateFormat.format(new Date(link.expiresAt)) })}</span>
-							<button
-								type="button"
-								className="button button-quiet"
-								aria-label={t('shares.dialog.revokeLabel', { date: dateFormat.format(new Date(link.expiresAt)) })}
-								onClick={() => void revoke(link)}
-							>
-								{t('shares.dialog.revoke')}
+				{createdUrl !== null && (
+					<div className="field" role="status">
+						<label htmlFor={linkFieldId}>{t('shares.dialog.newLinkLabel')}</label>
+						<div className="field-row">
+							<input id={linkFieldId} type="text" readOnly value={createdUrl} onFocus={(event) => event.target.select()} />
+							<button type="button" className="button button-secondary" onClick={() => void copy(createdUrl)}>
+								<Copy size={ICON_SIZE} aria-hidden="true" />
+								{t('shares.dialog.copy')}
 							</button>
-						</li>
-					))}
-				</ul>
+						</div>
+						<p className="field-hint notice">{t('shares.dialog.shownOnce')}</p>
+					</div>
+				)}
+				<h3>{t('shares.dialog.activeHeading')}</h3>
+				{activeLinks.length === 0 ? (
+					<p className="muted">{t('shares.dialog.none')}</p>
+				) : (
+					<ul className="dialog-list">
+						{activeLinks.map((link) => (
+							<li key={link.id}>
+								<span className="muted">{t('shares.dialog.expires', { date: dateFormat.format(new Date(link.expiresAt)) })}</span>
+								<button
+									type="button"
+									className="button button-quiet"
+									aria-label={t('shares.dialog.revokeLabel', { date: formatExpiry(link) })}
+									onClick={() => setRevoking(link)}
+								>
+									{t('shares.dialog.revoke')}
+								</button>
+							</li>
+						))}
+					</ul>
+				)}
+				<div className="dialog-actions">
+					<button type="button" className="button button-secondary" onClick={onClose}>
+						{t('shares.dialog.close')}
+					</button>
+				</div>
+			</Dialog>
+			{revoking !== null && (
+				<ConfirmDialog
+					title={t('shares.revokeConfirm.title')}
+					confirmLabel={t('shares.revokeConfirm.confirm')}
+					onConfirm={() => revoke(revoking)}
+					onClose={() => setRevoking(null)}
+				>
+					<p>{t('shares.revokeConfirm.text', { name: file.name, date: formatExpiry(revoking) })}</p>
+				</ConfirmDialog>
 			)}
-			<div className="dialog-actions">
-				<button type="button" className="button button-secondary" onClick={onClose}>
-					{t('shares.dialog.close')}
-				</button>
-			</div>
-		</Dialog>
+		</>
 	);
 }

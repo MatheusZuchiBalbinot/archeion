@@ -8,9 +8,9 @@ import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { emptyTrash } from '@/api/trashApi';
 import { useToast } from '@/components/toast/toastContext';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
-import EmptyTrashDialog from './components/EmptyTrashDialog';
 import RestoreConflictDialog from './components/RestoreConflictDialog';
 import TrashList from './components/TrashList';
 import { useRestore } from './hooks/useRestore';
@@ -47,10 +47,11 @@ export default function TrashPage(): ReactElement {
 		restoring.restore(batchIds);
 	}
 
+	// The dialog stays open, its button waiting, until the trash is empty or the request failed.
 	async function confirmEmpty(): Promise<void> {
-		setIsConfirmingEmpty(false);
-
 		const result = await emptyTrash();
+
+		setIsConfirmingEmpty(false);
 
 		if (!result.ok) {
 			showToast({ tone: 'error', message: t('folders.errors.generic') });
@@ -125,7 +126,16 @@ export default function TrashPage(): ReactElement {
 					onCancel={restoring.cancel}
 				/>
 			)}
-			{isConfirmingEmpty && <EmptyTrashDialog onConfirm={() => void confirmEmpty()} onCancel={() => setIsConfirmingEmpty(false)} />}
+			{isConfirmingEmpty && (
+				<ConfirmDialog
+					title={t('trash.empty.title')}
+					confirmLabel={t('trash.empty.confirm')}
+					onConfirm={confirmEmpty}
+					onClose={() => setIsConfirmingEmpty(false)}
+				>
+					<p>{t('trash.empty.warning', { count: entries.length })}</p>
+				</ConfirmDialog>
+			)}
 		</>
 	);
 }

@@ -111,8 +111,9 @@ test('fits a 320 px wide screen without scrolling sideways', async ({ page }) =>
 	await page.setViewportSize({ width: 320, height: 640 });
 
 	// Polled: right after a resize Chromium can still lay the page out with the wide screen's rules
-	// for a frame; what has to fit is the page once the narrow ones apply.
-	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+	// for a frame; what has to fit is the page once the narrow ones apply. At most 0, not exactly 0:
+	// the scrollbar's reserved gutter (scrollbar-gutter: stable) can leave the content narrower.
+	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test('works from the keyboard: the dialog takes focus, keeps it, closes on Escape and gives it back', async ({ page }) => {
@@ -251,6 +252,17 @@ test('restores from the trash through the conflict dialog', async ({ page }) => 
 	const workspaceUrl = page.url();
 
 	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Lixeira' }).click();
+
+	// Emptying cannot be undone: it asks, with focus on Cancel, and Escape backs out.
+	await page.getByRole('button', { name: 'Esvaziar lixeira' }).click();
+
+	const confirmEmpty = page.getByRole('dialog', { name: 'Esvaziar a lixeira?' });
+
+	await expect(confirmEmpty.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+	expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+	await page.keyboard.press('Escape');
+	await expect(confirmEmpty).toBeHidden();
+
 	await page.getByRole('button', { name: `Restaurar ${name}` }).click();
 
 	const dialog = page.getByRole('dialog', { name: 'Nome já usado' });

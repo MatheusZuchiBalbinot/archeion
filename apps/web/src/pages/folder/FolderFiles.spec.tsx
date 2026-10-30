@@ -303,7 +303,7 @@ describe('files in a folder', () => {
 
 		const fileRow = (await screen.findByText('contrato.pdf')).closest('tr');
 		const folderRow = screen.getByRole('link', { name: 'Trabalho' }).closest('tr');
-		const dataTransfer = { setData: vi.fn(), types: [ITEM_DRAG_TYPE], effectAllowed: 'none', dropEffect: 'none' };
+		const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), types: [ITEM_DRAG_TYPE], effectAllowed: 'none', dropEffect: 'none' };
 
 		if (fileRow === null || folderRow === null) {
 			throw new Error('Both rows should be listed');
@@ -423,6 +423,12 @@ describe('files in a folder', () => {
 
 			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
 			await user.click(await within(dialog).findByRole('button', { name: /Revogar o link que expira em/ }));
+
+			// Irreversible, so it asks first, naming the file.
+			const confirm = await screen.findByRole('dialog', { name: i18n.t('shares.revokeConfirm.title') });
+
+			expect(within(confirm).getByText(/contrato\.pdf/)).toBeDefined();
+			await user.click(within(confirm).getByRole('button', { name: i18n.t('shares.revokeConfirm.confirm') }));
 
 			expect(await screen.findByText(i18n.t('shares.toasts.revoked'))).toBeDefined();
 			expect(await within(dialog).findByText(i18n.t('shares.dialog.none'))).toBeDefined();
