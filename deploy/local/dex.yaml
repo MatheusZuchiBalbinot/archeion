@@ -9,6 +9,14 @@ storage:
 web:
   http: 0.0.0.0:5556
 
+# The sign-in page in the app's colors (deploy/local/dex-theme, mounted by compose.yaml as one more
+# theme beside the ones the image ships).
+frontend:
+  dir: /srv/dex/web
+  theme: archeion
+  issuer: Archeion
+  logoURL: theme/logo.svg
+
 oauth2:
   skipApprovalScreen: true
 
