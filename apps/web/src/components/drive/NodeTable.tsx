@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
 import Menu from '@/components/ui/Menu';
+import { dropFolderOf } from '@/domain/folderDrop';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
@@ -104,7 +105,7 @@ function NodeRow({ item, actions, extraColumns, selection, now, fullDateFormat }
 	const meta = size === null ? modified : `${size} · ${modified}`;
 	const isSelected = selection?.isSelected(node.id) === true;
 	const dragSource = useItemDragSource(node, selection);
-	const dropTarget = useFolderDropTarget(node.id, node.name);
+	const dropTarget = useFolderDropTarget(dropFolderOf(node));
 	// Only a folder takes dropped items.
 	const dropProps = node.kind === 'folder' ? dropTarget : {};
 

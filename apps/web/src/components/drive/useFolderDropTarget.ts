@@ -2,31 +2,34 @@ import { useState, type DragEvent } from 'react';
 
 import { readDroppedFiles } from '@/components/uploads/readDroppedFiles';
 import { useUploadEntries } from '@/components/uploads/useUploadEntries';
+import { dropInto, type DropFolder } from '@/domain/folderDrop';
 
 import { ITEM_DRAG_TYPE, useItemDrag } from './dragContext';
 import { useBulkActions } from './useBulkActions';
 
 export type FolderDropTarget = {
+	// Under the pointer and able to take what is dragged.
 	readonly 'data-drop-over': '' | undefined;
+	// Under the pointer, but the drop would put a folder inside itself.
+	readonly 'data-drop-refused': '' | undefined;
 	readonly onDragOver: (event: DragEvent<HTMLElement>) => void;
 	readonly onDragLeave: () => void;
 	readonly onDrop: (event: DragEvent<HTMLElement>) => void;
 };
 
+type Hover = 'none' | 'over' | 'refused';
+
 /**
  * Lets dragged items be dropped on a folder, which moves them there; files dragged from the
- * computer are uploaded into it. A folder never takes itself,
- * and items already in it stay where they are; the API refuses the rest of what cannot be (a
- * folder into its own subfolder), and the toast says how many moved.
+ * computer are uploaded into it. A drop that would put a folder inside itself or its own
+ * subfolder is refused before it happens (`dropInto`), and shown as such under the pointer.
  */
-export function useFolderDropTarget(folderId: string, folderName: string): FolderDropTarget {
+export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
 	const drag = useItemDrag();
 	const bulkActions = useBulkActions();
 	const uploadEntries = useUploadEntries();
-	const [isOver, setIsOver] = useState(false);
-	const toMove = drag.dragged.filter((node) => node.parentId !== folderId);
-	const isDraggingItself = drag.dragged.some((node) => node.id === folderId);
-	const canTake = toMove.length > 0 && !isDraggingItself;
+	const [hover, setHover] = useState<Hover>('none');
+	const verdict = dropInto(drag.dragged, target);
 
 	function carriesItems(event: DragEvent<HTMLElement>): boolean {
 		return Array.from(event.dataTransfer.types).includes(ITEM_DRAG_TYPE);
@@ -38,22 +41,25 @@ export function useFolderDropTarget(folderId: string, folderName: string): Folde
 
 	// Items from the drive it can take, or files from the computer, which any folder takes.
 	function accepts(event: DragEvent<HTMLElement>): boolean {
-		return (carriesItems(event) && canTake) || carriesFiles(event);
+		return (carriesItems(event) && verdict.kind === 'accepted') || carriesFiles(event);
 	}
 
 	function handleDragOver(event: DragEvent<HTMLElement>): void {
 		if (!accepts(event)) {
+			// Not taking the event leaves the browser's "no drop" cursor; the outline says why.
+			setHover(carriesItems(event) && verdict.kind === 'refused' ? 'refused' : 'none');
+
 			return;
 		}
 
 		// Taking the event is what tells the browser this is a place to drop.
 		event.preventDefault();
 		event.dataTransfer.dropEffect = carriesFiles(event) ? 'copy' : 'move';
-		setIsOver(true);
+		setHover('over');
 	}
 
 	function handleDrop(event: DragEvent<HTMLElement>): void {
-		setIsOver(false);
+		setHover('none');
 
 		if (!accepts(event)) {
 			return;
@@ -64,14 +70,24 @@ export function useFolderDropTarget(folderId: string, folderName: string): Folde
 		event.stopPropagation();
 
 		if (carriesFiles(event)) {
-			void readDroppedFiles(event.dataTransfer).then((files) => uploadEntries(files, { folderId, folderName }));
+			void readDroppedFiles(event.dataTransfer).then((files) => uploadEntries(files, { folderId: target.id, folderName: target.name }));
 
 			return;
 		}
 
+		if (verdict.kind !== 'accepted') {
+			return;
+		}
+
 		drag.end();
-		void bulkActions.moveAll(toMove, folderId);
+		void bulkActions.moveAll(verdict.nodes, target.id);
 	}
 
-	return { 'data-drop-over': isOver ? '' : undefined, onDragOver: handleDragOver, onDragLeave: () => setIsOver(false), onDrop: handleDrop };
+	return {
+		'data-drop-over': hover === 'over' ? '' : undefined,
+		'data-drop-refused': hover === 'refused' ? '' : undefined,
+		onDragOver: handleDragOver,
+		onDragLeave: () => setHover('none'),
+		onDrop: handleDrop,
+	};
 }

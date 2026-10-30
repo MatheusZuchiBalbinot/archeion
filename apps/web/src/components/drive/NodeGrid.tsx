@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { fileCategoryOf } from '@archeion/shared';
 
 import Menu from '@/components/ui/Menu';
+import { dropFolderOf } from '@/domain/folderDrop';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
@@ -103,7 +104,7 @@ function Tile({ item, actions, selection, now }: TileProps): ReactElement {
 	const modified = formatRelativeDate(new Date(node.updatedAt), now, locale);
 	const isSelected = selection?.isSelected(node.id) === true;
 	const dragSource = useItemDragSource(node, selection);
-	const dropTarget = useFolderDropTarget(node.id, node.name);
+	const dropTarget = useFolderDropTarget(dropFolderOf(node));
 	// Only a folder takes dropped items.
 	const dropProps = node.kind === 'folder' ? dropTarget : {};
 	const details = node.kind === 'file' ? `${formatBytes(node.sizeBytes, locale)} · ${modified}` : modified;

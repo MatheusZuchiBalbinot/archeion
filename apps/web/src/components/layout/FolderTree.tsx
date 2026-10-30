@@ -1,5 +1,5 @@
 import { ChevronRight, Folder, FolderClosed } from 'lucide-react';
-import { useId, useState, type CSSProperties, type ReactElement } from 'react';
+import { useId, useState, type CSSProperties, type DragEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useMatch } from 'react-router';
 
@@ -7,15 +7,19 @@ import type { FolderDto, NodeDto } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/app/routes';
 import { useFolderDropTarget } from '@/components/drive/useFolderDropTarget';
+import { useItemDragSource } from '@/components/drive/useItemDragSource';
 import IconButton from '@/components/ui/IconButton';
 import { DEFAULT_ORDER } from '@/domain/childrenOrder';
 import { useFolderChildren } from '@/hooks/useFolderChildren';
 import { useFolderPath } from '@/hooks/useFolderPath';
 
+import { useOpenOnDragHover } from './useOpenOnDragHover';
+
 type TreeState = {
 	readonly currentId: string | null;
 	readonly isExpanded: (folderId: string) => boolean;
 	readonly toggle: (folderId: string) => void;
+	readonly expand: (folderId: string) => void;
 };
 
 type FolderTreeProps = {
@@ -24,6 +28,8 @@ type FolderTreeProps = {
 
 type SubfoldersProps = {
 	readonly parentId: string;
+	// From the root down to the parent: the folders above each of its subfolders.
+	readonly ancestorIds: ReadonlyArray<string>;
 	readonly listId: string;
 	readonly depth: number;
 	readonly tree: TreeState;
@@ -31,6 +37,7 @@ type SubfoldersProps = {
 
 type TreeItemProps = {
 	readonly folder: FolderDto;
+	readonly ancestorIds: ReadonlyArray<string>;
 	readonly depth: number;
 	readonly tree: TreeState;
 };
@@ -65,8 +72,16 @@ export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElem
 		setManual(new Map(manual).set(folderId, !isExpanded(folderId)));
 	}
 
-	const tree: TreeState = { currentId, isExpanded, toggle };
-	const rootDropTarget = useFolderDropTarget(rootFolderId, t('folders.rootName'));
+	function expand(folderId: string): void {
+		if (isExpanded(folderId)) {
+			return;
+		}
+
+		setManual(new Map(manual).set(folderId, true));
+	}
+
+	const tree: TreeState = { currentId, isExpanded, toggle, expand };
+	const rootDropTarget = useFolderDropTarget({ id: rootFolderId, name: t('folders.rootName'), ancestorIds: [] });
 
 	return (
 		<li className="tree-root">
@@ -82,24 +97,24 @@ export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElem
 					onClick={() => toggle(rootFolderId)}
 				/>
 			</div>
-			<Subfolders parentId={rootFolderId} listId={listId} depth={1} tree={tree} />
+			<Subfolders parentId={rootFolderId} ancestorIds={[rootFolderId]} listId={listId} depth={1} tree={tree} />
 		</li>
 	);
 }
 
 // The list is always there, hidden while closed, so the arrow's aria-controls points at something;
 // its folders are only asked for once it opens.
-function Subfolders({ parentId, listId, depth, tree }: SubfoldersProps): ReactElement {
+function Subfolders({ parentId, ancestorIds, listId, depth, tree }: SubfoldersProps): ReactElement {
 	const isOpen = tree.isExpanded(parentId);
 
 	return (
 		<ul id={listId} className="folder-tree" hidden={!isOpen}>
-			{isOpen && <SubfolderItems parentId={parentId} depth={depth} tree={tree} />}
+			{isOpen && <SubfolderItems parentId={parentId} ancestorIds={ancestorIds} depth={depth} tree={tree} />}
 		</ul>
 	);
 }
 
-function SubfolderItems({ parentId, depth, tree }: Omit<SubfoldersProps, 'listId'>): ReactElement | null {
+function SubfolderItems({ parentId, ancestorIds, depth, tree }: Omit<SubfoldersProps, 'listId'>): ReactElement | null {
 	const { t } = useTranslation();
 	const children = useFolderChildren(parentId, DEFAULT_ORDER);
 
@@ -110,7 +125,7 @@ function SubfolderItems({ parentId, depth, tree }: Omit<SubfoldersProps, 'listId
 	return (
 		<>
 			{children.nodes.filter(isFolder).map((folder) => (
-				<TreeItem key={folder.id} folder={folder} depth={depth} tree={tree} />
+				<TreeItem key={folder.id} folder={folder} ancestorIds={ancestorIds} depth={depth} tree={tree} />
 			))}
 			{/* Pages list folders first: while there is another page, it may hold more folders. */}
 			{children.hasMore && (
@@ -124,26 +139,56 @@ function SubfolderItems({ parentId, depth, tree }: Omit<SubfoldersProps, 'listId
 	);
 }
 
-function TreeItem({ folder, depth, tree }: TreeItemProps): ReactElement {
+// A folder of the tree: a link to it, a place to drop items, and itself something to drag elsewhere
+// (into any folder but its own subfolders). Its arrow opens it in place.
+function TreeItem({ folder, ancestorIds, depth, tree }: TreeItemProps): ReactElement {
 	const { t } = useTranslation();
 	const listId = useId();
-	const dropTarget = useFolderDropTarget(folder.id, folder.name);
+	const isExpanded = tree.isExpanded(folder.id);
+	const dragSource = useItemDragSource(folder, null);
+	const dropTarget = useFolderDropTarget({ id: folder.id, name: folder.name, ancestorIds });
+	const openOnDragHover = useOpenOnDragHover(isExpanded, () => tree.expand(folder.id));
+
+	function handleDragLeave(): void {
+		openOnDragHover.cancel();
+		dropTarget.onDragLeave();
+	}
+
+	// A drop the folder took (it prevented the default) opens it, to show where things went.
+	function handleDrop(event: DragEvent<HTMLElement>): void {
+		openOnDragHover.cancel();
+		dropTarget.onDrop(event);
+
+		if (!event.defaultPrevented) {
+			return;
+		}
+
+		tree.expand(folder.id);
+	}
 
 	return (
 		<li style={indentOf(depth)}>
 			<div className="tree-row">
-				<Link to={folderRoute(folder.id)} aria-current={tree.currentId === folder.id ? 'page' : undefined} {...dropTarget}>
+				<Link
+					to={folderRoute(folder.id)}
+					aria-current={tree.currentId === folder.id ? 'page' : undefined}
+					{...dragSource}
+					{...dropTarget}
+					onDragEnter={openOnDragHover.onDragEnter}
+					onDragLeave={handleDragLeave}
+					onDrop={handleDrop}
+				>
 					<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
 					<span className="tree-name">{folder.name}</span>
 				</Link>
 				<IconButton
 					label={t('folderTree.toggle', { name: folder.name })}
 					icon={ChevronRight}
-					expandedControls={{ isExpanded: tree.isExpanded(folder.id), controls: listId }}
+					expandedControls={{ isExpanded, controls: listId }}
 					onClick={() => tree.toggle(folder.id)}
 				/>
 			</div>
-			<Subfolders parentId={folder.id} listId={listId} depth={depth + 1} tree={tree} />
+			<Subfolders parentId={folder.id} ancestorIds={[...ancestorIds, folder.id]} listId={listId} depth={depth + 1} tree={tree} />
 		</li>
 	);
 }
