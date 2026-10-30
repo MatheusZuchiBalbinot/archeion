@@ -21,4 +21,6 @@ export const QUERY_KEYS = {
 	publicShare: (token: string) => ['publicShare', token] as const,
 	// Outside `folders`: a change to the drive must not ask for every image's link again.
 	thumbnail: (fileId: string, updatedAt: string) => ['thumbnail', fileId, updatedAt] as const,
+	// A file's content for the preview, per version: a new upload changes `updatedAt`.
+	fileContent: (fileId: string, updatedAt: string, form: 'text' | 'blob') => ['fileContent', fileId, updatedAt, form] as const,
 } as const;

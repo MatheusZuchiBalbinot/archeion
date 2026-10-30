@@ -17,14 +17,20 @@ const PENDING_EXPIRY_DAYS = 1;
 const ALREADY_EXISTS_ERRORS: ReadonlySet<string> = new Set(['BucketAlreadyOwnedByYou', 'BucketAlreadyExists']);
 
 /**
- * Creates the files bucket as production has it (PLAN.md, Fase 7): private, POST from the app's
- * origin only, and pending uploads deleted after a day. For local storage and the tests; in
+ * Creates the files bucket as production has it (PLAN.md, Fase 7): private, POST (uploads) and GET
+ * (the preview reading a file through its signed link) from the app's origin only, and pending
+ * uploads deleted after a day. For local storage and the tests; in
  * production Terraform owns the bucket. Safe to run again.
  */
 export async function prepareBucket(client: S3Client, setup: BucketSetup): Promise<void> {
 	await createBucketIfMissing(client, setup.bucket);
 
-	const corsRule = { AllowedMethods: ['POST'], AllowedOrigins: [setup.allowedOrigin], AllowedHeaders: ['*'], MaxAgeSeconds: CORS_MAX_AGE_SECONDS };
+	const corsRule = {
+		AllowedMethods: ['POST', 'GET'],
+		AllowedOrigins: [setup.allowedOrigin],
+		AllowedHeaders: ['*'],
+		MaxAgeSeconds: CORS_MAX_AGE_SECONDS,
+	};
 	const pendingRule = {
 		ID: 'expire-pending-uploads',
 		Status: 'Enabled' as const,

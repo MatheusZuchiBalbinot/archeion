@@ -11,7 +11,7 @@ import { navigateTo } from '@/lib/navigation';
 import { chooseOption } from '@/test/chooseOption';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
-import { errorResponse, file, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
+import { errorResponse, file, okResponse, rawResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { CREATED_FOLDER_ID, findRequest, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { pickRowAction } from '@/test/rowActions';
@@ -318,7 +318,7 @@ describe('files in a folder', () => {
 		expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: CONTRACT.id }))?.body).toEqual({ parentId: WORK.id });
 	});
 
-	it('opens an image in the viewer, which walks the folder’s images with the arrow keys', async () => {
+	it('opens a file in the preview, which walks the folder’s files with the arrow keys', async () => {
 		const beach = file('01900000-0000-7000-8000-000000000041', ROOT_FOLDER_ID, 'praia.png', 2048);
 		const mountain = file('01900000-0000-7000-8000-000000000042', ROOT_FOLDER_ID, 'serra.png', 2048);
 
@@ -330,10 +330,66 @@ describe('files in a folder', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
 
 		expect(screen.getByRole('dialog', { name: 'praia.png' })).toBeDefined();
-		expect(screen.getByText(i18n.t('viewer.position', { current: 1, total: 2 }))).toBeDefined();
+		expect(screen.getByText(i18n.t('viewer.position', { current: 2, total: 3 }))).toBeDefined();
 		await user.keyboard('{ArrowRight}');
 		expect(screen.getByRole('dialog', { name: 'serra.png' })).toBeDefined();
 		expect(screen.getByRole('button', { name: i18n.t('viewer.next') }).hasAttribute('disabled')).toBe(true);
+	});
+
+	it('shows a Markdown file as a page, read from storage through its signed link', async () => {
+		const notes = file('01900000-0000-7000-8000-000000000043', ROOT_FOLDER_ID, 'roteiro.md', 64);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('# Lisboa\n\n- **Belém** de manhã\n- [mapa](https://exemplo.com)'),
+		};
+
+		mockDrive({ files: [notes], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'roteiro.md' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'roteiro.md' });
+
+		expect(await within(dialog).findByRole('heading', { level: 3, name: 'Lisboa' })).toBeDefined();
+		expect(within(dialog).getByRole('link', { name: 'mapa' }).getAttribute('rel')).toBe('noopener noreferrer');
+	});
+
+	it('shows a CSV file as a table', async () => {
+		const sheet = file('01900000-0000-7000-8000-000000000044', ROOT_FOLDER_ID, 'gastos.csv', 32);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: sheet.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('mes;valor\nout;120,50'),
+		};
+
+		mockDrive({ files: [sheet], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'gastos.csv' }) }));
+
+		const table = await within(screen.getByRole('dialog', { name: 'gastos.csv' })).findByRole('table', { name: 'gastos.csv' });
+
+		expect(within(table).getByRole('columnheader', { name: 'valor' })).toBeDefined();
+		expect(within(table).getByRole('cell', { name: '120,50' })).toBeDefined();
+	});
+
+	it('offers the download when the preview cannot read the file', async () => {
+		mockDrive({ files: [CONTRACT], extraRoutes: { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => errorResponse(404, 'not_found') } });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'contrato.pdf' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'contrato.pdf' });
+
+		expect(await within(dialog).findByText(i18n.t('preview.failed'))).toBeDefined();
+		expect(within(dialog).getAllByRole('button', { name: i18n.t('folders.download') }).length).toBeGreaterThan(0);
 	});
 
 	it('follows the download link the API signs', async () => {

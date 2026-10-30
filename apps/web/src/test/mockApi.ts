@@ -12,6 +12,8 @@ export type MockRequest = {
 export type MockResponse = {
 	readonly status: number;
 	readonly body: unknown;
+	// Sent as it is instead of as JSON: a file's bytes from storage.
+	readonly raw?: string;
 };
 
 // Keyed by "METHOD /path", without the query string.
@@ -56,10 +58,7 @@ export function mockApi(routes: MockRoutes): MockApi {
 
 		requests.push(request);
 
-		// A 204 carries no body, as the real API sends it; a Response refuses one anyway.
-		const responseBody = response.status === HTTP_NO_CONTENT ? null : JSON.stringify(response.body);
-
-		return new Response(responseBody, { status: response.status });
+		return new Response(bodyOf(response), { status: response.status });
 	}
 
 	return { requests };
@@ -71,6 +70,11 @@ export function errorResponse(status: number, code: string): MockResponse {
 
 export function okResponse(body: unknown): MockResponse {
 	return { status: 200, body };
+}
+
+// What the storage answers for a file: its content, not JSON.
+export function rawResponse(content: string): MockResponse {
+	return { status: 200, body: null, raw: content };
 }
 
 export function folder(id: string, parentId: string | null, name: string): FolderDto {
@@ -91,6 +95,15 @@ export function file(id: string, parentId: string, name: string, sizeBytes: numb
 		updatedAt: FIXED_DATE,
 		isStarred: false,
 	});
+}
+
+// A 204 carries no body, as the real API sends it; a Response refuses one anyway.
+function bodyOf(response: MockResponse): string | null {
+	if (response.status === HTTP_NO_CONTENT) {
+		return null;
+	}
+
+	return response.raw ?? JSON.stringify(response.body);
 }
 
 function urlOf(input: RequestInfo | URL): string {

@@ -3,8 +3,6 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { fileCategoryOf } from '@archeion/shared';
-
 import { folderRoute } from '@/app/routes';
 
 import type { DriveItem } from './driveItem';
@@ -18,14 +16,12 @@ type ItemNameProps = {
 const BADGE_SIZE = 13;
 
 /**
- * An item's name, as a way in: a folder's name opens it, a file's name downloads it. A star and a
+ * An item's name, as a way in: a folder's name opens it, a file's name opens its preview. A star and a
  * link follow it when the item is a favorite or shared, with words for screen readers.
  */
 export default function ItemName({ item, actions }: ItemNameProps): ReactElement {
 	const { t } = useTranslation();
 	const { node } = item;
-	// An image opens in the viewer; any other file downloads.
-	const isImage = node.kind === 'file' && fileCategoryOf(node.name) === 'image';
 
 	return (
 		<span className="item-name">
@@ -37,7 +33,7 @@ export default function ItemName({ item, actions }: ItemNameProps): ReactElement
 				<button
 					type="button"
 					className="node-link node-button"
-					aria-label={t(isImage ? 'viewer.openLabel' : 'folders.downloadLabel', { name: node.name })}
+					aria-label={t('viewer.openLabel', { name: node.name })}
 					onClick={() => actions.onOpen(node)}
 				>
 					{node.name}

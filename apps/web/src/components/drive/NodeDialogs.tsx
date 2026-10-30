@@ -7,6 +7,7 @@ import type { FolderColor, FolderDto, NodeDto, NodeName } from '@archeion/shared
 import type { ApiResult } from '@/api/client';
 import { setFolderColor } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import FilePreview from '@/components/preview/FilePreview';
 import { useToast } from '@/components/toast/toastContext';
 import { useFileDownload } from '@/hooks/useFileDownload';
 import { useFolderMutations } from '@/hooks/useFolderMutations';
@@ -14,7 +15,6 @@ import { useUndo } from '@/hooks/useUndo';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import FolderColorDialog from './FolderColorDialog';
-import ImageViewer from './ImageViewer';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
 import ShareDialog from './ShareDialog';
@@ -116,8 +116,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			return <ShareDialog file={dialog.file} onClose={onClose} />;
 		case 'color':
 			return <FolderColorDialog folder={dialog.folder} onApply={(color) => void applyColor(dialog.folder, color)} onClose={onClose} />;
-		case 'view':
-			return <ImageViewer images={dialog.images} startIndex={dialog.startIndex} onDownload={download} onClose={onClose} />;
+		case 'preview':
+			return <FilePreview files={dialog.files} startIndex={dialog.startIndex} onDownload={download} onClose={onClose} />;
 		default:
 			return assertUnreachable(dialog);
 	}

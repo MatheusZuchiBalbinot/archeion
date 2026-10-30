@@ -36,7 +36,7 @@ describe('StarredPage', () => {
 		mockApi(starredRoutes());
 		renderRoute(ROUTES.starred);
 
-		const row = (await screen.findByRole('button', { name: i18n.t('folders.downloadLabel', { name: 'contrato.pdf' }) })).closest('tr');
+		const row = (await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'contrato.pdf' }) })).closest('tr');
 
 		expect(row).not.toBeNull();
 		expect(

@@ -1,0 +1,206 @@
+/* File preview: the file in a stage that keeps its size from one file to the next, so going through
+   them with the arrows never moves the bar. */
+
+.preview-meta {
+	margin-bottom: 0.875rem;
+	color: var(--faint);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}
+
+.preview-stage {
+	display: grid;
+	place-items: center;
+	min-height: 0;
+	overflow: hidden;
+	border: 1px solid var(--border-soft);
+	border-radius: var(--radius-md);
+	background: var(--bg);
+}
+
+.preview-stage img {
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+}
+
+/* Documents read from the top and scroll inside the stage. */
+.preview-stage-document {
+	place-items: stretch;
+	overflow: auto;
+}
+
+.preview-pdf {
+	width: 100%;
+	height: 100%;
+	border: 0;
+	background: var(--surface);
+}
+
+.preview-text {
+	margin: 0;
+	padding: 1.25rem 1.5rem;
+	color: var(--fg);
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	line-height: 1.65;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+/* Markdown set as a readable page: a measure of about 72 characters, the app's own type scale. */
+.preview-markdown {
+	max-width: 46rem;
+	margin: 0 auto;
+	padding: 1.75rem 2rem 2.5rem;
+	color: var(--fg);
+	font-size: var(--text-md);
+	line-height: 1.7;
+	overflow-wrap: anywhere;
+}
+
+.preview-markdown > * + * {
+	margin-top: 0.875rem;
+}
+
+.preview-markdown h3,
+.preview-markdown h4,
+.preview-markdown h5,
+.preview-markdown h6 {
+	margin-top: 1.75rem;
+	font-weight: 700;
+	letter-spacing: -0.02em;
+	line-height: 1.25;
+}
+
+.preview-markdown h3 {
+	font-size: 1.625rem;
+	letter-spacing: -0.035em;
+}
+
+.preview-markdown h4 {
+	font-size: 1.25rem;
+}
+
+.preview-markdown h5 {
+	font-size: var(--text-lg);
+}
+
+.preview-markdown h6 {
+	color: var(--muted);
+	font-size: var(--text-md);
+}
+
+.preview-markdown > :first-child {
+	margin-top: 0;
+}
+
+.preview-markdown ul,
+.preview-markdown ol {
+	padding-left: 1.375rem;
+}
+
+.preview-markdown li + li {
+	margin-top: 0.25rem;
+}
+
+.preview-markdown blockquote {
+	margin: 0;
+	padding: 0.25rem 0 0.25rem 1rem;
+	border-left: 3px solid var(--primary);
+	color: var(--muted);
+}
+
+.preview-markdown code {
+	padding: 0.0625rem 0.3125rem;
+	border-radius: var(--radius-sm);
+	background: var(--surface-2);
+	font-family: var(--font-mono);
+	font-size: 0.875em;
+}
+
+.preview-markdown pre {
+	padding: 0.875rem 1rem;
+	overflow-x: auto;
+	border: 1px solid var(--border-soft);
+	border-radius: var(--radius-md);
+	background: var(--surface);
+}
+
+.preview-markdown pre code {
+	padding: 0;
+	background: none;
+}
+
+.preview-markdown hr {
+	border: 0;
+	border-top: 1px solid var(--border);
+}
+
+.preview-markdown a {
+	color: var(--primary);
+	text-underline-offset: 3px;
+}
+
+/* A CSV as a sheet: the header stays in view, numbers line up, every cell keeps to one line. */
+.preview-table {
+	width: max-content;
+	min-width: 100%;
+	border-collapse: collapse;
+	font-size: var(--text-sm);
+	font-variant-numeric: tabular-nums;
+}
+
+.preview-table th,
+.preview-table td {
+	max-width: 24rem;
+	padding: 0.5rem 0.875rem;
+	overflow: hidden;
+	border-bottom: 1px solid var(--border-soft);
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.preview-table th {
+	position: sticky;
+	top: 0;
+	background: var(--surface);
+	color: var(--muted);
+	font-size: var(--text-xs);
+	font-weight: 600;
+}
+
+.preview-table tbody tr:hover > td {
+	background: var(--surface-hover);
+}
+
+.preview-note {
+	padding: 0.75rem 0.875rem;
+	color: var(--faint);
+	font-size: var(--text-xs);
+}
+
+/* No preview, too large, or could not open: the file's card and the way to download it. */
+.preview-empty {
+	display: grid;
+	justify-items: center;
+	gap: 1rem;
+	max-width: 24rem;
+	padding: 2rem;
+	text-align: center;
+}
+
+.preview-empty .node-icon {
+	width: 4.5rem;
+	height: 4.5rem;
+	border-radius: var(--radius-xl);
+}
+
+.preview-empty-icon {
+	color: var(--faint);
+}
+
+.preview-empty-title {
+	color: var(--muted);
+}

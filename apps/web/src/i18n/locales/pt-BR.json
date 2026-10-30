@@ -518,5 +518,11 @@
 	"drag": {
 		"items_one": "{{count}} item",
 		"items_other": "{{count}} itens"
+	},
+	"preview": {
+		"noPreview": "Arquivos {{extension}} não têm pré-visualização no navegador.",
+		"tooLarge": "Este arquivo passa de {{limit}}, o limite da pré-visualização.",
+		"failed": "Não foi possível abrir a pré-visualização deste arquivo.",
+		"csvTruncated": "Mostrando as primeiras {{count}} linhas."
 	}
 }

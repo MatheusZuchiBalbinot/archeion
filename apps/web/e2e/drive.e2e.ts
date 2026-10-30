@@ -196,6 +196,17 @@ test('uploads a file straight to storage and downloads it under its own name', a
 	const [download] = await Promise.all([page.waitForEvent('download'), pickRowAction(page, name, 'Baixar')]);
 
 	expect(download.suggestedFilename()).toBe(name);
+
+	// Its name opens the preview: the bytes read from storage (CORS allows the app's GET) and handed
+	// to the browser's own PDF viewer.
+	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
+
+	const preview = page.getByRole('dialog', { name });
+
+	await expect(preview.locator(`iframe[title="${name}"]`)).toBeVisible();
+	// The frame holds the browser's own PDF viewer, not a page of the app; the frame itself has its title.
+	expect((await new AxeBuilder({ page }).include('dialog').exclude('iframe').analyze()).violations).toEqual([]);
+	await page.keyboard.press('Escape');
 });
 
 test('moves a file dragged onto a folder, and shows its details beside the list', async ({ page }) => {
