@@ -500,7 +500,26 @@
 			"expires": "Expira em {{date}}",
 			"revoke": "Revogar",
 			"revokeLabel": "Revogar o link que expira em {{date}}",
-			"close": "Fechar"
+			"close": "Fechar",
+			"limitLabel": "Pode ser aberto",
+			"limit": {
+				"none": "Sem limite",
+				"one": "1 vez",
+				"five": "5 vezes",
+				"ten": "10 vezes",
+				"fifty": "50 vezes"
+			},
+			"passwordLabel": "Senha (opcional)",
+			"passwordHint_one": "Quem abrir o link vai precisar dela. Pelo menos {{count}} caractere.",
+			"passwordHint_other": "Quem abrir o link vai precisar dela. Pelo menos {{count}} caracteres.",
+			"passwordShort_one": "A senha precisa de pelo menos {{count}} caractere.",
+			"passwordShort_other": "A senha precisa de pelo menos {{count}} caracteres.",
+			"withPassword": "Com senha",
+			"accesses_one": "{{count}} acesso",
+			"accesses_other": "{{count}} acessos",
+			"accessesOf_one": "{{count}} de {{limit}} acesso",
+			"accessesOf_other": "{{count}} de {{limit}} acessos",
+			"lastAccess": "último {{when}}"
 		},
 		"toasts": {
 			"copied": "Link copiado.",
@@ -517,7 +536,12 @@
 			"downloadFailed": "Não foi possível baixar. O link pode ter acabado de expirar.",
 			"unavailableHeading": "Link indisponível",
 			"unavailable": "Este link expirou, foi revogado ou não existe.",
-			"unavailableEyebrow": "Link compartilhado"
+			"unavailableEyebrow": "Link compartilhado",
+			"protected": "Quem compartilhou protegeu este arquivo com uma senha.",
+			"passwordLabel": "Senha do link",
+			"passwordWrong": "Senha incorreta. Confira com quem mandou o link.",
+			"open": "Abrir arquivo",
+			"accessFailed": "Não foi possível abrir o arquivo. Tente de novo."
 		},
 		"badge": "compartilhado",
 		"revokeConfirm": {

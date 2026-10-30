@@ -9,6 +9,7 @@ import {
 	MAX_SHARE_LINK_SECONDS,
 	MIN_SHARE_LINK_SECONDS,
 	publicShareSchema,
+	shareAccessSchema,
 	shareLinkListSchema,
 	trashedNodeResponseSchema,
 	type CreatedShareLink,
@@ -16,11 +17,13 @@ import {
 } from '@archeion/shared';
 
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const ONE_DAY = 86_400;
 const PUBLIC_RATE_LIMIT = 30;
+const ACCESS_RATE_LIMIT = 10;
+const PASSWORD = 'lisboa2026';
 const UNKNOWN_TOKEN = 'A'.repeat(43);
 
 describe('share links', () => {
@@ -52,8 +55,28 @@ describe('share links', () => {
 		return createdShareLinkSchema.parse(response.json());
 	}
 
+	function createLinkWith(options: { password?: string | null; maxAccesses?: number | null }): Promise<LightMyRequestResponse> {
+		return actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: report.id }), { expiresInSeconds: ONE_DAY, ...options });
+	}
+
 	function openPublic(token: string): Promise<LightMyRequestResponse> {
 		return testApp.app.inject({ method: 'GET', url: fillApiPath(API_PATHS.publicShare, { token }) });
+	}
+
+	// Opening the file from the public page: no session, the page's origin, the password if any.
+	function access(token: string, password: string | null = null): Promise<LightMyRequestResponse> {
+		return testApp.app.inject({
+			method: 'POST',
+			url: fillApiPath(API_PATHS.publicShareAccess, { token }),
+			headers: SAME_ORIGIN,
+			payload: { password },
+		});
+	}
+
+	async function linkOf(linkId: string): Promise<ReturnType<typeof shareLinkListSchema.parse>['items'][number] | undefined> {
+		const response = await actions.send(ana, 'GET', fillApiPath(API_PATHS.fileShareLinks, { fileId: report.id }));
+
+		return shareLinkListSchema.parse(response.json()).items.find((link) => link.id === linkId);
 	}
 
 	async function listLinks(person: Person, fileId: string): Promise<ReadonlyArray<string>> {
@@ -82,13 +105,72 @@ describe('share links', () => {
 		expect(JSON.stringify(await listLinks(ana, report.id))).not.toContain(created.token);
 	});
 
-	it('lets anyone with the token download the file, without a session', async () => {
+	it('lets anyone with the token see the file and then download it, without a session', async () => {
 		const { token } = await createLinkOrFail(report.id);
 		const share = publicShareSchema.parse((await openPublic(token)).json());
-		const download = await fetch(share.download.url);
+		const granted = shareAccessSchema.parse((await access(token)).json());
+		const download = await fetch(granted.download.url);
 
-		expect(share).toMatchObject({ name: 'relatório.pdf', sizeBytes: SAMPLE_FILES.pdf.length, contentType: 'application/pdf' });
+		expect(share).toEqual({ name: 'relatório.pdf', sizeBytes: SAMPLE_FILES.pdf.length, contentType: 'application/pdf', requiresPassword: false });
 		expect(new Uint8Array(await download.arrayBuffer())).toEqual(SAMPLE_FILES.pdf);
+	});
+
+	it('hands out nothing on GET: only the POST counts an access', async () => {
+		const created = await createLinkOrFail(report.id);
+
+		await openPublic(created.token);
+		await openPublic(created.token);
+
+		expect(await linkOf(created.link.id)).toMatchObject({ accessCount: 0, lastAccessedAt: null });
+		expect((await access(created.token)).statusCode).toBe(200);
+		expect(await linkOf(created.link.id)).toMatchObject({ accessCount: 1 });
+		expect((await linkOf(created.link.id))?.lastAccessedAt).not.toBeNull();
+	});
+
+	it('asks for the password of a protected link, and keeps only its Argon2id hash', async () => {
+		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
+		const stored = await testApp.database.pool.query('select password_hash from share_links where id = $1', [created.link.id]);
+
+		expect(publicShareSchema.parse((await openPublic(created.token)).json()).requiresPassword).toBe(true);
+		expect(created.link.hasPassword).toBe(true);
+		expect(String(stored.rows[0]?.password_hash)).toMatch(/^\$argon2id\$/);
+		expect(JSON.stringify(stored.rows)).not.toContain(PASSWORD);
+		expect(errorCodeOf(await access(created.token))).toBe('share_password_invalid');
+		expect(errorCodeOf(await access(created.token, 'errada123'))).toBe('share_password_invalid');
+		expect((await access(created.token, PASSWORD)).statusCode).toBe(200);
+		// A wrong password costs no access.
+		expect(await linkOf(created.link.id)).toMatchObject({ accessCount: 1 });
+	});
+
+	it('refuses a password too short to be one', async () => {
+		expect(errorCodeOf(await createLinkWith({ password: '123' }))).toBe('validation_failed');
+	});
+
+	it('stops handing out the file after its last access, and then answers like an expired link', async () => {
+		const created = createdShareLinkSchema.parse((await createLinkWith({ maxAccesses: 2 })).json());
+
+		expect((await access(created.token)).statusCode).toBe(200);
+		expect((await access(created.token)).statusCode).toBe(200);
+		expect(errorCodeOf(await access(created.token))).toBe('not_found');
+		expect(errorCodeOf(await openPublic(created.token))).toBe('not_found');
+		expect(await linkOf(created.link.id)).toBeUndefined();
+	});
+
+	it('gives a link with one access left to only one of two people opening it at once', async () => {
+		const created = createdShareLinkSchema.parse((await createLinkWith({ maxAccesses: 1 })).json());
+		const answers = await Promise.all([access(created.token), access(created.token), access(created.token)]);
+
+		expect(answers.map((answer) => answer.statusCode).toSorted((left, right) => left - right)).toEqual([200, 404, 404]);
+	});
+
+	it('limits how many times one address tries to open a link per minute', async () => {
+		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
+
+		for (let index = 0; index < ACCESS_RATE_LIMIT; index += 1) {
+			await access(created.token, 'chute-errado');
+		}
+
+		expect(errorCodeOf(await access(created.token, PASSWORD))).toBe('rate_limited');
 	});
 
 	it.each([

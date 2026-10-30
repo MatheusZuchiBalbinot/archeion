@@ -1,35 +1,52 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 
-import { API_PATHS, publicShareSchema, shareTokenParamsSchema, type PublicShare } from '@archeion/shared';
+import {
+	API_PATHS,
+	publicShareSchema,
+	shareAccessRequestSchema,
+	shareAccessSchema,
+	shareTokenParamsSchema,
+	type PublicShare,
+	type ShareAccess,
+} from '@archeion/shared';
 
+import type { GrantShareAccess } from '../../../application/shares/grantShareAccess';
 import type { ResolvePublicShare } from '../../../application/shares/resolvePublicShare';
 import { RATE_LIMITS } from '../rateLimits';
 
 export type PublicShareRoutesOptions = {
 	readonly resolvePublicShare: ResolvePublicShare;
+	readonly grantShareAccess: GrantShareAccess;
 };
 
 type PublicShareRoute = { Params: z.output<typeof shareTokenParamsSchema> };
 
+type ShareAccessRoute = PublicShareRoute & { Body: z.output<typeof shareAccessRequestSchema> };
+
 /**
- * `GET /api/public/shares/:token`, the one route anyone may call without a session. Any failure
- * is the same 404, and the limiter counts per IP: guessing tokens gets nowhere fast. The token
- * never reaches the logs, which only carry the route template.
+ * The routes anyone may call without a session. `GET /api/public/shares/:token` says what the link
+ * holds; `POST .../access` hands it out (the password, when there is one, goes in the body, never
+ * in the address). Any failure but a wrong password is the same 404, and the limiters count per IP:
+ * guessing tokens or passwords gets nowhere fast. The token never reaches the logs, which only
+ * carry the route template.
  */
 export async function publicShareRoutes(app: FastifyInstance, options: PublicShareRoutesOptions): Promise<void> {
-	const schema = { params: shareTokenParamsSchema, response: { 200: publicShareSchema } };
+	const resolveSchema = { params: shareTokenParamsSchema, response: { 200: publicShareSchema } };
+	const accessSchema = { params: shareTokenParamsSchema, body: shareAccessRequestSchema, response: { 200: shareAccessSchema } };
 
-	app.get<PublicShareRoute>(API_PATHS.publicShare, { schema, config: { rateLimit: RATE_LIMITS.publicShare } }, handleResolve);
+	app.get<PublicShareRoute>(API_PATHS.publicShare, { schema: resolveSchema, config: { rateLimit: RATE_LIMITS.publicShare } }, handleResolve);
+	app.post<ShareAccessRoute>(API_PATHS.publicShareAccess, { schema: accessSchema, config: { rateLimit: RATE_LIMITS.shareAccess } }, handleAccess);
 
 	async function handleResolve(request: FastifyRequest<PublicShareRoute>): Promise<PublicShare> {
-		const { file, download } = await options.resolvePublicShare(request.params.token);
+		const { file, requiresPassword } = await options.resolvePublicShare(request.params.token);
 
-		return {
-			name: file.name,
-			sizeBytes: file.sizeBytes,
-			contentType: file.contentType,
-			download: { url: download.url, expiresAt: download.expiresAt.toISOString() },
-		};
+		return { name: file.name, sizeBytes: file.sizeBytes, contentType: file.contentType, requiresPassword };
+	}
+
+	async function handleAccess(request: FastifyRequest<ShareAccessRoute>): Promise<ShareAccess> {
+		const { download } = await options.grantShareAccess({ token: request.params.token, password: request.body.password });
+
+		return { download: { url: download.url, expiresAt: download.expiresAt.toISOString() } };
 	}
 }

@@ -277,3 +277,46 @@
 	margin-bottom: 0.25rem;
 	border-radius: var(--radius-xl);
 }
+
+/* A shared file: the opening with its actions, and the file itself under it once opened. */
+.shared-file {
+	display: grid;
+	gap: 1.25rem;
+	width: min(56rem, 100%);
+}
+
+.shared-file .status-intro {
+	width: auto;
+}
+
+.shared-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.75rem;
+	width: 100%;
+}
+
+.shared-password {
+	flex: 1 1 16rem;
+}
+
+.shared-password label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.shared-actions .error-text {
+	flex-basis: 100%;
+}
+
+.shared-protected {
+	color: var(--muted);
+}
+
+/* The preview at a fixed height, so opening it does not make the page jump about as it loads. */
+.shared-preview {
+	display: grid;
+	height: min(70svh, 44rem);
+}

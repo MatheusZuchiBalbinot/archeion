@@ -419,7 +419,15 @@ describe('files in a folder', () => {
 	describe('sharing', () => {
 		const LINKS_PATH = fillApiPath(API_PATHS.fileShareLinks, { fileId: CONTRACT.id });
 		const TOKEN = 'k7Qe2s9vXbN4pL0aZr8tYwk7Qe2s9vXbN4pL0aZr8tY';
-		const LINK = { id: '01900000-0000-7000-8000-0000000000d1', expiresAt: '2026-11-04T12:00:00.000Z', createdAt: '2026-10-28T12:00:00.000Z' };
+		const LINK = {
+			id: '01900000-0000-7000-8000-0000000000d1',
+			expiresAt: '2026-11-04T12:00:00.000Z',
+			createdAt: '2026-10-28T12:00:00.000Z',
+			hasPassword: true,
+			maxAccesses: 5,
+			accessCount: 2,
+			lastAccessedAt: '2026-10-28T11:00:00.000Z',
+		};
 
 		function mockSharing(): ReturnType<typeof mockDrive> {
 			let links: ReadonlyArray<typeof LINK> = [];
@@ -461,13 +469,39 @@ describe('files in a folder', () => {
 				within(dialog).getByRole('combobox', { name: i18n.t('shares.dialog.expiryLabel') }),
 				i18n.t('shares.dialog.expiry.day'),
 			);
+			await chooseOption(
+				user,
+				within(dialog).getByRole('combobox', { name: i18n.t('shares.dialog.limitLabel') }),
+				i18n.t('shares.dialog.limit.five'),
+			);
+			await user.type(within(dialog).getByLabelText(i18n.t('shares.dialog.passwordLabel')), 'lisboa2026');
 			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
 
 			const field = await within(dialog).findByLabelText(i18n.t('shares.dialog.newLinkLabel'));
 
 			expect(field).toHaveProperty('value', `${window.location.origin}/s/${TOKEN}`);
-			expect(findRequest(api, 'POST', LINKS_PATH)?.body).toEqual({ expiresInSeconds: 86_400 });
+			expect(findRequest(api, 'POST', LINKS_PATH)?.body).toEqual({ expiresInSeconds: 86_400, password: 'lisboa2026', maxAccesses: 5 });
 			expect(await within(dialog).findByRole('button', { name: /Revogar o link que expira em/ })).toBeDefined();
+			// How the link is used: protected, two of its five accesses given.
+			expect(within(dialog).getByText(i18n.t('shares.dialog.withPassword'))).toBeDefined();
+			expect(within(dialog).getByText(i18n.t('shares.dialog.accessesOf', { count: 2, limit: 5 }))).toBeDefined();
+		});
+
+		it('says a password too short beside its field, and sends nothing', async () => {
+			const api = mockSharing();
+
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+			const dialog = await openShareDialog();
+			const passwordField = within(dialog).getByLabelText(i18n.t('shares.dialog.passwordLabel'));
+
+			await user.type(passwordField, '123');
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+
+			expect(passwordField.getAttribute('aria-invalid')).toBe('true');
+			expect(within(dialog).getByText(i18n.t('shares.dialog.passwordShort', { count: 6 }))).toBeDefined();
+			expect(findRequest(api, 'POST', LINKS_PATH)).toBeUndefined();
 		});
 
 		it('revokes an active link', async () => {

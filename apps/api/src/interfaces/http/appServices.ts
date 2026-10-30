@@ -14,6 +14,7 @@ import type { SetFolderColor } from '../../application/nodes/setFolderColor';
 import type { SetStarred } from '../../application/nodes/setStarred';
 import type { UpdateNode } from '../../application/nodes/updateNode';
 import type { CreateShareLink } from '../../application/shares/createShareLink';
+import type { GrantShareAccess } from '../../application/shares/grantShareAccess';
 import type { ListShareLinks } from '../../application/shares/listShareLinks';
 import type { ResolvePublicShare } from '../../application/shares/resolvePublicShare';
 import type { RevokeShareLink } from '../../application/shares/revokeShareLink';
@@ -57,4 +58,5 @@ export type AppServices = {
 	readonly listShareLinks: ListShareLinks;
 	readonly revokeShareLink: RevokeShareLink;
 	readonly resolvePublicShare: ResolvePublicShare;
+	readonly grantShareAccess: GrantShareAccess;
 };

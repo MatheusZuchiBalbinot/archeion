@@ -500,7 +500,26 @@
 			"expires": "Expires on {{date}}",
 			"revoke": "Revoke",
 			"revokeLabel": "Revoke the link that expires on {{date}}",
-			"close": "Close"
+			"close": "Close",
+			"limitLabel": "Can be opened",
+			"limit": {
+				"none": "No limit",
+				"one": "Once",
+				"five": "5 times",
+				"ten": "10 times",
+				"fifty": "50 times"
+			},
+			"passwordLabel": "Password (optional)",
+			"passwordHint_one": "Whoever opens the link will need it. At least {{count}} character.",
+			"passwordHint_other": "Whoever opens the link will need it. At least {{count}} characters.",
+			"passwordShort_one": "The password needs at least {{count}} character.",
+			"passwordShort_other": "The password needs at least {{count}} characters.",
+			"withPassword": "Password",
+			"accesses_one": "{{count}} access",
+			"accesses_other": "{{count}} accesses",
+			"accessesOf_one": "{{count}} of {{limit}} access",
+			"accessesOf_other": "{{count}} of {{limit}} accesses",
+			"lastAccess": "last {{when}}"
 		},
 		"toasts": {
 			"copied": "Link copied.",
@@ -517,7 +536,12 @@
 			"downloadFailed": "Could not download. The link may have just expired.",
 			"unavailableHeading": "Link unavailable",
 			"unavailable": "This link has expired, was revoked or does not exist.",
-			"unavailableEyebrow": "Shared link"
+			"unavailableEyebrow": "Shared link",
+			"protected": "Whoever shared it protected this file with a password.",
+			"passwordLabel": "Link password",
+			"passwordWrong": "Wrong password. Check with whoever sent the link.",
+			"open": "Open file",
+			"accessFailed": "Could not open the file. Try again."
 		},
 		"badge": "shared",
 		"revokeConfirm": {

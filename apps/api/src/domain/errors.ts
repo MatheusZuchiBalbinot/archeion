@@ -55,3 +55,8 @@ export class RestoreConflictError extends Error {
 export class ShareLinkLimitReachedError extends Error {
 	override readonly name = 'ShareLinkLimitReachedError';
 }
+
+// The link asks for a password and this one is not it (or none was given).
+export class SharePasswordInvalidError extends Error {
+	override readonly name = 'SharePasswordInvalidError';
+}

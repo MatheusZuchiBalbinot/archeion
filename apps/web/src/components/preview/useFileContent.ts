@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 
-import type { FileDto } from '@archeion/shared';
-
 import type { ApiResult } from '@/api/client';
-import { getDownloadLink } from '@/api/filesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { readFromStorage } from '@/api/storageApi';
+
+import type { PreviewSource } from './previewSource';
 
 export type FileContent<T> =
 	| { readonly status: 'loading' }
@@ -14,31 +13,42 @@ export type FileContent<T> =
 	| { readonly status: 'failed' }
 	| { readonly status: 'ready'; readonly content: T };
 
-// A version's content never changes (a new upload is a new `updatedAt`), but it can be large:
-// kept while the preview is open and a moment after, not for the whole session.
+type ContentForm = 'url' | 'text' | 'blob';
+
+// A version's content never changes, but it can be large: kept while the preview is open and a
+// moment after, not for the whole session.
 const CONTENT_GC_MS = 60_000;
+// The signed link lasts five minutes; a loaded image stays on screen past that.
+const URL_STALE_MS = 4 * 60 * 1000;
+
+/**
+ * Where an image loads from: the signed link itself (an <img> ignores its "attachment").
+ */
+export function useFileUrl(source: PreviewSource): FileContent<string> {
+	return useFileContent(source, Infinity, 'url', source.signedUrl);
+}
 
 /**
  * A file's text, for the text, Markdown and CSV previews.
  */
-export function useFileText(file: FileDto, maxBytes: number): FileContent<string> {
-	return useFileContent(file, maxBytes, 'text', readText);
+export function useFileText(source: PreviewSource, maxBytes: number): FileContent<string> {
+	return useFileContent(source, maxBytes, 'text', () => readText(source));
 }
 
 /**
  * A file's bytes, for the PDF preview, which hands them to the browser's own viewer.
  */
-export function useFileBlob(file: FileDto, maxBytes: number): FileContent<Blob> {
-	return useFileContent(file, maxBytes, 'blob', readBlob);
+export function useFileBlob(source: PreviewSource, maxBytes: number): FileContent<Blob> {
+	return useFileContent(source, maxBytes, 'blob', () => readBlob(source));
 }
 
-function useFileContent<T>(file: FileDto, maxBytes: number, form: 'text' | 'blob', read: (fileId: string) => Promise<ApiResult<T>>): FileContent<T> {
-	const isTooLarge = file.sizeBytes > maxBytes;
+function useFileContent<T>(source: PreviewSource, maxBytes: number, form: ContentForm, read: () => Promise<ApiResult<T>>): FileContent<T> {
+	const isTooLarge = source.sizeBytes > maxBytes;
 	const query = useQuery({
-		queryKey: QUERY_KEYS.fileContent(file.id, file.updatedAt, form),
-		queryFn: () => read(file.id),
+		queryKey: QUERY_KEYS.fileContent(source.cacheKey, form),
+		queryFn: read,
 		enabled: !isTooLarge,
-		staleTime: Infinity,
+		staleTime: form === 'url' ? URL_STALE_MS : Infinity,
 		gcTime: CONTENT_GC_MS,
 		refetchOnWindowFocus: false,
 	});
@@ -54,19 +64,18 @@ function useFileContent<T>(file: FileDto, maxBytes: number, form: 'text' | 'blob
 	return query.data.ok ? { status: 'ready', content: query.data.data } : { status: 'failed' };
 }
 
-// A fresh signed link each time: one fetched for an earlier preview may have expired.
-async function readBlob(fileId: string): Promise<ApiResult<Blob>> {
-	const link = await getDownloadLink(fileId);
+async function readBlob(source: PreviewSource): Promise<ApiResult<Blob>> {
+	const url = await source.signedUrl();
 
-	if (!link.ok) {
-		return link;
+	if (!url.ok) {
+		return url;
 	}
 
-	return readFromStorage(link.data.url);
+	return readFromStorage(url.data);
 }
 
-async function readText(fileId: string): Promise<ApiResult<string>> {
-	const blob = await readBlob(fileId);
+async function readText(source: PreviewSource): Promise<ApiResult<string>> {
+	const blob = await readBlob(source);
 
 	if (!blob.ok) {
 		return blob;

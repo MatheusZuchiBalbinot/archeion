@@ -12,6 +12,9 @@ export const RATE_LIMITS = {
 	createShareLink: { max: 30, timeWindow: '1 minute' },
 	// Public and keyed by IP: what makes trying tokens one after another pointless (PLAN.md, Fase 9).
 	publicShare: { max: 30, timeWindow: '1 minute' },
+	// Opening a shared file, password included: few tries a minute per IP, on top of Argon2's own
+	// cost, make guessing a link's password impractical.
+	shareAccess: { max: 10, timeWindow: '1 minute' },
 } as const;
 
 /**

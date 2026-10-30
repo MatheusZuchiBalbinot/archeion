@@ -15,6 +15,7 @@ import {
 	RestoreConflictError,
 	RootFolderImmutableError,
 	ShareLinkLimitReachedError,
+	SharePasswordInvalidError,
 	UploadNotReceivedError,
 } from '../../domain/errors';
 import { UnauthenticatedError, UntrustedOriginError } from './httpErrors';
@@ -62,6 +63,7 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		code: 'share_link_limit_reached',
 		message: 'This file has as many active links as it may',
 	},
+	{ errorClass: SharePasswordInvalidError, status: HTTP_STATUS.unauthorized, code: 'share_password_invalid', message: 'The password is not right' },
 	{ errorClass: QuotaExceededError, status: HTTP_STATUS.conflict, code: 'quota_exceeded', message: 'The file does not fit in the storage quota' },
 	{ errorClass: FileTypeNotAllowedError, status: HTTP_STATUS.badRequest, code: 'file_type_not_allowed', message: 'This file type is not allowed' },
 	{ errorClass: UploadNotReceivedError, status: HTTP_STATUS.conflict, code: 'upload_not_received', message: 'The file was not uploaded yet' },

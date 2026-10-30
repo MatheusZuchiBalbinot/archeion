@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { IMAGE_TYPE_PREFIX, mediaTypesOf, type SearchType } from '@archeion/shared';
@@ -7,6 +7,7 @@ import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type { LocatedEntry, NodeViews, SearchViewQuery, TimeSortKey, ViewQuery } from '../../application/views/nodeViews';
 import type { Database } from './database';
 import { isVisible, nodeColumns } from './drizzleNodeRepository';
+import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { toDriveNode, toNodeId, type NodeRow } from './rowMapping';
 import { nodes, shareLinks } from './schema';
 
@@ -21,7 +22,7 @@ type LocatedRow = NodeRow & {
 // The folder each node sits in. An inner join, so the root, which sits nowhere, never shows up.
 const location = alias(nodes, 'location');
 
-const isActiveLinkOfNode = and(eq(shareLinks.nodeId, nodes.id), isNull(shareLinks.revokedAt), gt(shareLinks.expiresAt, sql`now()`));
+const isActiveLinkOfNode = and(eq(shareLinks.nodeId, nodes.id), isActiveShareLink);
 
 const locatedColumns = {
 	...nodeColumns,

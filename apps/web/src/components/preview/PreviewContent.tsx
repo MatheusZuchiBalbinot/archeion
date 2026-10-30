@@ -2,23 +2,23 @@ import { Download, FileQuestion } from 'lucide-react';
 import { useEffect, useMemo, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fileExtensionOf, type FileDto } from '@archeion/shared';
+import { fileExtensionOf } from '@archeion/shared';
 
 import NodeIcon from '@/components/drive/NodeIcon';
 import { parseCsv } from '@/domain/preview/csv';
 import { parseMarkdown } from '@/domain/preview/markdown';
 import { previewKindOf } from '@/domain/preview/previewKind';
-import { useImageUrl } from '@/hooks/useImageUrl';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { formatBytes } from '@/lib/formatBytes';
 
 import CsvView from './CsvView';
 import MarkdownView from './MarkdownView';
-import { useFileBlob, useFileText, type FileContent } from './useFileContent';
+import type { PreviewSource } from './previewSource';
+import { useFileBlob, useFileText, useFileUrl, type FileContent } from './useFileContent';
 
 type PreviewProps = {
-	readonly file: FileDto;
-	readonly onDownload: (file: FileDto) => void;
+	readonly source: PreviewSource;
+	readonly onDownload: () => void;
 };
 
 type ContentStateProps = PreviewProps & {
@@ -42,44 +42,51 @@ const NO_PREVIEW_ICON_SIZE = 40;
 /**
  * The file itself, in the form its kind allows (`previewKindOf`).
  */
-export default function PreviewContent({ file, onDownload }: PreviewProps): ReactElement {
-	const kind = previewKindOf(file.name);
+export default function PreviewContent({ source, onDownload }: PreviewProps): ReactElement {
+	const kind = previewKindOf(source.name);
 
 	switch (kind) {
 		case 'image':
-			return <ImagePreview file={file} onDownload={onDownload} />;
+			return <ImagePreview source={source} onDownload={onDownload} />;
 		case 'pdf':
-			return <PdfPreview file={file} onDownload={onDownload} />;
+			return <PdfPreview source={source} onDownload={onDownload} />;
 		case 'text':
-			return <TextPreview file={file} onDownload={onDownload} />;
+			return <TextPreview source={source} onDownload={onDownload} />;
 		case 'markdown':
-			return <MarkdownPreview file={file} onDownload={onDownload} />;
+			return <MarkdownPreview source={source} onDownload={onDownload} />;
 		case 'csv':
-			return <CsvPreview file={file} onDownload={onDownload} />;
+			return <CsvPreview source={source} onDownload={onDownload} />;
 		case 'none':
-			return <NoPreview file={file} onDownload={onDownload} />;
+			return <NoPreview source={source} onDownload={onDownload} />;
 		default:
 			return assertUnreachable(kind);
 	}
 }
 
-function ImagePreview({ file }: PreviewProps): ReactElement {
-	const { t } = useTranslation();
-	const url = useImageUrl(file, true);
+function ImagePreview({ source, onDownload }: PreviewProps): ReactElement {
+	const url = useFileUrl(source);
 
-	return <div className="preview-stage">{url === null ? <p className="muted">{t('folders.loading')}</p> : <img src={url} alt={file.name} />}</div>;
+	if (url.status !== 'ready') {
+		return <ContentState source={source} onDownload={onDownload} content={url} maxBytes={Infinity} />;
+	}
+
+	return (
+		<div className="preview-stage">
+			<img src={url.content} alt={source.name} />
+		</div>
+	);
 }
 
-function PdfPreview({ file, onDownload }: PreviewProps): ReactElement {
-	const content = useFileBlob(file, PDF_PREVIEW_MAX_BYTES);
+function PdfPreview({ source, onDownload }: PreviewProps): ReactElement {
+	const content = useFileBlob(source, PDF_PREVIEW_MAX_BYTES);
 
 	if (content.status !== 'ready') {
-		return <ContentState file={file} onDownload={onDownload} content={content} maxBytes={PDF_PREVIEW_MAX_BYTES} />;
+		return <ContentState source={source} onDownload={onDownload} content={content} maxBytes={PDF_PREVIEW_MAX_BYTES} />;
 	}
 
 	return (
 		<div className="preview-stage preview-stage-document">
-			<PdfFrame blob={content.content} title={file.name} />
+			<PdfFrame blob={content.content} title={source.name} />
 		</div>
 	);
 }
@@ -94,11 +101,11 @@ function PdfFrame({ blob, title }: PdfFrameProps): ReactElement {
 	return <iframe className="preview-pdf" src={url} title={title} />;
 }
 
-function TextPreview({ file, onDownload }: PreviewProps): ReactElement {
-	const content = useFileText(file, TEXT_PREVIEW_MAX_BYTES);
+function TextPreview({ source, onDownload }: PreviewProps): ReactElement {
+	const content = useFileText(source, TEXT_PREVIEW_MAX_BYTES);
 
 	if (content.status !== 'ready') {
-		return <ContentState file={file} onDownload={onDownload} content={content} maxBytes={TEXT_PREVIEW_MAX_BYTES} />;
+		return <ContentState source={source} onDownload={onDownload} content={content} maxBytes={TEXT_PREVIEW_MAX_BYTES} />;
 	}
 
 	return (
@@ -108,11 +115,11 @@ function TextPreview({ file, onDownload }: PreviewProps): ReactElement {
 	);
 }
 
-function MarkdownPreview({ file, onDownload }: PreviewProps): ReactElement {
-	const content = useFileText(file, TEXT_PREVIEW_MAX_BYTES);
+function MarkdownPreview({ source, onDownload }: PreviewProps): ReactElement {
+	const content = useFileText(source, TEXT_PREVIEW_MAX_BYTES);
 
 	if (content.status !== 'ready') {
-		return <ContentState file={file} onDownload={onDownload} content={content} maxBytes={TEXT_PREVIEW_MAX_BYTES} />;
+		return <ContentState source={source} onDownload={onDownload} content={content} maxBytes={TEXT_PREVIEW_MAX_BYTES} />;
 	}
 
 	return (
@@ -122,31 +129,31 @@ function MarkdownPreview({ file, onDownload }: PreviewProps): ReactElement {
 	);
 }
 
-function CsvPreview({ file, onDownload }: PreviewProps): ReactElement {
-	const content = useFileText(file, TEXT_PREVIEW_MAX_BYTES);
+function CsvPreview({ source, onDownload }: PreviewProps): ReactElement {
+	const content = useFileText(source, TEXT_PREVIEW_MAX_BYTES);
 
 	if (content.status !== 'ready') {
-		return <ContentState file={file} onDownload={onDownload} content={content} maxBytes={TEXT_PREVIEW_MAX_BYTES} />;
+		return <ContentState source={source} onDownload={onDownload} content={content} maxBytes={TEXT_PREVIEW_MAX_BYTES} />;
 	}
 
 	return (
 		<div className="preview-stage preview-stage-document">
-			<CsvView table={parseCsv(content.content, CSV_PREVIEW_ROWS)} caption={file.name} />
+			<CsvView table={parseCsv(content.content, CSV_PREVIEW_ROWS)} caption={source.name} />
 		</div>
 	);
 }
 
 // Office files and archives: the browser has no reader for them, so the file's card and the download.
-function NoPreview({ file, onDownload }: PreviewProps): ReactElement {
+function NoPreview({ source, onDownload }: PreviewProps): ReactElement {
 	const { t } = useTranslation();
-	const extension = fileExtensionOf(file.name) ?? '';
+	const extension = fileExtensionOf(source.name) ?? '';
 
 	return (
 		<div className="preview-stage">
 			<div className="preview-empty">
-				<NodeIcon kind="file" name={file.name} size={NO_PREVIEW_ICON_SIZE} />
+				<NodeIcon kind="file" name={source.name} size={NO_PREVIEW_ICON_SIZE} />
 				<p className="preview-empty-title">{t('preview.noPreview', { extension: extension.toUpperCase() })}</p>
-				<button type="button" className="button" onClick={() => onDownload(file)}>
+				<button type="button" className="button" onClick={onDownload}>
 					<Download size={ICON_SIZE} aria-hidden="true" />
 					{t('folders.download')}
 				</button>
@@ -156,7 +163,7 @@ function NoPreview({ file, onDownload }: PreviewProps): ReactElement {
 }
 
 // While the content is on its way, or when it will not come: the download stays one click away.
-function ContentState({ file, onDownload, content, maxBytes }: ContentStateProps): ReactElement {
+function ContentState({ onDownload, content, maxBytes }: ContentStateProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 
@@ -179,7 +186,7 @@ function ContentState({ file, onDownload, content, maxBytes }: ContentStateProps
 					<FileQuestion size={NO_PREVIEW_ICON_SIZE} />
 				</span>
 				<p className="preview-empty-title">{message}</p>
-				<button type="button" className="button" onClick={() => onDownload(file)}>
+				<button type="button" className="button" onClick={onDownload}>
 					<Download size={ICON_SIZE} aria-hidden="true" />
 					{t('folders.download')}
 				</button>

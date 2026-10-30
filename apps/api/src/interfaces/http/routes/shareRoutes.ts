@@ -12,7 +12,7 @@ import {
 	type ShareLinkDto,
 } from '@archeion/shared';
 
-import type { CreateShareLink } from '../../../application/shares/createShareLink';
+import type { CreateShareLink, CreateShareLinkInput } from '../../../application/shares/createShareLink';
 import type { ListShareLinks } from '../../../application/shares/listShareLinks';
 import type { RevokeShareLink } from '../../../application/shares/revokeShareLink';
 import type { ShareLink } from '../../../application/shares/shareLinkRepository';
@@ -45,7 +45,15 @@ export async function shareRoutes(app: FastifyInstance, options: ShareRoutesOpti
 
 	async function handleCreate(request: FastifyRequest<CreateRoute>, reply: FastifyReply): Promise<CreatedShareLink> {
 		const { id: ownerId } = getCurrentUser(request);
-		const createInput = { ownerId, fileId: request.params.fileId, expiresInSeconds: request.body.expiresInSeconds, requestId: request.id };
+		const { expiresInSeconds, password, maxAccesses } = request.body;
+		const createInput: CreateShareLinkInput = {
+			ownerId,
+			fileId: request.params.fileId,
+			expiresInSeconds,
+			password,
+			maxAccesses,
+			requestId: request.id,
+		};
 		const created = await options.createShareLink(createInput);
 
 		reply.code(HTTP_CREATED);
@@ -70,5 +78,13 @@ export async function shareRoutes(app: FastifyInstance, options: ShareRoutesOpti
 }
 
 function toShareLinkDto(link: ShareLink): ShareLinkDto {
-	return { id: link.id, expiresAt: link.expiresAt.toISOString(), createdAt: link.createdAt.toISOString() };
+	return {
+		id: link.id,
+		expiresAt: link.expiresAt.toISOString(),
+		createdAt: link.createdAt.toISOString(),
+		hasPassword: link.hasPassword,
+		maxAccesses: link.maxAccesses,
+		accessCount: link.accessCount,
+		lastAccessedAt: link.lastAccessedAt === null ? null : link.lastAccessedAt.toISOString(),
+	};
 }

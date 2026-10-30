@@ -18,6 +18,7 @@ import { buildSetFolderColor } from './application/nodes/setFolderColor';
 import { buildSetStarred } from './application/nodes/setStarred';
 import { buildUpdateNode } from './application/nodes/updateNode';
 import { buildCreateShareLink } from './application/shares/createShareLink';
+import { buildGrantShareAccess } from './application/shares/grantShareAccess';
 import { buildListShareLinks } from './application/shares/listShareLinks';
 import { buildResolvePublicShare } from './application/shares/resolvePublicShare';
 import { buildRevokeShareLink } from './application/shares/revokeShareLink';
@@ -43,6 +44,7 @@ import { createSessionRepository } from './infrastructure/database/drizzleSessio
 import { createShareLinkRepository } from './infrastructure/database/drizzleShareLinkRepository';
 import { createTrashRepository } from './infrastructure/database/drizzleTrashRepository';
 import { createUploadRepository } from './infrastructure/database/drizzleUploadRepository';
+import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import type { AppServices } from './interfaces/http/appServices';
 
 export type ServiceDependencies = {
@@ -75,6 +77,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const uploads = createUploadRepository(database);
 	const trash = createTrashRepository(database);
 	const shares = createShareLinkRepository(database);
+	const passwords = createArgon2PasswordHasher();
 	const deletionQueue = createObjectDeletionQueue(database);
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
@@ -105,10 +108,11 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listTrash: buildListTrash(trash),
 		restoreFromTrash: buildRestoreFromTrash({ trash, events }),
 		emptyTrash: buildEmptyTrash({ trash, deletionQueue, storage, auditLog }),
-		createShareLink: buildCreateShareLink({ shares, auditLog, events }),
+		createShareLink: buildCreateShareLink({ shares, auditLog, events, passwords }),
 		listShareLinks: buildListShareLinks({ nodes, shares }),
 		revokeShareLink: buildRevokeShareLink({ shares, auditLog }),
-		resolvePublicShare: buildResolvePublicShare({ shares, signer }),
+		resolvePublicShare: buildResolvePublicShare({ shares }),
+		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer }),
 	};
 }
 

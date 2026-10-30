@@ -8,6 +8,7 @@ import Dialog from '@/components/ui/Dialog';
 import { formatBytes } from '@/lib/formatBytes';
 
 import PreviewContent from './PreviewContent';
+import { previewSourceOf } from './previewSource';
 import { useArrowKeys } from './useArrowKeys';
 
 type FilePreviewProps = {
@@ -46,7 +47,7 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 		<Dialog title={file.name} size="wide" onClose={onClose}>
 			<p className="preview-meta">{formatBytes(file.sizeBytes, locale)}</p>
 			{/* Keyed by the file: going to the next one starts its content fresh. */}
-			<PreviewContent key={file.id} file={file} onDownload={onDownload} />
+			<PreviewContent key={file.id} source={previewSourceOf(file)} onDownload={() => onDownload(file)} />
 			<div className="viewer-bar">
 				<button type="button" className="button button-secondary" disabled={!hasPrevious} onClick={() => setIndex(index - 1)}>
 					<ChevronLeft size={ICON_SIZE} aria-hidden="true" />

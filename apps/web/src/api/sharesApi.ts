@@ -5,9 +5,12 @@ import {
 	createdShareLinkSchema,
 	fillApiPath,
 	publicShareSchema,
+	shareAccessSchema,
 	shareLinkListSchema,
 	type CreatedShareLink,
+	type CreateShareLinkRequest,
 	type PublicShare,
+	type ShareAccess,
 } from '@archeion/shared';
 
 import { getJson, requestJson, type ApiResult } from './client';
@@ -15,10 +18,10 @@ import { getJson, requestJson, type ApiResult } from './client';
 // Revoking answers 204 with no body, read back as null.
 const noContentSchema = z.null();
 
-export function createShareLink(fileId: string, expiresInSeconds: number): Promise<ApiResult<CreatedShareLink>> {
+export function createShareLink(fileId: string, request: CreateShareLinkRequest): Promise<ApiResult<CreatedShareLink>> {
 	const path = fillApiPath(API_PATHS.fileShareLinks, { fileId });
 
-	return requestJson({ method: 'POST', path, schema: createdShareLinkSchema, body: { expiresInSeconds } });
+	return requestJson({ method: 'POST', path, schema: createdShareLinkSchema, body: request });
 }
 
 export function listShareLinks(fileId: string): Promise<ApiResult<z.infer<typeof shareLinkListSchema>>> {
@@ -37,4 +40,14 @@ export function getPublicShare(token: string): Promise<ApiResult<PublicShare>> {
 	const path = fillApiPath(API_PATHS.publicShare, { token });
 
 	return getJson(path, publicShareSchema);
+}
+
+/**
+ * Opens a shared file: counts an access and returns a download link of a few minutes. The
+ * password goes in the body, never in the address.
+ */
+export function requestShareAccess(token: string, password: string | null): Promise<ApiResult<ShareAccess>> {
+	const path = fillApiPath(API_PATHS.publicShareAccess, { token });
+
+	return requestJson({ method: 'POST', path, schema: shareAccessSchema, body: { password } });
 }

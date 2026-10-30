@@ -28,6 +28,7 @@ export const API_PATHS = {
 	fileShareLinks: '/api/files/:fileId/share-links',
 	shareLinkRevoke: '/api/share-links/:linkId/revoke',
 	publicShare: '/api/public/shares/:token',
+	publicShareAccess: '/api/public/shares/:token/access',
 } as const;
 
 const PATH_PARAM = /:([A-Za-z]+)/g;

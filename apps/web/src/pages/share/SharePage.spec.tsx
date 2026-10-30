@@ -1,14 +1,14 @@
 import { screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillApiPath } from '@archeion/shared';
 
 import { shareRoute } from '@/app/routes';
 import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { errorResponse, mockApi, okResponse } from '@/test/mockApi';
+import { errorResponse, mockApi, okResponse, rawResponse } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
 
 // Following the download link is browser navigation, which jsdom cannot do.
@@ -16,17 +16,22 @@ vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn(() => true) }));
 
 const TOKEN = 'k7Qe2s9vXbN4pL0aZr8tYwk7Qe2s9vXbN4pL0aZr8tY';
 const SIGNED_URL = 'http://storage.test/archeion-files/objects/abc?X-Amz-Signature=fresh';
-const SHARE = {
-	name: 'relatório.pdf',
-	sizeBytes: 2048,
-	contentType: 'application/pdf',
-	download: { url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' },
-};
+const SHARE = { name: 'relatório.pdf', sizeBytes: 2048, contentType: 'application/pdf', requiresPassword: false };
+const PROTECTED_SHARE = { ...SHARE, requiresPassword: true };
+const SHARE_PATH = fillApiPath(API_PATHS.publicShare, { token: TOKEN });
+const ACCESS_PATH = fillApiPath(API_PATHS.publicShareAccess, { token: TOKEN });
+// Far in the future: the grant stays valid for the whole test.
+const ACCESS = { download: { url: SIGNED_URL, expiresAt: '2999-01-01T00:00:00.000Z' } };
 const SIGNED_OUT = { [`GET ${API_PATHS.me}`]: () => errorResponse(401, 'unauthorized') };
 
 describe('SharePage', () => {
-	it('shows the shared file to someone signed out, and downloads it with a fresh link', async () => {
-		mockApi({ ...SIGNED_OUT, [`GET ${fillApiPath(API_PATHS.publicShare, { token: TOKEN })}`]: () => okResponse(SHARE) });
+	beforeEach(() => {
+		vi.mocked(navigateTo).mockClear();
+	});
+
+	it('shows the shared file to someone signed out, and downloads it through a counted access', async () => {
+		const api = mockApi({ ...SIGNED_OUT, [`GET ${SHARE_PATH}`]: () => okResponse(SHARE), [`POST ${ACCESS_PATH}`]: () => okResponse(ACCESS) });
+
 		renderRoute(shareRoute(TOKEN));
 
 		const user = userEvent.setup();
@@ -37,10 +42,76 @@ describe('SharePage', () => {
 		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.download') }));
 
 		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));
+		expect(api.requests.filter((request) => request.method === 'POST' && request.path === ACCESS_PATH)).toHaveLength(1);
+	});
+
+	it('opens the file on the page, and then downloads it on the same access', async () => {
+		const notes = { ...SHARE, name: 'notas.txt', contentType: 'text/plain; charset=utf-8' };
+		const api = mockApi({
+			...SIGNED_OUT,
+			[`GET ${SHARE_PATH}`]: () => okResponse(notes),
+			[`POST ${ACCESS_PATH}`]: () => okResponse(ACCESS),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('levar o passaporte'),
+		});
+
+		renderRoute(shareRoute(TOKEN));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('shares.public.open') }));
+
+		expect(await screen.findByText('levar o passaporte')).toBeDefined();
+		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.download') }));
+
+		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));
+		expect(api.requests.filter((request) => request.method === 'POST' && request.path === ACCESS_PATH)).toHaveLength(1);
+	});
+
+	it('asks for the password of a protected link and says beside it when it is wrong', async () => {
+		const api = mockApi({
+			...SIGNED_OUT,
+			[`GET ${SHARE_PATH}`]: () => okResponse(PROTECTED_SHARE),
+			[`POST ${ACCESS_PATH}`]: (request) => {
+				const isRight =
+					typeof request.body === 'object' && request.body !== null && 'password' in request.body && request.body.password === 'lisboa2026';
+
+				return isRight ? okResponse(ACCESS) : errorResponse(401, 'share_password_invalid');
+			},
+		});
+
+		renderRoute(shareRoute(TOKEN));
+
+		const user = userEvent.setup();
+		const field = await screen.findByLabelText(i18n.t('shares.public.passwordLabel'));
+
+		await user.type(field, 'errada');
+		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.download') }));
+
+		expect(await screen.findByText(i18n.t('shares.public.passwordWrong'))).toBeDefined();
+		expect(field.getAttribute('aria-invalid')).toBe('true');
+		expect(navigateTo).not.toHaveBeenCalled();
+
+		await user.clear(field);
+		await user.type(field, 'lisboa2026');
+		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.download') }));
+
+		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));
+		expect(api.requests.filter((request) => request.path === ACCESS_PATH).at(-1)?.body).toEqual({ password: 'lisboa2026' });
+	});
+
+	it('says the link is unavailable when it is used up while the page is open', async () => {
+		mockApi({ ...SIGNED_OUT, [`GET ${SHARE_PATH}`]: () => okResponse(SHARE), [`POST ${ACCESS_PATH}`]: () => errorResponse(404, 'not_found') });
+		renderRoute(shareRoute(TOKEN));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('shares.public.download') }));
+
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('shares.public.unavailableHeading') })).toBeDefined();
 	});
 
 	it('keeps the token out of the Referer while the page is open', async () => {
-		mockApi({ ...SIGNED_OUT, [`GET ${fillApiPath(API_PATHS.publicShare, { token: TOKEN })}`]: () => okResponse(SHARE) });
+		mockApi({ ...SIGNED_OUT, [`GET ${SHARE_PATH}`]: () => okResponse(SHARE) });
 		renderRoute(shareRoute(TOKEN));
 
 		await screen.findByRole('heading', { level: 1, name: 'relatório.pdf' });
@@ -65,7 +136,7 @@ describe('SharePage', () => {
 	});
 
 	it('has no automatically detectable accessibility violations', async () => {
-		mockApi({ ...SIGNED_OUT, [`GET ${fillApiPath(API_PATHS.publicShare, { token: TOKEN })}`]: () => okResponse(SHARE) });
+		mockApi({ ...SIGNED_OUT, [`GET ${SHARE_PATH}`]: () => okResponse(SHARE) });
 		renderRoute(shareRoute(TOKEN));
 
 		await screen.findByRole('heading', { level: 1, name: 'relatório.pdf' });

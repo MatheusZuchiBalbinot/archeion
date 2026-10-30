@@ -136,8 +136,19 @@ export const shareLinks = pgTable(
 		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 		revokedAt: timestamp('revoked_at', { withTimezone: true }),
 		createdAt: timestampColumn('created_at'),
+		// Argon2id of the link's password (PHC string), or null for a link without one.
+		passwordHash: text('password_hash'),
+		// How many times the link may hand out the file, or null for no limit. Past it the link is
+		// as gone as an expired one.
+		maxAccesses: integer('max_accesses'),
+		accessCount: integer('access_count').notNull().default(0),
+		lastAccessedAt: timestamp('last_accessed_at', { withTimezone: true }),
 	},
-	(table) => [index('share_links_node_id_idx').on(table.nodeId)],
+	(table) => [
+		index('share_links_node_id_idx').on(table.nodeId),
+		check('share_links_max_accesses_positive', sql`${table.maxAccesses} is null or ${table.maxAccesses} > 0`),
+		check('share_links_access_count_not_negative', sql`${table.accessCount} >= 0`),
+	],
 );
 
 // One row per "move to trash": the item the person trashed. Its subtree shares the batch id.

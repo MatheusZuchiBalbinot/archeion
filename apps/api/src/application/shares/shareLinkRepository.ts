@@ -7,6 +7,10 @@ export type ShareLink = {
 	readonly fileId: NodeId;
 	readonly expiresAt: Date;
 	readonly createdAt: Date;
+	readonly hasPassword: boolean;
+	readonly maxAccesses: number | null;
+	readonly accessCount: number;
+	readonly lastAccessedAt: Date | null;
 };
 
 export type NewShareLink = {
@@ -14,6 +18,15 @@ export type NewShareLink = {
 	readonly createdBy: UserId;
 	readonly tokenHash: string;
 	readonly expiresInSeconds: number;
+	readonly passwordHash: string | null;
+	readonly maxAccesses: number | null;
+};
+
+// An active link as its token finds it: the file, and the password hash to check against.
+export type SharedLink = {
+	readonly id: ShareLinkId;
+	readonly file: StoredFile;
+	readonly passwordHash: string | null;
 };
 
 export type RevokeOutcome = 'revoked' | 'alreadyRevoked' | 'notFound';
@@ -25,8 +38,12 @@ export interface ShareLinkRepository {
 	// Links neither revoked nor expired, newest first.
 	listActive(ownerId: UserId, fileId: NodeId): Promise<ReadonlyArray<ShareLink>>;
 	revoke(ownerId: UserId, linkId: ShareLinkId): Promise<RevokeOutcome>;
-	// The file behind an active link, if it is still a ready file outside the trash.
-	findSharedFile(tokenHash: string): Promise<StoredFile | null>;
+	// The link behind a token while it is active (not revoked, not expired, accesses left) and its
+	// file a ready file outside the trash.
+	findSharedLink(tokenHash: string): Promise<SharedLink | null>;
+	// Counts one access, in the same statement that checks one is left: false when the link expired,
+	// was revoked or gave its last access meanwhile.
+	recordAccess(linkId: ShareLinkId): Promise<boolean>;
 }
 
 export interface ShareLinkTransaction {

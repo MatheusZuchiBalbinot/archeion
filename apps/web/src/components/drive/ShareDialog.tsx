@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Link2 } from 'lucide-react';
+import { Copy, LockKeyhole } from 'lucide-react';
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FileDto, ShareLinkDto } from '@archeion/shared';
+import type { CreateShareLinkRequest, FileDto, ShareLinkDto } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { createShareLink, listShareLinks, revokeShareLink } from '@/api/sharesApi';
@@ -11,27 +11,23 @@ import { shareRoute } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
-import Select, { type SelectOption } from '@/components/ui/Select';
+import { useNow } from '@/hooks/useNow';
+import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
-type ExpiryKey = (typeof EXPIRY_KEYS)[number];
+import ShareLinkForm from './ShareLinkForm';
 
 type ShareDialogProps = {
 	readonly file: FileDto;
 	readonly onClose: () => void;
 };
 
-const SECONDS_PER_HOUR = 3600;
-const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
-// Every link expires (PLAN.md, seção 2): the person picks when, from these.
-const EXPIRY_KEYS = ['hour', 'day', 'week', 'month'] as const;
-const EXPIRY_SECONDS: Readonly<Record<ExpiryKey, number>> = {
-	hour: SECONDS_PER_HOUR,
-	day: SECONDS_PER_DAY,
-	week: 7 * SECONDS_PER_DAY,
-	month: 30 * SECONDS_PER_DAY,
+type LinkStatusProps = {
+	readonly link: ShareLinkDto;
+	readonly now: Date;
 };
-const DEFAULT_EXPIRY: ExpiryKey = 'week';
+
 const ICON_SIZE = 16;
+const STATUS_ICON_SIZE = 13;
 
 /**
  * Makes links to one file and lists the active ones, each revocable. A new link is shown only
@@ -41,15 +37,13 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();
 	const queryClient = useQueryClient();
-	const expiryLabelId = useId();
 	const linkFieldId = useId();
-	const [expiry, setExpiry] = useState<ExpiryKey>(DEFAULT_EXPIRY);
+	const now = useNow();
 	const [createdUrl, setCreatedUrl] = useState<string | null>(null);
 	// The link a person asked to revoke, until they confirm or change their mind.
 	const [revoking, setRevoking] = useState<ShareLinkDto | null>(null);
 	const links = useQuery({ queryKey: QUERY_KEYS.shareLinks(file.id), queryFn: () => listShareLinks(file.id) });
 	const activeLinks = links.data?.ok === true ? links.data.data.items : [];
-	const expiryOptions: ReadonlyArray<SelectOption<ExpiryKey>> = EXPIRY_KEYS.map((key) => ({ value: key, label: t(`shares.dialog.expiry.${key}`) }));
 	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
 
 	async function refreshLinks(): Promise<void> {
@@ -60,8 +54,8 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 		]);
 	}
 
-	async function create(): Promise<void> {
-		const result = await createShareLink(file.id, EXPIRY_SECONDS[expiry]);
+	async function create(request: CreateShareLinkRequest): Promise<void> {
+		const result = await createShareLink(file.id, request);
 
 		if (!result.ok) {
 			const message = result.error === 'share_link_limit_reached' ? t('shares.errors.limitReached') : t('folders.errors.generic');
@@ -100,18 +94,7 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 	return (
 		<>
 			<Dialog title={t('shares.dialog.title', { name: file.name })} onClose={onClose}>
-				<div className="field">
-					<span id={expiryLabelId} className="field-label">
-						{t('shares.dialog.expiryLabel')}
-					</span>
-					<div className="field-row">
-						<Select labelId={expiryLabelId} value={expiry} options={expiryOptions} onChange={setExpiry} />
-						<button type="button" className="button" onClick={() => void create()}>
-							<Link2 size={ICON_SIZE} aria-hidden="true" />
-							{t('shares.dialog.create')}
-						</button>
-					</div>
-				</div>
+				<ShareLinkForm onCreate={create} />
 				{createdUrl !== null && (
 					<div className="field" role="status">
 						<label htmlFor={linkFieldId}>{t('shares.dialog.newLinkLabel')}</label>
@@ -132,7 +115,10 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 					<ul className="dialog-list">
 						{activeLinks.map((link) => (
 							<li key={link.id}>
-								<span className="muted">{t('shares.dialog.expires', { date: dateFormat.format(new Date(link.expiresAt)) })}</span>
+								<span className="share-link-text">
+									<span>{t('shares.dialog.expires', { date: formatExpiry(link) })}</span>
+									<LinkStatus link={link} now={now} />
+								</span>
 								<button
 									type="button"
 									className="button button-quiet"
@@ -162,5 +148,29 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 				</ConfirmDialog>
 			)}
 		</>
+	);
+}
+
+// How a link is used: whether it asks a password, how many accesses it gave (of how many), and when.
+function LinkStatus({ link, now }: LinkStatusProps): ReactElement {
+	const { t, i18n } = useTranslation();
+	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const accesses =
+		link.maxAccesses === null
+			? t('shares.dialog.accesses', { count: link.accessCount })
+			: t('shares.dialog.accessesOf', { count: link.accessCount, limit: link.maxAccesses });
+	const lastAccess = link.lastAccessedAt === null ? null : formatRelativeDate(new Date(link.lastAccessedAt), now, locale);
+
+	return (
+		<span className="share-link-status">
+			{link.hasPassword && (
+				<span className="share-link-tag">
+					<LockKeyhole size={STATUS_ICON_SIZE} aria-hidden="true" />
+					{t('shares.dialog.withPassword')}
+				</span>
+			)}
+			<span>{accesses}</span>
+			{lastAccess !== null && <span>{t('shares.dialog.lastAccess', { when: lastAccess })}</span>}
+		</span>
 	);
 }
