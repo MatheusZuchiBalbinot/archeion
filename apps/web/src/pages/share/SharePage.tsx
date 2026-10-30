@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Download, Link2Off } from 'lucide-react';
+import { Download, FileDown, Link2Off } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -8,14 +8,13 @@ import { shareTokenSchema } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getPublicShare } from '@/api/sharesApi';
-import NodeIcon from '@/components/drive/NodeIcon';
+import StatusIntro from '@/components/ui/StatusIntro';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { formatBytes } from '@/lib/formatBytes';
 import { navigateTo } from '@/lib/navigation';
 
 import { useNoReferrer } from './hooks/useNoReferrer';
 
-const HERO_ICON_SIZE = 24;
 const ACTION_ICON_SIZE = 16;
 
 /**
@@ -45,13 +44,13 @@ export default function SharePage(): ReactElement {
 	if (isUnavailable) {
 		return (
 			<div className="center-page">
-				<div className="hero-card">
-					<span className="hero-icon" data-tone="danger" aria-hidden="true">
-						<Link2Off size={HERO_ICON_SIZE} />
-					</span>
-					<h1 tabIndex={-1}>{t('shares.public.unavailableHeading')}</h1>
-					<p className="muted">{t('shares.public.unavailable')}</p>
-				</div>
+				<StatusIntro
+					tone="danger"
+					icon={Link2Off}
+					eyebrow={t('shares.public.unavailableEyebrow')}
+					title={t('shares.public.unavailableHeading')}
+					description={t('shares.public.unavailable')}
+				/>
 			</div>
 		);
 	}
@@ -64,23 +63,30 @@ export default function SharePage(): ReactElement {
 		);
 	}
 
+	const footer = (
+		<>
+			<button type="button" className="button button-large" onClick={() => void download()}>
+				<Download size={ACTION_ICON_SIZE} aria-hidden="true" />
+				{t('shares.public.download')}
+			</button>
+			{hasDownloadFailed && (
+				<p role="alert" className="error-text">
+					{t('shares.public.downloadFailed')}
+				</p>
+			)}
+		</>
+	);
+
 	return (
 		<div className="center-page">
-			<div className="hero-card">
-				<NodeIcon kind="file" name={share.name} size={HERO_ICON_SIZE} />
-				<p className="eyebrow">{t('shares.public.eyebrow')}</p>
-				<h1 tabIndex={-1}>{share.name}</h1>
-				<p className="muted mono">{formatBytes(share.sizeBytes, locale)}</p>
-				<button type="button" className="button button-large" onClick={() => void download()}>
-					<Download size={ACTION_ICON_SIZE} aria-hidden="true" />
-					{t('shares.public.download')}
-				</button>
-				{hasDownloadFailed && (
-					<p role="alert" className="error-text">
-						{t('shares.public.downloadFailed')}
-					</p>
-				)}
-			</div>
+			<StatusIntro
+				tone="info"
+				icon={FileDown}
+				eyebrow={t('shares.public.eyebrow')}
+				title={share.name}
+				description={<span className="mono">{formatBytes(share.sizeBytes, locale)}</span>}
+				footer={footer}
+			/>
 		</div>
 	);
 }

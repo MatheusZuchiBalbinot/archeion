@@ -113,29 +113,8 @@
 	background: var(--surface-hover);
 }
 
-.menu-note {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
+.menu-footer .api-status {
 	margin-top: 0.5rem;
-	color: var(--faint);
-	font-size: var(--text-xs);
-}
-
-.menu-note::before {
-	content: '';
-	width: 0.4375rem;
-	height: 0.4375rem;
-	border-radius: 50%;
-	background: var(--faint);
-}
-
-.menu-note[data-state='ready']::before {
-	background: var(--success);
-}
-
-.menu-note[data-state='unavailable']::before {
-	background: var(--danger);
 }
 
 .account-trigger > svg {

@@ -222,10 +222,31 @@
 	},
 	"signIn": {
 		"title": "Entrar",
-		"heading": "Entrar no Archeion",
-		"intro": "Use a conta que você recebeu por convite.",
+		"heading": "Seus arquivos, guardados e à mão.",
+		"intro": "Pastas, envios direto para o armazenamento, links com prazo e uma lixeira que perdoa. Entre com a conta que você recebeu por convite.",
 		"action": "Entrar",
-		"failed": "Não foi possível entrar. Tente de novo."
+		"failed": "Não foi possível entrar. Tente de novo.",
+		"eyebrow": "Drive pessoal · Só por convite",
+		"hint": "Você passa pela página de login e volta para cá.",
+		"features": {
+			"title": "O que dá para fazer",
+			"upload": {
+				"title": "Enviar sem esperar.",
+				"detail": "Arquivos ou pastas inteiras, três de cada vez, direto para o armazenamento."
+			},
+			"share": {
+				"title": "Compartilhar com prazo.",
+				"detail": "Um link que vale uma hora, um dia, uma semana ou um mês, e pode ser revogado."
+			},
+			"trash": {
+				"title": "Voltar atrás.",
+				"detail": "O que vai para a lixeira fica lá por {{days}} dias antes de sumir de vez."
+			},
+			"find": {
+				"title": "Achar rápido.",
+				"detail": "Busca com filtros, favoritos, recentes e a paleta de comandos no Ctrl+K."
+			}
+		}
 	},
 	"folders": {
 		"rootName": "Meus arquivos",
@@ -451,7 +472,8 @@
 			"download": "Baixar",
 			"downloadFailed": "Não foi possível baixar. O link pode ter acabado de expirar.",
 			"unavailableHeading": "Link indisponível",
-			"unavailable": "Este link expirou, foi revogado ou não existe."
+			"unavailable": "Este link expirou, foi revogado ou não existe.",
+			"unavailableEyebrow": "Link compartilhado"
 		},
 		"badge": "compartilhado"
 	},
@@ -465,6 +487,7 @@
 		"title": "Página não encontrada",
 		"heading": "Página não encontrada",
 		"description": "O endereço que você abriu não existe.",
-		"backHome": "Voltar para Meus arquivos"
+		"backHome": "Voltar para Meus arquivos",
+		"eyebrow": "Erro 404"
 	}
 }

@@ -271,12 +271,23 @@
 	border-top: 1px solid var(--border);
 }
 
+/* The API's state as a pill with a dot, Centavo's live indicator: the words say the state, the dot
+   only repeats it. */
 .api-status {
-	display: flex;
+	--status-color: var(--faint);
+
+	display: inline-flex;
 	align-items: center;
-	gap: 0.5rem;
-	color: var(--faint);
+	align-self: flex-start;
+	gap: 0.4375rem;
+	min-height: 1.75rem;
+	padding: 0 0.625rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-full);
+	background: var(--surface);
+	color: var(--muted);
 	font-size: var(--text-xs);
+	font-weight: 500;
 }
 
 .api-status::before {
@@ -284,15 +295,37 @@
 	width: 0.4375rem;
 	height: 0.4375rem;
 	border-radius: 50%;
-	background: var(--faint);
+	background: var(--status-color);
+}
+
+.api-status[data-state='ready'] {
+	--status-color: var(--success);
+
+	border-color: color-mix(in oklch, var(--success) 35%, var(--border));
+	background: color-mix(in oklch, var(--success) 8%, var(--surface));
+	color: var(--fg);
 }
 
 .api-status[data-state='ready']::before {
-	background: var(--success);
+	animation: live-pulse 2s ease-out infinite;
 }
 
-.api-status[data-state='unavailable']::before {
-	background: var(--danger);
+.api-status[data-state='unavailable'] {
+	--status-color: var(--danger);
+}
+
+@keyframes live-pulse {
+	0% {
+		box-shadow: 0 0 0 0 color-mix(in oklch, var(--status-color) 55%, transparent);
+	}
+
+	70% {
+		box-shadow: 0 0 0 7px transparent;
+	}
+
+	100% {
+		box-shadow: 0 0 0 0 transparent;
+	}
 }
 
 .language-switcher {

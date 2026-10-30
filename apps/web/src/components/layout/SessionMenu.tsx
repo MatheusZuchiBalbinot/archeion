@@ -53,7 +53,7 @@ export default function SessionMenu(): ReactElement | null {
 				<>
 					<LanguageSwitcher />
 					<ThemeSwitcher />
-					<p className="menu-note" data-state={apiHealth.status}>
+					<p className="api-status" data-state={apiHealth.status}>
 						{describeApiHealth(apiHealth, t)}
 					</p>
 				</>

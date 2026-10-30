@@ -4,27 +4,30 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { ROUTES } from '@/app/routes';
+import StatusIntro from '@/components/ui/StatusIntro';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-
-const HERO_ICON_SIZE = 24;
 
 export default function NotFoundPage(): ReactElement {
 	const { t } = useTranslation();
 
 	useDocumentTitle(t('notFound.title'));
 
+	const footer = (
+		<Link className="button button-secondary" to={ROUTES.home}>
+			{t('notFound.backHome')}
+		</Link>
+	);
+
 	return (
 		<div className="center-page">
-			<div className="hero-card">
-				<span className="hero-icon" aria-hidden="true">
-					<SearchX size={HERO_ICON_SIZE} />
-				</span>
-				<h1 tabIndex={-1}>{t('notFound.heading')}</h1>
-				<p className="muted">{t('notFound.description')}</p>
-				<Link className="button button-secondary" to={ROUTES.home}>
-					{t('notFound.backHome')}
-				</Link>
-			</div>
+			<StatusIntro
+				tone="danger"
+				icon={SearchX}
+				eyebrow={t('notFound.eyebrow')}
+				title={t('notFound.heading')}
+				description={t('notFound.description')}
+				footer={footer}
+			/>
 		</div>
 	);
 }

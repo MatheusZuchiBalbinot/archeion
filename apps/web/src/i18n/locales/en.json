@@ -222,10 +222,31 @@
 	},
 	"signIn": {
 		"title": "Sign in",
-		"heading": "Sign in to Archeion",
-		"intro": "Use the account you were invited with.",
+		"heading": "Your files, kept safe and close at hand.",
+		"intro": "Folders, uploads straight to storage, links that expire and a forgiving trash. Sign in with the account you were invited with.",
 		"action": "Sign in",
-		"failed": "Could not sign in. Try again."
+		"failed": "Could not sign in. Try again.",
+		"eyebrow": "Personal drive · Invite only",
+		"hint": "You go through the sign-in page and come back here.",
+		"features": {
+			"title": "What you can do",
+			"upload": {
+				"title": "Upload without waiting.",
+				"detail": "Files or whole folders, three at a time, straight to storage."
+			},
+			"share": {
+				"title": "Share for a while.",
+				"detail": "A link that lasts an hour, a day, a week or a month, and can be revoked."
+			},
+			"trash": {
+				"title": "Take it back.",
+				"detail": "What goes to the trash stays there for {{days}} days before it is gone for good."
+			},
+			"find": {
+				"title": "Find it fast.",
+				"detail": "Search with filters, starred, recent and the command palette on Ctrl+K."
+			}
+		}
 	},
 	"folders": {
 		"rootName": "My files",
@@ -451,7 +472,8 @@
 			"download": "Download",
 			"downloadFailed": "Could not download. The link may have just expired.",
 			"unavailableHeading": "Link unavailable",
-			"unavailable": "This link has expired, was revoked or does not exist."
+			"unavailable": "This link has expired, was revoked or does not exist.",
+			"unavailableEyebrow": "Shared link"
 		},
 		"badge": "shared"
 	},
@@ -465,6 +487,7 @@
 		"title": "Page not found",
 		"heading": "Page not found",
 		"description": "The address you opened does not exist.",
-		"backHome": "Back to My files"
+		"backHome": "Back to My files",
+		"eyebrow": "Error 404"
 	}
 }

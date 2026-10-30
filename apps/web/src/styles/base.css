@@ -42,7 +42,6 @@
 	--document-soft: oklch(0.3 0.06 250);
 	--danger-hover: oklch(0.76 0.16 25);
 	--danger-active: oklch(0.64 0.18 25);
-	--hero-glow: oklch(0.36 0.08 225 / 45%);
 	--brand-from: oklch(0.8 0.12 200);
 	--brand-to: oklch(0.62 0.15 250);
 	--on-brand: oklch(0.18 0.02 264);
@@ -132,7 +131,6 @@
 		--document-soft: oklch(0.93 0.04 255);
 		--danger-hover: oklch(0.47 0.19 25);
 		--danger-active: oklch(0.42 0.18 25);
-		--hero-glow: oklch(0.85 0.08 225 / 50%);
 
 		--folder-red: oklch(0.55 0.19 25);
 		--folder-orange: oklch(0.6 0.15 55);
@@ -191,7 +189,6 @@
 	--document-soft: oklch(0.93 0.04 255);
 	--danger-hover: oklch(0.47 0.19 25);
 	--danger-active: oklch(0.42 0.18 25);
-	--hero-glow: oklch(0.85 0.08 225 / 50%);
 
 	--folder-red: oklch(0.55 0.19 25);
 	--folder-orange: oklch(0.6 0.15 55);
