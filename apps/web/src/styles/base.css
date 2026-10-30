@@ -49,9 +49,6 @@
 	--document-soft: #103251;
 	--danger-hover: oklch(0.76 0.16 25);
 	--danger-active: oklch(0.64 0.18 25);
-	--brand-from: #143e49;
-	--brand-to: #0d222b;
-	--on-brand: #29c7e8;
 
 	--shell-glow: #1b252b;
 	--hover-wash: #ffffff08;
@@ -258,8 +255,11 @@
 	box-sizing: border-box;
 }
 
+/* The scrollbar's room is kept even when the page does not scroll, so going from a short page to a
+   long one does not shift everything sideways by its width. */
 html {
 	overflow-x: clip;
+	scrollbar-gutter: stable;
 }
 
 /* While a modal is open, the page under it stays put. */

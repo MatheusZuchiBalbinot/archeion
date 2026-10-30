@@ -250,3 +250,30 @@
 		height: 3rem;
 	}
 }
+
+/* A quick access card while the files are fetched: the card's shape with grey in place of words. */
+.tile-skeleton {
+	pointer-events: none;
+}
+
+.tile-skeleton .tile-preview {
+	background: var(--surface-2);
+}
+
+.tile-skeleton .tile-body {
+	display: grid;
+	gap: 0.5rem;
+	/* The height of a real card's name and size lines with their padding (64.5px). */
+	min-height: 4.03125rem;
+	align-content: center;
+}
+
+.tile-skeleton .loading-bar {
+	flex: none;
+	width: 70%;
+}
+
+.tile-skeleton .loading-bar-short {
+	width: 40%;
+	margin-left: 0;
+}

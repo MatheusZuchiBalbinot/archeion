@@ -10,6 +10,7 @@ import ToastProvider from '@/components/toast/ToastProvider';
 import UploadsProvider from '@/components/uploads/UploadsProvider';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
+import BrandMark from './BrandMark';
 import LanguageSwitcher from './LanguageSwitcher';
 import MainNav from './MainNav';
 import NewMenu from './NewMenu';
@@ -39,51 +40,51 @@ export default function AppLayout(): ReactElement {
 
 	useFocusHeadingOnNavigation(mainRef);
 
-	const shell = (
-		<div className="shell" data-layout={user === null ? 'public' : 'app'}>
-			<header className="sidebar">
-				<Link className="brand" to={ROUTES.home}>
-					{/* Three books on a shelf, drawn by the stylesheet. */}
-					<span className="brand-mark" aria-hidden="true">
-						<span />
-						<span />
-						<span />
-					</span>
-					<span className="brand-name">{t('app.name')}</span>
-				</Link>
-				<div className="sidebar-nav">
-					{user !== null && <NewMenu rootFolderId={user.rootFolderId} />}
-					<MainNav />
-				</div>
-				{user !== null && <StorageMeter />}
-				<div className="sidebar-foot">
-					{/* Signed in, the API status and the language picker live in the account menu instead. */}
-					{user === null && (
-						<>
-							<p role="status" className="api-status" data-state={apiHealth.status}>
-								{describeApiHealth(apiHealth, t)}
-							</p>
-							<LanguageSwitcher />
-							<ThemeSwitcher />
-						</>
-					)}
-					<SessionMenu />
-				</div>
-			</header>
-			<div className="main-column">
-				{user !== null && (
-					<div className="topbar">
-						<SearchForm key={searchFormKey} />
-						<CommandPaletteHost />
+	// Until the API says who is there, neither layout is drawn: the signed-out one would show its bar
+	// for a moment and then jump to the sidebar (the page's largest layout shift on every load).
+	const shell =
+		currentUser.status === 'loading' ? (
+			<div className="shell" data-layout="pending" aria-busy="true" />
+		) : (
+			<div className="shell" data-layout={user === null ? 'public' : 'app'}>
+				<header className="sidebar">
+					<Link className="brand" to={ROUTES.home}>
+						<BrandMark />
+						<span className="brand-name">{t('app.name')}</span>
+					</Link>
+					<div className="sidebar-nav">
+						{user !== null && <NewMenu rootFolderId={user.rootFolderId} />}
+						<MainNav />
 					</div>
-				)}
-				{/* tabIndex -1: the skip link moves focus here without adding a Tab stop. */}
-				<main id={MAIN_CONTENT_ID} ref={mainRef} tabIndex={-1} className="app-main">
-					<Outlet />
-				</main>
+					{user !== null && <StorageMeter />}
+					<div className="sidebar-foot">
+						{/* Signed in, the API status and the language picker live in the account menu instead. */}
+						{user === null && (
+							<>
+								<p role="status" className="api-status" data-state={apiHealth.status}>
+									{describeApiHealth(apiHealth, t)}
+								</p>
+								<LanguageSwitcher />
+								<ThemeSwitcher />
+							</>
+						)}
+						<SessionMenu />
+					</div>
+				</header>
+				<div className="main-column">
+					{user !== null && (
+						<div className="topbar">
+							<SearchForm key={searchFormKey} />
+							<CommandPaletteHost />
+						</div>
+					)}
+					{/* tabIndex -1: the skip link moves focus here without adding a Tab stop. */}
+					<main id={MAIN_CONTENT_ID} ref={mainRef} tabIndex={-1} className="app-main">
+						<Outlet />
+					</main>
+				</div>
 			</div>
-		</div>
-	);
+		);
 
 	return (
 		<ToastProvider>

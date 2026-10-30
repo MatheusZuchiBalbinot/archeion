@@ -48,7 +48,7 @@ describe('AppLayout', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(screen.getByRole('link', { name: i18n.t('notFound.backHome') }));
+		await user.click(await screen.findByRole('link', { name: i18n.t('notFound.backHome') }));
 
 		const heading = await screen.findByRole('heading', { level: 1, name: i18n.t('folders.rootName') });
 
@@ -68,7 +68,7 @@ describe('AppLayout', () => {
 
 		const user = userEvent.setup();
 
-		await chooseOption(user, screen.getByRole('combobox', { name: i18n.t('layout.languageLabel') }), i18n.t('layout.languages.en'));
+		await chooseOption(user, await screen.findByRole('combobox', { name: i18n.t('layout.languageLabel') }), i18n.t('layout.languages.en'));
 
 		expect(await screen.findByRole('heading', { level: 1, name: LOCALES.en.notFound.heading })).toBeDefined();
 		expect(document.documentElement.lang).toBe('en');
@@ -80,14 +80,14 @@ describe('AppLayout', () => {
 		renderRoute(UNKNOWN_PATH);
 
 		const user = userEvent.setup();
-		const theme = screen.getByRole('combobox', { name: i18n.t('theme.label') });
+		const theme = await screen.findByRole('radiogroup', { name: i18n.t('theme.label') });
 
-		await chooseOption(user, theme, i18n.t('theme.choices.light'));
+		await user.click(within(theme).getByRole('radio', { name: i18n.t('theme.choices.light') }));
 
 		expect(document.documentElement.dataset['theme']).toBe('light');
 		expect(localStorage.getItem(STORAGE_KEYS.theme)).toBe('light');
 
-		await chooseOption(user, theme, i18n.t('theme.choices.system'));
+		await user.click(within(theme).getByRole('radio', { name: i18n.t('theme.choices.system') }));
 
 		expect(document.documentElement.dataset['theme']).toBeUndefined();
 		expect(localStorage.getItem(STORAGE_KEYS.theme)).toBeNull();

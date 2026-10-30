@@ -26,8 +26,9 @@ export default function QuickAccess({ actions }: QuickAccessProps): ReactElement
 	const headingId = useId();
 	const { data } = useQuery({ queryKey: QUERY_KEYS.recent(QUICK_ACCESS_SIZE), queryFn: () => listRecent(null, QUICK_ACCESS_SIZE) });
 	const items = data?.ok === true ? data.data.items.map(toQuickAccessItem) : [];
+	const isLoading = data === undefined;
 
-	if (items.length === 0) {
+	if (!isLoading && items.length === 0) {
 		return null;
 	}
 
@@ -36,7 +37,7 @@ export default function QuickAccess({ actions }: QuickAccessProps): ReactElement
 			<h2 id={headingId} className="grid-heading">
 				{t('quickAccess.title')}
 			</h2>
-			<TileList kind="file" items={items} actions={actions} selection={null} />
+			{isLoading ? <SkeletonTiles /> : <TileList kind="file" items={items} actions={actions} selection={null} />}
 		</section>
 	);
 }
@@ -45,4 +46,21 @@ export default function QuickAccess({ actions }: QuickAccessProps): ReactElement
 // more about which file is which. The folder is a click away, in the details panel.
 function toQuickAccessItem(located: LocatedNode): DriveItem {
 	return { node: located.node, location: null, sharedUntil: located.sharedUntil };
+}
+
+// The row the cards will fill, held while they load so the list below does not jump when they come.
+function SkeletonTiles(): ReactElement {
+	return (
+		<ul className="tile-list" data-kind="file" aria-hidden="true">
+			{Array.from({ length: QUICK_ACCESS_SIZE }, (_, index) => (
+				<li key={index} className="tile tile-skeleton">
+					<div className="tile-preview" />
+					<div className="tile-body">
+						<span className="loading-bar" />
+						<span className="loading-bar loading-bar-short" />
+					</div>
+				</li>
+			))}
+		</ul>
+	);
 }

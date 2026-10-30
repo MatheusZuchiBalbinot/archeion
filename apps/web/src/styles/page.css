@@ -14,6 +14,18 @@
 	min-width: 0;
 }
 
+/* The line over a folder's title, kept even while the path loads so the title never moves. */
+.page-kicker {
+	display: flex;
+	align-items: flex-end;
+	min-height: 1.25rem;
+	margin-bottom: 0.5625rem;
+}
+
+.page-kicker > * {
+	margin-bottom: 0;
+}
+
 /* The part of the drive the page is in, over its title, as the sidebar groups it. */
 .page-eyebrow {
 	margin-bottom: 0.5625rem;

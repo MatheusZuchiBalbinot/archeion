@@ -15,11 +15,30 @@ if (rootElement === null) {
 	throw new Error('Missing the #root element in index.html');
 }
 
+// The first paint waits a moment for the text font: with `font-display: swap` the page would show in
+// a fallback face and then reflow every line when Plus Jakarta arrives. A slow network does not hold
+// the page longer than this; it then swaps as before.
+const FONT_WAIT_MS = 400;
+const TEXT_FONT = "1rem 'Plus Jakarta Sans Variable'";
+
 applyTheme(readStoredTheme());
-await initI18n();
+await Promise.all([initI18n(), waitForTextFont()]);
 
 createRoot(rootElement).render(
 	<StrictMode>
 		<App />
 	</StrictMode>,
 );
+
+async function waitForTextFont(): Promise<void> {
+	const timeout = new Promise<void>((resolve) => {
+		setTimeout(resolve, FONT_WAIT_MS);
+	});
+	// A font that fails to load is not an error worth stopping the app for: the fallback stays.
+	const fontLoad = document.fonts.load(TEXT_FONT).then(
+		() => undefined,
+		() => undefined,
+	);
+
+	await Promise.race([fontLoad, timeout]);
+}

@@ -19,6 +19,7 @@ import { useDetailsPanel } from '@/components/drive/useDetailsPanel';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
 import { useViewMode } from '@/components/layout/viewMode';
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
+import { useSignedInUser } from '@/components/session/signedInUser';
 import IconButton from '@/components/ui/IconButton';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useUploadEntries } from '@/components/uploads/useUploadEntries';
@@ -38,7 +39,11 @@ type FolderViewProps = {
 
 export default function FolderView({ folderId }: FolderViewProps): ReactElement {
 	const { t } = useTranslation();
+	const { rootFolderId } = useSignedInUser();
 	const path = useFolderPath(folderId);
+	// From the address, not from the path's answer: the root's heading and quick access are drawn
+	// from the first frame instead of popping in and pushing the list down.
+	const isRoot = folderId === rootFolderId;
 	const { order, setOrder } = useViewMode();
 	const listing = useFolderChildren(folderId, order);
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
@@ -47,7 +52,6 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const title = describeTitle(path);
 	const uploadEntries = useUploadEntries();
 	const fileDrop = useFileDrop((files) => uploadEntries(files, { folderId, folderName: title }));
-	const isRoot = path.status === 'ready' && isRootFolder(path.folder);
 
 	const sorting: TableSorting = { order, onSort: handleSort };
 	const bulkSelectionInput: BulkSelectionInput = {
@@ -62,7 +66,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const folderSubject = path.status === 'ready' ? { node: path.folder, location: parentLocationOf(path.items) } : null;
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items, fallback: folderSubject });
 
-	useDocumentTitle(title);
+	useDocumentTitle(isRoot || path.status === 'ready' ? title : null);
 	useEscapeKey(details.isOpen && dialog === null, details.close);
 
 	function handleSort(field: SortField): void {
@@ -78,26 +82,33 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 			return t('folders.notFound');
 		}
 
+		if (isRoot) {
+			return t('folders.rootName');
+		}
+
 		if (state.status !== 'ready') {
 			return t('folders.loading');
 		}
 
-		return isRootFolder(state.folder) ? t('folders.rootName') : state.folder.name;
+		return state.folder.name;
 	}
 
 	return (
 		<>
 			<div className="page-header">
 				<div className="page-heading">
-					{/* At the root the path would only repeat the heading. */}
-					{path.status === 'ready' && path.items.length > 1 && <FolderBreadcrumbs path={path.items} />}
-					{isRoot && <p className="page-eyebrow">{t('nav.sections.library')}</p>}
+					{/* One line kept for the path, or the section at the root (where the path would only
+					    repeat the heading), so the title stays put while the path arrives. */}
+					<div className="page-kicker">
+						{isRoot && <p className="page-eyebrow">{t('nav.sections.library')}</p>}
+						{!isRoot && path.status === 'ready' && <FolderBreadcrumbs path={path.items} />}
+					</div>
 					{/* Always rendered, with a loading title at first, so focus can land on it right after navigating. */}
 					<h1 tabIndex={-1} className="page-title">
 						{title}
 					</h1>
 				</div>
-				{path.status === 'ready' && (
+				{(path.status === 'ready' || path.status === 'loading') && (
 					<div className="page-actions">
 						<SortSelect />
 						<ViewModeToggle />
