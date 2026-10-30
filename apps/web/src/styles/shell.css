@@ -36,38 +36,12 @@
 }
 
 .brand-mark {
-	display: grid;
-	grid-template-columns: repeat(3, 0.25rem);
-	align-items: end;
-	justify-content: center;
-	gap: 0.1875rem;
+	display: block;
+	flex: none;
 	width: 2rem;
 	height: 2rem;
-	padding: 0.5rem;
-	border: 1px solid var(--on-brand);
-	border-radius: 0.625rem;
-	background: linear-gradient(145deg, var(--brand-from), var(--brand-to));
-	box-shadow: 0 0 0 4px color-mix(in oklab, var(--on-brand) 6%, transparent);
-}
-
-.brand-mark span {
-	display: block;
-	border-radius: 2px 2px 1px 1px;
-	background: var(--on-brand);
-}
-
-.brand-mark span:nth-child(1) {
-	height: 0.5rem;
-	opacity: 0.62;
-}
-
-.brand-mark span:nth-child(2) {
-	height: 0.8125rem;
-}
-
-.brand-mark span:nth-child(3) {
-	height: 0.625rem;
-	opacity: 0.8;
+	border-radius: 0.5625rem;
+	box-shadow: 0 4px 14px var(--primary-glow);
 }
 
 .brand-name {
@@ -462,40 +436,49 @@
 	display: flex;
 }
 
-/* "New" as a soft button with its plus in a lit square, the shortcut and the arrow of a menu. */
-.new-menu .new-trigger {
+/* "New": the one solid button of the screen, the action the drive is for. The plus, the name, the
+   shortcut in a faint chip and the menu's arrow behind a hairline. */
+.new-menu .button.new-trigger {
 	flex: 1;
 	justify-content: flex-start;
-	gap: 0.5625rem;
-	min-height: 2.625rem;
-	padding: 0 0.6875rem;
-	border-color: color-mix(in oklab, var(--primary) 45%, var(--chrome));
+	gap: 0.5rem;
+	min-height: 2.5rem;
+	padding: 0 0.5rem 0 0.75rem;
+	border: 0;
 	border-radius: 0.625rem;
-	background: var(--primary-soft);
-	color: var(--primary-on-soft);
+	background: linear-gradient(180deg, var(--primary-hover), var(--primary));
+	box-shadow:
+		inset 0 1px 0 oklch(1 0 0 / 28%),
+		0 6px 18px var(--primary-glow);
+	color: var(--primary-fg);
 	font-size: var(--text-md);
 	font-weight: 700;
 	transition:
-		border-color var(--duration-base) var(--ease-out),
+		filter var(--duration-base) var(--ease-out),
 		box-shadow var(--duration-base) var(--ease-out),
-		transform var(--duration-base) var(--ease-out);
+		transform var(--duration-fast) var(--ease-out);
 }
 
-.new-menu .new-trigger:hover {
-	border-color: var(--primary-hover);
-	background: var(--primary-soft);
-	box-shadow: 0 8px 24px var(--primary-glow);
-	transform: translateY(-1px);
+.new-menu .button.new-trigger:hover {
+	background: linear-gradient(180deg, var(--primary-hover), var(--primary));
+	filter: brightness(1.06);
+	box-shadow:
+		inset 0 1px 0 oklch(1 0 0 / 28%),
+		0 8px 22px var(--primary-glow);
+}
+
+.new-menu .button.new-trigger:active {
+	transform: translateY(1px);
+	box-shadow: inset 0 1px 0 oklch(1 0 0 / 18%);
+}
+
+.new-menu .button.new-trigger[aria-expanded='true'] {
+	filter: brightness(0.96);
 }
 
 .new-trigger-icon {
 	display: grid;
 	place-items: center;
-	width: 1.5625rem;
-	height: 1.5625rem;
-	border-radius: 0.4375rem;
-	background: var(--primary);
-	color: var(--primary-fg);
 }
 
 .new-trigger-label {
@@ -504,16 +487,16 @@
 }
 
 .new-trigger-key {
-	min-width: auto;
-	min-height: auto;
-	padding: 0;
+	min-width: 1.25rem;
+	min-height: 1.25rem;
+	padding: 0 0.3125rem;
 	border: 0;
-	background: transparent;
-	color: var(--primary-on-soft);
+	border-radius: var(--radius-sm);
+	background: oklch(0 0 0 / 14%);
+	color: var(--primary-fg);
 	font-family: var(--font-sans);
 	font-size: var(--text-2xs);
-	font-weight: 500;
-	opacity: 0.8;
+	font-weight: 700;
 }
 
 .new-trigger-key::after {
@@ -521,8 +504,10 @@
 }
 
 .new-trigger-chevron {
-	color: var(--primary-on-soft);
-	opacity: 0.8;
+	box-sizing: content-box;
+	padding-left: 0.4375rem;
+	border-left: 1px solid oklch(0 0 0 / 18%);
+	color: var(--primary-fg);
 }
 
 .main-column {

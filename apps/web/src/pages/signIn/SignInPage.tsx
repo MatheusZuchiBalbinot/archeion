@@ -6,6 +6,7 @@ import { Navigate, useSearchParams } from 'react-router';
 import { API_PATHS, SIGN_IN_ERROR_PARAM, signInErrorSchema, TRASH_RETENTION_DAYS, type FileCategory } from '@archeion/shared';
 
 import { ROUTES } from '@/app/routes';
+import BrandMark from '@/components/layout/BrandMark';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
@@ -53,11 +54,7 @@ export default function SignInPage(): ReactElement {
 				<p className="sign-in-lead">{t('signIn.intro')}</p>
 			</div>
 			<section className="sign-in-panel" aria-labelledby={panelTitleId}>
-				<span className="brand-mark sign-in-mark" aria-hidden="true">
-					<span />
-					<span />
-					<span />
-				</span>
+				<BrandMark className="sign-in-mark" />
 				<h2 id={panelTitleId} className="sign-in-panel-title">
 					{t('signIn.panelTitle')}
 				</h2>
