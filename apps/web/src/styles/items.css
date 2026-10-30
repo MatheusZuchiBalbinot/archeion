@@ -6,9 +6,12 @@
 	font-size: var(--text-sm);
 }
 
-.node-table thead th {
+/* The whole header row, the select-all box's cell included (a td, not a th): the line under it
+   used to start after that cell. */
+.node-table thead > tr > * {
 	padding: 0.75rem 0.9375rem;
 	border-bottom: 1px solid var(--border);
+	background: var(--surface);
 	color: var(--faint);
 	font-size: var(--text-2xs);
 	font-weight: 600;

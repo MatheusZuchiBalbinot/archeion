@@ -89,17 +89,17 @@
 
 .menu-footer {
 	margin-top: 0.25rem;
-	padding: 0.625rem 0.625rem 0.375rem;
-	border-top: 1px solid var(--border);
+	padding: 0.75rem 0.625rem 0.5rem;
+	border-top: 1px solid var(--border-soft);
 }
 
 .account-trigger {
 	display: flex;
 	align-items: center;
-	gap: 0.5625rem;
+	gap: 0.625rem;
 	width: 100%;
 	min-height: 2.75rem;
-	padding: 0.375rem 0.5rem;
+	padding: 0.375rem;
 	border: 1px solid transparent;
 	border-radius: var(--radius-lg);
 	background: transparent;
@@ -113,8 +113,38 @@
 	background: var(--surface-hover);
 }
 
+/* The pickers of the account menu as a small form: the names in one column, the boxes filling the
+   other, so both boxes line up whatever the language. */
+.menu-footer:has(.language-switcher) {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	align-items: center;
+	gap: 0.5rem 0.875rem;
+}
+
+.menu-footer .language-switcher {
+	display: contents;
+}
+
+.menu-footer .language-switcher > span {
+	color: var(--muted);
+	font-size: var(--text-xs);
+	font-weight: 500;
+}
+
+.menu-footer .select {
+	width: 100%;
+}
+
+/* Wide enough for "Português (Brasil)" beside its name without cutting it. */
+.account-menu .menu-panel {
+	min-width: 17rem;
+}
+
 .menu-footer .api-status {
-	margin-top: 0.5rem;
+	grid-column: 1 / -1;
+	justify-self: start;
+	margin-top: 0.25rem;
 }
 
 .account-trigger > svg {

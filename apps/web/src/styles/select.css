@@ -24,6 +24,13 @@
 	transition: background var(--duration-fast) var(--ease-out);
 }
 
+/* A long option ends in "…" rather than pushing the box wider than its column. */
+.select-trigger > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
 .select-trigger:hover {
 	border-color: color-mix(in oklab, var(--border-control) 70%, var(--fg));
 	background: var(--surface-hover);
