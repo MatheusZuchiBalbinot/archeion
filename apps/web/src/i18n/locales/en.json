@@ -25,7 +25,11 @@
 		"trash": "Trash",
 		"recent": "Recent",
 		"starred": "Starred",
-		"shared": "Shared"
+		"shared": "Shared",
+		"sections": {
+			"library": "Library",
+			"sharing": "Sharing"
+		}
 	},
 	"folderTree": {
 		"toggle": "Subfolders of {{name}}",

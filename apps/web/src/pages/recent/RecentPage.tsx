@@ -15,6 +15,7 @@ export default function RecentPage(): ReactElement {
 
 	return (
 		<LocatedView
+			eyebrow={t('nav.sections.library')}
 			extraColumns={['location']}
 			title={t('recent.title')}
 			description={t('recent.description')}

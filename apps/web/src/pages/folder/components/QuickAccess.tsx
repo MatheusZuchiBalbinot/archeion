@@ -2,9 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { LocatedNode } from '@archeion/shared';
+
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { listRecent } from '@/api/viewsApi';
-import { fromLocatedNode } from '@/components/drive/driveItem';
+import type { DriveItem } from '@/components/drive/driveItem';
 import type { NodeActions } from '@/components/drive/nodeActions';
 import { TileList } from '@/components/drive/NodeGrid';
 
@@ -23,7 +25,7 @@ export default function QuickAccess({ actions }: QuickAccessProps): ReactElement
 	const { t } = useTranslation();
 	const headingId = useId();
 	const { data } = useQuery({ queryKey: QUERY_KEYS.recent(QUICK_ACCESS_SIZE), queryFn: () => listRecent(null, QUICK_ACCESS_SIZE) });
-	const items = data?.ok === true ? data.data.items.map(fromLocatedNode) : [];
+	const items = data?.ok === true ? data.data.items.map(toQuickAccessItem) : [];
 
 	if (items.length === 0) {
 		return null;
@@ -37,4 +39,10 @@ export default function QuickAccess({ actions }: QuickAccessProps): ReactElement
 			<TileList kind="file" items={items} actions={actions} selection={null} />
 		</section>
 	);
+}
+
+// Without the folder: the same one would often repeat on every card, and the size and the age say
+// more about which file is which. The folder is a click away, in the details panel.
+function toQuickAccessItem(located: LocatedNode): DriveItem {
+	return { node: located.node, location: null, sharedUntil: located.sharedUntil };
 }

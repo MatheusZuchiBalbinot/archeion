@@ -13,6 +13,7 @@ export default function StarredPage(): ReactElement {
 
 	return (
 		<LocatedView
+			eyebrow={t('nav.sections.library')}
 			extraColumns={['location']}
 			title={t('favorites.title')}
 			description={t('favorites.description')}

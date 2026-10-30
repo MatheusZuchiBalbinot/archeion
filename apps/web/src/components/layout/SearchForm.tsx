@@ -6,9 +6,11 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { MAX_SEARCH_LENGTH } from '@archeion/shared';
 
 import { SEARCH_PARAM, searchRoute } from '@/app/routes';
+import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import { useShortcut } from '@/components/shortcuts/useShortcut';
 
 const ICON_SIZE = 16;
+const SEARCH_SHORTCUT = '/';
 
 /**
  * Search across the whole drive. Submitting opens the results page, whose address keeps the text,
@@ -21,8 +23,9 @@ export default function SearchForm(): ReactElement {
 	const inputId = useId();
 	const [text, setText] = useState(searchParams.get(SEARCH_PARAM) ?? '');
 	const inputRef = useRef<HTMLInputElement>(null);
+	const { isEnabled: areShortcutsEnabled } = useShortcutsSettings();
 
-	useShortcut('/', () => inputRef.current?.focus());
+	useShortcut(SEARCH_SHORTCUT, () => inputRef.current?.focus());
 
 	function handleChange(event: ChangeEvent<HTMLInputElement>): void {
 		setText(event.target.value);
@@ -46,7 +49,21 @@ export default function SearchForm(): ReactElement {
 				<Search size={ICON_SIZE} aria-hidden="true" />
 				{t('search.label')}
 			</label>
-			<input ref={inputRef} id={inputId} type="search" value={text} maxLength={MAX_SEARCH_LENGTH} autoComplete="off" onChange={handleChange} />
+			<input
+				ref={inputRef}
+				id={inputId}
+				type="search"
+				value={text}
+				maxLength={MAX_SEARCH_LENGTH}
+				autoComplete="off"
+				aria-keyshortcuts={areShortcutsEnabled ? SEARCH_SHORTCUT : undefined}
+				onChange={handleChange}
+			/>
+			{areShortcutsEnabled && (
+				<kbd className="search-key" aria-hidden="true">
+					{SEARCH_SHORTCUT}
+				</kbd>
+			)}
 		</form>
 	);
 }

@@ -32,11 +32,11 @@
 	}
 }
 
+/* On a folder card, beside its menu at the top. */
 .tile[data-kind='folder'] .tile-select {
-	top: 50%;
+	top: 1.4375rem;
+	right: 3rem;
 	left: auto;
-	right: 2.75rem;
-	transform: translateY(-50%);
 }
 
 .tile[data-selected] {

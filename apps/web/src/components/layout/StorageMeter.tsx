@@ -16,6 +16,7 @@ type CategoryShare = {
 // From here on the space left is shown in amber: an upload may no longer fit.
 const NEARLY_FULL_RATIO = 0.9;
 const PERCENT = 100;
+const MAX_PERCENT_DIGITS = 0;
 
 /**
  * How much of the account's space is taken, and by what kind of file, in the colors of the file
@@ -26,6 +27,7 @@ export default function StorageMeter(): ReactElement | null {
 	const { data } = useQuery({ queryKey: QUERY_KEYS.usage, queryFn: getUsage });
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const detailsId = useId();
+	const titleId = useId();
 	const [isShowingDetails, setIsShowingDetails] = useState(false);
 
 	if (data?.ok !== true) {
@@ -37,9 +39,15 @@ export default function StorageMeter(): ReactElement | null {
 	const isNearlyFull = usage.usedBytes / usage.quotaBytes >= NEARLY_FULL_RATIO;
 	const used = formatBytes(usage.usedBytes, locale);
 	const quota = formatBytes(usage.quotaBytes, locale);
+	const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: MAX_PERCENT_DIGITS });
+	const usedShare = percentFormat.format(usage.usedBytes / usage.quotaBytes);
 
 	return (
-		<section className="storage" aria-label={t('storage.label')} data-nearly-full={isNearlyFull ? '' : undefined}>
+		<section className="storage" aria-labelledby={titleId} data-nearly-full={isNearlyFull ? '' : undefined}>
+			<p className="storage-head">
+				<span id={titleId}>{t('storage.label')}</span>
+				<span className="storage-share">{usedShare}</span>
+			</p>
 			<div className="storage-bar" aria-hidden="true">
 				{shares.map((share) => (
 					<span key={share.category} data-category={share.category} style={{ width: `${(share.bytes / usage.quotaBytes) * PERCENT}%` }} />

@@ -91,6 +91,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 				<div className="page-heading">
 					{/* At the root the path would only repeat the heading. */}
 					{path.status === 'ready' && path.items.length > 1 && <FolderBreadcrumbs path={path.items} />}
+					{isRoot && <p className="page-eyebrow">{t('nav.sections.library')}</p>}
 					{/* Always rendered, with a loading title at first, so focus can land on it right after navigating. */}
 					<h1 tabIndex={-1} className="page-title">
 						{title}

@@ -1,5 +1,5 @@
 import { Clock, Link2, Star, Trash2, type LucideIcon } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { useId, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 
@@ -14,6 +14,11 @@ type NavEntry = {
 	readonly icon: LucideIcon;
 };
 
+type NavSectionProps = {
+	readonly label: string;
+	readonly children: ReactNode;
+};
+
 type NavLinkItemProps = {
 	readonly entry: NavEntry;
 	readonly isCurrent: boolean;
@@ -22,8 +27,8 @@ type NavLinkItemProps = {
 const ICON_SIZE = 17;
 
 /**
- * The views of the drive, in the order the known drives use: the files (with their folders), the
- * ways back to them (recent, favorites, shared), and, apart, the trash.
+ * The views of the drive, in the order the known drives use: the library (the files with their
+ * folders, and the ways back to them), what is shared, and, apart, the trash.
  */
 export default function MainNav(): ReactElement | null {
 	const { t } = useTranslation();
@@ -34,25 +39,42 @@ export default function MainNav(): ReactElement | null {
 		return null;
 	}
 
-	const views: ReadonlyArray<NavEntry> = [
+	const library: ReadonlyArray<NavEntry> = [
 		{ to: ROUTES.recent, label: t('nav.recent'), icon: Clock },
 		{ to: ROUTES.starred, label: t('nav.starred'), icon: Star },
-		{ to: ROUTES.shared, label: t('nav.shared'), icon: Link2 },
 	];
+	const shared: NavEntry = { to: ROUTES.shared, label: t('nav.shared'), icon: Link2 };
 	const trash: NavEntry = { to: ROUTES.trash, label: t('nav.trash'), icon: Trash2 };
 
 	return (
 		<nav aria-label={t('nav.label')} className="main-nav">
-			<ul>
+			<NavSection label={t('nav.sections.library')}>
 				<FolderTree rootFolderId={currentUser.user.rootFolderId} />
-				{views.map((entry) => (
+				{library.map((entry) => (
 					<NavLinkItem key={entry.to} entry={entry} isCurrent={entry.to === pathname} />
 				))}
-			</ul>
+			</NavSection>
+			<NavSection label={t('nav.sections.sharing')}>
+				<NavLinkItem entry={shared} isCurrent={shared.to === pathname} />
+			</NavSection>
 			<ul className="nav-apart">
 				<NavLinkItem entry={trash} isCurrent={trash.to === pathname} />
 			</ul>
 		</nav>
+	);
+}
+
+// A group of links under a small label that names it, for screen readers too.
+function NavSection({ label, children }: NavSectionProps): ReactElement {
+	const labelId = useId();
+
+	return (
+		<div className="nav-section">
+			<p id={labelId} className="nav-section-label">
+				{label}
+			</p>
+			<ul aria-labelledby={labelId}>{children}</ul>
+		</div>
 	);
 }
 

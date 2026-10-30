@@ -25,7 +25,11 @@
 		"trash": "Lixeira",
 		"recent": "Recentes",
 		"starred": "Favoritos",
-		"shared": "Compartilhados"
+		"shared": "Compartilhados",
+		"sections": {
+			"library": "Biblioteca",
+			"sharing": "Colaboração"
+		}
 	},
 	"folderTree": {
 		"toggle": "Subpastas de {{name}}",

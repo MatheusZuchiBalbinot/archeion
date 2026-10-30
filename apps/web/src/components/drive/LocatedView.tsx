@@ -19,6 +19,8 @@ import { useDetailsPanel } from './useDetailsPanel';
 import { useNodeActions, type NodeDialog } from './useNodeActions';
 
 type LocatedViewProps = {
+	// The part of the drive the page belongs to, over the title, as the sidebar groups it.
+	readonly eyebrow: string;
 	readonly title: string;
 	readonly description: string;
 	readonly caption: string;
@@ -33,7 +35,7 @@ type LocatedViewProps = {
  * A page of items from any folder (recent, favorites, shared, search results): the same list, grid
  * and actions as a folder, with where each item is.
  */
-export default function LocatedView({ title, description, caption, source, empty, extraColumns, toolbar }: LocatedViewProps): ReactElement {
+export default function LocatedView({ eyebrow, title, description, caption, source, empty, extraColumns, toolbar }: LocatedViewProps): ReactElement {
 	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
@@ -56,6 +58,7 @@ export default function LocatedView({ title, description, caption, source, empty
 		<>
 			<div className="page-header">
 				<div className="page-heading">
+					<p className="page-eyebrow">{eyebrow}</p>
 					<h1 tabIndex={-1} className="page-title">
 						{title}
 					</h1>

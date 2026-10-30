@@ -54,6 +54,7 @@ export default function SearchPage(): ReactElement {
 
 	return (
 		<LocatedView
+			eyebrow={t('nav.sections.library')}
 			// A new search, or new filters, start from the first page.
 			key={`${text}|${type ?? ''}|${period ?? ''}`}
 			extraColumns={['location']}

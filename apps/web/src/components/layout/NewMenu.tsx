@@ -1,4 +1,4 @@
-import { FolderPlus, FolderUp, Plus, Upload } from 'lucide-react';
+import { ChevronDown, FolderPlus, FolderUp, Plus, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
@@ -8,6 +8,7 @@ import type { FolderDto, NodeName } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { ROUTES } from '@/app/routes';
 import NameDialog from '@/components/drive/NameDialog';
+import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import { useShortcut } from '@/components/shortcuts/useShortcut';
 import { useToast } from '@/components/toast/toastContext';
 import Menu, { type MenuItem } from '@/components/ui/Menu';
@@ -22,7 +23,8 @@ type NewMenuProps = {
 	readonly rootFolderId: string;
 };
 
-const ICON_SIZE = 18;
+const ICON_SIZE = 16;
+const NEW_FOLDER_SHORTCUT = 'n';
 
 /**
  * "+ New", the one place to add things, as in the drives people know: a folder or files, into the
@@ -31,6 +33,7 @@ const ICON_SIZE = 18;
 export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
+	const { isEnabled: areShortcutsEnabled } = useShortcutsSettings();
 	const { enqueue } = useUploads();
 	const folderMutations = useFolderMutations();
 	const uploadEntries = useUploadEntries();
@@ -53,7 +56,7 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 		folderInputRef.current?.setAttribute('webkitdirectory', '');
 	}, []);
 
-	useShortcut('n', () => setIsCreating(true));
+	useShortcut(NEW_FOLDER_SHORTCUT, () => setIsCreating(true));
 	useShortcut('u', () => fileInputRef.current?.click());
 
 	function handleFilesChosen(event: ChangeEvent<HTMLInputElement>): void {
@@ -87,8 +90,14 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 				triggerClassName="button new-trigger"
 				trigger={
 					<>
-						<Plus size={ICON_SIZE} aria-hidden="true" />
-						{t('newMenu.label')}
+						<span className="new-trigger-icon" aria-hidden="true">
+							<Plus size={ICON_SIZE} />
+						</span>
+						<span className="new-trigger-label">{t('newMenu.label')}</span>
+						{/* Only a reminder, drawn from data-key: as text it would join the button's visible label
+						    without being in its name ("Novo"), which WCAG 2.5.3 asks to match. */}
+						{areShortcutsEnabled && <kbd className="new-trigger-key" data-key={NEW_FOLDER_SHORTCUT.toUpperCase()} aria-hidden="true" />}
+						<ChevronDown className="new-trigger-chevron" size={ICON_SIZE} aria-hidden="true" />
 					</>
 				}
 				placement="below-start"

@@ -66,6 +66,7 @@ export default function TrashPage(): ReactElement {
 		<>
 			<div className="page-header">
 				<div className="page-heading">
+					<p className="page-eyebrow">{t('nav.sections.library')}</p>
 					<h1 tabIndex={-1} className="page-title">
 						{t('trash.heading')}
 					</h1>

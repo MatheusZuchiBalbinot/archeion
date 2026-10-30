@@ -77,9 +77,9 @@
 }
 
 .grid-heading {
-	margin-bottom: 0.625rem;
-	color: var(--muted);
-	font-size: var(--text-sm);
+	margin-bottom: 0.75rem;
+	color: var(--fg);
+	font-size: var(--text-md);
 	font-weight: 600;
 }
 
@@ -96,11 +96,11 @@
 }
 
 .tile-list[data-kind='folder'] {
-	grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
 }
 
 .tile-list[data-kind='file'] {
-	grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
 }
 
 .tile {
@@ -119,22 +119,26 @@
 	border-color: var(--border-control);
 }
 
-/* A file card opens on its kind: a wash of the icon's color over the top, the icon in the middle. */
+/* A file card opens on its kind: the top tinted in the icon's color, the icon in the middle. Mixed
+   in oklab: in oklch the hue would travel toward the surface's own (0, red, for white). */
 .tile-preview {
 	display: grid;
 	place-items: center;
-	height: 7rem;
+	height: 7.5rem;
 	border-bottom: 1px solid var(--border);
 	border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-	background:
-		radial-gradient(circle at 50% 120%, color-mix(in oklch, var(--category-color, var(--muted)) 22%, transparent), transparent 70%),
-		var(--surface-dim);
+	background: linear-gradient(
+		160deg,
+		color-mix(in oklab, var(--category-color, var(--muted)) 26%, var(--surface)),
+		color-mix(in oklab, var(--category-color, var(--muted)) 8%, var(--surface-dim))
+	);
 }
 
 .tile-preview .node-icon {
-	width: 4rem;
-	height: 4rem;
-	border-radius: var(--radius-xl);
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: var(--radius-lg);
+	box-shadow: 0 0 0 1px color-mix(in oklch, var(--category-color, var(--muted)) 35%, transparent);
 }
 
 .tile-body {
@@ -142,7 +146,38 @@
 	align-items: center;
 	gap: 0.625rem;
 	min-width: 0;
-	padding: 0.5rem 0.375rem 0.5rem 0.75rem;
+	padding: 0.75rem 0.5rem 0.75rem 0.875rem;
+}
+
+/* A folder card: its icon and menu on top, the name and the date below them. */
+.tile[data-kind='folder'] .tile-body {
+	display: grid;
+	grid-template-areas:
+		'icon . menu'
+		'text text text';
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	row-gap: 0.875rem;
+	padding: 0.875rem 0.625rem 1rem 1rem;
+}
+
+.tile[data-kind='folder'] .node-icon {
+	grid-area: icon;
+	width: 2.25rem;
+	height: 2.25rem;
+}
+
+.tile[data-kind='folder'] .tile-text {
+	grid-area: text;
+	gap: 0.125rem;
+}
+
+.tile[data-kind='folder'] .menu {
+	grid-area: menu;
+}
+
+.tile-text .node-link,
+.tile-text .node-button {
+	font-weight: 600;
 }
 
 .tile-text {
