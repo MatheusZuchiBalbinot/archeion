@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 
 import type { NodeDto } from '@archeion/shared';
+
+import { idsBetween } from '@/domain/listNavigation';
 
 export type SelectionState = 'none' | 'some' | 'all';
 
@@ -9,8 +11,11 @@ export type Selection = {
 	readonly isSelected: (nodeId: string) => boolean;
 	readonly selected: ReadonlyArray<NodeDto>;
 	readonly onToggle: (node: NodeDto) => void;
+	// Adds every item between the last one toggled and this one (a shift-click).
+	readonly onSelectRange: (node: NodeDto) => void;
 	readonly allState: SelectionState;
 	readonly onToggleAll: () => void;
+	readonly onSelectAll: () => void;
 };
 
 export type SelectionControls = {
@@ -25,6 +30,8 @@ export type SelectionControls = {
  */
 export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
+	// Where a shift-click's run starts: the item toggled last.
+	const [anchorId, setAnchorId] = useState<string | null>(null);
 	const selected = items.filter((item) => selectedIds.has(item.id));
 	const allState = stateOf(selected.length, items.length);
 
@@ -36,17 +43,59 @@ export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 		}
 
 		setSelectedIds(next);
+		setAnchorId(node.id);
+	}
+
+	function onSelectRange(node: NodeDto): void {
+		const run =
+			anchorId === null
+				? []
+				: idsBetween(
+						items.map((item) => item.id),
+						anchorId,
+						node.id,
+					);
+
+		// No anchor yet, or it left the list: the click selects just this one, and anchors there.
+		if (run.length === 0) {
+			onToggle(node);
+
+			return;
+		}
+
+		setSelectedIds(new Set([...selectedIds, ...run]));
+		setAnchorId(node.id);
 	}
 
 	function onToggleAll(): void {
 		setSelectedIds(allState === 'all' ? new Set() : new Set(items.map((item) => item.id)));
 	}
 
+	function onSelectAll(): void {
+		setSelectedIds(new Set(items.map((item) => item.id)));
+	}
+
 	return {
-		selection: { isSelected: (nodeId) => selectedIds.has(nodeId), selected, onToggle, allState, onToggleAll },
+		selection: { isSelected: (nodeId) => selectedIds.has(nodeId), selected, onToggle, onSelectRange, allState, onToggleAll, onSelectAll },
 		selected,
 		clear: () => setSelectedIds(new Set()),
 	};
+}
+
+/**
+ * A row's or a card's checkbox changed: with Shift held it selects the run from the last one
+ * toggled, as file managers do; otherwise it toggles this one. Space on the box is a plain toggle.
+ */
+export function changeSelection(event: ChangeEvent<HTMLInputElement>, node: NodeDto, selection: Selection): void {
+	const isRange = event.nativeEvent instanceof MouseEvent && event.nativeEvent.shiftKey;
+
+	if (isRange) {
+		selection.onSelectRange(node);
+
+		return;
+	}
+
+	selection.onToggle(node);
 }
 
 function stateOf(selectedCount: number, total: number): SelectionState {

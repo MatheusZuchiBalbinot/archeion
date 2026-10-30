@@ -141,6 +141,33 @@
 			"newFolder": "Criar uma pasta",
 			"upload": "Enviar arquivos",
 			"help": "Ver esta lista"
+		},
+		"listTitle": "Na lista de itens",
+		"listKeys": {
+			"move": {
+				"key": "↑ ↓",
+				"label": "Ir para o item de cima ou de baixo (também J e K)"
+			},
+			"preview": {
+				"key": "Espaço",
+				"label": "Ver o arquivo sem baixar"
+			},
+			"rename": {
+				"key": "F2",
+				"label": "Renomear"
+			},
+			"trash": {
+				"key": "Delete",
+				"label": "Mandar para a lixeira (o aviso pode desfazer)"
+			},
+			"select": {
+				"key": "X",
+				"label": "Selecionar ou tirar da seleção"
+			},
+			"selectAll": {
+				"key": "Ctrl A",
+				"label": "Selecionar todos"
+			}
 		}
 	},
 	"palette": {

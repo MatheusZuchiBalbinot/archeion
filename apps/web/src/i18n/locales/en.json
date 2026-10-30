@@ -141,6 +141,33 @@
 			"newFolder": "Create a folder",
 			"upload": "Upload files",
 			"help": "See this list"
+		},
+		"listTitle": "In a list of items",
+		"listKeys": {
+			"move": {
+				"key": "↑ ↓",
+				"label": "Go to the item above or below (J and K too)"
+			},
+			"preview": {
+				"key": "Space",
+				"label": "See the file without downloading it"
+			},
+			"rename": {
+				"key": "F2",
+				"label": "Rename"
+			},
+			"trash": {
+				"key": "Delete",
+				"label": "Move to the trash (the toast can undo it)"
+			},
+			"select": {
+				"key": "X",
+				"label": "Select or unselect"
+			},
+			"selectAll": {
+				"key": "Ctrl A",
+				"label": "Select all"
+			}
 		}
 	},
 	"palette": {

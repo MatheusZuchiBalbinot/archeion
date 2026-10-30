@@ -18,6 +18,10 @@ const SHORTCUTS = [
 	{ key: '?', action: 'help' },
 ] as const;
 
+// The keys of a list of items, with focus inside it: they belong to the list, so the switch above
+// does not turn them off (they cannot fire by accident elsewhere on the page).
+const LIST_KEYS = ['move', 'preview', 'rename', 'trash', 'select', 'selectAll'] as const;
+
 export default function ShortcutsDialog({ onClose }: ShortcutsDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { isEnabled, setEnabled } = useShortcutsSettings();
@@ -40,6 +44,17 @@ export default function ShortcutsDialog({ onClose }: ShortcutsDialogProps): Reac
 							<kbd>{shortcut.key}</kbd>
 						</dt>
 						<dd>{t(`shortcuts.actions.${shortcut.action}`)}</dd>
+					</div>
+				))}
+			</dl>
+			<h3>{t('shortcuts.listTitle')}</h3>
+			<dl className="shortcuts-list">
+				{LIST_KEYS.map((action) => (
+					<div key={action}>
+						<dt>
+							<kbd>{t(`shortcuts.listKeys.${action}.key`)}</kbd>
+						</dt>
+						<dd>{t(`shortcuts.listKeys.${action}.label`)}</dd>
 					</div>
 				))}
 			</dl>

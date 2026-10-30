@@ -1,8 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useViewMode } from '@/components/layout/viewMode';
+import { useViewMode, type ViewMode } from '@/components/layout/viewMode';
 
 import type { DriveItem, ExtraColumn } from './driveItem';
 import type { NodeActions } from './nodeActions';
@@ -10,6 +10,7 @@ import NodeGrid from './NodeGrid';
 import NodeTable from './NodeTable';
 import type { TableSorting } from './SortableHeader';
 import StateMessage from './StateMessage';
+import { useListKeyboard, type ListKeyboardInput } from './useListKeyboard';
 import type { Selection } from './useSelection';
 
 export type DriveItemsListing =
@@ -21,6 +22,16 @@ export type EmptyState = {
 	readonly icon: LucideIcon;
 	readonly title: string;
 	readonly text: string;
+};
+
+type ItemsViewProps = {
+	readonly caption: string;
+	readonly items: ReadonlyArray<DriveItem>;
+	readonly actions: NodeActions;
+	readonly extraColumns: ReadonlyArray<ExtraColumn>;
+	readonly sorting: TableSorting | null;
+	readonly selection: Selection | null;
+	readonly layout: ViewMode;
 };
 
 type DriveItemsProps = {
@@ -53,17 +64,11 @@ export default function DriveItems({ caption, listing, actions, extraColumns, so
 		return <StateMessage icon={empty.icon} title={empty.title} text={empty.text} />;
 	}
 
-	const isGrid = viewMode === 'grid';
+	const itemsView: ItemsViewProps = { caption, items: listing.items, actions, extraColumns, sorting, selection, layout: viewMode };
 
 	return (
 		<>
-			{isGrid ? (
-				<NodeGrid items={listing.items} actions={actions} selection={selection} />
-			) : (
-				<div className="card">
-					<NodeTable caption={caption} items={listing.items} actions={actions} extraColumns={extraColumns} sorting={sorting} selection={selection} />
-				</div>
-			)}
+			<ItemsView {...itemsView} />
 			{listing.hasMore && (
 				<div className="list-footer">
 					<button type="button" className="button button-secondary" disabled={listing.isLoadingMore} onClick={listing.loadMore}>
@@ -72,6 +77,26 @@ export default function DriveItems({ caption, listing, actions, extraColumns, so
 				</div>
 			)}
 		</>
+	);
+}
+
+// The items in the picked layout, with the keyboard that moves through them and acts on them.
+function ItemsView({ caption, items, actions, extraColumns, sorting, selection, layout }: ItemsViewProps): ReactElement {
+	const containerRef = useRef<HTMLDivElement>(null);
+	const keyboard: ListKeyboardInput = { items, actions, selection, layout };
+
+	useListKeyboard(containerRef, keyboard);
+
+	return (
+		<div ref={containerRef}>
+			{layout === 'grid' ? (
+				<NodeGrid items={items} actions={actions} selection={selection} />
+			) : (
+				<div className="card">
+					<NodeTable caption={caption} items={items} actions={actions} extraColumns={extraColumns} sorting={sorting} selection={selection} />
+				</div>
+			)}
+		</div>
 	);
 }
 

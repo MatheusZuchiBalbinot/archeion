@@ -18,7 +18,7 @@ import NodeIcon from './NodeIcon';
 import Thumbnail from './Thumbnail';
 import { useFolderDropTarget } from './useFolderDropTarget';
 import { useItemDragSource } from './useItemDragSource';
-import type { Selection } from './useSelection';
+import { changeSelection, type Selection } from './useSelection';
 
 type NodeGridProps = {
 	readonly items: ReadonlyArray<DriveItem>;
@@ -110,14 +110,14 @@ function Tile({ item, actions, selection, now }: TileProps): ReactElement {
 	const details = node.kind === 'file' ? `${formatBytes(node.sizeBytes, locale)} · ${modified}` : modified;
 
 	return (
-		<li className="tile" data-kind={node.kind} data-selected={isSelected ? '' : undefined} {...dragSource} {...dropProps}>
+		<li className="tile" data-node-id={node.id} data-kind={node.kind} data-selected={isSelected ? '' : undefined} {...dragSource} {...dropProps}>
 			{selection !== null && (
 				<input
 					type="checkbox"
 					className="tile-select"
 					aria-label={t('bulk.select', { name: node.name })}
 					checked={isSelected}
-					onChange={() => selection.onToggle(node)}
+					onChange={(event) => changeSelection(event, node, selection)}
 				/>
 			)}
 			{node.kind === 'file' && (

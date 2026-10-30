@@ -18,7 +18,7 @@ import SelectAllCheckbox from './SelectAllCheckbox';
 import SortableHeader, { type TableSorting } from './SortableHeader';
 import { useFolderDropTarget } from './useFolderDropTarget';
 import { useItemDragSource } from './useItemDragSource';
-import type { Selection } from './useSelection';
+import { changeSelection, type Selection } from './useSelection';
 
 type NodeTableProps = {
 	readonly caption: string;
@@ -110,10 +110,15 @@ function NodeRow({ item, actions, extraColumns, selection, now, fullDateFormat }
 	const dropProps = node.kind === 'folder' ? dropTarget : {};
 
 	return (
-		<tr data-selected={isSelected ? '' : undefined} {...dragSource} {...dropProps}>
+		<tr data-node-id={node.id} data-selected={isSelected ? '' : undefined} {...dragSource} {...dropProps}>
 			{selection !== null && (
 				<td className="column-select">
-					<input type="checkbox" aria-label={t('bulk.select', { name: node.name })} checked={isSelected} onChange={() => selection.onToggle(node)} />
+					<input
+						type="checkbox"
+						aria-label={t('bulk.select', { name: node.name })}
+						checked={isSelected}
+						onChange={(event) => changeSelection(event, node, selection)}
+					/>
 				</td>
 			)}
 			<th scope="row">
