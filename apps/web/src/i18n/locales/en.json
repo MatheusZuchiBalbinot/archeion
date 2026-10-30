@@ -226,11 +226,11 @@
 	},
 	"signIn": {
 		"title": "Sign in",
-		"heading": "Your files, kept safe and close at hand.",
-		"intro": "Folders, uploads straight to storage, links that expire and a forgiving trash. Sign in with the account you were invited with.",
+		"heading": "Your files, organized in one place.",
+		"intro": "Folders, uploads straight to storage, links that expire and a forgiving trash.",
 		"action": "Sign in",
 		"failed": "Could not sign in. Try again.",
-		"eyebrow": "Personal drive · Invite only",
+		"eyebrow": "Personal library · Invite only",
 		"hint": "You go through the sign-in page and come back here.",
 		"features": {
 			"title": "What you can do",
@@ -250,6 +250,12 @@
 				"title": "Find it fast.",
 				"detail": "Search with filters, starred, recent and the command palette on Ctrl+K."
 			}
+		},
+		"panelTitle": "Sign in to Archeion",
+		"panelText": "Use the account you were invited with. You type your password on the sign-in page, never here.",
+		"invite": {
+			"title": "No account yet?",
+			"text": "Archeion is invite only: whoever runs it creates your account, and a temporary password arrives by email."
 		}
 	},
 	"folders": {

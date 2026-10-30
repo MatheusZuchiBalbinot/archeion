@@ -226,11 +226,11 @@
 	},
 	"signIn": {
 		"title": "Entrar",
-		"heading": "Seus arquivos, guardados e à mão.",
-		"intro": "Pastas, envios direto para o armazenamento, links com prazo e uma lixeira que perdoa. Entre com a conta que você recebeu por convite.",
+		"heading": "Seus arquivos, organizados em um só lugar.",
+		"intro": "Pastas, envios direto para o armazenamento, links com prazo e uma lixeira que perdoa.",
 		"action": "Entrar",
 		"failed": "Não foi possível entrar. Tente de novo.",
-		"eyebrow": "Drive pessoal · Só por convite",
+		"eyebrow": "Biblioteca pessoal · Só por convite",
 		"hint": "Você passa pela página de login e volta para cá.",
 		"features": {
 			"title": "O que dá para fazer",
@@ -250,6 +250,12 @@
 				"title": "Achar rápido.",
 				"detail": "Busca com filtros, favoritos, recentes e a paleta de comandos no Ctrl+K."
 			}
+		},
+		"panelTitle": "Entrar no Archeion",
+		"panelText": "Use a conta que você recebeu por convite. A senha é digitada na página de login, nunca aqui.",
+		"invite": {
+			"title": "Ainda não tem conta?",
+			"text": "O Archeion é só por convite: quem administra cria a sua conta, e uma senha temporária chega por e-mail."
 		}
 	},
 	"folders": {
