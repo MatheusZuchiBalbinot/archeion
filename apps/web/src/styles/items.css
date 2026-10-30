@@ -7,19 +7,21 @@
 }
 
 .node-table thead th {
-	padding: 0.625rem 1rem;
+	padding: 0.75rem 0.9375rem;
 	border-bottom: 1px solid var(--border);
 	color: var(--faint);
-	font-size: var(--text-xs);
-	font-weight: 500;
+	font-size: var(--text-2xs);
+	font-weight: 600;
+	letter-spacing: 0.06em;
 	text-align: left;
+	text-transform: uppercase;
 	white-space: nowrap;
 }
 
 .node-table tbody th,
 .node-table tbody td {
-	padding: 0.375rem 1rem;
-	border-bottom: 1px solid var(--border);
+	padding: 0.8125rem 0.9375rem;
+	border-bottom: 1px solid var(--border-soft);
 	font-weight: 400;
 	text-align: left;
 	vertical-align: middle;
@@ -30,12 +32,14 @@
 }
 
 .node-table tbody tr:hover > * {
-	background: color-mix(in oklch, var(--surface-2) 70%, transparent);
+	background: var(--surface-hover);
+	transition: background-color var(--duration-base) var(--ease-out);
 }
 
 .node-table .column-numeric {
 	width: 9rem;
-	color: var(--muted);
+	color: var(--faint);
+	font-size: var(--text-xs);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
@@ -91,8 +95,8 @@
 .node-icon {
 	display: grid;
 	place-items: center;
-	width: 2rem;
-	height: 2rem;
+	width: 2.125rem;
+	height: 2.125rem;
 	border-radius: var(--radius-md);
 	background: var(--surface-2);
 	color: var(--muted);

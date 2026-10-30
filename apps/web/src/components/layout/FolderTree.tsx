@@ -35,8 +35,8 @@ type TreeItemProps = {
 	readonly tree: TreeState;
 };
 
-const ICON_SIZE = 17;
-const FOLDER_ICON_SIZE = 15;
+const ICON_SIZE = 16;
+const FOLDER_ICON_SIZE = 14;
 
 /**
  * "My files" with its folders under it, as the known drives show them: each folder opens in place
@@ -73,7 +73,7 @@ export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElem
 			<div className="tree-row">
 				<Link to={ROUTES.home} aria-current={isAtRoot ? 'page' : undefined} {...rootDropTarget}>
 					<FolderClosed size={ICON_SIZE} aria-hidden="true" />
-					{t('folders.rootName')}
+					<span className="tree-name">{t('folders.rootName')}</span>
 				</Link>
 				<IconButton
 					label={t('folderTree.toggle', { name: t('folders.rootName') })}

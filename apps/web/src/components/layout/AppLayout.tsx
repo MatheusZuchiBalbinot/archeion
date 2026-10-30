@@ -1,4 +1,3 @@
-import { Archive } from 'lucide-react';
 import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useMatch } from 'react-router';
@@ -23,7 +22,6 @@ import { useFocusHeadingOnNavigation } from './useFocusHeadingOnNavigation';
 import ViewModeProvider from './ViewModeProvider';
 
 const MAIN_CONTENT_ID = 'main-content';
-const BRAND_ICON_SIZE = 17;
 
 /**
  * Signed in, the drive sits beside a sidebar (New, the views, the space used) under a search bar;
@@ -45,8 +43,11 @@ export default function AppLayout(): ReactElement {
 		<div className="shell" data-layout={user === null ? 'public' : 'app'}>
 			<header className="sidebar">
 				<Link className="brand" to={ROUTES.home}>
+					{/* Three books on a shelf, drawn by the stylesheet. */}
 					<span className="brand-mark" aria-hidden="true">
-						<Archive size={BRAND_ICON_SIZE} strokeWidth={2.25} />
+						<span />
+						<span />
+						<span />
 					</span>
 					<span className="brand-name">{t('app.name')}</span>
 				</Link>

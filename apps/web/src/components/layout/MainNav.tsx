@@ -24,7 +24,7 @@ type NavLinkItemProps = {
 	readonly isCurrent: boolean;
 };
 
-const ICON_SIZE = 17;
+const ICON_SIZE = 16;
 
 /**
  * The views of the drive, in the order the known drives use: the library (the files with their

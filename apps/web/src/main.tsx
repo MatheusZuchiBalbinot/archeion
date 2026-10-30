@@ -5,7 +5,7 @@ import App from '@/app/App';
 import { initI18n } from '@/i18n/i18n';
 import { applyTheme, readStoredTheme } from '@/theme/theme';
 
-import '@fontsource-variable/geist';
+import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/geist-mono';
 import '@/styles/global.css';
 
