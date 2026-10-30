@@ -37,7 +37,7 @@ describe('keyboard shortcuts', () => {
 
 		await screen.findByRole('link', { name: 'Trabalho' });
 		await user.keyboard('?');
-		await user.click(screen.getByRole('checkbox', { name: i18n.t('shortcuts.enable') }));
+		await user.click(screen.getByRole('switch', { name: i18n.t('shortcuts.enable') }));
 		await user.click(screen.getByRole('button', { name: i18n.t('viewer.close') }));
 		await user.keyboard('n');
 
