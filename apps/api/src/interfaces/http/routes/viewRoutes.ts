@@ -11,6 +11,7 @@ import {
 	nodeParamsSchema,
 	nodeSchema,
 	pageQuerySchema,
+	photoPageSchema,
 	searchQuerySchema,
 	storageInsightsSchema,
 	type ContentSearchResult,
@@ -20,6 +21,8 @@ import {
 	type NodeActivity,
 	type NodeDto,
 	type NodeEventDto,
+	type PhotoDto,
+	type PhotoPage,
 	type StorageInsights,
 } from '@archeion/shared';
 
@@ -28,11 +31,12 @@ import type { ListNodeActivity } from '../../../application/activity/listNodeAct
 import type { NodeEvent } from '../../../application/activity/nodeEventLog';
 import type { SetStarred } from '../../../application/nodes/setStarred';
 import type { GetStorageInsights } from '../../../application/views/getStorageInsights';
+import type { ListPhotos } from '../../../application/views/listPhotos';
 import type { ListRecent } from '../../../application/views/listRecent';
 import type { ListShared } from '../../../application/views/listShared';
 import type { ListStarred } from '../../../application/views/listStarred';
 import type { LocatedPage } from '../../../application/views/locatedPage';
-import type { ActivityEntry } from '../../../application/views/nodeViews';
+import type { ActivityEntry, PhotoEntry } from '../../../application/views/nodeViews';
 import type { SearchFileContents } from '../../../application/views/searchFileContents';
 import type { SearchNodes } from '../../../application/views/searchNodes';
 import { toLocatedNodeDto, toNodeDto } from '../nodeDto';
@@ -48,6 +52,7 @@ export type ViewRoutesOptions = {
 	readonly getStorageInsights: GetStorageInsights;
 	readonly listDriveActivity: ListDriveActivity;
 	readonly searchFileContents: SearchFileContents;
+	readonly listPhotos: ListPhotos;
 };
 
 // The routes about one item: its star and its activity.
@@ -87,6 +92,7 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		{ schema: { querystring: pageQuerySchema, response: { 200: driveActivityPageSchema } } },
 		handleDriveActivity,
 	);
+	app.get<PageRoute>(API_PATHS.photos, { schema: { querystring: pageQuerySchema, response: { 200: photoPageSchema } } }, handlePhotos);
 	app.get(API_PATHS.storageInsights, { schema: { response: { 200: storageInsightsSchema } } }, handleStorage);
 
 	async function handleActivity(request: FastifyRequest<StarRoute>): Promise<NodeActivity> {
@@ -94,6 +100,14 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		const events = await options.listNodeActivity({ ownerId, nodeId: request.params.nodeId });
 
 		return { items: events.map(toNodeEventDto) };
+	}
+
+	async function handlePhotos(request: FastifyRequest<PageRoute>): Promise<PhotoPage> {
+		const { id: ownerId } = getCurrentUser(request);
+		const { cursor, limit } = request.query;
+		const page = await options.listPhotos({ ownerId, cursor, limit });
+
+		return { items: page.items.map(toPhotoDto), nextCursor: page.nextCursor };
 	}
 
 	async function handleContentSearch(request: FastifyRequest<ContentSearchRoute>): Promise<ContentSearchResult> {
@@ -150,6 +164,10 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 
 		return toPageDto(await options.searchNodes(searchInput));
 	}
+}
+
+function toPhotoDto(entry: PhotoEntry): PhotoDto {
+	return { item: toLocatedNodeDto(entry), takenAt: entry.takenAt?.toISOString() ?? null };
 }
 
 function toDriveEventDto(entry: ActivityEntry): DriveEvent {

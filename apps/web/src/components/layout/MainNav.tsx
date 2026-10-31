@@ -1,4 +1,4 @@
-import { Clock, History, Link2, Sparkles, Star, Trash2, type LucideIcon } from 'lucide-react';
+import { Clock, History, Images, Link2, Sparkles, Star, Trash2, type LucideIcon } from 'lucide-react';
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
@@ -41,6 +41,7 @@ export default function MainNav(): ReactElement | null {
 
 	const library: ReadonlyArray<NavEntry> = [
 		{ to: ROUTES.recent, label: t('nav.recent'), icon: Clock },
+		{ to: ROUTES.photos, label: t('nav.photos'), icon: Images },
 		{ to: ROUTES.starred, label: t('nav.starred'), icon: Star },
 		{ to: ROUTES.activity, label: t('nav.activity'), icon: History },
 	];

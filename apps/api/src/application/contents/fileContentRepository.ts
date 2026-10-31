@@ -17,7 +17,7 @@ export type FileContentState =
 	{ readonly status: 'unread' } | { readonly status: 'unreadable' | 'failed' } | { readonly status: 'ready'; readonly text: string };
 
 export interface FileContentRepository {
-	// Ready files of these types whose current content was never read, oldest change first, any owner.
+	// Ready files of these types whose current content was never read, newest change first, any owner.
 	listUnread(contentTypes: ReadonlyArray<string>, limit: number): Promise<ReadonlyArray<StoredFile>>;
 	// Replaces what was read from the file before.
 	save(record: ContentRecord): Promise<void>;

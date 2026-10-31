@@ -24,6 +24,7 @@
 		"label": "Main",
 		"trash": "Trash",
 		"recent": "Recent",
+		"photos": "Photos",
 		"starred": "Starred",
 		"activity": "Activity",
 		"shared": "Shared",
@@ -149,7 +150,11 @@
 		"previous": "Previous",
 		"next": "Next",
 		"position": "{{current}} of {{total}}",
-		"close": "Close"
+		"close": "Close",
+		"play": "Slideshow",
+		"pause": "Pause the slideshow",
+		"fullscreen": "Full screen",
+		"exitFullscreen": "Leave full screen"
 	},
 	"editor": {
 		"edit": "Edit",
@@ -578,6 +583,12 @@
 		"description": "What happened to your files and folders, day by day, newest first.",
 		"empty": "Nothing has happened yet.",
 		"emptyHint": "Creating, renaming, moving, restoring, sharing and uploading a new version show here."
+	},
+	"photos": {
+		"title": "Photos",
+		"description": "Your images month by month, by the date they were taken (or uploaded, when the photo does not say).",
+		"empty": "No photos yet.",
+		"emptyHint": "The images you upload show here, by the date they were taken."
 	},
 	"assistant": {
 		"title": "Assistant",

@@ -32,6 +32,7 @@ import type { GetVersionDownloadUrl } from '../../application/versions/getVersio
 import type { ListFileVersions } from '../../application/versions/listFileVersions';
 import type { RestoreFileVersion } from '../../application/versions/restoreFileVersion';
 import type { GetStorageInsights } from '../../application/views/getStorageInsights';
+import type { ListPhotos } from '../../application/views/listPhotos';
 import type { ListRecent } from '../../application/views/listRecent';
 import type { ListShared } from '../../application/views/listShared';
 import type { ListStarred } from '../../application/views/listStarred';
@@ -59,6 +60,7 @@ export type AppServices = {
 	readonly getStorageInsights: GetStorageInsights;
 	readonly listDriveActivity: ListDriveActivity;
 	readonly searchFileContents: SearchFileContents;
+	readonly listPhotos: ListPhotos;
 	readonly respondToAssistant: RespondToAssistant;
 	readonly createUploadLink: CreateUploadLink;
 	readonly listUploadLinks: ListUploadLinks;

@@ -1,5 +1,5 @@
 export type DayGroup<TItem> = {
-	// The local calendar day, as "2026-10-30".
+	// The local calendar day ("2026-10-30") or month ("2026-10").
 	readonly key: string;
 	readonly date: Date;
 	readonly items: ReadonlyArray<TItem>;
@@ -9,9 +9,24 @@ export type DayGroup<TItem> = {
  * Splits items already in time order into runs of the same local calendar day, keeping the order.
  */
 export function groupByDay<TItem>(items: ReadonlyArray<TItem>, dateOf: (item: TItem) => Date): ReadonlyArray<DayGroup<TItem>> {
+	return groupConsecutive(items, dateOf, dayKeyOf);
+}
+
+/**
+ * The same, by local calendar month.
+ */
+export function groupByMonth<TItem>(items: ReadonlyArray<TItem>, dateOf: (item: TItem) => Date): ReadonlyArray<DayGroup<TItem>> {
+	return groupConsecutive(items, dateOf, monthKeyOf);
+}
+
+function groupConsecutive<TItem>(
+	items: ReadonlyArray<TItem>,
+	dateOf: (item: TItem) => Date,
+	keyOf: (date: Date) => string,
+): ReadonlyArray<DayGroup<TItem>> {
 	return items.reduce<ReadonlyArray<DayGroup<TItem>>>((groups, item) => {
 		const date = dateOf(item);
-		const key = dayKeyOf(date);
+		const key = keyOf(date);
 		const last = groups.at(-1);
 
 		if (last?.key !== key) {
@@ -20,6 +35,10 @@ export function groupByDay<TItem>(items: ReadonlyArray<TItem>, dateOf: (item: TI
 
 		return [...groups.slice(0, -1), { ...last, items: [...last.items, item] }];
 	}, []);
+}
+
+function monthKeyOf(date: Date): string {
+	return dayKeyOf(date).slice(0, '2026-10'.length);
 }
 
 function dayKeyOf(date: Date): string {

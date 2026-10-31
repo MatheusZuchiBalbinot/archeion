@@ -15,6 +15,7 @@ import type {
 	FolderSpace,
 	LocatedEntry,
 	NodeViews,
+	PhotoEntry,
 	SearchViewQuery,
 	TimeSortKey,
 	ViewQuery,
@@ -78,6 +79,7 @@ export function createNodeViews(database: Database): NodeViews {
 		listShared,
 		search,
 		searchContent,
+		listPhotos,
 		listActivity,
 		listLargestFiles,
 		listStaleFiles,
@@ -156,6 +158,31 @@ export function createNodeViews(database: Database): NodeViews {
 			.limit(query.limit);
 
 		return rows.map(toContentMatch);
+	}
+
+	async function listPhotos(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<PhotoEntry>> {
+		const shownAt = sql`coalesce(${fileContents.takenAt}, ${nodes.createdAt})`;
+		const isAfterCursor =
+			query.after === null ? undefined : sql`(${shownAt}, ${nodes.id}) < (${query.after.at.toISOString()}::timestamptz, ${query.after.id}::uuid)`;
+		const isCurrentContent = and(eq(fileContents.nodeId, nodes.id), eq(fileContents.storageKey, nodes.storageKey));
+		const rows = await database
+			.select({ ...locatedColumns, takenAt: fileContents.takenAt, shownAt: sql<Date>`${shownAt}`.mapWith(nodes.createdAt) })
+			.from(nodes)
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.leftJoin(fileContents, isCurrentContent)
+			.where(
+				and(
+					eq(nodes.ownerId, query.ownerId),
+					eq(nodes.kind, 'file'),
+					isVisible,
+					sql`${nodes.contentType} like ${IMAGE_TYPE_PREFIX + '%'}`,
+					isAfterCursor,
+				),
+			)
+			.orderBy(desc(shownAt), desc(nodes.id))
+			.limit(query.limit);
+
+		return rows.map(toPhotoEntry);
 	}
 
 	async function listActivity(query: ViewQuery<ActivitySortKey>): Promise<ReadonlyArray<ActivityEntry>> {
@@ -330,6 +357,10 @@ function subtreeOf(ownerId: UserId, scope: Extract<ContentScope, { kind: 'folder
 
 function toContentMatch(row: LocatedRow & { readonly snippet: string }): ContentMatch {
 	return { ...toLocatedEntry(row, null), snippet: splitHighlights(row.snippet) };
+}
+
+function toPhotoEntry(row: LocatedRow & { readonly takenAt: Date | null; readonly shownAt: Date }): PhotoEntry {
+	return { ...toLocatedEntry(row, { at: row.shownAt, id: toNodeId(row.id) }), takenAt: row.takenAt };
 }
 
 function toActivityEntry(row: ActivityRow): ActivityEntry {

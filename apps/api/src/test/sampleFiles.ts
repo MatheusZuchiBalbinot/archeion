@@ -124,6 +124,25 @@ export function pdfWithPages(pages: ReadonlyArray<string>): Uint8Array {
 	return bytesOf(body);
 }
 
+// A JPEG whose EXIF says when it was taken ("2019:07:14 10:30:00" style): an APP1 segment with a
+// little-endian TIFF header, IFD0 pointing at the EXIF IFD, and DateTimeOriginal (0x9003) in it.
+export function jpegTakenAt(exifDate: string): Uint8Array {
+	const date = [...Buffer.from(`${exifDate}\0`, 'ascii')];
+	const exifIfdAt = 26;
+	const dateAt = 44;
+	const tiff = [
+		...[0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00],
+		...[0x01, 0x00, 0x69, 0x87, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, exifIfdAt, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+		...[0x01, 0x00, 0x03, 0x90, 0x02, 0x00, date.length, 0x00, 0x00, 0x00, dateAt, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+		...date,
+	];
+	const exifHeader = [...Buffer.from('Exif\0\0', 'ascii')];
+	const segmentLength = 2 + exifHeader.length + tiff.length;
+	const [, , ...afterStart] = SAMPLE_FILES.jpeg;
+
+	return Uint8Array.from([0xff, 0xd8, 0xff, 0xe1, segmentLength >> 8, segmentLength & 0xff, ...exifHeader, ...tiff, ...afterStart]);
+}
+
 // A Word document whose body has these paragraphs, as the content index reads them.
 export function wordDocumentWith(paragraphs: ReadonlyArray<string>): Uint8Array {
 	const body = paragraphs.map((paragraph) => `<w:p><w:r><w:t>${paragraph}</w:t></w:r></w:p>`).join('');

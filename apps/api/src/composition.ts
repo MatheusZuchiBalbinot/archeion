@@ -40,6 +40,7 @@ import { buildGetVersionDownloadUrl } from './application/versions/getVersionDow
 import { buildListFileVersions } from './application/versions/listFileVersions';
 import { buildRestoreFileVersion } from './application/versions/restoreFileVersion';
 import { buildGetStorageInsights } from './application/views/getStorageInsights';
+import { buildListPhotos } from './application/views/listPhotos';
 import { buildListRecent } from './application/views/listRecent';
 import { buildListShared } from './application/views/listShared';
 import { buildListStarred } from './application/views/listStarred';
@@ -128,6 +129,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		getStorageInsights: buildGetStorageInsights(views),
 		listDriveActivity: buildListDriveActivity(views),
 		searchFileContents: buildSearchFileContents(views),
+		listPhotos: buildListPhotos(views),
 		listFileVersions: buildListFileVersions(versions),
 		getVersionDownloadUrl: buildGetVersionDownloadUrl({ versions, signer }),
 		restoreFileVersion: buildRestoreFileVersion({ versions, events }),

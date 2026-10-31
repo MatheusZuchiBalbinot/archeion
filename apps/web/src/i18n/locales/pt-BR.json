@@ -24,6 +24,7 @@
 		"label": "Principal",
 		"trash": "Lixeira",
 		"recent": "Recentes",
+		"photos": "Fotos",
 		"starred": "Favoritos",
 		"activity": "Atividade",
 		"shared": "Compartilhados",
@@ -149,7 +150,11 @@
 		"previous": "Anterior",
 		"next": "Próxima",
 		"position": "{{current}} de {{total}}",
-		"close": "Fechar"
+		"close": "Fechar",
+		"play": "Apresentação",
+		"pause": "Pausar a apresentação",
+		"fullscreen": "Tela cheia",
+		"exitFullscreen": "Sair da tela cheia"
 	},
 	"editor": {
 		"edit": "Editar",
@@ -578,6 +583,12 @@
 		"description": "O que aconteceu nos seus arquivos e pastas, dia a dia, do mais recente para o mais antigo.",
 		"empty": "Nada aconteceu ainda.",
 		"emptyHint": "Criar, renomear, mover, restaurar, compartilhar e enviar uma versão nova aparecem aqui."
+	},
+	"photos": {
+		"title": "Fotos",
+		"description": "Suas imagens mês a mês, pela data em que foram tiradas (ou enviadas, quando a foto não diz).",
+		"empty": "Nenhuma foto ainda.",
+		"emptyHint": "As imagens que você enviar aparecem aqui, organizadas pela data em que foram tiradas."
 	},
 	"assistant": {
 		"title": "Assistente",

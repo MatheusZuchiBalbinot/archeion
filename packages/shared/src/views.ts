@@ -101,3 +101,13 @@ export const contentMatchSchema = z.object({ item: locatedNodeSchema, snippet: z
 
 // The best matches only, a short list: refining the words beats paging through text matches.
 export const contentSearchResultSchema = z.object({ items: z.array(contentMatchSchema) });
+
+export type PhotoDto = z.infer<typeof photoSchema>;
+
+export type PhotoPage = z.infer<typeof photoPageSchema>;
+
+// An image of the drive, with the date it was taken when its EXIF says so.
+export const photoSchema = z.object({ item: locatedNodeSchema, takenAt: z.iso.datetime().nullable() });
+
+// Newest first by the date taken (or, without one, the date it was uploaded), a page at a time.
+export const photoPageSchema = z.object({ items: z.array(photoSchema), nextCursor: z.string().nullable() });

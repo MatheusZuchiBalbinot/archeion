@@ -6,12 +6,14 @@ import {
 	locatedNodePageSchema,
 	nodeActivitySchema,
 	nodeSchema,
+	photoPageSchema,
 	storageInsightsSchema,
 	type ContentSearchResult,
 	type DriveActivityPage,
 	type LocatedNodePage,
 	type NodeActivity,
 	type NodeDto,
+	type PhotoPage,
 	type SearchType,
 	type StorageInsights,
 } from '@archeion/shared';
@@ -57,6 +59,10 @@ export function getNodeActivity(nodeId: string): Promise<ApiResult<NodeActivity>
 
 export function searchContent(text: string): Promise<ApiResult<ContentSearchResult>> {
 	return getJson(API_PATHS.searchContent, contentSearchResultSchema, { q: text });
+}
+
+export function listPhotos(cursor: string | null): Promise<ApiResult<PhotoPage>> {
+	return getJson(API_PATHS.photos, photoPageSchema, pageQuery(cursor));
 }
 
 export function listDriveActivity(cursor: string | null): Promise<ApiResult<DriveActivityPage>> {

@@ -69,6 +69,12 @@ export type ContentMatch = LocatedEntry<null> & {
 	readonly snippet: ReadonlyArray<HighlightPart>;
 };
 
+// An image with the date it was taken (null when its EXIF has none); sorted by that date, or the
+// upload's when there is none.
+export type PhotoEntry = LocatedEntry<TimeSortKey> & {
+	readonly takenAt: Date | null;
+};
+
 export type SearchViewQuery = ViewQuery<NodeSortKey> & {
 	readonly text: string;
 	readonly type: SearchType | null;
@@ -87,6 +93,8 @@ export interface NodeViews {
 	listShared(query: ViewQuery<NodeSortKey>): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
 	// Folders and files whose name contains the text, ignoring case, folders first and by name.
 	search(query: SearchViewQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
+	// The owner's images, newest first by the date taken or uploaded.
+	listPhotos(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<PhotoEntry>>;
 	// What happened to the owner's items, newest first; items in the trash are left out.
 	listActivity(query: ViewQuery<ActivitySortKey>): Promise<ReadonlyArray<ActivityEntry>>;
 	// Files whose read text matches, best match first; only text read from their current content.

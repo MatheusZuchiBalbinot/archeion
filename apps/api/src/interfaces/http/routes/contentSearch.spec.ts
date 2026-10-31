@@ -1,11 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, contentSearchResultSchema, createdShareLinkSchema, fillApiPath, type ContentSearchResult } from '@archeion/shared';
+import {
+	API_PATHS,
+	contentSearchResultSchema,
+	createdShareLinkSchema,
+	fillApiPath,
+	photoPageSchema,
+	type ContentSearchResult,
+} from '@archeion/shared';
 
 import { buildStartupTasks, type StartupTasks } from '../../../composition';
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
-import { pdfWithPages, SAMPLE_FILES, wordDocumentWith } from '../../../test/sampleFiles';
+import { jpegTakenAt, pdfWithPages, SAMPLE_FILES, wordDocumentWith } from '../../../test/sampleFiles';
 import { createScriptedAssistant, type ScriptedToolCall } from '../../../test/scriptedAssistantModel';
 
 const RESIGNATION = 'Venho por meio desta comunicar meu pedido de demissão a partir de 30 de novembro.';
@@ -140,6 +147,23 @@ describe('looking inside files', () => {
 		expect(firstPart).toContain(RESIGNATION);
 		expect(firstPart).toContain('<file_content>');
 		expect(pastTheEnd).toContain('has only 1 part');
+	});
+
+	it('lists the photos by the date they were taken, read from their EXIF, and pages through them', async () => {
+		const { ana } = await start();
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'praia.jpg', jpegTakenAt('2019:07:14 10:30:00'));
+		await actions.uploadFile(ana, ana.rootFolderId, 'print.png', SAMPLE_FILES.png);
+		await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text);
+		await indexAll();
+
+		const first = photoPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.photos}?limit=1`)).json());
+		const second = photoPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.photos}?limit=1&cursor=${first.nextCursor ?? ''}`)).json());
+
+		expect(first.items.map((photo) => [photo.item.node.name, photo.takenAt])).toEqual([['print.png', null]]);
+		expect(second.items[0]?.item.node.name).toBe('praia.jpg');
+		expect(second.items[0]?.takenAt?.startsWith('2019-07-14')).toBe(true);
+		expect(second.nextCursor).toBeNull();
 	});
 
 	it('marks what it cannot read, so the round does not try it again', async () => {

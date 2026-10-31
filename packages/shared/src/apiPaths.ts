@@ -41,6 +41,7 @@ export const API_PATHS = {
 	publicShareAccess: '/api/public/shares/:token/access',
 	storageInsights: '/api/me/storage',
 	activity: '/api/activity',
+	photos: '/api/photos',
 	assistantMessages: '/api/assistant/messages',
 } as const;
 

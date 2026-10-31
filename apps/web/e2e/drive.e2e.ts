@@ -11,6 +11,8 @@ const EMAIL = 'ana@example.com';
 const PASSWORD = 'password';
 const PDF = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
 const DIALOG_TAB_PRESSES = 8;
+// A real one-pixel PNG: the upload check reads its signature.
+const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 // The local database keeps what earlier runs made: every name carries this run's mark.
 function unique(name: string): string {
@@ -165,17 +167,11 @@ test('finds a file by a word inside it, once the indexer has read it', async ({ 
 		.setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(`Lembrete: ${word} na terça.`) });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 
-	// The API reads new files a few seconds after they arrive.
-	await expect
-		.poll(
-			async () => {
-				await page.goto(`/search?q=${encodeURIComponent(word)}`);
-
-				return page.getByRole('region', { name: /Encontrado dentro de/ }).count();
-			},
-			{ timeout: 20_000, intervals: [1000] },
-		)
-		.toBe(1);
+	// The API reads new files a few seconds after they arrive: search again until it has.
+	await expect(async () => {
+		await page.goto(`/search?q=${encodeURIComponent(word)}`);
+		await expect(page.getByRole('region', { name: /Encontrado dentro de/ })).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 25_000 });
 	await expect(page.locator('mark', { hasText: word })).toBeVisible();
 });
 
@@ -243,13 +239,14 @@ test('opens the actions of an item from the keyboard and gives focus back to the
 	await page.keyboard.press('Enter');
 	await expect(menu.getByRole('button', { name: 'Detalhes', exact: true })).toBeFocused();
 	await page.keyboard.press('ArrowDown');
-	await expect(menu.getByRole('button', { name: 'Cor da pasta', exact: true })).toBeFocused();
+	await expect(menu.getByRole('button', { name: 'Pedir arquivos', exact: true })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 	await expect(trigger).toBeFocused();
 
-	// Details, color, star, then Rename: the fourth action.
+	// Details, request files, color, star, then Rename: the fifth action.
 	await page.keyboard.press('Enter');
+	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
@@ -418,6 +415,24 @@ test('edits a Markdown file in the browser and compares the version it replaced'
 	await expect(diff.getByText('+1 linha')).toBeVisible();
 	await expect(diff.getByRole('cell', { name: '- Sintra' })).toBeVisible();
 	expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+});
+
+test('shows images as photos, month by month, and opens them in the viewer', async ({ page }) => {
+	const name = `${unique('foto')}.png`;
+
+	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({ name, mimeType: 'image/png', buffer: ONE_PIXEL_PNG });
+	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
+	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Fotos' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Fotos' })).toBeVisible();
+
+	for (const colorScheme of ['light', 'dark'] as const) {
+		await page.emulateMedia({ colorScheme });
+		expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+	}
+
+	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
+	await expect(page.getByRole('dialog', { name })).toBeVisible();
+	await expect(page.getByRole('dialog', { name }).getByRole('button', { name: 'Tela cheia' })).toBeVisible();
 });
 
 test('restores from the trash through the conflict dialog', async ({ page }) => {

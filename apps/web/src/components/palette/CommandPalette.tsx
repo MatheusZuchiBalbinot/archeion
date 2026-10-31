@@ -5,6 +5,7 @@ import {
 	FolderClosed,
 	HardDrive,
 	History,
+	Images,
 	Keyboard,
 	LayoutGrid,
 	Link2,
@@ -84,6 +85,7 @@ export default function CommandPalette({ onClose }: CommandPaletteProps): ReactE
 	const fixed: ReadonlyArray<Command> = [
 		{ key: 'home', label: t('folders.rootName'), icon: FolderClosed, run: go(ROUTES.home) },
 		{ key: 'recent', label: t('nav.recent'), icon: Clock, run: go(ROUTES.recent) },
+		{ key: 'photos', label: t('nav.photos'), icon: Images, run: go(ROUTES.photos) },
 		{ key: 'starred', label: t('nav.starred'), icon: Star, run: go(ROUTES.starred) },
 		{ key: 'activity', label: t('nav.activity'), icon: History, run: go(ROUTES.activity) },
 		{ key: 'assistant', label: t('nav.assistant'), icon: Sparkles, run: go(ROUTES.assistant) },

@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, Download, PencilLine, X } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { ChevronLeft, ChevronRight, Download, Maximize, Minimize, Pause, PencilLine, Play, X } from 'lucide-react';
+import { useState, type MouseEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
@@ -16,6 +16,9 @@ import PreviewContent from './PreviewContent';
 import { previewSourceOf } from './previewSource';
 import { useArrowKeys } from './useArrowKeys';
 import { TEXT_PREVIEW_MAX_BYTES } from './useFileContent';
+import { useFullscreen } from './useFullscreen';
+import { useSlideshow } from './useSlideshow';
+import { useSwipe } from './useSwipe';
 
 type FilePreviewProps = {
 	// The files of the page, in its order, and the one to open on.
@@ -23,6 +26,13 @@ type FilePreviewProps = {
 	readonly startIndex: number;
 	readonly onDownload: (file: FileDto) => void;
 	readonly onClose: () => void;
+};
+
+const FULLSCREEN_ICON_SIZE = 16;
+
+type FullscreenButtonProps = {
+	readonly isFullscreen: boolean;
+	readonly onToggle: (event: MouseEvent<HTMLButtonElement>) => void;
 };
 
 /**
@@ -40,6 +50,8 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 	const [isDirty, setIsDirty] = useState(false);
 	// Where the person wanted to go while the editor had changes, until they confirm or stay.
 	const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null);
+	const [isPlaying, setIsPlaying] = useState(false);
+	const fullscreen = useFullscreen();
 	const listed = files[index];
 	const file = listed === undefined ? undefined : (savedFiles.get(listed.id) ?? listed);
 	const hasPrevious = index > 0;
@@ -84,10 +96,31 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 		showToast({ tone: 'success', message: t('editor.saved', { name: saved.name }) });
 	}
 
+	// The slideshow stops at the last file rather than starting over.
+	function playNext(): void {
+		if (index >= files.length - 1) {
+			setIsPlaying(false);
+
+			return;
+		}
+
+		goTo(index + 1);
+	}
+
+	function toggleFullscreen(event: MouseEvent<HTMLButtonElement>): void {
+		fullscreen.toggle(event.currentTarget, 'dialog');
+	}
+
 	useArrowKeys(
 		() => goTo(index - 1),
 		() => goTo(index + 1),
 	);
+	useSwipe(
+		'.preview-stage',
+		() => goTo(index - 1),
+		() => goTo(index + 1),
+	);
+	useSlideshow(isPlaying && !isEditing, String(index), playNext);
 
 	if (file === undefined) {
 		return null;
@@ -107,6 +140,15 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 							<span className="preview-toolbar-divider" aria-hidden="true" />
 						</>
 					)}
+					{kind === 'image' && files.length > 1 && (
+						<IconButton
+							label={t(isPlaying ? 'viewer.pause' : 'viewer.play')}
+							icon={isPlaying ? Pause : Play}
+							isPressed={isPlaying}
+							onClick={() => setIsPlaying(!isPlaying)}
+						/>
+					)}
+					{kind === 'image' && <FullscreenButton isFullscreen={fullscreen.isFullscreen} onToggle={toggleFullscreen} />}
 					{isEditable && !isEditing && <IconButton label={t('editor.edit')} icon={PencilLine} onClick={() => setIsEditing(true)} />}
 					<IconButton label={t('folders.download')} icon={Download} onClick={() => onDownload(file)} />
 					<IconButton label={t('viewer.close')} icon={X} onClick={() => leave(onClose)} />
@@ -136,5 +178,25 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 				</ConfirmDialog>
 			)}
 		</>
+	);
+}
+
+// The one icon button that needs its click event: full screen applies to the dialog around it.
+function FullscreenButton({ isFullscreen, onToggle }: FullscreenButtonProps): ReactElement {
+	const { t } = useTranslation();
+	const label = t(isFullscreen ? 'viewer.exitFullscreen' : 'viewer.fullscreen');
+	const Icon = isFullscreen ? Minimize : Maximize;
+
+	return (
+		<button
+			type="button"
+			className="button button-quiet button-icon"
+			aria-label={label}
+			data-tooltip={label}
+			aria-pressed={isFullscreen}
+			onClick={onToggle}
+		>
+			<Icon size={FULLSCREEN_ICON_SIZE} aria-hidden="true" />
+		</button>
 	);
 }

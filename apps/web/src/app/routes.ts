@@ -13,6 +13,7 @@ export const ROUTES = {
 	search: '/search',
 	storage: '/storage',
 	activity: '/activity',
+	photos: '/photos',
 	assistant: '/assistant',
 	share: WEB_ROUTES.share,
 	// The public page of an upload link, where someone without an account sends files.

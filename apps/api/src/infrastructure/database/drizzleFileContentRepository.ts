@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 
 import type { NodeId, UserId } from '@archeion/shared';
 
@@ -20,7 +20,8 @@ export function createFileContentRepository(database: Database): FileContentRepo
 			.from(nodes)
 			.leftJoin(fileContents, eq(fileContents.nodeId, nodes.id))
 			.where(and(eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isNull(nodes.deletedAt), inArray(nodes.contentType, [...contentTypes]), isUnread))
-			.orderBy(asc(nodes.updatedAt), asc(nodes.id))
+			// Newest first: a file just uploaded is searched for now, the backlog can wait.
+			.orderBy(desc(nodes.updatedAt), desc(nodes.id))
 			.limit(limit);
 
 		return rows.map(toStoredFile);
