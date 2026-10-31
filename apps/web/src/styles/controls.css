@@ -18,19 +18,31 @@
 	text-decoration: none;
 	cursor: pointer;
 	transition:
-		background-color var(--duration-fast) var(--ease-out),
-		border-color var(--duration-fast) var(--ease-out),
-		transform var(--duration-fast) var(--ease-out);
+		background-color var(--duration-base) var(--ease-out),
+		border-color var(--duration-base) var(--ease-out),
+		color var(--duration-base) var(--ease-out),
+		box-shadow var(--duration-base) var(--ease-out),
+		transform var(--duration-slow) var(--ease-spring);
 }
 
+/* The main action rises a pixel toward the pointer and glows in its color; any button sinks a
+   little under the press and springs back on release. */
 .button:hover:not(:disabled) {
 	border-color: var(--primary-hover);
 	background: var(--primary-hover);
+	box-shadow: 0 6px 18px var(--primary-glow);
+	transform: translateY(-1px);
 }
 
 .button:active:not(:disabled) {
 	background: var(--primary-active);
-	transform: scale(0.98);
+	box-shadow: none;
+	transform: translateY(0) scale(0.97);
+	transition-duration: var(--duration-fast);
+}
+
+.button svg {
+	transition: transform var(--duration-slow) var(--ease-spring);
 }
 
 .button:disabled {
@@ -50,6 +62,7 @@
 .button-secondary:hover:not(:disabled) {
 	border-color: var(--border-strong);
 	background: var(--hover-wash);
+	box-shadow: none;
 }
 
 .button-secondary:active:not(:disabled) {
@@ -66,7 +79,14 @@
 .button-quiet:hover:not(:disabled) {
 	border-color: transparent;
 	background: var(--surface-hover);
+	box-shadow: none;
 	color: var(--fg);
+	transform: none;
+}
+
+.button-secondary:active:not(:disabled),
+.button-quiet:active:not(:disabled) {
+	transform: scale(0.96);
 }
 
 .button-quiet:active:not(:disabled) {
@@ -82,6 +102,7 @@
 .button-danger:hover:not(:disabled) {
 	border-color: var(--danger-hover);
 	background: var(--danger-hover);
+	box-shadow: 0 6px 18px color-mix(in oklab, var(--danger) 22%, transparent);
 }
 
 .button-danger:active:not(:disabled) {
@@ -131,12 +152,29 @@
 	opacity: 0;
 	visibility: hidden;
 	pointer-events: none;
-	transition: opacity var(--duration-fast) var(--ease-out);
+	transform: translateY(3px) scale(0.96);
+	transform-origin: bottom right;
+	/* Leaving: at once, and hidden only once it has faded. */
+	transition:
+		opacity var(--duration-fast) var(--ease-in),
+		transform var(--duration-fast) var(--ease-in),
+		visibility 0s linear var(--duration-fast);
 }
 
+/* Under the pointer it waits a moment, so sweeping across a row of icons does not flash a name over
+   each; from the keyboard it shows at once. */
 [data-tooltip]:is(:hover, :focus-visible):not([aria-expanded='true'], [data-tooltip-dismissed])::after {
 	opacity: 1;
 	visibility: visible;
+	transform: none;
+	transition:
+		opacity var(--duration-base) var(--ease-out) 350ms,
+		transform var(--duration-slow) var(--ease-spring) 350ms,
+		visibility 0s linear 350ms;
+}
+
+[data-tooltip]:focus-visible:not([aria-expanded='true'], [data-tooltip-dismissed])::after {
+	transition-delay: 0s;
 }
 
 /* Forms */
@@ -261,7 +299,7 @@ input[type='checkbox']::before {
 	border-bottom: 2px solid var(--primary-fg);
 	border-left: 2px solid var(--primary-fg);
 	transform: translateY(-0.0625rem) rotate(-45deg) scale(0);
-	transition: transform var(--duration-fast) var(--ease-out);
+	transition: transform var(--duration-slow) var(--ease-spring);
 }
 
 input[type='checkbox']:hover {

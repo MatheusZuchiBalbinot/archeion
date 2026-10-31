@@ -339,3 +339,24 @@
 	font-family: var(--font-mono);
 	font-size: var(--text-xs);
 }
+
+/* A page arriving fades up a few pixels, so moving between views reads as a change of place rather
+   than a flicker. Its blocks come one after another, a beat apart. */
+.app-main > * {
+	animation: page-in var(--duration-slow) var(--ease-out) backwards;
+}
+
+.app-main > :nth-child(2) {
+	animation-delay: 30ms;
+}
+
+.app-main > :nth-child(n + 3) {
+	animation-delay: 60ms;
+}
+
+@keyframes page-in {
+	from {
+		opacity: 0;
+		transform: translateY(0.375rem);
+	}
+}

@@ -7,7 +7,8 @@ import IconButton from '@/components/ui/IconButton';
 import { ToastContext, type ToastAction, type ToastInput } from './toastContext';
 import { useAutoDismiss } from './useAutoDismiss';
 
-type Toast = ToastInput & { readonly id: number };
+// A toast leaving plays its way out before it is removed.
+type Toast = ToastInput & { readonly id: number; readonly isLeaving: boolean };
 
 type ToastItemProps = {
 	readonly toast: Toast;
@@ -18,6 +19,8 @@ const MAX_VISIBLE_TOASTS = 3;
 // Successes fade after a while; errors stay until the person closes them.
 const SUCCESS_DURATION_MS = 6000;
 const TONE_ICON_SIZE = 18;
+// As long as the way out in toasts.css (--duration-slow).
+const TOAST_EXIT_MS = 240;
 
 export default function ToastProvider({ children }: { readonly children: ReactNode }): ReactElement {
 	const [toasts, setToasts] = useState<ReadonlyArray<Toast>>([]);
@@ -27,11 +30,13 @@ export default function ToastProvider({ children }: { readonly children: ReactNo
 		const id = nextIdRef.current;
 
 		nextIdRef.current += 1;
-		setToasts((current) => [...current, { ...toast, id }].slice(-MAX_VISIBLE_TOASTS));
+		setToasts((current) => [...current, { ...toast, id, isLeaving: false }].slice(-MAX_VISIBLE_TOASTS));
 	}, []);
 
 	const dismissToast = useCallback((id: number) => {
-		setToasts((current) => current.filter((toast) => toast.id !== id));
+		setToasts((current) => current.map((toast) => (toast.id === id ? { ...toast, isLeaving: true } : toast)));
+		// After the toast's way out; the provider lives as long as the app, so nothing to cancel.
+		setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), TOAST_EXIT_MS);
 	}, []);
 
 	// Stable, so components can call showToast from effects without re-running them.
@@ -75,15 +80,18 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 	}
 
 	return (
-		<div className={`toast toast-${toast.tone}`}>
-			<ToneIcon size={TONE_ICON_SIZE} aria-hidden="true" />
-			<p>{toast.message}</p>
-			{toast.action !== undefined && (
-				<button type="button" className="button button-quiet toast-action" onClick={() => runAction(toast.action)}>
-					{toast.action.label}
-				</button>
-			)}
-			<IconButton label={t('toast.dismiss')} icon={X} onClick={() => onDismiss(toast.id)} />
+		<div className="toast-item" data-leaving={toast.isLeaving ? '' : undefined}>
+			<div className={`toast toast-${toast.tone}`}>
+				<ToneIcon size={TONE_ICON_SIZE} aria-hidden="true" />
+				<p>{toast.message}</p>
+				{toast.action !== undefined && (
+					<button type="button" className="button button-quiet toast-action" onClick={() => runAction(toast.action)}>
+						{toast.action.label}
+					</button>
+				)}
+				<IconButton label={t('toast.dismiss')} icon={X} onClick={() => onDismiss(toast.id)} />
+				{delayMs !== null && <span className="toast-timer" style={{ animationDuration: `${String(delayMs)}ms` }} aria-hidden="true" />}
+			</div>
 		</div>
 	);
 }

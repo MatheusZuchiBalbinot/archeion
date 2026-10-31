@@ -83,17 +83,33 @@
 	display: inline-flex;
 	gap: 0.125rem;
 	opacity: 0;
-	transition: opacity var(--duration-fast) var(--ease-out);
+	transform: translateX(0.25rem);
+	transition:
+		opacity var(--duration-base) var(--ease-out),
+		transform var(--duration-base) var(--ease-out);
 }
 
 tr:hover .row-quick,
 tr:focus-within .row-quick {
 	opacity: 1;
+	transform: none;
 }
 
 /* A favorite keeps its star in view; the badge next to the name would only repeat it. */
 .row-quick[data-starred] {
 	opacity: 1;
+	transform: none;
+}
+
+/* Starring pops the star, so the click is felt where the eye already is. */
+.row-quick .button-icon[aria-pressed='true'] svg {
+	animation: star-pop var(--duration-slow) var(--ease-spring);
+}
+
+@keyframes star-pop {
+	40% {
+		transform: scale(1.3) rotate(-8deg);
+	}
 }
 
 .row-quick[data-starred] .button-icon:not([aria-pressed='true']) {
