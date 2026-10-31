@@ -3,9 +3,10 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, locatedNodeSchema, type PhotoDto } from '@archeion/shared';
+import { API_PATHS, fillApiPath, locatedNodeSchema, type PhotoDto } from '@archeion/shared';
 
 import { ROUTES } from '@/app/routes';
+import { STORAGE_KEYS } from '@/app/storageKeys';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, file, mockApi, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
@@ -53,5 +54,57 @@ describe('PhotosPage', () => {
 		renderRoute(ROUTES.photos);
 
 		expect(await screen.findByText(i18n.t('photos.empty'))).toBeDefined();
+	});
+
+	it('groups by year, changes shape and size, and remembers each choice', async () => {
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.photos}`]: () => okResponse({ items: [BEACH, MOUNTAIN], nextCursor: null }),
+		});
+		renderRoute(ROUTES.photos);
+
+		const user = userEvent.setup();
+
+		await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.jpg' }) });
+		await user.click(screen.getByRole('combobox', { name: i18n.t('photos.grouping.label') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('photos.grouping.year') }));
+
+		const year = screen.getByRole('region', { name: `2019${i18n.t('photos.count', { count: 2 })}` });
+
+		expect(within(year).getAllByRole('listitem')).toHaveLength(2);
+		await user.click(screen.getByRole('button', { name: i18n.t('photos.layout.original') }));
+		await user.click(screen.getByRole('button', { name: i18n.t('photos.size.larger') }));
+
+		expect(screen.getByRole('button', { name: i18n.t('photos.size.larger') }).hasAttribute('disabled')).toBe(true);
+		expect(localStorage.getItem(STORAGE_KEYS.photoGrouping)).toBe('year');
+		expect(localStorage.getItem(STORAGE_KEYS.photoLayout)).toBe('original');
+		expect(localStorage.getItem(STORAGE_KEYS.photoSize)).toBe('large');
+	});
+
+	it('shows a photo’s details, with the date it was taken, from its own button', async () => {
+		const details = {
+			kind: 'file',
+			contentType: 'image/jpeg',
+			versionCount: 0,
+			activeLinkCount: 0,
+			content: { status: 'ready', excerpt: '', wordCount: 0, pageCount: null, slideCount: null, takenAt: '2019-07-14T10:30:00.000Z' },
+		};
+
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.photos}`]: () => okResponse({ items: [BEACH, MOUNTAIN], nextCursor: null }),
+			[`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: BEACH.item.node.id })}`]: () => okResponse(details),
+		});
+		renderRoute(ROUTES.photos);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('photos.detailsOf', { name: 'praia.jpg' }) }));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+
+		expect(within(panel).getByRole('heading', { level: 3, name: 'praia.jpg' })).toBeDefined();
+		expect(await within(panel).findByText(i18n.t('details.facts.takenAt'))).toBeDefined();
+		await expectNoAxeViolations();
 	});
 });

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { groupByDay } from './dayGroups';
+import { groupByDay, groupByYear } from './dayGroups';
 
 describe('groupByDay', () => {
 	it('puts the items of one local day together, in the order given', () => {
@@ -28,5 +28,18 @@ describe('groupByDay', () => {
 				expect(new Set(groups.map((group) => group.key)).size).toBe(groups.length);
 			}),
 		);
+	});
+});
+
+describe('groupByYear', () => {
+	it('puts the items of one calendar year together, in the order given', () => {
+		const items = [new Date(2026, 0, 2), new Date(2026, 11, 31), new Date(2025, 6, 14), new Date(2024, 1, 1)];
+		const groups = groupByYear(items, (date) => date);
+
+		expect(groups.map((group) => [group.key, group.items.length])).toEqual([
+			['2026', 2],
+			['2025', 1],
+			['2024', 1],
+		]);
 	});
 });

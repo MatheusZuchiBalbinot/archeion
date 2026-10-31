@@ -648,8 +648,18 @@
 	user-select: none;
 }
 
-.zoomable-image[data-zoomed] .zoomable-image-area {
+/* The magnifier only over the photo itself, which a double click zooms; zoomed, the photo is
+   dragged around; the stage around it keeps the ordinary pointer. */
+.zoomable-image img {
+	cursor: zoom-in;
+}
+
+.zoomable-image[data-zoomed] img {
 	cursor: grab;
+}
+
+.zoomable-image[data-zoomed] img:active {
+	cursor: grabbing;
 }
 
 .zoomable-image-controls {

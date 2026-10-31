@@ -668,7 +668,26 @@
 		"title": "Photos",
 		"description": "Your images month by month, by the date they were taken (or uploaded, when the photo does not say).",
 		"empty": "No photos yet.",
-		"emptyHint": "The images you upload show here, by the date they were taken."
+		"emptyHint": "The images you upload show here, by the date they were taken.",
+		"grouping": {
+			"label": "Group",
+			"day": "By day",
+			"month": "By month",
+			"year": "By year"
+		},
+		"layout": {
+			"label": "Photo shape",
+			"square": "Square",
+			"original": "Original shape"
+		},
+		"size": {
+			"label": "Photo size",
+			"smaller": "Smaller photos",
+			"larger": "Larger photos"
+		},
+		"count_one": "{{count}} photo",
+		"count_other": "{{count}} photos",
+		"detailsOf": "Details of {{name}}"
 	},
 	"assistant": {
 		"title": "Assistant",

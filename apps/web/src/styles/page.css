@@ -473,25 +473,76 @@ mark {
 	text-transform: uppercase;
 }
 
+.photo-month-count {
+	margin-left: 0.625rem;
+	color: var(--faint);
+	font-size: var(--text-xs);
+	font-weight: 400;
+}
+
+/* The photos of a group: square tiles in a grid, or each photo whole in rows of one height (a
+   justified gallery: the order stays the reading order). The size sets the tile or the row. */
 .photo-grid {
+	--photo-tile: 9.5rem;
+	--photo-row: 11rem;
+
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 30vw), 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(var(--photo-tile), 30vw), 1fr));
 	gap: 0.375rem;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
+.photo-grid[data-size='small'] {
+	--photo-tile: 6.5rem;
+	--photo-row: 7.5rem;
+}
+
+.photo-grid[data-size='large'] {
+	--photo-tile: 14rem;
+	--photo-row: 16rem;
+}
+
+.photo-grid[data-layout='original'] {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+/* The last row keeps its photos at their width instead of stretching them across. */
+.photo-grid[data-layout='original']::after {
+	content: '';
+	flex-grow: 999;
+}
+
+.photo-item {
+	position: relative;
+	overflow: hidden;
+	border-radius: var(--radius-md);
+	background: var(--surface-2);
+}
+
+.photo-grid[data-layout='original'] .photo-item {
+	flex: 1 0 auto;
+	min-width: calc(var(--photo-row) * 0.75);
+	max-width: 100%;
+	height: var(--photo-row);
+}
+
+/* The photo opens the viewer: the hand that says "open", not a magnifier that promises a zoom. */
 .photo-tile {
 	display: block;
 	width: 100%;
 	aspect-ratio: 1;
 	padding: 0;
-	overflow: hidden;
 	border: 0;
-	border-radius: var(--radius-md);
-	background: var(--surface-2);
-	cursor: zoom-in;
+	background: none;
+	cursor: pointer;
+}
+
+.photo-grid[data-layout='original'] .photo-tile {
+	height: 100%;
+	aspect-ratio: auto;
 }
 
 .photo-tile .thumbnail {
@@ -508,12 +559,84 @@ mark {
 	transition: transform var(--duration-slow) var(--ease-out);
 }
 
-.photo-tile:hover img {
+.photo-grid[data-layout='original'] .photo-tile .thumbnail {
+	display: block;
+}
+
+/* The row's height given outright (a percentage does not settle while the row is measured): the
+   width then follows the photo's own shape, and the row stretches it a little to fill. */
+.photo-grid[data-layout='original'] .photo-tile img {
+	width: auto;
+	min-width: 100%;
+	max-width: none;
+	height: var(--photo-row);
+}
+
+.photo-item:hover img {
 	transform: scale(1.04);
 }
 
 .photo-tile:focus-visible {
-	outline-offset: 3px;
+	outline-offset: -3px;
+}
+
+/* Name and date over the photo's foot, and its details button in a corner, while it is pointed at
+   or anything in it has focus. */
+.photo-caption {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	display: grid;
+	padding: 1.75rem 0.625rem 0.5rem;
+	background: linear-gradient(transparent, oklch(0 0 0 / 70%));
+	color: #fff;
+	font-size: var(--text-xs);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.photo-caption-name {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.photo-caption-date {
+	opacity: 0.85;
+}
+
+.photo-details {
+	position: absolute;
+	top: 0.375rem;
+	right: 0.375rem;
+	opacity: 0;
+	transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.photo-details .button-icon {
+	background: oklch(0 0 0 / 55%);
+	color: #fff;
+}
+
+.photo-item:hover .photo-caption,
+.photo-item:focus-within .photo-caption,
+.photo-item:hover .photo-details,
+.photo-item:focus-within .photo-details {
+	opacity: 1;
+}
+
+/* The smallest tiles have no room for words: the details button alone. */
+.photo-grid[data-size='small'] .photo-caption {
+	display: none;
+}
+
+@media (hover: none) {
+	.photo-details {
+		opacity: 1;
+	}
 }
 
 /* In full screen the viewer takes the whole screen, with no frame. */

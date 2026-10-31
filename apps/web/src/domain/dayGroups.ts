@@ -1,5 +1,5 @@
 export type DayGroup<TItem> = {
-	// The local calendar day ("2026-10-30") or month ("2026-10").
+	// The local calendar day ("2026-10-30"), month ("2026-10") or year ("2026").
 	readonly key: string;
 	readonly date: Date;
 	readonly items: ReadonlyArray<TItem>;
@@ -17,6 +17,13 @@ export function groupByDay<TItem>(items: ReadonlyArray<TItem>, dateOf: (item: TI
  */
 export function groupByMonth<TItem>(items: ReadonlyArray<TItem>, dateOf: (item: TItem) => Date): ReadonlyArray<DayGroup<TItem>> {
 	return groupConsecutive(items, dateOf, monthKeyOf);
+}
+
+/**
+ * The same, by calendar year.
+ */
+export function groupByYear<TItem>(items: ReadonlyArray<TItem>, dateOf: (item: TItem) => Date): ReadonlyArray<DayGroup<TItem>> {
+	return groupConsecutive(items, dateOf, (date) => String(date.getFullYear()));
 }
 
 function groupConsecutive<TItem>(
