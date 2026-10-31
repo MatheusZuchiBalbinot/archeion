@@ -56,7 +56,9 @@ function DiffRowView({ row }: DiffRowViewProps): ReactElement {
 				<tr>
 					<td className="diff-number">{row.oldNumber}</td>
 					<td className="diff-number">{row.newNumber}</td>
-					<td className="diff-sign" />
+					<td className="diff-sign">
+						<span className="visually-hidden">{t('diff.unchanged')}</span>
+					</td>
 					<td className="diff-text">{row.text}</td>
 				</tr>
 			);
@@ -64,7 +66,9 @@ function DiffRowView({ row }: DiffRowViewProps): ReactElement {
 			return (
 				<tr data-change="removed">
 					<td className="diff-number">{row.oldNumber}</td>
-					<td className="diff-number" />
+					<td className="diff-number">
+						<span className="visually-hidden">{t('diff.noLine')}</span>
+					</td>
 					<td className="diff-sign">
 						<span aria-hidden="true">−</span>
 						<span className="visually-hidden">{t('diff.removed')}</span>
@@ -75,7 +79,9 @@ function DiffRowView({ row }: DiffRowViewProps): ReactElement {
 		case 'added':
 			return (
 				<tr data-change="added">
-					<td className="diff-number" />
+					<td className="diff-number">
+						<span className="visually-hidden">{t('diff.noLine')}</span>
+					</td>
 					<td className="diff-number">{row.newNumber}</td>
 					<td className="diff-sign">
 						<span aria-hidden="true">+</span>

@@ -65,7 +65,7 @@ describe('foldUnchanged', () => {
 });
 
 function longestCommonSubsequence(left: ReadonlyArray<string>, right: ReadonlyArray<string>): number {
-	const lengths = Array.from({ length: left.length + 1 }, () => new Array<number>(right.length + 1).fill(0));
+	const lengths = Array.from({ length: left.length + 1 }, () => Array.from({ length: right.length + 1 }, () => 0));
 
 	for (let row = 1; row <= left.length; row += 1) {
 		for (let column = 1; column <= right.length; column += 1) {

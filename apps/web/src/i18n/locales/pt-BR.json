@@ -185,7 +185,9 @@
 		"removedCount_other": "−{{count}} linhas",
 		"same": "As duas versões têm o mesmo texto.",
 		"tooDifferent": "As versões são diferentes demais para comparar linha a linha.",
-		"failed": "Não foi possível ler as duas versões para comparar."
+		"failed": "Não foi possível ler as duas versões para comparar.",
+		"unchanged": "igual",
+		"noLine": "sem linha"
 	},
 	"shortcuts": {
 		"title": "Atalhos de teclado",

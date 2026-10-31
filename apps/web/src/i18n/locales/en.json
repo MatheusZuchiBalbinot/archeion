@@ -185,7 +185,9 @@
 		"removedCount_other": "−{{count}} lines",
 		"same": "Both versions have the same text.",
 		"tooDifferent": "The versions are too different to compare line by line.",
-		"failed": "The two versions could not be read for comparing."
+		"failed": "The two versions could not be read for comparing.",
+		"unchanged": "unchanged",
+		"noLine": "no line"
 	},
 	"shortcuts": {
 		"title": "Keyboard shortcuts",
