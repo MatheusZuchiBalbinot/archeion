@@ -53,11 +53,86 @@
 	overflow: auto;
 }
 
-.preview-pdf {
-	width: 100%;
-	height: 100%;
-	border: 0;
+/* A PDF in pdf.js's viewer: a slim bar on top, the pages scrolling under it. pdf.js requires its
+   container absolutely placed, so the stage is the positioned box it fills. */
+.preview-stage-pdf {
+	place-items: stretch;
+}
+
+.pdf-reader {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	min-height: 0;
+}
+
+.pdf-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	padding: 0.5rem 1rem;
+	border-bottom: 1px solid var(--border);
 	background: var(--surface);
+}
+
+.pdf-page-status,
+.pdf-zoom-value,
+.pdf-search-count {
+	color: var(--muted);
+	font-size: var(--text-xs);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.pdf-zoom-value {
+	min-width: 3rem;
+	text-align: center;
+}
+
+.pdf-zoom,
+.pdf-search {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.pdf-search {
+	margin-left: auto;
+}
+
+.pdf-search .filter-field {
+	flex-basis: 14rem;
+	min-width: 10rem;
+}
+
+.pdf-stage {
+	position: relative;
+	min-height: 0;
+	background: var(--bg);
+}
+
+.pdf-container {
+	position: absolute;
+	inset: 0;
+	overflow: auto;
+}
+
+.pdf-container:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: -2px;
+}
+
+/* pdf.js draws each page with a border image for its shadow; a plain shadow suits the stage. */
+.pdf-container .pdfViewer .page {
+	margin: 1rem auto;
+	border: 0;
+	box-shadow: 0 2px 10px oklch(0 0 0 / 18%);
+}
+
+/* A Word file, drawn inside its own shadow root (useDocxRender). */
+.docx-host {
+	display: block;
+	min-height: 100%;
 }
 
 /* Plain text as a page on the stage: a readable width, centered, numbered lines in a gutter. */

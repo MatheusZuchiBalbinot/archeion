@@ -10,6 +10,7 @@ describe('previewKindOf', () => {
 		['LEIA-ME.md', 'markdown'],
 		['gastos.csv', 'csv'],
 		['planilha.xlsx', 'none'],
+		['carta.docx', 'docx'],
 		['fotos.zip', 'none'],
 		['sem-extensao', 'none'],
 	])('shows %s as %s', (name, kind) => {

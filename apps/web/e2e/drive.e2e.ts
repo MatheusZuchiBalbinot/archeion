@@ -9,7 +9,15 @@ import { folderRoute } from '../src/app/routes';
 // A local Dex user of the tests' own (deploy/local/dex.yaml): Ana's drive is for trying the app.
 const EMAIL = 'e2e@example.com';
 const PASSWORD = 'password';
-const PDF = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
+// A file that passes the upload's content check (it starts as a PDF) but has no page to read.
+const DAMAGED_PDF = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
+// A real one-page PDF with text, small enough to write out: pdf.js rebuilds the missing offsets table.
+const PDF = Buffer.from(
+	'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n' +
+		'3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n' +
+		'4 0 obj<</Length 50>>stream\nBT /F1 20 Tf 40 100 Td (Contrato de aluguel) Tj ET\nendstream endobj\n' +
+		'5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+);
 const DIALOG_TAB_PRESSES = 8;
 // A real one-pixel PNG: the upload check reads its signature.
 const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -307,15 +315,14 @@ test('uploads a file straight to storage and downloads it under its own name', a
 
 	expect(download.suggestedFilename()).toBe(name);
 
-	// Its name opens the preview: the bytes read from storage (CORS allows the app's GET) and handed
-	// to the browser's own PDF viewer.
+	// Its name opens the preview: the bytes read from storage (CORS allows the app's GET) and drawn
+	// by pdf.js.
 	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
 
 	const preview = page.getByRole('dialog', { name });
 
-	await expect(preview.locator(`iframe[title="${name}"]`)).toBeVisible();
-	// The frame holds the browser's own PDF viewer, not a page of the app; the frame itself has its title.
-	expect((await new AxeBuilder({ page }).include('dialog').exclude('iframe').analyze()).violations).toEqual([]);
+	await expect(preview.getByText('Página 1 de 1', { exact: true })).toBeVisible();
+	expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
 	await page.keyboard.press('Escape');
 });
 
@@ -406,6 +413,26 @@ test('an upload link lets someone signed out send a file into the folder', async
 	await page.keyboard.press('Escape');
 	await page.getByRole('table').getByRole('link', { name: folderName, exact: true }).click();
 	await expect(page.getByRole('table').getByText(fileName, { exact: true })).toBeVisible();
+});
+
+test('reads a PDF in the viewer, finds a word in it, and says when a PDF is damaged', async ({ page }) => {
+	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles([
+		{ name: 'aluguel.pdf', mimeType: 'application/pdf', buffer: PDF },
+		{ name: 'quebrado.pdf', mimeType: 'application/pdf', buffer: DAMAGED_PDF },
+	]);
+	await expect(page.getByRole('table').getByText('quebrado.pdf', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Abrir aluguel.pdf', exact: true }).click();
+
+	const viewer = page.getByRole('dialog', { name: 'aluguel.pdf' });
+
+	await expect(viewer.getByText('Página 1 de 1', { exact: true })).toBeVisible();
+	await expect(viewer.getByRole('region', { name: 'Páginas do PDF' }).getByText('Contrato de aluguel').first()).toBeAttached();
+	await viewer.getByRole('searchbox', { name: 'Buscar' }).fill('aluguel');
+	await expect(viewer.getByRole('status').filter({ hasText: '1 de 1' })).toBeVisible();
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+	await viewer.getByRole('button', { name: 'Próxima', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'quebrado.pdf' }).getByText(/Não foi possível ler este arquivo/)).toBeVisible();
 });
 
 test('edits a Markdown file in the browser and compares the version it replaced', async ({ page }) => {

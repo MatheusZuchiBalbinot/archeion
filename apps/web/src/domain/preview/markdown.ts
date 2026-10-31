@@ -1,3 +1,5 @@
+import { isSafeLink } from './safeLink';
+
 // Markdown read into plain data for the preview to draw as React elements: never HTML, so a file
 // cannot inject markup or script into the page whatever it holds.
 
@@ -24,7 +26,6 @@ const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const FENCE = /^\s*```/;
 // Each alternative is bounded by a character it cannot contain, so matching stays linear.
 const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*|_[^_\n]+_)|(\[[^\]\n]+\]\([^)\s]+\))/g;
-const SAFE_URL = /^(https?:|mailto:)/i;
 
 type Read = { readonly block: Block | null; readonly next: number };
 
@@ -203,5 +204,5 @@ function linkOf(token: string): Inline {
 	const text = token.slice(1, closing);
 	const href = token.slice(closing + 2, -1);
 
-	return SAFE_URL.test(href) ? { type: 'link', text, href } : { type: 'text', text };
+	return isSafeLink(href) ? { type: 'link', text, href } : { type: 'text', text };
 }

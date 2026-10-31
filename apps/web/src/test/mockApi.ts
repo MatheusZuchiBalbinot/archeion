@@ -12,8 +12,8 @@ export type MockRequest = {
 export type MockResponse = {
 	readonly status: number;
 	readonly body: unknown;
-	// Sent as it is instead of as JSON: a file's bytes from storage.
-	readonly raw?: string;
+	// Sent as it is instead of as JSON: a file's text or bytes from storage.
+	readonly raw?: string | Uint8Array<ArrayBuffer>;
 };
 
 // Keyed by "METHOD /path", without the query string.
@@ -73,7 +73,7 @@ export function okResponse(body: unknown): MockResponse {
 }
 
 // What the storage answers for a file: its content, not JSON.
-export function rawResponse(content: string): MockResponse {
+export function rawResponse(content: string | Uint8Array<ArrayBuffer>): MockResponse {
 	return { status: 200, body: null, raw: content };
 }
 
@@ -98,7 +98,7 @@ export function file(id: string, parentId: string, name: string, sizeBytes: numb
 }
 
 // A 204 carries no body, as the real API sends it; a Response refuses one anyway.
-function bodyOf(response: MockResponse): string | null {
+function bodyOf(response: MockResponse): string | Uint8Array<ArrayBuffer> | null {
 	if (response.status === HTTP_NO_CONTENT) {
 		return null;
 	}

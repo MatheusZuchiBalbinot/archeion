@@ -13,7 +13,7 @@ export type FileContent<T> =
 	| { readonly status: 'failed' }
 	| { readonly status: 'ready'; readonly content: T };
 
-type ContentForm = 'url' | 'text' | 'blob';
+type ContentForm = 'url' | 'text' | 'bytes';
 
 // The most text the preview (and the editor) reads: past this a page would hold too much of it.
 export const TEXT_PREVIEW_MAX_BYTES = 2_000_000;
@@ -39,10 +39,10 @@ export function useFileText(source: PreviewSource, maxBytes: number): FileConten
 }
 
 /**
- * A file's bytes, for the PDF preview, which hands them to the browser's own viewer.
+ * A file's bytes, for the previews that read them in the page (PDF, Word).
  */
-export function useFileBlob(source: PreviewSource, maxBytes: number): FileContent<Blob> {
-	return useFileContent(source, maxBytes, 'blob', () => readBlob(source));
+export function useFileBytes(source: PreviewSource, maxBytes: number): FileContent<Uint8Array> {
+	return useFileContent(source, maxBytes, 'bytes', () => readBytes(source));
 }
 
 function useFileContent<T>(source: PreviewSource, maxBytes: number, form: ContentForm, read: () => Promise<ApiResult<T>>): FileContent<T> {
@@ -75,6 +75,16 @@ async function readBlob(source: PreviewSource): Promise<ApiResult<Blob>> {
 	}
 
 	return readFromStorage(url.data);
+}
+
+async function readBytes(source: PreviewSource): Promise<ApiResult<Uint8Array>> {
+	const blob = await readBlob(source);
+
+	if (!blob.ok) {
+		return blob;
+	}
+
+	return { ok: true, data: new Uint8Array(await blob.data.arrayBuffer()) };
 }
 
 async function readText(source: PreviewSource): Promise<ApiResult<string>> {

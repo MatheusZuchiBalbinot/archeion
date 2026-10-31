@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { strToU8, zipSync } from 'fflate';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -652,6 +653,35 @@ describe('files in a folder', () => {
 		expect(screen.getByText(`${i18n.t('preview.rows', { count: 1 })} · ${i18n.t('preview.columns', { count: 2 })}`)).toBeDefined();
 	});
 
+	it('draws a Word file as itself, with its headings announced and no way for it to run script', async () => {
+		const letter = file('01900000-0000-7000-8000-000000000045', ROOT_FOLDER_ID, 'carta.docx', 512);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: letter.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse(letterDocx()),
+		};
+
+		mockDrive({ files: [letter], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'carta.docx' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'carta.docx' });
+		const page = await vi.waitFor(() => {
+			const shadow = dialog.querySelector('.docx-host')?.shadowRoot;
+
+			expect(shadow?.textContent).toContain('a partir de 30 de novembro');
+
+			return shadow;
+		});
+
+		expect(page?.querySelector('[role="heading"]')?.textContent).toBe('Carta de demissão');
+		expect(page?.querySelector('script, iframe')).toBeNull();
+		expect(page?.querySelector('a')?.hasAttribute('href')).toBe(false);
+	});
+
 	it('offers the download when the preview cannot read the file', async () => {
 		mockDrive({ files: [CONTRACT], extraRoutes: { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => errorResponse(404, 'not_found') } });
 		renderRoute(ROUTES.home);
@@ -877,4 +907,32 @@ async function expectAnnouncement(text: string): Promise<void> {
 	await screen.findByText(text, { selector: '.visually-hidden' });
 
 	expect(liveAnnouncement()).toBe(text);
+}
+
+// A small but complete .docx: a title, a paragraph, and a link whose target is a script.
+function letterDocx(): Uint8Array<ArrayBuffer> {
+	const contentTypes =
+		'<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+		'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+		'<Default Extension="xml" ContentType="application/xml"/>' +
+		'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+	const packageRels =
+		'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+		'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+	const documentRels =
+		'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+		'<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="javascript:alert(1)" TargetMode="External"/></Relationships>';
+	const body =
+		'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
+		'<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>Carta de demissão</w:t></w:r></w:p>' +
+		'<w:p><w:r><w:t xml:space="preserve">Venho pedir demissão a partir de 30 de novembro. </w:t></w:r><w:hyperlink r:id="rId9"><w:r><w:t>clique</w:t></w:r></w:hyperlink></w:p>' +
+		'</w:body></w:document>';
+	const zipped = zipSync({
+		'[Content_Types].xml': strToU8(contentTypes),
+		'_rels/.rels': strToU8(packageRels),
+		'word/_rels/document.xml.rels': strToU8(documentRels),
+		'word/document.xml': strToU8(body),
+	});
+
+	return new Uint8Array(zipped);
 }

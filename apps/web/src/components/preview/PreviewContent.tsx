@@ -1,10 +1,11 @@
 import { Download, FileQuestion } from 'lucide-react';
-import { useEffect, useMemo, type ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fileExtensionOf } from '@archeion/shared';
 
 import NodeIcon from '@/components/drive/NodeIcon';
+import Spinner from '@/components/ui/Spinner';
 import { parseCsv } from '@/domain/preview/csv';
 import { parseMarkdown } from '@/domain/preview/markdown';
 import { previewKindOf } from '@/domain/preview/previewKind';
@@ -14,9 +15,12 @@ import { formatBytes } from '@/lib/formatBytes';
 
 import CsvView from './CsvView';
 import MarkdownView from './MarkdownView';
+import PdfReader from './PdfReader';
 import type { PreviewSource } from './previewSource';
 import TextView from './TextView';
-import { TEXT_PREVIEW_MAX_BYTES, useFileBlob, useFileText, useFileUrl, type FileContent } from './useFileContent';
+import { useDocxRender } from './useDocxRender';
+import { TEXT_PREVIEW_MAX_BYTES, useFileBytes, useFileText, useFileUrl, type FileContent } from './useFileContent';
+import { usePdfDocument } from './usePdfDocument';
 
 type PreviewProps = {
 	readonly source: PreviewSource;
@@ -28,14 +32,18 @@ type ContentStateProps = PreviewProps & {
 	readonly maxBytes: number;
 };
 
-type PdfFrameProps = {
-	readonly blob: Blob;
-	readonly title: string;
+type BytesPreviewProps = PreviewProps & {
+	readonly bytes: Uint8Array;
+};
+
+type PreviewProblemProps = {
+	readonly message: string;
+	readonly onDownload: () => void;
 };
 
 // What the preview reads at most: past this a page would hold the whole file in memory to show it.
-const PDF_VIEWER_OPTIONS = '#toolbar=0&navpanes=0&view=FitH';
 const PDF_PREVIEW_MAX_BYTES = 30_000_000;
+const DOCX_PREVIEW_MAX_BYTES = 20_000_000;
 // A look at a table, not the whole sheet.
 const CSV_PREVIEW_ROWS = 300;
 // A look at the text, not the whole of a long log: past this, the download has the rest.
@@ -54,6 +62,8 @@ export default function PreviewContent({ source, onDownload }: PreviewProps): Re
 			return <ImagePreview source={source} onDownload={onDownload} />;
 		case 'pdf':
 			return <PdfPreview source={source} onDownload={onDownload} />;
+		case 'docx':
+			return <DocxPreview source={source} onDownload={onDownload} />;
 		case 'text':
 			return <TextPreview source={source} onDownload={onDownload} />;
 		case 'markdown':
@@ -82,29 +92,62 @@ function ImagePreview({ source, onDownload }: PreviewProps): ReactElement {
 }
 
 function PdfPreview({ source, onDownload }: PreviewProps): ReactElement {
-	const content = useFileBlob(source, PDF_PREVIEW_MAX_BYTES);
+	const content = useFileBytes(source, PDF_PREVIEW_MAX_BYTES);
 
 	if (content.status !== 'ready') {
 		return <ContentState source={source} onDownload={onDownload} content={content} maxBytes={PDF_PREVIEW_MAX_BYTES} />;
 	}
 
+	// Keyed by the file: the next file in the dialog starts loading from scratch.
+	return <PdfDocumentPreview key={source.cacheKey} source={source} onDownload={onDownload} bytes={content.content} />;
+}
+
+function PdfDocumentPreview({ bytes, onDownload }: BytesPreviewProps): ReactElement {
+	const { t } = useTranslation();
+	const pdf = usePdfDocument(bytes);
+
+	if (pdf.status === 'loading') {
+		return <PreviewLoading />;
+	}
+
+	if (pdf.status === 'damaged') {
+		return <PreviewProblem message={t('preview.damaged')} onDownload={onDownload} />;
+	}
+
 	return (
-		<div className="preview-stage preview-stage-document">
-			<PdfFrame blob={content.content} title={source.name} />
+		<div className="preview-stage preview-stage-pdf">
+			<PdfReader document={pdf.document} module={pdf.module} />
 		</div>
 	);
 }
 
-// The browser's own PDF viewer, on a short-lived address for the bytes: the signed link would make
-// the browser download the file (it is sent as an attachment) instead of showing it.
-function PdfFrame({ blob, title }: PdfFrameProps): ReactElement {
-	const url = useMemo(() => URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })), [blob]);
+function DocxPreview({ source, onDownload }: PreviewProps): ReactElement {
+	const content = useFileBytes(source, DOCX_PREVIEW_MAX_BYTES);
 
-	useEffect(() => () => URL.revokeObjectURL(url), [url]);
+	if (content.status !== 'ready') {
+		return <ContentState source={source} onDownload={onDownload} content={content} maxBytes={DOCX_PREVIEW_MAX_BYTES} />;
+	}
 
-	// The browser's own bar would show the blob's id as the document's name; the dialog has the real
-	// name and its own download button. Chromium and Firefox both read these from the fragment.
-	return <iframe className="preview-pdf" src={`${url}${PDF_VIEWER_OPTIONS}`} title={title} />;
+	// Keyed by the file: the next file in the dialog is drawn from scratch.
+	return <DocxDocumentPreview key={source.cacheKey} source={source} onDownload={onDownload} bytes={content.content} />;
+}
+
+function DocxDocumentPreview({ bytes, onDownload }: BytesPreviewProps): ReactElement {
+	const { t } = useTranslation();
+	const hostRef = useRef<HTMLDivElement>(null);
+	const status = useDocxRender(hostRef, bytes);
+
+	if (status === 'damaged') {
+		return <PreviewProblem message={t('preview.damaged')} onDownload={onDownload} />;
+	}
+
+	// The host stays mounted while the document is drawn into it, hidden until it is ready.
+	return (
+		<div className="preview-stage preview-stage-document">
+			{status === 'loading' && <PreviewLoading />}
+			<div ref={hostRef} className="docx-host" hidden={status !== 'ready'} />
+		</div>
+	);
 }
 
 function TextPreview({ source, onDownload }: PreviewProps): ReactElement {
@@ -174,16 +217,30 @@ function ContentState({ onDownload, content, maxBytes }: ContentStateProps): Rea
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 
 	if (content.status === 'loading') {
-		return (
-			<div className="preview-stage" aria-busy="true">
-				<p role="status" className="muted">
-					{t('folders.loading')}
-				</p>
-			</div>
-		);
+		return <PreviewLoading />;
 	}
 
 	const message = content.status === 'tooLarge' ? t('preview.tooLarge', { limit: formatBytes(maxBytes, locale) }) : t('preview.failed');
+
+	return <PreviewProblem message={message} onDownload={onDownload} />;
+}
+
+function PreviewLoading(): ReactElement {
+	const { t } = useTranslation();
+
+	return (
+		<div className="preview-stage" aria-busy="true">
+			<p role="status" className="inline-status">
+				<Spinner />
+				{t('folders.loading')}
+			</p>
+		</div>
+	);
+}
+
+// What the preview cannot show, and why, with the download one click away.
+function PreviewProblem({ message, onDownload }: PreviewProblemProps): ReactElement {
+	const { t } = useTranslation();
 
 	return (
 		<div className="preview-stage">

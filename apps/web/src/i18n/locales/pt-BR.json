@@ -918,6 +918,18 @@
 		"columns_one": "{{count}} coluna",
 		"columns_other": "{{count}} colunas",
 		"rowNumber": "Linha",
-		"textTruncated": "Mostrando as primeiras {{count}} linhas. Baixe o arquivo para ver o resto."
+		"textTruncated": "Mostrando as primeiras {{count}} linhas. Baixe o arquivo para ver o resto.",
+		"damaged": "Não foi possível ler este arquivo. Ele pode estar danificado; baixe-o para abrir em outro programa.",
+		"page": "Página {{page}} de {{count}}",
+		"zoomOut": "Diminuir o zoom",
+		"zoomIn": "Aumentar o zoom",
+		"zoom": "{{percent}}%",
+		"fitWidth": "Ajustar à largura",
+		"searchLabel": "Buscar",
+		"matches": "{{current}} de {{total}}",
+		"noMatches": "Nada encontrado",
+		"previousMatch": "Ocorrência anterior",
+		"nextMatch": "Próxima ocorrência",
+		"pdfPages": "Páginas do PDF"
 	}
 }

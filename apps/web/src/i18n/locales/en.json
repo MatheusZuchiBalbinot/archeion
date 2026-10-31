@@ -918,6 +918,18 @@
 		"columns_one": "{{count}} column",
 		"columns_other": "{{count}} columns",
 		"rowNumber": "Row",
-		"textTruncated": "Showing the first {{count}} lines. Download the file for the rest."
+		"textTruncated": "Showing the first {{count}} lines. Download the file for the rest.",
+		"damaged": "This file could not be read. It may be damaged; download it to open it in another program.",
+		"page": "Page {{page}} of {{count}}",
+		"zoomOut": "Zoom out",
+		"zoomIn": "Zoom in",
+		"zoom": "{{percent}}%",
+		"fitWidth": "Fit to width",
+		"searchLabel": "Search",
+		"matches": "{{current}} of {{total}}",
+		"noMatches": "No matches",
+		"previousMatch": "Previous match",
+		"nextMatch": "Next match",
+		"pdfPages": "PDF pages"
 	}
 }
