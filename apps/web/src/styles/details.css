@@ -167,3 +167,37 @@
 	color: var(--faint);
 	font-size: var(--text-xs);
 }
+
+/* Earlier versions of a file: the date and size, with the three actions at the end of the line. */
+.version-list {
+	display: grid;
+	gap: 0.25rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.version-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.version-text {
+	display: grid;
+	min-width: 0;
+	font-size: var(--text-sm);
+}
+
+.version-size {
+	color: var(--faint);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}
+
+.version-actions {
+	display: flex;
+	flex: none;
+	gap: 0.125rem;
+}

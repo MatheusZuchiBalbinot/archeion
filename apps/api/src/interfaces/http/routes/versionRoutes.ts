@@ -1,0 +1,83 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { z } from 'zod';
+
+import {
+	API_PATHS,
+	downloadLinkSchema,
+	fileParamsSchema,
+	fileSchema,
+	fileVersionListSchema,
+	fileVersionParamsSchema,
+	type DownloadLink,
+	type FileDto,
+	type FileVersionDto,
+	type FileVersionList,
+} from '@archeion/shared';
+
+import type { DeleteFileVersion } from '../../../application/versions/deleteFileVersion';
+import type { FileVersion } from '../../../application/versions/fileVersionRepository';
+import type { GetVersionDownloadUrl } from '../../../application/versions/getVersionDownloadUrl';
+import type { ListFileVersions } from '../../../application/versions/listFileVersions';
+import type { RestoreFileVersion } from '../../../application/versions/restoreFileVersion';
+import { toFileDto } from '../nodeDto';
+import { RATE_LIMITS } from '../rateLimits';
+import { getCurrentUser } from '../session';
+
+export type VersionRoutesOptions = {
+	readonly listFileVersions: ListFileVersions;
+	readonly getVersionDownloadUrl: GetVersionDownloadUrl;
+	readonly restoreFileVersion: RestoreFileVersion;
+	readonly deleteFileVersion: DeleteFileVersion;
+};
+
+type FileRoute = { Params: z.output<typeof fileParamsSchema> };
+type VersionRoute = { Params: z.output<typeof fileVersionParamsSchema> };
+
+const HTTP_NO_CONTENT = 204;
+
+/**
+ * The earlier contents of a file: list them, download one, make one the current content again, or
+ * delete one for good. Registered inside a session scope.
+ */
+export async function versionRoutes(app: FastifyInstance, options: VersionRoutesOptions): Promise<void> {
+	const listSchema = { params: fileParamsSchema, response: { 200: fileVersionListSchema } };
+	const downloadSchema = { params: fileVersionParamsSchema, response: { 200: downloadLinkSchema } };
+	const restoreSchema = { params: fileVersionParamsSchema, response: { 200: fileSchema } };
+
+	app.get<FileRoute>(API_PATHS.fileVersions, { schema: listSchema }, handleList);
+	app.get<VersionRoute>(API_PATHS.fileVersionDownload, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.download } }, handleDownload);
+	app.post<VersionRoute>(API_PATHS.fileVersionRestore, { schema: restoreSchema }, handleRestore);
+	app.delete<VersionRoute>(API_PATHS.fileVersion, { schema: { params: fileVersionParamsSchema } }, handleDelete);
+
+	async function handleList(request: FastifyRequest<FileRoute>): Promise<FileVersionList> {
+		const { id: ownerId } = getCurrentUser(request);
+		const versions = await options.listFileVersions({ ownerId, fileId: request.params.fileId });
+
+		return { items: versions.map(toFileVersionDto) };
+	}
+
+	async function handleDownload(request: FastifyRequest<VersionRoute>): Promise<DownloadLink> {
+		const { id: ownerId } = getCurrentUser(request);
+		const download = await options.getVersionDownloadUrl({ ownerId, ...request.params });
+
+		return { url: download.url, expiresAt: download.expiresAt.toISOString() };
+	}
+
+	async function handleRestore(request: FastifyRequest<VersionRoute>): Promise<FileDto> {
+		const { id: ownerId } = getCurrentUser(request);
+
+		return toFileDto(await options.restoreFileVersion({ ownerId, ...request.params }));
+	}
+
+	async function handleDelete(request: FastifyRequest<VersionRoute>, reply: FastifyReply): Promise<FastifyReply> {
+		const { id: ownerId } = getCurrentUser(request);
+
+		await options.deleteFileVersion({ ownerId, ...request.params });
+
+		return reply.code(HTTP_NO_CONTENT).send();
+	}
+}
+
+function toFileVersionDto(version: FileVersion): FileVersionDto {
+	return { id: version.id, sizeBytes: version.sizeBytes, contentType: version.contentType, createdAt: version.createdAt.toISOString() };
+}

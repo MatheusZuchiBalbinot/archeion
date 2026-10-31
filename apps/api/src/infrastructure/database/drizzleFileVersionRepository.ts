@@ -1,0 +1,135 @@
+import { and, desc, eq, sql } from 'drizzle-orm';
+
+import { fileVersionIdSchema, type NodeId, type UserId } from '@archeion/shared';
+
+import type { FileVersion, FileVersionRepository, FileWithVersion, VersionTarget } from '../../application/versions/fileVersionRepository';
+import { storageKeySchema, type StorageKey } from '../../domain/files/storageKey';
+import type { StoredFile } from '../../domain/nodes/node';
+import type { Executor } from './accountUsage';
+import type { Database } from './database';
+import { findOwnedFile, nodeColumns } from './drizzleNodeRepository';
+import { removeVersions } from './fileVersionRows';
+import { toStoredFile } from './rowMapping';
+import { fileVersions, nodes, users } from './schema';
+
+type VersionRow = {
+	readonly id: string;
+	readonly storageKey: string;
+	readonly sizeBytes: number;
+	readonly contentType: string;
+	readonly createdAt: Date;
+};
+
+const versionColumns = {
+	id: fileVersions.id,
+	storageKey: fileVersions.storageKey,
+	sizeBytes: fileVersions.sizeBytes,
+	contentType: fileVersions.contentType,
+	createdAt: fileVersions.createdAt,
+};
+
+export function createFileVersionRepository(database: Database): FileVersionRepository {
+	return { list, find: (target) => findVersion(database, target), restore, remove };
+
+	async function list(ownerId: UserId, fileId: NodeId): Promise<ReadonlyArray<FileVersion> | null> {
+		const file = await findOwnedFile(database, ownerId, fileId);
+
+		if (file === null) {
+			return null;
+		}
+
+		const rows = await database.select(versionColumns).from(fileVersions).where(eq(fileVersions.fileId, file.id)).orderBy(desc(fileVersions.id));
+
+		return rows.map(toFileVersion);
+	}
+
+	function restore(target: VersionTarget): Promise<StoredFile | null> {
+		return runLocked(target.ownerId, async (transaction) => {
+			const found = await findVersion(transaction, target);
+
+			if (found === null) {
+				return null;
+			}
+
+			return swapContent(transaction, found);
+		});
+	}
+
+	function remove(target: VersionTarget): Promise<StorageKey | null> {
+		return runLocked(target.ownerId, async (transaction) => {
+			const found = await findVersion(transaction, target);
+
+			if (found === null) {
+				return null;
+			}
+
+			const freedBytes = await removeVersions(transaction, target.ownerId, eq(fileVersions.id, found.version.id));
+
+			await transaction
+				.update(users)
+				.set({ usedBytes: sql`${users.usedBytes} - ${freedBytes}` })
+				.where(eq(users.id, target.ownerId));
+
+			return found.version.storageKey;
+		});
+	}
+
+	// The owner's row, as every move and the trash take it: a restore never interleaves with a new
+	// version of the same file, nor with the trash.
+	function runLocked<T>(ownerId: UserId, work: (transaction: Executor) => Promise<T>): Promise<T> {
+		return database.transaction(async (transaction) => {
+			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
+
+			return work(transaction);
+		});
+	}
+}
+
+async function findVersion(executor: Executor, target: VersionTarget): Promise<FileWithVersion | null> {
+	const file = await findOwnedFile(executor, target.ownerId, target.fileId);
+
+	if (file === null) {
+		return null;
+	}
+
+	const isFileVersion = and(eq(fileVersions.id, target.versionId), eq(fileVersions.fileId, file.id));
+	const [row] = await executor.select(versionColumns).from(fileVersions).where(isFileVersion);
+
+	return row === undefined ? null : { file, version: toFileVersion(row) };
+}
+
+/**
+ * The version's object becomes the file's, and the file's becomes a new version in its place: the
+ * same objects, so the owner's bytes stay as they are.
+ */
+async function swapContent(executor: Executor, { file, version }: FileWithVersion): Promise<StoredFile> {
+	// The version's row goes first: its storage key, unique, is about to be the file's.
+	await executor.delete(fileVersions).where(eq(fileVersions.id, version.id));
+	await executor.insert(fileVersions).values({
+		ownerId: file.ownerId,
+		fileId: file.id,
+		storageKey: file.storageKey,
+		sizeBytes: file.sizeBytes,
+		contentType: file.contentType,
+		createdAt: file.updatedAt,
+	});
+
+	const restored = { storageKey: version.storageKey, sizeBytes: version.sizeBytes, contentType: version.contentType, updatedAt: sql`now()` };
+	const [row] = await executor.update(nodes).set(restored).where(eq(nodes.id, file.id)).returning(nodeColumns);
+
+	if (row === undefined) {
+		throw new Error('Restoring the version returned no row');
+	}
+
+	return toStoredFile(row);
+}
+
+function toFileVersion(row: VersionRow): FileVersion {
+	return {
+		id: fileVersionIdSchema.parse(row.id),
+		storageKey: storageKeySchema.parse(row.storageKey),
+		sizeBytes: row.sizeBytes,
+		contentType: row.contentType,
+		createdAt: row.createdAt,
+	};
+}

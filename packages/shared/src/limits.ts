@@ -13,3 +13,7 @@ export const USER_QUOTA_BYTES = 1_000_000_000;
 
 // What sits in the trash longer than this is deleted for good, as the known drives do.
 export const TRASH_RETENTION_DAYS = 30;
+
+// Earlier contents kept per file; a new one past this drops the oldest. They count toward the
+// quota, as they take space in storage.
+export const MAX_FILE_VERSIONS = 10;

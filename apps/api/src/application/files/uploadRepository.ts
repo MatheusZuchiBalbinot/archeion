@@ -28,10 +28,15 @@ export type PendingUpload = {
 
 export type UploadRecord = PendingUpload | { readonly status: 'ready'; readonly file: StoredFile };
 
+// What completing an upload made: a file of its own, or the new content of the file it replaces.
+export type PublishedUpload = { readonly kind: 'created' | 'updated'; readonly file: StoredFile };
+
 export type MarkReadyInput = {
 	readonly ownerId: UserId;
 	readonly uploadId: NodeId;
 	readonly contentType: string;
+	// Earlier contents kept when the upload replaces a file; the oldest past this are dropped.
+	readonly maxVersions: number;
 };
 
 export interface UploadRepository {
@@ -41,9 +46,12 @@ export interface UploadRepository {
 	// nothing.
 	createPending(upload: NewUpload): Promise<PendingUpload>;
 	findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null>;
-	// Moves the reserved bytes to the used ones. Null when the upload was no longer pending
+	// Moves the reserved bytes to the used ones. An upload that replaces a file becomes that file's
+	// content instead, the old one kept as a version (its slot is given back); if the file is gone
+	// meanwhile, the upload becomes a file of its own, under a free name. Versions dropped past
+	// `maxVersions` are queued in object_deletions. Null when the upload was no longer pending
 	// (another request completed it first).
-	markReady(input: MarkReadyInput): Promise<StoredFile | null>;
+	markReady(input: MarkReadyInput): Promise<PublishedUpload | null>;
 	// Deletes a pending upload and gives its slot and bytes back.
 	discard(ownerId: UserId, uploadId: NodeId): Promise<void>;
 }

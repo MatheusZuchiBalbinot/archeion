@@ -54,6 +54,10 @@ export const nodes = pgTable(
 		storageKey: uuid('storage_key').unique(),
 		status: fileStatus('status'),
 		uploadExpiresAt: timestamp('upload_expires_at', { withTimezone: true }),
+		// A pending upload that will become the new content of this file instead of a file of its
+		// own; it does not hold the name meanwhile. No foreign key: the file may be emptied from the
+		// trash before the upload completes, and completing then finds it gone.
+		replacesId: uuid('replaces_id'),
 		// Set on a node and its whole subtree when it goes to the trash, cleared when it comes back.
 		deletedAt: timestamp('deleted_at', { withTimezone: true }),
 		deletedBatchId: uuid('deleted_batch_id'),
@@ -74,10 +78,12 @@ export const nodes = pgTable(
 		uniqueIndex('nodes_one_root_per_owner')
 			.on(table.ownerId)
 			.where(sql`${table.parentId} is null`),
-		// Only among what is not in the trash: a trashed name can be reused, and a restore checks it again.
+		// Only among what is not in the trash: a trashed name can be reused, and a restore checks it
+		// again. An upload of a new version shares its file's name without holding it.
 		uniqueIndex('nodes_unique_name_in_parent')
 			.on(table.parentId, table.nameKey)
-			.where(sql`${table.deletedAt} is null`),
+			.where(sql`${table.deletedAt} is null and ${table.replacesId} is null`),
+		check('nodes_only_uploads_replace', sql`${table.replacesId} is null or ${table.status} = 'pending'`),
 		index('nodes_deleted_batch_idx').on(table.deletedBatchId),
 		// Only folders wear a color, and only one of the known ones.
 		check(
@@ -206,7 +212,7 @@ function timestampColumn(name: string) {
 	return timestamp(name, { withTimezone: true }).notNull().defaultNow();
 }
 
-export const nodeEventKind = pgEnum('node_event_kind', ['created', 'renamed', 'moved', 'restored', 'shared']);
+export const nodeEventKind = pgEnum('node_event_kind', ['created', 'renamed', 'moved', 'restored', 'shared', 'updated']);
 
 // What happened to an item, for its activity in the details panel. CASCADE on purpose: when the
 // item is deleted for good, its history goes with it; the security trail is audit_log's job.
@@ -228,4 +234,27 @@ export const nodeEvents = pgTable(
 		createdAt: timestampColumn('created_at'),
 	},
 	(table) => [index('node_events_node_idx').on(table.nodeId, table.createdAt)],
+);
+
+// The earlier contents of a file, kept when an upload replaced it; the newest has the highest id. RESTRICT: emptying
+// the trash removes them first, queueing their objects for deletion.
+export const fileVersions = pgTable(
+	'file_versions',
+	{
+		id: primaryId(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		fileId: uuid('file_id')
+			.notNull()
+			.references(() => nodes.id, { onDelete: 'restrict' }),
+		storageKey: uuid('storage_key').notNull().unique(),
+		sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
+		contentType: text('content_type').notNull(),
+		// When this content became the file's: the file's updated_at back then.
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+		// The upload that took its place, gone once completed: a retried completion finds the file by it.
+		replacedByUploadId: uuid('replaced_by_upload_id').unique(),
+	},
+	(table) => [index('file_versions_file_idx').on(table.fileId, table.id)],
 );

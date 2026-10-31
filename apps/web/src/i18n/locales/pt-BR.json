@@ -123,7 +123,21 @@
 			"moved": "Movido para {{folder}}",
 			"movedGone": "Movido para uma pasta que não existe mais",
 			"restored": "Restaurado da lixeira",
-			"shared": "Compartilhado por link"
+			"shared": "Compartilhado por link",
+			"updated": "Conteúdo atualizado"
+		},
+		"versions": {
+			"title": "Versões anteriores",
+			"none": "Nenhuma ainda. Ao enviar um arquivo com o mesmo nome e escolher “Substituir”, o conteúdo atual fica guardado aqui.",
+			"download": "Baixar a versão de {{date}}",
+			"restore": "Restaurar a versão de {{date}}",
+			"delete": "Excluir a versão de {{date}}",
+			"confirmTitle": "Excluir esta versão?",
+			"confirmText": "A versão de {{date}} de “{{name}}” será apagada para sempre.",
+			"confirm": "Excluir versão",
+			"restored": "Versão de {{date}} restaurada em “{{name}}”. O conteúdo anterior ficou nas versões.",
+			"deleted": "Versão excluída.",
+			"failed": "Não foi possível concluir. Tente de novo."
 		}
 	},
 	"viewer": {
@@ -391,7 +405,7 @@
 		"announce": {
 			"done": "“{{name}}” enviado.",
 			"failed": "“{{name}}” não foi enviado. {{reason}}",
-			"conflict": "“{{name}}” já existe nesta pasta. Escolha manter os dois ou substituir.",
+			"conflict": "“{{name}}” já existe nesta pasta. Escolha manter os dois ou substituir; o conteúdo atual fica nas versões anteriores.",
 			"canceled": "Envio de “{{name}}” cancelado."
 		},
 		"listToggle": "Lista de envios",

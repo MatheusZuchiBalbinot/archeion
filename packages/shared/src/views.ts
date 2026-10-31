@@ -43,7 +43,7 @@ export type NodeActivity = z.infer<typeof nodeActivitySchema>;
 export type NodeEventDto = z.infer<typeof nodeEventSchema>;
 
 export const nodeEventSchema = z.object({
-	kind: z.enum(['created', 'renamed', 'moved', 'restored', 'shared']),
+	kind: z.enum(['created', 'renamed', 'moved', 'restored', 'shared', 'updated']),
 	at: z.iso.datetime(),
 	// The name it got, for "created" and "renamed".
 	name: z.string().nullable(),

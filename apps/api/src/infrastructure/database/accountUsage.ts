@@ -5,7 +5,7 @@ import type { UserId } from '@archeion/shared';
 import type { AccountCounters, ContentTypeUsage, UsageReader } from '../../application/account/getUsage';
 import { ItemLimitReachedError, QuotaExceededError } from '../../domain/errors';
 import type { Database } from './database';
-import { nodes, users } from './schema';
+import { fileVersions, nodes, users } from './schema';
 
 export type Executor = Pick<Database, 'select' | 'insert' | 'update' | 'delete' | 'execute'>;
 
@@ -113,8 +113,20 @@ export function createUsageReader(executor: Executor): UsageReader {
 				.where(isOwnReadyFile)
 				.groupBy(nodes.contentType)
 				.orderBy(desc(bytes));
+			const versionBytes = sql<number>`sum(${fileVersions.sizeBytes})`.mapWith(Number);
+			const versionRows = await executor
+				.select({ contentType: fileVersions.contentType, bytes: versionBytes })
+				.from(fileVersions)
+				.where(eq(fileVersions.ownerId, ownerId))
+				.groupBy(fileVersions.contentType);
+			// Versions take space, so they count under their type; they are not files of their own.
+			const versionsByType = new Map(versionRows.map((row) => [row.contentType, row.bytes]));
 
-			return rows.map((row) => ({ contentType: row.contentType ?? '', bytes: row.bytes, files: row.files }));
+			return rows.map((row) => ({
+				contentType: row.contentType ?? '',
+				bytes: row.bytes + (versionsByType.get(row.contentType ?? '') ?? 0),
+				files: row.files,
+			}));
 		},
 	};
 }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { nodeIdSchema } from './ids';
+import { fileVersionIdSchema, nodeIdSchema } from './ids';
 import { MAX_FILE_SIZE_BYTES } from './limits';
 import { nodeNameSchema } from './nodeName';
 
@@ -12,6 +12,10 @@ export type NameConflictChoice = z.infer<typeof nameConflictChoiceSchema>;
 
 export type DownloadLink = z.infer<typeof downloadLinkSchema>;
 
+export type FileVersionDto = z.infer<typeof fileVersionSchema>;
+
+export type FileVersionList = z.infer<typeof fileVersionListSchema>;
+
 export const nameConflictChoiceSchema = z.enum(['fail', 'keepBoth', 'replace']);
 
 export const startUploadRequestSchema = z.object({
@@ -20,7 +24,8 @@ export const startUploadRequestSchema = z.object({
 	// At least one byte: an empty file has no content to check, and some storages refuse it.
 	sizeBytes: z.number().int().min(1).max(MAX_FILE_SIZE_BYTES),
 	// When the folder already has an item with that name: refuse, keep both (the new one gets
-	// "name (2)"), or send the file that is there to the trash and take its place.
+	// "name (2)"), or make it the new content of the file that is there, which keeps the old one
+	// among its versions.
 	onConflict: nameConflictChoiceSchema.default('fail'),
 });
 
@@ -41,3 +46,16 @@ export const fileParamsSchema = z.object({ fileId: nodeIdSchema });
 
 // A URL that downloads the file as an attachment, good for a few minutes only.
 export const downloadLinkSchema = z.object({ url: z.url(), expiresAt: z.iso.datetime() });
+
+export const fileVersionParamsSchema = z.object({ fileId: nodeIdSchema, versionId: fileVersionIdSchema });
+
+// An earlier content of a file. `createdAt` is when it became the file's content.
+export const fileVersionSchema = z.object({
+	id: fileVersionIdSchema,
+	sizeBytes: z.number().int().nonnegative(),
+	contentType: z.string(),
+	createdAt: z.iso.datetime(),
+});
+
+// Newest first, at most MAX_FILE_VERSIONS: no pagination.
+export const fileVersionListSchema = z.object({ items: z.array(fileVersionSchema) });

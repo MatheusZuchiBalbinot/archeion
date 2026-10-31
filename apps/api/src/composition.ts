@@ -28,6 +28,10 @@ import { buildMoveToTrash } from './application/trash/moveToTrash';
 import { buildPurgeExpiredTrash, type PurgeExpiredTrash } from './application/trash/purgeExpiredTrash';
 import { buildPurgeObjectDeletions, type PurgeObjectDeletions } from './application/trash/purgeObjectDeletions';
 import { buildRestoreFromTrash } from './application/trash/restoreFromTrash';
+import { buildDeleteFileVersion } from './application/versions/deleteFileVersion';
+import { buildGetVersionDownloadUrl } from './application/versions/getVersionDownloadUrl';
+import { buildListFileVersions } from './application/versions/listFileVersions';
+import { buildRestoreFileVersion } from './application/versions/restoreFileVersion';
 import { buildGetStorageInsights } from './application/views/getStorageInsights';
 import { buildListRecent } from './application/views/listRecent';
 import { buildListShared } from './application/views/listShared';
@@ -37,6 +41,7 @@ import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
+import { createFileVersionRepository } from './infrastructure/database/drizzleFileVersionRepository';
 import { createNodeEventLog } from './infrastructure/database/drizzleNodeEventLog';
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
 import { createNodeViews } from './infrastructure/database/drizzleNodeViews';
@@ -74,6 +79,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const auditLog = createAuditLog(database);
 	const nodes = createNodeRepository(database);
 	const views = createNodeViews(database);
+	const versions = createFileVersionRepository(database);
 	const events = createNodeEventLog(database);
 	const uploads = createUploadRepository(database);
 	const trash = createTrashRepository(database);
@@ -103,6 +109,10 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listShared: buildListShared(views),
 		searchNodes: buildSearchNodes(views),
 		getStorageInsights: buildGetStorageInsights(views),
+		listFileVersions: buildListFileVersions(versions),
+		getVersionDownloadUrl: buildGetVersionDownloadUrl({ versions, signer }),
+		restoreFileVersion: buildRestoreFileVersion({ versions, events }),
+		deleteFileVersion: buildDeleteFileVersion({ versions, deletionQueue, storage }),
 		startUpload: buildStartUpload({ uploads, storage }),
 		completeUpload: buildCompleteUpload({ uploads, storage, events }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),

@@ -11,6 +11,7 @@ import { listShareLinks } from '@/api/sharesApi';
 import IconButton from '@/components/ui/IconButton';
 import { formatBytes } from '@/lib/formatBytes';
 
+import FileVersionList from './FileVersionList';
 import LocationLink from './LocationLink';
 import type { NodeActions } from './nodeActions';
 import NodeActivityList from './NodeActivityList';
@@ -126,6 +127,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 				<dd>{t(node.isStarred ? 'details.yes' : 'details.no')}</dd>
 			</dl>
 			{node.kind === 'file' && <FileSharing fileId={node.id} onManage={() => actions.onShare(node)} />}
+			{node.kind === 'file' && <FileVersionList file={node} />}
 			<NodeActivityList nodeId={node.id} />
 		</>
 	);

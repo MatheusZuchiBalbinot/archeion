@@ -123,7 +123,21 @@
 			"moved": "Moved to {{folder}}",
 			"movedGone": "Moved to a folder that no longer exists",
 			"restored": "Restored from the trash",
-			"shared": "Shared by link"
+			"shared": "Shared by link",
+			"updated": "Content updated"
+		},
+		"versions": {
+			"title": "Earlier versions",
+			"none": "None yet. When you upload a file with the same name and choose “Replace”, the current content is kept here.",
+			"download": "Download the version from {{date}}",
+			"restore": "Restore the version from {{date}}",
+			"delete": "Delete the version from {{date}}",
+			"confirmTitle": "Delete this version?",
+			"confirmText": "The version of “{{name}}” from {{date}} will be deleted for good.",
+			"confirm": "Delete version",
+			"restored": "Version from {{date}} restored in “{{name}}”. The previous content is kept among the versions.",
+			"deleted": "Version deleted.",
+			"failed": "Could not finish. Try again."
 		}
 	},
 	"viewer": {
@@ -391,7 +405,7 @@
 		"announce": {
 			"done": "“{{name}}” uploaded.",
 			"failed": "“{{name}}” was not uploaded. {{reason}}",
-			"conflict": "“{{name}}” is already in this folder. Choose to keep both or replace.",
+			"conflict": "“{{name}}” is already in this folder. Choose to keep both or replace; the current content is kept among the earlier versions.",
 			"canceled": "Upload of “{{name}}” canceled."
 		},
 		"listToggle": "Upload list",

@@ -247,6 +247,28 @@ test('moves a file dragged onto a folder, and shows its details beside the list'
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test('replaces a file with a new upload, keeps the old content as a version and restores it', async ({ page }) => {
+	const name = `${unique('versão')}.pdf`;
+	const newer = Buffer.concat([PDF, Buffer.from('% segunda versão\n')]);
+
+	await uploadPdf(page, name);
+	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({ name, mimeType: 'application/pdf', buffer: newer });
+	await page.getByRole('button', { name: `Substituir ${name}` }).click();
+	await expect(page.getByText(`“${name}” enviado.`).last()).toBeAttached();
+
+	await pickRowAction(page, name, 'Detalhes');
+
+	const versions = page.getByRole('region', { name: 'Versões anteriores' });
+
+	await expect(versions.getByRole('listitem')).toHaveCount(1);
+	expect((await new AxeBuilder({ page }).include('.details-panel').analyze()).violations).toEqual([]);
+
+	await versions.getByRole('button', { name: /^Restaurar a versão de/ }).click();
+	await expect(page.getByText(/restaurada em/)).toBeVisible();
+	await expect(versions.getByRole('listitem')).toHaveCount(1);
+	await expect(page.getByRole('region', { name: 'Detalhes' }).getByText(`${String(PDF.length)} B`)).toBeVisible();
+});
+
 test('a share link opens for someone signed out, and downloads the file', async ({ page, browser }) => {
 	const name = `${unique('compartilhado')}.pdf`;
 

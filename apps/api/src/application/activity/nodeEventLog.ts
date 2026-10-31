@@ -1,11 +1,11 @@
 import type { NodeId, UserId } from '@archeion/shared';
 
-export type NodeEventKind = 'created' | 'renamed' | 'moved' | 'restored' | 'shared';
+export type NodeEventKind = 'created' | 'renamed' | 'moved' | 'restored' | 'shared' | 'updated';
 
 export type NewNodeEvent =
 	| { readonly kind: 'created' | 'renamed'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly name: string }
 	| { readonly kind: 'moved'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly folderId: NodeId }
-	| { readonly kind: 'restored' | 'shared'; readonly ownerId: UserId; readonly nodeId: NodeId };
+	| { readonly kind: 'restored' | 'shared' | 'updated'; readonly ownerId: UserId; readonly nodeId: NodeId };
 
 export type NodeEvent = {
 	readonly kind: NodeEventKind;

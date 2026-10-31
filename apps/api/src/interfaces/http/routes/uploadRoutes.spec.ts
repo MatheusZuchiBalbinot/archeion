@@ -428,14 +428,15 @@ describe('uploads', () => {
 			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['file:contrato (2).pdf', 'file:Contrato (3).pdf', 'file:contrato.pdf']);
 		});
 
-		it('replaces a file, which goes to the trash', async () => {
+		it('replaces the content of a file, which keeps its id and nothing goes to the trash', async () => {
 			const old = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text);
-			const replacement = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text, 'replace');
+			const replacement = await actions.uploadFile(ana, ana.rootFolderId, 'Notas.txt', SAMPLE_FILES.text, 'replace');
 			const trash = trashPageSchema.parse((await actions.send(ana, 'GET', API_PATHS.trash)).json());
 
-			expect(replacement.id).not.toBe(old.id);
+			expect(replacement.id).toBe(old.id);
+			expect(replacement.name).toBe('notas.txt');
 			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['file:notas.txt']);
-			expect(trash.items.map((item) => item.node.id)).toEqual([old.id]);
+			expect(trash.items).toEqual([]);
 		});
 
 		it('never replaces a folder, and still refuses by default', async () => {

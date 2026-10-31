@@ -1,11 +1,11 @@
-import { allowedFileTypeOf, type NodeId, type UserId } from '@archeion/shared';
+import { allowedFileTypeOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
 
 import { FileContentRejectedError, NotFoundError, UploadNotReceivedError } from '../../domain/errors';
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { FileStorage } from './fileStorage';
-import type { PendingUpload, UploadRecord, UploadRepository } from './uploadRepository';
+import type { PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
 
 export type CompleteUploadDependencies = {
 	readonly uploads: UploadRepository;
@@ -21,8 +21,9 @@ export type CompleteUploadInput = {
 export type CompleteUpload = (input: CompleteUploadInput) => Promise<StoredFile>;
 
 /**
- * Checks what the browser sent against the extension and, if it passes, publishes it. Calling it
- * again for a file already published returns that file: a retried request is harmless.
+ * Checks what the browser sent against the extension and, if it passes, publishes it: as a file of
+ * its own, or as the new content of the file it replaces. Calling it again for a file already
+ * published returns that file: a retried request is harmless.
  */
 export function buildCompleteUpload(dependencies: CompleteUploadDependencies): CompleteUpload {
 	const { uploads, storage, events } = dependencies;
@@ -47,13 +48,31 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		// again (a copy over the same key) and then marks it.
 		await storage.publish(upload.storageKey, contentType);
 
-		const file = (await uploads.markReady({ ...input, contentType })) ?? (await findReadyFileOrFail(input));
+		const published = await uploads.markReady({ ...input, contentType, maxVersions: MAX_FILE_VERSIONS });
 
 		await deletePendingQuietly(upload);
-		await events.record({ kind: 'created', ownerId: input.ownerId, nodeId: file.id, name: file.name });
 
-		return file;
+		// Another request completed it first, and recorded what happened.
+		if (published === null) {
+			return findReadyFileOrFail(input);
+		}
+
+		await recordPublished(input.ownerId, published);
+
+		return published.file;
 	};
+
+	async function recordPublished(ownerId: UserId, published: PublishedUpload): Promise<void> {
+		const { file } = published;
+
+		if (published.kind === 'updated') {
+			await events.record({ kind: 'updated', ownerId, nodeId: file.id });
+
+			return;
+		}
+
+		await events.record({ kind: 'created', ownerId, nodeId: file.id, name: file.name });
+	}
 
 	async function findUploadOrFail(input: CompleteUploadInput): Promise<UploadRecord> {
 		const upload = await uploads.findOwned(input.ownerId, input.uploadId);

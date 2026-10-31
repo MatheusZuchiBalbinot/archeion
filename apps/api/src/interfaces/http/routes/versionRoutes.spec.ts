@@ -1,0 +1,198 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import {
+	API_PATHS,
+	downloadLinkSchema,
+	fileSchema,
+	fileVersionListSchema,
+	fillApiPath,
+	MAX_FILE_VERSIONS,
+	nodeActivitySchema,
+	uploadTicketSchema,
+	type FileVersionList,
+} from '@archeion/shared';
+
+import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+
+const STORAGE_ACCEPTED = 204;
+
+// Text of a given length, so each content is told apart by its size.
+function textOf(length: number): Uint8Array {
+	return new TextEncoder().encode('x'.repeat(length));
+}
+
+describe('versions of a file', () => {
+	let testApp: TestApp;
+	let actions: ApiActions;
+	let ana: Person;
+
+	beforeEach(async () => {
+		testApp = await buildTestApp();
+		actions = createApiActions(testApp);
+		ana = await actions.signInPerson('ana@example.com');
+	});
+
+	afterEach(async () => {
+		await testApp.close();
+	});
+
+	async function listVersions(person: Person, fileId: string): Promise<FileVersionList> {
+		const response = await actions.send(person, 'GET', fillApiPath(API_PATHS.fileVersions, { fileId }));
+
+		expect(response.statusCode).toBe(200);
+
+		return fileVersionListSchema.parse(response.json());
+	}
+
+	function versionPath(path: string, fileId: string, versionId: string): string {
+		return fillApiPath(path, { fileId, versionId });
+	}
+
+	it('keeps the old content as a version when an upload replaces the file, and counts its bytes', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+		const firstKey = await actions.storageKeyOf(file.id);
+		const replaced = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(25), 'replace');
+
+		expect(replaced).toMatchObject({ id: file.id, sizeBytes: 25 });
+		expect((await listVersions(ana, file.id)).items.map((version) => version.sizeBytes)).toEqual([10]);
+		expect(await actions.storageKeyOf(file.id)).not.toBe(firstKey);
+		expect(await actions.readUsage(ana)).toEqual({ itemCount: 1, usedBytes: 35, reservedBytes: 0 });
+
+		const activity = nodeActivitySchema.parse((await actions.send(ana, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: file.id }))).json());
+
+		expect(activity.items.map((event) => event.kind)).toEqual(['updated', 'created']);
+	});
+
+	it('answers a retried completion of a replacing upload with the file', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+		const start = await actions.send(ana, 'POST', API_PATHS.uploads, {
+			parentId: ana.rootFolderId,
+			name: 'notas.txt',
+			sizeBytes: 20,
+			onConflict: 'replace',
+		});
+		const ticket = uploadTicketSchema.parse(start.json());
+
+		expect(await testApp.storage.postToStorage(ticket, textOf(20))).toBe(STORAGE_ACCEPTED);
+
+		const completePath = fillApiPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId });
+		const first = await actions.send(ana, 'POST', completePath);
+		const retry = await actions.send(ana, 'POST', completePath);
+
+		expect(fileSchema.parse(first.json()).id).toBe(file.id);
+		expect(retry.statusCode).toBe(200);
+		expect(fileSchema.parse(retry.json())).toMatchObject({ id: file.id, sizeBytes: 20 });
+		expect((await listVersions(ana, file.id)).items).toHaveLength(1);
+	});
+
+	it('restores a version, keeping the content it replaces as the newest version', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(20), 'replace');
+		const [oldest] = (await listVersions(ana, file.id)).items;
+
+		const restored = await actions.send(ana, 'POST', versionPath(API_PATHS.fileVersionRestore, file.id, oldest?.id ?? ''));
+
+		expect(restored.statusCode).toBe(200);
+		expect(fileSchema.parse(restored.json())).toMatchObject({ id: file.id, sizeBytes: 10 });
+		expect((await listVersions(ana, file.id)).items.map((version) => version.sizeBytes)).toEqual([20]);
+		expect((await actions.readUsage(ana)).usedBytes).toBe(30);
+	});
+
+	it('downloads a version under the name of the file', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(20), 'replace');
+		const [version] = (await listVersions(ana, file.id)).items;
+
+		const response = await actions.send(ana, 'GET', versionPath(API_PATHS.fileVersionDownload, file.id, version?.id ?? ''));
+		const download = await fetch(downloadLinkSchema.parse(response.json()).url);
+
+		expect(download.status).toBe(200);
+		expect((await download.arrayBuffer()).byteLength).toBe(10);
+		expect(download.headers.get('content-disposition')).toContain('notas.txt');
+	});
+
+	it('deletes a version for good, giving its bytes back and removing its object', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+		const firstKey = await actions.storageKeyOf(file.id);
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(20), 'replace');
+		const [version] = (await listVersions(ana, file.id)).items;
+
+		const response = await actions.send(ana, 'DELETE', versionPath(API_PATHS.fileVersion, file.id, version?.id ?? ''));
+
+		expect(response.statusCode).toBe(204);
+		expect((await listVersions(ana, file.id)).items).toEqual([]);
+		expect((await actions.readUsage(ana)).usedBytes).toBe(20);
+		expect(await testApp.storage.readPublished(firstKey)).toBeNull();
+	});
+
+	it(`keeps the newest ${String(MAX_FILE_VERSIONS)} versions only`, async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(1));
+
+		for (let size = 2; size <= MAX_FILE_VERSIONS + 2; size += 1) {
+			await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(size), 'replace');
+		}
+
+		const sizes = (await listVersions(ana, file.id)).items.map((version) => version.sizeBytes);
+
+		expect(sizes).toHaveLength(MAX_FILE_VERSIONS);
+		expect(sizes[0]).toBe(MAX_FILE_VERSIONS + 1);
+		expect(sizes.at(-1)).toBe(2);
+	});
+
+	it('empties the versions with the file from the trash', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+		const firstKey = await actions.storageKeyOf(file.id);
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(20), 'replace');
+
+		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: file.id }));
+
+		expect((await actions.send(ana, 'GET', fillApiPath(API_PATHS.fileVersions, { fileId: file.id }))).statusCode).toBe(404);
+
+		await actions.send(ana, 'POST', API_PATHS.trashEmpty);
+
+		expect(await actions.readUsage(ana)).toEqual({ itemCount: 0, usedBytes: 0, reservedBytes: 0 });
+		expect(await testApp.storage.readPublished(firstKey)).toBeNull();
+	});
+
+	it('makes the upload a file of its own when the file it replaces went to the trash meanwhile', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+		const start = await actions.send(ana, 'POST', API_PATHS.uploads, {
+			parentId: ana.rootFolderId,
+			name: 'notas.txt',
+			sizeBytes: 20,
+			onConflict: 'replace',
+		});
+		const ticket = uploadTicketSchema.parse(start.json());
+
+		await testApp.storage.postToStorage(ticket, textOf(20));
+		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: file.id }));
+
+		const completed = fileSchema.parse(
+			(await actions.send(ana, 'POST', fillApiPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId }))).json(),
+		);
+
+		expect(completed.id).not.toBe(file.id);
+		expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['file:notas.txt']);
+		expect(await actions.readUsage(ana)).toEqual({ itemCount: 2, usedBytes: 30, reservedBytes: 0 });
+	});
+
+	it('answers 404 for the versions of someone else', async () => {
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(20), 'replace');
+		const [version] = (await listVersions(ana, file.id)).items;
+		const versionId = version?.id ?? '';
+
+		expect((await actions.send(bruno, 'GET', fillApiPath(API_PATHS.fileVersions, { fileId: file.id }))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'GET', versionPath(API_PATHS.fileVersionDownload, file.id, versionId))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'POST', versionPath(API_PATHS.fileVersionRestore, file.id, versionId))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'DELETE', versionPath(API_PATHS.fileVersion, file.id, versionId))).statusCode).toBe(404);
+		expect((await listVersions(ana, file.id)).items).toHaveLength(1);
+	});
+});

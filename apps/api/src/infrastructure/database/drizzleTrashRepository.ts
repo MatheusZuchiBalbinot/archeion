@@ -17,6 +17,7 @@ import type { DriveNode, Folder } from '../../domain/nodes/node';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { isVisible, nodeColumns, translateNameConflict } from './drizzleNodeRepository';
+import { dropVersionsOf } from './fileVersionRows';
 import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
 import { nodes, objectDeletions, shareLinks, trashBatches, users } from './schema';
 
@@ -67,9 +68,16 @@ export function createTrashRepository(database: Database): TrashRepository {
 	}
 }
 
-// The unique index decides what holds a name: anything outside the trash, pending uploads included.
+// The unique index decides what holds a name: anything outside the trash, pending uploads included,
+// except the uploads of a new version.
 export async function findNameHolder(executor: Executor, ownerId: UserId, parentId: NodeId, name: string): Promise<NameHolder | null> {
-	const holdsName = and(eq(nodes.ownerId, ownerId), eq(nodes.parentId, parentId), isNull(nodes.deletedAt), sql`${nodes.nameKey} = lower(${name})`);
+	const holdsName = and(
+		eq(nodes.ownerId, ownerId),
+		eq(nodes.parentId, parentId),
+		isNull(nodes.deletedAt),
+		isNull(nodes.replacesId),
+		sql`${nodes.nameKey} = lower(${name})`,
+	);
 	const [row] = await executor.select({ id: nodes.id, kind: nodes.kind }).from(nodes).where(holdsName);
 
 	return row === undefined ? null : { id: toNodeId(row.id), kind: row.kind };
@@ -198,7 +206,8 @@ async function emptyBefore(executor: Executor, ownerId: UserId, cutoff: Date): P
 	return removeTrashed(executor, ownerId, { kind: 'batches', batchIds: expired.map((batch) => batch.id) });
 }
 
-// Deletes the trashed rows in scope, queues their objects for deletion and gives the slots and bytes back.
+// Deletes the trashed rows in scope with their files' versions, queues their objects for deletion
+// and gives the slots and bytes back.
 async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashScope): Promise<EmptiedTrash> {
 	const isInScope = scope.kind === 'all' ? undefined : inArray(nodes.deletedBatchId, [...scope.batchIds]);
 	const isOwnTrashed = and(eq(nodes.ownerId, ownerId), isNotNull(nodes.deletedAt), isInScope);
@@ -217,12 +226,15 @@ async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashSc
 
 	await executor.delete(trashBatches).where(isScopedBatch);
 	await executor.delete(shareLinks).where(inArray(shareLinks.nodeId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed)));
+
+	const versionBytes = await dropVersionsOf(executor, ownerId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed));
+
 	await deleteTrashedNodes(executor, ownerId, scope);
 	await executor
 		.update(users)
 		.set({
 			itemCount: sql`${users.itemCount} - ${trashed.length}`,
-			usedBytes: sql`${users.usedBytes} - ${sumSizes(trashed, 'ready')}`,
+			usedBytes: sql`${users.usedBytes} - ${sumSizes(trashed, 'ready') + versionBytes}`,
 			reservedBytes: sql`${users.reservedBytes} - ${sumSizes(trashed, 'pending')}`,
 		})
 		.where(eq(users.id, ownerId));

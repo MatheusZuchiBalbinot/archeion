@@ -114,6 +114,13 @@ export async function assertOwnFolder(executor: Executor, ownerId: UserId, folde
 	}
 }
 
+export async function findOwnedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {
+	const isOwnReadyFile = and(eq(nodes.id, fileId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible);
+	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnReadyFile);
+
+	return row === undefined ? null : toStoredFile(row);
+}
+
 function bindTransaction(executor: Executor, ownerId: UserId): NodeTransaction {
 	return {
 		findOwnedNode: (nodeId) => findOwnedNode(executor, ownerId, nodeId),
@@ -135,13 +142,6 @@ async function findOwnedFolder(executor: Executor, ownerId: UserId, folderId: No
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnFolder);
 
 	return row === undefined ? null : toFolder(row);
-}
-
-async function findOwnedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {
-	const isOwnReadyFile = and(eq(nodes.id, fileId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible);
-	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnReadyFile);
-
-	return row === undefined ? null : toStoredFile(row);
 }
 
 async function createFolder(database: Database, folder: NewFolder): Promise<Folder> {

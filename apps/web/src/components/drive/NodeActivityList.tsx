@@ -62,6 +62,8 @@ function describeEvent(event: NodeEventDto, t: TFunction): string {
 			return t('details.events.restored');
 		case 'shared':
 			return t('details.events.shared');
+		case 'updated':
+			return t('details.events.updated');
 		default:
 			return assertUnreachable(event.kind);
 	}

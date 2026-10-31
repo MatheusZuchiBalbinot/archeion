@@ -1,0 +1,36 @@
+import { NotFoundError } from '../../domain/errors';
+import type { FileStorage } from '../files/fileStorage';
+import { deleteQueuedBatch } from '../trash/deleteQueuedObjects';
+import type { ObjectDeletionQueue } from '../trash/objectDeletionQueue';
+import type { FileVersionRepository, VersionTarget } from './fileVersionRepository';
+
+export type DeleteFileVersionDependencies = {
+	readonly versions: FileVersionRepository;
+	readonly deletionQueue: ObjectDeletionQueue;
+	readonly storage: FileStorage;
+};
+
+export type DeleteFileVersion = (target: VersionTarget) => Promise<void>;
+
+/**
+ * Deletes a version for good, as emptying the trash does: the row first, with its object queued,
+ * then the object after the commit.
+ */
+export function buildDeleteFileVersion(dependencies: DeleteFileVersionDependencies): DeleteFileVersion {
+	const { versions, deletionQueue, storage } = dependencies;
+
+	return async function deleteFileVersion(target: VersionTarget): Promise<void> {
+		const storageKey = await versions.remove(target);
+
+		if (storageKey === null) {
+			throw new NotFoundError('Version not found');
+		}
+
+		try {
+			await deleteQueuedBatch({ deletionQueue, storage }, [storageKey]);
+		} catch {
+			// The key stays in object_deletions for the next empty or the next start of the API;
+			// nothing reaches the object any more.
+		}
+	};
+}

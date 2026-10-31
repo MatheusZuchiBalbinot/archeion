@@ -282,6 +282,54 @@ describe('files in a folder', () => {
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'contrato.pdf' }) }));
 	});
 
+	it('lists the earlier versions of a file, restores one and deletes another after asking', async () => {
+		const older = {
+			id: '01900000-0000-7000-8000-0000000000a1',
+			sizeBytes: 900,
+			contentType: 'application/pdf',
+			createdAt: '2026-10-01T12:00:00.000Z',
+		};
+		const oldest = {
+			id: '01900000-0000-7000-8000-0000000000a2',
+			sizeBytes: 700,
+			contentType: 'application/pdf',
+			createdAt: '2026-09-01T12:00:00.000Z',
+		};
+		const restorePath = fillApiPath(API_PATHS.fileVersionRestore, { fileId: CONTRACT.id, versionId: older.id });
+		const deletePath = fillApiPath(API_PATHS.fileVersion, { fileId: CONTRACT.id, versionId: oldest.id });
+		const versionRoutes: MockRoutes = {
+			[`GET ${fillApiPath(API_PATHS.fileVersions, { fileId: CONTRACT.id })}`]: () => okResponse({ items: [older, oldest] }),
+			[`POST ${restorePath}`]: () => okResponse({ ...CONTRACT, sizeBytes: 900 }),
+			[`DELETE ${deletePath}`]: () => new Response(null, { status: 204 }),
+		};
+		const api = mockDrive({ files: [CONTRACT], extraRoutes: versionRoutes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('details.title'));
+
+		const versions = await screen.findByRole('region', { name: i18n.t('details.versions.title') });
+		const [olderDate, oldestDate] = within(versions)
+			.getAllByRole('time')
+			.map((time) => time.textContent ?? '');
+
+		await user.click(within(versions).getByRole('button', { name: i18n.t('details.versions.restore', { date: olderDate }) }));
+
+		expect(await screen.findByText(i18n.t('details.versions.restored', { date: olderDate, name: 'contrato.pdf' }))).toBeDefined();
+		expect(findRequest(api, 'POST', restorePath)).toBeDefined();
+
+		await user.click(within(versions).getByRole('button', { name: i18n.t('details.versions.delete', { date: oldestDate }) }));
+
+		const confirm = screen.getByRole('dialog', { name: i18n.t('details.versions.confirmTitle') });
+
+		await user.click(within(confirm).getByRole('button', { name: i18n.t('details.versions.confirm') }));
+
+		expect(await screen.findByText(i18n.t('details.versions.deleted'))).toBeDefined();
+		expect(findRequest(api, 'DELETE', deletePath)).toBeDefined();
+	});
+
 	it('describes the folder on screen when nothing is selected', async () => {
 		mockDrive();
 		renderRoute(folderRoute(WORK.id));
