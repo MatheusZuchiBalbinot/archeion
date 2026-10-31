@@ -1,8 +1,14 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeAll } from 'vitest';
 
 import { changeLanguage, initI18n } from '@/i18n/i18n';
 
+// The secondary pages load on demand; with the API's suites running beside these (`pnpm test`),
+// importing one can take longer than the 1 s default, and a findBy would give up on a page that
+// is still arriving.
+const ASYNC_UTIL_TIMEOUT_MS = 5_000;
+
+configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });
 installDialogShim();
 installScrollShim();
 
