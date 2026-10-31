@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { Download, FolderInput, Inbox, Info, Link2, Palette, PencilLine, Star, StarOff, Trash2 } from 'lucide-react';
+import { Download, FolderInput, Inbox, Info, Link2, Palette, PencilLine, Star, Trash2 } from 'lucide-react';
 
 import type { FileDto, FolderDto, NodeDto } from '@archeion/shared';
 
@@ -25,9 +25,13 @@ export type NodeActions = {
  * the trash last, in red.
  */
 export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): ReadonlyArray<MenuItem> {
-	const star: MenuItem = node.isStarred
-		? { key: 'star', label: t('favorites.remove'), icon: StarOff, onSelect: () => actions.onToggleStar(node) }
-		: { key: 'star', label: t('favorites.add'), icon: Star, onSelect: () => actions.onToggleStar(node) };
+	const star: MenuItem = {
+		key: 'star',
+		label: t('favorites.menuItem'),
+		icon: Star,
+		isChecked: node.isStarred,
+		onSelect: () => actions.onToggleStar(node),
+	};
 	const details: MenuItem = { key: 'details', label: t('details.title'), icon: Info, onSelect: () => actions.onShowDetails(node) };
 	const changes: ReadonlyArray<MenuItem> = [
 		star,

@@ -6,6 +6,7 @@ import type { PublicShare } from '@archeion/shared';
 
 import PreviewContent from '@/components/preview/PreviewContent';
 import type { PreviewSource } from '@/components/preview/previewSource';
+import BusyButton from '@/components/ui/BusyButton';
 import StatusIntro from '@/components/ui/StatusIntro';
 import { previewKindOf } from '@/domain/preview/previewKind';
 import { formatBytes } from '@/lib/formatBytes';
@@ -34,10 +35,14 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 	const [password, setPassword] = useState('');
 	const [isPreviewing, setIsPreviewing] = useState(false);
 	const [hasDownloadFailed, setHasDownloadFailed] = useState(false);
+	// Which button asked for access, so only that one turns while it is granted.
+	const [requested, setRequested] = useState<'preview' | 'download'>('preview');
 	const canPreview = previewKindOf(share.name) !== 'none';
 	const isWrongPassword = access.state.status === 'wrongPassword';
 	const isOpening = access.state.status === 'opening';
 	const grant = access.state.status === 'granted' ? access.state.grant : null;
+	const isOpeningPreview = isOpening && requested === 'preview';
+	const isOpeningDownload = isOpening && requested === 'download';
 
 	async function grantOrFocus(): Promise<string | null> {
 		const link = await access.open(share.requiresPassword ? password : null);
@@ -54,6 +59,7 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 
 	async function handlePreview(event: FormEvent<HTMLFormElement>): Promise<void> {
 		event.preventDefault();
+		setRequested('preview');
 
 		const url = await grantOrFocus();
 
@@ -61,6 +67,8 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 	}
 
 	async function handleDownload(): Promise<void> {
+		setRequested('download');
+
 		const url = await grantOrFocus();
 
 		setHasDownloadFailed(url !== null && !navigateTo(url));
@@ -97,20 +105,20 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 				</div>
 			)}
 			{canPreview && (
-				<button type="submit" className="button button-large" disabled={isOpening}>
-					<Eye size={ACTION_ICON_SIZE} aria-hidden="true" />
+				<BusyButton type="submit" className="button button-large" disabled={isOpening} isBusy={isOpeningPreview}>
+					{!isOpeningPreview && <Eye size={ACTION_ICON_SIZE} aria-hidden="true" />}
 					{t('shares.public.open')}
-				</button>
+				</BusyButton>
 			)}
-			<button
-				type="button"
+			<BusyButton
 				className={canPreview ? 'button button-large button-secondary' : 'button button-large'}
 				disabled={isOpening}
+				isBusy={isOpeningDownload}
 				onClick={() => void handleDownload()}
 			>
-				<Download size={ACTION_ICON_SIZE} aria-hidden="true" />
+				{!isOpeningDownload && <Download size={ACTION_ICON_SIZE} aria-hidden="true" />}
 				{t('shares.public.download')}
-			</button>
+			</BusyButton>
 			{(hasDownloadFailed || access.state.status === 'failed') && (
 				<p role="alert" className="error-text">
 					{t('shares.public.accessFailed')}

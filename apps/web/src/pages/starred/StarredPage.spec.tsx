@@ -11,7 +11,6 @@ import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, file, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
-import { pickRowAction } from '@/test/rowActions';
 
 const CONTRACT = { ...file('01900000-0000-7000-8000-000000000020', HOME.id, 'contrato.pdf', 1536), isStarred: true };
 const STARRED: LocatedNode = { node: CONTRACT, location: { id: HOME.id, name: 'Casa', isRoot: false }, sharedUntil: '2026-11-05T12:00:00.000Z' };
@@ -49,14 +48,19 @@ describe('StarredPage', () => {
 		expect(screen.getByRole('link', { name: i18n.t('nav.starred') }).getAttribute('aria-current')).toBe('page');
 	});
 
-	it('unstars from the actions menu, and the item leaves the list', async () => {
+	it('shows the favorite as on in the actions menu, turns it off there, and the item leaves the list', async () => {
 		const api = mockApi(starredRoutes());
 
 		renderRoute(ROUTES.starred);
 
 		const user = userEvent.setup();
 
-		await pickRowAction(user, 'contrato.pdf', i18n.t('favorites.remove'));
+		await user.click(await screen.findByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'contrato.pdf' }) }));
+
+		const favorite = screen.getByRole('button', { name: i18n.t('favorites.menuItem') });
+
+		expect(favorite.getAttribute('aria-pressed')).toBe('true');
+		await user.click(favorite);
 
 		expect(await screen.findByText(i18n.t('favorites.empty'))).toBeDefined();
 		expect(findRequest(api, 'DELETE', fillApiPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id }))).toBeDefined();

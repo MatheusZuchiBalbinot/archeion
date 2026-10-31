@@ -361,11 +361,12 @@
 		"title": "Starred",
 		"description": "What you marked with a star, to find it fast.",
 		"empty": "Nothing starred yet.",
-		"emptyHint": "Open the “⋯” menu of a folder or file and choose “Add to starred”.",
+		"emptyHint": "Open the “⋯” menu of a folder or file and turn on “Starred”.",
 		"add": "Add to starred",
 		"remove": "Remove from starred",
 		"toggle": "Star {{name}}",
-		"badge": "starred"
+		"badge": "starred",
+		"menuItem": "Starred"
 	},
 	"sharedView": {
 		"title": "Shared",
@@ -911,6 +912,12 @@
 		"noPreview": "{{extension}} files have no preview in the browser.",
 		"tooLarge": "This file is over {{limit}}, the preview’s limit.",
 		"failed": "Could not open the preview of this file.",
-		"csvTruncated": "Showing the first {{count}} rows."
+		"csvTruncated": "Showing the first {{count}} rows.",
+		"rows_one": "{{count}} row",
+		"rows_other": "{{count}} rows",
+		"columns_one": "{{count}} column",
+		"columns_other": "{{count}} columns",
+		"rowNumber": "Row",
+		"textTruncated": "Showing the first {{count}} lines. Download the file for the rest."
 	}
 }

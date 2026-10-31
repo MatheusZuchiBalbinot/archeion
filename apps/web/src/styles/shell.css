@@ -870,6 +870,9 @@
 }
 
 .tree-more {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
 	min-height: 2rem;
 	padding: 0.25rem 0.75rem;
 	border: 0;
@@ -883,6 +886,10 @@
 
 .tree-more:hover {
 	color: var(--fg);
+}
+
+.tree-more[aria-busy='true'] {
+	cursor: progress;
 }
 
 /* A touch screen usually has no keys to press: the shortcut reminders would only take room. */

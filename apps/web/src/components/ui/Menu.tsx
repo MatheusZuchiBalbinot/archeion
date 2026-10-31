@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import { Check, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 
 import { useDismissibleTooltip } from './useDismissibleTooltip';
@@ -10,6 +10,8 @@ export type MenuItem = {
 	readonly label: string;
 	readonly icon: LucideIcon;
 	readonly tone?: 'danger';
+	// A toggle (favorite): pressed while on, with a check, its name the same either way.
+	readonly isChecked?: boolean;
 	readonly onSelect: () => void;
 };
 
@@ -115,9 +117,17 @@ export default function Menu({ label, trigger, triggerClassName, tooltip, placem
 					<ul ref={listRef}>
 						{items.map((item) => (
 							<li key={item.key}>
-								<button type="button" className="menu-item" data-tone={item.tone} onClick={() => select(item)} onKeyDown={handleItemKeyDown}>
+								<button
+									type="button"
+									className="menu-item"
+									data-tone={item.tone}
+									aria-pressed={item.isChecked}
+									onClick={() => select(item)}
+									onKeyDown={handleItemKeyDown}
+								>
 									<item.icon size={ICON_SIZE} aria-hidden="true" />
 									{item.label}
+									{item.isChecked === true && <Check className="menu-item-check" size={ICON_SIZE} aria-hidden="true" />}
 								</button>
 							</li>
 						))}

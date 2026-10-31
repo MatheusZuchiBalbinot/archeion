@@ -261,7 +261,7 @@ test('stars an item, which then shows in Favorites, and finds it by search', asy
 	const name = unique('Favorita');
 
 	await createFolder(page, name);
-	await pickRowAction(page, name, 'Adicionar aos favoritos');
+	await pickRowAction(page, name, 'Favorito');
 	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Favoritos' }).click();
 	await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
 

@@ -8,6 +8,7 @@ import type { FolderDto, NodeDto } from '@archeion/shared';
 import { folderRoute, ROUTES } from '@/app/routes';
 import { useFolderDropTarget } from '@/components/drive/useFolderDropTarget';
 import { useItemDragSource } from '@/components/drive/useItemDragSource';
+import BusyButton from '@/components/ui/BusyButton';
 import IconButton from '@/components/ui/IconButton';
 import { NO_FILTER } from '@/domain/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/childrenOrder';
@@ -131,9 +132,9 @@ function SubfolderItems({ parentId, ancestorIds, depth, tree }: Omit<SubfoldersP
 			{/* Pages list folders first: while there is another page, it may hold more folders. */}
 			{children.hasMore && (
 				<li style={indentOf(depth)}>
-					<button type="button" className="tree-more" disabled={children.isLoadingMore} onClick={children.loadMore}>
+					<BusyButton className="tree-more" isBusy={children.isLoadingMore} onClick={children.loadMore}>
 						{t('folderTree.more')}
-					</button>
+					</BusyButton>
 				</li>
 			)}
 		</>

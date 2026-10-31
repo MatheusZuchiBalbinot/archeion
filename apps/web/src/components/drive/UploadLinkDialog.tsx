@@ -13,6 +13,7 @@ import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
 import InlineStatus from '@/components/ui/InlineStatus';
+import { isRootFolder } from '@/domain/folders';
 
 import LinkForm, { type LinkFormValues, type LinkLimitChoice } from './LinkForm';
 
@@ -46,6 +47,8 @@ export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogPr
 	const [revoking, setRevoking] = useState<UploadLinkDto | null>(null);
 	const links = useQuery({ queryKey: QUERY_KEYS.uploadLinks(folder.id), queryFn: () => listUploadLinks(folder.id) });
 	const linkState = queryStateOf(links);
+	// The root's own name is empty: it reads as "My files", as everywhere else.
+	const folderName = isRootFolder(folder) ? t('folders.rootName') : folder.name;
 	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
 	const limits: ReadonlyArray<LinkLimitChoice> = FILE_LIMITS.map(([key, value]) => ({ key, label: t(`uploadLinks.limit.${key}`), value }));
 
@@ -93,7 +96,7 @@ export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogPr
 
 	return (
 		<>
-			<Dialog title={t('uploadLinks.dialog.title', { name: folder.name })} onClose={onClose}>
+			<Dialog title={t('uploadLinks.dialog.title', { name: folderName })} onClose={onClose}>
 				<p className="dialog-lead">{t('uploadLinks.dialog.lead')}</p>
 				<LinkForm limitLabel={t('uploadLinks.dialog.limitLabel')} limits={limits} onCreate={create} />
 				{createdUrl !== null && (
@@ -153,7 +156,7 @@ export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogPr
 					onConfirm={() => revoke(revoking)}
 					onClose={() => setRevoking(null)}
 				>
-					<p>{t('uploadLinks.revokeText', { name: folder.name, date: formatExpiry(revoking) })}</p>
+					<p>{t('uploadLinks.revokeText', { name: folderName, date: formatExpiry(revoking) })}</p>
 				</ConfirmDialog>
 			)}
 		</>
