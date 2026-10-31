@@ -34,7 +34,7 @@
 	border-bottom: 0;
 }
 
-.node-table tbody tr:not(.group-row):hover > * {
+.node-table tbody tr:not(.group-row, .virtual-spacer):hover > * {
 	background: var(--surface-hover);
 	transition: background-color var(--duration-base) var(--ease-out);
 }
@@ -140,6 +140,12 @@
 	justify-content: center;
 	padding: 0.75rem;
 	border-top: 1px solid var(--border);
+}
+
+/* A long list's stand-in for the rows not drawn: height only, no line, no hover. */
+.node-table tbody tr.virtual-spacer {
+	border: 0;
+	background: none;
 }
 
 /* A group's heading row, when the list is grouped: a band across the table with the count. */

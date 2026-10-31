@@ -394,6 +394,8 @@ describe('files in a folder', () => {
 			`/u/${created.token}`,
 		);
 		expect(findRequest(api, 'POST', linkPath)?.body).toMatchObject({ maxFiles: null, password: null });
+		expect(within(dialog).getByRole('img', { name: i18n.t('shares.qr.label') })).toBeDefined();
+		expect(within(dialog).getByRole('button', { name: i18n.t('shares.qr.save') })).toBeDefined();
 	});
 
 	it('compares an earlier version of a text file with the current one, line by line', async () => {
@@ -550,6 +552,40 @@ describe('files in a folder', () => {
 		expect(screen.getByRole('button', { name: i18n.t('viewer.next') }).hasAttribute('disabled')).toBe(true);
 	});
 
+	it('zooms a photo with buttons too, for one finger and the keyboard, which only zoom in at the fit', async () => {
+		const beach = file('01900000-0000-7000-8000-000000000041', ROOT_FOLDER_ID, 'praia.png', 2048);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: beach.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+		};
+
+		mockDrive({ files: [beach], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'praia.png' });
+
+		expect(await within(dialog).findByRole('img', { name: 'praia.png' })).toBeDefined();
+		expect(
+			within(dialog)
+				.getByRole('button', { name: i18n.t('preview.zoomIn') })
+				.hasAttribute('disabled'),
+		).toBe(false);
+		expect(
+			within(dialog)
+				.getByRole('button', { name: i18n.t('preview.zoomOut') })
+				.hasAttribute('disabled'),
+		).toBe(true);
+		expect(
+			within(dialog)
+				.getByRole('button', { name: i18n.t('preview.zoomReset') })
+				.hasAttribute('disabled'),
+		).toBe(true);
+	});
+
 	it('shows a Markdown file as a page, read from storage through its signed link', async () => {
 		const notes = file('01900000-0000-7000-8000-000000000043', ROOT_FOLDER_ID, 'roteiro.md', 64);
 		const routes = {
@@ -680,6 +716,36 @@ describe('files in a folder', () => {
 		expect(page?.querySelector('[role="heading"]')?.textContent).toBe('Carta de demissão');
 		expect(page?.querySelector('script, iframe')).toBeNull();
 		expect(page?.querySelector('a')?.hasAttribute('href')).toBe(false);
+	});
+
+	it('shows a workbook one sheet at a time, its tabs moved through with the arrow keys', async () => {
+		const workbook = file('01900000-0000-7000-8000-000000000048', ROOT_FOLDER_ID, 'orcamento.xlsx', 2048);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: workbook.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse(budgetXlsx()),
+		};
+
+		mockDrive({ files: [workbook], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'orcamento.xlsx' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'orcamento.xlsx' });
+		const outubro = await within(dialog).findByRole('tab', { name: 'Outubro' });
+
+		expect(outubro.getAttribute('aria-selected')).toBe('true');
+		expect(within(dialog).getByRole('cell', { name: '120' }).hasAttribute('data-numeric')).toBe(true);
+		await user.click(outubro);
+		await user.keyboard('{ArrowRight}');
+
+		const novembro = within(dialog).getByRole('tab', { name: 'Novembro' });
+
+		expect(novembro.getAttribute('aria-selected')).toBe('true');
+		expect(document.activeElement).toBe(novembro);
+		expect(within(dialog).getByRole('cell', { name: 'Farmácia' })).toBeDefined();
 	});
 
 	it('offers the download when the preview cannot read the file', async () => {
@@ -932,6 +998,57 @@ function letterDocx(): Uint8Array<ArrayBuffer> {
 		'_rels/.rels': strToU8(packageRels),
 		'word/_rels/document.xml.rels': strToU8(documentRels),
 		'word/document.xml': strToU8(body),
+	});
+
+	return new Uint8Array(zipped);
+}
+
+// A two-sheet workbook with inline strings: enough for the sheet reader.
+function budgetXlsx(): Uint8Array<ArrayBuffer> {
+	const relsNs = 'http://schemas.openxmlformats.org/package/2006/relationships';
+	const sheetType = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet';
+	const mainNs = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+	const cell = (ref: string, value: string | number): string =>
+		typeof value === 'number' ? `<c r="${ref}"><v>${String(value)}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t>${value}</t></is></c>`;
+	const sheet = (rows: ReadonlyArray<readonly [string, string | number]>): string =>
+		`<?xml version="1.0"?><worksheet xmlns="${mainNs}"><sheetData>` +
+		rows
+			.map(
+				([label, value], index) =>
+					`<row r="${String(index + 1)}">${cell(`A${String(index + 1)}`, label)}${cell(`B${String(index + 1)}`, value)}</row>`,
+			)
+			.join('') +
+		'</sheetData></worksheet>';
+	const zipped = zipSync({
+		'[Content_Types].xml': strToU8(
+			'<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+				'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+				'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+				'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+				'<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+		),
+		'_rels/.rels': strToU8(
+			`<?xml version="1.0"?><Relationships xmlns="${relsNs}"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+		),
+		'xl/workbook.xml': strToU8(
+			`<?xml version="1.0"?><workbook xmlns="${mainNs}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>` +
+				'<sheet name="Outubro" sheetId="1" r:id="rId1"/><sheet name="Novembro" sheetId="2" r:id="rId2"/></sheets></workbook>',
+		),
+		'xl/_rels/workbook.xml.rels': strToU8(
+			`<?xml version="1.0"?><Relationships xmlns="${relsNs}"><Relationship Id="rId1" Type="${sheetType}" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${sheetType}" Target="worksheets/sheet2.xml"/></Relationships>`,
+		),
+		'xl/worksheets/sheet1.xml': strToU8(
+			sheet([
+				['Gasto', 'Valor'],
+				['Mercado', 120],
+			]),
+		),
+		'xl/worksheets/sheet2.xml': strToU8(
+			sheet([
+				['Gasto', 'Valor'],
+				['Farmácia', 62],
+			]),
+		),
 	});
 
 	return new Uint8Array(zipped);

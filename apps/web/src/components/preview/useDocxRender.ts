@@ -35,7 +35,7 @@ const STAGE_CSS = `
 
 /**
  * Draws a Word file inside the host's shadow root with docx-preview (loaded the first time a .docx
- * opens), then sanitizes the result before showing it. The shadow root keeps the document's CSS
+ * opens), then sanitizes the result (DOMPurify, then `sanitizeRenderedDocument`) before showing it. The shadow root keeps the document's CSS
  * from touching the app, and the app's from bending the document.
  */
 export function useDocxRender(hostRef: RefObject<HTMLDivElement | null>, bytes: Uint8Array): DocxRender {
@@ -59,9 +59,12 @@ export function useDocxRender(hostRef: RefObject<HTMLDivElement | null>, bytes: 
 
 		async function draw(): Promise<void> {
 			try {
-				const { renderAsync } = await import('docx-preview');
+				const [{ renderAsync }, { default: DOMPurify }] = await Promise.all([import('docx-preview'), import('dompurify')]);
 
 				await renderAsync(bytes.slice(), body, documentStyles, DOCX_OPTIONS);
+				// DOMPurify first, the tested net for whatever the renderer let through; then the app's
+				// own rules (links leave in a new tab, headings are announced).
+				DOMPurify.sanitize(body, { IN_PLACE: true, USE_PROFILES: { html: true, svg: true } });
 				sanitizeRenderedDocument(body);
 
 				if (isCurrent) {

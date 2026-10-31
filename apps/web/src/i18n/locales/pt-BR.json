@@ -803,6 +803,7 @@
 			"passwordShort_one": "A senha precisa de pelo menos {{count}} caractere.",
 			"passwordShort_other": "A senha precisa de pelo menos {{count}} caracteres.",
 			"withPassword": "Com senha",
+			"accesses_zero": "Nenhum acesso",
 			"accesses_one": "{{count}} acesso",
 			"accesses_other": "{{count}} acessos",
 			"accessesOf_one": "{{count}} de {{limit}} acesso",
@@ -836,6 +837,12 @@
 			"title": "Revogar este link?",
 			"text": "Quem tiver o link de “{{name}}” que vale até {{date}} não vai mais conseguir abrir o arquivo. Um link revogado não volta.",
 			"confirm": "Revogar link"
+		},
+		"qr": {
+			"label": "QR code do link",
+			"hint": "Aponte a câmera do celular para abrir, ou imprima.",
+			"save": "Salvar QR code",
+			"fileName": "QR code - {{name}}.svg"
 		}
 	},
 	"uploadLinks": {
@@ -930,6 +937,11 @@
 		"noMatches": "Nada encontrado",
 		"previousMatch": "Ocorrência anterior",
 		"nextMatch": "Próxima ocorrência",
-		"pdfPages": "Páginas do PDF"
+		"pdfPages": "Páginas do PDF",
+		"zoomReset": "Voltar ao tamanho da tela",
+		"true": "VERDADEIRO",
+		"false": "FALSO",
+		"sheets": "Planilhas do arquivo",
+		"emptyWorkbook": "Este arquivo não tem planilhas."
 	}
 }

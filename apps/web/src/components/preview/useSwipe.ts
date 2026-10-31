@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 
 // A deliberate sideways move: longer than a tap's wobble, and more across than up or down.
 const MIN_SWIPE_PX = 48;
+const ZOOMED_SELECTOR = '[data-zoomed]';
 
 /**
  * A finger (or pointer) swiped across the file goes to the previous or the next one, as photo
@@ -18,9 +19,11 @@ export function useSwipe(stageSelector: string, onPrevious: () => void, onNext: 
 		let start: { readonly x: number; readonly y: number } | null = null;
 
 		function handleDown(event: PointerEvent): void {
-			const isOnStage = event.target instanceof Element && event.target.closest(stageSelector) !== null;
+			const target = event.target instanceof Element ? event.target : null;
+			// A zoomed photo is dragged to look around it, not swiped to the next one.
+			const isSwipeable = target?.closest(stageSelector) !== null && target?.closest(ZOOMED_SELECTOR) === null;
 
-			start = isOnStage ? { x: event.clientX, y: event.clientY } : null;
+			start = isSwipeable ? { x: event.clientX, y: event.clientY } : null;
 		}
 
 		function handleUp(event: PointerEvent): void {

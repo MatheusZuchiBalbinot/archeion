@@ -17,10 +17,13 @@ import CsvView from './CsvView';
 import MarkdownView from './MarkdownView';
 import PdfReader from './PdfReader';
 import type { PreviewSource } from './previewSource';
+import SpreadsheetView from './SpreadsheetView';
 import TextView from './TextView';
 import { useDocxRender } from './useDocxRender';
 import { TEXT_PREVIEW_MAX_BYTES, useFileBytes, useFileText, useFileUrl, type FileContent } from './useFileContent';
 import { usePdfDocument } from './usePdfDocument';
+import { useSpreadsheet } from './useSpreadsheet';
+import ZoomableImage from './ZoomableImage';
 
 type PreviewProps = {
 	readonly source: PreviewSource;
@@ -44,6 +47,7 @@ type PreviewProblemProps = {
 // What the preview reads at most: past this a page would hold the whole file in memory to show it.
 const PDF_PREVIEW_MAX_BYTES = 30_000_000;
 const DOCX_PREVIEW_MAX_BYTES = 20_000_000;
+const SPREADSHEET_PREVIEW_MAX_BYTES = 20_000_000;
 // A look at a table, not the whole sheet.
 const CSV_PREVIEW_ROWS = 300;
 // A look at the text, not the whole of a long log: past this, the download has the rest.
@@ -64,6 +68,8 @@ export default function PreviewContent({ source, onDownload }: PreviewProps): Re
 			return <PdfPreview source={source} onDownload={onDownload} />;
 		case 'docx':
 			return <DocxPreview source={source} onDownload={onDownload} />;
+		case 'spreadsheet':
+			return <SpreadsheetPreview source={source} onDownload={onDownload} />;
 		case 'text':
 			return <TextPreview source={source} onDownload={onDownload} />;
 		case 'markdown':
@@ -86,7 +92,7 @@ function ImagePreview({ source, onDownload }: PreviewProps): ReactElement {
 
 	return (
 		<div className="preview-stage">
-			<img src={url.content} alt={source.name} />
+			<ZoomableImage src={url.content} alt={source.name} />
 		</div>
 	);
 }
@@ -117,6 +123,36 @@ function PdfDocumentPreview({ bytes, onDownload }: BytesPreviewProps): ReactElem
 	return (
 		<div className="preview-stage preview-stage-pdf">
 			<PdfReader document={pdf.document} module={pdf.module} />
+		</div>
+	);
+}
+
+function SpreadsheetPreview({ source, onDownload }: PreviewProps): ReactElement {
+	const content = useFileBytes(source, SPREADSHEET_PREVIEW_MAX_BYTES);
+
+	if (content.status !== 'ready') {
+		return <ContentState source={source} onDownload={onDownload} content={content} maxBytes={SPREADSHEET_PREVIEW_MAX_BYTES} />;
+	}
+
+	// Keyed by the file: the next workbook in the dialog is read from scratch.
+	return <WorkbookPreview key={source.cacheKey} source={source} onDownload={onDownload} bytes={content.content} />;
+}
+
+function WorkbookPreview({ bytes, onDownload }: BytesPreviewProps): ReactElement {
+	const { t } = useTranslation();
+	const workbook = useSpreadsheet(bytes);
+
+	if (workbook.status === 'loading') {
+		return <PreviewLoading />;
+	}
+
+	if (workbook.status === 'damaged') {
+		return <PreviewProblem message={t('preview.damaged')} onDownload={onDownload} />;
+	}
+
+	return (
+		<div className="preview-stage preview-stage-document">
+			<SpreadsheetView sheets={workbook.sheets} />
 		</div>
 	);
 }

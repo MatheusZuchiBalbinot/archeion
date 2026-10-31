@@ -803,6 +803,7 @@
 			"passwordShort_one": "The password needs at least {{count}} character.",
 			"passwordShort_other": "The password needs at least {{count}} characters.",
 			"withPassword": "Password",
+			"accesses_zero": "No accesses",
 			"accesses_one": "{{count}} access",
 			"accesses_other": "{{count}} accesses",
 			"accessesOf_one": "{{count}} of {{limit}} access",
@@ -836,6 +837,12 @@
 			"title": "Revoke this link?",
 			"text": "Whoever has the link to “{{name}}” valid until {{date}} will no longer be able to open the file. A revoked link does not come back.",
 			"confirm": "Revoke link"
+		},
+		"qr": {
+			"label": "QR code of the link",
+			"hint": "Point a phone's camera at it to open it, or print it.",
+			"save": "Save QR code",
+			"fileName": "QR code - {{name}}.svg"
 		}
 	},
 	"uploadLinks": {
@@ -930,6 +937,11 @@
 		"noMatches": "No matches",
 		"previousMatch": "Previous match",
 		"nextMatch": "Next match",
-		"pdfPages": "PDF pages"
+		"pdfPages": "PDF pages",
+		"zoomReset": "Back to fit the screen",
+		"true": "TRUE",
+		"false": "FALSE",
+		"sheets": "Sheets in the file",
+		"emptyWorkbook": "This file has no sheets."
 	}
 }

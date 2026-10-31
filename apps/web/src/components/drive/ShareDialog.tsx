@@ -17,6 +17,7 @@ import { useNow } from '@/hooks/useNow';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
 import LinkForm, { type LinkFormValues, type LinkLimitChoice } from './LinkForm';
+import LinkQrCode from './LinkQrCode';
 
 type ShareDialogProps = {
 	readonly file: FileDto;
@@ -118,6 +119,7 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 							</button>
 						</div>
 						<p className="field-hint notice">{t('shares.dialog.shownOnce')}</p>
+						<LinkQrCode url={createdUrl} name={file.name} />
 					</div>
 				)}
 				<h3>{t('shares.dialog.activeHeading')}</h3>

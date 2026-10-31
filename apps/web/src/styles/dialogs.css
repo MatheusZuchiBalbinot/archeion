@@ -361,3 +361,28 @@ kbd {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* The new link's QR code: a white tile whatever the theme (scanners need dark on light), with its
+   hint and the button that saves it beside it. */
+.link-qr {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	margin: 0.25rem 0 0;
+}
+
+.link-qr > svg {
+	flex: none;
+	width: 8.5rem;
+	height: 8.5rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+}
+
+.link-qr figcaption {
+	display: grid;
+	gap: 0.625rem;
+	justify-items: start;
+	color: var(--muted);
+	font-size: var(--text-sm);
+}

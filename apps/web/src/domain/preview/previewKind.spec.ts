@@ -9,7 +9,7 @@ describe('previewKindOf', () => {
 		['notas.txt', 'text'],
 		['LEIA-ME.md', 'markdown'],
 		['gastos.csv', 'csv'],
-		['planilha.xlsx', 'none'],
+		['planilha.xlsx', 'spreadsheet'],
 		['carta.docx', 'docx'],
 		['fotos.zip', 'none'],
 		['sem-extensao', 'none'],

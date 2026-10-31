@@ -16,6 +16,7 @@ import InlineStatus from '@/components/ui/InlineStatus';
 import { isRootFolder } from '@/domain/folders';
 
 import LinkForm, { type LinkFormValues, type LinkLimitChoice } from './LinkForm';
+import LinkQrCode from './LinkQrCode';
 
 type UploadLinkDialogProps = {
 	readonly folder: FolderDto;
@@ -110,6 +111,7 @@ export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogPr
 							</button>
 						</div>
 						<p className="field-hint notice">{t('shares.dialog.shownOnce')}</p>
+						<LinkQrCode url={createdUrl} name={folderName} />
 					</div>
 				)}
 				<h3>{t('shares.dialog.activeHeading')}</h3>

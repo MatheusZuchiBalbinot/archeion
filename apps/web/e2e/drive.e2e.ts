@@ -19,6 +19,8 @@ const PDF = Buffer.from(
 		'5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
 );
 const DIALOG_TAB_PRESSES = 8;
+// Past the 100 items from which a list is drawn a window at a time.
+const LONG_FOLDER_ITEMS = 130;
 // A real one-pixel PNG: the upload check reads its signature.
 const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
@@ -413,6 +415,42 @@ test('an upload link lets someone signed out send a file into the folder', async
 	await page.keyboard.press('Escape');
 	await page.getByRole('table').getByRole('link', { name: folderName, exact: true }).click();
 	await expect(page.getByRole('table').getByText(fileName, { exact: true })).toBeVisible();
+});
+
+test('draws a long folder a window at a time, and End still reaches its last item', async ({ page }) => {
+	const headers = { Origin: new URL(page.url()).origin };
+	// The test's own workspace, opened before each test: its id is the last part of the address.
+	const workspaceId = new URL(page.url()).pathname.split('/').at(-1) ?? '';
+	const workspace = folderSchema.parse(
+		await (await page.request.post(API_PATHS.folders, { headers, data: { parentId: workspaceId, name: 'longa' } })).json(),
+	);
+	const names = Array.from({ length: LONG_FOLDER_ITEMS }, (_, index) => `pasta ${String(index + 1).padStart(3, '0')}`);
+
+	await Promise.all(names.map((name) => page.request.post(API_PATHS.folders, { headers, data: { parentId: workspace.id, name } })));
+	await page.goto(folderRoute(workspace.id));
+
+	const table = page.getByRole('table');
+	const loadMore = page.getByRole('button', { name: 'Carregar mais' });
+
+	// Pages of 50: the list turns virtual past 100 items, and from then on may ask for the rest by
+	// itself as its end is in view, so the button is pressed only while it is still there.
+	await expect(async () => {
+		if (await loadMore.isVisible()) {
+			await loadMore.click();
+		}
+
+		await expect(table).toHaveAttribute('aria-rowcount', String(LONG_FOLDER_ITEMS + 1), { timeout: 1000 });
+	}).toPass();
+	expect(await table.locator('[data-node-id]').count()).toBeLessThan(LONG_FOLDER_ITEMS);
+
+	// "Load more" sits at the end, so the page is there now: back to the top, where the first rows are drawn.
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await table.getByRole('link', { name: 'pasta 001', exact: true }).focus();
+	await page.keyboard.press('End');
+	await expect(table.getByRole('link', { name: names.at(-1), exact: true })).toBeFocused();
+	await page.keyboard.press('Home');
+	await expect(table.getByRole('link', { name: 'pasta 001', exact: true })).toBeFocused();
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
 test('reads a PDF in the viewer, finds a word in it, and says when a PDF is damaged', async ({ page }) => {

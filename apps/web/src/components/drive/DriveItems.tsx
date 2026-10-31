@@ -16,6 +16,7 @@ import type { TableSorting } from './SortableHeader';
 import StateMessage, { type StateAction } from './StateMessage';
 import { useListKeyboard, type ListKeyboardInput } from './useListKeyboard';
 import type { Selection } from './useSelection';
+import VirtualNodeTable from './VirtualNodeTable';
 
 export type DriveItemsListing =
 	| { status: 'loading' }
@@ -37,6 +38,7 @@ type ItemsViewProps = {
 	readonly sorting: TableSorting | null;
 	readonly selection: Selection | null;
 	readonly layout: ViewMode;
+	readonly onNearEnd: (() => void) | null;
 };
 
 type DriveItemsProps = {
@@ -50,6 +52,9 @@ type DriveItemsProps = {
 	// The pages that offer grouping pass the person's choice; short lists pass 'none'.
 	readonly groupBy: GroupBy;
 };
+
+// From here on, the list view draws only the rows near the screen.
+const VIRTUAL_FROM_ITEMS = 100;
 
 /**
  * The items of a page, in the view the person picked (list or grid), with the loading, failed and
@@ -76,7 +81,9 @@ export default function DriveItems({ caption, listing, actions, extraColumns, so
 
 	const groupInput: GroupItemsInput<DriveItem> = { items: listing.items, by: groupBy, nodeOf: (item) => item.node, now };
 	const groups = groupItems(groupInput);
-	const itemsView: ItemsViewProps = { caption, groups, actions, extraColumns, sorting, selection, layout: viewMode };
+	// A long list asks for its next page by itself as its end comes near; the button stays for the keyboard.
+	const onNearEnd = listing.hasMore && !listing.isLoadingMore ? listing.loadMore : null;
+	const itemsView: ItemsViewProps = { caption, groups, actions, extraColumns, sorting, selection, layout: viewMode, onNearEnd };
 
 	return (
 		<>
@@ -93,11 +100,14 @@ export default function DriveItems({ caption, listing, actions, extraColumns, so
 }
 
 // The items in the picked layout, with the keyboard that moves through them and acts on them.
-function ItemsView({ caption, groups, actions, extraColumns, sorting, selection, layout }: ItemsViewProps): ReactElement {
+function ItemsView({ caption, groups, actions, extraColumns, sorting, selection, layout, onNearEnd }: ItemsViewProps): ReactElement {
 	const containerRef = useRef<HTMLDivElement>(null);
+	const revealRef = useRef<((nodeId: string) => void) | null>(null);
 	// In the order on screen, group after group.
 	const items = groups.flatMap((group) => group.items);
-	const keyboard: ListKeyboardInput = { items, actions, selection, layout };
+	const isLong = items.length >= VIRTUAL_FROM_ITEMS;
+	const keyboard: ListKeyboardInput = { items, actions, selection, layout, reveal: (nodeId) => revealRef.current?.(nodeId) };
+	const tableProps = { caption, groups, actions, extraColumns, sorting, selection };
 
 	useListKeyboard(containerRef, keyboard);
 
@@ -107,7 +117,7 @@ function ItemsView({ caption, groups, actions, extraColumns, sorting, selection,
 				<NodeGrid groups={groups} actions={actions} selection={selection} />
 			) : (
 				<div className="card">
-					<NodeTable caption={caption} groups={groups} actions={actions} extraColumns={extraColumns} sorting={sorting} selection={selection} />
+					{isLong ? <VirtualNodeTable {...tableProps} revealRef={revealRef} onNearEnd={onNearEnd} /> : <NodeTable {...tableProps} />}
 				</div>
 			)}
 		</div>
