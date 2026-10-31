@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { z } from 'zod';
 
 import { API_PATHS, folderSchema, meResponseSchema } from '@archeion/shared';
 
@@ -122,6 +123,19 @@ test('tells what happened in the drive, day by day, with no accessibility violat
 
 		expect(results.violations).toEqual([]);
 	}
+});
+
+test('can be installed: the page links a manifest whose icons load', async ({ page }) => {
+	const manifestUrl = await page.locator('link[rel="manifest"]').getAttribute('href');
+	const manifest = z
+		.object({ name: z.string(), start_url: z.string(), icons: z.array(z.object({ src: z.string(), sizes: z.string() })).min(1) })
+		.parse(await (await page.request.get(manifestUrl ?? '')).json());
+
+	for (const icon of manifest.icons) {
+		expect((await page.request.get(icon.src)).ok()).toBe(true);
+	}
+
+	expect(manifest.icons.map((icon) => icon.sizes)).toEqual(['192x192', '512x512']);
 });
 
 test('reads the folder path to a screen reader without its separators', async ({ page }) => {
