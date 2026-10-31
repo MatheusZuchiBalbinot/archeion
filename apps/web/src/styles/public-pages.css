@@ -423,3 +423,36 @@
 .link-send-failed {
 	color: var(--danger);
 }
+
+/* The error page's footer: its two ways out, then the error's message folded away. */
+.app-error-footer {
+	display: grid;
+	gap: 1rem;
+}
+
+.app-error-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.app-error-details {
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
+.app-error-details summary {
+	cursor: pointer;
+}
+
+.app-error-details code {
+	display: block;
+	margin-top: 0.5rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--surface-2);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	overflow-wrap: anywhere;
+}

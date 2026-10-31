@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router';
 
 import AppLayout from '@/components/layout/AppLayout';
 import RequireSession from '@/components/session/RequireSession';
+import AppErrorPage from '@/pages/error/AppErrorPage';
 import FolderPage from '@/pages/folder/FolderPage';
 import NotFoundPage from '@/pages/notFound/NotFoundPage';
 
@@ -17,6 +18,8 @@ type LazyPage = { readonly lazy: () => Promise<{ Component: ComponentType }> };
 export const ROUTE_TREE: RouteObject[] = [
 	{
 		Component: AppLayout,
+		// Last resort, for a failure of the layout itself: the page alone.
+		ErrorBoundary: AppErrorPage,
 		children: [
 			{ path: ROUTES.signIn, ...lazyPage(() => import('@/pages/signIn/SignInPage')) },
 			// Public: whoever has the link may open it, signed in or not.
@@ -24,6 +27,8 @@ export const ROUTE_TREE: RouteObject[] = [
 			{ path: ROUTES.uploadLink, ...lazyPage(() => import('@/pages/uploadLink/UploadLinkPage')) },
 			{
 				Component: RequireSession,
+				// A page that fails shows the error in its place, the sidebar still there to go elsewhere.
+				ErrorBoundary: AppErrorPage,
 				children: [
 					{ index: true, Component: FolderPage },
 					{ path: ROUTES.folder, Component: FolderPage },

@@ -929,6 +929,26 @@
 		"backHome": "Back to My files",
 		"eyebrow": "Error 404"
 	},
+	"appError": {
+		"unexpected": {
+			"title": "Something went wrong",
+			"eyebrow": "Something went wrong",
+			"heading": "Oops, we tripped up",
+			"description": "This screen could not open. Your files are safe; nothing was lost. Try again, and if it keeps happening, go back to My files."
+		},
+		"newVersion": {
+			"title": "A new version of Archeion",
+			"eyebrow": "Update",
+			"heading": "There is a new version of Archeion",
+			"description": "Archeion was updated since you opened this tab. Reload to carry on with the new version."
+		},
+		"notFound": {
+			"title": "Page not found"
+		},
+		"tryAgain": "Try again",
+		"reload": "Reload",
+		"technicalDetails": "Technical details"
+	},
 	"confirm": {
 		"cancel": "Cancel"
 	},

@@ -929,6 +929,26 @@
 		"backHome": "Voltar para Meus arquivos",
 		"eyebrow": "Erro 404"
 	},
+	"appError": {
+		"unexpected": {
+			"title": "Algo deu errado",
+			"eyebrow": "Algo deu errado",
+			"heading": "Opa, tropeçamos aqui",
+			"description": "Esta tela não conseguiu abrir. Seus arquivos estão a salvo, nada foi perdido. Tente de novo; se continuar, volte para Meus arquivos."
+		},
+		"newVersion": {
+			"title": "Versão nova do Archeion",
+			"eyebrow": "Atualização",
+			"heading": "Tem uma versão nova do Archeion",
+			"description": "O Archeion foi atualizado desde que você abriu esta aba. Recarregue para continuar com a versão nova."
+		},
+		"notFound": {
+			"title": "Página não encontrada"
+		},
+		"tryAgain": "Tentar de novo",
+		"reload": "Recarregar",
+		"technicalDetails": "Detalhes técnicos"
+	},
 	"confirm": {
 		"cancel": "Cancelar"
 	},
