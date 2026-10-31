@@ -360,3 +360,74 @@
 		transform: translateY(0.375rem);
 	}
 }
+
+/* Matches inside files, under the name matches of a search: each file with what it says around
+   the words, the words marked. */
+.content-matches {
+	display: grid;
+	gap: 0.625rem;
+	margin-top: 2rem;
+}
+
+.content-matches-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: var(--text-md);
+	font-weight: 600;
+}
+
+.content-matches-title svg {
+	color: var(--primary);
+}
+
+.content-match-list {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.content-match {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: start;
+	gap: 0.75rem;
+	padding: 0.75rem 1rem;
+}
+
+.content-match + .content-match {
+	border-top: 1px solid var(--border-soft);
+}
+
+.content-match-text {
+	display: grid;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.content-match-name {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 0.75rem;
+	font-size: var(--text-sm);
+}
+
+.content-match-name .location-link {
+	font-size: var(--text-xs);
+}
+
+.content-match-snippet {
+	color: var(--muted);
+	font-size: var(--text-sm);
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+
+mark {
+	padding: 0 0.125rem;
+	border-radius: 0.1875rem;
+	background: color-mix(in oklch, var(--warning) 28%, transparent);
+	color: var(--fg);
+}

@@ -1,0 +1,157 @@
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { API_PATHS, contentSearchResultSchema, createdShareLinkSchema, fillApiPath, type ContentSearchResult } from '@archeion/shared';
+
+import { buildStartupTasks, type StartupTasks } from '../../../composition';
+import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+import { pdfWithPages, SAMPLE_FILES, wordDocumentWith } from '../../../test/sampleFiles';
+import { createScriptedAssistant, type ScriptedToolCall } from '../../../test/scriptedAssistantModel';
+
+const RESIGNATION = 'Venho por meio desta comunicar meu pedido de demissão a partir de 30 de novembro.';
+
+describe('looking inside files', () => {
+	let testApp: TestApp;
+	let actions: ApiActions;
+	let tasks: StartupTasks;
+
+	afterEach(async () => {
+		await testApp.close();
+	});
+
+	async function start(
+		calls: ReadonlyArray<ScriptedToolCall> = [],
+	): Promise<{ readonly ana: Person; readonly toolResults: () => ReadonlyArray<string> }> {
+		const assistant = createScriptedAssistant(calls);
+
+		testApp = await buildTestApp({}, assistant.model);
+		actions = createApiActions(testApp);
+		tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, signer: testApp.storage.signer });
+
+		return { ana: await actions.signInPerson('ana@example.com'), toolResults: assistant.toolResults };
+	}
+
+	// Rounds until every file is read, as the API's timer would.
+	async function indexAll(): Promise<void> {
+		let round = await tasks.indexUnreadContents();
+
+		while (round.indexed > 0) {
+			expect(round.failures).toEqual([]);
+			round = await tasks.indexUnreadContents();
+		}
+	}
+
+	async function searchContent(person: Person, text: string): Promise<ContentSearchResult> {
+		const response = await actions.send(person, 'GET', `${API_PATHS.searchContent}?q=${encodeURIComponent(text)}`);
+
+		expect(response.statusCode).toBe(200);
+
+		return contentSearchResultSchema.parse(response.json());
+	}
+
+	it('reads text, Markdown and Word files and finds them by what they say, with the matched words marked', async () => {
+		const { ana } = await start();
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+
+		await actions.uploadFile(ana, work.id, 'carta.docx', wordDocumentWith(['Ao RH,', RESIGNATION]));
+		await actions.uploadFile(ana, ana.rootFolderId, 'notas.md', new TextEncoder().encode('# Mercado\n- pão\n- café'));
+		await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.txt', new TextEncoder().encode('Outra demissão, de outra pessoa.'));
+		await indexAll();
+
+		const found = await searchContent(ana, 'demissão');
+
+		expect(found.items.map((match) => match.item.node.name)).toEqual(['carta.docx']);
+		expect(found.items[0]?.item.location).toEqual({ id: work.id, name: 'Trabalho', isRoot: false });
+		expect(found.items[0]?.snippet.filter((part) => part.isMatch).map((part) => part.text)).toEqual(['demissão']);
+		expect((await searchContent(ana, 'café')).items.map((match) => match.item.node.name)).toEqual(['notas.md']);
+	});
+
+	it('reads a PDF page by page, so a passage can be traced to its page', async () => {
+		const calls: ScriptedToolCall[] = [];
+		const { ana, toolResults } = await start(calls);
+		const contract = await actions.uploadFile(
+			ana,
+			ana.rootFolderId,
+			'contrato.pdf',
+			pdfWithPages(['Contrato de aluguel', 'Multa por rescisao de tres alugueis']),
+		);
+
+		await indexAll();
+		calls.push({ tool: 'read_file', input: { fileId: contract.id, part: 1 } });
+
+		expect((await searchContent(ana, 'rescisao')).items.map((match) => match.item.node.name)).toEqual(['contrato.pdf']);
+
+		await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: [{ role: 'user', content: 'Qual a multa?' }] });
+
+		expect(toolResults()[0]).toMatch(/\[page 2\]\s+Multa por rescisao/);
+	});
+
+	it('forgets the old text once a file has new content, and finds the new one after reading it', async () => {
+		const { ana } = await start();
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'lista.txt', new TextEncoder().encode('comprar abacaxi'));
+		await indexAll();
+		await actions.uploadFile(ana, ana.rootFolderId, 'lista.txt', new TextEncoder().encode('comprar laranja'), 'replace');
+
+		expect((await searchContent(ana, 'abacaxi')).items).toEqual([]);
+
+		await indexAll();
+
+		expect((await searchContent(ana, 'laranja')).items.map((match) => match.item.node.name)).toEqual(['lista.txt']);
+	});
+
+	it('lets the assistant search one folder or the shared files and read the file it found', async () => {
+		const calls: ScriptedToolCall[] = [];
+		const { ana, toolResults } = await start(calls);
+		const work = await actions.createFolder(ana, ana.rootFolderId, 'RH');
+		const letter = await actions.uploadFile(ana, work.id, 'carta.docx', wordDocumentWith([RESIGNATION]));
+		const shared = await actions.uploadFile(
+			ana,
+			ana.rootFolderId,
+			'compartilhado.txt',
+			new TextEncoder().encode('Ata: a demissão do gerente foi discutida.'),
+		);
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'avulso.txt', new TextEncoder().encode('Nada sobre demissão aqui, só a palavra.'));
+		const link = await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: shared.id }), { expiresInSeconds: 86_400 });
+
+		expect(createdShareLinkSchema.safeParse(link.json()).success).toBe(true);
+		await indexAll();
+		calls.push(
+			{ tool: 'search_content', input: { query: 'demissão', scope: 'folder', folderId: work.id } },
+			{ tool: 'search_content', input: { query: 'demissão', scope: 'shared', folderId: '' } },
+			{ tool: 'read_file', input: { fileId: letter.id, part: 1 } },
+			{ tool: 'read_file', input: { fileId: letter.id, part: 2 } },
+		);
+
+		const turn = await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
+			messages: [{ role: 'user', content: 'Ache minha carta de demissão' }],
+		});
+
+		expect(turn.statusCode).toBe(200);
+
+		const [inFolder, inShared, firstPart, pastTheEnd] = toolResults();
+
+		expect(inFolder).toContain('"carta.docx"');
+		expect(inFolder).not.toContain('avulso.txt');
+		expect(inShared).toContain('"compartilhado.txt"');
+		expect(inShared).not.toContain('carta.docx');
+		expect(firstPart).toContain(RESIGNATION);
+		expect(firstPart).toContain('<file_content>');
+		expect(pastTheEnd).toContain('has only 1 part');
+	});
+
+	it('marks what it cannot read, so the round does not try it again', async () => {
+		const { ana } = await start();
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'imagem.png', SAMPLE_FILES.png);
+		await actions.uploadFile(ana, ana.rootFolderId, 'arquivo.zip', SAMPLE_FILES.zip);
+
+		const first = await tasks.indexUnreadContents();
+		const second = await tasks.indexUnreadContents();
+
+		expect(first.indexed).toBe(1);
+		expect(second.indexed).toBe(0);
+	});
+});

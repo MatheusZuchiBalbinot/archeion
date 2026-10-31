@@ -1,0 +1,81 @@
+import { useQuery } from '@tanstack/react-query';
+import { FileSearch } from 'lucide-react';
+import { useId, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { ContentMatchDto } from '@archeion/shared';
+
+import { QUERY_KEYS } from '@/api/queryKeys';
+import { searchContent } from '@/api/viewsApi';
+import { fromLocatedNode } from '@/components/drive/driveItem';
+import HighlightedText from '@/components/drive/HighlightedText';
+import ItemName from '@/components/drive/ItemName';
+import LocationLink from '@/components/drive/LocationLink';
+import type { NodeActions } from '@/components/drive/nodeActions';
+import NodeDialogs from '@/components/drive/NodeDialogs';
+import NodeIcon from '@/components/drive/NodeIcon';
+import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
+
+type ContentMatchesProps = {
+	readonly text: string;
+};
+
+type MatchRowProps = {
+	readonly match: ContentMatchDto;
+	readonly actions: NodeActions;
+};
+
+const ICON_SIZE = 18;
+
+/**
+ * The files whose text mentions the search, under the name matches: what each says around the
+ * words, and a way into it. Files are read a few seconds after they arrive, so a new one may not
+ * show yet.
+ */
+export default function ContentMatches({ text }: ContentMatchesProps): ReactElement | null {
+	const { t } = useTranslation();
+	const titleId = useId();
+	const [dialog, setDialog] = useState<NodeDialog | null>(null);
+	const { data } = useQuery({ queryKey: QUERY_KEYS.contentSearch(text), queryFn: () => searchContent(text) });
+	const matches = data?.ok === true ? data.data.items : [];
+	// No menu here, so nothing asks for the details panel; a name opens its file.
+	const actions = useNodeActions({ openDialog: setDialog, showDetails: () => undefined, items: matches.map((match) => match.item.node) });
+
+	if (matches.length === 0) {
+		return null;
+	}
+
+	return (
+		<section className="content-matches" aria-labelledby={titleId}>
+			<h2 id={titleId} className="content-matches-title">
+				<FileSearch size={ICON_SIZE} aria-hidden="true" />
+				{t('search.contentTitle', { count: matches.length })}
+			</h2>
+			<ul className="card content-match-list">
+				{matches.map((match) => (
+					<MatchRow key={match.item.node.id} match={match} actions={actions} />
+				))}
+			</ul>
+			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+		</section>
+	);
+}
+
+function MatchRow({ match, actions }: MatchRowProps): ReactElement {
+	const { node, location } = match.item;
+
+	return (
+		<li className="content-match">
+			<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE} />
+			<div className="content-match-text">
+				<span className="content-match-name">
+					<ItemName item={fromLocatedNode(match.item)} actions={actions} />
+					<LocationLink location={location} />
+				</span>
+				<p className="content-match-snippet">
+					<HighlightedText parts={match.snippet} />
+				</p>
+			</div>
+		</li>
+	);
+}

@@ -3,6 +3,7 @@ import type { AssistantMessage } from '@archeion/shared';
 // Provider agnostic: an adapter translates it to its provider's tool format.
 export type ToolProperty =
 	| { readonly type: 'string'; readonly description: string; readonly enum?: ReadonlyArray<string> }
+	| { readonly type: 'integer'; readonly description: string; readonly minimum: number }
 	| { readonly type: 'array'; readonly description: string; readonly items: { readonly type: 'string' }; readonly maxItems: number };
 
 export type ToolInputSchema = {

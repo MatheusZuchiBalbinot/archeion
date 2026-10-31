@@ -85,6 +85,55 @@ export function buildZip(entries: ReadonlyArray<ZipEntry>): Uint8Array {
 	return new Uint8Array(Buffer.concat([...localParts, centralDirectory, end]));
 }
 
+// A real PDF with one page per text, in Helvetica: small, but a reader extracts the words. The
+// cross-reference table needs each object's byte offset, so the file is assembled piece by piece.
+export function pdfWithPages(pages: ReadonlyArray<string>): Uint8Array {
+	const fontId = 3;
+	const firstPageId = 4;
+	const pageIds = pages.map((_page, index) => firstPageId + index * 2);
+	const objects = new Map<number, string>([
+		[1, '<< /Type /Catalog /Pages 2 0 R >>'],
+		[2, `<< /Type /Pages /Kids [${pageIds.map((id) => `${String(id)} 0 R`).join(' ')}] /Count ${String(pages.length)} >>`],
+		[fontId, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'],
+	]);
+
+	for (const [index, text] of pages.entries()) {
+		const pageId = pageIds[index] ?? 0;
+		const stream = `BT /F1 12 Tf 72 720 Td (${text}) Tj ET`;
+
+		objects.set(
+			pageId,
+			`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${String(pageId + 1)} 0 R /Resources << /Font << /F1 ${String(fontId)} 0 R >> >> >>`,
+		);
+		objects.set(pageId + 1, `<< /Length ${String(stream.length)} >>\nstream\n${stream}\nendstream`);
+	}
+
+	let body = '%PDF-1.4\n';
+	const offsets: number[] = [];
+
+	for (const [id, content] of [...objects].toSorted(([left], [right]) => left - right)) {
+		offsets.push(body.length);
+		body += `${String(id)} 0 obj\n${content}\nendobj\n`;
+	}
+
+	const xrefAt = body.length;
+	const entries = offsets.map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('');
+
+	body += `xref\n0 ${String(objects.size + 1)}\n0000000000 65535 f \n${entries}trailer\n<< /Size ${String(objects.size + 1)} /Root 1 0 R >>\nstartxref\n${String(xrefAt)}\n%%EOF\n`;
+
+	return bytesOf(body);
+}
+
+// A Word document whose body has these paragraphs, as the content index reads them.
+export function wordDocumentWith(paragraphs: ReadonlyArray<string>): Uint8Array {
+	const body = paragraphs.map((paragraph) => `<w:p><w:r><w:t>${paragraph}</w:t></w:r></w:p>`).join('');
+
+	return buildZip([
+		{ name: '[Content_Types].xml', content: contentTypesOf(`${OFFICE}.wordprocessingml.document.main+xml`, '/word/document.xml') },
+		{ name: 'word/document.xml', content: `<w:document><w:body>${body}</w:body></w:document>` },
+	]);
+}
+
 // A complete 1×1 RGB image: detection by stream reads the chunks after the header, so a
 // truncated PNG would not be recognized.
 function buildOnePixelPng(): Uint8Array {

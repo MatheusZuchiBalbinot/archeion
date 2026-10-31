@@ -237,7 +237,9 @@
 				"month": "Last 30 days",
 				"year": "Last year"
 			}
-		}
+		},
+		"contentTitle_one": "Found inside {{count}} file",
+		"contentTitle_other": "Found inside {{count}} files"
 	},
 	"recent": {
 		"title": "Recent",
@@ -568,7 +570,9 @@
 			"propose_create_folder": "a new folder",
 			"propose_rename": "a new name",
 			"propose_move": "a move",
-			"propose_trash": "the trash"
+			"propose_trash": "the trash",
+			"search_content": "the files’ content",
+			"read_file": "a file"
 		},
 		"emptyReply": "I could not answer that. Try asking another way.",
 		"errors": {

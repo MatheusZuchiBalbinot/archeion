@@ -84,3 +84,20 @@ export const driveEventSchema = z.object({ id: z.uuid(), event: nodeEventSchema,
 
 // Newest first, a page at a time; items in the trash are left out.
 export const driveActivityPageSchema = z.object({ items: z.array(driveEventSchema), nextCursor: z.string().nullable() });
+
+export type HighlightPart = z.infer<typeof highlightPartSchema>;
+
+export type ContentMatchDto = z.infer<typeof contentMatchSchema>;
+
+export type ContentSearchResult = z.infer<typeof contentSearchResultSchema>;
+
+// A piece of a snippet: what matched, or the words around it. Drawn as elements, never as HTML.
+export const highlightPartSchema = z.object({ text: z.string(), isMatch: z.boolean() });
+
+export const contentSearchQuerySchema = z.object({ q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH) });
+
+// A file whose text matches the search, with a few words around where it does.
+export const contentMatchSchema = z.object({ item: locatedNodeSchema, snippet: z.array(highlightPartSchema) });
+
+// The best matches only, a short list: refining the words beats paging through text matches.
+export const contentSearchResultSchema = z.object({ items: z.array(contentMatchSchema) });

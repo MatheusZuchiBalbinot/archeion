@@ -1,11 +1,13 @@
 import {
 	API_PATHS,
+	contentSearchResultSchema,
 	driveActivityPageSchema,
 	fillApiPath,
 	locatedNodePageSchema,
 	nodeActivitySchema,
 	nodeSchema,
 	storageInsightsSchema,
+	type ContentSearchResult,
 	type DriveActivityPage,
 	type LocatedNodePage,
 	type NodeActivity,
@@ -51,6 +53,10 @@ export function setStarred(nodeId: string, isStarred: boolean): Promise<ApiResul
 
 export function getNodeActivity(nodeId: string): Promise<ApiResult<NodeActivity>> {
 	return getJson(fillApiPath(API_PATHS.nodeActivity, { nodeId }), nodeActivitySchema);
+}
+
+export function searchContent(text: string): Promise<ApiResult<ContentSearchResult>> {
+	return getJson(API_PATHS.searchContent, contentSearchResultSchema, { q: text });
 }
 
 export function listDriveActivity(cursor: string | null): Promise<ApiResult<DriveActivityPage>> {

@@ -35,6 +35,27 @@ describe('SearchPage', () => {
 		expect(findRequest(api, 'GET', API_PATHS.search)?.query.get('q')).toBe('notas');
 	});
 
+	it('shows the files whose text mentions the search, with the words marked', async () => {
+		const snippet = [
+			{ text: '… comunicar meu pedido de ', isMatch: false },
+			{ text: 'demissão', isMatch: true },
+			{ text: ' a partir de…', isMatch: false },
+		];
+
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.search}`]: () => okResponse({ items: [], nextCursor: null }),
+			[`GET ${API_PATHS.searchContent}`]: () => okResponse({ items: [{ item: NOTES, snippet }] }),
+		});
+
+		renderRoute(searchRoute('demissão'));
+
+		const section = await screen.findByRole('region', { name: i18n.t('search.contentTitle', { count: 1 }) });
+
+		expect(within(section).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'notas da reunião.txt' }) })).toBeDefined();
+		expect(within(section).getByText('demissão').tagName).toBe('MARK');
+	});
+
 	it('narrows the search with the filter chips, which stay in the address', async () => {
 		const api = mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),

@@ -9,6 +9,7 @@ import { buildAuthenticateSession } from './application/auth/authenticateSession
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
 import { buildSignOut, buildSignOutEverywhere } from './application/auth/signOut';
+import { buildIndexUnreadContents, type IndexUnreadContents } from './application/contents/indexUnreadContents';
 import { buildCompleteUpload } from './application/files/completeUpload';
 import type { DownloadUrlSigner } from './application/files/downloadUrlSigner';
 import type { FileStorage } from './application/files/fileStorage';
@@ -39,11 +40,14 @@ import { buildGetStorageInsights } from './application/views/getStorageInsights'
 import { buildListRecent } from './application/views/listRecent';
 import { buildListShared } from './application/views/listShared';
 import { buildListStarred } from './application/views/listStarred';
+import { buildSearchFileContents } from './application/views/searchFileContents';
 import { buildSearchNodes } from './application/views/searchNodes';
+import { createFetchingContentReader } from './infrastructure/contents/fetchingContentReader';
 import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
+import { createFileContentRepository } from './infrastructure/database/drizzleFileContentRepository';
 import { createFileVersionRepository } from './infrastructure/database/drizzleFileVersionRepository';
 import { createNodeEventLog } from './infrastructure/database/drizzleNodeEventLog';
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
@@ -64,12 +68,14 @@ export type ServiceDependencies = {
 	readonly assistantModel: AssistantModel;
 };
 
-export type StartupTaskDependencies = Pick<ServiceDependencies, 'pool' | 'storage'>;
+export type StartupTaskDependencies = Pick<ServiceDependencies, 'pool' | 'storage' | 'signer'>;
 
 // Work the API runs once when it starts, besides serving requests.
 export type StartupTasks = {
 	readonly purgeObjectDeletions: PurgeObjectDeletions;
 	readonly purgeExpiredTrash: PurgeExpiredTrash;
+	// Run on a timer: reads the content of files not read yet, for the search and the assistant.
+	readonly indexUnreadContents: IndexUnreadContents;
 };
 
 /**
@@ -114,6 +120,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		searchNodes: buildSearchNodes(views),
 		getStorageInsights: buildGetStorageInsights(views),
 		listDriveActivity: buildListDriveActivity(views),
+		searchFileContents: buildSearchFileContents(views),
 		listFileVersions: buildListFileVersions(versions),
 		getVersionDownloadUrl: buildGetVersionDownloadUrl({ versions, signer }),
 		restoreFileVersion: buildRestoreFileVersion({ versions, events }),
@@ -132,7 +139,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer }),
 	};
 	// The assistant reads through the same use cases as the pages, so the same owner filter applies.
-	const assistantReads = { ...services, nodes };
+	const assistantReads = { ...services, nodes, contents: createFileContentRepository(database) };
 
 	return { ...services, respondToAssistant: buildRespondToAssistant({ model: assistantModel, reads: assistantReads }) };
 }
@@ -145,5 +152,9 @@ export function buildStartupTasks(dependencies: StartupTaskDependencies): Startu
 	return {
 		purgeObjectDeletions: buildPurgeObjectDeletions(purgeDependencies),
 		purgeExpiredTrash: buildPurgeExpiredTrash({ ...purgeDependencies, trash: createTrashRepository(database) }),
+		indexUnreadContents: buildIndexUnreadContents({
+			contents: createFileContentRepository(database),
+			reader: createFetchingContentReader(dependencies.signer),
+		}),
 	};
 }

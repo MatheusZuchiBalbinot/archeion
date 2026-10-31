@@ -15,6 +15,7 @@ type RunningApp = {
 	readonly app: FastifyInstance;
 	readonly pool: pg.Pool;
 	readonly cleanupTimer: NodeJS.Timeout;
+	readonly stopIndexing: () => void;
 };
 
 const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
@@ -22,6 +23,9 @@ const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 // The trash retention counts in days: once a day is often enough to honor it.
 const TRASH_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+// Reading new files: soon after an upload, then right away again while files are waiting.
+const CONTENT_INDEX_IDLE_DELAY_MS = 5000;
+const CONTENT_INDEX_BUSY_DELAY_MS = 200;
 
 try {
 	await start();
@@ -44,9 +48,10 @@ async function start(): Promise<void> {
 			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model });
 	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel });
 	const app = await buildApp({ config, services });
-	const tasks = buildStartupTasks({ pool, storage });
+	const tasks = buildStartupTasks({ pool, storage, signer });
 	const cleanupTimer = setInterval(() => void purgeExpiredTrash(app, tasks), TRASH_CLEANUP_INTERVAL_MS);
-	const runningApp = { app, pool, cleanupTimer };
+	const stopIndexing = startContentIndexing(app, tasks);
+	const runningApp = { app, pool, cleanupTimer, stopIndexing };
 
 	// The timer alone does not keep the process up; the server does.
 	cleanupTimer.unref();
@@ -58,6 +63,57 @@ async function start(): Promise<void> {
 	await app.listen({ host: config.host, port: config.port });
 	// Not awaited: the API serves requests while the leftovers go.
 	void purgeObjectDeletions(app, tasks).then(() => purgeExpiredTrash(app, tasks));
+}
+
+/**
+ * Reads the content of new files in rounds, one round after the other ends (never two at once).
+ * Returns what stops it. In production an S3 event and a Lambda take this over (PLAN.md).
+ */
+function startContentIndexing(app: FastifyInstance, tasks: StartupTasks): () => void {
+	let timer: NodeJS.Timeout | null = null;
+	let isStopped = false;
+
+	function schedule(delayMs: number): void {
+		timer = setTimeout(() => void runRound(), delayMs);
+		// The timer alone does not keep the process up; the server does.
+		timer.unref();
+	}
+
+	async function runRound(): Promise<void> {
+		const delayMs = await indexContents(app, tasks);
+
+		if (!isStopped) {
+			schedule(delayMs);
+		}
+	}
+
+	schedule(CONTENT_INDEX_IDLE_DELAY_MS);
+
+	return () => {
+		isStopped = true;
+
+		if (timer !== null) {
+			clearTimeout(timer);
+		}
+	};
+}
+
+// The delay before the next round: short while files are waiting, longer once all are read.
+async function indexContents(app: FastifyInstance, tasks: StartupTasks): Promise<number> {
+	try {
+		const round = await tasks.indexUnreadContents();
+
+		for (const failure of round.failures) {
+			app.log.warn({ err: failure.error, fileId: failure.fileId }, 'could not read the content of a file');
+		}
+
+		return round.indexed > 0 ? CONTENT_INDEX_BUSY_DELAY_MS : CONTENT_INDEX_IDLE_DELAY_MS;
+	} catch (error) {
+		// Safe to leave: nothing was half written, and the next round tries the same files again.
+		app.log.warn({ err: error }, 'could not run a content indexing round');
+
+		return CONTENT_INDEX_IDLE_DELAY_MS;
+	}
 }
 
 async function purgeExpiredTrash(app: FastifyInstance, tasks: StartupTasks): Promise<void> {
@@ -83,10 +139,11 @@ async function purgeObjectDeletions(app: FastifyInstance, tasks: StartupTasks): 
 }
 
 async function shutDown(runningApp: RunningApp, signal: NodeJS.Signals): Promise<void> {
-	const { app, pool, cleanupTimer } = runningApp;
+	const { app, pool, cleanupTimer, stopIndexing } = runningApp;
 
 	app.log.info({ signal }, 'shutting down');
 	clearInterval(cleanupTimer);
+	stopIndexing();
 
 	const forceExitTimer = setTimeout(forceExit, SHUTDOWN_TIMEOUT_MS);
 

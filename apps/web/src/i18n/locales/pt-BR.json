@@ -237,7 +237,9 @@
 				"month": "Últimos 30 dias",
 				"year": "Último ano"
 			}
-		}
+		},
+		"contentTitle_one": "Encontrado dentro de {{count}} arquivo",
+		"contentTitle_other": "Encontrado dentro de {{count}} arquivos"
 	},
 	"recent": {
 		"title": "Recentes",
@@ -568,7 +570,9 @@
 			"propose_create_folder": "a criação de pasta",
 			"propose_rename": "a troca de nome",
 			"propose_move": "a mudança de lugar",
-			"propose_trash": "a lixeira"
+			"propose_trash": "a lixeira",
+			"search_content": "o conteúdo dos arquivos",
+			"read_file": "um arquivo"
 		},
 		"emptyReply": "Não consegui responder a isso. Tente perguntar de outro jeito.",
 		"errors": {

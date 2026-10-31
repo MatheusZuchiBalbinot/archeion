@@ -156,6 +156,29 @@ test('opens the assistant, which says when the server has no model, with no acce
 	await expect(page.getByText(/não está configurado neste servidor/)).toBeVisible();
 });
 
+test('finds a file by a word inside it, once the indexer has read it', async ({ page }) => {
+	const word = unique('palavra').replace(' ', '');
+	const name = `${unique('nota')}.txt`;
+
+	await page
+		.locator('input[type="file"]:not([webkitdirectory])')
+		.setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(`Lembrete: ${word} na terça.`) });
+	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
+
+	// The API reads new files a few seconds after they arrive.
+	await expect
+		.poll(
+			async () => {
+				await page.goto(`/search?q=${encodeURIComponent(word)}`);
+
+				return page.getByRole('region', { name: /Encontrado dentro de/ }).count();
+			},
+			{ timeout: 20_000, intervals: [1000] },
+		)
+		.toBe(1);
+	await expect(page.locator('mark', { hasText: word })).toBeVisible();
+});
+
 test('reads the folder path to a screen reader without its separators', async ({ page }) => {
 	const name = unique('Caminho');
 

@@ -11,6 +11,7 @@ import { SEARCH_MODIFIED_PARAM, SEARCH_PARAM, SEARCH_TYPE_PARAM } from '@/app/ro
 import LocatedView from '@/components/drive/LocatedView';
 import StateMessage from '@/components/drive/StateMessage';
 
+import ContentMatches from './components/ContentMatches';
 import SearchFilters from './components/SearchFilters';
 import { sinceNow, toModifiedPeriod, toSearchType, type ModifiedPeriod } from './searchFilters';
 
@@ -71,6 +72,8 @@ export default function SearchPage(): ReactElement {
 				/>
 			}
 			empty={{ icon: SearchX, title: t('search.empty', { text }), text: t('search.emptyHint') }}
+			// The text inside files has no type or date to filter by: it shows for the plain search.
+			after={type === null && period === null ? <ContentMatches text={text} /> : null}
 		/>
 	);
 }

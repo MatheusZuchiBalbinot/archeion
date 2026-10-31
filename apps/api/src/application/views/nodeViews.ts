@@ -1,6 +1,7 @@
 import type { NodeId, SearchType, UserId } from '@archeion/shared';
 
 import type { DriveNode } from '../../domain/nodes/node';
+import type { HighlightPart } from '../../domain/search/highlight';
 import type { NodeEvent } from '../activity/nodeEventLog';
 import type { NodeSortKey } from '../nodes/nodeRepository';
 
@@ -47,6 +48,27 @@ export type ActivityEntry = LocatedEntry<ActivitySortKey> & {
 	readonly event: NodeEvent;
 };
 
+// Where to look inside files: the whole drive, one folder with everything under it, the files
+// shared by link, or the favorites.
+export type ContentScope =
+	| { readonly kind: 'everywhere' }
+	| { readonly kind: 'folder'; readonly folderId: NodeId }
+	| { readonly kind: 'shared' }
+	| { readonly kind: 'starred' };
+
+export type ContentSearchQuery = {
+	readonly ownerId: UserId;
+	// Words as a person types them: quotes for a phrase, "or", a minus to leave a word out.
+	readonly text: string;
+	readonly scope: ContentScope;
+	readonly limit: number;
+};
+
+// A file whose text matches, with a few words around where it does.
+export type ContentMatch = LocatedEntry<null> & {
+	readonly snippet: ReadonlyArray<HighlightPart>;
+};
+
 export type SearchViewQuery = ViewQuery<NodeSortKey> & {
 	readonly text: string;
 	readonly type: SearchType | null;
@@ -67,6 +89,8 @@ export interface NodeViews {
 	search(query: SearchViewQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
 	// What happened to the owner's items, newest first; items in the trash are left out.
 	listActivity(query: ViewQuery<ActivitySortKey>): Promise<ReadonlyArray<ActivityEntry>>;
+	// Files whose read text matches, best match first; only text read from their current content.
+	searchContent(query: ContentSearchQuery): Promise<ReadonlyArray<ContentMatch>>;
 	// For the storage page, each a short list without pagination:
 	// the largest files;
 	listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;

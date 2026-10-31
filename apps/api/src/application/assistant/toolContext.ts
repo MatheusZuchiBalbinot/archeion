@@ -2,10 +2,12 @@ import type { NodeId, UserId } from '@archeion/shared';
 
 import type { GetUsage } from '../account/getUsage';
 import type { ListDriveActivity } from '../activity/listDriveActivity';
+import type { FileContentRepository } from '../contents/fileContentRepository';
 import type { ListFolderChildren } from '../folders/listFolderChildren';
 import type { NodeRepository } from '../nodes/nodeRepository';
 import type { ListTrash } from '../trash/listTrash';
 import type { GetStorageInsights } from '../views/getStorageInsights';
+import type { SearchFileContents } from '../views/searchFileContents';
 import type { SearchNodes } from '../views/searchNodes';
 import type { ProposalCollector } from './proposalCollector';
 
@@ -17,6 +19,8 @@ export type AssistantReads = {
 	readonly getStorageInsights: GetStorageInsights;
 	readonly listDriveActivity: ListDriveActivity;
 	readonly listTrash: ListTrash;
+	readonly searchFileContents: SearchFileContents;
+	readonly contents: Pick<FileContentRepository, 'findContent'>;
 	readonly nodes: Pick<NodeRepository, 'findOwnedFolder' | 'findOwnedFile' | 'listAncestry'>;
 };
 

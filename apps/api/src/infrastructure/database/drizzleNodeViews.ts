@@ -9,6 +9,9 @@ import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type {
 	ActivityEntry,
 	ActivitySortKey,
+	ContentMatch,
+	ContentScope,
+	ContentSearchQuery,
 	FolderSpace,
 	LocatedEntry,
 	NodeViews,
@@ -16,11 +19,13 @@ import type {
 	TimeSortKey,
 	ViewQuery,
 } from '../../application/views/nodeViews';
+import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
+import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { Database } from './database';
 import { isVisible, nodeColumns } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { toDriveNode, toNodeId, type NodeRow } from './rowMapping';
-import { nodeEvents, nodes, shareLinks } from './schema';
+import { fileContents, nodeEvents, nodes, shareLinks } from './schema';
 
 type LocatedRow = NodeRow & {
 	readonly kindOrder: number;
@@ -56,6 +61,10 @@ type ActivityRow = LocatedRow & {
 	readonly destinationIsRoot: boolean;
 };
 
+// A couple of short fragments around the matches, marked so the API can split them safely.
+const HEADLINE_OPTIONS = `StartSel=${HIGHLIGHT_START}, StopSel=${HIGHLIGHT_STOP}, MaxWords=22, MinWords=8, MaxFragments=2, FragmentDelimiter=" … "`;
+const SNIPPET_SCAN_CHARACTERS = 200_000;
+
 // Rows of the space query, which Drizzle returns untyped and in snake_case. Sums come back as text.
 const folderSpaceRowSchema = z.object({ folder_id: z.string().nullable(), folder_name: z.string().nullable(), bytes: z.coerce.number() });
 
@@ -68,6 +77,7 @@ export function createNodeViews(database: Database): NodeViews {
 		listRecentFiles,
 		listShared,
 		search,
+		searchContent,
 		listActivity,
 		listLargestFiles,
 		listStaleFiles,
@@ -118,6 +128,34 @@ export function createNodeViews(database: Database): NodeViews {
 			.limit(query.limit);
 
 		return rows.map(toNameSortedEntry);
+	}
+
+	async function searchContent(query: ContentSearchQuery): Promise<ReadonlyArray<ContentMatch>> {
+		const terms = sql`websearch_to_tsquery('simple', ${query.text})`;
+		const isCurrentText = and(eq(fileContents.storageKey, nodes.storageKey), eq(fileContents.status, 'ready'));
+		const rows = await database
+			.select({
+				...locatedColumns,
+				// Only the start of a long text is scanned for the snippet: the match itself is found in full.
+				snippet: sql<string>`ts_headline('simple', left(${fileContents.text}, ${SNIPPET_SCAN_CHARACTERS}), ${terms}, ${HEADLINE_OPTIONS})`,
+			})
+			.from(fileContents)
+			.innerJoin(nodes, eq(nodes.id, fileContents.nodeId))
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.where(
+				and(
+					eq(fileContents.ownerId, query.ownerId),
+					eq(nodes.ownerId, query.ownerId),
+					isVisible,
+					isCurrentText,
+					sql`${fileContents.search} @@ ${terms}`,
+					scopeFilterOf(query),
+				),
+			)
+			.orderBy(desc(sql`ts_rank(${fileContents.search}, ${terms})`), asc(nodes.nameKey), asc(nodes.id))
+			.limit(query.limit);
+
+		return rows.map(toContentMatch);
 	}
 
 	async function listActivity(query: ViewQuery<ActivitySortKey>): Promise<ReadonlyArray<ActivityEntry>> {
@@ -259,6 +297,39 @@ function toStarredEntry(row: LocatedRow): LocatedEntry<TimeSortKey> {
 	}
 
 	return toLocatedEntry(row, { at: row.starredAt, id: toNodeId(row.id) });
+}
+
+function scopeFilterOf(query: ContentSearchQuery): SQL | undefined {
+	const { scope } = query;
+
+	switch (scope.kind) {
+		case 'everywhere':
+			return undefined;
+		case 'folder':
+			return sql`${nodes.id} in (${subtreeOf(query.ownerId, scope)})`;
+		case 'shared':
+			return sql`exists (select 1 from ${shareLinks} where ${isActiveLinkOfNode})`;
+		case 'starred':
+			return isNotNull(nodes.starredAt);
+		default:
+			return assertUnreachable(scope);
+	}
+}
+
+// The folder and everything under it, outside the trash.
+function subtreeOf(ownerId: UserId, scope: Extract<ContentScope, { kind: 'folder' }>): SQL {
+	return sql`
+		with recursive subtree as (
+			select id from nodes where id = ${scope.folderId} and owner_id = ${ownerId} and deleted_at is null
+			union all
+			select child.id from nodes child join subtree on child.parent_id = subtree.id where child.deleted_at is null
+		)
+		select id from subtree
+	`;
+}
+
+function toContentMatch(row: LocatedRow & { readonly snippet: string }): ContentMatch {
+	return { ...toLocatedEntry(row, null), snippet: splitHighlights(row.snippet) };
 }
 
 function toActivityEntry(row: ActivityRow): ActivityEntry {

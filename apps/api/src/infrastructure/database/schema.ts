@@ -1,5 +1,19 @@
 import { sql } from 'drizzle-orm';
-import { bigint, check, index, integer, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import {
+	bigint,
+	check,
+	customType,
+	index,
+	integer,
+	pgEnum,
+	pgTable,
+	smallint,
+	text,
+	timestamp,
+	uniqueIndex,
+	uuid,
+	type AnyPgColumn,
+} from 'drizzle-orm/pg-core';
 
 export const users = pgTable(
 	'users',
@@ -261,4 +275,37 @@ export const fileVersions = pgTable(
 		replacedByUploadId: uuid('replaced_by_upload_id').unique(),
 	},
 	(table) => [index('file_versions_file_idx').on(table.fileId, table.id)],
+);
+
+// Postgres' full-text search vector; written by the database itself (a generated column).
+const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
+
+export const contentStatus = pgEnum('content_status', ['ready', 'unreadable', 'failed']);
+
+/**
+ * What was read from a file's content: its text, for the search and the assistant, and the date a
+ * photo was taken. Derived data, rebuilt at will: it goes with the file (CASCADE). `storage_key`
+ * says which content it was read from; once the file has new content, the row is stale and the
+ * indexer reads the file again.
+ */
+export const fileContents = pgTable(
+	'file_contents',
+	{
+		nodeId: uuid('node_id')
+			.primaryKey()
+			.references(() => nodes.id, { onDelete: 'cascade' }),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		storageKey: uuid('storage_key').notNull(),
+		status: contentStatus('status').notNull(),
+		text: text('text').notNull().default(''),
+		// 'simple': files come in any language, so no stemming; words match as written.
+		search: tsvector('search')
+			.notNull()
+			.generatedAlwaysAs(sql`to_tsvector('simple', text)`),
+		takenAt: timestamp('taken_at', { withTimezone: true }),
+		indexedAt: timestampColumn('indexed_at'),
+	},
+	(table) => [index('file_contents_search_idx').using('gin', table.search), index('file_contents_owner_idx').on(table.ownerId)],
 );

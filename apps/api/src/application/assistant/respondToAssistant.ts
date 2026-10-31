@@ -2,6 +2,7 @@ import type { AssistantMessage, AssistantProposal, NodeId, UserId } from '@arche
 
 import type { AssistantModel } from './assistantModel';
 import { buildAssistantPrompt } from './assistantPrompt';
+import { buildContentTools } from './contentTools';
 import { knownTimeZoneOr } from './formatInstant';
 import { createProposalCollector } from './proposalCollector';
 import { buildProposalTools } from './proposalTools';
@@ -41,7 +42,7 @@ export function buildRespondToAssistant({ model, reads }: RespondToAssistantDepe
 		const collector = createProposalCollector();
 		const context: ToolContext = { ownerId: input.ownerId, rootFolderId: input.rootFolderId, timeZone, reads, collector };
 		const systemPrompt = buildAssistantPrompt({ now: new Date(), timeZone, rootFolderId: input.rootFolderId });
-		const tools = [...buildReadTools(context), ...buildProposalTools(context)];
+		const tools = [...buildReadTools(context), ...buildContentTools(context), ...buildProposalTools(context)];
 		const result = await model.converse({ systemPrompt, messages: input.messages, tools });
 
 		return { reply: result.text, proposals: collector.list(), toolCalls: result.toolCalls };

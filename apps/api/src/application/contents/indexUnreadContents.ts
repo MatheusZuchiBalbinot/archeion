@@ -1,0 +1,56 @@
+import { READABLE_CONTENT_TYPES } from '../../domain/files/readableContent';
+import type { StoredFile } from '../../domain/nodes/node';
+import type { ContentReader } from './contentReader';
+import type { ContentResult, FileContentRepository } from './fileContentRepository';
+
+export type IndexUnreadContentsDependencies = {
+	readonly contents: FileContentRepository;
+	readonly reader: ContentReader;
+};
+
+export type IndexFailure = {
+	readonly fileId: string;
+	readonly error: unknown;
+};
+
+export type IndexRound = {
+	readonly indexed: number;
+	readonly failures: ReadonlyArray<IndexFailure>;
+};
+
+export type IndexUnreadContents = () => Promise<IndexRound>;
+
+// A few files per round: the round runs on a timer beside the requests, and a PDF can be slow.
+const FILES_PER_ROUND = 4;
+
+/**
+ * Reads the content of files nobody read yet (new uploads, new versions, files from before the
+ * index existed), so the search and the assistant can look inside them.
+ */
+export function buildIndexUnreadContents({ contents, reader }: IndexUnreadContentsDependencies): IndexUnreadContents {
+	return async function indexUnreadContents(): Promise<IndexRound> {
+		const files = await contents.listUnread(READABLE_CONTENT_TYPES, FILES_PER_ROUND);
+		const failures: IndexFailure[] = [];
+
+		// One at a time: a round is meant to stay light beside the requests.
+		for (const file of files) {
+			const attempt = await readSafely(file);
+
+			await contents.save({ file, result: attempt.result });
+
+			if (attempt.failure !== null) {
+				failures.push(attempt.failure);
+			}
+		}
+
+		return { indexed: files.length, failures };
+	};
+
+	async function readSafely(file: StoredFile): Promise<{ readonly result: ContentResult; readonly failure: IndexFailure | null }> {
+		try {
+			return { result: await reader.read(file), failure: null };
+		} catch (error) {
+			return { result: { status: 'failed' }, failure: { fileId: file.id, error } };
+		}
+	}
+}

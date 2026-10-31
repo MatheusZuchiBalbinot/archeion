@@ -18,6 +18,7 @@ export const QUERY_KEYS = {
 	activity: (nodeId: string) => ['folders', 'activity', nodeId] as const,
 	versions: (fileId: string) => ['folders', 'versions', fileId] as const,
 	search: (text: string, type: string | null, modified: string | null) => ['folders', 'search', text, type, modified] as const,
+	contentSearch: (text: string) => ['folders', 'contentSearch', text] as const,
 	folderChildren: (folderId: string, order: ChildrenOrder) => ['folders', folderId, 'children', order.field, order.direction] as const,
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
 	shareLinks: (fileId: string) => ['shareLinks', fileId] as const,

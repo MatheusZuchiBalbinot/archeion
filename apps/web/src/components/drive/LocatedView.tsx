@@ -29,13 +29,25 @@ type LocatedViewProps = {
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 	// Controls between the heading and the items, such as the filters of a search.
 	readonly toolbar?: ReactNode;
+	// More results under the items, such as the matches inside files of a search.
+	readonly after?: ReactNode;
 };
 
 /**
  * A page of items from any folder (recent, favorites, shared, search results): the same list, grid
  * and actions as a folder, with where each item is.
  */
-export default function LocatedView({ eyebrow, title, description, caption, source, empty, extraColumns, toolbar }: LocatedViewProps): ReactElement {
+export default function LocatedView({
+	eyebrow,
+	title,
+	description,
+	caption,
+	source,
+	empty,
+	extraColumns,
+	toolbar,
+	after,
+}: LocatedViewProps): ReactElement {
 	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
@@ -82,6 +94,7 @@ export default function LocatedView({ eyebrow, title, description, caption, sour
 						selection={selection}
 						empty={empty}
 					/>
+					{after}
 				</div>
 				{details.isOpen && <DetailsPanel subject={detailsSubject} actions={actions} onClose={details.close} />}
 			</div>

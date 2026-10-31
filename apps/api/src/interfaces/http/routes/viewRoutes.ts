@@ -3,6 +3,8 @@ import type { z } from 'zod';
 
 import {
 	API_PATHS,
+	contentSearchQuerySchema,
+	contentSearchResultSchema,
 	driveActivityPageSchema,
 	locatedNodePageSchema,
 	nodeActivitySchema,
@@ -11,6 +13,7 @@ import {
 	pageQuerySchema,
 	searchQuerySchema,
 	storageInsightsSchema,
+	type ContentSearchResult,
 	type DriveActivityPage,
 	type DriveEvent,
 	type LocatedNodePage,
@@ -30,6 +33,7 @@ import type { ListShared } from '../../../application/views/listShared';
 import type { ListStarred } from '../../../application/views/listStarred';
 import type { LocatedPage } from '../../../application/views/locatedPage';
 import type { ActivityEntry } from '../../../application/views/nodeViews';
+import type { SearchFileContents } from '../../../application/views/searchFileContents';
 import type { SearchNodes } from '../../../application/views/searchNodes';
 import { toLocatedNodeDto, toNodeDto } from '../nodeDto';
 import { getCurrentUser } from '../session';
@@ -43,12 +47,17 @@ export type ViewRoutesOptions = {
 	readonly listNodeActivity: ListNodeActivity;
 	readonly getStorageInsights: GetStorageInsights;
 	readonly listDriveActivity: ListDriveActivity;
+	readonly searchFileContents: SearchFileContents;
 };
 
 // The routes about one item: its star and its activity.
+// The best text matches only: the search page shows them beside the name matches.
+const CONTENT_SEARCH_LIMIT = 20;
+
 type StarRoute = { Params: z.output<typeof nodeParamsSchema> };
 type PageRoute = { Querystring: z.output<typeof pageQuerySchema> };
 type SearchRoute = { Querystring: z.output<typeof searchQuerySchema> };
+type ContentSearchRoute = { Querystring: z.output<typeof contentSearchQuerySchema> };
 
 /**
  * Favorites, recent files, shared files, search and where the space goes: views of the signed-in person's drive across
@@ -67,6 +76,11 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 	app.get<PageRoute>(API_PATHS.recent, { schema: pageSchema }, (request) => handlePage(request, options.listRecent));
 	app.get<PageRoute>(API_PATHS.shared, { schema: pageSchema }, (request) => handlePage(request, options.listShared));
 	app.get<SearchRoute>(API_PATHS.search, { schema: searchSchema }, handleSearch);
+	app.get<ContentSearchRoute>(
+		API_PATHS.searchContent,
+		{ schema: { querystring: contentSearchQuerySchema, response: { 200: contentSearchResultSchema } } },
+		handleContentSearch,
+	);
 	app.get<StarRoute>(API_PATHS.nodeActivity, { schema: activitySchema }, handleActivity);
 	app.get<PageRoute>(
 		API_PATHS.activity,
@@ -80,6 +94,13 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		const events = await options.listNodeActivity({ ownerId, nodeId: request.params.nodeId });
 
 		return { items: events.map(toNodeEventDto) };
+	}
+
+	async function handleContentSearch(request: FastifyRequest<ContentSearchRoute>): Promise<ContentSearchResult> {
+		const { id: ownerId } = getCurrentUser(request);
+		const matches = await options.searchFileContents({ ownerId, text: request.query.q, scope: { kind: 'everywhere' }, limit: CONTENT_SEARCH_LIMIT });
+
+		return { items: matches.map((match) => ({ item: toLocatedNodeDto(match), snippet: [...match.snippet] })) };
 	}
 
 	async function handleDriveActivity(request: FastifyRequest<PageRoute>): Promise<DriveActivityPage> {
