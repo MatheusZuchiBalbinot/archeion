@@ -14,6 +14,7 @@ export const QUERY_KEYS = {
 	recent: (limit: number) => ['folders', 'recent', limit] as const,
 	shared: ['folders', 'shared'],
 	storage: ['folders', 'storage'],
+	driveActivity: ['folders', 'driveActivity'],
 	activity: (nodeId: string) => ['folders', 'activity', nodeId] as const,
 	versions: (fileId: string) => ['folders', 'versions', fileId] as const,
 	search: (text: string, type: string | null, modified: string | null) => ['folders', 'search', text, type, modified] as const,

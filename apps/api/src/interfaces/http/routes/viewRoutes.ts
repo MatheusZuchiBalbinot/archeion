@@ -3,6 +3,7 @@ import type { z } from 'zod';
 
 import {
 	API_PATHS,
+	driveActivityPageSchema,
 	locatedNodePageSchema,
 	nodeActivitySchema,
 	nodeParamsSchema,
@@ -10,19 +11,25 @@ import {
 	pageQuerySchema,
 	searchQuerySchema,
 	storageInsightsSchema,
+	type DriveActivityPage,
+	type DriveEvent,
 	type LocatedNodePage,
 	type NodeActivity,
 	type NodeDto,
+	type NodeEventDto,
 	type StorageInsights,
 } from '@archeion/shared';
 
+import type { ListDriveActivity } from '../../../application/activity/listDriveActivity';
 import type { ListNodeActivity } from '../../../application/activity/listNodeActivity';
+import type { NodeEvent } from '../../../application/activity/nodeEventLog';
 import type { SetStarred } from '../../../application/nodes/setStarred';
 import type { GetStorageInsights } from '../../../application/views/getStorageInsights';
 import type { ListRecent } from '../../../application/views/listRecent';
 import type { ListShared } from '../../../application/views/listShared';
 import type { ListStarred } from '../../../application/views/listStarred';
 import type { LocatedPage } from '../../../application/views/locatedPage';
+import type { ActivityEntry } from '../../../application/views/nodeViews';
 import type { SearchNodes } from '../../../application/views/searchNodes';
 import { toLocatedNodeDto, toNodeDto } from '../nodeDto';
 import { getCurrentUser } from '../session';
@@ -35,6 +42,7 @@ export type ViewRoutesOptions = {
 	readonly searchNodes: SearchNodes;
 	readonly listNodeActivity: ListNodeActivity;
 	readonly getStorageInsights: GetStorageInsights;
+	readonly listDriveActivity: ListDriveActivity;
 };
 
 // The routes about one item: its star and its activity.
@@ -60,13 +68,26 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 	app.get<PageRoute>(API_PATHS.shared, { schema: pageSchema }, (request) => handlePage(request, options.listShared));
 	app.get<SearchRoute>(API_PATHS.search, { schema: searchSchema }, handleSearch);
 	app.get<StarRoute>(API_PATHS.nodeActivity, { schema: activitySchema }, handleActivity);
+	app.get<PageRoute>(
+		API_PATHS.activity,
+		{ schema: { querystring: pageQuerySchema, response: { 200: driveActivityPageSchema } } },
+		handleDriveActivity,
+	);
 	app.get(API_PATHS.storageInsights, { schema: { response: { 200: storageInsightsSchema } } }, handleStorage);
 
 	async function handleActivity(request: FastifyRequest<StarRoute>): Promise<NodeActivity> {
 		const { id: ownerId } = getCurrentUser(request);
 		const events = await options.listNodeActivity({ ownerId, nodeId: request.params.nodeId });
 
-		return { items: events.map((event) => ({ kind: event.kind, at: event.at.toISOString(), name: event.name, folder: event.folder })) };
+		return { items: events.map(toNodeEventDto) };
+	}
+
+	async function handleDriveActivity(request: FastifyRequest<PageRoute>): Promise<DriveActivityPage> {
+		const { id: ownerId } = getCurrentUser(request);
+		const { cursor, limit } = request.query;
+		const page = await options.listDriveActivity({ ownerId, cursor, limit });
+
+		return { items: page.items.map(toDriveEventDto), nextCursor: page.nextCursor };
 	}
 
 	async function handleStorage(request: FastifyRequest): Promise<StorageInsights> {
@@ -110,6 +131,14 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 	}
 }
 
+function toDriveEventDto(entry: ActivityEntry): DriveEvent {
+	return { id: entry.sortKey.eventId, event: toNodeEventDto(entry.event), item: toLocatedNodeDto(entry) };
+}
+
 function toPageDto(page: LocatedPage): LocatedNodePage {
 	return { items: page.items.map(toLocatedNodeDto), nextCursor: page.nextCursor };
+}
+
+function toNodeEventDto(event: NodeEvent): NodeEventDto {
+	return { kind: event.kind, at: event.at.toISOString(), name: event.name, folder: event.folder };
 }

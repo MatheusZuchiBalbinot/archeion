@@ -4,13 +4,23 @@ import { z } from 'zod';
 
 import { IMAGE_TYPE_PREFIX, mediaTypesOf, type SearchType, type UserId } from '@archeion/shared';
 
+import type { NodeEventKind } from '../../application/activity/nodeEventLog';
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
-import type { FolderSpace, LocatedEntry, NodeViews, SearchViewQuery, TimeSortKey, ViewQuery } from '../../application/views/nodeViews';
+import type {
+	ActivityEntry,
+	ActivitySortKey,
+	FolderSpace,
+	LocatedEntry,
+	NodeViews,
+	SearchViewQuery,
+	TimeSortKey,
+	ViewQuery,
+} from '../../application/views/nodeViews';
 import type { Database } from './database';
 import { isVisible, nodeColumns } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { toDriveNode, toNodeId, type NodeRow } from './rowMapping';
-import { nodes, shareLinks } from './schema';
+import { nodeEvents, nodes, shareLinks } from './schema';
 
 type LocatedRow = NodeRow & {
 	readonly kindOrder: number;
@@ -22,6 +32,8 @@ type LocatedRow = NodeRow & {
 
 // The folder each node sits in. An inner join, so the root, which sits nowhere, never shows up.
 const location = alias(nodes, 'location');
+// The folder an item was moved to, read with its current name.
+const destination = alias(nodes, 'destination');
 
 const isActiveLinkOfNode = and(eq(shareLinks.nodeId, nodes.id), isActiveShareLink);
 
@@ -34,6 +46,16 @@ const locatedColumns = {
 	sharedUntil: sql<Date | null>`(select max(${shareLinks.expiresAt}) from ${shareLinks} where ${isActiveLinkOfNode})`.mapWith(shareLinks.expiresAt),
 };
 
+type ActivityRow = LocatedRow & {
+	readonly eventId: string;
+	readonly eventKind: NodeEventKind;
+	readonly eventAt: Date;
+	readonly eventName: string | null;
+	readonly destinationId: string | null;
+	readonly destinationName: string | null;
+	readonly destinationIsRoot: boolean;
+};
+
 // Rows of the space query, which Drizzle returns untyped and in snake_case. Sums come back as text.
 const folderSpaceRowSchema = z.object({ folder_id: z.string().nullable(), folder_name: z.string().nullable(), bytes: z.coerce.number() });
 
@@ -41,7 +63,17 @@ const folderSpaceRowSchema = z.object({ folder_id: z.string().nullable(), folder
 const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
 
 export function createNodeViews(database: Database): NodeViews {
-	return { listStarred, listRecentFiles, listShared, search, listLargestFiles, listStaleFiles, listPossibleDuplicates, spaceByTopFolder };
+	return {
+		listStarred,
+		listRecentFiles,
+		listShared,
+		search,
+		listActivity,
+		listLargestFiles,
+		listStaleFiles,
+		listPossibleDuplicates,
+		spaceByTopFolder,
+	};
 
 	async function listStarred(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesBefore(nodes.starredAt, query.after);
@@ -86,6 +118,30 @@ export function createNodeViews(database: Database): NodeViews {
 			.limit(query.limit);
 
 		return rows.map(toNameSortedEntry);
+	}
+
+	async function listActivity(query: ViewQuery<ActivitySortKey>): Promise<ReadonlyArray<ActivityEntry>> {
+		const isAfterCursor = query.after === null ? undefined : eventComesBefore(query.after);
+		const rows = await database
+			.select({
+				...locatedColumns,
+				eventId: nodeEvents.id,
+				eventKind: nodeEvents.kind,
+				eventAt: nodeEvents.createdAt,
+				eventName: nodeEvents.name,
+				destinationId: destination.id,
+				destinationName: destination.name,
+				destinationIsRoot: sql<boolean>`${destination.parentId} is null`,
+			})
+			.from(nodeEvents)
+			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.leftJoin(destination, eq(destination.id, nodeEvents.folderId))
+			.where(and(eq(nodeEvents.ownerId, query.ownerId), isVisible, isAfterCursor))
+			.orderBy(desc(nodeEvents.createdAt), desc(nodeEvents.id))
+			.limit(query.limit);
+
+		return rows.map(toActivityEntry);
 	}
 
 	async function listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
@@ -203,6 +259,19 @@ function toStarredEntry(row: LocatedRow): LocatedEntry<TimeSortKey> {
 	}
 
 	return toLocatedEntry(row, { at: row.starredAt, id: toNodeId(row.id) });
+}
+
+function toActivityEntry(row: ActivityRow): ActivityEntry {
+	const { destinationId, destinationName } = row;
+	const folder =
+		destinationId === null || destinationName === null ? null : { id: toNodeId(destinationId), name: destinationName, isRoot: row.destinationIsRoot };
+	const event = { kind: row.eventKind, at: row.eventAt, name: row.eventName, folder };
+
+	return { ...toLocatedEntry(row, { at: row.eventAt, eventId: row.eventId }), event };
+}
+
+function eventComesBefore(sortKey: ActivitySortKey): SQL {
+	return sql`(${nodeEvents.createdAt}, ${nodeEvents.id}) < (${sortKey.at.toISOString()}::timestamptz, ${sortKey.eventId}::uuid)`;
 }
 
 // The storage page's lists are short and whole: no cursor to keep.

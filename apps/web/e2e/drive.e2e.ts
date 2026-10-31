@@ -107,6 +107,23 @@ test('shows where the space goes, from the storage card, with no accessibility v
 	}
 });
 
+test('tells what happened in the drive, day by day, with no accessibility violations in either theme', async ({ page }) => {
+	const name = unique('Histórico');
+
+	await createFolder(page, name);
+	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Atividade' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Atividade' })).toBeVisible();
+	await expect(page.getByRole('region', { name: /hoje/i }).getByRole('link', { name, exact: true })).toBeVisible();
+
+	for (const colorScheme of ['light', 'dark'] as const) {
+		await page.emulateMedia({ colorScheme });
+
+		const results = await new AxeBuilder({ page }).analyze();
+
+		expect(results.violations).toEqual([]);
+	}
+});
+
 test('reads the folder path to a screen reader without its separators', async ({ page }) => {
 	const name = unique('Caminho');
 

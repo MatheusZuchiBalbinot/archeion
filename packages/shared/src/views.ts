@@ -74,3 +74,13 @@ export const storageInsightsSchema = z.object({
 
 // After this long without a change, a file shows among the ones to look at again.
 export const STALE_FILE_DAYS = 180;
+
+export type DriveEvent = z.infer<typeof driveEventSchema>;
+
+export type DriveActivityPage = z.infer<typeof driveActivityPageSchema>;
+
+// Something that happened in the drive, with the item it happened to as it is now.
+export const driveEventSchema = z.object({ id: z.uuid(), event: nodeEventSchema, item: locatedNodeSchema });
+
+// Newest first, a page at a time; items in the trash are left out.
+export const driveActivityPageSchema = z.object({ items: z.array(driveEventSchema), nextCursor: z.string().nullable() });

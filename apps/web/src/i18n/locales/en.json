@@ -25,6 +25,7 @@
 		"trash": "Trash",
 		"recent": "Recent",
 		"starred": "Starred",
+		"activity": "Activity",
 		"shared": "Shared",
 		"sections": {
 			"library": "Library",
@@ -525,6 +526,12 @@
 			"empty": "Nothing untouched here.",
 			"emptyHint": "Files left unchanged for {{days}} days show here."
 		}
+	},
+	"activityPage": {
+		"title": "Activity",
+		"description": "What happened to your files and folders, day by day, newest first.",
+		"empty": "Nothing has happened yet.",
+		"emptyHint": "Creating, renaming, moving, restoring, sharing and uploading a new version show here."
 	},
 	"shares": {
 		"share": "Share",

@@ -1,6 +1,7 @@
 import type pg from 'pg';
 
 import { buildGetUsage } from './application/account/getUsage';
+import { buildListDriveActivity } from './application/activity/listDriveActivity';
 import { buildListNodeActivity } from './application/activity/listNodeActivity';
 import { buildAuthenticateSession } from './application/auth/authenticateSession';
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
@@ -109,6 +110,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listShared: buildListShared(views),
 		searchNodes: buildSearchNodes(views),
 		getStorageInsights: buildGetStorageInsights(views),
+		listDriveActivity: buildListDriveActivity(views),
 		listFileVersions: buildListFileVersions(versions),
 		getVersionDownloadUrl: buildGetVersionDownloadUrl({ versions, signer }),
 		restoreFileVersion: buildRestoreFileVersion({ versions, events }),

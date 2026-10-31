@@ -233,7 +233,11 @@ export const nodeEvents = pgTable(
 		folderId: uuid('folder_id').references((): AnyPgColumn => nodes.id, { onDelete: 'set null' }),
 		createdAt: timestampColumn('created_at'),
 	},
-	(table) => [index('node_events_node_idx').on(table.nodeId, table.createdAt)],
+	(table) => [
+		index('node_events_node_idx').on(table.nodeId, table.createdAt),
+		// The activity of the whole drive, newest first.
+		index('node_events_owner_idx').on(table.ownerId, table.createdAt, table.id),
+	],
 );
 
 // The earlier contents of a file, kept when an upload replaced it; the newest has the highest id. RESTRICT: emptying

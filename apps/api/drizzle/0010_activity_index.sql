@@ -1,0 +1,1 @@
+CREATE INDEX "node_events_owner_idx" ON "node_events" USING btree ("owner_id","created_at","id");

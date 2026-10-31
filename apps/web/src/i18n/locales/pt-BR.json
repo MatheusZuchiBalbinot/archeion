@@ -25,6 +25,7 @@
 		"trash": "Lixeira",
 		"recent": "Recentes",
 		"starred": "Favoritos",
+		"activity": "Atividade",
 		"shared": "Compartilhados",
 		"sections": {
 			"library": "Biblioteca",
@@ -525,6 +526,12 @@
 			"empty": "Nada parado por aqui.",
 			"emptyHint": "Os arquivos que ficarem {{days}} dias sem mudanças aparecem aqui."
 		}
+	},
+	"activityPage": {
+		"title": "Atividade",
+		"description": "O que aconteceu nos seus arquivos e pastas, dia a dia, do mais recente para o mais antigo.",
+		"empty": "Nada aconteceu ainda.",
+		"emptyHint": "Criar, renomear, mover, restaurar, compartilhar e enviar uma versão nova aparecem aqui."
 	},
 	"shares": {
 		"share": "Compartilhar",

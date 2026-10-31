@@ -1,6 +1,7 @@
 import type { NodeId, SearchType, UserId } from '@archeion/shared';
 
 import type { DriveNode } from '../../domain/nodes/node';
+import type { NodeEvent } from '../activity/nodeEventLog';
 import type { NodeSortKey } from '../nodes/nodeRepository';
 
 // Newest first: when it was starred (Favorites) or last changed (Recent), then the id.
@@ -35,6 +36,17 @@ export type FolderSpace = {
 	readonly bytes: number;
 };
 
+// Events come newest first; the event's id breaks a tie in time.
+export type ActivitySortKey = {
+	readonly at: Date;
+	readonly eventId: string;
+};
+
+// What happened, with the item it happened to as it is now.
+export type ActivityEntry = LocatedEntry<ActivitySortKey> & {
+	readonly event: NodeEvent;
+};
+
 export type SearchViewQuery = ViewQuery<NodeSortKey> & {
 	readonly text: string;
 	readonly type: SearchType | null;
@@ -53,6 +65,8 @@ export interface NodeViews {
 	listShared(query: ViewQuery<NodeSortKey>): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
 	// Folders and files whose name contains the text, ignoring case, folders first and by name.
 	search(query: SearchViewQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
+	// What happened to the owner's items, newest first; items in the trash are left out.
+	listActivity(query: ViewQuery<ActivitySortKey>): Promise<ReadonlyArray<ActivityEntry>>;
 	// For the storage page, each a short list without pagination:
 	// the largest files;
 	listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;

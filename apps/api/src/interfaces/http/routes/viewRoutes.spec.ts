@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
 	API_PATHS,
 	createdShareLinkSchema,
+	driveActivityPageSchema,
 	fillApiPath,
 	locatedNodePageSchema,
 	nodeActivitySchema,
@@ -207,6 +208,44 @@ describe('views across folders', () => {
 			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
 
 			expect((await actions.send(bruno, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: notes.id }))).statusCode).toBe(404);
+		});
+	});
+
+	describe('activity of the drive', () => {
+		it('tells what happened across folders, newest first, a page at a time, with each item as it is now', async () => {
+			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
+			const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
+
+			await actions.send(ana, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: contract.id }), { parentId: home.id });
+
+			const firstPage = driveActivityPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.activity}?limit=2`)).json());
+
+			expect(firstPage.items.map((entry) => [entry.event.kind, entry.item.node.name])).toEqual([
+				['moved', 'contrato.pdf'],
+				['created', 'contrato.pdf'],
+			]);
+			expect(firstPage.items[0]?.event.folder).toEqual({ id: home.id, name: 'Casa', isRoot: false });
+			expect(firstPage.items[0]?.item.location).toEqual({ id: home.id, name: 'Casa', isRoot: false });
+
+			const secondPage = driveActivityPageSchema.parse(
+				(await actions.send(ana, 'GET', `${API_PATHS.activity}?limit=2&cursor=${firstPage.nextCursor ?? ''}`)).json(),
+			);
+
+			expect(secondPage.items.map((entry) => [entry.event.kind, entry.item.node.name])).toEqual([['created', 'Casa']]);
+			expect(secondPage.nextCursor).toBeNull();
+		});
+
+		it('leaves out items in the trash and what belongs to someone else, and refuses a cursor it did not make', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const trashed = await actions.createFolder(ana, ana.rootFolderId, 'Lixo');
+
+			await actions.createFolder(bruno, bruno.rootFolderId, 'Dele');
+			await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: trashed.id }));
+
+			const page = driveActivityPageSchema.parse((await actions.send(ana, 'GET', API_PATHS.activity)).json());
+
+			expect(page.items).toEqual([]);
+			expect((await actions.send(ana, 'GET', `${API_PATHS.activity}?cursor=abc`)).statusCode).toBe(400);
 		});
 	});
 

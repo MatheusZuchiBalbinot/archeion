@@ -1,0 +1,26 @@
+const DAY_MS = 24 * 60 * 60 * 1000;
+// "Today" and "yesterday" read better than a date; further back, the weekday and the date.
+const DAYS_SAID_IN_WORDS = 2;
+
+/**
+ * A calendar day as a heading: "today", "yesterday", "Wednesday, 28 October", with the year once
+ * it is another one.
+ */
+export function formatDay(date: Date, now: Date, locale: string): string {
+	const days = Math.round((startOfDay(now) - startOfDay(date)) / DAY_MS);
+
+	if (days >= 0 && days < DAYS_SAID_IN_WORDS) {
+		return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-days, 'day');
+	}
+
+	const isThisYear = date.getFullYear() === now.getFullYear();
+	const options: Intl.DateTimeFormatOptions = isThisYear
+		? { weekday: 'long', day: 'numeric', month: 'long' }
+		: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+
+	return new Intl.DateTimeFormat(locale, options).format(date);
+}
+
+function startOfDay(date: Date): number {
+	return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}

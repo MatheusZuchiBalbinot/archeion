@@ -1,7 +1,7 @@
 import type { LocatedEntry } from './nodeViews';
 
-export type LocatedPage = {
-	readonly items: ReadonlyArray<LocatedEntry<unknown>>;
+export type LocatedPage<TEntry = LocatedEntry<unknown>> = {
+	readonly items: ReadonlyArray<TEntry>;
 	readonly nextCursor: string | null;
 };
 
@@ -9,11 +9,11 @@ export type LocatedPage = {
  * Cuts a page out of `limit + 1` entries: the extra one only says whether another page exists,
  * without a count query.
  */
-export function toLocatedPage<TSortKey>(
-	entries: ReadonlyArray<LocatedEntry<TSortKey>>,
+export function toLocatedPage<TEntry extends LocatedEntry<unknown>>(
+	entries: ReadonlyArray<TEntry>,
 	limit: number,
-	encode: (sortKey: TSortKey) => string,
-): LocatedPage {
+	encode: (sortKey: TEntry['sortKey']) => string,
+): LocatedPage<TEntry> {
 	const items = entries.slice(0, limit);
 	const lastEntry = items.at(-1);
 	const hasNextPage = entries.length > limit && lastEntry !== undefined;

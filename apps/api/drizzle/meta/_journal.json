@@ -71,6 +71,13 @@
 			"when": 1793405391033,
 			"tag": "0009_file_versions",
 			"breakpoints": true
+		},
+		{
+			"idx": 10,
+			"version": "7",
+			"when": 1793406286081,
+			"tag": "0010_activity_index",
+			"breakpoints": true
 		}
 	]
 }

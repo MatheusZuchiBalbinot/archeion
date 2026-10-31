@@ -12,6 +12,7 @@ export const ROUTES = {
 	shared: '/shared',
 	search: '/search',
 	storage: '/storage',
+	activity: '/activity',
 	share: WEB_ROUTES.share,
 } as const;
 

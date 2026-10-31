@@ -279,3 +279,63 @@
 		grid-row: 2;
 	}
 }
+
+/* Activity page: a heading per day, then one line per event */
+.activity-days {
+	display: grid;
+	gap: 1.5rem;
+}
+
+.activity-day {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.activity-day-title {
+	color: var(--muted);
+	font-size: var(--text-sm);
+	font-weight: 600;
+}
+
+.activity-day-title::first-letter {
+	text-transform: uppercase;
+}
+
+.activity-lines {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.activity-line {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.625rem 1rem;
+}
+
+.activity-line + .activity-line {
+	border-top: 1px solid var(--border);
+}
+
+.activity-line-text {
+	display: grid;
+	gap: 0.125rem;
+	min-width: 0;
+}
+
+.activity-line-what {
+	overflow: hidden;
+	color: var(--muted);
+	font-size: var(--text-xs);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.activity-line time {
+	color: var(--faint);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}
