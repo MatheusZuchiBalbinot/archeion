@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { itemTypeSchema, MAX_FILTER_LENGTH, type ItemType } from '@archeion/shared';
@@ -17,30 +18,36 @@ export type FolderFilter = {
 	readonly clear: () => void;
 };
 
-const TYPING_DELAY_MS = 250;
+const TYPING_DELAY_MS = 300;
 
 /**
- * The filter of the open folder, kept in the address so a reload or Back keeps it, and dropped by
- * opening another folder, whose link carries no filter.
+ * The filter of the open folder, kept in the address so a reload keeps it, and dropped by opening
+ * another folder, whose link carries no filter. The text reaches the server and the address only
+ * once typing pauses, so each key redraws the field alone; emptying the field applies at once.
  */
 export function useFolderFilter(): FolderFilter {
 	const [searchParams, setSearchParams] = useSearchParams();
-	const text = searchParams.get(FOLDER_FILTER_TEXT_PARAM) ?? '';
+	const [text, setText] = useState(() => searchParams.get(FOLDER_FILTER_TEXT_PARAM) ?? '');
 	const type = toItemType(searchParams.get(FOLDER_FILTER_TYPE_PARAM));
-	const settledText = useDebouncedValue(text.trim(), TYPING_DELAY_MS);
-	const filter: ChildrenFilter = { text: settledText === '' ? null : settledText.slice(0, MAX_FILTER_LENGTH), type };
+	const trimmed = text.trim();
+	const settledText = useDebouncedValue(trimmed, TYPING_DELAY_MS);
+	const appliedText = trimmed === '' ? '' : settledText.slice(0, MAX_FILTER_LENGTH);
+	const filter: ChildrenFilter = { text: appliedText === '' ? null : appliedText, type };
 
-	// Replaced, not pushed: Back leaves the folder instead of undoing one letter at a time.
-	function setParam(name: string, value: string | null): void {
-		const next = new URLSearchParams(searchParams);
+	// The address follows the applied text, replaced and not pushed: Back leaves the folder instead
+	// of undoing one word at a time.
+	useEffect(() => {
+		const current = searchParams.get(FOLDER_FILTER_TEXT_PARAM) ?? '';
 
-		next.delete(name);
-
-		if (value !== null && value !== '') {
-			next.set(name, value);
+		if (current === appliedText) {
+			return;
 		}
 
-		setSearchParams(next, { replace: true });
+		setSearchParams(withParam(searchParams, FOLDER_FILTER_TEXT_PARAM, appliedText), { replace: true });
+	}, [appliedText, searchParams, setSearchParams]);
+
+	function setType(value: ItemType | null): void {
+		setSearchParams(withParam(searchParams, FOLDER_FILTER_TYPE_PARAM, value), { replace: true });
 	}
 
 	function clear(): void {
@@ -48,17 +55,23 @@ export function useFolderFilter(): FolderFilter {
 
 		next.delete(FOLDER_FILTER_TEXT_PARAM);
 		next.delete(FOLDER_FILTER_TYPE_PARAM);
+		setText('');
 		setSearchParams(next, { replace: true });
 	}
 
-	return {
-		filter,
-		text,
-		type,
-		setText: (value: string) => setParam(FOLDER_FILTER_TEXT_PARAM, value),
-		setType: (value: ItemType | null) => setParam(FOLDER_FILTER_TYPE_PARAM, value),
-		clear,
-	};
+	return { filter, text, type, setText, setType, clear };
+}
+
+function withParam(searchParams: URLSearchParams, name: string, value: string | null): URLSearchParams {
+	const next = new URLSearchParams(searchParams);
+
+	next.delete(name);
+
+	if (value !== null && value !== '') {
+		next.set(name, value);
+	}
+
+	return next;
 }
 
 // The address is the person's to edit: anything that is not a known kind means no kind.

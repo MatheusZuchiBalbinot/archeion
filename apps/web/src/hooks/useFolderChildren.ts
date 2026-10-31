@@ -11,7 +11,15 @@ import type { ChildrenOrder } from '@/domain/childrenOrder';
 export type FolderChildren =
 	| { status: 'loading' }
 	| { status: 'failed'; retry: () => void }
-	| { status: 'ready'; nodes: ReadonlyArray<NodeDto>; hasMore: boolean; isLoadingMore: boolean; loadMore: () => void };
+	| {
+			status: 'ready';
+			nodes: ReadonlyArray<NodeDto>;
+			hasMore: boolean;
+			isLoadingMore: boolean;
+			loadMore: () => void;
+			// The previous order's or filter's items, shown until the new ones arrive.
+			isStale: boolean;
+	  };
 
 type ChildrenData = InfiniteData<ApiResult<NodePage>, string | null>;
 
@@ -64,6 +72,7 @@ export function useFolderChildren(folderId: string, order: ChildrenOrder, filter
 		hasMore: query.hasNextPage,
 		isLoadingMore: query.isFetchingNextPage,
 		loadMore: () => void query.fetchNextPage(),
+		isStale: query.isPlaceholderData,
 	};
 }
 

@@ -148,6 +148,9 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 				<div className="page-body" data-details={details.isOpen ? '' : undefined}>
 					<div
 						className="drop-target"
+						// The list being replaced stays, dimmed, instead of blinking to a skeleton.
+						data-stale={listing.status === 'ready' && listing.isStale ? '' : undefined}
+						aria-busy={listing.status === 'ready' && listing.isStale}
 						data-dragging={fileDrop.isDragging ? '' : undefined}
 						onDragEnter={fileDrop.onDragEnter}
 						onDragOver={fileDrop.onDragOver}
@@ -202,7 +205,7 @@ function toListing(listing: FolderChildren): DriveItemsListing {
 		return listing;
 	}
 
-	const { nodes, ...rest } = listing;
+	const { hasMore, isLoadingMore, loadMore } = listing;
 
-	return { ...rest, items: nodes.map(fromNode) };
+	return { status: 'ready', items: listing.nodes.map(fromNode), hasMore, isLoadingMore, loadMore };
 }

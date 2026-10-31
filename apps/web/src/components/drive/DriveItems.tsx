@@ -98,7 +98,7 @@ function ItemsView({ caption, groups, actions, extraColumns, sorting, selection,
 	useListKeyboard(containerRef, keyboard);
 
 	return (
-		<div ref={containerRef}>
+		<div ref={containerRef} className="items-view">
 			{layout === 'grid' ? (
 				<NodeGrid groups={groups} actions={actions} selection={selection} />
 			) : (

@@ -9,9 +9,13 @@ type ChipGroupProps<TValue extends string> = {
 
 /**
  * A row of toggles (aria-pressed) of which one is on, under a label: one way to narrow a list.
- * The option with no value clears it.
+ * The option with no value clears it, and so does pressing the chip that is on.
  */
 export default function ChipGroup<TValue extends string>({ label, options, selected, onChange }: ChipGroupProps<TValue>): ReactElement {
+	function handleClick(value: TValue | null): void {
+		onChange(value === selected ? null : value);
+	}
+
 	return (
 		<div className="chip-group" role="group" aria-label={label}>
 			<span className="chip-label" aria-hidden="true">
@@ -23,7 +27,7 @@ export default function ChipGroup<TValue extends string>({ label, options, selec
 					type="button"
 					className="chip"
 					aria-pressed={option.value === selected}
-					onClick={() => onChange(option.value)}
+					onClick={() => handleClick(option.value)}
 				>
 					{option.label}
 				</button>

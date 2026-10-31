@@ -51,6 +51,47 @@ describe('Folder filters and groups', () => {
 		).toBe('true');
 	});
 
+	it('turns a kind off when its chip is pressed again, back to the whole folder', async () => {
+		const api = mockDrive({ files: [REPORT, PHOTO] });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await screen.findByText('relatorio.pdf');
+
+		const typeGroup = screen.getByRole('group', { name: i18n.t('search.filters.type') });
+		const documents = within(typeGroup).getByRole('button', { name: i18n.t('search.filters.types.document') });
+
+		await user.click(documents);
+		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.get('type')).toBe('document'));
+		await user.click(documents);
+
+		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.has('type')).toBe(false));
+		expect(documents.getAttribute('aria-pressed')).toBe('false');
+		expect(
+			within(typeGroup)
+				.getByRole('button', { name: i18n.t('search.filters.any') })
+				.getAttribute('aria-pressed'),
+		).toBe('true');
+	});
+
+	it('asks the server once for a word typed quickly, not once per key', async () => {
+		const api = mockDrive({ files: [REPORT, PHOTO] });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await screen.findByText('relatorio.pdf');
+		await user.type(screen.getByLabelText(i18n.t('folders.filter.label')), 'relat');
+		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.get('q')).toBe('relat'));
+
+		const filteredRequests = api.requests.filter((request) => request.path === CHILDREN_PATH && request.query.has('q'));
+
+		expect(filteredRequests).toHaveLength(1);
+	});
+
 	it('reads the filter from the address, says when nothing matches and clears it from the empty state', async () => {
 		const api = mockDrive({ extraRoutes: { [`GET ${CHILDREN_PATH}`]: filteredRoute } });
 
