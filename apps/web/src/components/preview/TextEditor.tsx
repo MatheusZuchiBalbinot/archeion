@@ -1,12 +1,11 @@
 import { Eye, Save } from 'lucide-react';
-import { useId, useMemo, useState, type ChangeEvent, type KeyboardEvent, type ReactElement } from 'react';
+import { useId, useState, type ChangeEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
 
 import type { ApiErrorCode } from '@/api/client';
 import BusyButton from '@/components/ui/BusyButton';
-import { parseMarkdown } from '@/domain/preview/markdown';
 
 import MarkdownView from './MarkdownView';
 import { useTextSave } from './useTextSave';
@@ -39,7 +38,6 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	const [text, setText] = useState(initialText);
 	const [isPreviewShown, setIsPreviewShown] = useState(isMarkdown);
 	const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
-	const blocks = useMemo(() => (isMarkdown && isPreviewShown ? parseMarkdown(text) : []), [isMarkdown, isPreviewShown, text]);
 	const isDirty = text !== initialText;
 	const canSave = isDirty && text !== '' && saveState.status !== 'saving';
 
@@ -113,7 +111,7 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 				/>
 				{isMarkdown && isPreviewShown && (
 					<div className="text-editor-preview" aria-label={t('editor.previewLabel')} role="region">
-						<MarkdownView blocks={blocks} />
+						<MarkdownView text={text} />
 					</div>
 				)}
 			</div>

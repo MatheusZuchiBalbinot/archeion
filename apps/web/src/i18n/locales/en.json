@@ -942,6 +942,9 @@
 		"true": "TRUE",
 		"false": "FALSE",
 		"sheets": "Sheets in the file",
-		"emptyWorkbook": "This file has no sheets."
+		"emptyWorkbook": "This file has no sheets.",
+		"imageWithoutText": "[image]",
+		"taskDone": "Done",
+		"taskOpen": "To do"
 	}
 }

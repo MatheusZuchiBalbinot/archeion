@@ -1,119 +1,85 @@
-import { Fragment, type ReactElement } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+import Markdown, { type Components, type ExtraProps } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
-import type { Block, Inline } from '@/domain/preview/markdown';
-import { assertUnreachable } from '@/lib/assertUnreachable';
+import { isSafeLink } from '@/domain/preview/safeLink';
 
 type MarkdownViewProps = {
-	readonly blocks: ReadonlyArray<Block>;
+	readonly text: string;
 };
 
-type InlineContentProps = {
-	readonly parts: ReadonlyArray<Inline>;
+type ElementProps<TTag extends keyof React.JSX.IntrinsicElements> = ComponentProps<TTag> & ExtraProps;
+
+const REMARK_PLUGINS = [remarkGfm];
+
+// How each Markdown element is drawn; static, so the components never change between renders.
+const COMPONENTS: Components = {
+	h1: (props) => <h3>{props.children}</h3>,
+	h2: (props) => <h4>{props.children}</h4>,
+	h3: (props) => <h5>{props.children}</h5>,
+	h4: (props) => <h6>{props.children}</h6>,
+	h5: (props) => <h6>{props.children}</h6>,
+	h6: (props) => <h6>{props.children}</h6>,
+	a: MarkdownLink,
+	img: MarkdownImage,
+	table: MarkdownTable,
+	input: TaskCheckbox,
 };
 
 /**
- * Markdown drawn as React elements from the parsed blocks: no HTML string ever reaches the page.
- * Headings start at h3, under the dialog's own title, so the page keeps its heading order. The
- * content of a file never reorders, so a block's (or a part's) place serves as its key.
+ * Markdown as React elements, by react-markdown with GitHub's extras (tables, task lists,
+ * strikethrough, autolinks). No HTML from the text reaches the page: raw HTML is dropped, links
+ * follow http, https and mailto only, and images show their description instead of loading (a
+ * remote image would tell its owner who opened the file). Headings start at h3, under the
+ * dialog's own title.
  */
-export default function MarkdownView({ blocks }: MarkdownViewProps): ReactElement {
+export default function MarkdownView({ text }: MarkdownViewProps): ReactElement {
 	return (
 		<div className="preview-markdown">
-			{blocks.map((block, index) => (
-				<BlockView key={index} block={block} />
-			))}
+			<Markdown remarkPlugins={REMARK_PLUGINS} skipHtml urlTransform={safeUrl} components={COMPONENTS}>
+				{text}
+			</Markdown>
 		</div>
 	);
 }
 
-function BlockView({ block }: { readonly block: Block }): ReactElement {
-	switch (block.type) {
-		case 'heading':
-			return <HeadingView level={block.level} parts={block.content} />;
-		case 'paragraph':
-			return (
-				<p>
-					<InlineContent parts={block.content} />
-				</p>
-			);
-		case 'quote':
-			return (
-				<blockquote>
-					<InlineContent parts={block.content} />
-				</blockquote>
-			);
-		case 'list':
-			return <ListView isOrdered={block.isOrdered} items={block.items} />;
-		case 'code':
-			return (
-				<pre>
-					<code>{block.text}</code>
-				</pre>
-			);
-		case 'rule':
-			return <hr />;
-		default:
-			return assertUnreachable(block);
-	}
+// Anything but http, https and mailto becomes no address: the link stays text.
+function safeUrl(url: string): string {
+	return isSafeLink(url) ? url : '';
 }
 
-// Markdown's levels 1 to 6 land on h3 to h6: the dialog's title is the h2 they sit under.
-function HeadingView({ level, parts }: { readonly level: 1 | 2 | 3 | 4 | 5 | 6; readonly parts: ReadonlyArray<Inline> }): ReactElement {
-	const content = <InlineContent parts={parts} />;
-
-	if (level === 1) {
-		return <h3>{content}</h3>;
+function MarkdownLink({ href, children }: ElementProps<'a'>): ReactElement {
+	if (href === undefined || href === '') {
+		return <span>{children}</span>;
 	}
 
-	if (level === 2) {
-		return <h4>{content}</h4>;
-	}
-
-	if (level === 3) {
-		return <h5>{content}</h5>;
-	}
-
-	return <h6>{content}</h6>;
-}
-
-function ListView({ isOrdered, items }: { readonly isOrdered: boolean; readonly items: ReadonlyArray<ReadonlyArray<Inline>> }): ReactElement {
-	const children = items.map((item, index) => (
-		<li key={index}>
-			<InlineContent parts={item} />
-		</li>
-	));
-
-	return isOrdered ? <ol>{children}</ol> : <ul>{children}</ul>;
-}
-
-function InlineContent({ parts }: InlineContentProps): ReactElement {
 	return (
-		<>
-			{parts.map((part, index) => (
-				<Fragment key={index}>{inlineElementOf(part)}</Fragment>
-			))}
-		</>
+		<a href={href} target="_blank" rel="noopener noreferrer">
+			{children}
+		</a>
 	);
 }
 
-function inlineElementOf(part: Inline): ReactElement | string {
-	switch (part.type) {
-		case 'text':
-			return part.text;
-		case 'code':
-			return <code>{part.text}</code>;
-		case 'strong':
-			return <strong>{part.text}</strong>;
-		case 'em':
-			return <em>{part.text}</em>;
-		case 'link':
-			// Only http, https and mailto get this far (parseMarkdown); a new tab, without the opener.
-			return (
-				<a href={part.href} target="_blank" rel="noopener noreferrer">
-					{part.text}
-				</a>
-			);
-		default:
-			return assertUnreachable(part);
-	}
+function MarkdownImage({ alt }: ElementProps<'img'>): ReactElement {
+	const { t } = useTranslation();
+
+	return <span className="preview-markdown-image">{alt === undefined || alt === '' ? t('preview.imageWithoutText') : alt}</span>;
+}
+
+// A wide table scrolls on its own instead of widening the page.
+function MarkdownTable({ children }: ElementProps<'table'>): ReactElement {
+	return (
+		<div className="preview-markdown-table">
+			<table>{children}</table>
+		</div>
+	);
+}
+
+// A task list's box: read-only here, and named for screen readers, which would hear a bare checkbox.
+function TaskCheckbox({ checked }: ElementProps<'input'>): ReactElement {
+	const { t } = useTranslation();
+	const isDone = checked === true;
+
+	return <input type="checkbox" checked={isDone} disabled aria-label={t(isDone ? 'preview.taskDone' : 'preview.taskOpen')} />;
 }

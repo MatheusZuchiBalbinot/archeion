@@ -942,6 +942,9 @@
 		"true": "VERDADEIRO",
 		"false": "FALSO",
 		"sheets": "Planilhas do arquivo",
-		"emptyWorkbook": "Este arquivo não tem planilhas."
+		"emptyWorkbook": "Este arquivo não tem planilhas.",
+		"imageWithoutText": "[imagem]",
+		"taskDone": "Feito",
+		"taskOpen": "A fazer"
 	}
 }

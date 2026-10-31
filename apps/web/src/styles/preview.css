@@ -273,6 +273,49 @@
 }
 
 /* A CSV as a sheet: the header stays in view, numbers line up, every cell keeps to one line. */
+/* GitHub's Markdown extras: tables, task lists, strikethrough, and images shown as their text. */
+.preview-markdown-table {
+	overflow-x: auto;
+}
+
+.preview-markdown-table table {
+	border-collapse: collapse;
+	font-size: var(--text-sm);
+}
+
+.preview-markdown-table th,
+.preview-markdown-table td {
+	padding: 0.375rem 0.75rem;
+	border: 1px solid var(--border);
+	text-align: left;
+}
+
+.preview-markdown-table th {
+	background: var(--surface-2);
+	font-weight: 600;
+}
+
+.preview-markdown del {
+	color: var(--muted);
+}
+
+.preview-markdown li.task-list-item {
+	list-style: none;
+}
+
+.preview-markdown li.task-list-item input {
+	margin: 0 0.5rem 0 -1.5rem;
+	vertical-align: middle;
+}
+
+.preview-markdown-image {
+	padding: 0 0.25rem;
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius-sm);
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
 /* A workbook: one tab per sheet above the sheet view. */
 .preview-workbook {
 	display: grid;

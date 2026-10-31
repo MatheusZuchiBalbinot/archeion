@@ -1,11 +1,10 @@
 import { Sparkles } from 'lucide-react';
-import { useEffect, useMemo, useRef, type ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAssistant } from '@/components/assistant/assistantContext';
 import MarkdownView from '@/components/preview/MarkdownView';
 import type { ChatEntry } from '@/domain/assistantConversation';
-import { parseMarkdown } from '@/domain/preview/markdown';
 
 import ProposalCard from './ProposalCard';
 
@@ -69,7 +68,6 @@ function Question({ content }: QuestionProps): ReactElement {
 
 function Answer({ entry }: AnswerProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const blocks = useMemo(() => parseMarkdown(entry.content), [entry.content]);
 	const toolNames = entry.toolCalls.map((name) => t(`assistant.tools.${name}`, { defaultValue: name }));
 	const uniqueToolNames = [...new Set(toolNames)];
 	const consulted = new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: 'conjunction' }).format(uniqueToolNames);
@@ -84,7 +82,7 @@ function Answer({ entry }: AnswerProps): ReactElement {
 				<p className="visually-hidden">{t('assistant.assistantName')}</p>
 				{entry.content !== '' && (
 					<div className="assistant-bubble">
-						<MarkdownView blocks={blocks} />
+						<MarkdownView text={entry.content} />
 					</div>
 				)}
 				{isEmpty && <p className="assistant-bubble assistant-muted">{t('assistant.emptyReply')}</p>}

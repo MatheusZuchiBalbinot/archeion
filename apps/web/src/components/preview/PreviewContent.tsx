@@ -7,7 +7,6 @@ import { fileExtensionOf } from '@archeion/shared';
 import NodeIcon from '@/components/drive/NodeIcon';
 import Spinner from '@/components/ui/Spinner';
 import { parseCsv } from '@/domain/preview/csv';
-import { parseMarkdown } from '@/domain/preview/markdown';
 import { previewKindOf } from '@/domain/preview/previewKind';
 import { textLinesOf } from '@/domain/preview/textLines';
 import { assertUnreachable } from '@/lib/assertUnreachable';
@@ -209,7 +208,7 @@ function MarkdownPreview({ source, onDownload }: PreviewProps): ReactElement {
 
 	return (
 		<div className="preview-stage preview-stage-document">
-			<MarkdownView blocks={parseMarkdown(content.content)} />
+			<MarkdownView text={content.content} />
 		</div>
 	);
 }
