@@ -16,3 +16,7 @@ coverage
 # Playwright output
 test-results
 playwright-report
+
+# Notes, plans and agent instructions stay local; only the readme is published.
+*.md
+!README.md

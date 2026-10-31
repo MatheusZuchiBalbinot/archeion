@@ -1,6 +1,6 @@
 # Archeion
 
-A small file drive built to learn AWS: folders, uploads straight from the browser to S3, downloads through CloudFront with signed URLs, a trash, and expiring share links. The plan, in Portuguese, is in [PLAN.md](PLAN.md).
+A small file drive built to learn AWS: folders, uploads straight from the browser to S3, downloads through CloudFront with signed URLs, a trash, and expiring share links.
 
 ## Running locally
 
