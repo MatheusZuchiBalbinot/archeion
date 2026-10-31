@@ -1,5 +1,5 @@
 import { Files } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { NodeDto } from '@archeion/shared';
@@ -15,7 +15,7 @@ type SelectionDetailsProps = {
 
 const PREVIEW_ICON_SIZE = 40;
 const ITEM_ICON_SIZE = 16;
-// The names listed before "and N more": enough to recognize the selection without a long column.
+// The names listed until the person asks for all: enough to recognize the selection without a long column.
 const LISTED_NAMES = 8;
 
 /**
@@ -26,13 +26,15 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const listId = useId();
+	const [isShowingAll, setIsShowingAll] = useState(false);
 	const summary = summarizeSelection(nodes);
 	const kinds = [
 		summary.files > 0 ? t('details.selection.files', { count: summary.files }) : null,
 		summary.folders > 0 ? t('details.selection.folders', { count: summary.folders }) : null,
 	].filter((part) => part !== null);
-	const listed = nodes.slice(0, LISTED_NAMES);
-	const hiddenCount = nodes.length - listed.length;
+	const listed = isShowingAll ? nodes : nodes.slice(0, LISTED_NAMES);
+	const foldedCount = nodes.length - LISTED_NAMES;
 
 	return (
 		<>
@@ -64,7 +66,7 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 				<dd>{t('details.selection.starredCount', { count: summary.starred, total: nodes.length })}</dd>
 			</dl>
 			{summary.folders > 0 && <p className="details-hint">{t('details.selection.foldersNotCounted')}</p>}
-			<ul className="details-selection-list">
+			<ul id={listId} className="details-selection-list">
 				{listed.map((node) => (
 					<li key={node.id}>
 						<NodeIcon kind={node.kind} name={node.name} size={ITEM_ICON_SIZE} color={node.kind === 'folder' ? node.color : null} />
@@ -72,7 +74,17 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 					</li>
 				))}
 			</ul>
-			{hiddenCount > 0 && <p className="details-hint">{t('details.selection.more', { count: hiddenCount })}</p>}
+			{foldedCount > 0 && (
+				<button
+					type="button"
+					className="button button-quiet button-small details-selection-toggle"
+					aria-expanded={isShowingAll}
+					aria-controls={listId}
+					onClick={() => setIsShowingAll(!isShowingAll)}
+				>
+					{isShowingAll ? t('details.selection.showLess') : t('details.selection.showMore', { count: foldedCount })}
+				</button>
+			)}
 		</>
 	);
 }

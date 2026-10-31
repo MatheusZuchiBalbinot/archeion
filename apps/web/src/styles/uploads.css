@@ -91,7 +91,8 @@
 
 @media (max-width: 54rem) {
 	.toast-region {
-		left: 1rem;
+		right: 1rem;
+		bottom: calc(1rem + var(--upload-dock-space, 0px));
 	}
 
 	.upload-dock {

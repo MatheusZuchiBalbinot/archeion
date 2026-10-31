@@ -1,10 +1,15 @@
 /* Details panel: beside the list on wide screens, over it on narrow ones */
 
+.page-body {
+	--details-width: 20rem;
+	--details-gap: 1.25rem;
+}
+
 .page-body[data-details] {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 20rem;
+	grid-template-columns: minmax(0, 1fr) var(--details-width);
 	align-items: start;
-	gap: 1.25rem;
+	gap: var(--details-gap);
 }
 
 .details-panel {
@@ -79,6 +84,10 @@
 	align-items: center;
 	gap: 0.5rem;
 	min-width: 0;
+}
+
+.details-selection-toggle {
+	justify-self: start;
 }
 
 .details-selection-list span {

@@ -159,8 +159,9 @@
 			"lastModified": "Last change",
 			"starredCount": "{{count}} of {{total}}",
 			"foldersNotCounted": "The size counts the selected files only, not what is inside the folders.",
-			"more_one": "and {{count}} more item",
-			"more_other": "and {{count}} more items"
+			"showMore_one": "Show {{count}} more item",
+			"showMore_other": "Show {{count}} more items",
+			"showLess": "Show fewer"
 		},
 		"events": {
 			"created": "Created as “{{name}}”",

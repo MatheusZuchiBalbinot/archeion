@@ -11,6 +11,7 @@ const ASYNC_UTIL_TIMEOUT_MS = 5_000;
 configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });
 installDialogShim();
 installScrollShim();
+installResizeObserverShim();
 
 // jsdom's browser language is en-US, so detection alone would start the first test in English.
 beforeAll(async () => {
@@ -52,5 +53,26 @@ function installScrollShim(): void {
 
 	Element.prototype.scrollIntoView = function scrollIntoView(): void {
 		// Nothing to scroll in a document without layout.
+	};
+}
+
+// jsdom has no ResizeObserver: nothing is laid out, so nothing ever changes size.
+function installResizeObserverShim(): void {
+	if (typeof globalThis.ResizeObserver === 'function') {
+		return;
+	}
+
+	globalThis.ResizeObserver = class ResizeObserver {
+		observe(): void {
+			// Sizes never change without layout.
+		}
+
+		unobserve(): void {
+			// Nothing was observed.
+		}
+
+		disconnect(): void {
+			// Nothing was observed.
+		}
 	};
 }

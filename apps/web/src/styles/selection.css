@@ -88,21 +88,34 @@
 	}
 }
 
+/* Floats at the foot of the screen, in the middle of the page beside the sidebar, over the content
+   and out of its flow, so selecting never moves the list; above the uploads dock while it is
+   there. `translate` centers it, leaving `transform` to the entrance animation. */
 .bulk-bar {
-	position: sticky;
-	top: 4.5rem;
-	z-index: 15;
+	position: fixed;
+	bottom: calc(1.25rem + var(--upload-dock-space, 0px));
+	left: calc((100vw + var(--sidebar-width)) / 2);
+	z-index: 40;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.25rem 0.75rem;
-	margin-bottom: 1rem;
+	width: max-content;
+	max-width: calc(100vw - var(--sidebar-width) - 2.5rem);
 	padding: 0.375rem 0.5rem;
 	border: 1px solid color-mix(in oklch, var(--primary) 40%, var(--border));
 	border-radius: var(--radius-lg);
 	background: color-mix(in oklch, var(--primary-soft) 45%, var(--elevated));
-	box-shadow: var(--shadow);
+	box-shadow: var(--shadow-modal);
+	translate: -50% 0;
 	animation: enter-rise var(--duration-base) var(--ease-out);
+}
+
+/* With the details panel open, in the middle of the list's column instead (the panel and its gap
+   come off the right). */
+.page-body[data-details] .bulk-bar {
+	left: calc((100vw + var(--sidebar-width) - var(--details-width) - var(--details-gap)) / 2);
+	max-width: calc(100vw - var(--sidebar-width) - var(--details-width) - var(--details-gap) - 2.5rem);
 }
 
 .bulk-count {
@@ -125,9 +138,20 @@
 	color: var(--danger);
 }
 
+/* The panel slides over the list there: the bar goes back to the middle of the page. */
+@media (max-width: 64rem) {
+	.page-body[data-details] .bulk-bar {
+		left: calc((100vw + var(--sidebar-width)) / 2);
+		max-width: calc(100vw - var(--sidebar-width) - 2.5rem);
+	}
+}
+
 @media (max-width: 54rem) {
-	.bulk-bar {
-		top: 0.5rem;
+	.bulk-bar,
+	.page-body[data-details] .bulk-bar {
+		bottom: calc(1rem + var(--upload-dock-space, 0px));
+		left: 50%;
+		max-width: calc(100vw - 2rem);
 	}
 
 	.bulk-actions {

@@ -9,6 +9,7 @@ import { isRetryable } from '@/domain/uploadFailures';
 
 import { isFinished, useUploads, type Upload } from './uploadsContext';
 import { describeUploadState } from './uploadTexts';
+import { useDockSpace } from './useDockSpace';
 
 const PERCENT = 100;
 
@@ -27,6 +28,7 @@ export default function UploadDock(): ReactElement | null {
 	const { uploads, clearFinished, resolveConflict, cancel, retry } = useUploads();
 	const [isExpanded, setIsExpanded] = useState(true);
 	const listId = useId();
+	const dockRef = useDockSpace();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 
 	if (uploads.length === 0) {
@@ -37,7 +39,7 @@ export default function UploadDock(): ReactElement | null {
 	const isActive = finishedCount < uploads.length;
 
 	return (
-		<section className="upload-dock" aria-label={t('uploads.heading')}>
+		<section ref={dockRef} className="upload-dock" aria-label={t('uploads.heading')}>
 			<div className="upload-dock-header">
 				<h2 className="upload-dock-title">{summarize(uploads, t)}</h2>
 				<IconButton
