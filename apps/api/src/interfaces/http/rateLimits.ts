@@ -15,6 +15,8 @@ export const RATE_LIMITS = {
 	// Opening a shared file, password included: few tries a minute per IP, on top of Argon2's own
 	// cost, make guessing a link's password impractical.
 	shareAccess: { max: 10, timeWindow: '1 minute' },
+	// Every turn is paid to the model provider: a conversation's pace, not a script's.
+	assistant: { max: 12, timeWindow: '1 minute' },
 } as const;
 
 /**

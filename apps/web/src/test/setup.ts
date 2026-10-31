@@ -4,6 +4,7 @@ import { afterEach, beforeAll } from 'vitest';
 import { changeLanguage, initI18n } from '@/i18n/i18n';
 
 installDialogShim();
+installScrollShim();
 
 // jsdom's browser language is en-US, so detection alone would start the first test in English.
 beforeAll(async () => {
@@ -34,5 +35,16 @@ function installDialogShim(): void {
 
 	HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement): void {
 		this.removeAttribute('open');
+	};
+}
+
+// jsdom lays nothing out, so it has no scrollIntoView; following the newest message is a no-op here.
+function installScrollShim(): void {
+	if (typeof Element.prototype.scrollIntoView === 'function') {
+		return;
+	}
+
+	Element.prototype.scrollIntoView = function scrollIntoView(): void {
+		// Nothing to scroll in a document without layout.
 	};
 }

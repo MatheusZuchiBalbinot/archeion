@@ -1,6 +1,7 @@
 import type { GetUsage } from '../../application/account/getUsage';
 import type { ListDriveActivity } from '../../application/activity/listDriveActivity';
 import type { ListNodeActivity } from '../../application/activity/listNodeActivity';
+import type { RespondToAssistant } from '../../application/assistant/respondToAssistant';
 import type { AuthenticateSession } from '../../application/auth/authenticateSession';
 import type { CompleteSignIn } from '../../application/auth/completeSignIn';
 import type { IdentityProvider } from '../../application/auth/identityProvider';
@@ -53,6 +54,7 @@ export type AppServices = {
 	readonly listRecent: ListRecent;
 	readonly getStorageInsights: GetStorageInsights;
 	readonly listDriveActivity: ListDriveActivity;
+	readonly respondToAssistant: RespondToAssistant;
 	readonly listFileVersions: ListFileVersions;
 	readonly getVersionDownloadUrl: GetVersionDownloadUrl;
 	readonly restoreFileVersion: RestoreFileVersion;

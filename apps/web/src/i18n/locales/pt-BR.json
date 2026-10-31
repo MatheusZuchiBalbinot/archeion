@@ -29,9 +29,11 @@
 		"shared": "Compartilhados",
 		"sections": {
 			"library": "Biblioteca",
-			"sharing": "Colaboração"
+			"sharing": "Colaboração",
+			"tools": "Ferramentas"
 		},
-		"storage": "Armazenamento"
+		"storage": "Armazenamento",
+		"assistant": "Assistente"
 	},
 	"folderTree": {
 		"toggle": "Subpastas de {{name}}",
@@ -535,6 +537,61 @@
 		"description": "O que aconteceu nos seus arquivos e pastas, dia a dia, do mais recente para o mais antigo.",
 		"empty": "Nada aconteceu ainda.",
 		"emptyHint": "Criar, renomear, mover, restaurar, compartilhar e enviar uma versão nova aparecem aqui."
+	},
+	"assistant": {
+		"title": "Assistente",
+		"description": "Pergunte sobre seus arquivos ou peça uma arrumação: o assistente consulta o seu drive e prepara as mudanças para você confirmar.",
+		"startOver": "Nova conversa",
+		"logTitle": "Conversa",
+		"welcomeTitle": "Como posso ajudar?",
+		"welcomeText": "Ele procura arquivos, explica onde está o seu espaço e prepara mudanças (criar pastas, renomear, mover, mandar para a lixeira) que só acontecem quando você confirma.",
+		"suggestionsLabel": "Sugestões para começar",
+		"suggestions": {
+			"largest": "Quais são os meus maiores arquivos?",
+			"today": "O que mudou nos meus arquivos hoje?",
+			"copies": "Tenho arquivos repetidos?",
+			"tidy": "Junte os PDFs soltos em Meus arquivos numa pasta Documentos"
+		},
+		"inputLabel": "Pergunte ou peça uma mudança",
+		"inputHint": "Enter envia; Shift+Enter quebra a linha.",
+		"send": "Enviar",
+		"thinking": "Pensando",
+		"you": "Você disse:",
+		"assistantName": "O assistente respondeu:",
+		"consulted": "Consultou {{tools}}",
+		"tools": {
+			"search_items": "a busca",
+			"list_folder": "uma pasta",
+			"get_storage_overview": "o espaço usado",
+			"list_recent_activity": "a atividade",
+			"list_trash": "a lixeira",
+			"propose_create_folder": "a criação de pasta",
+			"propose_rename": "a troca de nome",
+			"propose_move": "a mudança de lugar",
+			"propose_trash": "a lixeira"
+		},
+		"emptyReply": "Não consegui responder a isso. Tente perguntar de outro jeito.",
+		"errors": {
+			"unavailable": "O assistente não está configurado neste servidor: defina ANTHROPIC_API_KEY na API para ligá-lo.",
+			"failed": "O assistente não conseguiu responder agora. Tente de novo em instantes.",
+			"rateLimited": "Muitas mensagens seguidas. Espere um minuto e tente de novo.",
+			"generic": "Não foi possível enviar a mensagem."
+		},
+		"retry": "Tentar de novo",
+		"note": "O assistente nunca muda nada sozinho: cada mudança vira um cartão que você confirma. A conversa não é salva.",
+		"proposals": {
+			"createFolder": "Criar a pasta “{{name}}” em {{parent}}",
+			"rename": "Renomear “{{name}}” para “{{newName}}”",
+			"move_one": "Mover {{count}} item para {{destination}}",
+			"move_other": "Mover {{count}} itens para {{destination}}",
+			"trash_one": "Mandar {{count}} item para a lixeira",
+			"trash_other": "Mandar {{count}} itens para a lixeira",
+			"confirm": "Confirmar",
+			"dismiss": "Descartar",
+			"running": "Aplicando…",
+			"done": "Feito.",
+			"dismissed": "Descartado."
+		}
 	},
 	"shares": {
 		"share": "Compartilhar",

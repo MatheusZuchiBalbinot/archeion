@@ -1,5 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
-import { Clock, Folder, FolderClosed, HardDrive, History, Keyboard, LayoutGrid, Link2, List, Star, Trash2, type LucideIcon } from 'lucide-react';
+import {
+	Clock,
+	Folder,
+	FolderClosed,
+	HardDrive,
+	History,
+	Keyboard,
+	LayoutGrid,
+	Link2,
+	List,
+	Sparkles,
+	Star,
+	Trash2,
+	type LucideIcon,
+} from 'lucide-react';
 import { useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -72,6 +86,7 @@ export default function CommandPalette({ onClose }: CommandPaletteProps): ReactE
 		{ key: 'recent', label: t('nav.recent'), icon: Clock, run: go(ROUTES.recent) },
 		{ key: 'starred', label: t('nav.starred'), icon: Star, run: go(ROUTES.starred) },
 		{ key: 'activity', label: t('nav.activity'), icon: History, run: go(ROUTES.activity) },
+		{ key: 'assistant', label: t('nav.assistant'), icon: Sparkles, run: go(ROUTES.assistant) },
 		{ key: 'shared', label: t('nav.shared'), icon: Link2, run: go(ROUTES.shared) },
 		{ key: 'trash', label: t('nav.trash'), icon: Trash2, run: go(ROUTES.trash) },
 		{ key: 'storage', label: t('nav.storage'), icon: HardDrive, run: go(ROUTES.storage) },

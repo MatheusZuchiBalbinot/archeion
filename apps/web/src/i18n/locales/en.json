@@ -29,9 +29,11 @@
 		"shared": "Shared",
 		"sections": {
 			"library": "Library",
-			"sharing": "Sharing"
+			"sharing": "Sharing",
+			"tools": "Tools"
 		},
-		"storage": "Storage"
+		"storage": "Storage",
+		"assistant": "Assistant"
 	},
 	"folderTree": {
 		"toggle": "Subfolders of {{name}}",
@@ -535,6 +537,61 @@
 		"description": "What happened to your files and folders, day by day, newest first.",
 		"empty": "Nothing has happened yet.",
 		"emptyHint": "Creating, renaming, moving, restoring, sharing and uploading a new version show here."
+	},
+	"assistant": {
+		"title": "Assistant",
+		"description": "Ask about your files or ask for some tidying: the assistant looks through your drive and prepares the changes for you to confirm.",
+		"startOver": "New conversation",
+		"logTitle": "Conversation",
+		"welcomeTitle": "How can I help?",
+		"welcomeText": "It finds files, explains where your space goes and prepares changes (create folders, rename, move, send to the trash) that only happen when you confirm them.",
+		"suggestionsLabel": "Ideas to start with",
+		"suggestions": {
+			"largest": "Which are my largest files?",
+			"today": "What changed in my files today?",
+			"copies": "Do I have files kept twice?",
+			"tidy": "Gather the loose PDFs in My files into a Documents folder"
+		},
+		"inputLabel": "Ask or request a change",
+		"inputHint": "Enter sends; Shift+Enter starts a new line.",
+		"send": "Send",
+		"thinking": "Thinking",
+		"you": "You said:",
+		"assistantName": "The assistant replied:",
+		"consulted": "Looked at {{tools}}",
+		"tools": {
+			"search_items": "the search",
+			"list_folder": "a folder",
+			"get_storage_overview": "the space used",
+			"list_recent_activity": "the activity",
+			"list_trash": "the trash",
+			"propose_create_folder": "a new folder",
+			"propose_rename": "a new name",
+			"propose_move": "a move",
+			"propose_trash": "the trash"
+		},
+		"emptyReply": "I could not answer that. Try asking another way.",
+		"errors": {
+			"unavailable": "The assistant is not set up on this server: set ANTHROPIC_API_KEY on the API to turn it on.",
+			"failed": "The assistant could not answer just now. Try again in a moment.",
+			"rateLimited": "Too many messages in a row. Wait a minute and try again.",
+			"generic": "The message could not be sent."
+		},
+		"retry": "Try again",
+		"note": "The assistant never changes anything by itself: every change becomes a card you confirm. The conversation is not saved.",
+		"proposals": {
+			"createFolder": "Create the folder “{{name}}” in {{parent}}",
+			"rename": "Rename “{{name}}” to “{{newName}}”",
+			"move_one": "Move {{count}} item to {{destination}}",
+			"move_other": "Move {{count}} items to {{destination}}",
+			"trash_one": "Send {{count}} item to the trash",
+			"trash_other": "Send {{count}} items to the trash",
+			"confirm": "Confirm",
+			"dismiss": "Dismiss",
+			"running": "Applying…",
+			"done": "Done.",
+			"dismissed": "Dismissed."
+		}
 	},
 	"shares": {
 		"share": "Share",

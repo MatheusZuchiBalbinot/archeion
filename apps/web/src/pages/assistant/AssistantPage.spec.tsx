@@ -1,0 +1,101 @@
+import { screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import i18n from 'i18next';
+import { describe, expect, it, vi } from 'vitest';
+
+import { API_PATHS, assistantProposalSchema, assistantTurnRequestSchema, fillApiPath } from '@archeion/shared';
+
+import { ROUTES } from '@/app/routes';
+import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
+import { ANA, errorResponse, file, mockApi, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
+import { findRequest, HOME } from '@/test/mockDrive';
+import { renderRoute } from '@/test/renderRoute';
+
+const CONTRACT = file('01900000-0000-7000-8000-000000000020', ROOT_FOLDER_ID, 'contrato.pdf', 1536);
+const MOVE = assistantProposalSchema.parse({
+	kind: 'move',
+	reason: 'Junto dos outros contratos',
+	nodes: [{ id: CONTRACT.id, name: 'contrato.pdf', kind: 'file' }],
+	destination: { id: HOME.id, name: 'Casa', isRoot: false },
+});
+const REPLY = { reply: 'Achei o **contrato.pdf** solto em Meus arquivos.', proposals: [MOVE], toolCalls: ['search_items', 'propose_move'] };
+const MOVE_PATH = fillApiPath(API_PATHS.node, { nodeId: CONTRACT.id });
+
+function assistantRoutes(): MockRoutes {
+	return {
+		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+		[`POST ${API_PATHS.assistantMessages}`]: () => okResponse(REPLY),
+		[`PATCH ${MOVE_PATH}`]: () => okResponse({ ...CONTRACT, parentId: HOME.id }),
+	};
+}
+
+describe('AssistantPage', () => {
+	it('asks from a suggestion, shows the answer and what it looked at, and carries out a confirmed card', async () => {
+		const api = mockApi(assistantRoutes());
+
+		renderRoute(ROUTES.assistant);
+
+		const user = userEvent.setup();
+		const suggestion = i18n.t('assistant.suggestions.tidy');
+
+		await user.click(await screen.findByRole('button', { name: suggestion }));
+
+		const log = await screen.findByRole('log');
+
+		expect(await within(log).findByText('contrato.pdf', { selector: 'strong' })).toBeDefined();
+		expect(
+			within(log).getByText(
+				i18n.t('assistant.consulted', { tools: `${i18n.t('assistant.tools.search_items')} e ${i18n.t('assistant.tools.propose_move')}` }),
+			),
+		).toBeDefined();
+
+		const sent = assistantTurnRequestSchema.parse(findRequest(api, 'POST', API_PATHS.assistantMessages)?.body);
+
+		expect(sent.messages).toEqual([{ role: 'user', content: suggestion }]);
+
+		const card = within(log).getByRole('article', { name: i18n.t('assistant.proposals.move', { count: 1, destination: '“Casa”' }) });
+
+		await user.click(within(card).getByRole('button', { name: i18n.t('assistant.proposals.confirm') }));
+
+		expect(await within(card).findByText(i18n.t('assistant.proposals.done'))).toBeDefined();
+		expect(findRequest(api, 'PATCH', MOVE_PATH)?.body).toEqual({ parentId: HOME.id });
+		await expectNoAxeViolations();
+	});
+
+	it('tells the model what became of its cards on the next turn, and starts over on request', async () => {
+		const api = mockApi(assistantRoutes());
+
+		renderRoute(ROUTES.assistant);
+
+		const user = userEvent.setup();
+		const input = await screen.findByRole('textbox', { name: i18n.t('assistant.inputLabel') });
+
+		await user.type(input, 'Organize meus contratos{Enter}');
+		await user.click(await screen.findByRole('button', { name: i18n.t('assistant.proposals.dismiss') }));
+		await user.type(input, 'Obrigado{Enter}');
+
+		await vi.waitFor(() => expect(api.requests.filter((request) => request.path === API_PATHS.assistantMessages)).toHaveLength(2));
+
+		const second = assistantTurnRequestSchema.parse(api.requests.findLast((request) => request.path === API_PATHS.assistantMessages)?.body);
+
+		expect(second.messages.map((message) => message.role)).toEqual(['user', 'assistant', 'user']);
+		expect(second.messages[1]?.content).toContain('dismissed by the person');
+
+		await user.click(screen.getByRole('button', { name: i18n.t('assistant.startOver') }));
+
+		expect(screen.queryByRole('log')).toBeNull();
+		expect(screen.getByText(i18n.t('assistant.welcomeTitle'))).toBeDefined();
+	});
+
+	it('says when the assistant is not set up on the server', async () => {
+		mockApi({ ...assistantRoutes(), [`POST ${API_PATHS.assistantMessages}`]: () => errorResponse(503, 'assistant_unavailable') });
+		renderRoute(ROUTES.assistant);
+
+		const user = userEvent.setup();
+
+		await user.type(await screen.findByRole('textbox', { name: i18n.t('assistant.inputLabel') }), 'Oi{Enter}');
+
+		expect((await screen.findByText(i18n.t('assistant.errors.unavailable'))).closest('[role="alert"]')).not.toBeNull();
+		expect(screen.queryByRole('button', { name: i18n.t('assistant.retry') })).toBeNull();
+	});
+});

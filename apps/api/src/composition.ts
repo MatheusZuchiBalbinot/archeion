@@ -3,6 +3,8 @@ import type pg from 'pg';
 import { buildGetUsage } from './application/account/getUsage';
 import { buildListDriveActivity } from './application/activity/listDriveActivity';
 import { buildListNodeActivity } from './application/activity/listNodeActivity';
+import type { AssistantModel } from './application/assistant/assistantModel';
+import { buildRespondToAssistant } from './application/assistant/respondToAssistant';
 import { buildAuthenticateSession } from './application/auth/authenticateSession';
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
@@ -59,6 +61,7 @@ export type ServiceDependencies = {
 	readonly identityProvider: IdentityProvider;
 	readonly storage: FileStorage;
 	readonly signer: DownloadUrlSigner;
+	readonly assistantModel: AssistantModel;
 };
 
 export type StartupTaskDependencies = Pick<ServiceDependencies, 'pool' | 'storage'>;
@@ -74,7 +77,7 @@ export type StartupTasks = {
  * and the storage container of the test run.
  */
 export function buildAppServices(dependencies: ServiceDependencies): AppServices {
-	const { pool, identityProvider, storage, signer } = dependencies;
+	const { pool, identityProvider, storage, signer, assistantModel } = dependencies;
 	const database = createDatabase(pool);
 	const sessions = createSessionRepository(database);
 	const auditLog = createAuditLog(database);
@@ -90,7 +93,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
-	return {
+	const services: Omit<AppServices, 'respondToAssistant'> = {
 		checkDatabase: () => isDatabaseReachable(pool),
 		identityProvider,
 		completeSignIn: buildCompleteSignIn(signInDependencies),
@@ -128,6 +131,10 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		resolvePublicShare: buildResolvePublicShare({ shares }),
 		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer }),
 	};
+	// The assistant reads through the same use cases as the pages, so the same owner filter applies.
+	const assistantReads = { ...services, nodes };
+
+	return { ...services, respondToAssistant: buildRespondToAssistant({ model: assistantModel, reads: assistantReads }) };
 }
 
 export function buildStartupTasks(dependencies: StartupTaskDependencies): StartupTasks {

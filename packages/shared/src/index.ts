@@ -1,4 +1,5 @@
 export * from './apiPaths';
+export * from './assistant';
 export * from './auth';
 export * from './errors';
 export * from './fileCategories';

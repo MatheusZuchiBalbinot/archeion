@@ -35,6 +35,7 @@ export const API_PATHS = {
 	publicShareAccess: '/api/public/shares/:token/access',
 	storageInsights: '/api/me/storage',
 	activity: '/api/activity',
+	assistantMessages: '/api/assistant/messages',
 } as const;
 
 const PATH_PARAM = /:([A-Za-z]+)/g;

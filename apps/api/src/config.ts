@@ -29,6 +29,9 @@ const rawConfigSchema = z.object({
 	AWS_REGION: z.string().min(1).default('us-east-1'),
 	// Read by the AWS SDK itself; listed here only so production can refuse the local placeholder.
 	AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+	// The assistant's model on the Claude API. Unset, the API runs and the assistant says it is off.
+	ANTHROPIC_API_KEY: z.string().min(1).optional(),
+	ASSISTANT_MODEL: z.string().min(1).default('claude-opus-5-5'),
 });
 
 type RawConfig = z.infer<typeof rawConfigSchema>;
@@ -58,6 +61,7 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 		DATABASE_URL: env.DATABASE_URL,
 		OIDC_CLIENT_SECRET: env.OIDC_CLIENT_SECRET,
 		AWS_SECRET_ACCESS_KEY: env.AWS_SECRET_ACCESS_KEY ?? '',
+		ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? '',
 	};
 	const origins = { APP_ORIGIN: env.APP_ORIGIN, OIDC_ISSUER_URL: env.OIDC_ISSUER_URL };
 
@@ -94,5 +98,6 @@ function toConfig(env: RawConfig) {
 		appOrigin,
 		oidc,
 		storage,
+		assistant: { apiKey: env.ANTHROPIC_API_KEY ?? null, model: env.ASSISTANT_MODEL },
 	};
 }

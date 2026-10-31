@@ -13,6 +13,7 @@ export const ROUTES = {
 	search: '/search',
 	storage: '/storage',
 	activity: '/activity',
+	assistant: '/assistant',
 	share: WEB_ROUTES.share,
 } as const;
 

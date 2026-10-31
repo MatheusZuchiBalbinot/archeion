@@ -4,6 +4,8 @@ import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 import type { ErrorCode, ErrorResponse } from '@archeion/shared';
 
 import {
+	AssistantFailedError,
+	AssistantUnavailableError,
 	FileContentRejectedError,
 	FileTypeNotAllowedError,
 	InvalidCursorError,
@@ -35,10 +37,24 @@ const HTTP_STATUS = {
 	conflict: 409,
 	unprocessableContent: 422,
 	internalServerError: 500,
+	badGateway: 502,
+	serviceUnavailable: 503,
 } as const;
 
 // Every expected error, in one table. The message is fixed here so that nothing internal leaks.
 const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
+	{
+		errorClass: AssistantUnavailableError,
+		status: HTTP_STATUS.serviceUnavailable,
+		code: 'assistant_unavailable',
+		message: 'The assistant is not set up on this server',
+	},
+	{
+		errorClass: AssistantFailedError,
+		status: HTTP_STATUS.badGateway,
+		code: 'assistant_failed',
+		message: 'The assistant could not answer; try again',
+	},
 	{ errorClass: InvalidCursorError, status: HTTP_STATUS.badRequest, code: 'invalid_cursor', message: 'The cursor is not valid' },
 	{ errorClass: UnauthenticatedError, status: HTTP_STATUS.unauthorized, code: 'unauthorized', message: 'Sign in to continue' },
 	{ errorClass: UntrustedOriginError, status: HTTP_STATUS.forbidden, code: 'forbidden', message: 'The request did not come from the app' },
@@ -111,6 +127,12 @@ function handleError(error: FastifyError, request: FastifyRequest, reply: Fastif
 	const mapping = ERROR_MAPPINGS.find((candidate) => error instanceof candidate.errorClass);
 
 	if (mapping !== undefined) {
+		// A dependency that failed (the assistant's provider): the client gets the fixed message, the
+		// log keeps what happened.
+		if (mapping.status >= HTTP_STATUS.internalServerError) {
+			request.log.warn({ err: error }, 'dependency failed');
+		}
+
 		return reply.code(mapping.status).send(buildErrorResponse(mapping.code, mapping.message));
 	}
 

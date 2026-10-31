@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 
+import { createAnthropicAssistantModel } from './infrastructure/ai/anthropicAssistantModel';
+import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';
 import { createPool } from './infrastructure/database/database';
 import { createOpenIdConnectProvider } from './infrastructure/oidc/openIdConnectProvider';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
@@ -36,7 +38,11 @@ async function start(): Promise<void> {
 	const storageClient = createS3Client(config.storage);
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
 	const signer = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
-	const services = buildAppServices({ pool, identityProvider, storage, signer });
+	const assistantModel =
+		config.assistant.apiKey === null
+			? unavailableAssistantModel
+			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model });
+	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel });
 	const app = await buildApp({ config, services });
 	const tasks = buildStartupTasks({ pool, storage });
 	const cleanupTimer = setInterval(() => void purgeExpiredTrash(app, tasks), TRASH_CLEANUP_INTERVAL_MS);

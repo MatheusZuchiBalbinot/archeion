@@ -24,6 +24,9 @@ export const errorCodeSchema = z.enum([
 	'upload_not_received',
 	'file_content_rejected',
 	'rate_limited',
+	// The assistant has no model configured (no API key), or its provider refused or failed.
+	'assistant_unavailable',
+	'assistant_failed',
 	'payload_too_large',
 	'unsupported_media_type',
 	'internal_error',

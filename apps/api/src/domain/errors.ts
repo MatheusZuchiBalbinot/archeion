@@ -60,3 +60,13 @@ export class ShareLinkLimitReachedError extends Error {
 export class SharePasswordInvalidError extends Error {
 	override readonly name = 'SharePasswordInvalidError';
 }
+
+// No model is configured for the assistant (no API key), or its provider refused the credentials.
+export class AssistantUnavailableError extends Error {
+	override readonly name = 'AssistantUnavailableError';
+}
+
+// The assistant's provider failed or is over its limits; trying again later may work.
+export class AssistantFailedError extends Error {
+	override readonly name = 'AssistantFailedError';
+}

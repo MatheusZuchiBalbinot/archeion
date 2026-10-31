@@ -138,6 +138,24 @@ test('can be installed: the page links a manifest whose icons load', async ({ pa
 	expect(manifest.icons.map((icon) => icon.sizes)).toEqual(['192x192', '512x512']);
 });
 
+test('opens the assistant, which says when the server has no model, with no accessibility violations', async ({ page }) => {
+	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Assistente' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Assistente' })).toBeVisible();
+
+	for (const colorScheme of ['light', 'dark'] as const) {
+		await page.emulateMedia({ colorScheme });
+
+		const results = await new AxeBuilder({ page }).analyze();
+
+		expect(results.violations).toEqual([]);
+	}
+
+	await page.getByRole('textbox', { name: 'Pergunte ou peça uma mudança' }).fill('Quais são os meus maiores arquivos?');
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('log').getByText('Quais são os meus maiores arquivos?')).toBeVisible();
+	await expect(page.getByText(/não está configurado neste servidor/)).toBeVisible();
+});
+
 test('reads the folder path to a screen reader without its separators', async ({ page }) => {
 	const name = unique('Caminho');
 

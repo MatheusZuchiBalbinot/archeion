@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useMatch } from 'react-router';
 
 import { ROUTES } from '@/app/routes';
+import AssistantProvider from '@/components/assistant/AssistantProvider';
 import ItemDragProvider from '@/components/drive/ItemDragProvider';
 import CommandPaletteHost from '@/components/palette/CommandPaletteHost';
 import ShortcutsProvider from '@/components/shortcuts/ShortcutsProvider';
@@ -78,12 +79,15 @@ export default function AppLayout(): ReactElement {
 						<SessionMenu />
 					</div>
 				</header>
-				<div className="main-column">
-					{/* tabIndex -1: the skip link moves focus here without adding a Tab stop. */}
-					<main id={MAIN_CONTENT_ID} ref={mainRef} tabIndex={-1} className="app-main">
-						<Outlet />
-					</main>
-				</div>
+				{/* Keyed by the person: signing out, or in as someone else, starts the conversation over. */}
+				<AssistantProvider key={user?.id ?? 'signed-out'}>
+					<div className="main-column">
+						{/* tabIndex -1: the skip link moves focus here without adding a Tab stop. */}
+						<main id={MAIN_CONTENT_ID} ref={mainRef} tabIndex={-1} className="app-main">
+							<Outlet />
+						</main>
+					</div>
+				</AssistantProvider>
 			</div>
 		);
 

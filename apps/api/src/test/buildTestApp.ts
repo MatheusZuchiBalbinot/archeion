@@ -3,8 +3,10 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 
 import { API_PATHS } from '@archeion/shared';
 
+import type { AssistantModel } from '../application/assistant/assistantModel';
 import { buildAppServices } from '../composition';
 import { loadConfig } from '../config';
+import { unavailableAssistantModel } from '../infrastructure/ai/unavailableAssistantModel';
 import { buildApp } from '../interfaces/http/app';
 import type { AppServices } from '../interfaces/http/appServices';
 import { SESSION_COOKIE, SIGN_IN_COOKIE } from '../interfaces/http/cookies';
@@ -43,16 +45,23 @@ const TEST_ENV = {
 /**
  * The real app on its own database and the storage of the run, with the fake identity provider
  * and the logs in memory.
- * `overrides` replaces single services, for the failures a real database cannot be made to show.
+ * `overrides` replaces single services, for the failures a real database cannot be made to show;
+ * `assistantModel` stands in for the model provider, which the tests never call.
  */
-export async function buildTestApp(overrides: Partial<AppServices> = {}): Promise<TestApp> {
+export async function buildTestApp(
+	overrides: Partial<AppServices> = {},
+	assistantModel: AssistantModel = unavailableAssistantModel,
+): Promise<TestApp> {
 	const logLines: string[] = [];
 	const logStream = new Writable({ write: captureLogLine });
 	const config = loadConfig(TEST_ENV);
 	const database = await createTestDatabase();
 	const identityProvider = createFakeIdentityProvider();
 	const storage = createTestStorage();
-	const services = { ...buildAppServices({ pool: database.pool, identityProvider, storage: storage.storage, signer: storage.signer }), ...overrides };
+	const services = {
+		...buildAppServices({ pool: database.pool, identityProvider, storage: storage.storage, signer: storage.signer, assistantModel }),
+		...overrides,
+	};
 	const app = await buildApp({ config, services, logStream });
 
 	function captureLogLine(chunk: Buffer, _encoding: BufferEncoding, callback: () => void): void {
