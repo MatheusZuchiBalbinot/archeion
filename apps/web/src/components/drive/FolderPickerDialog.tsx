@@ -6,7 +6,9 @@ import type { FolderDto, NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
+import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/Dialog';
+import InlineStatus from '@/components/ui/InlineStatus';
 import { NO_FILTER } from '@/domain/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/childrenOrder';
 import { isRootFolder } from '@/domain/folders';
@@ -128,8 +130,7 @@ export default function FolderPickerDialog({
 					</ol>
 				</nav>
 			)}
-			{children.status === 'loading' && <p role="status">{t('folders.loading')}</p>}
-			{children.status === 'failed' && <p role="alert">{t('folders.loadFailed')}</p>}
+			{children.status !== 'ready' && <InlineStatus state={children} />}
 			{children.status === 'ready' && (
 				<>
 					<ul className="dialog-list">
@@ -149,9 +150,9 @@ export default function FolderPickerDialog({
 					</ul>
 					{destinations.length === 0 && <p className="muted">{t('folders.moveDialog.noSubfolders')}</p>}
 					{children.hasMore && (
-						<button type="button" className="button button-secondary" disabled={children.isLoadingMore} onClick={children.loadMore}>
+						<BusyButton className="button button-secondary" isBusy={children.isLoadingMore} onClick={children.loadMore}>
 							{t('folders.loadMore')}
-						</button>
+						</BusyButton>
 					)}
 				</>
 			)}
@@ -164,14 +165,14 @@ export default function FolderPickerDialog({
 				<button type="button" className="button button-secondary" onClick={onClose}>
 					{t('folders.moveDialog.cancel')}
 				</button>
-				<button
-					type="button"
+				<BusyButton
 					className="button"
-					disabled={isUnchanged(destinationId) || pickState.status === 'submitting'}
+					disabled={isUnchanged(destinationId)}
+					isBusy={pickState.status === 'submitting'}
 					onClick={() => void handlePick()}
 				>
 					{confirmLabel}
-				</button>
+				</BusyButton>
 			</div>
 		</Dialog>
 	);

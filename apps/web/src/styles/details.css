@@ -101,6 +101,30 @@
 	overflow-wrap: anywhere;
 }
 
+/* Inside a section that already has its line on top. */
+.details-list-plain {
+	padding-top: 0;
+	border-top: 0;
+}
+
+.details-mono {
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}
+
+/* The first lines read from a file, as a quote under its facts. */
+.details-excerpt {
+	margin: 0;
+	padding: 0.5rem 0.75rem;
+	border-left: 2px solid var(--border-strong);
+	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+	background: var(--surface-2);
+	color: var(--muted);
+	font-size: var(--text-sm);
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
 .details-sharing {
 	display: grid;
 	gap: 0.5rem;

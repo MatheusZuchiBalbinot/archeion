@@ -7,7 +7,10 @@ import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { emptyTrash } from '@/api/trashApi';
+import LoadingRows from '@/components/drive/LoadingRows';
+import StateMessage from '@/components/drive/StateMessage';
 import { useToast } from '@/components/toast/toastContext';
+import BusyButton from '@/components/ui/BusyButton';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
@@ -17,7 +20,6 @@ import { useRestore } from './hooks/useRestore';
 import { useTrashListing } from './hooks/useTrashListing';
 
 const ACTION_ICON_SIZE = 16;
-const STATE_ICON_SIZE = 22;
 
 export default function TrashPage(): ReactElement {
 	const { t } = useTranslation();
@@ -87,33 +89,24 @@ export default function TrashPage(): ReactElement {
 				)}
 			</div>
 			<div className="card">
-				{listing.status === 'loading' && (
-					<p role="status" className="state muted">
-						{t('folders.loading')}
-					</p>
-				)}
+				{listing.status === 'loading' && <LoadingRows />}
 				{listing.status === 'failed' && (
-					<div role="alert" className="state">
-						<p className="state-title">{t('folders.loadFailed')}</p>
-						<button type="button" className="button button-secondary" onClick={listing.retry}>
-							{t('session.retry')}
-						</button>
-					</div>
+					<StateMessage
+						tone="alert"
+						title={t('states.loadFailed')}
+						text={t('states.loadFailedHint')}
+						action={{ label: t('session.retry'), onClick: listing.retry }}
+					/>
 				)}
 				{listing.status === 'ready' && entries.length === 0 && (
-					<div className="state">
-						<span className="state-icon">
-							<Trash2 size={STATE_ICON_SIZE} aria-hidden="true" />
-						</span>
-						<p className="state-title">{t('trash.isEmpty')}</p>
-					</div>
+					<StateMessage icon={Trash2} title={t('trash.isEmpty')} text={t('trash.isEmptyHint', { days: TRASH_RETENTION_DAYS })} />
 				)}
 				{entries.length > 0 && <TrashList entries={entries} selected={selected} onToggle={toggle} onRestore={(entry) => restore([entry.batchId])} />}
 				{listing.status === 'ready' && listing.hasMore && (
 					<div className="list-footer">
-						<button type="button" className="button button-secondary" disabled={listing.isLoadingMore} onClick={listing.loadMore}>
+						<BusyButton className="button button-secondary" isBusy={listing.isLoadingMore} onClick={listing.loadMore}>
 							{t('folders.loadMore')}
-						</button>
+						</BusyButton>
 					</div>
 				)}
 			</div>

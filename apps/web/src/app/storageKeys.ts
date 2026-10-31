@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
 	viewMode: 'archeion.viewMode',
 	order: 'archeion.order',
 	groupBy: 'archeion.groupBy',
+	detailsOpen: 'archeion.detailsOpen',
 	shortcuts: 'archeion.shortcuts',
 	theme: 'archeion.theme',
 	density: 'archeion.density',

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { FileDto } from '@archeion/shared';
 
 import type { ApiErrorCode } from '@/api/client';
+import BusyButton from '@/components/ui/BusyButton';
 import { parseMarkdown } from '@/domain/preview/markdown';
 
 import MarkdownView from './MarkdownView';
@@ -80,10 +81,10 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	return (
 		<div className="text-editor">
 			<div className="text-editor-bar">
-				<button type="button" className="button" disabled={!canSave} onClick={() => void submit()}>
-					<Save size={ICON_SIZE} aria-hidden="true" />
+				<BusyButton className="button" disabled={!canSave} isBusy={saveState.status === 'saving'} onClick={() => void submit()}>
+					{saveState.status !== 'saving' && <Save size={ICON_SIZE} aria-hidden="true" />}
 					{t('editor.save')}
-				</button>
+				</BusyButton>
 				<button type="button" className="button button-secondary" onClick={onCancel}>
 					{t('editor.cancel')}
 				</button>

@@ -7,7 +7,7 @@ import { API_PATHS, createRuleRequestSchema, fillApiPath, ruleIdSchema, type Rul
 
 import { ROUTES } from '@/app/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { okResponse, type MockRoutes } from '@/test/mockApi';
+import { errorResponse, okResponse, type MockRoutes } from '@/test/mockApi';
 import { findRequest, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
@@ -60,6 +60,28 @@ describe('RulesPage', () => {
 			fileType: null,
 			destinationId: WORK.id,
 		});
+	});
+
+	it('says the list failed to load, instead of saying there are no rules, and loads it again on request', async () => {
+		let isDown = true;
+		const routes: MockRoutes = {
+			...ruleRoutes([RULE]),
+			[`GET ${API_PATHS.rules}`]: () => (isDown ? errorResponse(500, 'internal_error') : okResponse({ items: [RULE] })),
+		};
+
+		mockDrive({ extraRoutes: routes });
+		renderRoute(ROUTES.rules);
+
+		const user = userEvent.setup();
+		const message = await screen.findByText(i18n.t('states.loadFailed'));
+		const alert = message.closest<HTMLElement>('[role="alert"]');
+
+		expect(alert).not.toBeNull();
+		expect(screen.queryByText(i18n.t('rules.none'))).toBeNull();
+		isDown = false;
+		await user.click(within(alert ?? document.body).getByRole('button', { name: i18n.t('session.retry') }));
+
+		expect(await screen.findByText(/nota fiscal/)).toBeDefined();
 	});
 
 	it('lists the rules, turns one off and deletes one after asking, with no accessibility violations', async () => {

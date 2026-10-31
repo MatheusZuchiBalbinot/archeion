@@ -6,11 +6,13 @@ import { useTranslation } from 'react-i18next';
 import type { CreateUploadLinkRequest, FolderDto, UploadLinkDto } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { queryStateOf } from '@/api/queryState';
 import { createUploadLink, listUploadLinks, revokeUploadLink } from '@/api/uploadLinksApi';
 import { uploadLinkRoute } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
+import InlineStatus from '@/components/ui/InlineStatus';
 
 import LinkForm, { type LinkFormValues, type LinkLimitChoice } from './LinkForm';
 
@@ -43,7 +45,7 @@ export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogPr
 	const [createdUrl, setCreatedUrl] = useState<string | null>(null);
 	const [revoking, setRevoking] = useState<UploadLinkDto | null>(null);
 	const links = useQuery({ queryKey: QUERY_KEYS.uploadLinks(folder.id), queryFn: () => listUploadLinks(folder.id) });
-	const activeLinks = links.data?.ok === true ? links.data.data.items : [];
+	const linkState = queryStateOf(links);
 	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
 	const limits: ReadonlyArray<LinkLimitChoice> = FILE_LIMITS.map(([key, value]) => ({ key, label: t(`uploadLinks.limit.${key}`), value }));
 
@@ -108,11 +110,11 @@ export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogPr
 					</div>
 				)}
 				<h3>{t('shares.dialog.activeHeading')}</h3>
-				{activeLinks.length === 0 ? (
-					<p className="muted">{t('uploadLinks.dialog.none')}</p>
-				) : (
+				{linkState.status !== 'ready' && <InlineStatus state={linkState} />}
+				{linkState.status === 'ready' && linkState.data.items.length === 0 && <p className="muted">{t('uploadLinks.dialog.none')}</p>}
+				{linkState.status === 'ready' && linkState.data.items.length > 0 && (
 					<ul className="dialog-list">
-						{activeLinks.map((link) => (
+						{linkState.data.items.map((link) => (
 							<li key={link.id}>
 								<span className="share-link-text">
 									<span>{t('shares.dialog.expires', { date: formatExpiry(link) })}</span>

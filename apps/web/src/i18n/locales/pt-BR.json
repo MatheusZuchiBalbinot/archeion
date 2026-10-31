@@ -170,7 +170,40 @@
 			"deleted": "Versão excluída.",
 			"failed": "Não foi possível concluir. Tente de novo.",
 			"compare": "Comparar a versão de {{date}} com a atual"
+		},
+		"toggle": "Detalhes (fica aberto ao trocar de página)",
+		"facts": {
+			"folderTitle": "Conteúdo da pasta",
+			"fileTitle": "Conteúdo do arquivo",
+			"here": "Aqui dentro",
+			"inside": "Com as subpastas",
+			"items_one": "{{count}} item",
+			"items_other": "{{count}} itens",
+			"folders_one": "{{count}} pasta",
+			"folders_other": "{{count}} pastas",
+			"files_one": "{{count}} arquivo",
+			"files_other": "{{count}} arquivos",
+			"foldersAndFiles": "{{folders}} e {{files}}",
+			"totalSize": "Tamanho total",
+			"format": "Formato",
+			"content": "Leitura",
+			"unread": "Ainda não lido; a busca chega em instantes",
+			"unreadable": "Sem texto para ler",
+			"noText": "Lido, sem texto",
+			"pages_one": "{{count}} página",
+			"pages_other": "{{count}} páginas",
+			"slides_one": "{{count}} slide",
+			"slides_other": "{{count}} slides",
+			"words_one": "{{count}} palavra",
+			"words_other": "{{count}} palavras",
+			"takenAt": "Tirada em",
+			"excerpt": "Começo do texto"
 		}
+	},
+	"states": {
+		"failed": "Não foi possível carregar.",
+		"loadFailed": "Não foi possível carregar",
+		"loadFailedHint": "Confira a conexão e tente de novo. Nada do que você tinha se perdeu."
 	},
 	"viewer": {
 		"openLabel": "Abrir {{name}}",
@@ -467,7 +500,9 @@
 			"empty": "Nada nesta pasta com esse filtro.",
 			"emptyHint": "Tente outro trecho do nome ou outro tipo.",
 			"clear": "Limpar filtro"
-		}
+		},
+		"notFoundTitle": "Esta pasta não existe",
+		"notFoundHint": "Ela pode ter ido para a lixeira, ou o endereço está errado."
 	},
 	"uploads": {
 		"choose": "Enviar arquivos",
@@ -572,7 +607,8 @@
 			"restored_other": "{{count}} itens restaurados.",
 			"emptied_one": "Lixeira esvaziada: {{count}} item apagado.",
 			"emptied_other": "Lixeira esvaziada: {{count}} itens apagados."
-		}
+		},
+		"isEmptyHint": "O que você mandar para a lixeira fica aqui por {{days}} dias antes de sumir."
 	},
 	"storage": {
 		"label": "Espaço usado",

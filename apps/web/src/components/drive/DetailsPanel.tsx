@@ -7,14 +7,17 @@ import { useTranslation } from 'react-i18next';
 import { fileCategoryOf, fileExtensionOf, type NodeDto, type NodeLocation } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { queryStateOf } from '@/api/queryState';
 import { listShareLinks } from '@/api/sharesApi';
 import IconButton from '@/components/ui/IconButton';
+import InlineStatus from '@/components/ui/InlineStatus';
 import { formatBytes } from '@/lib/formatBytes';
 
 import FileVersionList from './FileVersionList';
 import LocationLink from './LocationLink';
 import type { NodeActions } from './nodeActions';
 import NodeActivityList from './NodeActivityList';
+import NodeFacts from './NodeFacts';
 import NodeIcon from './NodeIcon';
 import Thumbnail from './Thumbnail';
 
@@ -126,6 +129,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 				<dt>{t('details.starred')}</dt>
 				<dd>{t(node.isStarred ? 'details.yes' : 'details.no')}</dd>
 			</dl>
+			<NodeFacts node={node} />
 			{node.kind === 'file' && <FileSharing fileId={node.id} onManage={() => actions.onShare(node)} />}
 			{node.kind === 'file' && <FileVersionList file={node} />}
 			<NodeActivityList nodeId={node.id} />
@@ -137,8 +141,8 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 function FileSharing({ fileId, onManage }: FileSharingProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const headingId = useId();
-	const links = useQuery({ queryKey: QUERY_KEYS.shareLinks(fileId), queryFn: () => listShareLinks(fileId) });
-	const activeLinks = links.data?.ok === true ? links.data.data.items : [];
+	const linksQuery = useQuery({ queryKey: QUERY_KEYS.shareLinks(fileId), queryFn: () => listShareLinks(fileId) });
+	const links = queryStateOf(linksQuery);
 	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
 
 	return (
@@ -146,11 +150,11 @@ function FileSharing({ fileId, onManage }: FileSharingProps): ReactElement {
 			<h3 id={headingId} className="details-subtitle">
 				{t('details.sharing')}
 			</h3>
-			{activeLinks.length === 0 ? (
-				<p className="details-hint">{t('shares.dialog.none')}</p>
-			) : (
+			{links.status !== 'ready' && <InlineStatus state={links} />}
+			{links.status === 'ready' && links.data.items.length === 0 && <p className="details-hint">{t('shares.dialog.none')}</p>}
+			{links.status === 'ready' && links.data.items.length > 0 && (
 				<ul className="details-links">
-					{activeLinks.map((link) => (
+					{links.data.items.map((link) => (
 						<li key={link.id}>{t('shares.dialog.expires', { date: dateFormat.format(new Date(link.expiresAt)) })}</li>
 					))}
 				</ul>

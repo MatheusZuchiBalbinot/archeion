@@ -14,6 +14,9 @@ export type ViewModeApi = {
 	// Headed groups in the lists of items: by kind or by when they changed.
 	readonly groupBy: GroupBy;
 	readonly setGroupBy: (groupBy: GroupBy) => void;
+	// The details panel, left open on every page until the person closes it.
+	readonly isDetailsOpen: boolean;
+	readonly setDetailsOpen: (isOpen: boolean) => void;
 };
 
 export const VIEW_MODES: ReadonlyArray<ViewMode> = ['list', 'grid'];

@@ -6,6 +6,7 @@ import type { FileDto, FileVersionDto } from '@archeion/shared';
 
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import IconButton from '@/components/ui/IconButton';
+import InlineStatus from '@/components/ui/InlineStatus';
 import { previewKindOf } from '@/domain/preview/previewKind';
 import { formatBytes } from '@/lib/formatBytes';
 
@@ -57,11 +58,11 @@ export default function FileVersionList({ file }: FileVersionListProps): ReactEl
 			<h3 id={headingId} className="details-subtitle">
 				{t('details.versions.title')}
 			</h3>
-			{versions.length === 0 ? (
-				<p className="details-hint">{t('details.versions.none')}</p>
-			) : (
+			{versions.status !== 'ready' && <InlineStatus state={versions} />}
+			{versions.status === 'ready' && versions.data.items.length === 0 && <p className="details-hint">{t('details.versions.none')}</p>}
+			{versions.status === 'ready' && versions.data.items.length > 0 && (
 				<ol className="version-list">
-					{versions.map((version) => (
+					{versions.data.items.map((version) => (
 						<VersionRow
 							key={version.id}
 							version={version}

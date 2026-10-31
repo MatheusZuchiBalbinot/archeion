@@ -5,6 +5,7 @@ import { MAX_NODE_NAME_LENGTH, nodeNameSchema, type NodeName } from '@archeion/s
 
 import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
+import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/Dialog';
 
 import { describeActionError, describeFieldError } from './folderErrors';
@@ -101,9 +102,9 @@ export default function NameDialog({ title, submitLabel, initialName, onSubmit, 
 					<button type="button" className="button button-secondary" onClick={onClose}>
 						{t('folders.nameDialog.cancel')}
 					</button>
-					<button type="submit" className="button" disabled={formState.status === 'submitting'}>
+					<BusyButton type="submit" className="button" isBusy={formState.status === 'submitting'}>
 						{submitLabel}
-					</button>
+					</BusyButton>
 				</div>
 			</form>
 		</Dialog>

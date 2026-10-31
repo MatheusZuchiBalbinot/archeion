@@ -1,4 +1,4 @@
-import { Clock, HardDrive, Info } from 'lucide-react';
+import { Clock, HardDrive } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,13 +6,13 @@ import { STALE_FILE_DAYS, type LocatedNode, type StorageInsights } from '@archei
 
 import DetailsPanel from '@/components/drive/DetailsPanel';
 import { pickDetailsSubject } from '@/components/drive/detailsSubject';
+import DetailsToggle from '@/components/drive/DetailsToggle';
 import { fromLocatedNode } from '@/components/drive/driveItem';
 import DriveItems from '@/components/drive/DriveItems';
 import NodeDialogs from '@/components/drive/NodeDialogs';
 import { useDetailsPanel } from '@/components/drive/useDetailsPanel';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
-import IconButton from '@/components/ui/IconButton';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
@@ -54,7 +54,7 @@ export default function StoragePage(): ReactElement {
 				</div>
 				<div className="page-actions">
 					<ViewModeToggle />
-					<IconButton label={t('details.title')} icon={Info} isPressed={details.isOpen} onClick={details.toggle} />
+					<DetailsToggle details={details} />
 				</div>
 			</div>
 			<div className="page-body" data-details={details.isOpen ? '' : undefined}>

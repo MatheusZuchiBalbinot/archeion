@@ -2,6 +2,7 @@ import { TriangleAlert } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import BusyButton from './BusyButton';
 import Dialog from './Dialog';
 
 type ConfirmDialogProps = {
@@ -46,9 +47,9 @@ export default function ConfirmDialog({ title, children, confirmLabel, onConfirm
 				<button type="button" className="button button-secondary" onClick={onClose}>
 					{t('confirm.cancel')}
 				</button>
-				<button type="button" className="button button-danger" disabled={isWorking} onClick={() => void confirm()}>
+				<BusyButton className="button button-danger" isBusy={isWorking} onClick={() => void confirm()}>
 					{confirmLabel}
-				</button>
+				</BusyButton>
 			</div>
 		</Dialog>
 	);

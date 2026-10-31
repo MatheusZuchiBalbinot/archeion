@@ -70,6 +70,7 @@
 }
 
 .select-option {
+	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -82,13 +83,17 @@
 	background: transparent;
 	color: var(--fg);
 	text-align: left;
-	transition: background-color var(--duration-fast) var(--ease-out);
+	transition:
+		background-color var(--duration-fast) var(--ease-out),
+		box-shadow var(--duration-fast) var(--ease-out),
+		color var(--duration-fast) var(--ease-out);
 	font-size: var(--text-sm);
 	cursor: pointer;
 }
 
 .select-option[data-active] {
 	background: var(--surface-hover);
+	box-shadow: inset 2px 0 0 var(--border-control);
 }
 
 .select-option:active {
@@ -101,8 +106,16 @@
 	visibility: hidden;
 }
 
+/* The chosen option: tinted in the accent, with its check, whether or not the pointer is on it. */
 .select-option[aria-selected='true'] {
-	font-weight: 500;
+	background: var(--primary-soft);
+	color: var(--primary-on-soft);
+	font-weight: 600;
+}
+
+.select-option[aria-selected='true'][data-active] {
+	background: color-mix(in oklch, var(--primary-soft) 80%, var(--primary));
+	box-shadow: inset 2px 0 0 var(--primary);
 }
 
 .select-option[aria-selected='true'] svg {

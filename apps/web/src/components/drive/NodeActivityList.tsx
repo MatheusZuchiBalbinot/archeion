@@ -3,7 +3,9 @@ import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { queryStateOf } from '@/api/queryState';
 import { getNodeActivity } from '@/api/viewsApi';
+import InlineStatus from '@/components/ui/InlineStatus';
 import { useNow } from '@/hooks/useNow';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
@@ -22,19 +24,19 @@ export default function NodeActivityList({ nodeId }: NodeActivityListProps): Rea
 	const headingId = useId();
 	const now = useNow();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const { data } = useQuery({ queryKey: QUERY_KEYS.activity(nodeId), queryFn: () => getNodeActivity(nodeId) });
-	const events = data?.ok === true ? data.data.items : [];
+	const query = useQuery({ queryKey: QUERY_KEYS.activity(nodeId), queryFn: () => getNodeActivity(nodeId) });
+	const state = queryStateOf(query);
 
 	return (
 		<section className="details-sharing" aria-labelledby={headingId}>
 			<h3 id={headingId} className="details-subtitle">
 				{t('details.activity')}
 			</h3>
-			{events.length === 0 ? (
-				<p className="details-hint">{t('details.noActivity')}</p>
-			) : (
+			{state.status !== 'ready' && <InlineStatus state={state} />}
+			{state.status === 'ready' && state.data.items.length === 0 && <p className="details-hint">{t('details.noActivity')}</p>}
+			{state.status === 'ready' && state.data.items.length > 0 && (
 				<ol className="activity-list">
-					{events.map((event) => (
+					{state.data.items.map((event) => (
 						<li key={`${event.kind}-${event.at}`}>
 							<span>{describeEvent(event, t)}</span>
 							<time dateTime={event.at}>{formatRelativeDate(new Date(event.at), now, locale)}</time>

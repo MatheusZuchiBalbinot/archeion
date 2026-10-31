@@ -6,13 +6,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { API_PATHS, fillApiPath, startUploadRequestSchema } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/app/routes';
+import { STORAGE_KEYS } from '@/app/storageKeys';
 import { ITEM_DRAG_TYPE } from '@/components/drive/dragContext';
 import { navigateTo } from '@/lib/navigation';
 import { chooseOption } from '@/test/chooseOption';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
 import { errorResponse, file, okResponse, rawResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
-import { CREATED_FOLDER_ID, findRequest, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
+import { CREATED_FOLDER_ID, findRequest, HOME, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { pickRowAction } from '@/test/rowActions';
 
@@ -437,12 +438,75 @@ describe('files in a folder', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('details.title') }));
+		await user.click(await screen.findByRole('button', { name: i18n.t('details.toggle') }));
 
 		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
 
 		expect(within(panel).getByRole('heading', { level: 3, name: 'Trabalho' })).toBeDefined();
 		expect(within(panel).getByRole('link', { name: i18n.t('folders.rootName') })).toBeDefined();
+	});
+
+	it('keeps the panel open on the next folder, and tells what each folder holds', async () => {
+		const workDetails = { kind: 'folder', childCount: 3, folderCount: 1, fileCount: 4, totalBytes: 2_500_000 };
+		const homeDetails = { kind: 'folder', childCount: 1, folderCount: 0, fileCount: 1, totalBytes: 1000 };
+
+		mockDrive({
+			extraRoutes: {
+				[`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: WORK.id })}`]: () => okResponse(workDetails),
+				[`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: HOME.id })}`]: () => okResponse(homeDetails),
+			},
+		});
+		renderRoute(folderRoute(WORK.id));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('details.toggle') }));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+		const contents = i18n.t('details.facts.foldersAndFiles', {
+			folders: i18n.t('details.facts.folders', { count: 1 }),
+			files: i18n.t('details.facts.files', { count: 4 }),
+		});
+
+		expect(await within(panel).findByText(contents)).toBeDefined();
+		expect(within(panel).getByText(i18n.t('details.facts.items', { count: 3 }))).toBeDefined();
+		expect(localStorage.getItem(STORAGE_KEYS.detailsOpen)).toBe('true');
+		await user.click(
+			within(screen.getByRole('navigation', { name: i18n.t('folders.breadcrumbLabel') })).getByRole('link', { name: i18n.t('folders.rootName') }),
+		);
+		await user.click(await screen.findByRole('link', { name: 'Casa' }));
+
+		const nextPanel = await screen.findByRole('region', { name: i18n.t('details.title') });
+
+		expect(await within(nextPanel).findByText(i18n.t('details.facts.items', { count: 1 }))).toBeDefined();
+		expect(screen.getByRole('button', { name: i18n.t('details.toggle') }).getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it('tells what was read from a file: its pages, words and first lines', async () => {
+		const contractDetails = {
+			kind: 'file',
+			contentType: 'application/pdf',
+			versionCount: 0,
+			activeLinkCount: 0,
+			content: { status: 'ready', excerpt: 'Contrato de locação entre as partes.', wordCount: 312, pageCount: 2, slideCount: null, takenAt: null },
+		};
+
+		mockDrive({
+			files: [CONTRACT],
+			extraRoutes: { [`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: CONTRACT.id })}`]: () => okResponse(contractDetails) },
+		});
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('details.title'));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+		const reading = `${i18n.t('details.facts.pages', { count: 2 })} · ${i18n.t('details.facts.words', { count: 312 })}`;
+
+		expect(await within(panel).findByText(reading)).toBeDefined();
+		expect(within(panel).getByText('application/pdf')).toBeDefined();
+		expect(within(panel).getByText('Contrato de locação entre as partes.')).toBeDefined();
 	});
 
 	it('moves a file dragged onto a folder row, the keyboard having the Move action for the same', async () => {

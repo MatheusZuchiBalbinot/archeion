@@ -3,10 +3,12 @@ import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useViewMode, type ViewMode } from '@/components/layout/viewMode';
+import BusyButton from '@/components/ui/BusyButton';
 import { groupItems, type GroupBy, type GroupItemsInput, type ItemGroup } from '@/domain/itemGroups';
 import { useNow } from '@/hooks/useNow';
 
 import type { DriveItem, ExtraColumn } from './driveItem';
+import LoadingRows from './LoadingRows';
 import type { NodeActions } from './nodeActions';
 import NodeGrid from './NodeGrid';
 import NodeTable from './NodeTable';
@@ -63,7 +65,9 @@ export default function DriveItems({ caption, listing, actions, extraColumns, so
 	}
 
 	if (listing.status === 'failed') {
-		return <StateMessage tone="alert" title={t('folders.loadFailed')} action={{ label: t('session.retry'), onClick: listing.retry }} />;
+		const retry = { label: t('session.retry'), onClick: listing.retry };
+
+		return <StateMessage tone="alert" title={t('states.loadFailed')} text={t('states.loadFailedHint')} action={retry} />;
 	}
 
 	if (listing.items.length === 0) {
@@ -79,9 +83,9 @@ export default function DriveItems({ caption, listing, actions, extraColumns, so
 			<ItemsView {...itemsView} />
 			{listing.hasMore && (
 				<div className="list-footer">
-					<button type="button" className="button button-secondary" disabled={listing.isLoadingMore} onClick={listing.loadMore}>
+					<BusyButton className="button button-secondary" isBusy={listing.isLoadingMore} onClick={listing.loadMore}>
 						{t('folders.loadMore')}
-					</button>
+					</BusyButton>
 				</div>
 			)}
 		</>
@@ -106,29 +110,6 @@ function ItemsView({ caption, groups, actions, extraColumns, sorting, selection,
 					<NodeTable caption={caption} groups={groups} actions={actions} extraColumns={extraColumns} sorting={sorting} selection={selection} />
 				</div>
 			)}
-		</div>
-	);
-}
-
-const LOADING_ROWS = 6;
-
-// Grey rows where the items will be, so the page keeps its shape while it loads; the words are for
-// screen readers, the bars only for the eye.
-function LoadingRows(): ReactElement {
-	const { t } = useTranslation();
-
-	return (
-		<div className="card loading-rows">
-			<p role="status" className="visually-hidden">
-				{t('folders.loading')}
-			</p>
-			{Array.from({ length: LOADING_ROWS }, (_, index) => (
-				<div key={index} className="loading-row" aria-hidden="true">
-					<span className="loading-icon" />
-					<span className="loading-bar" />
-					<span className="loading-bar loading-bar-short" />
-				</div>
-			))}
 		</div>
 	);
 }

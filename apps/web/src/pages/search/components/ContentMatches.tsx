@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { ContentMatchDto } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { queryStateOf } from '@/api/queryState';
 import { searchContent } from '@/api/viewsApi';
 import { fromLocatedNode } from '@/components/drive/driveItem';
 import HighlightedText from '@/components/drive/HighlightedText';
@@ -15,6 +16,7 @@ import type { NodeActions } from '@/components/drive/nodeActions';
 import NodeDialogs from '@/components/drive/NodeDialogs';
 import NodeIcon from '@/components/drive/NodeIcon';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
+import InlineStatus from '@/components/ui/InlineStatus';
 
 type ContentMatchesProps = {
 	readonly text: string;
@@ -36,10 +38,20 @@ export default function ContentMatches({ text }: ContentMatchesProps): ReactElem
 	const { t } = useTranslation();
 	const titleId = useId();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
-	const { data } = useQuery({ queryKey: QUERY_KEYS.contentSearch(text), queryFn: () => searchContent(text) });
-	const matches = data?.ok === true ? data.data.items : [];
+	const query = useQuery({ queryKey: QUERY_KEYS.contentSearch(text), queryFn: () => searchContent(text) });
+	const state = queryStateOf(query);
+	const matches = state.status === 'ready' ? state.data.items : [];
 	// No menu here, so nothing asks for the details panel; a name opens its file.
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: () => undefined, items: matches.map((match) => match.item.node) });
+
+	// Looking inside files takes a moment longer than the names: say so, and say when it failed.
+	if (state.status !== 'ready') {
+		return (
+			<div className="content-matches">
+				<InlineStatus state={state} />
+			</div>
+		);
+	}
 
 	if (matches.length === 0) {
 		return null;

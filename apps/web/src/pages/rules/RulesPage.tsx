@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next';
 import type { CreateRuleRequest, RuleDto } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { queryStateOf } from '@/api/queryState';
 import { createRule, deleteRule, listRules, setRuleEnabled } from '@/api/rulesApi';
+import LoadingRows from '@/components/drive/LoadingRows';
 import StateMessage from '@/components/drive/StateMessage';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
@@ -26,7 +28,7 @@ export default function RulesPage(): ReactElement {
 	const listTitleId = useId();
 	const [deleting, setDeleting] = useState<RuleDto | null>(null);
 	const query = useQuery({ queryKey: QUERY_KEYS.rules, queryFn: listRules });
-	const rules = query.data?.ok === true ? query.data.data.items : [];
+	const rules = queryStateOf(query);
 
 	useDocumentTitle(t('rules.title'));
 
@@ -91,11 +93,21 @@ export default function RulesPage(): ReactElement {
 						{t('rules.listTitle')}
 					</h2>
 					<p className="storage-section-desc">{t('rules.listHint')}</p>
-					{rules.length === 0 ? (
+					{rules.status === 'loading' && <LoadingRows />}
+					{rules.status === 'failed' && (
+						<StateMessage
+							tone="alert"
+							title={t('states.loadFailed')}
+							text={t('states.loadFailedHint')}
+							action={{ label: t('session.retry'), onClick: rules.retry }}
+						/>
+					)}
+					{rules.status === 'ready' && rules.data.items.length === 0 && (
 						<StateMessage icon={Wand2} title={t('rules.none')} text={t('rules.noneHint')} />
-					) : (
+					)}
+					{rules.status === 'ready' && rules.data.items.length > 0 && (
 						<ol className="card rule-list">
-							{rules.map((rule) => (
+							{rules.data.items.map((rule) => (
 								<RuleRow key={rule.id} rule={rule} onToggle={(target) => void toggle(target)} onDelete={setDeleting} />
 							))}
 						</ol>

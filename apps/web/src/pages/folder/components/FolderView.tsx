@@ -1,7 +1,6 @@
-import { FolderOpen, Inbox, Info, ListFilter } from 'lucide-react';
+import { FolderOpen, FolderX, Inbox, ListFilter } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 
 import type { FolderDto, NodeDto, NodeLocation, SortField } from '@archeion/shared';
 
@@ -9,12 +8,14 @@ import { ROUTES } from '@/app/routes';
 import BulkBar from '@/components/drive/BulkBar';
 import DetailsPanel from '@/components/drive/DetailsPanel';
 import { pickDetailsSubject } from '@/components/drive/detailsSubject';
+import DetailsToggle from '@/components/drive/DetailsToggle';
 import { fromNode } from '@/components/drive/driveItem';
 import DriveItems, { type DriveItemsListing, type EmptyState } from '@/components/drive/DriveItems';
 import GroupSelect from '@/components/drive/GroupSelect';
 import NodeDialogs from '@/components/drive/NodeDialogs';
 import type { TableSorting } from '@/components/drive/SortableHeader';
 import SortSelect from '@/components/drive/SortSelect';
+import StateMessage from '@/components/drive/StateMessage';
 import { useBulkSelection, type BulkSelectionInput } from '@/components/drive/useBulkSelection';
 import { useDetailsPanel } from '@/components/drive/useDetailsPanel';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
@@ -134,16 +135,26 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 						{path.status === 'ready' && (
 							<IconButton label={t('uploadLinks.action')} icon={Inbox} onClick={() => setDialog({ type: 'requestFiles', folder: path.folder })} />
 						)}
-						<IconButton label={t('details.title')} icon={Info} isPressed={details.isOpen} onClick={details.toggle} />
+						<DetailsToggle details={details} />
 					</div>
 				)}
 			</div>
 			{path.status === 'notFound' && (
-				<p>
-					<Link to={ROUTES.home}>{t('notFound.backHome')}</Link>
-				</p>
+				<StateMessage
+					icon={FolderX}
+					title={t('folders.notFoundTitle')}
+					text={t('folders.notFoundHint')}
+					link={{ label: t('notFound.backHome'), to: ROUTES.home }}
+				/>
 			)}
-			{path.status === 'failed' && <p role="alert">{t('folders.loadFailed')}</p>}
+			{path.status === 'failed' && (
+				<StateMessage
+					tone="alert"
+					title={t('states.loadFailed')}
+					text={t('states.loadFailedHint')}
+					action={{ label: t('session.retry'), onClick: path.retry }}
+				/>
+			)}
 			{path.status === 'ready' && (
 				<div className="page-body" data-details={details.isOpen ? '' : undefined}>
 					<div

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { useViewMode } from '@/components/layout/viewMode';
+
 export type DetailsPanel = {
 	readonly isOpen: boolean;
 	// The item picked from its menu; null shows the single selected item, or the folder on screen.
@@ -9,19 +11,28 @@ export type DetailsPanel = {
 	readonly close: () => void;
 };
 
-type PanelState = { isOpen: false } | { isOpen: true; pickedId: string | null };
-
 /**
- * Whether the details panel is open, and on what.
+ * Whether the details panel is open, and on what. Open or closed is the person's choice and holds
+ * on every page (and after a reload) until they change it; the item picked is this page's own.
  */
 export function useDetailsPanel(): DetailsPanel {
-	const [state, setState] = useState<PanelState>({ isOpen: false });
+	const { isDetailsOpen, setDetailsOpen } = useViewMode();
+	const [pickedId, setPickedId] = useState<string | null>(null);
 
-	return {
-		isOpen: state.isOpen,
-		pickedId: state.isOpen ? state.pickedId : null,
-		show: (nodeId) => setState({ isOpen: true, pickedId: nodeId }),
-		toggle: () => setState(state.isOpen ? { isOpen: false } : { isOpen: true, pickedId: null }),
-		close: () => setState({ isOpen: false }),
-	};
+	function show(nodeId: string): void {
+		setPickedId(nodeId);
+		setDetailsOpen(true);
+	}
+
+	function toggle(): void {
+		setPickedId(null);
+		setDetailsOpen(!isDetailsOpen);
+	}
+
+	function close(): void {
+		setPickedId(null);
+		setDetailsOpen(false);
+	}
+
+	return { isOpen: isDetailsOpen, pickedId: isDetailsOpen ? pickedId : null, show, toggle, close };
 }

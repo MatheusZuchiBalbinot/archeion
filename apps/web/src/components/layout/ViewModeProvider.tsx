@@ -21,6 +21,7 @@ export default function ViewModeProvider({ children }: ViewModeProviderProps): R
 	const [viewMode, setViewModeState] = useState<ViewMode>(readStoredViewMode);
 	const [order, setOrderState] = useState<ChildrenOrder>(readStoredOrder);
 	const [groupBy, setGroupByState] = useState<GroupBy>(readStoredGroupBy);
+	const [isDetailsOpen, setDetailsOpenState] = useState(readStoredDetailsOpen);
 	const setViewMode = useCallback((next: ViewMode) => {
 		setViewModeState(next);
 		store(STORAGE_KEYS.viewMode, next);
@@ -33,10 +34,14 @@ export default function ViewModeProvider({ children }: ViewModeProviderProps): R
 		setGroupByState(next);
 		store(STORAGE_KEYS.groupBy, next);
 	}, []);
+	const setDetailsOpen = useCallback((next: boolean) => {
+		setDetailsOpenState(next);
+		store(STORAGE_KEYS.detailsOpen, String(next));
+	}, []);
 	// Stable while nothing changes, so the pages that read it do not re-render for nothing.
 	const api = useMemo(
-		() => ({ viewMode, setViewMode, order, setOrder, groupBy, setGroupBy }),
-		[viewMode, setViewMode, order, setOrder, groupBy, setGroupBy],
+		() => ({ viewMode, setViewMode, order, setOrder, groupBy, setGroupBy, isDetailsOpen, setDetailsOpen }),
+		[viewMode, setViewMode, order, setOrder, groupBy, setGroupBy, isDetailsOpen, setDetailsOpen],
 	);
 
 	return <ViewModeContext value={api}>{children}</ViewModeContext>;
@@ -46,6 +51,10 @@ function readStoredViewMode(): ViewMode {
 	const stored = readStored(STORAGE_KEYS.viewMode);
 
 	return isViewMode(stored) ? stored : DEFAULT_VIEW_MODE;
+}
+
+function readStoredDetailsOpen(): boolean {
+	return readStored(STORAGE_KEYS.detailsOpen) === 'true';
 }
 
 function readStoredGroupBy(): GroupBy {

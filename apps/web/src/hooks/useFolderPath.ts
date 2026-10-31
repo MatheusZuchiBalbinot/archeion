@@ -11,13 +11,13 @@ export type FolderPathState =
 	// From the root down to the folder itself, so `folder` is the last item.
 	| { status: 'ready'; items: ReadonlyArray<FolderDto>; folder: FolderDto }
 	| { status: 'notFound' }
-	| { status: 'failed' };
+	| { status: 'failed'; retry: () => void };
 
 type ChildrenData = InfiniteData<ApiResult<NodePage>>;
 
 export function useFolderPath(folderId: string): FolderPathState {
 	const queryClient = useQueryClient();
-	const { data } = useQuery({
+	const query = useQuery({
 		queryKey: QUERY_KEYS.folderPath(folderId),
 		queryFn: () => getFolderPath(folderId),
 		// A folder opened from a list or the tree is already known, and so is its parent's path: the
@@ -26,16 +26,16 @@ export function useFolderPath(folderId: string): FolderPathState {
 		placeholderData: () => pathFromCache(queryClient, folderId),
 	});
 
-	return toFolderPathState(data);
+	return toFolderPathState(query.data, () => void query.refetch());
 }
 
-function toFolderPathState(result: ApiResult<FolderPath> | undefined): FolderPathState {
+function toFolderPathState(result: ApiResult<FolderPath> | undefined, retry: () => void): FolderPathState {
 	if (result === undefined) {
 		return { status: 'loading' };
 	}
 
 	if (!result.ok) {
-		return result.error === 'not_found' ? { status: 'notFound' } : { status: 'failed' };
+		return result.error === 'not_found' ? { status: 'notFound' } : { status: 'failed', retry };
 	}
 
 	const folder = result.data.items.at(-1);

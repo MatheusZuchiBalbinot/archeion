@@ -6,11 +6,13 @@ import { useTranslation } from 'react-i18next';
 import type { CreateShareLinkRequest, FileDto, ShareLinkDto } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { queryStateOf } from '@/api/queryState';
 import { createShareLink, listShareLinks, revokeShareLink } from '@/api/sharesApi';
 import { shareRoute } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
+import InlineStatus from '@/components/ui/InlineStatus';
 import { useNow } from '@/hooks/useNow';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
@@ -51,7 +53,7 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 	// The link a person asked to revoke, until they confirm or change their mind.
 	const [revoking, setRevoking] = useState<ShareLinkDto | null>(null);
 	const links = useQuery({ queryKey: QUERY_KEYS.shareLinks(file.id), queryFn: () => listShareLinks(file.id) });
-	const activeLinks = links.data?.ok === true ? links.data.data.items : [];
+	const linkState = queryStateOf(links);
 	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
 	const limits: ReadonlyArray<LinkLimitChoice> = ACCESS_LIMITS.map(([key, value]) => ({ key, label: t(`shares.dialog.limit.${key}`), value }));
 
@@ -119,11 +121,11 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 					</div>
 				)}
 				<h3>{t('shares.dialog.activeHeading')}</h3>
-				{activeLinks.length === 0 ? (
-					<p className="muted">{t('shares.dialog.none')}</p>
-				) : (
+				{linkState.status !== 'ready' && <InlineStatus state={linkState} />}
+				{linkState.status === 'ready' && linkState.data.items.length === 0 && <p className="muted">{t('shares.dialog.none')}</p>}
+				{linkState.status === 'ready' && linkState.data.items.length > 0 && (
 					<ul className="dialog-list">
-						{activeLinks.map((link) => (
+						{linkState.data.items.map((link) => (
 							<li key={link.id}>
 								<span className="share-link-text">
 									<span>{t('shares.dialog.expires', { date: formatExpiry(link) })}</span>

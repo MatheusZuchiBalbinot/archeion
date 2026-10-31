@@ -7,6 +7,7 @@ import type { DriveEvent } from '@archeion/shared';
 import NodeDialogs from '@/components/drive/NodeDialogs';
 import StateMessage from '@/components/drive/StateMessage';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
+import BusyButton from '@/components/ui/BusyButton';
 import { groupByDay } from '@/domain/dayGroups';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
@@ -61,9 +62,9 @@ export default function ActivityPage(): ReactElement {
 					))}
 					{activity.hasMore && (
 						<div className="list-footer">
-							<button type="button" className="button button-secondary" disabled={activity.isLoadingMore} onClick={activity.loadMore}>
+							<BusyButton className="button button-secondary" isBusy={activity.isLoadingMore} onClick={activity.loadMore}>
 								{t('folders.loadMore')}
-							</button>
+							</BusyButton>
 						</div>
 					)}
 				</div>

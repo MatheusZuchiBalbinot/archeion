@@ -7,6 +7,7 @@ import type { FileDto, PhotoDto } from '@archeion/shared';
 import NodeDialogs from '@/components/drive/NodeDialogs';
 import StateMessage from '@/components/drive/StateMessage';
 import type { NodeDialog } from '@/components/drive/useNodeActions';
+import BusyButton from '@/components/ui/BusyButton';
 import { groupByMonth } from '@/domain/dayGroups';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
@@ -72,9 +73,9 @@ export default function PhotosPage(): ReactElement {
 					<div ref={endRef} />
 					{photos.hasMore && (
 						<div className="list-footer">
-							<button type="button" className="button button-secondary" disabled={photos.isLoadingMore} onClick={photos.loadMore}>
+							<BusyButton className="button button-secondary" isBusy={photos.isLoadingMore} onClick={photos.loadMore}>
 								{t('folders.loadMore')}
-							</button>
+							</BusyButton>
 						</div>
 					)}
 				</div>

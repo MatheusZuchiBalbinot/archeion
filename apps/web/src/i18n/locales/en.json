@@ -170,7 +170,40 @@
 			"deleted": "Version deleted.",
 			"failed": "Could not finish. Try again.",
 			"compare": "Compare the version from {{date}} with the current one"
+		},
+		"toggle": "Details (stays open across pages)",
+		"facts": {
+			"folderTitle": "Folder contents",
+			"fileTitle": "File contents",
+			"here": "Right inside",
+			"inside": "With subfolders",
+			"items_one": "{{count}} item",
+			"items_other": "{{count}} items",
+			"folders_one": "{{count}} folder",
+			"folders_other": "{{count}} folders",
+			"files_one": "{{count}} file",
+			"files_other": "{{count}} files",
+			"foldersAndFiles": "{{folders}} and {{files}}",
+			"totalSize": "Total size",
+			"format": "Format",
+			"content": "Reading",
+			"unread": "Not read yet; search will find it shortly",
+			"unreadable": "No text to read",
+			"noText": "Read, no text",
+			"pages_one": "{{count}} page",
+			"pages_other": "{{count}} pages",
+			"slides_one": "{{count}} slide",
+			"slides_other": "{{count}} slides",
+			"words_one": "{{count}} word",
+			"words_other": "{{count}} words",
+			"takenAt": "Taken on",
+			"excerpt": "Start of the text"
 		}
+	},
+	"states": {
+		"failed": "Could not load.",
+		"loadFailed": "Could not load",
+		"loadFailedHint": "Check the connection and try again. Nothing you had was lost."
 	},
 	"viewer": {
 		"openLabel": "Open {{name}}",
@@ -467,7 +500,9 @@
 			"empty": "Nothing in this folder matches the filter.",
 			"emptyHint": "Try another part of the name or another kind.",
 			"clear": "Clear filter"
-		}
+		},
+		"notFoundTitle": "This folder does not exist",
+		"notFoundHint": "It may have gone to the trash, or the address is wrong."
 	},
 	"uploads": {
 		"choose": "Upload files",
@@ -572,7 +607,8 @@
 			"restored_other": "{{count}} items restored.",
 			"emptied_one": "Trash emptied: {{count}} item deleted.",
 			"emptied_other": "Trash emptied: {{count}} items deleted."
-		}
+		},
+		"isEmptyHint": "What you send to the trash stays here for {{days}} days before it goes."
 	},
 	"storage": {
 		"label": "Storage used",
