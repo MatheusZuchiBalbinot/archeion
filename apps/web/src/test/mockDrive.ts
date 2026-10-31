@@ -17,6 +17,8 @@ import {
 } from './mockApi';
 
 export type MockDriveOptions = {
+	// More folders, beyond the root, Trabalho and Casa.
+	readonly folders?: ReadonlyArray<FolderDto>;
 	readonly files?: ReadonlyArray<FileDto>;
 	readonly extraRoutes?: MockRoutes;
 };
@@ -40,7 +42,8 @@ const updateBodySchema = z.object({ name: z.string().optional(), parentId: z.str
  * come folders first, then files, by name, like the API sends them.
  */
 export function mockDrive(options: MockDriveOptions = {}): MockApi {
-	const byId = new Map<string, NodeDto>([ROOT, HOME, WORK, ...(options.files ?? [])].map((node) => [node.id, node]));
+	const nodes: ReadonlyArray<NodeDto> = [ROOT, HOME, WORK, ...(options.folders ?? []), ...(options.files ?? [])];
+	const byId = new Map<string, NodeDto>(nodes.map((node) => [node.id, node]));
 	let pendingUpload: { parentId: string; name: string; sizeBytes: number } | null = null;
 	const routes: Record<string, (request: MockRequest) => MockResponse> = {
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),

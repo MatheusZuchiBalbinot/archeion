@@ -74,7 +74,7 @@ export default function RulesPage(): ReactElement {
 	}
 
 	return (
-		<>
+		<div className="page-narrow">
 			<div className="page-header">
 				<div className="page-heading">
 					<p className="page-eyebrow">{t('nav.sections.tools')}</p>
@@ -124,6 +124,6 @@ export default function RulesPage(): ReactElement {
 					<p>{t('rules.deleteText', { words: deleting.nameContains })}</p>
 				</ConfirmDialog>
 			)}
-		</>
+		</div>
 	);
 }

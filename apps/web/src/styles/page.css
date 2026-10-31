@@ -9,6 +9,19 @@
 	margin-bottom: 3.125rem;
 }
 
+/* A page made for reading and writing (the assistant, the rules): a column a comfortable line long,
+   its header included, in the middle of the space beside the sidebar. */
+.page-narrow {
+	width: 100%;
+	max-width: 52rem;
+	margin-inline: auto;
+}
+
+/* A shorter line, so the header's buttons stay beside the description in the narrow column. */
+.page-narrow .page-desc {
+	max-width: 36rem;
+}
+
 .page-heading {
 	display: grid;
 	min-width: 0;
@@ -710,7 +723,6 @@ mark {
 .rules-page {
 	display: grid;
 	gap: 2rem;
-	max-width: 52rem;
 }
 
 .rules-section {

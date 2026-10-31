@@ -25,7 +25,7 @@ export default function AssistantPage(): ReactElement {
 	useDocumentTitle(t('assistant.title'));
 
 	return (
-		<>
+		<div className="page-narrow">
 			<div className="page-header">
 				<div className="page-heading">
 					<p className="page-eyebrow">{t('nav.sections.tools')}</p>
@@ -79,7 +79,7 @@ export default function AssistantPage(): ReactElement {
 				<AssistantComposer />
 				<p className="assistant-note">{t('assistant.note')}</p>
 			</section>
-		</>
+		</div>
 	);
 }
 

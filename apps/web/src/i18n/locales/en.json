@@ -477,6 +477,11 @@
 			"pathLabel": "Back to",
 			"open": "Open {{name}}",
 			"noSubfolders": "No other folder in here.",
+			"searchLabel": "Find a folder anywhere",
+			"searchResults_one": "{{count}} folder found",
+			"searchResults_other": "{{count}} folders found",
+			"noMatches": "No folder with that name.",
+			"openFound": "Open {{name}}, in {{location}}",
 			"submit": "Move here",
 			"cancel": "Cancel"
 		},
@@ -719,6 +724,7 @@
 			"tidy": "Gather the loose PDFs in My files into a Documents folder"
 		},
 		"inputLabel": "Ask or request a change",
+		"inputPlaceholder": "E.g. which are my largest files?",
 		"inputHint": "Enter sends; Shift+Enter starts a new line.",
 		"send": "Send",
 		"thinking": "Thinking",

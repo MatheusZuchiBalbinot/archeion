@@ -1,8 +1,8 @@
 import { Folder } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FolderDto, NodeDto } from '@archeion/shared';
+import type { FolderDto, LocatedNode, NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
@@ -16,6 +16,7 @@ import { useFolderChildren } from '@/hooks/useFolderChildren';
 import { useFolderPath } from '@/hooks/useFolderPath';
 
 import { describeActionError, describeFieldError } from './folderErrors';
+import { useFolderSearch, type FolderSearch } from './useFolderSearch';
 
 // The folder picked, with what the picker shows of it.
 export type PickedFolder = {
@@ -40,10 +41,21 @@ const FOLDER_ICON_SIZE = 16;
 
 type PickState = { status: 'browsing'; error: string | null } | { status: 'submitting' };
 
+type SearchResultsProps = {
+	readonly search: Exclude<FolderSearch, { status: 'idle' }>;
+	readonly hiddenIds: ReadonlySet<string>;
+	readonly onOpen: (folderId: string) => void;
+};
+
+type FoundFolderProps = {
+	readonly found: LocatedNode;
+	readonly onOpen: (folderId: string) => void;
+};
+
 /**
- * Picks a folder by walking the tree inside the dialog: open a subfolder, go back through the path,
- * then confirm the folder on screen. Moving items uses it, and so does choosing where a rule sends
- * files.
+ * Picks a folder by walking the tree inside the dialog (open a subfolder, go back through the path)
+ * or by searching every folder of the drive by name, then confirms the folder on screen. Moving
+ * items uses it, and so does choosing where a rule sends files.
  */
 export default function FolderPickerDialog({
 	title,
@@ -58,7 +70,10 @@ export default function FolderPickerDialog({
 	const { showToast } = useToast();
 	const [destinationId, setDestinationId] = useState(startAt);
 	const [pickState, setPickState] = useState<PickState>({ status: 'browsing', error: null });
+	const [searchText, setSearchText] = useState('');
+	const searchId = useId();
 	const locationRef = useRef<HTMLParagraphElement>(null);
+	const search = useFolderSearch(searchText);
 	const path = useFolderPath(destinationId);
 	const children = useFolderChildren(destinationId, DEFAULT_ORDER, NO_FILTER);
 	const error = pickState.status === 'browsing' ? pickState.error : null;
@@ -82,7 +97,12 @@ export default function FolderPickerDialog({
 
 	function openFolder(folderId: string): void {
 		setPickState({ status: 'browsing', error: null });
+		setSearchText('');
 		setDestinationId(folderId);
+	}
+
+	function handleSearchChange(event: ChangeEvent<HTMLInputElement>): void {
+		setSearchText(event.target.value);
 	}
 
 	function isDestination(candidate: NodeDto): candidate is FolderDto {
@@ -114,6 +134,10 @@ export default function FolderPickerDialog({
 
 	return (
 		<Dialog title={title} onClose={onClose}>
+			<div className="field folder-search">
+				<label htmlFor={searchId}>{t('folders.moveDialog.searchLabel')}</label>
+				<input id={searchId} type="search" value={searchText} autoComplete="off" onChange={handleSearchChange} />
+			</div>
 			<p ref={locationRef} tabIndex={-1} className="move-location">
 				{t('folders.moveDialog.location', { name: destinationName })}
 			</p>
@@ -130,8 +154,9 @@ export default function FolderPickerDialog({
 					</ol>
 				</nav>
 			)}
-			{children.status !== 'ready' && <InlineStatus state={children} />}
-			{children.status === 'ready' && (
+			{search.status !== 'idle' && <SearchResults search={search} hiddenIds={hiddenIds} onOpen={openFolder} />}
+			{search.status === 'idle' && children.status !== 'ready' && <InlineStatus state={children} />}
+			{search.status === 'idle' && children.status === 'ready' && (
 				<>
 					<ul className="dialog-list">
 						{destinations.map((child) => (
@@ -175,5 +200,53 @@ export default function FolderPickerDialog({
 				</BusyButton>
 			</div>
 		</Dialog>
+	);
+}
+
+// The folders found, each with the folder it is in; opening one shows it in the picker, to confirm
+// or to go further down.
+function SearchResults({ search, hiddenIds, onOpen }: SearchResultsProps): ReactElement {
+	const { t } = useTranslation();
+
+	if (search.status !== 'ready') {
+		return <InlineStatus state={search} />;
+	}
+
+	const folders = search.data.filter((found) => !hiddenIds.has(found.node.id));
+
+	return (
+		<>
+			<p role="status" className="visually-hidden">
+				{t('folders.moveDialog.searchResults', { count: folders.length })}
+			</p>
+			{folders.length === 0 && <p className="muted">{t('folders.moveDialog.noMatches')}</p>}
+			{folders.length > 0 && (
+				<ul className="dialog-list">
+					{folders.map((found) => (
+						<li key={found.node.id}>
+							<FoundFolder found={found} onOpen={onOpen} />
+						</li>
+					))}
+				</ul>
+			)}
+		</>
+	);
+}
+
+function FoundFolder({ found, onOpen }: FoundFolderProps): ReactElement {
+	const { t } = useTranslation();
+	const where = found.location.isRoot ? t('folders.rootName') : found.location.name;
+
+	return (
+		<button
+			type="button"
+			className="button button-quiet folder-choice folder-found"
+			aria-label={t('folders.moveDialog.openFound', { name: found.node.name, location: where })}
+			onClick={() => onOpen(found.node.id)}
+		>
+			<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
+			<span className="folder-found-name">{found.node.name}</span>
+			<span className="folder-found-where">{where}</span>
+		</button>
 	);
 }

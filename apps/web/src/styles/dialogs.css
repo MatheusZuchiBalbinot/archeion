@@ -112,6 +112,29 @@
 	color: var(--primary);
 }
 
+/* A folder found by name: its name, then the folder it is in, quieter, at the end of the line. */
+.folder-search {
+	margin-bottom: 1rem;
+}
+
+.folder-found {
+	gap: 0.5rem;
+}
+
+.folder-found-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.folder-found-where {
+	flex: none;
+	margin-left: auto;
+	color: var(--muted);
+	font-size: var(--text-xs);
+}
+
 .move-location {
 	display: flex;
 	align-items: center;

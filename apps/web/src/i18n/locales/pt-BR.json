@@ -477,6 +477,11 @@
 			"pathLabel": "Voltar para",
 			"open": "Abrir {{name}}",
 			"noSubfolders": "Nenhuma outra pasta aqui dentro.",
+			"searchLabel": "Procurar uma pasta em qualquer lugar",
+			"searchResults_one": "{{count}} pasta encontrada",
+			"searchResults_other": "{{count}} pastas encontradas",
+			"noMatches": "Nenhuma pasta com esse nome.",
+			"openFound": "Abrir {{name}}, em {{location}}",
 			"submit": "Mover para cá",
 			"cancel": "Cancelar"
 		},
@@ -719,6 +724,7 @@
 			"tidy": "Junte os PDFs soltos em Meus arquivos numa pasta Documentos"
 		},
 		"inputLabel": "Pergunte ou peça uma mudança",
+		"inputPlaceholder": "Ex.: quais são os meus maiores arquivos?",
 		"inputHint": "Enter envia; Shift+Enter quebra a linha.",
 		"send": "Enviar",
 		"thinking": "Pensando",

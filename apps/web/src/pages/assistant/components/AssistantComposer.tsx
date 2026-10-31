@@ -6,11 +6,14 @@ import { MAX_ASSISTANT_MESSAGE_LENGTH } from '@archeion/shared';
 
 import { useAssistant } from '@/components/assistant/assistantContext';
 
-const SEND_ICON_SIZE = 16;
+const SEND_ICON_SIZE = 18;
+// Tall enough to read as a place to write, before the box grows with the text.
+const TEXTAREA_ROWS = 2;
 
 /**
- * Where the person writes. Enter sends and Shift+Enter breaks the line, as in any chat; the box
- * grows with the text up to a few lines.
+ * Where the person writes: a box that reads as one, with an example inside while it is empty. Enter
+ * sends and Shift+Enter breaks the line, as in any chat; the box grows with the text up to a few
+ * lines.
  */
 export default function AssistantComposer(): ReactElement {
 	const { t } = useTranslation();
@@ -54,19 +57,23 @@ export default function AssistantComposer(): ReactElement {
 			<label htmlFor={inputId} className="assistant-composer-label">
 				{t('assistant.inputLabel')}
 			</label>
-			<div className="assistant-composer-row">
-				<textarea
-					id={inputId}
-					rows={1}
-					value={text}
-					maxLength={MAX_ASSISTANT_MESSAGE_LENGTH}
-					aria-describedby={hintId}
-					onChange={handleChange}
-					onKeyDown={handleKeyDown}
-				/>
+			<textarea
+				id={inputId}
+				rows={TEXTAREA_ROWS}
+				value={text}
+				maxLength={MAX_ASSISTANT_MESSAGE_LENGTH}
+				placeholder={t('assistant.inputPlaceholder')}
+				aria-describedby={hintId}
+				onChange={handleChange}
+				onKeyDown={handleKeyDown}
+			/>
+			<div className="assistant-composer-foot">
+				<p id={hintId} className="assistant-composer-hint">
+					{t('assistant.inputHint')}
+				</p>
 				<button
 					type="submit"
-					className="button button-icon assistant-send"
+					className="button assistant-send"
 					aria-label={t('assistant.send')}
 					data-tooltip={t('assistant.send')}
 					disabled={!canSend}
@@ -74,9 +81,6 @@ export default function AssistantComposer(): ReactElement {
 					<ArrowUp size={SEND_ICON_SIZE} aria-hidden="true" />
 				</button>
 			</div>
-			<p id={hintId} className="assistant-composer-hint">
-				{t('assistant.inputHint')}
-			</p>
 		</form>
 	);
 }

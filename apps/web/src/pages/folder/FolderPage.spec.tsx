@@ -9,7 +9,7 @@ import { folderRoute, ROUTES } from '@/app/routes';
 import { STORAGE_KEYS } from '@/app/storageKeys';
 import { changeLanguage } from '@/i18n/i18n';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { errorResponse, okResponse, ROOT_FOLDER_ID, type MockApi, type MockRoutes } from '@/test/mockApi';
+import { errorResponse, folder, okResponse, ROOT_FOLDER_ID, type MockApi, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { openNewFolderDialog, pickRowAction } from '@/test/rowActions';
@@ -188,6 +188,33 @@ describe('FolderPage', () => {
 		expect(await screen.findByText(i18n.t('folders.toasts.moved.folder', { name: 'Trabalho' }))).toBeDefined();
 		expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ parentId: HOME.id });
 		expect(screen.queryByRole('link', { name: 'Trabalho' })).toBeNull();
+	});
+
+	it('finds a folder deep in the tree from the move dialog, without opening the ones above it', async () => {
+		const notes = folder('01900000-0000-7000-8000-000000000031', HOME.id, 'Notas');
+		const found = { node: notes, location: { id: HOME.id, name: 'Casa', isRoot: false }, sharedUntil: null };
+		const routes = { [`GET ${API_PATHS.search}`]: () => okResponse({ items: [found], nextCursor: null }) };
+		const api = mockDrive({ folders: [notes], extraRoutes: routes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Trabalho', i18n.t('folders.move'));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.title', { name: 'Trabalho' }) });
+
+		await user.type(within(dialog).getByLabelText(i18n.t('folders.moveDialog.searchLabel')), 'not');
+		await user.click(
+			await within(dialog).findByRole('button', { name: i18n.t('folders.moveDialog.openFound', { name: 'Notas', location: 'Casa' }) }),
+		);
+
+		expect(await within(dialog).findByText(i18n.t('folders.moveDialog.location', { name: 'Notas' }))).toBeDefined();
+		expect(findRequest(api, 'GET', API_PATHS.search)?.query.get('type')).toBe('folder');
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('folders.moveDialog.submit') }));
+
+		await vi.waitFor(() => expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ parentId: notes.id }));
 	});
 
 	it('closes a dialog on Escape and gives the focus back to the New button that opened it', async () => {
