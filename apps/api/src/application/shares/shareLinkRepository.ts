@@ -33,7 +33,7 @@ export type RevokeOutcome = 'revoked' | 'alreadyRevoked' | 'notFound';
 
 export interface ShareLinkRepository {
 	// Holds the owner's lock, the one moving to the trash takes too: a link cannot be made for a
-	// file while that file goes to the trash, and so escape the revocation (PLAN.md, Fase 9).
+	// file while that file goes to the trash, and so escape the revocation.
 	runExclusive<T>(ownerId: UserId, work: (transaction: ShareLinkTransaction) => Promise<T>): Promise<T>;
 	// Links neither revoked nor expired, newest first.
 	listActive(ownerId: UserId, fileId: NodeId): Promise<ReadonlyArray<ShareLink>>;

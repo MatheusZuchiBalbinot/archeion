@@ -16,7 +16,7 @@ export type GetDownloadUrlInput = {
 
 export type GetDownloadUrl = (input: GetDownloadUrlInput) => Promise<SignedDownload>;
 
-// PLAN.md, seção 2: the link that matters is the app's; the storage URL is disposable.
+// The link that matters is the app's; the storage URL is disposable.
 export const DOWNLOAD_URL_TTL_SECONDS = 5 * 60;
 
 export function buildGetDownloadUrl(dependencies: GetDownloadUrlDependencies): GetDownloadUrl {

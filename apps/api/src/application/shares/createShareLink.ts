@@ -34,8 +34,7 @@ export type CreatedLink = {
 export type CreateShareLink = (input: CreateShareLinkInput) => Promise<CreatedLink>;
 
 /**
- * A link to one file, for anyone who has it, until it expires. Folders are not shared in the
- * first cut (PLAN.md, Fase 9).
+ * A link to one file, for anyone who has it, until it expires. Folders are not shared by link.
  */
 export function buildCreateShareLink(dependencies: CreateShareLinkDependencies): CreateShareLink {
 	const { shares, auditLog, events, passwords } = dependencies;

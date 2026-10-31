@@ -191,7 +191,7 @@ export const trashBatches = pgTable(
 );
 
 // Objects whose rows are gone but whose bytes may still be in storage: deleted after the commit
-// that removed the rows, and retried while any are left (PLAN.md, Fase 9).
+// that removed the rows, and retried while any are left.
 export const objectDeletions = pgTable(
 	'object_deletions',
 	{

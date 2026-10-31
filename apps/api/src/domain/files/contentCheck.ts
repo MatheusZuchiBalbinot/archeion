@@ -12,7 +12,7 @@ export type ContentSample = {
 export type ContentVerdict = { readonly isAccepted: true; readonly contentType: string } | { readonly isAccepted: false };
 
 // Text formats are checked on this much of the file only, so a 100 MB .txt never passes whole
-// through the API (PLAN.md, seção 2).
+// through the API.
 export const TEXT_SAMPLE_BYTES = 64 * 1024;
 
 const NUL_BYTE = 0;

@@ -1,5 +1,5 @@
 -- Runs once, when the local data volume is created. The same two roles as
--- production (PLAN.md, Fase 6): the migrator owns the schema and runs the
+-- production: the migrator owns the schema and runs the
 -- migrations, the API connects as archeion_app and only reads and writes rows.
 CREATE ROLE archeion_migrator LOGIN PASSWORD 'change-me-local-migrator-password';
 CREATE ROLE archeion_app LOGIN PASSWORD 'change-me-local-app-password';

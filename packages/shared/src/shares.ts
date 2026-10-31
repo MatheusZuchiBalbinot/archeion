@@ -20,7 +20,7 @@ export type ShareAccess = z.infer<typeof shareAccessSchema>;
 const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
 
-// PLAN.md, seção 2: every link expires, between an hour and thirty days after it is made.
+// Every link expires, between an hour and thirty days after it is made.
 export const MIN_SHARE_LINK_SECONDS = SECONDS_PER_HOUR;
 export const MAX_SHARE_LINK_SECONDS = 30 * SECONDS_PER_DAY;
 

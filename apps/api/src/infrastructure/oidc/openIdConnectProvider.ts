@@ -80,7 +80,7 @@ export async function createOpenIdConnectProvider(settings: OpenIdConnectSetting
 
 	function buildLogoutUrl(): URL | null {
 		// Dex has no end-session endpoint. Cognito's /logout is not the standard one either, so
-		// it gets its own adapter when production arrives (PLAN.md, Fase 6).
+		// it needs an adapter of its own.
 		const hasEndSession = configuration.serverMetadata().end_session_endpoint !== undefined;
 
 		return hasEndSession ? oidc.buildEndSessionUrl(configuration, { client_id: settings.clientId }) : null;

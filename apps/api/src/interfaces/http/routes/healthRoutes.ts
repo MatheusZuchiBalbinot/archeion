@@ -12,7 +12,7 @@ const HTTP_SERVICE_UNAVAILABLE = 503;
 
 /**
  * `GET /api/health`: the running version, which the deploy smoke test checks, and whether the
- * database answers. A 503 makes the CloudWatch health check alarm (PLAN.md, Fase 5).
+ * database answers. A 503 makes the CloudWatch health check alarm.
  */
 export async function healthRoutes(app: FastifyInstance, options: HealthRoutesOptions): Promise<void> {
 	const schema = { response: { [HTTP_OK]: healthResponseSchema, [HTTP_SERVICE_UNAVAILABLE]: healthResponseSchema } };

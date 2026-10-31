@@ -5,7 +5,7 @@ export type ReadContent = { readonly status: 'ready'; readonly text: string; rea
 
 /**
  * Reads what a file holds. Locally the API does it itself; in production an S3 event will run the
- * same work in a Lambda (PLAN.md). "unreadable" is a file it cannot use (too large, damaged, an
+ * same work in a Lambda. "unreadable" is a file it cannot use (too large, damaged, an
  * image without a date); a failure to reach the bytes throws.
  */
 export interface ContentReader {

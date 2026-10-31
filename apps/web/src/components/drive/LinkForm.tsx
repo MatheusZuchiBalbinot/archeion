@@ -31,7 +31,7 @@ type ExpiryKey = (typeof EXPIRY_KEYS)[number];
 
 const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
-// Every link expires (PLAN.md, seção 2): the person picks when, from these.
+// Every link expires: the person picks when, from these.
 const EXPIRY_KEYS = ['hour', 'day', 'week', 'month'] as const;
 const EXPIRY_SECONDS: Readonly<Record<ExpiryKey, number>> = {
 	hour: SECONDS_PER_HOUR,

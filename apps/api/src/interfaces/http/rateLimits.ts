@@ -2,19 +2,19 @@ import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 // Every limiter of the API, by name. A route opts in with `config: { rateLimit: RATE_LIMITS.x }`.
-// The counters live in memory: there is a single API instance (PLAN.md, 1.6), and the store keeps
+// The counters live in memory: there is a single API instance, and the store keeps
 // a bounded number of keys.
 export const RATE_LIMITS = {
 	// Generous for a person dropping a folder of files, tight for a script.
 	startUpload: { max: 60, timeWindow: '1 minute' },
-	// Each download link costs transfer out of the account (PLAN.md, Fase 8).
+	// Each download link costs transfer out of the account.
 	download: { max: 120, timeWindow: '1 minute' },
 	createShareLink: { max: 30, timeWindow: '1 minute' },
 	createUploadLink: { max: 30, timeWindow: '1 minute' },
 	// Sending through an upload link: public and keyed by IP, like the share links; a folder of
 	// photos fits, a script filling the owner's space does not.
 	publicUpload: { max: 60, timeWindow: '1 minute' },
-	// Public and keyed by IP: what makes trying tokens one after another pointless (PLAN.md, Fase 9).
+	// Public and keyed by IP: what makes trying tokens one after another pointless.
 	publicShare: { max: 30, timeWindow: '1 minute' },
 	// Opening a shared file, password included: few tries a minute per IP, on top of Argon2's own
 	// cost, make guessing a link's password impractical.

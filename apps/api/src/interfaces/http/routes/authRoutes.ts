@@ -34,7 +34,8 @@ const SIGN_IN_FAILED: SignInError = 'sign_in_failed';
 const SIGN_IN_FAILED_PATH = `${WEB_ROUTES.signIn}?${new URLSearchParams({ [SIGN_IN_ERROR_PARAM]: SIGN_IN_FAILED }).toString()}`;
 
 /**
- * The sign-in round trip through the OIDC provider (the BFF of PLAN.md, 1.4), and sign-out.
+ * The sign-in round trip through the OIDC provider, and sign-out. The API is the client (a BFF):
+ * the provider's tokens never reach the browser, which only holds the session cookie.
  */
 export async function authRoutes(app: FastifyInstance, options: AuthRoutesOptions): Promise<void> {
 	const { identityProvider } = options;

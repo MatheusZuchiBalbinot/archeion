@@ -4,7 +4,7 @@ export type ExpectedContent = { readonly kind: 'binary'; readonly mime: string }
 
 const OFFICE_MIME_PREFIX = 'application/vnd.openxmlformats-officedocument';
 
-// PLAN.md, seção 2. Left out on purpose: HTML, SVG, JavaScript and executables, which can run
+// Left out on purpose: HTML, SVG, JavaScript and executables, which can run
 // code or pass for something else. A Map, so a name like `x.constructor` finds nothing.
 const ALLOWED_FILE_TYPES: ReadonlyMap<string, ExpectedContent> = new Map<string, ExpectedContent>([
 	['pdf', binary('application/pdf')],

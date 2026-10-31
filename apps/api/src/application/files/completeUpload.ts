@@ -125,7 +125,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 			await storage.deletePending(upload.storageKey);
 		} catch {
 			// The file is already published; a pending copy left behind is deleted by the bucket's
-			// lifecycle rule for pending/ after a day (PLAN.md, Fase 7).
+			// lifecycle rule for pending/ after a day.
 		}
 	}
 }

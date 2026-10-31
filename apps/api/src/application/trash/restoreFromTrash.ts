@@ -28,7 +28,7 @@ const FIRST_SUFFIX = 2;
 /**
  * Brings trashed items back to where they were, or to the root when that folder is gone too.
  * All or nothing: if any item would take a name already in use and came without a resolution,
- * nothing is restored and every such conflict is reported at once (PLAN.md, Fase 9).
+ * nothing is restored and every such conflict is reported at once.
  */
 export type RestoreFromTrashDependencies = {
 	readonly trash: TrashRepository;

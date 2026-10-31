@@ -1,4 +1,4 @@
-// PLAN.md, seção 2: time to start sending the file once the ticket is issued.
+// Time to start sending the file once the ticket is issued.
 export const UPLOAD_TICKET_TTL_SECONDS = 10 * 60;
 
 // A transfer that started just before the ticket expired may still be running. A pending upload

@@ -10,7 +10,7 @@ const MILLISECONDS_PER_SECOND = 1000;
 
 /**
  * Presigned GETs straight from the bucket, for local development and the tests. Production signs
- * CloudFront URLs instead (PLAN.md, Fase 8), and only objects/ is ever signed.
+ * CloudFront URLs instead, and only objects/ is ever signed.
  */
 export function createS3DownloadUrlSigner(client: S3Client, bucket: string): DownloadUrlSigner {
 	return { sign };

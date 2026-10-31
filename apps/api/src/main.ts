@@ -67,7 +67,7 @@ async function start(): Promise<void> {
 
 /**
  * Reads the content of new files in rounds, one round after the other ends (never two at once).
- * Returns what stops it. In production an S3 event and a Lambda take this over (PLAN.md).
+ * Returns what stops it. In production an S3 event and a Lambda take this over.
  */
 function startContentIndexing(app: FastifyInstance, tasks: StartupTasks): () => void {
 	let timer: NodeJS.Timeout | null = null;

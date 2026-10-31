@@ -22,7 +22,7 @@ export type StorageSettings = {
 };
 
 // Uploads land under pending/ and only checked files are copied to objects/. The download
-// distribution reads objects/ only (PLAN.md, Fase 8), so an unchecked file is never served.
+// distribution reads objects/ only, so an unchecked file is never served.
 const PENDING_PREFIX = 'pending/';
 const PUBLISHED_PREFIX = 'objects/';
 // What the browser sends; the real type is set on publish, from the checked content.
@@ -43,7 +43,7 @@ export function createS3FileStorage(client: S3Client, bucket: string): FileStora
 	return { createUploadForm, getPendingSize, samplePendingContent, publish, deletePending, deletePublished };
 
 	async function createUploadForm(input: UploadFormInput): Promise<UploadForm> {
-		// A POST, not a PUT: its policy makes the storage itself refuse any other size (PLAN.md, Fase 7).
+		// A POST, not a PUT: its policy makes the storage itself refuse any other size.
 		const conditions: Parameters<typeof createPresignedPost>[1]['Conditions'] = [
 			['content-length-range', input.sizeBytes, input.sizeBytes],
 			['eq', '$Content-Type', UPLOAD_CONTENT_TYPE],
