@@ -14,6 +14,7 @@ export const API_PATHS = {
 	nodeTrash: '/api/nodes/:nodeId/trash',
 	nodeStar: '/api/nodes/:nodeId/star',
 	nodeActivity: '/api/nodes/:nodeId/activity',
+	nodeDetails: '/api/nodes/:nodeId/details',
 	folderColor: '/api/folders/:folderId/color',
 	starred: '/api/starred',
 	recent: '/api/recent',

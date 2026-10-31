@@ -8,6 +8,7 @@ import {
 	driveActivityPageSchema,
 	locatedNodePageSchema,
 	nodeActivitySchema,
+	nodeDetailsSchema,
 	nodeParamsSchema,
 	nodeSchema,
 	pageQuerySchema,
@@ -19,6 +20,7 @@ import {
 	type DriveEvent,
 	type LocatedNodePage,
 	type NodeActivity,
+	type NodeDetails,
 	type NodeDto,
 	type NodeEventDto,
 	type PhotoDto,
@@ -30,6 +32,7 @@ import type { ListDriveActivity } from '../../../application/activity/listDriveA
 import type { ListNodeActivity } from '../../../application/activity/listNodeActivity';
 import type { NodeEvent } from '../../../application/activity/nodeEventLog';
 import type { SetStarred } from '../../../application/nodes/setStarred';
+import type { GetNodeDetails } from '../../../application/views/getNodeDetails';
 import type { GetStorageInsights } from '../../../application/views/getStorageInsights';
 import type { ListPhotos } from '../../../application/views/listPhotos';
 import type { ListRecent } from '../../../application/views/listRecent';
@@ -49,13 +52,14 @@ export type ViewRoutesOptions = {
 	readonly listShared: ListShared;
 	readonly searchNodes: SearchNodes;
 	readonly listNodeActivity: ListNodeActivity;
+	readonly getNodeDetails: GetNodeDetails;
 	readonly getStorageInsights: GetStorageInsights;
 	readonly listDriveActivity: ListDriveActivity;
 	readonly searchFileContents: SearchFileContents;
 	readonly listPhotos: ListPhotos;
 };
 
-// The routes about one item: its star and its activity.
+// The routes about one item: its star, its activity and its details.
 // The best text matches only: the search page shows them beside the name matches.
 const CONTENT_SEARCH_LIMIT = 20;
 
@@ -87,6 +91,7 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		handleContentSearch,
 	);
 	app.get<StarRoute>(API_PATHS.nodeActivity, { schema: activitySchema }, handleActivity);
+	app.get<StarRoute>(API_PATHS.nodeDetails, { schema: { params: nodeParamsSchema, response: { 200: nodeDetailsSchema } } }, handleDetails);
 	app.get<PageRoute>(
 		API_PATHS.activity,
 		{ schema: { querystring: pageQuerySchema, response: { 200: driveActivityPageSchema } } },
@@ -100,6 +105,12 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		const events = await options.listNodeActivity({ ownerId, nodeId: request.params.nodeId });
 
 		return { items: events.map(toNodeEventDto) };
+	}
+
+	async function handleDetails(request: FastifyRequest<StarRoute>): Promise<NodeDetails> {
+		const { id: ownerId } = getCurrentUser(request);
+
+		return options.getNodeDetails({ ownerId, nodeId: request.params.nodeId });
 	}
 
 	async function handlePhotos(request: FastifyRequest<PageRoute>): Promise<PhotoPage> {

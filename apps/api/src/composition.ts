@@ -41,6 +41,7 @@ import { buildDeleteFileVersion } from './application/versions/deleteFileVersion
 import { buildGetVersionDownloadUrl } from './application/versions/getVersionDownloadUrl';
 import { buildListFileVersions } from './application/versions/listFileVersions';
 import { buildRestoreFileVersion } from './application/versions/restoreFileVersion';
+import { buildGetNodeDetails } from './application/views/getNodeDetails';
 import { buildGetStorageInsights } from './application/views/getStorageInsights';
 import { buildListPhotos } from './application/views/listPhotos';
 import { buildListRecent } from './application/views/listRecent';
@@ -57,6 +58,7 @@ import { createFileContentRepository } from './infrastructure/database/drizzleFi
 import { createFileVersionRepository } from './infrastructure/database/drizzleFileVersionRepository';
 import { createNodeEventLog } from './infrastructure/database/drizzleNodeEventLog';
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
+import { createDrizzleNodeSummaries } from './infrastructure/database/drizzleNodeSummaries';
 import { createNodeViews } from './infrastructure/database/drizzleNodeViews';
 import { createObjectDeletionQueue } from './infrastructure/database/drizzleObjectDeletionQueue';
 import { createRuleRepository } from './infrastructure/database/drizzleRuleRepository';
@@ -124,6 +126,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		getFolderPath: buildGetFolderPath(nodes),
 		updateNode: buildUpdateNode({ nodes, events }),
 		listNodeActivity: buildListNodeActivity({ nodes, events }),
+		getNodeDetails: buildGetNodeDetails({ summaries: createDrizzleNodeSummaries(database) }),
 		setStarred: buildSetStarred(nodes),
 		setFolderColor: buildSetFolderColor(nodes),
 		listStarred: buildListStarred(views),

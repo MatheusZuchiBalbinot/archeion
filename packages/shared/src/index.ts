@@ -8,6 +8,7 @@ export * from './folders';
 export * from './health';
 export * from './ids';
 export * from './limits';
+export * from './nodeDetails';
 export * from './nodeName';
 export * from './pagination';
 export * from './rules';

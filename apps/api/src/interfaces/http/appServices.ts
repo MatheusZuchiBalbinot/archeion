@@ -32,6 +32,7 @@ import type { DeleteFileVersion } from '../../application/versions/deleteFileVer
 import type { GetVersionDownloadUrl } from '../../application/versions/getVersionDownloadUrl';
 import type { ListFileVersions } from '../../application/versions/listFileVersions';
 import type { RestoreFileVersion } from '../../application/versions/restoreFileVersion';
+import type { GetNodeDetails } from '../../application/views/getNodeDetails';
 import type { GetStorageInsights } from '../../application/views/getStorageInsights';
 import type { ListPhotos } from '../../application/views/listPhotos';
 import type { ListRecent } from '../../application/views/listRecent';
@@ -54,6 +55,7 @@ export type AppServices = {
 	readonly getFolderPath: GetFolderPath;
 	readonly updateNode: UpdateNode;
 	readonly listNodeActivity: ListNodeActivity;
+	readonly getNodeDetails: GetNodeDetails;
 	readonly setFolderColor: SetFolderColor;
 	readonly setStarred: SetStarred;
 	readonly listStarred: ListStarred;
