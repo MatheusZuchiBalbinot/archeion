@@ -542,7 +542,8 @@ describe('files in a folder', () => {
 		const beach = file('01900000-0000-7000-8000-000000000041', ROOT_FOLDER_ID, 'praia.png', 2048);
 		const mountain = file('01900000-0000-7000-8000-000000000042', ROOT_FOLDER_ID, 'serra.png', 2048);
 
-		mockDrive({ files: [CONTRACT, beach, mountain] });
+		const api = mockDrive({ files: [CONTRACT, beach, mountain] });
+
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
@@ -550,6 +551,10 @@ describe('files in a folder', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
 
 		expect(screen.getByRole('dialog', { name: 'praia.png' })).toBeDefined();
+		// The API cannot see the bytes leave storage: the page writes the view into the file's history.
+		await vi.waitFor(() =>
+			expect(findRequest(api, 'POST', fillApiPath(API_PATHS.fileAccess, { fileId: beach.id }))?.body).toEqual({ kind: 'viewed' }),
+		);
 		expect(screen.getByText(i18n.t('viewer.position', { current: 2, total: 3 }))).toBeDefined();
 		await user.keyboard('{ArrowRight}');
 		expect(screen.getByRole('dialog', { name: 'serra.png' })).toBeDefined();

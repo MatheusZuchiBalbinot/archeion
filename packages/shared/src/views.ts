@@ -57,10 +57,51 @@ export type NodeActivity = z.infer<typeof nodeActivitySchema>;
 
 export type NodeEventDto = z.infer<typeof nodeEventSchema>;
 
+export type NodeEventKind = z.infer<typeof nodeEventKindSchema>;
+
+export type ActivityKind = z.infer<typeof activityKindSchema>;
+
+// What can happen to an item. "viewed" and "downloaded" are the owner's own opening of a file;
+// "link_opened" is someone without an account getting it through a share link, and "received" a file
+// sent through an upload link. The person behind a link is never known: links are anonymous.
+export const nodeEventKindSchema = z.enum([
+	'created',
+	'renamed',
+	'moved',
+	'restored',
+	'shared',
+	'updated',
+	'viewed',
+	'downloaded',
+	'link_opened',
+	'unshared',
+	'received',
+	'trashed',
+]);
+
+// The activity page's filter: what changed, who opened what, and the links.
+export const activityKindSchema = z.enum(['changes', 'access', 'sharing']);
+
+export const ACTIVITY_KIND_EVENTS: Readonly<Record<ActivityKind, ReadonlyArray<NodeEventKind>>> = {
+	changes: ['created', 'renamed', 'moved', 'updated', 'restored', 'trashed'],
+	access: ['viewed', 'downloaded', 'link_opened'],
+	sharing: ['shared', 'unshared', 'received'],
+};
+
+export const activityQuerySchema = pageQuerySchema.extend({ kind: activityKindSchema.optional() });
+
+export type FileAccessKind = z.infer<typeof fileAccessKindSchema>;
+
+// What the owner tells the API about a file it cannot see being opened: the bytes go straight
+// from storage to the browser.
+export const fileAccessKindSchema = z.enum(['viewed', 'downloaded']);
+
+export const fileAccessBodySchema = z.object({ kind: fileAccessKindSchema });
+
 export const nodeEventSchema = z.object({
-	kind: z.enum(['created', 'renamed', 'moved', 'restored', 'shared', 'updated']),
+	kind: nodeEventKindSchema,
 	at: z.iso.datetime(),
-	// The name it got, for "created" and "renamed".
+	// The name it got, for "created", "renamed" and "received".
 	name: z.string().nullable(),
 	// Where it went, for "moved"; null when that folder is gone.
 	folder: nodeLocationSchema.nullable(),

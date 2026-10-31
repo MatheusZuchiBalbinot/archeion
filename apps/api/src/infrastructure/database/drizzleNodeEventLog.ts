@@ -1,9 +1,9 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { NodeId, UserId } from '@archeion/shared';
 
-import type { NewNodeEvent, NodeEvent, NodeEventLog } from '../../application/activity/nodeEventLog';
+import type { NewAccessEvent, NewNodeEvent, NodeEvent, NodeEventLog } from '../../application/activity/nodeEventLog';
 import type { Database } from './database';
 import { toNodeId } from './rowMapping';
 import { nodeEvents, nodes } from './schema';
@@ -11,13 +11,29 @@ import { nodeEvents, nodes } from './schema';
 const destination = alias(nodes, 'destination');
 
 export function createNodeEventLog(database: Database): NodeEventLog {
-	return { record, listForNode };
+	return { record, recordAccess, listForNode };
 
 	async function record(event: NewNodeEvent): Promise<void> {
-		const name = event.kind === 'created' || event.kind === 'renamed' ? event.name : null;
+		const name = event.kind === 'created' || event.kind === 'renamed' || event.kind === 'received' ? event.name : null;
 		const folderId = event.kind === 'moved' ? event.folderId : null;
 
 		await database.insert(nodeEvents).values({ ownerId: event.ownerId, nodeId: event.nodeId, kind: event.kind, name, folderId });
+	}
+
+	// An insert of a select, so the check and the write are one statement; the casts name the types
+	// a select list's parameters do not take from the columns they go to.
+	async function recordAccess(event: NewAccessEvent): Promise<void> {
+		const quietSince = new Date(Date.now() - event.quietMs);
+		const recent = database
+			.select({ id: nodeEvents.id })
+			.from(nodeEvents)
+			.where(and(eq(nodeEvents.nodeId, event.nodeId), eq(nodeEvents.kind, event.kind), gt(nodeEvents.createdAt, quietSince)));
+
+		await database.execute(sql`
+			insert into ${nodeEvents} (owner_id, node_id, kind)
+			select ${event.ownerId}::uuid, ${event.nodeId}::uuid, ${event.kind}::node_event_kind
+			where not exists (${recent})
+		`);
 	}
 
 	async function listForNode(ownerId: UserId, nodeId: NodeId, limit: number): Promise<ReadonlyArray<NodeEvent>> {

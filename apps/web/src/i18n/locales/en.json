@@ -155,7 +155,13 @@
 			"movedGone": "Moved to a folder that no longer exists",
 			"restored": "Restored from the trash",
 			"shared": "Shared by link",
-			"updated": "Content updated"
+			"updated": "Content updated",
+			"viewed": "Viewed by you",
+			"downloaded": "Downloaded by you",
+			"link_opened": "Opened by someone through its link",
+			"unshared": "Share link revoked",
+			"received": "Received through an upload link as “{{name}}”",
+			"trashed": "Sent to the trash"
 		},
 		"versions": {
 			"title": "Earlier versions",
@@ -660,9 +666,18 @@
 	},
 	"activityPage": {
 		"title": "Activity",
-		"description": "What happened to your files and folders, day by day, newest first.",
+		"description": "What happened to your files and folders, day by day, newest first: what changed, who opened what, and the links.",
 		"empty": "Nothing has happened yet.",
-		"emptyHint": "Creating, renaming, moving, restoring, sharing and uploading a new version show here."
+		"emptyHint": "Creating, renaming, moving, opening, downloading, sharing and receiving files show here.",
+		"emptyFiltered": "Nothing of this kind here",
+		"emptyFilteredHint": "Pick another kind of event or clear the filter.",
+		"filters": {
+			"kind": "Event",
+			"anyKind": "Any event",
+			"changes": "Changes",
+			"access": "Views and downloads",
+			"sharing": "Links"
+		}
 	},
 	"photos": {
 		"title": "Photos",

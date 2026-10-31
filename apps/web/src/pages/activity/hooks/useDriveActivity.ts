@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
-import type { DriveActivityPage, DriveEvent } from '@archeion/shared';
+import type { ActivityKind, DriveActivityPage, DriveEvent } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
@@ -12,14 +12,14 @@ export type DriveActivity =
 	| { status: 'ready'; events: ReadonlyArray<DriveEvent>; hasMore: boolean; isLoadingMore: boolean; loadMore: () => void };
 
 /**
- * What happened in the drive, a server page at a time. Under the `folders` key: any change to the
- * drive adds its line.
+ * What happened in the drive, a server page at a time, of one kind or of all. Under the `folders`
+ * key: any change to the drive adds its line.
  */
-export function useDriveActivity(): DriveActivity {
+export function useDriveActivity(kind: ActivityKind | null): DriveActivity {
 	const initialPageParam: string | null = null;
 	const options = infiniteQueryOptions({
-		queryKey: QUERY_KEYS.driveActivity,
-		queryFn: fetchPage,
+		queryKey: QUERY_KEYS.driveActivity(kind),
+		queryFn: ({ pageParam }) => listDriveActivity(pageParam, kind),
 		initialPageParam,
 		getNextPageParam: readNextCursor,
 	});
@@ -43,10 +43,6 @@ export function useDriveActivity(): DriveActivity {
 		isLoadingMore: query.isFetchingNextPage,
 		loadMore: () => void query.fetchNextPage(),
 	};
-}
-
-function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<DriveActivityPage>> {
-	return listDriveActivity(pageParam);
 }
 
 function readNextCursor(lastPage: ApiResult<DriveActivityPage>): string | undefined {

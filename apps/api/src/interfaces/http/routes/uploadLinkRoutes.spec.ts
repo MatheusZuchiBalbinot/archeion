@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
 	API_PATHS,
 	createdUploadLinkSchema,
+	driveActivityPageSchema,
 	fillApiPath,
 	publicUploadLinkSchema,
 	uploadLinkListSchema,
@@ -90,6 +91,10 @@ describe('upload links', () => {
 		);
 
 		expect(listed.items).toEqual([{ ...link, filesReceived: 1 }]);
+
+		const activity = driveActivityPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.activity}?kind=sharing`)).json());
+
+		expect(activity.items.map((entry) => [entry.event.kind, entry.event.name])).toEqual([['received', 'recibo (2).pdf']]);
 	});
 
 	it('asks for the password of a link that has one', async () => {

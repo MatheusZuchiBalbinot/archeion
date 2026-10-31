@@ -388,11 +388,28 @@
 }
 
 .activity-line-what {
-	overflow: hidden;
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	min-width: 0;
 	color: var(--muted);
 	font-size: var(--text-xs);
+}
+
+.activity-line-words {
+	min-width: 0;
+	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.activity-line-what > svg {
+	flex: none;
+}
+
+/* Someone else's doing (through a link) in the brand color, the owner's own in the text's. */
+.activity-line-what:is([data-kind='link_opened'], [data-kind='received']) > svg {
+	color: var(--primary);
 }
 
 .activity-line time {

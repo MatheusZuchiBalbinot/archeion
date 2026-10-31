@@ -1,29 +1,40 @@
-import { History } from 'lucide-react';
+import { History, X } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { DriveEvent } from '@archeion/shared';
+import { activityKindSchema, type ActivityKind, type DriveEvent } from '@archeion/shared';
 
 import NodeDialogs from '@/components/drive/NodeDialogs';
 import StateMessage from '@/components/drive/StateMessage';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
 import BusyButton from '@/components/ui/BusyButton';
+import FacetSelect from '@/components/ui/FacetSelect';
+import type { SelectOption } from '@/components/ui/Select';
 import { groupByDay } from '@/domain/dayGroups';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
 import { formatDay } from '@/lib/formatDay';
 
 import ActivityDay from './components/ActivityDay';
+import { useActivityKind } from './hooks/useActivityKind';
 import { useDriveActivity } from './hooks/useDriveActivity';
 
+const CLEAR_ICON_SIZE = 14;
+
 /**
- * What happened across the drive (created, renamed, moved, restored, shared, a new version), day by
- * day, newest first. Items in the trash are left out.
+ * What happened across the drive, day by day, newest first: the changes, who opened what (the
+ * owner, or someone through a link) and the links themselves, all or one kind at a time. Items in
+ * the trash are left out.
  */
 export default function ActivityPage(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
-	const activity = useDriveActivity();
+	const { kind, setKind } = useActivityKind();
+	const activity = useDriveActivity(kind);
+	const kindOptions: ReadonlyArray<SelectOption<ActivityKind>> = activityKindSchema.options.map((option) => ({
+		value: option,
+		label: t(`activityPage.filters.${option}`),
+	}));
 	const now = useNow();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const events = activity.status === 'ready' ? activity.events : [];
@@ -44,6 +55,21 @@ export default function ActivityPage(): ReactElement {
 					<p className="page-desc">{t('activityPage.description')}</p>
 				</div>
 			</div>
+			<div className="filter-bar">
+				<FacetSelect
+					label={t('activityPage.filters.kind')}
+					value={kind}
+					options={kindOptions}
+					anyLabel={t('activityPage.filters.anyKind')}
+					onChange={setKind}
+				/>
+				{kind !== null && (
+					<button type="button" className="button button-quiet button-small filter-clear" onClick={() => setKind(null)}>
+						{t('folders.filter.clear')}
+						<X size={CLEAR_ICON_SIZE} aria-hidden="true" />
+					</button>
+				)}
+			</div>
 			{activity.status === 'loading' && (
 				<p role="status" className="page-desc">
 					{t('folders.loading')}
@@ -52,8 +78,11 @@ export default function ActivityPage(): ReactElement {
 			{activity.status === 'failed' && (
 				<StateMessage tone="alert" title={t('folders.loadFailed')} action={{ label: t('session.retry'), onClick: activity.retry }} />
 			)}
-			{activity.status === 'ready' && events.length === 0 && (
+			{activity.status === 'ready' && events.length === 0 && kind === null && (
 				<StateMessage icon={History} title={t('activityPage.empty')} text={t('activityPage.emptyHint')} />
+			)}
+			{activity.status === 'ready' && events.length === 0 && kind !== null && (
+				<StateMessage icon={History} title={t('activityPage.emptyFiltered')} text={t('activityPage.emptyFilteredHint')} />
 			)}
 			{activity.status === 'ready' && (
 				<div className="activity-days">

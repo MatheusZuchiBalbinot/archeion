@@ -155,7 +155,13 @@
 			"movedGone": "Movido para uma pasta que não existe mais",
 			"restored": "Restaurado da lixeira",
 			"shared": "Compartilhado por link",
-			"updated": "Conteúdo atualizado"
+			"updated": "Conteúdo atualizado",
+			"viewed": "Visto por você",
+			"downloaded": "Baixado por você",
+			"link_opened": "Aberto por alguém pelo link",
+			"unshared": "Link de compartilhamento revogado",
+			"received": "Recebido por um link de envio como “{{name}}”",
+			"trashed": "Mandado para a lixeira"
 		},
 		"versions": {
 			"title": "Versões anteriores",
@@ -660,9 +666,18 @@
 	},
 	"activityPage": {
 		"title": "Atividade",
-		"description": "O que aconteceu nos seus arquivos e pastas, dia a dia, do mais recente para o mais antigo.",
+		"description": "O que aconteceu nos seus arquivos e pastas, dia a dia, do mais recente para o mais antigo: o que mudou, quem abriu e os links.",
 		"empty": "Nada aconteceu ainda.",
-		"emptyHint": "Criar, renomear, mover, restaurar, compartilhar e enviar uma versão nova aparecem aqui."
+		"emptyHint": "Criar, renomear, mover, abrir, baixar, compartilhar e receber arquivos aparecem aqui.",
+		"emptyFiltered": "Nada desse tipo por aqui",
+		"emptyFilteredHint": "Escolha outro tipo de evento ou limpe o filtro.",
+		"filters": {
+			"kind": "Evento",
+			"anyKind": "Qualquer evento",
+			"changes": "Alterações",
+			"access": "Aberturas e downloads",
+			"sharing": "Links"
+		}
 	},
 	"photos": {
 		"title": "Fotos",

@@ -39,6 +39,8 @@ export const SEARCH_SIZE_PARAM = 'size';
 // The filters of a folder listing, beside the folder.
 export const FOLDER_FILTER_TEXT_PARAM = 'filter';
 export const FOLDER_FILTER_TYPE_PARAM = 'type';
+// The activity page's kind of event.
+export const ACTIVITY_KIND_PARAM = 'kind';
 
 export function searchRoute(text: string): string {
 	return `${ROUTES.search}?${new URLSearchParams({ [SEARCH_PARAM]: text }).toString()}`;

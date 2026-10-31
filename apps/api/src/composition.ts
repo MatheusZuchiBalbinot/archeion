@@ -3,6 +3,7 @@ import type pg from 'pg';
 import { buildGetUsage } from './application/account/getUsage';
 import { buildListDriveActivity } from './application/activity/listDriveActivity';
 import { buildListNodeActivity } from './application/activity/listNodeActivity';
+import { buildRecordFileAccess } from './application/activity/recordFileAccess';
 import type { AssistantModel } from './application/assistant/assistantModel';
 import { buildRespondToAssistant } from './application/assistant/respondToAssistant';
 import { buildAuthenticateSession } from './application/auth/authenticateSession';
@@ -126,6 +127,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		getFolderPath: buildGetFolderPath(nodes),
 		updateNode: buildUpdateNode({ nodes, events }),
 		listNodeActivity: buildListNodeActivity({ nodes, events }),
+		recordFileAccess: buildRecordFileAccess({ nodes, events }),
 		getNodeDetails: buildGetNodeDetails({ summaries: createDrizzleNodeSummaries(database) }),
 		setStarred: buildSetStarred(nodes),
 		setFolderColor: buildSetFolderColor(nodes),
@@ -149,15 +151,15 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		linkUploads: buildLinkUploads({ uploadLinks, passwords, uploads, startUpload, completeUpload }),
 		manageRules: buildManageRules(rules),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
-		moveToTrash: buildMoveToTrash(trash),
+		moveToTrash: buildMoveToTrash({ trash, events }),
 		listTrash: buildListTrash(trash),
 		restoreFromTrash: buildRestoreFromTrash({ trash, events }),
 		emptyTrash: buildEmptyTrash({ trash, deletionQueue, storage, auditLog }),
 		createShareLink: buildCreateShareLink({ shares, auditLog, events, passwords }),
 		listShareLinks: buildListShareLinks({ nodes, shares }),
-		revokeShareLink: buildRevokeShareLink({ shares, auditLog }),
+		revokeShareLink: buildRevokeShareLink({ shares, auditLog, events }),
 		resolvePublicShare: buildResolvePublicShare({ shares }),
-		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer }),
+		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer, events }),
 	};
 	// The assistant reads through the same use cases as the pages, so the same owner filter applies.
 	const assistantReads = { ...services, nodes, contents: createFileContentRepository(database) };

@@ -1,11 +1,22 @@
-import type { NodeId, UserId } from '@archeion/shared';
-
-export type NodeEventKind = 'created' | 'renamed' | 'moved' | 'restored' | 'shared' | 'updated';
+import type { NodeEventKind, NodeId, UserId } from '@archeion/shared';
 
 export type NewNodeEvent =
-	| { readonly kind: 'created' | 'renamed'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly name: string }
+	| { readonly kind: 'created' | 'renamed' | 'received'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly name: string }
 	| { readonly kind: 'moved'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly folderId: NodeId }
-	| { readonly kind: 'restored' | 'shared' | 'updated'; readonly ownerId: UserId; readonly nodeId: NodeId };
+	| {
+			readonly kind: 'restored' | 'shared' | 'updated' | 'link_opened' | 'unshared' | 'trashed';
+			readonly ownerId: UserId;
+			readonly nodeId: NodeId;
+	  };
+
+// The owner opening a file, which happens again and again: one line per stretch of time is enough.
+export type NewAccessEvent = {
+	readonly kind: 'viewed' | 'downloaded';
+	readonly ownerId: UserId;
+	readonly nodeId: NodeId;
+	// No new line when the same kind was recorded for the file this recently.
+	readonly quietMs: number;
+};
 
 export type NodeEvent = {
 	readonly kind: NodeEventKind;
@@ -21,6 +32,9 @@ export type NodeEvent = {
  */
 export interface NodeEventLog {
 	record(event: NewNodeEvent): Promise<void>;
+	// Skipped when the same kind was recorded for the file within the quiet time; a near-duplicate from
+	// two tabs at the same instant is harmless, so this is not locked.
+	recordAccess(event: NewAccessEvent): Promise<void>;
 	// Newest first, at most `limit`.
 	listForNode(ownerId: UserId, nodeId: NodeId, limit: number): Promise<ReadonlyArray<NodeEvent>>;
 }

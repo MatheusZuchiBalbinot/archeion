@@ -9,6 +9,7 @@ import {
 	nodeSchema,
 	photoPageSchema,
 	storageInsightsSchema,
+	type ActivityKind,
 	type ContentSearchResult,
 	type DriveActivityPage,
 	type LocatedNodePage,
@@ -74,8 +75,10 @@ export function listPhotos(cursor: string | null): Promise<ApiResult<PhotoPage>>
 	return getJson(API_PATHS.photos, photoPageSchema, pageQuery(cursor));
 }
 
-export function listDriveActivity(cursor: string | null): Promise<ApiResult<DriveActivityPage>> {
-	return getJson(API_PATHS.activity, driveActivityPageSchema, pageQuery(cursor));
+export function listDriveActivity(cursor: string | null, kind: ActivityKind | null): Promise<ApiResult<DriveActivityPage>> {
+	const query = kind === null ? pageQuery(cursor) : { ...pageQuery(cursor), kind };
+
+	return getJson(API_PATHS.activity, driveActivityPageSchema, query);
 }
 
 export function getStorageInsights(): Promise<ApiResult<StorageInsights>> {

@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import {
 	API_PATHS,
 	downloadLinkSchema,
+	fileAccessBodySchema,
 	fileParamsSchema,
 	fileSchema,
 	startUploadRequestSchema,
@@ -14,6 +15,7 @@ import {
 	type UploadTicket,
 } from '@archeion/shared';
 
+import type { RecordFileAccess } from '../../../application/activity/recordFileAccess';
 import type { CompleteUpload } from '../../../application/files/completeUpload';
 import type { GetDownloadUrl } from '../../../application/files/getDownloadUrl';
 import type { StartUpload } from '../../../application/files/startUpload';
@@ -25,26 +27,32 @@ export type UploadRoutesOptions = {
 	readonly startUpload: StartUpload;
 	readonly completeUpload: CompleteUpload;
 	readonly getDownloadUrl: GetDownloadUrl;
+	readonly recordFileAccess: RecordFileAccess;
 };
 
 type StartUploadRoute = { Body: z.output<typeof startUploadRequestSchema> };
 type CompleteUploadRoute = { Params: z.output<typeof uploadParamsSchema> };
 type DownloadRoute = { Params: z.output<typeof fileParamsSchema> };
+type FileAccessRoute = { Params: z.output<typeof fileParamsSchema>; Body: z.output<typeof fileAccessBodySchema> };
 
 const HTTP_CREATED = 201;
+const HTTP_NO_CONTENT = 204;
 
 /**
  * The two API halves of an upload (the file itself goes from the browser straight to storage in
- * between), and download links. Registered inside a session scope.
+ * between), download links, and the page saying a file was viewed or downloaded by those links.
+ * Registered inside a session scope.
  */
 export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOptions): Promise<void> {
 	const startSchema = { body: startUploadRequestSchema, response: { [HTTP_CREATED]: uploadTicketSchema } };
 	const completeSchema = { params: uploadParamsSchema, response: { 200: fileSchema } };
 	const downloadSchema = { params: fileParamsSchema, response: { 200: downloadLinkSchema } };
+	const accessSchema = { params: fileParamsSchema, body: fileAccessBodySchema };
 
 	app.post<StartUploadRoute>(API_PATHS.uploads, { schema: startSchema, config: { rateLimit: RATE_LIMITS.startUpload } }, handleStart);
 	app.post<CompleteUploadRoute>(API_PATHS.uploadComplete, { schema: completeSchema }, handleComplete);
 	app.get<DownloadRoute>(API_PATHS.fileDownload, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.download } }, handleDownload);
+	app.post<FileAccessRoute>(API_PATHS.fileAccess, { schema: accessSchema, config: { rateLimit: RATE_LIMITS.download } }, handleAccess);
 
 	async function handleStart(request: FastifyRequest<StartUploadRoute>, reply: FastifyReply): Promise<UploadTicket> {
 		const { id: ownerId } = getCurrentUser(request);
@@ -58,7 +66,7 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 
 	async function handleComplete(request: FastifyRequest<CompleteUploadRoute>): Promise<FileDto> {
 		const { id: ownerId } = getCurrentUser(request);
-		const file = await options.completeUpload({ ownerId, uploadId: request.params.uploadId });
+		const file = await options.completeUpload({ ownerId, uploadId: request.params.uploadId, source: 'owner' });
 
 		return toFileDto(file);
 	}
@@ -68,5 +76,13 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 		const download = await options.getDownloadUrl({ ownerId, fileId: request.params.fileId });
 
 		return { url: download.url, expiresAt: download.expiresAt.toISOString() };
+	}
+
+	async function handleAccess(request: FastifyRequest<FileAccessRoute>, reply: FastifyReply): Promise<void> {
+		const { id: ownerId } = getCurrentUser(request);
+
+		await options.recordFileAccess({ ownerId, fileId: request.params.fileId, kind: request.body.kind });
+
+		return reply.code(HTTP_NO_CONTENT).send();
 	}
 }

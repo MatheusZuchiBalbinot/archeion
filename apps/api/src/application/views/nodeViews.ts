@@ -1,4 +1,4 @@
-import type { NodeId, SearchType, SizeRange, UserId } from '@archeion/shared';
+import type { NodeEventKind, NodeId, SearchType, SizeRange, UserId } from '@archeion/shared';
 
 import type { DriveNode } from '../../domain/nodes/node';
 import type { HighlightPart } from '../../domain/search/highlight';
@@ -41,6 +41,11 @@ export type FolderSpace = {
 export type ActivitySortKey = {
 	readonly at: Date;
 	readonly eventId: string;
+};
+
+export type ActivityViewQuery = ViewQuery<ActivitySortKey> & {
+	// Only these kinds of events; null for all of them.
+	readonly eventKinds: ReadonlyArray<NodeEventKind> | null;
 };
 
 // What happened, with the item it happened to as it is now.
@@ -97,7 +102,7 @@ export interface NodeViews {
 	// The owner's images, newest first by the date taken or uploaded.
 	listPhotos(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<PhotoEntry>>;
 	// What happened to the owner's items, newest first; items in the trash are left out.
-	listActivity(query: ViewQuery<ActivitySortKey>): Promise<ReadonlyArray<ActivityEntry>>;
+	listActivity(query: ActivityViewQuery): Promise<ReadonlyArray<ActivityEntry>>;
 	// Files whose read text matches, best match first; only text read from their current content.
 	searchContent(query: ContentSearchQuery): Promise<ReadonlyArray<ContentMatch>>;
 	// For the storage page, each a short list without pagination:

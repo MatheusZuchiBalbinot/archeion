@@ -29,7 +29,8 @@ export type SharedLink = {
 	readonly passwordHash: string | null;
 };
 
-export type RevokeOutcome = 'revoked' | 'alreadyRevoked' | 'notFound';
+export type RevokeOutcome =
+	{ readonly status: 'revoked'; readonly fileId: NodeId } | { readonly status: 'alreadyRevoked' } | { readonly status: 'notFound' };
 
 export interface ShareLinkRepository {
 	// Holds the owner's lock, the one moving to the trash takes too: a link cannot be made for a

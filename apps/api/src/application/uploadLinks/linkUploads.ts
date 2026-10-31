@@ -118,7 +118,7 @@ export function buildLinkUploads(dependencies: LinkUploadsDependencies): LinkUpl
 			throw new NotFoundError('Upload not found');
 		}
 
-		const file = await completeUpload({ ownerId: link.ownerId, uploadId: input.uploadId });
+		const file = await completeUpload({ ownerId: link.ownerId, uploadId: input.uploadId, source: 'uploadLink' });
 
 		return { name: file.name };
 	}

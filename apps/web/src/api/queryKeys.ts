@@ -1,3 +1,5 @@
+import type { ActivityKind } from '@archeion/shared';
+
 import type { ChildrenFilter } from '@/domain/childrenFilter';
 import type { ChildrenOrder } from '@/domain/childrenOrder';
 
@@ -21,7 +23,7 @@ export const QUERY_KEYS = {
 	recent: (limit: number) => ['folders', 'recent', limit] as const,
 	shared: ['folders', 'shared'],
 	storage: ['folders', 'storage'],
-	driveActivity: ['folders', 'driveActivity'],
+	driveActivity: (kind: ActivityKind | null) => ['folders', 'driveActivity', kind ?? 'all'] as const,
 	photos: ['folders', 'photos'],
 	// Under `folders`: a folder sent to the trash takes its rules off the list.
 	rules: ['folders', 'rules'],

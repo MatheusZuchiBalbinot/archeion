@@ -1,14 +1,14 @@
-import { and, asc, desc, eq, exists, gte, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
-import { IMAGE_TYPE_PREFIX, type UserId } from '@archeion/shared';
+import { IMAGE_TYPE_PREFIX, type NodeEventKind, type UserId } from '@archeion/shared';
 
-import type { NodeEventKind } from '../../application/activity/nodeEventLog';
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type {
 	ActivityEntry,
 	ActivitySortKey,
+	ActivityViewQuery,
 	ContentMatch,
 	ContentScope,
 	ContentSearchQuery,
@@ -183,8 +183,9 @@ export function createNodeViews(database: Database): NodeViews {
 		return rows.map(toPhotoEntry);
 	}
 
-	async function listActivity(query: ViewQuery<ActivitySortKey>): Promise<ReadonlyArray<ActivityEntry>> {
+	async function listActivity(query: ActivityViewQuery): Promise<ReadonlyArray<ActivityEntry>> {
 		const isAfterCursor = query.after === null ? undefined : eventComesBefore(query.after);
+		const isOfKind = query.eventKinds === null ? undefined : inArray(nodeEvents.kind, [...query.eventKinds]);
 		const rows = await database
 			.select({
 				...locatedColumns,
@@ -200,7 +201,7 @@ export function createNodeViews(database: Database): NodeViews {
 			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
 			.innerJoin(location, eq(location.id, nodes.parentId))
 			.leftJoin(destination, eq(destination.id, nodeEvents.folderId))
-			.where(and(eq(nodeEvents.ownerId, query.ownerId), isVisible, isAfterCursor))
+			.where(and(eq(nodeEvents.ownerId, query.ownerId), isVisible, isAfterCursor, isOfKind))
 			.orderBy(desc(nodeEvents.createdAt), desc(nodeEvents.id))
 			.limit(query.limit);
 

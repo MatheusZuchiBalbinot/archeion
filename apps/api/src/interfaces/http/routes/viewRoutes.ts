@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 
 import {
+	activityQuerySchema,
 	API_PATHS,
 	contentSearchQuerySchema,
 	contentSearchResultSchema,
@@ -65,6 +66,7 @@ const CONTENT_SEARCH_LIMIT = 20;
 
 type StarRoute = { Params: z.output<typeof nodeParamsSchema> };
 type PageRoute = { Querystring: z.output<typeof pageQuerySchema> };
+type DriveActivityRoute = { Querystring: z.output<typeof activityQuerySchema> };
 type SearchRoute = { Querystring: z.output<typeof searchQuerySchema> };
 type ContentSearchRoute = { Querystring: z.output<typeof contentSearchQuerySchema> };
 
@@ -92,9 +94,9 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 	);
 	app.get<StarRoute>(API_PATHS.nodeActivity, { schema: activitySchema }, handleActivity);
 	app.get<StarRoute>(API_PATHS.nodeDetails, { schema: { params: nodeParamsSchema, response: { 200: nodeDetailsSchema } } }, handleDetails);
-	app.get<PageRoute>(
+	app.get<DriveActivityRoute>(
 		API_PATHS.activity,
-		{ schema: { querystring: pageQuerySchema, response: { 200: driveActivityPageSchema } } },
+		{ schema: { querystring: activityQuerySchema, response: { 200: driveActivityPageSchema } } },
 		handleDriveActivity,
 	);
 	app.get<PageRoute>(API_PATHS.photos, { schema: { querystring: pageQuerySchema, response: { 200: photoPageSchema } } }, handlePhotos);
@@ -128,10 +130,10 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		return { items: matches.map((match) => ({ item: toLocatedNodeDto(match), snippet: [...match.snippet] })) };
 	}
 
-	async function handleDriveActivity(request: FastifyRequest<PageRoute>): Promise<DriveActivityPage> {
+	async function handleDriveActivity(request: FastifyRequest<DriveActivityRoute>): Promise<DriveActivityPage> {
 		const { id: ownerId } = getCurrentUser(request);
-		const { cursor, limit } = request.query;
-		const page = await options.listDriveActivity({ ownerId, cursor, limit });
+		const { cursor, limit, kind } = request.query;
+		const page = await options.listDriveActivity({ ownerId, cursor, limit, kind });
 
 		return { items: page.items.map(toDriveEventDto), nextCursor: page.nextCursor };
 	}

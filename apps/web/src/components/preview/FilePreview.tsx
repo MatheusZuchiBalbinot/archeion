@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Download, Maximize, Minimize, Pause, PencilLine, Play, X } from 'lucide-react';
-import { useState, type MouseEvent, type ReactElement } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
@@ -10,6 +10,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
 import IconButton from '@/components/ui/IconButton';
 import { previewKindOf } from '@/domain/preview/previewKind';
+import { useRecordFileAccess } from '@/hooks/useRecordFileAccess';
 import { formatBytes } from '@/lib/formatBytes';
 
 import FileEditor from './FileEditor';
@@ -45,6 +46,7 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();
 	const { markItems } = useSpotlight();
+	const recordAccess = useRecordFileAccess();
 	const [index, setIndex] = useState(startIndex);
 	// Files saved from the editor here: the page's list catches up on its own, the preview at once.
 	const [savedFiles, setSavedFiles] = useState<ReadonlyMap<string, FileDto>>(new Map());
@@ -61,6 +63,17 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const kind = file === undefined ? 'none' : previewKindOf(file.name);
 	const isEditable = (kind === 'text' || kind === 'markdown' || kind === 'csv') && file !== undefined && file.sizeBytes <= TEXT_PREVIEW_MAX_BYTES;
+
+	const listedId = listed?.id;
+
+	// Each file shown goes into its history as viewed; the API keeps one line per stretch of time.
+	useEffect(() => {
+		if (listedId === undefined) {
+			return;
+		}
+
+		recordAccess(listedId, 'viewed');
+	}, [listedId, recordAccess]);
 
 	// Leaving the file (another one, or closing) asks first when the editor has unsaved changes.
 	function leave(action: () => void): void {

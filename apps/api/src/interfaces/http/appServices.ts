@@ -1,6 +1,7 @@
 import type { GetUsage } from '../../application/account/getUsage';
 import type { ListDriveActivity } from '../../application/activity/listDriveActivity';
 import type { ListNodeActivity } from '../../application/activity/listNodeActivity';
+import type { RecordFileAccess } from '../../application/activity/recordFileAccess';
 import type { RespondToAssistant } from '../../application/assistant/respondToAssistant';
 import type { AuthenticateSession } from '../../application/auth/authenticateSession';
 import type { CompleteSignIn } from '../../application/auth/completeSignIn';
@@ -55,6 +56,7 @@ export type AppServices = {
 	readonly getFolderPath: GetFolderPath;
 	readonly updateNode: UpdateNode;
 	readonly listNodeActivity: ListNodeActivity;
+	readonly recordFileAccess: RecordFileAccess;
 	readonly getNodeDetails: GetNodeDetails;
 	readonly setFolderColor: SetFolderColor;
 	readonly setStarred: SetStarred;

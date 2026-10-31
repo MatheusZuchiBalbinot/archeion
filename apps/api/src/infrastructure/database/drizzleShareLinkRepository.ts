@@ -73,13 +73,13 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 
 	async function revoke(ownerId: UserId, linkId: ShareLinkId): Promise<RevokeOutcome> {
 		const [link] = await database
-			.select({ revokedAt: shareLinks.revokedAt })
+			.select({ fileId: shareLinks.nodeId })
 			.from(shareLinks)
 			.innerJoin(nodes, eq(nodes.id, shareLinks.nodeId))
 			.where(and(eq(shareLinks.id, linkId), eq(nodes.ownerId, ownerId)));
 
 		if (link === undefined) {
-			return 'notFound';
+			return { status: 'notFound' };
 		}
 
 		const revoked = await database
@@ -88,7 +88,7 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 			.where(and(eq(shareLinks.id, linkId), isNull(shareLinks.revokedAt)))
 			.returning({ id: shareLinks.id });
 
-		return revoked.length > 0 ? 'revoked' : 'alreadyRevoked';
+		return revoked.length > 0 ? { status: 'revoked', fileId: toNodeId(link.fileId) } : { status: 'alreadyRevoked' };
 	}
 
 	async function findSharedLink(tokenHash: string): Promise<SharedLink | null> {

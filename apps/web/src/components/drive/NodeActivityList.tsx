@@ -10,10 +10,13 @@ import { useNow } from '@/hooks/useNow';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
 import { describeEvent } from './describeEvent';
+import EventIcon from './EventIcon';
 
 type NodeActivityListProps = {
 	readonly nodeId: string;
 };
+
+const EVENT_ICON_SIZE = 14;
 
 /**
  * What happened to an item lately, newest first, in the details panel. Under the `folders` query
@@ -37,7 +40,8 @@ export default function NodeActivityList({ nodeId }: NodeActivityListProps): Rea
 			{state.status === 'ready' && state.data.items.length > 0 && (
 				<ol className="activity-list">
 					{state.data.items.map((event) => (
-						<li key={`${event.kind}-${event.at}`}>
+						<li key={`${event.kind}-${event.at}`} data-kind={event.kind}>
+							<EventIcon kind={event.kind} size={EVENT_ICON_SIZE} />
 							<span>{describeEvent(event, t)}</span>
 							<time dateTime={event.at}>{formatRelativeDate(new Date(event.at), now, locale)}</time>
 						</li>

@@ -113,7 +113,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 	}
 
 	async function recentActivity(): Promise<string> {
-		const page = await reads.listDriveActivity({ ownerId, cursor: undefined, limit: ACTIVITY_LIMIT });
+		const page = await reads.listDriveActivity({ ownerId, cursor: undefined, limit: ACTIVITY_LIMIT, kind: undefined });
 
 		return linesOr(page.items.map(describeActivity), 'Nothing happened yet.');
 	}

@@ -5,6 +5,7 @@ import type { DriveEvent } from '@archeion/shared';
 
 import { describeEvent } from '@/components/drive/describeEvent';
 import { fromLocatedNode } from '@/components/drive/driveItem';
+import EventIcon from '@/components/drive/EventIcon';
 import ItemName from '@/components/drive/ItemName';
 import LocationLink from '@/components/drive/LocationLink';
 import type { NodeActions } from '@/components/drive/nodeActions';
@@ -23,6 +24,7 @@ type ActivityLineProps = {
 };
 
 const ICON_SIZE = 18;
+const EVENT_ICON_SIZE = 13;
 const TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 
 // One day of the drive's activity: the day as a heading, then what happened, newest first.
@@ -54,8 +56,11 @@ function ActivityLine({ entry, actions }: ActivityLineProps): ReactElement {
 			<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE} color={node.kind === 'folder' ? node.color : null} />
 			<div className="activity-line-text">
 				<ItemName item={fromLocatedNode(entry.item)} actions={actions} />
-				<span className="activity-line-what">
-					{describeEvent(entry.event, t)} · <LocationLink location={location} />
+				<span className="activity-line-what" data-kind={entry.event.kind}>
+					<EventIcon kind={entry.event.kind} size={EVENT_ICON_SIZE} />
+					<span className="activity-line-words">
+						{describeEvent(entry.event, t)} · <LocationLink location={location} />
+					</span>
 				</span>
 			</div>
 			<time dateTime={entry.event.at}>{time}</time>

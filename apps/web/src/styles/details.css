@@ -184,11 +184,27 @@
 	list-style: none;
 }
 
+/* A timeline: each event's icon on the line, its words, and when under them. */
 .activity-list li {
 	display: grid;
-	gap: 0.125rem;
-	padding-left: 0.75rem;
-	border-left: 2px solid var(--border-strong);
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: 0.625rem;
+	row-gap: 0.125rem;
+}
+
+.activity-list li > svg {
+	grid-row: span 2;
+	box-sizing: content-box;
+	padding: 0.3125rem;
+	border-radius: var(--radius-full);
+	background: var(--surface-2);
+	color: var(--muted);
+}
+
+/* Someone opening the file, or a link changing, stands out from the owner's own edits. */
+.activity-list li:is([data-kind='link_opened'], [data-kind='received'], [data-kind='shared']) > svg {
+	background: var(--primary-soft);
+	color: var(--primary-on-soft);
 }
 
 .activity-list time {

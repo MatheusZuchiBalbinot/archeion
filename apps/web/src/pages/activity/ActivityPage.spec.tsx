@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
@@ -6,7 +7,7 @@ import { API_PATHS, type DriveEvent } from '@archeion/shared';
 
 import { ROUTES } from '@/app/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { ANA, file, mockApi, okResponse } from '@/test/mockApi';
+import { ANA, file, mockApi, okResponse, type MockRequest, type MockResponse } from '@/test/mockApi';
 import { HOME } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
@@ -48,6 +49,45 @@ describe('ActivityPage', () => {
 		expect(within(yesterday).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'contrato.pdf' }) })).toBeDefined();
 		expect(screen.getByRole('link', { name: i18n.t('nav.activity') }).getAttribute('aria-current')).toBe('page');
 		await expectNoAxeViolations();
+	});
+
+	it('narrows to one kind of event, and says when none is left', async () => {
+		const VIEWED = eventOf('01900000-0000-7000-8000-0000000000e3', { kind: 'viewed', at: new Date(NOW).toISOString(), name: null, folder: null });
+
+		function answer(request: MockRequest): MockResponse {
+			const kind = request.query.get('kind');
+
+			if (kind === 'access') {
+				return okResponse({ items: [VIEWED], nextCursor: null });
+			}
+
+			if (kind === 'sharing') {
+				return okResponse({ items: [], nextCursor: null });
+			}
+
+			return okResponse({ items: [MOVED, CREATED], nextCursor: null });
+		}
+
+		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.activity}`]: answer });
+		renderRoute(ROUTES.activity);
+
+		const user = userEvent.setup();
+
+		await screen.findByRole('region', { name: /hoje/i });
+		await user.click(screen.getByRole('combobox', { name: i18n.t('activityPage.filters.kind') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('activityPage.filters.access') }));
+
+		expect(await screen.findByText(i18n.t('details.events.viewed'), { exact: false })).toBeDefined();
+		expect(screen.queryByText(i18n.t('details.events.moved', { folder: 'Casa' }), { exact: false })).toBeNull();
+
+		await user.click(screen.getByRole('combobox', { name: i18n.t('activityPage.filters.kind') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('activityPage.filters.sharing') }));
+
+		expect(await screen.findByText(i18n.t('activityPage.emptyFiltered'))).toBeDefined();
+
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.filter.clear') }));
+
+		expect(await screen.findByText(i18n.t('details.events.moved', { folder: 'Casa' }), { exact: false })).toBeDefined();
 	});
 
 	it('says so when nothing has happened yet', async () => {

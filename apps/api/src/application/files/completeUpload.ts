@@ -16,9 +16,13 @@ export type CompleteUploadDependencies = {
 	readonly organize: OrganizeUpload;
 };
 
+// Who sent the file: the owner, or someone without an account through one of their upload links.
+export type UploadSource = 'owner' | 'uploadLink';
+
 export type CompleteUploadInput = {
 	readonly ownerId: UserId;
 	readonly uploadId: NodeId;
+	readonly source: UploadSource;
 };
 
 export type CompleteUpload = (input: CompleteUploadInput) => Promise<StoredFile>;
@@ -51,7 +55,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		// again (a copy over the same key) and then marks it.
 		await storage.publish(upload.storageKey, contentType);
 
-		const published = await uploads.markReady({ ...input, contentType, maxVersions: MAX_FILE_VERSIONS });
+		const published = await uploads.markReady({ ownerId: input.ownerId, uploadId: input.uploadId, contentType, maxVersions: MAX_FILE_VERSIONS });
 
 		await deletePendingQuietly(upload);
 
@@ -60,13 +64,13 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 			return findReadyFileOrFail(input);
 		}
 
-		await recordPublished(input.ownerId, published);
+		await recordPublished(input, published);
 
 		// A new version stays where its file is; only a new file is sorted by the rules.
 		return published.kind === 'created' ? organize({ ownerId: input.ownerId, file: published.file }) : published.file;
 	};
 
-	async function recordPublished(ownerId: UserId, published: PublishedUpload): Promise<void> {
+	async function recordPublished({ ownerId, source }: CompleteUploadInput, published: PublishedUpload): Promise<void> {
 		const { file } = published;
 
 		if (published.kind === 'updated') {
@@ -75,7 +79,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 			return;
 		}
 
-		await events.record({ kind: 'created', ownerId, nodeId: file.id, name: file.name });
+		await events.record({ kind: source === 'uploadLink' ? 'received' : 'created', ownerId, nodeId: file.id, name: file.name });
 	}
 
 	async function findUploadOrFail(input: CompleteUploadInput): Promise<UploadRecord> {

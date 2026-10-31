@@ -21,6 +21,18 @@ export function describeEvent(event: NodeEventDto, t: TFunction): string {
 			return t('details.events.shared');
 		case 'updated':
 			return t('details.events.updated');
+		case 'viewed':
+			return t('details.events.viewed');
+		case 'downloaded':
+			return t('details.events.downloaded');
+		case 'link_opened':
+			return t('details.events.link_opened');
+		case 'unshared':
+			return t('details.events.unshared');
+		case 'received':
+			return t('details.events.received', { name: event.name ?? '' });
+		case 'trashed':
+			return t('details.events.trashed');
 		default:
 			return assertUnreachable(event.kind);
 	}

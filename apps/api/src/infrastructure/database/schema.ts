@@ -229,7 +229,20 @@ function timestampColumn(name: string) {
 	return timestamp(name, { withTimezone: true }).notNull().defaultNow();
 }
 
-export const nodeEventKind = pgEnum('node_event_kind', ['created', 'renamed', 'moved', 'restored', 'shared', 'updated']);
+export const nodeEventKind = pgEnum('node_event_kind', [
+	'created',
+	'renamed',
+	'moved',
+	'restored',
+	'shared',
+	'updated',
+	'viewed',
+	'downloaded',
+	'link_opened',
+	'unshared',
+	'received',
+	'trashed',
+]);
 
 // What happened to an item, for its activity in the details panel. CASCADE on purpose: when the
 // item is deleted for good, its history goes with it; the security trail is audit_log's job.

@@ -134,7 +134,7 @@ async function upload(seeder: Seeder, parentId: NodeId, file: SeedFile): Promise
 		throw new Error(`Storage refused ${file.name}: ${String(response.status)}`);
 	}
 
-	const completed = await seeder.services.completeUpload({ ownerId: seeder.ownerId, uploadId: ticket.uploadId });
+	const completed = await seeder.services.completeUpload({ ownerId: seeder.ownerId, uploadId: ticket.uploadId, source: 'owner' });
 
 	return completed.id;
 }

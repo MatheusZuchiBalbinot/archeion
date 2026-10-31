@@ -27,6 +27,7 @@ export const API_PATHS = {
 	uploads: '/api/uploads',
 	uploadComplete: '/api/uploads/:uploadId/complete',
 	fileDownload: '/api/files/:fileId/download',
+	fileAccess: '/api/files/:fileId/access',
 	fileShareLinks: '/api/files/:fileId/share-links',
 	fileVersions: '/api/files/:fileId/versions',
 	fileVersion: '/api/files/:fileId/versions/:versionId',
