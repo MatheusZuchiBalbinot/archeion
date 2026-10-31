@@ -6,8 +6,8 @@ import { API_PATHS, folderSchema, meResponseSchema } from '@archeion/shared';
 
 import { folderRoute } from '../src/app/routes';
 
-// The local Dex users (deploy/local/dex.yaml).
-const EMAIL = 'ana@example.com';
+// A local Dex user of the tests' own (deploy/local/dex.yaml): Ana's drive is for trying the app.
+const EMAIL = 'e2e@example.com';
 const PASSWORD = 'password';
 const PDF = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
 const DIALOG_TAB_PRESSES = 8;

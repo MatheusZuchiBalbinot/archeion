@@ -29,8 +29,10 @@ staticClients:
 
 enablePasswordDB: true
 
-# Both users sign in with the password "password" (the bcrypt hash below).
-# Two users make it possible to check by hand that one never sees the other's folders.
+# Every user signs in with the password "password" (the bcrypt hash below).
+# Ana and Bruno are for trying the app by hand (`pnpm local:seed` gives them a drive), and two
+# users make it possible to check that one never sees the other's folders. The e2e tests sign in
+# as e2e@example.com, so their leftovers never land in Ana's drive.
 staticPasswords:
   - email: ana@example.com
     username: ana
@@ -39,4 +41,8 @@ staticPasswords:
   - email: bruno@example.com
     username: bruno
     userID: 9b7e4d21-0c3a-4f6b-8e15-7a2c9d3b5e48
+    hash: $2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W
+  - email: e2e@example.com
+    username: e2e
+    userID: 6c2d9f14-8a3b-4e71-b5c0-1f9e7d2a4b86
     hash: $2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W
