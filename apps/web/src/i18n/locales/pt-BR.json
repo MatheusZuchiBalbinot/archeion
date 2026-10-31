@@ -29,7 +29,8 @@
 		"sections": {
 			"library": "Biblioteca",
 			"sharing": "Colaboração"
-		}
+		},
+		"storage": "Armazenamento"
 	},
 	"folderTree": {
 		"toggle": "Subpastas de {{name}}",
@@ -477,7 +478,37 @@
 			"archive": "Compactados",
 			"other": "Outros"
 		},
-		"details": "Ver por tipo"
+		"details": "Ver por tipo",
+		"manage": "Ver o que ocupa espaço"
+	},
+	"storagePage": {
+		"title": "Armazenamento",
+		"description": "O que ocupa o seu espaço e o que dá para limpar: arquivos grandes, cópias e o que ninguém abre há tempo.",
+		"byFolder": {
+			"title": "Por pasta",
+			"description": "O espaço de cada pasta de Meus arquivos, com as subpastas.",
+			"rootFiles": "Arquivos soltos em Meus arquivos"
+		},
+		"largest": {
+			"title": "Maiores arquivos",
+			"description": "Os dez arquivos que mais ocupam espaço.",
+			"empty": "Nenhum arquivo ainda.",
+			"emptyHint": "Os arquivos que você enviar aparecem aqui, do maior para o menor."
+		},
+		"duplicates": {
+			"title": "Possíveis cópias",
+			"description": "Arquivos com o mesmo nome e o mesmo tamanho. Confira onde cada um está antes de apagar.",
+			"group_one": "{{name}}: {{count}} arquivo de {{size}}",
+			"group_other": "{{name}}: {{count}} arquivos de {{size}}",
+			"empty": "Nenhuma cópia encontrada.",
+			"emptyHint": "Arquivos com o mesmo nome e tamanho aparecem aqui."
+		},
+		"stale": {
+			"title": "Parados há tempo",
+			"description": "Arquivos sem mudanças há mais de {{days}} dias, dos maiores para os menores.",
+			"empty": "Nada parado por aqui.",
+			"emptyHint": "Os arquivos que ficarem {{days}} dias sem mudanças aparecem aqui."
+		}
 	},
 	"shares": {
 		"share": "Compartilhar",

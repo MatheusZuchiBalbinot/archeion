@@ -22,6 +22,7 @@ import type { EmptyTrash } from '../../application/trash/emptyTrash';
 import type { ListTrash } from '../../application/trash/listTrash';
 import type { MoveToTrash } from '../../application/trash/moveToTrash';
 import type { RestoreFromTrash } from '../../application/trash/restoreFromTrash';
+import type { GetStorageInsights } from '../../application/views/getStorageInsights';
 import type { ListRecent } from '../../application/views/listRecent';
 import type { ListShared } from '../../application/views/listShared';
 import type { ListStarred } from '../../application/views/listStarred';
@@ -45,6 +46,7 @@ export type AppServices = {
 	readonly setStarred: SetStarred;
 	readonly listStarred: ListStarred;
 	readonly listRecent: ListRecent;
+	readonly getStorageInsights: GetStorageInsights;
 	readonly listShared: ListShared;
 	readonly searchNodes: SearchNodes;
 	readonly startUpload: StartUpload;

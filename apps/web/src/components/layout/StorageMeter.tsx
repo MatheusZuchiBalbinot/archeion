@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import { fileCategoryOfContentType, type FileCategory, type UsageResponse } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getUsage } from '@/api/sessionApi';
+import { ROUTES } from '@/app/routes';
 import { formatBytes } from '@/lib/formatBytes';
 
 type CategoryShare = {
@@ -78,6 +80,9 @@ export default function StorageMeter(): ReactElement | null {
 				)}
 				<p className="storage-items">{t('storage.items', { count: usage.itemCount, limit: usage.itemLimit })}</p>
 			</div>
+			<Link className="storage-link" to={ROUTES.storage}>
+				{t('storage.manage')}
+			</Link>
 		</section>
 	);
 }

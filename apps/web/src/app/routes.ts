@@ -11,6 +11,7 @@ export const ROUTES = {
 	starred: '/starred',
 	shared: '/shared',
 	search: '/search',
+	storage: '/storage',
 	share: WEB_ROUTES.share,
 } as const;
 

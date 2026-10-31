@@ -7,7 +7,9 @@ import {
 	locatedNodePageSchema,
 	nodeActivitySchema,
 	nodeSchema,
+	storageInsightsSchema,
 	type LocatedNodePage,
+	type StorageInsights,
 } from '@archeion/shared';
 
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
@@ -205,6 +207,75 @@ describe('views across folders', () => {
 			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
 
 			expect((await actions.send(bruno, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: notes.id }))).statusCode).toBe(404);
+		});
+	});
+
+	describe('storage', () => {
+		async function readStorage(person: Person): Promise<StorageInsights> {
+			const response = await actions.send(person, 'GET', API_PATHS.storageInsights);
+
+			expect(response.statusCode).toBe(200);
+
+			return storageInsightsSchema.parse(response.json());
+		}
+
+		function namesOf(items: StorageInsights['largest']): ReadonlyArray<string> {
+			return items.map((item) => item.node.name);
+		}
+
+		it('lists the largest files and the space under each folder at the root, subfolders included', async () => {
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+			const reports = await actions.createFolder(ana, work.id, 'Relatórios');
+
+			await actions.createFolder(ana, ana.rootFolderId, 'Vazia');
+			await actions.uploadFile(ana, reports.id, 'relatorio.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, work.id, 'foto.png', SAMPLE_FILES.png);
+			await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text);
+
+			const storage = await readStorage(ana);
+
+			expect(namesOf(storage.largest)).toEqual(['relatorio.pdf', 'foto.png', 'notas.txt']);
+			expect(storage.largest[0]?.location).toEqual({ id: reports.id, name: 'Relatórios', isRoot: false });
+			expect(storage.byFolder).toEqual([
+				{ folder: { id: work.id, name: 'Trabalho', isRoot: false }, bytes: SAMPLE_FILES.pdf.byteLength + SAMPLE_FILES.png.byteLength },
+				{ folder: null, bytes: SAMPLE_FILES.text.byteLength },
+			]);
+		});
+
+		it('groups files with the same name and size, ignoring case, and leaves a lone file out', async () => {
+			const backup = await actions.createFolder(ana, ana.rootFolderId, 'Backup');
+
+			await actions.uploadFile(ana, ana.rootFolderId, 'Contrato.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, backup.id, 'contrato.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, backup.id, 'notas.txt', SAMPLE_FILES.text);
+			await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', new TextEncoder().encode('Outra lista, outro tamanho\n'));
+
+			const storage = await readStorage(ana);
+
+			expect(storage.duplicates.map((group) => namesOf(group.items).toSorted())).toEqual([['Contrato.pdf', 'contrato.pdf']]);
+		});
+
+		it('lists the files unchanged for a long while', async () => {
+			const old = await actions.uploadFile(ana, ana.rootFolderId, 'antigo.pdf', SAMPLE_FILES.pdf);
+
+			await actions.uploadFile(ana, ana.rootFolderId, 'novo.txt', SAMPLE_FILES.text);
+			await testApp.database.pool.query(`update nodes set updated_at = now() - interval '200 days' where id = $1`, [old.id]);
+
+			const storage = await readStorage(ana);
+
+			expect(namesOf(storage.stale)).toEqual(['antigo.pdf']);
+		});
+
+		it('leaves out the trash and what belongs to someone else', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const trashed = await actions.uploadFile(ana, ana.rootFolderId, 'lixo.pdf', SAMPLE_FILES.pdf);
+
+			await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.pdf', SAMPLE_FILES.pdf);
+			await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: trashed.id }));
+
+			const storage = await readStorage(ana);
+
+			expect(storage).toEqual({ largest: [], stale: [], duplicates: [], byFolder: [] });
 		});
 	});
 });

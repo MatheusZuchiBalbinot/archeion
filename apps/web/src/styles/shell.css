@@ -343,6 +343,19 @@
 	font-variant-numeric: tabular-nums;
 }
 
+.storage-link {
+	justify-self: start;
+	color: var(--primary);
+	font-size: var(--text-2xs);
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.storage-link:hover {
+	color: var(--fg);
+}
+
 .sidebar-foot {
 	display: grid;
 	gap: 0.75rem;

@@ -31,6 +31,7 @@ export const ROUTE_TREE: RouteObject[] = [
 					{ path: ROUTES.starred, ...lazyPage(() => import('@/pages/starred/StarredPage')) },
 					{ path: ROUTES.shared, ...lazyPage(() => import('@/pages/shared/SharedPage')) },
 					{ path: ROUTES.search, ...lazyPage(() => import('@/pages/search/SearchPage')) },
+					{ path: ROUTES.storage, ...lazyPage(() => import('@/pages/storage/StoragePage')) },
 				],
 			},
 			{ path: '*', Component: NotFoundPage },

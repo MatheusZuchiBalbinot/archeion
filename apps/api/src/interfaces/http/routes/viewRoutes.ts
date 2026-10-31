@@ -9,13 +9,16 @@ import {
 	nodeSchema,
 	pageQuerySchema,
 	searchQuerySchema,
+	storageInsightsSchema,
 	type LocatedNodePage,
 	type NodeActivity,
 	type NodeDto,
+	type StorageInsights,
 } from '@archeion/shared';
 
 import type { ListNodeActivity } from '../../../application/activity/listNodeActivity';
 import type { SetStarred } from '../../../application/nodes/setStarred';
+import type { GetStorageInsights } from '../../../application/views/getStorageInsights';
 import type { ListRecent } from '../../../application/views/listRecent';
 import type { ListShared } from '../../../application/views/listShared';
 import type { ListStarred } from '../../../application/views/listStarred';
@@ -31,6 +34,7 @@ export type ViewRoutesOptions = {
 	readonly listShared: ListShared;
 	readonly searchNodes: SearchNodes;
 	readonly listNodeActivity: ListNodeActivity;
+	readonly getStorageInsights: GetStorageInsights;
 };
 
 // The routes about one item: its star and its activity.
@@ -39,7 +43,7 @@ type PageRoute = { Querystring: z.output<typeof pageQuerySchema> };
 type SearchRoute = { Querystring: z.output<typeof searchQuerySchema> };
 
 /**
- * Favorites, recent files, shared files and search: views of the signed-in person's drive across
+ * Favorites, recent files, shared files, search and where the space goes: views of the signed-in person's drive across
  * folders. Registered inside a session scope.
  */
 export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOptions): Promise<void> {
@@ -56,12 +60,24 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 	app.get<PageRoute>(API_PATHS.shared, { schema: pageSchema }, (request) => handlePage(request, options.listShared));
 	app.get<SearchRoute>(API_PATHS.search, { schema: searchSchema }, handleSearch);
 	app.get<StarRoute>(API_PATHS.nodeActivity, { schema: activitySchema }, handleActivity);
+	app.get(API_PATHS.storageInsights, { schema: { response: { 200: storageInsightsSchema } } }, handleStorage);
 
 	async function handleActivity(request: FastifyRequest<StarRoute>): Promise<NodeActivity> {
 		const { id: ownerId } = getCurrentUser(request);
 		const events = await options.listNodeActivity({ ownerId, nodeId: request.params.nodeId });
 
 		return { items: events.map((event) => ({ kind: event.kind, at: event.at.toISOString(), name: event.name, folder: event.folder })) };
+	}
+
+	async function handleStorage(request: FastifyRequest): Promise<StorageInsights> {
+		const insights = await options.getStorageInsights(getCurrentUser(request).id);
+
+		return {
+			largest: insights.largest.map(toLocatedNodeDto),
+			stale: insights.stale.map(toLocatedNodeDto),
+			duplicates: insights.duplicates.map((group) => ({ items: group.map(toLocatedNodeDto) })),
+			byFolder: [...insights.byFolder],
+		};
 	}
 
 	async function handleStar(request: FastifyRequest<StarRoute>, isStarred: boolean): Promise<NodeDto> {

@@ -53,3 +53,24 @@ export const nodeEventSchema = z.object({
 
 // Newest first, the last few only.
 export const nodeActivitySchema = z.object({ items: z.array(nodeEventSchema) });
+
+export type StorageInsights = z.infer<typeof storageInsightsSchema>;
+
+export type FolderSpace = z.infer<typeof folderSpaceSchema>;
+
+// The space under one folder at the root, its subfolders included; the root's own files are the
+// entry without a folder.
+export const folderSpaceSchema = z.object({ folder: nodeLocationSchema.nullable(), bytes: z.number().int().nonnegative() });
+
+// Where the space goes, for the storage page. Short, bounded lists: no pagination.
+export const storageInsightsSchema = z.object({
+	largest: z.array(locatedNodeSchema),
+	// Files not changed for a long while (STALE_FILE_DAYS), largest first.
+	stale: z.array(locatedNodeSchema),
+	// Files sharing a name and a size: likely the same file kept twice, largest first.
+	duplicates: z.array(z.object({ items: z.array(locatedNodeSchema) })),
+	byFolder: z.array(folderSpaceSchema),
+});
+
+// After this long without a change, a file shows among the ones to look at again.
+export const STALE_FILE_DAYS = 180;

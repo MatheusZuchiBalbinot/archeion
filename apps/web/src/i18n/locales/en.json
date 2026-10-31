@@ -29,7 +29,8 @@
 		"sections": {
 			"library": "Library",
 			"sharing": "Sharing"
-		}
+		},
+		"storage": "Storage"
 	},
 	"folderTree": {
 		"toggle": "Subfolders of {{name}}",
@@ -477,7 +478,37 @@
 			"archive": "Archives",
 			"other": "Other"
 		},
-		"details": "By type"
+		"details": "By type",
+		"manage": "See what takes space"
+	},
+	"storagePage": {
+		"title": "Storage",
+		"description": "What takes your space and what you can clean up: large files, copies and what nobody has opened in a while.",
+		"byFolder": {
+			"title": "By folder",
+			"description": "The space each folder in My files takes, subfolders included.",
+			"rootFiles": "Loose files in My files"
+		},
+		"largest": {
+			"title": "Largest files",
+			"description": "The ten files that take the most space.",
+			"empty": "No files yet.",
+			"emptyHint": "The files you upload show here, largest first."
+		},
+		"duplicates": {
+			"title": "Possible copies",
+			"description": "Files with the same name and size. Check where each one is before deleting.",
+			"group_one": "{{name}}: {{count}} file of {{size}}",
+			"group_other": "{{name}}: {{count}} files of {{size}}",
+			"empty": "No copies found.",
+			"emptyHint": "Files with the same name and size show here."
+		},
+		"stale": {
+			"title": "Untouched for a while",
+			"description": "Files not changed for more than {{days}} days, largest first.",
+			"empty": "Nothing untouched here.",
+			"emptyHint": "Files left unchanged for {{days}} days show here."
+		}
 	},
 	"shares": {
 		"share": "Share",

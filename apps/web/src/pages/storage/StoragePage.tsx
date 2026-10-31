@@ -1,0 +1,111 @@
+import { Clock, HardDrive, Info } from 'lucide-react';
+import { useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { STALE_FILE_DAYS, type LocatedNode, type StorageInsights } from '@archeion/shared';
+
+import DetailsPanel from '@/components/drive/DetailsPanel';
+import { pickDetailsSubject } from '@/components/drive/detailsSubject';
+import { fromLocatedNode } from '@/components/drive/driveItem';
+import DriveItems from '@/components/drive/DriveItems';
+import NodeDialogs from '@/components/drive/NodeDialogs';
+import { useDetailsPanel } from '@/components/drive/useDetailsPanel';
+import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
+import ViewModeToggle from '@/components/layout/ViewModeToggle';
+import IconButton from '@/components/ui/IconButton';
+import { useEscapeKey } from '@/components/ui/useEscapeKey';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+
+import DuplicateGroups from './components/DuplicateGroups';
+import SpaceByFolder from './components/SpaceByFolder';
+import StorageSection from './components/StorageSection';
+import { useStorageInsights } from './hooks/useStorageInsights';
+import { listingOf } from './storageListing';
+
+/**
+ * Where the space goes: the folders that take the most, the largest files, likely copies and files
+ * left untouched for months, each with the usual actions to clean them up.
+ */
+export default function StoragePage(): ReactElement {
+	const { t } = useTranslation();
+	const [dialog, setDialog] = useState<NodeDialog | null>(null);
+	const details = useDetailsPanel();
+	const storage = useStorageInsights();
+	const located = storage.status === 'ready' ? uniqueItemsOf(storage.insights) : [];
+	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: located.map((item) => item.node) });
+	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected: [], items: located.map(fromLocatedNode), fallback: null });
+	const largestEmpty = { icon: HardDrive, title: t('storagePage.largest.empty'), text: t('storagePage.largest.emptyHint') };
+	const staleEmpty = { icon: Clock, title: t('storagePage.stale.empty'), text: t('storagePage.stale.emptyHint', { days: STALE_FILE_DAYS }) };
+	const largestListing = listingOf(storage, (insights) => insights.largest);
+	const staleListing = listingOf(storage, (insights) => insights.stale);
+
+	useDocumentTitle(t('storagePage.title'));
+	useEscapeKey(details.isOpen && dialog === null, details.close);
+
+	return (
+		<>
+			<div className="page-header">
+				<div className="page-heading">
+					<p className="page-eyebrow">{t('nav.sections.library')}</p>
+					<h1 tabIndex={-1} className="page-title">
+						{t('storagePage.title')}
+					</h1>
+					<p className="page-desc">{t('storagePage.description')}</p>
+				</div>
+				<div className="page-actions">
+					<ViewModeToggle />
+					<IconButton label={t('details.title')} icon={Info} isPressed={details.isOpen} onClick={details.toggle} />
+				</div>
+			</div>
+			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
+				<div className="storage-sections">
+					{storage.status === 'ready' && storage.insights.byFolder.length > 0 && (
+						<StorageSection title={t('storagePage.byFolder.title')} description={t('storagePage.byFolder.description')}>
+							<SpaceByFolder spaces={storage.insights.byFolder} />
+						</StorageSection>
+					)}
+					<StorageSection title={t('storagePage.largest.title')} description={t('storagePage.largest.description')}>
+						<DriveItems
+							caption={t('storagePage.largest.title')}
+							listing={largestListing}
+							actions={actions}
+							extraColumns={['location']}
+							sorting={null}
+							selection={null}
+							empty={largestEmpty}
+						/>
+					</StorageSection>
+					{storage.status === 'ready' && (
+						<StorageSection title={t('storagePage.duplicates.title')} description={t('storagePage.duplicates.description')}>
+							<DuplicateGroups groups={storage.insights.duplicates} actions={actions} />
+						</StorageSection>
+					)}
+					{storage.status === 'ready' && (
+						<StorageSection title={t('storagePage.stale.title')} description={t('storagePage.stale.description', { days: STALE_FILE_DAYS })}>
+							<DriveItems
+								caption={t('storagePage.stale.title')}
+								listing={staleListing}
+								actions={actions}
+								extraColumns={['location']}
+								sorting={null}
+								selection={null}
+								empty={staleEmpty}
+							/>
+						</StorageSection>
+					)}
+				</div>
+				{details.isOpen && <DetailsPanel subject={detailsSubject} actions={actions} onClose={details.close} />}
+			</div>
+			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+		</>
+	);
+}
+
+// Every file on the page once, in the order shown: a large old file is in two lists, but the
+// preview walks it once.
+function uniqueItemsOf(insights: StorageInsights): ReadonlyArray<LocatedNode> {
+	const all = [...insights.largest, ...insights.duplicates.flatMap((group) => group.items), ...insights.stale];
+	const byId = new Map(all.map((item) => [item.node.id, item]));
+
+	return [...byId.values()];
+}

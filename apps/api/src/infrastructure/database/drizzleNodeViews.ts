@@ -1,10 +1,11 @@
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, inArray, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import { z } from 'zod';
 
-import { IMAGE_TYPE_PREFIX, mediaTypesOf, type SearchType } from '@archeion/shared';
+import { IMAGE_TYPE_PREFIX, mediaTypesOf, type SearchType, type UserId } from '@archeion/shared';
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
-import type { LocatedEntry, NodeViews, SearchViewQuery, TimeSortKey, ViewQuery } from '../../application/views/nodeViews';
+import type { FolderSpace, LocatedEntry, NodeViews, SearchViewQuery, TimeSortKey, ViewQuery } from '../../application/views/nodeViews';
 import type { Database } from './database';
 import { isVisible, nodeColumns } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
@@ -33,11 +34,14 @@ const locatedColumns = {
 	sharedUntil: sql<Date | null>`(select max(${shareLinks.expiresAt}) from ${shareLinks} where ${isActiveLinkOfNode})`.mapWith(shareLinks.expiresAt),
 };
 
+// Rows of the space query, which Drizzle returns untyped and in snake_case. Sums come back as text.
+const folderSpaceRowSchema = z.object({ folder_id: z.string().nullable(), folder_name: z.string().nullable(), bytes: z.coerce.number() });
+
 // Escapes LIKE's wildcards, so a search for "50%" or "a_b" finds those characters as typed.
 const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
 
 export function createNodeViews(database: Database): NodeViews {
-	return { listStarred, listRecentFiles, listShared, search };
+	return { listStarred, listRecentFiles, listShared, search, listLargestFiles, listStaleFiles, listPossibleDuplicates, spaceByTopFolder };
 
 	async function listStarred(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesBefore(nodes.starredAt, query.after);
@@ -84,6 +88,81 @@ export function createNodeViews(database: Database): NodeViews {
 		return rows.map(toNameSortedEntry);
 	}
 
+	async function listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
+		const rows = await selectLocated()
+			.where(and(eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible))
+			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
+			.limit(limit);
+
+		return rows.map(toUnsortedEntry);
+	}
+
+	async function listStaleFiles(ownerId: UserId, unchangedSince: Date, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
+		const rows = await selectLocated()
+			.where(and(eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible, lt(nodes.updatedAt, unchangedSince)))
+			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
+			.limit(limit);
+
+		return rows.map(toUnsortedEntry);
+	}
+
+	async function listPossibleDuplicates(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
+		const twin = alias(nodes, 'twin');
+		const hasTwin = exists(
+			database
+				.select({ id: twin.id })
+				.from(twin)
+				.where(
+					and(
+						eq(twin.ownerId, ownerId),
+						eq(twin.kind, 'file'),
+						eq(twin.status, 'ready'),
+						sql`${twin.deletedAt} is null`,
+						eq(twin.nameKey, nodes.nameKey),
+						eq(twin.sizeBytes, nodes.sizeBytes),
+						sql`${twin.id} <> ${nodes.id}`,
+					),
+				),
+		);
+		const rows = await selectLocated()
+			.where(and(eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible, hasTwin))
+			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
+			.limit(limit);
+
+		return rows.map(toUnsortedEntry);
+	}
+
+	async function spaceByTopFolder(ownerId: UserId, limit: number): Promise<ReadonlyArray<FolderSpace>> {
+		// Each folder at the root with everything under it, then the root's own files on their own.
+		const result = await database.execute(sql`
+			with recursive under_top as (
+				select top.id as top_id, top.id as node_id
+				from nodes top
+				join nodes root on root.id = top.parent_id and root.parent_id is null
+				where top.owner_id = ${ownerId} and top.kind = 'folder' and top.deleted_at is null
+				union all
+				select under_top.top_id, child.id
+				from nodes child
+				join under_top on child.parent_id = under_top.node_id
+				where child.deleted_at is null
+			)
+			select top.id as folder_id, top.name as folder_name, coalesce(sum(item.size_bytes) filter (where item.kind = 'file' and item.status = 'ready'), 0) as bytes
+			from under_top
+			join nodes item on item.id = under_top.node_id
+			join nodes top on top.id = under_top.top_id
+			group by top.id, top.name
+			union all
+			select null, null, coalesce(sum(file.size_bytes), 0)
+			from nodes file
+			join nodes root on root.id = file.parent_id and root.parent_id is null
+			where file.owner_id = ${ownerId} and file.kind = 'file' and file.status = 'ready' and file.deleted_at is null
+			order by bytes desc
+			limit ${limit}
+		`);
+
+		return result.rows.map(parseFolderSpaceRow).filter((space) => space.bytes > 0);
+	}
+
 	function selectLocated(): ReturnType<typeof buildLocatedSelect> {
 		return buildLocatedSelect(database);
 	}
@@ -124,6 +203,18 @@ function toStarredEntry(row: LocatedRow): LocatedEntry<TimeSortKey> {
 	}
 
 	return toLocatedEntry(row, { at: row.starredAt, id: toNodeId(row.id) });
+}
+
+// The storage page's lists are short and whole: no cursor to keep.
+function toUnsortedEntry(row: LocatedRow): LocatedEntry<null> {
+	return toLocatedEntry(row, null);
+}
+
+function parseFolderSpaceRow(row: unknown): FolderSpace {
+	const { folder_id: folderId, folder_name: folderName, bytes } = folderSpaceRowSchema.parse(row);
+	const folder = folderId === null || folderName === null ? null : { id: toNodeId(folderId), name: folderName, isRoot: false };
+
+	return { folder, bytes };
 }
 
 function toNameSortedEntry(row: LocatedRow): LocatedEntry<NodeSortKey> {

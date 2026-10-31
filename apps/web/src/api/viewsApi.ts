@@ -4,10 +4,12 @@ import {
 	locatedNodePageSchema,
 	nodeActivitySchema,
 	nodeSchema,
+	storageInsightsSchema,
 	type LocatedNodePage,
 	type NodeActivity,
 	type NodeDto,
 	type SearchType,
+	type StorageInsights,
 } from '@archeion/shared';
 
 import { getJson, requestJson, type ApiResult } from './client';
@@ -47,6 +49,10 @@ export function setStarred(nodeId: string, isStarred: boolean): Promise<ApiResul
 
 export function getNodeActivity(nodeId: string): Promise<ApiResult<NodeActivity>> {
 	return getJson(fillApiPath(API_PATHS.nodeActivity, { nodeId }), nodeActivitySchema);
+}
+
+export function getStorageInsights(): Promise<ApiResult<StorageInsights>> {
+	return getJson(API_PATHS.storageInsights, storageInsightsSchema);
 }
 
 function pageQuery(cursor: string | null): Readonly<Record<string, string>> {

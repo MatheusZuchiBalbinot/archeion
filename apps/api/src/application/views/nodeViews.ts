@@ -29,6 +29,12 @@ export type ViewQuery<TSortKey> = {
 	readonly limit: number;
 };
 
+// The space under one folder at the root, subfolders included; null for the root's own files.
+export type FolderSpace = {
+	readonly folder: NodeLocation | null;
+	readonly bytes: number;
+};
+
 export type SearchViewQuery = ViewQuery<NodeSortKey> & {
 	readonly text: string;
 	readonly type: SearchType | null;
@@ -47,4 +53,14 @@ export interface NodeViews {
 	listShared(query: ViewQuery<NodeSortKey>): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
 	// Folders and files whose name contains the text, ignoring case, folders first and by name.
 	search(query: SearchViewQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
+	// For the storage page, each a short list without pagination:
+	// the largest files;
+	listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;
+	// the files unchanged since a date, largest first;
+	listStaleFiles(ownerId: UserId, unchangedSince: Date, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;
+	// the files sharing a name (ignoring case) and a size with another, by size then name, so the
+	// files of one group come together;
+	listPossibleDuplicates(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;
+	// the space under each folder at the root, and the root's own files, largest first.
+	spaceByTopFolder(ownerId: UserId, limit: number): Promise<ReadonlyArray<FolderSpace>>;
 }

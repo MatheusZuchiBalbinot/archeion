@@ -28,6 +28,7 @@ import { buildMoveToTrash } from './application/trash/moveToTrash';
 import { buildPurgeExpiredTrash, type PurgeExpiredTrash } from './application/trash/purgeExpiredTrash';
 import { buildPurgeObjectDeletions, type PurgeObjectDeletions } from './application/trash/purgeObjectDeletions';
 import { buildRestoreFromTrash } from './application/trash/restoreFromTrash';
+import { buildGetStorageInsights } from './application/views/getStorageInsights';
 import { buildListRecent } from './application/views/listRecent';
 import { buildListShared } from './application/views/listShared';
 import { buildListStarred } from './application/views/listStarred';
@@ -101,6 +102,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listRecent: buildListRecent(views),
 		listShared: buildListShared(views),
 		searchNodes: buildSearchNodes(views),
+		getStorageInsights: buildGetStorageInsights(views),
 		startUpload: buildStartUpload({ uploads, storage }),
 		completeUpload: buildCompleteUpload({ uploads, storage, events }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
