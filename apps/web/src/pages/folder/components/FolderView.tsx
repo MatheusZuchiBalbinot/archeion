@@ -6,7 +6,7 @@ import type { FolderDto, NodeDto, NodeLocation, SortField } from '@archeion/shar
 
 import { ROUTES } from '@/app/routes';
 import BulkBar from '@/components/drive/BulkBar';
-import DetailsPanel from '@/components/drive/DetailsPanel';
+import DetailsPanel, { type DetailsSubject } from '@/components/drive/DetailsPanel';
 import { pickDetailsSubject } from '@/components/drive/detailsSubject';
 import DetailsToggle from '@/components/drive/DetailsToggle';
 import { fromNode } from '@/components/drive/driveItem';
@@ -72,7 +72,8 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const { selection, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
 	const here = locationOf(path);
 	const items = listing.status === 'ready' ? listing.nodes.map((node) => ({ ...fromNode(node), location: here })) : [];
-	const folderSubject = path.status === 'ready' ? { node: path.folder, location: parentLocationOf(path.items) } : null;
+	const folderSubject: DetailsSubject | null =
+		path.status === 'ready' ? { kind: 'item', node: path.folder, location: parentLocationOf(path.items) } : null;
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items, fallback: folderSubject });
 
 	useFilePaste({ folderId, folderName: title });

@@ -11,6 +11,7 @@ import { queryStateOf } from '@/api/queryState';
 import { listShareLinks } from '@/api/sharesApi';
 import IconButton from '@/components/ui/IconButton';
 import InlineStatus from '@/components/ui/InlineStatus';
+import { assertUnreachable } from '@/lib/assertUnreachable';
 import { formatBytes } from '@/lib/formatBytes';
 
 import FileVersionList from './FileVersionList';
@@ -19,13 +20,14 @@ import type { NodeActions } from './nodeActions';
 import NodeActivityList from './NodeActivityList';
 import NodeFacts from './NodeFacts';
 import NodeIcon from './NodeIcon';
+import SelectionDetails from './SelectionDetails';
 import Thumbnail from './Thumbnail';
 
-// What the panel describes: an item and the folder it is in (null for the root).
-export type DetailsSubject = {
-	readonly node: NodeDto;
-	readonly location: NodeLocation | null;
-};
+// What the panel describes: an item and the folder it is in (null for the root), or several selected
+// items at once.
+export type DetailsSubject =
+	| { readonly kind: 'item'; readonly node: NodeDto; readonly location: NodeLocation | null }
+	| { readonly kind: 'selection'; readonly nodes: ReadonlyArray<NodeDto> };
 
 type DetailsPanelProps = {
 	readonly subject: DetailsSubject | null;
@@ -34,7 +36,12 @@ type DetailsPanelProps = {
 };
 
 type SubjectDetailsProps = {
-	readonly subject: DetailsSubject;
+	readonly subject: Extract<DetailsSubject, { kind: 'item' }>;
+	readonly actions: NodeActions;
+};
+
+type PanelContentProps = {
+	readonly subject: DetailsSubject | null;
 	readonly actions: NodeActions;
 };
 
@@ -47,8 +54,9 @@ const ICON_SIZE = 16;
 const PREVIEW_ICON_SIZE = 40;
 
 /**
- * Beside the list, what there is to know about one item: what it is, how big, where, when, and
- * whether it is shared, with the actions that change it. Focus moves to its heading as it opens.
+ * Beside the list, what there is to know about one item (what it is, how big, where, when, and
+ * whether it is shared, with the actions that change it) or, while several are selected, what they
+ * add up to. Focus moves to its heading as it opens.
  */
 export default function DetailsPanel({ subject, actions, onClose }: DetailsPanelProps): ReactElement {
 	const { t } = useTranslation();
@@ -76,9 +84,26 @@ export default function DetailsPanel({ subject, actions, onClose }: DetailsPanel
 				</h2>
 				<IconButton label={t('details.close')} icon={X} onClick={onClose} />
 			</div>
-			{subject === null ? <p className="details-hint">{t('details.emptyHint')}</p> : <SubjectDetails subject={subject} actions={actions} />}
+			<PanelContent subject={subject} actions={actions} />
 		</section>
 	);
+}
+
+function PanelContent({ subject, actions }: PanelContentProps): ReactElement {
+	const { t } = useTranslation();
+
+	if (subject === null) {
+		return <p className="details-hint">{t('details.emptyHint')}</p>;
+	}
+
+	switch (subject.kind) {
+		case 'item':
+			return <SubjectDetails subject={subject} actions={actions} />;
+		case 'selection':
+			return <SelectionDetails nodes={subject.nodes} />;
+		default:
+			return assertUnreachable(subject);
+	}
 }
 
 function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement {

@@ -148,6 +148,20 @@
 		},
 		"activity": "Activity",
 		"noActivity": "Nothing recorded yet.",
+		"selection": {
+			"files_one": "{{count}} file",
+			"files_other": "{{count}} files",
+			"folders_one": "{{count}} folder",
+			"folders_other": "{{count}} folders",
+			"size": "Size",
+			"kinds": "Kinds",
+			"kindCount": "{{kind}} ({{count}})",
+			"lastModified": "Last change",
+			"starredCount": "{{count}} of {{total}}",
+			"foldersNotCounted": "The size counts the selected files only, not what is inside the folders.",
+			"more_one": "and {{count}} more item",
+			"more_other": "and {{count}} more items"
+		},
 		"events": {
 			"created": "Created as “{{name}}”",
 			"renamed": "Renamed to “{{name}}”",

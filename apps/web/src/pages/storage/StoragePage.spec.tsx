@@ -127,6 +127,14 @@ describe('StoragePage', () => {
 		// The copies are in the largest files too, so they show selected there; the video is not.
 		expect(within(largest).getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'viagem.mp4' }) })).toHaveProperty('checked', false);
 		expect(within(largest).getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'contrato.pdf' }) })).toHaveProperty('checked', true);
+
+		await user.click(screen.getByRole('button', { name: i18n.t('details.toggle') }));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+
+		expect(within(panel).getByRole('heading', { name: i18n.t('bulk.selected', { count: 2 }) })).toBeDefined();
+		expect(within(panel).getByText(i18n.t('details.selection.files', { count: 2 }))).toBeDefined();
+		expect(within(panel).getByText('Contrato.pdf')).toBeDefined();
 	});
 
 	it('sends a copy to the trash from its menu, and the copies list empties', async () => {

@@ -14,10 +14,17 @@ export type DetailsSubjectInput = {
 };
 
 /**
- * What the details panel describes: the item picked from its menu, else the one selected item,
- * else the fallback. An item that left the page (moved, sent to the trash) falls back too.
+ * What the details panel describes: the item picked from its menu, else what is selected (one item,
+ * or a summary of several), else the fallback. An item that left the page (moved, sent to the
+ * trash) falls back too.
  */
 export function pickDetailsSubject(input: DetailsSubjectInput): DetailsSubject | null {
+	const isSeveralSelected = input.pickedId === null && input.selected.length > 1;
+
+	if (isSeveralSelected) {
+		return { kind: 'selection', nodes: input.selected };
+	}
+
 	const [onlySelected] = input.selected.length === 1 ? input.selected : [];
 	const targetId = input.pickedId ?? onlySelected?.id ?? null;
 	const target = targetId === null ? undefined : input.items.find((item) => item.node.id === targetId);
@@ -26,5 +33,5 @@ export function pickDetailsSubject(input: DetailsSubjectInput): DetailsSubject |
 		return input.fallback;
 	}
 
-	return { node: target.node, location: target.location };
+	return { kind: 'item', node: target.node, location: target.location };
 }

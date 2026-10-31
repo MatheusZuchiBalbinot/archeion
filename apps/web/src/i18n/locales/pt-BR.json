@@ -148,6 +148,20 @@
 		},
 		"activity": "Atividade",
 		"noActivity": "Nada registrado ainda.",
+		"selection": {
+			"files_one": "{{count}} arquivo",
+			"files_other": "{{count}} arquivos",
+			"folders_one": "{{count}} pasta",
+			"folders_other": "{{count}} pastas",
+			"size": "Tamanho",
+			"kinds": "Tipos",
+			"kindCount": "{{kind}} ({{count}})",
+			"lastModified": "Última mudança",
+			"starredCount": "{{count}} de {{total}}",
+			"foldersNotCounted": "O tamanho conta só os arquivos selecionados, não o que há dentro das pastas.",
+			"more_one": "e mais {{count}} item",
+			"more_other": "e mais {{count}} itens"
+		},
 		"events": {
 			"created": "Criado como “{{name}}”",
 			"renamed": "Renomeado para “{{name}}”",
