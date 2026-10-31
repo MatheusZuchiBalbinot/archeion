@@ -15,6 +15,7 @@ const SHORTCUTS = [
 	{ key: '/', action: 'search' },
 	{ key: 'N', action: 'newFolder' },
 	{ key: 'U', action: 'upload' },
+	{ key: 'Ctrl V', action: 'paste' },
 	{ key: '?', action: 'help' },
 ] as const;
 

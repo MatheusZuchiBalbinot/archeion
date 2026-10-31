@@ -155,6 +155,7 @@
 			"search": "Go to search",
 			"newFolder": "Create a folder",
 			"upload": "Upload files",
+			"paste": "Upload pasted files into the open folder",
 			"help": "See this list"
 		},
 		"listTitle": "In a list of items",
@@ -429,7 +430,8 @@
 		"cancel": "Cancel",
 		"cancelLabel": "Cancel the upload of {{name}}",
 		"retry": "Try again",
-		"retryLabel": "Try uploading {{name}} again"
+		"retryLabel": "Try uploading {{name}} again",
+		"pastedImage": "Pasted image"
 	},
 	"trash": {
 		"title": "Trash",

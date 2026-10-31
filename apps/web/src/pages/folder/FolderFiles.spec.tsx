@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillApiPath } from '@archeion/shared';
+import { API_PATHS, fillApiPath, startUploadRequestSchema } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/app/routes';
 import { ITEM_DRAG_TYPE } from '@/components/drive/dragContext';
@@ -129,6 +129,37 @@ describe('files in a folder', () => {
 		fireEvent.drop(table, { dataTransfer });
 
 		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'arrastado.pdf' }));
+	});
+
+	it('uploads a file pasted on the page, naming a clipboard image by when it was pasted', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const api = mockDrive();
+
+		renderRoute(ROUTES.home);
+		await screen.findByRole('table');
+
+		const screenshot = new File([Uint8Array.from([0x89, 0x50, 0x4e, 0x47])], 'image.png', { type: 'image/png' });
+
+		fireEvent.paste(document.body, { clipboardData: { files: [screenshot] } });
+
+		await vi.waitFor(() => expect(findRequest(api, 'POST', API_PATHS.uploads)).toBeDefined());
+
+		const { name } = startUploadRequestSchema.parse(findRequest(api, 'POST', API_PATHS.uploads)?.body);
+
+		expect(name).toMatch(new RegExp(`^${i18n.t('uploads.pastedImage')} \\d{4}-\\d{2}-\\d{2} \\d{2}\\.\\d{2}\\.\\d{2}\\.png$`));
+	});
+
+	it('leaves a paste into a field alone', async () => {
+		const api = mockDrive();
+
+		renderRoute(ROUTES.home);
+
+		const search = await screen.findByRole('searchbox', { name: i18n.t('search.label') });
+
+		fireEvent.paste(search, { clipboardData: { files: [pdfNamed('colado.pdf')] } });
+
+		expect(findRequest(api, 'POST', API_PATHS.uploads)).toBeUndefined();
 	});
 
 	it('asks what to do when the name is taken, and sends the file again with the choice', async () => {

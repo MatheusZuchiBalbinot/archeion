@@ -155,6 +155,7 @@
 			"search": "Ir para a busca",
 			"newFolder": "Criar uma pasta",
 			"upload": "Enviar arquivos",
+			"paste": "Enviar os arquivos colados para a pasta aberta",
 			"help": "Ver esta lista"
 		},
 		"listTitle": "Na lista de itens",
@@ -429,7 +430,8 @@
 		"cancel": "Cancelar",
 		"cancelLabel": "Cancelar o envio de {{name}}",
 		"retry": "Tentar de novo",
-		"retryLabel": "Tentar enviar {{name}} de novo"
+		"retryLabel": "Tentar enviar {{name}} de novo",
+		"pastedImage": "Imagem colada"
 	},
 	"trash": {
 		"title": "Lixeira",

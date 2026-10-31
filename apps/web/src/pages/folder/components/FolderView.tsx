@@ -30,6 +30,7 @@ import { useFolderChildren, type FolderChildren } from '@/hooks/useFolderChildre
 import { useFolderPath, type FolderPathState } from '@/hooks/useFolderPath';
 
 import { useFileDrop } from '../hooks/useFileDrop';
+import { useFilePaste } from '../hooks/useFilePaste';
 import FolderBreadcrumbs from './FolderBreadcrumbs';
 import QuickAccess from './QuickAccess';
 
@@ -66,6 +67,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const folderSubject = path.status === 'ready' ? { node: path.folder, location: parentLocationOf(path.items) } : null;
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items, fallback: folderSubject });
 
+	useFilePaste({ folderId, folderName: title });
 	useDocumentTitle(isRoot || path.status === 'ready' ? title : null);
 	useEscapeKey(details.isOpen && dialog === null, details.close);
 
