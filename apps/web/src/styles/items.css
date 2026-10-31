@@ -40,7 +40,7 @@
 }
 
 .node-table .column-numeric {
-	width: 9rem;
+	width: 7.5rem;
 	color: var(--faint);
 	font-size: var(--text-xs);
 	font-variant-numeric: tabular-nums;
@@ -305,6 +305,12 @@
 .loading-rows,
 .tile-skeleton {
 	animation: skeleton-reveal var(--duration-base) var(--ease-out) 200ms both;
+}
+
+/* A table that cannot shrink to its column (the details panel open on a narrow window) scrolls
+   inside its card instead of running under the panel. */
+.items-view > .card {
+	overflow-x: auto;
 }
 
 /* The items fade in as they arrive; a list being replaced (new order or filter) stays, dimmed,

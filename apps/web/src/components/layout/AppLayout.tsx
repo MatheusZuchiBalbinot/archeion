@@ -54,7 +54,7 @@ export default function AppLayout(): ReactElement {
 						<BrandMark />
 						<span className="brand-name">{t('app.name')}</span>
 					</Link>
-					{/* Under the brand, outside the part that scrolls: always one click, "/" or "N" away. */}
+					{/* Under the brand, near the top however long the folders get: one click, "/" or "N" away. */}
 					{user !== null && (
 						<>
 							<SearchForm key={searchFormKey} />

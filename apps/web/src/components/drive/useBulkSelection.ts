@@ -15,6 +15,8 @@ export type BulkSelectionInput = {
 
 export type BulkSelection = {
 	readonly selection: Selection;
+	// For a page of several lists: the same selection, with "select all" kept to one list.
+	readonly within: (scope: ReadonlyArray<NodeDto>) => Selection;
 	readonly selected: ReadonlyArray<NodeDto>;
 	// What the bar needs, or null while nothing is selected and the bar stays hidden.
 	readonly bulkBar: BulkBarProps | null;
@@ -25,7 +27,7 @@ export type BulkSelection = {
  * across folders. Escape clears the selection.
  */
 export function useBulkSelection({ nodes, isDialogOpen, onMove }: BulkSelectionInput): BulkSelection {
-	const { selection, selected, clear } = useSelection(nodes);
+	const { selection, within, selected, clear } = useSelection(nodes);
 	const bulkActions = useBulkActions();
 	const hasSelection = selected.length > 0;
 
@@ -42,11 +44,12 @@ export function useBulkSelection({ nodes, isDialogOpen, onMove }: BulkSelectionI
 	}
 
 	if (!hasSelection) {
-		return { selection, selected, bulkBar: null };
+		return { selection, within, selected, bulkBar: null };
 	}
 
 	return {
 		selection,
+		within,
 		selected,
 		bulkBar: { selected, onStar: () => void starSelected(), onMove: () => onMove(selected), onTrash: () => void trashSelected(), onClear: clear },
 	};

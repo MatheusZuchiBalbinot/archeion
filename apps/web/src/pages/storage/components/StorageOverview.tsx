@@ -24,7 +24,7 @@ type StatTileProps = {
 	readonly label: string;
 };
 
-const TILE_ICON_SIZE = 20;
+const TILE_ICON_SIZE = 17;
 const MAX_PERCENT_DIGITS = 0;
 
 /**
@@ -81,7 +81,7 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 					)}
 				</div>
 			</section>
-			<ul className="storage-stats">
+			<ul className="card storage-stats">
 				<StatTile
 					icon={Files}
 					tone="primary"
@@ -103,7 +103,7 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 
 function StatTile({ icon: Icon, tone, value, label }: StatTileProps): ReactElement {
 	return (
-		<li className="card storage-stat" data-tone={tone}>
+		<li className="storage-stat" data-tone={tone}>
 			<span className="storage-stat-icon" aria-hidden="true">
 				<Icon size={TILE_ICON_SIZE} />
 			</span>

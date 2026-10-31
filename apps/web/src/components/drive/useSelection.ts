@@ -20,6 +20,9 @@ export type Selection = {
 
 export type SelectionControls = {
 	readonly selection: Selection;
+	// The same selection, with "select all" and shift-click runs kept to some of the items: a page
+	// of several lists gives each its own.
+	readonly within: (scope: ReadonlyArray<NodeDto>) => Selection;
 	// Only items still listed: one that moved away or went to the trash leaves the selection on its own.
 	readonly selected: ReadonlyArray<NodeDto>;
 	readonly clear: () => void;
@@ -47,11 +50,15 @@ export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 	}
 
 	function onSelectRange(node: NodeDto): void {
+		selectRangeIn(items, node);
+	}
+
+	function selectRangeIn(order: ReadonlyArray<NodeDto>, node: NodeDto): void {
 		const run =
 			anchorId === null
 				? []
 				: idsBetween(
-						items.map((item) => item.id),
+						order.map((item) => item.id),
 						anchorId,
 						node.id,
 					);
@@ -75,8 +82,42 @@ export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 		setSelectedIds(new Set(items.map((item) => item.id)));
 	}
 
+	function isSelected(nodeId: string): boolean {
+		return selectedIds.has(nodeId);
+	}
+
+	function within(scope: ReadonlyArray<NodeDto>): Selection {
+		const scopeIds = new Set<string>(scope.map((item) => item.id));
+		const scopeState = stateOf(scope.filter((item) => selectedIds.has(item.id)).length, scope.length);
+
+		function selectScope(): void {
+			setSelectedIds(new Set([...selectedIds, ...scopeIds]));
+		}
+
+		function toggleScope(): void {
+			if (scopeState !== 'all') {
+				selectScope();
+
+				return;
+			}
+
+			setSelectedIds(new Set([...selectedIds].filter((id) => !scopeIds.has(id))));
+		}
+
+		return {
+			isSelected,
+			selected,
+			onToggle,
+			onSelectRange: (node) => selectRangeIn(scope, node),
+			allState: scopeState,
+			onToggleAll: toggleScope,
+			onSelectAll: selectScope,
+		};
+	}
+
 	return {
-		selection: { isSelected: (nodeId) => selectedIds.has(nodeId), selected, onToggle, onSelectRange, allState, onToggleAll, onSelectAll },
+		selection: { isSelected, selected, onToggle, onSelectRange, allState, onToggleAll, onSelectAll },
+		within,
 		selected,
 		clear: () => setSelectedIds(new Set()),
 	};

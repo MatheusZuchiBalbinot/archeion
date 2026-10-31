@@ -175,6 +175,11 @@
 	display: none;
 }
 
+/* The quick link and star make room too: both are in the row's menu and in the panel itself. */
+.page-body[data-details] .row-quick {
+	display: none;
+}
+
 .activity-list {
 	display: grid;
 	gap: 0.5rem;

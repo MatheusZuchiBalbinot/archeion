@@ -111,6 +111,24 @@ describe('StoragePage', () => {
 		);
 	});
 
+	it('selects files in any list, with each list’s "select all" kept to its own files', async () => {
+		mockApi(storageRoutes());
+		renderRoute(ROUTES.storage);
+
+		const user = userEvent.setup();
+		const copies = await screen.findByRole('region', { name: i18n.t('storagePage.duplicates.title') });
+
+		await user.click(within(copies).getByRole('checkbox', { name: i18n.t('bulk.selectAll') }));
+
+		expect(await screen.findByText(i18n.t('bulk.selected', { count: 2 }))).toBeDefined();
+
+		const largest = screen.getByRole('region', { name: i18n.t('storagePage.largest.title') });
+
+		// The copies are in the largest files too, so they show selected there; the video is not.
+		expect(within(largest).getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'viagem.mp4' }) })).toHaveProperty('checked', false);
+		expect(within(largest).getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'contrato.pdf' }) })).toHaveProperty('checked', true);
+	});
+
 	it('sends a copy to the trash from its menu, and the copies list empties', async () => {
 		const api = mockApi(storageRoutes());
 

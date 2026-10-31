@@ -1,12 +1,17 @@
 /* Dialog: a quiet card. The title and the content on the card's own color, the actions in a footer
    strip of their own, so the eye finds the way out without the buttons crowding the fields. */
 
+/* Taller than the window, the dialog scrolls up and down only: the footer reaches the card's edges,
+   and a scrollbar that takes room from the content would otherwise push it sideways too. */
 .dialog {
 	--dialog-padding: 1.375rem;
 
 	width: min(var(--dialog-width), calc(100vw - 2rem));
 	max-height: calc(100svh - 2rem);
 	padding: var(--dialog-padding);
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-xl);
 	background: var(--surface);
@@ -60,8 +65,13 @@
 	margin-top: 0.75rem;
 }
 
-/* Always the dialog's last block: it reaches the card's edges as a footer. */
+/* Always the dialog's last block: it reaches the card's edges as a footer, and stays at the foot of
+   a dialog that scrolls, so the way out is never below the fold. */
 .dialog-actions {
+	position: sticky;
+	/* Held against the card's edge, over the padding a stuck footer would otherwise leave below it. */
+	bottom: calc(-1 * var(--dialog-padding));
+	z-index: 2;
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: flex-end;
@@ -80,7 +90,8 @@
 .dialog-list {
 	display: grid;
 	gap: 0.125rem;
-	max-height: 16rem;
+	/* Shorter in a short window, so the dialog around it rarely has to scroll as well. */
+	max-height: min(16rem, 35svh);
 	margin: 0.75rem 0 0;
 	padding: 0.25rem;
 	overflow-y: auto;
@@ -101,6 +112,10 @@
 
 .dialog-list .button-quiet {
 	justify-content: flex-start;
+}
+
+.dialog-list + .button {
+	margin-top: 0.625rem;
 }
 
 .folder-choice {

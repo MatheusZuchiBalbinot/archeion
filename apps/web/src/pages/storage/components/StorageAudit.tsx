@@ -6,8 +6,8 @@ import { useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes';
 import { useAssistant } from '@/components/assistant/assistantContext';
 
-const ICON_SIZE = 18;
-const BADGE_ICON_SIZE = 22;
+const ICON_SIZE = 16;
+const BADGE_ICON_SIZE = 18;
 
 /**
  * Hands the storage to the assistant: it reads the same figures through its tools and suggests a

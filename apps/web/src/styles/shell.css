@@ -14,6 +14,9 @@
 	background: radial-gradient(circle at 74% -10%, var(--shell-glow), transparent 28%), var(--bg);
 }
 
+/* The whole column scrolls as one when the window is too short for it, with a thin bar to say so;
+   a box that scrolled inside it would hide links under "New" without a sign, and keep the wheel
+   from reaching the page. */
 .sidebar {
 	position: sticky;
 	top: 0;
@@ -21,8 +24,10 @@
 	flex-direction: column;
 	height: 100svh;
 	padding-top: 1.25rem;
+	overflow-y: auto;
 	border-right: 1px solid var(--border);
 	background: var(--chrome);
+	scrollbar-width: thin;
 }
 
 .brand {
@@ -51,10 +56,9 @@
 	line-height: 1.2;
 }
 
+/* Fills the room left, so the storage card and the account sit at the foot of a tall window. */
 .sidebar-nav {
-	flex: 1;
-	min-height: 0;
-	overflow-y: auto;
+	flex: 1 0 auto;
 }
 
 .main-nav {
@@ -733,6 +737,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		height: auto;
+		overflow-y: visible;
 		border-right: 0;
 		border-bottom: 1px solid var(--border);
 	}
