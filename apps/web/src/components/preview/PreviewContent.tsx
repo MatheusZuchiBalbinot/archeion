@@ -8,12 +8,14 @@ import NodeIcon from '@/components/drive/NodeIcon';
 import { parseCsv } from '@/domain/preview/csv';
 import { parseMarkdown } from '@/domain/preview/markdown';
 import { previewKindOf } from '@/domain/preview/previewKind';
+import { textLinesOf } from '@/domain/preview/textLines';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { formatBytes } from '@/lib/formatBytes';
 
 import CsvView from './CsvView';
 import MarkdownView from './MarkdownView';
 import type { PreviewSource } from './previewSource';
+import TextView from './TextView';
 import { TEXT_PREVIEW_MAX_BYTES, useFileBlob, useFileText, useFileUrl, type FileContent } from './useFileContent';
 
 type PreviewProps = {
@@ -36,6 +38,8 @@ const PDF_VIEWER_OPTIONS = '#toolbar=0&navpanes=0&view=FitH';
 const PDF_PREVIEW_MAX_BYTES = 30_000_000;
 // A look at a table, not the whole sheet.
 const CSV_PREVIEW_ROWS = 300;
+// A look at the text, not the whole of a long log: past this, the download has the rest.
+const TEXT_PREVIEW_LINES = 5000;
 const ICON_SIZE = 18;
 const NO_PREVIEW_ICON_SIZE = 40;
 
@@ -112,7 +116,7 @@ function TextPreview({ source, onDownload }: PreviewProps): ReactElement {
 
 	return (
 		<div className="preview-stage preview-stage-document">
-			<pre className="preview-text">{content.content}</pre>
+			<TextView text={textLinesOf(content.content, TEXT_PREVIEW_LINES)} />
 		</div>
 	);
 }

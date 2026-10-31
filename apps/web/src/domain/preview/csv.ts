@@ -105,3 +105,21 @@ function readRecords(text: string, delimiter: Delimiter, limit: number): Readonl
 
 	return records;
 }
+
+// A number as people write it in a sheet: an optional sign and currency, digits grouped by dots,
+// commas or spaces, a decimal part, and an optional percent sign ("-412,37", "R$ 8.500,00", "12%").
+const NUMBER_CELL = /^[-+]?(?:R\$\s?|\$\s?|€\s?)?(?:\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,]\d+)?%?$/;
+
+/**
+ * For each column, whether every filled cell holds a number: such a column lines up on the right,
+ * as a spreadsheet shows it. An empty column is not a number column.
+ */
+export function numericColumnsOf(table: CsvTable): ReadonlyArray<boolean> {
+	return table.header.map((_, column) => isNumericColumn(table.rows, column));
+}
+
+function isNumericColumn(rows: ReadonlyArray<ReadonlyArray<string>>, column: number): boolean {
+	const filled = rows.map((row) => (row[column] ?? '').trim()).filter((cell) => cell !== '');
+
+	return filled.length > 0 && filled.every((cell) => NUMBER_CELL.test(cell));
+}

@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { parseCsv } from './csv';
+import { numericColumnsOf, parseCsv } from './csv';
 
 describe('parseCsv', () => {
 	it('reads a header and rows separated by commas', () => {
@@ -48,5 +48,22 @@ describe('parseCsv', () => {
 				expect([table.header, ...table.rows]).toEqual(square);
 			}),
 		);
+	});
+});
+
+describe('numericColumnsOf', () => {
+	it('marks the columns whose filled cells are all numbers, as Brazilian and English sheets write them', () => {
+		const table = parseCsv(
+			'Data;Descrição;Valor;Taxa;Vazia\n03/10/2026;Mercado;-412,37;12%;\n05/10/2026;Salário;R$ 8.500,00;;\n06/10/2026;Livro;1,234.50;3.5%;\n',
+			10,
+		);
+
+		expect(numericColumnsOf(table)).toEqual([false, false, true, true, false]);
+	});
+
+	it('does not take a column with a single word among the numbers', () => {
+		const table = parseCsv('n\n1\ndois\n3\n', 10);
+
+		expect(numericColumnsOf(table)).toEqual([false]);
 	});
 });

@@ -628,7 +628,7 @@ describe('files in a folder', () => {
 		expect(screen.queryByRole('dialog', { name: 'lista.txt' })).toBeNull();
 	});
 
-	it('shows a CSV file as a table', async () => {
+	it('shows a CSV file as a numbered table, its size above and its numbers to the right', async () => {
 		const sheet = file('01900000-0000-7000-8000-000000000044', ROOT_FOLDER_ID, 'gastos.csv', 32);
 		const routes = {
 			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: sheet.id })}`]: () =>
@@ -646,7 +646,10 @@ describe('files in a folder', () => {
 		const table = await within(screen.getByRole('dialog', { name: 'gastos.csv' })).findByRole('table', { name: 'gastos.csv' });
 
 		expect(within(table).getByRole('columnheader', { name: 'valor' })).toBeDefined();
-		expect(within(table).getByRole('cell', { name: '120,50' })).toBeDefined();
+		expect(within(table).getByRole('cell', { name: '120,50' }).hasAttribute('data-numeric')).toBe(true);
+		expect(within(table).getByRole('cell', { name: 'out' }).hasAttribute('data-numeric')).toBe(false);
+		expect(within(table).getByRole('rowheader', { name: '1' })).toBeDefined();
+		expect(screen.getByText(`${i18n.t('preview.rows', { count: 1 })} · ${i18n.t('preview.columns', { count: 2 })}`)).toBeDefined();
 	});
 
 	it('offers the download when the preview cannot read the file', async () => {
