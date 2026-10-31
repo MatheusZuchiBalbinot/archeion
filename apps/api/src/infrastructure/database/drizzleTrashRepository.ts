@@ -101,6 +101,10 @@ export async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: 
 		update share_links set revoked_at = now()
 		where revoked_at is null and node_id in (select id from nodes where deleted_batch_id = ${batchId})
 	`);
+	await executor.execute(sql`
+		update upload_links set revoked_at = now()
+		where revoked_at is null and folder_id in (select id from nodes where deleted_batch_id = ${batchId})
+	`);
 
 	return batchId;
 }

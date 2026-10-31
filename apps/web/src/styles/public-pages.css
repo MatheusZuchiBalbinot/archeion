@@ -320,3 +320,116 @@
 	display: grid;
 	height: min(70svh, 44rem);
 }
+
+/* Upload link: the folder's name over a place to drop files, then each file and how it went. */
+.link-upload-page {
+	display: grid;
+	gap: 1.5rem;
+	width: min(40rem, 100%);
+}
+
+.link-uploader {
+	display: grid;
+	gap: 1rem;
+}
+
+.link-uploader .field label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.link-drop {
+	display: grid;
+	justify-items: center;
+	gap: 0.5rem;
+	padding: 2.25rem 1.5rem;
+	border: 1.5px dashed var(--border-control);
+	border-radius: var(--radius-xl);
+	background: var(--surface);
+	text-align: center;
+	transition:
+		border-color var(--duration-base) var(--ease-out),
+		background-color var(--duration-base) var(--ease-out),
+		transform var(--duration-slow) var(--ease-spring);
+}
+
+.link-drop[data-dragging] {
+	border-color: var(--primary);
+	background: color-mix(in oklch, var(--primary) 8%, var(--surface));
+	transform: scale(1.01);
+}
+
+.link-drop-icon {
+	display: grid;
+	place-items: center;
+	width: 3.5rem;
+	height: 3.5rem;
+	border-radius: var(--radius-lg);
+	background: var(--primary-soft);
+	color: var(--primary-on-soft);
+}
+
+.link-drop-title {
+	font-weight: 600;
+}
+
+.link-drop-hint,
+.link-uploader-summary {
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
+.link-sends {
+	display: grid;
+	gap: 0.375rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.link-send {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+	padding: 0.625rem 0.875rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--surface);
+	font-size: var(--text-sm);
+	animation: enter-rise var(--duration-base) var(--ease-out);
+}
+
+.link-send-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.link-send-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: var(--muted);
+}
+
+.link-send-done {
+	color: var(--success);
+}
+
+.link-send-failed {
+	color: var(--danger);
+}
+
+.spin {
+	animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}

@@ -1,0 +1,67 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { z } from 'zod';
+
+import {
+	API_PATHS,
+	publicUploadCompletedSchema,
+	publicUploadLinkSchema,
+	publicUploadStartRequestSchema,
+	uploadLinkTokenParamsSchema,
+	uploadLinkUploadParamsSchema,
+	uploadTicketSchema,
+	type PublicUploadLink,
+	type UploadTicket,
+} from '@archeion/shared';
+
+import type { LinkUploads } from '../../../application/uploadLinks/linkUploads';
+import { RATE_LIMITS } from '../rateLimits';
+
+export type PublicUploadLinkRoutesOptions = {
+	readonly linkUploads: LinkUploads;
+};
+
+type TokenRoute = { Params: z.output<typeof uploadLinkTokenParamsSchema> };
+type StartRoute = TokenRoute & { Body: z.output<typeof publicUploadStartRequestSchema> };
+type CompleteRoute = { Params: z.output<typeof uploadLinkUploadParamsSchema> };
+
+const HTTP_CREATED = 201;
+
+/**
+ * Sending files through an upload link, without a session: what the link is for, then the two
+ * halves of each upload. Any failure but a wrong password is the same 404, the limiters count per
+ * IP, and the logs carry the route template, never the token.
+ */
+export async function publicUploadLinkRoutes(app: FastifyInstance, options: PublicUploadLinkRoutesOptions): Promise<void> {
+	const resolveSchema = { params: uploadLinkTokenParamsSchema, response: { 200: publicUploadLinkSchema } };
+	const startSchema = { params: uploadLinkTokenParamsSchema, body: publicUploadStartRequestSchema, response: { [HTTP_CREATED]: uploadTicketSchema } };
+	const completeSchema = { params: uploadLinkUploadParamsSchema, response: { 200: publicUploadCompletedSchema } };
+	const uploadLimit = { rateLimit: RATE_LIMITS.publicUpload };
+
+	app.get<TokenRoute>(API_PATHS.publicUploadLink, { schema: resolveSchema, config: { rateLimit: RATE_LIMITS.publicShare } }, handleResolve);
+	app.post<StartRoute>(API_PATHS.publicUploadLinkUploads, { schema: startSchema, config: uploadLimit }, handleStart);
+	app.post<CompleteRoute>(API_PATHS.publicUploadLinkComplete, { schema: completeSchema, config: uploadLimit }, handleComplete);
+
+	async function handleResolve(request: FastifyRequest<TokenRoute>): Promise<PublicUploadLink> {
+		const link = await options.linkUploads.resolve(request.params.token);
+
+		return {
+			folderName: link.folderName,
+			requiresPassword: link.requiresPassword,
+			filesLeft: link.filesLeft,
+			expiresAt: link.expiresAt.toISOString(),
+		};
+	}
+
+	async function handleStart(request: FastifyRequest<StartRoute>, reply: FastifyReply): Promise<UploadTicket> {
+		const { name, sizeBytes, password } = request.body;
+		const ticket = await options.linkUploads.start({ token: request.params.token, password, name, sizeBytes });
+
+		reply.code(HTTP_CREATED);
+
+		return { uploadId: ticket.uploadId, name: ticket.name, url: ticket.url, fields: ticket.fields, expiresAt: ticket.expiresAt.toISOString() };
+	}
+
+	async function handleComplete(request: FastifyRequest<CompleteRoute>): Promise<{ name: string }> {
+		return options.linkUploads.complete({ token: request.params.token, uploadId: request.params.uploadId });
+	}
+}

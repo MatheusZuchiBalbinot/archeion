@@ -361,6 +361,39 @@ describe('files in a folder', () => {
 		expect(findRequest(api, 'DELETE', deletePath)).toBeDefined();
 	});
 
+	it('makes a link for someone to send files into a folder, shown once', async () => {
+		const linkPath = fillApiPath(API_PATHS.folderUploadLinks, { folderId: WORK.id });
+		const created = {
+			link: {
+				id: '01900000-0000-7000-8000-0000000000b1',
+				folderId: WORK.id,
+				createdAt: '2026-10-31T12:00:00.000Z',
+				expiresAt: '2026-11-07T12:00:00.000Z',
+				hasPassword: false,
+				maxFiles: 500,
+				filesReceived: 0,
+			},
+			token: 'b'.repeat(43),
+		};
+		const routes: MockRoutes = { [`GET ${linkPath}`]: () => okResponse({ items: [] }), [`POST ${linkPath}`]: () => okResponse(created) };
+		const api = mockDrive({ extraRoutes: routes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Trabalho', i18n.t('uploadLinks.action'));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('uploadLinks.dialog.title', { name: 'Trabalho' }) });
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+
+		expect((await within(dialog).findByRole('textbox', { name: i18n.t('shares.dialog.newLinkLabel') })).getAttribute('value')).toContain(
+			`/u/${created.token}`,
+		);
+		expect(findRequest(api, 'POST', linkPath)?.body).toMatchObject({ maxFiles: null, password: null });
+	});
+
 	it('describes the folder on screen when nothing is selected', async () => {
 		mockDrive();
 		renderRoute(folderRoute(WORK.id));

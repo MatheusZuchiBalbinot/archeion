@@ -668,6 +668,56 @@
 			"confirm": "Revoke link"
 		}
 	},
+	"uploadLinks": {
+		"action": "Request files",
+		"dialog": {
+			"title": "Request files for “{{name}}”",
+			"lead": "Whoever gets the link sends files straight into this folder, without an account and without seeing anything else in it. Nothing already here is replaced.",
+			"limitLabel": "Takes up to",
+			"none": "No active link for this folder.",
+			"received_one": "{{count}} of {{limit}} file received",
+			"received_other": "{{count}} of {{limit}} files received"
+		},
+		"limit": {
+			"none": "500 files",
+			"one": "1 file",
+			"ten": "10 files",
+			"fifty": "50 files",
+			"hundred": "100 files"
+		},
+		"errors": {
+			"limitReached": "This folder already has as many active upload links as it may."
+		},
+		"revokeText": "The upload link for “{{name}}” (valid until {{date}}) stops working for good.",
+		"public": {
+			"title": "Send files",
+			"eyebrow": "File request",
+			"heading": "Send files to “{{name}}”",
+			"description": "Whoever sent you this link receives what you send here. You see nothing beyond this page.",
+			"until": "The link is valid until {{date}}.",
+			"passwordLabel": "Link password",
+			"dropTitle": "Drop the files here",
+			"dropHint_one": "{{count}} more file fits, up to 100 MB.",
+			"dropHint_other": "{{count}} more files fit, up to 100 MB each.",
+			"choose": "Choose files",
+			"summary": "{{count}} of {{total}} sent",
+			"waiting": "Waiting",
+			"sending": "Sending, {{percent}}%",
+			"done": "Sent",
+			"doneAs": "Sent as “{{name}}”",
+			"retry": "Try again",
+			"unavailableHeading": "This upload link is not available",
+			"unavailable": "It may have expired, been revoked or already received all its files. Ask whoever sent it for a new one.",
+			"errors": {
+				"password": "Wrong password. Fix it above and try again.",
+				"gone": "The link no longer takes files.",
+				"type": "This file type is not accepted, or the content does not match its extension.",
+				"size": "The file is empty or larger than 100 MB.",
+				"full": "The person who asked has no space left.",
+				"generic": "Could not send."
+			}
+		}
+	},
 	"toast": {
 		"dismiss": "Dismiss",
 		"undo": "Undo",

@@ -1,4 +1,4 @@
-import { FolderOpen, Info } from 'lucide-react';
+import { FolderOpen, Inbox, Info } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -114,6 +114,9 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 					<div className="page-actions">
 						<SortSelect />
 						<ViewModeToggle />
+						{path.status === 'ready' && (
+							<IconButton label={t('uploadLinks.action')} icon={Inbox} onClick={() => setDialog({ type: 'requestFiles', folder: path.folder })} />
+						)}
 						<IconButton label={t('details.title')} icon={Info} isPressed={details.isOpen} onClick={details.toggle} />
 					</div>
 				)}

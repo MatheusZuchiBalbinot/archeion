@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { Download, FolderInput, Info, Link2, Palette, PencilLine, Star, StarOff, Trash2 } from 'lucide-react';
+import { Download, FolderInput, Inbox, Info, Link2, Palette, PencilLine, Star, StarOff, Trash2 } from 'lucide-react';
 
 import type { FileDto, FolderDto, NodeDto } from '@archeion/shared';
 
@@ -16,6 +16,8 @@ export type NodeActions = {
 	// Opening a file: an image shows in the viewer, anything else downloads.
 	readonly onOpen: (file: FileDto) => void;
 	readonly onPickColor: (folder: FolderDto) => void;
+	// A link for someone without an account to send files into the folder.
+	readonly onRequestFiles: (folder: FolderDto) => void;
 };
 
 /**
@@ -36,8 +38,9 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 
 	if (node.kind === 'folder') {
 		const color: MenuItem = { key: 'color', label: t('folderColor.action'), icon: Palette, onSelect: () => actions.onPickColor(node) };
+		const requestFiles: MenuItem = { key: 'requestFiles', label: t('uploadLinks.action'), icon: Inbox, onSelect: () => actions.onRequestFiles(node) };
 
-		return [details, color, ...changes];
+		return [details, requestFiles, color, ...changes];
 	}
 
 	return [

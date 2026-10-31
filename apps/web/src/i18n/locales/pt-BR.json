@@ -668,6 +668,56 @@
 			"confirm": "Revogar link"
 		}
 	},
+	"uploadLinks": {
+		"action": "Pedir arquivos",
+		"dialog": {
+			"title": "Pedir arquivos para “{{name}}”",
+			"lead": "Quem receber o link envia arquivos direto para esta pasta, sem conta e sem ver mais nada dela. Nada que já está aqui é substituído.",
+			"limitLabel": "Recebe até",
+			"none": "Nenhum link ativo para esta pasta.",
+			"received_one": "{{count}} de {{limit}} arquivo recebido",
+			"received_other": "{{count}} de {{limit}} arquivos recebidos"
+		},
+		"limit": {
+			"none": "500 arquivos",
+			"one": "1 arquivo",
+			"ten": "10 arquivos",
+			"fifty": "50 arquivos",
+			"hundred": "100 arquivos"
+		},
+		"errors": {
+			"limitReached": "Esta pasta já tem o máximo de links de envio ativos."
+		},
+		"revokeText": "O link de envio para “{{name}}” (válido até {{date}}) deixa de funcionar para sempre.",
+		"public": {
+			"title": "Enviar arquivos",
+			"eyebrow": "Pedido de arquivos",
+			"heading": "Envie arquivos para “{{name}}”",
+			"description": "Quem te mandou este link recebe o que você enviar aqui. Você não vê nada além desta página.",
+			"until": "O link vale até {{date}}.",
+			"passwordLabel": "Senha do link",
+			"dropTitle": "Solte os arquivos aqui",
+			"dropHint_one": "Ainda cabe {{count}} arquivo, de até 100 MB.",
+			"dropHint_other": "Ainda cabem {{count}} arquivos, de até 100 MB cada.",
+			"choose": "Escolher arquivos",
+			"summary": "{{count}} de {{total}} enviados",
+			"waiting": "Na fila",
+			"sending": "Enviando, {{percent}}%",
+			"done": "Enviado",
+			"doneAs": "Enviado como “{{name}}”",
+			"retry": "Tentar de novo",
+			"unavailableHeading": "Este link de envio não está disponível",
+			"unavailable": "Ele pode ter expirado, sido revogado ou já ter recebido todos os arquivos. Peça um novo link a quem te mandou.",
+			"errors": {
+				"password": "Senha incorreta. Corrija acima e tente de novo.",
+				"gone": "O link deixou de aceitar arquivos.",
+				"type": "Este tipo de arquivo não é aceito, ou o conteúdo não corresponde à extensão.",
+				"size": "O arquivo está vazio ou passa de 100 MB.",
+				"full": "Não há mais espaço no drive de quem pediu.",
+				"generic": "Não foi possível enviar."
+			}
+		}
+	},
 	"toast": {
 		"dismiss": "Fechar",
 		"undo": "Desfazer",

@@ -138,6 +138,8 @@ export const auditAction = pgEnum('audit_action', [
 	'trash_emptied',
 	'share_link_created',
 	'share_link_revoked',
+	'upload_link_created',
+	'upload_link_revoked',
 ]);
 
 // A link that lets anyone holding the token download one file until it expires or is revoked.
@@ -308,4 +310,36 @@ export const fileContents = pgTable(
 		indexedAt: timestampColumn('indexed_at'),
 	},
 	(table) => [index('file_contents_search_idx').using('gin', table.search), index('file_contents_owner_idx').on(table.ownerId)],
+);
+
+/**
+ * A link that lets anyone holding the token send files into one folder, without seeing it. Only the
+ * SHA-256 of the token is kept. CASCADE: a folder deleted for good takes its links along; trashing
+ * it revokes them first.
+ */
+export const uploadLinks = pgTable(
+	'upload_links',
+	{
+		id: primaryId(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		folderId: uuid('folder_id')
+			.notNull()
+			.references(() => nodes.id, { onDelete: 'cascade' }),
+		tokenHash: text('token_hash').notNull().unique(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		revokedAt: timestamp('revoked_at', { withTimezone: true }),
+		// Argon2id of the link's password (PHC string), or null for a link without one.
+		passwordHash: text('password_hash'),
+		// Every file started counts, sent or not: what keeps a link from taking more than it says.
+		maxFiles: integer('max_files').notNull(),
+		filesReceived: integer('files_received').notNull().default(0),
+		createdAt: timestampColumn('created_at'),
+	},
+	(table) => [
+		index('upload_links_folder_idx').on(table.folderId),
+		check('upload_links_max_files_positive', sql`${table.maxFiles} > 0`),
+		check('upload_links_files_within_limit', sql`${table.filesReceived} >= 0 and ${table.filesReceived} <= ${table.maxFiles}`),
+	],
 );

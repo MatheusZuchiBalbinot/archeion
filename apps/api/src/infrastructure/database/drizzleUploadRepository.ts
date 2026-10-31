@@ -61,6 +61,7 @@ const MAX_SUFFIX_ATTEMPTS = 1000;
 
 type PendingRow = {
 	readonly id: string;
+	readonly parentId: string | null;
 	readonly name: string;
 	readonly sizeBytes: number | null;
 	readonly storageKey: string | null;
@@ -69,6 +70,7 @@ type PendingRow = {
 
 const pendingColumns = {
 	id: nodes.id,
+	parentId: nodes.parentId,
 	name: nodes.name,
 	sizeBytes: nodes.sizeBytes,
 	storageKey: nodes.storageKey,
@@ -180,7 +182,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 async function lockPending(executor: Executor, input: MarkReadyInput): Promise<LockedPending | null> {
 	const isOwnPending = and(eq(nodes.id, input.uploadId), eq(nodes.ownerId, input.ownerId), eq(nodes.status, 'pending'), isNull(nodes.deletedAt));
 	const [row] = await executor
-		.select({ ...pendingColumns, parentId: nodes.parentId, replacesId: nodes.replacesId })
+		.select({ ...pendingColumns, replacesId: nodes.replacesId })
 		.from(nodes)
 		.where(isOwnPending)
 		.for('update');
@@ -361,16 +363,17 @@ async function findHolder(executor: Executor, place: Place, name: string): Promi
 }
 
 function toPendingUpload(row: PendingRow): PendingUpload {
-	const { sizeBytes, storageKey, uploadExpiresAt } = row;
-	const isCompleteUpload = sizeBytes !== null && storageKey !== null && uploadExpiresAt !== null;
+	const { parentId, sizeBytes, storageKey, uploadExpiresAt } = row;
+	const isCompleteUpload = parentId !== null && sizeBytes !== null && storageKey !== null && uploadExpiresAt !== null;
 
 	if (!isCompleteUpload) {
-		throw new Error(`Upload ${row.id} lacks its size, storage key or expiry`);
+		throw new Error(`Upload ${row.id} lacks its folder, size, storage key or expiry`);
 	}
 
 	return {
 		status: 'pending',
 		id: toNodeId(row.id),
+		parentId: toNodeId(parentId),
 		name: row.name,
 		sizeBytes,
 		storageKey: storageKeySchema.parse(storageKey),

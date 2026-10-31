@@ -2,17 +2,32 @@ import { Link2 } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MIN_SHARE_PASSWORD_LENGTH, type CreateShareLinkRequest } from '@archeion/shared';
+import { MIN_SHARE_PASSWORD_LENGTH } from '@archeion/shared';
 
 import Select, { type SelectOption } from '@/components/ui/Select';
 
-type ShareLinkFormProps = {
-	readonly onCreate: (request: CreateShareLinkRequest) => Promise<void>;
+// One choice of the link's limit: how many times it may be opened, or how many files it takes.
+export type LinkLimitChoice = {
+	readonly key: string;
+	readonly label: string;
+	// Null for no limit of the link's own.
+	readonly value: number | null;
+};
+
+export type LinkFormValues = {
+	readonly expiresInSeconds: number;
+	readonly password: string | null;
+	readonly limit: number | null;
+};
+
+type LinkFormProps = {
+	readonly limitLabel: string;
+	// The first one is picked at the start.
+	readonly limits: ReadonlyArray<LinkLimitChoice>;
+	readonly onCreate: (values: LinkFormValues) => Promise<void>;
 };
 
 type ExpiryKey = (typeof EXPIRY_KEYS)[number];
-
-type LimitKey = (typeof LIMIT_KEYS)[number];
 
 const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
@@ -25,27 +40,24 @@ const EXPIRY_SECONDS: Readonly<Record<ExpiryKey, number>> = {
 	month: 30 * SECONDS_PER_DAY,
 };
 const DEFAULT_EXPIRY: ExpiryKey = 'week';
-// How many times the link may hand out the file; most links need no limit.
-const LIMIT_KEYS = ['none', 'one', 'five', 'ten', 'fifty'] as const;
-const LIMIT_ACCESSES: Readonly<Record<LimitKey, number | null>> = { none: null, one: 1, five: 5, ten: 10, fifty: 50 };
 const ICON_SIZE = 16;
 
 /**
- * The choices of a new link: how long it lasts, how many times it may be opened, and an optional
- * password. A password too short is said beside its field, before anything is sent.
+ * The choices of a new link, a share link or an upload link alike: how long it lasts, its limit,
+ * and an optional password. A password too short is said beside its field, before anything is sent.
  */
-export default function ShareLinkForm({ onCreate }: ShareLinkFormProps): ReactElement {
+export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps): ReactElement {
 	const { t } = useTranslation();
 	const expiryLabelId = useId();
 	const limitLabelId = useId();
 	const passwordId = useId();
 	const passwordHintId = useId();
 	const [expiry, setExpiry] = useState<ExpiryKey>(DEFAULT_EXPIRY);
-	const [limit, setLimit] = useState<LimitKey>('none');
+	const [limitKey, setLimitKey] = useState(limits[0]?.key ?? '');
 	const [password, setPassword] = useState('');
 	const [isPasswordShort, setIsPasswordShort] = useState(false);
 	const expiryOptions: ReadonlyArray<SelectOption<ExpiryKey>> = EXPIRY_KEYS.map((key) => ({ value: key, label: t(`shares.dialog.expiry.${key}`) }));
-	const limitOptions: ReadonlyArray<SelectOption<LimitKey>> = LIMIT_KEYS.map((key) => ({ value: key, label: t(`shares.dialog.limit.${key}`) }));
+	const limitOptions: ReadonlyArray<SelectOption<string>> = limits.map((choice) => ({ value: choice.key, label: choice.label }));
 
 	function handlePasswordChange(event: ChangeEvent<HTMLInputElement>): void {
 		setPassword(event.target.value);
@@ -63,13 +75,13 @@ export default function ShareLinkForm({ onCreate }: ShareLinkFormProps): ReactEl
 			return;
 		}
 
-		const request: CreateShareLinkRequest = {
+		const values: LinkFormValues = {
 			expiresInSeconds: EXPIRY_SECONDS[expiry],
 			password: password === '' ? null : password,
-			maxAccesses: LIMIT_ACCESSES[limit],
+			limit: limits.find((choice) => choice.key === limitKey)?.value ?? null,
 		};
 
-		await onCreate(request);
+		await onCreate(values);
 		setPassword('');
 	}
 
@@ -84,9 +96,9 @@ export default function ShareLinkForm({ onCreate }: ShareLinkFormProps): ReactEl
 				</div>
 				<div className="field">
 					<span id={limitLabelId} className="field-label">
-						{t('shares.dialog.limitLabel')}
+						{limitLabel}
 					</span>
-					<Select labelId={limitLabelId} value={limit} options={limitOptions} onChange={setLimit} />
+					<Select labelId={limitLabelId} value={limitKey} options={limitOptions} onChange={setLimitKey} />
 				</div>
 			</div>
 			<div className="field">

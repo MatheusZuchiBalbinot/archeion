@@ -1,0 +1,106 @@
+import { screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import i18n from 'i18next';
+import { describe, expect, it } from 'vitest';
+
+import { API_PATHS, fillApiPath, publicUploadStartRequestSchema } from '@archeion/shared';
+
+import { uploadLinkRoute } from '@/app/routes';
+import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
+import { installFakeStorage } from '@/test/fakeStorage';
+import { errorResponse, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';
+import { findRequest, STORAGE_URL, UPLOAD_ID } from '@/test/mockDrive';
+import { renderRoute } from '@/test/renderRoute';
+
+const TOKEN = 'a'.repeat(43);
+const STORAGE_ACCEPTED = 204;
+const LINK = { folderName: 'Documentos do contador', requiresPassword: true, filesLeft: 10, expiresAt: '2026-11-30T12:00:00.000Z' };
+const TICKET = { uploadId: UPLOAD_ID, name: 'recibo.pdf', url: STORAGE_URL, fields: { key: 'pending/x' }, expiresAt: '2026-10-31T12:00:00.000Z' };
+const START_PATH = fillApiPath(API_PATHS.publicUploadLinkUploads, { token: TOKEN });
+
+function linkRoutes(overrides: MockRoutes = {}): MockRoutes {
+	return {
+		[`GET ${API_PATHS.me}`]: () => errorResponse(401, 'unauthorized'),
+		[`GET ${fillApiPath(API_PATHS.publicUploadLink, { token: TOKEN })}`]: () => okResponse(LINK),
+		[`POST ${START_PATH}`]: () => okResponse(TICKET),
+		[`POST ${fillApiPath(API_PATHS.publicUploadLinkComplete, { token: TOKEN, uploadId: UPLOAD_ID })}`]: () => okResponse({ name: 'recibo (2).pdf' }),
+		...overrides,
+	};
+}
+
+// The input stays hidden behind the "Choose files" button, so it has no role or label to query by.
+function fileInput(): HTMLInputElement {
+	const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+
+	if (input === null) {
+		throw new Error('No file input on the page');
+	}
+
+	return input;
+}
+
+function pdfNamed(name: string): File {
+	return new File(['%PDF-1.7 conteúdo'], name, { type: 'application/pdf' });
+}
+
+describe('UploadLinkPage', () => {
+	it('sends a chosen file with the link’s password, says the name it got, and has no accessibility violations', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const api = mockApi(linkRoutes());
+
+		renderRoute(uploadLinkRoute(TOKEN));
+
+		const user = userEvent.setup();
+
+		expect(
+			await screen.findByRole('heading', { level: 1, name: i18n.t('uploadLinks.public.heading', { name: 'Documentos do contador' }) }),
+		).toBeDefined();
+		await user.type(screen.getByLabelText(i18n.t('uploadLinks.public.passwordLabel')), 'confete');
+		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
+
+		const row = (await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).closest('li');
+
+		expect(row).not.toBeNull();
+		expect(within(row as HTMLElement).getByText('recibo.pdf')).toBeDefined();
+		expect(publicUploadStartRequestSchema.parse(findRequest(api, 'POST', START_PATH)?.body).password).toBe('confete');
+		await expectNoAxeViolations();
+	});
+
+	it('says what went wrong with a file, and sends it again on request', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		let attempts = 0;
+		const api = mockApi(
+			linkRoutes({
+				[`POST ${START_PATH}`]: () => {
+					attempts += 1;
+
+					return attempts === 1 ? errorResponse(401, 'share_password_invalid') : okResponse(TICKET);
+				},
+			}),
+		);
+
+		renderRoute(uploadLinkRoute(TOKEN));
+
+		const user = userEvent.setup();
+
+		await screen.findByRole('heading', { level: 1 });
+		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
+
+		expect(await screen.findByText(i18n.t('uploadLinks.public.errors.password'))).toBeDefined();
+
+		await user.type(screen.getByLabelText(i18n.t('uploadLinks.public.passwordLabel')), 'confete');
+		await user.click(screen.getByRole('button', { name: i18n.t('uploadLinks.public.retry') }));
+
+		expect(await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).toBeDefined();
+		expect(api.requests.filter((request) => request.path === START_PATH)).toHaveLength(2);
+	});
+
+	it('looks unavailable when the link is gone', async () => {
+		mockApi(linkRoutes({ [`GET ${fillApiPath(API_PATHS.publicUploadLink, { token: TOKEN })}`]: () => errorResponse(404, 'not_found') }));
+		renderRoute(uploadLinkRoute(TOKEN));
+
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('uploadLinks.public.unavailableHeading') })).toBeDefined();
+	});
+});

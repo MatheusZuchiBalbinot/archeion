@@ -14,7 +14,7 @@ import Dialog from '@/components/ui/Dialog';
 import { useNow } from '@/hooks/useNow';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
-import ShareLinkForm from './ShareLinkForm';
+import LinkForm, { type LinkFormValues, type LinkLimitChoice } from './LinkForm';
 
 type ShareDialogProps = {
 	readonly file: FileDto;
@@ -26,6 +26,14 @@ type LinkStatusProps = {
 	readonly now: Date;
 };
 
+// How many times the link may hand out the file; most links need no limit.
+const ACCESS_LIMITS = [
+	['none', null],
+	['one', 1],
+	['five', 5],
+	['ten', 10],
+	['fifty', 50],
+] as const;
 const ICON_SIZE = 16;
 const STATUS_ICON_SIZE = 13;
 
@@ -45,6 +53,7 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 	const links = useQuery({ queryKey: QUERY_KEYS.shareLinks(file.id), queryFn: () => listShareLinks(file.id) });
 	const activeLinks = links.data?.ok === true ? links.data.data.items : [];
 	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
+	const limits: ReadonlyArray<LinkLimitChoice> = ACCESS_LIMITS.map(([key, value]) => ({ key, label: t(`shares.dialog.limit.${key}`), value }));
 
 	async function refreshLinks(): Promise<void> {
 		// The Shared view lists the files with an active link, so it changes with them.
@@ -54,7 +63,8 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 		]);
 	}
 
-	async function create(request: CreateShareLinkRequest): Promise<void> {
+	async function create(values: LinkFormValues): Promise<void> {
+		const request: CreateShareLinkRequest = { expiresInSeconds: values.expiresInSeconds, password: values.password, maxAccesses: values.limit };
 		const result = await createShareLink(file.id, request);
 
 		if (!result.ok) {
@@ -94,7 +104,7 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 	return (
 		<>
 			<Dialog title={t('shares.dialog.title', { name: file.name })} onClose={onClose}>
-				<ShareLinkForm onCreate={create} />
+				<LinkForm limitLabel={t('shares.dialog.limitLabel')} limits={limits} onCreate={create} />
 				{createdUrl !== null && (
 					<div className="field" role="status">
 						<label htmlFor={linkFieldId}>{t('shares.dialog.newLinkLabel')}</label>

@@ -10,9 +10,11 @@ import { authRoutes } from './routes/authRoutes';
 import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { publicShareRoutes } from './routes/publicShareRoutes';
+import { publicUploadLinkRoutes } from './routes/publicUploadLinkRoutes';
 import { sessionRoutes } from './routes/sessionRoutes';
 import { shareRoutes } from './routes/shareRoutes';
 import { trashRoutes } from './routes/trashRoutes';
+import { uploadLinkRoutes } from './routes/uploadLinkRoutes';
 import { uploadRoutes } from './routes/uploadRoutes';
 import { versionRoutes } from './routes/versionRoutes';
 import { viewRoutes } from './routes/viewRoutes';
@@ -58,6 +60,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase });
 	await app.register(authRoutes, authOptions);
 	await app.register(publicShareRoutes, services);
+	await app.register(publicUploadLinkRoutes, services);
 	await app.register(registerSessionScope, services);
 
 	return app;
@@ -74,4 +77,5 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	await scope.register(viewRoutes, services);
 	await scope.register(versionRoutes, services);
 	await scope.register(assistantRoutes, services);
+	await scope.register(uploadLinkRoutes, services);
 }

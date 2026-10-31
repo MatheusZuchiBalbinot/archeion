@@ -10,9 +10,9 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { getPublicShare } from '@/api/sharesApi';
 import StatusIntro from '@/components/ui/StatusIntro';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useNoReferrer } from '@/hooks/useNoReferrer';
 
 import SharedFile from './components/SharedFile';
-import { useNoReferrer } from './hooks/useNoReferrer';
 import { useShareAccess } from './hooks/useShareAccess';
 
 /**

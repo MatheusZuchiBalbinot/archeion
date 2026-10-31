@@ -32,6 +32,9 @@ import { buildMoveToTrash } from './application/trash/moveToTrash';
 import { buildPurgeExpiredTrash, type PurgeExpiredTrash } from './application/trash/purgeExpiredTrash';
 import { buildPurgeObjectDeletions, type PurgeObjectDeletions } from './application/trash/purgeObjectDeletions';
 import { buildRestoreFromTrash } from './application/trash/restoreFromTrash';
+import { buildCreateUploadLink } from './application/uploadLinks/createUploadLink';
+import { buildLinkUploads } from './application/uploadLinks/linkUploads';
+import { buildListUploadLinks, buildRevokeUploadLink } from './application/uploadLinks/manageUploadLinks';
 import { buildDeleteFileVersion } from './application/versions/deleteFileVersion';
 import { buildGetVersionDownloadUrl } from './application/versions/getVersionDownloadUrl';
 import { buildListFileVersions } from './application/versions/listFileVersions';
@@ -56,6 +59,7 @@ import { createObjectDeletionQueue } from './infrastructure/database/drizzleObje
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
 import { createShareLinkRepository } from './infrastructure/database/drizzleShareLinkRepository';
 import { createTrashRepository } from './infrastructure/database/drizzleTrashRepository';
+import { createUploadLinkRepository } from './infrastructure/database/drizzleUploadLinkRepository';
 import { createUploadRepository } from './infrastructure/database/drizzleUploadRepository';
 import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import type { AppServices } from './interfaces/http/appServices';
@@ -96,6 +100,9 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const shares = createShareLinkRepository(database);
 	const passwords = createArgon2PasswordHasher();
 	const deletionQueue = createObjectDeletionQueue(database);
+	const uploadLinks = createUploadLinkRepository(database);
+	const startUpload = buildStartUpload({ uploads, storage });
+	const completeUpload = buildCompleteUpload({ uploads, storage, events });
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
@@ -125,8 +132,12 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		getVersionDownloadUrl: buildGetVersionDownloadUrl({ versions, signer }),
 		restoreFileVersion: buildRestoreFileVersion({ versions, events }),
 		deleteFileVersion: buildDeleteFileVersion({ versions, deletionQueue, storage }),
-		startUpload: buildStartUpload({ uploads, storage }),
-		completeUpload: buildCompleteUpload({ uploads, storage, events }),
+		startUpload,
+		completeUpload,
+		createUploadLink: buildCreateUploadLink({ uploadLinks, auditLog, passwords }),
+		listUploadLinks: buildListUploadLinks({ nodes, uploadLinks }),
+		revokeUploadLink: buildRevokeUploadLink({ uploadLinks, auditLog }),
+		linkUploads: buildLinkUploads({ uploadLinks, passwords, uploads, startUpload, completeUpload }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 		moveToTrash: buildMoveToTrash(trash),
 		listTrash: buildListTrash(trash),

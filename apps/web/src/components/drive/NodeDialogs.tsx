@@ -18,6 +18,7 @@ import FolderColorDialog from './FolderColorDialog';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
 import ShareDialog from './ShareDialog';
+import UploadLinkDialog from './UploadLinkDialog';
 import { useBulkActions } from './useBulkActions';
 import type { NodeDialog } from './useNodeActions';
 
@@ -114,6 +115,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			);
 		case 'share':
 			return <ShareDialog file={dialog.file} onClose={onClose} />;
+		case 'requestFiles':
+			return <UploadLinkDialog folder={dialog.folder} onClose={onClose} />;
 		case 'color':
 			return <FolderColorDialog folder={dialog.folder} onApply={(color) => void applyColor(dialog.folder, color)} onClose={onClose} />;
 		case 'preview':

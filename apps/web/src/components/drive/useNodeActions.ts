@@ -12,7 +12,8 @@ export type NodeDialog =
 	| { type: 'move'; nodes: ReadonlyArray<NodeDto> }
 	| { type: 'share'; file: FileDto }
 	| { type: 'preview'; files: ReadonlyArray<FileDto>; startIndex: number }
-	| { type: 'color'; folder: FolderDto };
+	| { type: 'color'; folder: FolderDto }
+	| { type: 'requestFiles'; folder: FolderDto };
 
 export type NodeActionsInput = {
 	readonly openDialog: (dialog: NodeDialog) => void;
@@ -46,6 +47,7 @@ export function useNodeActions({ openDialog, showDetails, items }: NodeActionsIn
 		onRename: (node) => openDialog({ type: 'rename', node }),
 		onMove: (node) => openDialog({ type: 'move', nodes: [node] }),
 		onShare: (file) => openDialog({ type: 'share', file }),
+		onRequestFiles: (folder) => openDialog({ type: 'requestFiles', folder }),
 		onPickColor: (folder) => openDialog({ type: 'color', folder }),
 		onDownload: download,
 		onTrash: trash,

@@ -15,7 +15,13 @@ export const ROUTES = {
 	activity: '/activity',
 	assistant: '/assistant',
 	share: WEB_ROUTES.share,
+	// The public page of an upload link, where someone without an account sends files.
+	uploadLink: '/u/:token',
 } as const;
+
+export function uploadLinkRoute(token: string): string {
+	return `/u/${encodeURIComponent(token)}`;
+}
 
 // The public page a share link opens: what the person sends to someone else.
 export function shareRoute(token: string): string {

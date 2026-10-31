@@ -39,7 +39,7 @@ export const shareTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
 export const shareLinkIdSchema = z.uuid().brand<'ShareLinkId'>();
 
-const sharePasswordSchema = z.string().min(MIN_SHARE_PASSWORD_LENGTH).max(MAX_SHARE_PASSWORD_LENGTH);
+export const sharePasswordSchema = z.string().min(MIN_SHARE_PASSWORD_LENGTH).max(MAX_SHARE_PASSWORD_LENGTH);
 
 // A password and a limit of accesses are each optional: null leaves the link open, or unlimited.
 export const createShareLinkRequestSchema = z.object({

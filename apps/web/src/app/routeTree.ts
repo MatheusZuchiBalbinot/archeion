@@ -21,6 +21,7 @@ export const ROUTE_TREE: RouteObject[] = [
 			{ path: ROUTES.signIn, ...lazyPage(() => import('@/pages/signIn/SignInPage')) },
 			// Public: whoever has the link may open it, signed in or not.
 			{ path: ROUTES.share, ...lazyPage(() => import('@/pages/share/SharePage')) },
+			{ path: ROUTES.uploadLink, ...lazyPage(() => import('@/pages/uploadLink/UploadLinkPage')) },
 			{
 				Component: RequireSession,
 				children: [

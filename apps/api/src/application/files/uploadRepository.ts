@@ -20,6 +20,7 @@ export type NewUpload = {
 export type PendingUpload = {
 	readonly status: 'pending';
 	readonly id: NodeId;
+	readonly parentId: NodeId;
 	readonly name: string;
 	readonly sizeBytes: number;
 	readonly storageKey: StorageKey;

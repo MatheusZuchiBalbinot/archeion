@@ -361,6 +361,30 @@ test('a share link opens for someone signed out, and downloads the file', async 
 	await stranger.close();
 });
 
+test('an upload link lets someone signed out send a file into the folder', async ({ page, browser }) => {
+	const folderName = unique('Recebidos');
+	const fileName = `${unique('enviado')}.pdf`;
+
+	await createFolder(page, folderName);
+	await pickRowAction(page, folderName, 'Pedir arquivos');
+	await page.getByRole('dialog').getByRole('button', { name: 'Criar link' }).click();
+
+	const uploadUrl = await page.getByLabel('Novo link').inputValue();
+	const stranger = await browser.newContext();
+	const strangerPage = await stranger.newPage();
+
+	await strangerPage.goto(uploadUrl);
+	await expect(strangerPage.getByRole('heading', { level: 1, name: `Envie arquivos para “${folderName}”` })).toBeVisible();
+	expect((await new AxeBuilder({ page: strangerPage }).analyze()).violations).toEqual([]);
+	await strangerPage.locator('input[type="file"]').setInputFiles({ name: fileName, mimeType: 'application/pdf', buffer: PDF });
+	await expect(strangerPage.getByText('Enviado', { exact: true })).toBeVisible();
+	await stranger.close();
+
+	await page.keyboard.press('Escape');
+	await page.getByRole('table').getByRole('link', { name: folderName, exact: true }).click();
+	await expect(page.getByRole('table').getByText(fileName, { exact: true })).toBeVisible();
+});
+
 test('restores from the trash through the conflict dialog', async ({ page }) => {
 	const name = unique('Conflito');
 
