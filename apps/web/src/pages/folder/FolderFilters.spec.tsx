@@ -39,19 +39,17 @@ describe('Folder filters and groups', () => {
 		await user.type(screen.getByLabelText(i18n.t('folders.filter.label')), 'rel');
 		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.get('q')).toBe('rel'));
 
-		const typeGroup = screen.getByRole('group', { name: i18n.t('search.filters.type') });
+		const typeFacet = screen.getByRole('combobox', { name: i18n.t('search.filters.type') });
 
-		await user.click(within(typeGroup).getByRole('button', { name: i18n.t('search.filters.types.document') }));
+		await user.click(typeFacet);
+		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.types.document') }));
 
 		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.get('type')).toBe('document'));
-		expect(
-			within(typeGroup)
-				.getByRole('button', { name: i18n.t('search.filters.types.document') })
-				.getAttribute('aria-pressed'),
-		).toBe('true');
+		expect(typeFacet.textContent).toContain(i18n.t('search.filters.types.document'));
+		expect(screen.getByRole('button', { name: i18n.t('folders.filter.clear') })).toBeDefined();
 	});
 
-	it('turns a kind off when its chip is pressed again, back to the whole folder', async () => {
+	it('turns a kind off when it is picked again, back to the whole folder', async () => {
 		const api = mockDrive({ files: [REPORT, PHOTO] });
 
 		renderRoute(ROUTES.home);
@@ -60,20 +58,17 @@ describe('Folder filters and groups', () => {
 
 		await screen.findByText('relatorio.pdf');
 
-		const typeGroup = screen.getByRole('group', { name: i18n.t('search.filters.type') });
-		const documents = within(typeGroup).getByRole('button', { name: i18n.t('search.filters.types.document') });
+		const typeFacet = screen.getByRole('combobox', { name: i18n.t('search.filters.type') });
 
-		await user.click(documents);
+		await user.click(typeFacet);
+		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.types.document') }));
 		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.get('type')).toBe('document'));
-		await user.click(documents);
+		await user.click(typeFacet);
+		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.types.document') }));
 
 		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.has('type')).toBe(false));
-		expect(documents.getAttribute('aria-pressed')).toBe('false');
-		expect(
-			within(typeGroup)
-				.getByRole('button', { name: i18n.t('search.filters.any') })
-				.getAttribute('aria-pressed'),
-		).toBe('true');
+		expect(typeFacet.textContent).toContain(i18n.t('search.filters.anyType'));
+		expect(screen.queryByRole('button', { name: i18n.t('folders.filter.clear') })).toBeNull();
 	});
 
 	it('asks the server once for a word typed quickly, not once per key', async () => {
@@ -101,7 +96,10 @@ describe('Folder filters and groups', () => {
 
 		expect(await screen.findByText(i18n.t('folders.filter.empty'))).toBeDefined();
 		expect(screen.getByLabelText<HTMLInputElement>(i18n.t('folders.filter.label')).value).toBe('nada');
-		await user.click(screen.getByRole('button', { name: i18n.t('folders.filter.clear') }));
+		// The empty state's own way out (the filter bar has the same button).
+		const emptyState = (await screen.findByText(i18n.t('folders.filter.empty'))).closest<HTMLElement>('.state');
+
+		await user.click(within(emptyState ?? document.body).getByRole('button', { name: i18n.t('folders.filter.clear') }));
 
 		expect(await screen.findByText('relatorio.pdf')).toBeDefined();
 		expect(lastChildrenRequest(api)?.query.has('q')).toBe(false);

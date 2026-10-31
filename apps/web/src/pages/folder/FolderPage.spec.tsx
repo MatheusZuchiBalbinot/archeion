@@ -203,7 +203,7 @@ describe('FolderPage', () => {
 		await user.click(modified);
 		await vi.waitFor(() => expect(lastChildrenQuery(api)).toEqual({ sort: 'modified', direction: 'asc' }));
 		expect(localStorage.getItem(STORAGE_KEYS.order)).toBe('modified:asc');
-		expect(screen.getByRole('combobox', { name: i18n.t('sorting.label') }).textContent).toBe(i18n.t('sorting.options.modified.asc'));
+		expect(screen.getByRole('combobox', { name: i18n.t('sorting.label') }).textContent).toContain(i18n.t('sorting.options.modified.asc'));
 	});
 
 	describe('with several items selected', () => {

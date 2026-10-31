@@ -59,7 +59,7 @@
 		}
 	},
 	"sorting": {
-		"label": "Ordenar por",
+		"label": "Ordenar",
 		"options": {
 			"name": {
 				"asc": "Nome (A–Z)",
@@ -328,7 +328,6 @@
 			"type": "Tipo",
 			"modified": "Modificado",
 			"size": "Tamanho",
-			"any": "Qualquer",
 			"types": {
 				"folder": "Pastas",
 				"image": "Imagens",
@@ -346,7 +345,10 @@
 				"small": "Até 1 MB",
 				"medium": "De 1 a 10 MB",
 				"large": "Mais de 10 MB"
-			}
+			},
+			"anyType": "Qualquer tipo",
+			"anyTime": "Qualquer data",
+			"anySize": "Qualquer tamanho"
 		},
 		"contentTitle_one": "Encontrado dentro de {{count}} arquivo",
 		"contentTitle_other": "Encontrado dentro de {{count}} arquivos"
@@ -497,7 +499,7 @@
 			"files": "Arquivos"
 		},
 		"filter": {
-			"label": "Filtrar",
+			"label": "Filtrar por nome",
 			"empty": "Nada nesta pasta com esse filtro.",
 			"emptyHint": "Tente outro trecho do nome ou outro tipo.",
 			"clear": "Limpar filtro"

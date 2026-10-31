@@ -52,14 +52,15 @@
 	display: inline-flex;
 	gap: 0.125rem;
 	padding: 0.1875rem;
+	min-height: 2.25rem;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
 	background: var(--surface);
 }
 
 .view-toggle .button-icon {
-	width: 2rem;
-	min-height: 1.875rem;
+	width: 1.875rem;
+	min-height: 1.75rem;
 	border-color: transparent;
 	border-radius: var(--radius-sm);
 	background: transparent;

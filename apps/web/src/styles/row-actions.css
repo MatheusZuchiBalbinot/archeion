@@ -59,14 +59,6 @@
 	letter-spacing: normal;
 }
 
-.sort-select {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	color: var(--faint);
-	font-size: var(--text-xs);
-}
-
 .page-actions {
 	align-items: center;
 }

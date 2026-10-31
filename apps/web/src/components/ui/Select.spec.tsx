@@ -112,7 +112,7 @@ describe('Select', () => {
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Depois' }));
 	});
 
-	it('closes on Escape without picking, and does not change on picking the same option', async () => {
+	it('closes on Escape without picking, and reports the current option picked again', async () => {
 		const onChange = vi.fn();
 		const combobox = renderPicker(onChange);
 		const user = userEvent.setup();
@@ -120,9 +120,11 @@ describe('Select', () => {
 		combobox.focus();
 		await user.keyboard('{ArrowDown}{ArrowDown}{Escape}');
 		expect(combobox.getAttribute('aria-expanded')).toBe('false');
+		expect(onChange).not.toHaveBeenCalled();
+		// A filter facet turns itself off when its value is picked again, so the pick is reported.
 		await chooseOption(user, combobox, 'Banana');
 
-		expect(onChange).not.toHaveBeenCalled();
+		expect(onChange).toHaveBeenCalledWith('banana');
 	});
 
 	it('closes when a click goes elsewhere', async () => {

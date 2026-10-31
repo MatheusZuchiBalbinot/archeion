@@ -45,6 +45,13 @@ export default function SearchPage(): ReactElement {
 		setSearchParams(next);
 	}
 
+	function clearFilters(): void {
+		const next = new URLSearchParams(searchParams);
+
+		[SEARCH_TYPE_PARAM, SEARCH_MODIFIED_PARAM, SEARCH_SIZE_PARAM].forEach((name) => next.delete(name));
+		setSearchParams(next);
+	}
+
 	if (text === '') {
 		return (
 			<>
@@ -74,6 +81,7 @@ export default function SearchPage(): ReactElement {
 					onTypeChange={(value: SearchType | null) => setFilter(SEARCH_TYPE_PARAM, value)}
 					onPeriodChange={(value: ModifiedPeriod | null) => setFilter(SEARCH_MODIFIED_PARAM, value)}
 					onSizeChange={(value: SizeRange | null) => setFilter(SEARCH_SIZE_PARAM, value)}
+					onClear={clearFilters}
 				/>
 			}
 			empty={{ icon: SearchX, title: t('search.empty', { text }), text: t('search.emptyHint') }}

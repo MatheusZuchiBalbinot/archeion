@@ -1,3 +1,4 @@
+import { ArrowUpDown } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,6 +14,8 @@ type SortOption = {
 	readonly field: SortField;
 	readonly direction: SortDirection;
 };
+
+const ICON_SIZE = 14;
 
 const SORT_OPTIONS: ReadonlyArray<SortOption> = [
 	{ key: 'name:asc', field: 'name', direction: 'asc' },
@@ -46,10 +49,21 @@ export default function SortSelect(): ReactElement {
 		setOrder(picked);
 	}
 
-	return (
-		<div className="sort-select">
+	const leading = (
+		<>
+			<ArrowUpDown size={ICON_SIZE} aria-hidden="true" />
 			<span id={labelId}>{t('sorting.label')}</span>
-			<Select labelId={labelId} value={`${order.field}:${order.direction}`} options={options} onChange={handleChange} />
-		</div>
+		</>
+	);
+
+	return (
+		<Select
+			labelId={labelId}
+			value={`${order.field}:${order.direction}`}
+			options={options}
+			onChange={handleChange}
+			leading={leading}
+			variant="toolbar"
+		/>
 	);
 }

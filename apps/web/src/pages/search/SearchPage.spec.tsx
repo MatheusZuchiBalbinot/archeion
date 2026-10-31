@@ -56,7 +56,7 @@ describe('SearchPage', () => {
 		expect(within(section).getByText('demissão').tagName).toBe('MARK');
 	});
 
-	it('narrows the search with the filter chips, which stay in the address', async () => {
+	it('narrows the search with the facets, which stay in the address, and clears them at once', async () => {
 		const api = mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 			[`GET ${API_PATHS.search}`]: () => okResponse({ items: [NOTES], nextCursor: null }),
@@ -65,33 +65,25 @@ describe('SearchPage', () => {
 		renderRoute(searchRoute('notas'));
 
 		const user = userEvent.setup();
-		const types = await screen.findByRole('group', { name: i18n.t('search.filters.type') });
 
-		await user.click(within(types).getByRole('button', { name: i18n.t('search.filters.types.document') }));
-		await user.click(
-			within(screen.getByRole('group', { name: i18n.t('search.filters.modified') })).getByRole('button', {
-				name: i18n.t('search.filters.periods.week'),
-			}),
-		);
-		await user.click(
-			within(screen.getByRole('group', { name: i18n.t('search.filters.size') })).getByRole('button', {
-				name: i18n.t('search.filters.sizes.large'),
-			}),
-		);
+		await user.click(await screen.findByRole('combobox', { name: i18n.t('search.filters.type') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.types.document') }));
+		await user.click(screen.getByRole('combobox', { name: i18n.t('search.filters.modified') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.periods.week') }));
+		await user.click(screen.getByRole('combobox', { name: i18n.t('search.filters.size') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.sizes.large') }));
 
 		await vi.waitFor(() => expect(api.requests.findLast((request) => request.path === API_PATHS.search)?.query.get('size')).toBe('large'));
 
 		const last = api.requests.findLast((request) => request.path === API_PATHS.search);
 
-		const typesNow = screen.getByRole('group', { name: i18n.t('search.filters.type') });
-
 		expect(last?.query.get('type')).toBe('document');
 		expect(last?.query.get('size')).toBe('large');
-		expect(
-			within(typesNow)
-				.getByRole('button', { name: i18n.t('search.filters.types.document') })
-				.getAttribute('aria-pressed'),
-		).toBe('true');
+		expect(screen.getByRole('combobox', { name: i18n.t('search.filters.type') }).textContent).toContain(i18n.t('search.filters.types.document'));
+
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.filter.clear') }));
+
+		await vi.waitFor(() => expect(api.requests.findLast((request) => request.path === API_PATHS.search)?.query.has('type')).toBe(false));
 	});
 
 	it('says when nothing matched', async () => {

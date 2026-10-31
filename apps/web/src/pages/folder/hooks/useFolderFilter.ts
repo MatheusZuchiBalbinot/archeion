@@ -27,36 +27,30 @@ const TYPING_DELAY_MS = 300;
  */
 export function useFolderFilter(): FolderFilter {
 	const [searchParams, setSearchParams] = useSearchParams();
+	// The page owns the filter, read from the address once (each folder mounts anew): the address
+	// only reflects it, so a write that lands late can never bring back an older value.
 	const [text, setText] = useState(() => searchParams.get(FOLDER_FILTER_TEXT_PARAM) ?? '');
-	const type = toItemType(searchParams.get(FOLDER_FILTER_TYPE_PARAM));
+	const [type, setType] = useState(() => toItemType(searchParams.get(FOLDER_FILTER_TYPE_PARAM)));
 	const trimmed = text.trim();
 	const settledText = useDebouncedValue(trimmed, TYPING_DELAY_MS);
 	const appliedText = trimmed === '' ? '' : settledText.slice(0, MAX_FILTER_LENGTH);
 	const filter: ChildrenFilter = { text: appliedText === '' ? null : appliedText, type };
 
-	// The address follows the applied text, replaced and not pushed: Back leaves the folder instead
-	// of undoing one word at a time.
+	// The address follows the filter, replaced and not pushed: Back leaves the folder instead of
+	// undoing one word at a time.
 	useEffect(() => {
-		const current = searchParams.get(FOLDER_FILTER_TEXT_PARAM) ?? '';
+		const next = withParam(withParam(searchParams, FOLDER_FILTER_TEXT_PARAM, appliedText), FOLDER_FILTER_TYPE_PARAM, type);
 
-		if (current === appliedText) {
+		if (next.toString() === searchParams.toString()) {
 			return;
 		}
 
-		setSearchParams(withParam(searchParams, FOLDER_FILTER_TEXT_PARAM, appliedText), { replace: true });
-	}, [appliedText, searchParams, setSearchParams]);
-
-	function setType(value: ItemType | null): void {
-		setSearchParams(withParam(searchParams, FOLDER_FILTER_TYPE_PARAM, value), { replace: true });
-	}
+		setSearchParams(next, { replace: true });
+	}, [appliedText, type, searchParams, setSearchParams]);
 
 	function clear(): void {
-		const next = new URLSearchParams(searchParams);
-
-		next.delete(FOLDER_FILTER_TEXT_PARAM);
-		next.delete(FOLDER_FILTER_TYPE_PARAM);
 		setText('');
-		setSearchParams(next, { replace: true });
+		setType(null);
 	}
 
 	return { filter, text, type, setText, setType, clear };

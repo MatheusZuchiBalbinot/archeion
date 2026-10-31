@@ -274,6 +274,8 @@ test('stars an item, which then shows in Favorites, and finds it by search', asy
 	await pickRowAction(page, name, 'Favorito');
 	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Favoritos' }).click();
 	await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+	// A new page takes focus to its heading once it is in; typing before then would lose the Enter.
+	await expect(page.getByRole('heading', { level: 1, name: 'Favoritos' })).toBeFocused();
 
 	await page.getByRole('searchbox', { name: 'Buscar' }).fill(name);
 	await page.keyboard.press('Enter');
@@ -288,15 +290,15 @@ test('filters the open folder by name and kind, and groups it by kind, with no a
 	await createFolder(page, 'Viagens');
 	await uploadPdf(page, 'contrato-aluguel.pdf');
 
-	await page.getByRole('searchbox', { name: 'Filtrar' }).fill('contrat');
+	await page.getByRole('searchbox', { name: 'Filtrar por nome' }).fill('contrat');
 	await expect(page.getByRole('link', { name: 'Viagens', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Contratos', exact: true })).toBeVisible();
-	await page.getByRole('group', { name: 'Tipo' }).getByRole('button', { name: 'Documentos' }).click();
+	await page.getByRole('combobox', { name: 'Tipo' }).click();
+	await page.getByRole('option', { name: 'Documentos' }).click();
 	await expect(page.getByRole('link', { name: 'Contratos', exact: true })).toHaveCount(0);
 	await expect(page.getByRole('table').getByText('contrato-aluguel.pdf', { exact: true })).toBeVisible();
 
-	await page.getByRole('searchbox', { name: 'Filtrar' }).fill('');
-	await page.getByRole('group', { name: 'Tipo' }).getByRole('button', { name: 'Qualquer' }).click();
+	await page.getByRole('button', { name: 'Limpar filtro' }).click();
 	await page.getByRole('combobox', { name: 'Agrupar' }).click();
 	await page.getByRole('option', { name: 'Por tipo' }).click();
 	await expect(page.getByRole('rowheader', { name: 'Pastas 2 itens' })).toBeVisible();

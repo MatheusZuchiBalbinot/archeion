@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react';
-import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 
 import { listboxPlacement } from './listboxPlacement';
 import { useOutsidePointerDown } from './useOutsidePointerDown';
@@ -18,6 +18,13 @@ type SelectProps<Value extends string> = {
 	readonly value: Value;
 	readonly options: ReadonlyArray<SelectOption<Value>>;
 	readonly onChange: (value: Value) => void;
+	// Inside the box, before the value: an icon and the label itself (carrying `labelId`), for a
+	// toolbar where a label beside the box would only take room.
+	readonly leading?: ReactNode;
+	// A look of the box: "select-toolbar" in a page's bar, "select-facet" for a filter.
+	readonly variant?: 'toolbar' | 'facet';
+	// A filter that narrows the list right now: the facet look lights up.
+	readonly isActive?: boolean;
 };
 
 const ICON_SIZE = 16;
@@ -29,7 +36,15 @@ const ICON_SIZE = 16;
  * select stays open. The list is fixed to the window, so a dialog that scrolls does not cut it, and
  * follows the box when the page scrolls.
  */
-export default function Select<Value extends string>({ labelId, value, options, onChange }: SelectProps<Value>): ReactElement {
+export default function Select<Value extends string>({
+	labelId,
+	value,
+	options,
+	onChange,
+	leading,
+	variant,
+	isActive,
+}: SelectProps<Value>): ReactElement {
 	// The option the arrows are on, or null while the list is closed.
 	const [activeIndex, setActiveIndex] = useState<number | null>(null);
 	const listboxId = useId();
@@ -66,7 +81,8 @@ export default function Select<Value extends string>({ labelId, value, options, 
 
 		close();
 
-		if (option === undefined || option.value === value) {
+		// The current option picked again is reported too: a filter facet turns itself off with it.
+		if (option === undefined) {
 			return;
 		}
 
@@ -134,7 +150,7 @@ export default function Select<Value extends string>({ labelId, value, options, 
 	}
 
 	return (
-		<div ref={containerRef} className="select">
+		<div ref={containerRef} className="select" data-variant={variant} data-active={isActive === true ? '' : undefined}>
 			<div
 				ref={triggerRef}
 				role="combobox"
@@ -149,7 +165,10 @@ export default function Select<Value extends string>({ labelId, value, options, 
 				onKeyDown={handleKeyDown}
 				onBlur={close}
 			>
-				<span lang={options[selectedIndex]?.lang}>{options[selectedIndex]?.label}</span>
+				{leading !== undefined && <span className="select-leading">{leading}</span>}
+				<span className="select-value" lang={options[selectedIndex]?.lang}>
+					{options[selectedIndex]?.label}
+				</span>
 				<ChevronDown size={ICON_SIZE} aria-hidden="true" />
 			</div>
 			{isOpen && (

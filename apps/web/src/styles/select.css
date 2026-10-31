@@ -56,6 +56,68 @@
 	transform: rotate(180deg);
 }
 
+/* In a page's bar: the label and its icon inside the box, then a hairline, then the value. */
+.select-leading {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: var(--muted);
+	font-weight: 500;
+}
+
+.select-leading::after {
+	content: '';
+	width: 1px;
+	height: 1rem;
+	margin-left: 0.25rem;
+	background: var(--border-strong);
+}
+
+.select[data-variant='toolbar'] .select-value {
+	font-weight: 500;
+}
+
+/* A facet of a filter bar (shadcn's faceted filter): dashed and naming only itself while it
+   filters nothing, the value then kept for screen readers alone; lit, with its value, while it
+   filters. It has no arrow: it reads as a button, not a field. */
+.select[data-variant='facet'] .select-trigger {
+	border-style: dashed;
+	background: transparent;
+	box-shadow: none;
+}
+
+.select[data-variant='facet'] .select-trigger > svg:last-child {
+	display: none;
+}
+
+.select[data-variant='facet']:not([data-active]) .select-leading::after {
+	display: none;
+}
+
+.select[data-variant='facet']:not([data-active]) .select-value {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.select[data-variant='facet'][data-active] .select-trigger {
+	border-style: solid;
+	border-color: color-mix(in oklch, var(--primary) 55%, var(--border));
+	background: var(--primary-soft);
+	color: var(--primary-on-soft);
+}
+
+.select[data-variant='facet'][data-active] .select-leading {
+	color: inherit;
+}
+
+.select[data-variant='facet'][data-active] .select-value {
+	font-weight: 600;
+}
+
 /* In a form, as tall as the text fields beside it. */
 .field .select-trigger {
 	min-height: 2.5rem;

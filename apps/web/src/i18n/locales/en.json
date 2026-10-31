@@ -59,7 +59,7 @@
 		}
 	},
 	"sorting": {
-		"label": "Sort by",
+		"label": "Sort",
 		"options": {
 			"name": {
 				"asc": "Name (A–Z)",
@@ -328,7 +328,6 @@
 			"type": "Type",
 			"modified": "Modified",
 			"size": "Size",
-			"any": "Any",
 			"types": {
 				"folder": "Folders",
 				"image": "Images",
@@ -346,7 +345,10 @@
 				"small": "Up to 1 MB",
 				"medium": "1 to 10 MB",
 				"large": "Over 10 MB"
-			}
+			},
+			"anyType": "Any kind",
+			"anyTime": "Any time",
+			"anySize": "Any size"
 		},
 		"contentTitle_one": "Found inside {{count}} file",
 		"contentTitle_other": "Found inside {{count}} files"
@@ -497,7 +499,7 @@
 			"files": "Files"
 		},
 		"filter": {
-			"label": "Filter",
+			"label": "Filter by name",
 			"empty": "Nothing in this folder matches the filter.",
 			"emptyHint": "Try another part of the name or another kind.",
 			"clear": "Clear filter"
