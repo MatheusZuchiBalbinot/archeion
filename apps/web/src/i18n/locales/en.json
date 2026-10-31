@@ -3,6 +3,9 @@
 		"name": "Archeion"
 	},
 	"layout": {
+		"menuBar": "Menu",
+		"openMenu": "Open the menu",
+		"closeMenu": "Close the menu",
 		"skipToContent": "Skip to main content",
 		"languageLabel": "Language",
 		"languages": {

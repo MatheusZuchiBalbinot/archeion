@@ -706,161 +706,78 @@
 	border-top: 0;
 }
 
+/* Hidden where the sidebar is always on screen. */
+.mobile-bar,
+.nav-close,
+.nav-backdrop {
+	display: none;
+}
+
 @media (max-width: 54rem) {
-	/* Under the nav, on one line: the words and a short bar. */
-	.storage {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.25rem 0.75rem;
-		order: 4;
-		width: 100%;
-		margin: 0;
-		padding: 0.5rem 1rem 0.75rem;
-		border: 0;
-		border-radius: 0;
-		background: none;
-	}
-
-	.storage-bar {
-		flex: 1 1 4rem;
-		order: 2;
-	}
-
-	/* The kinds and the item count stay in the wide sidebar; here the total and the bar are enough. */
-	.storage-legend,
-	.storage-items {
-		display: none;
-	}
-
 	.shell {
 		display: block;
 	}
 
-	.sidebar {
-		position: static;
-		flex-direction: row;
-		flex-wrap: wrap;
+	.app-main {
+		padding: 1.25rem 1rem 3rem;
+	}
+
+	/* Signed in: a slim bar over the page with the menu button and the brand. */
+	.mobile-bar {
+		position: sticky;
+		top: 0;
+		z-index: 30;
+		display: flex;
 		align-items: center;
-		width: auto;
-		height: auto;
-		overflow-y: visible;
-		border-right: 0;
+		gap: 0.5rem;
+		min-height: 3.25rem;
+		padding: 0 0.75rem;
 		border-bottom: 1px solid var(--border);
+		background: var(--chrome);
 	}
 
-	.sidebar {
-		padding-top: 0;
+	.mobile-bar .mobile-brand {
+		margin: 0;
 	}
 
-	.brand {
-		min-height: 3.5rem;
-		margin: 0 1rem;
-		border-bottom: 0;
+	/* The sidebar, whole and as on a wide screen, slides in from the left over the page. Closed, it is
+	   hidden (visibility), so it is out of the Tab order and of what screen readers read; it goes
+	   only once it has slid away. Under the menus it opens, which float above it. */
+	.shell[data-layout='app'] .sidebar {
+		z-index: 48;
+		width: min(18rem, 86vw);
+		box-shadow: var(--shadow-modal);
+		visibility: hidden;
+		transform: translateX(-100%);
+		transition:
+			transform var(--duration-slow) var(--ease-out),
+			visibility 0s linear var(--duration-slow);
 	}
 
-	.main-nav {
-		margin-top: 0;
+	.shell[data-nav='open'] .sidebar {
+		visibility: visible;
+		transform: none;
+		transition: transform var(--duration-slow) var(--ease-out);
 	}
 
-	.storage {
-		margin: 0 1rem 0.75rem;
-	}
-
-	.brand {
-		flex: 0 0 auto;
-		padding-right: 0.5rem;
-	}
-
-	/* Next row: New, then the views, which scroll sideways inside their strip when they do not fit. */
-	.new-menu {
-		flex: none;
-		order: 3;
-		padding: 0 0.25rem 0.625rem 1rem;
-	}
-
-	.sidebar-nav {
-		display: flex;
-		flex: 1 1 0;
-		align-items: center;
-		order: 3;
-		min-width: 0;
-	}
-
-	.new-menu .new-trigger {
-		min-height: 2.375rem;
-		box-shadow: none;
-	}
-
-	/* Positioned, so the hidden group names stay inside the row that scrolls, not past the page. */
-	.main-nav {
-		position: relative;
-		flex: 1 1 0;
-		min-width: 0;
-		padding: 0 1rem 0.625rem 0.25rem;
-		overflow-x: auto;
-	}
-
-	.main-nav,
-	.main-nav ul,
-	.nav-section {
-		display: flex;
-		gap: 0.25rem;
-	}
-
-	.nav-section + .nav-section {
-		margin-top: 0;
-	}
-
-	/* One row of links: the group names stay for screen readers only. */
-	.nav-section-label {
+	.nav-close {
 		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
+		top: 0.875rem;
+		right: 0.75rem;
+		display: block;
 	}
 
-	.folder-tree,
-	.tree-row .button-icon {
-		display: none !important;
+	.nav-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 47;
+		display: block;
+		background: var(--overlay);
+		animation: nav-backdrop-in var(--duration-base) var(--ease-out);
 	}
 
-	.nav-apart {
-		margin: 0 !important;
-		padding: 0 !important;
-		border: 0;
-	}
-
-	.main-nav a {
-		white-space: nowrap;
-	}
-
-	/* Its own full row under the brand and the account. */
-	.search-form {
-		flex: 0 0 calc(100% - 2rem);
-		order: 2;
-		margin: 0 1rem 0.625rem;
-	}
-
-	.main-nav a[aria-current] {
-		box-shadow: none;
-	}
-
-	/* Beside the brand, pushed to the right edge, and narrowing (the address truncates) before it wraps. */
-	.sidebar-foot {
-		display: flex;
-		flex: 1 1 0;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 0.75rem;
-		min-width: 0;
-		padding: 0.5rem 1rem 0.5rem 0;
-		border-top: 0;
-	}
-
-	/* The dot stays; the words are still read out, from the same live region. */
+	/* Signed out, the bar above the page keeps the API's dot; the words are still read out, from the
+	   same live region. */
 	.api-status {
 		position: absolute;
 		width: 1px;
@@ -869,9 +786,22 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
+}
 
-	.app-main {
-		padding: 1.25rem 1rem 3rem;
+@keyframes nav-backdrop-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.shell[data-layout='app'] .sidebar,
+	.shell[data-nav='open'] .sidebar {
+		transition: none;
+	}
+
+	.nav-backdrop {
+		animation: none;
 	}
 }
 

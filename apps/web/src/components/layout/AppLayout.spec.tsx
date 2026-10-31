@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillApiPath, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
 
@@ -13,6 +13,20 @@ import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, TEST_A
 import { renderRoute } from '@/test/renderRoute';
 
 const UNKNOWN_PATH = '/no-such-page';
+
+// Every width query matches, as on a phone; nothing else does.
+function narrowScreen(query: string): MediaQueryList {
+	return {
+		matches: query.includes('max-width'),
+		media: query,
+		onchange: null,
+		addEventListener: () => undefined,
+		removeEventListener: () => undefined,
+		addListener: () => undefined,
+		removeListener: () => undefined,
+		dispatchEvent: () => false,
+	};
+}
 
 // A signed-in person whose root folder is empty; `signedIn` turns false once they sign out.
 function signedInRoutes(session: { signedIn: boolean }): MockRoutes {
@@ -60,6 +74,43 @@ describe('AppLayout', () => {
 		renderRoute(UNKNOWN_PATH);
 
 		expect(document.activeElement).toBe(document.body);
+	});
+
+	it('on a narrow screen, opens the sidebar as a drawer and closes it with Escape or by opening a page', async () => {
+		vi.stubGlobal('matchMedia', narrowScreen);
+		mockApi(signedInRoutes({ signedIn: true }));
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const menuButton = await screen.findByRole('button', { name: i18n.t('layout.openMenu') });
+
+		await user.click(menuButton);
+
+		expect(menuButton.getAttribute('aria-expanded')).toBe('true');
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: i18n.t('layout.closeMenu') }));
+		// The page behind it is out of reach while it is open.
+		expect(screen.getByRole('main').closest('[inert]')).not.toBeNull();
+
+		// A menu opened inside the drawer takes the first Escape; the drawer, the next one.
+		const newButton = screen.getByRole('button', { name: i18n.t('newMenu.label') });
+
+		await user.click(newButton);
+		expect(newButton.getAttribute('aria-expanded')).toBe('true');
+		await user.keyboard('{Escape}');
+		expect(newButton.getAttribute('aria-expanded')).toBe('false');
+		expect(menuButton.getAttribute('aria-expanded')).toBe('true');
+
+		await user.keyboard('{Escape}');
+
+		expect(menuButton.getAttribute('aria-expanded')).toBe('false');
+		expect(document.activeElement).toBe(menuButton);
+		expect(screen.getByRole('main').closest('[inert]')).toBeNull();
+
+		await user.click(menuButton);
+		await user.click(screen.getByRole('link', { name: i18n.t('nav.recent') }));
+
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('recent.title') })).toBeDefined();
+		expect(menuButton.getAttribute('aria-expanded')).toBe('false');
 	});
 
 	it('switches the language, updates <html lang> and remembers the choice', async () => {

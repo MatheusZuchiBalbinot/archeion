@@ -12,6 +12,7 @@ configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });
 installDialogShim();
 installScrollShim();
 installResizeObserverShim();
+installMatchMediaShim();
 
 // jsdom's browser language is en-US, so detection alone would start the first test in English.
 beforeAll(async () => {
@@ -75,4 +76,23 @@ function installResizeObserverShim(): void {
 			// Nothing was observed.
 		}
 	};
+}
+
+// jsdom has no matchMedia: every query answers as on a wide screen with no preferences set. A test
+// of the narrow layout stubs its own.
+function installMatchMediaShim(): void {
+	if (typeof window.matchMedia === 'function') {
+		return;
+	}
+
+	window.matchMedia = (query: string): MediaQueryList => ({
+		matches: false,
+		media: query,
+		onchange: null,
+		addEventListener: () => undefined,
+		removeEventListener: () => undefined,
+		addListener: () => undefined,
+		removeListener: () => undefined,
+		dispatchEvent: () => false,
+	});
 }
