@@ -5,4 +5,5 @@ export const STORAGE_KEYS = {
 	order: 'archeion.order',
 	shortcuts: 'archeion.shortcuts',
 	theme: 'archeion.theme',
+	density: 'archeion.density',
 } as const;

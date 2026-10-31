@@ -203,6 +203,9 @@
 			"dark": "Dark"
 		}
 	},
+	"density": {
+		"compact": "Compact list"
+	},
 	"newMenu": {
 		"label": "New",
 		"target": "In {{folder}}"

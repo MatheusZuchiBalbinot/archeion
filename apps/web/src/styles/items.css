@@ -198,6 +198,17 @@
 	min-width: 12rem;
 }
 
+/* Compact density (`data-density` on <html>): the same rows with less air, for long lists. */
+[data-density='compact'] .node-table tbody th,
+[data-density='compact'] .node-table tbody td {
+	padding-top: 0.3125rem;
+	padding-bottom: 0.3125rem;
+}
+
+[data-density='compact'] .node-name {
+	min-height: 2rem;
+}
+
 /* Loading: rows of grey bars in the shape of the list, gently pulsing (still for reduced motion). */
 .loading-row {
 	display: flex;

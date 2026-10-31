@@ -7,6 +7,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Menu, { type MenuItem } from '@/components/ui/Menu';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
+import DensitySwitch from './DensitySwitch';
 import LanguageSwitcher from './LanguageSwitcher';
 import ThemeSwitcher from './ThemeSwitcher';
 import { describeApiHealth, useApiHealth } from './useApiHealth';
@@ -63,6 +64,7 @@ export default function SessionMenu(): ReactElement | null {
 					<>
 						<LanguageSwitcher />
 						<ThemeSwitcher />
+						<DensitySwitch />
 						<p className="api-status" data-state={apiHealth.status}>
 							{describeApiHealth(apiHealth, t)}
 						</p>

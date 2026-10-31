@@ -131,6 +131,28 @@ describe('AppLayout', () => {
 		expect(screen.queryByRole('button', { name: i18n.t('session.accountLabel', { email: ANA.email }) })).toBeNull();
 	});
 
+	it('tightens the lists with the compact switch in the account menu, and remembers it', async () => {
+		mockApi(signedInRoutes({ signedIn: true }));
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('session.accountLabel', { email: ANA.email }) }));
+
+		const compact = screen.getByRole('switch', { name: i18n.t('density.compact') });
+
+		await user.click(compact);
+
+		expect(compact.getAttribute('aria-checked')).toBe('true');
+		expect(document.documentElement.dataset['density']).toBe('compact');
+		expect(localStorage.getItem(STORAGE_KEYS.density)).toBe('compact');
+
+		await user.click(compact);
+
+		expect(document.documentElement.dataset['density']).toBeUndefined();
+		expect(localStorage.getItem(STORAGE_KEYS.density)).toBeNull();
+	});
+
 	it('stays signed in and says so when signing out fails', async () => {
 		mockApi({ ...signedInRoutes({ signedIn: true }), [`POST ${API_PATHS.signOut}`]: () => errorResponse(500, 'internal_error') });
 		renderRoute(ROUTES.home);

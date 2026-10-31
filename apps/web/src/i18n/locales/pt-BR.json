@@ -203,6 +203,9 @@
 			"dark": "Escuro"
 		}
 	},
+	"density": {
+		"compact": "Lista compacta"
+	},
 	"newMenu": {
 		"label": "Novo",
 		"target": "Em {{folder}}"
