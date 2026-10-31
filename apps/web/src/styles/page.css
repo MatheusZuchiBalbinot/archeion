@@ -330,15 +330,18 @@
 	gap: 0.75rem;
 }
 
+/* The title at the top, the donut and its legend in the middle of the height left (the card is as
+   tall as the figures beside it). */
 .storage-usage {
 	display: grid;
-	align-content: center;
+	grid-template-rows: auto 1fr;
 	gap: 0.75rem;
 	padding: 1rem 1.125rem;
 }
 
 .storage-usage-body {
 	display: flex;
+	align-self: center;
 	align-items: center;
 	gap: 1.25rem;
 }
@@ -438,9 +441,10 @@
 }
 
 /* The three figures as the rows of one card. */
+/* Three rows of the same height, filling the card, so the icons and the figures line up. */
 .storage-stats {
 	display: grid;
-	align-content: center;
+	grid-auto-rows: 1fr;
 	margin: 0;
 	padding: 0.25rem 1.125rem;
 	list-style: none;
@@ -481,11 +485,11 @@
 	color: var(--stat-color);
 }
 
+/* Always the number over its words, whatever their length, so every row reads the same way. */
 .storage-stat-text {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 0 0.5rem;
+	flex-direction: column;
+	gap: 0.0625rem;
 	min-width: 0;
 }
 
@@ -546,6 +550,7 @@
 	/* Stacked, the figures sit side by side, each with its words under the number. */
 	.storage-stats {
 		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+		grid-auto-rows: auto;
 		gap: 0 1rem;
 	}
 
@@ -555,10 +560,6 @@
 
 	.storage-stat + .storage-stat {
 		border-top: 0;
-	}
-
-	.storage-stat-text {
-		flex-direction: column;
 	}
 }
 
