@@ -140,7 +140,8 @@
 			"confirm": "Excluir versão",
 			"restored": "Versão de {{date}} restaurada em “{{name}}”. O conteúdo anterior ficou nas versões.",
 			"deleted": "Versão excluída.",
-			"failed": "Não foi possível concluir. Tente de novo."
+			"failed": "Não foi possível concluir. Tente de novo.",
+			"compare": "Comparar a versão de {{date}} com a atual"
 		}
 	},
 	"viewer": {
@@ -149,6 +150,42 @@
 		"next": "Próxima",
 		"position": "{{current}} de {{total}}",
 		"close": "Fechar"
+	},
+	"editor": {
+		"edit": "Editar",
+		"save": "Salvar",
+		"cancel": "Cancelar",
+		"preview": "Prévia",
+		"previewLabel": "Prévia do Markdown",
+		"label": "Texto de {{name}}",
+		"saving": "Salvando…",
+		"failed": "Não foi possível salvar. Tente de novo.",
+		"unsaved": "Alterações não salvas",
+		"hint": "Ctrl+S salva. A versão atual fica no histórico.",
+		"saved": "“{{name}}” salvo. A versão anterior ficou no histórico.",
+		"cannotOpen": "Não foi possível abrir o texto para editar.",
+		"discardTitle": "Descartar as alterações?",
+		"discard": "Descartar",
+		"discardText": "As mudanças em “{{name}}” ainda não foram salvas e serão perdidas."
+	},
+	"diff": {
+		"title": "O que mudou em “{{name}}”",
+		"subtitle": "Da versão de {{date}} para a atual",
+		"before": "Linha antes",
+		"after": "Linha depois",
+		"change": "Mudança",
+		"line": "Texto",
+		"removed": "removida",
+		"added": "adicionada",
+		"skipped_one": "{{count}} linha igual",
+		"skipped_other": "{{count}} linhas iguais",
+		"addedCount_one": "+{{count}} linha",
+		"addedCount_other": "+{{count}} linhas",
+		"removedCount_one": "−{{count}} linha",
+		"removedCount_other": "−{{count}} linhas",
+		"same": "As duas versões têm o mesmo texto.",
+		"tooDifferent": "As versões são diferentes demais para comparar linha a linha.",
+		"failed": "Não foi possível ler as duas versões para comparar."
 	},
 	"shortcuts": {
 		"title": "Atalhos de teclado",

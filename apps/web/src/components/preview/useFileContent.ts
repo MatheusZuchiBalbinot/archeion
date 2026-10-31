@@ -15,6 +15,9 @@ export type FileContent<T> =
 
 type ContentForm = 'url' | 'text' | 'blob';
 
+// The most text the preview (and the editor) reads: past this a page would hold too much of it.
+export const TEXT_PREVIEW_MAX_BYTES = 2_000_000;
+
 // A version's content never changes, but it can be large: kept while the preview is open and a
 // moment after, not for the whole session.
 const CONTENT_GC_MS = 60_000;

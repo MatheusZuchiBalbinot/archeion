@@ -394,6 +394,43 @@ describe('files in a folder', () => {
 		expect(findRequest(api, 'POST', linkPath)?.body).toMatchObject({ maxFiles: null, password: null });
 	});
 
+	it('compares an earlier version of a text file with the current one, line by line', async () => {
+		const notes = file('01900000-0000-7000-8000-000000000047', ROOT_FOLDER_ID, 'lista.txt', 16);
+		const version = {
+			id: '01900000-0000-7000-8000-0000000000a9',
+			sizeBytes: 9,
+			contentType: 'text/plain; charset=utf-8',
+			createdAt: '2026-10-01T12:00:00.000Z',
+		};
+		const versionUrl = 'http://storage.test/archeion-files/objects/old?X-Amz-Signature=old';
+		const routes: MockRoutes = {
+			[`GET ${fillApiPath(API_PATHS.fileVersions, { fileId: notes.id })}`]: () => okResponse({ items: [version] }),
+			[`GET ${fillApiPath(API_PATHS.fileVersionDownload, { fileId: notes.id, versionId: version.id })}`]: () =>
+				okResponse({ url: versionUrl, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(versionUrl).pathname}`]: () => rawResponse('pão\nleite'),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('pão\nleite\ncafé'),
+		};
+
+		mockDrive({ files: [notes], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'lista.txt', i18n.t('details.title'));
+
+		const versions = await screen.findByRole('region', { name: i18n.t('details.versions.title') });
+		const compare = await within(versions).findByRole('button', { name: /^Comparar a versão de/ });
+
+		await user.click(compare);
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('diff.title', { name: 'lista.txt' }) });
+
+		expect(await within(dialog).findByText(i18n.t('diff.addedCount', { count: 1 }))).toBeDefined();
+		expect(within(dialog).getByText('café').closest('tr')?.getAttribute('data-change')).toBe('added');
+	});
+
 	it('describes the folder on screen when nothing is selected', async () => {
 		mockDrive();
 		renderRoute(folderRoute(WORK.id));
@@ -467,6 +504,64 @@ describe('files in a folder', () => {
 
 		expect(await within(dialog).findByRole('heading', { level: 3, name: 'Lisboa' })).toBeDefined();
 		expect(within(dialog).getByRole('link', { name: 'mapa' }).getAttribute('rel')).toBe('noopener noreferrer');
+	});
+
+	it('edits a text file in place and saves it as a new version of the same file', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const notes = file('01900000-0000-7000-8000-000000000045', ROOT_FOLDER_ID, 'roteiro.md', 64);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('# Lisboa'),
+		};
+		const api = mockDrive({ files: [notes], extraRoutes: routes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'roteiro.md' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'roteiro.md' });
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('editor.edit') }));
+
+		const editor = await within(dialog).findByRole('textbox', { name: i18n.t('editor.label', { name: 'roteiro.md' }) });
+
+		await user.type(editor, ' e Sintra');
+
+		expect(within(dialog).getByRole('heading', { level: 3, name: 'Lisboa e Sintra' })).toBeDefined();
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('editor.save') }));
+
+		expect(await screen.findByText(i18n.t('editor.saved', { name: 'roteiro.md' }))).toBeDefined();
+		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({ parentId: ROOT_FOLDER_ID, name: 'roteiro.md', onConflict: 'replace' });
+	});
+
+	it('asks before closing an editor with unsaved changes', async () => {
+		const notes = file('01900000-0000-7000-8000-000000000046', ROOT_FOLDER_ID, 'lista.txt', 16);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('pão'),
+		};
+
+		mockDrive({ files: [notes], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'lista.txt' }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
+		await user.type(await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'lista.txt' }) }), ', café');
+		await user.click(screen.getByRole('button', { name: i18n.t('viewer.close') }));
+
+		const confirm = screen.getByRole('dialog', { name: i18n.t('editor.discardTitle') });
+
+		await user.click(within(confirm).getByRole('button', { name: i18n.t('editor.discard') }));
+
+		expect(screen.queryByRole('dialog', { name: 'lista.txt' })).toBeNull();
 	});
 
 	it('shows a CSV file as a table', async () => {

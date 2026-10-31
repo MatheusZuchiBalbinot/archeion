@@ -385,6 +385,41 @@ test('an upload link lets someone signed out send a file into the folder', async
 	await expect(page.getByRole('table').getByText(fileName, { exact: true })).toBeVisible();
 });
 
+test('edits a Markdown file in the browser and compares the version it replaced', async ({ page }) => {
+	const name = `${unique('roteiro')}.md`;
+
+	await page
+		.locator('input[type="file"]:not([webkitdirectory])')
+		.setInputFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from('# Lisboa\n\n- Belém') });
+	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
+	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
+
+	const preview = page.getByRole('dialog', { name });
+
+	await preview.getByRole('button', { name: 'Editar' }).click();
+
+	const editor = preview.getByRole('textbox', { name: `Texto de ${name}` });
+
+	await editor.press('ControlOrMeta+End');
+	await editor.pressSequentially('\n- Sintra');
+	await expect(preview.getByText('Sintra', { exact: true })).toBeVisible();
+	await editor.press('ControlOrMeta+s');
+	await expect(page.getByText(`“${name}” salvo. A versão anterior ficou no histórico.`)).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	await pickRowAction(page, name, 'Detalhes');
+	await page
+		.getByRole('region', { name: 'Versões anteriores' })
+		.getByRole('button', { name: /^Comparar a versão de/ })
+		.click();
+
+	const diff = page.getByRole('dialog', { name: `O que mudou em “${name}”` });
+
+	await expect(diff.getByText('+1 linha')).toBeVisible();
+	await expect(diff.getByRole('cell', { name: '- Sintra' })).toBeVisible();
+	expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
+});
+
 test('restores from the trash through the conflict dialog', async ({ page }) => {
 	const name = unique('Conflito');
 

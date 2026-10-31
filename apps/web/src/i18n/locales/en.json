@@ -140,7 +140,8 @@
 			"confirm": "Delete version",
 			"restored": "Version from {{date}} restored in “{{name}}”. The previous content is kept among the versions.",
 			"deleted": "Version deleted.",
-			"failed": "Could not finish. Try again."
+			"failed": "Could not finish. Try again.",
+			"compare": "Compare the version from {{date}} with the current one"
 		}
 	},
 	"viewer": {
@@ -149,6 +150,42 @@
 		"next": "Next",
 		"position": "{{current}} of {{total}}",
 		"close": "Close"
+	},
+	"editor": {
+		"edit": "Edit",
+		"save": "Save",
+		"cancel": "Cancel",
+		"preview": "Preview",
+		"previewLabel": "Markdown preview",
+		"label": "Text of {{name}}",
+		"saving": "Saving…",
+		"failed": "Could not save. Try again.",
+		"unsaved": "Unsaved changes",
+		"hint": "Ctrl+S saves. The current version is kept in the history.",
+		"saved": "“{{name}}” saved. The previous version is kept in the history.",
+		"cannotOpen": "The text could not be opened for editing.",
+		"discardTitle": "Discard the changes?",
+		"discard": "Discard",
+		"discardText": "The changes to “{{name}}” are not saved yet and will be lost."
+	},
+	"diff": {
+		"title": "What changed in “{{name}}”",
+		"subtitle": "From the version of {{date}} to the current one",
+		"before": "Line before",
+		"after": "Line after",
+		"change": "Change",
+		"line": "Text",
+		"removed": "removed",
+		"added": "added",
+		"skipped_one": "{{count}} unchanged line",
+		"skipped_other": "{{count}} unchanged lines",
+		"addedCount_one": "+{{count}} line",
+		"addedCount_other": "+{{count}} lines",
+		"removedCount_one": "−{{count}} line",
+		"removedCount_other": "−{{count}} lines",
+		"same": "Both versions have the same text.",
+		"tooDifferent": "The versions are too different to compare line by line.",
+		"failed": "The two versions could not be read for comparing."
 	},
 	"shortcuts": {
 		"title": "Keyboard shortcuts",

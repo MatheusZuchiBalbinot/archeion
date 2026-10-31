@@ -14,7 +14,7 @@ import { formatBytes } from '@/lib/formatBytes';
 import CsvView from './CsvView';
 import MarkdownView from './MarkdownView';
 import type { PreviewSource } from './previewSource';
-import { useFileBlob, useFileText, useFileUrl, type FileContent } from './useFileContent';
+import { TEXT_PREVIEW_MAX_BYTES, useFileBlob, useFileText, useFileUrl, type FileContent } from './useFileContent';
 
 type PreviewProps = {
 	readonly source: PreviewSource;
@@ -33,7 +33,6 @@ type PdfFrameProps = {
 
 // What the preview reads at most: past this a page would hold the whole file in memory to show it.
 const PDF_VIEWER_OPTIONS = '#toolbar=0&navpanes=0&view=FitH';
-const TEXT_PREVIEW_MAX_BYTES = 2_000_000;
 const PDF_PREVIEW_MAX_BYTES = 30_000_000;
 // A look at a table, not the whole sheet.
 const CSV_PREVIEW_ROWS = 300;

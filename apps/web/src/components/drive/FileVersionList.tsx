@@ -1,4 +1,4 @@
-import { Download, RotateCcw, Trash2 } from 'lucide-react';
+import { Download, GitCompare, RotateCcw, Trash2 } from 'lucide-react';
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,9 +6,11 @@ import type { FileDto, FileVersionDto } from '@archeion/shared';
 
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import IconButton from '@/components/ui/IconButton';
+import { previewKindOf } from '@/domain/preview/previewKind';
 import { formatBytes } from '@/lib/formatBytes';
 
 import { useFileVersions } from './useFileVersions';
+import VersionDiffDialog from './VersionDiffDialog';
 
 type FileVersionListProps = {
 	readonly file: FileDto;
@@ -21,6 +23,8 @@ type VersionRowProps = {
 	readonly onDownload: (version: FileVersionDto) => void;
 	readonly onRestore: (version: FileVersionDto) => void;
 	readonly onDelete: (version: FileVersionDto) => void;
+	// Only for text: the other kinds have no lines to compare.
+	readonly onCompare: ((version: FileVersionDto) => void) | null;
 };
 
 /**
@@ -35,6 +39,9 @@ export default function FileVersionList({ file }: FileVersionListProps): ReactEl
 	const formatDate = (iso: string): string => dateFormat.format(new Date(iso));
 	const { versions, download, restore, remove } = useFileVersions(file, formatDate);
 	const [deleting, setDeleting] = useState<FileVersionDto | null>(null);
+	const [comparing, setComparing] = useState<FileVersionDto | null>(null);
+	const kind = previewKindOf(file.name);
+	const isText = kind === 'text' || kind === 'markdown' || kind === 'csv';
 
 	async function confirmDelete(): Promise<void> {
 		if (deleting === null) {
@@ -63,9 +70,13 @@ export default function FileVersionList({ file }: FileVersionListProps): ReactEl
 							onDownload={download}
 							onRestore={restore}
 							onDelete={setDeleting}
+							onCompare={isText ? setComparing : null}
 						/>
 					))}
 				</ol>
+			)}
+			{comparing !== null && (
+				<VersionDiffDialog file={file} version={comparing} versionDate={formatDate(comparing.createdAt)} onClose={() => setComparing(null)} />
 			)}
 			{deleting !== null && (
 				<ConfirmDialog
@@ -81,7 +92,7 @@ export default function FileVersionList({ file }: FileVersionListProps): ReactEl
 	);
 }
 
-function VersionRow({ version, date, size, onDownload, onRestore, onDelete }: VersionRowProps): ReactElement {
+function VersionRow({ version, date, size, onDownload, onRestore, onDelete, onCompare }: VersionRowProps): ReactElement {
 	const { t } = useTranslation();
 
 	return (
@@ -91,6 +102,7 @@ function VersionRow({ version, date, size, onDownload, onRestore, onDelete }: Ve
 				<span className="version-size">{size}</span>
 			</span>
 			<span className="version-actions">
+				{onCompare !== null && <IconButton label={t('details.versions.compare', { date })} icon={GitCompare} onClick={() => onCompare(version)} />}
 				<IconButton label={t('details.versions.download', { date })} icon={Download} onClick={() => onDownload(version)} />
 				<IconButton label={t('details.versions.restore', { date })} icon={RotateCcw} onClick={() => onRestore(version)} />
 				<IconButton label={t('details.versions.delete', { date })} icon={Trash2} onClick={() => onDelete(version)} />
