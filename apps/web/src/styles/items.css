@@ -63,7 +63,32 @@
 
 .node-name-text {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	min-width: 0;
+}
+
+/* One line per row: the name column takes what the others leave (the zero maximum lets it shrink
+   below its text), and a long name ends in "…" with its badges kept beside it. The details panel
+   and the preview show it whole. */
+.node-table th[scope='row'] {
+	width: 100%;
+	max-width: 0;
+}
+
+.node-table .item-name {
+	flex-wrap: nowrap;
+	max-width: 100%;
+}
+
+.node-table .item-name .node-link {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.node-table .item-badge {
+	flex: none;
 }
 
 .node-link,

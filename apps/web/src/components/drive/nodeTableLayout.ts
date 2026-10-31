@@ -8,6 +8,8 @@ import type { Selection } from './useSelection';
 export type RowFormat = {
 	readonly now: Date;
 	readonly fullDateFormat: Intl.DateTimeFormat;
+	// For a cell that would otherwise squeeze the name column: the full date goes in its title.
+	readonly shortDateFormat: Intl.DateTimeFormat;
 };
 
 // The table's own header row, counted in a virtual table's row numbers.
@@ -20,12 +22,13 @@ export function columnCountOf(extraColumns: ReadonlyArray<ExtraColumn>, selectio
 	return FIXED_COLUMNS + extraColumns.length + (selection === null ? 0 : 1);
 }
 
-// The clock and the date format every row of a table shares.
+// The clock and the date formats every row of a table shares.
 export function useRowFormat(): RowFormat {
 	const { i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const shortDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
 	const now = useNow();
 
-	return { now, fullDateFormat };
+	return { now, fullDateFormat, shortDateFormat };
 }

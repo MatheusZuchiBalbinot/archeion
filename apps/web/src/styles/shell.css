@@ -751,10 +751,6 @@
 		margin-top: 0;
 	}
 
-	.new-menu {
-		padding: 0 0.5rem 0.75rem 1rem;
-	}
-
 	.storage {
 		margin: 0 1rem 0.75rem;
 	}
@@ -764,17 +760,19 @@
 		padding-right: 0.5rem;
 	}
 
-	/* Second row: New, then the views, which scroll sideways inside their strip when they do not fit. */
+	/* Next row: New, then the views, which scroll sideways inside their strip when they do not fit. */
+	.new-menu {
+		flex: none;
+		order: 3;
+		padding: 0 0.25rem 0.625rem 1rem;
+	}
+
 	.sidebar-nav {
 		display: flex;
-		flex: 0 0 100%;
+		flex: 1 1 0;
 		align-items: center;
 		order: 3;
 		min-width: 0;
-	}
-
-	.new-menu {
-		padding: 0 0.25rem 0.625rem 1rem;
 	}
 
 	.new-menu .new-trigger {

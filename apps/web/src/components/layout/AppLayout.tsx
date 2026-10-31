@@ -53,15 +53,15 @@ export default function AppLayout(): ReactElement {
 						<BrandMark />
 						<span className="brand-name">{t('app.name')}</span>
 					</Link>
-					{/* Under the brand, outside the part that scrolls: always one click or "/" away. */}
+					{/* Under the brand, outside the part that scrolls: always one click, "/" or "N" away. */}
 					{user !== null && (
 						<>
 							<SearchForm key={searchFormKey} />
 							<CommandPaletteHost />
+							<NewMenu rootFolderId={user.rootFolderId} />
 						</>
 					)}
 					<div className="sidebar-nav">
-						{user !== null && <NewMenu rootFolderId={user.rootFolderId} />}
 						<MainNav />
 					</div>
 					{user !== null && <StorageMeter />}

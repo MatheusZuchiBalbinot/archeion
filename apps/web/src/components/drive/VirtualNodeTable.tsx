@@ -53,7 +53,7 @@ export default function VirtualNodeTable({
 	onNearEnd,
 }: VirtualNodeTableProps): ReactElement {
 	const { t } = useTranslation();
-	const { now, fullDateFormat } = useRowFormat();
+	const format = useRowFormat();
 	const bodyRef = useRef<HTMLTableSectionElement>(null);
 	const rows = rowsOf(groups, t);
 	const columnCount = columnCountOf(extraColumns, selection);
@@ -131,8 +131,7 @@ export default function VirtualNodeTable({
 							actions={actions}
 							extraColumns={extraColumns}
 							selection={selection}
-							now={now}
-							fullDateFormat={fullDateFormat}
+							format={format}
 							virtualRow={placement}
 						/>
 					);

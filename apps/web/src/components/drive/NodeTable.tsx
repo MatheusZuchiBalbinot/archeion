@@ -16,7 +16,7 @@ import ItemName from './ItemName';
 import LocationLink from './LocationLink';
 import { menuItemsOf, type NodeActions } from './nodeActions';
 import NodeIcon from './NodeIcon';
-import { columnCountOf, HEADER_ROWS, useRowFormat } from './nodeTableLayout';
+import { columnCountOf, HEADER_ROWS, useRowFormat, type RowFormat } from './nodeTableLayout';
 import SelectAllCheckbox from './SelectAllCheckbox';
 import SortableHeader, { type TableSorting } from './SortableHeader';
 import { useFolderDropTarget } from './useFolderDropTarget';
@@ -28,8 +28,7 @@ export type NodeRowProps = {
 	readonly actions: NodeActions;
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 	readonly selection: Selection | null;
-	readonly now: Date;
-	readonly fullDateFormat: Intl.DateTimeFormat;
+	readonly format: RowFormat;
 	// In a long list drawn a window at a time: the row's place, for measuring it and for screen readers.
 	readonly virtualRow?: VirtualRow;
 };
@@ -60,9 +59,14 @@ type NodeTableProps = {
 
 const ICON_SIZE = 16;
 
+type SharedUntilProps = {
+	readonly until: string;
+	readonly format: RowFormat;
+};
+
 export default function NodeTable({ caption, groups, actions, extraColumns, sorting, selection }: NodeTableProps): ReactElement {
 	const { t } = useTranslation();
-	const { now, fullDateFormat } = useRowFormat();
+	const format = useRowFormat();
 	const columnCount = columnCountOf(extraColumns, selection);
 
 	return (
@@ -83,15 +87,7 @@ export default function NodeTable({ caption, groups, actions, extraColumns, sort
 							</tr>
 						)}
 						{group.items.map((item) => (
-							<NodeRow
-								key={item.node.id}
-								item={item}
-								actions={actions}
-								extraColumns={extraColumns}
-								selection={selection}
-								now={now}
-								fullDateFormat={fullDateFormat}
-							/>
+							<NodeRow key={item.node.id} item={item} actions={actions} extraColumns={extraColumns} selection={selection} format={format} />
 						))}
 					</tbody>
 				);
@@ -132,8 +128,9 @@ export function NodeTableHead({ extraColumns, sorting, selection }: NodeTableHea
 	);
 }
 
-export function NodeRow({ item, actions, extraColumns, selection, now, fullDateFormat, virtualRow }: NodeRowProps): ReactElement {
+export function NodeRow({ item, actions, extraColumns, selection, format, virtualRow }: NodeRowProps): ReactElement {
 	const { t, i18n } = useTranslation();
+	const { now, fullDateFormat } = format;
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const { node } = item;
 	const updatedAt = new Date(node.updatedAt);
@@ -180,7 +177,7 @@ export function NodeRow({ item, actions, extraColumns, selection, now, fullDateF
 				<td className="column-location">{item.location !== null && <LocationLink location={item.location} />}</td>
 			)}
 			{extraColumns.includes('sharedUntil') && (
-				<td className="column-numeric">{item.sharedUntil === null ? null : fullDateFormat.format(new Date(item.sharedUntil))}</td>
+				<td className="column-numeric">{item.sharedUntil !== null && <SharedUntil until={item.sharedUntil} format={format} />}</td>
 			)}
 			<td className="column-numeric">{size ?? <span aria-hidden="true">—</span>}</td>
 			<td className="column-numeric">
@@ -212,5 +209,15 @@ export function NodeRow({ item, actions, extraColumns, selection, now, fullDateF
 				</div>
 			</td>
 		</tr>
+	);
+}
+
+function SharedUntil({ until, format }: SharedUntilProps): ReactElement {
+	const date = new Date(until);
+
+	return (
+		<time dateTime={until} title={format.fullDateFormat.format(date)}>
+			{format.shortDateFormat.format(date)}
+		</time>
 	);
 }

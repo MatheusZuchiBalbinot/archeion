@@ -55,7 +55,7 @@ export default function AssistantPage(): ReactElement {
 						<ul className="assistant-suggestions" aria-label={t('assistant.suggestionsLabel')}>
 							{SUGGESTIONS.map((key) => (
 								<li key={key}>
-									<button type="button" className="chip" onClick={() => send(t(`assistant.suggestions.${key}`))}>
+									<button type="button" className="assistant-suggestion" onClick={() => send(t(`assistant.suggestions.${key}`))}>
 										{t(`assistant.suggestions.${key}`)}
 									</button>
 								</li>
