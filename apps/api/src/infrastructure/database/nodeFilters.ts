@@ -1,0 +1,43 @@
+import { and, eq, gte, inArray, lt, sql, type SQL } from 'drizzle-orm';
+
+import { IMAGE_TYPE_PREFIX, mediaTypesOf, SIZE_RANGES, type ItemType, type SizeRange } from '@archeion/shared';
+
+import { nodes } from './schema';
+
+// Escapes LIKE's wildcards, so "50%" or "a_b" finds those characters as typed.
+const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
+
+/**
+ * Items whose name contains the text, ignoring case: the search and a folder's filter alike.
+ */
+export function nameContains(text: string): SQL {
+	const pattern = `%${text.toLowerCase().replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
+
+	return sql`${nodes.nameKey} like ${pattern}`;
+}
+
+/**
+ * Folders, or files of one kind by their checked content type.
+ */
+export function itemTypeIs(type: ItemType): SQL | undefined {
+	if (type === 'folder') {
+		return eq(nodes.kind, 'folder');
+	}
+
+	const mediaType = sql`split_part(${nodes.contentType}, ';', 1)`;
+
+	if (type === 'image') {
+		return and(eq(nodes.kind, 'file'), sql`${mediaType} like ${`${IMAGE_TYPE_PREFIX}%`}`);
+	}
+
+	return and(eq(nodes.kind, 'file'), inArray(mediaType, [...mediaTypesOf(type)]));
+}
+
+/**
+ * Files within one of the size ranges; a folder has no size and never matches.
+ */
+export function sizeIn(range: SizeRange): SQL | undefined {
+	const { from, upTo } = SIZE_RANGES[range];
+
+	return and(eq(nodes.kind, 'file'), gte(nodes.sizeBytes, from), upTo === null ? undefined : lt(nodes.sizeBytes, upTo));
+}

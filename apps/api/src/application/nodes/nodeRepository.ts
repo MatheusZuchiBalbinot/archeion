@@ -1,4 +1,4 @@
-import type { FolderColor, NodeId, NodeName, SortDirection, SortField, UserId } from '@archeion/shared';
+import type { FolderColor, ItemType, NodeId, NodeName, SortDirection, SortField, UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 
@@ -37,10 +37,20 @@ export type NewFolder = {
 	readonly itemLimit: number;
 };
 
+// What a folder's listing is narrowed to; null leaves that side open.
+export type ChildrenFilter = {
+	readonly text: string | null;
+	readonly type: ItemType | null;
+};
+
+// Every item of the folder: the tree, the move dialog, the assistant.
+export const WHOLE_FOLDER: ChildrenFilter = { text: null, type: null };
+
 export type ListChildrenQuery = {
 	readonly ownerId: UserId;
 	readonly parentId: NodeId;
 	readonly order: ChildrenOrder;
+	readonly filter: ChildrenFilter;
 	readonly after: ChildrenSortKey | null;
 	readonly limit: number;
 };

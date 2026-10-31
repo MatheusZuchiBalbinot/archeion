@@ -52,6 +52,8 @@ const CATEGORY_BY_CONTENT_TYPE: ReadonlyMap<string, FileCategory> = new Map<stri
 
 export const IMAGE_TYPE_PREFIX = 'image/';
 
+export type ItemType = z.infer<typeof itemTypeSchema>;
+
 /**
  * What kind of file a content type is, ignoring parameters such as `; charset=utf-8`.
  */
@@ -72,3 +74,7 @@ export function fileCategoryOfContentType(contentType: string): FileCategory {
 export function mediaTypesOf(category: FileCategory): ReadonlyArray<string> {
 	return Array.from(CATEGORY_BY_CONTENT_TYPE).flatMap(([mediaType, candidate]) => (candidate === category ? [mediaType] : []));
 }
+
+// What a list can be narrowed to: folders, or files of one kind. The search and a folder's
+// listing filter by the same values.
+export const itemTypeSchema = z.enum(['folder', 'image', 'document', 'spreadsheet', 'presentation', 'archive']);

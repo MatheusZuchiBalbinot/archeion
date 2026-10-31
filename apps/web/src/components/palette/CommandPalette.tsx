@@ -20,8 +20,8 @@ import { useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type Rea
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
-import { searchNodes } from '@/api/viewsApi';
+import { QUERY_KEYS, type SearchKeyFilters } from '@/api/queryKeys';
+import { searchNodes, type SearchFilters } from '@/api/viewsApi';
 import { folderRoute, ROUTES } from '@/app/routes';
 import { useViewMode } from '@/components/layout/viewMode';
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
@@ -41,6 +41,9 @@ type Command = {
 
 // Typing pauses this long before the folders are asked for.
 const SEARCH_DELAY_MS = 200;
+// The palette jumps to folders only.
+const FOLDER_SEARCH: SearchFilters = { type: 'folder', modifiedSince: null, size: null };
+const FOLDER_SEARCH_KEY: SearchKeyFilters = { type: 'folder', modified: null, size: null };
 const MIN_SEARCH_LENGTH = 2;
 const ICON_SIZE = 16;
 const ARROW_STEPS: ReadonlyMap<string, number> = new Map([
@@ -64,8 +67,8 @@ export default function CommandPalette({ onClose }: CommandPaletteProps): ReactE
 	const query = useDebouncedValue(text.trim(), SEARCH_DELAY_MS);
 	const canSearch = query.length >= MIN_SEARCH_LENGTH;
 	const folders = useQuery({
-		queryKey: QUERY_KEYS.search(query, 'folder', null),
-		queryFn: () => searchNodes(query, { type: 'folder', modifiedSince: null }, null),
+		queryKey: QUERY_KEYS.search(query, FOLDER_SEARCH_KEY),
+		queryFn: () => searchNodes(query, FOLDER_SEARCH, null),
 		enabled: canSearch,
 	});
 

@@ -33,7 +33,18 @@ export default function DuplicateGroups({ groups, actions }: DuplicateGroupsProp
 	const empty: EmptyState = { icon: Copy, title: t('storagePage.duplicates.empty'), text: t('storagePage.duplicates.emptyHint') };
 
 	if (groups.length === 0) {
-		return <DriveItems caption="" listing={readyListing([])} actions={actions} extraColumns={[]} sorting={null} selection={null} empty={empty} />;
+		return (
+			<DriveItems
+				caption=""
+				listing={readyListing([])}
+				actions={actions}
+				extraColumns={[]}
+				sorting={null}
+				selection={null}
+				empty={empty}
+				groupBy="none"
+			/>
+		);
 	}
 
 	return (
@@ -57,7 +68,16 @@ function DuplicateGroupItems({ group, actions, empty }: DuplicateGroupItemsProps
 	return (
 		<div className="duplicate-group">
 			<h3 className="duplicate-group-title">{caption}</h3>
-			<DriveItems caption={caption} listing={listing} actions={actions} extraColumns={['location']} sorting={null} selection={null} empty={empty} />
+			<DriveItems
+				caption={caption}
+				listing={listing}
+				actions={actions}
+				extraColumns={['location']}
+				sorting={null}
+				selection={null}
+				empty={empty}
+				groupBy="none"
+			/>
 		</div>
 	);
 }

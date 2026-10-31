@@ -80,8 +80,9 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 
 	async function handleListChildren(request: FastifyRequest<ListChildrenRoute>): Promise<NodePage> {
 		const { id: ownerId } = getCurrentUser(request);
-		const { cursor, limit, sort, direction } = request.query;
-		const listInput = { ownerId, folderId: request.params.folderId, order: { field: sort, direction }, cursor, limit };
+		const { cursor, limit, sort, direction, q, type } = request.query;
+		const filter = { text: q ?? null, type: type ?? null };
+		const listInput = { ownerId, folderId: request.params.folderId, order: { field: sort, direction }, filter, cursor, limit };
 		const page = await options.listFolderChildren(listInput);
 
 		return { items: page.items.map(toNodeDto), nextCursor: page.nextCursor };

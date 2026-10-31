@@ -35,6 +35,10 @@ export const SEARCH_PARAM = 'q';
 // The filters of a search, beside its text.
 export const SEARCH_TYPE_PARAM = 'type';
 export const SEARCH_MODIFIED_PARAM = 'modified';
+export const SEARCH_SIZE_PARAM = 'size';
+// The filters of a folder listing, beside the folder.
+export const FOLDER_FILTER_TEXT_PARAM = 'filter';
+export const FOLDER_FILTER_TYPE_PARAM = 'type';
 
 export function searchRoute(text: string): string {
 	return `${ROUTES.search}?${new URLSearchParams({ [SEARCH_PARAM]: text }).toString()}`;

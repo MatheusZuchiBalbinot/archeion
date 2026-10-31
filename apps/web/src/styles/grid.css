@@ -87,6 +87,11 @@
 	font-weight: 600;
 }
 
+.grid-group {
+	display: grid;
+	gap: 0.75rem;
+}
+
 .quick-access {
 	margin-bottom: 2.875rem;
 }

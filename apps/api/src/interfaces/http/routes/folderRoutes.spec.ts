@@ -173,6 +173,22 @@ describe('folders', () => {
 			expect(await listAll({ sort: 'name', direction: 'desc' })).toEqual(['Zulu', 'alfa', 'pequeno.txt', 'medio.pdf', 'grande.zip']);
 		});
 
+		it('narrows the listing to part of the name and to a kind of item', async () => {
+			await createFolder(ana, ana.rootFolderId, 'Notas antigas');
+			await actions.uploadFile(ana, ana.rootFolderId, 'nota.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text);
+			await actions.uploadFile(ana, ana.rootFolderId, 'foto.png', SAMPLE_FILES.png);
+
+			async function names(query: Record<string, string>): Promise<ReadonlyArray<string>> {
+				return nodePageSchema.parse((await getChildren(ana, ana.rootFolderId, query)).json()).items.map((item) => item.name);
+			}
+
+			expect(await names({ q: 'NOTA' })).toEqual(['Notas antigas', 'nota.pdf', 'notas.txt']);
+			expect(await names({ type: 'image' })).toEqual(['foto.png']);
+			expect(await names({ q: 'nota', type: 'document' })).toEqual(['nota.pdf', 'notas.txt']);
+			expect(await names({ q: 'nota', type: 'folder' })).toEqual(['Notas antigas']);
+		});
+
 		it('refuses a cursor made for another order', async () => {
 			const firstPage = nodePageSchema.parse((await getChildren(ana, ana.rootFolderId, { sort: 'size', direction: 'desc', limit: '2' })).json());
 			const response = await getChildren(ana, ana.rootFolderId, { sort: 'name', limit: '2', cursor: firstPage.nextCursor ?? '' });

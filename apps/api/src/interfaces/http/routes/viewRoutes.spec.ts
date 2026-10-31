@@ -169,6 +169,15 @@ describe('views across folders', () => {
 			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&modifiedSince=${encodeURIComponent(tomorrow)}`)).toEqual([]);
 		});
 
+		it('narrows to files of a size, leaving folders out', async () => {
+			const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+
+			await actions.uploadFile(ana, trip.id, 'viagem.txt', SAMPLE_FILES.text);
+
+			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&size=small`)).toEqual(['viagem.txt']);
+			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&size=medium`)).toEqual([]);
+		});
+
 		it('takes % and _ as typed, not as wildcards', async () => {
 			await actions.createFolder(ana, ana.rootFolderId, 'desconto 50%');
 			await actions.createFolder(ana, ana.rootFolderId, 'desconto 500');

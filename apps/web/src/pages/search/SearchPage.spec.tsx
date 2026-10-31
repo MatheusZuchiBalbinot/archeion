@@ -73,14 +73,20 @@ describe('SearchPage', () => {
 				name: i18n.t('search.filters.periods.week'),
 			}),
 		);
+		await user.click(
+			within(screen.getByRole('group', { name: i18n.t('search.filters.size') })).getByRole('button', {
+				name: i18n.t('search.filters.sizes.large'),
+			}),
+		);
 
-		await vi.waitFor(() => expect(api.requests.findLast((request) => request.path === API_PATHS.search)?.query.get('modifiedSince')).not.toBeNull());
+		await vi.waitFor(() => expect(api.requests.findLast((request) => request.path === API_PATHS.search)?.query.get('size')).toBe('large'));
 
 		const last = api.requests.findLast((request) => request.path === API_PATHS.search);
 
 		const typesNow = screen.getByRole('group', { name: i18n.t('search.filters.type') });
 
 		expect(last?.query.get('type')).toBe('document');
+		expect(last?.query.get('size')).toBe('large');
 		expect(
 			within(typesNow)
 				.getByRole('button', { name: i18n.t('search.filters.types.document') })

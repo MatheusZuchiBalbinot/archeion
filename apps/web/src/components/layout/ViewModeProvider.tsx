@@ -4,6 +4,7 @@ import { sortDirectionSchema, sortFieldSchema } from '@archeion/shared';
 
 import { STORAGE_KEYS } from '@/app/storageKeys';
 import { DEFAULT_ORDER, type ChildrenOrder } from '@/domain/childrenOrder';
+import { isGroupBy, type GroupBy } from '@/domain/itemGroups';
 
 import { isViewMode, ViewModeContext, type ViewMode } from './viewMode';
 
@@ -12,12 +13,14 @@ type ViewModeProviderProps = {
 };
 
 const DEFAULT_VIEW_MODE: ViewMode = 'list';
+const DEFAULT_GROUP_BY: GroupBy = 'none';
 // The order as stored: "modified:desc".
 const ORDER_SEPARATOR = ':';
 
 export default function ViewModeProvider({ children }: ViewModeProviderProps): ReactElement {
 	const [viewMode, setViewModeState] = useState<ViewMode>(readStoredViewMode);
 	const [order, setOrderState] = useState<ChildrenOrder>(readStoredOrder);
+	const [groupBy, setGroupByState] = useState<GroupBy>(readStoredGroupBy);
 	const setViewMode = useCallback((next: ViewMode) => {
 		setViewModeState(next);
 		store(STORAGE_KEYS.viewMode, next);
@@ -26,8 +29,15 @@ export default function ViewModeProvider({ children }: ViewModeProviderProps): R
 		setOrderState(next);
 		store(STORAGE_KEYS.order, `${next.field}${ORDER_SEPARATOR}${next.direction}`);
 	}, []);
+	const setGroupBy = useCallback((next: GroupBy) => {
+		setGroupByState(next);
+		store(STORAGE_KEYS.groupBy, next);
+	}, []);
 	// Stable while nothing changes, so the pages that read it do not re-render for nothing.
-	const api = useMemo(() => ({ viewMode, setViewMode, order, setOrder }), [viewMode, setViewMode, order, setOrder]);
+	const api = useMemo(
+		() => ({ viewMode, setViewMode, order, setOrder, groupBy, setGroupBy }),
+		[viewMode, setViewMode, order, setOrder, groupBy, setGroupBy],
+	);
 
 	return <ViewModeContext value={api}>{children}</ViewModeContext>;
 }
@@ -36,6 +46,12 @@ function readStoredViewMode(): ViewMode {
 	const stored = readStored(STORAGE_KEYS.viewMode);
 
 	return isViewMode(stored) ? stored : DEFAULT_VIEW_MODE;
+}
+
+function readStoredGroupBy(): GroupBy {
+	const stored = readStored(STORAGE_KEYS.groupBy);
+
+	return isGroupBy(stored) ? stored : DEFAULT_GROUP_BY;
 }
 
 // Whatever is stored is checked before use: storage is the person's to edit.

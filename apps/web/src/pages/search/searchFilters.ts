@@ -1,4 +1,4 @@
-import { searchTypeSchema, type SearchType } from '@archeion/shared';
+import { searchTypeSchema, sizeRangeSchema, type SearchType, type SizeRange } from '@archeion/shared';
 
 export type ModifiedPeriod = 'week' | 'month' | 'year';
 
@@ -8,6 +8,12 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 // The address is the person's to edit: anything that is not a known filter means no filter.
 export function toSearchType(value: string | null): SearchType | null {
 	const parsed = searchTypeSchema.safeParse(value);
+
+	return parsed.success ? parsed.data : null;
+}
+
+export function toSizeRange(value: string | null): SizeRange | null {
+	const parsed = sizeRangeSchema.safeParse(value);
 
 	return parsed.success ? parsed.data : null;
 }

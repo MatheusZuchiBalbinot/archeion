@@ -1,4 +1,11 @@
+import type { ChildrenFilter } from '@/domain/childrenFilter';
 import type { ChildrenOrder } from '@/domain/childrenOrder';
+
+export type SearchKeyFilters = {
+	readonly type: string | null;
+	readonly modified: string | null;
+	readonly size: string | null;
+};
 
 // Every TanStack Query key in one place; `folders` prefixes all folder queries so a change can
 // invalidate them together.
@@ -20,9 +27,10 @@ export const QUERY_KEYS = {
 	rules: ['folders', 'rules'],
 	activity: (nodeId: string) => ['folders', 'activity', nodeId] as const,
 	versions: (fileId: string) => ['folders', 'versions', fileId] as const,
-	search: (text: string, type: string | null, modified: string | null) => ['folders', 'search', text, type, modified] as const,
+	search: (text: string, filters: SearchKeyFilters) => ['folders', 'search', text, filters.type, filters.modified, filters.size] as const,
 	contentSearch: (text: string) => ['folders', 'contentSearch', text] as const,
-	folderChildren: (folderId: string, order: ChildrenOrder) => ['folders', folderId, 'children', order.field, order.direction] as const,
+	folderChildren: (folderId: string, order: ChildrenOrder, filter: ChildrenFilter) =>
+		['folders', folderId, 'children', order.field, order.direction, filter.text, filter.type] as const,
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
 	shareLinks: (fileId: string) => ['shareLinks', fileId] as const,
 	uploadLinks: (folderId: string) => ['uploadLinks', folderId] as const,

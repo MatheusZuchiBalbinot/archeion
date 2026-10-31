@@ -6,6 +6,7 @@ import type { NodeDto } from '@archeion/shared';
 import { createFolder, listFolderChildren } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
+import { NO_FILTER } from '@/domain/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/childrenOrder';
 import { folderKeyOf, planFolderUpload, type RelativeFile } from '@/domain/folderUploadPlan';
 
@@ -83,7 +84,7 @@ async function findChildFolder(parentId: string, name: string): Promise<string |
 	let cursor: string | null = null;
 
 	do {
-		const page = await listFolderChildren(parentId, DEFAULT_ORDER, cursor);
+		const page = await listFolderChildren(parentId, DEFAULT_ORDER, NO_FILTER, cursor);
 
 		if (!page.ok) {
 			return null;

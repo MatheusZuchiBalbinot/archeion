@@ -1,6 +1,7 @@
 import { nodeNameSchema, type NodeId, type UserId } from '@archeion/shared';
 
 import type { IdentityProvider } from '../../application/auth/identityProvider';
+import { WHOLE_FOLDER } from '../../application/nodes/nodeRepository';
 import { buildAppServices, buildStartupTasks } from '../../composition';
 import { loadConfig } from '../../config';
 import { assertUnreachable } from '../../lib/assertUnreachable';
@@ -31,6 +32,7 @@ const ANA = { email: 'ana@example.com', userId: '3f0c2a9e-6b1d-4c8e-9a57-2d4e8b1
 const BRUNO = { email: 'bruno@example.com', userId: '9b7e4d21-0c3a-4f6b-8e15-7a2c9d3b5e48' };
 const LOCAL_CONNECTOR = 'local';
 const ONE_WEEK_SECONDS = 7 * 24 * 3600;
+const NAME_ORDER = { field: 'name', direction: 'asc' } as const;
 
 // The sign-in never runs here: the seed makes the accounts as the first sign-in would.
 const offlineIdentityProvider: IdentityProvider = {
@@ -57,13 +59,8 @@ async function seed(): Promise<void> {
 	try {
 		const ana = await accounts.findOrCreateBySubject({ subject: dexLocalSubject(ANA.userId), email: ANA.email });
 		const bruno = await accounts.findOrCreateBySubject({ subject: dexLocalSubject(BRUNO.userId), email: BRUNO.email });
-		const existing = await services.listFolderChildren({
-			ownerId: ana.id,
-			folderId: ana.rootFolderId,
-			order: { field: 'name', direction: 'asc' },
-			cursor: undefined,
-			limit: 1,
-		});
+		const firstItemQuery = { ownerId: ana.id, folderId: ana.rootFolderId, order: NAME_ORDER, filter: WHOLE_FOLDER, cursor: undefined, limit: 1 };
+		const existing = await services.listFolderChildren(firstItemQuery);
 
 		if (existing.items.length > 0) {
 			log('A Ana já tem arquivos: nada foi criado. Para recomeçar do zero, rode pnpm local:reset e depois pnpm local:seed.');

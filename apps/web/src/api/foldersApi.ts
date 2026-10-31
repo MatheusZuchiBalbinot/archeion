@@ -14,14 +14,25 @@ import {
 	type UpdateNodeRequest,
 } from '@archeion/shared';
 
+import type { ChildrenFilter } from '@/domain/childrenFilter';
 import type { ChildrenOrder } from '@/domain/childrenOrder';
 
 import { getJson, requestJson, type ApiResult } from './client';
 
-export function listFolderChildren(folderId: string, order: ChildrenOrder, cursor: string | null): Promise<ApiResult<NodePage>> {
+export function listFolderChildren(
+	folderId: string,
+	order: ChildrenOrder,
+	filter: ChildrenFilter,
+	cursor: string | null,
+): Promise<ApiResult<NodePage>> {
 	const path = fillApiPath(API_PATHS.folderChildren, { folderId });
-	const orderQuery = { sort: order.field, direction: order.direction };
-	const query = cursor === null ? orderQuery : { ...orderQuery, cursor };
+	const query = {
+		sort: order.field,
+		direction: order.direction,
+		...(filter.text === null ? {} : { q: filter.text }),
+		...(filter.type === null ? {} : { type: filter.type }),
+		...(cursor === null ? {} : { cursor }),
+	};
 
 	return getJson(path, nodePageSchema, query);
 }

@@ -77,6 +77,32 @@
 		"sortByHint": "Ordenar por {{column}}",
 		"reverseHint": "Inverter a ordem"
 	},
+	"grouping": {
+		"label": "Agrupar",
+		"options": {
+			"none": "Sem grupos",
+			"kind": "Por tipo",
+			"modified": "Por modificação"
+		},
+		"kinds": {
+			"folder": "Pastas",
+			"document": "Documentos",
+			"spreadsheet": "Planilhas",
+			"presentation": "Apresentações",
+			"image": "Imagens",
+			"archive": "Compactados",
+			"other": "Outros"
+		},
+		"buckets": {
+			"today": "Hoje",
+			"yesterday": "Ontem",
+			"week": "Últimos 7 dias",
+			"month": "Últimos 30 dias",
+			"older": "Mais antigos"
+		},
+		"count_one": "{{count}} item",
+		"count_other": "{{count}} itens"
+	},
 	"bulk": {
 		"selected_one": "{{count}} selecionado",
 		"selected_other": "{{count}} selecionados",
@@ -268,6 +294,7 @@
 		"filters": {
 			"type": "Tipo",
 			"modified": "Modificado",
+			"size": "Tamanho",
 			"any": "Qualquer",
 			"types": {
 				"folder": "Pastas",
@@ -281,6 +308,11 @@
 				"week": "Últimos 7 dias",
 				"month": "Últimos 30 dias",
 				"year": "Último ano"
+			},
+			"sizes": {
+				"small": "Até 1 MB",
+				"medium": "De 1 a 10 MB",
+				"large": "Mais de 10 MB"
 			}
 		},
 		"contentTitle_one": "Encontrado dentro de {{count}} arquivo",
@@ -429,6 +461,12 @@
 		"sections": {
 			"folders": "Pastas",
 			"files": "Arquivos"
+		},
+		"filter": {
+			"label": "Filtrar",
+			"empty": "Nada nesta pasta com esse filtro.",
+			"emptyHint": "Tente outro trecho do nome ou outro tipo.",
+			"clear": "Limpar filtro"
 		}
 	},
 	"uploads": {

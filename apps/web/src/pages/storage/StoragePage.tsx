@@ -73,6 +73,7 @@ export default function StoragePage(): ReactElement {
 							sorting={null}
 							selection={null}
 							empty={largestEmpty}
+							groupBy="none"
 						/>
 					</StorageSection>
 					{storage.status === 'ready' && (
@@ -90,6 +91,7 @@ export default function StoragePage(): ReactElement {
 								sorting={null}
 								selection={null}
 								empty={staleEmpty}
+								groupBy="none"
 							/>
 						</StorageSection>
 					)}

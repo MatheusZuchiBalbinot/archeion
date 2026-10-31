@@ -7,6 +7,7 @@ import type { FolderDto, NodeDto } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
 import Dialog from '@/components/ui/Dialog';
+import { NO_FILTER } from '@/domain/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/childrenOrder';
 import { isRootFolder } from '@/domain/folders';
 import { useFolderChildren } from '@/hooks/useFolderChildren';
@@ -57,7 +58,7 @@ export default function FolderPickerDialog({
 	const [pickState, setPickState] = useState<PickState>({ status: 'browsing', error: null });
 	const locationRef = useRef<HTMLParagraphElement>(null);
 	const path = useFolderPath(destinationId);
-	const children = useFolderChildren(destinationId, DEFAULT_ORDER);
+	const children = useFolderChildren(destinationId, DEFAULT_ORDER, NO_FILTER);
 	const error = pickState.status === 'browsing' ? pickState.error : null;
 	const destinationName = path.status === 'ready' ? labelOf(path.folder) : '';
 	const destinations = children.status === 'ready' ? children.nodes.filter(isDestination) : [];

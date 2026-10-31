@@ -5,11 +5,14 @@ import { useTranslation } from 'react-i18next';
 import IconButton from '@/components/ui/IconButton';
 import Menu from '@/components/ui/Menu';
 import { dropFolderOf } from '@/domain/folderDrop';
+import type { ItemGroup } from '@/domain/itemGroups';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
 import type { DriveItem, ExtraColumn } from './driveItem';
+import GroupCount from './GroupCount';
+import { groupTitleOf } from './groupTitle';
 import ItemName from './ItemName';
 import LocationLink from './LocationLink';
 import { menuItemsOf, type NodeActions } from './nodeActions';
@@ -22,7 +25,8 @@ import { changeSelection, type Selection } from './useSelection';
 
 type NodeTableProps = {
 	readonly caption: string;
-	readonly items: ReadonlyArray<DriveItem>;
+	// One body per group, under a heading row; an ungrouped list is one group without one.
+	readonly groups: ReadonlyArray<ItemGroup<DriveItem>>;
 	readonly actions: NodeActions;
 	// Across folders, a column says where each item is; in Shared, another says until when.
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
@@ -42,12 +46,15 @@ type NodeRowProps = {
 };
 
 const ICON_SIZE = 16;
+// Name, size, date and actions are always there.
+const FIXED_COLUMNS = 4;
 
-export default function NodeTable({ caption, items, actions, extraColumns, sorting, selection }: NodeTableProps): ReactElement {
+export default function NodeTable({ caption, groups, actions, extraColumns, sorting, selection }: NodeTableProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
 	const now = useNow();
+	const columnCount = FIXED_COLUMNS + extraColumns.length + (selection === null ? 0 : 1);
 
 	return (
 		<table className="node-table">
@@ -77,19 +84,33 @@ export default function NodeTable({ caption, items, actions, extraColumns, sorti
 					</th>
 				</tr>
 			</thead>
-			<tbody>
-				{items.map((item) => (
-					<NodeRow
-						key={item.node.id}
-						item={item}
-						actions={actions}
-						extraColumns={extraColumns}
-						selection={selection}
-						now={now}
-						fullDateFormat={fullDateFormat}
-					/>
-				))}
-			</tbody>
+			{groups.map((group) => {
+				const title = groupTitleOf(group.label, t);
+
+				return (
+					<tbody key={group.key}>
+						{title !== null && (
+							<tr className="group-row">
+								<th scope="rowgroup" colSpan={columnCount} className="group-heading">
+									{title}
+									<GroupCount count={group.items.length} />
+								</th>
+							</tr>
+						)}
+						{group.items.map((item) => (
+							<NodeRow
+								key={item.node.id}
+								item={item}
+								actions={actions}
+								extraColumns={extraColumns}
+								selection={selection}
+								now={now}
+								fullDateFormat={fullDateFormat}
+							/>
+						))}
+					</tbody>
+				);
+			})}
 		</table>
 	);
 }

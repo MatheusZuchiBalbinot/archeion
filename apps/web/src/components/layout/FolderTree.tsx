@@ -9,6 +9,7 @@ import { folderRoute, ROUTES } from '@/app/routes';
 import { useFolderDropTarget } from '@/components/drive/useFolderDropTarget';
 import { useItemDragSource } from '@/components/drive/useItemDragSource';
 import IconButton from '@/components/ui/IconButton';
+import { NO_FILTER } from '@/domain/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/childrenOrder';
 import { useFolderChildren } from '@/hooks/useFolderChildren';
 import { useFolderPath } from '@/hooks/useFolderPath';
@@ -116,7 +117,7 @@ function Subfolders({ parentId, ancestorIds, listId, depth, tree }: SubfoldersPr
 
 function SubfolderItems({ parentId, ancestorIds, depth, tree }: Omit<SubfoldersProps, 'listId'>): ReactElement | null {
 	const { t } = useTranslation();
-	const children = useFolderChildren(parentId, DEFAULT_ORDER);
+	const children = useFolderChildren(parentId, DEFAULT_ORDER, NO_FILTER);
 
 	if (children.status !== 'ready') {
 		return null;

@@ -1,4 +1,4 @@
-import { FolderOpen, Inbox, Info } from 'lucide-react';
+import { FolderOpen, Inbox, Info, ListFilter } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -10,7 +10,8 @@ import BulkBar from '@/components/drive/BulkBar';
 import DetailsPanel from '@/components/drive/DetailsPanel';
 import { pickDetailsSubject } from '@/components/drive/detailsSubject';
 import { fromNode } from '@/components/drive/driveItem';
-import DriveItems, { type DriveItemsListing } from '@/components/drive/DriveItems';
+import DriveItems, { type DriveItemsListing, type EmptyState } from '@/components/drive/DriveItems';
+import GroupSelect from '@/components/drive/GroupSelect';
 import NodeDialogs from '@/components/drive/NodeDialogs';
 import type { TableSorting } from '@/components/drive/SortableHeader';
 import SortSelect from '@/components/drive/SortSelect';
@@ -23,6 +24,7 @@ import { useSignedInUser } from '@/components/session/signedInUser';
 import IconButton from '@/components/ui/IconButton';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useUploadEntries } from '@/components/uploads/useUploadEntries';
+import { isFiltered } from '@/domain/childrenFilter';
 import { nextOrder } from '@/domain/childrenOrder';
 import { isRootFolder } from '@/domain/folders';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -31,7 +33,9 @@ import { useFolderPath, type FolderPathState } from '@/hooks/useFolderPath';
 
 import { useFileDrop } from '../hooks/useFileDrop';
 import { useFilePaste } from '../hooks/useFilePaste';
+import { useFolderFilter } from '../hooks/useFolderFilter';
 import FolderBreadcrumbs from './FolderBreadcrumbs';
+import FolderFilterBar from './FolderFilterBar';
 import QuickAccess from './QuickAccess';
 
 type FolderViewProps = {
@@ -45,8 +49,10 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	// From the address, not from the path's answer: the root's heading and quick access are drawn
 	// from the first frame instead of popping in and pushing the list down.
 	const isRoot = folderId === rootFolderId;
-	const { order, setOrder } = useViewMode();
-	const listing = useFolderChildren(folderId, order);
+	const { order, setOrder, groupBy } = useViewMode();
+	const folderFilter = useFolderFilter();
+	const isFiltering = isFiltered(folderFilter.filter);
+	const listing = useFolderChildren(folderId, order, folderFilter.filter);
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: listing.status === 'ready' ? listing.nodes : [] });
@@ -73,6 +79,16 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 
 	function handleSort(field: SortField): void {
 		setOrder(nextOrder(order, field));
+	}
+
+	function describeEmpty(): EmptyState {
+		if (isFiltering) {
+			const action = { label: t('folders.filter.clear'), onClick: folderFilter.clear };
+
+			return { icon: ListFilter, title: t('folders.filter.empty'), text: t('folders.filter.emptyHint'), action };
+		}
+
+		return { icon: FolderOpen, title: t('folders.empty'), text: t('folders.emptyHint') };
 	}
 
 	function openMoveDialog(nodes: ReadonlyArray<NodeDto>): void {
@@ -113,6 +129,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 				{(path.status === 'ready' || path.status === 'loading') && (
 					<div className="page-actions">
 						<SortSelect />
+						<GroupSelect />
 						<ViewModeToggle />
 						{path.status === 'ready' && (
 							<IconButton label={t('uploadLinks.action')} icon={Inbox} onClick={() => setDialog({ type: 'requestFiles', folder: path.folder })} />
@@ -138,7 +155,9 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 						onDrop={fileDrop.onDrop}
 					>
 						{bulkBar !== null && <BulkBar {...bulkBar} />}
-						{isRoot && <QuickAccess actions={actions} />}
+						<FolderFilterBar folderFilter={folderFilter} />
+						{/* Quick access is the whole drive's: it would only push a narrowed list down. */}
+						{isRoot && !isFiltering && <QuickAccess actions={actions} />}
 						<DriveItems
 							caption={t('folders.tableCaption', { name: title })}
 							listing={toListing(listing)}
@@ -146,7 +165,8 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 							extraColumns={[]}
 							sorting={sorting}
 							selection={selection}
-							empty={{ icon: FolderOpen, title: t('folders.empty'), text: t('folders.emptyHint') }}
+							empty={describeEmpty()}
+							groupBy={groupBy}
 						/>
 					</div>
 					{details.isOpen && <DetailsPanel subject={detailsSubject} actions={actions} onClose={details.close} />}

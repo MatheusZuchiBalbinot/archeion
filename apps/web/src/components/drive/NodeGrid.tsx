@@ -6,11 +6,14 @@ import { fileCategoryOf } from '@archeion/shared';
 
 import Menu from '@/components/ui/Menu';
 import { dropFolderOf } from '@/domain/folderDrop';
+import type { ItemGroup } from '@/domain/itemGroups';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
 import type { DriveItem } from './driveItem';
+import GroupCount from './GroupCount';
+import { groupTitleOf } from './groupTitle';
 import ItemName from './ItemName';
 import LocationLink from './LocationLink';
 import { menuItemsOf, type NodeActions } from './nodeActions';
@@ -21,6 +24,19 @@ import { useItemDragSource } from './useItemDragSource';
 import { changeSelection, type Selection } from './useSelection';
 
 type NodeGridProps = {
+	readonly groups: ReadonlyArray<ItemGroup<DriveItem>>;
+	readonly actions: NodeActions;
+	readonly selection: Selection | null;
+};
+
+type GroupSectionProps = {
+	readonly title: string;
+	readonly items: ReadonlyArray<DriveItem>;
+	readonly actions: NodeActions;
+	readonly selection: Selection | null;
+};
+
+type KindSectionsProps = {
 	readonly items: ReadonlyArray<DriveItem>;
 	readonly actions: NodeActions;
 	readonly selection: Selection | null;
@@ -53,20 +69,24 @@ const FOLDER_ICON_SIZE = 18;
 const FILE_PREVIEW_ICON_SIZE = 36;
 
 /**
- * The grid view: folders as compact tiles on top, files as cards below, each group under its own
- * heading, as the drives people already know lay them out.
+ * The grid view: folders as compact tiles on top, files as cards below, each under its own heading,
+ * as the drives people already know lay them out. Grouped, each group gets a heading and its folders
+ * and files below it.
  */
-export default function NodeGrid({ items, actions, selection }: NodeGridProps): ReactElement {
+export default function NodeGrid({ groups, actions, selection }: NodeGridProps): ReactElement {
 	const { t } = useTranslation();
-	const folders = items.filter((item) => item.node.kind === 'folder');
-	const files = items.filter((item) => item.node.kind === 'file');
+	const [first] = groups;
+	const isUngrouped = groups.length === 1 && first?.label.by === 'none';
+
+	if (isUngrouped) {
+		return <KindSections items={first.items} actions={actions} selection={selection} />;
+	}
 
 	return (
 		<div className="node-grid">
-			{folders.length > 0 && (
-				<GridSection title={t('folders.sections.folders')} kind="folder" items={folders} actions={actions} selection={selection} />
-			)}
-			{files.length > 0 && <GridSection title={t('folders.sections.files')} kind="file" items={files} actions={actions} selection={selection} />}
+			{groups.map((group) => (
+				<GroupSection key={group.key} title={groupTitleOf(group.label, t) ?? ''} items={group.items} actions={actions} selection={selection} />
+			))}
 		</div>
 	);
 }
@@ -81,6 +101,41 @@ export function TileList({ kind, items, actions, selection }: TileListProps): Re
 				<Tile key={item.node.id} item={item} actions={actions} selection={selection} now={now} />
 			))}
 		</ul>
+	);
+}
+
+function KindSections({ items, actions, selection }: KindSectionsProps): ReactElement {
+	const { t } = useTranslation();
+	const folders = items.filter((item) => item.node.kind === 'folder');
+	const files = items.filter((item) => item.node.kind === 'file');
+
+	return (
+		<div className="node-grid">
+			{folders.length > 0 && (
+				<GridSection title={t('folders.sections.folders')} kind="folder" items={folders} actions={actions} selection={selection} />
+			)}
+			{files.length > 0 && <GridSection title={t('folders.sections.files')} kind="file" items={files} actions={actions} selection={selection} />}
+		</div>
+	);
+}
+
+// A group's own heading over its folders, then its files, without the "Folders" and "Files" headings.
+function GroupSection({ title, items, actions, selection }: GroupSectionProps): ReactElement {
+	const headingId = useId();
+	const folders = items.filter((item) => item.node.kind === 'folder');
+	const files = items.filter((item) => item.node.kind === 'file');
+
+	return (
+		<section aria-labelledby={headingId} className="grid-section">
+			<h2 id={headingId} className="grid-heading">
+				{title}
+				<GroupCount count={items.length} />
+			</h2>
+			<div className="grid-group">
+				{folders.length > 0 && <TileList kind="folder" items={folders} actions={actions} selection={selection} />}
+				{files.length > 0 && <TileList kind="file" items={files} actions={actions} selection={selection} />}
+			</div>
+		</section>
 	);
 }
 

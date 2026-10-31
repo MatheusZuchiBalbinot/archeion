@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { itemTypeSchema } from './fileCategories';
 import { nodeIdSchema } from './ids';
 import { nodeNameSchema } from './nodeName';
 import { pageQuerySchema } from './pagination';
@@ -26,6 +27,9 @@ export type SortField = z.infer<typeof sortFieldSchema>;
 export type SortDirection = z.infer<typeof sortDirectionSchema>;
 
 export type ChildrenQuery = z.output<typeof childrenQuerySchema>;
+
+// As long as a search: a filter is a few words of a name.
+export const MAX_FILTER_LENGTH = 100;
 
 const nodeFields = {
 	id: nodeIdSchema,
@@ -56,7 +60,13 @@ export const sortDirectionSchema = z.enum(['asc', 'desc']);
 
 // A folder's listing: folders always first, then by the field asked for (by name unless told
 // otherwise), name and id breaking ties.
-export const childrenQuerySchema = pageQuerySchema.extend({ sort: sortFieldSchema.default('name'), direction: sortDirectionSchema.default('asc') });
+// The order of a folder's listing, and what it is narrowed to: part of the name, a kind of item.
+export const childrenQuerySchema = pageQuerySchema.extend({
+	sort: sortFieldSchema.default('name'),
+	direction: sortDirectionSchema.default('asc'),
+	q: z.string().trim().min(1).max(MAX_FILTER_LENGTH).optional(),
+	type: itemTypeSchema.optional(),
+});
 
 export const nodePageSchema = z.object({ items: z.array(nodeSchema), nextCursor: z.string().nullable() });
 

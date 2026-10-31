@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 
 import type { ChildrenOrder } from '@/domain/childrenOrder';
+import type { GroupBy } from '@/domain/itemGroups';
 
 export type ViewMode = 'list' | 'grid';
 
@@ -10,6 +11,9 @@ export type ViewModeApi = {
 	// How folders list, the same in every folder, as in the known drives.
 	readonly order: ChildrenOrder;
 	readonly setOrder: (order: ChildrenOrder) => void;
+	// Headed groups in the lists of items: by kind or by when they changed.
+	readonly groupBy: GroupBy;
+	readonly setGroupBy: (groupBy: GroupBy) => void;
 };
 
 export const VIEW_MODES: ReadonlyArray<ViewMode> = ['list', 'grid'];

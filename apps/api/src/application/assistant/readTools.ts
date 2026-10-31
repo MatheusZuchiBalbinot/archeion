@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { nodeIdSchema, searchTypeSchema } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
+import { WHOLE_FOLDER } from '../nodes/nodeRepository';
 import type { ActivityEntry, LocatedEntry } from '../views/nodeViews';
 import type { AssistantTool } from './assistantModel';
 import { formatInstant } from './formatInstant';
@@ -47,7 +48,15 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 		}
 
 		const { query, type } = parsed.data;
-		const searchInput = { ownerId, text: query, type: type === ANY_TYPE ? null : type, modifiedSince: null, cursor: undefined, limit: SEARCH_LIMIT };
+		const searchInput = {
+			ownerId,
+			text: query,
+			type: type === ANY_TYPE ? null : type,
+			modifiedSince: null,
+			size: null,
+			cursor: undefined,
+			limit: SEARCH_LIMIT,
+		};
 		const page = await reads.searchNodes(searchInput);
 		const more = page.nextCursor === null ? '' : `\n(more results: narrow the search to see them)`;
 
@@ -62,7 +71,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 		}
 
 		try {
-			const listInput = { ownerId, folderId: parsed.data.folderId, order: NAME_ORDER, cursor: undefined, limit: FOLDER_LIMIT };
+			const listInput = { ownerId, folderId: parsed.data.folderId, order: NAME_ORDER, filter: WHOLE_FOLDER, cursor: undefined, limit: FOLDER_LIMIT };
 			const page = await reads.listFolderChildren(listInput);
 			const more = page.nextCursor === null ? '' : `\n(the folder has more items than these ${String(FOLDER_LIMIT)})`;
 

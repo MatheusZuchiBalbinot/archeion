@@ -2,6 +2,7 @@ import { Info } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useViewMode } from '@/components/layout/viewMode';
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
 import IconButton from '@/components/ui/IconButton';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
@@ -13,6 +14,7 @@ import DetailsPanel from './DetailsPanel';
 import { pickDetailsSubject } from './detailsSubject';
 import { fromLocatedNode, type ExtraColumn } from './driveItem';
 import DriveItems, { type DriveItemsListing, type EmptyState } from './DriveItems';
+import GroupSelect from './GroupSelect';
 import NodeDialogs from './NodeDialogs';
 import { useBulkSelection, type BulkSelectionInput } from './useBulkSelection';
 import { useDetailsPanel } from './useDetailsPanel';
@@ -51,6 +53,7 @@ export default function LocatedView({
 	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
+	const { groupBy } = useViewMode();
 	const located = useLocatedNodes(source);
 	const nodes = located.status === 'ready' ? located.items.map((item) => item.node) : [];
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes });
@@ -77,6 +80,7 @@ export default function LocatedView({
 					<p className="page-desc">{description}</p>
 				</div>
 				<div className="page-actions">
+					<GroupSelect />
 					<ViewModeToggle />
 					<IconButton label={t('details.title')} icon={Info} isPressed={details.isOpen} onClick={details.toggle} />
 				</div>
@@ -93,6 +97,7 @@ export default function LocatedView({
 						sorting={null}
 						selection={selection}
 						empty={empty}
+						groupBy={groupBy}
 					/>
 					{after}
 				</div>

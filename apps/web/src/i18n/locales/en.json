@@ -77,6 +77,32 @@
 		"sortByHint": "Sort by {{column}}",
 		"reverseHint": "Reverse the order"
 	},
+	"grouping": {
+		"label": "Group",
+		"options": {
+			"none": "No groups",
+			"kind": "By kind",
+			"modified": "By date modified"
+		},
+		"kinds": {
+			"folder": "Folders",
+			"document": "Documents",
+			"spreadsheet": "Spreadsheets",
+			"presentation": "Presentations",
+			"image": "Images",
+			"archive": "Archives",
+			"other": "Other"
+		},
+		"buckets": {
+			"today": "Today",
+			"yesterday": "Yesterday",
+			"week": "Last 7 days",
+			"month": "Last 30 days",
+			"older": "Older"
+		},
+		"count_one": "{{count}} item",
+		"count_other": "{{count}} items"
+	},
 	"bulk": {
 		"selected_one": "{{count}} selected",
 		"selected_other": "{{count}} selected",
@@ -268,6 +294,7 @@
 		"filters": {
 			"type": "Type",
 			"modified": "Modified",
+			"size": "Size",
 			"any": "Any",
 			"types": {
 				"folder": "Folders",
@@ -281,6 +308,11 @@
 				"week": "Last 7 days",
 				"month": "Last 30 days",
 				"year": "Last year"
+			},
+			"sizes": {
+				"small": "Up to 1 MB",
+				"medium": "1 to 10 MB",
+				"large": "Over 10 MB"
 			}
 		},
 		"contentTitle_one": "Found inside {{count}} file",
@@ -429,6 +461,12 @@
 		"sections": {
 			"folders": "Folders",
 			"files": "Files"
+		},
+		"filter": {
+			"label": "Filter",
+			"empty": "Nothing in this folder matches the filter.",
+			"emptyHint": "Try another part of the name or another kind.",
+			"clear": "Clear filter"
 		}
 	},
 	"uploads": {

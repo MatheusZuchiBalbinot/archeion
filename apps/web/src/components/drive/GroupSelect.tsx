@@ -1,0 +1,24 @@
+import { useId, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { useViewMode } from '@/components/layout/viewMode';
+import Select, { type SelectOption } from '@/components/ui/Select';
+import { GROUP_BY_OPTIONS, type GroupBy } from '@/domain/itemGroups';
+
+/**
+ * Whether the lists of items come in headed groups, by kind or by when they changed; the same on
+ * every page that offers it.
+ */
+export default function GroupSelect(): ReactElement {
+	const { t } = useTranslation();
+	const { groupBy, setGroupBy } = useViewMode();
+	const labelId = useId();
+	const options: ReadonlyArray<SelectOption<GroupBy>> = GROUP_BY_OPTIONS.map((value) => ({ value, label: t(`grouping.options.${value}`) }));
+
+	return (
+		<div className="sort-select">
+			<span id={labelId}>{t('grouping.label')}</span>
+			<Select labelId={labelId} value={groupBy} options={options} onChange={setGroupBy} />
+		</div>
+	);
+}

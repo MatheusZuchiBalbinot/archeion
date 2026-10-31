@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gte, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
-import { IMAGE_TYPE_PREFIX, mediaTypesOf, type SearchType, type UserId } from '@archeion/shared';
+import { IMAGE_TYPE_PREFIX, type UserId } from '@archeion/shared';
 
 import type { NodeEventKind } from '../../application/activity/nodeEventLog';
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
@@ -25,6 +25,7 @@ import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { Database } from './database';
 import { isVisible, nodeColumns } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
+import { itemTypeIs, nameContains, sizeIn } from './nodeFilters';
 import { toDriveNode, toNodeId, type NodeRow } from './rowMapping';
 import { fileContents, nodeEvents, nodes, shareLinks } from './schema';
 
@@ -68,9 +69,6 @@ const SNIPPET_SCAN_CHARACTERS = 200_000;
 
 // Rows of the space query, which Drizzle returns untyped and in snake_case. Sums come back as text.
 const folderSpaceRowSchema = z.object({ folder_id: z.string().nullable(), folder_name: z.string().nullable(), bytes: z.coerce.number() });
-
-// Escapes LIKE's wildcards, so a search for "50%" or "a_b" finds those characters as typed.
-const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
 
 export function createNodeViews(database: Database): NodeViews {
 	return {
@@ -119,13 +117,13 @@ export function createNodeViews(database: Database): NodeViews {
 	}
 
 	async function search(query: SearchViewQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>> {
-		const pattern = `%${query.text.toLowerCase().replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
-		const isMatch = sql`${nodes.nameKey} like ${pattern}`;
+		const isMatch = nameContains(query.text);
 		const isAfterCursor = query.after === null ? undefined : comesAfterByName(query.after);
-		const isOfType = query.type === null ? undefined : typeFilterOf(query.type);
+		const isOfType = query.type === null ? undefined : itemTypeIs(query.type);
 		const isRecentEnough = query.modifiedSince === null ? undefined : gte(nodes.updatedAt, query.modifiedSince);
+		const isOfSize = query.size === null ? undefined : sizeIn(query.size);
 		const rows = await selectLocated()
-			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, isMatch, isOfType, isRecentEnough, isAfterCursor))
+			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, isMatch, isOfType, isRecentEnough, isOfSize, isAfterCursor))
 			.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
 			.limit(query.limit);
 
@@ -294,20 +292,6 @@ function buildLocatedSelect(database: Database) {
 }
 
 // Folders, images by their media type's prefix, the other kinds by the media types they list.
-function typeFilterOf(type: SearchType): SQL | undefined {
-	if (type === 'folder') {
-		return eq(nodes.kind, 'folder');
-	}
-
-	const mediaType = sql`split_part(${nodes.contentType}, ';', 1)`;
-
-	if (type === 'image') {
-		return and(eq(nodes.kind, 'file'), sql`${mediaType} like ${`${IMAGE_TYPE_PREFIX}%`}`);
-	}
-
-	return and(eq(nodes.kind, 'file'), inArray(mediaType, [...mediaTypesOf(type)]));
-}
-
 // Keyset pagination, newest first: strictly older than the last row of the previous page.
 function comesBefore(column: typeof nodes.updatedAt | typeof nodes.starredAt, sortKey: TimeSortKey): SQL {
 	return sql`(${column}, ${nodes.id}) < (${sortKey.at.toISOString()}::timestamptz, ${sortKey.id}::uuid)`;

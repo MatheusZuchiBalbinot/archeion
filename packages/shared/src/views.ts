@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { itemTypeSchema } from './fileCategories';
 import { nodeSchema } from './folders';
 import { nodeIdSchema } from './ids';
 import { pageQuerySchema } from './pagination';
@@ -28,14 +29,28 @@ export const locatedNodeSchema = z.object({
 
 export const locatedNodePageSchema = z.object({ items: z.array(locatedNodeSchema), nextCursor: z.string().nullable() });
 
+export type SizeRange = z.infer<typeof sizeRangeSchema>;
+
+// Sizes as people think of them: a document, a few photos, a video or an archive.
+export const sizeRangeSchema = z.enum(['small', 'medium', 'large']);
+
+// Bytes, from (inclusive) and up to (exclusive); null for no bound.
+export const SIZE_RANGES: Readonly<Record<SizeRange, { readonly from: number; readonly upTo: number | null }>> = {
+	small: { from: 0, upTo: 1_000_000 },
+	medium: { from: 1_000_000, upTo: 10_000_000 },
+	large: { from: 10_000_000, upTo: null },
+};
+
 // What a search can be narrowed to: folders, or files of one kind.
-export const searchTypeSchema = z.enum(['folder', 'image', 'document', 'spreadsheet', 'presentation', 'archive']);
+export const searchTypeSchema = itemTypeSchema;
 
 export const searchQuerySchema = pageQuerySchema.extend({
 	q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH),
 	type: searchTypeSchema.optional(),
 	// Only what changed since then.
 	modifiedSince: z.iso.datetime().optional(),
+	// Only files of this size (SIZE_RANGES); folders have none.
+	size: sizeRangeSchema.optional(),
 });
 
 export type NodeActivity = z.infer<typeof nodeActivitySchema>;

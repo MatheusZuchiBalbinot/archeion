@@ -17,6 +17,7 @@ import { NameConflictError, NotFoundError } from '../../domain/errors';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 import { takeItemSlot, type Executor } from './accountUsage';
 import type { Database } from './database';
+import { itemTypeIs, nameContains } from './nodeFilters';
 import { isUniqueViolation } from './postgresErrors';
 import { toDriveNode, toFolder, toStoredFile, type NodeRow } from './rowMapping';
 import { nodes, users } from './schema';
@@ -169,7 +170,9 @@ async function listChildren(executor: Executor, query: ListChildrenQuery): Promi
 	const sortValue = SORT_VALUES[query.order.field];
 	const inDirection = query.order.direction === 'asc' ? asc : desc;
 	const isAfterCursor = query.after === null ? undefined : comesAfter(query.order, query.after);
-	const isListedChild = and(eq(nodes.ownerId, query.ownerId), eq(nodes.parentId, query.parentId), isVisible, isAfterCursor);
+	const { text, type } = query.filter;
+	const isFiltered = and(text === null ? undefined : nameContains(text), type === null ? undefined : itemTypeIs(type));
+	const isListedChild = and(eq(nodes.ownerId, query.ownerId), eq(nodes.parentId, query.parentId), isVisible, isFiltered, isAfterCursor);
 	const rows = await executor
 		.select({ ...nodeColumns, kindOrder: nodes.kindOrder, nameKey: nodes.nameKey, sortValue: sql<string>`(${sortValue})::text` })
 		.from(nodes)

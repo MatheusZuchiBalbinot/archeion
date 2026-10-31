@@ -1,7 +1,7 @@
 import { TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 
-type StateAction = {
+export type StateAction = {
 	readonly label: string;
 	readonly onClick: () => void;
 };

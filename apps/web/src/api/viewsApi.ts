@@ -15,6 +15,7 @@ import {
 	type NodeDto,
 	type PhotoPage,
 	type SearchType,
+	type SizeRange,
 	type StorageInsights,
 } from '@archeion/shared';
 
@@ -23,6 +24,7 @@ import { getJson, requestJson, type ApiResult } from './client';
 export type SearchFilters = {
 	readonly type: SearchType | null;
 	readonly modifiedSince: string | null;
+	readonly size: SizeRange | null;
 };
 
 export function listStarred(cursor: string | null): Promise<ApiResult<LocatedNodePage>> {
@@ -41,6 +43,7 @@ export function searchNodes(text: string, filters: SearchFilters, cursor: string
 	const filterQuery = {
 		...(filters.type === null ? {} : { type: filters.type }),
 		...(filters.modifiedSince === null ? {} : { modifiedSince: filters.modifiedSince }),
+		...(filters.size === null ? {} : { size: filters.size }),
 	};
 
 	return getJson(API_PATHS.search, locatedNodePageSchema, { ...pageQuery(cursor), ...filterQuery, q: text });

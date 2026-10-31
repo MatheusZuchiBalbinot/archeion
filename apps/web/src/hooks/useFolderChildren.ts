@@ -5,6 +5,7 @@ import type { NodeDto, NodePage } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { listFolderChildren } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import type { ChildrenFilter } from '@/domain/childrenFilter';
 import type { ChildrenOrder } from '@/domain/childrenOrder';
 
 export type FolderChildren =
@@ -19,9 +20,9 @@ type ChildrenKey = ReturnType<typeof QUERY_KEYS.folderChildren>;
 /**
  * The subfolders and files, one server page at a time: the next page is fetched only when the person asks.
  */
-export function useFolderChildren(folderId: string, order: ChildrenOrder): FolderChildren {
+export function useFolderChildren(folderId: string, order: ChildrenOrder, filter: ChildrenFilter): FolderChildren {
 	const initialPageParam: string | null = null;
-	const queryKey = QUERY_KEYS.folderChildren(folderId, order);
+	const queryKey = QUERY_KEYS.folderChildren(folderId, order, filter);
 	const options = infiniteQueryOptions({
 		queryKey,
 		queryFn: fetchPage,
@@ -31,7 +32,7 @@ export function useFolderChildren(folderId: string, order: ChildrenOrder): Folde
 	});
 	const query = useInfiniteQuery(options);
 
-	// A new order of the same folder keeps the current list on screen until its first page arrives,
+	// A new order or filter of the same folder keeps the current list on screen until its first page arrives,
 	// instead of a blank "Loading"; another folder (the move dialog walking the tree) starts empty.
 	function keepSameFolder(
 		previous: ChildrenData | undefined,
@@ -41,7 +42,7 @@ export function useFolderChildren(folderId: string, order: ChildrenOrder): Folde
 	}
 
 	function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<NodePage>> {
-		return listFolderChildren(folderId, order, pageParam);
+		return listFolderChildren(folderId, order, filter, pageParam);
 	}
 
 	if (query.data === undefined) {
