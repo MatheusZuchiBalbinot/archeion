@@ -15,6 +15,7 @@ export const ROUTES = {
 	activity: '/activity',
 	photos: '/photos',
 	assistant: '/assistant',
+	rules: '/rules',
 	share: WEB_ROUTES.share,
 	// The public page of an upload link, where someone without an account sends files.
 	uploadLink: '/u/:token',

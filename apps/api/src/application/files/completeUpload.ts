@@ -4,6 +4,7 @@ import { FileContentRejectedError, NotFoundError, UploadNotReceivedError } from 
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { NodeEventLog } from '../activity/nodeEventLog';
+import type { OrganizeUpload } from '../rules/organizeUpload';
 import type { FileStorage } from './fileStorage';
 import type { PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
 
@@ -11,6 +12,8 @@ export type CompleteUploadDependencies = {
 	readonly uploads: UploadRepository;
 	readonly storage: FileStorage;
 	readonly events: NodeEventLog;
+	// The owner's rules, for a new file that lands in My files.
+	readonly organize: OrganizeUpload;
 };
 
 export type CompleteUploadInput = {
@@ -26,7 +29,7 @@ export type CompleteUpload = (input: CompleteUploadInput) => Promise<StoredFile>
  * published returns that file: a retried request is harmless.
  */
 export function buildCompleteUpload(dependencies: CompleteUploadDependencies): CompleteUpload {
-	const { uploads, storage, events } = dependencies;
+	const { uploads, storage, events, organize } = dependencies;
 
 	return async function completeUpload(input: CompleteUploadInput): Promise<StoredFile> {
 		const upload = await findUploadOrFail(input);
@@ -59,7 +62,8 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 
 		await recordPublished(input.ownerId, published);
 
-		return published.file;
+		// A new version stays where its file is; only a new file is sorted by the rules.
+		return published.kind === 'created' ? organize({ ownerId: input.ownerId, file: published.file }) : published.file;
 	};
 
 	async function recordPublished(ownerId: UserId, published: PublishedUpload): Promise<void> {

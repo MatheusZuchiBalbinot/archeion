@@ -18,6 +18,7 @@ export const errorCodeSchema = z.enum([
 	'item_limit_reached',
 	'restore_conflict',
 	'share_link_limit_reached',
+	'rule_limit_reached',
 	'share_password_invalid',
 	'quota_exceeded',
 	'file_type_not_allowed',

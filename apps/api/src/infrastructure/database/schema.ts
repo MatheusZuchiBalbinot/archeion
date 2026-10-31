@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
 	bigint,
+	boolean,
 	check,
 	customType,
 	index,
@@ -341,5 +342,37 @@ export const uploadLinks = pgTable(
 		index('upload_links_folder_idx').on(table.folderId),
 		check('upload_links_max_files_positive', sql`${table.maxFiles} > 0`),
 		check('upload_links_files_within_limit', sql`${table.filesReceived} >= 0 and ${table.filesReceived} <= ${table.maxFiles}`),
+	],
+);
+
+/**
+ * "Files sent to My files whose name has these words go to that folder": applied as an upload
+ * completes, the first enabled match in creation order. CASCADE: a folder deleted for good takes
+ * the rules that sent files to it.
+ */
+export const uploadRules = pgTable(
+	'upload_rules',
+	{
+		id: primaryId(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		nameContains: text('name_contains').notNull(),
+		// One of ruleFileTypeSchema, or null for any kind of file.
+		fileType: text('file_type'),
+		destinationId: uuid('destination_id')
+			.notNull()
+			.references(() => nodes.id, { onDelete: 'cascade' }),
+		isEnabled: boolean('is_enabled').notNull().default(true),
+		appliedCount: integer('applied_count').notNull().default(0),
+		createdAt: timestampColumn('created_at'),
+	},
+	(table) => [
+		index('upload_rules_owner_idx').on(table.ownerId, table.createdAt),
+		check(
+			'upload_rules_file_type',
+			sql`${table.fileType} is null or ${table.fileType} in ('image', 'document', 'spreadsheet', 'presentation', 'archive')`,
+		),
+		check('upload_rules_name_contains', sql`length(${table.nameContains}) between 1 and 100`),
 	],
 );

@@ -34,7 +34,8 @@
 			"tools": "Tools"
 		},
 		"storage": "Storage",
-		"assistant": "Assistant"
+		"assistant": "Assistant",
+		"rules": "Rules"
 	},
 	"folderTree": {
 		"toggle": "Subfolders of {{name}}",
@@ -441,7 +442,8 @@
 			"checking": "Checking the content…",
 			"done": "Uploaded",
 			"conflict": "An item with this name is already here.",
-			"canceled": "Canceled"
+			"canceled": "Canceled",
+			"organized": "Sent and sorted by a rule"
 		},
 		"failures": {
 			"typeNotAllowed": "This file type is not accepted.",
@@ -459,7 +461,8 @@
 			"done": "“{{name}}” uploaded.",
 			"failed": "“{{name}}” was not uploaded. {{reason}}",
 			"conflict": "“{{name}}” is already in this folder. Choose to keep both or replace; the current content is kept among the earlier versions.",
-			"canceled": "Upload of “{{name}}” canceled."
+			"canceled": "Upload of “{{name}}” canceled.",
+			"organized": "“{{name}}” sent and sorted by a rule."
 		},
 		"listToggle": "Upload list",
 		"close": "Close uploads",
@@ -622,7 +625,8 @@
 			"propose_move": "a move",
 			"propose_trash": "the trash",
 			"search_content": "the files’ content",
-			"read_file": "a file"
+			"read_file": "a file",
+			"propose_rule": "a new rule"
 		},
 		"emptyReply": "I could not answer that. Try asking another way.",
 		"errors": {
@@ -644,7 +648,48 @@
 			"dismiss": "Dismiss",
 			"running": "Applying…",
 			"done": "Done.",
-			"dismissed": "Dismissed."
+			"dismissed": "Dismissed.",
+			"createRule": "Rule: new files with “{{words}}” in the name go to {{destination}}"
+		}
+	},
+	"rules": {
+		"title": "Rules",
+		"description": "They sort what arrives in My files on their own: a new file with certain words in its name goes straight to the rule’s folder.",
+		"formTitle": "New rule",
+		"nameLabel": "When the name has",
+		"nameHint": "Case and accents do not count.",
+		"typeLabel": "And the file is",
+		"destinationLabel": "Send to",
+		"choose": "Choose folder",
+		"chooseTitle": "Where the rule sends the files",
+		"chooseConfirm": "Use this folder",
+		"create": "Create rule",
+		"created": "Rule created.",
+		"listTitle": "Your rules",
+		"listHint": "The first one that matches a file is the one that applies. Files sent straight to another folder stay where they were put.",
+		"none": "No rules yet.",
+		"noneHint": "Create one above, or ask the assistant: “from now on, invoices go to Finances”.",
+		"summary": "Name with “{{words}}”",
+		"summaryTyped": "Name with “{{words}}”, {{type}}",
+		"applied_one": "Moved {{count}} file",
+		"applied_other": "Moved {{count}} files",
+		"enabledLabel": "Rule “{{words}}” on",
+		"delete": "Delete the rule “{{words}}”",
+		"deleteTitle": "Delete this rule?",
+		"deleteText": "The rule “{{words}}” stops sorting new files. The files it already moved stay where they are.",
+		"deleteConfirm": "Delete rule",
+		"errors": {
+			"limit": "You already have as many rules as you may.",
+			"destination": "Choose a folder other than My files.",
+			"generic": "The rule could not be saved."
+		},
+		"types": {
+			"any": "Of any kind",
+			"image": "Image",
+			"document": "Document",
+			"spreadsheet": "Spreadsheet",
+			"presentation": "Presentation",
+			"archive": "Archive"
 		}
 	},
 	"shares": {

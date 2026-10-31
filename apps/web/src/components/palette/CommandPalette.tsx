@@ -13,6 +13,7 @@ import {
 	Sparkles,
 	Star,
 	Trash2,
+	Wand2,
 	type LucideIcon,
 } from 'lucide-react';
 import { useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactElement } from 'react';
@@ -89,6 +90,7 @@ export default function CommandPalette({ onClose }: CommandPaletteProps): ReactE
 		{ key: 'starred', label: t('nav.starred'), icon: Star, run: go(ROUTES.starred) },
 		{ key: 'activity', label: t('nav.activity'), icon: History, run: go(ROUTES.activity) },
 		{ key: 'assistant', label: t('nav.assistant'), icon: Sparkles, run: go(ROUTES.assistant) },
+		{ key: 'rules', label: t('nav.rules'), icon: Wand2, run: go(ROUTES.rules) },
 		{ key: 'shared', label: t('nav.shared'), icon: Link2, run: go(ROUTES.shared) },
 		{ key: 'trash', label: t('nav.trash'), icon: Trash2, run: go(ROUTES.trash) },
 		{ key: 'storage', label: t('nav.storage'), icon: HardDrive, run: go(ROUTES.storage) },

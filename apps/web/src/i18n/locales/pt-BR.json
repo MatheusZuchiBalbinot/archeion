@@ -34,7 +34,8 @@
 			"tools": "Ferramentas"
 		},
 		"storage": "Armazenamento",
-		"assistant": "Assistente"
+		"assistant": "Assistente",
+		"rules": "Regras"
 	},
 	"folderTree": {
 		"toggle": "Subpastas de {{name}}",
@@ -441,7 +442,8 @@
 			"checking": "Conferindo o conteúdo…",
 			"done": "Enviado",
 			"conflict": "Já existe um item com esse nome aqui.",
-			"canceled": "Cancelado"
+			"canceled": "Cancelado",
+			"organized": "Enviado e organizado por uma regra"
 		},
 		"failures": {
 			"typeNotAllowed": "Este tipo de arquivo não é aceito.",
@@ -459,7 +461,8 @@
 			"done": "“{{name}}” enviado.",
 			"failed": "“{{name}}” não foi enviado. {{reason}}",
 			"conflict": "“{{name}}” já existe nesta pasta. Escolha manter os dois ou substituir; o conteúdo atual fica nas versões anteriores.",
-			"canceled": "Envio de “{{name}}” cancelado."
+			"canceled": "Envio de “{{name}}” cancelado.",
+			"organized": "“{{name}}” enviado e organizado por uma regra."
 		},
 		"listToggle": "Lista de envios",
 		"close": "Fechar envios",
@@ -622,7 +625,8 @@
 			"propose_move": "a mudança de lugar",
 			"propose_trash": "a lixeira",
 			"search_content": "o conteúdo dos arquivos",
-			"read_file": "um arquivo"
+			"read_file": "um arquivo",
+			"propose_rule": "a criação de regra"
 		},
 		"emptyReply": "Não consegui responder a isso. Tente perguntar de outro jeito.",
 		"errors": {
@@ -644,7 +648,48 @@
 			"dismiss": "Descartar",
 			"running": "Aplicando…",
 			"done": "Feito.",
-			"dismissed": "Descartado."
+			"dismissed": "Descartado.",
+			"createRule": "Regra: arquivos novos com “{{words}}” no nome vão para {{destination}}"
+		}
+	},
+	"rules": {
+		"title": "Regras",
+		"description": "Organizam sozinhas o que chega em Meus arquivos: um arquivo novo com certas palavras no nome vai direto para a pasta da regra.",
+		"formTitle": "Nova regra",
+		"nameLabel": "Quando o nome tiver",
+		"nameHint": "Maiúsculas e acentos não contam.",
+		"typeLabel": "E o arquivo for",
+		"destinationLabel": "Mandar para",
+		"choose": "Escolher pasta",
+		"chooseTitle": "Para onde a regra manda os arquivos",
+		"chooseConfirm": "Usar esta pasta",
+		"create": "Criar regra",
+		"created": "Regra criada.",
+		"listTitle": "Suas regras",
+		"listHint": "A primeira que combinar com um arquivo é a que vale. Arquivos enviados direto para outra pasta ficam onde foram postos.",
+		"none": "Nenhuma regra ainda.",
+		"noneHint": "Crie uma acima, ou peça ao assistente: “de agora em diante, notas fiscais vão para Finanças”.",
+		"summary": "Nome com “{{words}}”",
+		"summaryTyped": "Nome com “{{words}}”, {{type}}",
+		"applied_one": "Moveu {{count}} arquivo",
+		"applied_other": "Moveu {{count}} arquivos",
+		"enabledLabel": "Regra “{{words}}” ativa",
+		"delete": "Excluir a regra “{{words}}”",
+		"deleteTitle": "Excluir esta regra?",
+		"deleteText": "A regra “{{words}}” deixa de organizar os arquivos novos. Os arquivos que ela já moveu ficam onde estão.",
+		"deleteConfirm": "Excluir regra",
+		"errors": {
+			"limit": "Você já tem o máximo de regras.",
+			"destination": "Escolha uma pasta que não seja Meus arquivos.",
+			"generic": "Não foi possível salvar a regra."
+		},
+		"types": {
+			"any": "De qualquer tipo",
+			"image": "Imagem",
+			"document": "Documento",
+			"spreadsheet": "Planilha",
+			"presentation": "Apresentação",
+			"archive": "Compactado"
 		}
 	},
 	"shares": {

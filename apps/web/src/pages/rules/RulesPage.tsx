@@ -1,0 +1,117 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Wand2 } from 'lucide-react';
+import { useId, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { CreateRuleRequest, RuleDto } from '@archeion/shared';
+
+import { QUERY_KEYS } from '@/api/queryKeys';
+import { createRule, deleteRule, listRules, setRuleEnabled } from '@/api/rulesApi';
+import StateMessage from '@/components/drive/StateMessage';
+import { useToast } from '@/components/toast/toastContext';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+
+import RuleForm from './components/RuleForm';
+import RuleRow from './components/RuleRow';
+
+/**
+ * Rules that sort new files: made here or proposed by the assistant, applied as uploads to My files
+ * complete. The first match wins; a rule can be turned off without losing it.
+ */
+export default function RulesPage(): ReactElement {
+	const { t } = useTranslation();
+	const { showToast } = useToast();
+	const queryClient = useQueryClient();
+	const listTitleId = useId();
+	const [deleting, setDeleting] = useState<RuleDto | null>(null);
+	const query = useQuery({ queryKey: QUERY_KEYS.rules, queryFn: listRules });
+	const rules = query.data?.ok === true ? query.data.data.items : [];
+
+	useDocumentTitle(t('rules.title'));
+
+	async function refresh(): Promise<void> {
+		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.rules });
+	}
+
+	async function create(request: CreateRuleRequest): Promise<boolean> {
+		const result = await createRule(request);
+
+		if (!result.ok) {
+			showToast({ tone: 'error', message: t(result.error === 'rule_limit_reached' ? 'rules.errors.limit' : 'rules.errors.generic') });
+
+			return false;
+		}
+
+		showToast({ tone: 'success', message: t('rules.created') });
+		await refresh();
+
+		return true;
+	}
+
+	async function toggle(rule: RuleDto): Promise<void> {
+		const result = await setRuleEnabled(rule.id, !rule.isEnabled);
+
+		if (!result.ok) {
+			showToast({ tone: 'error', message: t('rules.errors.generic') });
+		}
+
+		await refresh();
+	}
+
+	async function remove(rule: RuleDto): Promise<void> {
+		const result = await deleteRule(rule.id);
+
+		setDeleting(null);
+
+		if (!result.ok) {
+			showToast({ tone: 'error', message: t('rules.errors.generic') });
+		}
+
+		await refresh();
+	}
+
+	return (
+		<>
+			<div className="page-header">
+				<div className="page-heading">
+					<p className="page-eyebrow">{t('nav.sections.tools')}</p>
+					<h1 tabIndex={-1} className="page-title">
+						{t('rules.title')}
+					</h1>
+					<p className="page-desc">{t('rules.description')}</p>
+				</div>
+			</div>
+			<div className="rules-page">
+				<section className="rules-section" aria-label={t('rules.formTitle')}>
+					<RuleForm onCreate={create} />
+				</section>
+				<section className="rules-section" aria-labelledby={listTitleId}>
+					<h2 id={listTitleId} className="storage-section-title">
+						{t('rules.listTitle')}
+					</h2>
+					<p className="storage-section-desc">{t('rules.listHint')}</p>
+					{rules.length === 0 ? (
+						<StateMessage icon={Wand2} title={t('rules.none')} text={t('rules.noneHint')} />
+					) : (
+						<ol className="card rule-list">
+							{rules.map((rule) => (
+								<RuleRow key={rule.id} rule={rule} onToggle={(target) => void toggle(target)} onDelete={setDeleting} />
+							))}
+						</ol>
+					)}
+				</section>
+			</div>
+			{deleting !== null && (
+				<ConfirmDialog
+					title={t('rules.deleteTitle')}
+					confirmLabel={t('rules.deleteConfirm')}
+					onConfirm={() => remove(deleting)}
+					onClose={() => setDeleting(null)}
+				>
+					<p>{t('rules.deleteText', { words: deleting.nameContains })}</p>
+				</ConfirmDialog>
+			)}
+		</>
+	);
+}

@@ -11,6 +11,7 @@ import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { publicShareRoutes } from './routes/publicShareRoutes';
 import { publicUploadLinkRoutes } from './routes/publicUploadLinkRoutes';
+import { ruleRoutes } from './routes/ruleRoutes';
 import { sessionRoutes } from './routes/sessionRoutes';
 import { shareRoutes } from './routes/shareRoutes';
 import { trashRoutes } from './routes/trashRoutes';
@@ -78,4 +79,5 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	await scope.register(versionRoutes, services);
 	await scope.register(assistantRoutes, services);
 	await scope.register(uploadLinkRoutes, services);
+	await scope.register(ruleRoutes, services);
 }

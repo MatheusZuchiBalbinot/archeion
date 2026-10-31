@@ -1,4 +1,4 @@
-import { Clock, History, Images, Link2, Sparkles, Star, Trash2, type LucideIcon } from 'lucide-react';
+import { Clock, History, Images, Link2, Sparkles, Star, Trash2, Wand2, type LucideIcon } from 'lucide-react';
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
@@ -46,7 +46,10 @@ export default function MainNav(): ReactElement | null {
 		{ to: ROUTES.activity, label: t('nav.activity'), icon: History },
 	];
 	const shared: NavEntry = { to: ROUTES.shared, label: t('nav.shared'), icon: Link2 };
-	const assistant: NavEntry = { to: ROUTES.assistant, label: t('nav.assistant'), icon: Sparkles };
+	const tools: ReadonlyArray<NavEntry> = [
+		{ to: ROUTES.assistant, label: t('nav.assistant'), icon: Sparkles },
+		{ to: ROUTES.rules, label: t('nav.rules'), icon: Wand2 },
+	];
 	const trash: NavEntry = { to: ROUTES.trash, label: t('nav.trash'), icon: Trash2 };
 
 	return (
@@ -61,7 +64,9 @@ export default function MainNav(): ReactElement | null {
 				<NavLinkItem entry={shared} isCurrent={shared.to === pathname} />
 			</NavSection>
 			<NavSection label={t('nav.sections.tools')}>
-				<NavLinkItem entry={assistant} isCurrent={assistant.to === pathname} />
+				{tools.map((entry) => (
+					<NavLinkItem key={entry.to} entry={entry} isCurrent={entry.to === pathname} />
+				))}
 			</NavSection>
 			<ul className="nav-apart">
 				<NavLinkItem entry={trash} isCurrent={trash.to === pathname} />

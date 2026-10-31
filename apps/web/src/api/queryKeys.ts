@@ -16,6 +16,8 @@ export const QUERY_KEYS = {
 	storage: ['folders', 'storage'],
 	driveActivity: ['folders', 'driveActivity'],
 	photos: ['folders', 'photos'],
+	// Under `folders`: a folder sent to the trash takes its rules off the list.
+	rules: ['folders', 'rules'],
 	activity: (nodeId: string) => ['folders', 'activity', nodeId] as const,
 	versions: (fileId: string) => ['folders', 'versions', fileId] as const,
 	search: (text: string, type: string | null, modified: string | null) => ['folders', 'search', text, type, modified] as const,

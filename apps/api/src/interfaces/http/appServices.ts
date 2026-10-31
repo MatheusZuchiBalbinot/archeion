@@ -15,6 +15,7 @@ import type { ListFolderChildren } from '../../application/folders/listFolderChi
 import type { SetFolderColor } from '../../application/nodes/setFolderColor';
 import type { SetStarred } from '../../application/nodes/setStarred';
 import type { UpdateNode } from '../../application/nodes/updateNode';
+import type { ManageRules } from '../../application/rules/manageRules';
 import type { CreateShareLink } from '../../application/shares/createShareLink';
 import type { GrantShareAccess } from '../../application/shares/grantShareAccess';
 import type { ListShareLinks } from '../../application/shares/listShareLinks';
@@ -66,6 +67,7 @@ export type AppServices = {
 	readonly listUploadLinks: ListUploadLinks;
 	readonly revokeUploadLink: RevokeUploadLink;
 	readonly linkUploads: LinkUploads;
+	readonly manageRules: ManageRules;
 	readonly listFileVersions: ListFileVersions;
 	readonly getVersionDownloadUrl: GetVersionDownloadUrl;
 	readonly restoreFileVersion: RestoreFileVersion;

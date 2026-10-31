@@ -1,4 +1,4 @@
-import { CircleCheck, FolderInput, FolderPlus, PencilLine, Trash2, type LucideIcon } from 'lucide-react';
+import { CircleCheck, FolderInput, FolderPlus, PencilLine, Trash2, Wand2, type LucideIcon } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -25,6 +25,7 @@ const KIND_ICONS: Readonly<Record<AssistantProposal['kind'], LucideIcon>> = {
 	rename: PencilLine,
 	move: FolderInput,
 	trash: Trash2,
+	createRule: Wand2,
 };
 const ICON_SIZE = 16;
 const ITEM_ICON_SIZE = 14;
@@ -127,6 +128,8 @@ function useProposalTitle(proposal: AssistantProposal): string {
 			return t('assistant.proposals.move', { count: proposal.nodes.length, destination: folderName(proposal.destination) });
 		case 'trash':
 			return t('assistant.proposals.trash', { count: proposal.nodes.length });
+		case 'createRule':
+			return t('assistant.proposals.createRule', { words: proposal.nameContains, destination: folderName(proposal.destination) });
 		default:
 			return assertUnreachable(proposal);
 	}

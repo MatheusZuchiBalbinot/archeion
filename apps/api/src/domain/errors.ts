@@ -70,3 +70,8 @@ export class AssistantUnavailableError extends Error {
 export class AssistantFailedError extends Error {
 	override readonly name = 'AssistantFailedError';
 }
+
+// The owner has as many rules as they may (MAX_RULES).
+export class RuleLimitReachedError extends Error {
+	override readonly name = 'RuleLimitReachedError';
+}

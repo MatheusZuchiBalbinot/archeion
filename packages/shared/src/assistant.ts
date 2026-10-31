@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { nodeIdSchema } from './ids';
+import { ruleFileTypeSchema } from './rules';
 
 export type AssistantMessage = z.infer<typeof assistantMessageSchema>;
 
@@ -56,6 +57,13 @@ export const assistantProposalSchema = z.discriminatedUnion('kind', [
 		destination: assistantFolderRefSchema,
 	}),
 	z.object({ kind: z.literal('trash'), reason: z.string(), nodes: z.array(assistantNodeRefSchema).min(1).max(MAX_ASSISTANT_PROPOSAL_ITEMS) }),
+	z.object({
+		kind: z.literal('createRule'),
+		reason: z.string(),
+		nameContains: z.string(),
+		fileType: ruleFileTypeSchema.nullable(),
+		destination: assistantFolderRefSchema,
+	}),
 ]);
 
 export const assistantReplySchema = z.object({

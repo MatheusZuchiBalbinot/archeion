@@ -2,8 +2,10 @@ import { z } from 'zod';
 
 import {
 	MAX_ASSISTANT_PROPOSAL_ITEMS,
+	MAX_RULE_TEXT_LENGTH,
 	nodeIdSchema,
 	nodeNameSchema,
+	ruleFileTypeSchema,
 	type AssistantFolderRef,
 	type AssistantNodeRef,
 	type NodeId,
@@ -24,6 +26,13 @@ const createFolderInputSchema = z.object({ parentId: nodeIdSchema, name: z.strin
 const renameInputSchema = z.object({ nodeId: nodeIdSchema, newName: z.string(), reason: reasonSchema });
 const moveInputSchema = z.object({ nodeIds: nodeIdsSchema, destinationId: nodeIdSchema, reason: reasonSchema });
 const trashInputSchema = z.object({ nodeIds: nodeIdsSchema, reason: reasonSchema });
+const ANY_FILE_TYPE = 'any';
+const ruleInputSchema = z.object({
+	nameContains: z.string().trim().min(1).max(MAX_RULE_TEXT_LENGTH),
+	fileType: z.enum([ANY_FILE_TYPE, ...ruleFileTypeSchema.options]),
+	destinationId: nodeIdSchema,
+	reason: reasonSchema,
+});
 const REASON_PROPERTY = { type: 'string', description: 'One short sentence, in the person’s language, saying why: shown on the card.' } as const;
 const NODE_IDS_PROPERTY = {
 	type: 'array',
@@ -188,6 +197,36 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 		return `Proposed: send ${String(found.value.length)} item(s) to the trash (kept there for 30 days, and undoable).`;
 	}
 
+	async function proposeRule(input: unknown): Promise<string> {
+		const parsed = ruleInputSchema.safeParse(input);
+
+		if (!parsed.success) {
+			return notProposed(`invalid input: ${z.prettifyError(parsed.error)}`);
+		}
+
+		const destination = await findFolder(parsed.data.destinationId);
+
+		if (!destination.ok) {
+			return notProposed(destination.reason);
+		}
+
+		if (destination.value.id === rootFolderId) {
+			return notProposed('a rule moves files out of "My files"; its destination must be another folder');
+		}
+
+		const { nameContains, fileType, reason } = parsed.data;
+
+		collector.add({
+			kind: 'createRule',
+			reason,
+			nameContains,
+			fileType: fileType === ANY_FILE_TYPE ? null : fileType,
+			destination: folderRefOf(destination.value),
+		});
+
+		return `Proposed: from now on, new files in "My files" whose name has ${quoted(nameContains)} go to ${describeFolder(destination.value)}.`;
+	}
+
 	function folderRefOf(folder: Folder): AssistantFolderRef {
 		return { id: folder.id, name: folder.name, isRoot: folder.id === rootFolderId };
 	}
@@ -242,6 +281,23 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 				additionalProperties: false,
 			},
 			run: proposeMove,
+		},
+		{
+			name: 'propose_rule',
+			description:
+				'Prepares a rule for files to come, for the person to confirm: a new file that lands in "My files" with these words in its name (and of this kind) goes to a folder on its own. Use it for "from now on, put X in Y". Existing files are not moved: propose a move for those.',
+			inputSchema: {
+				type: 'object',
+				properties: {
+					nameContains: { type: 'string', description: 'Words the file name must contain; case and accents do not count.' },
+					fileType: { type: 'string', description: 'The kind of file, or "any".', enum: [ANY_FILE_TYPE, ...ruleFileTypeSchema.options] },
+					destinationId: { type: 'string', description: 'The id of the folder the files go to.' },
+					reason: REASON_PROPERTY,
+				},
+				required: ['nameContains', 'fileType', 'destinationId', 'reason'],
+				additionalProperties: false,
+			},
+			run: proposeRule,
 		},
 		{
 			name: 'propose_trash',

@@ -21,6 +21,8 @@ import { buildListFolderChildren } from './application/folders/listFolderChildre
 import { buildSetFolderColor } from './application/nodes/setFolderColor';
 import { buildSetStarred } from './application/nodes/setStarred';
 import { buildUpdateNode } from './application/nodes/updateNode';
+import { buildManageRules } from './application/rules/manageRules';
+import { buildOrganizeUpload } from './application/rules/organizeUpload';
 import { buildCreateShareLink } from './application/shares/createShareLink';
 import { buildGrantShareAccess } from './application/shares/grantShareAccess';
 import { buildListShareLinks } from './application/shares/listShareLinks';
@@ -57,6 +59,7 @@ import { createNodeEventLog } from './infrastructure/database/drizzleNodeEventLo
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
 import { createNodeViews } from './infrastructure/database/drizzleNodeViews';
 import { createObjectDeletionQueue } from './infrastructure/database/drizzleObjectDeletionQueue';
+import { createRuleRepository } from './infrastructure/database/drizzleRuleRepository';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
 import { createShareLinkRepository } from './infrastructure/database/drizzleShareLinkRepository';
 import { createTrashRepository } from './infrastructure/database/drizzleTrashRepository';
@@ -102,8 +105,9 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const passwords = createArgon2PasswordHasher();
 	const deletionQueue = createObjectDeletionQueue(database);
 	const uploadLinks = createUploadLinkRepository(database);
+	const rules = createRuleRepository(database);
 	const startUpload = buildStartUpload({ uploads, storage });
-	const completeUpload = buildCompleteUpload({ uploads, storage, events });
+	const completeUpload = buildCompleteUpload({ uploads, storage, events, organize: buildOrganizeUpload({ rules, nodes, events }) });
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
@@ -140,6 +144,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listUploadLinks: buildListUploadLinks({ nodes, uploadLinks }),
 		revokeUploadLink: buildRevokeUploadLink({ uploadLinks, auditLog }),
 		linkUploads: buildLinkUploads({ uploadLinks, passwords, uploads, startUpload, completeUpload }),
+		manageRules: buildManageRules(rules),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 		moveToTrash: buildMoveToTrash(trash),
 		listTrash: buildListTrash(trash),

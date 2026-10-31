@@ -5,6 +5,7 @@ import type { AssistantProposal } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { createFolder, updateNode } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { createRule } from '@/api/rulesApi';
 import { moveToTrash } from '@/api/trashApi';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
@@ -43,6 +44,10 @@ async function carryOut(proposal: AssistantProposal): Promise<Outcome> {
 			return eachInTurn(proposal.nodes.map((node) => () => updateNode(node.id, { parentId: proposal.destination.id })));
 		case 'trash':
 			return eachInTurn(proposal.nodes.map((node) => () => moveToTrash(node.id)));
+		case 'createRule':
+			return toOutcome(
+				await createRule({ nameContains: proposal.nameContains, fileType: proposal.fileType, destinationId: proposal.destination.id }),
+			);
 		default:
 			return assertUnreachable(proposal);
 	}

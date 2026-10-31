@@ -65,6 +65,8 @@ function summaryOf(proposal: AssistantProposal): string {
 			return `move ${String(proposal.nodes.length)} item(s) to ${proposal.destination.isRoot ? 'My files' : `"${proposal.destination.name}"`}`;
 		case 'trash':
 			return `send ${String(proposal.nodes.length)} item(s) to the trash`;
+		case 'createRule':
+			return `rule: new files named with "${proposal.nameContains}" go to "${proposal.destination.name}"`;
 		default:
 			return assertUnreachable(proposal);
 	}

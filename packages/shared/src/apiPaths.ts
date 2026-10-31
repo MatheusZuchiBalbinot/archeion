@@ -43,6 +43,8 @@ export const API_PATHS = {
 	activity: '/api/activity',
 	photos: '/api/photos',
 	assistantMessages: '/api/assistant/messages',
+	rules: '/api/rules',
+	rule: '/api/rules/:ruleId',
 } as const;
 
 const PATH_PARAM = /:([A-Za-z]+)/g;

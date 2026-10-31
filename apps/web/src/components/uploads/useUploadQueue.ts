@@ -162,7 +162,7 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 			return fail(id, completed);
 		}
 
-		updateState(id, { status: 'done' });
+		updateState(id, { status: 'done', isOrganized: completed.data.parentId !== folderId });
 		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
 	}
 

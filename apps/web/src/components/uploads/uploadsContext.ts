@@ -6,7 +6,8 @@ export type UploadState =
 	| { status: 'waiting' }
 	| { status: 'sending'; progress: number }
 	| { status: 'checking' }
-	| { status: 'done' }
+	// `isOrganized`: one of the person's rules moved it out of the folder it was sent to.
+	| { status: 'done'; isOrganized: boolean }
 	| { status: 'failed'; failure: UploadFailure }
 	// The folder already has an item with that name: waiting for the person to keep both or replace.
 	| { status: 'conflict' }

@@ -504,3 +504,95 @@ mark {
 	border: 0;
 	border-radius: 0;
 }
+
+/* Rules: the form for a new one, then the list in the order they apply. */
+.rules-page {
+	display: grid;
+	gap: 2rem;
+	max-width: 52rem;
+}
+
+.rules-section {
+	display: grid;
+	gap: 0.375rem;
+}
+
+.rule-form {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+	align-items: start;
+	gap: 1rem;
+	padding: 1.25rem;
+	overflow: visible;
+}
+
+.rule-form .select {
+	width: 100%;
+}
+
+.rule-destination {
+	justify-content: flex-start;
+	width: 100%;
+	min-height: 2.5rem;
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.rule-submit {
+	grid-column: 1 / -1;
+	justify-self: end;
+}
+
+.rule-list {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rule-row {
+	display: flex;
+	align-items: center;
+	gap: 0.875rem;
+	padding: 0.75rem 1rem;
+	opacity: 0.6;
+	transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.rule-row[data-enabled] {
+	opacity: 1;
+}
+
+.rule-row + .rule-row {
+	border-top: 1px solid var(--border-soft);
+}
+
+.rule-text {
+	display: grid;
+	flex: 1;
+	gap: 0.125rem;
+	min-width: 0;
+}
+
+.rule-summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+	font-size: var(--text-sm);
+}
+
+.rule-summary svg {
+	color: var(--muted);
+}
+
+.rule-applied {
+	color: var(--faint);
+	font-size: var(--text-xs);
+}
+
+@media (max-width: 48rem) {
+	.rule-form {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

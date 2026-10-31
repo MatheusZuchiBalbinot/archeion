@@ -435,6 +435,37 @@ test('shows images as photos, month by month, and opens them in the viewer', asy
 	await expect(page.getByRole('dialog', { name }).getByRole('button', { name: 'Tela cheia' })).toBeVisible();
 });
 
+test('a rule sends a matching new file from My files to its folder', async ({ page }) => {
+	// Starting with digits, it sorts before the folders earlier runs left in My files: the picker's
+	// first page shows it.
+	const folderName = unique('000 Notas');
+	const words = unique('nota fiscal');
+	const fileName = `${words} março.pdf`;
+	const headers = { Origin: new URL(page.url()).origin };
+	const me = meResponseSchema.parse(await (await page.request.get(API_PATHS.me)).json());
+	const folder = folderSchema.parse(
+		await (await page.request.post(API_PATHS.folders, { headers, data: { parentId: me.rootFolderId, name: folderName } })).json(),
+	);
+
+	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Regras' }).click();
+	await page.getByRole('textbox', { name: 'Quando o nome tiver' }).fill(words);
+	await page.getByRole('button', { name: 'Escolher pasta' }).click();
+
+	const picker = page.getByRole('dialog', { name: 'Para onde a regra manda os arquivos' });
+
+	await picker.getByRole('button', { name: `Abrir ${folderName}` }).click();
+	await picker.getByRole('button', { name: 'Usar esta pasta' }).click();
+	await page.getByRole('button', { name: 'Criar regra' }).click();
+	await expect(page.getByText('Regra criada.')).toBeVisible();
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+	await page.goto('/');
+	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({ name: fileName, mimeType: 'application/pdf', buffer: PDF });
+	await expect(page.getByText(`“${fileName}” enviado e organizado por uma regra.`)).toBeAttached();
+	await page.goto(folderRoute(folder.id));
+	await expect(page.getByRole('table').getByText(fileName, { exact: true })).toBeVisible();
+});
+
 test('restores from the trash through the conflict dialog', async ({ page }) => {
 	const name = unique('Conflito');
 

@@ -17,7 +17,7 @@ export function describeUploadState(state: UploadState, t: TFunction, locale: st
 		case 'checking':
 			return t('uploads.status.checking');
 		case 'done':
-			return t('uploads.status.done');
+			return state.isOrganized ? t('uploads.status.organized') : t('uploads.status.done');
 		case 'failed':
 			return describeFailure(state.failure, t, locale);
 		case 'conflict':
@@ -38,6 +38,8 @@ export function announceFinished(upload: Upload, t: TFunction, locale: string): 
 			return t('uploads.announce.conflict', { name: upload.name });
 		case 'canceled':
 			return t('uploads.announce.canceled', { name: upload.name });
+		case 'done':
+			return upload.state.isOrganized ? t('uploads.announce.organized', { name: upload.name }) : t('uploads.announce.done', { name: upload.name });
 		default:
 			return t('uploads.announce.done', { name: upload.name });
 	}
