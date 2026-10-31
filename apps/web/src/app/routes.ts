@@ -1,4 +1,4 @@
-import { WEB_ROUTES } from '@archeion/shared';
+import { WEB_ROUTES, type ActivityKind } from '@archeion/shared';
 
 // Route patterns of the router. The API redirects to `home` and `signIn`, so those two come from
 // the shared package; build links to a folder with `folderRoute`.
@@ -44,6 +44,11 @@ export const ACTIVITY_KIND_PARAM = 'kind';
 
 export function searchRoute(text: string): string {
 	return `${ROUTES.search}?${new URLSearchParams({ [SEARCH_PARAM]: text }).toString()}`;
+}
+
+// The activity page showing one kind of event, such as who opened the files.
+export function activityRoute(kind: ActivityKind): string {
+	return `${ROUTES.activity}?${new URLSearchParams({ [ACTIVITY_KIND_PARAM]: kind }).toString()}`;
 }
 
 export function folderRoute(folderId: string): string {

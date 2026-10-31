@@ -1,9 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillApiPath, nodeLocationSchema, type LocatedNode, type StorageInsights } from '@archeion/shared';
+import { API_PATHS, fillApiPath, nodeLocationSchema, type LocatedNode, type StorageInsights, type UsageResponse } from '@archeion/shared';
 
 import { ROUTES } from '@/app/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
@@ -39,6 +39,17 @@ const INSIGHTS: StorageInsights = {
 	],
 };
 
+const USAGE: UsageResponse = {
+	usedBytes: 9_003_072,
+	quotaBytes: 1_000_000_000,
+	itemCount: 4,
+	itemLimit: 10_000,
+	byContentType: [
+		{ contentType: 'video/mp4', bytes: 9_000_000, files: 1 },
+		{ contentType: 'application/pdf', bytes: 3072, files: 2 },
+	],
+};
+
 // A signed-in person whose drive has a large old video and a contract kept twice; trashing the
 // copy takes it off the page.
 function storageRoutes(): MockRoutes {
@@ -47,6 +58,7 @@ function storageRoutes(): MockRoutes {
 	return {
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 		[`GET ${API_PATHS.storageInsights}`]: () => okResponse(insights),
+		[`GET ${API_PATHS.meUsage}`]: () => okResponse(USAGE),
 		[`POST ${fillApiPath(API_PATHS.nodeTrash, { nodeId: CONTRACT_COPY.node.id })}`]: () => {
 			insights = { ...INSIGHTS, largest: [VIDEO, CONTRACT], duplicates: [] };
 
@@ -72,6 +84,31 @@ describe('StoragePage', () => {
 		expect(within(copies).getAllByRole('row')).toHaveLength(3);
 		expect(within(screen.getByRole('region', { name: i18n.t('storagePage.stale.title') })).getByText('viagem.mp4')).toBeDefined();
 		await expectNoAxeViolations();
+	});
+
+	it('opens with what the space is made of and what the copies take, and hands the audit to the assistant', async () => {
+		const routes: MockRoutes = {
+			...storageRoutes(),
+			[`POST ${API_PATHS.assistantMessages}`]: () => okResponse({ reply: 'Pronto.', proposals: [], toolCalls: ['storage_summary'] }),
+		};
+		const api = mockApi(routes);
+
+		renderRoute(ROUTES.storage);
+
+		const overview = await screen.findByRole('region', { name: i18n.t('storagePage.overview.title') });
+
+		expect(within(overview).getByText(i18n.t('storage.categories.document'))).toBeDefined();
+		expect(within(overview).getByText(i18n.t('storagePage.overview.files', { count: 2 }))).toBeDefined();
+		expect(screen.getByText(i18n.t('storagePage.overview.reclaimable'))).toBeDefined();
+
+		const user = userEvent.setup();
+
+		await user.click(screen.getByRole('button', { name: i18n.t('storagePage.audit.start') }));
+
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('assistant.title') })).toBeDefined();
+		await vi.waitFor(() =>
+			expect(JSON.stringify(findRequest(api, 'POST', API_PATHS.assistantMessages)?.body)).toContain(i18n.t('storagePage.audit.prompt')),
+		);
 	});
 
 	it('sends a copy to the trash from its menu, and the copies list empties', async () => {

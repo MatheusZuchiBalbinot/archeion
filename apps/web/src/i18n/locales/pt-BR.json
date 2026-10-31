@@ -381,7 +381,15 @@
 		"description": "Os arquivos com um link ativo. Os links ficam no menu “⋯” de cada um.",
 		"empty": "Nenhum arquivo compartilhado.",
 		"emptyHint": "Abra o menu “⋯” de um arquivo e escolha “Compartilhar” para criar um link.",
-		"until": "Link vale até"
+		"until": "Link vale até",
+		"summary": {
+			"active_one": "arquivo com link ativo",
+			"active_other": "arquivos com link ativo",
+			"expiringSoon_one": "link vence em até {{days}} dias",
+			"expiringSoon_other": "links vencem em até {{days}} dias",
+			"whoOpened": "Ver quem abriu"
+		},
+		"expiresSoon": "Vence em breve"
 	},
 	"quickAccess": {
 		"title": "Acesso rápido"
@@ -643,6 +651,23 @@
 	"storagePage": {
 		"title": "Armazenamento",
 		"description": "O que ocupa o seu espaço e o que dá para limpar: arquivos grandes, cópias e o que ninguém abre há tempo.",
+		"overview": {
+			"title": "Do que é feito o seu espaço",
+			"ofQuota": "{{share}} de {{quota}}",
+			"noFiles": "Nenhum arquivo ainda: o que você enviar aparece aqui, por tipo.",
+			"files_one": "{{count}} arquivo",
+			"files_other": "{{count}} arquivos",
+			"items_one": "item de {{limit}} possíveis",
+			"items_other": "itens de {{limit}} possíveis",
+			"reclaimable": "dá para liberar apagando as cópias prováveis",
+			"stale": "nos maiores arquivos parados há {{days}} dias"
+		},
+		"audit": {
+			"title": "Auditar com IA",
+			"description": "O assistente olha o que ocupa espaço, as cópias e o que está parado, e sugere uma limpeza. Nada muda sem você confirmar cada passo.",
+			"start": "Auditar meu espaço",
+			"prompt": "Faça uma auditoria do meu armazenamento: o que mais ocupa espaço, as cópias prováveis e os arquivos parados há muito tempo. Diga o que vale apagar, mover ou organizar, e por quê."
+		},
 		"byFolder": {
 			"title": "Por pasta",
 			"description": "O espaço de cada pasta de Meus arquivos, com as subpastas.",

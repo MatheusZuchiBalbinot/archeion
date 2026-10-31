@@ -3,17 +3,11 @@ import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { fileCategoryOfContentType, type FileCategory, type UsageResponse } from '@archeion/shared';
-
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getUsage } from '@/api/sessionApi';
 import { ROUTES } from '@/app/routes';
+import { sharesByCategory } from '@/domain/storageShares';
 import { formatBytes } from '@/lib/formatBytes';
-
-type CategoryShare = {
-	readonly category: FileCategory;
-	readonly bytes: number;
-};
 
 // From here on the space left is shown in amber: an upload may no longer fit.
 const NEARLY_FULL_RATIO = 0.9;
@@ -85,17 +79,4 @@ export default function StorageMeter(): ReactElement | null {
 			</Link>
 		</section>
 	);
-}
-
-// The bytes of each kind of file, largest first.
-function sharesByCategory(usage: UsageResponse): ReadonlyArray<CategoryShare> {
-	const totals = new Map<FileCategory, number>();
-
-	for (const entry of usage.byContentType) {
-		const category = fileCategoryOfContentType(entry.contentType);
-
-		totals.set(category, (totals.get(category) ?? 0) + entry.bytes);
-	}
-
-	return Array.from(totals, ([category, bytes]) => ({ category, bytes })).toSorted((left, right) => right.bytes - left.bytes);
 }

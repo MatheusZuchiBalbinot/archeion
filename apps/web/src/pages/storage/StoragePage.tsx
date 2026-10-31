@@ -18,13 +18,15 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import DuplicateGroups from './components/DuplicateGroups';
 import SpaceByFolder from './components/SpaceByFolder';
+import StorageOverview from './components/StorageOverview';
 import StorageSection from './components/StorageSection';
 import { useStorageInsights } from './hooks/useStorageInsights';
 import { listingOf } from './storageListing';
 
 /**
- * Where the space goes: the folders that take the most, the largest files, likely copies and files
- * left untouched for months, each with the usual actions to clean them up.
+ * Where the space goes: what it is made of and what could be freed, an audit by the assistant, the
+ * folders that take the most, the largest files, likely copies and files left untouched for
+ * months, each with the usual actions to clean them up.
  */
 export default function StoragePage(): ReactElement {
 	const { t } = useTranslation();
@@ -59,6 +61,7 @@ export default function StoragePage(): ReactElement {
 			</div>
 			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
 				<div className="storage-sections">
+					{storage.status === 'ready' && <StorageOverview insights={storage.insights} />}
 					{storage.status === 'ready' && storage.insights.byFolder.length > 0 && (
 						<StorageSection title={t('storagePage.byFolder.title')} description={t('storagePage.byFolder.description')}>
 							<SpaceByFolder spaces={storage.insights.byFolder} />

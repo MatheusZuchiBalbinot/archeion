@@ -7,6 +7,7 @@ import IconButton from '@/components/ui/IconButton';
 import Menu from '@/components/ui/Menu';
 import { dropFolderOf } from '@/domain/folderDrop';
 import type { ItemGroup } from '@/domain/itemGroups';
+import { isExpiringSoon } from '@/domain/shareExpiry';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
@@ -215,12 +216,18 @@ export function NodeRow({ item, actions, extraColumns, selection, format, virtua
 	);
 }
 
+// A link about to stop working is marked in words, not by color alone.
 function SharedUntil({ until, format }: SharedUntilProps): ReactElement {
+	const { t } = useTranslation();
 	const date = new Date(until);
+	const isSoon = isExpiringSoon(date, format.now);
 
 	return (
-		<time dateTime={until} title={format.fullDateFormat.format(date)}>
-			{format.shortDateFormat.format(date)}
-		</time>
+		<span className="shared-until" data-soon={isSoon ? '' : undefined}>
+			<time dateTime={until} title={format.fullDateFormat.format(date)}>
+				{format.shortDateFormat.format(date)}
+			</time>
+			{isSoon && <span className="shared-until-soon">{t('sharedView.expiresSoon')}</span>}
+		</span>
 	);
 }

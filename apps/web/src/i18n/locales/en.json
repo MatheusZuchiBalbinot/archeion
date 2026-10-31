@@ -381,7 +381,15 @@
 		"description": "The files with an active link. The links are in each one’s “⋯” menu.",
 		"empty": "No shared files.",
 		"emptyHint": "Open the “⋯” menu of a file and choose “Share” to make a link.",
-		"until": "Link valid until"
+		"until": "Link valid until",
+		"summary": {
+			"active_one": "file with an active link",
+			"active_other": "files with an active link",
+			"expiringSoon_one": "link ends within {{days}} days",
+			"expiringSoon_other": "links end within {{days}} days",
+			"whoOpened": "See who opened them"
+		},
+		"expiresSoon": "Ends soon"
 	},
 	"quickAccess": {
 		"title": "Quick access"
@@ -643,6 +651,23 @@
 	"storagePage": {
 		"title": "Storage",
 		"description": "What takes your space and what you can clean up: large files, copies and what nobody has opened in a while.",
+		"overview": {
+			"title": "What your space is made of",
+			"ofQuota": "{{share}} of {{quota}}",
+			"noFiles": "No files yet: what you upload shows here, by kind.",
+			"files_one": "{{count}} file",
+			"files_other": "{{count}} files",
+			"items_one": "item of {{limit}} allowed",
+			"items_other": "items of {{limit}} allowed",
+			"reclaimable": "could be freed by deleting the likely copies",
+			"stale": "in the largest files untouched for {{days}} days"
+		},
+		"audit": {
+			"title": "Audit with AI",
+			"description": "The assistant looks at what takes space, the copies and what sits untouched, and suggests a clean-up. Nothing changes until you confirm each step.",
+			"start": "Audit my space",
+			"prompt": "Audit my storage: what takes the most space, the likely copies and the files untouched for a long time. Tell me what is worth deleting, moving or organizing, and why."
+		},
 		"byFolder": {
 			"title": "By folder",
 			"description": "The space each folder in My files takes, subfolders included.",

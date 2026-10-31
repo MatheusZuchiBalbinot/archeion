@@ -1,0 +1,116 @@
+import { useQuery } from '@tanstack/react-query';
+import { Clock, CopyMinus, Files, type LucideIcon } from 'lucide-react';
+import { useId, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { STALE_FILE_DAYS, type StorageInsights } from '@archeion/shared';
+
+import { QUERY_KEYS } from '@/api/queryKeys';
+import { getUsage } from '@/api/sessionApi';
+import { reclaimableBytesOf, sharesByCategory, totalBytesOf } from '@/domain/storageShares';
+import { formatBytes } from '@/lib/formatBytes';
+
+import StorageAudit from './StorageAudit';
+import UsageDonut from './UsageDonut';
+
+type StorageOverviewProps = {
+	readonly insights: StorageInsights;
+};
+
+type StatTileProps = {
+	readonly icon: LucideIcon;
+	readonly tone: 'primary' | 'warning' | 'violet';
+	readonly value: string;
+	readonly label: string;
+};
+
+const TILE_ICON_SIZE = 20;
+const MAX_PERCENT_DIGITS = 0;
+
+/**
+ * The page's opening: what the space used is made of, three figures worth acting on, and the
+ * assistant's audit.
+ */
+export default function StorageOverview({ insights }: StorageOverviewProps): ReactElement | null {
+	const { t, i18n } = useTranslation();
+	const titleId = useId();
+	const { data } = useQuery({ queryKey: QUERY_KEYS.usage, queryFn: getUsage });
+	const locale = i18n.resolvedLanguage ?? i18n.language;
+
+	if (data?.ok !== true) {
+		return null;
+	}
+
+	const usage = data.data;
+	const shares = sharesByCategory(usage);
+	const filesBytes = shares.reduce((total, share) => total + share.bytes, 0);
+	const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: MAX_PERCENT_DIGITS });
+	const reclaimable = reclaimableBytesOf(insights.duplicates);
+	const staleBytes = totalBytesOf(insights.stale);
+
+	return (
+		<div className="storage-overview">
+			<section className="card storage-usage" aria-labelledby={titleId}>
+				<h2 id={titleId} className="storage-section-title">
+					{t('storagePage.overview.title')}
+				</h2>
+				<div className="storage-usage-body">
+					<div className="storage-donut">
+						<UsageDonut shares={shares} totalBytes={filesBytes} />
+						<p className="storage-donut-center">
+							<span className="storage-donut-value">{formatBytes(usage.usedBytes, locale)}</span>
+							<span className="storage-donut-caption">
+								{t('storagePage.overview.ofQuota', {
+									share: percentFormat.format(usage.usedBytes / usage.quotaBytes),
+									quota: formatBytes(usage.quotaBytes, locale),
+								})}
+							</span>
+						</p>
+					</div>
+					{shares.length === 0 && <p className="storage-section-desc">{t('storagePage.overview.noFiles')}</p>}
+					{shares.length > 0 && (
+						<ul className="storage-kinds">
+							{shares.map((share) => (
+								<li key={share.category} data-category={share.category}>
+									<span className="storage-kind-name">{t(`storage.categories.${share.category}`)}</span>
+									<span className="storage-kind-files">{t('storagePage.overview.files', { count: share.files })}</span>
+									<span className="storage-kind-bytes">{formatBytes(share.bytes, locale)}</span>
+								</li>
+							))}
+						</ul>
+					)}
+				</div>
+			</section>
+			<ul className="storage-stats">
+				<StatTile
+					icon={Files}
+					tone="primary"
+					value={String(usage.itemCount)}
+					label={t('storagePage.overview.items', { count: usage.itemCount, limit: usage.itemLimit })}
+				/>
+				<StatTile icon={CopyMinus} tone="violet" value={formatBytes(reclaimable, locale)} label={t('storagePage.overview.reclaimable')} />
+				<StatTile
+					icon={Clock}
+					tone="warning"
+					value={formatBytes(staleBytes, locale)}
+					label={t('storagePage.overview.stale', { days: STALE_FILE_DAYS })}
+				/>
+			</ul>
+			<StorageAudit />
+		</div>
+	);
+}
+
+function StatTile({ icon: Icon, tone, value, label }: StatTileProps): ReactElement {
+	return (
+		<li className="card storage-stat" data-tone={tone}>
+			<span className="storage-stat-icon" aria-hidden="true">
+				<Icon size={TILE_ICON_SIZE} />
+			</span>
+			<span className="storage-stat-text">
+				<span className="storage-stat-value">{value}</span>
+				<span className="storage-stat-label">{label}</span>
+			</span>
+		</li>
+	);
+}
