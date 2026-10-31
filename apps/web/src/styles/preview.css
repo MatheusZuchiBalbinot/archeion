@@ -1,20 +1,43 @@
 /* File preview: the file in a stage that keeps its size from one file to the next, so going through
-   them with the arrows never moves the bar. */
+   them with the arrows never moves the controls. */
 
 .preview-meta {
-	margin-bottom: 0.875rem;
+	grid-column: 1;
+	padding: 0 0 0.75rem 1.125rem;
 	color: var(--faint);
 	font-family: var(--font-mono);
-	font-size: var(--text-xs);
+	font-size: var(--text-2xs);
+}
+
+.preview-toolbar {
+	display: flex;
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	align-items: center;
+	gap: 0.125rem;
+	padding: 0 0.625rem 0 1rem;
+}
+
+/* At the top of the dialog there is no room above: the names show below the buttons. */
+.preview-toolbar [data-tooltip]::after {
+	top: calc(100% + 0.375rem);
+	bottom: auto;
+}
+
+.preview-toolbar-divider {
+	width: 1px;
+	height: 1.25rem;
+	margin: 0 0.375rem;
+	background: var(--border);
 }
 
 .preview-stage {
 	display: grid;
+	grid-column: 1 / -1;
 	place-items: center;
 	min-height: 0;
 	overflow: hidden;
-	border: 1px solid var(--border-soft);
-	border-radius: var(--radius-md);
+	border-top: 1px solid var(--border);
 	background: var(--bg);
 }
 

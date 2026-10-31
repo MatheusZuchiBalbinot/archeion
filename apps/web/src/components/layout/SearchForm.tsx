@@ -44,10 +44,10 @@ export default function SearchForm(): ReactElement {
 	}
 
 	return (
-		<form role="search" className="search-form" onSubmit={handleSubmit}>
+		<form role="search" className="search-form" data-filled={text === '' ? undefined : ''} onSubmit={handleSubmit}>
 			<label htmlFor={inputId} className="search-label">
 				<Search size={ICON_SIZE} aria-hidden="true" />
-				{t('search.label')}
+				<span className="search-label-text">{t('search.label')}</span>
 			</label>
 			<input
 				ref={inputRef}

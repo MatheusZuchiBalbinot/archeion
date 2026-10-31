@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, X } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
 
 import Dialog from '@/components/ui/Dialog';
+import IconButton from '@/components/ui/IconButton';
 import { formatBytes } from '@/lib/formatBytes';
 
 import PreviewContent from './PreviewContent';
@@ -18,8 +19,6 @@ type FilePreviewProps = {
 	readonly onDownload: (file: FileDto) => void;
 	readonly onClose: () => void;
 };
-
-const ICON_SIZE = 18;
 
 /**
  * A file seen without downloading it: an image, a PDF, text, Markdown or a CSV table, and the
@@ -46,27 +45,21 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 	return (
 		<Dialog title={file.name} size="wide" onClose={onClose}>
 			<p className="preview-meta">{formatBytes(file.sizeBytes, locale)}</p>
+			{/* One slim bar over the file: going through the page's files, downloading, closing. */}
+			<div className="preview-toolbar">
+				{files.length > 1 && (
+					<>
+						<IconButton label={t('viewer.previous')} icon={ChevronLeft} isDisabled={!hasPrevious} onClick={() => setIndex(index - 1)} />
+						<p className="viewer-position">{t('viewer.position', { current: index + 1, total: files.length })}</p>
+						<IconButton label={t('viewer.next')} icon={ChevronRight} isDisabled={!hasNext} onClick={() => setIndex(index + 1)} />
+						<span className="preview-toolbar-divider" aria-hidden="true" />
+					</>
+				)}
+				<IconButton label={t('folders.download')} icon={Download} onClick={() => onDownload(file)} />
+				<IconButton label={t('viewer.close')} icon={X} onClick={onClose} />
+			</div>
 			{/* Keyed by the file: going to the next one starts its content fresh. */}
 			<PreviewContent key={file.id} source={previewSourceOf(file)} onDownload={() => onDownload(file)} />
-			<div className="viewer-bar">
-				<button type="button" className="button button-secondary" disabled={!hasPrevious} onClick={() => setIndex(index - 1)}>
-					<ChevronLeft size={ICON_SIZE} aria-hidden="true" />
-					{t('viewer.previous')}
-				</button>
-				<p className="viewer-position">{t('viewer.position', { current: index + 1, total: files.length })}</p>
-				<button type="button" className="button button-secondary" disabled={!hasNext} onClick={() => setIndex(index + 1)}>
-					{t('viewer.next')}
-					<ChevronRight size={ICON_SIZE} aria-hidden="true" />
-				</button>
-				<span className="viewer-spacer" />
-				<button type="button" className="button button-secondary" onClick={() => onDownload(file)}>
-					<Download size={ICON_SIZE} aria-hidden="true" />
-					{t('folders.download')}
-				</button>
-				<button type="button" className="button" onClick={onClose}>
-					{t('viewer.close')}
-				</button>
-			</div>
 		</Dialog>
 	);
 }

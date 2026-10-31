@@ -32,6 +32,7 @@ type PdfFrameProps = {
 };
 
 // What the preview reads at most: past this a page would hold the whole file in memory to show it.
+const PDF_VIEWER_OPTIONS = '#toolbar=0&navpanes=0&view=FitH';
 const TEXT_PREVIEW_MAX_BYTES = 2_000_000;
 const PDF_PREVIEW_MAX_BYTES = 30_000_000;
 // A look at a table, not the whole sheet.
@@ -98,7 +99,9 @@ function PdfFrame({ blob, title }: PdfFrameProps): ReactElement {
 
 	useEffect(() => () => URL.revokeObjectURL(url), [url]);
 
-	return <iframe className="preview-pdf" src={url} title={title} />;
+	// The browser's own bar would show the blob's id as the document's name; the dialog has the real
+	// name and its own download button. Chromium and Firefox both read these from the fragment.
+	return <iframe className="preview-pdf" src={`${url}${PDF_VIEWER_OPTIONS}`} title={title} />;
 }
 
 function TextPreview({ source, onDownload }: PreviewProps): ReactElement {

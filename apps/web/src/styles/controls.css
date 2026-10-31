@@ -159,16 +159,15 @@
 	font-weight: 600;
 }
 
-/* Text fields: a sunken fill with a soft edge, lit in cyan while typing. The edge keeps the 3:1 a
-   control needs against the dialog (--border-control); the ring replaces the default outline. */
+/* Text fields: a flat fill a step lighter than the card, lit in cyan while typing. The edge keeps
+   the 3:1 a control needs against the dialog (--border-control); the ring replaces the outline. */
 .field input {
 	width: 100%;
-	min-height: 2.75rem;
-	padding: 0 0.875rem;
+	min-height: 2.5rem;
+	padding: 0 0.75rem;
 	border: 1px solid var(--border-control);
-	border-radius: 0.625rem;
-	background: var(--input-fill);
-	box-shadow: var(--input-inset);
+	border-radius: var(--radius-md);
+	background: var(--surface-2);
 	color: var(--fg);
 	font-size: var(--text-md);
 	transition:
@@ -188,16 +187,13 @@
 .field input:focus-visible {
 	outline: none;
 	border-color: var(--primary);
-	background: var(--surface);
-	box-shadow:
-		0 0 0 3px var(--primary-glow),
-		var(--input-inset);
+	box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
 /* What the browser fills in keeps the field's colors instead of its own pale yellow or blue. */
 .field input:autofill {
 	-webkit-text-fill-color: var(--fg);
-	box-shadow: 0 0 0 100px var(--input-fill) inset;
+	box-shadow: 0 0 0 100px var(--surface-2) inset;
 	caret-color: var(--fg);
 }
 
@@ -216,9 +212,7 @@
 
 .field input[aria-invalid='true'] {
 	border-color: var(--danger);
-	box-shadow:
-		0 0 0 3px color-mix(in oklab, var(--danger) 22%, transparent),
-		var(--input-inset);
+	box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 22%, transparent);
 }
 
 .field-hint {

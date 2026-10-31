@@ -52,6 +52,13 @@ export default function AppLayout(): ReactElement {
 						<BrandMark />
 						<span className="brand-name">{t('app.name')}</span>
 					</Link>
+					{/* Under the brand, outside the part that scrolls: always one click or "/" away. */}
+					{user !== null && (
+						<>
+							<SearchForm key={searchFormKey} />
+							<CommandPaletteHost />
+						</>
+					)}
 					<div className="sidebar-nav">
 						{user !== null && <NewMenu rootFolderId={user.rootFolderId} />}
 						<MainNav />
@@ -72,12 +79,6 @@ export default function AppLayout(): ReactElement {
 					</div>
 				</header>
 				<div className="main-column">
-					{user !== null && (
-						<div className="topbar">
-							<SearchForm key={searchFormKey} />
-							<CommandPaletteHost />
-						</div>
-					)}
 					{/* tabIndex -1: the skip link moves focus here without adding a Tab stop. */}
 					<main id={MAIN_CONTENT_ID} ref={mainRef} tabIndex={-1} className="app-main">
 						<Outlet />

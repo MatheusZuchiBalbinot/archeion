@@ -25,7 +25,6 @@
 	--input-fill: #0d1013;
 	--scrollbar-thumb: #3a4550;
 	--scrollbar-thumb-hover: #5a6973;
-	--input-inset: inset 0 1px 2px #00000040;
 
 	--primary: #29c7e8;
 	--primary-fg: #08232b;
@@ -124,7 +123,6 @@
 		--input-fill: oklch(0.985 0.003 264);
 		--scrollbar-thumb: oklch(0.8 0.01 264);
 		--scrollbar-thumb-hover: oklch(0.6 0.012 264);
-		--input-inset: inset 0 1px 2px oklch(0.3 0.02 264 / 8%);
 
 		--primary: oklch(0.52 0.13 235);
 		--primary-fg: oklch(1 0 0);
@@ -194,7 +192,6 @@
 	--input-fill: oklch(0.985 0.003 264);
 	--scrollbar-thumb: oklch(0.8 0.01 264);
 	--scrollbar-thumb-hover: oklch(0.6 0.012 264);
-	--input-inset: inset 0 1px 2px oklch(0.3 0.02 264 / 8%);
 
 	--primary: oklch(0.52 0.13 235);
 	--primary-fg: oklch(1 0 0);
@@ -315,40 +312,49 @@ svg {
 	flex-shrink: 0;
 }
 
-/* Scrollbars: a thin rounded thumb in the theme's grays, no track, lighter while pointed at. The
-   standard properties serve Chrome and Firefox; the -webkit- ones only browsers without them
-   (Safari), since Chrome ignores those once the standard ones are set. */
-* {
-	scrollbar-width: thin;
-	scrollbar-color: var(--scrollbar-thumb) transparent;
-}
-
-*:hover {
-	scrollbar-color: var(--scrollbar-thumb-hover) transparent;
-}
-
-@supports not (scrollbar-color: auto) {
+/* Scrollbars: a thin rounded thumb in the theme's grays, no track, no arrow buttons, lighter while
+   pointed at. Chromium and Safari draw them from the -webkit- pseudo-elements, which leave out the
+   arrows the standard properties bring back on Windows (the little boxes at both ends); Chromium
+   ignores these pseudo-elements on any element with `scrollbar-color`, so the standard properties
+   go only to the browsers without them (Firefox). The thumb is inset by a transparent border, cut
+   off by `background-clip`, so it floats in its lane instead of touching the edges. */
+@supports selector(::-webkit-scrollbar) {
 	::-webkit-scrollbar {
 		width: 0.625rem;
 		height: 0.625rem;
+		background: transparent;
 	}
 
-	::-webkit-scrollbar-track {
+	::-webkit-scrollbar-track,
+	::-webkit-scrollbar-corner {
 		background: transparent;
+	}
+
+	::-webkit-scrollbar-button {
+		display: none;
 	}
 
 	::-webkit-scrollbar-thumb {
+		min-height: 2rem;
 		border: 3px solid transparent;
 		border-radius: var(--radius-full);
-		background: var(--scrollbar-thumb) padding-box;
+		background: var(--scrollbar-thumb);
+		background-clip: padding-box;
 	}
 
-	::-webkit-scrollbar-thumb:hover {
+	:hover::-webkit-scrollbar-thumb {
 		background-color: var(--scrollbar-thumb-hover);
 	}
+}
 
-	::-webkit-scrollbar-corner {
-		background: transparent;
+@supports not selector(::-webkit-scrollbar) {
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: var(--scrollbar-thumb) transparent;
+	}
+
+	*:hover {
+		scrollbar-color: var(--scrollbar-thumb-hover) transparent;
 	}
 }
 
