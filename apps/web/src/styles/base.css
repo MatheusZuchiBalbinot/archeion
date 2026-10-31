@@ -11,6 +11,9 @@
 	--surface-2: #161a1f;
 	--surface-dim: #0f1215;
 	--surface-hover: #1a2025;
+	/* An option under the pointer or the arrows in a menu or a list: the text's own colour, faint, so it
+	   shows on any panel in either theme (as shadcn's accent does). */
+	--item-hover: color-mix(in oklch, var(--fg) 11%, transparent);
 	--elevated: #1a1f24;
 	--chrome: #0e1114;
 	--fg: #f1f4f5;

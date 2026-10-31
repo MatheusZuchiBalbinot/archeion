@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
 
 import { listboxPlacement } from './listboxPlacement';
 import { useOutsidePointerDown } from './useOutsidePointerDown';
@@ -34,13 +34,15 @@ export default function Select<Value extends string>({ labelId, value, options, 
 	const [activeIndex, setActiveIndex] = useState<number | null>(null);
 	const listboxId = useId();
 	const containerRef = useRef<HTMLDivElement>(null);
+	// Stable, so the outside-click listener is not set up again on every render.
+	const insideRefs = useMemo(() => [containerRef], []);
 	const triggerRef = useRef<HTMLDivElement>(null);
 	const listboxRef = useRef<HTMLDivElement>(null);
 	const isOpen = activeIndex !== null;
 	const valueIndex = options.findIndex((option) => option.value === value);
 	const selectedIndex = Math.max(0, valueIndex);
 
-	useOutsidePointerDown(containerRef, isOpen, close);
+	useOutsidePointerDown(insideRefs, isOpen, close);
 	useViewportChange(isOpen, reposition);
 
 	useLayoutEffect(() => {

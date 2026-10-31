@@ -5,8 +5,10 @@
 	display: inline-flex;
 }
 
+/* The panel floats in a portal at the end of the page (or of the open dialog), fixed to the window
+   beside its trigger (top and left are set by `menuPlacement`), so no card or scrolling box cuts it. */
 .menu-panel {
-	position: absolute;
+	position: fixed;
 	/* Above the upload dock and the toasts: a menu is open only while the person is using it, and its
 	   last actions would otherwise sit under the dock in the corner. */
 	z-index: 55;
@@ -24,19 +26,21 @@
 	animation: enter-rise var(--duration-base) var(--ease-out);
 }
 
-.menu-panel[data-placement='below-end'] {
-	top: calc(100% + 0.25rem);
-	right: 0;
+/* Opening above the trigger, it comes down toward it instead of up. */
+.menu-panel[data-side='above'] {
+	animation-name: enter-drop;
 }
 
-.menu-panel[data-placement='below-start'] {
-	top: calc(100% + 0.25rem);
-	left: 0;
-}
+@keyframes enter-drop {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
 
-.menu-panel[data-placement='above-start'] {
-	bottom: calc(100% + 0.25rem);
-	left: 0;
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
 
 .menu-panel ul {
@@ -87,7 +91,7 @@
 
 .menu-item:hover,
 .menu-item:focus-visible {
-	background: var(--surface-hover);
+	background: var(--item-hover);
 }
 
 .menu-item:hover svg,
@@ -193,7 +197,7 @@
 }
 
 /* Wide enough for "Português (Brasil)" beside its name without cutting it. */
-.account-menu .menu-panel {
+.account-menu-panel {
 	min-width: 17rem;
 }
 
@@ -238,13 +242,6 @@
 	.account-trigger {
 		width: auto;
 		max-width: 100%;
-	}
-
-	.account-menu .menu-panel {
-		top: calc(100% + 0.25rem);
-		right: 0;
-		bottom: auto;
-		left: auto;
 	}
 }
 

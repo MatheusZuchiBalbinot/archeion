@@ -103,12 +103,6 @@
 	background: var(--surface-dim);
 }
 
-/* While a row's menu is open its panel may reach past the card's edge: the card stops clipping, or
-   the panel would be cut and focusing it would scroll the card's own content out of view. */
-.card:has(.menu-panel) {
-	overflow: visible;
-}
-
 .card + .card {
 	margin-top: 1rem;
 }

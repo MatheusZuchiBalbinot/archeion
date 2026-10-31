@@ -67,6 +67,44 @@ describe('Menu', () => {
 		expect(screen.queryByRole('button', { name: 'Renomear' })).toBeNull();
 	});
 
+	it('floats its panel outside a box that clips, beside the trigger, and closes on a click outside it', async () => {
+		const items: ReadonlyArray<MenuItem> = [{ key: 'rename', label: 'Renomear', icon: Pencil, onSelect: vi.fn() }];
+
+		render(
+			<div data-testid="card" style={{ overflow: 'hidden', contentVisibility: 'auto' }}>
+				<Menu label={TRIGGER} tooltip={TRIGGER} triggerClassName="button" trigger="⋯" placement="below-end" items={items} />
+			</div>,
+		);
+
+		const user = userEvent.setup();
+
+		await user.click(screen.getByRole('button', { name: TRIGGER }));
+
+		const panel = screen.getByRole('button', { name: 'Renomear' }).closest('.menu-panel');
+
+		expect(panel?.parentElement).toBe(document.body);
+		expect(screen.getByTestId('card').contains(panel ?? null)).toBe(false);
+		await user.click(document.body);
+		expect(screen.queryByRole('button', { name: 'Renomear' })).toBeNull();
+	});
+
+	it('closes when Tab leaves its last action, and Shift+Tab from the first goes back to the trigger', async () => {
+		renderMenu();
+
+		const user = userEvent.setup();
+		const trigger = screen.getByRole('button', { name: TRIGGER });
+
+		await user.click(trigger);
+		await user.keyboard('{Shift>}{Tab}{/Shift}');
+		expect(document.activeElement).toBe(trigger);
+		expect(trigger.getAttribute('aria-expanded')).toBe('false');
+
+		await user.click(trigger);
+		await user.keyboard('{ArrowDown}{Tab}');
+		expect(trigger.getAttribute('aria-expanded')).toBe('false');
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fora' }));
+	});
+
 	it('runs the action with focus back on the trigger, where a dialog will return it', async () => {
 		const onRename = vi.fn(() => document.activeElement);
 

@@ -98,8 +98,9 @@
 	transition: background-color var(--duration-fast) var(--ease-out);
 }
 
+.select-option:hover,
 .select-option[data-active] {
-	background: var(--surface-hover);
+	background: var(--item-hover);
 }
 
 .select-option svg {
