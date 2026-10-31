@@ -3,6 +3,7 @@ import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useViewMode, type ViewMode } from '@/components/layout/viewMode';
+import { useSpotlightReveal } from '@/components/spotlight/useSpotlightReveal';
 import BusyButton from '@/components/ui/BusyButton';
 import { groupItems, type GroupBy, type GroupItemsInput, type ItemGroup } from '@/domain/itemGroups';
 import { useNow } from '@/hooks/useNow';
@@ -110,6 +111,7 @@ function ItemsView({ caption, groups, actions, extraColumns, sorting, selection,
 	const tableProps = { caption, groups, actions, extraColumns, sorting, selection };
 
 	useListKeyboard(containerRef, keyboard);
+	useSpotlightReveal({ containerRef, listedIds: items.map((item) => item.node.id), revealRef });
 
 	return (
 		<div ref={containerRef} className="items-view">

@@ -6,6 +6,7 @@ import type { NameConflictChoice } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { completeUpload, sendToStorage, startUpload } from '@/api/uploadsApi';
+import { useSpotlight } from '@/components/spotlight/spotlightContext';
 import { checkBeforeUpload, uploadFailureOf } from '@/domain/uploadFailures';
 
 import { isFinished, type ConflictChoice, type Upload, type UploadDestination, type Uploads, type UploadState } from './uploadsContext';
@@ -32,6 +33,7 @@ const MAX_PARALLEL_UPLOADS = 3;
  */
 export function useUploadQueue(sessionKey: string | null): Uploads {
 	const queryClient = useQueryClient();
+	const { markItems } = useSpotlight();
 	const [uploads, setUploads] = useState<ReadonlyArray<Upload>>([]);
 	const [queueSession, setQueueSession] = useState(sessionKey);
 	const nextIdRef = useRef(0);
@@ -163,6 +165,7 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 		}
 
 		updateState(id, { status: 'done', isOrganized: completed.data.parentId !== folderId });
+		markItems([completed.data.id]);
 		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
 	}
 

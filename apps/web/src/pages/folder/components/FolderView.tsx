@@ -22,6 +22,7 @@ import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActio
 import { useViewMode } from '@/components/layout/viewMode';
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
 import { useSignedInUser } from '@/components/session/signedInUser';
+import { useMarkOnLeave } from '@/components/spotlight/useMarkOnLeave';
 import IconButton from '@/components/ui/IconButton';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useUploadEntries } from '@/components/uploads/useUploadEntries';
@@ -75,6 +76,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items, fallback: folderSubject });
 
 	useFilePaste({ folderId, folderName: title });
+	useMarkOnLeave(path.status === 'ready' ? path.items.map((folder) => folder.id).reverse() : [folderId]);
 	useDocumentTitle(isRoot || path.status === 'ready' ? title : null);
 	useEscapeKey(details.isOpen && dialog === null, details.close);
 

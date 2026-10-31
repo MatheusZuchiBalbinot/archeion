@@ -1,5 +1,5 @@
 import { ChevronRight, Folder, FolderClosed } from 'lucide-react';
-import { useId, useState, type CSSProperties, type DragEvent, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useMatch } from 'react-router';
 
@@ -147,6 +147,8 @@ function TreeItem({ folder, ancestorIds, depth, tree }: TreeItemProps): ReactEle
 	const { t } = useTranslation();
 	const listId = useId();
 	const isExpanded = tree.isExpanded(folder.id);
+	const isCurrent = tree.currentId === folder.id;
+	const linkRef = useRef<HTMLAnchorElement>(null);
 	const dragSource = useItemDragSource(folder, null);
 	const dropTarget = useFolderDropTarget({ id: folder.id, name: folder.name, ancestorIds });
 	const openOnDragHover = useOpenOnDragHover(isExpanded, () => tree.expand(folder.id));
@@ -155,6 +157,15 @@ function TreeItem({ folder, ancestorIds, depth, tree }: TreeItemProps): ReactEle
 		openOnDragHover.cancel();
 		dropTarget.onDragLeave();
 	}
+
+	// The folder on screen stays in sight in a long tree, as soon as its row is drawn.
+	useEffect(() => {
+		if (!isCurrent) {
+			return;
+		}
+
+		linkRef.current?.scrollIntoView({ block: 'nearest' });
+	}, [isCurrent]);
 
 	// A drop the folder took (it prevented the default) opens it, to show where things went.
 	function handleDrop(event: DragEvent<HTMLElement>): void {
@@ -172,8 +183,9 @@ function TreeItem({ folder, ancestorIds, depth, tree }: TreeItemProps): ReactEle
 		<li style={indentOf(depth)}>
 			<div className="tree-row">
 				<Link
+					ref={linkRef}
 					to={folderRoute(folder.id)}
-					aria-current={tree.currentId === folder.id ? 'page' : undefined}
+					aria-current={isCurrent ? 'page' : undefined}
 					{...dragSource}
 					{...dropTarget}
 					onDragEnter={openOnDragHover.onDragEnter}

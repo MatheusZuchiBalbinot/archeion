@@ -2,6 +2,7 @@ import { Link2, MoreHorizontal, Star } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useSpotlight } from '@/components/spotlight/spotlightContext';
 import IconButton from '@/components/ui/IconButton';
 import Menu from '@/components/ui/Menu';
 import { dropFolderOf } from '@/domain/folderDrop';
@@ -139,6 +140,7 @@ export function NodeRow({ item, actions, extraColumns, selection, format, virtua
 	// On narrow screens the size and date columns give way to this line under the name.
 	const meta = size === null ? modified : `${size} · ${modified}`;
 	const isSelected = selection?.isSelected(node.id) === true;
+	const isLit = useSpotlight().litId === node.id;
 	const dragSource = useItemDragSource(node, selection);
 	const dropTarget = useFolderDropTarget(dropFolderOf(node));
 	// Only a folder takes dropped items.
@@ -151,6 +153,7 @@ export function NodeRow({ item, actions, extraColumns, selection, format, virtua
 			aria-rowindex={virtualRow === undefined ? undefined : virtualRow.index + HEADER_ROWS + 1}
 			data-node-id={node.id}
 			data-selected={isSelected ? '' : undefined}
+			data-spotlight={isLit ? '' : undefined}
 			{...dragSource}
 			{...dropProps}
 		>

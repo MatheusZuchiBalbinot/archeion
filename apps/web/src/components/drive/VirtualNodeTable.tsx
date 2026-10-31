@@ -81,6 +81,11 @@ export default function VirtualNodeTable({
 				virtualizer.scrollToIndex(index, { align: 'auto' });
 			}
 		};
+
+		// A list that turns short again draws no virtual rows: nothing is left to call.
+		return () => {
+			revealRef.current = null;
+		};
 	});
 
 	useEffect(() => {

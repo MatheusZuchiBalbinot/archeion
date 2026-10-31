@@ -44,6 +44,50 @@
 	box-shadow: 0 0 0 1px var(--primary);
 }
 
+/* Spotlight: the folder the person came back from, the file they closed in the preview or the one an
+   upload just finished glows and fades back, so the eye finds it. It lasts as long as the
+   provider keeps it lit (`LIT_MS` in SpotlightProvider); the end of each fade is the item's own look. */
+.node-table tr[data-spotlight] > * {
+	animation: spotlight-row 2.4s var(--ease-out);
+}
+
+.node-table tr[data-spotlight] > :first-child {
+	box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.tile[data-spotlight] {
+	animation: spotlight-ring 2.4s var(--ease-out);
+}
+
+@keyframes spotlight-row {
+	0%,
+	40% {
+		background-color: var(--primary-soft);
+	}
+}
+
+@keyframes spotlight-ring {
+	0%,
+	40% {
+		border-color: var(--primary);
+		box-shadow: 0 0 0 3px var(--primary-glow);
+	}
+}
+
+/* Without the fade, the same light holds still for as long. */
+@media (prefers-reduced-motion: reduce) {
+	.node-table tr[data-spotlight] > * {
+		animation: none;
+		background-color: var(--primary-soft);
+	}
+
+	.tile[data-spotlight] {
+		animation: none;
+		border-color: var(--primary);
+		box-shadow: 0 0 0 3px var(--primary-glow);
+	}
+}
+
 .bulk-bar {
 	position: sticky;
 	top: 4.5rem;

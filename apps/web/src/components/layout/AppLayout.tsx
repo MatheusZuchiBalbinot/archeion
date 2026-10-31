@@ -7,6 +7,7 @@ import AssistantProvider from '@/components/assistant/AssistantProvider';
 import ItemDragProvider from '@/components/drive/ItemDragProvider';
 import CommandPaletteHost from '@/components/palette/CommandPaletteHost';
 import ShortcutsProvider from '@/components/shortcuts/ShortcutsProvider';
+import SpotlightProvider from '@/components/spotlight/SpotlightProvider';
 import ToastProvider from '@/components/toast/ToastProvider';
 import UploadsProvider from '@/components/uploads/UploadsProvider';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -97,13 +98,16 @@ export default function AppLayout(): ReactElement {
 				{t('layout.skipToContent')}
 			</a>
 			{/* Always mounted, so the shell is not rebuilt when the session resolves; the uploads still belong to it. */}
-			<UploadsProvider sessionKey={user?.id ?? null}>
-				<ViewModeProvider>
-					<ShortcutsProvider>
-						<ItemDragProvider>{shell}</ItemDragProvider>
-					</ShortcutsProvider>
-				</ViewModeProvider>
-			</UploadsProvider>
+			{/* Outside the uploads, which point out each file they finish. */}
+			<SpotlightProvider>
+				<UploadsProvider sessionKey={user?.id ?? null}>
+					<ViewModeProvider>
+						<ShortcutsProvider>
+							<ItemDragProvider>{shell}</ItemDragProvider>
+						</ShortcutsProvider>
+					</ViewModeProvider>
+				</UploadsProvider>
+			</SpotlightProvider>
 		</ToastProvider>
 	);
 }

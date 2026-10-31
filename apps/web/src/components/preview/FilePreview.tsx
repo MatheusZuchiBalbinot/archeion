@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
 
+import { useSpotlight } from '@/components/spotlight/spotlightContext';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
@@ -43,6 +44,7 @@ type FullscreenButtonProps = {
 export default function FilePreview({ files, startIndex, onDownload, onClose }: FilePreviewProps): ReactElement | null {
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();
+	const { markItems } = useSpotlight();
 	const [index, setIndex] = useState(startIndex);
 	// Files saved from the editor here: the page's list catches up on its own, the preview at once.
 	const [savedFiles, setSavedFiles] = useState<ReadonlyMap<string, FileDto>>(new Map());
@@ -79,6 +81,15 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 		setIsDirty(false);
 		setIsEditing(false);
 		action?.();
+	}
+
+	// The list behind points out the file seen last, which the arrows may have moved away from the one opened.
+	function close(): void {
+		if (listed !== undefined) {
+			markItems([listed.id]);
+		}
+
+		onClose();
 	}
 
 	function goTo(next: number): void {
@@ -128,7 +139,7 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 
 	return (
 		<>
-			<Dialog title={file.name} size="wide" onClose={() => leave(onClose)}>
+			<Dialog title={file.name} size="wide" onClose={() => leave(close)}>
 				<p className="preview-meta">{formatBytes(file.sizeBytes, locale)}</p>
 				{/* One slim bar over the file: going through the page's files, downloading, closing. */}
 				<div className="preview-toolbar">
@@ -151,7 +162,7 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 					{kind === 'image' && <FullscreenButton isFullscreen={fullscreen.isFullscreen} onToggle={toggleFullscreen} />}
 					{isEditable && !isEditing && <IconButton label={t('editor.edit')} icon={PencilLine} onClick={() => setIsEditing(true)} />}
 					<IconButton label={t('folders.download')} icon={Download} onClick={() => onDownload(file)} />
-					<IconButton label={t('viewer.close')} icon={X} onClick={() => leave(onClose)} />
+					<IconButton label={t('viewer.close')} icon={X} onClick={() => leave(close)} />
 				</div>
 				{isEditing ? (
 					<FileEditor

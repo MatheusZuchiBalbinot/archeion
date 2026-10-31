@@ -37,6 +37,24 @@ describe('FolderPage', () => {
 		expect(screen.getByText(i18n.t('folders.empty'))).toBeDefined();
 	});
 
+	it('points out the folder the person comes back from', async () => {
+		mockDrive();
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('link', { name: 'Trabalho' }));
+
+		const breadcrumbs = await screen.findByRole('navigation', { name: i18n.t('folders.breadcrumbLabel') });
+
+		await user.click(within(breadcrumbs).getByRole('link', { name: i18n.t('folders.rootName') }));
+
+		const workRow = (await screen.findByRole('link', { name: 'Trabalho' })).closest('tr');
+
+		await vi.waitFor(() => expect(workRow?.hasAttribute('data-spotlight')).toBe(true));
+		expect(screen.getByRole('link', { name: 'Casa' }).closest('tr')?.hasAttribute('data-spotlight')).toBe(false);
+	});
+
 	it('creates a folder, announces it and lists it', async () => {
 		const api = mockDrive();
 

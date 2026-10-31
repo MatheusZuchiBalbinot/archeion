@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { fileCategoryOf } from '@archeion/shared';
 
+import { useSpotlight } from '@/components/spotlight/spotlightContext';
 import Menu from '@/components/ui/Menu';
 import { dropFolderOf } from '@/domain/folderDrop';
 import type { ItemGroup } from '@/domain/itemGroups';
@@ -158,6 +159,7 @@ function Tile({ item, actions, selection, now }: TileProps): ReactElement {
 	const { node } = item;
 	const modified = formatRelativeDate(new Date(node.updatedAt), now, locale);
 	const isSelected = selection?.isSelected(node.id) === true;
+	const isLit = useSpotlight().litId === node.id;
 	const dragSource = useItemDragSource(node, selection);
 	const dropTarget = useFolderDropTarget(dropFolderOf(node));
 	// Only a folder takes dropped items.
@@ -165,7 +167,15 @@ function Tile({ item, actions, selection, now }: TileProps): ReactElement {
 	const details = node.kind === 'file' ? `${formatBytes(node.sizeBytes, locale)} · ${modified}` : modified;
 
 	return (
-		<li className="tile" data-node-id={node.id} data-kind={node.kind} data-selected={isSelected ? '' : undefined} {...dragSource} {...dropProps}>
+		<li
+			className="tile"
+			data-node-id={node.id}
+			data-kind={node.kind}
+			data-selected={isSelected ? '' : undefined}
+			data-spotlight={isLit ? '' : undefined}
+			{...dragSource}
+			{...dropProps}
+		>
 			{selection !== null && (
 				<input
 					type="checkbox"

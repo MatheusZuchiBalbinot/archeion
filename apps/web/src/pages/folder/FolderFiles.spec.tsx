@@ -91,6 +91,10 @@ describe('files in a folder', () => {
 		expect(sentFields.map(([name]) => name)).toEqual(['key', 'policy', 'Content-Type', 'file']);
 		expect(findRequest(api, 'POST', COMPLETE_PATH)).toBeDefined();
 		expect(await screen.findAllByText('relatório.pdf')).toHaveLength(2);
+
+		const row = screen.getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'relatório.pdf' }) }).closest('tr');
+
+		await vi.waitFor(() => expect(row?.hasAttribute('data-spotlight')).toBe(true));
 	});
 
 	it('keeps uploading after the person leaves the folder, and says where the file went', async () => {
@@ -550,6 +554,15 @@ describe('files in a folder', () => {
 		await user.keyboard('{ArrowRight}');
 		expect(screen.getByRole('dialog', { name: 'serra.png' })).toBeDefined();
 		expect(screen.getByRole('button', { name: i18n.t('viewer.next') }).hasAttribute('disabled')).toBe(true);
+
+		await user.click(screen.getByRole('button', { name: i18n.t('viewer.close') }));
+
+		// The list points out the file seen last, not the one opened.
+		const mountainRow = screen.getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'serra.png' }) }).closest('tr');
+		const beachRow = screen.getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }).closest('tr');
+
+		await vi.waitFor(() => expect(mountainRow?.hasAttribute('data-spotlight')).toBe(true));
+		expect(beachRow?.hasAttribute('data-spotlight')).toBe(false);
 	});
 
 	it('zooms a photo with buttons too, for one finger and the keyboard, which only zoom in at the fit', async () => {
