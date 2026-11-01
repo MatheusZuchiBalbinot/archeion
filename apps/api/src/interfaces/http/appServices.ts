@@ -24,6 +24,7 @@ import type { ListFolderChildren } from '../../application/folders/listFolderChi
 import type { SetFolderColor } from '../../application/nodes/setFolderColor';
 import type { SetStarred } from '../../application/nodes/setStarred';
 import type { UpdateNode } from '../../application/nodes/updateNode';
+import type { ManageNotes } from '../../application/notes/manageNotes';
 import type { ListNotifications } from '../../application/notifications/listNotifications';
 import type { MarkNotificationsSeen } from '../../application/notifications/markNotificationsSeen';
 import type { RewindFolder } from '../../application/rewind/rewindFolder';
@@ -72,6 +73,7 @@ export type AppServices = {
 	readonly listNodeActivity: ListNodeActivity;
 	readonly recordFileAccess: RecordFileAccess;
 	readonly listNotifications: ListNotifications;
+	readonly manageNotes: ManageNotes;
 	readonly summarizeNode: SummarizeNode;
 	readonly manageCollections: ManageCollections;
 	readonly listCollectionItems: ListCollectionItems;

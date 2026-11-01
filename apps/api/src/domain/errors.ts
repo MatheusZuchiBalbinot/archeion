@@ -96,6 +96,11 @@ export class CollectionFullError extends Error {
 	override readonly name = 'CollectionFullError';
 }
 
+// The item has as many notes as it may (MAX_NOTES_PER_NODE).
+export class NotesFullError extends Error {
+	override readonly name = 'NotesFullError';
+}
+
 // The owner has as many rules as they may (MAX_RULES).
 export class RuleLimitReachedError extends Error {
 	override readonly name = 'RuleLimitReachedError';

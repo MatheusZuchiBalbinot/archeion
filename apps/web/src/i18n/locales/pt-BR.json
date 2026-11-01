@@ -233,6 +233,16 @@
 			"words_other": "{{count}} palavras",
 			"takenAt": "Tirada em",
 			"excerpt": "Começo do texto"
+		},
+		"notes": {
+			"title": "Notas",
+			"label": "Nova nota",
+			"placeholder": "Anote algo sobre este item…",
+			"add": "Adicionar nota",
+			"delete": "Apagar nota",
+			"deleteTitle": "Apagar esta nota?",
+			"deleteConfirm": "Apagar nota",
+			"full": "Este item já tem o máximo de notas."
 		}
 	},
 	"states": {

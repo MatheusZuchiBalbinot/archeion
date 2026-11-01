@@ -13,6 +13,7 @@ export * from './ids';
 export * from './limits';
 export * from './nodeDetails';
 export * from './nodeName';
+export * from './notes';
 export * from './notifications';
 export * from './pagination';
 export * from './rewind';

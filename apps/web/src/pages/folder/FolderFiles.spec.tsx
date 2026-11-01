@@ -319,6 +319,57 @@ describe('files in a folder', () => {
 		expect(document.activeElement).toBe(screen.getByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'contrato.pdf' }) }));
 	});
 
+	it('keeps notes on a file in its details: adds one, and deletes one after asking', async () => {
+		const notesPath = fillApiPath(API_PATHS.nodeNotes, { nodeId: CONTRACT.id });
+		const notePath = fillApiPath(API_PATHS.note, { noteId: '01900000-0000-7000-8000-0000000000b9' });
+		let notes = [{ id: '01900000-0000-7000-8000-0000000000b9', text: 'Assinado em outubro.', createdAt: '2026-10-28T12:00:00.000Z' }];
+		const notesRoutes: MockRoutes = {
+			[`GET ${notesPath}`]: () => okResponse({ items: notes }),
+			[`POST ${notesPath}`]: () => {
+				notes = [{ id: '01900000-0000-7000-8000-0000000000ba', text: 'Renovar em 2027.', createdAt: '2026-10-29T12:00:00.000Z' }, ...notes];
+
+				return { status: 201, body: notes[0] };
+			},
+			[`DELETE ${notePath}`]: () => {
+				notes = notes.filter((note) => note.id !== '01900000-0000-7000-8000-0000000000b9');
+
+				return { status: 204, body: null };
+			},
+		};
+		const api = mockDrive({ files: [CONTRACT], extraRoutes: notesRoutes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('details.title'));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+
+		expect(await within(panel).findByText('Assinado em outubro.')).toBeDefined();
+
+		await user.type(within(panel).getByRole('textbox', { name: i18n.t('details.notes.label') }), 'Renovar em 2027.');
+		await user.click(within(panel).getByRole('button', { name: i18n.t('details.notes.add') }));
+
+		expect(await within(panel).findByText('Renovar em 2027.')).toBeDefined();
+		expect(findRequest(api, 'POST', notesPath)?.body).toEqual({ text: 'Renovar em 2027.' });
+
+		const [, older] = within(panel).getAllByRole('button', { name: i18n.t('details.notes.delete') });
+
+		if (older === undefined) {
+			throw new Error('No second note');
+		}
+
+		await user.click(older);
+		await user.click(
+			within(screen.getByRole('dialog', { name: i18n.t('details.notes.deleteTitle') })).getByRole('button', {
+				name: i18n.t('details.notes.deleteConfirm'),
+			}),
+		);
+
+		await vi.waitFor(() => expect(within(panel).queryByText('Assinado em outubro.')).toBeNull());
+	});
+
 	it('lists the earlier versions of a file, restores one and deletes another after asking', async () => {
 		const older = {
 			id: '01900000-0000-7000-8000-0000000000a1',

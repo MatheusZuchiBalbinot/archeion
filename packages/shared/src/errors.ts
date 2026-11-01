@@ -21,6 +21,8 @@ export const errorCodeSchema = z.enum([
 	'rule_limit_reached',
 	'collection_limit_reached',
 	'collection_full',
+	// An item has as many notes as it may (MAX_NOTES_PER_NODE).
+	'notes_full',
 	'share_password_invalid',
 	'quota_exceeded',
 	'file_type_not_allowed',

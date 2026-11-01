@@ -21,6 +21,7 @@ import type { NodeActions } from './nodeActions';
 import NodeActivityList from './NodeActivityList';
 import NodeFacts from './NodeFacts';
 import NodeIcon from './NodeIcon';
+import NodeNotes from './NodeNotes';
 import NodeSummary from './NodeSummary';
 import SelectionDetails from './SelectionDetails';
 import Thumbnail from './Thumbnail';
@@ -162,6 +163,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 			<NodeFacts node={node} />
 			{node.kind === 'file' && <FileSharing fileId={node.id} onManage={() => actions.onShare(node)} />}
 			{node.kind === 'file' && <FileVersionList file={node} />}
+			<NodeNotes key={node.id} nodeId={node.id} />
 			<NodeActivityList nodeId={node.id} />
 		</>
 	);

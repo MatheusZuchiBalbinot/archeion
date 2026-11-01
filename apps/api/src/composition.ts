@@ -31,6 +31,7 @@ import { buildListFolderChildren } from './application/folders/listFolderChildre
 import { buildSetFolderColor } from './application/nodes/setFolderColor';
 import { buildSetStarred } from './application/nodes/setStarred';
 import { buildUpdateNode } from './application/nodes/updateNode';
+import { buildManageNotes } from './application/notes/manageNotes';
 import { buildListNotifications } from './application/notifications/listNotifications';
 import { buildMarkNotificationsSeen } from './application/notifications/markNotificationsSeen';
 import { buildRewindFolder } from './application/rewind/rewindFolder';
@@ -80,6 +81,7 @@ import { createNodeEventLog } from './infrastructure/database/drizzleNodeEventLo
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
 import { createDrizzleNodeSummaries } from './infrastructure/database/drizzleNodeSummaries';
 import { createNodeViews } from './infrastructure/database/drizzleNodeViews';
+import { createNoteRepository } from './infrastructure/database/drizzleNoteRepository';
 import { createNotificationState } from './infrastructure/database/drizzleNotificationState';
 import { createObjectDeletionQueue } from './infrastructure/database/drizzleObjectDeletionQueue';
 import { createRewindReader } from './infrastructure/database/drizzleRewindReader';
@@ -157,6 +159,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listNotifications: buildListNotifications({ views, state: notificationState }),
 		markNotificationsSeen: buildMarkNotificationsSeen(notificationState),
 		manageCollections: buildManageCollections({ collections, auditLog }),
+		manageNotes: buildManageNotes(createNoteRepository(database)),
 		listCollectionItems: buildListCollectionItems({ collections, views }),
 		manageAlbumLinks: buildManageAlbumLinks({ albumLinks, passwords, auditLog }),
 		openAlbum: buildOpenAlbum({ albumLinks, views, passwords, signer }),

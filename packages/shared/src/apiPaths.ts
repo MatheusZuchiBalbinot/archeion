@@ -18,6 +18,8 @@ export const API_PATHS = {
 	nodeActivity: '/api/nodes/:nodeId/activity',
 	nodeDetails: '/api/nodes/:nodeId/details',
 	nodeSummary: '/api/nodes/:nodeId/summary',
+	nodeNotes: '/api/nodes/:nodeId/notes',
+	note: '/api/notes/:noteId',
 	folderColor: '/api/folders/:folderId/color',
 	starred: '/api/starred',
 	recent: '/api/recent',

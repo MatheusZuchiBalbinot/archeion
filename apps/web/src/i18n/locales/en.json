@@ -233,6 +233,16 @@
 			"words_other": "{{count}} words",
 			"takenAt": "Taken on",
 			"excerpt": "Start of the text"
+		},
+		"notes": {
+			"title": "Notes",
+			"label": "New note",
+			"placeholder": "Note something about this item…",
+			"add": "Add note",
+			"delete": "Delete note",
+			"deleteTitle": "Delete this note?",
+			"deleteConfirm": "Delete note",
+			"full": "This item already has as many notes as it may."
 		}
 	},
 	"states": {

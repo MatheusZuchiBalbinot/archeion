@@ -533,3 +533,24 @@ export const fileSummaries = pgTable(
 	},
 	(table) => [primaryKey({ columns: [table.nodeId, table.language] })],
 );
+
+// What the owner writes down about an item, for themselves: a line of history of their own. Goes
+// with the item when it is deleted for good.
+export const nodeNotes = pgTable(
+	'node_notes',
+	{
+		id: primaryId(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		nodeId: uuid('node_id')
+			.notNull()
+			.references(() => nodes.id, { onDelete: 'cascade' }),
+		text: text('text').notNull(),
+		createdAt: timestampColumn('created_at'),
+	},
+	(table) => [
+		index('node_notes_node_idx').on(table.nodeId, table.createdAt),
+		check('node_notes_text_length', sql`length(${table.text}) between 1 and 2000`),
+	],
+);
