@@ -13,6 +13,8 @@ export type RestoreRequest = z.input<typeof restoreRequestSchema>;
 
 export type RestoreConflict = z.infer<typeof restoreConflictSchema>;
 
+export type DeleteFromTrashRequest = z.input<typeof deleteFromTrashRequestSchema>;
+
 export const MAX_RESTORE_ITEMS = 100;
 
 // The item the person trashed; what was inside it comes back with it.
@@ -48,3 +50,6 @@ export const restoreConflictSchema = z.object({
 export const restoreConflictDetailsSchema = z.object({ conflicts: z.array(restoreConflictSchema) });
 
 export const emptyTrashResponseSchema = z.object({ removedItems: z.number().int().nonnegative() });
+
+// Some of what is in the trash, deleted for good; the rest stays. As many as one restore carries.
+export const deleteFromTrashRequestSchema = z.object({ batchIds: z.array(trashBatchIdSchema).min(1).max(MAX_RESTORE_ITEMS) });

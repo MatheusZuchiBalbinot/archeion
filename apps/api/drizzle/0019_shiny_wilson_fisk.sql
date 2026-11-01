@@ -1,0 +1,1 @@
+ALTER TYPE "public"."audit_action" ADD VALUE 'trash_items_deleted' BEFORE 'share_link_created';

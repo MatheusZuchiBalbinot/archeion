@@ -26,6 +26,7 @@ export const API_PATHS = {
 	trash: '/api/trash',
 	trashRestore: '/api/trash/restore',
 	trashEmpty: '/api/trash/empty',
+	trashDelete: '/api/trash/delete',
 	uploads: '/api/uploads',
 	uploadComplete: '/api/uploads/:uploadId/complete',
 	fileDownload: '/api/files/:fileId/download',

@@ -1,0 +1,35 @@
+import type { TrashBatchId, UserId } from '@archeion/shared';
+
+import { deleteQueuedObjectsOf } from './deleteQueuedObjects';
+import type { EmptyTrashDependencies } from './emptyTrash';
+import type { EmptiedTrash } from './trashRepository';
+
+export type DeleteFromTrashInput = {
+	readonly ownerId: UserId;
+	readonly batchIds: ReadonlyArray<TrashBatchId>;
+	readonly requestId: string;
+};
+
+export type DeleteFromTrash = (input: DeleteFromTrashInput) => Promise<EmptiedTrash>;
+
+/**
+ * Deletes the chosen items of the trash for good, the same way as emptying it: the rows in one
+ * transaction under the owner's lock, then their objects. Asking again for an item already gone
+ * removes nothing and is no error.
+ */
+export function buildDeleteFromTrash(dependencies: EmptyTrashDependencies): DeleteFromTrash {
+	const { trash, auditLog } = dependencies;
+
+	return async function deleteFromTrash(input: DeleteFromTrashInput): Promise<EmptiedTrash> {
+		const deleted = await trash.runExclusive(input.ownerId, (transaction) => transaction.emptyBatches(input.batchIds));
+
+		if (deleted.removedItems === 0) {
+			return deleted;
+		}
+
+		await auditLog.record({ actorId: input.ownerId, action: 'trash_items_deleted', requestId: input.requestId });
+		await deleteQueuedObjectsOf(dependencies, input.ownerId);
+
+		return deleted;
+	};
+}

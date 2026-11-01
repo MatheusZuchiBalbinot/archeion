@@ -621,19 +621,24 @@
 		},
 		"columns": {
 			"trashedAt": "Enviado à lixeira",
-			"deletesOn": "Apagado em"
+			"deletesOn": "Apaga em"
 		},
 		"restore": "Restaurar",
 		"restoreLabel": "Restaurar {{name}}",
-		"restoreSelected_zero": "Restaurar selecionados",
-		"restoreSelected_one": "Restaurar {{count}} selecionado",
-		"restoreSelected_other": "Restaurar {{count}} selecionados",
 		"empty": {
 			"open": "Esvaziar lixeira",
 			"title": "Esvaziar a lixeira?",
 			"confirm": "Esvaziar para sempre",
 			"warning_one": "O item que está na lixeira, com tudo o que há dentro dele, será apagado para sempre. Isso não pode ser desfeito.",
 			"warning_other": "Os {{count}} itens que estão na lixeira, com tudo o que há dentro deles, serão apagados para sempre. Isso não pode ser desfeito."
+		},
+		"deleteForever": {
+			"open": "Apagar de vez",
+			"title_one": "Apagar {{count}} item de vez?",
+			"title_other": "Apagar {{count}} itens de vez?",
+			"confirm": "Apagar para sempre",
+			"warning_one": "“{{name}}”, com tudo o que há dentro, será apagado para sempre. Isso não pode ser desfeito.",
+			"warning_other": "Os {{count}} itens selecionados, com tudo o que há dentro deles, serão apagados para sempre. Isso não pode ser desfeito."
 		},
 		"conflict": {
 			"title": "Nome já usado",
@@ -655,7 +660,9 @@
 			"restored_one": "{{count}} item restaurado.",
 			"restored_other": "{{count}} itens restaurados.",
 			"emptied_one": "Lixeira esvaziada: {{count}} item apagado.",
-			"emptied_other": "Lixeira esvaziada: {{count}} itens apagados."
+			"emptied_other": "Lixeira esvaziada: {{count}} itens apagados.",
+			"deleted_one": "{{count}} item apagado de vez.",
+			"deleted_other": "{{count}} itens apagados de vez."
 		},
 		"isEmptyHint": "O que você mandar para a lixeira fica aqui por {{days}} dias antes de sumir."
 	},

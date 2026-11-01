@@ -32,6 +32,7 @@ import type { GrantShareAccess } from '../../application/shares/grantShareAccess
 import type { ListShareLinks } from '../../application/shares/listShareLinks';
 import type { ResolvePublicShare } from '../../application/shares/resolvePublicShare';
 import type { RevokeShareLink } from '../../application/shares/revokeShareLink';
+import type { DeleteFromTrash } from '../../application/trash/deleteFromTrash';
 import type { EmptyTrash } from '../../application/trash/emptyTrash';
 import type { ListTrash } from '../../application/trash/listTrash';
 import type { MoveToTrash } from '../../application/trash/moveToTrash';
@@ -105,6 +106,7 @@ export type AppServices = {
 	readonly listTrash: ListTrash;
 	readonly restoreFromTrash: RestoreFromTrash;
 	readonly emptyTrash: EmptyTrash;
+	readonly deleteFromTrash: DeleteFromTrash;
 	readonly createShareLink: CreateShareLink;
 	readonly listShareLinks: ListShareLinks;
 	readonly revokeShareLink: RevokeShareLink;

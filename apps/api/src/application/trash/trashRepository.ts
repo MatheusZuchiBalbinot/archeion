@@ -59,4 +59,6 @@ export interface TrashTransaction {
 	emptyAll(): Promise<EmptiedTrash>;
 	// The same, only for what went to the trash before `cutoff`.
 	emptyBefore(cutoff: Date): Promise<EmptiedTrash>;
+	// The same, only for these batches; one that is not the owner's, or is gone already, is left out.
+	emptyBatches(batchIds: ReadonlyArray<TrashBatchId>): Promise<EmptiedTrash>;
 }

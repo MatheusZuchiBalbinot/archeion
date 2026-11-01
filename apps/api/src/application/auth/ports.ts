@@ -27,6 +27,7 @@ export type AuditAction =
 	| 'sign_out'
 	| 'sign_out_everywhere'
 	| 'trash_emptied'
+	| 'trash_items_deleted'
 	| 'share_link_created'
 	| 'share_link_revoked'
 	| 'upload_link_created'

@@ -39,6 +39,7 @@ import { buildGrantShareAccess } from './application/shares/grantShareAccess';
 import { buildListShareLinks } from './application/shares/listShareLinks';
 import { buildResolvePublicShare } from './application/shares/resolvePublicShare';
 import { buildRevokeShareLink } from './application/shares/revokeShareLink';
+import { buildDeleteFromTrash } from './application/trash/deleteFromTrash';
 import { buildEmptyTrash } from './application/trash/emptyTrash';
 import { buildListTrash } from './application/trash/listTrash';
 import { buildMoveToTrash } from './application/trash/moveToTrash';
@@ -180,6 +181,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listTrash: buildListTrash(trash),
 		restoreFromTrash: buildRestoreFromTrash({ trash, events }),
 		emptyTrash: buildEmptyTrash({ trash, deletionQueue, storage, auditLog }),
+		deleteFromTrash: buildDeleteFromTrash({ trash, deletionQueue, storage, auditLog }),
 		createShareLink: buildCreateShareLink({ shares, auditLog, events, passwords }),
 		listShareLinks: buildListShareLinks({ nodes, shares }),
 		revokeShareLink: buildRevokeShareLink({ shares, auditLog, events }),

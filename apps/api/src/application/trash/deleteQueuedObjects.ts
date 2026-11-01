@@ -1,3 +1,5 @@
+import type { UserId } from '@archeion/shared';
+
 import type { StorageKey } from '../../domain/files/storageKey';
 import type { FileStorage } from '../files/fileStorage';
 import type { ObjectDeletionQueue } from './objectDeletionQueue';
@@ -20,4 +22,25 @@ export async function deleteQueuedBatch(dependencies: DeleteQueuedObjectsDepende
 	await dependencies.deletionQueue.forget(deleted);
 
 	return deleted.length;
+}
+
+/**
+ * Deletes every object queued for the owner, a batch at a time. A batch the storage fails on stays
+ * queued for the next try (`purgeObjectDeletions` at the next start): nothing reaches these
+ * objects any more, their rows are already gone.
+ */
+export async function deleteQueuedObjectsOf(dependencies: DeleteQueuedObjectsDependencies, ownerId: UserId): Promise<void> {
+	const queued = await dependencies.deletionQueue.listForOwner(ownerId);
+
+	for (let start = 0; start < queued.length; start += MAX_KEYS_PER_DELETE) {
+		await deleteBatchQuietly(dependencies, queued.slice(start, start + MAX_KEYS_PER_DELETE));
+	}
+}
+
+async function deleteBatchQuietly(dependencies: DeleteQueuedObjectsDependencies, storageKeys: ReadonlyArray<StorageKey>): Promise<void> {
+	try {
+		await deleteQueuedBatch(dependencies, storageKeys);
+	} catch {
+		// Left queued on purpose: see deleteQueuedObjectsOf.
+	}
 }

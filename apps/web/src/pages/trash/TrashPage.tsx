@@ -1,23 +1,28 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { emptyTrash } from '@/api/trashApi';
+import { deleteFromTrash, emptyTrash } from '@/api/trashApi';
 import LoadingRows from '@/components/drive/LoadingRows';
 import StateMessage from '@/components/drive/StateMessage';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import RestoreConflictDialog from './components/RestoreConflictDialog';
+import TrashBulkBar from './components/TrashBulkBar';
 import TrashList from './components/TrashList';
 import { useRestore } from './hooks/useRestore';
 import { useTrashListing } from './hooks/useTrashListing';
+
+// What waits for a confirmation: emptying the whole trash, or deleting the chosen items for good.
+type Confirming = { readonly type: 'empty' } | { readonly type: 'delete'; readonly entries: ReadonlyArray<TrashEntry> };
 
 const ACTION_ICON_SIZE = 16;
 
@@ -28,11 +33,18 @@ export default function TrashPage(): ReactElement {
 	const listing = useTrashListing();
 	const restoring = useRestore();
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-	const [isConfirmingEmpty, setIsConfirmingEmpty] = useState(false);
+	const [confirming, setConfirming] = useState<Confirming | null>(null);
 	const entries = listing.status === 'ready' ? listing.entries : [];
-	const selectedIds = entries.map((entry) => entry.batchId).filter((batchId) => selected.has(batchId));
+	const selectedEntries = entries.filter((entry) => selected.has(entry.batchId));
+	const selectedIds = selectedEntries.map((entry) => entry.batchId);
+	const isDialogOpen = confirming !== null || restoring.conflicts !== null;
 
 	useDocumentTitle(t('trash.title'));
+	useEscapeKey(selectedIds.length > 0 && !isDialogOpen, clearSelection);
+
+	function clearSelection(): void {
+		setSelected(new Set());
+	}
 
 	function toggle(entry: TrashEntry): void {
 		const next = new Set(selected);
@@ -45,15 +57,15 @@ export default function TrashPage(): ReactElement {
 	}
 
 	function restore(batchIds: ReadonlyArray<string>): void {
-		setSelected(new Set());
+		clearSelection();
 		restoring.restore(batchIds);
 	}
 
-	// The dialog stays open, its button waiting, until the trash is empty or the request failed.
+	// The dialog stays open, its button waiting, until the request answers.
 	async function confirmEmpty(): Promise<void> {
 		const result = await emptyTrash();
 
-		setIsConfirmingEmpty(false);
+		setConfirming(null);
 
 		if (!result.ok) {
 			showToast({ tone: 'error', message: t('folders.errors.generic') });
@@ -61,8 +73,32 @@ export default function TrashPage(): ReactElement {
 			return;
 		}
 
-		await Promise.all([queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash }), queryClient.invalidateQueries({ queryKey: QUERY_KEYS.usage })]);
+		await refreshAfterDeleting();
 		showToast({ tone: 'success', message: t('trash.toasts.emptied', { count: result.data.removedItems }) });
+	}
+
+	async function confirmDelete(chosen: ReadonlyArray<TrashEntry>): Promise<void> {
+		const result = await deleteFromTrash({ batchIds: chosen.map((entry) => entry.batchId) });
+
+		setConfirming(null);
+
+		if (!result.ok) {
+			showToast({ tone: 'error', message: t('folders.errors.generic') });
+
+			return;
+		}
+
+		clearSelection();
+		await refreshAfterDeleting();
+		showToast({ tone: 'success', message: t('trash.toasts.deleted', { count: chosen.length }) });
+	}
+
+	async function refreshAfterDeleting(): Promise<void> {
+		await Promise.all([queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash }), queryClient.invalidateQueries({ queryKey: QUERY_KEYS.usage })]);
+	}
+
+	function askToDeleteSelected(): void {
+		setConfirming({ type: 'delete', entries: selectedEntries });
 	}
 
 	return (
@@ -77,17 +113,16 @@ export default function TrashPage(): ReactElement {
 				</div>
 				{entries.length > 0 && (
 					<div className="page-actions">
-						<button type="button" className="button button-secondary" onClick={() => setIsConfirmingEmpty(true)}>
+						<button type="button" className="button button-secondary" onClick={() => setConfirming({ type: 'empty' })}>
 							<Trash2 size={ACTION_ICON_SIZE} aria-hidden="true" />
 							{t('trash.empty.open')}
-						</button>
-						<button type="button" className="button" disabled={selectedIds.length === 0} onClick={() => restore(selectedIds)}>
-							<RotateCcw size={ACTION_ICON_SIZE} aria-hidden="true" />
-							{t('trash.restoreSelected', { count: selectedIds.length })}
 						</button>
 					</div>
 				)}
 			</div>
+			{selectedIds.length > 0 && (
+				<TrashBulkBar count={selectedIds.length} onRestore={() => restore(selectedIds)} onDelete={askToDeleteSelected} onClear={clearSelection} />
+			)}
 			<div className="card">
 				{listing.status === 'loading' && <LoadingRows />}
 				{listing.status === 'failed' && (
@@ -119,14 +154,24 @@ export default function TrashPage(): ReactElement {
 					onCancel={restoring.cancel}
 				/>
 			)}
-			{isConfirmingEmpty && (
+			{confirming?.type === 'empty' && (
 				<ConfirmDialog
 					title={t('trash.empty.title')}
 					confirmLabel={t('trash.empty.confirm')}
 					onConfirm={confirmEmpty}
-					onClose={() => setIsConfirmingEmpty(false)}
+					onClose={() => setConfirming(null)}
 				>
 					<p>{t('trash.empty.warning', { count: entries.length })}</p>
+				</ConfirmDialog>
+			)}
+			{confirming?.type === 'delete' && (
+				<ConfirmDialog
+					title={t('trash.deleteForever.title', { count: confirming.entries.length })}
+					confirmLabel={t('trash.deleteForever.confirm')}
+					onConfirm={() => confirmDelete(confirming.entries)}
+					onClose={() => setConfirming(null)}
+				>
+					<p>{t('trash.deleteForever.warning', { count: confirming.entries.length, name: confirming.entries[0]?.node.name })}</p>
 				</ConfirmDialog>
 			)}
 		</>

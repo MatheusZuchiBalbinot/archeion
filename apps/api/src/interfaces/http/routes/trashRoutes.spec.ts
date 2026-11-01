@@ -256,8 +256,36 @@ describe('trash', () => {
 		});
 	});
 
+	describe('deleting chosen items', () => {
+		it('deletes only those for good, leaves the rest in the trash, and gives back their bytes', async () => {
+			const gone = await actions.uploadFile(ana, ana.rootFolderId, 'some.pdf', SAMPLE_FILES.pdf);
+			const kept = await actions.uploadFile(ana, ana.rootFolderId, 'fica.txt', SAMPLE_FILES.text);
+			const storageKey = await actions.storageKeyOf(gone.id);
+			const goneBatch = await trashNode(ana, gone.id);
+
+			await trashNode(ana, kept.id);
+
+			const response = await actions.send(ana, 'POST', API_PATHS.trashDelete, { batchIds: [goneBatch] });
+			const again = await actions.send(ana, 'POST', API_PATHS.trashDelete, { batchIds: [goneBatch] });
+			const audit = await testApp.database.pool.query(`select count(*)::int as total from audit_events where action = 'trash_items_deleted'`);
+
+			expect(response.json()).toEqual({ removedItems: 1 });
+			expect(again.json()).toEqual({ removedItems: 0 });
+			expect(await trashedNames(ana)).toEqual(['fica.txt']);
+			expect(await actions.readUsage(ana)).toEqual({ itemCount: 1, usedBytes: SAMPLE_FILES.text.length, reservedBytes: 0 });
+			expect(await testApp.storage.readPublished(storageKey)).toBeNull();
+			expect(audit.rows[0]?.total).toBe(1);
+		});
+
+		it('refuses an empty list', async () => {
+			const response = await actions.send(ana, 'POST', API_PATHS.trashDelete, { batchIds: [] });
+
+			expect(errorCodeOf(response)).toBe('validation_failed');
+		});
+	});
+
 	describe('for another person', () => {
-		it('cannot trash, see or restore what is not theirs', async () => {
+		it('cannot trash, see, restore or delete what is not theirs', async () => {
 			const bruno = await actions.signInPerson('bruno@example.com');
 			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
 			const brunoTrashAttempt = await actions.send(bruno, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: work.id }));
@@ -266,6 +294,7 @@ describe('trash', () => {
 			expect(brunoTrashAttempt.statusCode).toBe(404);
 			expect(await trashedNames(bruno)).toEqual([]);
 			expect((await restore(bruno, [{ batchId }])).statusCode).toBe(404);
+			expect((await actions.send(bruno, 'POST', API_PATHS.trashDelete, { batchIds: [batchId] })).json()).toEqual({ removedItems: 0 });
 			expect(await trashedNames(ana)).toEqual(['Trabalho']);
 		});
 	});

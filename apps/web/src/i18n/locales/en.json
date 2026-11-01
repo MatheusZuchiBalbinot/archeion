@@ -621,19 +621,24 @@
 		},
 		"columns": {
 			"trashedAt": "Trashed",
-			"deletesOn": "Deleted on"
+			"deletesOn": "Deletes on"
 		},
 		"restore": "Restore",
 		"restoreLabel": "Restore {{name}}",
-		"restoreSelected_zero": "Restore selected",
-		"restoreSelected_one": "Restore {{count}} selected",
-		"restoreSelected_other": "Restore {{count}} selected",
 		"empty": {
 			"open": "Empty trash",
 			"title": "Empty the trash?",
 			"confirm": "Empty for good",
 			"warning_one": "The item in the trash, with everything inside it, will be deleted for good. This cannot be undone.",
 			"warning_other": "The {{count}} items in the trash, with everything inside them, will be deleted for good. This cannot be undone."
+		},
+		"deleteForever": {
+			"open": "Delete forever",
+			"title_one": "Delete {{count}} item forever?",
+			"title_other": "Delete {{count}} items forever?",
+			"confirm": "Delete forever",
+			"warning_one": "“{{name}}”, with everything inside it, will be deleted forever. This cannot be undone.",
+			"warning_other": "The {{count}} selected items, with everything inside them, will be deleted forever. This cannot be undone."
 		},
 		"conflict": {
 			"title": "Name already taken",
@@ -655,7 +660,9 @@
 			"restored_one": "{{count}} item restored.",
 			"restored_other": "{{count}} items restored.",
 			"emptied_one": "Trash emptied: {{count}} item deleted.",
-			"emptied_other": "Trash emptied: {{count}} items deleted."
+			"emptied_other": "Trash emptied: {{count}} items deleted.",
+			"deleted_one": "{{count}} item deleted forever.",
+			"deleted_other": "{{count}} items deleted forever."
 		},
 		"isEmptyHint": "What you send to the trash stays here for {{days}} days before it goes."
 	},

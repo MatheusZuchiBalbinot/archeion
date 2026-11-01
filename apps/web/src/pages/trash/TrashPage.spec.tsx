@@ -67,6 +67,7 @@ function mockTrash(conflicts: ReadonlyArray<RestoreConflict> = []): MockApi {
 		[`GET ${API_PATHS.trash}`]: () => okResponse({ items: ENTRIES, nextCursor: null }),
 		[`POST ${API_PATHS.trashRestore}`]: restore,
 		[`POST ${API_PATHS.trashEmpty}`]: () => okResponse({ removedItems: 3 }),
+		[`POST ${API_PATHS.trashDelete}`]: () => okResponse({ removedItems: 1 }),
 	});
 }
 
@@ -82,8 +83,9 @@ describe('TrashPage', () => {
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('trash.heading') })).toBeDefined();
 		expect(await screen.findByRole('checkbox', { name: /Notas/ })).toBeDefined();
 		expect(screen.getByText(/Arquivo · 2 kB/)).toBeDefined();
-		// Not "0 selected" while nothing is.
-		expect(screen.getByRole('button', { name: i18n.t('trash.restoreSelected', { count: 0 }) }).textContent).toBe('Restaurar selecionados');
+		// The bar for the selected items shows only once something is selected.
+		expect(screen.queryByRole('region', { name: i18n.t('bulk.label') })).toBeNull();
+		expect(screen.getByRole('columnheader', { name: 'Apaga em' })).toBeDefined();
 		expect(screen.getByRole('link', { name: i18n.t('nav.trash') }).getAttribute('aria-current')).toBe('page');
 	});
 
@@ -100,6 +102,43 @@ describe('TrashPage', () => {
 		expect(restoreBodies(api)).toEqual([{ items: [{ batchId: NOTES_BATCH }] }]);
 	});
 
+	it('deletes the selected items for good once confirmed, from the bar at the foot', async () => {
+		const api = mockTrash();
+
+		renderRoute(ROUTES.trash);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('checkbox', { name: /Notas/ }));
+		await user.click(
+			within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('trash.deleteForever.open') }),
+		);
+
+		const dialog = await screen.findByRole('dialog', { name: i18n.t('trash.deleteForever.title', { count: 1 }) });
+
+		expect(within(dialog).getByText(/“Notas”, com tudo o que há dentro/)).toBeDefined();
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('trash.deleteForever.confirm') }));
+
+		expect(await screen.findByText(i18n.t('trash.toasts.deleted', { count: 1 }))).toBeDefined();
+		expect(api.requests.filter((request) => request.path === API_PATHS.trashDelete).map((request) => request.body)).toEqual([
+			{ batchIds: [NOTES_BATCH] },
+		]);
+		expect(screen.queryByRole('region', { name: i18n.t('bulk.label') })).toBeNull();
+	});
+
+	it('clears the selection with Escape', async () => {
+		mockTrash();
+		renderRoute(ROUTES.trash);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('checkbox', { name: /Notas/ }));
+		await user.keyboard('{Escape}');
+
+		expect(screen.queryByRole('region', { name: i18n.t('bulk.label') })).toBeNull();
+		expect((screen.getByRole('checkbox', { name: /Notas/ }) as HTMLInputElement).checked).toBe(false);
+	});
+
 	it('asks about each conflict, and "apply to all" settles the rest with one answer', async () => {
 		const api = mockTrash(BOTH_CONFLICTS);
 
@@ -109,7 +148,7 @@ describe('TrashPage', () => {
 
 		await user.click(await screen.findByRole('checkbox', { name: /Notas/ }));
 		await user.click(screen.getByRole('checkbox', { name: /relatório\.pdf/ }));
-		await user.click(screen.getByRole('button', { name: i18n.t('trash.restoreSelected', { count: 2 }) }));
+		await user.click(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('trash.restore') }));
 
 		const dialog = await screen.findByRole('dialog', { name: i18n.t('trash.conflict.title') });
 		const applyToAll = within(dialog).getByRole('button', { name: i18n.t('trash.conflict.applyToAll', { count: 2 }) });
@@ -140,7 +179,7 @@ describe('TrashPage', () => {
 
 		await user.click(await screen.findByRole('checkbox', { name: /Notas/ }));
 		await user.click(screen.getByRole('checkbox', { name: /relatório\.pdf/ }));
-		await user.click(screen.getByRole('button', { name: i18n.t('trash.restoreSelected', { count: 2 }) }));
+		await user.click(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('trash.restore') }));
 		await user.click(await screen.findByRole('button', { name: i18n.t('trash.conflict.rename') }));
 
 		expect(await screen.findByText(i18n.t('trash.conflict.progress', { current: 2, total: 2 }))).toBeDefined();

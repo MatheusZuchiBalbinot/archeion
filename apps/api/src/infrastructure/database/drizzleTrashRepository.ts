@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { trashBatchIdSchema, type NodeId, type TrashBatchId, type UserId } from '@archeion/shared';
@@ -120,6 +120,7 @@ function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction 
 		restore: (target) => restoreBatch(executor, ownerId, target),
 		emptyAll: () => emptyAll(executor, ownerId),
 		emptyBefore: (cutoff) => emptyBefore(executor, ownerId, cutoff),
+		emptyBatches: (batchIds) => emptyBatches(executor, ownerId, batchIds),
 	};
 }
 
@@ -200,14 +201,26 @@ async function emptyAll(executor: Executor, ownerId: UserId): Promise<EmptiedTra
 }
 
 async function emptyBefore(executor: Executor, ownerId: UserId, cutoff: Date): Promise<EmptiedTrash> {
-	const isExpired = and(eq(trashBatches.ownerId, ownerId), lt(trashBatches.trashedAt, cutoff));
-	const expired = await executor.select({ id: trashBatches.id }).from(trashBatches).where(isExpired);
+	return removeOwnBatches(executor, ownerId, lt(trashBatches.trashedAt, cutoff));
+}
 
-	if (expired.length === 0) {
+async function emptyBatches(executor: Executor, ownerId: UserId, batchIds: ReadonlyArray<TrashBatchId>): Promise<EmptiedTrash> {
+	return removeOwnBatches(executor, ownerId, inArray(trashBatches.id, [...batchIds]));
+}
+
+// The batches go to `removeTrashed` only once they are known to be the owner's: its batch scope
+// trusts the ids it is given.
+async function removeOwnBatches(executor: Executor, ownerId: UserId, condition: SQL | undefined): Promise<EmptiedTrash> {
+	const own = await executor
+		.select({ id: trashBatches.id })
+		.from(trashBatches)
+		.where(and(eq(trashBatches.ownerId, ownerId), condition));
+
+	if (own.length === 0) {
 		return { removedItems: 0 };
 	}
 
-	return removeTrashed(executor, ownerId, { kind: 'batches', batchIds: expired.map((batch) => batch.id) });
+	return removeTrashed(executor, ownerId, { kind: 'batches', batchIds: own.map((batch) => batch.id) });
 }
 
 // Deletes the trashed rows in scope with their files' versions, queues their objects for deletion

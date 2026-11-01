@@ -8,6 +8,7 @@ import {
 	restoreResponseSchema,
 	trashedNodeResponseSchema,
 	trashPageSchema,
+	type DeleteFromTrashRequest,
 	type RestoreConflict,
 	type RestoreRequest,
 	type TrashPage,
@@ -48,4 +49,8 @@ export async function restoreFromTrash(request: RestoreRequest): Promise<Restore
 
 export function emptyTrash(): Promise<ApiResult<z.infer<typeof emptyTrashResponseSchema>>> {
 	return requestJson({ method: 'POST', path: API_PATHS.trashEmpty, schema: emptyTrashResponseSchema });
+}
+
+export function deleteFromTrash(request: DeleteFromTrashRequest): Promise<ApiResult<z.infer<typeof emptyTrashResponseSchema>>> {
+	return requestJson({ method: 'POST', path: API_PATHS.trashDelete, schema: emptyTrashResponseSchema, body: request });
 }
