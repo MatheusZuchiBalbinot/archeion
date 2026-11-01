@@ -4,17 +4,17 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.4375rem;
+	gap: var(--space-1-5);
 	min-height: var(--control-height);
-	padding: 0.4375rem 0.8125rem;
+	padding: var(--space-1-5) var(--space-3);
 	border: 1px solid var(--primary);
-	border-radius: 0.5625rem;
+	border-radius: var(--radius-md);
 	background: var(--primary);
 	color: var(--primary-fg);
 	font-size: var(--text-sm);
-	font-weight: 600;
-	letter-spacing: -0.01em;
-	line-height: 1.2;
+	font-weight: var(--weight-semibold);
+	letter-spacing: var(--tracking-tight);
+	line-height: var(--leading-tight);
 	text-decoration: none;
 	cursor: pointer;
 	transition:
@@ -57,7 +57,7 @@
 	border-color: var(--border);
 	background: transparent;
 	color: var(--fg);
-	font-weight: 500;
+	font-weight: var(--weight-medium);
 }
 
 .button-secondary:hover:not(:disabled) {
@@ -74,7 +74,7 @@
 	border-color: transparent;
 	background: transparent;
 	color: var(--muted);
-	font-weight: 500;
+	font-weight: var(--weight-medium);
 }
 
 .button-quiet:hover:not(:disabled) {
@@ -103,7 +103,7 @@
 .button-danger:hover:not(:disabled) {
 	border-color: var(--danger-hover);
 	background: var(--danger-hover);
-	box-shadow: 0 6px 18px color-mix(in oklab, var(--danger) 22%, transparent);
+	box-shadow: 0 6px 18px var(--danger-glow);
 }
 
 .button-danger:active:not(:disabled) {
@@ -112,10 +112,10 @@
 
 .button-large {
 	min-height: 2.625rem;
-	padding: 0.625rem 1.125rem;
-	border-radius: 0.625rem;
+	padding: var(--space-2-5) var(--space-4);
+	border-radius: var(--radius-md);
 	font-size: var(--text-md);
-	font-weight: 700;
+	font-weight: var(--weight-bold);
 }
 
 .button-icon {
@@ -124,7 +124,7 @@
 }
 
 .button[aria-pressed='true'] {
-	border-color: color-mix(in oklch, var(--primary) 60%, var(--border));
+	border-color: var(--primary-line-strong);
 	background: var(--primary-soft);
 	color: var(--primary-on-soft);
 }
@@ -135,7 +135,7 @@
 }
 
 .spin {
-	animation: spin 0.9s linear infinite;
+	animation: spin var(--duration-spin) linear infinite;
 }
 
 @keyframes spin {
@@ -147,14 +147,14 @@
 /* Slower, but still turning: a spinner that stops reads as frozen. */
 @media (prefers-reduced-motion: reduce) {
 	.spin {
-		animation-duration: 2.4s !important;
+		animation-duration: calc(var(--duration-spin) * 3) !important;
 		animation-iteration-count: infinite !important;
 	}
 }
 
 .button-small {
 	min-height: 1.75rem;
-	padding: 0.125rem 0.5rem;
+	padding: var(--space-0-5) var(--space-2);
 	font-size: var(--text-xs);
 }
 
@@ -163,7 +163,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	color: var(--muted);
 	font-size: var(--text-sm);
 }
@@ -188,14 +188,14 @@
 	right: 0;
 	bottom: calc(100% + 0.375rem);
 	z-index: var(--z-tooltip);
-	padding: 0.25rem 0.5rem;
+	padding: var(--space-1) var(--space-2);
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-sm);
 	background: var(--elevated);
 	box-shadow: var(--shadow);
 	color: var(--fg);
 	font-size: var(--text-xs);
-	font-weight: 500;
+	font-weight: var(--weight-medium);
 	white-space: nowrap;
 	cursor: default;
 	opacity: 0;
@@ -258,20 +258,20 @@
 
 .field {
 	display: grid;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 
 .field + .field,
 .field + .dialog-actions,
 .dialog-actions + .field {
-	margin-top: 1rem;
+	margin-top: var(--space-4);
 }
 
 .field label,
 .field-label {
 	color: var(--muted);
 	font-size: var(--text-xs);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }
 
 /* Text fields: a flat fill a step lighter than the card, lit in cyan while typing. The edge keeps
@@ -279,7 +279,7 @@
 .field :is(input, textarea) {
 	width: 100%;
 	min-height: 2.5rem;
-	padding: 0 0.75rem;
+	padding: 0 var(--space-3);
 	border: 1px solid var(--border-control);
 	border-radius: var(--radius-md);
 	background: var(--surface-2);
@@ -295,20 +295,20 @@
 	color: var(--faint);
 }
 
-.field :is(input, textarea):hover:not(:focus, [readonly]) {
-	border-color: color-mix(in oklab, var(--border-control) 70%, var(--fg));
+.field :is(input, textarea):hover:not(:focus, [readonly], :disabled) {
+	border-color: var(--border-hover);
 }
 
 .field :is(input, textarea):focus-visible {
 	outline: none;
 	border-color: var(--primary);
-	box-shadow: 0 0 0 3px var(--primary-glow);
+	box-shadow: var(--ring-glow);
 }
 
 /* A few lines, growing by hand only downward. */
 .field textarea {
 	min-height: 5rem;
-	padding: 0.5rem 0.75rem;
+	padding: var(--space-2) var(--space-3);
 	font: inherit;
 	resize: vertical;
 }
@@ -333,9 +333,19 @@
 	font-size: var(--text-sm);
 }
 
-.field input[aria-invalid='true'] {
+.field :is(input, textarea)[aria-invalid='true'],
+.select-trigger[aria-invalid='true'] {
 	border-color: var(--danger);
-	box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger) 22%, transparent);
+	box-shadow: var(--ring-danger);
+}
+
+/* Unavailable, whatever the control: dimmed, and the pointer says so. Buttons draw their own. */
+.field :is(input, textarea):disabled,
+.select-trigger:disabled,
+.menu-item:disabled,
+.menu-item[aria-disabled='true'] {
+	cursor: not-allowed;
+	opacity: var(--opacity-dimmed);
 }
 
 .field-hint {
@@ -345,7 +355,7 @@
 
 .field-row {
 	display: flex;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 
 .field-row input,
@@ -368,7 +378,7 @@ input[type='checkbox'] {
 	height: 1.125rem;
 	margin: 0;
 	border: 1.5px solid var(--border-control);
-	border-radius: 0.3125rem;
+	border-radius: var(--radius-sm);
 	background: var(--surface);
 	appearance: none;
 	cursor: pointer;
@@ -410,7 +420,7 @@ input[type='checkbox']:indeterminate::before {
 
 input[type='checkbox']:disabled {
 	cursor: not-allowed;
-	opacity: 0.5;
+	opacity: var(--opacity-dimmed);
 }
 
 /* An on/off setting: the same checkbox, drawn as a switch whose knob is the ::before. */
@@ -418,7 +428,7 @@ input[type='checkbox'][role='switch'] {
 	place-content: center start;
 	width: 2.25rem;
 	height: 1.25rem;
-	padding: 0 0.125rem;
+	padding: 0 var(--space-0-5);
 	border-radius: var(--radius-full);
 }
 
@@ -426,7 +436,7 @@ input[type='checkbox'][role='switch']::before {
 	width: 0.75rem;
 	height: 0.75rem;
 	border: 0;
-	border-radius: 50%;
+	border-radius: var(--radius-full);
 	background: var(--border-control);
 	transform: none;
 }
@@ -434,4 +444,44 @@ input[type='checkbox'][role='switch']::before {
 input[type='checkbox'][role='switch']:checked::before {
 	background: var(--primary-fg);
 	transform: translateX(1rem);
+}
+
+/* A finger needs a bigger box than a pointer: 24px drawn, the tick grown with it. */
+@media (pointer: coarse) {
+	input[type='checkbox']:not([role='switch']) {
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+
+	input[type='checkbox']:not([role='switch'])::before {
+		scale: 1.3;
+	}
+}
+
+/* High contrast (Windows) repaints every colour with the system's and drops fills, which would take
+   the tick, the switch's knob and a checked box's fill with it: these keep the system's own colours. */
+@media (forced-colors: active) {
+	input[type='checkbox'] {
+		forced-color-adjust: none;
+		border-color: ButtonText;
+		background: ButtonFace;
+	}
+
+	input[type='checkbox']:checked,
+	input[type='checkbox']:indeterminate {
+		border-color: Highlight;
+		background: Highlight;
+	}
+
+	input[type='checkbox']::before {
+		border-color: HighlightText;
+	}
+
+	input[type='checkbox'][role='switch']::before {
+		background: ButtonText;
+	}
+
+	input[type='checkbox'][role='switch']:checked::before {
+		background: HighlightText;
+	}
 }

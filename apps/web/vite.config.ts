@@ -20,5 +20,8 @@ export default defineConfig({
 		// modules for the previews) inside its own time on a cold run, beside the API's suites: the
 		// default 5 s cut such a test short. Each query still waits 5 s at most (setup.ts).
 		testTimeout: TEST_TIMEOUT_MS,
+		// The app's stylesheets, read as text by the test that guards their tokens; left out, Vitest
+		// would hand them over empty.
+		css: { include: [/styles\/[^/]+\.css/] },
 	},
 });

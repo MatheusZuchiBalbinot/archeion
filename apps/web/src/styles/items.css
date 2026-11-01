@@ -9,13 +9,13 @@
 /* The whole header row, the select-all box's cell included (a td, not a th): the line under it
    used to start after that cell. */
 .node-table thead > tr > * {
-	padding: 0.75rem 0.9375rem;
+	padding: var(--space-3) var(--space-4);
 	border-bottom: 1px solid var(--border);
 	background: var(--surface);
 	color: var(--faint);
-	font-size: var(--text-2xs);
-	font-weight: 600;
-	letter-spacing: 0.06em;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	letter-spacing: var(--tracking-wide);
 	text-align: left;
 	text-transform: uppercase;
 	white-space: nowrap;
@@ -23,9 +23,9 @@
 
 .node-table tbody th,
 .node-table tbody td {
-	padding: 0.8125rem 0.9375rem;
+	padding: var(--space-3) var(--space-4);
 	border-bottom: 1px solid var(--border-soft);
-	font-weight: 400;
+	font-weight: var(--weight-regular);
 	text-align: left;
 	vertical-align: middle;
 }
@@ -56,7 +56,7 @@
 .node-name {
 	display: flex;
 	align-items: center;
-	gap: 0.75rem;
+	gap: var(--space-3);
 	min-height: 2.5rem;
 	min-width: 0;
 }
@@ -94,7 +94,7 @@
 .node-link,
 .node-label {
 	color: var(--fg);
-	font-weight: 500;
+	font-weight: var(--weight-medium);
 	overflow-wrap: break-word;
 	text-decoration: none;
 }
@@ -104,7 +104,7 @@
 	border: 0;
 	background: none;
 	font: inherit;
-	font-weight: 500;
+	font-weight: var(--weight-medium);
 	text-align: left;
 	cursor: pointer;
 }
@@ -163,7 +163,7 @@
 .list-footer {
 	display: flex;
 	justify-content: center;
-	padding: 0.75rem;
+	padding: var(--space-3);
 	border-top: 1px solid var(--border);
 }
 
@@ -175,13 +175,13 @@
 
 /* A group's heading row, when the list is grouped: a band across the table with the count. */
 .node-table tbody th.group-heading {
-	padding-block: 0.5rem;
+	padding-block: var(--space-2);
 	border-top: 1px solid var(--border);
 	border-bottom: 1px solid var(--border-soft);
 	background: var(--surface-2);
 	color: var(--muted);
 	font-size: var(--text-xs);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }
 
 .node-table tbody:first-of-type th.group-heading {
@@ -189,11 +189,11 @@
 }
 
 .group-count {
-	margin-left: 0.5rem;
+	margin-left: var(--space-2);
 	color: var(--faint);
 	font-family: var(--font-mono);
-	font-size: var(--text-2xs);
-	font-weight: 400;
+	font-size: var(--text-xs);
+	font-weight: var(--weight-regular);
 }
 
 /* Narrow screens: size and date move under the name, so the row never scrolls sideways. */
@@ -209,7 +209,7 @@
 
 	.node-table tbody th,
 	.node-table tbody td {
-		padding-inline: 0.75rem;
+		padding-inline: var(--space-3);
 	}
 }
 
@@ -218,8 +218,8 @@
 .state {
 	display: grid;
 	justify-items: center;
-	gap: 0.5rem;
-	padding: 3rem 1.5rem;
+	gap: var(--space-2);
+	padding: var(--space-12) var(--space-6);
 	text-align: center;
 }
 
@@ -228,15 +228,15 @@
 	place-items: center;
 	width: 3rem;
 	height: 3rem;
-	margin-bottom: 0.25rem;
-	border-radius: 50%;
+	margin-bottom: var(--space-1);
+	border-radius: var(--radius-full);
 	background: var(--surface-2);
 	color: var(--muted);
 }
 
 .state-title {
 	font-size: var(--text-lg);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }
 
 .state-text {
@@ -245,7 +245,7 @@
 }
 
 .state .button {
-	margin-top: 0.5rem;
+	margin-top: var(--space-2);
 }
 
 .node-table tbody th[scope='row'] {
@@ -255,8 +255,8 @@
 /* Compact density (`data-density` on <html>): the same rows with less air, for long lists. */
 [data-density='compact'] .node-table tbody th,
 [data-density='compact'] .node-table tbody td {
-	padding-top: 0.3125rem;
-	padding-bottom: 0.3125rem;
+	padding-top: var(--space-1);
+	padding-bottom: var(--space-1);
 }
 
 [data-density='compact'] .node-name {
@@ -267,9 +267,9 @@
 .loading-row {
 	display: flex;
 	align-items: center;
-	gap: 0.75rem;
+	gap: var(--space-3);
 	min-height: 3.75rem;
-	padding: 0.8125rem 0.9375rem;
+	padding: var(--space-3) var(--space-4);
 	border-bottom: 1px solid var(--border-soft);
 }
 
@@ -281,7 +281,7 @@
 .loading-bar {
 	border-radius: var(--radius-md);
 	background: var(--surface-hover);
-	animation: loading-pulse 1.4s ease-in-out infinite;
+	animation: loading-pulse var(--duration-pulse) ease-in-out infinite;
 }
 
 .loading-icon {
@@ -304,7 +304,7 @@
    nothing moves when they do show. */
 .loading-rows,
 .tile-skeleton {
-	animation: skeleton-reveal var(--duration-base) var(--ease-out) 200ms both;
+	animation: skeleton-reveal var(--duration-base) var(--ease-out) var(--delay-skeleton) both;
 }
 
 /* A table that cannot shrink to its column (the details panel open on a narrow window) scrolls
@@ -321,7 +321,7 @@
 }
 
 [data-stale] .items-view {
-	opacity: 0.55;
+	opacity: var(--opacity-dimmed);
 }
 
 @keyframes items-in {
@@ -353,7 +353,7 @@
 
 @keyframes loading-pulse {
 	50% {
-		opacity: 0.45;
+		opacity: var(--opacity-faint);
 	}
 }
 
@@ -391,6 +391,6 @@
 }
 
 .node-icon[data-category='folder'][data-color] {
-	background: color-mix(in oklch, var(--folder-color) 22%, var(--surface));
+	background: color-mix(in oklch, var(--folder-color) var(--mix-medium), var(--surface));
 	color: var(--folder-color);
 }

@@ -7,6 +7,8 @@ import { useAssistant } from '@/components/assistant/assistantContext';
 import { aiFailureKeyOf, type AiFailureKey } from '@/domain/aiFailure';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
+import '@/styles/assistant.css';
+
 import AssistantComposer from './components/AssistantComposer';
 import AssistantLog from './components/AssistantLog';
 

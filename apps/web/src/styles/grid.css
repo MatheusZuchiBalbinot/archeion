@@ -4,7 +4,7 @@
 	display: inline-flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.25rem 0.375rem;
+	gap: var(--space-1) var(--space-1-5);
 	min-width: 0;
 }
 
@@ -50,8 +50,8 @@
 /* Two segments in a small panel, the picked one lit in cyan, as the mock draws them. */
 .view-toggle {
 	display: inline-flex;
-	gap: 0.125rem;
-	padding: 0.1875rem;
+	gap: var(--space-0-5);
+	padding: var(--space-1);
 	min-height: 2.25rem;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
@@ -78,23 +78,23 @@
 
 .node-grid {
 	display: grid;
-	gap: 1.5rem;
+	gap: var(--space-6);
 }
 
 .grid-heading {
-	margin-bottom: 0.75rem;
+	margin-bottom: var(--space-3);
 	color: var(--fg);
 	font-size: var(--text-md);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }
 
 .grid-group {
 	display: grid;
-	gap: 0.75rem;
+	gap: var(--space-3);
 }
 
 .quick-access {
-	margin-bottom: 2.875rem;
+	margin-bottom: var(--space-12);
 }
 
 /* A card off screen is skipped by the browser's layout and paint until it comes near: a folder of
@@ -106,14 +106,14 @@
 
 .tile-list {
 	display: grid;
-	gap: 0.75rem;
+	gap: var(--space-3);
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
 .tile-list {
-	gap: 0.8125rem;
+	gap: var(--space-3);
 }
 
 .tile-list[data-kind='folder'] {
@@ -127,7 +127,7 @@
 /* Quick access: one row of four, as the mock lays it out. */
 .quick-access .tile-list {
 	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 0.875rem;
+	gap: var(--space-3-5);
 }
 
 @media (max-width: 75rem) {
@@ -174,15 +174,15 @@
 .tile-preview .node-icon {
 	width: 2.75rem;
 	height: 2.75rem;
-	border-radius: 0.8125rem;
+	border-radius: var(--radius-lg);
 }
 
 .tile-body {
 	display: flex;
 	align-items: center;
-	gap: 0.625rem;
+	gap: var(--space-2-5);
 	min-width: 0;
-	padding: 0.8125rem 0.625rem 0.875rem 0.8125rem;
+	padding: var(--space-3) var(--space-2-5) var(--space-3-5) var(--space-3);
 }
 
 /* A folder card: its icon and menu on top, the name and the date below them. */
@@ -192,8 +192,8 @@
 		'icon . menu'
 		'text text text';
 	grid-template-columns: auto minmax(0, 1fr) auto;
-	row-gap: 0.875rem;
-	padding: 0.875rem 0.625rem 1rem 1rem;
+	row-gap: var(--space-3-5);
+	padding: var(--space-3-5) var(--space-2-5) var(--space-4) var(--space-4);
 }
 
 .tile[data-kind='folder'] .node-icon {
@@ -204,7 +204,7 @@
 
 .tile[data-kind='folder'] .tile-text {
 	grid-area: text;
-	gap: 0.125rem;
+	gap: var(--space-0-5);
 }
 
 .tile[data-kind='folder'] .menu {
@@ -213,7 +213,7 @@
 
 .tile-text .node-link,
 .tile-text .node-button {
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }
 
 .tile-text {
@@ -235,7 +235,7 @@
 .tile-meta {
 	overflow: hidden;
 	color: var(--faint);
-	font-size: var(--text-2xs);
+	font-size: var(--text-xs);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
@@ -249,10 +249,10 @@
 		grid-auto-columns: 72%;
 		grid-auto-flow: column;
 		/* Out over the page's side padding on a narrow screen (shell.css). */
-		margin-inline: -1rem;
-		padding: 0.25rem 1rem 0.5rem;
+		margin-inline: calc(-1 * var(--space-4));
+		padding: var(--space-1) var(--space-4) var(--space-2);
 		overflow-x: auto;
-		scroll-padding-inline: 1rem;
+		scroll-padding-inline: var(--space-4);
 		scroll-snap-type: x mandatory;
 		scrollbar-width: none;
 	}
@@ -286,7 +286,7 @@
 
 .tile-skeleton .tile-body {
 	display: grid;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	/* The height of a real card's name and size lines with their padding (64.5px). */
 	min-height: 4.03125rem;
 	align-content: center;

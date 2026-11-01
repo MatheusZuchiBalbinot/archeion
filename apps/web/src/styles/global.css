@@ -1,6 +1,7 @@
 /* The stylesheet, split by area. The order is the cascade: a later file may refine an earlier one
    (the drive's views refine the item tables, for instance), so new rules go in the file of their
-   area, and a file that overrides another comes after it. */
+   area, and a file that overrides another comes after it. A page loaded on demand imports the
+   sheet only it uses (the assistant's), which then lands after all of these. */
 @import './base.css';
 @import './shell.css';
 @import './page.css';
@@ -19,4 +20,3 @@
 @import './details.css';
 @import './thumbnails.css';
 @import './drag.css';
-@import './assistant.css';

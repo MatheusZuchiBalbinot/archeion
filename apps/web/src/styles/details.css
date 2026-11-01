@@ -21,11 +21,11 @@
 	   ride over the picture. */
 	grid-auto-rows: max-content;
 	align-content: start;
-	gap: 0.875rem;
+	gap: var(--space-3-5);
 	max-height: calc(100svh - 6rem);
-	padding: 1rem;
+	padding: var(--space-4);
 	overflow-y: auto;
-	border: 1px solid color-mix(in oklch, var(--border) 90%, white);
+	border: 1px solid var(--border-bright);
 	border-radius: var(--radius-lg);
 	background: linear-gradient(160deg, var(--surface), var(--surface-dim));
 	box-shadow: var(--inset-highlight);
@@ -36,13 +36,13 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 
 .details-title {
 	color: var(--muted);
 	font-size: var(--text-sm);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }
 
 .details-preview {
@@ -53,7 +53,8 @@
 	border: 1px solid var(--border);
 	border-radius: var(--radius-lg);
 	background:
-		radial-gradient(circle at 50% 120%, color-mix(in oklch, var(--category-color, var(--muted)) 24%, transparent), transparent 70%), var(--bg);
+		radial-gradient(circle at 50% 120%, color-mix(in oklch, var(--category-color, var(--muted)) var(--mix-medium), transparent), transparent 70%),
+		var(--bg);
 }
 
 .details-preview .node-icon {
@@ -72,7 +73,7 @@
 
 .details-selection-list {
 	display: grid;
-	gap: 0.375rem;
+	gap: var(--space-1-5);
 	margin: 0;
 	padding: 0;
 	font-size: var(--text-sm);
@@ -82,20 +83,20 @@
 .details-selection-list li {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	min-width: 0;
 }
 
 .details-summary {
 	color: var(--fg);
 	font-size: var(--text-sm);
-	line-height: 1.55;
+	line-height: var(--leading-normal);
 	white-space: pre-line;
 }
 
 .details-notes {
 	display: grid;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -103,8 +104,8 @@
 
 .details-note {
 	display: grid;
-	gap: 0.125rem;
-	padding: 0.5rem 0.625rem;
+	gap: var(--space-0-5);
+	padding: var(--space-2) var(--space-2-5);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
 	background: var(--surface-2);
@@ -121,13 +122,13 @@
 /* The same field look as a dialog's, in the panel's narrower column. */
 .details-note-form {
 	display: grid;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 
 .details-note-form textarea {
 	width: 100%;
 	min-height: 3.5rem;
-	padding: 0.5rem 0.75rem;
+	padding: var(--space-2) var(--space-3);
 	border: 1px solid var(--border-control);
 	border-radius: var(--radius-md);
 	background: var(--surface-2);
@@ -140,7 +141,7 @@
 .details-note-form textarea:focus-visible {
 	outline: none;
 	border-color: var(--primary);
-	box-shadow: 0 0 0 3px var(--primary-glow);
+	box-shadow: var(--ring-glow);
 }
 
 .details-note-form .button {
@@ -149,7 +150,7 @@
 
 .details-summary-button {
 	justify-self: start;
-	gap: 0.375rem;
+	gap: var(--space-1-5);
 }
 
 .details-selection-toggle {
@@ -164,14 +165,14 @@
 
 .details-name {
 	font-size: var(--text-lg);
-	font-weight: 600;
-	line-height: 1.3;
+	font-weight: var(--weight-semibold);
+	line-height: var(--leading-snug);
 	overflow-wrap: anywhere;
 }
 
 .details-kind,
 .details-hint {
-	margin-top: -0.5rem;
+	margin-top: calc(-1 * var(--space-2));
 	color: var(--muted);
 	font-size: var(--text-sm);
 }
@@ -184,7 +185,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.25rem;
+	gap: var(--space-1);
 }
 
 .details-actions .button-secondary {
@@ -194,9 +195,9 @@
 .details-list {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
-	gap: 0.5rem 1rem;
+	gap: var(--space-2) var(--space-4);
 	margin: 0;
-	padding-top: 0.875rem;
+	padding-top: var(--space-3-5);
 	border-top: 1px solid var(--border);
 	font-size: var(--text-sm);
 }
@@ -224,32 +225,32 @@
 /* The first lines read from a file, as a quote under its facts. */
 .details-excerpt {
 	margin: 0;
-	padding: 0.5rem 0.75rem;
+	padding: var(--space-2) var(--space-3);
 	border-left: 2px solid var(--border-strong);
 	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 	background: var(--surface-2);
 	color: var(--muted);
 	font-size: var(--text-sm);
-	line-height: 1.5;
+	line-height: var(--leading-normal);
 	overflow-wrap: anywhere;
 }
 
 .details-sharing {
 	display: grid;
-	gap: 0.5rem;
-	padding-top: 0.875rem;
+	gap: var(--space-2);
+	padding-top: var(--space-3-5);
 	border-top: 1px solid var(--border);
 }
 
 .details-subtitle {
 	color: var(--faint);
 	font-size: var(--text-sm);
-	font-weight: 500;
+	font-weight: var(--weight-medium);
 }
 
 .details-links {
 	display: grid;
-	gap: 0.25rem;
+	gap: var(--space-1);
 	margin: 0;
 	padding: 0;
 	font-size: var(--text-sm);
@@ -287,7 +288,7 @@
 
 .activity-list {
 	display: grid;
-	gap: 0.5rem;
+	gap: var(--space-2);
 	margin: 0;
 	padding: 0;
 	font-size: var(--text-sm);
@@ -298,14 +299,14 @@
 .activity-list li {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
-	column-gap: 0.625rem;
-	row-gap: 0.125rem;
+	column-gap: var(--space-2-5);
+	row-gap: var(--space-0-5);
 }
 
 .activity-list li > svg {
 	grid-row: span 2;
 	box-sizing: content-box;
-	padding: 0.3125rem;
+	padding: var(--space-1);
 	border-radius: var(--radius-full);
 	background: var(--surface-2);
 	color: var(--muted);
@@ -325,7 +326,7 @@
 /* Earlier versions of a file: the date and size, with the three actions at the end of the line. */
 .version-list {
 	display: grid;
-	gap: 0.25rem;
+	gap: var(--space-1);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -335,7 +336,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.5rem;
+	gap: var(--space-2);
 }
 
 .version-text {
@@ -353,5 +354,5 @@
 .version-actions {
 	display: flex;
 	flex: none;
-	gap: 0.125rem;
+	gap: var(--space-0-5);
 }

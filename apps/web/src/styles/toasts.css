@@ -6,7 +6,7 @@
 	bottom: calc(1.25rem + var(--upload-dock-space, 0px));
 	z-index: var(--z-toast);
 	display: grid;
-	gap: 0.625rem;
+	gap: var(--space-2-5);
 	width: min(23.75rem, calc(100vw - 2rem));
 	pointer-events: none;
 }
@@ -20,7 +20,7 @@
 .toast-item {
 	display: grid;
 	grid-template-rows: 1fr;
-	padding-top: 0.625rem;
+	padding-top: var(--space-2-5);
 	transition:
 		grid-template-rows var(--duration-slow) var(--ease-out),
 		padding var(--duration-slow) var(--ease-out);
@@ -61,10 +61,10 @@
 	left: 0;
 	height: 2px;
 	background: var(--toast-color);
-	opacity: 0.55;
+	opacity: var(--opacity-dimmed);
 	transform-origin: left;
 	/* The duration comes from the toast's own time limit, set on the element. */
-	animation: toast-timer 1s linear forwards;
+	animation: toast-timer var(--duration-base) linear forwards;
 }
 
 @keyframes toast-timer {
@@ -86,8 +86,8 @@
 	position: relative;
 	display: flex;
 	align-items: flex-start;
-	gap: 0.75rem;
-	padding: 0.6875rem 0.5rem 0.6875rem 0.875rem;
+	gap: var(--space-3);
+	padding: var(--space-2-5) var(--space-2) var(--space-2-5) var(--space-3-5);
 	border: 1px solid var(--border-strong);
 	border-left: 3px solid var(--toast-color);
 	overflow: hidden;
@@ -104,7 +104,7 @@
 }
 
 .toast > svg {
-	margin-top: 0.125rem;
+	margin-top: var(--space-0-5);
 	color: var(--toast-color);
 }
 
@@ -121,7 +121,7 @@
 
 .toast-action {
 	min-height: 1.75rem;
-	padding: 0.125rem 0.5rem;
+	padding: var(--space-0-5) var(--space-2);
 	color: var(--primary);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }

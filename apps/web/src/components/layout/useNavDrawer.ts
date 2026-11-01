@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { narrowerThan } from '@/theme/breakpoints';
 
 export type NavDrawer = {
 	readonly isOpen: boolean;
@@ -14,8 +15,7 @@ export type NavDrawer = {
 	readonly closeRef: RefObject<HTMLButtonElement | null>;
 };
 
-// The same width as the CSS that turns the sidebar into a drawer (shell.css).
-const DRAWER_QUERY = '(max-width: 54rem)';
+const DRAWER_QUERY = narrowerThan('drawer');
 
 /**
  * The sidebar as a drawer on a narrow screen: the menu button opens it with the focus inside, and
