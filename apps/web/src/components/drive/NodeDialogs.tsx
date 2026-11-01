@@ -47,7 +47,11 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 
 		if (result.ok) {
 			onClose();
-			showToast({ tone: 'success', message: t(`folders.toasts.renamed.${result.data.kind}`, { name: result.data.name }) });
+			showToast({
+				tone: 'success',
+				message: t(`folders.toasts.renamed.${result.data.kind}`, { name: result.data.name }),
+				action: undo.undoRename(node),
+			});
 		}
 
 		return result;

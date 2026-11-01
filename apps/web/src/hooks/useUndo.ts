@@ -13,10 +13,12 @@ export type Undo = {
 	readonly undoTrash: (batchIds: ReadonlyArray<string>) => ToastAction;
 	// The toast action that moves these items back to where they were.
 	readonly undoMove: (nodes: ReadonlyArray<NodeDto>) => ToastAction;
+	// The toast action that gives the item back the name it had (`node` as it was before).
+	readonly undoRename: (node: NodeDto) => ToastAction;
 };
 
 /**
- * "Undo" for the toasts of trashing and moving. Undoing goes through the same endpoints as doing
+ * "Undo" for the toasts of trashing, moving and renaming. Undoing goes through the same endpoints as doing
  * (restore, move), so it follows the same rules; if something took the name meanwhile, it says so.
  */
 export function useUndo(): Undo {
@@ -52,8 +54,16 @@ export function useUndo(): Undo {
 		showToast(failed === 0 ? { tone: 'success', message: t('toast.undone') } : { tone: 'error', message: t('toast.undoFailed') });
 	}
 
+	async function renameBack(node: NodeDto): Promise<void> {
+		const result = await updateNode(node.id, { name: node.name });
+
+		await refresh();
+		showToast(result.ok ? { tone: 'success', message: t('toast.undone') } : { tone: 'error', message: t('toast.undoFailed') });
+	}
+
 	return {
 		undoTrash: (batchIds) => ({ label, onAction: () => void restore(batchIds) }),
 		undoMove: (nodes) => ({ label, onAction: () => void moveBack(nodes) }),
+		undoRename: (node) => ({ label, onAction: () => void renameBack(node) }),
 	};
 }

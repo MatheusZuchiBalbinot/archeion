@@ -157,6 +157,12 @@ describe('FolderPage', () => {
 
 		expect(await screen.findByRole('link', { name: 'Emprego' })).toBeDefined();
 		expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ name: 'Emprego' });
+
+		// The toast takes it back to the name it had.
+		await user.click(screen.getByRole('button', { name: i18n.t('toast.undo') }));
+
+		expect(await screen.findByRole('link', { name: 'Trabalho' })).toBeDefined();
+		expect(api.requests.filter((request) => request.method === 'PATCH').at(-1)?.body).toEqual({ name: 'Trabalho' });
 	});
 
 	it('moves a folder by opening the destination inside the dialog', async () => {
