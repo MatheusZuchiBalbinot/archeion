@@ -51,6 +51,12 @@
 	animation: spotlight-row 2.4s var(--ease-out);
 }
 
+.node-table tr[data-spotlight] {
+	/* The grays of the row stay readable over its tint. */
+	--muted: var(--muted-on-tint);
+	--faint: var(--muted-on-tint);
+}
+
 .node-table tr[data-spotlight] > :first-child {
 	box-shadow: inset 3px 0 0 var(--primary);
 }

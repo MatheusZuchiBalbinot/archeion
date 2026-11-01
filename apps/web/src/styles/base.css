@@ -19,6 +19,8 @@
 	--fg: #f1f4f5;
 	--muted: #8f9aa4;
 	--faint: #7d8994;
+	/* The muted gray over the cyan tint of a lit row (--primary-soft): 5.4:1 against it. */
+	--muted-on-tint: #a0aab3;
 	--border: #252c33;
 	--border-soft: #1d2329;
 	--tile-tint: 14%;
@@ -122,6 +124,7 @@
 		--fg: oklch(0.22 0.015 264);
 		--muted: oklch(0.44 0.015 264);
 		--faint: oklch(0.5 0.015 264);
+		--muted-on-tint: oklch(0.44 0.015 264);
 		--border: oklch(0.9 0.006 264);
 		--border-soft: oklch(0.935 0.005 264);
 		--tile-tint: 22%;
@@ -198,6 +201,7 @@
 	--fg: oklch(0.22 0.015 264);
 	--muted: oklch(0.44 0.015 264);
 	--faint: oklch(0.5 0.015 264);
+	--muted-on-tint: oklch(0.44 0.015 264);
 	--border: oklch(0.9 0.006 264);
 	--border-soft: oklch(0.935 0.005 264);
 	--tile-tint: 22%;
