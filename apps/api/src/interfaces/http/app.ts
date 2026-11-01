@@ -30,6 +30,7 @@ import { registerErrorHandling } from './errorHandling';
 import { buildLoggerOptions } from './logging';
 import { registerRateLimits } from './rateLimits';
 import { requireSameOrigin } from './sameOrigin';
+import { registerSecurityHeaders } from './securityHeaders';
 import { registerCurrentUser, requireSession } from './session';
 
 export type BuildAppInput = {
@@ -60,6 +61,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	app.setValidatorCompiler(validatorCompiler);
 	app.setSerializerCompiler(serializerCompiler);
 	registerErrorHandling(app);
+	registerSecurityHeaders(app);
 	registerCurrentUser(app);
 	requireSameOrigin(app, config.appOrigin);
 	await app.register(cookie);
