@@ -72,3 +72,15 @@ export const assistantReplySchema = z.object({
 	// The tools the model called this turn, in order, so the person sees what it looked at.
 	toolCalls: z.array(z.string()),
 });
+
+export type SummaryLanguage = z.infer<typeof summaryLanguageSchema>;
+
+export type SummaryResponse = z.infer<typeof summaryResponseSchema>;
+
+// The languages the app speaks: the summary comes in the person's.
+export const summaryLanguageSchema = z.enum(['pt-BR', 'en']);
+
+export const summaryRequestSchema = z.object({ language: summaryLanguageSchema });
+
+// Plain text, a few lines; never HTML.
+export const summaryResponseSchema = z.object({ summary: z.string() });

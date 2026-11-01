@@ -3,6 +3,7 @@ import type { ListDriveActivity } from '../../application/activity/listDriveActi
 import type { ListNodeActivity } from '../../application/activity/listNodeActivity';
 import type { RecordFileAccess } from '../../application/activity/recordFileAccess';
 import type { RespondToAssistant } from '../../application/assistant/respondToAssistant';
+import type { SummarizeNode } from '../../application/assistant/summarizeNode';
 import type { AuthenticateSession } from '../../application/auth/authenticateSession';
 import type { CompleteSignIn } from '../../application/auth/completeSignIn';
 import type { IdentityProvider } from '../../application/auth/identityProvider';
@@ -60,6 +61,7 @@ export type AppServices = {
 	readonly listNodeActivity: ListNodeActivity;
 	readonly recordFileAccess: RecordFileAccess;
 	readonly listNotifications: ListNotifications;
+	readonly summarizeNode: SummarizeNode;
 	readonly markNotificationsSeen: MarkNotificationsSeen;
 	readonly getNodeDetails: GetNodeDetails;
 	readonly setFolderColor: SetFolderColor;

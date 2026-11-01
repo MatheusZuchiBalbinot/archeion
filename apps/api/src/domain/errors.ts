@@ -71,6 +71,11 @@ export class AssistantFailedError extends Error {
 	override readonly name = 'AssistantFailedError';
 }
 
+// A summary was asked of a file with no text read from it, or of an empty folder.
+export class NothingToSummarizeError extends Error {
+	override readonly name = 'NothingToSummarizeError';
+}
+
 // The owner has as many rules as they may (MAX_RULES).
 export class RuleLimitReachedError extends Error {
 	override readonly name = 'RuleLimitReachedError';

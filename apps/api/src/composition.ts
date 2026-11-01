@@ -6,6 +6,7 @@ import { buildListNodeActivity } from './application/activity/listNodeActivity';
 import { buildRecordFileAccess } from './application/activity/recordFileAccess';
 import type { AssistantModel } from './application/assistant/assistantModel';
 import { buildRespondToAssistant } from './application/assistant/respondToAssistant';
+import { buildSummarizeNode } from './application/assistant/summarizeNode';
 import { buildAuthenticateSession } from './application/auth/authenticateSession';
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
@@ -118,7 +119,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
-	const services: Omit<AppServices, 'respondToAssistant'> = {
+	const services: Omit<AppServices, 'respondToAssistant' | 'summarizeNode'> = {
 		checkDatabase: () => isDatabaseReachable(pool),
 		identityProvider,
 		completeSignIn: buildCompleteSignIn(signInDependencies),
@@ -167,10 +168,15 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		resolvePublicShare: buildResolvePublicShare({ shares }),
 		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer, events }),
 	};
+	const contents = createFileContentRepository(database);
 	// The assistant reads through the same use cases as the pages, so the same owner filter applies.
-	const assistantReads = { ...services, nodes, contents: createFileContentRepository(database) };
+	const assistantReads = { ...services, nodes, contents };
 
-	return { ...services, respondToAssistant: buildRespondToAssistant({ model: assistantModel, reads: assistantReads }) };
+	return {
+		...services,
+		respondToAssistant: buildRespondToAssistant({ model: assistantModel, reads: assistantReads }),
+		summarizeNode: buildSummarizeNode({ nodes, contents, model: assistantModel }),
+	};
 }
 
 export function buildStartupTasks(dependencies: StartupTaskDependencies): StartupTasks {

@@ -28,6 +28,8 @@ export const errorCodeSchema = z.enum([
 	// The assistant has no model configured (no API key), or its provider refused or failed.
 	'assistant_unavailable',
 	'assistant_failed',
+	// A file with no text read from it (yet), or an empty folder: nothing for a summary to say.
+	'nothing_to_summarize',
 	'payload_too_large',
 	'unsupported_media_type',
 	'internal_error',

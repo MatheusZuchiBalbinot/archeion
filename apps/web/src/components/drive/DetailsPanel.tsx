@@ -20,6 +20,7 @@ import type { NodeActions } from './nodeActions';
 import NodeActivityList from './NodeActivityList';
 import NodeFacts from './NodeFacts';
 import NodeIcon from './NodeIcon';
+import NodeSummary from './NodeSummary';
 import SelectionDetails from './SelectionDetails';
 import Thumbnail from './Thumbnail';
 
@@ -154,6 +155,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 				<dt>{t('details.starred')}</dt>
 				<dd>{t(node.isStarred ? 'details.yes' : 'details.no')}</dd>
 			</dl>
+			<NodeSummary key={`${node.id}:${node.updatedAt}`} nodeId={node.id} />
 			<NodeFacts node={node} />
 			{node.kind === 'file' && <FileSharing fileId={node.id} onManage={() => actions.onShare(node)} />}
 			{node.kind === 'file' && <FileVersionList file={node} />}

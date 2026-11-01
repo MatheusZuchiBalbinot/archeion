@@ -151,6 +151,13 @@
 		},
 		"activity": "Atividade",
 		"noActivity": "Nada registrado ainda.",
+		"summary": {
+			"title": "Resumo",
+			"start": "Resumir com IA",
+			"again": "Resumir de novo",
+			"nothing": "Ainda não há o que resumir: o arquivo não tem texto lido, ou a pasta está vazia.",
+			"failed": "Não foi possível resumir agora. Tente de novo."
+		},
 		"selection": {
 			"files_one": "{{count}} arquivo",
 			"files_other": "{{count}} arquivos",
