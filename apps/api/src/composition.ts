@@ -4,6 +4,8 @@ import { buildGetUsage } from './application/account/getUsage';
 import { buildListDriveActivity } from './application/activity/listDriveActivity';
 import { buildListNodeActivity } from './application/activity/listNodeActivity';
 import { buildRecordFileAccess } from './application/activity/recordFileAccess';
+import { buildManageAlbumLinks } from './application/albums/manageAlbumLinks';
+import { buildOpenAlbum } from './application/albums/openAlbum';
 import type { AssistantModel } from './application/assistant/assistantModel';
 import { buildRespondToAssistant } from './application/assistant/respondToAssistant';
 import { buildSummarizeNode } from './application/assistant/summarizeNode';
@@ -59,6 +61,7 @@ import { createFetchingContentReader } from './infrastructure/contents/fetchingC
 import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
+import { createAlbumLinkRepository } from './infrastructure/database/drizzleAlbumLinkRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
 import { createCollectionRepository } from './infrastructure/database/drizzleCollectionRepository';
 import { createFileContentRepository } from './infrastructure/database/drizzleFileContentRepository';
@@ -118,6 +121,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const rules = createRuleRepository(database);
 	const notificationState = createNotificationState(database);
 	const collections = createCollectionRepository(database);
+	const albumLinks = createAlbumLinkRepository(database);
 	const startUpload = buildStartUpload({ uploads, storage });
 	const completeUpload = buildCompleteUpload({ uploads, storage, events, organize: buildOrganizeUpload({ rules, nodes, events }) });
 	const signOutDependencies = { sessions, auditLog };
@@ -141,6 +145,8 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		markNotificationsSeen: buildMarkNotificationsSeen(notificationState),
 		manageCollections: buildManageCollections(collections),
 		listCollectionItems: buildListCollectionItems({ collections, views }),
+		manageAlbumLinks: buildManageAlbumLinks({ albumLinks, passwords, auditLog }),
+		openAlbum: buildOpenAlbum({ albumLinks, views, passwords, signer }),
 		getNodeDetails: buildGetNodeDetails({ summaries: createDrizzleNodeSummaries(database) }),
 		setStarred: buildSetStarred(nodes),
 		setFolderColor: buildSetFolderColor(nodes),

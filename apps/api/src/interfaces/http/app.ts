@@ -5,12 +5,14 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 
 import type { Config } from '../../config';
+import { albumRoutes } from './routes/albumRoutes';
 import { assistantRoutes } from './routes/assistantRoutes';
 import { authRoutes } from './routes/authRoutes';
 import { collectionRoutes } from './routes/collectionRoutes';
 import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { notificationRoutes } from './routes/notificationRoutes';
+import { publicAlbumRoutes } from './routes/publicAlbumRoutes';
 import { publicShareRoutes } from './routes/publicShareRoutes';
 import { publicUploadLinkRoutes } from './routes/publicUploadLinkRoutes';
 import { ruleRoutes } from './routes/ruleRoutes';
@@ -64,6 +66,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	await app.register(authRoutes, authOptions);
 	await app.register(publicShareRoutes, services);
 	await app.register(publicUploadLinkRoutes, services);
+	await app.register(publicAlbumRoutes, services);
 	await app.register(registerSessionScope, services);
 
 	return app;
@@ -80,6 +83,7 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	await scope.register(viewRoutes, services);
 	await scope.register(notificationRoutes, services);
 	await scope.register(collectionRoutes, services);
+	await scope.register(albumRoutes, services);
 	await scope.register(versionRoutes, services);
 	await scope.register(assistantRoutes, services);
 	await scope.register(uploadLinkRoutes, services);

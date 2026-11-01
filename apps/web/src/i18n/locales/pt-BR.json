@@ -720,6 +720,34 @@
 			"emptyHint": "Os arquivos que ficarem {{days}} dias sem mudanças aparecem aqui."
 		}
 	},
+	"albums": {
+		"share": "Compartilhar como álbum",
+		"dialog": {
+			"title": "Compartilhar “{{name}}” como álbum",
+			"lead": "Quem receber o link vê as fotos desta coleção numa galeria e baixa os outros arquivos, sem conta. As pastas da coleção ficam de fora.",
+			"none": "Nenhum link ativo para este álbum.",
+			"opened_one": "aberto {{count}} vez",
+			"opened_other": "aberto {{count}} vezes"
+		},
+		"revokeText": "Quem tiver o link de “{{name}}” que vale até {{date}} não vai mais conseguir abrir o álbum.",
+		"errors": {
+			"limitReached": "Este álbum já tem o máximo de links ativos. Revogue um para criar outro."
+		},
+		"public": {
+			"title": "Álbum compartilhado",
+			"eyebrow": "Álbum compartilhado com você",
+			"unavailable": "Este álbum expirou, foi revogado ou não existe.",
+			"passwordLead": "Quem compartilhou protegeu este álbum com uma senha.",
+			"open": "Abrir álbum",
+			"count_one": "{{count}} arquivo",
+			"count_other": "{{count}} arquivos",
+			"empty": "Este álbum está vazio.",
+			"photos": "Fotos",
+			"files": "Outros arquivos",
+			"view": "Ver {{name}}",
+			"download": "Baixar {{name}}"
+		}
+	},
 	"collections": {
 		"navSection": "Coleções",
 		"new": "Nova coleção",

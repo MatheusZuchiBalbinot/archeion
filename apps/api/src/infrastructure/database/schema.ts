@@ -144,6 +144,8 @@ export const auditAction = pgEnum('audit_action', [
 	'share_link_revoked',
 	'upload_link_created',
 	'upload_link_revoked',
+	'album_link_created',
+	'album_link_revoked',
 ]);
 
 // A link that lets anyone holding the token download one file until it expires or is revoked.
@@ -425,4 +427,29 @@ export const collectionItems = pgTable(
 		addedAt: timestampColumn('added_at'),
 	},
 	(table) => [primaryKey({ columns: [table.collectionId, table.nodeId] }), index('collection_items_node_idx').on(table.nodeId)],
+);
+
+// A collection shared by link, as an album: anyone holding the token sees its files until the link
+// expires or is revoked. Only the SHA-256 of the token is kept. CASCADE: deleting the collection
+// ends its links.
+export const albumLinks = pgTable(
+	'album_links',
+	{
+		id: primaryId(),
+		collectionId: uuid('collection_id')
+			.notNull()
+			.references(() => collections.id, { onDelete: 'cascade' }),
+		createdBy: uuid('created_by')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		tokenHash: text('token_hash').notNull().unique(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		revokedAt: timestamp('revoked_at', { withTimezone: true }),
+		// Argon2id of the link's password (PHC string), or null for a link without one.
+		passwordHash: text('password_hash'),
+		accessCount: integer('access_count').notNull().default(0),
+		lastAccessedAt: timestamp('last_accessed_at', { withTimezone: true }),
+		createdAt: timestampColumn('created_at'),
+	},
+	(table) => [index('album_links_collection_idx').on(table.collectionId)],
 );

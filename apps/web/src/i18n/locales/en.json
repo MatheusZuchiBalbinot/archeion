@@ -720,6 +720,34 @@
 			"emptyHint": "Files left unchanged for {{days}} days show here."
 		}
 	},
+	"albums": {
+		"share": "Share as an album",
+		"dialog": {
+			"title": "Share “{{name}}” as an album",
+			"lead": "Whoever gets the link sees this collection’s photos in a gallery and downloads its other files, without an account. The collection’s folders are left out.",
+			"none": "No active link for this album.",
+			"opened_one": "opened {{count}} time",
+			"opened_other": "opened {{count}} times"
+		},
+		"revokeText": "Whoever has the link to “{{name}}” that lasts until {{date}} will no longer open the album.",
+		"errors": {
+			"limitReached": "This album already has as many active links as it may. Revoke one to make another."
+		},
+		"public": {
+			"title": "Shared album",
+			"eyebrow": "Album shared with you",
+			"unavailable": "This album expired, was revoked or does not exist.",
+			"passwordLead": "Whoever shared it protected this album with a password.",
+			"open": "Open album",
+			"count_one": "{{count}} file",
+			"count_other": "{{count}} files",
+			"empty": "This album is empty.",
+			"photos": "Photos",
+			"files": "Other files",
+			"view": "View {{name}}",
+			"download": "Download {{name}}"
+		}
+	},
 	"collections": {
 		"navSection": "Collections",
 		"new": "New collection",

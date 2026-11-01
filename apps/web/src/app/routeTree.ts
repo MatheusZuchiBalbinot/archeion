@@ -25,6 +25,7 @@ export const ROUTE_TREE: RouteObject[] = [
 			// Public: whoever has the link may open it, signed in or not.
 			{ path: ROUTES.share, ...lazyPage(() => import('@/pages/share/SharePage')) },
 			{ path: ROUTES.uploadLink, ...lazyPage(() => import('@/pages/uploadLink/UploadLinkPage')) },
+			{ path: ROUTES.album, ...lazyPage(() => import('@/pages/album/AlbumPage')) },
 			{
 				Component: RequireSession,
 				// A page that fails shows the error in its place, the sidebar still there to go elsewhere.

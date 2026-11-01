@@ -52,6 +52,10 @@ export const API_PATHS = {
 	collection: '/api/collections/:collectionId',
 	collectionItems: '/api/collections/:collectionId/items',
 	collectionItem: '/api/collections/:collectionId/items/:nodeId',
+	collectionAlbumLinks: '/api/collections/:collectionId/album-links',
+	albumLinkRevoke: '/api/album-links/:linkId/revoke',
+	publicAlbum: '/api/public/albums/:token',
+	publicAlbumAccess: '/api/public/albums/:token/access',
 	rules: '/api/rules',
 	rule: '/api/rules/:ruleId',
 } as const;

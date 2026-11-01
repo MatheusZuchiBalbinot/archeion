@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { LibraryBig, PencilLine, Trash2 } from 'lucide-react';
+import { Images, LibraryBig, PencilLine, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -9,6 +9,7 @@ import type { CollectionDto } from '@archeion/shared';
 import { deleteCollection, listCollectionItems, listCollections } from '@/api/collectionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { ROUTES } from '@/app/routes';
+import AlbumShareDialog from '@/components/drive/AlbumShareDialog';
 import CollectionNameDialog from '@/components/drive/CollectionNameDialog';
 import LocatedView from '@/components/drive/LocatedView';
 import StateMessage from '@/components/drive/StateMessage';
@@ -20,11 +21,12 @@ type CollectionViewProps = {
 	readonly collectionId: string;
 };
 
-type CollectionDialog = { type: 'rename'; collection: CollectionDto } | { type: 'delete'; collection: CollectionDto };
+type CollectionDialog =
+	{ type: 'rename'; collection: CollectionDto } | { type: 'delete'; collection: CollectionDto } | { type: 'album'; collection: CollectionDto };
 
 /**
- * One collection: its items from all over the drive, each with where it is, and the way to rename
- * or delete the collection, which never touches the items.
+ * One collection: its items from all over the drive, each with where it is, and the way to share it
+ * as an album, rename it or delete it, which never touches the items.
  */
 export default function CollectionView({ collectionId }: CollectionViewProps): ReactElement {
 	const { t } = useTranslation();
@@ -70,6 +72,7 @@ export default function CollectionView({ collectionId }: CollectionViewProps): R
 	const headerActions =
 		collection === null ? null : (
 			<>
+				<IconButton label={t('albums.share')} icon={Images} onClick={() => setDialog({ type: 'album', collection })} />
 				<IconButton label={t('collections.rename')} icon={PencilLine} onClick={() => setDialog({ type: 'rename', collection })} />
 				<IconButton label={t('collections.delete')} icon={Trash2} onClick={() => setDialog({ type: 'delete', collection })} />
 			</>
@@ -95,6 +98,7 @@ export default function CollectionView({ collectionId }: CollectionViewProps): R
 					onClose={() => setDialog(null)}
 				/>
 			)}
+			{dialog?.type === 'album' && <AlbumShareDialog collection={dialog.collection} onClose={() => setDialog(null)} />}
 			{dialog?.type === 'delete' && (
 				<ConfirmDialog
 					title={t('collections.confirmDelete.title', { name: dialog.collection.name })}

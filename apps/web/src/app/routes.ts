@@ -20,10 +20,16 @@ export const ROUTES = {
 	share: WEB_ROUTES.share,
 	// The public page of an upload link, where someone without an account sends files.
 	uploadLink: '/u/:token',
+	// The public page of an album: a collection shared by link.
+	album: '/a/:token',
 } as const;
 
 export function uploadLinkRoute(token: string): string {
 	return `/u/${encodeURIComponent(token)}`;
+}
+
+export function albumRoute(token: string): string {
+	return `/a/${encodeURIComponent(token)}`;
 }
 
 // The public page a share link opens: what the person sends to someone else.

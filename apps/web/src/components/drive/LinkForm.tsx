@@ -22,7 +22,7 @@ export type LinkFormValues = {
 
 type LinkFormProps = {
 	readonly limitLabel: string;
-	// The first one is picked at the start.
+	// The first one is picked at the start. None: the link has no limit of its own, and no field for one.
 	readonly limits: ReadonlyArray<LinkLimitChoice>;
 	readonly onCreate: (values: LinkFormValues) => Promise<void>;
 };
@@ -43,8 +43,8 @@ const DEFAULT_EXPIRY: ExpiryKey = 'week';
 const ICON_SIZE = 16;
 
 /**
- * The choices of a new link, a share link or an upload link alike: how long it lasts, its limit,
- * and an optional password. A password too short is said beside its field, before anything is sent.
+ * The choices of a new link, a share link, an upload link or an album alike: how long it lasts,
+ * its limit when it has one, and an optional password. A password too short is said beside its field, before anything is sent.
  */
 export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps): ReactElement {
 	const { t } = useTranslation();
@@ -94,12 +94,14 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 					</span>
 					<Select labelId={expiryLabelId} value={expiry} options={expiryOptions} onChange={setExpiry} />
 				</div>
-				<div className="field">
-					<span id={limitLabelId} className="field-label">
-						{limitLabel}
-					</span>
-					<Select labelId={limitLabelId} value={limitKey} options={limitOptions} onChange={setLimitKey} />
-				</div>
+				{limits.length > 0 && (
+					<div className="field">
+						<span id={limitLabelId} className="field-label">
+							{limitLabel}
+						</span>
+						<Select labelId={limitLabelId} value={limitKey} options={limitOptions} onChange={setLimitKey} />
+					</div>
+				)}
 			</div>
 			<div className="field">
 				<label htmlFor={passwordId}>{t('shares.dialog.passwordLabel')}</label>

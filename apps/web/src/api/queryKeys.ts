@@ -45,6 +45,10 @@ export const QUERY_KEYS = {
 	uploadLinks: (folderId: string) => ['uploadLinks', folderId] as const,
 	publicUploadLink: (token: string) => ['publicUploadLink', token] as const,
 	publicShare: (token: string) => ['publicShare', token] as const,
+	albumLinks: (collectionId: string) => ['albumLinks', collectionId] as const,
+	publicAlbum: (token: string) => ['publicAlbum', token] as const,
+	// The password never goes in a key: each try is counted instead.
+	publicAlbumOpening: (token: string, attempt: number) => ['publicAlbum', token, 'open', attempt] as const,
 	// Outside `folders`: a change to the drive must not ask for every image's link again.
 	thumbnail: (fileId: string, updatedAt: string) => ['thumbnail', fileId, updatedAt] as const,
 	// A file's content for the preview, per version or per shared access (`PreviewSource.cacheKey`).

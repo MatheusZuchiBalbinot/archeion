@@ -30,7 +30,9 @@ export type AuditAction =
 	| 'share_link_created'
 	| 'share_link_revoked'
 	| 'upload_link_created'
-	| 'upload_link_revoked';
+	| 'upload_link_revoked'
+	| 'album_link_created'
+	| 'album_link_revoked';
 
 export type AuditEvent = {
 	readonly actorId: UserId;

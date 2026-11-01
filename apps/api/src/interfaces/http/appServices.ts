@@ -2,6 +2,8 @@ import type { GetUsage } from '../../application/account/getUsage';
 import type { ListDriveActivity } from '../../application/activity/listDriveActivity';
 import type { ListNodeActivity } from '../../application/activity/listNodeActivity';
 import type { RecordFileAccess } from '../../application/activity/recordFileAccess';
+import type { ManageAlbumLinks } from '../../application/albums/manageAlbumLinks';
+import type { OpenAlbum } from '../../application/albums/openAlbum';
 import type { RespondToAssistant } from '../../application/assistant/respondToAssistant';
 import type { SummarizeNode } from '../../application/assistant/summarizeNode';
 import type { AuthenticateSession } from '../../application/auth/authenticateSession';
@@ -66,6 +68,8 @@ export type AppServices = {
 	readonly summarizeNode: SummarizeNode;
 	readonly manageCollections: ManageCollections;
 	readonly listCollectionItems: ListCollectionItems;
+	readonly manageAlbumLinks: ManageAlbumLinks;
+	readonly openAlbum: OpenAlbum;
 	readonly markNotificationsSeen: MarkNotificationsSeen;
 	readonly getNodeDetails: GetNodeDetails;
 	readonly setFolderColor: SetFolderColor;

@@ -1,3 +1,4 @@
+export * from './albums';
 export * from './apiPaths';
 export * from './assistant';
 export * from './auth';

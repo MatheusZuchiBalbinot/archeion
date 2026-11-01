@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
-import { Download, FolderInput, PencilLine, Star, StarOff, X } from 'lucide-react';
+import { Download, FolderInput, LibraryBig, PencilLine, Star, StarOff, X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -138,6 +138,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 				/>
 				<IconButton label={t('folders.rename')} icon={PencilLine} onClick={() => actions.onRename(node)} />
 				<IconButton label={t('folders.move')} icon={FolderInput} onClick={() => actions.onMove(node)} />
+				<IconButton label={t('collections.addTo')} icon={LibraryBig} onClick={() => actions.onCollect([node])} />
 			</div>
 			<dl className="details-list">
 				{node.kind === 'file' && (
