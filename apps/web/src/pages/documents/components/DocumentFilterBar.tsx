@@ -1,4 +1,4 @@
-import { ArrowUpDown, X } from 'lucide-react';
+import { ArrowUpDown, CalendarDays, Coins, X } from 'lucide-react';
 import { useId, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -60,7 +60,7 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 	);
 
 	return (
-		<div className="filter-bar documents-filters">
+		<div className="filter-bar">
 			<FacetSelect
 				label={t('documents.filters.kind')}
 				value={input.kind}
@@ -68,12 +68,18 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 				anyLabel={t('documents.filters.anyKind')}
 				onChange={(kind) => onChange({ ...input, kind })}
 			/>
-			<div className="field documents-filter-field">
-				<label htmlFor={monthId}>{t('documents.filters.month')}</label>
+			<div className="filter-field filter-field-small">
+				<label htmlFor={monthId} className="filter-field-label">
+					<CalendarDays size={ICON_SIZE} aria-hidden="true" />
+					<span>{t('documents.filters.month')}</span>
+				</label>
 				<input id={monthId} type="month" value={input.month} onChange={handleMonthChange} />
 			</div>
-			<div className="field documents-filter-field">
-				<label htmlFor={amountId}>{t('documents.filters.minAmount')}</label>
+			<div className="filter-field filter-field-small">
+				<label htmlFor={amountId} className="filter-field-label">
+					<Coins size={ICON_SIZE} aria-hidden="true" />
+					<span>{t('documents.filters.minAmount')}</span>
+				</label>
 				<input id={amountId} type="text" inputMode="decimal" autoComplete="off" value={input.minAmount} onChange={handleAmountChange} />
 			</div>
 			<Select
