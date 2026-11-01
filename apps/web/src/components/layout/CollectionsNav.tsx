@@ -12,18 +12,21 @@ import { collectionRoute } from '@/app/routes';
 import CollectionNameDialog from '@/components/drive/CollectionNameDialog';
 import IconButton from '@/components/ui/IconButton';
 import { NAV_COLLECTIONS_SHOWN, navCollectionsShown } from '@/domain/navCollections';
+import { entriesShown } from '@/domain/navSections';
 
 import { NavLinkItem, NavSection } from './NavSection';
+import type { NavSectionFold } from './useCollapsedNavSections';
 
 type CollectionsNavProps = {
 	readonly pathname: string;
+	readonly fold: NavSectionFold;
 };
 
 /**
  * The owner's collections in the sidebar, by name, the first few and the open one, with a button
  * for the rest and the one that makes a new collection and then opens it.
  */
-export default function CollectionsNav({ pathname }: CollectionsNavProps): ReactElement {
+export default function CollectionsNav({ pathname, fold }: CollectionsNavProps): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [isCreating, setIsCreating] = useState(false);
@@ -31,8 +34,9 @@ export default function CollectionsNav({ pathname }: CollectionsNavProps): React
 	const collections = data?.ok === true ? data.data.items : [];
 	const [isShowingAll, setIsShowingAll] = useState(false);
 	const currentId = collections.find((collection) => collectionRoute(collection.id) === pathname)?.id ?? null;
-	const shown = navCollectionsShown(collections, currentId, isShowingAll);
-	const hasMore = collections.length > NAV_COLLECTIONS_SHOWN;
+	const opened = navCollectionsShown(collections, currentId, isShowingAll);
+	const shown = entriesShown(opened, fold.isCollapsed, (collection) => collection.id === currentId);
+	const hasMore = !fold.isCollapsed && collections.length > NAV_COLLECTIONS_SHOWN;
 	const newButton = <IconButton label={t('collections.new')} icon={Plus} onClick={() => setIsCreating(true)} />;
 
 	function openCreated(collection: CollectionDto): void {
@@ -42,7 +46,7 @@ export default function CollectionsNav({ pathname }: CollectionsNavProps): React
 
 	return (
 		<>
-			<NavSection label={t('collections.navSection')} action={newButton}>
+			<NavSection label={t('collections.navSection')} action={newButton} fold={fold}>
 				{shown.map((collection) => {
 					const entry = { to: collectionRoute(collection.id), label: collection.name, icon: LibraryBig };
 

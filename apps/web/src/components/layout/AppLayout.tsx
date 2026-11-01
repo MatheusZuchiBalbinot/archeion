@@ -85,15 +85,16 @@ export default function AppLayout(): ReactElement {
 					)}
 					{/* Under the brand, near the top however long the folders get: one click, "/" or "N" away. */}
 					{user !== null && (
-						<>
+						<div className="sidebar-actions">
 							<SearchForm key={searchFormKey} />
 							<CommandPaletteHost />
 							<NewMenu rootFolderId={user.rootFolderId} />
-						</>
+						</div>
 					)}
 					<div className="sidebar-nav">
 						<MainNav />
 					</div>
+					{user !== null && <StorageMeter />}
 					<div className="sidebar-foot">
 						{/* Signed in, the API status and the language picker live in the account menu instead. */}
 						{user === null && (
@@ -106,7 +107,6 @@ export default function AppLayout(): ReactElement {
 							</>
 						)}
 						<SessionMenu />
-						{user !== null && <StorageMeter />}
 					</div>
 					{/* Last in the sidebar: the Tab order reaches its edge after what it holds. */}
 					{isResizable && (

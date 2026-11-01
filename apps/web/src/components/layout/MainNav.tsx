@@ -1,24 +1,27 @@
-import { Clock, History, Images, Link2, ReceiptText, Sparkles, Star, Trash2, Wand2 } from 'lucide-react';
+import { Clock, HardDrive, History, Images, Link2, ReceiptText, Sparkles, Star, Trash2, Wand2 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
 import { ROUTES } from '@/app/routes';
+import { entriesShown } from '@/domain/navSections';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
 import CollectionsNav from './CollectionsNav';
 import FolderTree from './FolderTree';
 import { NavLinkItem, NavSection, type NavEntry } from './NavSection';
+import { useCollapsedNavSections } from './useCollapsedNavSections';
 
 /**
  * The views of the drive, in the order the known drives use: the library (the files with their
  * folders, and the ways back to them, what is shared among them), the collections, the tools, and,
- * apart, the trash.
+ * apart, the trash and the storage.
  */
 export default function MainNav(): ReactElement | null {
 	const { t } = useTranslation();
 	const currentUser = useCurrentUser();
 	const { pathname } = useLocation();
+	const sections = useCollapsedNavSections();
 
 	if (currentUser.status !== 'signedIn') {
 		return null;
@@ -36,7 +39,13 @@ export default function MainNav(): ReactElement | null {
 		{ to: ROUTES.rules, label: t('nav.rules'), icon: Wand2 },
 		{ to: ROUTES.documents, label: t('nav.documents'), icon: ReceiptText },
 	];
-	const trash: NavEntry = { to: ROUTES.trash, label: t('nav.trash'), icon: Trash2 };
+	// Apart from the views of the files: what is gone, and what the files take.
+	const apart: ReadonlyArray<NavEntry> = [
+		{ to: ROUTES.trash, label: t('nav.trash'), icon: Trash2 },
+		{ to: ROUTES.storage, label: t('nav.storage'), icon: HardDrive },
+	];
+	const toolsFold = sections.foldOf('tools');
+	const toolsShown = entriesShown(tools, toolsFold.isCollapsed, (entry) => entry.to === pathname);
 
 	return (
 		<nav aria-label={t('nav.label')} className="main-nav">
@@ -46,14 +55,16 @@ export default function MainNav(): ReactElement | null {
 					<NavLinkItem key={entry.to} entry={entry} isCurrent={entry.to === pathname} />
 				))}
 			</NavSection>
-			<CollectionsNav pathname={pathname} />
-			<NavSection label={t('nav.sections.tools')}>
-				{tools.map((entry) => (
+			<CollectionsNav pathname={pathname} fold={sections.foldOf('collections')} />
+			<NavSection label={t('nav.sections.tools')} fold={toolsFold}>
+				{toolsShown.map((entry) => (
 					<NavLinkItem key={entry.to} entry={entry} isCurrent={entry.to === pathname} />
 				))}
 			</NavSection>
 			<ul className="nav-apart">
-				<NavLinkItem entry={trash} isCurrent={trash.to === pathname} />
+				{apart.map((entry) => (
+					<NavLinkItem key={entry.to} entry={entry} isCurrent={entry.to === pathname} />
+				))}
 			</ul>
 		</nav>
 	);

@@ -695,7 +695,10 @@
 			"archive": "Archives",
 			"other": "Other"
 		},
-		"ringLabel": "Space used: {{share}}, {{bytes}}. See what takes space"
+		"items_one": "{{count, number}} of {{limit, number}} item",
+		"items_other": "{{count, number}} of {{limit, number}} items",
+		"details": "By type",
+		"manage": "See what takes space"
 	},
 	"storagePage": {
 		"title": "Storage",

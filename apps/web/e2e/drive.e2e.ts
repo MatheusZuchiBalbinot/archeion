@@ -243,6 +243,26 @@ test('resizes the sidebar by dragging its edge, the page following, and keeps th
 	await expect(edge).toHaveAttribute('aria-valuenow', String(Math.round(after)));
 });
 
+test('keeps the top and the foot of the sidebar in a laptop window, only the views between them scrolling', async ({ page }) => {
+	// At My files, with the folder tree closed.
+	await page.getByRole('link', { name: 'Meus arquivos', exact: true }).first().click();
+
+	for (const size of [
+		{ width: 1366, height: 768 },
+		{ width: 1280, height: 720 },
+	]) {
+		await page.setViewportSize(size);
+
+		const sidebarOverflow = await page.locator('.app-sidebar').evaluate((element) => element.scrollHeight - element.clientHeight);
+
+		expect(sidebarOverflow).toBeLessThanOrEqual(0);
+		await expect(page.getByRole('search')).toBeInViewport();
+		await expect(page.getByRole('button', { name: 'Novo', exact: true })).toBeInViewport();
+		await expect(page.getByRole('link', { name: 'Ver o que ocupa espaço' })).toBeInViewport();
+		await expect(page.locator('.account-trigger')).toBeInViewport();
+	}
+});
+
 test('fits a 320 px wide screen without scrolling sideways', async ({ page }) => {
 	await uploadPdf(page, `${unique('estreito')}.pdf`);
 	// 320 CSS px: the width WCAG 1.4.10 asks content to reflow into (1280 px at 400% zoom).

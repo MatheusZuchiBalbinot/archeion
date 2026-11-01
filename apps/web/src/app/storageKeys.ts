@@ -12,4 +12,5 @@ export const STORAGE_KEYS = {
 	theme: 'archeion.theme',
 	density: 'archeion.density',
 	sidebarWidth: 'archeion.sidebarWidth',
+	navCollapsed: 'archeion.navCollapsed',
 } as const;

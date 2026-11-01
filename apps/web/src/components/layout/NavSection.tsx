@@ -1,6 +1,8 @@
-import type { LucideIcon } from 'lucide-react';
+import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
+
+import type { NavSectionFold } from './useCollapsedNavSections';
 
 export type NavEntry = {
 	readonly to: string;
@@ -13,6 +15,9 @@ type NavSectionProps = {
 	readonly children: ReactNode;
 	// Beside the label, such as the button that makes a new collection.
 	readonly action?: ReactNode;
+	// A section that folds: its label is the button. Folded, its list holds what the caller still
+	// shows (the current page), or nothing.
+	readonly fold?: NavSectionFold;
 };
 
 type NavLinkItemProps = {
@@ -21,20 +26,42 @@ type NavLinkItemProps = {
 };
 
 const ICON_SIZE = 16;
+const CHEVRON_SIZE = 12;
 
-// A group of links under a small label that names it, for screen readers too.
-export function NavSection({ label, children, action }: NavSectionProps): ReactElement {
+// A group of links under a small label that names it, for screen readers too; a section that
+// folds makes its label the disclosure button.
+export function NavSection({ label, children, action, fold }: NavSectionProps): ReactElement {
 	const labelId = useId();
+	const listId = useId();
+	const isExpanded = fold?.isCollapsed !== true;
+	const heading =
+		fold === undefined ? (
+			<p id={labelId} className="nav-section-label">
+				{label}
+			</p>
+		) : (
+			<button
+				id={labelId}
+				type="button"
+				className="nav-section-label nav-section-toggle"
+				aria-expanded={isExpanded}
+				aria-controls={listId}
+				onClick={fold.onToggle}
+			>
+				{label}
+				<ChevronDown size={CHEVRON_SIZE} aria-hidden="true" />
+			</button>
+		);
 
 	return (
-		<div className="nav-section">
+		<div className="nav-section" data-collapsed={isExpanded ? undefined : ''}>
 			<div className="nav-section-head">
-				<p id={labelId} className="nav-section-label">
-					{label}
-				</p>
+				{heading}
 				{action}
 			</div>
-			<ul aria-labelledby={labelId}>{children}</ul>
+			<ul id={listId} aria-labelledby={labelId}>
+				{children}
+			</ul>
 		</div>
 	);
 }

@@ -84,13 +84,12 @@
 	--shadow-float: 0 12px 32px oklch(0 0 0 / 22%);
 	--shadow-popover: 0 12px 32px oklch(0 0 0 / 28%), 0 2px 6px oklch(0 0 0 / 16%);
 	--shadow-drag: 0 8px 24px oklch(0 0 0 / 30%);
+	/* The edge of a box that scrolls, where more is hidden. */
+	--scroll-edge: oklch(0 0 0 / 22%);
 	/* Over a photo, whatever the theme: a dark scrim and white text. */
 	--photo-scrim: oklch(0 0 0 / 70%);
 	--photo-chip: oklch(0 0 0 / 55%);
 	--on-photo: #fff;
-	/* A darker wash and line over the primary color, for a key hint and a divider inside a button. */
-	--on-primary-wash: oklch(0 0 0 / 14%);
-	--on-primary-line: oklch(0 0 0 / 18%);
 
 	/* The layers, from the content up: one scale, so a new layer finds its place instead of a number
 	   squeezed between two others. */

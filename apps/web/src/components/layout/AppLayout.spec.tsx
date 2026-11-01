@@ -105,6 +105,37 @@ describe('AppLayout', () => {
 		expect(edge.getAttribute('aria-valuenow')).toBe(String(SIDEBAR_DEFAULT_WIDTH));
 	});
 
+	it('folds a section of the sidebar, remembers it, and still shows the page open inside it', async () => {
+		mockApi(signedInRoutes({ signedIn: true }));
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const tools = await screen.findByRole('button', { name: i18n.t('nav.sections.tools') });
+		const nav = screen.getByRole('navigation', { name: i18n.t('nav.label') });
+
+		expect(tools.getAttribute('aria-expanded')).toBe('true');
+		await user.click(tools);
+
+		expect(tools.getAttribute('aria-expanded')).toBe('false');
+		expect(within(nav).queryByRole('link', { name: i18n.t('nav.assistant') })).toBeNull();
+		expect(localStorage.getItem(STORAGE_KEYS.navCollapsed)).toBe('["tools"]');
+	});
+
+	it('keeps the current page in sight in a folded section', async () => {
+		localStorage.setItem(STORAGE_KEYS.navCollapsed, '["tools"]');
+		mockApi(signedInRoutes({ signedIn: true }));
+		renderRoute(ROUTES.rules);
+
+		const nav = await screen.findByRole('navigation', { name: i18n.t('nav.label') });
+
+		expect(
+			within(nav)
+				.getByRole('link', { name: i18n.t('nav.rules') })
+				.getAttribute('aria-current'),
+		).toBe('page');
+		expect(within(nav).queryByRole('link', { name: i18n.t('nav.assistant') })).toBeNull();
+	});
+
 	it('on a narrow screen, opens the sidebar as a drawer and closes it with Escape or by opening a page', async () => {
 		vi.stubGlobal('matchMedia', narrowScreen);
 		mockApi(signedInRoutes({ signedIn: true }));
@@ -189,13 +220,12 @@ describe('AppLayout', () => {
 		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
 		renderRoute(ROUTES.home);
 
-		const bytes = i18n.t('storage.bytes', { used: '1,5 kB', quota: '1 GB' });
-		const ring = await screen.findByRole('link', { name: i18n.t('storage.ringLabel', { share: '0%', bytes }) });
+		const storage = await screen.findByRole('region', { name: i18n.t('storage.label') });
 
-		// The share it shows is in its name; the figures are in its tooltip, and the details a click away.
-		expect(ring.textContent).toBe('0%');
-		expect(ring.getAttribute('data-tooltip')).toBe(bytes);
-		expect(ring.getAttribute('href')).toBe(ROUTES.storage);
+		expect(within(storage).getByText(i18n.t('storage.bytes', { used: '1,5 kB', quota: '1 GB' }))).toBeDefined();
+		await userEvent.setup().click(within(storage).getByRole('button', { name: i18n.t('storage.details') }));
+		expect(within(storage).getByText(i18n.t('storage.items', { count: 3, limit: MAX_ITEMS_PER_USER }))).toBeDefined();
+		expect(within(storage).getByRole('listitem').textContent).toBe(`${i18n.t('storage.categories.document')}1,5 kB`);
 	});
 
 	it('shows who is signed in and signs them out to the sign-in page', async () => {

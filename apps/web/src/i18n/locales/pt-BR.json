@@ -695,7 +695,10 @@
 			"archive": "Compactados",
 			"other": "Outros"
 		},
-		"ringLabel": "Espaço usado: {{share}}, {{bytes}}. Ver o que ocupa espaço"
+		"items_one": "{{count, number}} de {{limit, number}} item",
+		"items_other": "{{count, number}} de {{limit, number}} itens",
+		"details": "Ver por tipo",
+		"manage": "Ver o que ocupa espaço"
 	},
 	"storagePage": {
 		"title": "Armazenamento",

@@ -1,4 +1,4 @@
-import { ChevronDown, FolderPlus, FolderUp, Plus, Upload } from 'lucide-react';
+import { FolderPlus, FolderUp, Plus, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
@@ -8,7 +8,6 @@ import type { FolderDto, NodeName } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { ROUTES } from '@/app/routes';
 import NameDialog from '@/components/drive/NameDialog';
-import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import { useShortcut } from '@/components/shortcuts/useShortcut';
 import { useToast } from '@/components/toast/toastContext';
 import Menu, { type MenuItem } from '@/components/ui/Menu';
@@ -33,7 +32,6 @@ const NEW_FOLDER_SHORTCUT = 'n';
 export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
-	const { isEnabled: areShortcutsEnabled } = useShortcutsSettings();
 	const { enqueue } = useUploads();
 	const folderMutations = useFolderMutations();
 	const uploadEntries = useUploadEntries();
@@ -87,20 +85,10 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 		<div className="new-menu">
 			<Menu
 				label={t('newMenu.label')}
-				triggerClassName="button new-trigger"
-				trigger={
-					<>
-						<span className="new-trigger-icon" aria-hidden="true">
-							<Plus size={ICON_SIZE} />
-						</span>
-						<span className="new-trigger-label">{t('newMenu.label')}</span>
-						{/* Only a reminder, drawn from data-key: as text it would join the button's visible label
-						    without being in its name ("Novo"), which WCAG 2.5.3 asks to match. */}
-						{areShortcutsEnabled && <kbd className="new-trigger-key" data-key={NEW_FOLDER_SHORTCUT.toUpperCase()} aria-hidden="true" />}
-						<ChevronDown className="new-trigger-chevron" size={ICON_SIZE} aria-hidden="true" />
-					</>
-				}
-				placement="below-start"
+				tooltip={t('newMenu.label')}
+				triggerClassName="button button-icon new-trigger"
+				trigger={<Plus size={ICON_SIZE} aria-hidden="true" />}
+				placement="below-end"
 				header={<p className="menu-header">{t('newMenu.target', { folder: targetName })}</p>}
 				items={items}
 			/>
