@@ -39,10 +39,15 @@ export type AlbumAccessInput = {
 
 const MS_PER_SECOND = 1000;
 
+// The page asks for fresh links before the signed ones run out; within this long of a counted
+// opening, asking again is the same visit and is not counted.
+export const ALBUM_ACCESS_QUIET_MS = 30 * 60 * 1000;
+
 export type OpenAlbum = {
 	// What the page shows before it opens; the same 404 for any link that does not work.
 	readonly describe: (token: string) => Promise<AlbumDescription>;
-	// Checks the password, counts the opening and signs a short link to each file outside the trash.
+	// Checks the password, counts the opening (once per ALBUM_ACCESS_QUIET_MS) and signs a short
+	// link to each file outside the trash.
 	readonly open: (input: AlbumAccessInput) => Promise<OpenedAlbum>;
 };
 
@@ -76,7 +81,7 @@ export function buildOpenAlbum({ albumLinks, views, passwords, signer }: OpenAlb
 			}
 		}
 
-		if (!(await albumLinks.recordAccess(album.linkId))) {
+		if ((await albumLinks.recordAccess(album.linkId, ALBUM_ACCESS_QUIET_MS)) === 'inactive') {
 			throw new NotFoundError('Album not found');
 		}
 

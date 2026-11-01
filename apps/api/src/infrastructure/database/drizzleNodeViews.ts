@@ -2,13 +2,22 @@ import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, lt, sql, type 
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
-import { IMAGE_TYPE_PREFIX, type DocumentSort, type NodeEventKind, type SharedSummary, type StorageTotals, type UserId } from '@archeion/shared';
+import {
+	collectionIdSchema,
+	IMAGE_TYPE_PREFIX,
+	type DocumentSort,
+	type NodeEventKind,
+	type SharedSummary,
+	type StorageTotals,
+	type UserId,
+} from '@archeion/shared';
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type {
 	ActivityEntry,
 	ActivitySortKey,
 	ActivityViewQuery,
+	AlbumOpenings,
 	CollectionItemsQuery,
 	ContentMatch,
 	ContentScope,
@@ -34,7 +43,7 @@ import { isVisible, nodeColumns } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { itemTypeIs, nameContains, sizeIn } from './nodeFilters';
 import { toDriveNode, toNodeId, type NodeRow } from './rowMapping';
-import { collectionItems, fileContents, fileFields, nodeEvents, nodes, shareLinks } from './schema';
+import { albumLinks, collectionItems, collections, fileContents, fileFields, nodeEvents, nodes, shareLinks } from './schema';
 
 type LocatedRow = NodeRow & {
 	readonly kindOrder: number;
@@ -98,6 +107,7 @@ export function createNodeViews(database: Database): NodeViews {
 	return {
 		listLinkOpenings,
 		listFilesReceived,
+		listAlbumOpenings,
 		listCollectionItems,
 		listDocuments,
 		listExpiringLinks,
@@ -403,6 +413,21 @@ export function createNodeViews(database: Database): NodeViews {
 			.limit(limit);
 
 		return rows.map((row) => ({ ...toUnsortedEntry(row), count: row.openings, lastAt: row.lastAt }));
+	}
+
+	async function listAlbumOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<AlbumOpenings>> {
+		const openings = sql<number>`sum(${albumLinks.accessCount})::int`;
+		const lastAt = sql<Date>`max(${albumLinks.lastAccessedAt})`.mapWith(albumLinks.lastAccessedAt);
+		const rows = await database
+			.select({ id: collections.id, name: collections.name, openings, lastAt })
+			.from(albumLinks)
+			.innerJoin(collections, eq(collections.id, albumLinks.collectionId))
+			.where(and(eq(collections.ownerId, ownerId), gt(albumLinks.lastAccessedAt, since)))
+			.groupBy(collections.id)
+			.orderBy(desc(lastAt))
+			.limit(limit);
+
+		return rows.map((row) => ({ collection: { id: collectionIdSchema.parse(row.id), name: row.name }, count: row.openings, lastAt: row.lastAt }));
 	}
 
 	async function listFilesReceived(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<FilesReceived>> {

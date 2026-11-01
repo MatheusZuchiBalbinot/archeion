@@ -78,7 +78,7 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 	async function handleDelete(request: FastifyRequest<CollectionRoute>, reply: FastifyReply): Promise<FastifyReply> {
 		const { id: ownerId } = getCurrentUser(request);
 
-		await options.manageCollections.remove({ ownerId, collectionId: request.params.collectionId });
+		await options.manageCollections.remove({ ownerId, collectionId: request.params.collectionId, requestId: request.id });
 
 		return reply.code(HTTP_NO_CONTENT).send();
 	}

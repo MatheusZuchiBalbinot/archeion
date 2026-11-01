@@ -4,11 +4,13 @@ import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
-import { shareTokenSchema } from '@archeion/shared';
+import { shareTokenSchema, type AlbumAccess } from '@archeion/shared';
 
 import { getPublicAlbum, openPublicAlbum } from '@/api/albumsApi';
+import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import StatusIntro from '@/components/ui/StatusIntro';
+import { renewalDelay } from '@/domain/albumRenewal';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNoReferrer } from '@/hooks/useNoReferrer';
 
@@ -34,9 +36,18 @@ export default function AlbumPage(): ReactElement {
 	const password = opening.status === 'open' ? opening.password : null;
 	const attempt = opening.status === 'open' ? opening.attempt : 0;
 	const isOpenRequested = album !== null && (!album.requiresPassword || opening.status === 'open');
-	// Opened once a visit: never asked again by itself, since every opening is counted.
+	// Opened once a visit, then asked again only before its signed links run out: the API counts that
+	// as the same opening.
 	const openKey = QUERY_KEYS.publicAlbumOpening(token, attempt);
-	const opened = useQuery({ queryKey: openKey, queryFn: () => openPublicAlbum(token, password), enabled: isOpenRequested, staleTime: Infinity });
+	const openQuery = {
+		queryKey: openKey,
+		queryFn: () => openPublicAlbum(token, password),
+		enabled: isOpenRequested,
+		staleTime: Infinity,
+		refetchInterval: renewalDelayOf,
+		refetchIntervalInBackground: true,
+	};
+	const opened = useQuery(openQuery);
 	const openResult = opened.data;
 	const isWrongPassword = openResult?.ok === false && openResult.error === 'share_password_invalid';
 	const isUnavailable = !isWellFormed || described.data?.ok === false || (openResult?.ok === false && !isWrongPassword);
@@ -87,4 +98,14 @@ export default function AlbumPage(): ReactElement {
 			{t('folders.loading')}
 		</p>
 	);
+}
+
+function renewalDelayOf(query: { readonly state: { readonly data?: ApiResult<AlbumAccess> } }): number | false {
+	const result = query.state.data;
+
+	if (result?.ok !== true) {
+		return false;
+	}
+
+	return renewalDelay(new Date(result.data.expiresAt), new Date());
 }

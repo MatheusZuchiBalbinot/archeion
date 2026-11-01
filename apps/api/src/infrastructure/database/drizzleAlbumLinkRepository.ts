@@ -2,13 +2,22 @@ import { and, count, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 
 import { albumLinkIdSchema, collectionIdSchema, userIdSchema, type AlbumLinkId, type CollectionId, type UserId } from '@archeion/shared';
 
-import type { AlbumLink, AlbumLinkRepository, AlbumLinkRevokeOutcome, NewAlbumLink, SharedAlbum } from '../../application/albums/albumLinkRepository';
+import type {
+	AlbumAccessOutcome,
+	AlbumLink,
+	AlbumLinkRepository,
+	AlbumLinkRevokeOutcome,
+	NewAlbumLink,
+	SharedAlbum,
+} from '../../application/albums/albumLinkRepository';
 import { ShareLinkLimitReachedError } from '../../domain/errors';
 import type { Database } from './database';
 import { albumLinks, collections } from './schema';
 
+const MS_PER_SECOND = 1000;
+
 // A link works until it expires or is revoked.
-const isActiveAlbumLink = and(isNull(albumLinks.revokedAt), gt(albumLinks.expiresAt, sql`now()`));
+export const isActiveAlbumLink = and(isNull(albumLinks.revokedAt), gt(albumLinks.expiresAt, sql`now()`));
 
 const linkColumns = {
 	id: albumLinks.id,
@@ -133,14 +142,23 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 		};
 	}
 
-	async function recordAccess(linkId: AlbumLinkId): Promise<boolean> {
-		const counted = await database
+	async function recordAccess(linkId: AlbumLinkId, quietMs: number): Promise<AlbumAccessOutcome> {
+		const isDue = sql`(${albumLinks.lastAccessedAt} is null or ${albumLinks.lastAccessedAt} < now() - make_interval(secs => ${quietMs / MS_PER_SECOND}))`;
+		const [row] = await database
 			.update(albumLinks)
-			.set({ accessCount: sql`${albumLinks.accessCount} + 1`, lastAccessedAt: sql`now()` })
+			.set({
+				accessCount: sql`${albumLinks.accessCount} + case when ${isDue} then 1 else 0 end`,
+				lastAccessedAt: sql`case when ${isDue} then now() else ${albumLinks.lastAccessedAt} end`,
+			})
 			.where(and(eq(albumLinks.id, linkId), isActiveAlbumLink))
-			.returning({ id: albumLinks.id });
+			// now() is the statement's own time, so only a counted opening carries it.
+			.returning({ isCounted: sql<boolean>`${albumLinks.lastAccessedAt} = now()` });
 
-		return counted.length > 0;
+		if (row === undefined) {
+			return 'inactive';
+		}
+
+		return row.isCounted ? 'counted' : 'quiet';
 	}
 }
 

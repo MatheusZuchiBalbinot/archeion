@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
 	API_PATHS,
+	collectionSchema,
+	createdAlbumLinkSchema,
 	createdShareLinkSchema,
 	createdUploadLinkSchema,
 	fillApiPath,
@@ -89,6 +91,20 @@ describe('notifications', () => {
 
 		expect(after.unreadCount).toBe(0);
 		expect(after.items.every((notice) => !notice.isUnread)).toBe(true);
+	});
+
+	it('tells of a collection opened as an album, and leads to the collection', async () => {
+		const collection = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json());
+		const created = await actions.send(ana, 'POST', fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId: collection.id }), {
+			expiresInSeconds: ONE_WEEK_SECONDS,
+		});
+		const { token } = createdAlbumLinkSchema.parse(created.json());
+
+		await publicPost(fillApiPath(API_PATHS.publicAlbumAccess, { token }), { password: null });
+
+		const list = await readNotifications(ana);
+
+		expect(list.items).toMatchObject([{ kind: 'albumOpened', collection: { id: collection.id, name: 'Viagem' }, count: 1, isUnread: true }]);
 	});
 
 	it('warns of a link that ends within a day, first, and keeps each person’s notices to themselves', async () => {

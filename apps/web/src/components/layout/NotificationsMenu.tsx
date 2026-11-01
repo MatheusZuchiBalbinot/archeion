@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
-import { Bell, CalendarClock, Inbox, SquareArrowOutUpRight } from 'lucide-react';
+import { Bell, CalendarClock, Images, Inbox, SquareArrowOutUpRight } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -9,7 +9,7 @@ import type { LocatedNode, NodeLocation, Notification } from '@archeion/shared';
 
 import { listNotifications, markNotificationsSeen } from '@/api/notificationsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { folderRoute, ROUTES } from '@/app/routes';
+import { collectionRoute, folderRoute, ROUTES } from '@/app/routes';
 import { useSpotlight } from '@/components/spotlight/spotlightContext';
 import Menu, { type MenuItem, type MenuPlacement } from '@/components/ui/Menu';
 import { useNow } from '@/hooks/useNow';
@@ -76,6 +76,13 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 					label: `${t('notifications.filesReceived', { folder: folderNameOf(notice.folder), count: notice.count })} · ${ago}`,
 					icon: Inbox,
 					onSelect: () => void navigate(routeOf(notice.folder)),
+				};
+			case 'albumOpened':
+				return {
+					key: `${notice.kind}:${notice.collection.id}`,
+					label: `${t('notifications.albumOpened', { name: notice.collection.name, count: notice.count })} · ${ago}`,
+					icon: Images,
+					onSelect: () => void navigate(collectionRoute(notice.collection.id)),
 				};
 			case 'linkExpiring':
 				return {

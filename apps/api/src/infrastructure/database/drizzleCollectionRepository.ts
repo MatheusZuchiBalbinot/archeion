@@ -2,12 +2,13 @@ import { and, asc, count, eq, isNotNull, sql } from 'drizzle-orm';
 
 import { collectionIdSchema, type CollectionId, type NodeId, type UserId } from '@archeion/shared';
 
-import type { CollectionRepository, CollectionView } from '../../application/collections/collectionRepository';
+import type { CollectionRepository, CollectionView, RemovedCollection } from '../../application/collections/collectionRepository';
 import { CollectionFullError, CollectionLimitReachedError } from '../../domain/errors';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
+import { isActiveAlbumLink } from './drizzleAlbumLinkRepository';
 import { isVisible } from './drizzleNodeRepository';
-import { collectionItems, collections, nodes, users } from './schema';
+import { albumLinks, collectionItems, collections, nodes, users } from './schema';
 
 // The items outside the trash: the joins keep only those, and count() skips the rows without one.
 const collectionColumns = {
@@ -72,13 +73,22 @@ export function createCollectionRepository(database: Database): CollectionReposi
 		return updated.length === 0 ? null : find(ownerId, collectionId);
 	}
 
-	async function remove(ownerId: UserId, collectionId: CollectionId): Promise<boolean> {
-		const removed = await database
-			.delete(collections)
-			.where(and(eq(collections.id, collectionId), eq(collections.ownerId, ownerId)))
-			.returning({ id: collections.id });
+	// The links go with the collection (CASCADE); the ones that still worked are counted first, in the
+	// same transaction, so their end can be told.
+	function remove(ownerId: UserId, collectionId: CollectionId): Promise<RemovedCollection | null> {
+		return database.transaction(async (transaction) => {
+			const [ended] = await transaction
+				.select({ total: count() })
+				.from(albumLinks)
+				.innerJoin(collections, eq(collections.id, albumLinks.collectionId))
+				.where(and(eq(albumLinks.collectionId, collectionId), eq(collections.ownerId, ownerId), isActiveAlbumLink));
+			const removed = await transaction
+				.delete(collections)
+				.where(and(eq(collections.id, collectionId), eq(collections.ownerId, ownerId)))
+				.returning({ id: collections.id });
 
-		return removed.length > 0;
+			return removed.length === 0 ? null : { endedAlbumLinks: ended?.total ?? 0 };
+		});
 	}
 
 	// The collection's row is held while it is checked and filled, so two adds at once cannot pass

@@ -92,6 +92,22 @@ describe('albums', () => {
 		expect(links.items).toMatchObject([{ hasPassword: false, accessCount: 1 }]);
 	});
 
+	it('gives fresh links when asked again within the same visit, counting the opening once', async () => {
+		const album = await albumOf('Praia', ['praia.png']);
+		const { token } = await shareAlbum(album.id);
+		const linksPath = fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId: album.id });
+
+		expect(albumAccessSchema.parse((await openAlbum(token)).json()).files).toHaveLength(1);
+		expect(albumAccessSchema.parse((await openAlbum(token)).json()).files).toHaveLength(1);
+		expect(albumLinkListSchema.parse((await actions.send(ana, 'GET', linksPath)).json()).items).toMatchObject([{ accessCount: 1 }]);
+
+		// Once the quiet stretch has passed, it is another opening.
+		await testApp.database.pool.query(`update album_links set last_accessed_at = now() - interval '1 hour'`);
+		await openAlbum(token);
+
+		expect(albumLinkListSchema.parse((await actions.send(ana, 'GET', linksPath)).json()).items).toMatchObject([{ accessCount: 2 }]);
+	});
+
 	it('asks for the password of a link that has one, and answers the same 404 for any link that does not work', async () => {
 		const album = await albumOf('Família', ['ceia.png']);
 		const { token, link } = await shareAlbum(album.id, 'segredo123');
@@ -119,6 +135,9 @@ describe('albums', () => {
 
 		await actions.send(ana, 'DELETE', fillApiPath(API_PATHS.collection, { collectionId: album.id }));
 
+		const audit = await testApp.database.pool.query(`select count(*)::int as total from audit_events where action = 'album_link_revoked'`);
+
 		expect((await describeAlbum(token)).statusCode).toBe(404);
+		expect(audit.rows[0]?.total).toBe(1);
 	});
 });

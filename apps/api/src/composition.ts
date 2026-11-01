@@ -150,7 +150,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		recordFileAccess: buildRecordFileAccess({ nodes, events }),
 		listNotifications: buildListNotifications({ views, state: notificationState }),
 		markNotificationsSeen: buildMarkNotificationsSeen(notificationState),
-		manageCollections: buildManageCollections(collections),
+		manageCollections: buildManageCollections({ collections, auditLog }),
 		listCollectionItems: buildListCollectionItems({ collections, views }),
 		manageAlbumLinks: buildManageAlbumLinks({ albumLinks, passwords, auditLog }),
 		openAlbum: buildOpenAlbum({ albumLinks, views, passwords, signer }),

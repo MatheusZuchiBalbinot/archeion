@@ -1,15 +1,23 @@
 import type { NodeLocation } from '@archeion/shared';
 
-import type { ExpiringLink, FilesReceived, LinkOpenings, LocatedEntry } from '../views/nodeViews';
+import type { AlbumOpenings, ExpiringLink, FilesReceived, LinkOpenings, LocatedEntry } from '../views/nodeViews';
 
 export type Notification =
 	| { readonly kind: 'linkOpened'; readonly item: LocatedEntry<null>; readonly count: number; readonly at: Date; readonly isUnread: boolean }
 	| { readonly kind: 'filesReceived'; readonly folder: NodeLocation; readonly count: number; readonly at: Date; readonly isUnread: boolean }
+	| {
+			readonly kind: 'albumOpened';
+			readonly collection: AlbumOpenings['collection'];
+			readonly count: number;
+			readonly at: Date;
+			readonly isUnread: boolean;
+	  }
 	| { readonly kind: 'linkExpiring'; readonly item: LocatedEntry<null>; readonly at: Date; readonly isUnread: boolean };
 
 export type NotificationSources = {
 	readonly openings: ReadonlyArray<LinkOpenings>;
 	readonly received: ReadonlyArray<FilesReceived>;
+	readonly albums: ReadonlyArray<AlbumOpenings>;
 	readonly expiring: ReadonlyArray<ExpiringLink>;
 	readonly seenAt: Date | null;
 };
@@ -27,7 +35,8 @@ export function buildNotifications(sources: NotificationSources): ReadonlyArray<
 	const expiring = sources.expiring.map((link) => expiringNotice(link, seenAt));
 	const openings = sources.openings.map((opened) => openingNotice(opened, seenAt));
 	const received = sources.received.map((batch) => receivedNotice(batch, seenAt));
-	const happened = [...openings, ...received].toSorted((left, right) => right.at.getTime() - left.at.getTime());
+	const albums = sources.albums.map((album) => albumNotice(album, seenAt));
+	const happened = [...openings, ...received, ...albums].toSorted((left, right) => right.at.getTime() - left.at.getTime());
 
 	return [...expiring, ...happened];
 }
@@ -44,6 +53,10 @@ function openingNotice(opened: LinkOpenings, seenAt: Date | null): Notification 
 
 function receivedNotice(batch: FilesReceived, seenAt: Date | null): Notification {
 	return { kind: 'filesReceived', folder: batch.folder, count: batch.count, at: batch.lastAt, isUnread: isNewSince(batch.lastAt, seenAt) };
+}
+
+function albumNotice(album: AlbumOpenings, seenAt: Date | null): Notification {
+	return { kind: 'albumOpened', collection: album.collection, count: album.count, at: album.lastAt, isUnread: isNewSince(album.lastAt, seenAt) };
 }
 
 function isNewSince(at: Date, seenAt: Date | null): boolean {

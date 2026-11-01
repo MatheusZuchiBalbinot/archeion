@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { collectionIdSchema } from './collections';
 import { locatedNodeSchema, nodeLocationSchema } from './views';
 
 export type Notification = z.infer<typeof notificationSchema>;
@@ -7,7 +8,8 @@ export type Notification = z.infer<typeof notificationSchema>;
 export type NotificationList = z.infer<typeof notificationListSchema>;
 
 // What the drive has to tell its owner: a file opened through its link (how many times lately), files
-// sent into a folder through an upload link, a link about to stop working. `at` is the last time it
+// sent into a folder through an upload link, a collection opened as an album (how many times its
+// recent links were opened), a link about to stop working. `at` is the last time it
 // happened, or when the link ends.
 export const notificationSchema = z.discriminatedUnion('kind', [
 	z.object({
@@ -20,6 +22,13 @@ export const notificationSchema = z.discriminatedUnion('kind', [
 	z.object({
 		kind: z.literal('filesReceived'),
 		folder: nodeLocationSchema,
+		count: z.number().int().positive(),
+		at: z.iso.datetime(),
+		isUnread: z.boolean(),
+	}),
+	z.object({
+		kind: z.literal('albumOpened'),
+		collection: z.object({ id: collectionIdSchema, name: z.string() }),
 		count: z.number().int().positive(),
 		at: z.iso.datetime(),
 		isUnread: z.boolean(),

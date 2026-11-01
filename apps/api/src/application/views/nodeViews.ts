@@ -106,6 +106,13 @@ export type FilesReceived = {
 	readonly lastAt: Date;
 };
 
+// a collection whose album links were opened since a date: the openings of those links, and the last;
+export type AlbumOpenings = {
+	readonly collection: { readonly id: CollectionId; readonly name: string };
+	readonly count: number;
+	readonly lastAt: Date;
+};
+
 // a file whose last working link ends before a date.
 export type ExpiringLink = LocatedEntry<null> & {
 	readonly expiresAt: Date;
@@ -167,6 +174,7 @@ export interface NodeViews {
 	// For the notifications, short lists without pagination, of items outside the trash:
 	listLinkOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<LinkOpenings>>;
 	listFilesReceived(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<FilesReceived>>;
+	listAlbumOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<AlbumOpenings>>;
 	listExpiringLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<ExpiringLink>>;
 	// For the storage page, each a short list without pagination:
 	// the largest files;

@@ -881,6 +881,8 @@
 		"linkOpened_other": "“{{name}}” was opened {{count}} times through its link",
 		"filesReceived_one": "{{count}} file arrived in {{folder}}",
 		"filesReceived_other": "{{count}} files arrived in {{folder}}",
+		"albumOpened_one": "The album “{{name}}” was opened",
+		"albumOpened_other": "The album “{{name}}” was opened {{count}} times",
 		"linkExpiring": "The link to “{{name}}” ends on {{when}}"
 	},
 	"activityPage": {

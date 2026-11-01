@@ -28,6 +28,8 @@ export type SharedAlbum = {
 
 export type AlbumLinkRevokeOutcome = 'revoked' | 'alreadyRevoked' | 'notFound';
 
+export type AlbumAccessOutcome = 'counted' | 'quiet' | 'inactive';
+
 export interface AlbumLinkRepository {
 	// Holds the collection's row while it counts and adds, so two at once cannot pass the limit.
 	// Null when the collection is not the owner's; throws past the limit of active links.
@@ -36,6 +38,7 @@ export interface AlbumLinkRepository {
 	listActive(ownerId: UserId, collectionId: CollectionId): Promise<ReadonlyArray<AlbumLink> | null>;
 	revoke(ownerId: UserId, linkId: AlbumLinkId): Promise<AlbumLinkRevokeOutcome>;
 	findShared(tokenHash: string): Promise<SharedAlbum | null>;
-	// Counts one opening, in the statement that checks the link still works: false when it ended meanwhile.
-	recordAccess(linkId: AlbumLinkId): Promise<boolean>;
+	// Counts one opening, unless one was counted less than `quietMs` ago, in the statement that checks
+	// the link still works: 'inactive' when it ended meanwhile.
+	recordAccess(linkId: AlbumLinkId, quietMs: number): Promise<AlbumAccessOutcome>;
 }

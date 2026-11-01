@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, type NotificationList } from '@archeion/shared';
+import { API_PATHS, collectionIdSchema, fillApiPath, type NotificationList } from '@archeion/shared';
 
 import { ROUTES } from '@/app/routes';
 import { file, okResponse } from '@/test/mockApi';
@@ -18,6 +18,19 @@ const NOTIFICATIONS: NotificationList = {
 		{ kind: 'linkOpened', item: { node: CONTRACT, location: IN_HOME, sharedUntil: null }, count: 3, at: new Date().toISOString(), isUnread: true },
 	],
 	unreadCount: 2,
+};
+const COLLECTION_ID = '01900000-0000-7000-8000-0000000000c1';
+const ALBUM_NOTICE: NotificationList = {
+	items: [
+		{
+			kind: 'albumOpened',
+			collection: { id: collectionIdSchema.parse(COLLECTION_ID), name: 'Viagem' },
+			count: 4,
+			at: new Date().toISOString(),
+			isUnread: false,
+		},
+	],
+	unreadCount: 0,
 };
 
 describe('NotificationsMenu', () => {
@@ -53,5 +66,35 @@ describe('NotificationsMenu', () => {
 		);
 
 		expect(await screen.findByRole('heading', { level: 1, name: 'Casa' })).toBeDefined();
+	});
+
+	it('leads from an album opened to its collection', async () => {
+		const collection = { id: COLLECTION_ID, name: 'Viagem', itemCount: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+		const routes = {
+			[`GET ${API_PATHS.notifications}`]: () => okResponse(ALBUM_NOTICE),
+			[`POST ${API_PATHS.notificationsSeen}`]: () => ({ status: 204, body: null }),
+			[`GET ${API_PATHS.collections}`]: () => okResponse({ items: [collection] }),
+			[`GET ${fillApiPath(API_PATHS.collectionItems, { collectionId: COLLECTION_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+		};
+
+		mockDrive({ extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const [bell] = await screen.findAllByRole('button', { name: i18n.t('notifications.label') });
+
+		if (bell === undefined) {
+			throw new Error('No bell');
+		}
+
+		await user.click(bell);
+
+		const panel = document.getElementById(bell.getAttribute('aria-controls') ?? '');
+
+		await user.click(
+			within(panel as HTMLElement).getByRole('button', { name: new RegExp(i18n.t('notifications.albumOpened', { name: 'Viagem', count: 4 })) }),
+		);
+
+		expect(await screen.findByRole('heading', { level: 1, name: 'Viagem' })).toBeDefined();
 	});
 });

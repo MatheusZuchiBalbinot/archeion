@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nodeIdSchema, userIdSchema } from '@archeion/shared';
+import { collectionIdSchema, nodeIdSchema, userIdSchema } from '@archeion/shared';
 
 import { storageKeySchema } from '../../domain/files/storageKey';
 import type { StoredFile } from '../../domain/nodes/node';
@@ -9,6 +9,7 @@ import { buildNotifications, EXPIRING_NOTICE_MS, type NotificationSources } from
 
 const HOUR_MS = 60 * 60 * 1000;
 const SEEN_AT = new Date('2026-10-30T12:00:00.000Z');
+const COLLECTION_ID = collectionIdSchema.parse('01900000-0000-7000-8000-0000000000c1');
 const HOME = { id: nodeIdSchema.parse('01900000-0000-7000-8000-000000000003'), name: 'Casa', isRoot: false };
 
 function located(tag: number): LocatedEntry<null> {
@@ -36,6 +37,7 @@ describe('buildNotifications', () => {
 		const sources: NotificationSources = {
 			openings: [{ ...located(1), count: 3, lastAt: older }],
 			received: [{ folder: HOME, count: 2, lastAt: newer }],
+			albums: [{ collection: { id: COLLECTION_ID, name: 'Viagem' }, count: 4, lastAt: SEEN_AT }],
 			expiring: [{ ...located(2), expiresAt: new Date(SEEN_AT.getTime() + EXPIRING_NOTICE_MS + HOUR_MS) }],
 			seenAt: SEEN_AT,
 		};
@@ -44,6 +46,7 @@ describe('buildNotifications', () => {
 		expect(notifications.map((notice) => [notice.kind, notice.isUnread])).toEqual([
 			['linkExpiring', true],
 			['filesReceived', true],
+			['albumOpened', false],
 			['linkOpened', false],
 		]);
 	});
@@ -52,6 +55,7 @@ describe('buildNotifications', () => {
 		const sources: NotificationSources = {
 			openings: [],
 			received: [],
+			albums: [],
 			expiring: [{ ...located(2), expiresAt: new Date(SEEN_AT.getTime() + HOUR_MS) }],
 			seenAt: SEEN_AT,
 		};
@@ -61,7 +65,13 @@ describe('buildNotifications', () => {
 	});
 
 	it('takes everything as new before the first look', () => {
-		const sources: NotificationSources = { openings: [{ ...located(1), count: 1, lastAt: SEEN_AT }], received: [], expiring: [], seenAt: null };
+		const sources: NotificationSources = {
+			openings: [{ ...located(1), count: 1, lastAt: SEEN_AT }],
+			received: [],
+			albums: [],
+			expiring: [],
+			seenAt: null,
+		};
 		const notifications = buildNotifications(sources);
 
 		expect(notifications[0]?.isUnread).toBe(true);

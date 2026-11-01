@@ -9,6 +9,10 @@ export type CollectionView = {
 	readonly updatedAt: Date;
 };
 
+export type RemovedCollection = {
+	readonly endedAlbumLinks: number;
+};
+
 export interface CollectionRepository {
 	// By name.
 	list(ownerId: UserId): Promise<ReadonlyArray<CollectionView>>;
@@ -17,8 +21,8 @@ export interface CollectionRepository {
 	// Under the owner's lock, so two at once cannot pass the limit together; throws past it.
 	create(ownerId: UserId, name: string, maxCollections: number): Promise<CollectionView>;
 	rename(ownerId: UserId, collectionId: CollectionId, name: string): Promise<CollectionView | null>;
-	// False when there was no such collection of the owner.
-	remove(ownerId: UserId, collectionId: CollectionId): Promise<boolean>;
+	// How many album links that still worked it ended, or null when there was no such collection of the owner.
+	remove(ownerId: UserId, collectionId: CollectionId): Promise<RemovedCollection | null>;
 	// Null when the collection, or the item (outside the trash), is not the owner's. Adding one
 	// already there changes nothing; throws past the item limit.
 	addItem(ownerId: UserId, collectionId: CollectionId, nodeId: NodeId, maxItems: number): Promise<CollectionView | null>;
