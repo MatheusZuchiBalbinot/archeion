@@ -195,7 +195,7 @@
 	border: 1px solid var(--border-control);
 	border-radius: var(--radius-md);
 	background: var(--surface-2);
-	box-shadow: 0 1px 2px oklch(0 0 0 / 8%);
+	box-shadow: var(--shadow-control);
 	color: var(--muted);
 	transition: border-color var(--duration-fast) var(--ease-out);
 }
@@ -986,8 +986,8 @@ mark {
 	left: 0;
 	display: grid;
 	padding: 1.75rem 0.625rem 0.5rem;
-	background: linear-gradient(transparent, oklch(0 0 0 / 70%));
-	color: #fff;
+	background: linear-gradient(transparent, var(--photo-scrim));
+	color: var(--on-photo);
 	font-size: var(--text-xs);
 	opacity: 0;
 	pointer-events: none;
@@ -1014,8 +1014,8 @@ mark {
 }
 
 .photo-details .button-icon {
-	background: oklch(0 0 0 / 55%);
-	color: #fff;
+	background: var(--photo-chip);
+	color: var(--on-photo);
 }
 
 .photo-item:hover .photo-caption,

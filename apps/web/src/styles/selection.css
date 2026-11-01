@@ -14,7 +14,7 @@
 	position: absolute;
 	top: 0.625rem;
 	left: 0.625rem;
-	z-index: 1;
+	z-index: var(--z-raised);
 	opacity: 0;
 	transition: opacity var(--duration-fast) var(--ease-out);
 }
@@ -48,7 +48,7 @@
    upload just finished glows and fades back, so the eye finds it. It lasts as long as the
    provider keeps it lit (`LIT_MS` in SpotlightProvider); the end of each fade is the item's own look. */
 .node-table tr[data-spotlight] > * {
-	animation: spotlight-row 2.4s var(--ease-out);
+	animation: spotlight-row var(--duration-spotlight) var(--ease-out);
 }
 
 .node-table tr[data-spotlight] {
@@ -62,7 +62,7 @@
 }
 
 .tile[data-spotlight] {
-	animation: spotlight-ring 2.4s var(--ease-out);
+	animation: spotlight-ring var(--duration-spotlight) var(--ease-out);
 }
 
 @keyframes spotlight-row {
@@ -101,7 +101,7 @@
 	position: fixed;
 	bottom: calc(1.25rem + var(--upload-dock-space, 0px));
 	left: calc((100vw + var(--sidebar-width)) / 2);
-	z-index: 40;
+	z-index: var(--z-overlay);
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;

@@ -4,7 +4,7 @@
 	position: fixed;
 	right: 1.25rem;
 	bottom: calc(1.25rem + var(--upload-dock-space, 0px));
-	z-index: 50;
+	z-index: var(--z-toast);
 	display: grid;
 	gap: 0.625rem;
 	width: min(23.75rem, calc(100vw - 2rem));

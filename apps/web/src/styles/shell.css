@@ -543,7 +543,7 @@
 	padding: 0 0.3125rem;
 	border: 0;
 	border-radius: var(--radius-sm);
-	background: oklch(0 0 0 / 14%);
+	background: var(--on-primary-wash);
 	color: var(--primary-fg);
 	font-family: var(--font-sans);
 	font-size: var(--text-2xs);
@@ -557,7 +557,7 @@
 .new-trigger-chevron {
 	box-sizing: content-box;
 	padding-left: 0.4375rem;
-	border-left: 1px solid oklch(0 0 0 / 18%);
+	border-left: 1px solid var(--on-primary-line);
 	color: var(--primary-fg);
 }
 
@@ -784,7 +784,7 @@
 	.mobile-bar {
 		position: sticky;
 		top: 0;
-		z-index: 30;
+		z-index: var(--z-bar);
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -802,7 +802,7 @@
 	   hidden (visibility), so it is out of the Tab order and of what screen readers read; it goes
 	   only once it has slid away. Under the menus it opens, which float above it. */
 	.shell[data-layout='app'] .app-sidebar {
-		z-index: 48;
+		z-index: var(--z-drawer);
 		width: min(18rem, 86vw);
 		box-shadow: var(--shadow-modal);
 		visibility: hidden;
@@ -833,7 +833,7 @@
 	.nav-backdrop {
 		position: fixed;
 		inset: 0;
-		z-index: 47;
+		z-index: var(--z-backdrop);
 		display: block;
 		background: var(--overlay);
 		animation: nav-backdrop-in var(--duration-base) var(--ease-out);

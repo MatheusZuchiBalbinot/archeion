@@ -4,7 +4,7 @@
 	position: fixed;
 	right: 1.25rem;
 	bottom: 1.25rem;
-	z-index: 45;
+	z-index: var(--z-dock);
 	display: grid;
 	width: min(24rem, calc(100vw - 2rem));
 	max-height: min(28rem, 60svh);
@@ -135,7 +135,7 @@ progress::-moz-progress-bar {
 	content: '';
 	position: absolute;
 	inset: -0.5rem;
-	z-index: 10;
+	z-index: var(--z-drop);
 	border: 2px dashed var(--primary);
 	border-radius: var(--radius-xl);
 	background: color-mix(in oklch, var(--primary) 8%, transparent);
