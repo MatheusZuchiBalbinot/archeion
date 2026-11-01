@@ -15,13 +15,15 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import DocumentFilterBar, { type DocumentFilterInput } from './components/DocumentFilterBar';
 import DocumentTable from './components/DocumentTable';
 import { useDocuments } from './hooks/useDocuments';
+import { useReadAllDocuments, type ReadAllState } from './hooks/useReadAllDocuments';
 
 const TYPING_DELAY_MS = 400;
 const NO_FILTERS: DocumentFilterInput = { sort: 'date', kind: null, month: '', minAmount: '' };
 
 /**
  * The documents whose fields were read, as a table to filter and sort: "bills of October over
- * 500". Fields are read from a file's details panel, on request.
+ * 500". Fields are read from a file's details panel, or for every file that looks like a document
+ * at once, on request.
  */
 export default function DocumentsPage(): ReactElement {
 	const { t } = useTranslation();
@@ -38,6 +40,8 @@ export default function DocumentsPage(): ReactElement {
 	const documents = useDocuments(filters);
 	const nodes = documents.status === 'ready' ? documents.entries.map((entry) => entry.item.node) : [];
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: () => undefined, items: nodes });
+	const readAll = useReadAllDocuments();
+	const isReading = readAll.state.status === 'reading';
 
 	useDocumentTitle(t('documents.title'));
 
@@ -51,6 +55,13 @@ export default function DocumentsPage(): ReactElement {
 					</h1>
 					<p className="page-desc">{t('documents.description')}</p>
 				</div>
+				{(readAll.pending > 0 || isReading) && (
+					<div className="page-actions">
+						<BusyButton className="button" isBusy={isReading} onClick={() => void readAll.start()}>
+							<ReadAllLabel state={readAll.state} pending={readAll.pending} />
+						</BusyButton>
+					</div>
+				)}
 			</div>
 			<DocumentFilterBar input={input} onChange={setInput} />
 			{documents.status === 'loading' && <LoadingRows />}
@@ -80,4 +91,14 @@ export default function DocumentsPage(): ReactElement {
 			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
 		</>
 	);
+}
+
+function ReadAllLabel({ state, pending }: { readonly state: ReadAllState; readonly pending: number }): ReactElement {
+	const { t } = useTranslation();
+
+	if (state.status === 'reading') {
+		return <span role="status">{t('documents.readAll.reading', { done: state.done, total: state.done + state.remaining })}</span>;
+	}
+
+	return <>{t('documents.readAll.start', { count: pending })}</>;
 }

@@ -13,6 +13,7 @@ import type { SignOut, SignOutEverywhere } from '../../application/auth/signOut'
 import type { ListCollectionItems } from '../../application/collections/listCollectionItems';
 import type { ManageCollections } from '../../application/collections/manageCollections';
 import type { ListDocuments } from '../../application/documents/listDocuments';
+import type { ReadDocumentBatch } from '../../application/documents/readDocumentBatch';
 import type { ReadFileFields } from '../../application/documents/readFileFields';
 import type { CompleteUpload } from '../../application/files/completeUpload';
 import type { GetDownloadUrl } from '../../application/files/getDownloadUrl';
@@ -77,6 +78,7 @@ export type AppServices = {
 	readonly manageAlbumLinks: ManageAlbumLinks;
 	readonly openAlbum: OpenAlbum;
 	readonly readFileFields: ReadFileFields;
+	readonly readDocumentBatch: ReadDocumentBatch;
 	readonly listDocuments: ListDocuments;
 	readonly rewindFolder: RewindFolder;
 	readonly markNotificationsSeen: MarkNotificationsSeen;

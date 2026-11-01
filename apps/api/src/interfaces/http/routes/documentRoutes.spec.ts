@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, documentPageSchema, fileFieldsResponseSchema, fileFieldsSchema, fillApiPath, type DocumentPage } from '@archeion/shared';
+import {
+	API_PATHS,
+	documentBatchSchema,
+	documentPageSchema,
+	documentsPendingSchema,
+	fileFieldsResponseSchema,
+	fileFieldsSchema,
+	fillApiPath,
+	type DocumentPage,
+} from '@archeion/shared';
 
 import type { AssistantModel } from '../../../application/assistant/assistantModel';
 import { buildStartupTasks } from '../../../composition';
@@ -81,6 +90,26 @@ describe('document fields', () => {
 		expect(secondPage.items.map((entry) => entry.item.node.name)).toEqual(['luz.txt']);
 		// A cursor of one order is no good for the other.
 		expect((await actions.send(ana, 'GET', `${API_PATHS.documents}?sort=date&cursor=${firstPage.nextCursor ?? ''}`)).statusCode).toBe(400);
+	});
+
+	it('reads the files that look like documents a batch at a time, leaving the others and the ones the model could not read', async () => {
+		const ana = await start();
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'luz.txt', BILL_TEXT);
+		await actions.uploadFile(ana, ana.rootFolderId, 'aluguel.txt', RENT_TEXT);
+		await actions.uploadFile(ana, ana.rootFolderId, 'mercado.txt', new TextEncoder().encode('Lista: arroz, feijão, café\n'));
+		await actions.uploadFile(ana, ana.rootFolderId, 'boleto.txt', new TextEncoder().encode('Boleto ilegível\n'));
+		await indexAll();
+
+		const pending = await actions.send(ana, 'GET', API_PATHS.documentsPending);
+
+		// The shopping list has none of a document's words.
+		expect(documentsPendingSchema.parse(pending.json())).toEqual({ count: 3 });
+
+		const batch = documentBatchSchema.parse((await actions.send(ana, 'POST', API_PATHS.documentsRead)).json());
+
+		expect(batch).toEqual({ read: 2, failed: 1, remaining: 1 });
+		expect((await listDocuments(ana)).items.map((entry) => entry.item.node.name).toSorted()).toEqual(['aluguel.txt', 'luz.txt']);
 	});
 
 	it('says when there is no text to read, keeps fields to their owner, and drops them with a new version', async () => {

@@ -60,3 +60,17 @@ export const documentQuerySchema = pageQuerySchema.extend({
 export const documentEntrySchema = z.object({ item: locatedNodeSchema, fields: fileFieldsSchema });
 
 export const documentPageSchema = z.object({ items: z.array(documentEntrySchema), nextCursor: z.string().nullable() });
+
+export type DocumentsPending = z.infer<typeof documentsPendingSchema>;
+
+export type DocumentBatch = z.infer<typeof documentBatchSchema>;
+
+// The files that read like documents and have no fields read yet.
+export const documentsPendingSchema = z.object({ count: z.number().int().nonnegative() });
+
+// One batch read: how many got their fields, how many the model could not read, how many are left.
+export const documentBatchSchema = z.object({
+	read: z.number().int().nonnegative(),
+	failed: z.number().int().nonnegative(),
+	remaining: z.number().int().nonnegative(),
+});

@@ -1,12 +1,16 @@
 import {
 	API_PATHS,
+	documentBatchSchema,
 	documentPageSchema,
+	documentsPendingSchema,
 	fileFieldsResponseSchema,
 	fileFieldsSchema,
 	fillApiPath,
+	type DocumentBatch,
 	type DocumentKind,
 	type DocumentPage,
 	type DocumentSort,
+	type DocumentsPending,
 	type FileFields,
 	type FileFieldsResponse,
 } from '@archeion/shared';
@@ -28,6 +32,16 @@ export function getFileFields(fileId: string): Promise<ApiResult<FileFieldsRespo
 // The model reads the fields now: a paid call, made only when the person asks.
 export function extractFileFields(fileId: string): Promise<ApiResult<FileFields>> {
 	return requestJson({ method: 'POST', path: fillApiPath(API_PATHS.fileFields, { fileId }), schema: fileFieldsSchema });
+}
+
+// The files that read like documents and have no fields read yet.
+export function getPendingDocuments(): Promise<ApiResult<DocumentsPending>> {
+	return getJson(API_PATHS.documentsPending, documentsPendingSchema);
+}
+
+// The model reads the next few of them: paid calls, made only when the person asks.
+export function readDocumentBatch(): Promise<ApiResult<DocumentBatch>> {
+	return requestJson({ method: 'POST', path: API_PATHS.documentsRead, schema: documentBatchSchema });
 }
 
 export function listDocuments(filters: DocumentFilters, cursor: string | null): Promise<ApiResult<DocumentPage>> {

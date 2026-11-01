@@ -1,12 +1,17 @@
-import { and, eq } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, notExists, or, sql } from 'drizzle-orm';
 
 import { documentKindSchema, type NodeId, type UserId } from '@archeion/shared';
 
 import type { ExtractedFields } from '../../application/documents/extractedFields';
-import type { FileFieldsRepository, StoredFields } from '../../application/documents/fileFieldsRepository';
+import type { FileFieldsRepository, StoredFields, UnreadDocuments } from '../../application/documents/fileFieldsRepository';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { Database } from './database';
-import { fileFields, nodes } from './schema';
+import { isVisible } from './drizzleNodeRepository';
+import { toNodeId } from './rowMapping';
+import { fileContents, fileFields, nodes } from './schema';
+
+// A document says what it is near its start; scanning further only costs time.
+const HINT_SCAN_CHARACTERS = 4000;
 
 export const fieldsColumns = {
 	documentKind: fileFields.documentKind,
@@ -32,7 +37,7 @@ export type FieldsRow = {
 export const isCurrentFields = and(eq(fileFields.nodeId, nodes.id), eq(fileFields.storageKey, nodes.storageKey));
 
 export function createFileFieldsRepository(database: Database): FileFieldsRepository {
-	return { save, findCurrent };
+	return { save, findCurrent, listUnread };
 
 	async function save(file: StoredFile, fields: ExtractedFields): Promise<StoredFields> {
 		const values = { nodeId: file.id, ownerId: file.ownerId, storageKey: file.storageKey, ...fields };
@@ -54,6 +59,33 @@ export function createFileFieldsRepository(database: Database): FileFieldsReposi
 			.where(and(eq(fileFields.nodeId, fileId), eq(fileFields.ownerId, ownerId)));
 
 		return row === undefined ? null : toStoredFields(row);
+	}
+
+	async function listUnread(ownerId: UserId, hints: ReadonlyArray<string>, limit: number): Promise<UnreadDocuments> {
+		const hasHint = or(...hints.map((hint) => ilike(sql`left(${fileContents.text}, ${HINT_SCAN_CHARACTERS})`, `%${hint}%`)));
+		const isUnread = and(
+			eq(nodes.ownerId, ownerId),
+			isVisible,
+			eq(fileContents.status, 'ready'),
+			hasHint,
+			notExists(database.select({ id: fileFields.nodeId }).from(fileFields).where(isCurrentFields)),
+		);
+
+		// A new builder each time: Drizzle's builders change in place, and the list's limit would cut the count.
+		function candidates() {
+			return database
+				.select({ id: nodes.id })
+				.from(nodes)
+				.innerJoin(fileContents, and(eq(fileContents.nodeId, nodes.id), eq(fileContents.storageKey, nodes.storageKey)))
+				.where(isUnread);
+		}
+
+		const [rows, [counted]] = await Promise.all([
+			candidates().orderBy(desc(nodes.updatedAt), desc(nodes.id)).limit(limit),
+			database.select({ total: count() }).from(candidates().as('candidates')),
+		]);
+
+		return { fileIds: rows.map((row) => toNodeId(row.id)), total: counted?.total ?? 0 };
 	}
 }
 

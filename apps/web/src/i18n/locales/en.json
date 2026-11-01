@@ -798,6 +798,15 @@
 			"read": "Read data with AI",
 			"readAgain": "Read again",
 			"failed": "The data could not be read now. Try again."
+		},
+		"readAll": {
+			"start_one": "Read {{count}} document",
+			"start_other": "Read {{count}} documents",
+			"reading": "Reading… {{done}} of {{total}}",
+			"done_zero": "No new document was read.",
+			"done_one": "{{count}} document read.",
+			"done_other": "{{count}} documents read.",
+			"failed": "The documents could not be read right now."
 		}
 	},
 	"albums": {

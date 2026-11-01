@@ -51,6 +51,8 @@ export const API_PATHS = {
 	storageInsights: '/api/me/storage',
 	activity: '/api/activity',
 	documents: '/api/documents',
+	documentsPending: '/api/documents/pending',
+	documentsRead: '/api/documents/read',
 	notifications: '/api/notifications',
 	notificationsSeen: '/api/notifications/seen',
 	photos: '/api/photos',

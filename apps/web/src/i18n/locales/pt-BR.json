@@ -798,6 +798,15 @@
 			"read": "Ler dados com IA",
 			"readAgain": "Ler de novo",
 			"failed": "Não foi possível ler os dados agora. Tente de novo."
+		},
+		"readAll": {
+			"start_one": "Ler {{count}} documento",
+			"start_other": "Ler {{count}} documentos",
+			"reading": "Lendo… {{done}} de {{total}}",
+			"done_zero": "Nenhum documento novo foi lido.",
+			"done_one": "{{count}} documento lido.",
+			"done_other": "{{count}} documentos lidos.",
+			"failed": "Não deu para ler os documentos agora."
 		}
 	},
 	"albums": {

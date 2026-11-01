@@ -18,6 +18,7 @@ import { buildListCollectionItems } from './application/collections/listCollecti
 import { buildManageCollections } from './application/collections/manageCollections';
 import { buildIndexUnreadContents, type IndexUnreadContents } from './application/contents/indexUnreadContents';
 import { buildListDocuments } from './application/documents/listDocuments';
+import { buildReadDocumentBatch } from './application/documents/readDocumentBatch';
 import { buildReadFileFields } from './application/documents/readFileFields';
 import { buildCompleteUpload } from './application/files/completeUpload';
 import type { DownloadUrlSigner } from './application/files/downloadUrlSigner';
@@ -139,7 +140,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
-	const services: Omit<AppServices, 'respondToAssistant' | 'summarizeNode' | 'readFileFields' | 'rewindFolder'> = {
+	const services: Omit<AppServices, 'respondToAssistant' | 'summarizeNode' | 'readFileFields' | 'readDocumentBatch' | 'rewindFolder'> = {
 		checkDatabase: () => isDatabaseReachable(pool),
 		identityProvider,
 		completeSignIn: buildCompleteSignIn(signInDependencies),
@@ -208,12 +209,15 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	// The assistant reads through the same use cases as the pages, so the same owner filter applies.
 	const assistantReads = { ...services, nodes, contents, rewindFolder };
 	const metered = { model: assistantModel, usage: createAiUsage(database) };
+	const fileFields = createFileFieldsRepository(database);
+	const readFileFields = buildReadFileFields({ nodes, contents, fields: fileFields, metered });
 
 	return {
 		...services,
 		respondToAssistant: buildRespondToAssistant({ metered, reads: assistantReads }),
 		summarizeNode: buildSummarizeNode({ nodes, contents, metered, summaries: createSummaryCache(database) }),
-		readFileFields: buildReadFileFields({ nodes, contents, fields: createFileFieldsRepository(database), metered }),
+		readFileFields,
+		readDocumentBatch: buildReadDocumentBatch({ fields: fileFields, readFileFields }),
 		rewindFolder,
 	};
 }

@@ -7,7 +7,7 @@ import { API_PATHS, documentPageSchema } from '@archeion/shared';
 
 import { ROUTES } from '@/app/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { ANA, file, mockApi, okResponse, type MockApi, type MockRequest, type MockResponse } from '@/test/mockApi';
+import { ANA, errorResponse, file, mockApi, okResponse, type MockApi, type MockRequest, type MockResponse } from '@/test/mockApi';
 import { HOME } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
@@ -84,5 +84,43 @@ describe('DocumentsPage', () => {
 
 		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('minAmountCents')).toBe('500000'));
 		expect(await screen.findByText(i18n.t('documents.emptyFiltered'))).toBeDefined();
+	});
+
+	it('reads every file that looks like a document at once, batch after batch, then says how many', async () => {
+		const batches = [
+			{ read: 3, failed: 0, remaining: 2 },
+			{ read: 2, failed: 0, remaining: 0 },
+		];
+		const api = mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.documents}`]: answer,
+			[`GET ${API_PATHS.documentsPending}`]: () => okResponse({ count: 5 }),
+			[`POST ${API_PATHS.documentsRead}`]: () => okResponse(batches.shift() ?? { read: 0, failed: 0, remaining: 0 }),
+		});
+
+		renderRoute(ROUTES.documents);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('documents.readAll.start', { count: 5 }) }));
+
+		expect(await screen.findByText(i18n.t('documents.readAll.done', { count: 5 }))).toBeDefined();
+		expect(api.requests.filter((request) => request.path === API_PATHS.documentsRead)).toHaveLength(2);
+	});
+
+	it('stops reading when the requests of the day run out, and says so', async () => {
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.documents}`]: answer,
+			[`GET ${API_PATHS.documentsPending}`]: () => okResponse({ count: 4 }),
+			[`POST ${API_PATHS.documentsRead}`]: () => errorResponse(429, 'ai_quota_reached'),
+		});
+
+		renderRoute(ROUTES.documents);
+
+		await userEvent.setup().click(await screen.findByRole('button', { name: i18n.t('documents.readAll.start', { count: 4 }) }));
+
+		expect(await screen.findByText(i18n.t('assistant.errors.quotaReached'))).toBeDefined();
+		expect(screen.queryByText(i18n.t('documents.readAll.done', { count: 0 }))).toBeNull();
 	});
 });

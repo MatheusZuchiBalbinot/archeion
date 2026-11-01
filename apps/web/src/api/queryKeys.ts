@@ -35,6 +35,8 @@ export const QUERY_KEYS = {
 	collections: ['folders', 'collections'],
 	// Under `folders`: a new version leaves a file's fields stale, a trashed file leaves the list.
 	fileFields: (fileId: string) => ['folders', 'fileFields', fileId] as const,
+	// Under the documents, so reading them refreshes the count too.
+	documentsPending: ['folders', 'documents', 'pending'],
 	documents: (filters: DocumentFilters) => ['folders', 'documents', filters.sort, filters.kind, filters.month, filters.minAmountCents] as const,
 	collectionItems: (collectionId: string) => ['folders', 'collections', collectionId, 'items'] as const,
 	// Under `folders`: a folder sent to the trash takes its rules off the list.
