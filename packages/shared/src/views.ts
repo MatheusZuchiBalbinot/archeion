@@ -170,6 +170,12 @@ export const contentMatchSchema = z.object({ item: locatedNodeSchema, snippet: z
 // The best matches only, a short list: refining the words beats paging through text matches.
 export const contentSearchResultSchema = z.object({ items: z.array(contentMatchSchema) });
 
+export type SimilarNames = z.infer<typeof similarNamesSchema>;
+
+// Names close to the search without containing it (a typo, a missing accent), closest first: what
+// the name search could not find.
+export const similarNamesSchema = z.object({ items: z.array(locatedNodeSchema) });
+
 export type PhotoDto = z.infer<typeof photoSchema>;
 
 export type PhotoPage = z.infer<typeof photoPageSchema>;

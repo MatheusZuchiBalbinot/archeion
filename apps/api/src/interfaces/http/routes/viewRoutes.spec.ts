@@ -9,6 +9,7 @@ import {
 	nodeActivitySchema,
 	nodeSchema,
 	sharedSummarySchema,
+	similarNamesSchema,
 	storageInsightsSchema,
 	trashedNodeResponseSchema,
 	type LocatedNodePage,
@@ -160,6 +161,25 @@ describe('views across folders', () => {
 	});
 
 	describe('search', () => {
+		it('offers the names close to a search that missed them, a typo or an accent away, and only those', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+
+			await actions.uploadFile(ana, ana.rootFolderId, 'relatório anual.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, ana.rootFolderId, 'relatorio-final.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(bruno, bruno.rootFolderId, 'relatório do bruno.pdf', SAMPLE_FILES.pdf);
+
+			const response = await actions.send(ana, 'GET', `${API_PATHS.searchSimilar}?q=${encodeURIComponent('relatorio')}`);
+			const similar = similarNamesSchema.parse(response.json());
+
+			// The name with the text itself is already among the results: it is not offered again.
+			expect(similar.items.map((item) => item.node.name)).toEqual(['relatório anual.pdf']);
+
+			const typo = await actions.send(ana, 'GET', `${API_PATHS.searchSimilar}?q=${encodeURIComponent('contarto')}`);
+
+			expect(similarNamesSchema.parse(typo.json()).items.map((item) => item.node.name)).toEqual(['contrato.pdf']);
+		});
+
 		it('finds folders and files by part of the name, ignoring case, in any folder', async () => {
 			const home = await actions.createFolder(ana, ana.rootFolderId, 'Contratos');
 

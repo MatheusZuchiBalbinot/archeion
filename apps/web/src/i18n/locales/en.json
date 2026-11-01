@@ -384,7 +384,8 @@
 			"anySize": "Any size"
 		},
 		"contentTitle_one": "Found inside {{count}} file",
-		"contentTitle_other": "Found inside {{count}} files"
+		"contentTitle_other": "Found inside {{count}} files",
+		"similarTitle": "Perhaps you meant"
 	},
 	"recent": {
 		"title": "Recent",

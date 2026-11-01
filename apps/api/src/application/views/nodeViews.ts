@@ -171,6 +171,8 @@ export interface NodeViews {
 	listActivity(query: ActivityViewQuery): Promise<ReadonlyArray<ActivityEntry>>;
 	// Files whose read text matches, best match first; only text read from their current content.
 	searchContent(query: ContentSearchQuery): Promise<ReadonlyArray<ContentMatch>>;
+	// Names close to the text without containing it, closest first.
+	searchSimilarNames(ownerId: UserId, text: string, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;
 	// For the notifications, short lists without pagination, of items outside the trash:
 	listLinkOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<LinkOpenings>>;
 	listFilesReceived(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<FilesReceived>>;

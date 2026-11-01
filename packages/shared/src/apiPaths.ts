@@ -24,6 +24,7 @@ export const API_PATHS = {
 	sharedSummary: '/api/shared/summary',
 	search: '/api/search',
 	searchContent: '/api/search/content',
+	searchSimilar: '/api/search/similar',
 	trash: '/api/trash',
 	trashRestore: '/api/trash/restore',
 	trashEmpty: '/api/trash/empty',

@@ -45,6 +45,7 @@ export const QUERY_KEYS = {
 	versions: (fileId: string) => ['folders', 'versions', fileId] as const,
 	search: (text: string, filters: SearchKeyFilters) => ['folders', 'search', text, filters.type, filters.modified, filters.size] as const,
 	contentSearch: (text: string) => ['folders', 'contentSearch', text] as const,
+	similarNames: (text: string) => ['folders', 'similarNames', text] as const,
 	folderChildren: (folderId: string, order: ChildrenOrder, filter: ChildrenFilter) =>
 		['folders', folderId, 'children', order.field, order.direction, filter.text, filter.type] as const,
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,

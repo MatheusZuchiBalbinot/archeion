@@ -52,6 +52,7 @@ import type { ListShared } from '../../application/views/listShared';
 import type { ListStarred } from '../../application/views/listStarred';
 import type { SearchFileContents } from '../../application/views/searchFileContents';
 import type { SearchNodes } from '../../application/views/searchNodes';
+import type { SearchSimilarNames } from '../../application/views/searchSimilarNames';
 import type { SummarizeShared } from '../../application/views/summarizeShared';
 
 // What the HTTP layer needs from the rest of the app: use cases and the identity provider.
@@ -100,6 +101,7 @@ export type AppServices = {
 	readonly deleteFileVersion: DeleteFileVersion;
 	readonly listShared: ListShared;
 	readonly summarizeShared: SummarizeShared;
+	readonly searchSimilarNames: SearchSimilarNames;
 	readonly searchNodes: SearchNodes;
 	readonly startUpload: StartUpload;
 	readonly completeUpload: CompleteUpload;

@@ -16,6 +16,7 @@ import {
 	photoPageSchema,
 	searchQuerySchema,
 	sharedSummarySchema,
+	similarNamesSchema,
 	storageInsightsSchema,
 	type ContentSearchResult,
 	type DriveActivityPage,
@@ -28,6 +29,7 @@ import {
 	type PhotoDto,
 	type PhotoPage,
 	type SharedSummary,
+	type SimilarNames,
 	type StorageInsights,
 } from '@archeion/shared';
 
@@ -45,6 +47,7 @@ import type { LocatedPage } from '../../../application/views/locatedPage';
 import type { ActivityEntry, PhotoEntry } from '../../../application/views/nodeViews';
 import type { SearchFileContents } from '../../../application/views/searchFileContents';
 import type { SearchNodes } from '../../../application/views/searchNodes';
+import type { SearchSimilarNames } from '../../../application/views/searchSimilarNames';
 import type { SummarizeShared } from '../../../application/views/summarizeShared';
 import { toLocatedNodeDto, toNodeDto } from '../nodeDto';
 import { getCurrentUser } from '../session';
@@ -55,6 +58,7 @@ export type ViewRoutesOptions = {
 	readonly listRecent: ListRecent;
 	readonly listShared: ListShared;
 	readonly summarizeShared: SummarizeShared;
+	readonly searchSimilarNames: SearchSimilarNames;
 	readonly searchNodes: SearchNodes;
 	readonly listNodeActivity: ListNodeActivity;
 	readonly getNodeDetails: GetNodeDetails;
@@ -97,6 +101,11 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		{ schema: { querystring: contentSearchQuerySchema, response: { 200: contentSearchResultSchema } } },
 		handleContentSearch,
 	);
+	app.get<ContentSearchRoute>(
+		API_PATHS.searchSimilar,
+		{ schema: { querystring: contentSearchQuerySchema, response: { 200: similarNamesSchema } } },
+		handleSimilarNames,
+	);
 	app.get<StarRoute>(API_PATHS.nodeActivity, { schema: activitySchema }, handleActivity);
 	app.get<StarRoute>(API_PATHS.nodeDetails, { schema: { params: nodeParamsSchema, response: { 200: nodeDetailsSchema } } }, handleDetails);
 	app.get<DriveActivityRoute>(
@@ -133,6 +142,13 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		const matches = await options.searchFileContents({ ownerId, text: request.query.q, scope: { kind: 'everywhere' }, limit: CONTENT_SEARCH_LIMIT });
 
 		return { items: matches.map((match) => ({ item: toLocatedNodeDto(match), snippet: [...match.snippet] })) };
+	}
+
+	async function handleSimilarNames(request: FastifyRequest<ContentSearchRoute>): Promise<SimilarNames> {
+		const { id: ownerId } = getCurrentUser(request);
+		const entries = await options.searchSimilarNames({ ownerId, text: request.query.q });
+
+		return { items: entries.map(toLocatedNodeDto) };
 	}
 
 	async function handleDriveActivity(request: FastifyRequest<DriveActivityRoute>): Promise<DriveActivityPage> {

@@ -56,6 +56,21 @@ describe('SearchPage', () => {
 		expect(within(section).getByText('demissão').tagName).toBe('MARK');
 	});
 
+	it('offers the names close to a search that found nothing, a typo away', async () => {
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.search}`]: () => okResponse({ items: [], nextCursor: null }),
+			[`GET ${API_PATHS.searchContent}`]: () => okResponse({ items: [] }),
+			[`GET ${API_PATHS.searchSimilar}`]: () => okResponse({ items: [NOTES] }),
+		});
+
+		renderRoute(searchRoute('ntoas'));
+
+		const section = await screen.findByRole('region', { name: i18n.t('search.similarTitle') });
+
+		expect(within(section).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'notas da reunião.txt' }) })).toBeDefined();
+	});
+
 	it('narrows the search with the facets, which stay in the address, and clears them at once', async () => {
 		const api = mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),

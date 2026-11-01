@@ -384,7 +384,8 @@
 			"anySize": "Qualquer tamanho"
 		},
 		"contentTitle_one": "Encontrado dentro de {{count}} arquivo",
-		"contentTitle_other": "Encontrado dentro de {{count}} arquivos"
+		"contentTitle_other": "Encontrado dentro de {{count}} arquivos",
+		"similarTitle": "Talvez você procure"
 	},
 	"recent": {
 		"title": "Recentes",

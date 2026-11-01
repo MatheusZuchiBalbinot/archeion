@@ -13,6 +13,7 @@ import StateMessage from '@/components/drive/StateMessage';
 
 import ContentMatches from './components/ContentMatches';
 import SearchFilters from './components/SearchFilters';
+import SimilarNames from './components/SimilarNames';
 import { sinceNow, toModifiedPeriod, toSearchType, toSizeRange, type ModifiedPeriod } from './searchFilters';
 
 export default function SearchPage(): ReactElement {
@@ -85,8 +86,18 @@ export default function SearchPage(): ReactElement {
 				/>
 			}
 			empty={{ icon: SearchX, title: t('search.empty', { text }), text: t('search.emptyHint') }}
-			// The text inside files has no type, date or size to filter by: it shows for the plain search.
-			after={isUnfiltered ? <ContentMatches text={text} /> : null}
+			// The text inside files and the close names have no type, date or size to filter by: they show
+			// for the plain search.
+			after={isUnfiltered ? <SearchExtras text={text} /> : null}
 		/>
+	);
+}
+
+function SearchExtras({ text }: { readonly text: string }): ReactElement {
+	return (
+		<>
+			<SimilarNames text={text} />
+			<ContentMatches text={text} />
+		</>
 	);
 }

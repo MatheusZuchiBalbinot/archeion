@@ -9,6 +9,7 @@ import {
 	nodeSchema,
 	photoPageSchema,
 	sharedSummarySchema,
+	similarNamesSchema,
 	storageInsightsSchema,
 	type ActivityKind,
 	type ContentSearchResult,
@@ -20,6 +21,7 @@ import {
 	type PhotoPage,
 	type SearchType,
 	type SharedSummary as SharedSummaryDto,
+	type SimilarNames,
 	type SizeRange,
 	type StorageInsights,
 } from '@archeion/shared';
@@ -46,6 +48,10 @@ export function listShared(cursor: string | null): Promise<ApiResult<LocatedNode
 
 export function getSharedSummary(): Promise<ApiResult<SharedSummaryDto>> {
 	return getJson(API_PATHS.sharedSummary, sharedSummarySchema);
+}
+
+export function searchSimilarNames(text: string): Promise<ApiResult<SimilarNames>> {
+	return getJson(API_PATHS.searchSimilar, similarNamesSchema, { q: text });
 }
 
 export function searchNodes(text: string, filters: SearchFilters, cursor: string | null): Promise<ApiResult<LocatedNodePage>> {

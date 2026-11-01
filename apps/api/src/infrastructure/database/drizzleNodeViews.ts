@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, lt, not, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -58,6 +58,10 @@ const location = alias(nodes, 'location');
 // The folder an item was moved to, read with its current name.
 const destination = alias(nodes, 'destination');
 
+// From here a name is close enough to what was typed to be offered: two letters swapped or a
+// missing accent pass (about 0.45 and 0.55), an unrelated word does not (0.1 to 0.2).
+const MIN_NAME_CLOSENESS = 0.4;
+
 const isActiveLinkOfNode = and(eq(shareLinks.nodeId, nodes.id), isActiveShareLink);
 
 const locatedColumns = {
@@ -116,6 +120,7 @@ export function createNodeViews(database: Database): NodeViews {
 		listShared,
 		search,
 		searchContent,
+		searchSimilarNames,
 		listPhotos,
 		listActivity,
 		listLargestFiles,
@@ -203,6 +208,18 @@ export function createNodeViews(database: Database): NodeViews {
 			.limit(query.limit);
 
 		return rows.map(toNameSortedEntry);
+	}
+
+	async function searchSimilarNames(ownerId: UserId, text: string, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
+		const typed = text.toLowerCase();
+		// How much of the name's closest stretch the typed text matches, by its letter triples.
+		const closeness = sql<number>`word_similarity(${typed}, ${nodes.nameKey})`;
+		const rows = await selectLocated()
+			.where(and(eq(nodes.ownerId, ownerId), isVisible, sql`${closeness} >= ${MIN_NAME_CLOSENESS}`, not(nameContains(text))))
+			.orderBy(desc(closeness), asc(nodes.nameKey), asc(nodes.id))
+			.limit(limit);
+
+		return rows.map(toUnsortedEntry);
 	}
 
 	async function searchContent(query: ContentSearchQuery): Promise<ReadonlyArray<ContentMatch>> {
