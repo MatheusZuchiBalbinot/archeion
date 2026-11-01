@@ -217,6 +217,32 @@ test('reads the folder path to a screen reader without its separators', async ({
 	expect(await folderPath.ariaSnapshot()).not.toMatch(/text: \//);
 });
 
+test('resizes the sidebar by dragging its edge, the page following, and keeps the width on reload', async ({ page }) => {
+	const sidebar = page.locator('.app-sidebar');
+	const edge = page.getByRole('separator', { name: 'Largura da barra lateral' });
+	const before = (await sidebar.boundingBox())?.width ?? 0;
+	const handle = await edge.boundingBox();
+
+	if (handle === null) {
+		throw new Error('No edge to drag');
+	}
+
+	await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(handle.x + handle.width / 2 + 80, handle.y + handle.height / 2, { steps: 5 });
+	await page.mouse.up();
+
+	const after = (await sidebar.boundingBox())?.width ?? 0;
+
+	expect(after).toBeCloseTo(before + 80, 0);
+	// The page starts where the sidebar now ends.
+	expect((await page.locator('.main-column').boundingBox())?.x).toBeCloseTo(after, 0);
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+	await page.reload();
+	await expect(edge).toHaveAttribute('aria-valuenow', String(Math.round(after)));
+});
+
 test('fits a 320 px wide screen without scrolling sideways', async ({ page }) => {
 	await uploadPdf(page, `${unique('estreito')}.pdf`);
 	// 320 CSS px: the width WCAG 1.4.10 asks content to reflow into (1280 px at 400% zoom).

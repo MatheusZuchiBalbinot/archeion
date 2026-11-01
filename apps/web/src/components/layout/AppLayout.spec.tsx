@@ -7,6 +7,7 @@ import { API_PATHS, fillApiPath, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@a
 
 import { ROUTES } from '@/app/routes';
 import { STORAGE_KEYS } from '@/app/storageKeys';
+import { SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH } from '@/domain/sidebarWidth';
 import { LOCALES } from '@/i18n/i18n';
 import { chooseOption } from '@/test/chooseOption';
 import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, TEST_API_VERSION, type MockRoutes } from '@/test/mockApi';
@@ -76,6 +77,34 @@ describe('AppLayout', () => {
 		expect(document.activeElement).toBe(document.body);
 	});
 
+	it('resizes the sidebar from the keyboard on its edge, remembers the width, and puts the default back on a double click', async () => {
+		localStorage.setItem(STORAGE_KEYS.sidebarWidth, '300');
+		mockApi(signedInRoutes({ signedIn: true }));
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const edge = await screen.findByRole('separator', { name: i18n.t('layout.resizeSidebar') });
+		const shell = document.querySelector('.shell');
+
+		expect(edge.getAttribute('aria-valuenow')).toBe('300');
+		expect(edge.getAttribute('aria-controls')).toBe(document.querySelector('.app-sidebar')?.id);
+
+		edge.focus();
+		await user.keyboard('{ArrowRight}');
+
+		expect(edge.getAttribute('aria-valuenow')).toBe('316');
+		expect(shell?.getAttribute('style')).toContain('--sidebar-width: 316px');
+		expect(localStorage.getItem(STORAGE_KEYS.sidebarWidth)).toBe('316');
+
+		await user.keyboard('{Home}');
+
+		expect(edge.getAttribute('aria-valuenow')).toBe(String(SIDEBAR_MIN_WIDTH));
+
+		await user.dblClick(edge);
+
+		expect(edge.getAttribute('aria-valuenow')).toBe(String(SIDEBAR_DEFAULT_WIDTH));
+	});
+
 	it('on a narrow screen, opens the sidebar as a drawer and closes it with Escape or by opening a page', async () => {
 		vi.stubGlobal('matchMedia', narrowScreen);
 		mockApi(signedInRoutes({ signedIn: true }));
@@ -84,6 +113,8 @@ describe('AppLayout', () => {
 		const user = userEvent.setup();
 		const menuButton = await screen.findByRole('button', { name: i18n.t('layout.openMenu') });
 
+		// The drawer keeps its own width: no edge to drag.
+		expect(screen.queryByRole('separator', { name: i18n.t('layout.resizeSidebar') })).toBeNull();
 		await user.click(menuButton);
 
 		expect(menuButton.getAttribute('aria-expanded')).toBe('true');

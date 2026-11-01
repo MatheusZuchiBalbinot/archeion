@@ -33,6 +33,43 @@
 	scrollbar-width: thin;
 }
 
+/* The edge between the sidebar and the page: a strip wider than it looks, so it is easy to catch,
+   that shows a line in the brand color over the border while pointed at, held or focused. Only beside the page:
+   the drawer of a narrow screen keeps its own width. */
+.sidebar-resizer {
+	position: fixed;
+	top: 0;
+	bottom: 0;
+	/* Mostly over the page: the sidebar's own scrollbar runs along its right edge. */
+	left: calc(var(--sidebar-width) - 0.125rem);
+	z-index: var(--z-raised);
+	width: 0.5rem;
+	cursor: col-resize;
+	touch-action: none;
+}
+
+.sidebar-resizer::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 2px;
+	background: transparent;
+	transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.sidebar-resizer:hover::after,
+.sidebar-resizer:active::after,
+.sidebar-resizer:focus-visible::after {
+	background: var(--primary);
+}
+
+/* The line is the focus ring here: a ring around a strip as tall as the window says little. */
+.sidebar-resizer:focus-visible {
+	outline: none;
+}
+
 .brand {
 	display: flex;
 	align-items: center;

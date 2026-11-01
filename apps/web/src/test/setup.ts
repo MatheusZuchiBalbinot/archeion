@@ -11,6 +11,7 @@ const ASYNC_UTIL_TIMEOUT_MS = 5_000;
 configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });
 installDialogShim();
 installScrollShim();
+installPointerCaptureShim();
 installResizeObserverShim();
 installMatchMediaShim();
 
@@ -43,6 +44,27 @@ function installDialogShim(): void {
 
 	HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement): void {
 		this.removeAttribute('open');
+	};
+}
+
+// jsdom has no pointer capture: a captured pointer is remembered, and that is all a test needs.
+function installPointerCaptureShim(): void {
+	if (typeof Element.prototype.setPointerCapture === 'function') {
+		return;
+	}
+
+	const captured = new WeakMap<Element, Set<number>>();
+
+	Element.prototype.setPointerCapture = function setPointerCapture(pointerId: number): void {
+		captured.set(this, new Set([...(captured.get(this) ?? []), pointerId]));
+	};
+
+	Element.prototype.hasPointerCapture = function hasPointerCapture(pointerId: number): boolean {
+		return captured.get(this)?.has(pointerId) === true;
+	};
+
+	Element.prototype.releasePointerCapture = function releasePointerCapture(pointerId: number): void {
+		captured.get(this)?.delete(pointerId);
 	};
 }
 

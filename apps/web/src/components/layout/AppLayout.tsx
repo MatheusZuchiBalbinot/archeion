@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useId, useRef, type ReactElement } from 'react';
+import { useId, useRef, type CSSProperties, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useMatch } from 'react-router';
 
@@ -22,11 +22,13 @@ import NewMenu from './NewMenu';
 import NotificationsMenu from './NotificationsMenu';
 import SearchForm from './SearchForm';
 import SessionMenu from './SessionMenu';
+import SidebarResizer from './SidebarResizer';
 import StorageMeter from './StorageMeter';
 import ThemeSwitcher from './ThemeSwitcher';
 import { describeApiHealth, useApiHealth } from './useApiHealth';
 import { useFocusHeadingOnNavigation } from './useFocusHeadingOnNavigation';
 import { useNavDrawer } from './useNavDrawer';
+import { useSidebarWidth } from './useSidebarWidth';
 import ViewModeProvider from './ViewModeProvider';
 
 const MAIN_CONTENT_ID = 'main-content';
@@ -47,6 +49,12 @@ export default function AppLayout(): ReactElement {
 	const searchFormKey = useMatch(ROUTES.search) === null ? 'elsewhere' : 'results';
 	const navId = useId();
 	const { toggleRef, closeRef, ...drawer } = useNavDrawer();
+	const sidebarWidth = useSidebarWidth();
+	const isResizable = user !== null && !drawer.isDrawer;
+	// The chosen width only where the sidebar sits beside the page; the drawer keeps its own.
+	const shellStyle: (CSSProperties & Record<'--sidebar-width', string>) | undefined = isResizable
+		? { '--sidebar-width': `${String(sidebarWidth.width)}px` }
+		: undefined;
 	// While the drawer is open, the page behind it is out of reach of the keyboard and screen readers.
 	const isPageInert = drawer.isOpen && drawer.isDrawer;
 
@@ -58,7 +66,7 @@ export default function AppLayout(): ReactElement {
 		currentUser.status === 'loading' ? (
 			<div className="shell" data-layout="pending" aria-busy="true" />
 		) : (
-			<div className="shell" data-layout={user === null ? 'public' : 'app'} data-nav={drawer.isOpen ? 'open' : undefined}>
+			<div className="shell" data-layout={user === null ? 'public' : 'app'} data-nav={drawer.isOpen ? 'open' : undefined} style={shellStyle}>
 				<header id={navId} className="app-sidebar">
 					<Link className="brand" to={ROUTES.home}>
 						<BrandMark />
@@ -100,6 +108,10 @@ export default function AppLayout(): ReactElement {
 						)}
 						<SessionMenu />
 					</div>
+					{/* Last in the sidebar: the Tab order reaches its edge after what it holds. */}
+					{isResizable && (
+						<SidebarResizer width={sidebarWidth.width} controls={navId} onResize={sidebarWidth.setWidth} onReset={sidebarWidth.reset} />
+					)}
 				</header>
 				{/* Keyed by the person: signing out, or in as someone else, starts the conversation over. */}
 				{drawer.isOpen && (

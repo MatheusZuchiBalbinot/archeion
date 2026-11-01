@@ -21,7 +21,8 @@
 			"label": "View",
 			"list": "List view",
 			"grid": "Grid view"
-		}
+		},
+		"resizeSidebar": "Sidebar width"
 	},
 	"nav": {
 		"label": "Main",
