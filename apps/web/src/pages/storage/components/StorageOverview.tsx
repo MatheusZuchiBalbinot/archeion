@@ -45,6 +45,7 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 	const shares = sharesByCategory(usage);
 	const filesBytes = shares.reduce((total, share) => total + share.bytes, 0);
 	const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: MAX_PERCENT_DIGITS });
+	const countFormat = new Intl.NumberFormat(locale);
 	const { totals } = insights;
 
 	return (
@@ -84,8 +85,8 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 				<StatTile
 					icon={Files}
 					tone="primary"
-					value={String(usage.itemCount)}
-					label={t('storagePage.overview.items', { count: usage.itemCount, limit: usage.itemLimit })}
+					value={countFormat.format(usage.itemCount)}
+					label={t('storagePage.overview.items', { count: usage.itemCount, limit: countFormat.format(usage.itemLimit) })}
 				/>
 				<StatTile
 					icon={CopyMinus}

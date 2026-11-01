@@ -412,6 +412,7 @@
 		"summary": {
 			"active_one": "arquivo com link ativo",
 			"active_other": "arquivos com link ativo",
+			"expiringSoon_zero": "links vencem em até {{days}} dias",
 			"expiringSoon_one": "link vence em até {{days}} dias",
 			"expiringSoon_other": "links vencem em até {{days}} dias",
 			"whoOpened": "Ver quem abriu"
@@ -694,8 +695,10 @@
 			"files_other": "{{count}} arquivos",
 			"items_one": "item de {{limit}} possíveis",
 			"items_other": "itens de {{limit}} possíveis",
+			"reclaimable_zero": "nenhuma cópia provável para apagar",
 			"reclaimable_one": "dá para liberar apagando {{count}} cópia provável",
 			"reclaimable_other": "dá para liberar apagando {{count}} cópias prováveis",
+			"stale_zero": "nenhum arquivo parado há {{days}} dias",
 			"stale_one": "em {{count}} arquivo parado há {{days}} dias",
 			"stale_other": "em {{count}} arquivos parados há {{days}} dias"
 		},

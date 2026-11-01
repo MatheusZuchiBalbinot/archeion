@@ -330,6 +330,11 @@
 	gap: 0.75rem;
 }
 
+/* The grid's gap spaces the cards: the margin between stacked cards would push the second one down. */
+.storage-overview > .card {
+	margin-top: 0;
+}
+
 /* The title at the top, the donut and its legend in the middle of the height left (the card is as
    tall as the figures beside it). */
 .storage-usage {

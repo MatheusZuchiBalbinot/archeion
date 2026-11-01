@@ -412,6 +412,7 @@
 		"summary": {
 			"active_one": "file with an active link",
 			"active_other": "files with an active link",
+			"expiringSoon_zero": "links end within {{days}} days",
 			"expiringSoon_one": "link ends within {{days}} days",
 			"expiringSoon_other": "links end within {{days}} days",
 			"whoOpened": "See who opened them"
@@ -694,8 +695,10 @@
 			"files_other": "{{count}} files",
 			"items_one": "item of {{limit}} allowed",
 			"items_other": "items of {{limit}} allowed",
+			"reclaimable_zero": "no likely copies to delete",
 			"reclaimable_one": "could be freed by deleting {{count}} likely copy",
 			"reclaimable_other": "could be freed by deleting {{count}} likely copies",
+			"stale_zero": "no files untouched for {{days}} days",
 			"stale_one": "in {{count}} file untouched for {{days}} days",
 			"stale_other": "in {{count}} files untouched for {{days}} days"
 		},
