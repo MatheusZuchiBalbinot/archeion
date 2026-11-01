@@ -1,9 +1,12 @@
 /* Dialog: a quiet card. The title and the content on the card's own color, the actions in a footer
    strip of their own, so the eye finds the way out without the buttons crowding the fields. */
 
-/* Taller than the window, the dialog scrolls up and down only: the footer reaches the card's edges,
+/* Named apart from `.dialog`, which the PDF viewer's stylesheet styles globally (font, padding,
+   border, background) once a PDF has been opened. The sidebar is `.app-sidebar` for the same reason.
+
+   Taller than the window, the dialog scrolls up and down only: the footer reaches the card's edges,
    and a scrollbar that takes room from the content would otherwise push it sideways too. */
-.dialog {
+.app-dialog {
 	--dialog-padding: 1.375rem;
 
 	width: min(var(--dialog-width), calc(100vw - 2rem));
@@ -19,7 +22,7 @@
 	color: var(--fg);
 }
 
-.dialog[open] {
+.app-dialog[open] {
 	animation: dialog-in var(--duration-base) var(--ease-out);
 }
 
@@ -31,17 +34,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.dialog[open] {
+	.app-dialog[open] {
 		animation: none;
 	}
 }
 
-.dialog::backdrop {
+.app-dialog::backdrop {
 	background: var(--overlay);
 	backdrop-filter: blur(2px);
 }
 
-.dialog h2 {
+.app-dialog h2 {
 	margin-bottom: 1.125rem;
 	font-size: var(--text-lg);
 	font-weight: 600;
@@ -50,7 +53,7 @@
 	overflow-wrap: anywhere;
 }
 
-.dialog h3 {
+.app-dialog h3 {
 	margin: 1.5rem 0 0.5rem;
 	color: var(--muted);
 	font-size: var(--text-xs);
@@ -59,9 +62,9 @@
 	text-transform: uppercase;
 }
 
-.dialog p + p,
-.dialog p + ul,
-.dialog ul + p {
+.app-dialog p + p,
+.app-dialog p + ul,
+.app-dialog ul + p {
 	margin-top: 0.75rem;
 }
 
@@ -234,20 +237,20 @@
 
 /* The preview: as large as the screen allows. A slim header (the name and size on the left, the
    controls on the right) over the file, which takes the rest, edge to edge. */
-.dialog[data-size='wide'] {
+.app-dialog[data-size='wide'] {
 	width: min(76rem, calc(100vw - 2rem));
 	height: calc(100svh - 2rem);
 	padding: 0;
 	overflow: hidden;
 }
 
-.dialog[data-size='wide'][open] {
+.app-dialog[data-size='wide'][open] {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
 	grid-template-rows: auto auto minmax(0, 1fr);
 }
 
-.dialog[data-size='wide'] h2 {
+.app-dialog[data-size='wide'] h2 {
 	grid-column: 1;
 	margin: 0;
 	padding: 0.75rem 0 0 1.125rem;

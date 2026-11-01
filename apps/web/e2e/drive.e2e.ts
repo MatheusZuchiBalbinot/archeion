@@ -473,6 +473,10 @@ test('reads a PDF in the viewer, finds a word in it, and says when a PDF is dama
 	await expect(viewer.getByRole('status').filter({ hasText: '1 de 1' })).toBeVisible();
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
+	// The viewer's stylesheet, now loaded, leaves the app's own dialogs and sidebar as they were.
+	await expect(viewer).toHaveCSS('font-family', /Plus Jakarta Sans/);
+	await expect(page.locator('.app-sidebar')).toHaveCSS('position', 'fixed');
+
 	await viewer.getByRole('button', { name: 'Próxima', exact: true }).click();
 	await expect(page.getByRole('dialog', { name: 'quebrado.pdf' }).getByText(/Não foi possível ler este arquivo/)).toBeVisible();
 });

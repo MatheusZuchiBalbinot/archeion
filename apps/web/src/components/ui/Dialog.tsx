@@ -29,7 +29,7 @@ export default function Dialog({ title, onClose, children, size = 'regular' }: D
 	}
 
 	return (
-		<dialog ref={dialogRef} className="dialog" data-size={size} aria-modal="true" aria-labelledby={titleId} onCancel={handleCancel}>
+		<dialog ref={dialogRef} className="app-dialog" data-size={size} aria-modal="true" aria-labelledby={titleId} onCancel={handleCancel}>
 			<h2 id={titleId}>{title}</h2>
 			{children}
 		</dialog>

@@ -1037,7 +1037,7 @@ mark {
 }
 
 /* In full screen the viewer takes the whole screen, with no frame. */
-.dialog[data-size='wide']:fullscreen {
+.app-dialog[data-size='wide']:fullscreen {
 	width: 100vw;
 	max-width: none;
 	height: 100vh;

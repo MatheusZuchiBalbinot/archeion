@@ -178,6 +178,13 @@
 	}
 }
 
+/* The dark theme picked over a light system says so again: the PDF viewer's stylesheet, loaded on
+   demand after this one, sets `color-scheme: light dark` on :root, which would bring back light
+   scrollbars and native controls. */
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
+
 :root[data-theme='light'] {
 	color-scheme: light;
 

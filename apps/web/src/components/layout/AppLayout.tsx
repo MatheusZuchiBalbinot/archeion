@@ -59,7 +59,7 @@ export default function AppLayout(): ReactElement {
 			<div className="shell" data-layout="pending" aria-busy="true" />
 		) : (
 			<div className="shell" data-layout={user === null ? 'public' : 'app'} data-nav={drawer.isOpen ? 'open' : undefined}>
-				<header id={navId} className="sidebar">
+				<header id={navId} className="app-sidebar">
 					<Link className="brand" to={ROUTES.home}>
 						<BrandMark />
 						<span className="brand-name">{t('app.name')}</span>
