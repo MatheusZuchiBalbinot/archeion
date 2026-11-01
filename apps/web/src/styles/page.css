@@ -330,13 +330,19 @@
 	gap: 0.75rem;
 }
 
-/* The grid's gap spaces the cards: the margin between stacked cards would push the second one down. */
+/* The grid's gap spaces the cards: the margin between stacked cards would push the second one down.
+   The height the figures take is held from the start, so the cards arriving move nothing. */
 .storage-overview > .card {
+	min-height: 12rem;
 	margin-top: 0;
 }
 
 /* The title at the top, the donut and its legend in the middle of the height left (the card is as
    tall as the figures beside it). */
+.storage-card-pending {
+	background: var(--surface-dim);
+}
+
 .storage-usage {
 	display: grid;
 	grid-template-rows: auto 1fr;
@@ -550,6 +556,11 @@
 @container (max-width: 46rem) {
 	.storage-overview {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* The figures' card, stacked, is one short row. */
+	.storage-overview > .card:nth-child(2) {
+		min-height: 5rem;
 	}
 
 	/* Stacked, the figures sit side by side, each with its words under the number. */

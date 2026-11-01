@@ -12,6 +12,7 @@ import BusyButton from '@/components/ui/BusyButton';
 import IconButton from '@/components/ui/IconButton';
 import { NO_FILTER } from '@/domain/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/childrenOrder';
+import { shelfOf, TREE_FOLDERS_SHOWN } from '@/domain/navSections';
 import { useFolderChildren } from '@/hooks/useFolderChildren';
 import { useFolderPath } from '@/hooks/useFolderPath';
 
@@ -19,6 +20,8 @@ import { useOpenOnDragHover } from './useOpenOnDragHover';
 
 type TreeState = {
 	readonly currentId: string | null;
+	// The folder on screen and those above it: never left behind "Show more".
+	readonly pathIds: ReadonlySet<string>;
 	readonly isExpanded: (folderId: string) => boolean;
 	readonly toggle: (folderId: string) => void;
 	readonly expand: (folderId: string) => void;
@@ -82,7 +85,8 @@ export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElem
 		setManual(new Map(manual).set(folderId, true));
 	}
 
-	const tree: TreeState = { currentId, isExpanded, toggle, expand };
+	const pathIds = new Set(currentId === null ? ancestorIds : [...ancestorIds, currentId]);
+	const tree: TreeState = { currentId, pathIds, isExpanded, toggle, expand };
 	const rootDropTarget = useFolderDropTarget({ id: rootFolderId, name: t('folders.rootName'), ancestorIds: [] });
 
 	return (
@@ -119,20 +123,37 @@ function Subfolders({ parentId, ancestorIds, listId, depth, tree }: SubfoldersPr
 function SubfolderItems({ parentId, ancestorIds, depth, tree }: Omit<SubfoldersProps, 'listId'>): ReactElement | null {
 	const { t } = useTranslation();
 	const children = useFolderChildren(parentId, DEFAULT_ORDER, NO_FILTER);
+	// A folder with many subfolders shows a few, so it does not push the rest of the sidebar away.
+	const [isShowingAll, setIsShowingAll] = useState(false);
 
 	if (children.status !== 'ready') {
 		return null;
 	}
 
+	const folders = children.nodes.filter(isFolder);
+	const shown = shelfOf({ entries: folders, limit: TREE_FOLDERS_SHOWN, keptIds: tree.pathIds, isShowingAll });
+	const isHidingSome = shown.length < folders.length;
+	const { loadMore } = children;
+
+	function showMore(): void {
+		if (isHidingSome) {
+			setIsShowingAll(true);
+
+			return;
+		}
+
+		loadMore();
+	}
+
 	return (
 		<>
-			{children.nodes.filter(isFolder).map((folder) => (
+			{shown.map((folder) => (
 				<TreeItem key={folder.id} folder={folder} ancestorIds={ancestorIds} depth={depth} tree={tree} />
 			))}
 			{/* Pages list folders first: while there is another page, it may hold more folders. */}
-			{children.hasMore && (
+			{(isHidingSome || children.hasMore) && (
 				<li style={indentOf(depth)}>
-					<BusyButton className="tree-more" isBusy={children.isLoadingMore} onClick={children.loadMore}>
+					<BusyButton className="tree-more" isBusy={children.isLoadingMore} onClick={showMore}>
 						{t('folderTree.more')}
 					</BusyButton>
 				</li>

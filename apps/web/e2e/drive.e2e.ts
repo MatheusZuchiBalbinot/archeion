@@ -19,6 +19,8 @@ const PDF = Buffer.from(
 		'5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
 );
 const DIALOG_TAB_PRESSES = 8;
+// Longer than a tooltip's grace after the pointer leaves its button.
+const TOOLTIP_SETTLE_MS = 500;
 // Past the 100 items from which a list is drawn a window at a time.
 const LONG_FOLDER_ITEMS = 130;
 // A real one-pixel PNG: the upload check reads its signature.
@@ -67,8 +69,13 @@ async function openWorkspace(page: Page): Promise<void> {
 	await expect(page.getByRole('heading', { level: 1, name: workspace.name })).toBeVisible();
 }
 
+// The picker behind "New" → "Upload files": an empty folder has another, behind its own button.
+function filePicker(page: Page): ReturnType<Page['locator']> {
+	return page.locator('.new-menu input[type="file"]:not([webkitdirectory])');
+}
+
 async function uploadPdf(page: Page, name: string): Promise<void> {
-	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({ name, mimeType: 'application/pdf', buffer: PDF });
+	await filePicker(page).setInputFiles({ name, mimeType: 'application/pdf', buffer: PDF });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 	await expect(page.getByRole('table').getByText(name, { exact: true })).toBeVisible();
 }
@@ -191,9 +198,7 @@ test('finds a file by a word inside it, once the indexer has read it', async ({ 
 	const word = unique('palavra').replace(' ', '');
 	const name = `${unique('nota')}.txt`;
 
-	await page
-		.locator('input[type="file"]:not([webkitdirectory])')
-		.setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(`Lembrete: ${word} na terça.`) });
+	await filePicker(page).setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(`Lembrete: ${word} na terça.`) });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 
 	// The API reads new files a few seconds after they arrive: search again until it has.
@@ -285,6 +290,34 @@ test('fits a 320 px wide screen without scrolling sideways', async ({ page }) =>
 	// for a frame; what has to fit is the page once the narrow ones apply. At most 0, not exactly 0:
 	// the scrollbar's reserved gutter (scrollbar-gutter: stable) can leave the content narrower.
 	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('fits the trash in a 320 px wide screen, its restore button down to its icon', async ({ page }) => {
+	const name = `${unique('na lixeira')}.pdf`;
+
+	await uploadPdf(page, name);
+	await pickRowAction(page, name, 'Mover para a lixeira');
+	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Lixeira' }).click();
+	await page.setViewportSize({ width: 320, height: 640 });
+
+	await expect(page.getByRole('button', { name: `Restaurar ${name}` })).toBeVisible();
+	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('keeps a tooltip open while the pointer rests on it', async ({ page }) => {
+	const trigger = page.getByRole('button', { name: 'Detalhes (fica aberto ao trocar de página)' });
+	const box = await trigger.boundingBox();
+
+	expect(box).not.toBeNull();
+
+	const tooltipOpacity = (): Promise<string> => trigger.evaluate((element) => getComputedStyle(element, '::after').opacity);
+
+	await trigger.hover();
+	await expect.poll(tooltipOpacity).toBe('1');
+	// Up into the tooltip, which sits over the button's right edge.
+	await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) - 4, (box?.y ?? 0) - 14, { steps: 4 });
+	await page.waitForTimeout(TOOLTIP_SETTLE_MS);
+	expect(await tooltipOpacity()).toBe('1');
 });
 
 test('works from the keyboard: the dialog takes focus, keeps it, closes on Escape and gives it back', async ({ page }) => {
@@ -443,7 +476,7 @@ test('replaces a file with a new upload, keeps the old content as a version and 
 	const newer = Buffer.concat([PDF, Buffer.from('% segunda versão\n')]);
 
 	await uploadPdf(page, name);
-	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({ name, mimeType: 'application/pdf', buffer: newer });
+	await filePicker(page).setInputFiles({ name, mimeType: 'application/pdf', buffer: newer });
 	await page.getByRole('button', { name: `Substituir ${name}` }).click();
 	await expect(page.getByText(`“${name}” enviado.`).last()).toBeAttached();
 
@@ -541,7 +574,7 @@ test('draws a long folder a window at a time, and End still reaches its last ite
 });
 
 test('reads a PDF in the viewer, finds a word in it, and says when a PDF is damaged', async ({ page }) => {
-	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles([
+	await filePicker(page).setInputFiles([
 		{ name: 'aluguel.pdf', mimeType: 'application/pdf', buffer: PDF },
 		{ name: 'quebrado.pdf', mimeType: 'application/pdf', buffer: DAMAGED_PDF },
 	]);
@@ -567,9 +600,7 @@ test('reads a PDF in the viewer, finds a word in it, and says when a PDF is dama
 test('edits a Markdown file in the browser and compares the version it replaced', async ({ page }) => {
 	const name = `${unique('roteiro')}.md`;
 
-	await page
-		.locator('input[type="file"]:not([webkitdirectory])')
-		.setInputFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from('# Lisboa\n\n- Belém') });
+	await filePicker(page).setInputFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from('# Lisboa\n\n- Belém') });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
 
@@ -602,7 +633,7 @@ test('edits a Markdown file in the browser and compares the version it replaced'
 test('shows images as photos, month by month, and opens them in the viewer', async ({ page }) => {
 	const name = `${unique('foto')}.png`;
 
-	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({ name, mimeType: 'image/png', buffer: ONE_PIXEL_PNG });
+	await filePicker(page).setInputFiles({ name, mimeType: 'image/png', buffer: ONE_PIXEL_PNG });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Fotos' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Fotos' })).toBeVisible();
@@ -642,7 +673,7 @@ test('a rule sends a matching new file from My files to its folder', async ({ pa
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
 	await page.goto('/');
-	await page.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({ name: fileName, mimeType: 'application/pdf', buffer: PDF });
+	await filePicker(page).setInputFiles({ name: fileName, mimeType: 'application/pdf', buffer: PDF });
 	await expect(page.getByText(`“${fileName}” enviado e organizado por uma regra.`)).toBeAttached();
 	await page.goto(folderRoute(folder.id));
 	await expect(page.getByRole('table').getByText(fileName, { exact: true })).toBeVisible();
@@ -661,7 +692,7 @@ test('restores from the trash through the conflict dialog', async ({ page }) => 
 	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Lixeira' }).click();
 
 	// Emptying cannot be undone: it asks, with focus on Cancel, and Escape backs out.
-	await page.getByRole('button', { name: 'Esvaziar lixeira' }).click();
+	await page.getByRole('button', { name: 'Esvaziar a lixeira' }).click();
 
 	const confirmEmpty = page.getByRole('dialog', { name: 'Esvaziar a lixeira?' });
 

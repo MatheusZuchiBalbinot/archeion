@@ -77,24 +77,27 @@ export default function StoragePage(): ReactElement {
 			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
 				<div className="storage-sections">
 					{bulkBar !== null && <BulkBar {...bulkBar} />}
-					{storage.status === 'ready' && <StorageOverview insights={storage.insights} />}
+					{storage.status !== 'failed' && <StorageOverview insights={insights} />}
 					{storage.status === 'ready' && storage.insights.byFolder.length > 0 && (
 						<StorageSection title={t('storagePage.byFolder.title')} description={t('storagePage.byFolder.description')}>
 							<SpaceByFolder spaces={storage.insights.byFolder} />
 						</StorageSection>
 					)}
-					<StorageSection title={t('storagePage.largest.title')} description={t('storagePage.largest.description')}>
-						<DriveItems
-							caption={t('storagePage.largest.title')}
-							listing={largestListing}
-							actions={actions}
-							extraColumns={['location']}
-							sorting={null}
-							selection={largestSelection}
-							empty={largestEmpty}
-							groupBy="none"
-						/>
-					</StorageSection>
+					{/* Not while loading: the folders' section comes in above it, and would push it down. */}
+					{storage.status !== 'loading' && (
+						<StorageSection title={t('storagePage.largest.title')} description={t('storagePage.largest.description')}>
+							<DriveItems
+								caption={t('storagePage.largest.title')}
+								listing={largestListing}
+								actions={actions}
+								extraColumns={['location']}
+								sorting={null}
+								selection={largestSelection}
+								empty={largestEmpty}
+								groupBy="none"
+							/>
+						</StorageSection>
+					)}
 					{storage.status === 'ready' && (
 						<StorageSection title={t('storagePage.duplicates.title')} description={t('storagePage.duplicates.description')}>
 							<DuplicateGroups groups={storage.insights.duplicates} actions={actions} selectionOf={(group) => within(group.items.map(nodeOf))} />

@@ -126,6 +126,10 @@
 	--duration-slower: 320ms;
 	/* As long as an item stays lit (`LIT_MS` in SpotlightProvider). */
 	--duration-spotlight: 2.4s;
+	/* A tooltip waits before showing under the pointer, so sweeping across a row of icons does not
+	   flash a name over each, and lingers a moment after the pointer leaves. */
+	--delay-tooltip-show: 350ms;
+	--delay-tooltip-hide: 120ms;
 	--ease-out: cubic-bezier(0.2, 0, 0, 1);
 	/* A little past the mark and back: for things that pop in (toasts, the press of a button). */
 	--ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);

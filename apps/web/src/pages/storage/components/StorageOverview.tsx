@@ -14,7 +14,8 @@ import StorageAudit from './StorageAudit';
 import UsageDonut from './UsageDonut';
 
 type StorageOverviewProps = {
-	readonly insights: StorageInsights;
+	// Null while the page's figures load: the overview holds its place meanwhile.
+	readonly insights: StorageInsights | null;
 };
 
 type StatTileProps = {
@@ -29,16 +30,17 @@ const MAX_PERCENT_DIGITS = 0;
 
 /**
  * The page's opening: what the space used is made of, three figures worth acting on, and the
- * assistant's audit.
+ * assistant's audit. Until its figures arrive, empty cards of the same size stand in for it, so the
+ * lists under it do not jump down when they do.
  */
-export default function StorageOverview({ insights }: StorageOverviewProps): ReactElement | null {
+export default function StorageOverview({ insights }: StorageOverviewProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const titleId = useId();
 	const { data } = useQuery({ queryKey: QUERY_KEYS.usage, queryFn: getUsage });
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 
-	if (data?.ok !== true) {
-		return null;
+	if (data?.ok !== true || insights === null) {
+		return <PendingOverview />;
 	}
 
 	const usage = data.data;
@@ -101,6 +103,16 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 					label={t('storagePage.overview.stale', { count: totals.staleFiles, days: STALE_FILE_DAYS })}
 				/>
 			</ul>
+			<StorageAudit />
+		</div>
+	);
+}
+
+function PendingOverview(): ReactElement {
+	return (
+		<div className="storage-overview">
+			<div className="card storage-card-pending" aria-hidden="true" />
+			<div className="card storage-card-pending" aria-hidden="true" />
 			<StorageAudit />
 		</div>
 	);

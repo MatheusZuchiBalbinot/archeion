@@ -197,16 +197,18 @@
 	font-size: var(--text-xs);
 	font-weight: 500;
 	white-space: nowrap;
+	cursor: default;
 	opacity: 0;
 	visibility: hidden;
-	pointer-events: none;
 	transform: translateY(3px) scale(0.96);
 	transform-origin: bottom right;
-	/* Leaving: at once, and hidden only once it has faded. */
+	/* Leaving: after a short grace, and hidden only once it has faded. The tooltip belongs to its
+	   button, so the pointer resting on it keeps it open (WCAG 1.4.13); the grace carries the pointer
+	   across the gap between the two. */
 	transition:
-		opacity var(--duration-fast) var(--ease-in),
-		transform var(--duration-fast) var(--ease-in),
-		visibility 0s linear var(--duration-fast);
+		opacity var(--duration-fast) var(--ease-in) var(--delay-tooltip-hide),
+		transform var(--duration-fast) var(--ease-in) var(--delay-tooltip-hide),
+		visibility 0s linear calc(var(--delay-tooltip-hide) + var(--duration-fast));
 }
 
 /* Under the pointer it waits a moment, so sweeping across a row of icons does not flash a name over
@@ -216,13 +218,40 @@
 	visibility: visible;
 	transform: none;
 	transition:
-		opacity var(--duration-base) var(--ease-out) 350ms,
-		transform var(--duration-slow) var(--ease-spring) 350ms,
-		visibility 0s linear 350ms;
+		opacity var(--duration-base) var(--ease-out) var(--delay-tooltip-show),
+		transform var(--duration-slow) var(--ease-spring) var(--delay-tooltip-show),
+		visibility 0s linear var(--delay-tooltip-show);
 }
 
 [data-tooltip]:focus-visible:not([aria-expanded='true'], [data-tooltip-dismissed])::after {
 	transition-delay: 0s;
+}
+
+/* A button whose words give way to its icon on a narrow screen. Its tooltip, the same words, shows
+   only once the words are gone. */
+.button-collapsible[data-tooltip]::after {
+	display: none;
+}
+
+@media (max-width: 40rem) {
+	.button-collapsible {
+		width: var(--control-height);
+		padding: 0;
+	}
+
+	.button-collapsible .button-text {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.button-collapsible[data-tooltip]::after {
+		display: block;
+	}
 }
 
 /* Forms */

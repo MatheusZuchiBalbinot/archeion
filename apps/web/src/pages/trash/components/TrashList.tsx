@@ -6,6 +6,7 @@ import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import LocationLink from '@/components/drive/LocationLink';
 import NodeIcon from '@/components/drive/NodeIcon';
+import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
@@ -79,6 +80,7 @@ export default function TrashList({ entries, selected, onToggle, onRestore }: Tr
 
 function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDateFormat }: TrashRowProps): ReactElement {
 	const { t } = useTranslation();
+	const tooltip = useDismissibleTooltip();
 	const { node } = entry;
 	const size = node.kind === 'file' ? formatBytes(node.sizeBytes, locale) : null;
 	const trashedDate = new Date(entry.trashedAt);
@@ -117,12 +119,14 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 			<td className="column-actions">
 				<button
 					type="button"
-					className="button button-quiet"
+					className="button button-quiet button-collapsible"
 					aria-label={t('trash.restoreLabel', { name: node.name })}
+					data-tooltip={t('trash.restore')}
 					onClick={() => onRestore(entry)}
+					{...tooltip}
 				>
 					<RotateCcw size={ICON_SIZE} aria-hidden="true" />
-					{t('trash.restore')}
+					<span className="button-text">{t('trash.restore')}</span>
 				</button>
 			</td>
 		</tr>

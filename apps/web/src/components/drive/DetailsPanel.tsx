@@ -114,6 +114,8 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
 	const { node, location } = subject;
+	// The root comes from the API with an empty name: it shows under the label the rest of the app gives it.
+	const name = node.parentId === null ? t('folders.rootName') : node.name;
 
 	return (
 		<>
@@ -124,7 +126,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 					<NodeIcon kind="folder" name={node.name} size={PREVIEW_ICON_SIZE} color={node.color} />
 				)}
 			</div>
-			<h3 className="details-name">{node.name}</h3>
+			<h3 className="details-name">{name}</h3>
 			<p className="details-kind">{describeKind(node, t)}</p>
 			<div className="details-actions">
 				{node.kind === 'file' && (

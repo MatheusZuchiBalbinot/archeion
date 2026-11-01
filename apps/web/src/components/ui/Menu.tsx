@@ -81,6 +81,7 @@ export default function Menu({
 }: MenuProps): ReactElement {
 	const [state, setState] = useState<MenuState>({ isOpen: false });
 	const panelId = useId();
+	const triggerId = useId();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
@@ -198,6 +199,7 @@ export default function Menu({
 		<div ref={containerRef} className={['menu', className].filter(Boolean).join(' ')} onBlur={handleBlur}>
 			<button
 				ref={triggerRef}
+				id={triggerId}
 				type="button"
 				className={triggerClassName}
 				aria-label={label}
@@ -214,7 +216,14 @@ export default function Menu({
 			</button>
 			{state.isOpen &&
 				createPortal(
-					<div ref={panelRef} id={panelId} className={['menu-panel', className === undefined ? '' : `${className}-panel`].join(' ')}>
+					// A region named by its trigger: the portal puts the panel outside the page's landmarks.
+					<div
+						ref={panelRef}
+						id={panelId}
+						role="region"
+						aria-labelledby={triggerId}
+						className={['menu-panel', className === undefined ? '' : `${className}-panel`].join(' ')}
+					>
 						{header}
 						<ul ref={listRef}>
 							{items.map((item) => (

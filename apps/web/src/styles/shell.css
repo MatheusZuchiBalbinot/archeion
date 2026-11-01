@@ -349,16 +349,7 @@
 	margin-top: 0.125rem !important;
 }
 
-/* An opened folder with many subfolders scrolls inside its own box (200px, about six rows) instead
-   of pushing the rest of the sidebar, the other views and the folders below it, out of reach. The
-   scroll stops at its ends rather than carrying on to the sidebar. */
-.folder-tree:not([hidden]) {
-	max-height: 12.5rem;
-	overflow-y: auto;
-	overscroll-behavior: contain;
-}
-
-/* Inside a box that scrolls, a ring drawn outside the row would be cut at the sides. */
+/* Inside the sidebar's middle, which scrolls, a ring drawn outside the row would be cut at the sides. */
 .folder-tree a:focus-visible,
 .folder-tree .button-icon:focus-visible,
 .tree-more:focus-visible {

@@ -11,8 +11,7 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { collectionRoute } from '@/app/routes';
 import CollectionNameDialog from '@/components/drive/CollectionNameDialog';
 import IconButton from '@/components/ui/IconButton';
-import { NAV_COLLECTIONS_SHOWN, navCollectionsShown } from '@/domain/navCollections';
-import { entriesShown } from '@/domain/navSections';
+import { entriesShown, NAV_COLLECTIONS_SHOWN, shelfOf } from '@/domain/navSections';
 
 import { NavLinkItem, NavSection } from './NavSection';
 import type { NavSectionFold } from './useCollapsedNavSections';
@@ -34,7 +33,9 @@ export default function CollectionsNav({ pathname, fold }: CollectionsNavProps):
 	const collections = data?.ok === true ? data.data.items : [];
 	const [isShowingAll, setIsShowingAll] = useState(false);
 	const currentId = collections.find((collection) => collectionRoute(collection.id) === pathname)?.id ?? null;
-	const opened = navCollectionsShown(collections, currentId, isShowingAll);
+	const keptIds = new Set(currentId === null ? [] : [currentId]);
+	const shelf = { entries: collections, limit: NAV_COLLECTIONS_SHOWN, keptIds, isShowingAll };
+	const opened = shelfOf(shelf);
 	const shown = entriesShown(opened, fold.isCollapsed, (collection) => collection.id === currentId);
 	const hasMore = !fold.isCollapsed && collections.length > NAV_COLLECTIONS_SHOWN;
 	const newButton = <IconButton label={t('collections.new')} icon={Plus} onClick={() => setIsCreating(true)} />;
