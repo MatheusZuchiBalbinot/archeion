@@ -693,8 +693,10 @@
 			"files_other": "{{count}} files",
 			"items_one": "item of {{limit}} allowed",
 			"items_other": "items of {{limit}} allowed",
-			"reclaimable": "could be freed by deleting the likely copies",
-			"stale": "in the largest files untouched for {{days}} days"
+			"reclaimable_one": "could be freed by deleting {{count}} likely copy",
+			"reclaimable_other": "could be freed by deleting {{count}} likely copies",
+			"stale_one": "in {{count}} file untouched for {{days}} days",
+			"stale_other": "in {{count}} files untouched for {{days}} days"
 		},
 		"audit": {
 			"title": "Audit with AI",

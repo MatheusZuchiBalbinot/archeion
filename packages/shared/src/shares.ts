@@ -17,6 +17,8 @@ export type ShareAccessRequest = z.input<typeof shareAccessRequestSchema>;
 
 export type ShareAccess = z.infer<typeof shareAccessSchema>;
 
+export type SharedSummary = z.infer<typeof sharedSummarySchema>;
+
 const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
 
@@ -77,3 +79,10 @@ export const shareAccessRequestSchema = z.object({ password: z.string().max(MAX_
 
 // A download link good for a few minutes; the page previews and downloads from it.
 export const shareAccessSchema = z.object({ download: downloadLinkSchema });
+
+// From here on a link is about to stop working, and the shared page says so.
+export const EXPIRING_SOON_DAYS = 7;
+
+// Over every shared file, not only the page loaded: how many have a working link, and how many of
+// those stop working within EXPIRING_SOON_DAYS.
+export const sharedSummarySchema = z.object({ items: z.number().int().nonnegative(), expiringSoon: z.number().int().nonnegative() });

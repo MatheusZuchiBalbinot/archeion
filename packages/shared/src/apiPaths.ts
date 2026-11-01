@@ -21,6 +21,7 @@ export const API_PATHS = {
 	starred: '/api/starred',
 	recent: '/api/recent',
 	shared: '/api/shared',
+	sharedSummary: '/api/shared/summary',
 	search: '/api/search',
 	searchContent: '/api/search/content',
 	trash: '/api/trash',

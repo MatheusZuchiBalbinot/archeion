@@ -7,7 +7,7 @@ import { STALE_FILE_DAYS, type StorageInsights } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getUsage } from '@/api/sessionApi';
-import { reclaimableBytesOf, sharesByCategory, totalBytesOf } from '@/domain/storageShares';
+import { sharesByCategory } from '@/domain/storageShares';
 import { formatBytes } from '@/lib/formatBytes';
 
 import StorageAudit from './StorageAudit';
@@ -45,8 +45,7 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 	const shares = sharesByCategory(usage);
 	const filesBytes = shares.reduce((total, share) => total + share.bytes, 0);
 	const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: MAX_PERCENT_DIGITS });
-	const reclaimable = reclaimableBytesOf(insights.duplicates);
-	const staleBytes = totalBytesOf(insights.stale);
+	const { totals } = insights;
 
 	return (
 		<div className="storage-overview">
@@ -88,12 +87,17 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 					value={String(usage.itemCount)}
 					label={t('storagePage.overview.items', { count: usage.itemCount, limit: usage.itemLimit })}
 				/>
-				<StatTile icon={CopyMinus} tone="violet" value={formatBytes(reclaimable, locale)} label={t('storagePage.overview.reclaimable')} />
+				<StatTile
+					icon={CopyMinus}
+					tone="violet"
+					value={formatBytes(totals.copiesBytes, locale)}
+					label={t('storagePage.overview.reclaimable', { count: totals.copiesFiles })}
+				/>
 				<StatTile
 					icon={Clock}
 					tone="warning"
-					value={formatBytes(staleBytes, locale)}
-					label={t('storagePage.overview.stale', { days: STALE_FILE_DAYS })}
+					value={formatBytes(totals.staleBytes, locale)}
+					label={t('storagePage.overview.stale', { count: totals.staleFiles, days: STALE_FILE_DAYS })}
 				/>
 			</ul>
 			<StorageAudit />

@@ -1,5 +1,4 @@
-// From here on a link is about to stop working, and the shared page says so.
-export const EXPIRING_SOON_DAYS = 7;
+import { EXPIRING_SOON_DAYS } from '@archeion/shared';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

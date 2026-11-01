@@ -37,6 +37,7 @@ const INSIGHTS: StorageInsights = {
 		{ folder: IN_HOME, bytes: 9_001_536 },
 		{ folder: null, bytes: 1536 },
 	],
+	totals: { copiesBytes: 1536, copiesFiles: 1, staleBytes: 9_000_000, staleFiles: 1 },
 };
 
 const USAGE: UsageResponse = {
@@ -99,7 +100,7 @@ describe('StoragePage', () => {
 
 		expect(within(overview).getByText(i18n.t('storage.categories.document'))).toBeDefined();
 		expect(within(overview).getByText(i18n.t('storagePage.overview.files', { count: 2 }))).toBeDefined();
-		expect(screen.getByText(i18n.t('storagePage.overview.reclaimable'))).toBeDefined();
+		expect(screen.getByText(i18n.t('storagePage.overview.reclaimable', { count: 1 }))).toBeDefined();
 
 		const user = userEvent.setup();
 

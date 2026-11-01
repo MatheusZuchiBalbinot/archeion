@@ -8,6 +8,7 @@ import {
 	locatedNodePageSchema,
 	nodeActivitySchema,
 	nodeSchema,
+	sharedSummarySchema,
 	storageInsightsSchema,
 	trashedNodeResponseSchema,
 	type LocatedNodePage,
@@ -138,6 +139,23 @@ describe('views across folders', () => {
 			await actions.send(ana, 'POST', fillApiPath(API_PATHS.shareLinkRevoke, { linkId: link.id }));
 
 			expect(await namesIn(ana, API_PATHS.shared)).toEqual([]);
+		});
+
+		it('sums up every shared file, not only a page: how many, and how many stop working soon', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const soon = await actions.uploadFile(ana, ana.rootFolderId, 'logo.pdf', SAMPLE_FILES.pdf);
+			const later = await actions.uploadFile(ana, ana.rootFolderId, 'depois.pdf', SAMPLE_FILES.pdf);
+			const his = await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.pdf', SAMPLE_FILES.pdf);
+
+			await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: soon.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			// Two links on one file count it once, by the one that lasts longer.
+			await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: later.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: later.id }), { expiresInSeconds: 20 * ONE_DAY_SECONDS });
+			await actions.send(bruno, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: his.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+
+			const response = await actions.send(ana, 'GET', API_PATHS.sharedSummary);
+
+			expect(sharedSummarySchema.parse(response.json())).toEqual({ items: 2, expiringSoon: 1 });
 		});
 	});
 
@@ -388,6 +406,21 @@ describe('views across folders', () => {
 			const storage = await readStorage(ana);
 
 			expect(namesOf(storage.stale)).toEqual(['antigo.pdf']);
+			expect(storage.totals).toMatchObject({ staleBytes: SAMPLE_FILES.pdf.byteLength, staleFiles: 1 });
+		});
+
+		it('totals what the extra copies take over the whole drive, every copy but one in each group', async () => {
+			const backup = await actions.createFolder(ana, ana.rootFolderId, 'Backup');
+			const archive = await actions.createFolder(ana, ana.rootFolderId, 'Arquivo');
+
+			await actions.uploadFile(ana, ana.rootFolderId, 'Contrato.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, backup.id, 'contrato.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, archive.id, 'CONTRATO.pdf', SAMPLE_FILES.pdf);
+			await actions.uploadFile(ana, backup.id, 'notas.txt', SAMPLE_FILES.text);
+
+			const storage = await readStorage(ana);
+
+			expect(storage.totals).toMatchObject({ copiesBytes: 2 * SAMPLE_FILES.pdf.byteLength, copiesFiles: 2 });
 		});
 
 		it('leaves out the trash and what belongs to someone else', async () => {
@@ -399,7 +432,13 @@ describe('views across folders', () => {
 
 			const storage = await readStorage(ana);
 
-			expect(storage).toEqual({ largest: [], stale: [], duplicates: [], byFolder: [] });
+			expect(storage).toEqual({
+				largest: [],
+				stale: [],
+				duplicates: [],
+				byFolder: [],
+				totals: { copiesBytes: 0, copiesFiles: 0, staleBytes: 0, staleFiles: 0 },
+			});
 		});
 	});
 });

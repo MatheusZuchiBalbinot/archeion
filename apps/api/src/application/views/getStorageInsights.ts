@@ -1,4 +1,4 @@
-import { STALE_FILE_DAYS, type UserId } from '@archeion/shared';
+import { STALE_FILE_DAYS, type StorageTotals, type UserId } from '@archeion/shared';
 
 import type { FolderSpace, LocatedEntry, NodeViews } from './nodeViews';
 
@@ -7,6 +7,7 @@ export type StorageInsightsResult = {
 	readonly stale: ReadonlyArray<LocatedEntry<null>>;
 	readonly duplicates: ReadonlyArray<ReadonlyArray<LocatedEntry<null>>>;
 	readonly byFolder: ReadonlyArray<FolderSpace>;
+	readonly totals: StorageTotals;
 };
 
 export type GetStorageInsights = (ownerId: UserId) => Promise<StorageInsightsResult>;
@@ -21,14 +22,15 @@ const DAY_MS = 86_400_000;
 export function buildGetStorageInsights(views: NodeViews): GetStorageInsights {
 	return async function getStorageInsights(ownerId: UserId): Promise<StorageInsightsResult> {
 		const unchangedSince = new Date(Date.now() - STALE_FILE_DAYS * DAY_MS);
-		const [largest, stale, duplicateRows, byFolder] = await Promise.all([
+		const [largest, stale, duplicateRows, byFolder, totals] = await Promise.all([
 			views.listLargestFiles(ownerId, LARGEST_LIMIT),
 			views.listStaleFiles(ownerId, unchangedSince, STALE_LIMIT),
 			views.listPossibleDuplicates(ownerId, DUPLICATE_ROWS_LIMIT),
 			views.spaceByTopFolder(ownerId, FOLDER_LIMIT),
+			views.storageTotals(ownerId, unchangedSince),
 		]);
 
-		return { largest, stale, duplicates: groupCopies(duplicateRows), byFolder };
+		return { largest, stale, duplicates: groupCopies(duplicateRows), byFolder, totals };
 	};
 }
 

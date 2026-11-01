@@ -693,8 +693,10 @@
 			"files_other": "{{count}} arquivos",
 			"items_one": "item de {{limit}} possíveis",
 			"items_other": "itens de {{limit}} possíveis",
-			"reclaimable": "dá para liberar apagando as cópias prováveis",
-			"stale": "nos maiores arquivos parados há {{days}} dias"
+			"reclaimable_one": "dá para liberar apagando {{count}} cópia provável",
+			"reclaimable_other": "dá para liberar apagando {{count}} cópias prováveis",
+			"stale_one": "em {{count}} arquivo parado há {{days}} dias",
+			"stale_other": "em {{count}} arquivos parados há {{days}} dias"
 		},
 		"audit": {
 			"title": "Auditar com IA",

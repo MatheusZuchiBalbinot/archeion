@@ -8,6 +8,7 @@ import {
 	nodeDetailsSchema,
 	nodeSchema,
 	photoPageSchema,
+	sharedSummarySchema,
 	storageInsightsSchema,
 	type ActivityKind,
 	type ContentSearchResult,
@@ -18,6 +19,7 @@ import {
 	type NodeDto,
 	type PhotoPage,
 	type SearchType,
+	type SharedSummary as SharedSummaryDto,
 	type SizeRange,
 	type StorageInsights,
 } from '@archeion/shared';
@@ -40,6 +42,10 @@ export function listRecent(cursor: string | null, limit: number): Promise<ApiRes
 
 export function listShared(cursor: string | null): Promise<ApiResult<LocatedNodePage>> {
 	return getJson(API_PATHS.shared, locatedNodePageSchema, pageQuery(cursor));
+}
+
+export function getSharedSummary(): Promise<ApiResult<SharedSummaryDto>> {
+	return getJson(API_PATHS.sharedSummary, sharedSummarySchema);
 }
 
 export function searchNodes(text: string, filters: SearchFilters, cursor: string | null): Promise<ApiResult<LocatedNodePage>> {

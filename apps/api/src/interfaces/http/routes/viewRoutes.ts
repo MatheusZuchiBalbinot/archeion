@@ -15,6 +15,7 @@ import {
 	pageQuerySchema,
 	photoPageSchema,
 	searchQuerySchema,
+	sharedSummarySchema,
 	storageInsightsSchema,
 	type ContentSearchResult,
 	type DriveActivityPage,
@@ -26,6 +27,7 @@ import {
 	type NodeEventDto,
 	type PhotoDto,
 	type PhotoPage,
+	type SharedSummary,
 	type StorageInsights,
 } from '@archeion/shared';
 
@@ -43,6 +45,7 @@ import type { LocatedPage } from '../../../application/views/locatedPage';
 import type { ActivityEntry, PhotoEntry } from '../../../application/views/nodeViews';
 import type { SearchFileContents } from '../../../application/views/searchFileContents';
 import type { SearchNodes } from '../../../application/views/searchNodes';
+import type { SummarizeShared } from '../../../application/views/summarizeShared';
 import { toLocatedNodeDto, toNodeDto } from '../nodeDto';
 import { getCurrentUser } from '../session';
 
@@ -51,6 +54,7 @@ export type ViewRoutesOptions = {
 	readonly listStarred: ListStarred;
 	readonly listRecent: ListRecent;
 	readonly listShared: ListShared;
+	readonly summarizeShared: SummarizeShared;
 	readonly searchNodes: SearchNodes;
 	readonly listNodeActivity: ListNodeActivity;
 	readonly getNodeDetails: GetNodeDetails;
@@ -86,6 +90,7 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 	app.get<PageRoute>(API_PATHS.starred, { schema: pageSchema }, (request) => handlePage(request, options.listStarred));
 	app.get<PageRoute>(API_PATHS.recent, { schema: pageSchema }, (request) => handlePage(request, options.listRecent));
 	app.get<PageRoute>(API_PATHS.shared, { schema: pageSchema }, (request) => handlePage(request, options.listShared));
+	app.get(API_PATHS.sharedSummary, { schema: { response: { 200: sharedSummarySchema } } }, handleSharedSummary);
 	app.get<SearchRoute>(API_PATHS.search, { schema: searchSchema }, handleSearch);
 	app.get<ContentSearchRoute>(
 		API_PATHS.searchContent,
@@ -138,6 +143,10 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		return { items: page.items.map(toDriveEventDto), nextCursor: page.nextCursor };
 	}
 
+	async function handleSharedSummary(request: FastifyRequest): Promise<SharedSummary> {
+		return options.summarizeShared(getCurrentUser(request).id);
+	}
+
 	async function handleStorage(request: FastifyRequest): Promise<StorageInsights> {
 		const insights = await options.getStorageInsights(getCurrentUser(request).id);
 
@@ -146,6 +155,7 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 			stale: insights.stale.map(toLocatedNodeDto),
 			duplicates: insights.duplicates.map((group) => ({ items: group.map(toLocatedNodeDto) })),
 			byFolder: [...insights.byFolder],
+			totals: insights.totals,
 		};
 	}
 

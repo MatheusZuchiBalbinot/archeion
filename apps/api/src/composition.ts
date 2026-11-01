@@ -61,6 +61,7 @@ import { buildListShared } from './application/views/listShared';
 import { buildListStarred } from './application/views/listStarred';
 import { buildSearchFileContents } from './application/views/searchFileContents';
 import { buildSearchNodes } from './application/views/searchNodes';
+import { buildSummarizeShared } from './application/views/summarizeShared';
 import { createFetchingContentReader } from './infrastructure/contents/fetchingContentReader';
 import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
@@ -160,6 +161,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listStarred: buildListStarred(views),
 		listRecent: buildListRecent(views),
 		listShared: buildListShared(views),
+		summarizeShared: buildSummarizeShared(views),
 		searchNodes: buildSearchNodes(views),
 		getStorageInsights: buildGetStorageInsights(views),
 		listDriveActivity: buildListDriveActivity(views),

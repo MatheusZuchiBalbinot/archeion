@@ -1,4 +1,15 @@
-import type { CollectionId, DocumentKind, DocumentSort, NodeEventKind, NodeId, SearchType, SizeRange, UserId } from '@archeion/shared';
+import type {
+	CollectionId,
+	DocumentKind,
+	DocumentSort,
+	NodeEventKind,
+	NodeId,
+	SearchType,
+	SharedSummary,
+	SizeRange,
+	StorageTotals,
+	UserId,
+} from '@archeion/shared';
 
 import type { DriveNode } from '../../domain/nodes/node';
 import type { HighlightPart } from '../../domain/search/highlight';
@@ -165,6 +176,10 @@ export interface NodeViews {
 	// the files sharing a name (ignoring case) and a size with another, by size then name, so the
 	// files of one group come together;
 	listPossibleDuplicates(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;
-	// the space under each folder at the root, and the root's own files, largest first.
+	// the space under each folder at the root, and the root's own files, largest first;
 	spaceByTopFolder(ownerId: UserId, limit: number): Promise<ReadonlyArray<FolderSpace>>;
+	// and, over all the files, what the extra copies and the files unchanged since the date take.
+	storageTotals(ownerId: UserId, unchangedSince: Date): Promise<StorageTotals>;
+	// How many files have a working link, and how many of those stop working before `soon`.
+	summarizeShared(ownerId: UserId, soon: Date): Promise<SharedSummary>;
 }

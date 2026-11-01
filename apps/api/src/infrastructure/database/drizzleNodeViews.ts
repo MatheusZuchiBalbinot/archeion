@@ -2,7 +2,7 @@ import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, lt, sql, type 
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
-import { IMAGE_TYPE_PREFIX, type DocumentSort, type NodeEventKind, type UserId } from '@archeion/shared';
+import { IMAGE_TYPE_PREFIX, type DocumentSort, type NodeEventKind, type SharedSummary, type StorageTotals, type UserId } from '@archeion/shared';
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type {
@@ -77,6 +77,15 @@ const SNIPPET_SCAN_CHARACTERS = 200_000;
 // Rows of the space query, which Drizzle returns untyped and in snake_case. Sums come back as text.
 const folderSpaceRowSchema = z.object({ folder_id: z.string().nullable(), folder_name: z.string().nullable(), bytes: z.coerce.number() });
 
+const storageTotalsRowSchema = z.object({
+	copies_bytes: z.coerce.number(),
+	copies_files: z.coerce.number(),
+	stale_bytes: z.coerce.number(),
+	stale_files: z.coerce.number(),
+});
+
+const sharedSummaryRowSchema = z.object({ items: z.coerce.number(), expiring_soon: z.coerce.number() });
+
 type FilesReceivedRow = {
 	readonly folderId: string;
 	readonly folderName: string;
@@ -103,6 +112,8 @@ export function createNodeViews(database: Database): NodeViews {
 		listStaleFiles,
 		listPossibleDuplicates,
 		spaceByTopFolder,
+		storageTotals,
+		summarizeShared,
 	};
 
 	async function listStarred(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
@@ -335,6 +346,47 @@ export function createNodeViews(database: Database): NodeViews {
 		`);
 
 		return result.rows.map(parseFolderSpaceRow).filter((space) => space.bytes > 0);
+	}
+
+	async function storageTotals(ownerId: UserId, unchangedSince: Date): Promise<StorageTotals> {
+		// Copies by the same rule as listPossibleDuplicates: a name (ignoring case) and a size in common.
+		const result = await database.execute(sql`
+			with file as (
+				select name_key, size_bytes, updated_at
+				from nodes
+				where owner_id = ${ownerId} and kind = 'file' and status = 'ready' and deleted_at is null
+			),
+			copies as (
+				select size_bytes, count(*) - 1 as extra
+				from file
+				group by name_key, size_bytes
+				having count(*) > 1
+			)
+			select
+				(select coalesce(sum(size_bytes * extra), 0) from copies) as copies_bytes,
+				(select coalesce(sum(extra), 0) from copies) as copies_files,
+				(select coalesce(sum(size_bytes), 0) from file where updated_at < ${unchangedSince}) as stale_bytes,
+				(select count(*) from file where updated_at < ${unchangedSince}) as stale_files
+		`);
+		const row = storageTotalsRowSchema.parse(result.rows[0]);
+
+		return { copiesBytes: row.copies_bytes, copiesFiles: row.copies_files, staleBytes: row.stale_bytes, staleFiles: row.stale_files };
+	}
+
+	async function summarizeShared(ownerId: UserId, soon: Date): Promise<SharedSummary> {
+		const result = await database.execute(sql`
+			select count(*) as items, count(*) filter (where shared.until <= ${soon}) as expiring_soon
+			from (
+				select max(${shareLinks.expiresAt}) as until
+				from ${shareLinks}
+				join ${nodes} on ${nodes.id} = ${shareLinks.nodeId}
+				where ${nodes.ownerId} = ${ownerId} and ${isVisible} and ${isActiveShareLink}
+				group by ${shareLinks.nodeId}
+			) shared
+		`);
+		const row = sharedSummaryRowSchema.parse(result.rows[0]);
+
+		return { items: row.items, expiringSoon: row.expiring_soon };
 	}
 
 	async function listLinkOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<LinkOpenings>> {

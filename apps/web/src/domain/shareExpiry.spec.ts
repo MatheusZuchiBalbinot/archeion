@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { EXPIRING_SOON_DAYS, isExpiringSoon } from './shareExpiry';
+import { EXPIRING_SOON_DAYS } from '@archeion/shared';
+
+import { isExpiringSoon } from './shareExpiry';
 
 const NOW = new Date('2026-10-31T12:00:00.000Z');
 const DAY_MS = 24 * 60 * 60 * 1000;

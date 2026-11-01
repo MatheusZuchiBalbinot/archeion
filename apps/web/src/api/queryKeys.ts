@@ -24,6 +24,8 @@ export const QUERY_KEYS = {
 	starred: ['folders', 'starred'],
 	recent: (limit: number) => ['folders', 'recent', limit] as const,
 	shared: ['folders', 'shared'],
+	// Under the shared list, so whatever refreshes the list refreshes its summary too.
+	sharedSummary: ['folders', 'shared', 'summary'],
 	storage: ['folders', 'storage'],
 	driveActivity: (kind: ActivityKind | null) => ['folders', 'driveActivity', kind ?? 'all'] as const,
 	photos: ['folders', 'photos'],
