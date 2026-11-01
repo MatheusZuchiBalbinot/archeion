@@ -154,6 +154,8 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 				return `- ${at}${isNew}: ${String(notice.count)} files received through an upload link in ${describeLocation(notice.folder)}`;
 			case 'albumOpened':
 				return `- ${at}${isNew}: the collection ${quoted(notice.collection.name)} opened ${String(notice.count)} times as an album`;
+			case 'uploadLinkEnding':
+				return `- request for files ends ${at}: ${describeLocation(notice.folder)}, ${String(notice.filesReceived)} files received so far`;
 			case 'linkExpiring':
 				return `- link ends ${at}: ${describeLocated(notice.item)}`;
 			default:

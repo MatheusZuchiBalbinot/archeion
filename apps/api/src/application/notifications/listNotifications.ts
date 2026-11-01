@@ -25,14 +25,16 @@ export function buildListNotifications({ views, state }: ListNotificationsDepend
 	return async function listNotifications({ ownerId }): Promise<NotificationList> {
 		const now = Date.now();
 		const since = new Date(now - RECENT_MS);
-		const [openings, received, albums, expiring, seenAt] = await Promise.all([
+		const endsBefore = new Date(now + EXPIRING_NOTICE_MS);
+		const [openings, received, albums, expiring, endingUploads, seenAt] = await Promise.all([
 			views.listLinkOpenings(ownerId, since, NOTICES_PER_KIND),
 			views.listFilesReceived(ownerId, since, NOTICES_PER_KIND),
 			views.listAlbumOpenings(ownerId, since, NOTICES_PER_KIND),
-			views.listExpiringLinks(ownerId, new Date(now + EXPIRING_NOTICE_MS), NOTICES_PER_KIND),
+			views.listExpiringLinks(ownerId, endsBefore, NOTICES_PER_KIND),
+			views.listEndingUploadLinks(ownerId, endsBefore, NOTICES_PER_KIND),
 			state.seenAt(ownerId),
 		]);
-		const items = buildNotifications({ openings, received, albums, expiring, seenAt });
+		const items = buildNotifications({ openings, received, albums, expiring, endingUploads, seenAt });
 
 		return { items, unreadCount: items.filter((item) => item.isUnread).length };
 	};

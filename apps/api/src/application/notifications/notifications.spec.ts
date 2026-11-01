@@ -39,6 +39,7 @@ describe('buildNotifications', () => {
 			received: [{ folder: HOME, count: 2, lastAt: newer }],
 			albums: [{ collection: { id: COLLECTION_ID, name: 'Viagem' }, count: 4, lastAt: SEEN_AT }],
 			expiring: [{ ...located(2), expiresAt: new Date(SEEN_AT.getTime() + EXPIRING_NOTICE_MS + HOUR_MS) }],
+			endingUploads: [],
 			seenAt: SEEN_AT,
 		};
 		const notifications = buildNotifications(sources);
@@ -57,6 +58,7 @@ describe('buildNotifications', () => {
 			received: [],
 			albums: [],
 			expiring: [{ ...located(2), expiresAt: new Date(SEEN_AT.getTime() + HOUR_MS) }],
+			endingUploads: [],
 			seenAt: SEEN_AT,
 		};
 		const notifications = buildNotifications(sources);
@@ -70,6 +72,7 @@ describe('buildNotifications', () => {
 			received: [],
 			albums: [],
 			expiring: [],
+			endingUploads: [],
 			seenAt: null,
 		};
 		const notifications = buildNotifications(sources);

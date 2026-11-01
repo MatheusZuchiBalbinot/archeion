@@ -47,6 +47,8 @@ function toNotificationDto(notice: Notification): NotificationDto {
 			return { kind: notice.kind, item: toLocatedNodeDto(notice.item), count: notice.count, at, isUnread: notice.isUnread };
 		case 'filesReceived':
 			return { kind: notice.kind, folder: notice.folder, count: notice.count, at, isUnread: notice.isUnread };
+		case 'uploadLinkEnding':
+			return { kind: notice.kind, folder: notice.folder, filesReceived: notice.filesReceived, at, isUnread: notice.isUnread };
 		case 'albumOpened':
 			return { kind: notice.kind, collection: notice.collection, count: notice.count, at, isUnread: notice.isUnread };
 		case 'linkExpiring':

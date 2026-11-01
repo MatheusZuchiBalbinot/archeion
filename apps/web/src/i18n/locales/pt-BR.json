@@ -916,7 +916,10 @@
 		"filesReceived_other": "{{count}} arquivos chegaram em {{folder}}",
 		"albumOpened_one": "O álbum “{{name}}” foi aberto",
 		"albumOpened_other": "O álbum “{{name}}” foi aberto {{count}} vezes",
-		"linkExpiring": "O link de “{{name}}” vence em {{when}}"
+		"linkExpiring": "O link de “{{name}}” vence em {{when}}",
+		"uploadLinkEnding_zero": "O pedido de arquivos de {{folder}} vence em {{when}}, sem nada recebido ainda",
+		"uploadLinkEnding_one": "O pedido de arquivos de {{folder}} vence em {{when}}, com {{count}} arquivo recebido",
+		"uploadLinkEnding_other": "O pedido de arquivos de {{folder}} vence em {{when}}, com {{count}} arquivos recebidos"
 	},
 	"activityPage": {
 		"title": "Atividade",

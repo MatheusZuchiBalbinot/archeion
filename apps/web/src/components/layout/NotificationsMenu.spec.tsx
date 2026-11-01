@@ -15,6 +15,7 @@ const IN_HOME = { id: HOME.id, name: 'Casa', isRoot: false };
 const NOTIFICATIONS: NotificationList = {
 	items: [
 		{ kind: 'filesReceived', folder: IN_HOME, count: 2, at: new Date().toISOString(), isUnread: true },
+		{ kind: 'uploadLinkEnding', folder: IN_HOME, filesReceived: 0, at: '2026-11-02T12:00:00.000Z', isUnread: false },
 		{ kind: 'linkOpened', item: { node: CONTRACT, location: IN_HOME, sharedUntil: null }, count: 3, at: new Date().toISOString(), isUnread: true },
 	],
 	unreadCount: 2,
@@ -56,6 +57,7 @@ describe('NotificationsMenu', () => {
 		expect(
 			within(panel as HTMLElement).getByRole('button', { name: new RegExp(i18n.t('notifications.filesReceived', { folder: 'Casa', count: 2 })) }),
 		).toBeDefined();
+		expect(within(panel as HTMLElement).getByRole('button', { name: /O pedido de arquivos de Casa vence/ })).toBeDefined();
 
 		await user.click(
 			within(panel as HTMLElement).getByRole('button', { name: new RegExp(i18n.t('notifications.linkOpened', { name: 'contrato.pdf', count: 3 })) }),

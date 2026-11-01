@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, lt, not, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, lt, not, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -25,6 +25,7 @@ import type {
 	ContentSearchQuery,
 	DocumentEntry,
 	DocumentViewQuery,
+	EndingUploadLink,
 	ExpiringLink,
 	FilesReceived,
 	FolderSpace,
@@ -44,7 +45,7 @@ import { isVisible, nodeColumns } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { itemTypeIs, nameContains, sizeIn } from './nodeFilters';
 import { toDriveNode, toNodeId, type NodeRow } from './rowMapping';
-import { albumLinks, collectionItems, collections, fileContents, fileFields, nodeEvents, nodes, shareLinks } from './schema';
+import { albumLinks, collectionItems, collections, fileContents, fileFields, nodeEvents, nodes, shareLinks, uploadLinks } from './schema';
 
 type LocatedRow = NodeRow & {
 	readonly kindOrder: number;
@@ -117,6 +118,7 @@ export function createNodeViews(database: Database): NodeViews {
 		listCollectionItems,
 		listDocuments,
 		listExpiringLinks,
+		listEndingUploadLinks,
 		listStarred,
 		listRecentFiles,
 		listShared,
@@ -484,6 +486,35 @@ export function createNodeViews(database: Database): NodeViews {
 			.limit(limit);
 
 		return rows.map((row) => ({ ...toUnsortedEntry(row), expiresAt: row.expiresAt }));
+	}
+
+	// A request for files still open, its folder outside the trash, ending before the date.
+	async function listEndingUploadLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<EndingUploadLink>> {
+		const isWorking = and(
+			isNull(uploadLinks.revokedAt),
+			gt(uploadLinks.expiresAt, sql`now()`),
+			lt(uploadLinks.filesReceived, uploadLinks.maxFiles),
+			lt(uploadLinks.expiresAt, before),
+		);
+		const rows = await database
+			.select({
+				folderId: nodes.id,
+				folderName: nodes.name,
+				folderParentId: nodes.parentId,
+				filesReceived: uploadLinks.filesReceived,
+				expiresAt: uploadLinks.expiresAt,
+			})
+			.from(uploadLinks)
+			.innerJoin(nodes, eq(nodes.id, uploadLinks.folderId))
+			.where(and(eq(nodes.ownerId, ownerId), isVisible, isWorking))
+			.orderBy(asc(uploadLinks.expiresAt))
+			.limit(limit);
+
+		return rows.map((row) => ({
+			folder: { id: toNodeId(row.folderId), name: row.folderName, isRoot: row.folderParentId === null },
+			filesReceived: row.filesReceived,
+			expiresAt: row.expiresAt,
+		}));
 	}
 
 	function selectLocated(): ReturnType<typeof buildLocatedSelect> {

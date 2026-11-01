@@ -113,6 +113,13 @@ export type AlbumOpenings = {
 	readonly lastAt: Date;
 };
 
+// a folder whose upload link (the latest to end, of those still working) ends before a date;
+export type EndingUploadLink = {
+	readonly folder: NodeLocation;
+	readonly filesReceived: number;
+	readonly expiresAt: Date;
+};
+
 // a file whose last working link ends before a date.
 export type ExpiringLink = LocatedEntry<null> & {
 	readonly expiresAt: Date;
@@ -184,6 +191,7 @@ export interface NodeViews {
 	listFilesReceived(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<FilesReceived>>;
 	listAlbumOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<AlbumOpenings>>;
 	listExpiringLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<ExpiringLink>>;
+	listEndingUploadLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<EndingUploadLink>>;
 	// For the storage page, each a short list without pagination:
 	// the largest files;
 	listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;

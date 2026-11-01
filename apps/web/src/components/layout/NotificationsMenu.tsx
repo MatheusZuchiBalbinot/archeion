@@ -84,6 +84,17 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 					icon: Images,
 					onSelect: () => void navigate(collectionRoute(notice.collection.id)),
 				};
+			case 'uploadLinkEnding':
+				return {
+					key: `${notice.kind}:${notice.folder.id}`,
+					label: t('notifications.uploadLinkEnding', {
+						folder: folderNameOf(notice.folder),
+						when: dateFormat.format(new Date(notice.at)),
+						count: notice.filesReceived,
+					}),
+					icon: CalendarClock,
+					onSelect: () => void navigate(routeOf(notice.folder)),
+				};
 			case 'linkExpiring':
 				return {
 					key: `${notice.kind}:${notice.item.node.id}`,

@@ -33,6 +33,14 @@ export const notificationSchema = z.discriminatedUnion('kind', [
 		at: z.iso.datetime(),
 		isUnread: z.boolean(),
 	}),
+	// A request for files (an upload link) still open that ends within a day.
+	z.object({
+		kind: z.literal('uploadLinkEnding'),
+		folder: nodeLocationSchema,
+		filesReceived: z.number().int().nonnegative(),
+		at: z.iso.datetime(),
+		isUnread: z.boolean(),
+	}),
 	z.object({ kind: z.literal('linkExpiring'), item: locatedNodeSchema, at: z.iso.datetime(), isUnread: z.boolean() }),
 ]);
 

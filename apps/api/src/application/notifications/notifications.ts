@@ -1,6 +1,6 @@
 import type { NodeLocation } from '@archeion/shared';
 
-import type { AlbumOpenings, ExpiringLink, FilesReceived, LinkOpenings, LocatedEntry } from '../views/nodeViews';
+import type { AlbumOpenings, EndingUploadLink, ExpiringLink, FilesReceived, LinkOpenings, LocatedEntry } from '../views/nodeViews';
 
 export type Notification =
 	| { readonly kind: 'linkOpened'; readonly item: LocatedEntry<null>; readonly count: number; readonly at: Date; readonly isUnread: boolean }
@@ -12,13 +12,21 @@ export type Notification =
 			readonly at: Date;
 			readonly isUnread: boolean;
 	  }
-	| { readonly kind: 'linkExpiring'; readonly item: LocatedEntry<null>; readonly at: Date; readonly isUnread: boolean };
+	| { readonly kind: 'linkExpiring'; readonly item: LocatedEntry<null>; readonly at: Date; readonly isUnread: boolean }
+	| {
+			readonly kind: 'uploadLinkEnding';
+			readonly folder: NodeLocation;
+			readonly filesReceived: number;
+			readonly at: Date;
+			readonly isUnread: boolean;
+	  };
 
 export type NotificationSources = {
 	readonly openings: ReadonlyArray<LinkOpenings>;
 	readonly received: ReadonlyArray<FilesReceived>;
 	readonly albums: ReadonlyArray<AlbumOpenings>;
 	readonly expiring: ReadonlyArray<ExpiringLink>;
+	readonly endingUploads: ReadonlyArray<EndingUploadLink>;
 	readonly seenAt: Date | null;
 };
 
@@ -32,7 +40,10 @@ export const EXPIRING_NOTICE_MS = 24 * 60 * 60 * 1000;
  */
 export function buildNotifications(sources: NotificationSources): ReadonlyArray<Notification> {
 	const { seenAt } = sources;
-	const expiring = sources.expiring.map((link) => expiringNotice(link, seenAt));
+	const ending = sources.endingUploads.map((link) => endingUploadNotice(link, seenAt));
+	const expiring = [...sources.expiring.map((link) => expiringNotice(link, seenAt)), ...ending].toSorted(
+		(left, right) => left.at.getTime() - right.at.getTime(),
+	);
 	const openings = sources.openings.map((opened) => openingNotice(opened, seenAt));
 	const received = sources.received.map((batch) => receivedNotice(batch, seenAt));
 	const albums = sources.albums.map((album) => albumNotice(album, seenAt));
@@ -45,6 +56,18 @@ function expiringNotice(link: ExpiringLink, seenAt: Date | null): Notification {
 	const comesDueAt = new Date(link.expiresAt.getTime() - EXPIRING_NOTICE_MS);
 
 	return { kind: 'linkExpiring', item: link, at: link.expiresAt, isUnread: isNewSince(comesDueAt, seenAt) };
+}
+
+function endingUploadNotice(link: EndingUploadLink, seenAt: Date | null): Notification {
+	const comesDueAt = new Date(link.expiresAt.getTime() - EXPIRING_NOTICE_MS);
+
+	return {
+		kind: 'uploadLinkEnding',
+		folder: link.folder,
+		filesReceived: link.filesReceived,
+		at: link.expiresAt,
+		isUnread: isNewSince(comesDueAt, seenAt),
+	};
 }
 
 function openingNotice(opened: LinkOpenings, seenAt: Date | null): Notification {

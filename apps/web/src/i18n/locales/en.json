@@ -916,7 +916,10 @@
 		"filesReceived_other": "{{count}} files arrived in {{folder}}",
 		"albumOpened_one": "The album “{{name}}” was opened",
 		"albumOpened_other": "The album “{{name}}” was opened {{count}} times",
-		"linkExpiring": "The link to “{{name}}” ends on {{when}}"
+		"linkExpiring": "The link to “{{name}}” ends on {{when}}",
+		"uploadLinkEnding_zero": "The request for files of {{folder}} ends on {{when}}, nothing received yet",
+		"uploadLinkEnding_one": "The request for files of {{folder}} ends on {{when}}, with {{count}} file received",
+		"uploadLinkEnding_other": "The request for files of {{folder}} ends on {{when}}, with {{count}} files received"
 	},
 	"activityPage": {
 		"title": "Activity",

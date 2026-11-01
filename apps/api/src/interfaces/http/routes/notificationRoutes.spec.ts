@@ -107,6 +107,16 @@ describe('notifications', () => {
 		expect(list.items).toMatchObject([{ kind: 'albumOpened', collection: { id: collection.id, name: 'Viagem' }, count: 1, isUnread: true }]);
 	});
 
+	it('reminds of a request for files that ends within a day, with what came so far', async () => {
+		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+
+		await actions.send(ana, 'POST', fillApiPath(API_PATHS.folderUploadLinks, { folderId: trip.id }), { expiresInSeconds: ONE_HOUR_SECONDS });
+
+		const list = await readNotifications(ana);
+
+		expect(list.items).toMatchObject([{ kind: 'uploadLinkEnding', folder: { id: trip.id, name: 'Viagem' }, filesReceived: 0, isUnread: true }]);
+	});
+
 	it('warns of a link that ends within a day, first, and keeps each person’s notices to themselves', async () => {
 		const bruno = await actions.signInPerson('bruno@example.com');
 		const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
