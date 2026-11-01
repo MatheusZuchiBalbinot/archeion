@@ -188,7 +188,9 @@
 			"link_opened": "Opened by someone through its link",
 			"unshared": "Share link revoked",
 			"received": "Received through an upload link as “{{name}}”",
-			"trashed": "Sent to the trash"
+			"trashed": "Sent to the trash",
+			"rewound": "Taken back to {{when, datetime}}",
+			"rewoundSomewhen": "Taken back in time"
 		},
 		"versions": {
 			"title": "Earlier versions",

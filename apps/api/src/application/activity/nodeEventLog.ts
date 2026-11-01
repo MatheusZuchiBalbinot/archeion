@@ -3,6 +3,7 @@ import type { NodeEventKind, NodeId, UserId } from '@archeion/shared';
 export type NewNodeEvent =
 	| { readonly kind: 'created' | 'renamed' | 'received'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly name: string }
 	| { readonly kind: 'moved'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly folderId: NodeId }
+	| { readonly kind: 'rewound'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly rewoundTo: Date }
 	| {
 			readonly kind: 'restored' | 'shared' | 'updated' | 'link_opened' | 'unshared' | 'trashed';
 			readonly ownerId: UserId;
@@ -24,6 +25,7 @@ export type NodeEvent = {
 	readonly name: string | null;
 	// The folder it was moved to, as it is now: null when it is gone.
 	readonly folder: { readonly id: NodeId; readonly name: string; readonly isRoot: boolean } | null;
+	readonly rewoundTo: Date | null;
 };
 
 /**

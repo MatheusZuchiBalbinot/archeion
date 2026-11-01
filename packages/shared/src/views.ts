@@ -77,13 +77,14 @@ export const nodeEventKindSchema = z.enum([
 	'unshared',
 	'received',
 	'trashed',
+	'rewound',
 ]);
 
 // The activity page's filter: what changed, who opened what, and the links.
 export const activityKindSchema = z.enum(['changes', 'access', 'sharing']);
 
 export const ACTIVITY_KIND_EVENTS: Readonly<Record<ActivityKind, ReadonlyArray<NodeEventKind>>> = {
-	changes: ['created', 'renamed', 'moved', 'updated', 'restored', 'trashed'],
+	changes: ['created', 'renamed', 'moved', 'updated', 'restored', 'trashed', 'rewound'],
 	access: ['viewed', 'downloaded', 'link_opened'],
 	sharing: ['shared', 'unshared', 'received'],
 };
@@ -105,6 +106,8 @@ export const nodeEventSchema = z.object({
 	name: z.string().nullable(),
 	// Where it went, for "moved"; null when that folder is gone.
 	folder: nodeLocationSchema.nullable(),
+	// The moment a folder was taken back to, for "rewound".
+	rewoundTo: z.iso.datetime().nullable(),
 });
 
 // Newest first, the last few only.

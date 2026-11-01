@@ -249,6 +249,7 @@ export const nodeEventKind = pgEnum('node_event_kind', [
 	'unshared',
 	'received',
 	'trashed',
+	'rewound',
 ]);
 
 // What happened to an item, for its activity in the details panel. CASCADE on purpose: when the
@@ -268,6 +269,8 @@ export const nodeEvents = pgTable(
 		name: text('name'),
 		// Where it went, when it was moved; read with that folder's current name.
 		folderId: uuid('folder_id').references((): AnyPgColumn => nodes.id, { onDelete: 'set null' }),
+		// The moment a folder was taken back to, when it was rewound.
+		rewoundTo: timestamp('rewound_to', { withTimezone: true }),
 		createdAt: timestampColumn('created_at'),
 	},
 	(table) => [

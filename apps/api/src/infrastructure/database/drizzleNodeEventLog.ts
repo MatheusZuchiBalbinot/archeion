@@ -16,8 +16,9 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 	async function record(event: NewNodeEvent): Promise<void> {
 		const name = event.kind === 'created' || event.kind === 'renamed' || event.kind === 'received' ? event.name : null;
 		const folderId = event.kind === 'moved' ? event.folderId : null;
+		const rewoundTo = event.kind === 'rewound' ? event.rewoundTo : null;
 
-		await database.insert(nodeEvents).values({ ownerId: event.ownerId, nodeId: event.nodeId, kind: event.kind, name, folderId });
+		await database.insert(nodeEvents).values({ ownerId: event.ownerId, nodeId: event.nodeId, kind: event.kind, name, folderId, rewoundTo });
 	}
 
 	// An insert of a select, so the check and the write are one statement; the casts name the types
@@ -42,6 +43,7 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 				kind: nodeEvents.kind,
 				at: nodeEvents.createdAt,
 				name: nodeEvents.name,
+				rewoundTo: nodeEvents.rewoundTo,
 				folderId: destination.id,
 				folderName: destination.name,
 				folderIsRoot: sql<boolean>`${destination.parentId} is null`,
@@ -56,6 +58,7 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 			kind: row.kind,
 			at: row.at,
 			name: row.name,
+			rewoundTo: row.rewoundTo,
 			folder:
 				row.folderId === null || row.folderName === null ? null : { id: toNodeId(row.folderId), name: row.folderName, isRoot: row.folderIsRoot },
 		}));

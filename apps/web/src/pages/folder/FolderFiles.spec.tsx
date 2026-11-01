@@ -295,7 +295,7 @@ describe('files in a folder', () => {
 	});
 
 	it('shows a file’s details beside the list, and gives focus back to its menu on Escape', async () => {
-		const activity = { items: [{ kind: 'renamed', at: '2026-10-28T12:00:00.000Z', name: 'contrato.pdf', folder: null }] };
+		const activity = { items: [{ kind: 'renamed', at: '2026-10-28T12:00:00.000Z', name: 'contrato.pdf', folder: null, rewoundTo: null }] };
 		const activityRoute: MockRoutes = { [`GET ${fillApiPath(API_PATHS.nodeActivity, { nodeId: CONTRACT.id })}`]: () => okResponse(activity) };
 
 		mockDrive({ files: [CONTRACT], extraRoutes: activityRoute });

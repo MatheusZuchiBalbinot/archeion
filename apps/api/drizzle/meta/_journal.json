@@ -162,6 +162,13 @@
 			"when": 1793534664183,
 			"tag": "0022_enable_trigram_search",
 			"breakpoints": true
+		},
+		{
+			"idx": 23,
+			"version": "7",
+			"when": 1793535511685,
+			"tag": "0023_workable_bushwacker",
+			"breakpoints": true
 		}
 	]
 }

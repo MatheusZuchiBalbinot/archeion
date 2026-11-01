@@ -219,5 +219,5 @@ function toPageDto(page: LocatedPage): LocatedNodePage {
 }
 
 function toNodeEventDto(event: NodeEvent): NodeEventDto {
-	return { kind: event.kind, at: event.at.toISOString(), name: event.name, folder: event.folder };
+	return { kind: event.kind, at: event.at.toISOString(), name: event.name, folder: event.folder, rewoundTo: event.rewoundTo?.toISOString() ?? null };
 }

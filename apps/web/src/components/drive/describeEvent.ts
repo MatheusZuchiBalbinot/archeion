@@ -4,6 +4,9 @@ import type { NodeEventDto } from '@archeion/shared';
 
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
+// The moment a folder went back to, as a person would say it.
+const REWOUND_FORMAT = { when: { dateStyle: 'medium', timeStyle: 'short' } } as const;
+
 // One line of an item's history, as the details panel and the activity page tell it.
 export function describeEvent(event: NodeEventDto, t: TFunction): string {
 	switch (event.kind) {
@@ -33,6 +36,10 @@ export function describeEvent(event: NodeEventDto, t: TFunction): string {
 			return t('details.events.received', { name: event.name ?? '' });
 		case 'trashed':
 			return t('details.events.trashed');
+		case 'rewound':
+			return event.rewoundTo === null
+				? t('details.events.rewoundSomewhen')
+				: t('details.events.rewound', { when: new Date(event.rewoundTo), formatParams: REWOUND_FORMAT });
 		default:
 			return assertUnreachable(event.kind);
 	}

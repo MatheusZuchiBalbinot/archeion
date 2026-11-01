@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, folderSchema, nodePageSchema, rewindPlanSchema, rewindResultSchema } from '@archeion/shared';
+import { API_PATHS, fillApiPath, folderSchema, nodeActivitySchema, nodePageSchema, rewindPlanSchema, rewindResultSchema } from '@archeion/shared';
 
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
@@ -69,6 +69,11 @@ describe('rewind', () => {
 
 		// The first draft is back; the second is a version now, still there to restore.
 		expect(roteiro?.kind === 'file' ? roteiro.sizeBytes : null).toBe(FIRST_DRAFT.length);
+
+		// The folder's history says it was taken back, and to when.
+		const activity = nodeActivitySchema.parse((await actions.send(ana, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: trip.id }))).json());
+
+		expect(activity.items[0]).toMatchObject({ kind: 'rewound', rewoundTo: new Date(at).toISOString() });
 	});
 
 	it('takes only a moment in the past the trash still keeps, and keeps a folder to its owner', async () => {

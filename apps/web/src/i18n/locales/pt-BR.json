@@ -188,7 +188,9 @@
 			"link_opened": "Aberto por alguém pelo link",
 			"unshared": "Link de compartilhamento revogado",
 			"received": "Recebido por um link de envio como “{{name}}”",
-			"trashed": "Mandado para a lixeira"
+			"trashed": "Mandado para a lixeira",
+			"rewound": "Voltou a {{when, datetime}}",
+			"rewoundSomewhen": "Voltou no tempo"
 		},
 		"versions": {
 			"title": "Versões anteriores",

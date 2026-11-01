@@ -25,12 +25,14 @@ const MOVED = eventOf('01900000-0000-7000-8000-0000000000e1', {
 	at: new Date(NOW).toISOString(),
 	name: null,
 	folder: IN_HOME,
+	rewoundTo: null,
 });
 const CREATED = eventOf('01900000-0000-7000-8000-0000000000e2', {
 	kind: 'created',
 	at: new Date(NOW - DAY_MS).toISOString(),
 	name: 'contrato.pdf',
 	folder: null,
+	rewoundTo: null,
 });
 
 describe('ActivityPage', () => {
@@ -52,7 +54,13 @@ describe('ActivityPage', () => {
 	});
 
 	it('narrows to one kind of event, and says when none is left', async () => {
-		const VIEWED = eventOf('01900000-0000-7000-8000-0000000000e3', { kind: 'viewed', at: new Date(NOW).toISOString(), name: null, folder: null });
+		const VIEWED = eventOf('01900000-0000-7000-8000-0000000000e3', {
+			kind: 'viewed',
+			at: new Date(NOW).toISOString(),
+			name: null,
+			folder: null,
+			rewoundTo: null,
+		});
 
 		function answer(request: MockRequest): MockResponse {
 			const kind = request.query.get('kind');

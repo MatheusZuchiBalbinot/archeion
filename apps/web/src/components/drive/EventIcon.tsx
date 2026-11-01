@@ -9,6 +9,7 @@ import {
 	Link2Off,
 	PencilLine,
 	RefreshCw,
+	Rewind,
 	SquareArrowOutUpRight,
 	Trash2,
 	type LucideIcon,
@@ -35,6 +36,7 @@ const EVENT_ICONS: Readonly<Record<NodeEventKind, LucideIcon>> = {
 	unshared: Link2Off,
 	received: Inbox,
 	trashed: Trash2,
+	rewound: Rewind,
 };
 
 // The picture beside a line of history; the line's words say the same, so screen readers skip it.

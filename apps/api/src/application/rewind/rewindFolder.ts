@@ -8,6 +8,7 @@ import {
 	QuotaExceededError,
 	RestoreConflictError,
 } from '../../domain/errors';
+import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { NodeRepository } from '../nodes/nodeRepository';
 import type { MoveToTrash } from '../trash/moveToTrash';
 import type { RestoreFromTrash } from '../trash/restoreFromTrash';
@@ -20,6 +21,7 @@ export type RewindFolderDependencies = {
 	readonly restoreFileVersion: RestoreFileVersion;
 	readonly restoreFromTrash: RestoreFromTrash;
 	readonly moveToTrash: MoveToTrash;
+	readonly events: NodeEventLog;
 };
 
 export type RewindInput = {
@@ -96,6 +98,8 @@ export function buildRewindFolder(dependencies: RewindFolderDependencies): Rewin
 			dependencies.restoreFileVersion({ ownerId: input.ownerId, fileId: item.id, versionId: item.versionId }),
 		);
 		const attempted = changes.removals.length + changes.restores.length + changes.versions.length;
+
+		await dependencies.events.record({ kind: 'rewound', ownerId: input.ownerId, nodeId: input.folderId, rewoundTo: input.at });
 
 		return { versions: reverted, restores: restored, removals: removed, skipped: attempted - reverted - restored - removed };
 	}

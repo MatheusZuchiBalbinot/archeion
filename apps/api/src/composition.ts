@@ -203,6 +203,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		restoreFileVersion: services.restoreFileVersion,
 		restoreFromTrash: services.restoreFromTrash,
 		moveToTrash: services.moveToTrash,
+		events,
 	});
 	// The assistant reads through the same use cases as the pages, so the same owner filter applies.
 	const assistantReads = { ...services, nodes, contents, rewindFolder };

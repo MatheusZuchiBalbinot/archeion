@@ -78,6 +78,7 @@ type ActivityRow = LocatedRow & {
 	readonly eventKind: NodeEventKind;
 	readonly eventAt: Date;
 	readonly eventName: string | null;
+	readonly eventRewoundTo: Date | null;
 	readonly destinationId: string | null;
 	readonly destinationName: string | null;
 	readonly destinationIsRoot: boolean;
@@ -285,6 +286,7 @@ export function createNodeViews(database: Database): NodeViews {
 				eventKind: nodeEvents.kind,
 				eventAt: nodeEvents.createdAt,
 				eventName: nodeEvents.name,
+				eventRewoundTo: nodeEvents.rewoundTo,
 				destinationId: destination.id,
 				destinationName: destination.name,
 				destinationIsRoot: sql<boolean>`${destination.parentId} is null`,
@@ -568,7 +570,7 @@ function toActivityEntry(row: ActivityRow): ActivityEntry {
 	const { destinationId, destinationName } = row;
 	const folder =
 		destinationId === null || destinationName === null ? null : { id: toNodeId(destinationId), name: destinationName, isRoot: row.destinationIsRoot };
-	const event = { kind: row.eventKind, at: row.eventAt, name: row.eventName, folder };
+	const event = { kind: row.eventKind, at: row.eventAt, name: row.eventName, folder, rewoundTo: row.eventRewoundTo };
 
 	return { ...toLocatedEntry(row, { at: row.eventAt, eventId: row.eventId }), event };
 }
