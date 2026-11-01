@@ -8,6 +8,8 @@ import {
 	locatedNodePageSchema,
 	type CollectionDto,
 	type CollectionList,
+	type CollectionMoveRequest,
+	type CollectionRequest,
 	type LocatedNodePage,
 } from '@archeion/shared';
 
@@ -19,14 +21,31 @@ export function listCollections(): Promise<ApiResult<CollectionList>> {
 	return getJson(API_PATHS.collections, collectionListSchema);
 }
 
-export function createCollection(name: string): Promise<ApiResult<CollectionDto>> {
-	return requestJson({ method: 'POST', path: API_PATHS.collections, schema: collectionSchema, body: { name } });
+export function createCollection(request: CollectionRequest): Promise<ApiResult<CollectionDto>> {
+	return requestJson({ method: 'POST', path: API_PATHS.collections, schema: collectionSchema, body: request });
 }
 
-export function renameCollection(collectionId: string, name: string): Promise<ApiResult<CollectionDto>> {
+// The name and the description together: a missing description clears it.
+export function updateCollection(collectionId: string, request: CollectionRequest): Promise<ApiResult<CollectionDto>> {
 	const path = fillApiPath(API_PATHS.collection, { collectionId });
 
-	return requestJson({ method: 'PATCH', path, schema: collectionSchema, body: { name } });
+	return requestJson({ method: 'PATCH', path, schema: collectionSchema, body: request });
+}
+
+// One place up or down in the person's order.
+export function moveInCollection(
+	collectionId: string,
+	nodeId: string,
+	direction: CollectionMoveRequest['direction'],
+): Promise<ApiResult<CollectionDto>> {
+	const path = fillApiPath(API_PATHS.collectionItemMove, { collectionId, nodeId });
+
+	return requestJson({ method: 'POST', path, schema: collectionSchema, body: { direction } });
+}
+
+// An image of the collection as its album's cover, or null for none.
+export function setCollectionCover(collectionId: string, nodeId: string | null): Promise<ApiResult<CollectionDto>> {
+	return requestJson({ method: 'PUT', path: fillApiPath(API_PATHS.collectionCover, { collectionId }), schema: collectionSchema, body: { nodeId } });
 }
 
 // The collection only: its items stay where they are.

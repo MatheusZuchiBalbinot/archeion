@@ -3,8 +3,10 @@ import type { z } from 'zod';
 
 import {
 	API_PATHS,
+	collectionCoverRequestSchema,
 	collectionItemParamsSchema,
 	collectionListSchema,
+	collectionMoveRequestSchema,
 	collectionParamsSchema,
 	collectionRequestSchema,
 	collectionSchema,
@@ -31,13 +33,15 @@ type CollectionRoute = { Params: z.output<typeof collectionParamsSchema> };
 type RenameRoute = CollectionRoute & { Body: z.output<typeof collectionRequestSchema> };
 type ItemsRoute = CollectionRoute & { Querystring: z.output<typeof pageQuerySchema> };
 type ItemRoute = { Params: z.output<typeof collectionItemParamsSchema> };
+type MoveRoute = ItemRoute & { Body: z.output<typeof collectionMoveRequestSchema> };
+type CoverRoute = CollectionRoute & { Body: z.output<typeof collectionCoverRequestSchema> };
 
 const HTTP_CREATED = 201;
 const HTTP_NO_CONTENT = 204;
 
 /**
- * The owner's collections: list, create, rename, delete, list one's items, and PUT or DELETE an
- * item in one (repeating either is harmless). Registered inside a session scope.
+ * The owner's collections: list, create, edit, delete, list one's items, PUT or DELETE an item in
+ * one (repeating either is harmless), move an item in its order and pick its cover. Registered inside a session scope.
  */
 export async function collectionRoutes(app: FastifyInstance, options: CollectionRoutesOptions): Promise<void> {
 	const createSchema = { body: collectionRequestSchema, response: { [HTTP_CREATED]: collectionSchema } };
@@ -52,6 +56,8 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 	app.get<ItemsRoute>(API_PATHS.collectionItems, { schema: itemsSchema }, handleItems);
 	app.put<ItemRoute>(API_PATHS.collectionItem, { schema: itemSchema }, handleAddItem);
 	app.delete<ItemRoute>(API_PATHS.collectionItem, { schema: itemSchema }, handleRemoveItem);
+	app.post<MoveRoute>(API_PATHS.collectionItemMove, { schema: { ...itemSchema, body: collectionMoveRequestSchema } }, handleMoveItem);
+	app.put<CoverRoute>(API_PATHS.collectionCover, { schema: { ...renameSchema, body: collectionCoverRequestSchema } }, handleSetCover);
 
 	async function handleList(request: FastifyRequest): Promise<CollectionList> {
 		const collections = await options.manageCollections.list(getCurrentUser(request).id);
@@ -61,7 +67,7 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 
 	async function handleCreate(request: FastifyRequest<CreateRoute>, reply: FastifyReply): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
-		const collection = await options.manageCollections.create({ ownerId, name: request.body.name });
+		const collection = await options.manageCollections.create({ ownerId, details: request.body });
 
 		reply.code(HTTP_CREATED);
 
@@ -70,9 +76,9 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 
 	async function handleRename(request: FastifyRequest<RenameRoute>): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
-		const target = { ownerId, collectionId: request.params.collectionId, name: request.body.name };
+		const target = { ownerId, collectionId: request.params.collectionId, details: request.body };
 
-		return toCollectionDto(await options.manageCollections.rename(target));
+		return toCollectionDto(await options.manageCollections.update(target));
 	}
 
 	async function handleDelete(request: FastifyRequest<CollectionRoute>, reply: FastifyReply): Promise<FastifyReply> {
@@ -97,6 +103,20 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 		return toCollectionDto(await options.manageCollections.addItem({ ownerId, ...request.params }));
 	}
 
+	async function handleMoveItem(request: FastifyRequest<MoveRoute>): Promise<CollectionDto> {
+		const { id: ownerId } = getCurrentUser(request);
+
+		return toCollectionDto(await options.manageCollections.moveItem({ ownerId, ...request.params, move: request.body.direction }));
+	}
+
+	async function handleSetCover(request: FastifyRequest<CoverRoute>): Promise<CollectionDto> {
+		const { id: ownerId } = getCurrentUser(request);
+
+		return toCollectionDto(
+			await options.manageCollections.setCover({ ownerId, collectionId: request.params.collectionId, nodeId: request.body.nodeId }),
+		);
+	}
+
 	async function handleRemoveItem(request: FastifyRequest<ItemRoute>): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
 
@@ -108,6 +128,8 @@ function toCollectionDto(collection: CollectionView): CollectionDto {
 	return {
 		id: collection.id,
 		name: collection.name,
+		description: collection.description,
+		coverId: collection.coverNodeId,
 		itemCount: collection.itemCount,
 		createdAt: collection.createdAt.toISOString(),
 		updatedAt: collection.updatedAt.toISOString(),

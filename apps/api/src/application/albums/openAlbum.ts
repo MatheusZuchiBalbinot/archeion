@@ -28,6 +28,9 @@ export type SignedAlbumFile = {
 
 export type OpenedAlbum = {
 	readonly name: string;
+	readonly description: string | null;
+	// Among the files: a cover that went to the trash is left out with them.
+	readonly coverId: string | null;
 	readonly files: ReadonlyArray<SignedAlbumFile>;
 	readonly expiresAt: Date;
 };
@@ -93,7 +96,9 @@ export function buildOpenAlbum({ albumLinks, views, passwords, signer }: OpenAlb
 		// Signed together, so they end together; an empty album still says when to ask again.
 		const expiresAt = downloads[0]?.expiresAt ?? new Date(Date.now() + DOWNLOAD_URL_TTL_SECONDS * MS_PER_SECOND);
 
-		return { name: album.name, files: signedFiles, expiresAt };
+		const coverId = files.some((file) => file.id === album.coverNodeId) ? album.coverNodeId : null;
+
+		return { name: album.name, description: album.description, coverId, files: signedFiles, expiresAt };
 	}
 
 	return { describe, open };

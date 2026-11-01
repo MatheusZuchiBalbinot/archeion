@@ -3,6 +3,7 @@ import { useState, type ReactElement, type ReactNode } from 'react';
 import { useViewMode } from '@/components/layout/viewMode';
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
+import type { CollectionRef } from '@/hooks/useCollectionItemActions';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useLocatedNodes, type LocatedNodes, type LocatedNodesSource } from '@/hooks/useLocatedNodes';
 
@@ -33,8 +34,8 @@ type LocatedViewProps = {
 	readonly after?: ReactNode;
 	// Before the view's own buttons in the header, such as renaming the collection on screen.
 	readonly headerActions?: ReactNode;
-	// On a collection's page: its items can be taken out of it from their menus.
-	readonly collection?: { readonly id: string; readonly name: string };
+	// On a collection's page: its items can be taken out of it, ordered and made its cover from their menus.
+	readonly collection?: CollectionRef;
 };
 
 /**

@@ -65,7 +65,15 @@ describe('NotificationsMenu', () => {
 	});
 
 	it('leads from an album opened to its collection', async () => {
-		const collection = { id: COLLECTION_ID, name: 'Viagem', itemCount: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+		const collection = {
+			id: COLLECTION_ID,
+			name: 'Viagem',
+			description: null,
+			coverId: null,
+			itemCount: 0,
+			createdAt: new Date().toISOString(),
+			updatedAt: new Date().toISOString(),
+		};
 		const routes = {
 			[`GET ${API_PATHS.notifications}`]: () => okResponse(ALBUM_NOTICE),
 			[`POST ${API_PATHS.notificationsSeen}`]: () => ({ status: 204, body: null }),

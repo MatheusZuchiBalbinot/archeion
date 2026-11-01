@@ -2,7 +2,7 @@ import { MAX_COLLECTION_ITEMS, MAX_COLLECTIONS, type CollectionId, type NodeId, 
 
 import { NotFoundError } from '../../domain/errors';
 import type { AuditLog } from '../auth/ports';
-import type { CollectionRepository, CollectionView } from './collectionRepository';
+import type { CollectionDetails, CollectionRepository, CollectionView, ItemMove } from './collectionRepository';
 
 export type CollectionTarget = {
 	readonly ownerId: UserId;
@@ -24,21 +24,33 @@ export type ManageCollectionsDependencies = {
 
 export type ManageCollections = {
 	readonly list: (ownerId: UserId) => Promise<ReadonlyArray<CollectionView>>;
-	readonly create: (input: { readonly ownerId: UserId; readonly name: string }) => Promise<CollectionView>;
-	readonly rename: (input: CollectionTarget & { readonly name: string }) => Promise<CollectionView>;
+	readonly create: (input: { readonly ownerId: UserId; readonly details: CollectionDetails }) => Promise<CollectionView>;
+	readonly update: (input: CollectionTarget & { readonly details: CollectionDetails }) => Promise<CollectionView>;
 	// Deletes the collection only: its items stay where they are. Its album links end with it.
 	readonly remove: (input: RemoveCollectionInput) => Promise<void>;
 	readonly addItem: (input: CollectionItemTarget) => Promise<CollectionView>;
 	readonly removeItem: (input: CollectionItemTarget) => Promise<CollectionView>;
+	readonly moveItem: (input: CollectionItemTarget & { readonly move: ItemMove }) => Promise<CollectionView>;
+	// An image of the collection, or null for none; anything else is a 404.
+	readonly setCover: (input: CollectionTarget & { readonly nodeId: NodeId | null }) => Promise<CollectionView>;
 };
 
 /**
- * The owner's collections: list them, make one, rename one, delete one, and put items in and take
- * them out. Adding or taking out twice is a no-op. Anything of someone else is a 404.
+ * The owner's collections: list them, make one, edit one, delete one, put items in and take them
+ * out, order them and pick a cover. Adding or taking out twice is a no-op. Anything of someone else
+ * is a 404.
  */
 export function buildManageCollections({ collections, auditLog }: ManageCollectionsDependencies): ManageCollections {
-	async function rename(input: CollectionTarget & { readonly name: string }): Promise<CollectionView> {
-		return foundOrThrow(await collections.rename(input.ownerId, input.collectionId, input.name));
+	async function update(input: CollectionTarget & { readonly details: CollectionDetails }): Promise<CollectionView> {
+		return foundOrThrow(await collections.update(input.ownerId, input.collectionId, input.details));
+	}
+
+	async function moveItem(input: CollectionItemTarget & { readonly move: ItemMove }): Promise<CollectionView> {
+		return foundOrThrow(await collections.moveItem(input.ownerId, input.collectionId, input.nodeId, input.move));
+	}
+
+	async function setCover(input: CollectionTarget & { readonly nodeId: NodeId | null }): Promise<CollectionView> {
+		return foundOrThrow(await collections.setCover(input.ownerId, input.collectionId, input.nodeId));
 	}
 
 	async function remove(input: RemoveCollectionInput): Promise<void> {
@@ -64,11 +76,13 @@ export function buildManageCollections({ collections, auditLog }: ManageCollecti
 
 	return {
 		list: (ownerId) => collections.list(ownerId),
-		create: (input) => collections.create(input.ownerId, input.name, MAX_COLLECTIONS),
-		rename,
+		create: (input) => collections.create(input.ownerId, input.details, MAX_COLLECTIONS),
+		update,
 		remove,
 		addItem,
 		removeItem,
+		moveItem,
+		setCover,
 	};
 }
 

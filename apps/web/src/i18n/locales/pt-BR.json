@@ -849,14 +849,15 @@
 		"emptyHint": "No menu “⋯” de um item, ou na barra de seleção, escolha “Adicionar a uma coleção”.",
 		"notFound": "Coleção não encontrada",
 		"notFoundHint": "Ela foi excluída, ou o endereço está errado.",
-		"rename": "Renomear coleção",
+		"edit": "Editar coleção",
 		"delete": "Excluir coleção",
 		"nameDialog": {
 			"createTitle": "Nova coleção",
-			"renameTitle": "Renomear “{{name}}”",
 			"label": "Nome",
 			"create": "Criar",
-			"rename": "Renomear"
+			"editTitle": "Editar “{{name}}”",
+			"descriptionLabel": "Descrição (opcional)",
+			"save": "Salvar"
 		},
 		"confirmDelete": {
 			"title": "Excluir a coleção “{{name}}”?",
@@ -878,13 +879,19 @@
 			"someFailed_other": "{{count}} itens não entraram em “{{collection}}”.",
 			"removed": "“{{name}}” saiu de “{{collection}}”.",
 			"created": "Coleção “{{name}}” criada.",
-			"renamed": "Coleção renomeada para “{{name}}”.",
-			"deleted": "Coleção “{{name}}” excluída."
+			"deleted": "Coleção “{{name}}” excluída.",
+			"coverSet": "“{{name}}” é a capa do álbum agora.",
+			"coverCleared": "O álbum ficou sem capa.",
+			"edited": "Coleção “{{name}}” salva."
 		},
 		"errors": {
 			"emptyName": "Dê um nome à coleção.",
 			"limit": "Você já tem o máximo de coleções. Exclua uma para criar outra."
-		}
+		},
+		"moveUp": "Mover para cima",
+		"moveDown": "Mover para baixo",
+		"setCover": "Usar como capa do álbum",
+		"clearCover": "Tirar da capa do álbum"
 	},
 	"notifications": {
 		"label": "Notificações",

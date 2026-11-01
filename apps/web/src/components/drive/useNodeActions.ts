@@ -1,8 +1,8 @@
 import type { FileDto, FolderDto, NodeDto } from '@archeion/shared';
 
+import { useCollectionItemActions, type CollectionRef } from '@/hooks/useCollectionItemActions';
 import { useFileDownload } from '@/hooks/useFileDownload';
 import { useMoveToTrash } from '@/hooks/useMoveToTrash';
-import { useRemoveFromCollection } from '@/hooks/useRemoveFromCollection';
 import { useStarToggle } from '@/hooks/useStarToggle';
 
 import type { NodeActions } from './nodeActions';
@@ -23,8 +23,9 @@ export type NodeActionsInput = {
 	readonly showDetails: (nodeId: string) => void;
 	// The items on the page: the preview goes through their files.
 	readonly items: ReadonlyArray<NodeDto>;
-	// On a collection's page, the collection, which its items' menus can take them out of.
-	readonly collection?: { readonly id: string; readonly name: string };
+	// On a collection's page, the collection, whose items' menus can take them out, order them and
+	// pick its cover.
+	readonly collection?: CollectionRef;
 };
 
 /**
@@ -32,7 +33,7 @@ export type NodeActionsInput = {
  * through `openDialog`, which the page renders with `NodeDialogs`; details open the page's panel.
  */
 export function useNodeActions({ openDialog, showDetails, items, collection }: NodeActionsInput): NodeActions {
-	const removeFromCollection = useRemoveFromCollection(collection ?? null);
+	const inCollection = useCollectionItemActions(collection ?? null);
 	const download = useFileDownload();
 	const trash = useMoveToTrash();
 	const toggleStar = useStarToggle();
@@ -57,7 +58,7 @@ export function useNodeActions({ openDialog, showDetails, items, collection }: N
 		onPickColor: (folder) => openDialog({ type: 'color', folder }),
 		onCollect: (nodes) => openDialog({ type: 'collect', nodes }),
 		onRewind: (folder) => openDialog({ type: 'rewind', folder }),
-		onRemoveFromCollection: removeFromCollection,
+		inCollection,
 		onDownload: download,
 		onTrash: trash,
 		onToggleStar: toggleStar,

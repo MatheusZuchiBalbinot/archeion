@@ -1,9 +1,9 @@
 import type { CollectionId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
-import { decodeNodeCursor, encodeNodeCursor } from '../nodes/nodeCursor';
 import { toLocatedPage, type LocatedPage } from '../views/locatedPage';
 import type { NodeViews } from '../views/nodeViews';
+import { decodeCollectionCursor, encodeCollectionCursor } from './collectionCursor';
 import type { CollectionRepository } from './collectionRepository';
 
 export type ListCollectionItemsDependencies = {
@@ -20,7 +20,8 @@ export type ListCollectionItemsInput = {
 
 export type ListCollectionItems = (input: ListCollectionItemsInput) => Promise<LocatedPage>;
 
-// The items of one collection, each with the folder it is in; a collection of someone else is a 404.
+// The items of one collection in the person's order, each with the folder it is in; a collection of
+// someone else is a 404.
 export function buildListCollectionItems({ collections, views }: ListCollectionItemsDependencies): ListCollectionItems {
 	return async function listCollectionItems(input: ListCollectionItemsInput): Promise<LocatedPage> {
 		const collection = await collections.find(input.ownerId, input.collectionId);
@@ -29,10 +30,10 @@ export function buildListCollectionItems({ collections, views }: ListCollectionI
 			throw new NotFoundError('Collection not found');
 		}
 
-		const after = input.cursor === undefined ? null : decodeNodeCursor(input.cursor);
+		const after = input.cursor === undefined ? null : decodeCollectionCursor(input.cursor);
 		const query = { ownerId: input.ownerId, collectionId: input.collectionId, after, limit: input.limit + 1 };
 		const entries = await views.listCollectionItems(query);
 
-		return toLocatedPage(entries, input.limit, encodeNodeCursor);
+		return toLocatedPage(entries, input.limit, encodeCollectionCursor);
 	};
 }

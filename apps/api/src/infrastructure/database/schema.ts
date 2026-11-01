@@ -411,12 +411,17 @@ export const collections = pgTable(
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
 		name: text('name').notNull(),
+		// A few lines on what it gathers, shown over its items and on its album.
+		description: text('description'),
+		// The photo at the top of its album: one of its items, an image. Gone with the file.
+		coverNodeId: uuid('cover_node_id').references((): AnyPgColumn => nodes.id, { onDelete: 'set null' }),
 		createdAt: timestampColumn('created_at'),
 		updatedAt: timestampColumn('updated_at'),
 	},
 	(table) => [
 		index('collections_owner_idx').on(table.ownerId, table.name),
 		check('collections_name_length', sql`length(${table.name}) between 1 and 100`),
+		check('collections_description_length', sql`${table.description} is null or length(${table.description}) between 1 and 500`),
 	],
 );
 
@@ -432,8 +437,14 @@ export const collectionItems = pgTable(
 			.notNull()
 			.references(() => nodes.id, { onDelete: 'cascade' }),
 		addedAt: timestampColumn('added_at'),
+		// The person's own order: a new item goes last, and moving one swaps it with its neighbor.
+		position: integer('position').notNull().default(0),
 	},
-	(table) => [primaryKey({ columns: [table.collectionId, table.nodeId] }), index('collection_items_node_idx').on(table.nodeId)],
+	(table) => [
+		primaryKey({ columns: [table.collectionId, table.nodeId] }),
+		index('collection_items_node_idx').on(table.nodeId),
+		index('collection_items_order_idx').on(table.collectionId, table.position),
+	],
 );
 
 // A collection shared by link, as an album: anyone holding the token sees its files until the link

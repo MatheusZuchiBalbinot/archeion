@@ -849,14 +849,15 @@
 		"emptyHint": "In an item’s “⋯” menu, or in the selection bar, choose “Add to a collection”.",
 		"notFound": "Collection not found",
 		"notFoundHint": "It was deleted, or the address is wrong.",
-		"rename": "Rename collection",
+		"edit": "Edit collection",
 		"delete": "Delete collection",
 		"nameDialog": {
 			"createTitle": "New collection",
-			"renameTitle": "Rename “{{name}}”",
 			"label": "Name",
 			"create": "Create",
-			"rename": "Rename"
+			"editTitle": "Edit “{{name}}”",
+			"descriptionLabel": "Description (optional)",
+			"save": "Save"
 		},
 		"confirmDelete": {
 			"title": "Delete the collection “{{name}}”?",
@@ -878,13 +879,19 @@
 			"someFailed_other": "{{count}} items did not go into “{{collection}}”.",
 			"removed": "“{{name}}” left “{{collection}}”.",
 			"created": "Collection “{{name}}” created.",
-			"renamed": "Collection renamed to “{{name}}”.",
-			"deleted": "Collection “{{name}}” deleted."
+			"deleted": "Collection “{{name}}” deleted.",
+			"coverSet": "“{{name}}” is the album cover now.",
+			"coverCleared": "The album has no cover now.",
+			"edited": "Collection “{{name}}” saved."
 		},
 		"errors": {
 			"emptyName": "Give the collection a name.",
 			"limit": "You already have as many collections as you may. Delete one to make another."
-		}
+		},
+		"moveUp": "Move up",
+		"moveDown": "Move down",
+		"setCover": "Use as the album cover",
+		"clearCover": "Remove as the album cover"
 	},
 	"notifications": {
 		"label": "Notifications",

@@ -61,6 +61,8 @@ export const API_PATHS = {
 	collection: '/api/collections/:collectionId',
 	collectionItems: '/api/collections/:collectionId/items',
 	collectionItem: '/api/collections/:collectionId/items/:nodeId',
+	collectionItemMove: '/api/collections/:collectionId/items/:nodeId/move',
+	collectionCover: '/api/collections/:collectionId/cover',
 	collectionAlbumLinks: '/api/collections/:collectionId/album-links',
 	albumLinkRevoke: '/api/album-links/:linkId/revoke',
 	publicAlbum: '/api/public/albums/:token',

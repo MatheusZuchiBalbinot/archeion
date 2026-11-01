@@ -138,7 +138,13 @@ export type DocumentEntry = LocatedEntry<DocumentSortKey> & {
 	readonly fields: StoredFields;
 };
 
-export type CollectionItemsQuery = ViewQuery<NodeSortKey> & {
+// Where an item sits in a collection: the person's own order, then the id.
+export type CollectionSortKey = {
+	readonly position: number;
+	readonly id: NodeId;
+};
+
+export type CollectionItemsQuery = ViewQuery<CollectionSortKey> & {
 	readonly collectionId: CollectionId;
 };
 
@@ -162,7 +168,7 @@ export interface NodeViews {
 	// The owner's files with fields read from their current content, newest date or largest amount first.
 	listDocuments(query: DocumentViewQuery): Promise<ReadonlyArray<DocumentEntry>>;
 	// The items of one of the owner's collections, folders first and by name.
-	listCollectionItems(query: CollectionItemsQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
+	listCollectionItems(query: CollectionItemsQuery): Promise<ReadonlyArray<LocatedEntry<CollectionSortKey>>>;
 	// Folders and files whose name contains the text, ignoring case, folders first and by name.
 	search(query: SearchViewQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
 	// The owner's images, newest first by the date taken or uploaded.

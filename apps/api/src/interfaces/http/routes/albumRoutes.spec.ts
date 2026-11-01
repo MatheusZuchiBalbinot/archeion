@@ -81,8 +81,9 @@ describe('albums', () => {
 		const opened = albumAccessSchema.parse((await openAlbum(token)).json());
 
 		expect(opened.name).toBe('Praia 2026');
-		// By name, as the collection lists them.
-		expect(opened.files.map((file) => file.name)).toEqual(['pôr do sol.png', 'praia.png']);
+		// In the collection's own order: as they were added.
+		expect(opened.files.map((file) => file.name)).toEqual(['praia.png', 'pôr do sol.png']);
+		expect(opened).toMatchObject({ description: null, coverId: null });
 		expect(opened.files[0]?.url).toMatch(/^https?:\/\//);
 
 		const links = albumLinkListSchema.parse(

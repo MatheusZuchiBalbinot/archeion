@@ -62,4 +62,11 @@ export const albumFileSchema = z.object({
 	url: z.url(),
 });
 
-export const albumAccessSchema = z.object({ name: z.string(), files: z.array(albumFileSchema), expiresAt: z.iso.datetime() });
+export const albumAccessSchema = z.object({
+	name: z.string(),
+	description: z.string().nullable(),
+	// One of the files, the image the album opens with; null when it has none.
+	coverId: z.string().nullable(),
+	files: z.array(albumFileSchema),
+	expiresAt: z.iso.datetime(),
+});

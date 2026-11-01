@@ -19,6 +19,7 @@ import type {
 	ActivityViewQuery,
 	AlbumOpenings,
 	CollectionItemsQuery,
+	CollectionSortKey,
 	ContentMatch,
 	ContentScope,
 	ContentSearchQuery,
@@ -163,16 +164,20 @@ export function createNodeViews(database: Database): NodeViews {
 		return rows.map(toNameSortedEntry);
 	}
 
-	async function listCollectionItems(query: CollectionItemsQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>> {
+	async function listCollectionItems(query: CollectionItemsQuery): Promise<ReadonlyArray<LocatedEntry<CollectionSortKey>>> {
 		const isInOwnCollection = and(eq(collectionItems.nodeId, nodes.id), eq(collectionItems.collectionId, query.collectionId));
-		const isAfterCursor = query.after === null ? undefined : comesAfterByName(query.after);
-		const rows = await selectLocated()
+		const isAfterCursor =
+			query.after === null ? undefined : sql`(${collectionItems.position}, ${nodes.id}) > (${query.after.position}, ${query.after.id}::uuid)`;
+		const rows = await database
+			.select({ ...locatedColumns, position: collectionItems.position })
+			.from(nodes)
+			.innerJoin(location, eq(location.id, nodes.parentId))
 			.innerJoin(collectionItems, isInOwnCollection)
 			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, isAfterCursor))
-			.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
+			.orderBy(asc(collectionItems.position), asc(nodes.id))
 			.limit(query.limit);
 
-		return rows.map(toNameSortedEntry);
+		return rows.map((row) => toLocatedEntry(row, { position: row.position, id: toNodeId(row.id) }));
 	}
 
 	async function listDocuments(query: DocumentViewQuery): Promise<ReadonlyArray<DocumentEntry>> {

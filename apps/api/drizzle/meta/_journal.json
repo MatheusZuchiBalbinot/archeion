@@ -169,6 +169,13 @@
 			"when": 1793535511685,
 			"tag": "0023_workable_bushwacker",
 			"breakpoints": true
+		},
+		{
+			"idx": 24,
+			"version": "7",
+			"when": 1793536084978,
+			"tag": "0024_gigantic_kang",
+			"breakpoints": true
 		}
 	]
 }

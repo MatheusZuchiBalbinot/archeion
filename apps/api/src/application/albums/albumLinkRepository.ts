@@ -22,6 +22,8 @@ export type SharedAlbum = {
 	readonly linkId: AlbumLinkId;
 	readonly collectionId: CollectionId;
 	readonly name: string;
+	readonly description: string | null;
+	readonly coverNodeId: string | null;
 	readonly ownerId: UserId;
 	readonly passwordHash: string | null;
 };

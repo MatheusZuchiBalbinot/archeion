@@ -14,6 +14,8 @@ const TOKEN = 'b'.repeat(43);
 const PASSWORD = 'segredo123';
 const ALBUM = albumAccessSchema.parse({
 	name: 'Praia 2026',
+	description: 'Uma semana em Ubatuba.',
+	coverId: '01900000-0000-7000-8000-000000000092',
 	expiresAt: '2026-10-31T12:05:00.000Z',
 	files: [
 		{
@@ -69,6 +71,8 @@ describe('AlbumPage', () => {
 		await user.click(screen.getByRole('button', { name: i18n.t('albums.public.open') }));
 
 		expect(await screen.findByRole('heading', { level: 1, name: 'Praia 2026' })).toBeDefined();
+		expect(screen.getByText('Uma semana em Ubatuba.')).toBeDefined();
+		expect(document.querySelector('.album-cover')?.getAttribute('src')).toBe('https://storage.test/serra.png');
 
 		const photos = screen.getByRole('list', { name: i18n.t('albums.public.photos') });
 

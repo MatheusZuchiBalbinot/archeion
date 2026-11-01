@@ -22,11 +22,12 @@ type CollectionViewProps = {
 };
 
 type CollectionDialog =
-	{ type: 'rename'; collection: CollectionDto } | { type: 'delete'; collection: CollectionDto } | { type: 'album'; collection: CollectionDto };
+	{ type: 'edit'; collection: CollectionDto } | { type: 'delete'; collection: CollectionDto } | { type: 'album'; collection: CollectionDto };
 
 /**
- * One collection: its items from all over the drive, each with where it is, and the way to share it
- * as an album, rename it or delete it, which never touches the items.
+ * One collection: its items from all over the drive in the person's order, each with where it is,
+ * its own description, and the way to share it as an album, edit it or delete it, which never
+ * touches the items.
  */
 export default function CollectionView({ collectionId }: CollectionViewProps): ReactElement {
 	const { t } = useTranslation();
@@ -73,7 +74,7 @@ export default function CollectionView({ collectionId }: CollectionViewProps): R
 		collection === null ? null : (
 			<>
 				<IconButton label={t('albums.share')} icon={Images} onClick={() => setDialog({ type: 'album', collection })} />
-				<IconButton label={t('collections.rename')} icon={PencilLine} onClick={() => setDialog({ type: 'rename', collection })} />
+				<IconButton label={t('collections.edit')} icon={PencilLine} onClick={() => setDialog({ type: 'edit', collection })} />
 				<IconButton label={t('collections.delete')} icon={Trash2} onClick={() => setDialog({ type: 'delete', collection })} />
 			</>
 		);
@@ -83,20 +84,16 @@ export default function CollectionView({ collectionId }: CollectionViewProps): R
 			<LocatedView
 				eyebrow={t('collections.navSection')}
 				title={collection?.name ?? ''}
-				description={t('collections.description')}
+				description={collection?.description ?? t('collections.description')}
 				caption={collection?.name ?? t('collections.navSection')}
 				source={source}
 				extraColumns={['location']}
 				empty={{ icon: LibraryBig, title: t('collections.empty'), text: t('collections.emptyHint') }}
 				headerActions={headerActions}
-				collection={collection === null ? undefined : { id: collection.id, name: collection.name }}
+				collection={collection === null ? undefined : { id: collection.id, name: collection.name, coverId: collection.coverId }}
 			/>
-			{dialog?.type === 'rename' && (
-				<CollectionNameDialog
-					mode={{ type: 'rename', collection: dialog.collection }}
-					onDone={() => setDialog(null)}
-					onClose={() => setDialog(null)}
-				/>
+			{dialog?.type === 'edit' && (
+				<CollectionNameDialog mode={{ type: 'edit', collection: dialog.collection }} onDone={() => setDialog(null)} onClose={() => setDialog(null)} />
 			)}
 			{dialog?.type === 'album' && <AlbumShareDialog collection={dialog.collection} onClose={() => setDialog(null)} />}
 			{dialog?.type === 'delete' && (

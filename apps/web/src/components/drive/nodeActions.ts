@@ -1,9 +1,27 @@
 import type { TFunction } from 'i18next';
-import { Download, FolderInput, History, Inbox, Info, LibraryBig, Link2, ListX, Palette, PencilLine, Star, Trash2 } from 'lucide-react';
+import {
+	ArrowDown,
+	ArrowUp,
+	Download,
+	FolderInput,
+	History,
+	Image,
+	ImageOff,
+	Inbox,
+	Info,
+	LibraryBig,
+	Link2,
+	ListX,
+	Palette,
+	PencilLine,
+	Star,
+	Trash2,
+} from 'lucide-react';
 
-import type { FileDto, FolderDto, NodeDto } from '@archeion/shared';
+import { fileCategoryOf, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
 
 import type { MenuItem } from '@/components/ui/Menu';
+import type { CollectionItemActions } from '@/hooks/useCollectionItemActions';
 
 export type NodeActions = {
 	readonly onRename: (node: NodeDto) => void;
@@ -22,8 +40,8 @@ export type NodeActions = {
 	readonly onCollect: (nodes: ReadonlyArray<NodeDto>) => void;
 	// The folder and everything below it back to a moment.
 	readonly onRewind: (folder: FolderDto) => void;
-	// Only on a collection's page: out of it, the item staying where it is.
-	readonly onRemoveFromCollection: ((node: NodeDto) => void) | null;
+	// Only on a collection's page: out of it, up or down in its order, as its cover.
+	readonly inCollection: CollectionItemActions | null;
 };
 
 /**
@@ -40,11 +58,7 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 	};
 	const details: MenuItem = { key: 'details', label: t('details.title'), icon: Info, onSelect: () => actions.onShowDetails(node) };
 	const collect: MenuItem = { key: 'collect', label: t('collections.addTo'), icon: LibraryBig, onSelect: () => actions.onCollect([node]) };
-	const removeFromCollection = actions.onRemoveFromCollection;
-	const uncollect: ReadonlyArray<MenuItem> =
-		removeFromCollection === null
-			? []
-			: [{ key: 'uncollect', label: t('collections.removeFrom'), icon: ListX, onSelect: () => removeFromCollection(node) }];
+	const uncollect = actions.inCollection === null ? [] : collectionItemsOf(node, actions.inCollection, t);
 	const changes: ReadonlyArray<MenuItem> = [
 		star,
 		collect,
@@ -68,4 +82,22 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		{ key: 'share', label: t('shares.share'), icon: Link2, onSelect: () => actions.onShare(node) },
 		...changes,
 	];
+}
+
+// On a collection's page: the keyboard's way to order it (no dragging needed), the cover for an
+// image, and taking it out.
+function collectionItemsOf(node: NodeDto, inCollection: CollectionItemActions, t: TFunction): ReadonlyArray<MenuItem> {
+	const isImage = node.kind === 'file' && fileCategoryOf(node.name) === 'image';
+	const isCover = inCollection.coverId === node.id;
+	const order: ReadonlyArray<MenuItem> = [
+		{ key: 'moveUp', label: t('collections.moveUp'), icon: ArrowUp, onSelect: () => inCollection.move(node, 'up') },
+		{ key: 'moveDown', label: t('collections.moveDown'), icon: ArrowDown, onSelect: () => inCollection.move(node, 'down') },
+	];
+	const coverItem: MenuItem = isCover
+		? { key: 'cover', label: t('collections.clearCover'), icon: ImageOff, onSelect: () => inCollection.setCover(null) }
+		: { key: 'cover', label: t('collections.setCover'), icon: Image, onSelect: () => inCollection.setCover(node) };
+	const cover = isImage ? [coverItem] : [];
+	const remove: MenuItem = { key: 'uncollect', label: t('collections.removeFrom'), icon: ListX, onSelect: () => inCollection.remove(node) };
+
+	return [...order, ...cover, remove];
 }

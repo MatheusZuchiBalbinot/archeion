@@ -47,6 +47,6 @@ export async function publicAlbumRoutes(app: FastifyInstance, options: PublicAlb
 			url,
 		}));
 
-		return { name: album.name, files, expiresAt: album.expiresAt.toISOString() };
+		return { name: album.name, description: album.description, coverId: album.coverId, files, expiresAt: album.expiresAt.toISOString() };
 	}
 }

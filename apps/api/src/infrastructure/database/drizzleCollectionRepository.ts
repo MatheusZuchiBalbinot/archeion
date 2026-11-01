@@ -1,19 +1,28 @@
-import { and, asc, count, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNotNull, like, lt, max, sql } from 'drizzle-orm';
 
-import { collectionIdSchema, type CollectionId, type NodeId, type UserId } from '@archeion/shared';
+import { collectionIdSchema, IMAGE_TYPE_PREFIX, type CollectionId, type NodeId, type UserId } from '@archeion/shared';
 
-import type { CollectionRepository, CollectionView, RemovedCollection } from '../../application/collections/collectionRepository';
+import type {
+	CollectionDetails,
+	CollectionRepository,
+	CollectionView,
+	ItemMove,
+	RemovedCollection,
+} from '../../application/collections/collectionRepository';
 import { CollectionFullError, CollectionLimitReachedError } from '../../domain/errors';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { isActiveAlbumLink } from './drizzleAlbumLinkRepository';
 import { isVisible } from './drizzleNodeRepository';
+import { toNodeId } from './rowMapping';
 import { albumLinks, collectionItems, collections, nodes, users } from './schema';
 
 // The items outside the trash: the joins keep only those, and count() skips the rows without one.
 const collectionColumns = {
 	id: collections.id,
 	name: collections.name,
+	description: collections.description,
+	coverNodeId: collections.coverNodeId,
 	itemCount: sql<number>`count(${nodes.id})::int`,
 	createdAt: collections.createdAt,
 	updatedAt: collections.updatedAt,
@@ -22,13 +31,15 @@ const collectionColumns = {
 type CollectionRow = {
 	readonly id: string;
 	readonly name: string;
+	readonly description: string | null;
+	readonly coverNodeId: string | null;
 	readonly itemCount: number;
 	readonly createdAt: Date;
 	readonly updatedAt: Date;
 };
 
 export function createCollectionRepository(database: Database): CollectionRepository {
-	return { list, find, create, rename, remove, addItem, removeItem };
+	return { list, find, create, update, remove, addItem, removeItem, moveItem, setCover };
 
 	async function list(ownerId: UserId): Promise<ReadonlyArray<CollectionView>> {
 		const rows = await selectCollections(database)
@@ -42,7 +53,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 		return findIn(database, ownerId, collectionId);
 	}
 
-	function create(ownerId: UserId, name: string, maxCollections: number): Promise<CollectionView> {
+	function create(ownerId: UserId, details: CollectionDetails, maxCollections: number): Promise<CollectionView> {
 		return database.transaction(async (transaction) => {
 			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
 
@@ -52,7 +63,10 @@ export function createCollectionRepository(database: Database): CollectionReposi
 				throw new CollectionLimitReachedError('There are as many collections as there may be');
 			}
 
-			const [inserted] = await transaction.insert(collections).values({ ownerId, name }).returning({ id: collections.id });
+			const [inserted] = await transaction
+				.insert(collections)
+				.values({ ownerId, ...details })
+				.returning({ id: collections.id });
 			const created = inserted === undefined ? null : await findIn(transaction, ownerId, collectionIdSchema.parse(inserted.id));
 
 			if (created === null) {
@@ -63,10 +77,10 @@ export function createCollectionRepository(database: Database): CollectionReposi
 		});
 	}
 
-	async function rename(ownerId: UserId, collectionId: CollectionId, name: string): Promise<CollectionView | null> {
+	async function update(ownerId: UserId, collectionId: CollectionId, details: CollectionDetails): Promise<CollectionView | null> {
 		const updated = await database
 			.update(collections)
-			.set({ name, updatedAt: sql`now()` })
+			.set({ ...details, updatedAt: sql`now()` })
 			.where(and(eq(collections.id, collectionId), eq(collections.ownerId, ownerId)))
 			.returning({ id: collections.id });
 
@@ -113,7 +127,14 @@ export function createCollectionRepository(database: Database): CollectionReposi
 				throw new CollectionFullError('The collection holds as many items as it may');
 			}
 
-			await transaction.insert(collectionItems).values({ collectionId, nodeId }).onConflictDoNothing();
+			// Last in the person's order; the row lock above keeps two adds from taking the same place.
+			const [last] = await transaction
+				.select({ position: max(collectionItems.position) })
+				.from(collectionItems)
+				.where(eq(collectionItems.collectionId, collectionId));
+			const position = (last?.position ?? 0) + 1;
+
+			await transaction.insert(collectionItems).values({ collectionId, nodeId, position }).onConflictDoNothing();
 			await touch(transaction, collectionId);
 
 			return findIn(transaction, ownerId, collectionId);
@@ -132,6 +153,77 @@ export function createCollectionRepository(database: Database): CollectionReposi
 
 		return find(ownerId, collectionId);
 	}
+
+	function moveItem(ownerId: UserId, collectionId: CollectionId, nodeId: NodeId, move: ItemMove): Promise<CollectionView | null> {
+		return database.transaction(async (transaction) => {
+			const isOwnCollection = and(eq(collections.id, collectionId), eq(collections.ownerId, ownerId));
+			const [collection] = await transaction.select({ id: collections.id }).from(collections).where(isOwnCollection).for('update');
+			const [item] = await transaction
+				.select({ position: collectionItems.position })
+				.from(collectionItems)
+				.where(and(eq(collectionItems.collectionId, collectionId), eq(collectionItems.nodeId, nodeId)));
+
+			if (collection === undefined || item === undefined) {
+				return null;
+			}
+
+			const isUp = move === 'up';
+			const isBeyond = isUp ? lt(collectionItems.position, item.position) : gt(collectionItems.position, item.position);
+			const [neighbor] = await transaction
+				.select({ nodeId: collectionItems.nodeId, position: collectionItems.position })
+				.from(collectionItems)
+				.innerJoin(nodes, and(eq(nodes.id, collectionItems.nodeId), isVisible))
+				.where(and(eq(collectionItems.collectionId, collectionId), isBeyond))
+				.orderBy(isUp ? desc(collectionItems.position) : asc(collectionItems.position))
+				.limit(1);
+
+			if (neighbor !== undefined) {
+				await placeItem(transaction, collectionId, neighbor.nodeId, item.position);
+				await placeItem(transaction, collectionId, nodeId, neighbor.position);
+				await touch(transaction, collectionId);
+			}
+
+			return findIn(transaction, ownerId, collectionId);
+		});
+	}
+
+	async function setCover(ownerId: UserId, collectionId: CollectionId, nodeId: NodeId | null): Promise<CollectionView | null> {
+		const collection = await find(ownerId, collectionId);
+
+		if (collection === null) {
+			return null;
+		}
+
+		if (nodeId !== null && !(await isImageItem(collectionId, nodeId))) {
+			return null;
+		}
+
+		await database
+			.update(collections)
+			.set({ coverNodeId: nodeId, updatedAt: sql`now()` })
+			.where(eq(collections.id, collectionId));
+
+		return find(ownerId, collectionId);
+	}
+
+	async function isImageItem(collectionId: CollectionId, nodeId: NodeId): Promise<boolean> {
+		const [row] = await database
+			.select({ id: nodes.id })
+			.from(collectionItems)
+			.innerJoin(nodes, and(eq(nodes.id, collectionItems.nodeId), isVisible))
+			.where(
+				and(eq(collectionItems.collectionId, collectionId), eq(collectionItems.nodeId, nodeId), like(nodes.contentType, `${IMAGE_TYPE_PREFIX}%`)),
+			);
+
+		return row !== undefined;
+	}
+}
+
+async function placeItem(executor: Executor, collectionId: CollectionId, nodeId: string, position: number): Promise<void> {
+	await executor
+		.update(collectionItems)
+		.set({ position })
+		.where(and(eq(collectionItems.collectionId, collectionId), eq(collectionItems.nodeId, nodeId)));
 }
 
 async function touch(executor: Executor, collectionId: CollectionId): Promise<void> {
@@ -158,5 +250,5 @@ function selectCollections(executor: Executor) {
 }
 
 function toCollectionView(row: CollectionRow): CollectionView {
-	return { ...row, id: collectionIdSchema.parse(row.id) };
+	return { ...row, id: collectionIdSchema.parse(row.id), coverNodeId: row.coverNodeId === null ? null : toNodeId(row.coverNodeId) };
 }

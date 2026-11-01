@@ -78,7 +78,7 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 
 		setBusyId('new');
 
-		const created = await createCollection(trimmed);
+		const created = await createCollection({ name: trimmed });
 
 		if (!created.ok) {
 			const messageKey = created.error === 'collection_limit_reached' ? 'collections.errors.limit' : 'folders.errors.generic';

@@ -80,7 +80,7 @@ describe('AssistantPage', () => {
 		});
 		const itemPath = fillApiPath(API_PATHS.collectionItem, { collectionId, nodeId: CONTRACT.id });
 		const rewindPath = fillApiPath(API_PATHS.folderRewind, { folderId: HOME.id });
-		const collection = { id: collectionId, name: 'Viagem', itemCount: 1, createdAt: at, updatedAt: at };
+		const collection = { id: collectionId, name: 'Viagem', description: null, coverId: null, itemCount: 1, createdAt: at, updatedAt: at };
 		const api = mockApi({
 			...assistantRoutes(),
 			[`POST ${API_PATHS.assistantMessages}`]: () => okResponse({ reply: 'Pronto.', proposals: [addCard, rewindCard], toolCalls: [] }),

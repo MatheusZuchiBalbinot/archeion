@@ -35,14 +35,18 @@ export default function AlbumGallery({ album }: AlbumGalleryProps): ReactElement
 	const files = album.files.filter((file) => isSafeLink(file.url));
 	const photos = files.filter(isPhoto);
 	const others = files.filter((file) => !isPhoto(file));
+	const cover = photos.find((photo) => photo.id === album.coverId) ?? null;
 
 	return (
 		<div className="album">
+			{/* The cover opens the album; the same photo is in the grid below, to open large. */}
+			{cover !== null && <img className="album-cover" src={cover.url} alt="" decoding="async" />}
 			<header className="album-header">
 				<p className="page-eyebrow">{t('albums.public.eyebrow')}</p>
 				<h1 tabIndex={-1} className="page-title">
 					{album.name}
 				</h1>
+				{album.description !== null && <p className="album-description">{album.description}</p>}
 				<p className="page-desc">{t('albums.public.count', { count: files.length })}</p>
 			</header>
 			{files.length === 0 && <p className="muted">{t('albums.public.empty')}</p>}

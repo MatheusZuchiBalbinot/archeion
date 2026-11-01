@@ -68,6 +68,51 @@ describe('collections', () => {
 		expect(await itemNames(taxes.id)).toEqual(['salário.pdf @ Trabalho']);
 	});
 
+	it('keeps the person’s order, new items last, and moves one up or down past the hidden ones', async () => {
+		const first = await actions.uploadFile(ana, ana.rootFolderId, 'b.pdf', SAMPLE_FILES.pdf);
+		const second = await actions.uploadFile(ana, ana.rootFolderId, 'a.pdf', SAMPLE_FILES.pdf);
+		const third = await actions.uploadFile(ana, ana.rootFolderId, 'c.pdf', SAMPLE_FILES.pdf);
+		const trip = await createCollection(ana, 'Viagem');
+		const movePath = (nodeId: string): string => fillApiPath(API_PATHS.collectionItemMove, { collectionId: trip.id, nodeId });
+
+		for (const item of [first, second, third]) {
+			await actions.send(ana, 'PUT', itemPath(trip.id, item.id));
+		}
+
+		expect(await itemNames(trip.id)).toEqual(['b.pdf @ ', 'a.pdf @ ', 'c.pdf @ ']);
+
+		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: second.id }));
+		await actions.send(ana, 'POST', movePath(third.id), { direction: 'up' });
+
+		// Past the item in the trash, to the first place.
+		expect(await itemNames(trip.id)).toEqual(['c.pdf @ ', 'b.pdf @ ']);
+		expect((await actions.send(ana, 'POST', movePath(third.id), { direction: 'up' })).statusCode).toBe(200);
+		expect(await itemNames(trip.id)).toEqual(['c.pdf @ ', 'b.pdf @ ']);
+		expect((await actions.send(ana, 'POST', movePath(third.id), { direction: 'sideways' })).statusCode).toBe(400);
+	});
+
+	it('takes a description, and an image of its own as the cover, nothing else', async () => {
+		const photo = await actions.uploadFile(ana, ana.rootFolderId, 'praia.png', SAMPLE_FILES.png);
+		const notes = await actions.uploadFile(ana, ana.rootFolderId, 'notas.pdf', SAMPLE_FILES.pdf);
+		const outside = await actions.uploadFile(ana, ana.rootFolderId, 'fora.png', SAMPLE_FILES.png);
+		const trip = await createCollection(ana, 'Viagem');
+		const coverPath = fillApiPath(API_PATHS.collectionCover, { collectionId: trip.id });
+
+		await actions.send(ana, 'PUT', itemPath(trip.id, photo.id));
+		await actions.send(ana, 'PUT', itemPath(trip.id, notes.id));
+
+		const edited = await actions.send(ana, 'PATCH', fillApiPath(API_PATHS.collection, { collectionId: trip.id }), {
+			name: 'Viagem 2026',
+			description: '  Lisboa e Porto  ',
+		});
+
+		expect(collectionSchema.parse(edited.json())).toMatchObject({ name: 'Viagem 2026', description: 'Lisboa e Porto' });
+		expect(collectionSchema.parse((await actions.send(ana, 'PUT', coverPath, { nodeId: photo.id })).json()).coverId).toBe(photo.id);
+		expect((await actions.send(ana, 'PUT', coverPath, { nodeId: notes.id })).statusCode).toBe(404);
+		expect((await actions.send(ana, 'PUT', coverPath, { nodeId: outside.id })).statusCode).toBe(404);
+		expect(collectionSchema.parse((await actions.send(ana, 'PUT', coverPath, { nodeId: null })).json()).coverId).toBeNull();
+	});
+
 	it('hides an item while it is in the trash, renames and deletes a collection without touching its items', async () => {
 		const rent = await actions.uploadFile(ana, ana.rootFolderId, 'aluguel.pdf', SAMPLE_FILES.pdf);
 		const house = await createCollection(ana, 'Casa');
