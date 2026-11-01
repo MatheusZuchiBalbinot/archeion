@@ -8,6 +8,7 @@ import type { Config } from '../../config';
 import { albumRoutes } from './routes/albumRoutes';
 import { assistantRoutes } from './routes/assistantRoutes';
 import { authRoutes } from './routes/authRoutes';
+import { clientErrorRoutes } from './routes/clientErrorRoutes';
 import { collectionRoutes } from './routes/collectionRoutes';
 import { documentRoutes } from './routes/documentRoutes';
 import { folderRoutes } from './routes/folderRoutes';
@@ -67,6 +68,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	await app.register(cookie);
 	await registerRateLimits(app);
 	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase });
+	await app.register(clientErrorRoutes);
 	await app.register(authRoutes, authOptions);
 	await app.register(publicShareRoutes, services);
 	await app.register(publicUploadLinkRoutes, services);

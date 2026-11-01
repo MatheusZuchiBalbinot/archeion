@@ -1,6 +1,7 @@
 // Fastify route patterns; clients fill the `:params` with `fillApiPath`.
 export const API_PATHS = {
 	health: '/api/health',
+	clientErrors: '/api/client-errors',
 	signIn: '/api/auth/login',
 	signInCallback: '/api/auth/callback',
 	signOut: '/api/auth/logout',

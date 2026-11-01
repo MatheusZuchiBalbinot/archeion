@@ -1,13 +1,17 @@
 import { CloudDownload, SearchX, TriangleAlert } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { useEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useRouteError } from 'react-router';
 
+import { reportClientError } from '@/api/clientErrorsApi';
 import { ROUTES } from '@/app/routes';
 import StatusIntro from '@/components/ui/StatusIntro';
 import { routeErrorKindOf, routeErrorMessageOf } from '@/domain/routeError';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { assertUnreachable } from '@/lib/assertUnreachable';
+
+// The errors already told to the API: an object stays the same while its screen is shown.
+const reportedErrors = new WeakSet<object>();
 
 /**
  * What the app shows when a page fails instead of the router's bare stack trace: a missing page,
@@ -19,12 +23,27 @@ export default function AppErrorPage(): ReactElement {
 	const { t } = useTranslation();
 	const error = useRouteError();
 	const kind = routeErrorKindOf(error);
+	const message = routeErrorMessageOf(error);
 
 	useDocumentTitle(t(`appError.${kind}.title`));
 
+	// Only what went wrong unexpectedly: a missing page and a new version are no fault. Once per error,
+	// though React runs an effect twice in development.
+	useEffect(() => {
+		const isNew = kind === 'unexpected' && !hasBeenReported(error);
+
+		if (!isNew) {
+			return;
+		}
+
+		markReported(error);
+		// Best effort: a report that fails is not worth a second error on a broken screen.
+		void reportClientError(message);
+	}, [error, kind, message]);
+
 	return (
 		<div className="center-page">
-			<ErrorIntro kind={kind} message={routeErrorMessageOf(error)} />
+			<ErrorIntro kind={kind} message={message} />
 		</div>
 	);
 }
@@ -89,5 +108,15 @@ function ErrorIntro({ kind, message }: { readonly kind: ReturnType<typeof routeE
 			);
 		default:
 			return assertUnreachable(kind);
+	}
+}
+
+function hasBeenReported(error: unknown): boolean {
+	return typeof error === 'object' && error !== null && reportedErrors.has(error);
+}
+
+function markReported(error: unknown): void {
+	if (typeof error === 'object' && error !== null) {
+		reportedErrors.add(error);
 	}
 }
