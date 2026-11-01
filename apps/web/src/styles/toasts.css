@@ -73,6 +73,13 @@
 	}
 }
 
+/* Without the motion the hairline would only be empty from the start. */
+@media (prefers-reduced-motion: reduce) {
+	.toast-timer {
+		display: none;
+	}
+}
+
 .toast {
 	--toast-color: var(--success);
 

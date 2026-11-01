@@ -105,6 +105,21 @@ test('has no accessibility violations in a real browser, colour contrast include
 	}
 });
 
+test('asked for less motion, ends every animation at once, a spinner aside', async ({ page }) => {
+	await createFolder(page, unique('Parada'));
+	await page.getByRole('link', { name: 'Recentes' }).click();
+	await page.getByRole('button', { name: 'Novo', exact: true }).click();
+
+	const durations = await page.evaluate(() =>
+		document
+			.getAnimations()
+			.filter((animation) => !(animation.effect instanceof KeyframeEffect && animation.effect.target?.closest('.spin')))
+			.map((animation) => Number(animation.effect?.getComputedTiming().duration ?? 0)),
+	);
+
+	expect(durations.every((duration) => duration <= 1)).toBe(true);
+});
+
 test('shows where the space goes, from the storage card, with no accessibility violations in either theme', async ({ page }) => {
 	await uploadPdf(page, `${unique('espaço')}.pdf`);
 	await page.getByRole('link', { name: 'Ver o que ocupa espaço' }).click();

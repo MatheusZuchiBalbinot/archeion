@@ -144,9 +144,11 @@
 	}
 }
 
+/* Slower, but still turning: a spinner that stops reads as frozen. */
 @media (prefers-reduced-motion: reduce) {
 	.spin {
-		animation-duration: 2.4s;
+		animation-duration: 2.4s !important;
+		animation-iteration-count: infinite !important;
 	}
 }
 

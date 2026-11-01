@@ -326,6 +326,19 @@ svg {
 	flex-shrink: 0;
 }
 
+/* Asked for less motion, every animation and transition ends at once, wherever it is defined. What
+   still needs to move to say something (a spinner) opts back in with its own `!important`. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+	}
+}
+
 /* Scrollbars: a thin rounded thumb in the theme's grays, no track, no arrow buttons, lighter while
    pointed at. Chromium and Safari draw them from the -webkit- pseudo-elements, which leave out the
    arrows the standard properties bring back on Windows (the little boxes at both ends); Chromium

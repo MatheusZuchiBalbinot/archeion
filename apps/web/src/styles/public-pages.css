@@ -261,16 +261,6 @@
 	}
 }
 
-@media (prefers-reduced-motion: reduce) {
-	*,
-	*::before,
-	*::after {
-		transition-duration: 0.01ms !important;
-		animation-duration: 0.01ms !important;
-		animation-iteration-count: 1 !important;
-	}
-}
-
 .hero-card > .node-icon {
 	width: 3.5rem;
 	height: 3.5rem;
