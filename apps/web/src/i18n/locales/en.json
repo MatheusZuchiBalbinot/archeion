@@ -963,7 +963,13 @@
 			"propose_trash": "the trash",
 			"search_content": "the files’ content",
 			"read_file": "a file",
-			"propose_rule": "a new rule"
+			"propose_rule": "a new rule",
+			"list_collections": "the collections",
+			"list_collection_items": "a collection",
+			"list_documents": "the documents",
+			"list_notifications": "the notifications",
+			"propose_add_to_collection": "the collection",
+			"propose_rewind": "going back in time"
 		},
 		"emptyReply": "I could not answer that. Try asking another way.",
 		"errors": {
@@ -987,7 +993,11 @@
 			"running": "Applying…",
 			"done": "Done.",
 			"dismissed": "Dismissed.",
-			"createRule": "Rule: new files with “{{words}}” in the name go to {{destination}}"
+			"createRule": "Rule: new files with “{{words}}” in the name go to {{destination}}",
+			"addToCollection_one": "Add {{count}} item to the collection “{{name}}”",
+			"addToCollection_other": "Add {{count}} items to the collection “{{name}}”",
+			"rewind_one": "Take {{folder}} back to {{when}}: {{count}} item changes",
+			"rewind_other": "Take {{folder}} back to {{when}}: {{count}} items change"
 		}
 	},
 	"rules": {

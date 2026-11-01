@@ -963,7 +963,13 @@
 			"propose_trash": "a lixeira",
 			"search_content": "o conteúdo dos arquivos",
 			"read_file": "um arquivo",
-			"propose_rule": "a criação de regra"
+			"propose_rule": "a criação de regra",
+			"list_collections": "as coleções",
+			"list_collection_items": "uma coleção",
+			"list_documents": "os documentos",
+			"list_notifications": "as notificações",
+			"propose_add_to_collection": "a coleção",
+			"propose_rewind": "a volta no tempo"
 		},
 		"emptyReply": "Não consegui responder a isso. Tente perguntar de outro jeito.",
 		"errors": {
@@ -987,7 +993,11 @@
 			"running": "Aplicando…",
 			"done": "Feito.",
 			"dismissed": "Descartado.",
-			"createRule": "Regra: arquivos novos com “{{words}}” no nome vão para {{destination}}"
+			"createRule": "Regra: arquivos novos com “{{words}}” no nome vão para {{destination}}",
+			"addToCollection_one": "Adicionar {{count}} item à coleção “{{name}}”",
+			"addToCollection_other": "Adicionar {{count}} itens à coleção “{{name}}”",
+			"rewind_one": "Voltar {{folder}} a {{when}}: {{count}} item muda",
+			"rewind_other": "Voltar {{folder}} a {{when}}: {{count}} itens mudam"
 		}
 	},
 	"rules": {

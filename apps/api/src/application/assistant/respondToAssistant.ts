@@ -4,6 +4,7 @@ import { converseFor, type MeteredModel } from './aiUsage';
 import { buildAssistantPrompt } from './assistantPrompt';
 import { buildContentTools } from './contentTools';
 import { knownTimeZoneOr } from './formatInstant';
+import { buildLibraryTools } from './libraryTools';
 import { createProposalCollector } from './proposalCollector';
 import { buildProposalTools } from './proposalTools';
 import { buildReadTools } from './readTools';
@@ -42,7 +43,7 @@ export function buildRespondToAssistant({ metered, reads }: RespondToAssistantDe
 		const collector = createProposalCollector();
 		const context: ToolContext = { ownerId: input.ownerId, rootFolderId: input.rootFolderId, timeZone, reads, collector };
 		const systemPrompt = buildAssistantPrompt({ now: new Date(), timeZone, rootFolderId: input.rootFolderId });
-		const tools = [...buildReadTools(context), ...buildContentTools(context), ...buildProposalTools(context)];
+		const tools = [...buildReadTools(context), ...buildContentTools(context), ...buildLibraryTools(context), ...buildProposalTools(context)];
 		const result = await converseFor(metered, input.ownerId, { systemPrompt, messages: input.messages, tools });
 
 		return { reply: result.text, proposals: collector.list(), toolCalls: result.toolCalls };

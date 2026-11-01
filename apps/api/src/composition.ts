@@ -197,8 +197,15 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer, events }),
 	};
 	const contents = createFileContentRepository(database);
+	const rewindFolder = buildRewindFolder({
+		nodes,
+		reader: createRewindReader(database),
+		restoreFileVersion: services.restoreFileVersion,
+		restoreFromTrash: services.restoreFromTrash,
+		moveToTrash: services.moveToTrash,
+	});
 	// The assistant reads through the same use cases as the pages, so the same owner filter applies.
-	const assistantReads = { ...services, nodes, contents };
+	const assistantReads = { ...services, nodes, contents, rewindFolder };
 	const metered = { model: assistantModel, usage: createAiUsage(database) };
 
 	return {
@@ -206,13 +213,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		respondToAssistant: buildRespondToAssistant({ metered, reads: assistantReads }),
 		summarizeNode: buildSummarizeNode({ nodes, contents, metered, summaries: createSummaryCache(database) }),
 		readFileFields: buildReadFileFields({ nodes, contents, fields: createFileFieldsRepository(database), metered }),
-		rewindFolder: buildRewindFolder({
-			nodes,
-			reader: createRewindReader(database),
-			restoreFileVersion: services.restoreFileVersion,
-			restoreFromTrash: services.restoreFromTrash,
-			moveToTrash: services.moveToTrash,
-		}),
+		rewindFolder,
 	};
 }
 

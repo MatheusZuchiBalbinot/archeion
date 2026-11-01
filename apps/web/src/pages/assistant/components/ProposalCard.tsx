@@ -1,4 +1,4 @@
-import { CircleCheck, FolderInput, FolderPlus, PencilLine, Trash2, Wand2, type LucideIcon } from 'lucide-react';
+import { CircleCheck, FolderInput, FolderPlus, History, LibraryBig, PencilLine, Trash2, Wand2, type LucideIcon } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -26,6 +26,8 @@ const KIND_ICONS: Readonly<Record<AssistantProposal['kind'], LucideIcon>> = {
 	move: FolderInput,
 	trash: Trash2,
 	createRule: Wand2,
+	addToCollection: LibraryBig,
+	rewind: History,
 };
 const ICON_SIZE = 16;
 const ITEM_ICON_SIZE = 14;
@@ -65,7 +67,7 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 				</h3>
 			</header>
 			<p className="proposal-reason">{proposal.reason}</p>
-			{(proposal.kind === 'move' || proposal.kind === 'trash') && <ProposalItems nodes={proposal.nodes} />}
+			{'nodes' in proposal && <ProposalItems nodes={proposal.nodes} />}
 			<div className="proposal-foot" role="status">
 				{state.status === 'pending' && (
 					<>
@@ -113,7 +115,8 @@ function ProposalItems({ nodes }: ProposalItemsProps): ReactElement {
 
 // What the card does, in a line: the names as they were when the assistant proposed it.
 function useProposalTitle(proposal: AssistantProposal): string {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
+	const momentFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
 
 	function folderName(folder: AssistantFolderRef): string {
 		return folder.isRoot ? t('folders.rootName') : `“${folder.name}”`;
@@ -128,6 +131,14 @@ function useProposalTitle(proposal: AssistantProposal): string {
 			return t('assistant.proposals.move', { count: proposal.nodes.length, destination: folderName(proposal.destination) });
 		case 'trash':
 			return t('assistant.proposals.trash', { count: proposal.nodes.length });
+		case 'addToCollection':
+			return t('assistant.proposals.addToCollection', { count: proposal.nodes.length, name: proposal.collection.name });
+		case 'rewind':
+			return t('assistant.proposals.rewind', {
+				folder: folderName(proposal.folder),
+				when: momentFormat.format(new Date(proposal.at)),
+				count: proposal.changes,
+			});
 		case 'createRule':
 			return t('assistant.proposals.createRule', { words: proposal.nameContains, destination: folderName(proposal.destination) });
 		default:

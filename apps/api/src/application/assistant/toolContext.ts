@@ -2,9 +2,14 @@ import type { NodeId, UserId } from '@archeion/shared';
 
 import type { GetUsage } from '../account/getUsage';
 import type { ListDriveActivity } from '../activity/listDriveActivity';
+import type { ListCollectionItems } from '../collections/listCollectionItems';
+import type { ManageCollections } from '../collections/manageCollections';
 import type { FileContentRepository } from '../contents/fileContentRepository';
+import type { ListDocuments } from '../documents/listDocuments';
 import type { ListFolderChildren } from '../folders/listFolderChildren';
 import type { NodeRepository } from '../nodes/nodeRepository';
+import type { ListNotifications } from '../notifications/listNotifications';
+import type { RewindFolder } from '../rewind/rewindFolder';
 import type { ListTrash } from '../trash/listTrash';
 import type { GetStorageInsights } from '../views/getStorageInsights';
 import type { SearchFileContents } from '../views/searchFileContents';
@@ -20,6 +25,11 @@ export type AssistantReads = {
 	readonly listDriveActivity: ListDriveActivity;
 	readonly listTrash: ListTrash;
 	readonly searchFileContents: SearchFileContents;
+	readonly manageCollections: Pick<ManageCollections, 'list'>;
+	readonly listCollectionItems: ListCollectionItems;
+	readonly listDocuments: ListDocuments;
+	readonly listNotifications: ListNotifications;
+	readonly rewindFolder: Pick<RewindFolder, 'plan'>;
 	readonly contents: Pick<FileContentRepository, 'findContent'>;
 	readonly nodes: Pick<NodeRepository, 'findOwnedFolder' | 'findOwnedFile' | 'listAncestry'>;
 };

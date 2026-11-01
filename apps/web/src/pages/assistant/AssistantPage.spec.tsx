@@ -62,6 +62,55 @@ describe('AssistantPage', () => {
 		await expectNoAxeViolations();
 	});
 
+	it('adds to a collection and takes a folder back in time from their cards, through the usual endpoints', async () => {
+		const collectionId = '01900000-0000-7000-8000-0000000000c1';
+		const at = '2026-10-20T21:00:00.000Z';
+		const addCard = assistantProposalSchema.parse({
+			kind: 'addToCollection',
+			reason: 'Da viagem',
+			nodes: [{ id: CONTRACT.id, name: 'contrato.pdf', kind: 'file' }],
+			collection: { id: collectionId, name: 'Viagem' },
+		});
+		const rewindCard = assistantProposalSchema.parse({
+			kind: 'rewind',
+			reason: 'Como estava',
+			folder: { id: HOME.id, name: 'Casa', isRoot: false },
+			at,
+			changes: 3,
+		});
+		const itemPath = fillApiPath(API_PATHS.collectionItem, { collectionId, nodeId: CONTRACT.id });
+		const rewindPath = fillApiPath(API_PATHS.folderRewind, { folderId: HOME.id });
+		const collection = { id: collectionId, name: 'Viagem', itemCount: 1, createdAt: at, updatedAt: at };
+		const api = mockApi({
+			...assistantRoutes(),
+			[`POST ${API_PATHS.assistantMessages}`]: () => okResponse({ reply: 'Pronto.', proposals: [addCard, rewindCard], toolCalls: [] }),
+			[`PUT ${itemPath}`]: () => okResponse(collection),
+			[`POST ${rewindPath}`]: () => okResponse({ versions: 1, restores: 1, removals: 1, skipped: 0 }),
+		});
+
+		renderRoute(ROUTES.assistant);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('assistant.suggestions.tidy') }));
+
+		const log = await screen.findByRole('log');
+		const addArticle = await within(log).findByRole('article', { name: i18n.t('assistant.proposals.addToCollection', { count: 1, name: 'Viagem' }) });
+		const [, rewindArticle] = within(log).getAllByRole('article');
+
+		await user.click(within(addArticle).getByRole('button', { name: i18n.t('assistant.proposals.confirm') }));
+		expect(await within(addArticle).findByText(i18n.t('assistant.proposals.done'))).toBeDefined();
+		expect(findRequest(api, 'PUT', itemPath)).toBeDefined();
+
+		if (rewindArticle === undefined) {
+			throw new Error('No rewind card');
+		}
+
+		await user.click(within(rewindArticle).getByRole('button', { name: i18n.t('assistant.proposals.confirm') }));
+		expect(await within(rewindArticle).findByText(i18n.t('assistant.proposals.done'))).toBeDefined();
+		expect(findRequest(api, 'POST', rewindPath)?.body).toEqual({ at });
+	});
+
 	it('tells the model what became of its cards on the next turn, and starts over on request', async () => {
 		const api = mockApi(assistantRoutes());
 

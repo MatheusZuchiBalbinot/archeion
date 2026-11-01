@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { collectionIdSchema } from './collections';
 import { nodeIdSchema } from './ids';
 import { ruleFileTypeSchema } from './rules';
 
@@ -57,6 +58,20 @@ export const assistantProposalSchema = z.discriminatedUnion('kind', [
 		destination: assistantFolderRefSchema,
 	}),
 	z.object({ kind: z.literal('trash'), reason: z.string(), nodes: z.array(assistantNodeRefSchema).min(1).max(MAX_ASSISTANT_PROPOSAL_ITEMS) }),
+	z.object({
+		kind: z.literal('addToCollection'),
+		reason: z.string(),
+		nodes: z.array(assistantNodeRefSchema).min(1).max(MAX_ASSISTANT_PROPOSAL_ITEMS),
+		collection: z.object({ id: collectionIdSchema, name: z.string() }),
+	}),
+	// The folder and below back to a moment; `changes` is how many items the plan touched when proposed.
+	z.object({
+		kind: z.literal('rewind'),
+		reason: z.string(),
+		folder: assistantFolderRefSchema,
+		at: z.iso.datetime(),
+		changes: z.number().int().positive(),
+	}),
 	z.object({
 		kind: z.literal('createRule'),
 		reason: z.string(),

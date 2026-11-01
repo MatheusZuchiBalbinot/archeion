@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, assistantReplySchema, MAX_ASSISTANT_MESSAGES, type AssistantReply } from '@archeion/shared';
+import { API_PATHS, assistantReplySchema, collectionSchema, MAX_ASSISTANT_MESSAGES, type AssistantReply } from '@archeion/shared';
 
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 import { createScriptedAssistant, SCRIPTED_REPLY, type ScriptedAssistant, type ScriptedToolCall } from '../../../test/scriptedAssistantModel';
 
+const ONE_MINUTE_MS = 60_000;
 const QUESTION = [{ role: 'user', content: 'Organize meus contratos' }] as const;
 
 describe('assistant', () => {
@@ -119,5 +120,48 @@ describe('assistant', () => {
 
 		expect(reply.proposals).toEqual([]);
 		expect(assistant?.toolResults().every((result) => result.startsWith('Not proposed:'))).toBe(true);
+	});
+
+	it('reads the collections, the documents and the notifications, and proposes gathering and going back in time', async () => {
+		const calls: ScriptedToolCall[] = [];
+		const { ana, assistant } = await startWith(calls);
+		const before = new Date(Date.now() - ONE_MINUTE_MS).toISOString();
+		const trip = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json());
+		const photos = await actions.createFolder(ana, ana.rootFolderId, 'Fotos');
+		const beach = await actions.uploadFile(ana, photos.id, 'praia.png', SAMPLE_FILES.png);
+		const future = new Date(Date.now() + ONE_MINUTE_MS).toISOString();
+
+		calls.push(
+			{ tool: 'list_collections', input: {} },
+			{ tool: 'list_documents', input: { kind: 'any', month: 'any', minAmount: 0 } },
+			{ tool: 'list_notifications', input: {} },
+			{ tool: 'propose_add_to_collection', input: { nodeIds: [beach.id], collectionId: trip.id, reason: 'Da viagem' } },
+			{ tool: 'propose_rewind', input: { folderId: photos.id, at: before, reason: 'Como estava' } },
+			{ tool: 'propose_rewind', input: { folderId: photos.id, at: future, reason: 'x' } },
+		);
+
+		const reply = await ask(ana);
+		const results = assistant?.toolResults() ?? [];
+
+		expect(results[0]).toContain('"Viagem"');
+		expect(results[1]).toBe('No document with its fields read matches.');
+		expect(results[2]).toBe('Nothing to tell.');
+		expect(results[5]).toMatch(/^Not proposed:/);
+		expect(reply.proposals).toEqual([
+			{
+				kind: 'addToCollection',
+				reason: 'Da viagem',
+				nodes: [{ id: beach.id, name: 'praia.png', kind: 'file' }],
+				collection: { id: trip.id, name: 'Viagem' },
+			},
+			{
+				kind: 'rewind',
+				reason: 'Como estava',
+				folder: { id: photos.id, name: 'Fotos', isRoot: false },
+				at: new Date(before).toISOString(),
+				changes: 1,
+			},
+		]);
+		expect(await actions.listNames(ana, photos.id)).toEqual(['file:praia.png']);
 	});
 });

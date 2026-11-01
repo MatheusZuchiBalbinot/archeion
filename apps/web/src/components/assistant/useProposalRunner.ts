@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { AssistantProposal } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { createFolder, updateNode } from '@/api/foldersApi';
+import { addToCollection } from '@/api/collectionsApi';
+import { applyRewind, createFolder, updateNode } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { createRule } from '@/api/rulesApi';
 import { moveToTrash } from '@/api/trashApi';
@@ -44,6 +45,10 @@ async function carryOut(proposal: AssistantProposal): Promise<Outcome> {
 			return eachInTurn(proposal.nodes.map((node) => () => updateNode(node.id, { parentId: proposal.destination.id })));
 		case 'trash':
 			return eachInTurn(proposal.nodes.map((node) => () => moveToTrash(node.id)));
+		case 'addToCollection':
+			return eachInTurn(proposal.nodes.map((node) => () => addToCollection(proposal.collection.id, node.id)));
+		case 'rewind':
+			return toOutcome(await applyRewind(proposal.folder.id, proposal.at));
 		case 'createRule':
 			return toOutcome(
 				await createRule({ nameContains: proposal.nameContains, fileType: proposal.fileType, destinationId: proposal.destination.id }),

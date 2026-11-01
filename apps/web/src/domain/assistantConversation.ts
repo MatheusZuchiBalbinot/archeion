@@ -65,6 +65,10 @@ function summaryOf(proposal: AssistantProposal): string {
 			return `move ${String(proposal.nodes.length)} item(s) to ${proposal.destination.isRoot ? 'My files' : `"${proposal.destination.name}"`}`;
 		case 'trash':
 			return `send ${String(proposal.nodes.length)} item(s) to the trash`;
+		case 'addToCollection':
+			return `add ${String(proposal.nodes.length)} item(s) to the collection "${proposal.collection.name}"`;
+		case 'rewind':
+			return `take ${proposal.folder.isRoot ? 'My files' : `"${proposal.folder.name}"`} back to ${proposal.at}`;
 		case 'createRule':
 			return `rule: new files named with "${proposal.nameContains}" go to "${proposal.destination.name}"`;
 		default:
