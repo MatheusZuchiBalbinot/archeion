@@ -260,6 +260,11 @@ test('opens the actions of an item from the keyboard and gives focus back to the
 	const menu = page.locator('.menu-panel');
 
 	await createFolder(page, name);
+	// The row's quick actions, shown on hover, show for the keyboard's focus too.
+	await page.mouse.move(0, 0);
+	await page.getByRole('link', { name, exact: true }).focus();
+	await expect(page.getByRole('row').filter({ hasText: name }).locator('.row-quick')).toHaveCSS('opacity', '1');
+
 	await trigger.focus();
 	await page.keyboard.press('Enter');
 	await expect(menu.getByRole('button', { name: 'Detalhes', exact: true })).toBeFocused();
