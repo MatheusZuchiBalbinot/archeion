@@ -1,65 +1,65 @@
 /* Dark first, in the palette of the Archeion mock (Plus Jakarta Sans, near-black panels, one cyan),
-   with a light theme that follows the system or the person's pick (data-theme on <html>). Contrast
-   was checked in both against the lightest surface each color sits on: text at 4.5:1 or more,
-   borders of controls, icons and the focus ring at 3:1 or more. The mock's two darkest grays did
-   not reach that and are lighter here (--faint, --border-control: 3.3:1 against panel and fill). */
+   with a light theme that follows the system or the person's pick (data-theme on <html>). Colours
+   are oklch() in both. Text keeps 4.5:1 or more over every background it is set on, and borders of
+   controls, icons and the focus ring 3:1 or more: `contrast.spec.ts` checks each pair in use. The
+   mock's two darkest grays did not reach that and are lighter here (--faint, --border-control). */
 :root {
 	color-scheme: dark;
 
-	--bg: #0b0d0f;
-	--surface: #111418;
-	--surface-2: #161a1f;
-	--surface-dim: #0f1215;
-	--surface-hover: #1a2025;
+	--bg: oklch(0.158 0.005 248.2);
+	--surface: oklch(0.19 0.009 255.6);
+	--surface-2: oklch(0.216 0.012 254.1);
+	--surface-dim: oklch(0.18 0.008 248.3);
+	--surface-hover: oklch(0.24 0.013 243.4);
 	/* An option under the pointer or the arrows in a menu or a list: the text's own colour, faint, so it
 	   shows on any panel in either theme (as shadcn's accent does). */
 	--item-hover: color-mix(in oklch, var(--fg) 11%, transparent);
-	--elevated: #1a1f24;
-	--chrome: #0e1114;
-	--fg: #f1f4f5;
-	--muted: #8f9aa4;
-	--faint: #7d8994;
+	--elevated: oklch(0.236 0.012 248.3);
+	--chrome: oklch(0.176 0.008 248.3);
+	--fg: oklch(0.965 0.003 219.5);
+	--muted: oklch(0.681 0.019 245.5);
+	--faint: oklch(0.624 0.022 245.8);
 	/* The muted gray over the cyan tint of a lit row (--primary-soft): 5.4:1 against it. */
-	--muted-on-tint: #a0aab3;
-	--border: #252c33;
-	--border-soft: #1d2329;
+	--muted-on-tint: oklch(0.733 0.017 245.2);
+	--border: oklch(0.289 0.016 248.4);
+	--border-soft: oklch(0.253 0.014 248.4);
 	--tile-tint: 14%;
-	--border-strong: #38434c;
+	--border-strong: oklch(0.377 0.021 243);
 	/* Inputs and checkboxes are controls: their edge needs 3:1, which the card border does not reach. */
-	--border-control: #5a6973;
-	--input-fill: #0d1013;
-	--scrollbar-thumb: #3a4550;
-	--scrollbar-thumb-hover: #5a6973;
+	--border-control: oklch(0.512 0.024 237.2);
+	--input-fill: oklch(0.171 0.008 248.3);
+	--scrollbar-thumb: oklch(0.385 0.024 248.4);
+	--scrollbar-thumb-hover: oklch(0.512 0.024 237.2);
 
-	--primary: #29c7e8;
-	--primary-fg: #08232b;
-	--primary-soft: #123743;
-	--primary-hover: #53d5ee;
-	--primary-active: #1fb3d2;
-	--primary-on-soft: #c7f7fb;
-	--primary-glow: #29c7e826;
+	--primary: oklch(0.767 0.129 216.4);
+	--primary-fg: oklch(0.24 0.036 220.8);
+	--primary-soft: oklch(0.316 0.047 222.7);
+	--primary-hover: oklch(0.811 0.117 212.7);
+	--primary-active: oklch(0.709 0.121 216.9);
+	--primary-on-soft: oklch(0.944 0.049 202.6);
+	--primary-glow: oklch(0.767 0.129 216.4 / 15%);
 
-	--success: #54d28e;
-	--success-soft: #123d2b;
-	--warning: #e0ad55;
-	--warning-soft: #4a3417;
+	--success: oklch(0.776 0.149 156.5);
+	--success-soft: oklch(0.324 0.058 162.4);
+	--warning: oklch(0.778 0.121 79);
+	--warning-soft: oklch(0.344 0.053 71.9);
 	--danger: oklch(0.7 0.18 25);
-	--danger-soft: oklch(0.32 0.07 25);
+	--danger-soft: oklch(0.3 0.07 25);
 	--violet: oklch(0.74 0.13 300);
 	--violet-soft: oklch(0.3 0.06 300);
 	--pink: oklch(0.75 0.15 350);
 	--pink-soft: oklch(0.31 0.06 350);
-	--document: #74c1ff;
-	--document-soft: #103251;
+	--document: oklch(0.785 0.117 244.4);
+	--document-soft: oklch(0.31 0.068 249.3);
 	--danger-hover: oklch(0.76 0.16 25);
 	--danger-active: oklch(0.64 0.18 25);
 
-	--shell-glow: #1b252b;
-	--hover-wash: #ffffff08;
-	--nav-current-from: #103c49;
-	--nav-current-to: #10323c;
-	--nav-current-ring: #1a5866;
-	--nav-current-fg: #e2fbff;
+	--shell-glow: oklch(0.258 0.018 234.7);
+	--hover-wash: oklch(1 0 0 / 3%);
+	--nav-current-from: oklch(0.333 0.052 221.4);
+	--nav-current-to: oklch(0.297 0.043 220.4);
+	--nav-current-ring: oklch(0.428 0.065 216);
+	--nav-current-fg: oklch(0.971 0.027 208.3);
 
 	--folder-red: oklch(0.72 0.17 25);
 	--folder-orange: oklch(0.78 0.15 55);
@@ -104,7 +104,7 @@
 	--surface-stripe: color-mix(in oklch, var(--surface) 70%, var(--surface-2));
 	--gradient-brand: linear-gradient(135deg, var(--primary), color-mix(in oklch, var(--primary) var(--mix-strong), var(--violet)));
 
-	--focus: #5fd8f0;
+	--focus: oklch(0.823 0.112 212.8);
 	--overlay: oklch(0 0 0 / 60%);
 	--hairline-light: oklch(1 0 0 / 8%);
 	--inset-highlight: inset 0 1px 0 oklch(1 0 0 / 4%);
@@ -123,7 +123,7 @@
 	/* Over a photo, whatever the theme: a dark scrim and white text. */
 	--photo-scrim: oklch(0 0 0 / 70%);
 	--photo-chip: oklch(0 0 0 / 55%);
-	--on-photo: #fff;
+	--on-photo: oklch(1 0 0);
 
 	/* The layers, from the content up: one scale, so a new layer finds its place instead of a number
 	   squeezed between two others. */
@@ -290,7 +290,7 @@
 
 		--success: oklch(0.5 0.13 155);
 		--success-soft: oklch(0.93 0.05 155);
-		--warning: oklch(0.53 0.13 70);
+		--warning: oklch(0.51 0.13 70);
 		--warning-soft: oklch(0.94 0.05 85);
 		--danger: oklch(0.52 0.19 25);
 		--danger-soft: oklch(0.94 0.04 25);
@@ -367,7 +367,7 @@
 
 	--success: oklch(0.5 0.13 155);
 	--success-soft: oklch(0.93 0.05 155);
-	--warning: oklch(0.53 0.13 70);
+	--warning: oklch(0.51 0.13 70);
 	--warning-soft: oklch(0.94 0.05 85);
 	--danger: oklch(0.52 0.19 25);
 	--danger-soft: oklch(0.94 0.04 25);
