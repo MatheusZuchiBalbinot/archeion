@@ -11,6 +11,7 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { collectionRoute } from '@/app/routes';
 import CollectionNameDialog from '@/components/drive/CollectionNameDialog';
 import IconButton from '@/components/ui/IconButton';
+import { NAV_COLLECTIONS_SHOWN, navCollectionsShown } from '@/domain/navCollections';
 
 import { NavLinkItem, NavSection } from './NavSection';
 
@@ -19,8 +20,8 @@ type CollectionsNavProps = {
 };
 
 /**
- * The owner's collections in the sidebar, by name, with the button that makes a new one and then
- * opens it.
+ * The owner's collections in the sidebar, by name, the first few and the open one, with a button
+ * for the rest and the one that makes a new collection and then opens it.
  */
 export default function CollectionsNav({ pathname }: CollectionsNavProps): ReactElement {
 	const { t } = useTranslation();
@@ -28,6 +29,10 @@ export default function CollectionsNav({ pathname }: CollectionsNavProps): React
 	const [isCreating, setIsCreating] = useState(false);
 	const { data } = useQuery({ queryKey: QUERY_KEYS.collections, queryFn: listCollections });
 	const collections = data?.ok === true ? data.data.items : [];
+	const [isShowingAll, setIsShowingAll] = useState(false);
+	const currentId = collections.find((collection) => collectionRoute(collection.id) === pathname)?.id ?? null;
+	const shown = navCollectionsShown(collections, currentId, isShowingAll);
+	const hasMore = collections.length > NAV_COLLECTIONS_SHOWN;
 	const newButton = <IconButton label={t('collections.new')} icon={Plus} onClick={() => setIsCreating(true)} />;
 
 	function openCreated(collection: CollectionDto): void {
@@ -38,11 +43,18 @@ export default function CollectionsNav({ pathname }: CollectionsNavProps): React
 	return (
 		<>
 			<NavSection label={t('collections.navSection')} action={newButton}>
-				{collections.map((collection) => {
+				{shown.map((collection) => {
 					const entry = { to: collectionRoute(collection.id), label: collection.name, icon: LibraryBig };
 
 					return <NavLinkItem key={collection.id} entry={entry} isCurrent={entry.to === pathname} />;
 				})}
+				{hasMore && (
+					<li>
+						<button type="button" className="nav-more" aria-expanded={isShowingAll} onClick={() => setIsShowingAll(!isShowingAll)}>
+							{isShowingAll ? t('collections.showFewer') : t('collections.showAll', { count: collections.length })}
+						</button>
+					</li>
+				)}
 			</NavSection>
 			{isCreating && <CollectionNameDialog mode={{ type: 'create' }} onDone={openCreated} onClose={() => setIsCreating(false)} />}
 		</>

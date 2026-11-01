@@ -12,7 +12,8 @@ import { NavLinkItem, NavSection, type NavEntry } from './NavSection';
 
 /**
  * The views of the drive, in the order the known drives use: the library (the files with their
- * folders, and the ways back to them), the collections, what is shared, and, apart, the trash.
+ * folders, and the ways back to them, what is shared among them), the collections, the tools, and,
+ * apart, the trash.
  */
 export default function MainNav(): ReactElement | null {
 	const { t } = useTranslation();
@@ -27,9 +28,9 @@ export default function MainNav(): ReactElement | null {
 		{ to: ROUTES.recent, label: t('nav.recent'), icon: Clock },
 		{ to: ROUTES.photos, label: t('nav.photos'), icon: Images },
 		{ to: ROUTES.starred, label: t('nav.starred'), icon: Star },
+		{ to: ROUTES.shared, label: t('nav.shared'), icon: Link2 },
 		{ to: ROUTES.activity, label: t('nav.activity'), icon: History },
 	];
-	const shared: NavEntry = { to: ROUTES.shared, label: t('nav.shared'), icon: Link2 };
 	const tools: ReadonlyArray<NavEntry> = [
 		{ to: ROUTES.assistant, label: t('nav.assistant'), icon: Sparkles },
 		{ to: ROUTES.rules, label: t('nav.rules'), icon: Wand2 },
@@ -46,9 +47,6 @@ export default function MainNav(): ReactElement | null {
 				))}
 			</NavSection>
 			<CollectionsNav pathname={pathname} />
-			<NavSection label={t('nav.sections.sharing')}>
-				<NavLinkItem entry={shared} isCurrent={shared.to === pathname} />
-			</NavSection>
 			<NavSection label={t('nav.sections.tools')}>
 				{tools.map((entry) => (
 					<NavLinkItem key={entry.to} entry={entry} isCurrent={entry.to === pathname} />

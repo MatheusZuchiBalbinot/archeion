@@ -34,7 +34,6 @@
 		"shared": "Shared",
 		"sections": {
 			"library": "Library",
-			"sharing": "Sharing",
 			"tools": "Tools"
 		},
 		"storage": "Storage",
@@ -688,8 +687,6 @@
 	"storage": {
 		"label": "Storage used",
 		"bytes": "{{used}} of {{quota}} used",
-		"items_one": "{{count, number}} of {{limit, number}} item",
-		"items_other": "{{count, number}} of {{limit, number}} items",
 		"categories": {
 			"image": "Images",
 			"document": "Documents",
@@ -698,8 +695,7 @@
 			"archive": "Archives",
 			"other": "Other"
 		},
-		"details": "By type",
-		"manage": "See what takes space"
+		"ringLabel": "Space used: {{share}}, {{bytes}}. See what takes space"
 	},
 	"storagePage": {
 		"title": "Storage",
@@ -905,7 +901,9 @@
 		"moveUp": "Move up",
 		"moveDown": "Move down",
 		"setCover": "Use as the album cover",
-		"clearCover": "Remove as the album cover"
+		"clearCover": "Remove as the album cover",
+		"showAll": "Show all ({{count}})",
+		"showFewer": "Show fewer"
 	},
 	"notifications": {
 		"label": "Notifications",

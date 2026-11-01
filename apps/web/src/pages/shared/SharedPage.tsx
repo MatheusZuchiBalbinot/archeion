@@ -17,7 +17,7 @@ export default function SharedPage(): ReactElement {
 
 	return (
 		<LocatedView
-			eyebrow={t('nav.sections.sharing')}
+			eyebrow={t('nav.sections.library')}
 			extraColumns={['location', 'sharedUntil']}
 			title={t('sharedView.title')}
 			description={t('sharedView.description')}

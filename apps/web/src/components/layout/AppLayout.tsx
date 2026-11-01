@@ -94,7 +94,6 @@ export default function AppLayout(): ReactElement {
 					<div className="sidebar-nav">
 						<MainNav />
 					</div>
-					{user !== null && <StorageMeter />}
 					<div className="sidebar-foot">
 						{/* Signed in, the API status and the language picker live in the account menu instead. */}
 						{user === null && (
@@ -107,6 +106,7 @@ export default function AppLayout(): ReactElement {
 							</>
 						)}
 						<SessionMenu />
+						{user !== null && <StorageMeter />}
 					</div>
 					{/* Last in the sidebar: the Tab order reaches its edge after what it holds. */}
 					{isResizable && (
