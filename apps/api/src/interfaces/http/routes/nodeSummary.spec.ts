@@ -59,8 +59,8 @@ describe('summaries', () => {
 
 		expect((await summarize(ana, trip.id)).statusCode).toBe(200);
 		expect(assistant.lastRequest()?.messages[0]?.content).toContain('"passagens.pdf"');
-		expect(errorCodeOf(await summarize(ana, empty.id))).toBe('nothing_to_summarize');
-		expect(errorCodeOf(await summarize(ana, unread.id))).toBe('nothing_to_summarize');
+		expect(errorCodeOf(await summarize(ana, empty.id))).toBe('nothing_to_read');
+		expect(errorCodeOf(await summarize(ana, unread.id))).toBe('nothing_to_read');
 	});
 
 	it('answers 404 for an item of someone else, and says when no model is set up', async () => {

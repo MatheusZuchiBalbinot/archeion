@@ -1,8 +1,9 @@
-import type { CollectionId, NodeEventKind, NodeId, SearchType, SizeRange, UserId } from '@archeion/shared';
+import type { CollectionId, DocumentKind, DocumentSort, NodeEventKind, NodeId, SearchType, SizeRange, UserId } from '@archeion/shared';
 
 import type { DriveNode } from '../../domain/nodes/node';
 import type { HighlightPart } from '../../domain/search/highlight';
 import type { NodeEvent } from '../activity/nodeEventLog';
+import type { StoredFields } from '../documents/fileFieldsRepository';
 import type { NodeSortKey } from '../nodes/nodeRepository';
 
 // Newest first: when it was starred (Favorites) or last changed (Recent), then the id.
@@ -99,6 +100,26 @@ export type ExpiringLink = LocatedEntry<null> & {
 	readonly expiresAt: Date;
 };
 
+// Where a document sits in its list: the sorted value as text (its date, or its amount in cents),
+// then the id. A document without that value sorts last.
+export type DocumentSortKey = {
+	readonly value: string;
+	readonly id: NodeId;
+};
+
+export type DocumentViewQuery = ViewQuery<DocumentSortKey> & {
+	readonly sort: DocumentSort;
+	readonly kind: DocumentKind | null;
+	// "YYYY-MM": the month of the document's own date.
+	readonly month: string | null;
+	readonly minAmountCents: number | null;
+};
+
+// A file with the fields read from its current content.
+export type DocumentEntry = LocatedEntry<DocumentSortKey> & {
+	readonly fields: StoredFields;
+};
+
 export type CollectionItemsQuery = ViewQuery<NodeSortKey> & {
 	readonly collectionId: CollectionId;
 };
@@ -120,6 +141,8 @@ export interface NodeViews {
 	listRecentFiles(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>>;
 	// Files with at least one active share link, by name.
 	listShared(query: ViewQuery<NodeSortKey>): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
+	// The owner's files with fields read from their current content, newest date or largest amount first.
+	listDocuments(query: DocumentViewQuery): Promise<ReadonlyArray<DocumentEntry>>;
 	// The items of one of the owner's collections, folders first and by name.
 	listCollectionItems(query: CollectionItemsQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
 	// Folders and files whose name contains the text, ignoring case, folders first and by name.

@@ -3,6 +3,8 @@ import type { ActivityKind } from '@archeion/shared';
 import type { ChildrenFilter } from '@/domain/childrenFilter';
 import type { ChildrenOrder } from '@/domain/childrenOrder';
 
+import type { DocumentFilters } from './documentsApi';
+
 export type SearchKeyFilters = {
 	readonly type: string | null;
 	readonly modified: string | null;
@@ -29,6 +31,9 @@ export const QUERY_KEYS = {
 	notifications: ['folders', 'notifications'],
 	// Under `folders`: a trashed or restored item changes what a collection counts and lists.
 	collections: ['folders', 'collections'],
+	// Under `folders`: a new version leaves a file's fields stale, a trashed file leaves the list.
+	fileFields: (fileId: string) => ['folders', 'fileFields', fileId] as const,
+	documents: (filters: DocumentFilters) => ['folders', 'documents', filters.sort, filters.kind, filters.month, filters.minAmountCents] as const,
 	collectionItems: (collectionId: string) => ['folders', 'collections', collectionId, 'items'] as const,
 	// Under `folders`: a folder sent to the trash takes its rules off the list.
 	rules: ['folders', 'rules'],

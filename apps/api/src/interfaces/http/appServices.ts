@@ -12,6 +12,8 @@ import type { IdentityProvider } from '../../application/auth/identityProvider';
 import type { SignOut, SignOutEverywhere } from '../../application/auth/signOut';
 import type { ListCollectionItems } from '../../application/collections/listCollectionItems';
 import type { ManageCollections } from '../../application/collections/manageCollections';
+import type { ListDocuments } from '../../application/documents/listDocuments';
+import type { ReadFileFields } from '../../application/documents/readFileFields';
 import type { CompleteUpload } from '../../application/files/completeUpload';
 import type { GetDownloadUrl } from '../../application/files/getDownloadUrl';
 import type { StartUpload } from '../../application/files/startUpload';
@@ -70,6 +72,8 @@ export type AppServices = {
 	readonly listCollectionItems: ListCollectionItems;
 	readonly manageAlbumLinks: ManageAlbumLinks;
 	readonly openAlbum: OpenAlbum;
+	readonly readFileFields: ReadFileFields;
+	readonly listDocuments: ListDocuments;
 	readonly markNotificationsSeen: MarkNotificationsSeen;
 	readonly getNodeDetails: GetNodeDetails;
 	readonly setFolderColor: SetFolderColor;

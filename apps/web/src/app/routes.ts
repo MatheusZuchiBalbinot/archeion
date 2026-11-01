@@ -17,6 +17,7 @@ export const ROUTES = {
 	assistant: '/assistant',
 	rules: '/rules',
 	collection: '/collections/:collectionId',
+	documents: '/documents',
 	share: WEB_ROUTES.share,
 	// The public page of an upload link, where someone without an account sends files.
 	uploadLink: '/u/:token',

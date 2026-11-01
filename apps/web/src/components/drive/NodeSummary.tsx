@@ -59,7 +59,7 @@ export default function NodeSummary({ nodeId }: NodeSummaryProps): ReactElement 
 }
 
 function failureKeyOf(error: ApiErrorCode): FailureKey {
-	if (error === 'nothing_to_summarize') {
+	if (error === 'nothing_to_read') {
 		return 'details.summary.nothing';
 	}
 

@@ -1,0 +1,88 @@
+import { screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import i18n from 'i18next';
+import { describe, expect, it, vi } from 'vitest';
+
+import { API_PATHS, documentPageSchema } from '@archeion/shared';
+
+import { ROUTES } from '@/app/routes';
+import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
+import { ANA, file, mockApi, okResponse, type MockApi, type MockRequest, type MockResponse } from '@/test/mockApi';
+import { HOME } from '@/test/mockDrive';
+import { renderRoute } from '@/test/renderRoute';
+
+const IN_HOME = { id: HOME.id, name: 'Casa', isRoot: false };
+const BILL = file('01900000-0000-7000-8000-0000000000d1', HOME.id, 'luz.pdf', 2048);
+const RENT = file('01900000-0000-7000-8000-0000000000d2', HOME.id, 'aluguel.pdf', 2048);
+const EXTRACTED_AT = '2026-10-31T12:00:00.000Z';
+const ALL = documentPageSchema.parse({
+	items: [
+		{
+			item: { node: BILL, location: IN_HOME, sharedUntil: null },
+			fields: {
+				documentKind: 'bill',
+				amountCents: 51_234,
+				currency: 'BRL',
+				documentDate: '2026-10-05',
+				dueDate: '2026-10-20',
+				counterparty: 'Enel',
+				extractedAt: EXTRACTED_AT,
+			},
+		},
+		{
+			item: { node: RENT, location: IN_HOME, sharedUntil: null },
+			fields: {
+				documentKind: 'receipt',
+				amountCents: 210_000,
+				currency: 'BRL',
+				documentDate: '2026-09-30',
+				dueDate: null,
+				counterparty: null,
+				extractedAt: EXTRACTED_AT,
+			},
+		},
+	],
+	nextCursor: null,
+});
+
+// The receipts alone when asked for them; nothing over a large least amount.
+function answer(request: MockRequest): MockResponse {
+	if (request.query.get('kind') === 'receipt') {
+		return okResponse({ items: ALL.items.slice(1), nextCursor: null });
+	}
+
+	return request.query.has('minAmountCents') ? okResponse({ items: [], nextCursor: null }) : okResponse(ALL);
+}
+
+function lastDocumentsQuery(api: MockApi): URLSearchParams | undefined {
+	return api.requests.filter((request) => request.path === API_PATHS.documents).at(-1)?.query;
+}
+
+describe('DocumentsPage', () => {
+	it('lists the documents with what was read from them, and filters them by kind and least amount', async () => {
+		const api = mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.documents}`]: answer });
+
+		renderRoute(ROUTES.documents);
+
+		const table = await screen.findByRole('table', { name: i18n.t('documents.title') });
+
+		expect(within(table).getAllByRole('row')).toHaveLength(3);
+		expect(within(table).getByText('Enel')).toBeDefined();
+		expect(within(table).getByText(i18n.t('documents.kinds.receipt'))).toBeDefined();
+		await expectNoAxeViolations();
+
+		const user = userEvent.setup();
+
+		await user.click(screen.getByRole('combobox', { name: i18n.t('documents.filters.kind') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('documents.kinds.receipt') }));
+
+		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('kind')).toBe('receipt'));
+		expect(await screen.findByText('aluguel.pdf')).toBeDefined();
+
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.filter.clear') }));
+		await user.type(screen.getByLabelText(i18n.t('documents.filters.minAmount')), '5000');
+
+		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('minAmountCents')).toBe('500000'));
+		expect(await screen.findByText(i18n.t('documents.emptyFiltered'))).toBeDefined();
+	});
+});

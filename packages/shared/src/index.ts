@@ -3,6 +3,7 @@ export * from './apiPaths';
 export * from './assistant';
 export * from './auth';
 export * from './collections';
+export * from './documents';
 export * from './errors';
 export * from './fileCategories';
 export * from './fileTypes';

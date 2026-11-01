@@ -16,6 +16,8 @@ import { buildSignOut, buildSignOutEverywhere } from './application/auth/signOut
 import { buildListCollectionItems } from './application/collections/listCollectionItems';
 import { buildManageCollections } from './application/collections/manageCollections';
 import { buildIndexUnreadContents, type IndexUnreadContents } from './application/contents/indexUnreadContents';
+import { buildListDocuments } from './application/documents/listDocuments';
+import { buildReadFileFields } from './application/documents/readFileFields';
 import { buildCompleteUpload } from './application/files/completeUpload';
 import type { DownloadUrlSigner } from './application/files/downloadUrlSigner';
 import type { FileStorage } from './application/files/fileStorage';
@@ -65,6 +67,7 @@ import { createAlbumLinkRepository } from './infrastructure/database/drizzleAlbu
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
 import { createCollectionRepository } from './infrastructure/database/drizzleCollectionRepository';
 import { createFileContentRepository } from './infrastructure/database/drizzleFileContentRepository';
+import { createFileFieldsRepository } from './infrastructure/database/drizzleFileFieldsRepository';
 import { createFileVersionRepository } from './infrastructure/database/drizzleFileVersionRepository';
 import { createNodeEventLog } from './infrastructure/database/drizzleNodeEventLog';
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
@@ -127,7 +130,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
-	const services: Omit<AppServices, 'respondToAssistant' | 'summarizeNode'> = {
+	const services: Omit<AppServices, 'respondToAssistant' | 'summarizeNode' | 'readFileFields'> = {
 		checkDatabase: () => isDatabaseReachable(pool),
 		identityProvider,
 		completeSignIn: buildCompleteSignIn(signInDependencies),
@@ -147,6 +150,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listCollectionItems: buildListCollectionItems({ collections, views }),
 		manageAlbumLinks: buildManageAlbumLinks({ albumLinks, passwords, auditLog }),
 		openAlbum: buildOpenAlbum({ albumLinks, views, passwords, signer }),
+		listDocuments: buildListDocuments(views),
 		getNodeDetails: buildGetNodeDetails({ summaries: createDrizzleNodeSummaries(database) }),
 		setStarred: buildSetStarred(nodes),
 		setFolderColor: buildSetFolderColor(nodes),
@@ -188,6 +192,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		...services,
 		respondToAssistant: buildRespondToAssistant({ model: assistantModel, reads: assistantReads }),
 		summarizeNode: buildSummarizeNode({ nodes, contents, model: assistantModel }),
+		readFileFields: buildReadFileFields({ nodes, contents, fields: createFileFieldsRepository(database), model: assistantModel }),
 	};
 }
 

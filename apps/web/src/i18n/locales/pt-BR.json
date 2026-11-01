@@ -38,7 +38,8 @@
 		},
 		"storage": "Armazenamento",
 		"assistant": "Assistente",
-		"rules": "Regras"
+		"rules": "Regras",
+		"documents": "Documentos"
 	},
 	"folderTree": {
 		"toggle": "Subpastas de {{name}}",
@@ -718,6 +719,49 @@
 			"description": "Arquivos sem mudanças há mais de {{days}} dias, dos maiores para os menores.",
 			"empty": "Nada parado por aqui.",
 			"emptyHint": "Os arquivos que ficarem {{days}} dias sem mudanças aparecem aqui."
+		}
+	},
+	"documents": {
+		"title": "Documentos",
+		"description": "Contas, recibos, notas e contratos com os dados que a IA leu deles: filtre por tipo, mês e valor, e ordene por data ou valor.",
+		"empty": "Nenhum documento lido ainda.",
+		"emptyHint": "Abra um documento no painel de detalhes e use “Ler dados com IA”.",
+		"emptyFiltered": "Nenhum documento com esses filtros.",
+		"emptyFilteredHint": "Mude os filtros ou limpe-os para ver todos.",
+		"kinds": {
+			"invoice": "Nota fiscal",
+			"receipt": "Recibo",
+			"bill": "Conta",
+			"contract": "Contrato",
+			"statement": "Extrato",
+			"other": "Outro"
+		},
+		"sorts": {
+			"date": "Data mais recente",
+			"amount": "Maior valor"
+		},
+		"columns": {
+			"name": "Nome",
+			"kind": "Tipo",
+			"date": "Data",
+			"due": "Vencimento",
+			"amount": "Valor",
+			"counterparty": "De ou para",
+			"location": "Local"
+		},
+		"filters": {
+			"kind": "Tipo",
+			"anyKind": "Qualquer tipo",
+			"month": "Mês",
+			"minAmount": "Valor mínimo",
+			"sort": "Ordenar"
+		},
+		"fields": {
+			"title": "Dados do documento",
+			"none": "A IA ainda não leu os dados deste arquivo.",
+			"read": "Ler dados com IA",
+			"readAgain": "Ler de novo",
+			"failed": "Não foi possível ler os dados agora. Tente de novo."
 		}
 	},
 	"albums": {

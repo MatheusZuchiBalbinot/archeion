@@ -1,4 +1,4 @@
-import { Clock, History, Images, Link2, Sparkles, Star, Trash2, Wand2 } from 'lucide-react';
+import { Clock, History, Images, Link2, ReceiptText, Sparkles, Star, Trash2, Wand2 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
@@ -33,6 +33,7 @@ export default function MainNav(): ReactElement | null {
 	const tools: ReadonlyArray<NavEntry> = [
 		{ to: ROUTES.assistant, label: t('nav.assistant'), icon: Sparkles },
 		{ to: ROUTES.rules, label: t('nav.rules'), icon: Wand2 },
+		{ to: ROUTES.documents, label: t('nav.documents'), icon: ReceiptText },
 	];
 	const trash: NavEntry = { to: ROUTES.trash, label: t('nav.trash'), icon: Trash2 };
 

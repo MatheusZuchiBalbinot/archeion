@@ -71,9 +71,9 @@ export class AssistantFailedError extends Error {
 	override readonly name = 'AssistantFailedError';
 }
 
-// A summary was asked of a file with no text read from it, or of an empty folder.
-export class NothingToSummarizeError extends Error {
-	override readonly name = 'NothingToSummarizeError';
+// The model was asked to read a file with no text read from it, or an empty folder.
+export class NothingToReadError extends Error {
+	override readonly name = 'NothingToReadError';
 }
 
 // The owner has as many collections as they may (MAX_COLLECTIONS).

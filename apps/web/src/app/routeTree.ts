@@ -44,6 +44,7 @@ export const ROUTE_TREE: RouteObject[] = [
 					{ path: ROUTES.assistant, ...lazyPage(() => import('@/pages/assistant/AssistantPage')) },
 					{ path: ROUTES.rules, ...lazyPage(() => import('@/pages/rules/RulesPage')) },
 					{ path: ROUTES.collection, ...lazyPage(() => import('@/pages/collection/CollectionPage')) },
+					{ path: ROUTES.documents, ...lazyPage(() => import('@/pages/documents/DocumentsPage')) },
 				],
 			},
 			{ path: '*', Component: NotFoundPage },

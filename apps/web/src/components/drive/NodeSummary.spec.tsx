@@ -33,7 +33,7 @@ describe('NodeSummary', () => {
 	});
 
 	it('says when there is nothing to summarize yet', async () => {
-		mockApi({ [`POST ${SUMMARY_PATH}`]: () => errorResponse(409, 'nothing_to_summarize') });
+		mockApi({ [`POST ${SUMMARY_PATH}`]: () => errorResponse(409, 'nothing_to_read') });
 
 		render(<NodeSummary nodeId={FILE_ID} />);
 

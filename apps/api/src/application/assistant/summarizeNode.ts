@@ -1,6 +1,6 @@
 import type { NodeId, SummaryLanguage, UserId } from '@archeion/shared';
 
-import { AssistantFailedError, NotFoundError, NothingToSummarizeError } from '../../domain/errors';
+import { AssistantFailedError, NotFoundError, NothingToReadError } from '../../domain/errors';
 import type { Folder } from '../../domain/nodes/node';
 import type { FileContentRepository, FileContentState } from '../contents/fileContentRepository';
 import type { NodeRepository } from '../nodes/nodeRepository';
@@ -67,7 +67,7 @@ export function buildSummarizeNode({ nodes, contents, model }: SummarizeNodeDepe
 		const text = readTextOf(found.content);
 
 		if (text === null) {
-			throw new NothingToSummarizeError('The file has no text read from it');
+			throw new NothingToReadError('The file has no text read from it');
 		}
 
 		return `File ${quoted(found.file.name)}, its text:\n\n${text.slice(0, MAX_SUMMARY_TEXT_CHARS)}`;
@@ -78,7 +78,7 @@ export function buildSummarizeNode({ nodes, contents, model }: SummarizeNodeDepe
 		const children = await nodes.listChildren(query);
 
 		if (children.length === 0) {
-			throw new NothingToSummarizeError('The folder is empty');
+			throw new NothingToReadError('The folder is empty');
 		}
 
 		const lines = children.map((child) => `- ${describeNode(child.node, LISTING_TIME_ZONE)}`);

@@ -2,7 +2,7 @@ import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, lt, sql, type 
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
-import { IMAGE_TYPE_PREFIX, type NodeEventKind, type UserId } from '@archeion/shared';
+import { IMAGE_TYPE_PREFIX, type DocumentSort, type NodeEventKind, type UserId } from '@archeion/shared';
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type {
@@ -13,6 +13,8 @@ import type {
 	ContentMatch,
 	ContentScope,
 	ContentSearchQuery,
+	DocumentEntry,
+	DocumentViewQuery,
 	ExpiringLink,
 	FilesReceived,
 	FolderSpace,
@@ -27,11 +29,12 @@ import type {
 import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { Database } from './database';
+import { fieldsColumns, isCurrentFields, toStoredFields, type FieldsRow } from './drizzleFileFieldsRepository';
 import { isVisible, nodeColumns } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { itemTypeIs, nameContains, sizeIn } from './nodeFilters';
 import { toDriveNode, toNodeId, type NodeRow } from './rowMapping';
-import { collectionItems, fileContents, nodeEvents, nodes, shareLinks } from './schema';
+import { collectionItems, fileContents, fileFields, nodeEvents, nodes, shareLinks } from './schema';
 
 type LocatedRow = NodeRow & {
 	readonly kindOrder: number;
@@ -87,6 +90,7 @@ export function createNodeViews(database: Database): NodeViews {
 		listLinkOpenings,
 		listFilesReceived,
 		listCollectionItems,
+		listDocuments,
 		listExpiringLinks,
 		listStarred,
 		listRecentFiles,
@@ -142,6 +146,28 @@ export function createNodeViews(database: Database): NodeViews {
 			.limit(query.limit);
 
 		return rows.map(toNameSortedEntry);
+	}
+
+	async function listDocuments(query: DocumentViewQuery): Promise<ReadonlyArray<DocumentEntry>> {
+		const sortValue = documentSortValue(query.sort);
+		const conditions = [
+			eq(nodes.ownerId, query.ownerId),
+			isVisible,
+			query.kind === null ? undefined : eq(fileFields.documentKind, query.kind),
+			query.month === null ? undefined : inMonth(query.month),
+			query.minAmountCents === null ? undefined : gte(fileFields.amountCents, query.minAmountCents),
+			query.after === null ? undefined : sql`(${sortValue}, ${nodes.id}) < (${query.after.value}, ${query.after.id}::uuid)`,
+		];
+		const rows = await database
+			.select({ ...locatedColumns, ...fieldsColumns, sortValue })
+			.from(nodes)
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.innerJoin(fileFields, isCurrentFields)
+			.where(and(...conditions))
+			.orderBy(desc(sortValue), desc(nodes.id))
+			.limit(query.limit);
+
+		return rows.map(toDocumentEntry);
 	}
 
 	async function search(query: SearchViewQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>> {
@@ -362,6 +388,26 @@ export function createNodeViews(database: Database): NodeViews {
 	function selectLocated(): ReturnType<typeof buildLocatedSelect> {
 		return buildLocatedSelect(database);
 	}
+}
+
+// The sorted value as text that sorts as the value does: the ISO date, or the amount zero-padded.
+// A document without it gets the lowest value, so it comes last.
+function documentSortValue(sort: DocumentSort): SQL<string> {
+	if (sort === 'date') {
+		return sql<string>`coalesce(${fileFields.documentDate}::text, '')`;
+	}
+
+	return sql<string>`coalesce(lpad(${fileFields.amountCents}::text, 20, '0'), '')`;
+}
+
+function inMonth(month: string): SQL {
+	const firstDay = `${month}-01`;
+
+	return sql`${fileFields.documentDate} >= ${firstDay}::date and ${fileFields.documentDate} < ${firstDay}::date + interval '1 month'`;
+}
+
+function toDocumentEntry(row: LocatedRow & FieldsRow & { readonly sortValue: string }): DocumentEntry {
+	return { ...toLocatedEntry(row, { value: row.sortValue, id: toNodeId(row.id) }), fields: toStoredFields(row) };
 }
 
 function buildLocatedSelect(database: Database) {

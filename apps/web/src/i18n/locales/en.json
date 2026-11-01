@@ -38,7 +38,8 @@
 		},
 		"storage": "Storage",
 		"assistant": "Assistant",
-		"rules": "Rules"
+		"rules": "Rules",
+		"documents": "Documents"
 	},
 	"folderTree": {
 		"toggle": "Subfolders of {{name}}",
@@ -718,6 +719,49 @@
 			"description": "Files not changed for more than {{days}} days, largest first.",
 			"empty": "Nothing untouched here.",
 			"emptyHint": "Files left unchanged for {{days}} days show here."
+		}
+	},
+	"documents": {
+		"title": "Documents",
+		"description": "Bills, receipts, invoices and contracts with the data AI read from them: filter by kind, month and amount, and sort by date or amount.",
+		"empty": "No document read yet.",
+		"emptyHint": "Open a document in the details panel and use “Read data with AI”.",
+		"emptyFiltered": "No document with these filters.",
+		"emptyFilteredHint": "Change the filters or clear them to see them all.",
+		"kinds": {
+			"invoice": "Invoice",
+			"receipt": "Receipt",
+			"bill": "Bill",
+			"contract": "Contract",
+			"statement": "Statement",
+			"other": "Other"
+		},
+		"sorts": {
+			"date": "Newest date",
+			"amount": "Largest amount"
+		},
+		"columns": {
+			"name": "Name",
+			"kind": "Kind",
+			"date": "Date",
+			"due": "Due",
+			"amount": "Amount",
+			"counterparty": "From or to",
+			"location": "Location"
+		},
+		"filters": {
+			"kind": "Kind",
+			"anyKind": "Any kind",
+			"month": "Month",
+			"minAmount": "Least amount",
+			"sort": "Sort"
+		},
+		"fields": {
+			"title": "Document data",
+			"none": "AI has not read this file’s data yet.",
+			"read": "Read data with AI",
+			"readAgain": "Read again",
+			"failed": "The data could not be read now. Try again."
 		}
 	},
 	"albums": {

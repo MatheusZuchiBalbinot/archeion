@@ -14,6 +14,7 @@ import InlineStatus from '@/components/ui/InlineStatus';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { formatBytes } from '@/lib/formatBytes';
 
+import DocumentFields from './DocumentFields';
 import FileVersionList from './FileVersionList';
 import LocationLink from './LocationLink';
 import type { NodeActions } from './nodeActions';
@@ -157,6 +158,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 				<dd>{t(node.isStarred ? 'details.yes' : 'details.no')}</dd>
 			</dl>
 			<NodeSummary key={`${node.id}:${node.updatedAt}`} nodeId={node.id} />
+			{node.kind === 'file' && <DocumentFields key={`${node.id}:${node.updatedAt}`} fileId={node.id} />}
 			<NodeFacts node={node} />
 			{node.kind === 'file' && <FileSharing fileId={node.id} onManage={() => actions.onShare(node)} />}
 			{node.kind === 'file' && <FileVersionList file={node} />}

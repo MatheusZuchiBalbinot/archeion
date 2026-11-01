@@ -4,6 +4,7 @@ import {
 	boolean,
 	check,
 	customType,
+	date,
 	index,
 	integer,
 	pgEnum,
@@ -452,4 +453,34 @@ export const albumLinks = pgTable(
 		createdAt: timestampColumn('created_at'),
 	},
 	(table) => [index('album_links_collection_idx').on(table.collectionId)],
+);
+
+// The fields the model read from a file's text, on the owner's request. `storage_key` is the content
+// they were read from: a new version leaves them stale. CASCADE: deleting the file for good takes them.
+export const fileFields = pgTable(
+	'file_fields',
+	{
+		nodeId: uuid('node_id')
+			.primaryKey()
+			.references(() => nodes.id, { onDelete: 'cascade' }),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		storageKey: uuid('storage_key').notNull(),
+		documentKind: text('document_kind').notNull(),
+		amountCents: bigint('amount_cents', { mode: 'number' }),
+		currency: text('currency'),
+		documentDate: date('document_date', { mode: 'string' }),
+		dueDate: date('due_date', { mode: 'string' }),
+		counterparty: text('counterparty'),
+		extractedAt: timestampColumn('extracted_at'),
+	},
+	(table) => [
+		index('file_fields_owner_date_idx').on(table.ownerId, table.documentDate),
+		index('file_fields_owner_amount_idx').on(table.ownerId, table.amountCents),
+		check('file_fields_document_kind', sql`${table.documentKind} in ('invoice', 'receipt', 'bill', 'contract', 'statement', 'other')`),
+		check('file_fields_amount_not_negative', sql`${table.amountCents} is null or ${table.amountCents} >= 0`),
+		check('file_fields_currency', sql`${table.currency} is null or ${table.currency} ~ '^[A-Z]{3}$'`),
+		check('file_fields_counterparty_length', sql`${table.counterparty} is null or length(${table.counterparty}) <= 200`),
+	],
 );
