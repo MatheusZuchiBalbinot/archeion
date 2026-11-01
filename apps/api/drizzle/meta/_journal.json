@@ -148,6 +148,13 @@
 			"when": 1793533159155,
 			"tag": "0020_outgoing_wolf_cub",
 			"breakpoints": true
+		},
+		{
+			"idx": 21,
+			"version": "7",
+			"when": 1793533455576,
+			"tag": "0021_regular_slapstick",
+			"breakpoints": true
 		}
 	]
 }

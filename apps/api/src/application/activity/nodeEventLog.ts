@@ -37,4 +37,6 @@ export interface NodeEventLog {
 	recordAccess(event: NewAccessEvent): Promise<void>;
 	// Newest first, at most `limit`.
 	listForNode(ownerId: UserId, nodeId: NodeId, limit: number): Promise<ReadonlyArray<NodeEvent>>;
+	// Deletes at most `limit` events of these kinds from before the date; returns how many went.
+	deleteOlderThan(kinds: ReadonlyArray<NodeEventKind>, before: Date, limit: number): Promise<number>;
 }

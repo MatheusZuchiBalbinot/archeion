@@ -1,0 +1,1 @@
+CREATE INDEX "node_events_created_idx" ON "node_events" USING btree ("created_at");

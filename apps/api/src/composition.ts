@@ -3,6 +3,7 @@ import type pg from 'pg';
 import { buildGetUsage } from './application/account/getUsage';
 import { buildListDriveActivity } from './application/activity/listDriveActivity';
 import { buildListNodeActivity } from './application/activity/listNodeActivity';
+import { buildPurgeOldEvents, type PurgeOldEvents } from './application/activity/purgeOldEvents';
 import { buildRecordFileAccess } from './application/activity/recordFileAccess';
 import { buildManageAlbumLinks } from './application/albums/manageAlbumLinks';
 import { buildOpenAlbum } from './application/albums/openAlbum';
@@ -104,6 +105,7 @@ export type StartupTaskDependencies = Pick<ServiceDependencies, 'pool' | 'storag
 export type StartupTasks = {
 	readonly purgeObjectDeletions: PurgeObjectDeletions;
 	readonly purgeExpiredTrash: PurgeExpiredTrash;
+	readonly purgeOldEvents: PurgeOldEvents;
 	// Run on a timer: reads the content of files not read yet, for the search and the assistant.
 	readonly indexUnreadContents: IndexUnreadContents;
 };
@@ -220,6 +222,7 @@ export function buildStartupTasks(dependencies: StartupTaskDependencies): Startu
 	return {
 		purgeObjectDeletions: buildPurgeObjectDeletions(purgeDependencies),
 		purgeExpiredTrash: buildPurgeExpiredTrash({ ...purgeDependencies, trash: createTrashRepository(database) }),
+		purgeOldEvents: buildPurgeOldEvents(createNodeEventLog(database)),
 		indexUnreadContents: buildIndexUnreadContents({
 			contents: createFileContentRepository(database),
 			reader: createFetchingContentReader(dependencies.signer),

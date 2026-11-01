@@ -274,6 +274,8 @@ export const nodeEvents = pgTable(
 		index('node_events_node_idx').on(table.nodeId, table.createdAt),
 		// The activity of the whole drive, newest first.
 		index('node_events_owner_idx').on(table.ownerId, table.createdAt, table.id),
+		// The daily clean-up of what is past its retention, across owners.
+		index('node_events_created_idx').on(table.createdAt),
 	],
 );
 

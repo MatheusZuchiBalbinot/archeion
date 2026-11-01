@@ -1,7 +1,7 @@
-import { and, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import type { NodeId, UserId } from '@archeion/shared';
+import type { NodeEventKind, NodeId, UserId } from '@archeion/shared';
 
 import type { NewAccessEvent, NewNodeEvent, NodeEvent, NodeEventLog } from '../../application/activity/nodeEventLog';
 import type { Database } from './database';
@@ -11,7 +11,7 @@ import { nodeEvents, nodes } from './schema';
 const destination = alias(nodes, 'destination');
 
 export function createNodeEventLog(database: Database): NodeEventLog {
-	return { record, recordAccess, listForNode };
+	return { record, recordAccess, listForNode, deleteOlderThan };
 
 	async function record(event: NewNodeEvent): Promise<void> {
 		const name = event.kind === 'created' || event.kind === 'renamed' || event.kind === 'received' ? event.name : null;
@@ -59,5 +59,17 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 			folder:
 				row.folderId === null || row.folderName === null ? null : { id: toNodeId(row.folderId), name: row.folderName, isRoot: row.folderIsRoot },
 		}));
+	}
+
+	// A batch at a time, so a long-unpurged table does not hold one huge delete.
+	async function deleteOlderThan(kinds: ReadonlyArray<NodeEventKind>, before: Date, limit: number): Promise<number> {
+		const batch = database
+			.select({ id: nodeEvents.id })
+			.from(nodeEvents)
+			.where(and(inArray(nodeEvents.kind, [...kinds]), lt(nodeEvents.createdAt, before)))
+			.limit(limit);
+		const deleted = await database.delete(nodeEvents).where(inArray(nodeEvents.id, batch)).returning({ id: nodeEvents.id });
+
+		return deleted.length;
 	}
 }

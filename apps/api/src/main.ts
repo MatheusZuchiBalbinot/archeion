@@ -49,7 +49,7 @@ async function start(): Promise<void> {
 	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel });
 	const app = await buildApp({ config, services });
 	const tasks = buildStartupTasks({ pool, storage, signer });
-	const cleanupTimer = setInterval(() => void purgeExpiredTrash(app, tasks), TRASH_CLEANUP_INTERVAL_MS);
+	const cleanupTimer = setInterval(() => void runDailyCleanup(app, tasks), TRASH_CLEANUP_INTERVAL_MS);
 	const stopIndexing = startContentIndexing(app, tasks);
 	const runningApp = { app, pool, cleanupTimer, stopIndexing };
 
@@ -62,7 +62,7 @@ async function start(): Promise<void> {
 
 	await app.listen({ host: config.host, port: config.port });
 	// Not awaited: the API serves requests while the leftovers go.
-	void purgeObjectDeletions(app, tasks).then(() => purgeExpiredTrash(app, tasks));
+	void purgeObjectDeletions(app, tasks).then(() => runDailyCleanup(app, tasks));
 }
 
 /**
@@ -113,6 +113,23 @@ async function indexContents(app: FastifyInstance, tasks: StartupTasks): Promise
 		app.log.warn({ err: error }, 'could not run a content indexing round');
 
 		return CONTENT_INDEX_IDLE_DELAY_MS;
+	}
+}
+
+// What is past its time goes once a day: the trash beyond its retention, then the old history.
+async function runDailyCleanup(app: FastifyInstance, tasks: StartupTasks): Promise<void> {
+	await purgeExpiredTrash(app, tasks);
+	await purgeOldEvents(app, tasks);
+}
+
+async function purgeOldEvents(app: FastifyInstance, tasks: StartupTasks): Promise<void> {
+	try {
+		const deletedEvents = await tasks.purgeOldEvents(new Date());
+
+		app.log.info({ deletedEvents }, 'purged old activity');
+	} catch (error) {
+		// Safe to leave: what is left is only history, tried again tomorrow.
+		app.log.warn({ err: error }, 'could not purge old activity');
 	}
 }
 
