@@ -263,6 +263,19 @@ test('keeps the top and the foot of the sidebar in a laptop window, only the vie
 	}
 });
 
+test('does not scroll a page shorter than the window, on a narrow screen as on a wide one', async ({ page }) => {
+	// The workspace is empty: the page is shorter than the window.
+	for (const size of [
+		{ width: 620, height: 912 },
+		{ width: 1366, height: 900 },
+	]) {
+		await page.setViewportSize(size);
+		await expect
+			.poll(() => page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight))
+			.toBeLessThanOrEqual(0);
+	}
+});
+
 test('fits a 320 px wide screen without scrolling sideways', async ({ page }) => {
 	await uploadPdf(page, `${unique('estreito')}.pdf`);
 	// 320 CSS px: the width WCAG 1.4.10 asks content to reflow into (1280 px at 400% zoom).
