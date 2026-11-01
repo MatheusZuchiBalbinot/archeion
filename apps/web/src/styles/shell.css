@@ -268,6 +268,16 @@
 	color: var(--primary);
 }
 
+/* The compact list (`data-density` on <html>) tightens the sidebar's links too: one preference for
+   how much air the drive has. Still well above the 24px a target needs. */
+[data-density='compact'] .main-nav a {
+	min-height: 1.875rem;
+}
+
+[data-density='compact'] .nav-section + .nav-section {
+	margin-top: 0.5rem;
+}
+
 /* "Show all" under the first collections: quiet, as wide as a link, in line with their labels. */
 .nav-more {
 	width: 100%;
