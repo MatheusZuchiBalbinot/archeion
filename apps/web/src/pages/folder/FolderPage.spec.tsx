@@ -235,7 +235,8 @@ describe('FolderPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('rewind.action') }));
+		await user.click(await screen.findByRole('button', { name: i18n.t('folders.moreActions') }));
+		await user.click(screen.getByRole('button', { name: i18n.t('rewind.action') }));
 
 		const dialog = screen.getByRole('dialog', { name: i18n.t('rewind.title', { name: 'Trabalho' }) });
 

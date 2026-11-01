@@ -1,4 +1,4 @@
-import { FolderOpen, FolderX, History, Inbox, ListFilter } from 'lucide-react';
+import { FolderOpen, FolderX, ListFilter } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,7 +23,6 @@ import { useViewMode } from '@/components/layout/viewMode';
 import ViewModeToggle from '@/components/layout/ViewModeToggle';
 import { useSignedInUser } from '@/components/session/signedInUser';
 import { useMarkOnLeave } from '@/components/spotlight/useMarkOnLeave';
-import IconButton from '@/components/ui/IconButton';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useUploadEntries } from '@/components/uploads/useUploadEntries';
 import { isFiltered } from '@/domain/childrenFilter';
@@ -38,6 +37,7 @@ import { useFilePaste } from '../hooks/useFilePaste';
 import { useFolderFilter } from '../hooks/useFolderFilter';
 import FolderBreadcrumbs from './FolderBreadcrumbs';
 import FolderFilterBar from './FolderFilterBar';
+import FolderMoreActions from './FolderMoreActions';
 import QuickAccess from './QuickAccess';
 
 type FolderViewProps = {
@@ -136,13 +136,13 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 						<SortSelect />
 						<GroupSelect />
 						<ViewModeToggle />
-						{path.status === 'ready' && (
-							<IconButton label={t('uploadLinks.action')} icon={Inbox} onClick={() => setDialog({ type: 'requestFiles', folder: path.folder })} />
-						)}
-						{path.status === 'ready' && (
-							<IconButton label={t('rewind.action')} icon={History} onClick={() => setDialog({ type: 'rewind', folder: path.folder })} />
-						)}
 						<DetailsToggle details={details} />
+						{path.status === 'ready' && (
+							<FolderMoreActions
+								onRequestFiles={() => setDialog({ type: 'requestFiles', folder: path.folder })}
+								onRewind={() => setDialog({ type: 'rewind', folder: path.folder })}
+							/>
+						)}
 					</div>
 				)}
 			</div>

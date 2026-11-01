@@ -551,7 +551,8 @@
 			"clear": "Clear filter"
 		},
 		"notFoundTitle": "This folder does not exist",
-		"notFoundHint": "It may have gone to the trash, or the address is wrong."
+		"notFoundHint": "It may have gone to the trash, or the address is wrong.",
+		"moreActions": "More folder actions"
 	},
 	"uploads": {
 		"choose": "Upload files",

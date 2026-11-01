@@ -551,7 +551,8 @@
 			"clear": "Limpar filtro"
 		},
 		"notFoundTitle": "Esta pasta não existe",
-		"notFoundHint": "Ela pode ter ido para a lixeira, ou o endereço está errado."
+		"notFoundHint": "Ela pode ter ido para a lixeira, ou o endereço está errado.",
+		"moreActions": "Mais ações da pasta"
 	},
 	"uploads": {
 		"choose": "Enviar arquivos",
