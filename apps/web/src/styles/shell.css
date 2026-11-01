@@ -818,11 +818,6 @@
 		transition: transform var(--duration-slow) var(--ease-out);
 	}
 
-	/* In the drawer the close button takes the corner; the bar above the page has the bell. */
-	.sidebar-notifications {
-		display: none;
-	}
-
 	.nav-close {
 		position: absolute;
 		top: 0.875rem;

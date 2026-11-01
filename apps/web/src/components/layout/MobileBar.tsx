@@ -14,6 +14,8 @@ type MobileBarProps = {
 	readonly toggleRef: RefObject<HTMLButtonElement | null>;
 	readonly isOpen: boolean;
 	readonly navId: string;
+	// Only on a narrow screen, where the sidebar's own bell is not mounted.
+	readonly hasNotifications: boolean;
 	readonly onOpen: () => void;
 };
 
@@ -23,7 +25,7 @@ type MobileBarProps = {
  * A landmark of its own, the way to the navigation there. Hidden on a wide one, where the sidebar is
  * always there.
  */
-export default function MobileBar({ toggleRef, isOpen, navId, onOpen }: MobileBarProps): ReactElement {
+export default function MobileBar({ toggleRef, isOpen, navId, hasNotifications, onOpen }: MobileBarProps): ReactElement {
 	const { t } = useTranslation();
 
 	return (
@@ -39,9 +41,11 @@ export default function MobileBar({ toggleRef, isOpen, navId, onOpen }: MobileBa
 				<BrandMark />
 				<span className="brand-name">{t('app.name')}</span>
 			</Link>
-			<span className="mobile-bar-end">
-				<NotificationsMenu placement="below-end" />
-			</span>
+			{hasNotifications && (
+				<span className="mobile-bar-end">
+					<NotificationsMenu placement="below-end" />
+				</span>
+			)}
 		</nav>
 	);
 }

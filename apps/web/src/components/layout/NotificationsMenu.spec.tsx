@@ -44,12 +44,8 @@ describe('NotificationsMenu', () => {
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
-		// The sidebar's bell; the narrow screen's bar has the other, hidden here by the stylesheet.
-		const [bell] = await screen.findAllByRole('button', { name: i18n.t('notifications.labelUnread', { count: 2 }) });
-
-		if (bell === undefined) {
-			throw new Error('No bell');
-		}
+		// One bell only, the sidebar's on a wide screen.
+		const bell = await screen.findByRole('button', { name: i18n.t('notifications.labelUnread', { count: 2 }) });
 
 		await user.click(bell);
 
@@ -81,11 +77,7 @@ describe('NotificationsMenu', () => {
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
-		const [bell] = await screen.findAllByRole('button', { name: i18n.t('notifications.label') });
-
-		if (bell === undefined) {
-			throw new Error('No bell');
-		}
+		const bell = await screen.findByRole('button', { name: i18n.t('notifications.label') });
 
 		await user.click(bell);
 

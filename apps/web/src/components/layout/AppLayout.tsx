@@ -64,7 +64,8 @@ export default function AppLayout(): ReactElement {
 						<BrandMark />
 						<span className="brand-name">{t('app.name')}</span>
 					</Link>
-					{user !== null && (
+					{/* One bell at a time, the sidebar's or the narrow screen's bar's: two would poll and read twice. */}
+					{user !== null && !drawer.isDrawer && (
 						<span className="sidebar-notifications">
 							<NotificationsMenu placement="below-start" />
 						</span>
@@ -107,7 +108,9 @@ export default function AppLayout(): ReactElement {
 				)}
 				<AssistantProvider key={user?.id ?? 'signed-out'}>
 					<div className="main-column" inert={isPageInert}>
-						{user !== null && <MobileBar toggleRef={toggleRef} isOpen={drawer.isOpen} navId={navId} onOpen={drawer.open} />}
+						{user !== null && (
+							<MobileBar toggleRef={toggleRef} isOpen={drawer.isOpen} navId={navId} hasNotifications={drawer.isDrawer} onOpen={drawer.open} />
+						)}
 						{/* tabIndex -1: the skip link moves focus here without adding a Tab stop. */}
 						<main id={MAIN_CONTENT_ID} ref={mainRef} tabIndex={-1} className="app-main">
 							<Outlet />
