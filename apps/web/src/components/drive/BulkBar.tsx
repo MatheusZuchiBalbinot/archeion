@@ -1,4 +1,4 @@
-import { FolderInput, Star, StarOff, Trash2, X } from 'lucide-react';
+import { FolderInput, LibraryBig, Star, StarOff, Trash2, X } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,6 +10,7 @@ export type BulkBarProps = {
 	readonly selected: ReadonlyArray<NodeDto>;
 	readonly onStar: () => void;
 	readonly onMove: () => void;
+	readonly onCollect: () => void;
 	readonly onTrash: () => void;
 	readonly onClear: () => void;
 };
@@ -20,7 +21,7 @@ const ICON_SIZE = 16;
  * What can be done to the selected items at once. It shows only while something is selected;
  * Escape or the close button clears the selection.
  */
-export default function BulkBar({ selected, onStar, onMove, onTrash, onClear }: BulkBarProps): ReactElement {
+export default function BulkBar({ selected, onStar, onMove, onCollect, onTrash, onClear }: BulkBarProps): ReactElement {
 	const { t } = useTranslation();
 	const isUnstarring = selected.every((node) => node.isStarred);
 
@@ -36,6 +37,10 @@ export default function BulkBar({ selected, onStar, onMove, onTrash, onClear }: 
 				<button type="button" className="button button-quiet" onClick={onMove}>
 					<FolderInput size={ICON_SIZE} aria-hidden="true" />
 					{t('bulk.move')}
+				</button>
+				<button type="button" className="button button-quiet" onClick={onCollect}>
+					<LibraryBig size={ICON_SIZE} aria-hidden="true" />
+					{t('bulk.collect')}
 				</button>
 				<button type="button" className="button button-quiet bulk-danger" onClick={onTrash}>
 					<Trash2 size={ICON_SIZE} aria-hidden="true" />

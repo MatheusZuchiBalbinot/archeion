@@ -48,6 +48,10 @@ export const API_PATHS = {
 	notificationsSeen: '/api/notifications/seen',
 	photos: '/api/photos',
 	assistantMessages: '/api/assistant/messages',
+	collections: '/api/collections',
+	collection: '/api/collections/:collectionId',
+	collectionItems: '/api/collections/:collectionId/items',
+	collectionItem: '/api/collections/:collectionId/items/:nodeId',
 	rules: '/api/rules',
 	rule: '/api/rules/:ruleId',
 } as const;

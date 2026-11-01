@@ -1,34 +1,18 @@
-import { Clock, History, Images, Link2, Sparkles, Star, Trash2, Wand2, type LucideIcon } from 'lucide-react';
-import { useId, type ReactElement, type ReactNode } from 'react';
+import { Clock, History, Images, Link2, Sparkles, Star, Trash2, Wand2 } from 'lucide-react';
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 
 import { ROUTES } from '@/app/routes';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
+import CollectionsNav from './CollectionsNav';
 import FolderTree from './FolderTree';
-
-type NavEntry = {
-	readonly to: string;
-	readonly label: string;
-	readonly icon: LucideIcon;
-};
-
-type NavSectionProps = {
-	readonly label: string;
-	readonly children: ReactNode;
-};
-
-type NavLinkItemProps = {
-	readonly entry: NavEntry;
-	readonly isCurrent: boolean;
-};
-
-const ICON_SIZE = 16;
+import { NavLinkItem, NavSection, type NavEntry } from './NavSection';
 
 /**
  * The views of the drive, in the order the known drives use: the library (the files with their
- * folders, and the ways back to them), what is shared, and, apart, the trash.
+ * folders, and the ways back to them), the collections, what is shared, and, apart, the trash.
  */
 export default function MainNav(): ReactElement | null {
 	const { t } = useTranslation();
@@ -60,6 +44,7 @@ export default function MainNav(): ReactElement | null {
 					<NavLinkItem key={entry.to} entry={entry} isCurrent={entry.to === pathname} />
 				))}
 			</NavSection>
+			<CollectionsNav pathname={pathname} />
 			<NavSection label={t('nav.sections.sharing')}>
 				<NavLinkItem entry={shared} isCurrent={shared.to === pathname} />
 			</NavSection>
@@ -72,30 +57,5 @@ export default function MainNav(): ReactElement | null {
 				<NavLinkItem entry={trash} isCurrent={trash.to === pathname} />
 			</ul>
 		</nav>
-	);
-}
-
-// A group of links under a small label that names it, for screen readers too.
-function NavSection({ label, children }: NavSectionProps): ReactElement {
-	const labelId = useId();
-
-	return (
-		<div className="nav-section">
-			<p id={labelId} className="nav-section-label">
-				{label}
-			</p>
-			<ul aria-labelledby={labelId}>{children}</ul>
-		</div>
-	);
-}
-
-function NavLinkItem({ entry, isCurrent }: NavLinkItemProps): ReactElement {
-	return (
-		<li>
-			<Link to={entry.to} aria-current={isCurrent ? 'page' : undefined}>
-				<entry.icon size={ICON_SIZE} aria-hidden="true" />
-				{entry.label}
-			</Link>
-		</li>
 	);
 }

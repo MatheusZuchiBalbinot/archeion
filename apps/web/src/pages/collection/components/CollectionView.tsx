@@ -1,0 +1,110 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { LibraryBig, PencilLine, Trash2 } from 'lucide-react';
+import { useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+
+import type { CollectionDto } from '@archeion/shared';
+
+import { deleteCollection, listCollectionItems, listCollections } from '@/api/collectionsApi';
+import { QUERY_KEYS } from '@/api/queryKeys';
+import { ROUTES } from '@/app/routes';
+import CollectionNameDialog from '@/components/drive/CollectionNameDialog';
+import LocatedView from '@/components/drive/LocatedView';
+import StateMessage from '@/components/drive/StateMessage';
+import { useToast } from '@/components/toast/toastContext';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import IconButton from '@/components/ui/IconButton';
+
+type CollectionViewProps = {
+	readonly collectionId: string;
+};
+
+type CollectionDialog = { type: 'rename'; collection: CollectionDto } | { type: 'delete'; collection: CollectionDto };
+
+/**
+ * One collection: its items from all over the drive, each with where it is, and the way to rename
+ * or delete the collection, which never touches the items.
+ */
+export default function CollectionView({ collectionId }: CollectionViewProps): ReactElement {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const queryClient = useQueryClient();
+	const { showToast } = useToast();
+	const [dialog, setDialog] = useState<CollectionDialog | null>(null);
+	const collectionsQuery = useQuery({ queryKey: QUERY_KEYS.collections, queryFn: listCollections });
+	const collections = collectionsQuery.data?.ok === true ? collectionsQuery.data.data.items : null;
+	const collection = collections?.find((candidate) => candidate.id === collectionId) ?? null;
+	const source = {
+		queryKey: QUERY_KEYS.collectionItems(collectionId),
+		fetchPage: (cursor: string | null) => listCollectionItems(collectionId, cursor),
+	};
+
+	async function handleDelete(target: CollectionDto): Promise<void> {
+		const result = await deleteCollection(target.id);
+
+		if (!result.ok) {
+			showToast({ tone: 'error', message: t('folders.errors.generic') });
+
+			return;
+		}
+
+		setDialog(null);
+		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.collections });
+		showToast({ tone: 'success', message: t('collections.toasts.deleted', { name: target.name }) });
+		void navigate(ROUTES.home);
+	}
+
+	// Loaded, and not among the owner's: gone, or never theirs.
+	if (collections !== null && collection === null) {
+		return (
+			<StateMessage
+				icon={LibraryBig}
+				title={t('collections.notFound')}
+				text={t('collections.notFoundHint')}
+				link={{ to: ROUTES.home, label: t('notFound.backHome') }}
+			/>
+		);
+	}
+
+	const headerActions =
+		collection === null ? null : (
+			<>
+				<IconButton label={t('collections.rename')} icon={PencilLine} onClick={() => setDialog({ type: 'rename', collection })} />
+				<IconButton label={t('collections.delete')} icon={Trash2} onClick={() => setDialog({ type: 'delete', collection })} />
+			</>
+		);
+
+	return (
+		<>
+			<LocatedView
+				eyebrow={t('collections.navSection')}
+				title={collection?.name ?? ''}
+				description={t('collections.description')}
+				caption={collection?.name ?? t('collections.navSection')}
+				source={source}
+				extraColumns={['location']}
+				empty={{ icon: LibraryBig, title: t('collections.empty'), text: t('collections.emptyHint') }}
+				headerActions={headerActions}
+				collection={collection === null ? undefined : { id: collection.id, name: collection.name }}
+			/>
+			{dialog?.type === 'rename' && (
+				<CollectionNameDialog
+					mode={{ type: 'rename', collection: dialog.collection }}
+					onDone={() => setDialog(null)}
+					onClose={() => setDialog(null)}
+				/>
+			)}
+			{dialog?.type === 'delete' && (
+				<ConfirmDialog
+					title={t('collections.confirmDelete.title', { name: dialog.collection.name })}
+					confirmLabel={t('collections.confirmDelete.confirm')}
+					onConfirm={() => handleDelete(dialog.collection)}
+					onClose={() => setDialog(null)}
+				>
+					<p>{t('collections.confirmDelete.body')}</p>
+				</ConfirmDialog>
+			)}
+		</>
+	);
+}

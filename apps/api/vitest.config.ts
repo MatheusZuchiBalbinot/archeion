@@ -6,5 +6,8 @@ export default defineConfig({
 		globalSetup: ['./src/test/globalSetup.ts'],
 		// Pulling the image and starting the container can take a while on the first run.
 		hookTimeout: 120_000,
+		// A test that uploads and reads PDFs and Word files against the real database and storage can
+		// pass five seconds while the web's tests run beside it.
+		testTimeout: 15_000,
 	},
 });

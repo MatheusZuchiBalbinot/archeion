@@ -1,0 +1,50 @@
+import { useQuery } from '@tanstack/react-query';
+import { LibraryBig, Plus } from 'lucide-react';
+import { useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+
+import type { CollectionDto } from '@archeion/shared';
+
+import { listCollections } from '@/api/collectionsApi';
+import { QUERY_KEYS } from '@/api/queryKeys';
+import { collectionRoute } from '@/app/routes';
+import CollectionNameDialog from '@/components/drive/CollectionNameDialog';
+import IconButton from '@/components/ui/IconButton';
+
+import { NavLinkItem, NavSection } from './NavSection';
+
+type CollectionsNavProps = {
+	readonly pathname: string;
+};
+
+/**
+ * The owner's collections in the sidebar, by name, with the button that makes a new one and then
+ * opens it.
+ */
+export default function CollectionsNav({ pathname }: CollectionsNavProps): ReactElement {
+	const { t } = useTranslation();
+	const navigate = useNavigate();
+	const [isCreating, setIsCreating] = useState(false);
+	const { data } = useQuery({ queryKey: QUERY_KEYS.collections, queryFn: listCollections });
+	const collections = data?.ok === true ? data.data.items : [];
+	const newButton = <IconButton label={t('collections.new')} icon={Plus} onClick={() => setIsCreating(true)} />;
+
+	function openCreated(collection: CollectionDto): void {
+		setIsCreating(false);
+		void navigate(collectionRoute(collection.id));
+	}
+
+	return (
+		<>
+			<NavSection label={t('collections.navSection')} action={newButton}>
+				{collections.map((collection) => {
+					const entry = { to: collectionRoute(collection.id), label: collection.name, icon: LibraryBig };
+
+					return <NavLinkItem key={collection.id} entry={entry} isCurrent={entry.to === pathname} />;
+				})}
+			</NavSection>
+			{isCreating && <CollectionNameDialog mode={{ type: 'create' }} onDone={openCreated} onClose={() => setIsCreating(false)} />}
+		</>
+	);
+}

@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { Download, FolderInput, Inbox, Info, Link2, Palette, PencilLine, Star, Trash2 } from 'lucide-react';
+import { Download, FolderInput, Inbox, Info, LibraryBig, Link2, ListX, Palette, PencilLine, Star, Trash2 } from 'lucide-react';
 
 import type { FileDto, FolderDto, NodeDto } from '@archeion/shared';
 
@@ -18,6 +18,10 @@ export type NodeActions = {
 	readonly onPickColor: (folder: FolderDto) => void;
 	// A link for someone without an account to send files into the folder.
 	readonly onRequestFiles: (folder: FolderDto) => void;
+	// Into one of the owner's collections, the items staying where they are.
+	readonly onCollect: (nodes: ReadonlyArray<NodeDto>) => void;
+	// Only on a collection's page: out of it, the item staying where it is.
+	readonly onRemoveFromCollection: ((node: NodeDto) => void) | null;
 };
 
 /**
@@ -33,8 +37,16 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		onSelect: () => actions.onToggleStar(node),
 	};
 	const details: MenuItem = { key: 'details', label: t('details.title'), icon: Info, onSelect: () => actions.onShowDetails(node) };
+	const collect: MenuItem = { key: 'collect', label: t('collections.addTo'), icon: LibraryBig, onSelect: () => actions.onCollect([node]) };
+	const removeFromCollection = actions.onRemoveFromCollection;
+	const uncollect: ReadonlyArray<MenuItem> =
+		removeFromCollection === null
+			? []
+			: [{ key: 'uncollect', label: t('collections.removeFrom'), icon: ListX, onSelect: () => removeFromCollection(node) }];
 	const changes: ReadonlyArray<MenuItem> = [
 		star,
+		collect,
+		...uncollect,
 		{ key: 'rename', label: t('folders.rename'), icon: PencilLine, onSelect: () => actions.onRename(node) },
 		{ key: 'move', label: t('folders.move'), icon: FolderInput, onSelect: () => actions.onMove(node) },
 		{ key: 'trash', label: t('folders.trash'), icon: Trash2, tone: 'danger', onSelect: () => actions.onTrash(node) },

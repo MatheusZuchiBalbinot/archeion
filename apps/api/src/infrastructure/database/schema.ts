@@ -8,6 +8,7 @@ import {
 	integer,
 	pgEnum,
 	pgTable,
+	primaryKey,
 	smallint,
 	text,
 	timestamp,
@@ -390,4 +391,38 @@ export const uploadRules = pgTable(
 		),
 		check('upload_rules_name_contains', sql`length(${table.nameContains}) between 1 and 100`),
 	],
+);
+
+// Files and folders gathered under a name from anywhere in the drive; they stay where they are.
+export const collections = pgTable(
+	'collections',
+	{
+		id: primaryId(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		name: text('name').notNull(),
+		createdAt: timestampColumn('created_at'),
+		updatedAt: timestampColumn('updated_at'),
+	},
+	(table) => [
+		index('collections_owner_idx').on(table.ownerId, table.name),
+		check('collections_name_length', sql`length(${table.name}) between 1 and 100`),
+	],
+);
+
+// CASCADE both ways: deleting the collection or the item for good takes the entry along; an item in
+// the trash keeps it, hidden, and has it again once restored.
+export const collectionItems = pgTable(
+	'collection_items',
+	{
+		collectionId: uuid('collection_id')
+			.notNull()
+			.references(() => collections.id, { onDelete: 'cascade' }),
+		nodeId: uuid('node_id')
+			.notNull()
+			.references(() => nodes.id, { onDelete: 'cascade' }),
+		addedAt: timestampColumn('added_at'),
+	},
+	(table) => [primaryKey({ columns: [table.collectionId, table.nodeId] }), index('collection_items_node_idx').on(table.nodeId)],
 );

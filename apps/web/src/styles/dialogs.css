@@ -114,6 +114,18 @@
 	justify-content: flex-start;
 }
 
+.collection-new {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.5rem;
+	margin-top: 1rem;
+}
+
+.collection-new .field {
+	flex: 1 1 14rem;
+}
+
 .dialog-list + .button {
 	margin-top: 0.625rem;
 }

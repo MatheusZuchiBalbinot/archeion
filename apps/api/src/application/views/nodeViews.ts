@@ -1,4 +1,4 @@
-import type { NodeEventKind, NodeId, SearchType, SizeRange, UserId } from '@archeion/shared';
+import type { CollectionId, NodeEventKind, NodeId, SearchType, SizeRange, UserId } from '@archeion/shared';
 
 import type { DriveNode } from '../../domain/nodes/node';
 import type { HighlightPart } from '../../domain/search/highlight';
@@ -99,6 +99,10 @@ export type ExpiringLink = LocatedEntry<null> & {
 	readonly expiresAt: Date;
 };
 
+export type CollectionItemsQuery = ViewQuery<NodeSortKey> & {
+	readonly collectionId: CollectionId;
+};
+
 export type SearchViewQuery = ViewQuery<NodeSortKey> & {
 	readonly text: string;
 	readonly type: SearchType | null;
@@ -116,6 +120,8 @@ export interface NodeViews {
 	listRecentFiles(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>>;
 	// Files with at least one active share link, by name.
 	listShared(query: ViewQuery<NodeSortKey>): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
+	// The items of one of the owner's collections, folders first and by name.
+	listCollectionItems(query: CollectionItemsQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
 	// Folders and files whose name contains the text, ignoring case, folders first and by name.
 	search(query: SearchViewQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>>;
 	// The owner's images, newest first by the date taken or uploaded.

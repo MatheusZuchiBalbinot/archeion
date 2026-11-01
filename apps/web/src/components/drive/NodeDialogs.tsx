@@ -14,6 +14,7 @@ import { useFolderMutations } from '@/hooks/useFolderMutations';
 import { useUndo } from '@/hooks/useUndo';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
+import CollectionPickerDialog from './CollectionPickerDialog';
 import FolderColorDialog from './FolderColorDialog';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
@@ -119,6 +120,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			return <UploadLinkDialog folder={dialog.folder} onClose={onClose} />;
 		case 'color':
 			return <FolderColorDialog folder={dialog.folder} onApply={(color) => void applyColor(dialog.folder, color)} onClose={onClose} />;
+		case 'collect':
+			return <CollectionPickerDialog nodes={dialog.nodes} onClose={onClose} />;
 		case 'preview':
 			return <FilePreview files={dialog.files} startIndex={dialog.startIndex} onDownload={download} onClose={onClose} />;
 		default:

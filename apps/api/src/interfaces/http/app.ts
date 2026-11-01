@@ -7,6 +7,7 @@ import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod
 import type { Config } from '../../config';
 import { assistantRoutes } from './routes/assistantRoutes';
 import { authRoutes } from './routes/authRoutes';
+import { collectionRoutes } from './routes/collectionRoutes';
 import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { notificationRoutes } from './routes/notificationRoutes';
@@ -78,6 +79,7 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	await scope.register(shareRoutes, services);
 	await scope.register(viewRoutes, services);
 	await scope.register(notificationRoutes, services);
+	await scope.register(collectionRoutes, services);
 	await scope.register(versionRoutes, services);
 	await scope.register(assistantRoutes, services);
 	await scope.register(uploadLinkRoutes, services);

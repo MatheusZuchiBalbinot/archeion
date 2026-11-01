@@ -16,6 +16,7 @@ export const ROUTES = {
 	photos: '/photos',
 	assistant: '/assistant',
 	rules: '/rules',
+	collection: '/collections/:collectionId',
 	share: WEB_ROUTES.share,
 	// The public page of an upload link, where someone without an account sends files.
 	uploadLink: '/u/:token',
@@ -49,6 +50,10 @@ export function searchRoute(text: string): string {
 // The activity page showing one kind of event, such as who opened the files.
 export function activityRoute(kind: ActivityKind): string {
 	return `${ROUTES.activity}?${new URLSearchParams({ [ACTIVITY_KIND_PARAM]: kind }).toString()}`;
+}
+
+export function collectionRoute(collectionId: string): string {
+	return `/collections/${encodeURIComponent(collectionId)}`;
 }
 
 export function folderRoute(folderId: string): string {

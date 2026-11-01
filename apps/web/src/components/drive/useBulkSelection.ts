@@ -11,6 +11,7 @@ export type BulkSelectionInput = {
 	// Escape belongs to an open dialog first.
 	readonly isDialogOpen: boolean;
 	readonly onMove: (nodes: ReadonlyArray<NodeDto>) => void;
+	readonly onCollect: (nodes: ReadonlyArray<NodeDto>) => void;
 };
 
 export type BulkSelection = {
@@ -26,7 +27,7 @@ export type BulkSelection = {
  * Selecting items on a page and acting on them at once: the same on a folder and on the views
  * across folders. Escape clears the selection.
  */
-export function useBulkSelection({ nodes, isDialogOpen, onMove }: BulkSelectionInput): BulkSelection {
+export function useBulkSelection({ nodes, isDialogOpen, onMove, onCollect }: BulkSelectionInput): BulkSelection {
 	const { selection, within, selected, clear } = useSelection(nodes);
 	const bulkActions = useBulkActions();
 	const hasSelection = selected.length > 0;
@@ -51,6 +52,13 @@ export function useBulkSelection({ nodes, isDialogOpen, onMove }: BulkSelectionI
 		selection,
 		within,
 		selected,
-		bulkBar: { selected, onStar: () => void starSelected(), onMove: () => onMove(selected), onTrash: () => void trashSelected(), onClear: clear },
+		bulkBar: {
+			selected,
+			onStar: () => void starSelected(),
+			onMove: () => onMove(selected),
+			onCollect: () => onCollect(selected),
+			onTrash: () => void trashSelected(),
+			onClear: clear,
+		},
 	};
 }

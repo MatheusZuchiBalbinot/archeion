@@ -9,6 +9,7 @@ import type {
 	ActivityEntry,
 	ActivitySortKey,
 	ActivityViewQuery,
+	CollectionItemsQuery,
 	ContentMatch,
 	ContentScope,
 	ContentSearchQuery,
@@ -30,7 +31,7 @@ import { isVisible, nodeColumns } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { itemTypeIs, nameContains, sizeIn } from './nodeFilters';
 import { toDriveNode, toNodeId, type NodeRow } from './rowMapping';
-import { fileContents, nodeEvents, nodes, shareLinks } from './schema';
+import { collectionItems, fileContents, nodeEvents, nodes, shareLinks } from './schema';
 
 type LocatedRow = NodeRow & {
 	readonly kindOrder: number;
@@ -85,6 +86,7 @@ export function createNodeViews(database: Database): NodeViews {
 	return {
 		listLinkOpenings,
 		listFilesReceived,
+		listCollectionItems,
 		listExpiringLinks,
 		listStarred,
 		listRecentFiles,
@@ -124,6 +126,18 @@ export function createNodeViews(database: Database): NodeViews {
 		const isAfterCursor = query.after === null ? undefined : comesAfterByName(query.after);
 		const rows = await selectLocated()
 			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, hasActiveLink, isAfterCursor))
+			.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
+			.limit(query.limit);
+
+		return rows.map(toNameSortedEntry);
+	}
+
+	async function listCollectionItems(query: CollectionItemsQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>> {
+		const isInOwnCollection = and(eq(collectionItems.nodeId, nodes.id), eq(collectionItems.collectionId, query.collectionId));
+		const isAfterCursor = query.after === null ? undefined : comesAfterByName(query.after);
+		const rows = await selectLocated()
+			.innerJoin(collectionItems, isInOwnCollection)
+			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, isAfterCursor))
 			.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
 			.limit(query.limit);
 

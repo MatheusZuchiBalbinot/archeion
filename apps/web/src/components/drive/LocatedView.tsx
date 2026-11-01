@@ -31,6 +31,10 @@ type LocatedViewProps = {
 	readonly toolbar?: ReactNode;
 	// More results under the items, such as the matches inside files of a search.
 	readonly after?: ReactNode;
+	// Before the view's own buttons in the header, such as renaming the collection on screen.
+	readonly headerActions?: ReactNode;
+	// On a collection's page: its items can be taken out of it from their menus.
+	readonly collection?: { readonly id: string; readonly name: string };
 };
 
 /**
@@ -47,17 +51,20 @@ export default function LocatedView({
 	extraColumns,
 	toolbar,
 	after,
+	headerActions,
+	collection,
 }: LocatedViewProps): ReactElement {
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
 	const { groupBy } = useViewMode();
 	const located = useLocatedNodes(source);
 	const nodes = located.status === 'ready' ? located.items.map((item) => item.node) : [];
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes });
+	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes, collection });
 	const bulkSelectionInput: BulkSelectionInput = {
 		nodes,
 		isDialogOpen: dialog !== null || details.isOpen,
 		onMove: (moving) => setDialog({ type: 'move', nodes: moving }),
+		onCollect: (collecting) => setDialog({ type: 'collect', nodes: collecting }),
 	};
 	const { selection, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
 	const items = located.status === 'ready' ? located.items.map(fromLocatedNode) : [];
@@ -77,6 +84,7 @@ export default function LocatedView({
 					<p className="page-desc">{description}</p>
 				</div>
 				<div className="page-actions">
+					{headerActions}
 					<GroupSelect />
 					<ViewModeToggle />
 					<DetailsToggle details={details} />

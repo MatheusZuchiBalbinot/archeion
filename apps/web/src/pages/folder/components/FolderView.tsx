@@ -68,6 +68,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 		// The panel and the dialogs take Escape before the selection.
 		isDialogOpen: dialog !== null || details.isOpen,
 		onMove: openMoveDialog,
+		onCollect: (collecting) => setDialog({ type: 'collect', nodes: collecting }),
 	};
 	const { selection, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
 	const here = locationOf(path);

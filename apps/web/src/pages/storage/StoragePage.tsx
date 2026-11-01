@@ -44,6 +44,7 @@ export default function StoragePage(): ReactElement {
 		nodes,
 		isDialogOpen: dialog !== null || details.isOpen,
 		onMove: (moving) => setDialog({ type: 'move', nodes: moving }),
+		onCollect: (collecting) => setDialog({ type: 'collect', nodes: collecting }),
 	};
 	const { within, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items: located.map(fromLocatedNode), fallback: null });

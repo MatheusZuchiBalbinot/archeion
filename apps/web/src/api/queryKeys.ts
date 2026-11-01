@@ -27,6 +27,9 @@ export const QUERY_KEYS = {
 	photos: ['folders', 'photos'],
 	// Under `folders`: an upload or a trashed file changes what the notifications point at.
 	notifications: ['folders', 'notifications'],
+	// Under `folders`: a trashed or restored item changes what a collection counts and lists.
+	collections: ['folders', 'collections'],
+	collectionItems: (collectionId: string) => ['folders', 'collections', collectionId, 'items'] as const,
 	// Under `folders`: a folder sent to the trash takes its rules off the list.
 	rules: ['folders', 'rules'],
 	activity: (nodeId: string) => ['folders', 'activity', nodeId] as const,

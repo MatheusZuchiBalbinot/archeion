@@ -6,6 +6,8 @@ import type { ErrorCode, ErrorResponse } from '@archeion/shared';
 import {
 	AssistantFailedError,
 	AssistantUnavailableError,
+	CollectionFullError,
+	CollectionLimitReachedError,
 	FileContentRejectedError,
 	FileTypeNotAllowedError,
 	InvalidCursorError,
@@ -83,6 +85,13 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		message: 'This file has as many active links as it may',
 	},
 	{ errorClass: RuleLimitReachedError, status: HTTP_STATUS.conflict, code: 'rule_limit_reached', message: 'There are as many rules as there may be' },
+	{
+		errorClass: CollectionLimitReachedError,
+		status: HTTP_STATUS.conflict,
+		code: 'collection_limit_reached',
+		message: 'There are as many collections as there may be',
+	},
+	{ errorClass: CollectionFullError, status: HTTP_STATUS.conflict, code: 'collection_full', message: 'The collection holds as many items as it may' },
 	{ errorClass: SharePasswordInvalidError, status: HTTP_STATUS.unauthorized, code: 'share_password_invalid', message: 'The password is not right' },
 	{ errorClass: QuotaExceededError, status: HTTP_STATUS.conflict, code: 'quota_exceeded', message: 'The file does not fit in the storage quota' },
 	{ errorClass: FileTypeNotAllowedError, status: HTTP_STATUS.badRequest, code: 'file_type_not_allowed', message: 'This file type is not allowed' },

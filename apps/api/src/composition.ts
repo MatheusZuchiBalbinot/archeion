@@ -11,6 +11,8 @@ import { buildAuthenticateSession } from './application/auth/authenticateSession
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
 import { buildSignOut, buildSignOutEverywhere } from './application/auth/signOut';
+import { buildListCollectionItems } from './application/collections/listCollectionItems';
+import { buildManageCollections } from './application/collections/manageCollections';
 import { buildIndexUnreadContents, type IndexUnreadContents } from './application/contents/indexUnreadContents';
 import { buildCompleteUpload } from './application/files/completeUpload';
 import type { DownloadUrlSigner } from './application/files/downloadUrlSigner';
@@ -58,6 +60,7 @@ import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
+import { createCollectionRepository } from './infrastructure/database/drizzleCollectionRepository';
 import { createFileContentRepository } from './infrastructure/database/drizzleFileContentRepository';
 import { createFileVersionRepository } from './infrastructure/database/drizzleFileVersionRepository';
 import { createNodeEventLog } from './infrastructure/database/drizzleNodeEventLog';
@@ -114,6 +117,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const uploadLinks = createUploadLinkRepository(database);
 	const rules = createRuleRepository(database);
 	const notificationState = createNotificationState(database);
+	const collections = createCollectionRepository(database);
 	const startUpload = buildStartUpload({ uploads, storage });
 	const completeUpload = buildCompleteUpload({ uploads, storage, events, organize: buildOrganizeUpload({ rules, nodes, events }) });
 	const signOutDependencies = { sessions, auditLog };
@@ -135,6 +139,8 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		recordFileAccess: buildRecordFileAccess({ nodes, events }),
 		listNotifications: buildListNotifications({ views, state: notificationState }),
 		markNotificationsSeen: buildMarkNotificationsSeen(notificationState),
+		manageCollections: buildManageCollections(collections),
+		listCollectionItems: buildListCollectionItems({ collections, views }),
 		getNodeDetails: buildGetNodeDetails({ summaries: createDrizzleNodeSummaries(database) }),
 		setStarred: buildSetStarred(nodes),
 		setFolderColor: buildSetFolderColor(nodes),

@@ -76,6 +76,16 @@ export class NothingToSummarizeError extends Error {
 	override readonly name = 'NothingToSummarizeError';
 }
 
+// The owner has as many collections as they may (MAX_COLLECTIONS).
+export class CollectionLimitReachedError extends Error {
+	override readonly name = 'CollectionLimitReachedError';
+}
+
+// The collection holds as many items as it may (MAX_COLLECTION_ITEMS).
+export class CollectionFullError extends Error {
+	override readonly name = 'CollectionFullError';
+}
+
 // The owner has as many rules as they may (MAX_RULES).
 export class RuleLimitReachedError extends Error {
 	override readonly name = 'RuleLimitReachedError';

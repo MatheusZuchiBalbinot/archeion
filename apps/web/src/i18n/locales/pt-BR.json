@@ -114,6 +114,7 @@
 		"unstar": "Remover dos favoritos",
 		"move": "Mover",
 		"trash": "Mover para a lixeira",
+		"collect": "Coleção",
 		"clear": "Limpar seleção",
 		"select": "Selecionar {{name}}",
 		"selectAll": "Selecionar todos",
@@ -717,6 +718,55 @@
 			"description": "Arquivos sem mudanças há mais de {{days}} dias, dos maiores para os menores.",
 			"empty": "Nada parado por aqui.",
 			"emptyHint": "Os arquivos que ficarem {{days}} dias sem mudanças aparecem aqui."
+		}
+	},
+	"collections": {
+		"navSection": "Coleções",
+		"new": "Nova coleção",
+		"addTo": "Adicionar a uma coleção",
+		"removeFrom": "Tirar desta coleção",
+		"itemCount_one": "{{count}} item",
+		"itemCount_other": "{{count}} itens",
+		"description": "Arquivos e pastas de lugares diferentes, juntos aqui. Tirar um daqui não o apaga nem o tira da pasta dele.",
+		"empty": "Nada nesta coleção ainda.",
+		"emptyHint": "No menu “⋯” de um item, ou na barra de seleção, escolha “Adicionar a uma coleção”.",
+		"notFound": "Coleção não encontrada",
+		"notFoundHint": "Ela foi excluída, ou o endereço está errado.",
+		"rename": "Renomear coleção",
+		"delete": "Excluir coleção",
+		"nameDialog": {
+			"createTitle": "Nova coleção",
+			"renameTitle": "Renomear “{{name}}”",
+			"label": "Nome",
+			"create": "Criar",
+			"rename": "Renomear"
+		},
+		"confirmDelete": {
+			"title": "Excluir a coleção “{{name}}”?",
+			"body": "Os arquivos e pastas continuam onde estão; só a coleção some.",
+			"confirm": "Excluir coleção"
+		},
+		"picker": {
+			"title": "Adicionar “{{name}}” a uma coleção",
+			"titleMany_one": "Adicionar {{count}} item a uma coleção",
+			"titleMany_other": "Adicionar {{count}} itens a uma coleção",
+			"none": "Você ainda não tem coleções. Crie uma abaixo.",
+			"newLabel": "Criar uma coleção nova",
+			"create": "Criar e adicionar"
+		},
+		"toasts": {
+			"added_one": "{{count}} item adicionado a “{{collection}}”.",
+			"added_other": "{{count}} itens adicionados a “{{collection}}”.",
+			"someFailed_one": "{{count}} item não entrou em “{{collection}}”.",
+			"someFailed_other": "{{count}} itens não entraram em “{{collection}}”.",
+			"removed": "“{{name}}” saiu de “{{collection}}”.",
+			"created": "Coleção “{{name}}” criada.",
+			"renamed": "Coleção renomeada para “{{name}}”.",
+			"deleted": "Coleção “{{name}}” excluída."
+		},
+		"errors": {
+			"emptyName": "Dê um nome à coleção.",
+			"limit": "Você já tem o máximo de coleções. Exclua uma para criar outra."
 		}
 	},
 	"notifications": {

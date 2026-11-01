@@ -114,6 +114,7 @@
 		"unstar": "Remove from starred",
 		"move": "Move",
 		"trash": "Move to trash",
+		"collect": "Collection",
 		"clear": "Clear selection",
 		"select": "Select {{name}}",
 		"selectAll": "Select all",
@@ -717,6 +718,55 @@
 			"description": "Files not changed for more than {{days}} days, largest first.",
 			"empty": "Nothing untouched here.",
 			"emptyHint": "Files left unchanged for {{days}} days show here."
+		}
+	},
+	"collections": {
+		"navSection": "Collections",
+		"new": "New collection",
+		"addTo": "Add to a collection",
+		"removeFrom": "Remove from this collection",
+		"itemCount_one": "{{count}} item",
+		"itemCount_other": "{{count}} items",
+		"description": "Files and folders from different places, together here. Removing one from here neither deletes it nor takes it out of its folder.",
+		"empty": "Nothing in this collection yet.",
+		"emptyHint": "In an item’s “⋯” menu, or in the selection bar, choose “Add to a collection”.",
+		"notFound": "Collection not found",
+		"notFoundHint": "It was deleted, or the address is wrong.",
+		"rename": "Rename collection",
+		"delete": "Delete collection",
+		"nameDialog": {
+			"createTitle": "New collection",
+			"renameTitle": "Rename “{{name}}”",
+			"label": "Name",
+			"create": "Create",
+			"rename": "Rename"
+		},
+		"confirmDelete": {
+			"title": "Delete the collection “{{name}}”?",
+			"body": "The files and folders stay where they are; only the collection goes.",
+			"confirm": "Delete collection"
+		},
+		"picker": {
+			"title": "Add “{{name}}” to a collection",
+			"titleMany_one": "Add {{count}} item to a collection",
+			"titleMany_other": "Add {{count}} items to a collection",
+			"none": "You have no collections yet. Make one below.",
+			"newLabel": "Make a new collection",
+			"create": "Create and add"
+		},
+		"toasts": {
+			"added_one": "{{count}} item added to “{{collection}}”.",
+			"added_other": "{{count}} items added to “{{collection}}”.",
+			"someFailed_one": "{{count}} item did not go into “{{collection}}”.",
+			"someFailed_other": "{{count}} items did not go into “{{collection}}”.",
+			"removed": "“{{name}}” left “{{collection}}”.",
+			"created": "Collection “{{name}}” created.",
+			"renamed": "Collection renamed to “{{name}}”.",
+			"deleted": "Collection “{{name}}” deleted."
+		},
+		"errors": {
+			"emptyName": "Give the collection a name.",
+			"limit": "You already have as many collections as you may. Delete one to make another."
 		}
 	},
 	"notifications": {

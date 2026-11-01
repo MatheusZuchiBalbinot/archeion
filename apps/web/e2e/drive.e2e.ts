@@ -254,11 +254,13 @@ test('opens the actions of an item from the keyboard and gives focus back to the
 	await expect(menu).toBeHidden();
 	await expect(trigger).toBeFocused();
 
-	// Details, request files, color, star, then Rename: the fifth action.
+	// Details, request files, color, star, add to a collection, then Rename: the sixth action.
 	await page.keyboard.press('Enter');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('ArrowDown');
+	await expect(menu.getByRole('button', { name: 'Adicionar a uma coleção', exact: true })).toBeFocused();
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('Enter');
 	await expect(nameField(page)).toBeFocused();
