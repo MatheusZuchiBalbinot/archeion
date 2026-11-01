@@ -1,7 +1,8 @@
 import type { NodeId, UserId } from '@archeion/shared';
 
 import { AssistantFailedError, NotFoundError, NothingToReadError } from '../../domain/errors';
-import type { AssistantModel, ConversationRequest } from '../assistant/assistantModel';
+import { converseFor, type MeteredModel } from '../assistant/aiUsage';
+import type { ConversationRequest } from '../assistant/assistantModel';
 import { quoted } from '../assistant/toolText';
 import type { FileContentRepository } from '../contents/fileContentRepository';
 import type { NodeRepository } from '../nodes/nodeRepository';
@@ -12,7 +13,7 @@ export type ReadFileFieldsDependencies = {
 	readonly nodes: NodeRepository;
 	readonly contents: FileContentRepository;
 	readonly fields: FileFieldsRepository;
-	readonly model: AssistantModel;
+	readonly metered: MeteredModel;
 };
 
 export type FileFieldsInput = {
@@ -48,7 +49,7 @@ const FIELDS_PROMPT = [
  * from the file's text, on request, and kept with the content they came from. One call, with no
  * tools; only a JSON object of that shape is kept.
  */
-export function buildReadFileFields({ nodes, contents, fields, model }: ReadFileFieldsDependencies): ReadFileFields {
+export function buildReadFileFields({ nodes, contents, fields, metered }: ReadFileFieldsDependencies): ReadFileFields {
 	async function find(input: FileFieldsInput): Promise<StoredFields | null> {
 		const file = await nodes.findOwnedFile(input.ownerId, input.fileId);
 
@@ -74,7 +75,8 @@ export function buildReadFileFields({ nodes, contents, fields, model }: ReadFile
 
 		const material = `Document ${quoted(found.file.name)}, its text:\n\n${text.slice(0, MAX_FIELDS_TEXT_CHARS)}`;
 		const request: ConversationRequest = { systemPrompt: FIELDS_PROMPT, messages: [{ role: 'user', content: material }], tools: [] };
-		const extracted = parseExtractedFields((await model.converse(request)).text);
+		const result = await converseFor(metered, input.ownerId, request);
+		const extracted = parseExtractedFields(result.text);
 
 		if (extracted === null) {
 			throw new AssistantFailedError('The model gave no fields');

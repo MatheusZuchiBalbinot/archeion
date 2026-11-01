@@ -81,6 +81,11 @@ export class NothingToReadError extends Error {
 	override readonly name = 'NothingToReadError';
 }
 
+// The owner made as many requests to the model today as a day allows (MAX_AI_REQUESTS_PER_DAY).
+export class AiQuotaReachedError extends Error {
+	override readonly name = 'AiQuotaReachedError';
+}
+
 // The owner has as many collections as they may (MAX_COLLECTIONS).
 export class CollectionLimitReachedError extends Error {
 	override readonly name = 'CollectionLimitReachedError';

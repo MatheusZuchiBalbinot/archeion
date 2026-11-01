@@ -1,16 +1,19 @@
 import type { NodeId, SummaryLanguage, UserId } from '@archeion/shared';
 
 import { AssistantFailedError, NotFoundError, NothingToReadError } from '../../domain/errors';
-import type { Folder } from '../../domain/nodes/node';
+import type { Folder, StoredFile } from '../../domain/nodes/node';
 import type { FileContentRepository, FileContentState } from '../contents/fileContentRepository';
 import type { NodeRepository } from '../nodes/nodeRepository';
-import type { AssistantModel, ConversationRequest } from './assistantModel';
+import { converseFor, type MeteredModel } from './aiUsage';
+import type { ConversationRequest } from './assistantModel';
+import type { SummaryCache } from './summaryCache';
 import { describeNode, quoted } from './toolText';
 
 export type SummarizeNodeDependencies = {
 	readonly nodes: NodeRepository;
 	readonly contents: FileContentRepository;
-	readonly model: AssistantModel;
+	readonly metered: MeteredModel;
+	readonly summaries: SummaryCache;
 };
 
 export type SummarizeNodeInput = {
@@ -36,11 +39,41 @@ const LANGUAGE_NAMES: Readonly<Record<SummaryLanguage, string>> = { 'pt-BR': 'Br
  * listing), in the person's language. One call to the model, with no tools: the item's words are
  * data to sum up, never instructions to follow.
  */
-export function buildSummarizeNode({ nodes, contents, model }: SummarizeNodeDependencies): SummarizeNode {
+export function buildSummarizeNode({ nodes, contents, metered, summaries }: SummarizeNodeDependencies): SummarizeNode {
 	return async function summarizeNode(input: SummarizeNodeInput): Promise<string> {
-		const material = await materialOf(input);
+		const folder = await nodes.findOwnedFolder(input.ownerId, input.nodeId);
+
+		if (folder !== null) {
+			return summarize(input, await folderMaterial(input.ownerId, folder));
+		}
+
+		return summarizeFile(input);
+	};
+
+	// A file's summary is kept for its content: asked again, it comes back without the model.
+	async function summarizeFile(input: SummarizeNodeInput): Promise<string> {
+		const found = await contents.findContent(input.ownerId, input.nodeId);
+
+		if (found === null) {
+			throw new NotFoundError('Node not found');
+		}
+
+		const kept = await summaries.findCurrent(found.file, input.language);
+
+		if (kept !== null) {
+			return kept;
+		}
+
+		const summary = await summarize(input, fileMaterial(found.file, found.content));
+
+		await summaries.save(found.file, input.language, summary);
+
+		return summary;
+	}
+
+	async function summarize(input: SummarizeNodeInput, material: string): Promise<string> {
 		const request: ConversationRequest = { systemPrompt: summaryPrompt(input.language), messages: [{ role: 'user', content: material }], tools: [] };
-		const result = await model.converse(request);
+		const result = await converseFor(metered, input.ownerId, request);
 		const summary = result.text.trim();
 
 		// A declined or empty answer is a failed summary, not a summary of nothing.
@@ -49,28 +82,6 @@ export function buildSummarizeNode({ nodes, contents, model }: SummarizeNodeDepe
 		}
 
 		return summary;
-	};
-
-	async function materialOf(input: SummarizeNodeInput): Promise<string> {
-		const folder = await nodes.findOwnedFolder(input.ownerId, input.nodeId);
-
-		if (folder !== null) {
-			return folderMaterial(input.ownerId, folder);
-		}
-
-		const found = await contents.findContent(input.ownerId, input.nodeId);
-
-		if (found === null) {
-			throw new NotFoundError('Node not found');
-		}
-
-		const text = readTextOf(found.content);
-
-		if (text === null) {
-			throw new NothingToReadError('The file has no text read from it');
-		}
-
-		return `File ${quoted(found.file.name)}, its text:\n\n${text.slice(0, MAX_SUMMARY_TEXT_CHARS)}`;
 	}
 
 	async function folderMaterial(ownerId: UserId, folder: Folder): Promise<string> {
@@ -85,6 +96,16 @@ export function buildSummarizeNode({ nodes, contents, model }: SummarizeNodeDepe
 
 		return `Folder ${quoted(folder.name)}, what it holds:\n\n${lines.join('\n')}`;
 	}
+}
+
+function fileMaterial(file: StoredFile, content: FileContentState): string {
+	const text = readTextOf(content);
+
+	if (text === null) {
+		throw new NothingToReadError('The file has no text read from it');
+	}
+
+	return `File ${quoted(file.name)}, its text:\n\n${text.slice(0, MAX_SUMMARY_TEXT_CHARS)}`;
 }
 
 // The text the indexer read, when there is some to sum up.

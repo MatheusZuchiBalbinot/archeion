@@ -1,6 +1,6 @@
 import type { AssistantMessage, AssistantProposal, NodeId, UserId } from '@archeion/shared';
 
-import type { AssistantModel } from './assistantModel';
+import { converseFor, type MeteredModel } from './aiUsage';
 import { buildAssistantPrompt } from './assistantPrompt';
 import { buildContentTools } from './contentTools';
 import { knownTimeZoneOr } from './formatInstant';
@@ -10,7 +10,7 @@ import { buildReadTools } from './readTools';
 import type { AssistantReads, ToolContext } from './toolContext';
 
 export type RespondToAssistantDependencies = {
-	readonly model: AssistantModel;
+	readonly metered: MeteredModel;
 	readonly reads: AssistantReads;
 };
 
@@ -36,14 +36,14 @@ const FALLBACK_TIME_ZONE = 'UTC';
  * One turn of the assistant: the model reads the person's drive through tools scoped to them and
  * may prepare changes, which come back as proposals and are never carried out here.
  */
-export function buildRespondToAssistant({ model, reads }: RespondToAssistantDependencies): RespondToAssistant {
+export function buildRespondToAssistant({ metered, reads }: RespondToAssistantDependencies): RespondToAssistant {
 	return async function respondToAssistant(input: AssistantTurnInput): Promise<AssistantTurn> {
 		const timeZone = knownTimeZoneOr(input.timeZone, FALLBACK_TIME_ZONE);
 		const collector = createProposalCollector();
 		const context: ToolContext = { ownerId: input.ownerId, rootFolderId: input.rootFolderId, timeZone, reads, collector };
 		const systemPrompt = buildAssistantPrompt({ now: new Date(), timeZone, rootFolderId: input.rootFolderId });
 		const tools = [...buildReadTools(context), ...buildContentTools(context), ...buildProposalTools(context)];
-		const result = await model.converse({ systemPrompt, messages: input.messages, tools });
+		const result = await converseFor(metered, input.ownerId, { systemPrompt, messages: input.messages, tools });
 
 		return { reply: result.text, proposals: collector.list(), toolCalls: result.toolCalls };
 	};

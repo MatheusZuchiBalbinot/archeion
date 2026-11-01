@@ -17,3 +17,7 @@ export const TRASH_RETENTION_DAYS = 30;
 // Earlier contents kept per file; a new one past this drops the oldest. They count toward the
 // quota, as they take space in storage.
 export const MAX_FILE_VERSIONS = 10;
+
+// Requests to the model a person may make in a day, assistant turns, summaries and document fields
+// together: each one costs money, and the limiters per minute alone let a whole day of them through.
+export const MAX_AI_REQUESTS_PER_DAY = 100;

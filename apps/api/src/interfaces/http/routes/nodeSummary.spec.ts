@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, summaryResponseSchema } from '@archeion/shared';
+import { API_PATHS, fillApiPath, MAX_AI_REQUESTS_PER_DAY, summaryResponseSchema } from '@archeion/shared';
 
 import { buildStartupTasks, type StartupTasks } from '../../../composition';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
-import { createScriptedAssistant, SCRIPTED_REPLY, type ScriptedAssistant } from '../../../test/scriptedAssistantModel';
+import { createScriptedAssistant, SCRIPTED_REPLY, SCRIPTED_TOKENS, type ScriptedAssistant } from '../../../test/scriptedAssistantModel';
 
 describe('summaries', () => {
 	let testApp: TestApp;
@@ -46,6 +46,47 @@ describe('summaries', () => {
 		expect(request?.tools).toEqual([]);
 		expect(request?.systemPrompt).toContain('Brazilian Portuguese');
 		expect(request?.messages[0]?.content).toContain('Contas de outubro');
+	});
+
+	it('keeps a file’s summary for its content: asked again, it comes back without the model', async () => {
+		const assistant = createScriptedAssistant([]);
+		const ana = await start(assistant);
+		const bills = await actions.uploadFile(ana, ana.rootFolderId, 'contas.csv', SAMPLE_FILES.text);
+
+		await tasks.indexUnreadContents();
+		await summarize(ana, bills.id);
+
+		const again = await summarize(ana, bills.id);
+
+		expect(summaryResponseSchema.parse(again.json())).toEqual({ summary: SCRIPTED_REPLY });
+		expect(assistant.callCount()).toBe(1);
+
+		// Kept for other content (an older version), it is summed up again.
+		await testApp.database.pool.query('update file_summaries set storage_key = gen_random_uuid()');
+		await summarize(ana, bills.id);
+
+		expect(assistant.callCount()).toBe(2);
+	});
+
+	it('keeps what each request cost, and stops at the requests a day allows', async () => {
+		const assistant = createScriptedAssistant([]);
+		const ana = await start(assistant);
+		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+
+		await actions.uploadFile(ana, trip.id, 'passagens.pdf', SAMPLE_FILES.pdf);
+		await summarize(ana, trip.id);
+
+		const usage = await testApp.database.pool.query('select requests, input_tokens::int as input, output_tokens::int as output from ai_usage');
+
+		expect(usage.rows).toEqual([{ requests: 1, input: SCRIPTED_TOKENS.inputTokens, output: SCRIPTED_TOKENS.outputTokens }]);
+
+		await testApp.database.pool.query('update ai_usage set requests = $1', [MAX_AI_REQUESTS_PER_DAY]);
+
+		const refused = await summarize(ana, trip.id);
+
+		expect(refused.statusCode).toBe(429);
+		expect(errorCodeOf(refused)).toBe('ai_quota_reached');
+		expect(assistant.callCount()).toBe(1);
 	});
 
 	it('sums up a folder from what it holds, and says when there is nothing to sum up', async () => {

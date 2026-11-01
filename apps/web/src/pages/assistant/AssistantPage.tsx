@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { ApiErrorCode } from '@/api/client';
 import { useAssistant } from '@/components/assistant/assistantContext';
+import { aiFailureKeyOf, type AiFailureKey } from '@/domain/aiFailure';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import AssistantComposer from './components/AssistantComposer';
@@ -83,16 +84,10 @@ export default function AssistantPage(): ReactElement {
 	);
 }
 
-function errorKeyOf(
-	error: ApiErrorCode,
-): 'assistant.errors.unavailable' | 'assistant.errors.failed' | 'assistant.errors.rateLimited' | 'assistant.errors.generic' {
-	if (error === 'assistant_unavailable') {
-		return 'assistant.errors.unavailable';
-	}
-
+function errorKeyOf(error: ApiErrorCode): AiFailureKey | 'assistant.errors.failed' | 'assistant.errors.generic' {
 	if (error === 'assistant_failed') {
 		return 'assistant.errors.failed';
 	}
 
-	return error === 'rate_limited' ? 'assistant.errors.rateLimited' : 'assistant.errors.generic';
+	return aiFailureKeyOf(error) ?? 'assistant.errors.generic';
 }

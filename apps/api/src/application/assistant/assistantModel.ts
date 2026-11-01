@@ -28,11 +28,19 @@ export type ConversationRequest = {
 	readonly tools: ReadonlyArray<AssistantTool>;
 };
 
+export type TokenUsage = {
+	// Read from the cache or not: all the input the turn sent.
+	readonly inputTokens: number;
+	readonly outputTokens: number;
+};
+
 export type ConversationResult = {
 	// Empty when the model declined to answer.
 	readonly text: string;
 	// In the order they were called.
 	readonly toolCalls: ReadonlyArray<string>;
+	// Over every round of the turn.
+	readonly tokens: TokenUsage;
 };
 
 /**

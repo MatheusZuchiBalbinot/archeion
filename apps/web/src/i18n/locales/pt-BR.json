@@ -966,7 +966,8 @@
 			"unavailable": "O assistente não está configurado neste servidor: defina ANTHROPIC_API_KEY na API para ligá-lo.",
 			"failed": "O assistente não conseguiu responder agora. Tente de novo em instantes.",
 			"rateLimited": "Muitas mensagens seguidas. Espere um minuto e tente de novo.",
-			"generic": "Não foi possível enviar a mensagem."
+			"generic": "Não foi possível enviar a mensagem.",
+			"quotaReached": "O assistente já fez o que dava por hoje. Amanhã ele volta a responder."
 		},
 		"retry": "Tentar de novo",
 		"note": "O assistente nunca muda nada sozinho: cada mudança vira um cartão que você confirma. A conversa não é salva.",

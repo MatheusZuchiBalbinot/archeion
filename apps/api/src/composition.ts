@@ -66,6 +66,7 @@ import { createFetchingContentReader } from './infrastructure/contents/fetchingC
 import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
+import { createAiUsage } from './infrastructure/database/drizzleAiUsage';
 import { createAlbumLinkRepository } from './infrastructure/database/drizzleAlbumLinkRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
 import { createCollectionRepository } from './infrastructure/database/drizzleCollectionRepository';
@@ -82,6 +83,7 @@ import { createRewindReader } from './infrastructure/database/drizzleRewindReade
 import { createRuleRepository } from './infrastructure/database/drizzleRuleRepository';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
 import { createShareLinkRepository } from './infrastructure/database/drizzleShareLinkRepository';
+import { createSummaryCache } from './infrastructure/database/drizzleSummaryCache';
 import { createTrashRepository } from './infrastructure/database/drizzleTrashRepository';
 import { createUploadLinkRepository } from './infrastructure/database/drizzleUploadLinkRepository';
 import { createUploadRepository } from './infrastructure/database/drizzleUploadRepository';
@@ -193,12 +195,13 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const contents = createFileContentRepository(database);
 	// The assistant reads through the same use cases as the pages, so the same owner filter applies.
 	const assistantReads = { ...services, nodes, contents };
+	const metered = { model: assistantModel, usage: createAiUsage(database) };
 
 	return {
 		...services,
-		respondToAssistant: buildRespondToAssistant({ model: assistantModel, reads: assistantReads }),
-		summarizeNode: buildSummarizeNode({ nodes, contents, model: assistantModel }),
-		readFileFields: buildReadFileFields({ nodes, contents, fields: createFileFieldsRepository(database), model: assistantModel }),
+		respondToAssistant: buildRespondToAssistant({ metered, reads: assistantReads }),
+		summarizeNode: buildSummarizeNode({ nodes, contents, metered, summaries: createSummaryCache(database) }),
+		readFileFields: buildReadFileFields({ nodes, contents, fields: createFileFieldsRepository(database), metered }),
 		rewindFolder: buildRewindFolder({
 			nodes,
 			reader: createRewindReader(database),

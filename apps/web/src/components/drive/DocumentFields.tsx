@@ -9,6 +9,7 @@ import type { ApiErrorCode } from '@/api/client';
 import { extractFileFields, getFileFields } from '@/api/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import BusyButton from '@/components/ui/BusyButton';
+import { aiFailureKeyOf, type AiFailureKey } from '@/domain/aiFailure';
 import { formatAmount, formatCalendarDate } from '@/domain/documentFields';
 
 type DocumentFieldsProps = {
@@ -19,7 +20,7 @@ type FieldsListProps = {
 	readonly fields: FileFields;
 };
 
-type FailureKey = 'details.summary.nothing' | 'assistant.errors.unavailable' | 'assistant.errors.rateLimited' | 'documents.fields.failed';
+type FailureKey = AiFailureKey | 'details.summary.nothing' | 'documents.fields.failed';
 
 const ICON_SIZE = 16;
 
@@ -114,9 +115,5 @@ function failureKeyOf(error: ApiErrorCode): FailureKey {
 		return 'details.summary.nothing';
 	}
 
-	if (error === 'assistant_unavailable') {
-		return 'assistant.errors.unavailable';
-	}
-
-	return error === 'rate_limited' ? 'assistant.errors.rateLimited' : 'documents.fields.failed';
+	return aiFailureKeyOf(error) ?? 'documents.fields.failed';
 }

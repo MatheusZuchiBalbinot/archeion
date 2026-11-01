@@ -7,6 +7,7 @@ import { summaryLanguageSchema, type SummaryLanguage } from '@archeion/shared';
 import { summarizeNode } from '@/api/assistantApi';
 import type { ApiErrorCode } from '@/api/client';
 import BusyButton from '@/components/ui/BusyButton';
+import { aiFailureKeyOf, type AiFailureKey } from '@/domain/aiFailure';
 
 type NodeSummaryProps = {
 	readonly nodeId: string;
@@ -14,7 +15,7 @@ type NodeSummaryProps = {
 
 type SummaryState = { status: 'idle' } | { status: 'loading' } | { status: 'ready'; text: string } | { status: 'failed'; error: ApiErrorCode };
 
-type FailureKey = 'details.summary.nothing' | 'assistant.errors.unavailable' | 'assistant.errors.rateLimited' | 'details.summary.failed';
+type FailureKey = AiFailureKey | 'details.summary.nothing' | 'details.summary.failed';
 
 const ICON_SIZE = 16;
 const DEFAULT_LANGUAGE: SummaryLanguage = 'pt-BR';
@@ -63,9 +64,5 @@ function failureKeyOf(error: ApiErrorCode): FailureKey {
 		return 'details.summary.nothing';
 	}
 
-	if (error === 'assistant_unavailable') {
-		return 'assistant.errors.unavailable';
-	}
-
-	return error === 'rate_limited' ? 'assistant.errors.rateLimited' : 'details.summary.failed';
+	return aiFailureKeyOf(error) ?? 'details.summary.failed';
 }

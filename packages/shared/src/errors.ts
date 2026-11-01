@@ -32,6 +32,8 @@ export const errorCodeSchema = z.enum([
 	'assistant_failed',
 	// A file with no text read from it (yet), or an empty folder: nothing for the model to read.
 	'nothing_to_read',
+	// The owner asked the model for as much as a day allows (MAX_AI_REQUESTS_PER_DAY).
+	'ai_quota_reached',
 	// A rewind to the future, or further back than the trash keeps things.
 	'invalid_rewind_date',
 	'payload_too_large',

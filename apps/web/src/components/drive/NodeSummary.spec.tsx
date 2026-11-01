@@ -41,4 +41,14 @@ describe('NodeSummary', () => {
 
 		expect((await screen.findByRole('alert')).textContent).toBe(i18n.t('details.summary.nothing'));
 	});
+
+	it('says when the requests of the day have run out', async () => {
+		mockApi({ [`POST ${SUMMARY_PATH}`]: () => errorResponse(429, 'ai_quota_reached') });
+
+		render(<NodeSummary nodeId={FILE_ID} />);
+
+		await userEvent.setup().click(screen.getByRole('button', { name: i18n.t('details.summary.start') }));
+
+		expect((await screen.findByRole('alert')).textContent).toBe(i18n.t('assistant.errors.quotaReached'));
+	});
 });

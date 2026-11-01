@@ -485,3 +485,35 @@ export const fileFields = pgTable(
 		check('file_fields_counterparty_length', sql`${table.counterparty} is null or length(${table.counterparty}) <= 200`),
 	],
 );
+
+// What each person asked of the model each day (UTC): the requests, held to a daily limit in the
+// statement that counts them, and the tokens, to know what the feature costs.
+export const aiUsage = pgTable(
+	'ai_usage',
+	{
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		day: date('day', { mode: 'string' }).notNull(),
+		requests: integer('requests').notNull().default(0),
+		inputTokens: bigint('input_tokens', { mode: 'number' }).notNull().default(0),
+		outputTokens: bigint('output_tokens', { mode: 'number' }).notNull().default(0),
+	},
+	(table) => [primaryKey({ columns: [table.ownerId, table.day] })],
+);
+
+// A file's summary, kept with the content it was read from: a new version leaves it out, and asking
+// again for the same content costs no request to the model.
+export const fileSummaries = pgTable(
+	'file_summaries',
+	{
+		nodeId: uuid('node_id')
+			.notNull()
+			.references(() => nodes.id, { onDelete: 'cascade' }),
+		language: text('language').notNull(),
+		storageKey: uuid('storage_key').notNull(),
+		summary: text('summary').notNull(),
+		createdAt: timestampColumn('created_at'),
+	},
+	(table) => [primaryKey({ columns: [table.nodeId, table.language] })],
+);

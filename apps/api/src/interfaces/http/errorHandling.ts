@@ -4,6 +4,7 @@ import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 import type { ErrorCode, ErrorResponse } from '@archeion/shared';
 
 import {
+	AiQuotaReachedError,
 	AssistantFailedError,
 	AssistantUnavailableError,
 	CollectionFullError,
@@ -40,6 +41,7 @@ const HTTP_STATUS = {
 	forbidden: 403,
 	notFound: 404,
 	conflict: 409,
+	tooManyRequests: 429,
 	unprocessableContent: 422,
 	internalServerError: 500,
 	badGateway: 502,
@@ -68,6 +70,12 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		message: 'Pick a moment in the past the trash still keeps',
 	},
 	{ errorClass: NothingToReadError, status: HTTP_STATUS.conflict, code: 'nothing_to_read', message: 'There is no text to read yet' },
+	{
+		errorClass: AiQuotaReachedError,
+		status: HTTP_STATUS.tooManyRequests,
+		code: 'ai_quota_reached',
+		message: 'The assistant has done enough for today',
+	},
 	{ errorClass: UnauthenticatedError, status: HTTP_STATUS.unauthorized, code: 'unauthorized', message: 'Sign in to continue' },
 	{ errorClass: UntrustedOriginError, status: HTTP_STATUS.forbidden, code: 'forbidden', message: 'The request did not come from the app' },
 	{ errorClass: NotFoundError, status: HTTP_STATUS.notFound, code: 'not_found', message: 'Not found' },

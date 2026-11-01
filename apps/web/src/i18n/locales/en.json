@@ -966,7 +966,8 @@
 			"unavailable": "The assistant is not set up on this server: set ANTHROPIC_API_KEY on the API to turn it on.",
 			"failed": "The assistant could not answer just now. Try again in a moment.",
 			"rateLimited": "Too many messages in a row. Wait a minute and try again.",
-			"generic": "The message could not be sent."
+			"generic": "The message could not be sent.",
+			"quotaReached": "The assistant has done all it can for today. It answers again tomorrow."
 		},
 		"retry": "Try again",
 		"note": "The assistant never changes anything by itself: every change becomes a card you confirm. The conversation is not saved.",

@@ -10,9 +10,14 @@ export type ScriptedAssistant = {
 	// What each scripted call answered, in order.
 	readonly toolResults: () => ReadonlyArray<string>;
 	readonly lastRequest: () => ConversationRequest | null;
+	// How many times the model was asked.
+	readonly callCount: () => number;
 };
 
 export const SCRIPTED_REPLY = 'Pronto.';
+
+// What every scripted turn says it cost, so the usage kept per day can be checked.
+export const SCRIPTED_TOKENS = { inputTokens: 120, outputTokens: 30 };
 
 /**
  * A model that calls the given tools in order, with the given input, and then answers: the real
@@ -21,10 +26,12 @@ export const SCRIPTED_REPLY = 'Pronto.';
 export function createScriptedAssistant(calls: ReadonlyArray<ScriptedToolCall>): ScriptedAssistant {
 	const results: string[] = [];
 	let lastRequest: ConversationRequest | null = null;
+	let callCount = 0;
 
 	const model: AssistantModel = {
 		async converse(request) {
 			lastRequest = request;
+			callCount += 1;
 
 			for (const call of calls) {
 				const tool = request.tools.find((candidate) => candidate.name === call.tool);
@@ -36,9 +43,9 @@ export function createScriptedAssistant(calls: ReadonlyArray<ScriptedToolCall>):
 				results.push(await tool.run(call.input));
 			}
 
-			return { text: SCRIPTED_REPLY, toolCalls: calls.map((call) => call.tool) };
+			return { text: SCRIPTED_REPLY, toolCalls: calls.map((call) => call.tool), tokens: SCRIPTED_TOKENS };
 		},
 	};
 
-	return { model, toolResults: () => [...results], lastRequest: () => lastRequest };
+	return { model, toolResults: () => [...results], lastRequest: () => lastRequest, callCount: () => callCount };
 }

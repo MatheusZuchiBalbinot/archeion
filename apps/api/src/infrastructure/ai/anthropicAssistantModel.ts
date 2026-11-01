@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-import type { AssistantModel, AssistantTool, ConversationRequest, ConversationResult } from '../../application/assistant/assistantModel';
+import type { AssistantModel, AssistantTool, ConversationRequest, ConversationResult, TokenUsage } from '../../application/assistant/assistantModel';
 import { AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
 
 export type AnthropicAssistantConfig = {
@@ -28,16 +28,18 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 		const messages: Anthropic.Beta.BetaMessageParam[] = request.messages.map((message) => ({ role: message.role, content: message.content }));
 		const toolCalls: string[] = [];
 		let text = '';
+		let tokens: TokenUsage = { inputTokens: 0, outputTokens: 0 };
 
 		for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
 			const response = await createMessage(request.systemPrompt, tools, messages);
 			const toolUses = response.content.filter(isToolUse);
 
 			text = textOf(response);
+			tokens = addUsage(tokens, response.usage);
 
 			// An answer, a decline ("refusal") or a cut-off reply: the turn ends with what came.
 			if (response.stop_reason !== 'tool_use' || toolUses.length === 0) {
-				return { text, toolCalls };
+				return { text, toolCalls, tokens };
 			}
 
 			// The whole content goes back, thinking and fallback blocks included, as the API asks.
@@ -50,7 +52,7 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 			messages.push({ role: 'user', content: results });
 		}
 
-		return { text, toolCalls };
+		return { text, toolCalls, tokens };
 	}
 
 	async function createMessage(
@@ -111,6 +113,12 @@ function translateProviderError(error: unknown): unknown {
 	}
 
 	return error;
+}
+
+function addUsage(total: TokenUsage, usage: Anthropic.Beta.BetaUsage): TokenUsage {
+	const cached = (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
+
+	return { inputTokens: total.inputTokens + usage.input_tokens + cached, outputTokens: total.outputTokens + usage.output_tokens };
 }
 
 function isToolUse(block: Anthropic.Beta.BetaContentBlock): block is ToolUse {

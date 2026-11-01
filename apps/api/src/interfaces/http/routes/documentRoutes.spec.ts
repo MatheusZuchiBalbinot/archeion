@@ -23,7 +23,7 @@ const fieldsModel: AssistantModel = {
 		const message = request.messages[0]?.content ?? '';
 		const fileName = Object.keys(FIELDS_BY_FILE).find((name) => message.includes(`"${name}"`)) ?? '';
 
-		return { text: FIELDS_BY_FILE[fileName] ?? 'I cannot read this.', toolCalls: [] };
+		return { text: FIELDS_BY_FILE[fileName] ?? 'I cannot read this.', toolCalls: [], tokens: { inputTokens: 0, outputTokens: 0 } };
 	},
 };
 
