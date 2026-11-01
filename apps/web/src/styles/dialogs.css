@@ -114,6 +114,35 @@
 	justify-content: flex-start;
 }
 
+/* Going back in time: the moment and its preview button on one line, then what would change. */
+.rewind-moment {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+}
+
+.rewind-moment .field {
+	flex: 1 1 14rem;
+}
+
+.rewind-plan {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.rewind-plan-title {
+	font-weight: 600;
+}
+
+.rewind-plan-group ul {
+	margin: 0.25rem 0 0;
+	padding-left: 1.25rem;
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
 .collection-new {
 	display: flex;
 	flex-wrap: wrap;

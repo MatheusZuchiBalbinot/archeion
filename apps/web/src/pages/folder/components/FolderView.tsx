@@ -1,4 +1,4 @@
-import { FolderOpen, FolderX, Inbox, ListFilter } from 'lucide-react';
+import { FolderOpen, FolderX, History, Inbox, ListFilter } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -138,6 +138,9 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 						<ViewModeToggle />
 						{path.status === 'ready' && (
 							<IconButton label={t('uploadLinks.action')} icon={Inbox} onClick={() => setDialog({ type: 'requestFiles', folder: path.folder })} />
+						)}
+						{path.status === 'ready' && (
+							<IconButton label={t('rewind.action')} icon={History} onClick={() => setDialog({ type: 'rewind', folder: path.folder })} />
 						)}
 						<DetailsToggle details={details} />
 					</div>

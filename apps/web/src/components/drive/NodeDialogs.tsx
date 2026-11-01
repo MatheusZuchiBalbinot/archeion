@@ -9,6 +9,7 @@ import { setFolderColor } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import FilePreview from '@/components/preview/FilePreview';
 import { useToast } from '@/components/toast/toastContext';
+import { isRootFolder } from '@/domain/folders';
 import { useFileDownload } from '@/hooks/useFileDownload';
 import { useFolderMutations } from '@/hooks/useFolderMutations';
 import { useUndo } from '@/hooks/useUndo';
@@ -18,6 +19,7 @@ import CollectionPickerDialog from './CollectionPickerDialog';
 import FolderColorDialog from './FolderColorDialog';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
+import RewindDialog from './RewindDialog';
 import ShareDialog from './ShareDialog';
 import UploadLinkDialog from './UploadLinkDialog';
 import { useBulkActions } from './useBulkActions';
@@ -120,6 +122,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			return <UploadLinkDialog folder={dialog.folder} onClose={onClose} />;
 		case 'color':
 			return <FolderColorDialog folder={dialog.folder} onApply={(color) => void applyColor(dialog.folder, color)} onClose={onClose} />;
+		case 'rewind':
+			return <RewindDialog folder={rewindTargetOf(dialog.folder, t('folders.rootName'))} onClose={onClose} />;
 		case 'collect':
 			return <CollectionPickerDialog nodes={dialog.nodes} onClose={onClose} />;
 		case 'preview':
@@ -127,6 +131,11 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		default:
 			return assertUnreachable(dialog);
 	}
+}
+
+// The root's own name is empty: it reads as "My files", as everywhere else.
+function rewindTargetOf(folder: FolderDto, rootName: string): { readonly id: string; readonly name: string } {
+	return { id: folder.id, name: isRootFolder(folder) ? rootName : folder.name };
 }
 
 // Where the first item is: the items moved together come from one folder. Only the root has no

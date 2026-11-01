@@ -31,6 +31,7 @@ import { buildSetStarred } from './application/nodes/setStarred';
 import { buildUpdateNode } from './application/nodes/updateNode';
 import { buildListNotifications } from './application/notifications/listNotifications';
 import { buildMarkNotificationsSeen } from './application/notifications/markNotificationsSeen';
+import { buildRewindFolder } from './application/rewind/rewindFolder';
 import { buildManageRules } from './application/rules/manageRules';
 import { buildOrganizeUpload } from './application/rules/organizeUpload';
 import { buildCreateShareLink } from './application/shares/createShareLink';
@@ -75,6 +76,7 @@ import { createDrizzleNodeSummaries } from './infrastructure/database/drizzleNod
 import { createNodeViews } from './infrastructure/database/drizzleNodeViews';
 import { createNotificationState } from './infrastructure/database/drizzleNotificationState';
 import { createObjectDeletionQueue } from './infrastructure/database/drizzleObjectDeletionQueue';
+import { createRewindReader } from './infrastructure/database/drizzleRewindReader';
 import { createRuleRepository } from './infrastructure/database/drizzleRuleRepository';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
 import { createShareLinkRepository } from './infrastructure/database/drizzleShareLinkRepository';
@@ -130,7 +132,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
-	const services: Omit<AppServices, 'respondToAssistant' | 'summarizeNode' | 'readFileFields'> = {
+	const services: Omit<AppServices, 'respondToAssistant' | 'summarizeNode' | 'readFileFields' | 'rewindFolder'> = {
 		checkDatabase: () => isDatabaseReachable(pool),
 		identityProvider,
 		completeSignIn: buildCompleteSignIn(signInDependencies),
@@ -193,6 +195,13 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		respondToAssistant: buildRespondToAssistant({ model: assistantModel, reads: assistantReads }),
 		summarizeNode: buildSummarizeNode({ nodes, contents, model: assistantModel }),
 		readFileFields: buildReadFileFields({ nodes, contents, fields: createFileFieldsRepository(database), model: assistantModel }),
+		rewindFolder: buildRewindFolder({
+			nodes,
+			reader: createRewindReader(database),
+			restoreFileVersion: services.restoreFileVersion,
+			restoreFromTrash: services.restoreFromTrash,
+			moveToTrash: services.moveToTrash,
+		}),
 	};
 }
 

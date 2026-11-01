@@ -721,6 +721,26 @@
 			"emptyHint": "Files left unchanged for {{days}} days show here."
 		}
 	},
+	"rewind": {
+		"action": "Go back in time",
+		"title": "Take “{{name}}” back in time",
+		"lead": "This folder and everything in it go back to how they were at the moment you pick: the content of the files, what was deleted since and what was made since.",
+		"momentLabel": "Back to",
+		"preview": "See what changes",
+		"apply": "Go back in time",
+		"nothing": "Nothing changed in this folder since then.",
+		"versions_one": "{{count}} file goes back to its content then",
+		"versions_other": "{{count}} files go back to their content then",
+		"restores_one": "{{count}} item comes back from the trash",
+		"restores_other": "{{count}} items come back from the trash",
+		"removals_one": "{{count}} item made since goes to the trash",
+		"removals_other": "{{count}} items made since go to the trash",
+		"more_one": "and {{count}} more",
+		"more_other": "and {{count}} more",
+		"notUndone": "Names and places changed since are not undone. Everything can be undone: the current content becomes a version, and what leaves goes to the trash.",
+		"done_one": "Folder back in time: {{count}} change.",
+		"done_other": "Folder back in time: {{count}} changes."
+	},
 	"documents": {
 		"title": "Documents",
 		"description": "Bills, receipts, invoices and contracts with the data AI read from them: filter by kind, month and amount, and sort by date or amount.",

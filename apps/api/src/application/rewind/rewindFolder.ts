@@ -1,0 +1,127 @@
+import { MAX_REWIND_DAYS, MAX_REWIND_ITEMS, type NodeId, type UserId } from '@archeion/shared';
+
+import {
+	InvalidRewindDateError,
+	ItemLimitReachedError,
+	NameConflictError,
+	NotFoundError,
+	QuotaExceededError,
+	RestoreConflictError,
+} from '../../domain/errors';
+import type { NodeRepository } from '../nodes/nodeRepository';
+import type { MoveToTrash } from '../trash/moveToTrash';
+import type { RestoreFromTrash } from '../trash/restoreFromTrash';
+import type { RestoreFileVersion } from '../versions/restoreFileVersion';
+import type { ContentRewind, RewindItem, RewindReader, TrashRewind } from './rewindReader';
+
+export type RewindFolderDependencies = {
+	readonly nodes: NodeRepository;
+	readonly reader: RewindReader;
+	readonly restoreFileVersion: RestoreFileVersion;
+	readonly restoreFromTrash: RestoreFromTrash;
+	readonly moveToTrash: MoveToTrash;
+};
+
+export type RewindInput = {
+	readonly ownerId: UserId;
+	readonly folderId: NodeId;
+	readonly at: Date;
+};
+
+export type RewindPlan = {
+	readonly at: Date;
+	readonly versions: ReadonlyArray<ContentRewind>;
+	readonly restores: ReadonlyArray<TrashRewind>;
+	readonly removals: ReadonlyArray<RewindItem>;
+};
+
+export type RewindResult = {
+	readonly versions: number;
+	readonly restores: number;
+	readonly removals: number;
+	readonly skipped: number;
+};
+
+export type RewindFolder = {
+	// What going back would do, changing nothing.
+	readonly plan: (input: RewindInput) => Promise<RewindPlan>;
+	// Does it, through the same steps a person can undo: the content a file loses becomes a version,
+	// and what goes away goes to the trash.
+	readonly apply: (input: RewindInput) => Promise<RewindResult>;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+// What a step meets when the drive changed since the plan: the rewind goes on without that item.
+const SKIPPABLE_ERRORS = [RestoreConflictError, NotFoundError, NameConflictError, ItemLimitReachedError, QuotaExceededError] as const;
+
+/**
+ * Puts a folder and everything below it back as it was at a moment, as far as the drive can tell:
+ * the content of each file, what was deleted since and what was made since. Renames and moves are
+ * not undone. What made since goes first, so a name it took is free for what comes back.
+ */
+export function buildRewindFolder(dependencies: RewindFolderDependencies): RewindFolder {
+	const { nodes, reader } = dependencies;
+
+	async function plan(input: RewindInput): Promise<RewindPlan> {
+		const isTooOld = input.at.getTime() < Date.now() - MAX_REWIND_DAYS * DAY_MS;
+		const isFuture = input.at.getTime() > Date.now();
+
+		if (isTooOld || isFuture) {
+			throw new InvalidRewindDateError('The moment is in the future, or older than the trash keeps');
+		}
+
+		const folder = await nodes.findOwnedFolder(input.ownerId, input.folderId);
+
+		if (folder === null) {
+			throw new NotFoundError('Folder not found');
+		}
+
+		const query = { ...input, limit: MAX_REWIND_ITEMS };
+		const [versions, restores, removals] = await Promise.all([
+			reader.listContentChanges(query),
+			reader.listTrashedSince(query),
+			reader.listCreatedSince(query),
+		]);
+
+		return { at: input.at, versions, restores, removals };
+	}
+
+	async function apply(input: RewindInput): Promise<RewindResult> {
+		const changes = await plan(input);
+		const removed = await countDone(changes.removals, (item) => dependencies.moveToTrash({ ownerId: input.ownerId, nodeId: item.id }));
+		const restored = await countDone(changes.restores, (item) =>
+			dependencies.restoreFromTrash({ ownerId: input.ownerId, items: [{ batchId: item.batchId }] }),
+		);
+		const reverted = await countDone(changes.versions, (item) =>
+			dependencies.restoreFileVersion({ ownerId: input.ownerId, fileId: item.id, versionId: item.versionId }),
+		);
+		const attempted = changes.removals.length + changes.restores.length + changes.versions.length;
+
+		return { versions: reverted, restores: restored, removals: removed, skipped: attempted - reverted - restored - removed };
+	}
+
+	return { plan, apply };
+}
+
+// One at a time, as each takes the owner's lock. A step that no longer fits (a name taken since, an
+// item gone, a full account) is skipped rather than stopping the rest; any other failure stops it.
+async function countDone<TItem>(items: ReadonlyArray<TItem>, step: (item: TItem) => Promise<unknown>): Promise<number> {
+	let done = 0;
+
+	for (const item of items) {
+		try {
+			await step(item);
+			done += 1;
+		} catch (error) {
+			if (!isSkippable(error)) {
+				throw error;
+			}
+		}
+	}
+
+	return done;
+}
+
+function isSkippable(error: unknown): boolean {
+	return SKIPPABLE_ERRORS.some((errorClass) => error instanceof errorClass);
+}

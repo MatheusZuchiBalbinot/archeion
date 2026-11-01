@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { Download, FolderInput, Inbox, Info, LibraryBig, Link2, ListX, Palette, PencilLine, Star, Trash2 } from 'lucide-react';
+import { Download, FolderInput, History, Inbox, Info, LibraryBig, Link2, ListX, Palette, PencilLine, Star, Trash2 } from 'lucide-react';
 
 import type { FileDto, FolderDto, NodeDto } from '@archeion/shared';
 
@@ -20,6 +20,8 @@ export type NodeActions = {
 	readonly onRequestFiles: (folder: FolderDto) => void;
 	// Into one of the owner's collections, the items staying where they are.
 	readonly onCollect: (nodes: ReadonlyArray<NodeDto>) => void;
+	// The folder and everything below it back to a moment.
+	readonly onRewind: (folder: FolderDto) => void;
 	// Only on a collection's page: out of it, the item staying where it is.
 	readonly onRemoveFromCollection: ((node: NodeDto) => void) | null;
 };
@@ -55,8 +57,9 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 	if (node.kind === 'folder') {
 		const color: MenuItem = { key: 'color', label: t('folderColor.action'), icon: Palette, onSelect: () => actions.onPickColor(node) };
 		const requestFiles: MenuItem = { key: 'requestFiles', label: t('uploadLinks.action'), icon: Inbox, onSelect: () => actions.onRequestFiles(node) };
+		const rewind: MenuItem = { key: 'rewind', label: t('rewind.action'), icon: History, onSelect: () => actions.onRewind(node) };
 
-		return [details, requestFiles, color, ...changes];
+		return [details, requestFiles, color, ...changes.slice(0, -1), rewind, ...changes.slice(-1)];
 	}
 
 	return [

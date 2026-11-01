@@ -217,6 +217,40 @@ describe('FolderPage', () => {
 		await vi.waitFor(() => expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ parentId: notes.id }));
 	});
 
+	it('takes a folder back in time after showing what would change', async () => {
+		const rewindPath = fillApiPath(API_PATHS.folderRewind, { folderId: WORK.id });
+		const plan = {
+			at: '2026-10-30T12:00:00.000Z',
+			versions: [{ id: '01900000-0000-7000-8000-0000000000e1', name: 'roteiro.txt', kind: 'file' }],
+			restores: [],
+			removals: [{ id: '01900000-0000-7000-8000-0000000000e2', name: 'novo.txt', kind: 'file' }],
+		};
+		const routes = {
+			[`GET ${rewindPath}`]: () => okResponse(plan),
+			[`POST ${rewindPath}`]: () => okResponse({ versions: 1, restores: 0, removals: 1, skipped: 0 }),
+		};
+		const api = mockDrive({ extraRoutes: routes });
+
+		renderRoute(folderRoute(WORK.id));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('rewind.action') }));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('rewind.title', { name: 'Trabalho' }) });
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('rewind.preview') }));
+
+		expect(await within(dialog).findByText(i18n.t('rewind.versions', { count: 1 }))).toBeDefined();
+		expect(within(dialog).getByText('novo.txt')).toBeDefined();
+		expect(findRequest(api, 'GET', rewindPath)?.query.get('at')).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('rewind.apply') }));
+
+		expect(await screen.findByText(i18n.t('rewind.done', { count: 2 }))).toBeDefined();
+		expect(findRequest(api, 'POST', rewindPath)).toBeDefined();
+	});
+
 	it('closes a dialog on Escape and gives the focus back to the New button that opened it', async () => {
 		mockDrive();
 		renderRoute(ROUTES.home);

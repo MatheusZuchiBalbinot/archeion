@@ -71,6 +71,11 @@ export class AssistantFailedError extends Error {
 	override readonly name = 'AssistantFailedError';
 }
 
+// A rewind to a moment in the future, or before what the trash still keeps.
+export class InvalidRewindDateError extends Error {
+	override readonly name = 'InvalidRewindDateError';
+}
+
 // The model was asked to read a file with no text read from it, or an empty folder.
 export class NothingToReadError extends Error {
 	override readonly name = 'NothingToReadError';

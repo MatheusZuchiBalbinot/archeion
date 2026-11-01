@@ -10,6 +10,7 @@ export const API_PATHS = {
 	folders: '/api/folders',
 	folderChildren: '/api/folders/:folderId/children',
 	folderPath: '/api/folders/:folderId/path',
+	folderRewind: '/api/folders/:folderId/rewind',
 	node: '/api/nodes/:nodeId',
 	nodeTrash: '/api/nodes/:nodeId/trash',
 	nodeStar: '/api/nodes/:nodeId/star',

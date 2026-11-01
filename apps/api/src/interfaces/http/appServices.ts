@@ -25,6 +25,7 @@ import type { SetStarred } from '../../application/nodes/setStarred';
 import type { UpdateNode } from '../../application/nodes/updateNode';
 import type { ListNotifications } from '../../application/notifications/listNotifications';
 import type { MarkNotificationsSeen } from '../../application/notifications/markNotificationsSeen';
+import type { RewindFolder } from '../../application/rewind/rewindFolder';
 import type { ManageRules } from '../../application/rules/manageRules';
 import type { CreateShareLink } from '../../application/shares/createShareLink';
 import type { GrantShareAccess } from '../../application/shares/grantShareAccess';
@@ -74,6 +75,7 @@ export type AppServices = {
 	readonly openAlbum: OpenAlbum;
 	readonly readFileFields: ReadFileFields;
 	readonly listDocuments: ListDocuments;
+	readonly rewindFolder: RewindFolder;
 	readonly markNotificationsSeen: MarkNotificationsSeen;
 	readonly getNodeDetails: GetNodeDetails;
 	readonly setFolderColor: SetFolderColor;

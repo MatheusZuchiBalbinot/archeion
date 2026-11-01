@@ -15,6 +15,7 @@ export * from './nodeDetails';
 export * from './nodeName';
 export * from './notifications';
 export * from './pagination';
+export * from './rewind';
 export * from './rules';
 export * from './shares';
 export * from './trash';

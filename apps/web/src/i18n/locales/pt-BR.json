@@ -721,6 +721,26 @@
 			"emptyHint": "Os arquivos que ficarem {{days}} dias sem mudanças aparecem aqui."
 		}
 	},
+	"rewind": {
+		"action": "Voltar no tempo",
+		"title": "Voltar “{{name}}” no tempo",
+		"lead": "Esta pasta e tudo dentro dela voltam a como estavam no momento escolhido: o conteúdo dos arquivos, o que foi apagado depois e o que foi criado depois.",
+		"momentLabel": "Voltar para",
+		"preview": "Ver o que muda",
+		"apply": "Voltar no tempo",
+		"nothing": "Nada mudou nesta pasta desde então.",
+		"versions_one": "{{count}} arquivo volta ao conteúdo de então",
+		"versions_other": "{{count}} arquivos voltam ao conteúdo de então",
+		"restores_one": "{{count}} item volta da lixeira",
+		"restores_other": "{{count}} itens voltam da lixeira",
+		"removals_one": "{{count}} item criado depois vai para a lixeira",
+		"removals_other": "{{count}} itens criados depois vão para a lixeira",
+		"more_one": "e mais {{count}}",
+		"more_other": "e mais {{count}}",
+		"notUndone": "Nomes e lugares trocados depois não são desfeitos. Tudo pode ser desfeito: o conteúdo atual vira uma versão e o que sai vai para a lixeira.",
+		"done_one": "Pasta de volta no tempo: {{count}} mudança.",
+		"done_other": "Pasta de volta no tempo: {{count}} mudanças."
+	},
 	"documents": {
 		"title": "Documentos",
 		"description": "Contas, recibos, notas e contratos com os dados que a IA leu deles: filtre por tipo, mês e valor, e ordene por data ou valor.",

@@ -15,7 +15,8 @@ export type NodeDialog =
 	| { type: 'preview'; files: ReadonlyArray<FileDto>; startIndex: number }
 	| { type: 'color'; folder: FolderDto }
 	| { type: 'requestFiles'; folder: FolderDto }
-	| { type: 'collect'; nodes: ReadonlyArray<NodeDto> };
+	| { type: 'collect'; nodes: ReadonlyArray<NodeDto> }
+	| { type: 'rewind'; folder: FolderDto };
 
 export type NodeActionsInput = {
 	readonly openDialog: (dialog: NodeDialog) => void;
@@ -55,6 +56,7 @@ export function useNodeActions({ openDialog, showDetails, items, collection }: N
 		onRequestFiles: (folder) => openDialog({ type: 'requestFiles', folder }),
 		onPickColor: (folder) => openDialog({ type: 'color', folder }),
 		onCollect: (nodes) => openDialog({ type: 'collect', nodes }),
+		onRewind: (folder) => openDialog({ type: 'rewind', folder }),
 		onRemoveFromCollection: removeFromCollection,
 		onDownload: download,
 		onTrash: trash,

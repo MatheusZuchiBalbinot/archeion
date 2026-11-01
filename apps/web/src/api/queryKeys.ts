@@ -46,6 +46,7 @@ export const QUERY_KEYS = {
 	folderChildren: (folderId: string, order: ChildrenOrder, filter: ChildrenFilter) =>
 		['folders', folderId, 'children', order.field, order.direction, filter.text, filter.type] as const,
 	folderPath: (folderId: string) => ['folders', folderId, 'path'] as const,
+	rewindPlan: (folderId: string, at: string | null) => ['folders', folderId, 'rewind', at] as const,
 	shareLinks: (fileId: string) => ['shareLinks', fileId] as const,
 	uploadLinks: (folderId: string) => ['uploadLinks', folderId] as const,
 	publicUploadLink: (token: string) => ['publicUploadLink', token] as const,

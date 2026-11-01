@@ -5,12 +5,16 @@ import {
 	folderSchema,
 	nodePageSchema,
 	nodeSchema,
+	rewindPlanSchema,
+	rewindResultSchema,
 	type CreateFolderRequest,
 	type FolderColor,
 	type FolderDto,
 	type FolderPath,
 	type NodeDto,
 	type NodePage,
+	type RewindPlan,
+	type RewindResult,
 	type UpdateNodeRequest,
 } from '@archeion/shared';
 
@@ -58,4 +62,13 @@ export function setFolderColor(folderId: string, color: FolderColor | null): Pro
 	const path = fillApiPath(API_PATHS.folderColor, { folderId });
 
 	return requestJson({ method: 'PUT', path, schema: folderSchema, body: { color } });
+}
+
+// What going back to a moment would change in the folder and below it, changing nothing.
+export function getRewindPlan(folderId: string, at: string): Promise<ApiResult<RewindPlan>> {
+	return getJson(fillApiPath(API_PATHS.folderRewind, { folderId }), rewindPlanSchema, { at });
+}
+
+export function applyRewind(folderId: string, at: string): Promise<ApiResult<RewindResult>> {
+	return requestJson({ method: 'POST', path: fillApiPath(API_PATHS.folderRewind, { folderId }), schema: rewindResultSchema, body: { at } });
 }
