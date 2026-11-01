@@ -1,11 +1,12 @@
-import { Info } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FileDto, PhotoDto } from '@archeion/shared';
 
+import { menuItemsOf, type NodeActions } from '@/components/drive/nodeActions';
 import Thumbnail from '@/components/drive/Thumbnail';
-import IconButton from '@/components/ui/IconButton';
+import Menu from '@/components/ui/Menu';
 import type { DayGroup } from '@/domain/dayGroups';
 
 import type { PhotoLayout, PhotoSize } from '../photoView';
@@ -17,20 +18,21 @@ type PhotoGroupProps = {
 	readonly size: PhotoSize;
 	readonly dateFormat: Intl.DateTimeFormat;
 	readonly onOpen: (file: FileDto) => void;
-	readonly onShowDetails: (file: FileDto) => void;
+	readonly actions: NodeActions;
 };
 
 type PhotoTileProps = {
 	readonly photo: PhotoDto;
 	readonly dateFormat: Intl.DateTimeFormat;
 	readonly onOpen: (file: FileDto) => void;
-	readonly onShowDetails: (file: FileDto) => void;
+	readonly actions: NodeActions;
 };
 
 const ICON_SIZE = 28;
+const MENU_ICON_SIZE = 16;
 
 // One day, month or year of photos: its name and count, then the photos in the chosen layout.
-export default function PhotoGroup({ group, title, layout, size, dateFormat, onOpen, onShowDetails }: PhotoGroupProps): ReactElement {
+export default function PhotoGroup({ group, title, layout, size, dateFormat, onOpen, actions }: PhotoGroupProps): ReactElement {
 	const { t } = useTranslation();
 	const headingId = useId();
 
@@ -42,16 +44,17 @@ export default function PhotoGroup({ group, title, layout, size, dateFormat, onO
 			</h2>
 			<ul className="photo-grid" data-layout={layout} data-size={size}>
 				{group.items.map((photo) => (
-					<PhotoTile key={photo.item.node.id} photo={photo} dateFormat={dateFormat} onOpen={onOpen} onShowDetails={onShowDetails} />
+					<PhotoTile key={photo.item.node.id} photo={photo} dateFormat={dateFormat} onOpen={onOpen} actions={actions} />
 				))}
 			</ul>
 		</section>
 	);
 }
 
-// A photo that opens the viewer, with its name and date over it on hover or focus, and a button for
-// its details. The caption repeats the button's name, so screen readers skip it.
-function PhotoTile({ photo, dateFormat, onOpen, onShowDetails }: PhotoTileProps): ReactElement | null {
+// A photo that opens the viewer, with its name and date over it on hover or focus, and the actions of
+// any item (details, star, collection, rename, move, trash). The caption repeats the button's name,
+// so screen readers skip it.
+function PhotoTile({ photo, dateFormat, onOpen, actions }: PhotoTileProps): ReactElement | null {
 	const { t } = useTranslation();
 	const { node } = photo.item;
 
@@ -71,7 +74,14 @@ function PhotoTile({ photo, dateFormat, onOpen, onShowDetails }: PhotoTileProps)
 				<span className="photo-caption-date">{dateFormat.format(shownAt)}</span>
 			</span>
 			<span className="photo-details">
-				<IconButton label={t('photos.detailsOf', { name: node.name })} icon={Info} onClick={() => onShowDetails(node)} />
+				<Menu
+					label={t('folders.actionsLabel', { name: node.name })}
+					tooltip={t('folders.actionsLabel', { name: node.name })}
+					triggerClassName="button button-quiet button-icon"
+					trigger={<MoreHorizontal size={MENU_ICON_SIZE} aria-hidden="true" />}
+					placement="below-end"
+					items={menuItemsOf(node, actions, t)}
+				/>
 			</span>
 		</li>
 	);

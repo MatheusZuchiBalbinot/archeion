@@ -923,8 +923,7 @@
 			"larger": "Larger photos"
 		},
 		"count_one": "{{count}} photo",
-		"count_other": "{{count}} photos",
-		"detailsOf": "Details of {{name}}"
+		"count_other": "{{count}} photos"
 	},
 	"assistant": {
 		"title": "Assistant",

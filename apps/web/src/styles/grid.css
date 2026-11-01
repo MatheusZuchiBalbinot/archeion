@@ -240,14 +240,25 @@
 	white-space: nowrap;
 }
 
-/* Narrow screens: quick access becomes a strip that scrolls sideways, smaller cards. */
+/* Narrow screens: quick access becomes a strip that scrolls sideways, out to the screen's edges, so
+   the next card cut by the edge says there is more. Cards wide enough for a name, one per swipe. */
 @media (max-width: 40rem) {
-	.quick-access .tile-list {
+	/* With the kind, to win over the file grid's own columns below. */
+	.quick-access .tile-list[data-kind='file'] {
 		grid-template-columns: none;
-		grid-auto-columns: 10rem;
+		grid-auto-columns: 72%;
 		grid-auto-flow: column;
-		padding-bottom: 0.25rem;
+		/* Out over the page's side padding on a narrow screen (shell.css). */
+		margin-inline: -1rem;
+		padding: 0.25rem 1rem 0.5rem;
 		overflow-x: auto;
+		scroll-padding-inline: 1rem;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+
+	.quick-access .tile-list > .tile {
+		scroll-snap-align: start;
 	}
 
 	.tile-list[data-kind='file'] {

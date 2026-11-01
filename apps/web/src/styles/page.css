@@ -752,6 +752,22 @@
 	color: var(--primary);
 }
 
+/* Narrow: the event's words wrap under the name rather than ending in "…" before the folder. */
+@media (max-width: 40rem) {
+	.activity-line-what {
+		align-items: flex-start;
+	}
+
+	.activity-line-what > svg {
+		margin-top: 0.125rem;
+	}
+
+	.activity-line-words {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}
+
 .activity-line time {
 	color: var(--faint);
 	font-family: var(--font-mono);

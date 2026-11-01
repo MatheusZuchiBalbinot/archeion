@@ -69,10 +69,6 @@ export default function PhotosPage(): ReactElement {
 		setDialog({ type: 'preview', files, startIndex: Math.max(0, files.indexOf(file)) });
 	}
 
-	function showDetails(file: FileDto): void {
-		details.show(file.id);
-	}
-
 	return (
 		<>
 			<div className="page-header">
@@ -111,7 +107,7 @@ export default function PhotosPage(): ReactElement {
 									size={view.size}
 									dateFormat={captionFormat}
 									onOpen={open}
-									onShowDetails={showDetails}
+									actions={actions}
 								/>
 							))}
 							<div ref={endRef} />

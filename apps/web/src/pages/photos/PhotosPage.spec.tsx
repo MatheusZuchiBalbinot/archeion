@@ -99,7 +99,8 @@ describe('PhotosPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('photos.detailsOf', { name: 'praia.jpg' }) }));
+		await user.click(await screen.findByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'praia.jpg' }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('details.title') }));
 
 		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
 
