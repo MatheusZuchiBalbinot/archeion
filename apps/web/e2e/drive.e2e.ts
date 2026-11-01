@@ -56,6 +56,10 @@ async function createFolder(page: Page, name: string): Promise<void> {
 async function openWorkspace(page: Page): Promise<void> {
 	const headers = { Origin: new URL(page.url()).origin };
 	const me = meResponseSchema.parse(await (await page.request.get(API_PATHS.me)).json());
+
+	// Never in someone else's drive: what a run leaves behind stays in the test account.
+	expect(me.email).toBe(EMAIL);
+
 	const workspaceRequest = { headers, data: { parentId: me.rootFolderId, name: unique('e2e') } };
 	const workspace = folderSchema.parse(await (await page.request.post(API_PATHS.folders, workspaceRequest)).json());
 
