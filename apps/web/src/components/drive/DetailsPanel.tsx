@@ -158,8 +158,9 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 				<dt>{t('details.starred')}</dt>
 				<dd>{t(node.isStarred ? 'details.yes' : 'details.no')}</dd>
 			</dl>
-			<NodeSummary key={`${node.id}:${node.updatedAt}`} nodeId={node.id} />
-			{node.kind === 'file' && <DocumentFields key={`${node.id}:${node.updatedAt}`} fileId={node.id} />}
+			{/* Keyed by the item and its content, so a new version starts each over; each key its own. */}
+			<NodeSummary key={`summary:${node.id}:${node.updatedAt}`} nodeId={node.id} />
+			{node.kind === 'file' && <DocumentFields key={`fields:${node.id}:${node.updatedAt}`} fileId={node.id} />}
 			<NodeFacts node={node} />
 			{node.kind === 'file' && <FileSharing fileId={node.id} onManage={() => actions.onShare(node)} />}
 			{node.kind === 'file' && <FileVersionList file={node} />}

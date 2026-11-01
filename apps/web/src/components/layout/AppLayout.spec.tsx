@@ -87,6 +87,7 @@ describe('AppLayout', () => {
 		const shell = document.querySelector('.shell');
 
 		expect(edge.getAttribute('aria-valuenow')).toBe('300');
+		expect(edge.getAttribute('data-tooltip')).toBe(i18n.t('layout.resizeSidebarHint'));
 		expect(edge.getAttribute('aria-controls')).toBe(document.querySelector('.app-sidebar')?.id);
 
 		edge.focus();
@@ -213,19 +214,19 @@ describe('AppLayout', () => {
 		expect(await screen.findByText(i18n.t('layout.apiHealth.ready', { version: TEST_API_VERSION }))).toBeDefined();
 	});
 
-	it('shows how much of the account is taken', async () => {
+	it('shows how much of the account is taken, the whole card leading to the storage page', async () => {
 		const byContentType = [{ contentType: 'application/pdf', bytes: 1536, files: 1 }];
 		const usage = { usedBytes: 1536, quotaBytes: USER_QUOTA_BYTES, itemCount: 3, itemLimit: MAX_ITEMS_PER_USER, byContentType };
 
 		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
 		renderRoute(ROUTES.home);
 
-		const storage = await screen.findByRole('region', { name: i18n.t('storage.label') });
+		const bytes = i18n.t('storage.bytes', { used: '1,5 kB', quota: '1 GB' });
+		const card = await screen.findByRole('link', { name: new RegExp(i18n.t('storage.manage')) });
 
-		expect(within(storage).getByText(i18n.t('storage.bytes', { used: '1,5 kB', quota: '1 GB' }))).toBeDefined();
-		await userEvent.setup().click(within(storage).getByRole('button', { name: i18n.t('storage.details') }));
-		expect(within(storage).getByText(i18n.t('storage.items', { count: 3, limit: MAX_ITEMS_PER_USER }))).toBeDefined();
-		expect(within(storage).getByRole('listitem').textContent).toBe(`${i18n.t('storage.categories.document')}1,5 kB`);
+		expect(within(card).getByText(bytes)).toBeDefined();
+		expect(card.getAttribute('data-tooltip')).toBe(i18n.t('storage.manage'));
+		expect(card.getAttribute('href')).toBe(ROUTES.storage);
 	});
 
 	it('shows who is signed in and signs them out to the sign-in page', async () => {

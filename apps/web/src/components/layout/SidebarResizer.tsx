@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
 import { clampSidebarWidth, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, widthAfterKey } from '@/domain/sidebarWidth';
 
 type SidebarResizerProps = {
@@ -20,11 +21,12 @@ type DragStart = {
 /**
  * The edge between the sidebar and the page, as a window splitter: dragged with a mouse, a pen or a
  * finger, stepped with the arrows (Shift for more) and sent to its ends with Home and End once it
- * has the focus; a double click puts the default width back.
+ * has the focus; a double click puts the default width back. Its tooltip says so.
  */
 export default function SidebarResizer({ width, controls, onResize, onReset }: SidebarResizerProps): ReactElement {
 	const { t } = useTranslation();
 	const dragStartRef = useRef<DragStart | null>(null);
+	const tooltipProps = useDismissibleTooltip();
 
 	// The pointer stays with the edge while it is held, however far it goes: no listener on the document.
 	function handlePointerDown(event: PointerEvent<HTMLDivElement>): void {
@@ -57,6 +59,8 @@ export default function SidebarResizer({ width, controls, onResize, onReset }: S
 	}
 
 	function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+		tooltipProps.onKeyDown(event);
+
 		const next = widthAfterKey(width, event.key, event.shiftKey);
 
 		if (next === null) {
@@ -78,6 +82,10 @@ export default function SidebarResizer({ width, controls, onResize, onReset }: S
 			aria-valuemin={SIDEBAR_MIN_WIDTH}
 			aria-valuemax={SIDEBAR_MAX_WIDTH}
 			tabIndex={0}
+			data-tooltip={t('layout.resizeSidebarHint')}
+			data-tooltip-dismissed={tooltipProps['data-tooltip-dismissed']}
+			onMouseLeave={tooltipProps.onMouseLeave}
+			onBlur={tooltipProps.onBlur}
 			onPointerDown={handlePointerDown}
 			onPointerMove={handlePointerMove}
 			onPointerUp={handlePointerEnd}

@@ -22,7 +22,8 @@
 			"list": "List view",
 			"grid": "Grid view"
 		},
-		"resizeSidebar": "Sidebar width"
+		"resizeSidebar": "Sidebar width",
+		"resizeSidebarHint": "Drag to adjust the width · double-click resets it"
 	},
 	"nav": {
 		"label": "Main",
@@ -695,9 +696,6 @@
 			"archive": "Archives",
 			"other": "Other"
 		},
-		"items_one": "{{count, number}} of {{limit, number}} item",
-		"items_other": "{{count, number}} of {{limit, number}} items",
-		"details": "By type",
 		"manage": "See what takes space"
 	},
 	"storagePage": {

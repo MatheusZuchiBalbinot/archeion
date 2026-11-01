@@ -15,14 +15,16 @@
 }
 
 /* Held to the window's left edge (fixed, not sticky: sticky lets go wherever its grid row ends
-   before the page does). The whole column scrolls as one when the window is too short for it, with
-   a thin bar to say so; a box that scrolled inside it would hide links under "New" without a sign,
-   and keep the wheel from reaching the page. */
+   before the page does). Signed in, only its views scroll, between the search and the foot
+   (`.sidebar-nav`). */
 .app-sidebar {
 	position: fixed;
 	top: 0;
 	bottom: 0;
 	left: 0;
+	/* Above the page, so what pops out of it (its edge's tooltip, a link's) is not drawn under the
+	   page's cards; below the floating bars, the toasts and the menus. */
+	z-index: var(--z-bar);
 	display: flex;
 	flex-direction: column;
 	width: var(--sidebar-width);
@@ -36,7 +38,8 @@
 /* The edge between the sidebar and the page: a strip wider than it looks, so it is easy to catch,
    that shows a line in the brand color over the border while pointed at, held or focused. Only beside the page:
    the drawer of a narrow screen keeps its own width. */
-.sidebar-resizer {
+/* With the sidebar in the selector: the tooltip's own `position: relative` comes later in the cascade. */
+.app-sidebar .sidebar-resizer {
 	position: fixed;
 	top: 0;
 	bottom: 0;
@@ -48,7 +51,7 @@
 	touch-action: none;
 }
 
-.sidebar-resizer::after {
+.sidebar-resizer::before {
 	content: '';
 	position: absolute;
 	top: 0;
@@ -59,10 +62,29 @@
 	transition: background-color var(--duration-fast) var(--ease-out);
 }
 
-.sidebar-resizer:hover::after,
-.sidebar-resizer:active::after,
-.sidebar-resizer:focus-visible::after {
+.sidebar-resizer:hover::before,
+.sidebar-resizer:active::before,
+.sidebar-resizer:focus-visible::before {
 	background: var(--primary);
+}
+
+/* Its tooltip beside the edge, halfway down, over the page: the strip is as tall as the window. */
+.sidebar-resizer[data-tooltip]::after {
+	top: 50%;
+	right: auto;
+	bottom: auto;
+	left: calc(100% + 0.375rem);
+	transform: translate(-3px, -50%) scale(0.96);
+	transform-origin: left center;
+}
+
+.sidebar-resizer[data-tooltip]:is(:hover, :focus-visible):not([data-tooltip-dismissed])::after {
+	transform: translateY(-50%);
+}
+
+/* Out of the way while the edge is held. */
+.sidebar-resizer[data-tooltip]:active::after {
+	visibility: hidden;
 }
 
 /* The line is the focus ring here: a ring around a strip as tall as the window says little. */
@@ -142,7 +164,7 @@
 
 /* Groups under a small label, as the mock names its "Biblioteca". */
 .nav-section + .nav-section {
-	margin-top: 1.25rem;
+	margin-top: 0.75rem;
 }
 
 /* A section's label, with its action (the new collection button) at the end of the line. */
@@ -157,11 +179,11 @@
 	width: 1.625rem;
 	min-height: 1.625rem;
 	margin-right: var(--sidebar-inset);
-	margin-bottom: 0.375rem;
+	margin-bottom: 0.25rem;
 }
 
 .nav-section-label {
-	margin: 0 var(--sidebar-inset) 0.375rem;
+	margin: 0 var(--sidebar-inset) 0.25rem;
 	color: var(--faint);
 	font-size: var(--text-2xs);
 	font-weight: 700;
@@ -267,8 +289,8 @@
 
 /* The trash apart from the views that lead back to the files. */
 .nav-apart {
-	margin-top: 0.875rem !important;
-	padding-top: 0.875rem !important;
+	margin-top: 0.5rem !important;
+	padding-top: 0.5rem !important;
 	border-top: 1px solid var(--border-soft);
 }
 
@@ -355,6 +377,24 @@
 	border: 1px solid var(--border);
 	border-radius: 0.6875rem;
 	background: var(--surface);
+	color: inherit;
+	text-decoration: none;
+	transition:
+		border-color var(--duration-base) var(--ease-out),
+		background-color var(--duration-base) var(--ease-out);
+}
+
+/* The whole card leads to the storage page. */
+.storage:hover {
+	border-color: var(--border-strong);
+	background: var(--surface-hover);
+}
+
+/* Its tooltip over its left edge, inside the sidebar, rather than past its right one. */
+.storage[data-tooltip]::after {
+	right: auto;
+	left: 0;
+	transform-origin: bottom left;
 }
 
 .storage-head {
@@ -371,33 +411,6 @@
 	color: var(--fg);
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
-}
-
-.storage-summary {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 0.5rem;
-}
-
-.storage-toggle {
-	padding: 0;
-	border: 0;
-	background: none;
-	color: var(--muted);
-	font-size: var(--text-2xs);
-	text-decoration: underline;
-	text-underline-offset: 3px;
-	cursor: pointer;
-}
-
-.storage-toggle:hover {
-	color: var(--fg);
-}
-
-.storage-details {
-	display: grid;
-	gap: 0.375rem;
 }
 
 .storage-bytes {
@@ -447,57 +460,8 @@
 	--category-color: var(--primary);
 }
 
-.storage-legend {
-	display: grid;
-	gap: 0.125rem;
-	margin: 0.25rem 0 0;
-	padding: 0;
-	color: var(--muted);
-	font-size: var(--text-xs);
-	list-style: none;
-}
-
-.storage-legend li {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-}
-
-.storage-legend li::before {
-	content: '';
-	width: 0.5rem;
-	height: 0.5rem;
-	border-radius: 2px;
-	background: var(--category-color, var(--muted));
-}
-
-.storage-legend span {
-	margin-left: auto;
-	color: var(--faint);
-	font-variant-numeric: tabular-nums;
-}
-
 .storage[data-nearly-full] .storage-bytes {
 	color: var(--warning);
-}
-
-.storage-items {
-	color: var(--faint);
-	font-size: var(--text-xs);
-	font-variant-numeric: tabular-nums;
-}
-
-.storage-link {
-	justify-self: start;
-	color: var(--primary);
-	font-size: var(--text-2xs);
-	font-weight: 500;
-	text-decoration: underline;
-	text-underline-offset: 3px;
-}
-
-.storage-link:hover {
-	color: var(--fg);
 }
 
 /* The account takes the whole foot, its address cut short. */

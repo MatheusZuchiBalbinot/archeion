@@ -22,7 +22,8 @@
 			"list": "Ver em lista",
 			"grid": "Ver em grade"
 		},
-		"resizeSidebar": "Largura da barra lateral"
+		"resizeSidebar": "Largura da barra lateral",
+		"resizeSidebarHint": "Arraste para ajustar a largura · duplo clique volta ao padrão"
 	},
 	"nav": {
 		"label": "Principal",
@@ -695,9 +696,6 @@
 			"archive": "Compactados",
 			"other": "Outros"
 		},
-		"items_one": "{{count, number}} de {{limit, number}} item",
-		"items_other": "{{count, number}} de {{limit, number}} itens",
-		"details": "Ver por tipo",
 		"manage": "Ver o que ocupa espaço"
 	},
 	"storagePage": {
