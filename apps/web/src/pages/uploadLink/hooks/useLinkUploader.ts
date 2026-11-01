@@ -20,8 +20,12 @@ export type SendItem = {
 
 export type LinkUploader = {
 	readonly items: ReadonlyArray<SendItem>;
+	// The link's password was refused: the line waits, with the file it was on back at its head.
+	readonly isPasswordRejected: boolean;
 	readonly add: (files: ReadonlyArray<File>) => void;
 	readonly retry: (id: number) => void;
+	// After the password is fixed: the line goes on from where it stopped.
+	readonly resume: () => void;
 };
 
 const WAITING: SendState = { status: 'waiting' };
@@ -29,10 +33,13 @@ const WAITING: SendState = { status: 'waiting' };
 /**
  * The files someone sends through an upload link, one after the other: each asks the API for a
  * form (with the password, when the link has one), goes straight to storage, and is checked. The
- * page keeps no session, so everything rides on the link's token.
+ * page keeps no session, so everything rides on the link's token. A wrong password stops the line
+ * at the first file, instead of failing every file in turn for the same reason.
  */
 export function useLinkUploader(token: string, password: string): LinkUploader {
 	const [items, setItems] = useState<ReadonlyArray<SendItem>>([]);
+	const [isPasswordRejected, setIsPasswordRejected] = useState(false);
+	const isPasswordRejectedRef = useRef(false);
 	// Every file chosen, kept for a retry; the line holds the ids still to send, in order.
 	const filesRef = useRef(new Map<number, File>());
 	const lineRef = useRef<number[]>([]);
@@ -93,7 +100,7 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 
 	// One at a time, in the order chosen; a file added meanwhile joins the end of the line.
 	async function sendLine(): Promise<void> {
-		if (isSendingRef.current) {
+		if (isSendingRef.current || isPasswordRejectedRef.current) {
 			return;
 		}
 
@@ -107,7 +114,20 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 			}
 
 			setState(id, { status: 'sending', progress: 0 });
-			setState(id, await send(id, file));
+
+			const state = await send(id, file);
+			const isWrongPassword = state.status === 'failed' && state.error === 'share_password_invalid';
+
+			if (isWrongPassword) {
+				setState(id, WAITING);
+				lineRef.current.unshift(id);
+				isPasswordRejectedRef.current = true;
+				setIsPasswordRejected(true);
+
+				break;
+			}
+
+			setState(id, state);
 		}
 
 		isSendingRef.current = false;
@@ -136,5 +156,11 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 		void sendLine();
 	}
 
-	return { items, add, retry };
+	function resume(): void {
+		isPasswordRejectedRef.current = false;
+		setIsPasswordRejected(false);
+		void sendLine();
+	}
+
+	return { items, isPasswordRejected, add, retry, resume };
 }

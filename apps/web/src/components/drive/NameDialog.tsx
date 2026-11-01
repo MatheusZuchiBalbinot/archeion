@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { MAX_NODE_NAME_LENGTH, nodeNameSchema, type NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { describeApiError } from '@/api/describeApiError';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/Dialog';
 
-import { describeActionError, describeFieldError } from './folderErrors';
+import { describeFieldError } from './folderErrors';
 
 type NameDialogProps = {
 	readonly title: string;
@@ -73,7 +74,7 @@ export default function NameDialog({ title, submitLabel, initialName, onSubmit, 
 		}
 
 		setFormState({ status: 'editing', error: null });
-		showToast({ tone: 'error', message: describeActionError(result.error, t) });
+		showToast({ tone: 'error', message: describeApiError(result.error, t) });
 	}
 
 	return (

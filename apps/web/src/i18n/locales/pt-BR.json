@@ -189,7 +189,7 @@
 			"link_opened": "Aberto por alguém pelo link",
 			"unshared": "Link de compartilhamento revogado",
 			"received": "Recebido por um link de envio como “{{name}}”",
-			"trashed": "Mandado para a lixeira",
+			"trashed": "Movido para a lixeira",
 			"rewound": "Voltou a {{when, datetime}}",
 			"rewoundSomewhen": "Voltou no tempo"
 		},
@@ -200,7 +200,7 @@
 			"restore": "Restaurar a versão de {{date}}",
 			"delete": "Excluir a versão de {{date}}",
 			"confirmTitle": "Excluir esta versão?",
-			"confirmText": "A versão de {{date}} de “{{name}}” será apagada para sempre.",
+			"confirmText": "A versão de {{date}} de “{{name}}” será excluída para sempre.",
 			"confirm": "Excluir versão",
 			"restored": "Versão de {{date}} restaurada em “{{name}}”. O conteúdo anterior ficou nas versões.",
 			"deleted": "Versão excluída.",
@@ -240,10 +240,9 @@
 			"label": "Nova nota",
 			"placeholder": "Anote algo sobre este item…",
 			"add": "Adicionar nota",
-			"delete": "Apagar nota",
-			"deleteTitle": "Apagar esta nota?",
-			"deleteConfirm": "Apagar nota",
-			"full": "Este item já tem o máximo de notas."
+			"delete": "Excluir nota",
+			"deleteTitle": "Excluir esta nota?",
+			"deleteConfirm": "Excluir nota"
 		}
 	},
 	"states": {
@@ -327,7 +326,7 @@
 			},
 			"trash": {
 				"key": "Delete",
-				"label": "Mandar para a lixeira (o aviso pode desfazer)"
+				"label": "Mover para a lixeira (o aviso pode desfazer)"
 			},
 			"select": {
 				"key": "X",
@@ -490,7 +489,7 @@
 		"breadcrumbLabel": "Caminho da pasta",
 		"newFolder": "Nova pasta",
 		"empty": "Esta pasta está vazia.",
-		"emptyHint": "Arraste arquivos para cá ou use “Novo”.",
+		"emptyHint": "Arraste arquivos para cá, cole com Ctrl+V ou use o botão abaixo.",
 		"loading": "Carregando…",
 		"loadFailed": "Não foi possível carregar esta pasta.",
 		"loadMore": "Carregar mais",
@@ -540,8 +539,6 @@
 			"nameConflict": "Já existe um item com esse nome aqui.",
 			"invalidMove": "Uma pasta não pode ir para dentro dela mesma.",
 			"fileTypeNotAllowed": "Mantenha uma extensão do mesmo tipo de arquivo, como .jpg e .jpeg.",
-			"itemLimitReached": "Esta conta chegou ao limite de {{limit, number}} itens.",
-			"generic": "Algo deu errado. Tente de novo.",
 			"downloadFailed": "Não foi possível baixar “{{name}}”. Tente de novo."
 		},
 		"toasts": {
@@ -629,33 +626,33 @@
 	"trash": {
 		"title": "Lixeira",
 		"heading": "Lixeira",
-		"intro": "Os itens ficam aqui por {{days}} dias e depois são apagados para sempre. Até lá, ainda contam no seu espaço.",
+		"intro": "Os itens ficam aqui por {{days}} dias e depois são excluídos para sempre. Até lá, ainda contam no seu espaço.",
 		"isEmpty": "A lixeira está vazia.",
 		"kind": {
 			"folder": "Pasta",
 			"file": "Arquivo"
 		},
 		"columns": {
-			"trashedAt": "Enviado à lixeira",
+			"trashedAt": "Movido para a lixeira",
 			"deletesOn": "Apaga em",
 			"origin": "Estava em"
 		},
 		"restore": "Restaurar",
 		"restoreLabel": "Restaurar {{name}}",
 		"empty": {
-			"open": "Esvaziar lixeira",
+			"open": "Esvaziar a lixeira",
 			"title": "Esvaziar a lixeira?",
-			"confirm": "Esvaziar para sempre",
-			"warning_one": "O item que está na lixeira, com tudo o que há dentro dele, será apagado para sempre. Isso não pode ser desfeito.",
-			"warning_other": "Os {{count}} itens que estão na lixeira, com tudo o que há dentro deles, serão apagados para sempre. Isso não pode ser desfeito."
+			"confirm": "Esvaziar a lixeira",
+			"warning_one": "O item que está na lixeira, com tudo o que há dentro dele, será excluído para sempre. Isso não pode ser desfeito.",
+			"warning_other": "Os {{count}} itens que estão na lixeira, com tudo o que há dentro deles, serão excluídos para sempre. Isso não pode ser desfeito."
 		},
 		"deleteForever": {
-			"open": "Apagar de vez",
-			"title_one": "Apagar {{count}} item de vez?",
-			"title_other": "Apagar {{count}} itens de vez?",
-			"confirm": "Apagar para sempre",
-			"warning_one": "“{{name}}”, com tudo o que há dentro, será apagado para sempre. Isso não pode ser desfeito.",
-			"warning_other": "Os {{count}} itens selecionados, com tudo o que há dentro deles, serão apagados para sempre. Isso não pode ser desfeito."
+			"open": "Excluir para sempre",
+			"title_one": "Excluir {{count}} item para sempre?",
+			"title_other": "Excluir {{count}} itens para sempre?",
+			"confirm": "Excluir para sempre",
+			"warning_one": "“{{name}}”, com tudo o que há dentro, será excluído para sempre. Isso não pode ser desfeito.",
+			"warning_other": "Os {{count}} itens selecionados, com tudo o que há dentro deles, serão excluídos para sempre. Isso não pode ser desfeito."
 		},
 		"conflict": {
 			"title": "Nome já usado",
@@ -676,12 +673,12 @@
 			"trashed": "“{{name}}” foi para a lixeira.",
 			"restored_one": "{{count}} item restaurado.",
 			"restored_other": "{{count}} itens restaurados.",
-			"emptied_one": "Lixeira esvaziada: {{count}} item apagado.",
-			"emptied_other": "Lixeira esvaziada: {{count}} itens apagados.",
-			"deleted_one": "{{count}} item apagado de vez.",
-			"deleted_other": "{{count}} itens apagados de vez."
+			"emptied_one": "Lixeira esvaziada: {{count}} item excluído.",
+			"emptied_other": "Lixeira esvaziada: {{count}} itens excluídos.",
+			"deleted_one": "{{count}} item excluído para sempre.",
+			"deleted_other": "{{count}} itens excluídos para sempre."
 		},
-		"isEmptyHint": "O que você mandar para a lixeira fica aqui por {{days}} dias antes de sumir.",
+		"isEmptyHint": "O que você mover para a lixeira fica aqui por {{days}} dias antes de sumir.",
 		"originGone": "Pasta na lixeira",
 		"noMatch": "Nada na lixeira com “{{text}}” no nome."
 	},
@@ -751,7 +748,7 @@
 	"rewind": {
 		"action": "Voltar no tempo",
 		"title": "Voltar “{{name}}” no tempo",
-		"lead": "Esta pasta e tudo dentro dela voltam a como estavam no momento escolhido: o conteúdo dos arquivos, o que foi apagado depois e o que foi criado depois.",
+		"lead": "Esta pasta e tudo dentro dela voltam a como estavam no momento escolhido: o conteúdo dos arquivos, o que foi para a lixeira depois e o que foi criado depois.",
 		"momentLabel": "Voltar para",
 		"preview": "Ver o que muda",
 		"apply": "Voltar no tempo",
@@ -896,8 +893,7 @@
 			"edited": "Coleção “{{name}}” salva."
 		},
 		"errors": {
-			"emptyName": "Dê um nome à coleção.",
-			"limit": "Você já tem o máximo de coleções. Exclua uma para criar outra."
+			"emptyName": "Dê um nome à coleção."
 		},
 		"moveUp": "Mover para cima",
 		"moveDown": "Mover para baixo",
@@ -969,7 +965,7 @@
 		"startOver": "Nova conversa",
 		"logTitle": "Conversa",
 		"welcomeTitle": "Como posso ajudar?",
-		"welcomeText": "Ele procura arquivos, explica onde está o seu espaço e prepara mudanças (criar pastas, renomear, mover, mandar para a lixeira) que só acontecem quando você confirma.",
+		"welcomeText": "Ele procura arquivos, explica onde está o seu espaço e prepara mudanças (criar pastas, renomear, mudar de pasta, mover para a lixeira) que só acontecem quando você confirma.",
 		"suggestionsLabel": "Sugestões para começar",
 		"suggestions": {
 			"largest": "Quais são os meus maiores arquivos?",
@@ -1020,8 +1016,8 @@
 			"rename": "Renomear “{{name}}” para “{{newName}}”",
 			"move_one": "Mover {{count}} item para {{destination}}",
 			"move_other": "Mover {{count}} itens para {{destination}}",
-			"trash_one": "Mandar {{count}} item para a lixeira",
-			"trash_other": "Mandar {{count}} itens para a lixeira",
+			"trash_one": "Mover {{count}} item para a lixeira",
+			"trash_other": "Mover {{count}} itens para a lixeira",
 			"confirm": "Confirmar",
 			"dismiss": "Descartar",
 			"running": "Aplicando…",
@@ -1061,9 +1057,7 @@
 		"deleteText": "A regra “{{words}}” deixa de organizar os arquivos novos. Os arquivos que ela já moveu ficam onde estão.",
 		"deleteConfirm": "Excluir regra",
 		"errors": {
-			"limit": "Você já tem o máximo de regras.",
-			"destination": "Escolha uma pasta que não seja Meus arquivos.",
-			"generic": "Não foi possível salvar a regra."
+			"destination": "Escolha uma pasta que não seja Meus arquivos."
 		},
 		"types": {
 			"any": "De qualquer tipo",
@@ -1190,10 +1184,11 @@
 			"done": "Enviado",
 			"doneAs": "Enviado como “{{name}}”",
 			"retry": "Tentar de novo",
+			"resume": "Continuar o envio",
 			"unavailableHeading": "Este link de envio não está disponível",
 			"unavailable": "Ele pode ter expirado, sido revogado ou já ter recebido todos os arquivos. Peça um novo link a quem te mandou.",
 			"errors": {
-				"password": "Senha incorreta. Corrija acima e tente de novo.",
+				"password": "Senha incorreta. Corrija e continue o envio: os arquivos esperam na fila.",
 				"gone": "O link deixou de aceitar arquivos.",
 				"type": "Este tipo de arquivo não é aceito, ou o conteúdo não corresponde à extensão.",
 				"size": "O arquivo está vazio ou passa de 100 MB.",
@@ -1273,5 +1268,40 @@
 		"imageWithoutText": "[imagem]",
 		"taskDone": "Feito",
 		"taskOpen": "A fazer"
+	},
+	"apiErrors": {
+		"bad_request": "O servidor não aceitou o pedido. Recarregue a página e tente de novo.",
+		"validation_failed": "Algum dado não é válido. Confira e tente de novo.",
+		"invalid_cursor": "A lista mudou enquanto carregava. Recarregue a página.",
+		"unauthorized": "Sua sessão terminou. Entre de novo para continuar.",
+		"forbidden": "Você não tem permissão para fazer isso.",
+		"not_found": "Este item não existe mais. Ele pode ter ido para a lixeira.",
+		"name_conflict": "Já existe um item com esse nome aqui.",
+		"invalid_move": "Uma pasta não pode ir para dentro dela mesma.",
+		"root_folder_immutable": "Meus arquivos não pode ser renomeado, movido nem ir para a lixeira.",
+		"item_limit_reached": "Esta conta chegou ao limite de {{limit, number}} itens.",
+		"restore_conflict": "Já existe um item com esse nome no lugar de onde ele veio.",
+		"share_link_limit_reached": "Este item chegou ao limite de links ativos. Revogue um para criar outro.",
+		"rule_limit_reached": "Você chegou ao limite de regras. Exclua uma para criar outra.",
+		"collection_limit_reached": "Você chegou ao limite de coleções. Exclua uma para criar outra.",
+		"collection_full": "Esta coleção chegou ao limite de itens.",
+		"notes_full": "Este item chegou ao limite de notas.",
+		"share_password_invalid": "Senha incorreta.",
+		"quota_exceeded": "O seu espaço acabou. Esvazie a lixeira ou exclua arquivos para liberar espaço.",
+		"file_type_not_allowed": "Este tipo de arquivo não é aceito.",
+		"upload_not_received": "O arquivo não chegou ao armazenamento. Envie de novo.",
+		"file_content_rejected": "O conteúdo do arquivo não bate com a extensão dele.",
+		"rate_limited": "Muitas tentativas seguidas. Espere um pouco e tente de novo.",
+		"assistant_unavailable": "O assistente não está disponível agora.",
+		"assistant_failed": "O assistente não conseguiu responder. Tente de novo.",
+		"nothing_to_read": "Ainda não há texto lido neste item.",
+		"ai_quota_reached": "Você usou todos os pedidos de IA de hoje. Amanhã eles voltam.",
+		"invalid_rewind_date": "Escolha um momento no passado, dentro do que a lixeira ainda guarda.",
+		"payload_too_large": "O arquivo passa do tamanho máximo aceito.",
+		"unsupported_media_type": "O servidor não aceitou o formato do pedido. Recarregue a página.",
+		"internal_error": "Algo deu errado do nosso lado. Tente de novo em instantes.",
+		"network_error": "Sem conexão com o servidor. Confira a internet e tente de novo.",
+		"invalid_response": "O servidor respondeu algo inesperado. Recarregue a página.",
+		"storage_rejected": "O armazenamento recusou o arquivo. Envie de novo."
 	}
 }

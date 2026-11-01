@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { MAX_COLLECTION_NAME_LENGTH, type CollectionDto, type NodeDto } from '@archeion/shared';
 
 import { addToCollection, createCollection, listCollections } from '@/api/collectionsApi';
+import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { useToast } from '@/components/toast/toastContext';
@@ -81,10 +82,8 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 		const created = await createCollection({ name: trimmed });
 
 		if (!created.ok) {
-			const messageKey = created.error === 'collection_limit_reached' ? 'collections.errors.limit' : 'folders.errors.generic';
-
 			setBusyId(null);
-			showToast({ tone: 'error', message: t(messageKey) });
+			showToast({ tone: 'error', message: describeApiError(created.error, t) });
 
 			return;
 		}

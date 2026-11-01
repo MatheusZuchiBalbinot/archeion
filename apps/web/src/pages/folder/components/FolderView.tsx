@@ -1,5 +1,5 @@
 import { FolderOpen, FolderX, ListFilter } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FolderDto, NodeDto, NodeLocation, SortField } from '@archeion/shared';
@@ -24,6 +24,7 @@ import ViewModeToggle from '@/components/layout/ViewModeToggle';
 import { useSignedInUser } from '@/components/session/signedInUser';
 import { useMarkOnLeave } from '@/components/spotlight/useMarkOnLeave';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
+import { useUploads } from '@/components/uploads/uploadsContext';
 import { useUploadEntries } from '@/components/uploads/useUploadEntries';
 import { isFiltered } from '@/domain/childrenFilter';
 import { nextOrder } from '@/domain/childrenOrder';
@@ -60,6 +61,8 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: listing.status === 'ready' ? listing.nodes : [] });
 	const title = describeTitle(path);
 	const uploadEntries = useUploadEntries();
+	const { enqueue } = useUploads();
+	const filePickerRef = useRef<HTMLInputElement>(null);
 	const fileDrop = useFileDrop((files) => uploadEntries(files, { folderId, folderName: title }));
 
 	const sorting: TableSorting = { order, onSort: handleSort };
@@ -93,7 +96,16 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 			return { icon: ListFilter, title: t('folders.filter.empty'), text: t('folders.filter.emptyHint'), action };
 		}
 
-		return { icon: FolderOpen, title: t('folders.empty'), text: t('folders.emptyHint') };
+		// Still inside the click, so the browser lets the hidden input open its picker.
+		const action = { label: t('uploads.choose'), onClick: () => filePickerRef.current?.click() };
+
+		return { icon: FolderOpen, title: t('folders.empty'), text: t('folders.emptyHint'), action };
+	}
+
+	function handleFilesPicked(event: ChangeEvent<HTMLInputElement>): void {
+		enqueue(Array.from(event.target.files ?? []), { folderId, folderName: title });
+		// Cleared so that choosing the same file again still fires a change.
+		event.target.value = '';
 	}
 
 	function openMoveDialog(nodes: ReadonlyArray<NodeDto>): void {
@@ -194,6 +206,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 				</div>
 			)}
 			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+			<input ref={filePickerRef} type="file" multiple hidden onChange={handleFilesPicked} />
 		</>
 	);
 }

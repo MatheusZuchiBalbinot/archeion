@@ -119,7 +119,7 @@ describe('FolderPage', () => {
 		await user.type(screen.getByLabelText(i18n.t('folders.nameDialog.nameLabel')), 'Contratos');
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitCreate') }));
 
-		expect(await screen.findByText(i18n.t('folders.errors.generic'))).toBeDefined();
+		expect(await screen.findByText(i18n.t('apiErrors.internal_error'))).toBeDefined();
 	});
 
 	it.each([

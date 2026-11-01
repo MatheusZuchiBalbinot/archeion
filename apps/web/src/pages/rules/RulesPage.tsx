@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { CreateRuleRequest, RuleDto } from '@archeion/shared';
 
+import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { createRule, deleteRule, listRules, setRuleEnabled } from '@/api/rulesApi';
@@ -40,7 +41,7 @@ export default function RulesPage(): ReactElement {
 		const result = await createRule(request);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t(result.error === 'rule_limit_reached' ? 'rules.errors.limit' : 'rules.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return false;
 		}
@@ -55,7 +56,7 @@ export default function RulesPage(): ReactElement {
 		const result = await setRuleEnabled(rule.id, !rule.isEnabled);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t('rules.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 		}
 
 		await refresh();
@@ -67,7 +68,7 @@ export default function RulesPage(): ReactElement {
 		setDeleting(null);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t('rules.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 		}
 
 		await refresh();

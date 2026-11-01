@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 
 import type { AssistantFolderRef, AssistantNodeRef, AssistantProposal } from '@archeion/shared';
 
+import { describeApiError } from '@/api/describeApiError';
 import { useAssistant } from '@/components/assistant/assistantContext';
 import { useProposalRunner } from '@/components/assistant/useProposalRunner';
-import { describeActionError, describeFieldError } from '@/components/drive/folderErrors';
+import { describeFieldError } from '@/components/drive/folderErrors';
 import NodeIcon from '@/components/drive/NodeIcon';
 import type { ProposalEntry } from '@/domain/assistantConversation';
 import { assertUnreachable } from '@/lib/assertUnreachable';
@@ -88,7 +89,7 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 				)}
 				{state.status === 'failed' && (
 					<>
-						<p className="proposal-state proposal-failed">{describeFieldError(state.error, t) ?? describeActionError(state.error, t)}</p>
+						<p className="proposal-state proposal-failed">{describeFieldError(state.error, t) ?? describeApiError(state.error, t)}</p>
 						<button type="button" className="button button-secondary" onClick={() => void confirm()}>
 							{t('assistant.retry')}
 						</button>

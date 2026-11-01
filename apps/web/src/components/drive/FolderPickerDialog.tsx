@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { FolderDto, LocatedNode, NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { describeApiError } from '@/api/describeApiError';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/Dialog';
@@ -15,7 +16,7 @@ import { isRootFolder } from '@/domain/folders';
 import { useFolderChildren } from '@/hooks/useFolderChildren';
 import { useFolderPath } from '@/hooks/useFolderPath';
 
-import { describeActionError, describeFieldError } from './folderErrors';
+import { describeFieldError } from './folderErrors';
 import { useFolderSearch, type FolderSearch } from './useFolderSearch';
 
 // The folder picked, with what the picker shows of it.
@@ -128,7 +129,7 @@ export default function FolderPickerDialog({
 		setPickState({ status: 'browsing', error: fieldError });
 
 		if (fieldError === null) {
-			showToast({ tone: 'error', message: describeActionError(result.error, t) });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 		}
 	}
 

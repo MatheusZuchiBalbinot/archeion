@@ -67,6 +67,44 @@ describe('UploadLinkPage', () => {
 		await expectNoAxeViolations();
 	});
 
+	it('stops at a wrong password, says so once at the field, and goes on once it is fixed', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const api = mockApi(
+			linkRoutes({
+				[`POST ${START_PATH}`]: (request) => {
+					const isRightPassword = publicUploadStartRequestSchema.parse(request.body).password === 'confete';
+
+					return isRightPassword ? okResponse(TICKET) : errorResponse(401, 'share_password_invalid');
+				},
+			}),
+		);
+
+		renderRoute(uploadLinkRoute(TOKEN));
+
+		const user = userEvent.setup();
+
+		await screen.findByRole('heading', { level: 1 });
+		await user.upload(fileInput(), [pdfNamed('recibo.pdf'), pdfNamed('nota.pdf')]);
+
+		const password = screen.getByLabelText(i18n.t('uploadLinks.public.passwordLabel'));
+
+		// Said once, at the field, and not again on every file.
+		expect(await screen.findAllByText(i18n.t('uploadLinks.public.errors.password'))).toHaveLength(1);
+		expect(password.getAttribute('aria-describedby')).toBe(screen.getByText(i18n.t('uploadLinks.public.errors.password')).id);
+		expect(password.getAttribute('aria-invalid')).toBe('true');
+		expect(document.activeElement).toBe(password);
+		// The second file never left: the line waits for the password.
+		expect(api.requests.filter((request) => request.path === START_PATH)).toHaveLength(1);
+
+		await user.type(password, 'confete');
+		await user.click(screen.getByRole('button', { name: i18n.t('uploadLinks.public.resume') }));
+
+		expect(await screen.findAllByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).toHaveLength(2);
+		expect(api.requests.filter((request) => request.path === START_PATH)).toHaveLength(3);
+		expect(password.getAttribute('aria-invalid')).toBe('false');
+	});
+
 	it('says what went wrong with a file, and sends it again on request', async () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 
@@ -76,7 +114,7 @@ describe('UploadLinkPage', () => {
 				[`POST ${START_PATH}`]: () => {
 					attempts += 1;
 
-					return attempts === 1 ? errorResponse(401, 'share_password_invalid') : okResponse(TICKET);
+					return attempts === 1 ? errorResponse(429, 'rate_limited') : okResponse(TICKET);
 				},
 			}),
 		);
@@ -88,9 +126,8 @@ describe('UploadLinkPage', () => {
 		await screen.findByRole('heading', { level: 1 });
 		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
 
-		expect(await screen.findByText(i18n.t('uploadLinks.public.errors.password'))).toBeDefined();
+		expect(await screen.findByText(i18n.t('uploadLinks.public.errors.generic'))).toBeDefined();
 
-		await user.type(screen.getByLabelText(i18n.t('uploadLinks.public.passwordLabel')), 'confete');
 		await user.click(screen.getByRole('button', { name: i18n.t('uploadLinks.public.retry') }));
 
 		expect(await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).toBeDefined();

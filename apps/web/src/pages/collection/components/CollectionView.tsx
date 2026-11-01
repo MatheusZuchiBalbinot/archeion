@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router';
 import type { CollectionDto } from '@archeion/shared';
 
 import { deleteCollection, listCollectionItems, listCollections } from '@/api/collectionsApi';
+import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { ROUTES } from '@/app/routes';
 import AlbumShareDialog from '@/components/drive/AlbumShareDialog';
@@ -47,7 +48,7 @@ export default function CollectionView({ collectionId }: CollectionViewProps): R
 		const result = await deleteCollection(target.id);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t('folders.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return;
 		}

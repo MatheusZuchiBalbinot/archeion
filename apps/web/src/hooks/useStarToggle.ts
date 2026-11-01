@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { NodeDto } from '@archeion/shared';
 
+import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { setStarred } from '@/api/viewsApi';
 import { useToast } from '@/components/toast/toastContext';
@@ -20,7 +21,7 @@ export function useStarToggle(): (node: NodeDto) => void {
 		const result = await setStarred(node.id, !node.isStarred);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t('folders.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return;
 		}

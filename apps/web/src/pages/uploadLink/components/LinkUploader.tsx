@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, FileUp, LoaderCircle, LockKeyhole } from 'lucide-react';
-import { useId, useRef, useState, type ChangeEvent, type DragEvent, type ReactElement } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { PublicUploadLink } from '@archeion/shared';
@@ -23,7 +23,6 @@ const DROP_ICON_SIZE = 28;
 const PERCENT = 100;
 
 type FailureKey =
-	| 'uploadLinks.public.errors.password'
 	| 'uploadLinks.public.errors.gone'
 	| 'uploadLinks.public.errors.type'
 	| 'uploadLinks.public.errors.size'
@@ -32,16 +31,33 @@ type FailureKey =
 
 /**
  * Where the files go in: the password when the link asks one, a place to drop files or a button to
- * pick them (the button is always there, WCAG 2.5.7), and each file with how it is going.
+ * pick them (the button is always there, WCAG 2.5.7), and each file with how it is going. A wrong
+ * password is said once, at the field, which takes the focus; the files wait in line meanwhile.
  */
 export default function LinkUploader({ token, link }: LinkUploaderProps): ReactElement {
 	const { t } = useTranslation();
 	const passwordId = useId();
+	const passwordErrorId = useId();
+	const passwordRef = useRef<HTMLInputElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [password, setPassword] = useState('');
 	const [isDragging, setIsDragging] = useState(false);
 	const uploader = useLinkUploader(token, password);
 	const sent = uploader.items.filter((item) => item.state.status === 'done').length;
+	const { isPasswordRejected } = uploader;
+
+	useEffect(() => {
+		if (!isPasswordRejected) {
+			return;
+		}
+
+		passwordRef.current?.focus();
+	}, [isPasswordRejected]);
+
+	function handleResume(event: FormEvent<HTMLFormElement>): void {
+		event.preventDefault();
+		uploader.resume();
+	}
 
 	function handlePick(event: ChangeEvent<HTMLInputElement>): void {
 		uploader.add(Array.from(event.target.files ?? []));
@@ -67,13 +83,32 @@ export default function LinkUploader({ token, link }: LinkUploaderProps): ReactE
 	return (
 		<section className="link-uploader">
 			{link.requiresPassword && (
-				<div className="field">
+				<form className="field link-password" onSubmit={handleResume}>
 					<label htmlFor={passwordId}>
 						<LockKeyhole size={ICON_SIZE} aria-hidden="true" />
 						{t('uploadLinks.public.passwordLabel')}
 					</label>
-					<input id={passwordId} type="password" autoComplete="off" value={password} onChange={(event) => setPassword(event.target.value)} />
-				</div>
+					<input
+						ref={passwordRef}
+						id={passwordId}
+						type="password"
+						autoComplete="current-password"
+						value={password}
+						aria-invalid={isPasswordRejected}
+						aria-describedby={isPasswordRejected ? passwordErrorId : undefined}
+						onChange={(event) => setPassword(event.target.value)}
+					/>
+					{isPasswordRejected && (
+						<>
+							<p id={passwordErrorId} className="error-text" role="alert">
+								{t('uploadLinks.public.errors.password')}
+							</p>
+							<button type="submit" className="button">
+								{t('uploadLinks.public.resume')}
+							</button>
+						</>
+					)}
+				</form>
 			)}
 			<div
 				className="link-drop"
@@ -144,8 +179,6 @@ function SendRow({ item, onRetry }: SendRowProps): ReactElement {
 // What the sender can do about it, in words.
 function failureKeyOf(error: ApiErrorCode): FailureKey {
 	switch (error) {
-		case 'share_password_invalid':
-			return 'uploadLinks.public.errors.password';
 		case 'not_found':
 			return 'uploadLinks.public.errors.gone';
 		case 'file_type_not_allowed':

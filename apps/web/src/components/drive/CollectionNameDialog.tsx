@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MAX_COLLECTION_DESCRIPTION_LENGTH, MAX_COLLECTION_NAME_LENGTH, type CollectionDto } from '@archeion/shared';
 
 import { createCollection, updateCollection } from '@/api/collectionsApi';
+import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
@@ -55,9 +56,7 @@ export default function CollectionNameDialog({ mode, onDone, onClose }: Collecti
 		setIsSaving(false);
 
 		if (!result.ok) {
-			const errorKey = result.error === 'collection_limit_reached' ? 'collections.errors.limit' : 'folders.errors.generic';
-
-			setError(t(errorKey));
+			setError(describeApiError(result.error, t));
 
 			return;
 		}

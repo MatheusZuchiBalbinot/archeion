@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
+import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { deleteFromTrash, emptyTrash } from '@/api/trashApi';
 import LoadingRows from '@/components/drive/LoadingRows';
@@ -74,7 +75,7 @@ export default function TrashPage(): ReactElement {
 		setConfirming(null);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t('folders.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return;
 		}
@@ -89,7 +90,7 @@ export default function TrashPage(): ReactElement {
 		setConfirming(null);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t('folders.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return;
 		}

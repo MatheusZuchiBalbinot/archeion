@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { MAX_NOTE_LENGTH, type NoteDto } from '@archeion/shared';
 
+import { describeApiError } from '@/api/describeApiError';
 import { addNote, deleteNote, listNotes } from '@/api/notesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
@@ -56,7 +57,7 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 		setIsSaving(false);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t(result.error === 'notes_full' ? 'details.notes.full' : 'folders.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return;
 		}
@@ -71,7 +72,7 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 		setDeleting(null);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t('folders.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return;
 		}

@@ -189,7 +189,7 @@
 			"link_opened": "Opened by someone through its link",
 			"unshared": "Share link revoked",
 			"received": "Received through an upload link as “{{name}}”",
-			"trashed": "Sent to the trash",
+			"trashed": "Moved to the trash",
 			"rewound": "Taken back to {{when, datetime}}",
 			"rewoundSomewhen": "Taken back in time"
 		},
@@ -200,7 +200,7 @@
 			"restore": "Restore the version from {{date}}",
 			"delete": "Delete the version from {{date}}",
 			"confirmTitle": "Delete this version?",
-			"confirmText": "The version of “{{name}}” from {{date}} will be deleted for good.",
+			"confirmText": "The version of “{{name}}” from {{date}} will be deleted forever.",
 			"confirm": "Delete version",
 			"restored": "Version from {{date}} restored in “{{name}}”. The previous content is kept among the versions.",
 			"deleted": "Version deleted.",
@@ -242,8 +242,7 @@
 			"add": "Add note",
 			"delete": "Delete note",
 			"deleteTitle": "Delete this note?",
-			"deleteConfirm": "Delete note",
-			"full": "This item already has as many notes as it may."
+			"deleteConfirm": "Delete note"
 		}
 	},
 	"states": {
@@ -490,7 +489,7 @@
 		"breadcrumbLabel": "Folder path",
 		"newFolder": "New folder",
 		"empty": "This folder is empty.",
-		"emptyHint": "Drag files here or use “New”.",
+		"emptyHint": "Drag files here, paste them with Ctrl+V, or use the button below.",
 		"loading": "Loading…",
 		"loadFailed": "This folder could not be loaded.",
 		"loadMore": "Load more",
@@ -540,8 +539,6 @@
 			"nameConflict": "An item with this name already exists here.",
 			"invalidMove": "A folder cannot go inside itself.",
 			"fileTypeNotAllowed": "Keep an extension of the same file type, such as .jpg and .jpeg.",
-			"itemLimitReached": "This account has reached its limit of {{limit, number}} items.",
-			"generic": "Something went wrong. Try again.",
 			"downloadFailed": "Could not download “{{name}}”. Try again."
 		},
 		"toasts": {
@@ -643,9 +640,9 @@
 		"restore": "Restore",
 		"restoreLabel": "Restore {{name}}",
 		"empty": {
-			"open": "Empty trash",
+			"open": "Empty the trash",
 			"title": "Empty the trash?",
-			"confirm": "Empty for good",
+			"confirm": "Empty the trash",
 			"warning_one": "The item in the trash, with everything inside it, will be deleted for good. This cannot be undone.",
 			"warning_other": "The {{count}} items in the trash, with everything inside them, will be deleted for good. This cannot be undone."
 		},
@@ -681,7 +678,7 @@
 			"deleted_one": "{{count}} item deleted forever.",
 			"deleted_other": "{{count}} items deleted forever."
 		},
-		"isEmptyHint": "What you send to the trash stays here for {{days}} days before it goes.",
+		"isEmptyHint": "What you move to the trash stays here for {{days}} days before it goes.",
 		"originGone": "Folder in the trash",
 		"noMatch": "Nothing in the trash with “{{text}}” in its name."
 	},
@@ -751,7 +748,7 @@
 	"rewind": {
 		"action": "Go back in time",
 		"title": "Take “{{name}}” back in time",
-		"lead": "This folder and everything in it go back to how they were at the moment you pick: the content of the files, what was deleted since and what was made since.",
+		"lead": "This folder and everything in it go back to how they were at the moment you pick: the content of the files, what went to the trash since and what was made since.",
 		"momentLabel": "Back to",
 		"preview": "See what changes",
 		"apply": "Go back in time",
@@ -896,8 +893,7 @@
 			"edited": "Collection “{{name}}” saved."
 		},
 		"errors": {
-			"emptyName": "Give the collection a name.",
-			"limit": "You already have as many collections as you may. Delete one to make another."
+			"emptyName": "Give the collection a name."
 		},
 		"moveUp": "Move up",
 		"moveDown": "Move down",
@@ -1020,8 +1016,8 @@
 			"rename": "Rename “{{name}}” to “{{newName}}”",
 			"move_one": "Move {{count}} item to {{destination}}",
 			"move_other": "Move {{count}} items to {{destination}}",
-			"trash_one": "Send {{count}} item to the trash",
-			"trash_other": "Send {{count}} items to the trash",
+			"trash_one": "Move {{count}} item to the trash",
+			"trash_other": "Move {{count}} items to the trash",
 			"confirm": "Confirm",
 			"dismiss": "Dismiss",
 			"running": "Applying…",
@@ -1061,9 +1057,7 @@
 		"deleteText": "The rule “{{words}}” stops sorting new files. The files it already moved stay where they are.",
 		"deleteConfirm": "Delete rule",
 		"errors": {
-			"limit": "You already have as many rules as you may.",
-			"destination": "Choose a folder other than My files.",
-			"generic": "The rule could not be saved."
+			"destination": "Choose a folder other than My files."
 		},
 		"types": {
 			"any": "Of any kind",
@@ -1190,10 +1184,11 @@
 			"done": "Sent",
 			"doneAs": "Sent as “{{name}}”",
 			"retry": "Try again",
+			"resume": "Continue sending",
 			"unavailableHeading": "This upload link is not available",
 			"unavailable": "It may have expired, been revoked or already received all its files. Ask whoever sent it for a new one.",
 			"errors": {
-				"password": "Wrong password. Fix it above and try again.",
+				"password": "Wrong password. Fix it and go on sending: the files wait in line.",
 				"gone": "The link no longer takes files.",
 				"type": "This file type is not accepted, or the content does not match its extension.",
 				"size": "The file is empty or larger than 100 MB.",
@@ -1273,5 +1268,40 @@
 		"imageWithoutText": "[image]",
 		"taskDone": "Done",
 		"taskOpen": "To do"
+	},
+	"apiErrors": {
+		"bad_request": "The server did not accept the request. Reload the page and try again.",
+		"validation_failed": "Something in it is not valid. Check it and try again.",
+		"invalid_cursor": "The list changed while it loaded. Reload the page.",
+		"unauthorized": "Your session ended. Sign in again to go on.",
+		"forbidden": "You are not allowed to do that.",
+		"not_found": "This item no longer exists. It may have gone to the trash.",
+		"name_conflict": "There is already an item with this name here.",
+		"invalid_move": "A folder cannot go inside itself.",
+		"root_folder_immutable": "My files cannot be renamed, moved or go to the trash.",
+		"item_limit_reached": "This account has reached its limit of {{limit, number}} items.",
+		"restore_conflict": "There is already an item with this name where it came from.",
+		"share_link_limit_reached": "This item has as many active links as it may. Revoke one to make another.",
+		"rule_limit_reached": "You have as many rules as you may. Delete one to make another.",
+		"collection_limit_reached": "You have as many collections as you may. Delete one to make another.",
+		"collection_full": "This collection holds as many items as it may.",
+		"notes_full": "This item has as many notes as it may.",
+		"share_password_invalid": "Wrong password.",
+		"quota_exceeded": "Your space is full. Empty the trash or delete files to free some.",
+		"file_type_not_allowed": "This type of file is not accepted.",
+		"upload_not_received": "The file did not reach the storage. Send it again.",
+		"file_content_rejected": "The file’s content does not match its extension.",
+		"rate_limited": "Too many tries in a row. Wait a little and try again.",
+		"assistant_unavailable": "The assistant is not available right now.",
+		"assistant_failed": "The assistant could not answer. Try again.",
+		"nothing_to_read": "No text has been read from this item yet.",
+		"ai_quota_reached": "You used all of today’s AI requests. They come back tomorrow.",
+		"invalid_rewind_date": "Pick a moment in the past, within what the trash still keeps.",
+		"payload_too_large": "The file is larger than the largest accepted.",
+		"unsupported_media_type": "The server did not accept the request’s format. Reload the page.",
+		"internal_error": "Something went wrong on our side. Try again in a moment.",
+		"network_error": "Could not reach the server. Check your connection and try again.",
+		"invalid_response": "The server answered something unexpected. Reload the page.",
+		"storage_rejected": "The storage refused the file. Send it again."
 	}
 }

@@ -293,6 +293,6 @@ describe('moving to the trash from a folder', () => {
 
 		await pickRowAction(user, 'Trabalho', i18n.t('folders.trash'));
 
-		expect(await screen.findByText(i18n.t('folders.errors.generic'))).toBeDefined();
+		expect(await screen.findByText(i18n.t('apiErrors.internal_error'))).toBeDefined();
 	});
 });

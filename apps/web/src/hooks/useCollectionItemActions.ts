@@ -5,6 +5,7 @@ import type { CollectionMoveRequest, NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { moveInCollection, removeFromCollection, setCollectionCover } from '@/api/collectionsApi';
+import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
 
@@ -42,7 +43,7 @@ export function useCollectionItemActions(collection: CollectionRef | null): Coll
 	// The collection's list sits under the folders' key, and so does each one's items.
 	async function settle(result: ApiResult<unknown>, success: string | null): Promise<void> {
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t('folders.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return;
 		}

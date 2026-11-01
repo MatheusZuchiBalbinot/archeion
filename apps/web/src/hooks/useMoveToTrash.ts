@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { NodeDto } from '@archeion/shared';
 
+import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { moveToTrash } from '@/api/trashApi';
 import { useToast } from '@/components/toast/toastContext';
@@ -23,7 +24,7 @@ export function useMoveToTrash(): (node: NodeDto) => void {
 		const result = await moveToTrash(node.id);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t('folders.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return;
 		}

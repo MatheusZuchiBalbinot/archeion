@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { FolderColor, FolderDto, NodeDto, NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { describeApiError } from '@/api/describeApiError';
 import { setFolderColor } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import FilePreview from '@/components/preview/FilePreview';
@@ -88,7 +89,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		const result = await setFolderColor(folder.id, color);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: t('folders.errors.generic') });
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return;
 		}

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { CreateShareLinkRequest, FileDto, ShareLinkDto } from '@archeion/shared';
 
+import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { createShareLink, listShareLinks, revokeShareLink } from '@/api/sharesApi';
@@ -71,7 +72,7 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 		const result = await createShareLink(file.id, request);
 
 		if (!result.ok) {
-			const message = result.error === 'share_link_limit_reached' ? t('shares.errors.limitReached') : t('folders.errors.generic');
+			const message = result.error === 'share_link_limit_reached' ? t('shares.errors.limitReached') : describeApiError(result.error, t);
 
 			showToast({ tone: 'error', message });
 
@@ -96,7 +97,7 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 		const result = await revokeShareLink(link.id);
 
 		setRevoking(null);
-		showToast(result.ok ? { tone: 'success', message: t('shares.toasts.revoked') } : { tone: 'error', message: t('folders.errors.generic') });
+		showToast(result.ok ? { tone: 'success', message: t('shares.toasts.revoked') } : { tone: 'error', message: describeApiError(result.error, t) });
 		await refreshLinks();
 	}
 
