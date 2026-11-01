@@ -222,6 +222,29 @@ describe('trash', () => {
 		});
 	});
 
+	describe('finding', () => {
+		it('finds by part of the name, and says where each item goes back to', async () => {
+			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
+			const rent = await actions.uploadFile(ana, home.id, 'aluguel.pdf', SAMPLE_FILES.pdf);
+			const notes = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text);
+
+			await trashNode(ana, rent.id);
+			await trashNode(ana, notes.id);
+
+			const found = await listTrash(ana, `?q=${encodeURIComponent('ALUG')}`);
+
+			expect(found.items.map((entry) => entry.node.name)).toEqual(['aluguel.pdf']);
+			expect(found.items[0]?.origin).toEqual({ id: home.id, name: 'Casa', isRoot: false });
+
+			// Its folder in the trash too: there is nowhere to show.
+			await trashNode(ana, home.id);
+
+			const rentEntry = (await listTrash(ana)).items.find((entry) => entry.node.name === 'aluguel.pdf');
+
+			expect(rentEntry?.origin).toBeNull();
+		});
+	});
+
 	describe('emptying', () => {
 		it('deletes the trashed rows and objects for good and gives back the slots and the bytes', async () => {
 			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');

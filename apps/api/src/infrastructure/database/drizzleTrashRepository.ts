@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { and, desc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
 import { trashBatchIdSchema, type NodeId, type TrashBatchId, type UserId } from '@archeion/shared';
 
 import type {
 	EmptiedTrash,
+	ListedTrashBatch,
 	ListTrashQuery,
 	NameHolder,
 	RestoreTarget,
@@ -13,11 +15,13 @@ import type {
 	TrashRepository,
 	TrashTransaction,
 } from '../../application/trash/trashRepository';
+import type { NodeLocation } from '../../application/views/nodeViews';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { isVisible, nodeColumns, translateNameConflict } from './drizzleNodeRepository';
 import { dropVersionsOf } from './fileVersionRows';
+import { nameContains } from './nodeFilters';
 import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
 import { nodes, objectDeletions, shareLinks, trashBatches, users } from './schema';
 
@@ -31,6 +35,8 @@ type TrashedRow = {
 	readonly storageKey: string | null;
 };
 
+// The folder a trashed item was in.
+const origin = alias(nodes, 'origin');
 const batchColumns = { batchId: trashBatches.id, trashedAt: trashBatches.trashedAt, ...nodeColumns };
 const countRowSchema = z.object({ removed: z.coerce.number() });
 
@@ -52,19 +58,21 @@ export function createTrashRepository(database: Database): TrashRepository {
 		return rows.map((row) => toUserId(row.ownerId));
 	}
 
-	async function listBatches(query: ListTrashQuery): Promise<ReadonlyArray<TrashBatch>> {
+	async function listBatches(query: ListTrashQuery): Promise<ReadonlyArray<ListedTrashBatch>> {
 		const after = query.after;
 		const isBeforeCursor =
 			after === null ? undefined : sql`(${trashBatches.trashedAt}, ${trashBatches.id}) < (${after.trashedAt}, ${after.id}::uuid)`;
+		const isNamed = query.text === null ? undefined : nameContains(query.text);
 		const rows = await database
-			.select(batchColumns)
+			.select({ ...batchColumns, originId: origin.id, originName: origin.name, originParentId: origin.parentId })
 			.from(trashBatches)
 			.innerJoin(nodes, eq(nodes.id, trashBatches.rootNodeId))
-			.where(and(eq(trashBatches.ownerId, query.ownerId), isBeforeCursor))
+			.leftJoin(origin, and(eq(origin.id, nodes.parentId), isNull(origin.deletedAt)))
+			.where(and(eq(trashBatches.ownerId, query.ownerId), isBeforeCursor, isNamed))
 			.orderBy(desc(trashBatches.trashedAt), desc(trashBatches.id))
 			.limit(query.limit);
 
-		return rows.map(toTrashBatch);
+		return rows.map((row) => ({ ...toTrashBatch(row), origin: originOf(row) }));
 	}
 }
 
@@ -293,6 +301,18 @@ function publishedKeyOf(row: TrashedRow): ReadonlyArray<string> {
 
 function sumSizes(rows: ReadonlyArray<TrashedRow>, status: 'pending' | 'ready'): number {
 	return rows.reduce((total, row) => total + (row.status === status ? (row.sizeBytes ?? 0) : 0), 0);
+}
+
+function originOf(row: {
+	readonly originId: string | null;
+	readonly originName: string | null;
+	readonly originParentId: string | null;
+}): NodeLocation | null {
+	if (row.originId === null || row.originName === null) {
+		return null;
+	}
+
+	return { id: toNodeId(row.originId), name: row.originName, isRoot: row.originParentId === null };
 }
 
 function toTrashBatch(row: NodeRow & { readonly batchId: string; readonly trashedAt: Date }): TrashBatch {

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
+import LocationLink from '@/components/drive/LocationLink';
 import NodeIcon from '@/components/drive/NodeIcon';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
@@ -41,6 +42,9 @@ export default function TrashList({ entries, selected, onToggle, onRestore }: Tr
 			<thead>
 				<tr>
 					<th scope="col">{t('folders.columns.name')}</th>
+					<th scope="col" className="column-location">
+						{t('trash.columns.origin')}
+					</th>
 					<th scope="col" className="column-numeric">
 						{t('folders.columns.size')}
 					</th>
@@ -98,6 +102,9 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 					</span>
 				</label>
 			</th>
+			<td className="column-location">
+				{entry.origin === null ? <span className="muted">{t('trash.originGone')}</span> : <LocationLink location={entry.origin} />}
+			</td>
 			<td className="column-numeric">{size ?? <span aria-hidden="true">—</span>}</td>
 			<td className="column-numeric">
 				<time dateTime={entry.trashedAt} title={fullDateFormat.format(trashedDate)}>

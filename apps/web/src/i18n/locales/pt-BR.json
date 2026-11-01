@@ -636,7 +636,8 @@
 		},
 		"columns": {
 			"trashedAt": "Enviado à lixeira",
-			"deletesOn": "Apaga em"
+			"deletesOn": "Apaga em",
+			"origin": "Estava em"
 		},
 		"restore": "Restaurar",
 		"restoreLabel": "Restaurar {{name}}",
@@ -679,7 +680,9 @@
 			"deleted_one": "{{count}} item apagado de vez.",
 			"deleted_other": "{{count}} itens apagados de vez."
 		},
-		"isEmptyHint": "O que você mandar para a lixeira fica aqui por {{days}} dias antes de sumir."
+		"isEmptyHint": "O que você mandar para a lixeira fica aqui por {{days}} dias antes de sumir.",
+		"originGone": "Pasta na lixeira",
+		"noMatch": "Nada na lixeira com “{{text}}” no nome."
 	},
 	"storage": {
 		"label": "Espaço usado",

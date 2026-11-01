@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
+import { SearchX, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -13,10 +13,12 @@ import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import RestoreConflictDialog from './components/RestoreConflictDialog';
 import TrashBulkBar from './components/TrashBulkBar';
+import TrashFilterBar from './components/TrashFilterBar';
 import TrashList from './components/TrashList';
 import { useRestore } from './hooks/useRestore';
 import { useTrashListing } from './hooks/useTrashListing';
@@ -25,12 +27,16 @@ import { useTrashListing } from './hooks/useTrashListing';
 type Confirming = { readonly type: 'empty' } | { readonly type: 'delete'; readonly entries: ReadonlyArray<TrashEntry> };
 
 const ACTION_ICON_SIZE = 16;
+const TYPING_DELAY_MS = 300;
 
 export default function TrashPage(): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const queryClient = useQueryClient();
-	const listing = useTrashListing();
+	const [filterText, setFilterText] = useState('');
+	const settledText = useDebouncedValue(filterText.trim(), TYPING_DELAY_MS);
+	const listing = useTrashListing(settledText === '' ? null : settledText);
+	const isFiltering = settledText !== '';
 	const restoring = useRestore();
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [confirming, setConfirming] = useState<Confirming | null>(null);
@@ -123,6 +129,7 @@ export default function TrashPage(): ReactElement {
 			{selectedIds.length > 0 && (
 				<TrashBulkBar count={selectedIds.length} onRestore={() => restore(selectedIds)} onDelete={askToDeleteSelected} onClear={clearSelection} />
 			)}
+			{(entries.length > 0 || isFiltering) && <TrashFilterBar text={filterText} onChange={setFilterText} />}
 			<div className="card">
 				{listing.status === 'loading' && <LoadingRows />}
 				{listing.status === 'failed' && (
@@ -133,8 +140,11 @@ export default function TrashPage(): ReactElement {
 						action={{ label: t('session.retry'), onClick: listing.retry }}
 					/>
 				)}
-				{listing.status === 'ready' && entries.length === 0 && (
+				{listing.status === 'ready' && entries.length === 0 && !isFiltering && (
 					<StateMessage icon={Trash2} title={t('trash.isEmpty')} text={t('trash.isEmptyHint', { days: TRASH_RETENTION_DAYS })} />
+				)}
+				{listing.status === 'ready' && entries.length === 0 && isFiltering && (
+					<StateMessage icon={SearchX} title={t('trash.noMatch', { text: settledText })} text={t('search.emptyHint')} />
 				)}
 				{entries.length > 0 && <TrashList entries={entries} selected={selected} onToggle={toggle} onRestore={(entry) => restore([entry.batchId])} />}
 				{listing.status === 'ready' && listing.hasMore && (

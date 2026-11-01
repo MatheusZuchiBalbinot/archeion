@@ -28,8 +28,9 @@ export function moveToTrash(nodeId: string): Promise<ApiResult<z.infer<typeof tr
 	return requestJson({ method: 'POST', path, schema: trashedNodeResponseSchema });
 }
 
-export function listTrash(cursor: string | null): Promise<ApiResult<TrashPage>> {
-	const query = cursor === null ? undefined : { cursor };
+// Part of the name filters the trash on the server, so every page holds to it.
+export function listTrash(cursor: string | null, text: string | null): Promise<ApiResult<TrashPage>> {
+	const query = { ...(cursor === null ? {} : { cursor }), ...(text === null ? {} : { q: text }) };
 
 	return getJson(API_PATHS.trash, trashPageSchema, query);
 }

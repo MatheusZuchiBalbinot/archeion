@@ -1,12 +1,18 @@
 import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder } from '../../domain/nodes/node';
+import type { NodeLocation } from '../views/nodeViews';
 
 export type TrashBatch = {
 	readonly id: TrashBatchId;
 	// The item the person trashed, as it was: its parent may be gone since.
 	readonly root: DriveNode;
 	readonly trashedAt: Date;
+};
+
+// As the trash lists it: with the folder it goes back to, when that folder is still in the drive.
+export type ListedTrashBatch = TrashBatch & {
+	readonly origin: NodeLocation | null;
 };
 
 export type TrashCursor = {
@@ -16,6 +22,8 @@ export type TrashCursor = {
 
 export type ListTrashQuery = {
 	readonly ownerId: UserId;
+	// Part of the name of what was trashed, or null for all.
+	readonly text: string | null;
 	readonly after: TrashCursor | null;
 	readonly limit: number;
 };
@@ -40,7 +48,7 @@ export interface TrashRepository {
 	// Runs `work` holding the owner's lock, like every move: trash, restore and empty never
 	// interleave with each other, with moves, or with a creation in the folders involved.
 	runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T>;
-	listBatches(query: ListTrashQuery): Promise<ReadonlyArray<TrashBatch>>;
+	listBatches(query: ListTrashQuery): Promise<ReadonlyArray<ListedTrashBatch>>;
 	// Whoever has something in the trash since before `cutoff`, for the daily clean-up.
 	listOwnersWithBatchesBefore(cutoff: Date): Promise<ReadonlyArray<UserId>>;
 }

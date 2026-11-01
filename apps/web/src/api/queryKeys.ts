@@ -18,6 +18,7 @@ export const QUERY_KEYS = {
 	me: ['me'],
 	folders: ['folders'],
 	trash: ['trash'],
+	trashList: (text: string | null) => ['trash', text] as const,
 	// Under `folders`: whatever changes the drive refreshes it as well.
 	usage: ['folders', 'usage'],
 	// The views across folders are under `folders` too, for the same reason.

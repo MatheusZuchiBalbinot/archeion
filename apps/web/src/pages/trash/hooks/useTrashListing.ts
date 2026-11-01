@@ -11,9 +11,20 @@ export type TrashListing =
 	| { status: 'failed'; retry: () => void }
 	| { status: 'ready'; entries: ReadonlyArray<TrashEntry>; hasMore: boolean; isLoadingMore: boolean; loadMore: () => void };
 
-export function useTrashListing(): TrashListing {
+// `text`, part of a name, narrows the trash on the server; null lists it all.
+export function useTrashListing(text: string | null): TrashListing {
 	const initialPageParam: string | null = null;
-	const options = infiniteQueryOptions({ queryKey: QUERY_KEYS.trash, queryFn: fetchPage, initialPageParam, getNextPageParam: readNextCursor });
+
+	function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<TrashPage>> {
+		return listTrash(pageParam, text);
+	}
+
+	const options = infiniteQueryOptions({
+		queryKey: QUERY_KEYS.trashList(text),
+		queryFn: fetchPage,
+		initialPageParam,
+		getNextPageParam: readNextCursor,
+	});
 	const query = useInfiniteQuery(options);
 
 	if (query.data === undefined) {
@@ -35,10 +46,6 @@ export function useTrashListing(): TrashListing {
 		isLoadingMore: query.isFetchingNextPage,
 		loadMore: () => void query.fetchNextPage(),
 	};
-}
-
-function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<TrashPage>> {
-	return listTrash(pageParam);
 }
 
 function readNextCursor(lastPage: ApiResult<TrashPage>): string | undefined {

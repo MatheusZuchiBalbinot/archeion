@@ -6,11 +6,11 @@ import {
 	deleteFromTrashRequestSchema,
 	emptyTrashResponseSchema,
 	nodeParamsSchema,
-	pageQuerySchema,
 	restoreRequestSchema,
 	restoreResponseSchema,
 	trashedNodeResponseSchema,
 	trashPageSchema,
+	trashQuerySchema,
 	type TrashPage,
 } from '@archeion/shared';
 
@@ -31,7 +31,7 @@ export type TrashRoutesOptions = {
 };
 
 type TrashNodeRoute = { Params: z.output<typeof nodeParamsSchema> };
-type ListTrashRoute = { Querystring: z.output<typeof pageQuerySchema> };
+type ListTrashRoute = { Querystring: z.output<typeof trashQuerySchema> };
 type RestoreRoute = { Body: z.output<typeof restoreRequestSchema> };
 type DeleteRoute = { Body: z.output<typeof deleteFromTrashRequestSchema> };
 
@@ -40,7 +40,7 @@ type DeleteRoute = { Body: z.output<typeof deleteFromTrashRequestSchema> };
  */
 export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOptions): Promise<void> {
 	app.post<TrashNodeRoute>(API_PATHS.nodeTrash, { schema: { params: nodeParamsSchema, response: { 200: trashedNodeResponseSchema } } }, handleTrash);
-	app.get<ListTrashRoute>(API_PATHS.trash, { schema: { querystring: pageQuerySchema, response: { 200: trashPageSchema } } }, handleList);
+	app.get<ListTrashRoute>(API_PATHS.trash, { schema: { querystring: trashQuerySchema, response: { 200: trashPageSchema } } }, handleList);
 	app.post<RestoreRoute>(API_PATHS.trashRestore, { schema: { body: restoreRequestSchema, response: { 200: restoreResponseSchema } } }, handleRestore);
 	app.post(API_PATHS.trashEmpty, { schema: { response: { 200: emptyTrashResponseSchema } } }, handleEmpty);
 	app.post<DeleteRoute>(
@@ -58,8 +58,13 @@ export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOpti
 
 	async function handleList(request: FastifyRequest<ListTrashRoute>): Promise<TrashPage> {
 		const { id: ownerId } = getCurrentUser(request);
-		const listing = await options.listTrash({ ownerId, cursor: request.query.cursor, limit: request.query.limit });
-		const items = listing.items.map((batch) => ({ batchId: batch.id, node: toNodeDto(batch.root), trashedAt: batch.trashedAt.toISOString() }));
+		const listing = await options.listTrash({ ownerId, text: request.query.q ?? null, cursor: request.query.cursor, limit: request.query.limit });
+		const items = listing.items.map((batch) => ({
+			batchId: batch.id,
+			node: toNodeDto(batch.root),
+			trashedAt: batch.trashedAt.toISOString(),
+			origin: batch.origin,
+		}));
 
 		return { items, nextCursor: listing.nextCursor };
 	}

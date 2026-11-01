@@ -636,7 +636,8 @@
 		},
 		"columns": {
 			"trashedAt": "Trashed",
-			"deletesOn": "Deletes on"
+			"deletesOn": "Deletes on",
+			"origin": "Was in"
 		},
 		"restore": "Restore",
 		"restoreLabel": "Restore {{name}}",
@@ -679,7 +680,9 @@
 			"deleted_one": "{{count}} item deleted forever.",
 			"deleted_other": "{{count}} items deleted forever."
 		},
-		"isEmptyHint": "What you send to the trash stays here for {{days}} days before it goes."
+		"isEmptyHint": "What you send to the trash stays here for {{days}} days before it goes.",
+		"originGone": "Folder in the trash",
+		"noMatch": "Nothing in the trash with “{{text}}” in its name."
 	},
 	"storage": {
 		"label": "Storage used",

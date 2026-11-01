@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
 	API_PATHS,
@@ -37,8 +37,8 @@ const NOTES = folder('01900000-0000-7000-8000-0000000000c1', ROOT_FOLDER_ID, 'No
 const REPORT = file('01900000-0000-7000-8000-0000000000c2', ROOT_FOLDER_ID, 'relatório.pdf', 2048);
 const TRASHED_AT = '2026-10-28T12:00:00.000Z';
 const ENTRIES: ReadonlyArray<TrashEntry> = [
-	trashEntrySchema.parse({ batchId: NOTES_BATCH, node: NOTES, trashedAt: TRASHED_AT }),
-	trashEntrySchema.parse({ batchId: REPORT_BATCH, node: REPORT, trashedAt: TRASHED_AT }),
+	trashEntrySchema.parse({ batchId: NOTES_BATCH, node: NOTES, trashedAt: TRASHED_AT, origin: { id: ROOT_FOLDER_ID, name: '', isRoot: true } }),
+	trashEntrySchema.parse({ batchId: REPORT_BATCH, node: REPORT, trashedAt: TRASHED_AT, origin: null }),
 ];
 
 function conflictOf(batchId: string, name: string): RestoreConflict {
@@ -87,6 +87,28 @@ describe('TrashPage', () => {
 		expect(screen.queryByRole('region', { name: i18n.t('bulk.label') })).toBeNull();
 		expect(screen.getByRole('columnheader', { name: 'Apaga em' })).toBeDefined();
 		expect(screen.getByRole('link', { name: i18n.t('nav.trash') }).getAttribute('aria-current')).toBe('page');
+	});
+
+	it('says where each item was, and filters the trash by part of a name on the server', async () => {
+		const api = mockTrash();
+
+		renderRoute(ROUTES.trash);
+
+		const notesRow = (await screen.findByRole('checkbox', { name: /Notas/ })).closest('tr');
+
+		expect(notesRow === null ? null : within(notesRow).getByRole('link', { name: i18n.t('folders.rootName') })).toBeDefined();
+		expect(screen.getByText(i18n.t('trash.originGone'))).toBeDefined();
+
+		await userEvent.setup().type(screen.getByRole('searchbox', { name: i18n.t('folders.filter.label') }), 'rel');
+
+		await vi.waitFor(() =>
+			expect(
+				api.requests
+					.filter((request) => request.path === API_PATHS.trash)
+					.at(-1)
+					?.query.get('q'),
+			).toBe('rel'),
+		);
 	});
 
 	it('restores one item from its own button', async () => {
