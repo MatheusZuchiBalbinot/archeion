@@ -25,6 +25,8 @@ export const QUERY_KEYS = {
 	storage: ['folders', 'storage'],
 	driveActivity: (kind: ActivityKind | null) => ['folders', 'driveActivity', kind ?? 'all'] as const,
 	photos: ['folders', 'photos'],
+	// Under `folders`: an upload or a trashed file changes what the notifications point at.
+	notifications: ['folders', 'notifications'],
 	// Under `folders`: a folder sent to the trash takes its rules off the list.
 	rules: ['folders', 'rules'],
 	activity: (nodeId: string) => ['folders', 'activity', nodeId] as const,

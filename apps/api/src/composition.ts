@@ -22,6 +22,8 @@ import { buildListFolderChildren } from './application/folders/listFolderChildre
 import { buildSetFolderColor } from './application/nodes/setFolderColor';
 import { buildSetStarred } from './application/nodes/setStarred';
 import { buildUpdateNode } from './application/nodes/updateNode';
+import { buildListNotifications } from './application/notifications/listNotifications';
+import { buildMarkNotificationsSeen } from './application/notifications/markNotificationsSeen';
 import { buildManageRules } from './application/rules/manageRules';
 import { buildOrganizeUpload } from './application/rules/organizeUpload';
 import { buildCreateShareLink } from './application/shares/createShareLink';
@@ -61,6 +63,7 @@ import { createNodeEventLog } from './infrastructure/database/drizzleNodeEventLo
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
 import { createDrizzleNodeSummaries } from './infrastructure/database/drizzleNodeSummaries';
 import { createNodeViews } from './infrastructure/database/drizzleNodeViews';
+import { createNotificationState } from './infrastructure/database/drizzleNotificationState';
 import { createObjectDeletionQueue } from './infrastructure/database/drizzleObjectDeletionQueue';
 import { createRuleRepository } from './infrastructure/database/drizzleRuleRepository';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
@@ -109,6 +112,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const deletionQueue = createObjectDeletionQueue(database);
 	const uploadLinks = createUploadLinkRepository(database);
 	const rules = createRuleRepository(database);
+	const notificationState = createNotificationState(database);
 	const startUpload = buildStartUpload({ uploads, storage });
 	const completeUpload = buildCompleteUpload({ uploads, storage, events, organize: buildOrganizeUpload({ rules, nodes, events }) });
 	const signOutDependencies = { sessions, auditLog };
@@ -128,6 +132,8 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		updateNode: buildUpdateNode({ nodes, events }),
 		listNodeActivity: buildListNodeActivity({ nodes, events }),
 		recordFileAccess: buildRecordFileAccess({ nodes, events }),
+		listNotifications: buildListNotifications({ views, state: notificationState }),
+		markNotificationsSeen: buildMarkNotificationsSeen(notificationState),
 		getNodeDetails: buildGetNodeDetails({ summaries: createDrizzleNodeSummaries(database) }),
 		setStarred: buildSetStarred(nodes),
 		setFolderColor: buildSetFolderColor(nodes),

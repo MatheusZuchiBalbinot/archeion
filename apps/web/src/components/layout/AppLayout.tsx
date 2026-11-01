@@ -19,6 +19,7 @@ import LanguageSwitcher from './LanguageSwitcher';
 import MainNav from './MainNav';
 import MobileBar from './MobileBar';
 import NewMenu from './NewMenu';
+import NotificationsMenu from './NotificationsMenu';
 import SearchForm from './SearchForm';
 import SessionMenu from './SessionMenu';
 import StorageMeter from './StorageMeter';
@@ -63,6 +64,11 @@ export default function AppLayout(): ReactElement {
 						<BrandMark />
 						<span className="brand-name">{t('app.name')}</span>
 					</Link>
+					{user !== null && (
+						<span className="sidebar-notifications">
+							<NotificationsMenu placement="below-start" />
+						</span>
+					)}
 					{user !== null && (
 						<span className="nav-close">
 							<IconButton ref={closeRef} label={t('layout.closeMenu')} icon={X} onClick={drawer.close} />

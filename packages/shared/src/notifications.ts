@@ -1,0 +1,30 @@
+import { z } from 'zod';
+
+import { locatedNodeSchema, nodeLocationSchema } from './views';
+
+export type Notification = z.infer<typeof notificationSchema>;
+
+export type NotificationList = z.infer<typeof notificationListSchema>;
+
+// What the drive has to tell its owner: a file opened through its link (how many times lately), files
+// sent into a folder through an upload link, a link about to stop working. `at` is the last time it
+// happened, or when the link ends.
+export const notificationSchema = z.discriminatedUnion('kind', [
+	z.object({
+		kind: z.literal('linkOpened'),
+		item: locatedNodeSchema,
+		count: z.number().int().positive(),
+		at: z.iso.datetime(),
+		isUnread: z.boolean(),
+	}),
+	z.object({
+		kind: z.literal('filesReceived'),
+		folder: nodeLocationSchema,
+		count: z.number().int().positive(),
+		at: z.iso.datetime(),
+		isUnread: z.boolean(),
+	}),
+	z.object({ kind: z.literal('linkExpiring'), item: locatedNodeSchema, at: z.iso.datetime(), isUnread: z.boolean() }),
+]);
+
+export const notificationListSchema = z.object({ items: z.array(notificationSchema), unreadCount: z.number().int().nonnegative() });

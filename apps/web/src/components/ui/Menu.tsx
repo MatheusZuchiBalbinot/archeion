@@ -44,6 +44,8 @@ type MenuProps = {
 	readonly footer?: ReactNode;
 	readonly items: ReadonlyArray<MenuItem>;
 	readonly className?: string;
+	// Told each time the panel opens, as a list of notifications is then read.
+	readonly onOpen?: () => void;
 };
 
 // Closed, or open with the element its panel lives in (the page, or the open dialog).
@@ -65,7 +67,18 @@ const SIDES_OF: Readonly<Record<MenuPlacement, readonly [MenuSide, MenuAlign]>> 
  * leaving with Tab closes it. Picking an action gives focus back to the trigger first, so a dialog
  * the action opens returns focus there when it closes.
  */
-export default function Menu({ label, trigger, triggerClassName, tooltip, placement, header, footer, items, className }: MenuProps): ReactElement {
+export default function Menu({
+	label,
+	trigger,
+	triggerClassName,
+	tooltip,
+	placement,
+	header,
+	footer,
+	items,
+	className,
+	onOpen,
+}: MenuProps): ReactElement {
 	const [state, setState] = useState<MenuState>({ isOpen: false });
 	const panelId = useId();
 	const containerRef = useRef<HTMLDivElement>(null);
@@ -134,6 +147,7 @@ export default function Menu({ label, trigger, triggerClassName, tooltip, placem
 		const host = triggerRef.current?.closest('dialog') ?? document.body;
 
 		setState({ isOpen: true, host });
+		onOpen?.();
 	}
 
 	function close(): void {

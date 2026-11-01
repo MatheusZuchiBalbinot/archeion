@@ -1,0 +1,57 @@
+import { screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import i18n from 'i18next';
+import { describe, expect, it, vi } from 'vitest';
+
+import { API_PATHS, type NotificationList } from '@archeion/shared';
+
+import { ROUTES } from '@/app/routes';
+import { file, okResponse } from '@/test/mockApi';
+import { findRequest, HOME, mockDrive } from '@/test/mockDrive';
+import { renderRoute } from '@/test/renderRoute';
+
+const CONTRACT = file('01900000-0000-7000-8000-000000000061', HOME.id, 'contrato.pdf', 1536);
+const IN_HOME = { id: HOME.id, name: 'Casa', isRoot: false };
+const NOTIFICATIONS: NotificationList = {
+	items: [
+		{ kind: 'filesReceived', folder: IN_HOME, count: 2, at: new Date().toISOString(), isUnread: true },
+		{ kind: 'linkOpened', item: { node: CONTRACT, location: IN_HOME, sharedUntil: null }, count: 3, at: new Date().toISOString(), isUnread: true },
+	],
+	unreadCount: 2,
+};
+
+describe('NotificationsMenu', () => {
+	it('says how many notices are new, marks them read on opening, and goes to the item picked', async () => {
+		const routes = {
+			[`GET ${API_PATHS.notifications}`]: () => okResponse(NOTIFICATIONS),
+			[`POST ${API_PATHS.notificationsSeen}`]: () => ({ status: 204, body: null }),
+		};
+		const api = mockDrive({ files: [CONTRACT], extraRoutes: routes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		// The sidebar's bell; the narrow screen's bar has the other, hidden here by the stylesheet.
+		const [bell] = await screen.findAllByRole('button', { name: i18n.t('notifications.labelUnread', { count: 2 }) });
+
+		if (bell === undefined) {
+			throw new Error('No bell');
+		}
+
+		await user.click(bell);
+
+		const panel = document.getElementById(bell.getAttribute('aria-controls') ?? '');
+
+		expect(panel).not.toBeNull();
+		await vi.waitFor(() => expect(findRequest(api, 'POST', API_PATHS.notificationsSeen)).toBeDefined());
+		expect(
+			within(panel as HTMLElement).getByRole('button', { name: new RegExp(i18n.t('notifications.filesReceived', { folder: 'Casa', count: 2 })) }),
+		).toBeDefined();
+
+		await user.click(
+			within(panel as HTMLElement).getByRole('button', { name: new RegExp(i18n.t('notifications.linkOpened', { name: 'contrato.pdf', count: 3 })) }),
+		);
+
+		expect(await screen.findByRole('heading', { level: 1, name: 'Casa' })).toBeDefined();
+	});
+});

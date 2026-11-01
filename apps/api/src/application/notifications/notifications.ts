@@ -1,0 +1,51 @@
+import type { NodeLocation } from '@archeion/shared';
+
+import type { ExpiringLink, FilesReceived, LinkOpenings, LocatedEntry } from '../views/nodeViews';
+
+export type Notification =
+	| { readonly kind: 'linkOpened'; readonly item: LocatedEntry<null>; readonly count: number; readonly at: Date; readonly isUnread: boolean }
+	| { readonly kind: 'filesReceived'; readonly folder: NodeLocation; readonly count: number; readonly at: Date; readonly isUnread: boolean }
+	| { readonly kind: 'linkExpiring'; readonly item: LocatedEntry<null>; readonly at: Date; readonly isUnread: boolean };
+
+export type NotificationSources = {
+	readonly openings: ReadonlyArray<LinkOpenings>;
+	readonly received: ReadonlyArray<FilesReceived>;
+	readonly expiring: ReadonlyArray<ExpiringLink>;
+	readonly seenAt: Date | null;
+};
+
+// How far ahead a link's end is worth a notice.
+export const EXPIRING_NOTICE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The notifications, the links about to end first (they ask for something to be done), then what
+ * happened, newest first. New means after the person last looked; a link's end is new once it came
+ * within the notice after that.
+ */
+export function buildNotifications(sources: NotificationSources): ReadonlyArray<Notification> {
+	const { seenAt } = sources;
+	const expiring = sources.expiring.map((link) => expiringNotice(link, seenAt));
+	const openings = sources.openings.map((opened) => openingNotice(opened, seenAt));
+	const received = sources.received.map((batch) => receivedNotice(batch, seenAt));
+	const happened = [...openings, ...received].toSorted((left, right) => right.at.getTime() - left.at.getTime());
+
+	return [...expiring, ...happened];
+}
+
+function expiringNotice(link: ExpiringLink, seenAt: Date | null): Notification {
+	const comesDueAt = new Date(link.expiresAt.getTime() - EXPIRING_NOTICE_MS);
+
+	return { kind: 'linkExpiring', item: link, at: link.expiresAt, isUnread: isNewSince(comesDueAt, seenAt) };
+}
+
+function openingNotice(opened: LinkOpenings, seenAt: Date | null): Notification {
+	return { kind: 'linkOpened', item: opened, count: opened.count, at: opened.lastAt, isUnread: isNewSince(opened.lastAt, seenAt) };
+}
+
+function receivedNotice(batch: FilesReceived, seenAt: Date | null): Notification {
+	return { kind: 'filesReceived', folder: batch.folder, count: batch.count, at: batch.lastAt, isUnread: isNewSince(batch.lastAt, seenAt) };
+}
+
+function isNewSince(at: Date, seenAt: Date | null): boolean {
+	return seenAt === null || at > seenAt;
+}

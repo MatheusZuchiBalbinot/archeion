@@ -80,6 +80,25 @@ export type PhotoEntry = LocatedEntry<TimeSortKey> & {
 	readonly takenAt: Date | null;
 };
 
+// What the notifications are made of, each short and newest (or soonest) first:
+// a file opened through its link, with how many times since a date;
+export type LinkOpenings = LocatedEntry<null> & {
+	readonly count: number;
+	readonly lastAt: Date;
+};
+
+// files sent into a folder through an upload link since a date;
+export type FilesReceived = {
+	readonly folder: NodeLocation;
+	readonly count: number;
+	readonly lastAt: Date;
+};
+
+// a file whose last working link ends before a date.
+export type ExpiringLink = LocatedEntry<null> & {
+	readonly expiresAt: Date;
+};
+
 export type SearchViewQuery = ViewQuery<NodeSortKey> & {
 	readonly text: string;
 	readonly type: SearchType | null;
@@ -105,6 +124,10 @@ export interface NodeViews {
 	listActivity(query: ActivityViewQuery): Promise<ReadonlyArray<ActivityEntry>>;
 	// Files whose read text matches, best match first; only text read from their current content.
 	searchContent(query: ContentSearchQuery): Promise<ReadonlyArray<ContentMatch>>;
+	// For the notifications, short lists without pagination, of items outside the trash:
+	listLinkOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<LinkOpenings>>;
+	listFilesReceived(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<FilesReceived>>;
+	listExpiringLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<ExpiringLink>>;
 	// For the storage page, each a short list without pagination:
 	// the largest files;
 	listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;

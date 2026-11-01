@@ -7,6 +7,7 @@ import { ROUTES } from '@/app/routes';
 import IconButton from '@/components/ui/IconButton';
 
 import BrandMark from './BrandMark';
+import NotificationsMenu from './NotificationsMenu';
 
 type MobileBarProps = {
 	// The focus comes back here as the drawer closes.
@@ -17,7 +18,8 @@ type MobileBarProps = {
 };
 
 /**
- * On a narrow screen, over the page: the button that opens the sidebar as a drawer, and the brand.
+ * On a narrow screen, over the page: the button that opens the sidebar as a drawer, the brand and
+ * the notifications.
  * A landmark of its own, the way to the navigation there. Hidden on a wide one, where the sidebar is
  * always there.
  */
@@ -37,6 +39,9 @@ export default function MobileBar({ toggleRef, isOpen, navId, onOpen }: MobileBa
 				<BrandMark />
 				<span className="brand-name">{t('app.name')}</span>
 			</Link>
+			<span className="mobile-bar-end">
+				<NotificationsMenu placement="below-end" />
+			</span>
 		</nav>
 	);
 }

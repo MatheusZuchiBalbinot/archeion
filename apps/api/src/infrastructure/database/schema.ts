@@ -28,6 +28,8 @@ export const users = pgTable(
 		// Bytes of ready files, and bytes held by uploads still pending: the quota covers both.
 		usedBytes: bigint('used_bytes', { mode: 'number' }).notNull().default(0),
 		reservedBytes: bigint('reserved_bytes', { mode: 'number' }).notNull().default(0),
+		// When the person last opened their notifications: what came after is new to them.
+		notificationsSeenAt: timestamp('notifications_seen_at', { withTimezone: true }),
 		createdAt: timestampColumn('created_at'),
 		updatedAt: timestampColumn('updated_at'),
 	},

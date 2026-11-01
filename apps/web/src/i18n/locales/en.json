@@ -712,6 +712,19 @@
 			"emptyHint": "Files left unchanged for {{days}} days show here."
 		}
 	},
+	"notifications": {
+		"label": "Notifications",
+		"labelUnread_one": "Notifications, {{count}} new",
+		"labelUnread_other": "Notifications, {{count}} new",
+		"title": "Notifications",
+		"empty": "Nothing new here.",
+		"failed": "The notifications could not be loaded.",
+		"linkOpened_one": "“{{name}}” was opened through its link",
+		"linkOpened_other": "“{{name}}” was opened {{count}} times through its link",
+		"filesReceived_one": "{{count}} file arrived in {{folder}}",
+		"filesReceived_other": "{{count}} files arrived in {{folder}}",
+		"linkExpiring": "The link to “{{name}}” ends on {{when}}"
+	},
 	"activityPage": {
 		"title": "Activity",
 		"description": "What happened to your files and folders, day by day, newest first: what changed, who opened what, and the links.",

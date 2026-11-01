@@ -712,6 +712,19 @@
 			"emptyHint": "Os arquivos que ficarem {{days}} dias sem mudanças aparecem aqui."
 		}
 	},
+	"notifications": {
+		"label": "Notificações",
+		"labelUnread_one": "Notificações, {{count}} nova",
+		"labelUnread_other": "Notificações, {{count}} novas",
+		"title": "Notificações",
+		"empty": "Nada novo por aqui.",
+		"failed": "Não deu para carregar as notificações.",
+		"linkOpened_one": "“{{name}}” foi aberto pelo link",
+		"linkOpened_other": "“{{name}}” foi aberto {{count}} vezes pelo link",
+		"filesReceived_one": "{{count}} arquivo chegou em {{folder}}",
+		"filesReceived_other": "{{count}} arquivos chegaram em {{folder}}",
+		"linkExpiring": "O link de “{{name}}” vence em {{when}}"
+	},
 	"activityPage": {
 		"title": "Atividade",
 		"description": "O que aconteceu nos seus arquivos e pastas, dia a dia, do mais recente para o mais antigo: o que mudou, quem abriu e os links.",

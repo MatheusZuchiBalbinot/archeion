@@ -16,6 +16,8 @@ import type { ListFolderChildren } from '../../application/folders/listFolderChi
 import type { SetFolderColor } from '../../application/nodes/setFolderColor';
 import type { SetStarred } from '../../application/nodes/setStarred';
 import type { UpdateNode } from '../../application/nodes/updateNode';
+import type { ListNotifications } from '../../application/notifications/listNotifications';
+import type { MarkNotificationsSeen } from '../../application/notifications/markNotificationsSeen';
 import type { ManageRules } from '../../application/rules/manageRules';
 import type { CreateShareLink } from '../../application/shares/createShareLink';
 import type { GrantShareAccess } from '../../application/shares/grantShareAccess';
@@ -57,6 +59,8 @@ export type AppServices = {
 	readonly updateNode: UpdateNode;
 	readonly listNodeActivity: ListNodeActivity;
 	readonly recordFileAccess: RecordFileAccess;
+	readonly listNotifications: ListNotifications;
+	readonly markNotificationsSeen: MarkNotificationsSeen;
 	readonly getNodeDetails: GetNodeDetails;
 	readonly setFolderColor: SetFolderColor;
 	readonly setStarred: SetStarred;

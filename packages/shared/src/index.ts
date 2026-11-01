@@ -10,6 +10,7 @@ export * from './ids';
 export * from './limits';
 export * from './nodeDetails';
 export * from './nodeName';
+export * from './notifications';
 export * from './pagination';
 export * from './rules';
 export * from './shares';

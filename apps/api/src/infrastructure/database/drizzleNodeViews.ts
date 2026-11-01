@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, gte, inArray, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, lt, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -12,7 +12,10 @@ import type {
 	ContentMatch,
 	ContentScope,
 	ContentSearchQuery,
+	ExpiringLink,
+	FilesReceived,
 	FolderSpace,
+	LinkOpenings,
 	LocatedEntry,
 	NodeViews,
 	PhotoEntry,
@@ -70,8 +73,19 @@ const SNIPPET_SCAN_CHARACTERS = 200_000;
 // Rows of the space query, which Drizzle returns untyped and in snake_case. Sums come back as text.
 const folderSpaceRowSchema = z.object({ folder_id: z.string().nullable(), folder_name: z.string().nullable(), bytes: z.coerce.number() });
 
+type FilesReceivedRow = {
+	readonly folderId: string;
+	readonly folderName: string;
+	readonly folderParentId: string | null;
+	readonly files: number;
+	readonly lastAt: Date;
+};
+
 export function createNodeViews(database: Database): NodeViews {
 	return {
+		listLinkOpenings,
+		listFilesReceived,
+		listExpiringLinks,
 		listStarred,
 		listRecentFiles,
 		listShared,
@@ -283,6 +297,54 @@ export function createNodeViews(database: Database): NodeViews {
 		return result.rows.map(parseFolderSpaceRow).filter((space) => space.bytes > 0);
 	}
 
+	async function listLinkOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<LinkOpenings>> {
+		const openings = sql<number>`count(${nodeEvents.id})::int`;
+		const lastAt = sql<Date>`max(${nodeEvents.createdAt})`.mapWith(nodeEvents.createdAt);
+		const rows = await database
+			.select({ ...locatedColumns, openings, lastAt })
+			.from(nodeEvents)
+			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.where(and(eq(nodeEvents.ownerId, ownerId), eq(nodeEvents.kind, 'link_opened'), gt(nodeEvents.createdAt, since), isVisible))
+			.groupBy(nodes.id, location.id)
+			.orderBy(desc(lastAt))
+			.limit(limit);
+
+		return rows.map((row) => ({ ...toUnsortedEntry(row), count: row.openings, lastAt: row.lastAt }));
+	}
+
+	async function listFilesReceived(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<FilesReceived>> {
+		const files = sql<number>`count(${nodeEvents.id})::int`;
+		const lastAt = sql<Date>`max(${nodeEvents.createdAt})`.mapWith(nodeEvents.createdAt);
+		const rows = await database
+			.select({ folderId: location.id, folderName: location.name, folderParentId: location.parentId, files, lastAt })
+			.from(nodeEvents)
+			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.where(and(eq(nodeEvents.ownerId, ownerId), eq(nodeEvents.kind, 'received'), gt(nodeEvents.createdAt, since), isVisible))
+			.groupBy(location.id)
+			.orderBy(desc(lastAt))
+			.limit(limit);
+
+		return rows.map(toFilesReceived);
+	}
+
+	async function listExpiringLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<ExpiringLink>> {
+		const expiresAt = sql<Date>`min(${shareLinks.expiresAt})`.mapWith(shareLinks.expiresAt);
+		const isEndingLink = and(eq(shareLinks.nodeId, nodes.id), isActiveShareLink, lt(shareLinks.expiresAt, before));
+		const rows = await database
+			.select({ ...locatedColumns, expiresAt })
+			.from(nodes)
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.innerJoin(shareLinks, isEndingLink)
+			.where(and(eq(nodes.ownerId, ownerId), isVisible))
+			.groupBy(nodes.id, location.id)
+			.orderBy(asc(expiresAt))
+			.limit(limit);
+
+		return rows.map((row) => ({ ...toUnsortedEntry(row), expiresAt: row.expiresAt }));
+	}
+
 	function selectLocated(): ReturnType<typeof buildLocatedSelect> {
 		return buildLocatedSelect(database);
 	}
@@ -359,6 +421,12 @@ function toActivityEntry(row: ActivityRow): ActivityEntry {
 
 function eventComesBefore(sortKey: ActivitySortKey): SQL {
 	return sql`(${nodeEvents.createdAt}, ${nodeEvents.id}) < (${sortKey.at.toISOString()}::timestamptz, ${sortKey.eventId}::uuid)`;
+}
+
+function toFilesReceived(row: FilesReceivedRow): FilesReceived {
+	const folder = { id: toNodeId(row.folderId), name: row.folderName, isRoot: row.folderParentId === null };
+
+	return { folder, count: row.files, lastAt: row.lastAt };
 }
 
 // The storage page's lists are short and whole: no cursor to keep.

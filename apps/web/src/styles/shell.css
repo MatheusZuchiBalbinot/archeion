@@ -706,6 +706,49 @@
 	border-top: 0;
 }
 
+/* The bell, at the top right of the sidebar (in the bar above the page on a narrow screen), with
+   how many notices are new in a pill on its corner. */
+.sidebar-notifications {
+	position: absolute;
+	top: 1rem;
+	right: var(--sidebar-gutter);
+}
+
+.notifications-trigger {
+	position: relative;
+}
+
+.notifications-badge {
+	position: absolute;
+	top: -0.25rem;
+	right: -0.25rem;
+	display: grid;
+	place-items: center;
+	min-width: 1.125rem;
+	height: 1.125rem;
+	padding: 0 0.25rem;
+	border-radius: var(--radius-full);
+	background: var(--danger);
+	color: var(--bg);
+	font-size: var(--text-2xs);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+.notifications-panel {
+	max-width: min(24rem, calc(100vw - 2rem));
+}
+
+.notifications-panel .menu-item {
+	white-space: normal;
+	text-align: left;
+}
+
+.mobile-bar-end {
+	margin-left: auto;
+}
+
 /* Hidden where the sidebar is always on screen. */
 .mobile-bar,
 .nav-close,
@@ -758,6 +801,11 @@
 		visibility: visible;
 		transform: none;
 		transition: transform var(--duration-slow) var(--ease-out);
+	}
+
+	/* In the drawer the close button takes the corner; the bar above the page has the bell. */
+	.sidebar-notifications {
+		display: none;
 	}
 
 	.nav-close {

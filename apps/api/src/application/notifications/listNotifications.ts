@@ -1,0 +1,38 @@
+import type { UserId } from '@archeion/shared';
+
+import type { NodeViews } from '../views/nodeViews';
+import { buildNotifications, EXPIRING_NOTICE_MS, type Notification } from './notifications';
+import type { NotificationState } from './notificationState';
+
+export type ListNotificationsDependencies = {
+	readonly views: NodeViews;
+	readonly state: NotificationState;
+};
+
+export type NotificationList = {
+	readonly items: ReadonlyArray<Notification>;
+	readonly unreadCount: number;
+};
+
+export type ListNotifications = (input: { readonly ownerId: UserId }) => Promise<NotificationList>;
+
+// What happened in the last week is still worth telling; older is in the activity page.
+const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
+// Each kind of notice keeps a short list: a panel, not a log.
+const NOTICES_PER_KIND = 10;
+
+export function buildListNotifications({ views, state }: ListNotificationsDependencies): ListNotifications {
+	return async function listNotifications({ ownerId }): Promise<NotificationList> {
+		const now = Date.now();
+		const since = new Date(now - RECENT_MS);
+		const [openings, received, expiring, seenAt] = await Promise.all([
+			views.listLinkOpenings(ownerId, since, NOTICES_PER_KIND),
+			views.listFilesReceived(ownerId, since, NOTICES_PER_KIND),
+			views.listExpiringLinks(ownerId, new Date(now + EXPIRING_NOTICE_MS), NOTICES_PER_KIND),
+			state.seenAt(ownerId),
+		]);
+		const items = buildNotifications({ openings, received, expiring, seenAt });
+
+		return { items, unreadCount: items.filter((item) => item.isUnread).length };
+	};
+}
