@@ -113,14 +113,21 @@
 		},
 		{
 			// Shared components serve the pages, never the other way round, and know nothing of the route tree.
-			"files": ["apps/web/src/components/**", "apps/web/src/hooks/**", "apps/web/src/domain/**", "apps/web/src/api/**"],
+			"files": ["apps/web/src/components/**", "apps/web/src/hooks/**", "apps/web/src/domain/**", "apps/web/src/api/**", "apps/web/src/lib/**"],
 			"rules": {
 				"no-restricted-imports": [
 					"error",
 					{
-						"patterns": [{ "group": ["@/pages/*", "@/app/*"], "message": "shared code cannot depend on a page or on the route tree." }]
+						"patterns": [{ "group": ["@/features/*", "@/app/*"], "message": "shared code cannot depend on a feature or on the app's frame." }]
 					}
 				]
+			}
+		},
+		{
+			// A feature can use another one, never the frame that composes them.
+			"files": ["apps/web/src/features/**"],
+			"rules": {
+				"no-restricted-imports": ["error", { "patterns": [{ "group": ["@/app/*"], "message": "a feature cannot depend on the app's frame." }] }]
 			}
 		},
 		{
@@ -131,7 +138,7 @@
 					"error",
 					{
 						"patterns": [
-							{ "group": ["@/pages/*", "@/app/*"], "message": "shared code cannot depend on a page or on the route tree." },
+							{ "group": ["@/features/*", "@/app/*"], "message": "shared code cannot depend on a feature or on the app's frame." },
 							{
 								"group": ["@/api/*", "@/components/*"],
 								"message": "a hook of hooks/ is generic: one that knows the API or a component lives with its subject."

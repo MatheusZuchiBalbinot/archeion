@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { useLatest } from '@/hooks/useLatest';
 
-import { useShortcutsSettings } from '../shortcutsContext/shortcutsContext';
+import { useShortcutsSettings } from '../shortcutsContext';
 
 // Where a key is text, not a command.
 const TYPING_ELEMENTS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-// The folders the code is organized in: a page, a group of shared components, a layer.
+// The folders the code is organized in: a feature, a group of shared components, a layer.
 type Module = string;
 
 // Every source file as text, by its path from `src/`.
@@ -9,15 +9,20 @@ const SOURCES: Readonly<Record<string, string>> = import.meta.glob(['./**/*.{ts,
 	import: 'default',
 	eager: true,
 });
-// Every file under the component and page folders, by path from `src/`: only the names are read.
-const UNIT_FILES: ReadonlyArray<string> = Object.keys(import.meta.glob(['./components/**/*', './pages/**/*']));
+// Every file under the features, the shared components and the app's frame, by path from `src/`:
+// only the names are read.
+const UNIT_FILES: ReadonlyArray<string> = Object.keys(import.meta.glob(['./components/**/*', './features/**/*', './app/**/*']));
+const CAMEL_CASE = /^[a-z][a-zA-Z0-9]*$/;
+// Past this many entries a folder is split by subject. The list of features is the product's own.
+const MAX_ENTRIES = 15;
+const UNCAPPED_FOLDERS: ReadonlySet<string> = new Set(['./features']);
 const IMPORT = /^\s*(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"]((?:@\/|\.)[^'"]+)['"]/gm;
 
-// A file's module: the page or the group of components it is in, or the top folder.
+// A file's module: the feature or the group of components it is in, or the top folder.
 function moduleOf(path: string): Module {
 	const parts = path.replace(/^\.\//, '').split('/');
 	const [top = '', second] = parts;
-	const isGrouped = top === 'components' || top === 'pages';
+	const isGrouped = top === 'components' || top === 'features';
 
 	if (parts.length === 1) {
 		return 'root';
@@ -111,8 +116,8 @@ function withoutExtension(path: string): string {
 	return path.replace(/\.(module\.css|tsx?|css)$/, '');
 }
 
-// The page each file imports from, by the file it imports: what only one page uses belongs to it.
-function pagesUsing(): ReadonlyMap<string, ReadonlySet<Module>> {
+// The modules each file is imported from, by the file: what only one feature uses belongs to it.
+function modulesUsing(): ReadonlyMap<string, ReadonlySet<Module>> {
 	const users = new Map<string, Set<Module>>();
 
 	for (const [path, text] of Object.entries(SOURCES)) {
@@ -128,6 +133,25 @@ function pagesUsing(): ReadonlyMap<string, ReadonlySet<Module>> {
 	return users;
 }
 
+// Each folder under the features, the shared components and the frame, with the names directly in it.
+function entriesByFolder(): ReadonlyMap<string, ReadonlySet<string>> {
+	const entries = new Map<string, Set<string>>();
+
+	for (const path of UNIT_FILES) {
+		const parts = path.split('/');
+
+		for (let depth = 2; depth < parts.length; depth += 1) {
+			const folder = parts.slice(0, depth).join('/');
+			const names = entries.get(folder) ?? new Set<string>();
+
+			names.add(parts[depth] ?? '');
+			entries.set(folder, names);
+		}
+	}
+
+	return entries;
+}
+
 describe('the web modules', () => {
 	it('are all read', () => {
 		expect(Object.keys(SOURCES).length).toBeGreaterThan(0);
@@ -138,34 +162,56 @@ describe('the web modules', () => {
 		expect(cyclesOf(moduleGraph())).toEqual([]);
 	});
 
-	it('keep a subject or a page as folders only, one per component or shared piece', () => {
-		const loose = UNIT_FILES.filter((path) => path.split('/').length < 5);
+	it('name their folders in camelCase', () => {
+		const folders = Array.from(entriesByFolder().keys());
 
-		expect(loose).toEqual([]);
+		expect(folders.filter((folder) => !CAMEL_CASE.test(folder.split('/').at(-1) ?? ''))).toEqual([]);
 	});
 
-	it('give each folder one component at most, named after it, and its sheet the same name', () => {
-		const misnamed = UNIT_FILES.filter((path) => {
+	it('split a folder by subject before it grows past the limit', () => {
+		const crowded = Array.from(entriesByFolder()).filter(([folder, entries]) => entries.size > MAX_ENTRIES && !UNCAPPED_FOLDERS.has(folder));
+
+		expect(crowded.map(([folder, entries]) => `${folder}: ${String(entries.size)}`)).toEqual([]);
+	});
+
+	it('leave a file with nothing beside it loose, not in a folder of its own', () => {
+		const lonely = Array.from(entriesByFolder()).filter(
+			([folder, entries]) =>
+				entries.size === 1 && UNIT_FILES.some((path) => path.startsWith(`${folder}/`) && path.split('/').length === folder.split('/').length + 1),
+		);
+
+		expect(lonely.map(([folder]) => folder)).toEqual([]);
+	});
+
+	it('give a component folder one component, named after it, and its sheet the same name', () => {
+		const misplaced = UNIT_FILES.filter((path) => {
 			const parts = path.split('/');
 			const folder = parts.at(-2) ?? '';
 			const file = parts.at(-1) ?? '';
+			const owner = folder.charAt(0).toUpperCase() + folder.slice(1);
+			// The top of an area (the frame's `App.tsx`) is not a component's folder.
+			const isComponentFolder = parts.length > 3 && UNIT_FILES.includes(`${parts.slice(0, -1).join('/')}/${owner}.tsx`);
 			const isComponent = file.endsWith('.tsx') && !file.endsWith('.spec.tsx');
 
-			return (isComponent || file.endsWith('.css')) && withoutExtension(file) !== folder;
+			if (file.endsWith('.css')) {
+				return withoutExtension(file) !== owner;
+			}
+
+			return isComponentFolder && isComponent && withoutExtension(file) !== owner;
 		});
 
-		expect(misnamed).toEqual([]);
+		expect(misplaced).toEqual([]);
 	});
 
-	it('leave nothing shared that only one page uses', () => {
-		const users = pagesUsing();
+	it('leave nothing shared that only one feature uses', () => {
+		const users = modulesUsing();
 		const shared = Object.keys(SOURCES).filter((path) => path.startsWith('./components/') || path.startsWith('./hooks/'));
-		const onePage = shared.filter((path) => {
+		const oneFeature = shared.filter((path) => {
 			const using = Array.from(users.get(withoutExtension(path)) ?? []);
 
-			return using.length > 0 && using.every((module) => module === using[0] && module.startsWith('pages/'));
+			return using.length > 0 && using.every((module) => module === using[0] && module.startsWith('features/'));
 		});
 
-		expect(onePage).toEqual([]);
+		expect(oneFeature).toEqual([]);
 	});
 });
