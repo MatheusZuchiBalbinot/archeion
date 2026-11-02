@@ -1,0 +1,93 @@
+.page-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--space-4) var(--space-6);
+	margin-bottom: var(--space-12);
+}
+
+/* A page made for reading and writing (the assistant, the rules): a column a comfortable line long,
+   its header included, in the middle of the space beside the sidebar. */
+.page-narrow {
+	width: 100%;
+	max-width: 52rem;
+	margin-inline: auto;
+}
+
+/* A shorter line, so the header's buttons stay beside the description in the narrow column. */
+.page-narrow .page-desc {
+	max-width: 36rem;
+}
+
+.page-heading {
+	display: grid;
+	min-width: 0;
+}
+
+/* The line over a folder's title, kept even while the path loads so the title never moves. */
+.page-kicker {
+	display: flex;
+	align-items: flex-end;
+	min-height: 1.25rem;
+	margin-bottom: var(--space-2);
+}
+
+.page-kicker > * {
+	margin-bottom: 0;
+}
+
+/* The part of the drive the page is in, over its title, as the sidebar groups it. */
+.page-eyebrow {
+	margin-bottom: var(--space-2);
+	color: var(--primary);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-caps);
+	text-transform: uppercase;
+}
+
+.page-title {
+	font-size: var(--text-display);
+	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-display);
+	line-height: var(--leading-display);
+	overflow-wrap: anywhere;
+}
+
+/* About 65 characters a line, past which the eye loses its way back to the next line. */
+.page-desc {
+	max-width: 65ch;
+	margin-top: var(--space-2-5);
+	color: var(--muted);
+}
+
+.page-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2-5);
+}
+
+@media (max-width: 40rem) {
+	/* On a phone: the two selects share the first row, the view buttons the second, and each select
+	keeps its icon while the label word stays for screen readers (it still names the box). */
+	.page-header {
+		margin-bottom: var(--space-6);
+	}
+	.page-actions {
+		width: 100%;
+	}
+	.page-actions > .select {
+		flex: 1 1 9rem;
+		min-width: 0;
+	}
+	.page-actions .select-leading > span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}

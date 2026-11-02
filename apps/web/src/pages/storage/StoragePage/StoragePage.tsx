@@ -12,6 +12,7 @@ import { fromLocatedNode } from '@/components/nodes/driveItem/driveItem';
 import { useNodeActions, type NodeDialog } from '@/components/nodes/useNodeActions/useNodeActions';
 import BulkBar from '@/components/selection/BulkBar/BulkBar';
 import { useBulkSelection, type BulkSelectionInput } from '@/components/selection/useBulkSelection/useBulkSelection';
+import PageHeader from '@/components/ui/PageHeader/PageHeader';
 import ViewModeToggle from '@/components/viewMode/ViewModeToggle/ViewModeToggle';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
@@ -44,19 +45,17 @@ export default function StoragePage(): ReactElement {
 
 	return (
 		<>
-			<div className="page-header">
-				<div className="page-heading">
-					<p className="page-eyebrow">{t('nav.sections.library')}</p>
-					<h1 tabIndex={-1} className="page-title">
-						{t('storagePage.title')}
-					</h1>
-					<p className="page-desc">{t('storagePage.description')}</p>
-				</div>
-				<div className="page-actions">
-					<ViewModeToggle />
-					<DetailsToggle details={details} />
-				</div>
-			</div>
+			<PageHeader
+				eyebrow={t('nav.sections.library')}
+				title={t('storagePage.title')}
+				description={t('storagePage.description')}
+				actions={
+					<>
+						<ViewModeToggle />
+						<DetailsToggle details={details} />
+					</>
+				}
+			/>
 			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
 				<div className={styles.storageSections}>
 					{bulkBar !== null && <BulkBar {...bulkBar} />}

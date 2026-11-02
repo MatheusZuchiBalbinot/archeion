@@ -11,6 +11,7 @@ import { useLocatedNodes, type LocatedNodes, type LocatedNodesSource } from '@/c
 import { useNodeActions, type NodeDialog } from '@/components/nodes/useNodeActions/useNodeActions';
 import BulkBar from '@/components/selection/BulkBar/BulkBar';
 import { useBulkSelection, type BulkSelectionInput } from '@/components/selection/useBulkSelection/useBulkSelection';
+import PageHeader from '@/components/ui/PageHeader/PageHeader';
 import GroupSelect from '@/components/viewMode/GroupSelect/GroupSelect';
 import { useViewMode } from '@/components/viewMode/viewMode/viewMode';
 import ViewModeToggle from '@/components/viewMode/ViewModeToggle/ViewModeToggle';
@@ -72,21 +73,19 @@ export default function LocatedView({
 
 	return (
 		<>
-			<div className="page-header">
-				<div className="page-heading">
-					<p className="page-eyebrow">{eyebrow}</p>
-					<h1 tabIndex={-1} className="page-title">
-						{title}
-					</h1>
-					<p className="page-desc">{description}</p>
-				</div>
-				<div className="page-actions">
-					{headerActions}
-					<GroupSelect />
-					<ViewModeToggle />
-					<DetailsToggle details={details} />
-				</div>
-			</div>
+			<PageHeader
+				eyebrow={eyebrow}
+				title={title}
+				description={description}
+				actions={
+					<>
+						{headerActions}
+						<GroupSelect />
+						<ViewModeToggle />
+						<DetailsToggle details={details} />
+					</>
+				}
+			/>
 			{toolbar}
 			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
 				<div>

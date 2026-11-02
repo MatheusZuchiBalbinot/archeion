@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
+import PageHeader from '@/components/ui/PageHeader/PageHeader';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
@@ -65,23 +66,21 @@ export default function TrashPage(): ReactElement {
 
 	return (
 		<>
-			<div className="page-header">
-				<div className="page-heading">
-					<p className="page-eyebrow">{t('nav.sections.library')}</p>
-					<h1 tabIndex={-1} className="page-title">
-						{t('trash.heading')}
-					</h1>
-					<p className="page-desc">{t('trash.intro', { days: TRASH_RETENTION_DAYS })}</p>
-				</div>
-				{entries.length > 0 && (
-					<div className="page-actions">
-						<button type="button" className="button button-secondary" onClick={() => setConfirming({ type: 'empty' })}>
-							<Trash2 size={ACTION_ICON_SIZE} aria-hidden="true" />
-							{t('trash.empty.open')}
-						</button>
-					</div>
-				)}
-			</div>
+			<PageHeader
+				eyebrow={t('nav.sections.library')}
+				title={t('trash.heading')}
+				description={t('trash.intro', { days: TRASH_RETENTION_DAYS })}
+				actions={
+					entries.length > 0 ? (
+						<>
+							<button type="button" className="button button-secondary" onClick={() => setConfirming({ type: 'empty' })}>
+								<Trash2 size={ACTION_ICON_SIZE} aria-hidden="true" />
+								{t('trash.empty.open')}
+							</button>
+						</>
+					) : null
+				}
+			/>
 			{selectedIds.length > 0 && (
 				<TrashBulkBar count={selectedIds.length} onRestore={() => restore(selectedIds)} onDelete={askToDeleteSelected} onClear={clearSelection} />
 			)}

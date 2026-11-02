@@ -13,6 +13,7 @@ import { fromLocatedNode } from '@/components/nodes/driveItem/driveItem';
 import { useNodeActions, type NodeDialog } from '@/components/nodes/useNodeActions/useNodeActions';
 import BusyButton from '@/components/ui/BusyButton/BusyButton';
 import LoadingRows from '@/components/ui/LoadingRows/LoadingRows';
+import PageHeader from '@/components/ui/PageHeader/PageHeader';
 import StateMessage from '@/components/ui/StateMessage/StateMessage';
 import { groupByDay, groupByMonth, groupByYear, type DayGroup } from '@/domain/items/dayGroups';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -67,19 +68,17 @@ export default function PhotosPage(): ReactElement {
 
 	return (
 		<>
-			<div className="page-header">
-				<div className="page-heading">
-					<p className="page-eyebrow">{t('nav.sections.library')}</p>
-					<h1 tabIndex={-1} className="page-title">
-						{t('photos.title')}
-					</h1>
-					<p className="page-desc">{t('photos.description')}</p>
-				</div>
-				<div className="page-actions">
-					<PhotosToolbar view={view} />
-					<DetailsToggle details={details} />
-				</div>
-			</div>
+			<PageHeader
+				eyebrow={t('nav.sections.library')}
+				title={t('photos.title')}
+				description={t('photos.description')}
+				actions={
+					<>
+						<PhotosToolbar view={view} />
+						<DetailsToggle details={details} />
+					</>
+				}
+			/>
 			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
 				<div>
 					{photos.status === 'loading' && <LoadingRows />}

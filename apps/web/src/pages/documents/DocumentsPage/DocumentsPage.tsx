@@ -5,6 +5,7 @@ import type { DocumentFilters } from '@/api/documentsApi';
 import NodeDialogs from '@/components/nodeDialogs/NodeDialogs/NodeDialogs';
 import { useNodeActions, type NodeDialog } from '@/components/nodes/useNodeActions/useNodeActions';
 import BusyButton from '@/components/ui/BusyButton/BusyButton';
+import PageHeader from '@/components/ui/PageHeader/PageHeader';
 import { centsOf } from '@/domain/items/documentFields';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -35,22 +36,20 @@ export default function DocumentsPage(): ReactElement {
 
 	return (
 		<>
-			<div className="page-header">
-				<div className="page-heading">
-					<p className="page-eyebrow">{t('nav.sections.tools')}</p>
-					<h1 tabIndex={-1} className="page-title">
-						{t('documents.title')}
-					</h1>
-					<p className="page-desc">{t('documents.description')}</p>
-				</div>
-				{hasReadAll && (
-					<div className="page-actions">
-						<BusyButton className="button" isBusy={isReading} onClick={() => void readAll.start()}>
-							<ReadAllLabel state={readAll.state} pending={readAll.pending} />
-						</BusyButton>
-					</div>
-				)}
-			</div>
+			<PageHeader
+				eyebrow={t('nav.sections.tools')}
+				title={t('documents.title')}
+				description={t('documents.description')}
+				actions={
+					hasReadAll ? (
+						<>
+							<BusyButton className="button" isBusy={isReading} onClick={() => void readAll.start()}>
+								<ReadAllLabel state={readAll.state} pending={readAll.pending} />
+							</BusyButton>
+						</>
+					) : null
+				}
+			/>
 			<DocumentFilterBar input={input} onChange={setInput} />
 			<DocumentResults documents={documents} isFiltering={isFiltering} actions={actions} />
 			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />

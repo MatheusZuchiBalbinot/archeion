@@ -8,6 +8,7 @@ import NodeDialogs from '@/components/nodeDialogs/NodeDialogs/NodeDialogs';
 import { useNodeActions, type NodeDialog } from '@/components/nodes/useNodeActions/useNodeActions';
 import BusyButton from '@/components/ui/BusyButton/BusyButton';
 import FacetSelect from '@/components/ui/FacetSelect/FacetSelect';
+import PageHeader from '@/components/ui/PageHeader/PageHeader';
 import type { SelectOption } from '@/components/ui/Select/Select';
 import StateMessage from '@/components/ui/StateMessage/StateMessage';
 import { groupByDay } from '@/domain/items/dayGroups';
@@ -42,15 +43,7 @@ export default function ActivityPage(): ReactElement {
 
 	return (
 		<>
-			<div className="page-header">
-				<div className="page-heading">
-					<p className="page-eyebrow">{t('nav.sections.library')}</p>
-					<h1 tabIndex={-1} className="page-title">
-						{t('activityPage.title')}
-					</h1>
-					<p className="page-desc">{t('activityPage.description')}</p>
-				</div>
-			</div>
+			<PageHeader eyebrow={t('nav.sections.library')} title={t('activityPage.title')} description={t('activityPage.description')} />
 			<div className="filter-bar">
 				<FacetSelect
 					label={t('activityPage.filters.kind')}

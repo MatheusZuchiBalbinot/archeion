@@ -6,6 +6,7 @@
 @import './base.css';
 @import './shell.css';
 @import '../components/layout/BrandMark/BrandMark.css';
+@import '../components/ui/PageHeader/PageHeader.css';
 @import './page.css';
 @import '../components/ui/Dialog/Dialog.css';
 @import './controls.css';

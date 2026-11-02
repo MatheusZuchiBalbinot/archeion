@@ -3,6 +3,7 @@ import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAssistant } from '@/components/assistant/assistantContext/assistantContext';
+import PageHeader from '@/components/ui/PageHeader/PageHeader';
 import { aiFailureKeyOf, type AiFailureKey } from '@/domain/errors/aiFailure';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -27,21 +28,19 @@ export default function AssistantPage(): ReactElement {
 
 	return (
 		<div className="page-narrow">
-			<div className="page-header">
-				<div className="page-heading">
-					<p className="page-eyebrow">{t('nav.sections.tools')}</p>
-					<h1 tabIndex={-1} className="page-title">
-						{t('assistant.title')}
-					</h1>
-					<p className="page-desc">{t('assistant.description')}</p>
-				</div>
-				<div className="page-actions">
-					<button type="button" className="button button-secondary" disabled={entries.length === 0} onClick={startOver}>
-						<MessageSquarePlus size={ICON_SIZE} aria-hidden="true" />
-						{t('assistant.startOver')}
-					</button>
-				</div>
-			</div>
+			<PageHeader
+				eyebrow={t('nav.sections.tools')}
+				title={t('assistant.title')}
+				description={t('assistant.description')}
+				actions={
+					<>
+						<button type="button" className="button button-secondary" disabled={entries.length === 0} onClick={startOver}>
+							<MessageSquarePlus size={ICON_SIZE} aria-hidden="true" />
+							{t('assistant.startOver')}
+						</button>
+					</>
+				}
+			/>
 			<section className="assistant" aria-labelledby={logTitleId}>
 				<h2 id={logTitleId} className="visually-hidden">
 					{t('assistant.logTitle')}

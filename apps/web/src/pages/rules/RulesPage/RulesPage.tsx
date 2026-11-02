@@ -12,6 +12,7 @@ import { createRule, deleteRule, listRules, setRuleEnabled } from '@/api/rulesAp
 import { useToast } from '@/components/toast/toastContext/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog/ConfirmDialog';
 import LoadingRows from '@/components/ui/LoadingRows/LoadingRows';
+import PageHeader from '@/components/ui/PageHeader/PageHeader';
 import StateMessage from '@/components/ui/StateMessage/StateMessage';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cx } from '@/lib/cx';
@@ -77,15 +78,7 @@ export default function RulesPage(): ReactElement {
 
 	return (
 		<div className="page-narrow">
-			<div className="page-header">
-				<div className="page-heading">
-					<p className="page-eyebrow">{t('nav.sections.tools')}</p>
-					<h1 tabIndex={-1} className="page-title">
-						{t('rules.title')}
-					</h1>
-					<p className="page-desc">{t('rules.description')}</p>
-				</div>
-			</div>
+			<PageHeader eyebrow={t('nav.sections.tools')} title={t('rules.title')} description={t('rules.description')} />
 			<div className={styles.rulesPage}>
 				<section className={styles.rulesSection} aria-label={t('rules.formTitle')}>
 					<RuleForm onCreate={create} />
