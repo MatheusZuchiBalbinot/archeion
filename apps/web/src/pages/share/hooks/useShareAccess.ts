@@ -2,8 +2,8 @@ import { useState } from 'react';
 
 import type { DownloadLink } from '@archeion/shared';
 
-import type { ApiErrorCode } from '@/api/client';
 import { requestShareAccess } from '@/api/sharesApi';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 export type ShareAccessState =
 	| { readonly status: 'idle' }

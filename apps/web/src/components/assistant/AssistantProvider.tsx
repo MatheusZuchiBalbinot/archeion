@@ -3,7 +3,7 @@ import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { MAX_ASSISTANT_MESSAGES, type AssistantReply } from '@archeion/shared';
 
 import { sendAssistantTurn } from '@/api/assistantApi';
-import type { ApiErrorCode } from '@/api/client';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import { messagesForTurn, type ChatEntry, type ProposalState } from '@/domain/assistantConversation';
 
 import { AssistantContext, type AssistantConversation } from './assistantContext';

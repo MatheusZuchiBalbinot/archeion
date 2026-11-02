@@ -14,7 +14,9 @@ import {
 	type TrashPage,
 } from '@archeion/shared';
 
-import { getJson, requestJson, type ApiErrorCode, type ApiResult } from './client';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
+
+import { getJson, requestJson, type ApiResult } from './client';
 
 // A restore either works, stops on name conflicts the person has to settle, or fails.
 export type RestoreResult =

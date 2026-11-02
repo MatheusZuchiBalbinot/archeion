@@ -2,9 +2,9 @@ import { CircleAlert, MessageSquarePlus, Sparkles } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ApiErrorCode } from '@/api/client';
 import { useAssistant } from '@/components/assistant/assistantContext';
 import { aiFailureKeyOf, type AiFailureKey } from '@/domain/aiFailure';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import '@/styles/assistant.css';

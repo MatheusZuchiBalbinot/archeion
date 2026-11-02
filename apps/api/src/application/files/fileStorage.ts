@@ -1,5 +1,5 @@
 import type { ContentSample } from '../../domain/files/contentCheck';
-import type { StorageKey } from '../../domain/files/storageKey';
+import type { StorageKey } from '../../domain/nodes/storageKey';
 
 // A form the browser posts straight to storage: `fields` first, the file last.
 export type UploadForm = {

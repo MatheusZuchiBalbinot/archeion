@@ -1,6 +1,6 @@
 import type { UserId } from '@archeion/shared';
 
-import type { StorageKey } from '../../domain/files/storageKey';
+import type { StorageKey } from '../../domain/nodes/storageKey';
 
 // Objects of emptied files not deleted from storage yet: their rows are gone, the bytes may not be.
 export interface ObjectDeletionQueue {

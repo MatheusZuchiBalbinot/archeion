@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { collectionIdSchema, nodeIdSchema, userIdSchema } from '@archeion/shared';
 
-import { storageKeySchema } from '../../domain/files/storageKey';
 import type { StoredFile } from '../../domain/nodes/node';
+import { storageKeySchema } from '../../domain/nodes/storageKey';
 import type { LocatedEntry } from '../shared/located';
 import { buildNotifications, EXPIRING_NOTICE_MS, type NotificationSources } from './notifications';
 

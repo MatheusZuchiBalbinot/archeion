@@ -1,7 +1,7 @@
 import type { NameConflictChoice, NodeId, NodeName, UserId } from '@archeion/shared';
 
-import type { StorageKey } from '../../domain/files/storageKey';
 import type { StoredFile } from '../../domain/nodes/node';
+import type { StorageKey } from '../../domain/nodes/storageKey';
 
 export type NewUpload = {
 	readonly ownerId: UserId;

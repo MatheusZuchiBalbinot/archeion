@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 
 import type { FileFields } from '@archeion/shared';
 
-import type { ApiErrorCode } from '@/api/client';
 import { extractFileFields, getFileFields } from '@/api/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import BusyButton from '@/components/ui/BusyButton';
 import { aiFailureKeyOf, type AiFailureKey } from '@/domain/aiFailure';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import { formatAmount, formatCalendarDate } from '@/domain/documentFields';
 
 type DocumentFieldsProps = {

@@ -9,7 +9,7 @@ import {
 } from '@archeion/shared';
 
 import { FileTypeNotAllowedError } from '../../domain/errors';
-import { newStorageKey } from '../../domain/files/storageKey';
+import { newStorageKey } from '../../domain/nodes/storageKey';
 import type { FileStorage, UploadForm } from './fileStorage';
 import { STALE_UPLOAD_GRACE_SECONDS, UPLOAD_TICKET_TTL_SECONDS } from './uploadPolicy';
 import type { UploadRepository } from './uploadRepository';

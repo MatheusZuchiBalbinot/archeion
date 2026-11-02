@@ -1,7 +1,7 @@
 import { folderColorSchema, nodeIdSchema, userIdSchema, type NodeId, type UserId } from '@archeion/shared';
 
-import { storageKeySchema } from '../../domain/files/storageKey';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
+import { storageKeySchema } from '../../domain/nodes/storageKey';
 
 export type NodeRow = {
 	readonly id: string;

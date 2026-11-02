@@ -2,11 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ApiErrorCode } from '@/api/client';
 import { getPendingDocuments, readDocumentBatch } from '@/api/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
 import { aiFailureKeyOf } from '@/domain/aiFailure';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 export type ReadAllState = { readonly status: 'idle' } | { readonly status: 'reading'; readonly done: number; readonly remaining: number };
 

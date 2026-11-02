@@ -1,6 +1,6 @@
 import { MAX_ASSISTANT_MESSAGE_LENGTH, type AssistantMessage, type AssistantProposal } from '@archeion/shared';
 
-import type { ApiErrorCode } from '@/api/client';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 export type ProposalState =

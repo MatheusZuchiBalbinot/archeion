@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { allowedFileTypeOf, nodeIdSchema, userIdSchema, type ExpectedContent } from '@archeion/shared';
 
 import type { StoredFile } from '../nodes/node';
+import { newStorageKey } from '../nodes/storageKey';
 import { checkContent, keepsContentType } from './contentCheck';
-import { newStorageKey } from './storageKey';
 
 const TEXT = new TextEncoder().encode('linha 1\nlinha 2\n');
 const PHOTO: StoredFile = {

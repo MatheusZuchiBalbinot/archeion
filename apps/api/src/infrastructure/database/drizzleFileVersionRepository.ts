@@ -3,8 +3,8 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 import { fileVersionIdSchema, type NodeId, type UserId } from '@archeion/shared';
 
 import type { FileVersion, FileVersionRepository, FileWithVersion, VersionTarget } from '../../application/versions/fileVersionRepository';
-import { storageKeySchema, type StorageKey } from '../../domain/files/storageKey';
 import type { StoredFile } from '../../domain/nodes/node';
+import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { findOwnedFile, nodeColumns } from './drizzleNodeRepository';

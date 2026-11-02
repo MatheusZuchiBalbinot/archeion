@@ -11,8 +11,8 @@ import type {
 	UploadRepository,
 } from '../../application/files/uploadRepository';
 import { NameConflictError } from '../../domain/errors';
-import { storageKeySchema } from '../../domain/files/storageKey';
 import type { StoredFile } from '../../domain/nodes/node';
+import { storageKeySchema } from '../../domain/nodes/storageKey';
 import { suffixedName } from '../../domain/nodes/suffixedName';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import { ownedBy, reachableBy } from './access';

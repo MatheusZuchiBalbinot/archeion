@@ -1,6 +1,6 @@
 import type { FolderColor, NodeId, UserId } from '@archeion/shared';
 
-import type { StorageKey } from '../files/storageKey';
+import type { StorageKey } from './storageKey';
 
 export type Folder = NodeFields & {
 	readonly kind: 'folder';

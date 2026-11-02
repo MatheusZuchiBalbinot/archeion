@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
 
-import type { ApiErrorCode } from '@/api/client';
 import BusyButton from '@/components/ui/BusyButton';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 import MarkdownView from './MarkdownView';
 import { useTextSave } from './useTextSave';

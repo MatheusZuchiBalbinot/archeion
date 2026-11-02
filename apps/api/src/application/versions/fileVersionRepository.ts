@@ -1,7 +1,7 @@
 import type { FileVersionId, NodeId, UserId } from '@archeion/shared';
 
-import type { StorageKey } from '../../domain/files/storageKey';
 import type { StoredFile } from '../../domain/nodes/node';
+import type { StorageKey } from '../../domain/nodes/storageKey';
 
 // An earlier content of a file. `createdAt` is when it became the file's content.
 export type FileVersion = {

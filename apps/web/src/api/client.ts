@@ -1,10 +1,8 @@
 import type { z } from 'zod';
 
-import { errorResponseSchema, type ErrorCode } from '@archeion/shared';
+import { errorResponseSchema } from '@archeion/shared';
 
-// The API's own codes, plus the failures that never reach it, never come back readable, or come
-// from the storage a file is sent to directly.
-export type ApiErrorCode = ErrorCode | 'network_error' | 'invalid_response' | 'storage_rejected';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 // `details` is what some errors carry for the client to act on, such as the conflicts of a restore.
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorCode; details?: unknown };

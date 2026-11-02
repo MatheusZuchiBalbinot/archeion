@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { summaryLanguageSchema, type SummaryLanguage } from '@archeion/shared';
 
 import { summarizeNode } from '@/api/assistantApi';
-import type { ApiErrorCode } from '@/api/client';
 import BusyButton from '@/components/ui/BusyButton';
 import { aiFailureKeyOf, type AiFailureKey } from '@/domain/aiFailure';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 type NodeSummaryProps = {
 	readonly nodeId: string;

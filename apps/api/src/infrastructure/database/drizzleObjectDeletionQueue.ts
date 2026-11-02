@@ -3,7 +3,7 @@ import { eq, inArray } from 'drizzle-orm';
 import type { UserId } from '@archeion/shared';
 
 import type { ObjectDeletionQueue } from '../../application/trash/objectDeletionQueue';
-import { storageKeySchema, type StorageKey } from '../../domain/files/storageKey';
+import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
 import type { Database } from './database';
 import { objectDeletions } from './schema';
 

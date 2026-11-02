@@ -1,6 +1,6 @@
 import type { UserId } from '@archeion/shared';
 
-import type { StorageKey } from '../../domain/files/storageKey';
+import type { StorageKey } from '../../domain/nodes/storageKey';
 import type { FileStorage } from '../files/fileStorage';
 import type { ObjectDeletionQueue } from './objectDeletionQueue';
 

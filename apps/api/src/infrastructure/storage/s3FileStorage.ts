@@ -12,7 +12,7 @@ import { fileTypeFromStream } from 'file-type';
 
 import type { FileStorage, SampleInput, UploadForm, UploadFormInput } from '../../application/files/fileStorage';
 import type { ContentSample } from '../../domain/files/contentCheck';
-import { storageKeySchema, type StorageKey } from '../../domain/files/storageKey';
+import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
 
 export type StorageSettings = {
 	readonly bucket: string;

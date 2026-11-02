@@ -10,9 +10,6 @@ const SOURCES: Readonly<Record<string, string>> = import.meta.glob(['./**/*.{ts,
 	eager: true,
 });
 const IMPORT = /^\s*(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"]((?:@\/|\.)[^'"]+)['"]/gm;
-// The one cycle left on purpose, of types only: the API client takes the domain's filters and
-// order, and the domain names the API's error codes.
-const ACCEPTED_CYCLES: ReadonlyArray<ReadonlyArray<Module>> = [['api', 'domain']];
 
 // A file's module: the page or the group of components it is in, or the top folder.
 function moduleOf(path: string): Module {
@@ -108,17 +105,13 @@ function cyclesOf(graph: ReadonlyMap<Module, ReadonlySet<Module>>): ReadonlyArra
 	return cycles;
 }
 
-function byFirstModule(left: ReadonlyArray<Module>, right: ReadonlyArray<Module>): number {
-	return left.join().localeCompare(right.join());
-}
-
 describe('the web modules', () => {
 	it('are all read', () => {
 		expect(Object.keys(SOURCES).length).toBeGreaterThan(0);
 		expect(Object.values(SOURCES).every((text) => text.length > 0)).toBe(true);
 	});
 
-	it('depend on one another without cycles, but for the one accepted on purpose', () => {
-		expect(cyclesOf(moduleGraph()).toSorted(byFirstModule)).toEqual(ACCEPTED_CYCLES);
+	it('depend on one another without cycles', () => {
+		expect(cyclesOf(moduleGraph())).toEqual([]);
 	});
 });

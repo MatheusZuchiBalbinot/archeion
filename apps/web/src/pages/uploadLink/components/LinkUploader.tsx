@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { PublicUploadLink } from '@archeion/shared';
 
-import type { ApiErrorCode } from '@/api/client';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 import { useLinkUploader, type SendItem } from '../hooks/useLinkUploader';
 

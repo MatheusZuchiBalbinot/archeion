@@ -1,6 +1,6 @@
 import { allowedFileTypeOf, MAX_FILE_SIZE_BYTES, nodeNameSchema, type ErrorCode } from '@archeion/shared';
 
-import type { ApiErrorCode } from '@/api/client';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 // Why a file was not uploaded, in terms the person can act on.
 export type UploadFailure =

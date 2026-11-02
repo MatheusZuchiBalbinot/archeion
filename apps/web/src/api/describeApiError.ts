@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 
 import { MAX_ITEMS_PER_USER } from '@archeion/shared';
 
-import type { ApiErrorCode } from './client';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 /**
  * What a failed request means to the person, by its code: what happened and, when there is one,

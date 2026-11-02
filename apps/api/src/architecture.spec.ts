@@ -7,12 +7,8 @@ type Module = string;
 
 const SOURCE_DIR = import.meta.dirname;
 const IMPORT = /^\s*(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"](\.[^'"]+)['"]/gm;
-// The cycles that remain on purpose, each only of types: the HTTP layer registers its routes and
-// they use its helpers; a stored file names its storage key, and the content check reads a file.
-const ACCEPTED_CYCLES: ReadonlyArray<ReadonlyArray<Module>> = [
-	['domain/files', 'domain/nodes'],
-	['interfaces/http', 'interfaces/http/routes'],
-];
+// The one cycle that remains on purpose: the HTTP layer registers its routes, and they use its helpers.
+const ACCEPTED_CYCLES: ReadonlyArray<ReadonlyArray<Module>> = [['interfaces/http', 'interfaces/http/routes']];
 
 function sourceFiles(dir: string): ReadonlyArray<string> {
 	return readdirSync(dir).flatMap((name) => {
@@ -108,7 +104,7 @@ function byFirstModule(left: ReadonlyArray<Module>, right: ReadonlyArray<Module>
 }
 
 describe('the API modules', () => {
-	it('depend on one another without cycles, but for the few accepted on purpose', () => {
+	it('depend on one another without cycles, but for the one accepted on purpose', () => {
 		const cycles = cyclesOf(moduleGraph());
 
 		expect(cycles.toSorted(byFirstModule)).toEqual(ACCEPTED_CYCLES);
