@@ -53,6 +53,79 @@
 	},
 	"overrides": [
 		{
+			// The use cases and the domain never reach for the web framework, the database or a provider's
+			// SDK: those stay behind the ports, in infrastructure, and requests come in through interfaces.
+			"files": ["apps/api/src/application/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": [
+									"**/infrastructure/**",
+									"**/interfaces/**",
+									"drizzle-orm",
+									"drizzle-orm/*",
+									"pg",
+									"fastify",
+									"@fastify/*",
+									"@aws-sdk/*",
+									"@anthropic-ai/*"
+								],
+								"message": "application depends inward only: put the dependency behind a port and implement it in infrastructure."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			// The domain is the innermost layer: not even the use cases.
+			"files": ["apps/api/src/domain/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{
+								"group": [
+									"**/application/**",
+									"**/infrastructure/**",
+									"**/interfaces/**",
+									"drizzle-orm",
+									"drizzle-orm/*",
+									"pg",
+									"fastify",
+									"@fastify/*",
+									"@aws-sdk/*",
+									"@anthropic-ai/*"
+								],
+								"message": "domain imports nothing but the shared contract and pure libraries."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
+			// Shared components serve the pages, never the other way round, and know nothing of the route tree.
+			"files": ["apps/web/src/components/**", "apps/web/src/hooks/**", "apps/web/src/domain/**", "apps/web/src/api/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [{ "group": ["@/pages/*", "@/app/*"], "message": "shared code cannot depend on a page or on the route tree." }]
+					}
+				]
+			}
+		},
+		{
+			// An integration test wires the real adapters to the use case it exercises.
+			"files": ["**/*.spec.ts", "**/*.spec.tsx"],
+			"rules": { "no-restricted-imports": "off" }
+		},
+		{
 			"files": ["**/*.tsx"],
 			"rules": {
 				"unicorn/filename-case": ["error", { "case": "pascalCase", "ignore": ["^main\\.tsx$"] }]
