@@ -11,7 +11,7 @@
 }
 
 .assistant-entries > li {
-	animation: assistant-in var(--duration-slow) var(--ease-out);
+	animation: global(assistant-in) var(--duration-slow) var(--ease-out);
 }
 
 .assistant-question {
@@ -66,19 +66,19 @@
 }
 
 /* The answer's Markdown at the size of a chat, without the preview's page margins. */
-.assistant-bubble .preview-markdown {
+.assistant-bubble :global(.preview-markdown) {
 	max-width: none;
 	padding: 0;
 	font-size: var(--text-md);
 	line-height: var(--leading-relaxed);
 }
 
-.assistant-bubble .preview-markdown > * + * {
+.assistant-bubble :global(.preview-markdown) > * + * {
 	margin-top: var(--space-2);
 }
 
-.assistant-bubble .preview-markdown h3,
-.assistant-bubble .preview-markdown h4 {
+.assistant-bubble :global(.preview-markdown) h3,
+.assistant-bubble :global(.preview-markdown) h4 {
 	margin-top: var(--space-3);
 	font-size: var(--text-md);
 }

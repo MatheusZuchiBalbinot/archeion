@@ -10,7 +10,9 @@ import { describeFieldError } from '@/components/nodeDialogs/folderErrors/folder
 import NodeIcon from '@/components/nodes/NodeIcon/NodeIcon';
 import type { ProposalEntry } from '@/domain/assistant/assistantConversation';
 import { assertUnreachable } from '@/lib/assertUnreachable';
+import { cx } from '@/lib/cx';
 
+import styles from './ProposalCard.module.css';
 import { useProposalRunner } from './useProposalRunner';
 
 type ProposalCardProps = {
@@ -58,18 +60,18 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 	}
 
 	return (
-		<article className="proposal-card" aria-labelledby={titleId} data-status={state.status}>
-			<header className="proposal-head">
-				<span className="proposal-icon" data-kind={proposal.kind} aria-hidden="true">
+		<article className={styles.proposalCard} aria-labelledby={titleId} data-status={state.status}>
+			<header className={styles.proposalHead}>
+				<span className={styles.proposalIcon} data-kind={proposal.kind} aria-hidden="true">
 					<Icon size={ICON_SIZE} />
 				</span>
-				<h3 id={titleId} className="proposal-title">
+				<h3 id={titleId} className={styles.proposalTitle}>
 					{useProposalTitle(proposal)}
 				</h3>
 			</header>
-			<p className="proposal-reason">{proposal.reason}</p>
+			<p className={styles.proposalReason}>{proposal.reason}</p>
 			{'nodes' in proposal && <ProposalItems nodes={proposal.nodes} />}
-			<div className="proposal-foot" role="status">
+			<div className={styles.proposalFoot} role="status">
 				{state.status === 'pending' && (
 					<>
 						<button type="button" className="button" onClick={() => void confirm()}>
@@ -80,22 +82,24 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 						</button>
 					</>
 				)}
-				{state.status === 'running' && <p className="proposal-state">{t('assistant.proposals.running')}</p>}
+				{state.status === 'running' && <p className={styles.proposalState}>{t('assistant.proposals.running')}</p>}
 				{state.status === 'done' && (
-					<p className="proposal-state proposal-done">
+					<p className={cx(styles.proposalState, styles.proposalDone)}>
 						<CircleCheck size={ICON_SIZE} aria-hidden="true" />
 						{t('assistant.proposals.done')}
 					</p>
 				)}
 				{state.status === 'failed' && (
 					<>
-						<p className="proposal-state proposal-failed">{describeFieldError(state.error, t) ?? describeApiError(state.error, t)}</p>
+						<p className={cx(styles.proposalState, styles.proposalFailed)}>
+							{describeFieldError(state.error, t) ?? describeApiError(state.error, t)}
+						</p>
 						<button type="button" className="button button-secondary" onClick={() => void confirm()}>
 							{t('assistant.retry')}
 						</button>
 					</>
 				)}
-				{state.status === 'dismissed' && <p className="proposal-state">{t('assistant.proposals.dismissed')}</p>}
+				{state.status === 'dismissed' && <p className={styles.proposalState}>{t('assistant.proposals.dismissed')}</p>}
 			</div>
 		</article>
 	);
@@ -103,7 +107,7 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 
 function ProposalItems({ nodes }: ProposalItemsProps): ReactElement {
 	return (
-		<ul className="proposal-items">
+		<ul className={styles.proposalItems}>
 			{nodes.map((node) => (
 				<li key={node.id}>
 					<NodeIcon kind={node.kind} name={node.name} size={ITEM_ICON_SIZE} />

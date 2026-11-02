@@ -7,7 +7,7 @@
 	border: 1px solid var(--primary-line);
 	border-radius: var(--radius-lg);
 	background: linear-gradient(180deg, var(--primary-wash), var(--surface));
-	animation: assistant-in var(--duration-slow) var(--ease-spring);
+	animation: global(assistant-in) var(--duration-slow) var(--ease-spring);
 	transition:
 		border-color var(--duration-base) var(--ease-out),
 		opacity var(--duration-base) var(--ease-out);
@@ -105,7 +105,7 @@
 
 .proposal-done {
 	color: var(--success);
-	animation: assistant-in var(--duration-slow) var(--ease-spring);
+	animation: global(assistant-in) var(--duration-slow) var(--ease-spring);
 }
 
 .proposal-failed {

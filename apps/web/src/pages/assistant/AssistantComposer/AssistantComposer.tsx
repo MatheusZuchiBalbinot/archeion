@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { MAX_ASSISTANT_MESSAGE_LENGTH } from '@archeion/shared';
 
 import { useAssistant } from '@/components/assistant/assistantContext/assistantContext';
+import { cx } from '@/lib/cx';
+
+import styles from './AssistantComposer.module.css';
 
 const SEND_ICON_SIZE = 18;
 // Tall enough to read as a place to write, before the box grows with the text.
@@ -48,8 +51,8 @@ export default function AssistantComposer(): ReactElement {
 	}
 
 	return (
-		<form className="assistant-composer" onSubmit={handleSubmit}>
-			<label htmlFor={inputId} className="assistant-composer-label">
+		<form className={styles.assistantComposer} onSubmit={handleSubmit}>
+			<label htmlFor={inputId} className={styles.assistantComposerLabel}>
 				{t('assistant.inputLabel')}
 			</label>
 			<textarea
@@ -62,13 +65,13 @@ export default function AssistantComposer(): ReactElement {
 				onChange={handleChange}
 				onKeyDown={handleKeyDown}
 			/>
-			<div className="assistant-composer-foot">
+			<div className={styles.assistantComposerFoot}>
 				<p id={hintId} className="assistant-composer-hint">
 					{t('assistant.inputHint')}
 				</p>
 				<button
 					type="submit"
-					className="button assistant-send"
+					className={cx('button', styles.assistantSend)}
 					aria-label={t('assistant.send')}
 					data-tooltip={t('assistant.send')}
 					disabled={!canSend}

@@ -9,6 +9,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import AssistantComposer from '../AssistantComposer/AssistantComposer';
 import AssistantLog from '../AssistantLog/AssistantLog';
+import styles from './AssistantPage.module.css';
 
 const SUGGESTIONS = ['largest', 'today', 'copies', 'tidy'] as const;
 const ICON_SIZE = 16;
@@ -46,16 +47,16 @@ export default function AssistantPage(): ReactElement {
 					{t('assistant.logTitle')}
 				</h2>
 				{entries.length === 0 ? (
-					<div className="assistant-welcome">
-						<span className="assistant-welcome-icon" aria-hidden="true">
+					<div className={styles.assistantWelcome}>
+						<span className={styles.assistantWelcomeIcon} aria-hidden="true">
 							<Sparkles size={WELCOME_ICON_SIZE} />
 						</span>
-						<p className="assistant-welcome-title">{t('assistant.welcomeTitle')}</p>
-						<p className="assistant-welcome-text">{t('assistant.welcomeText')}</p>
-						<ul className="assistant-suggestions" aria-label={t('assistant.suggestionsLabel')}>
+						<p className={styles.assistantWelcomeTitle}>{t('assistant.welcomeTitle')}</p>
+						<p className={styles.assistantWelcomeText}>{t('assistant.welcomeText')}</p>
+						<ul className={styles.assistantSuggestions} aria-label={t('assistant.suggestionsLabel')}>
 							{SUGGESTIONS.map((key) => (
 								<li key={key}>
-									<button type="button" className="assistant-suggestion" onClick={() => send(t(`assistant.suggestions.${key}`))}>
+									<button type="button" className={styles.assistantSuggestion} onClick={() => send(t(`assistant.suggestions.${key}`))}>
 										{t(`assistant.suggestions.${key}`)}
 									</button>
 								</li>
@@ -66,7 +67,7 @@ export default function AssistantPage(): ReactElement {
 					<AssistantLog />
 				)}
 				{error !== null && (
-					<div role="alert" className="assistant-error">
+					<div role="alert" className={styles.assistantError}>
 						<CircleAlert size={ICON_SIZE} aria-hidden="true" />
 						<p>{t(errorKeyOf(error))}</p>
 						{error !== 'assistant_unavailable' && (
