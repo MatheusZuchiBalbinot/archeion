@@ -29,11 +29,6 @@
 	transform: translateY(-50%);
 }
 
-/* Out of the way while the edge is held. */
-.sidebar-resizer[data-tooltip]:active::after {
-	visibility: hidden;
-}
-
 /* The line is the focus ring here: a ring around a strip as tall as the window says little. */
 .sidebar-resizer:focus-visible {
 	outline: none;

@@ -4,9 +4,7 @@
 }
 
 .rule-destination {
-	justify-content: flex-start;
 	width: 100%;
-	min-height: 2.5rem;
 	overflow: hidden;
 	white-space: nowrap;
 }
