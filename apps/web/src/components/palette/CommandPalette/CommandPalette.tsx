@@ -28,6 +28,8 @@ import { useViewMode } from '@/components/viewMode/viewMode/viewMode';
 import { folderRoute, ROUTES } from '@/constants/routes';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
+import styles from './CommandPalette.module.css';
+
 type CommandPaletteProps = {
 	readonly onClose: () => void;
 };
@@ -164,7 +166,7 @@ export default function CommandPalette({ onClose }: CommandPaletteProps): ReactE
 			<p role="status" className="visually-hidden">
 				{t('palette.count', { count: commands.length })}
 			</p>
-			<ul id={listId} ref={listRef} className="palette-list">
+			<ul id={listId} ref={listRef} className={styles.paletteList}>
 				{commands.map((command) => (
 					<li key={command.key}>
 						<button type="button" className="menu-item" onClick={command.run} onKeyDown={handleListKeyDown}>

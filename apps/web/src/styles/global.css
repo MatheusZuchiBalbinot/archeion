@@ -58,7 +58,6 @@
 @import '../pages/trash/RestoreConflictDialog/RestoreConflictDialog.css';
 @import '../components/links/CreatedLink/CreatedLink.css';
 @import '../components/nodeDialogs/FolderColorDialog/FolderColorDialog.css';
-@import '../components/palette/CommandPalette/CommandPalette.css';
 @import '../components/ui/ConfirmDialog/ConfirmDialog.css';
 @import '../components/links/LinkForm/LinkForm.css';
 @import '../components/links/ActiveLinkList/ActiveLinkList.css';
