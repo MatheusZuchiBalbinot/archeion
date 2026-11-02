@@ -10,10 +10,10 @@ import type {
 	RemovedCollection,
 } from '../../application/collections/collectionRepository';
 import { CollectionFullError, CollectionLimitReachedError } from '../../domain/errors';
+import { isVisible, reachableBy } from './access';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { isActiveAlbumLink } from './drizzleAlbumLinkRepository';
-import { isVisible } from './drizzleNodeRepository';
 import { toNodeId } from './rowMapping';
 import { albumLinks, collectionItems, collections, nodes, users } from './schema';
 
@@ -112,7 +112,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 			const isOwnCollection = and(eq(collections.id, collectionId), eq(collections.ownerId, ownerId));
 			const [collection] = await transaction.select({ id: collections.id }).from(collections).where(isOwnCollection).for('update');
 			// The root is not an item to collect: it is the whole drive.
-			const isOwnVisibleItem = and(eq(nodes.id, nodeId), eq(nodes.ownerId, ownerId), isVisible, isNotNull(nodes.parentId));
+			const isOwnVisibleItem = and(eq(nodes.id, nodeId), reachableBy(ownerId), isVisible, isNotNull(nodes.parentId));
 			const [node] = await transaction.select({ id: nodes.id }).from(nodes).where(isOwnVisibleItem);
 			const isMissing = collection === undefined || node === undefined;
 

@@ -4,6 +4,7 @@ import type { UserId } from '@archeion/shared';
 
 import type { AccountCounters, ContentTypeUsage, UsageReader } from '../../application/account/getUsage';
 import { ItemLimitReachedError, QuotaExceededError } from '../../domain/errors';
+import { ownedBy } from './access';
 import type { Database } from './database';
 import { fileVersions, nodes, users } from './schema';
 
@@ -106,7 +107,7 @@ export function createUsageReader(executor: Executor): UsageReader {
 
 		async readContentTypes(ownerId: UserId): Promise<ReadonlyArray<ContentTypeUsage>> {
 			const bytes = sql<number>`sum(${nodes.sizeBytes})`.mapWith(Number);
-			const isOwnReadyFile = and(eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isNotNull(nodes.contentType));
+			const isOwnReadyFile = and(ownedBy(ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isNotNull(nodes.contentType));
 			const rows = await executor
 				.select({ contentType: nodes.contentType, bytes, files: count() })
 				.from(nodes)

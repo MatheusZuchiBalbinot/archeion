@@ -3,6 +3,7 @@ import { and, eq, gt, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type { UserId } from '@archeion/shared';
 
 import type { ActiveSession, ActiveSessionQuery, NewSession, SessionRepository } from '../../application/auth/ports';
+import { isOwnersNode } from './access';
 import type { Database } from './database';
 import { toNodeId, toUserId } from './rowMapping';
 import { nodes, sessions, users } from './schema';
@@ -25,7 +26,7 @@ export function createSessionRepository(database: Database): SessionRepository {
 			gt(sessions.lastSeenAt, sql`now() - make_interval(secs => ${query.idleTimeoutSeconds})`),
 		);
 		const isTouchDue = sql<boolean>`${sessions.lastSeenAt} < now() - make_interval(secs => ${query.touchIntervalSeconds})`;
-		const isOwnRoot = and(eq(nodes.ownerId, users.id), isNull(nodes.parentId));
+		const isOwnRoot = and(isOwnersNode, isNull(nodes.parentId));
 		const columns = { sessionId: sessions.id, userId: users.id, email: users.email, rootFolderId: nodes.id, isTouchDue };
 		const [row] = await database
 			.select(columns)

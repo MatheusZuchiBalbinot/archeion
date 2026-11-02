@@ -10,8 +10,8 @@ import type {
 	LinkOpenings,
 	NotificationReads,
 } from '../../application/notifications/notificationReads';
+import { isVisible, reachableBy } from './access';
 import type { Database } from './database';
-import { isVisible } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { locatedColumns, location, toUnsortedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
@@ -83,7 +83,7 @@ export function createNotificationReads(database: Database): NotificationReads {
 			.from(nodes)
 			.innerJoin(location, eq(location.id, nodes.parentId))
 			.innerJoin(shareLinks, isEndingLink)
-			.where(and(eq(nodes.ownerId, ownerId), isVisible))
+			.where(and(reachableBy(ownerId), isVisible))
 			.groupBy(nodes.id, location.id)
 			.orderBy(asc(expiresAt))
 			.limit(limit);
@@ -109,7 +109,7 @@ export function createNotificationReads(database: Database): NotificationReads {
 			})
 			.from(uploadLinks)
 			.innerJoin(nodes, eq(nodes.id, uploadLinks.folderId))
-			.where(and(eq(nodes.ownerId, ownerId), isVisible, isWorking))
+			.where(and(reachableBy(ownerId), isVisible, isWorking))
 			.orderBy(asc(uploadLinks.expiresAt))
 			.limit(limit);
 

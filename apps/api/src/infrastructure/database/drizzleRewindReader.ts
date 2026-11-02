@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { fileVersionIdSchema, nodeIdSchema, trashBatchIdSchema } from '@archeion/shared';
 
 import type { ContentRewind, RewindItem, RewindQuery, RewindReader, TrashRewind } from '../../application/rewind/rewindReader';
+import { notTrashedIn, ownedIn, reachableIn } from './access';
 import type { Database } from './database';
 
 // Rows of the raw queries, untyped and in snake_case.
@@ -63,7 +64,7 @@ export function createRewindReader(database: Database): RewindReader {
 			select r.id, r.name, r.kind, b.id as batch_id
 			from trash_batches b
 			join nodes r on r.id = b.root_node_id
-			where b.owner_id = ${query.ownerId}
+			where ${ownedIn('b', query.ownerId)}
 				and b.trashed_at > ${query.at.toISOString()}::timestamptz
 				and r.created_at <= ${query.at.toISOString()}::timestamptz
 				and (r.parent_id = ${query.folderId} or r.parent_id in (select id from under))
@@ -92,11 +93,11 @@ function subtreeOf(query: RewindQuery): SQL {
 	return sql`
 		with recursive under as (
 			select child.id from nodes child
-			where child.parent_id = ${query.folderId} and child.owner_id = ${query.ownerId} and child.deleted_at is null
+			where child.parent_id = ${query.folderId} and ${reachableIn('child', query.ownerId)} and ${notTrashedIn('child')}
 			union all
 			select child.id from nodes child
 			join under on child.parent_id = under.id
-			where child.deleted_at is null
+			where ${notTrashedIn('child')}
 		)
 	`;
 }

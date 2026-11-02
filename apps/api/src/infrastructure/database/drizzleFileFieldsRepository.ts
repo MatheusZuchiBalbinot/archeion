@@ -5,8 +5,8 @@ import { documentKindSchema, type NodeId, type UserId } from '@archeion/shared';
 import type { ExtractedFields } from '../../application/documents/extractedFields';
 import type { FileFieldsRepository, StoredFields, UnreadDocuments } from '../../application/documents/fileFieldsRepository';
 import type { StoredFile } from '../../domain/nodes/node';
+import { isVisible, reachableBy } from './access';
 import type { Database } from './database';
-import { isVisible } from './drizzleNodeRepository';
 import { toNodeId } from './rowMapping';
 import { fileContents, fileFields, nodes } from './schema';
 
@@ -64,7 +64,7 @@ export function createFileFieldsRepository(database: Database): FileFieldsReposi
 	async function listUnread(ownerId: UserId, hints: ReadonlyArray<string>, limit: number): Promise<UnreadDocuments> {
 		const hasHint = or(...hints.map((hint) => ilike(sql`left(${fileContents.text}, ${HINT_SCAN_CHARACTERS})`, `%${hint}%`)));
 		const isUnread = and(
-			eq(nodes.ownerId, ownerId),
+			reachableBy(ownerId),
 			isVisible,
 			eq(fileContents.status, 'ready'),
 			hasHint,

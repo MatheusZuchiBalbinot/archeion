@@ -4,8 +4,8 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { NodeEventKind } from '@archeion/shared';
 
 import type { ActivityEntry, ActivityReads, ActivitySortKey, ActivityViewQuery } from '../../application/activity/activityReads';
+import { isVisible } from './access';
 import type { Database } from './database';
-import { isVisible } from './drizzleNodeRepository';
 import { locatedColumns, location, toLocatedEntry, type LocatedRow } from './locatedRows';
 import { toNodeId } from './rowMapping';
 import { nodeEvents, nodes } from './schema';

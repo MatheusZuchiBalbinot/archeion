@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { noteIdSchema, type NodeId, type NoteId, type UserId } from '@archeion/shared';
 
 import type { AddedNote, Note, NoteRepository } from '../../application/notes/noteRepository';
+import { isVisible, reachableBy } from './access';
 import type { Database } from './database';
-import { isVisible } from './drizzleNodeRepository';
 import { nodeNotes, nodes } from './schema';
 
 const insertedRowSchema = z.object({ id: z.string(), text: z.string(), created_at: z.coerce.date() });
@@ -63,7 +63,7 @@ export function createNoteRepository(database: Database): NoteRepository {
 		const [row] = await database
 			.select({ id: nodes.id })
 			.from(nodes)
-			.where(and(eq(nodes.id, nodeId), eq(nodes.ownerId, ownerId), isVisible));
+			.where(and(eq(nodes.id, nodeId), reachableBy(ownerId), isVisible));
 
 		return row !== undefined;
 	}

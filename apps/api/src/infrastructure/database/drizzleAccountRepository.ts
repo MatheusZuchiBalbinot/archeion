@@ -1,8 +1,9 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, isNull, sql } from 'drizzle-orm';
 
 import type { VerifiedIdentity } from '../../application/auth/identityProvider';
 import type { AccountRepository } from '../../application/auth/ports';
 import type { User } from '../../domain/users/user';
+import { ownedBy } from './access';
 import type { Database } from './database';
 import { toNodeId, toUserId } from './rowMapping';
 import { nodes, users } from './schema';
@@ -34,7 +35,7 @@ export function createAccountRepository(database: Database): AccountRepository {
 
 			await transaction.insert(nodes).values(rootValues).onConflictDoNothing();
 
-			const isOwnRoot = and(eq(nodes.ownerId, user.id), isNull(nodes.parentId));
+			const isOwnRoot = and(ownedBy(toUserId(user.id)), isNull(nodes.parentId));
 			const [root] = await transaction.select({ id: nodes.id }).from(nodes).where(isOwnRoot);
 
 			if (root === undefined) {

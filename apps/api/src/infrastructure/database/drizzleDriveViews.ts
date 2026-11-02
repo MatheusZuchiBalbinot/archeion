@@ -8,8 +8,8 @@ import type { LocatedEntry, TimeSortKey, ViewQuery } from '../../application/sha
 import type { ContentMatch, ContentScope, ContentSearchQuery, DriveViews, PhotoEntry, SearchViewQuery } from '../../application/views/driveViews';
 import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
 import { assertUnreachable } from '../../lib/assertUnreachable';
+import { isVisible, notTrashedIn, reachableBy, reachableIn } from './access';
 import type { Database } from './database';
-import { isVisible } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import {
 	comesAfterByName,
@@ -43,7 +43,7 @@ export function createDriveViews(database: Database): DriveViews {
 	async function listStarred(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesBefore(nodes.starredAt, query.after);
 		const rows = await selectLocated(database)
-			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, isNotNull(nodes.starredAt), isAfterCursor))
+			.where(and(reachableBy(query.ownerId), isVisible, isNotNull(nodes.starredAt), isAfterCursor))
 			.orderBy(desc(nodes.starredAt), desc(nodes.id))
 			.limit(query.limit);
 
@@ -53,7 +53,7 @@ export function createDriveViews(database: Database): DriveViews {
 	async function listRecentFiles(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesBefore(nodes.updatedAt, query.after);
 		const rows = await selectLocated(database)
-			.where(and(eq(nodes.ownerId, query.ownerId), eq(nodes.kind, 'file'), isVisible, isAfterCursor))
+			.where(and(reachableBy(query.ownerId), eq(nodes.kind, 'file'), isVisible, isAfterCursor))
 			.orderBy(desc(nodes.updatedAt), desc(nodes.id))
 			.limit(query.limit);
 
@@ -64,7 +64,7 @@ export function createDriveViews(database: Database): DriveViews {
 		const hasActiveLink = exists(database.select({ id: shareLinks.id }).from(shareLinks).where(isActiveLinkOfNode));
 		const isAfterCursor = query.after === null ? undefined : comesAfterByName(query.after);
 		const rows = await selectLocated(database)
-			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, hasActiveLink, isAfterCursor))
+			.where(and(reachableBy(query.ownerId), isVisible, hasActiveLink, isAfterCursor))
 			.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
 			.limit(query.limit);
 
@@ -78,7 +78,7 @@ export function createDriveViews(database: Database): DriveViews {
 				select max(${shareLinks.expiresAt}) as until
 				from ${shareLinks}
 				join ${nodes} on ${nodes.id} = ${shareLinks.nodeId}
-				where ${nodes.ownerId} = ${ownerId} and ${isVisible} and ${isActiveShareLink}
+				where ${reachableBy(ownerId)} and ${isVisible} and ${isActiveShareLink}
 				group by ${shareLinks.nodeId}
 			) shared
 		`);
@@ -98,13 +98,7 @@ export function createDriveViews(database: Database): DriveViews {
 			.innerJoin(location, eq(location.id, nodes.parentId))
 			.leftJoin(fileContents, isCurrentContent)
 			.where(
-				and(
-					eq(nodes.ownerId, query.ownerId),
-					eq(nodes.kind, 'file'),
-					isVisible,
-					sql`${nodes.contentType} like ${IMAGE_TYPE_PREFIX + '%'}`,
-					isAfterCursor,
-				),
+				and(reachableBy(query.ownerId), eq(nodes.kind, 'file'), isVisible, sql`${nodes.contentType} like ${IMAGE_TYPE_PREFIX + '%'}`, isAfterCursor),
 			)
 			.orderBy(desc(shownAt), desc(nodes.id))
 			.limit(query.limit);
@@ -119,7 +113,7 @@ export function createDriveViews(database: Database): DriveViews {
 		const isRecentEnough = query.modifiedSince === null ? undefined : gte(nodes.updatedAt, query.modifiedSince);
 		const isOfSize = query.size === null ? undefined : sizeIn(query.size);
 		const rows = await selectLocated(database)
-			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, isMatch, isOfType, isRecentEnough, isOfSize, isAfterCursor))
+			.where(and(reachableBy(query.ownerId), isVisible, isMatch, isOfType, isRecentEnough, isOfSize, isAfterCursor))
 			.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
 			.limit(query.limit);
 
@@ -131,7 +125,7 @@ export function createDriveViews(database: Database): DriveViews {
 		// How much of the name's closest stretch the typed text matches, by its letter triples.
 		const closeness = sql<number>`word_similarity(${typed}, ${nodes.nameKey})`;
 		const rows = await selectLocated(database)
-			.where(and(eq(nodes.ownerId, ownerId), isVisible, sql`${closeness} >= ${MIN_NAME_CLOSENESS}`, not(nameContains(text))))
+			.where(and(reachableBy(ownerId), isVisible, sql`${closeness} >= ${MIN_NAME_CLOSENESS}`, not(nameContains(text))))
 			.orderBy(desc(closeness), asc(nodes.nameKey), asc(nodes.id))
 			.limit(limit);
 
@@ -153,7 +147,7 @@ export function createDriveViews(database: Database): DriveViews {
 			.where(
 				and(
 					eq(fileContents.ownerId, query.ownerId),
-					eq(nodes.ownerId, query.ownerId),
+					reachableBy(query.ownerId),
 					isVisible,
 					isCurrentText,
 					sql`${fileContents.search} @@ ${terms}`,
@@ -197,9 +191,9 @@ function scopeFilterOf(query: ContentSearchQuery): SQL | undefined {
 function subtreeOf(ownerId: UserId, scope: Extract<ContentScope, { kind: 'folder' }>): SQL {
 	return sql`
 		with recursive subtree as (
-			select id from nodes where id = ${scope.folderId} and owner_id = ${ownerId} and deleted_at is null
+			select id from nodes where id = ${scope.folderId} and ${reachableIn('nodes', ownerId)} and ${notTrashedIn('nodes')}
 			union all
-			select child.id from nodes child join subtree on child.parent_id = subtree.id where child.deleted_at is null
+			select child.id from nodes child join subtree on child.parent_id = subtree.id where ${notTrashedIn('child')}
 		)
 		select id from subtree
 	`;

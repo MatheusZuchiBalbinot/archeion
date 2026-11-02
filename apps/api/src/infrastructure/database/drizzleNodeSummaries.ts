@@ -4,8 +4,8 @@ import { z } from 'zod';
 import type { NodeId, UserId } from '@archeion/shared';
 
 import type { ContentDigest, FileSummary, FolderSummary, NodeSummaries } from '../../application/views/nodeSummaries';
+import { isVisible, notTrashedIn, reachableBy } from './access';
 import type { Database } from './database';
-import { isVisible } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { fileContents, fileVersions, nodes, shareLinks } from './schema';
 
@@ -38,7 +38,7 @@ export function createDrizzleNodeSummaries(database: Database): NodeSummaries {
 		const [folder] = await database
 			.select({ id: nodes.id })
 			.from(nodes)
-			.where(and(eq(nodes.id, folderId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'folder'), isVisible));
+			.where(and(eq(nodes.id, folderId), reachableBy(ownerId), eq(nodes.kind, 'folder'), isVisible));
 
 		if (folder === undefined) {
 			return null;
@@ -48,12 +48,12 @@ export function createDrizzleNodeSummaries(database: Database): NodeSummaries {
 			with recursive under as (
 				select child.id, child.kind, child.size_bytes, child.status, 1 as depth
 				from nodes child
-				where child.parent_id = ${folderId} and child.deleted_at is null
+				where child.parent_id = ${folderId} and ${notTrashedIn('child')}
 				union all
 				select child.id, child.kind, child.size_bytes, child.status, under.depth + 1
 				from nodes child
 				join under on child.parent_id = under.id
-				where child.deleted_at is null
+				where ${notTrashedIn('child')}
 			)
 			select
 				count(*) filter (where depth = 1 and (kind = 'folder' or status = 'ready')) as child_count,
@@ -82,7 +82,7 @@ export function createDrizzleNodeSummaries(database: Database): NodeSummaries {
 			})
 			.from(nodes)
 			.leftJoin(fileContents, isCurrentContent)
-			.where(and(eq(nodes.id, fileId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible));
+			.where(and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible));
 
 		if (row === undefined || row.contentType === null) {
 			return null;

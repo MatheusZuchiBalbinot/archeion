@@ -15,6 +15,7 @@ import { storageKeySchema } from '../../domain/files/storageKey';
 import type { StoredFile } from '../../domain/nodes/node';
 import { suffixedName } from '../../domain/nodes/suffixedName';
 import { assertUnreachable } from '../../lib/assertUnreachable';
+import { ownedBy, reachableBy } from './access';
 import { releaseUploads, reserveUpload, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { assertOwnFolder, findOwnedFile, nodeColumns, translateNameConflict } from './drizzleNodeRepository';
@@ -118,7 +119,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 	}
 
 	async function findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null> {
-		const isOwnFile = and(eq(nodes.id, uploadId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isNull(nodes.deletedAt));
+		const isOwnFile = and(eq(nodes.id, uploadId), reachableBy(ownerId), eq(nodes.kind, 'file'), isNull(nodes.deletedAt));
 		const [row] = await database
 			.select({ ...nodeColumns, ...pendingColumns, status: nodes.status })
 			.from(nodes)
@@ -170,7 +171,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 
 	async function discard(ownerId: UserId, uploadId: NodeId): Promise<void> {
 		await database.transaction(async (transaction) => {
-			const isOwnPending = and(eq(nodes.id, uploadId), eq(nodes.ownerId, ownerId), eq(nodes.status, 'pending'));
+			const isOwnPending = and(eq(nodes.id, uploadId), ownedBy(ownerId), eq(nodes.status, 'pending'));
 			const removed = await transaction.delete(nodes).where(isOwnPending).returning({ sizeBytes: nodes.sizeBytes });
 
 			await releaseUploads(transaction, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });
@@ -180,7 +181,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 
 // Locked, so a second completion of the same upload waits and then finds it no longer pending.
 async function lockPending(executor: Executor, input: MarkReadyInput): Promise<LockedPending | null> {
-	const isOwnPending = and(eq(nodes.id, input.uploadId), eq(nodes.ownerId, input.ownerId), eq(nodes.status, 'pending'), isNull(nodes.deletedAt));
+	const isOwnPending = and(eq(nodes.id, input.uploadId), ownedBy(input.ownerId), eq(nodes.status, 'pending'), isNull(nodes.deletedAt));
 	const [row] = await executor
 		.select({ ...pendingColumns, replacesId: nodes.replacesId })
 		.from(nodes)
@@ -281,7 +282,7 @@ async function replaceContent(executor: Executor, { input, pending, file }: Repl
 // deletes pending/ after a day.
 async function releaseStaleUploads(executor: Executor, ownerId: UserId, staleAfterSeconds: number): Promise<void> {
 	const isStale = and(
-		eq(nodes.ownerId, ownerId),
+		ownedBy(ownerId),
 		eq(nodes.status, 'pending'),
 		lt(nodes.uploadExpiresAt, sql`now() - make_interval(secs => ${staleAfterSeconds})`),
 	);
@@ -351,7 +352,7 @@ async function firstFreeName(executor: Executor, place: Place, name: string): Pr
 // except the uploads of a new version.
 async function findHolder(executor: Executor, place: Place, name: string): Promise<NameHolderRow | null> {
 	const holdsName = and(
-		eq(nodes.ownerId, place.ownerId),
+		ownedBy(place.ownerId),
 		eq(nodes.parentId, place.parentId),
 		isNull(nodes.deletedAt),
 		isNull(nodes.replacesId),

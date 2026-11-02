@@ -3,9 +3,9 @@ import { and, desc, eq, gte, sql, type SQL } from 'drizzle-orm';
 import type { DocumentSort } from '@archeion/shared';
 
 import type { DocumentEntry, DocumentReads, DocumentViewQuery } from '../../application/documents/documentReads';
+import { isVisible, reachableBy } from './access';
 import type { Database } from './database';
 import { fieldsColumns, isCurrentFields, toStoredFields, type FieldsRow } from './drizzleFileFieldsRepository';
-import { isVisible } from './drizzleNodeRepository';
 import { locatedColumns, location, toLocatedEntry, type LocatedRow } from './locatedRows';
 import { toNodeId } from './rowMapping';
 import { fileFields, nodes } from './schema';
@@ -16,7 +16,7 @@ export function createDocumentReads(database: Database): DocumentReads {
 	async function listDocuments(query: DocumentViewQuery): Promise<ReadonlyArray<DocumentEntry>> {
 		const sortValue = documentSortValue(query.sort);
 		const conditions = [
-			eq(nodes.ownerId, query.ownerId),
+			reachableBy(query.ownerId),
 			isVisible,
 			query.kind === null ? undefined : eq(fileFields.documentKind, query.kind),
 			query.month === null ? undefined : inMonth(query.month),

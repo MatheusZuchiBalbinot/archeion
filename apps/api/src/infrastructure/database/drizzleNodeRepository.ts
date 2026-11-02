@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { FolderColor, NodeId, SortField, UserId } from '@archeion/shared';
@@ -15,6 +15,7 @@ import type {
 } from '../../application/nodes/nodeRepository';
 import { NameConflictError, NotFoundError } from '../../domain/errors';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
+import { isVisible, notTrashedIn, reachableBy, reachableIn } from './access';
 import { takeItemSlot, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { itemTypeIs, nameContains } from './nodeFilters';
@@ -38,9 +39,6 @@ export const nodeColumns = {
 	starredAt: nodes.starredAt,
 	color: nodes.color,
 };
-
-// Folders, and files whose content was checked, outside the trash: what the drive shows.
-export const isVisible = and(or(eq(nodes.kind, 'folder'), eq(nodes.status, 'ready')), isNull(nodes.deletedAt));
 
 // Rows of the recursive query, which Drizzle returns untyped and in snake_case.
 const ancestryRowSchema = z.object({
@@ -116,7 +114,7 @@ export async function assertOwnFolder(executor: Executor, ownerId: UserId, folde
 }
 
 export async function findOwnedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {
-	const isOwnReadyFile = and(eq(nodes.id, fileId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible);
+	const isOwnReadyFile = and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible);
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnReadyFile);
 
 	return row === undefined ? null : toStoredFile(row);
@@ -132,14 +130,14 @@ function bindTransaction(executor: Executor, ownerId: UserId): NodeTransaction {
 }
 
 async function findOwnedNode(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<DriveNode | null> {
-	const isOwnVisibleNode = and(eq(nodes.id, nodeId), eq(nodes.ownerId, ownerId), isVisible);
+	const isOwnVisibleNode = and(eq(nodes.id, nodeId), reachableBy(ownerId), isVisible);
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnVisibleNode);
 
 	return row === undefined ? null : toDriveNode(row);
 }
 
 async function findOwnedFolder(executor: Executor, ownerId: UserId, folderId: NodeId): Promise<Folder | null> {
-	const isOwnFolder = and(eq(nodes.id, folderId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'folder'), isNull(nodes.deletedAt));
+	const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), eq(nodes.kind, 'folder'), isNull(nodes.deletedAt));
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnFolder);
 
 	return row === undefined ? null : toFolder(row);
@@ -172,7 +170,7 @@ async function listChildren(executor: Executor, query: ListChildrenQuery): Promi
 	const isAfterCursor = query.after === null ? undefined : comesAfter(query.order, query.after);
 	const { text, type } = query.filter;
 	const isFiltered = and(text === null ? undefined : nameContains(text), type === null ? undefined : itemTypeIs(type));
-	const isListedChild = and(eq(nodes.ownerId, query.ownerId), eq(nodes.parentId, query.parentId), isVisible, isFiltered, isAfterCursor);
+	const isListedChild = and(reachableBy(query.ownerId), eq(nodes.parentId, query.parentId), isVisible, isFiltered, isAfterCursor);
 	const rows = await executor
 		.select({ ...nodeColumns, kindOrder: nodes.kindOrder, nameKey: nodes.nameKey, sortValue: sql<string>`(${sortValue})::text` })
 		.from(nodes)
@@ -189,7 +187,7 @@ async function listAncestry(executor: Executor, ownerId: UserId, folderId: NodeI
 		with recursive ancestry as (
 			select id, owner_id, parent_id, name, created_at, updated_at, starred_at, color, 0 as depth
 			from nodes
-			where id = ${folderId} and owner_id = ${ownerId} and kind = 'folder' and deleted_at is null
+			where id = ${folderId} and ${reachableIn('nodes', ownerId)} and kind = 'folder' and ${notTrashedIn('nodes')}
 			union all
 			select parent.id, parent.owner_id, parent.parent_id, parent.name, parent.created_at, parent.updated_at, parent.starred_at, parent.color, ancestry.depth + 1
 			from nodes parent
@@ -204,20 +202,14 @@ async function listAncestry(executor: Executor, ownerId: UserId, folderId: NodeI
 async function setStarred(executor: Executor, ownerId: UserId, nodeId: NodeId, isStarred: boolean): Promise<DriveNode | null> {
 	// One UPDATE, so no lock: starring never breaks a rule another request relies on.
 	const starredAt = isStarred ? sql`coalesce(${nodes.starredAt}, now())` : null;
-	const isOwnStarrableNode = and(eq(nodes.id, nodeId), eq(nodes.ownerId, ownerId), isVisible, isNotNull(nodes.parentId));
+	const isOwnStarrableNode = and(eq(nodes.id, nodeId), reachableBy(ownerId), isVisible, isNotNull(nodes.parentId));
 	const [row] = await executor.update(nodes).set({ starredAt }).where(isOwnStarrableNode).returning(nodeColumns);
 
 	return row === undefined ? null : toDriveNode(row);
 }
 
 async function setFolderColor(executor: Executor, ownerId: UserId, folderId: NodeId, color: FolderColor | null): Promise<Folder | null> {
-	const isOwnFolder = and(
-		eq(nodes.id, folderId),
-		eq(nodes.ownerId, ownerId),
-		eq(nodes.kind, 'folder'),
-		isNull(nodes.deletedAt),
-		isNotNull(nodes.parentId),
-	);
+	const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), eq(nodes.kind, 'folder'), isNull(nodes.deletedAt), isNotNull(nodes.parentId));
 	const [row] = await executor.update(nodes).set({ color }).where(isOwnFolder).returning(nodeColumns);
 
 	return row === undefined ? null : toFolder(row);
@@ -245,7 +237,7 @@ async function updateNode(executor: Executor, ownerId: UserId, nodeId: NodeId, c
 		const [row] = await executor
 			.update(nodes)
 			.set(values)
-			.where(and(eq(nodes.id, nodeId), eq(nodes.ownerId, ownerId)))
+			.where(and(eq(nodes.id, nodeId), reachableBy(ownerId)))
 			.returning(nodeColumns);
 
 		if (row === undefined) {

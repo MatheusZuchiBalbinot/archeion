@@ -11,9 +11,10 @@ import type {
 	ShareLinkTransaction,
 } from '../../application/shares/shareLinkRepository';
 import type { StoredFile } from '../../domain/nodes/node';
+import { isVisible, reachableBy } from './access';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
-import { isVisible, nodeColumns } from './drizzleNodeRepository';
+import { nodeColumns } from './drizzleNodeRepository';
 import { toNodeId, toStoredFile } from './rowMapping';
 import { nodes, shareLinks, users } from './schema';
 
@@ -65,7 +66,7 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 			.select(linkColumns)
 			.from(shareLinks)
 			.innerJoin(nodes, eq(nodes.id, shareLinks.nodeId))
-			.where(and(eq(shareLinks.nodeId, fileId), eq(nodes.ownerId, ownerId), isActiveShareLink))
+			.where(and(eq(shareLinks.nodeId, fileId), reachableBy(ownerId), isActiveShareLink))
 			.orderBy(desc(shareLinks.createdAt));
 
 		return rows.map(toShareLink);
@@ -76,7 +77,7 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 			.select({ fileId: shareLinks.nodeId })
 			.from(shareLinks)
 			.innerJoin(nodes, eq(nodes.id, shareLinks.nodeId))
-			.where(and(eq(shareLinks.id, linkId), eq(nodes.ownerId, ownerId)));
+			.where(and(eq(shareLinks.id, linkId), reachableBy(ownerId)));
 
 		if (link === undefined) {
 			return { status: 'notFound' };
@@ -118,7 +119,7 @@ function bindTransaction(executor: Executor, ownerId: UserId): ShareLinkTransact
 	return { findOwnedFile, countActive, create };
 
 	async function findOwnedFile(fileId: NodeId): Promise<StoredFile | null> {
-		const isOwnReadyFile = and(eq(nodes.id, fileId), eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible);
+		const isOwnReadyFile = and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible);
 		const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnReadyFile);
 
 		return row === undefined ? null : toStoredFile(row);

@@ -2,8 +2,8 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 
 import type { CollectionItemsQuery, CollectionReads, CollectionSortKey } from '../../application/collections/collectionReads';
 import type { LocatedEntry } from '../../application/shared/located';
+import { isVisible, reachableBy } from './access';
 import type { Database } from './database';
-import { isVisible } from './drizzleNodeRepository';
 import { locatedColumns, location, toLocatedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
 import { collectionItems, nodes } from './schema';
@@ -20,7 +20,7 @@ export function createCollectionReads(database: Database): CollectionReads {
 			.from(nodes)
 			.innerJoin(location, eq(location.id, nodes.parentId))
 			.innerJoin(collectionItems, isInOwnCollection)
-			.where(and(eq(nodes.ownerId, query.ownerId), isVisible, isAfterCursor))
+			.where(and(reachableBy(query.ownerId), isVisible, isAfterCursor))
 			.orderBy(asc(collectionItems.position), asc(nodes.id))
 			.limit(query.limit);
 

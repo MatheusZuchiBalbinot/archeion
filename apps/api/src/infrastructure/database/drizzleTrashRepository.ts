@@ -17,9 +17,10 @@ import type {
 	TrashTransaction,
 } from '../../application/trash/trashRepository';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
+import { isVisible, notTrashedIn, ownedBy, ownedIn, reachableBy, reachableIn } from './access';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
-import { isVisible, nodeColumns, translateNameConflict } from './drizzleNodeRepository';
+import { nodeColumns, translateNameConflict } from './drizzleNodeRepository';
 import { dropVersionsOf } from './fileVersionRows';
 import { nameContains } from './nodeFilters';
 import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
@@ -80,7 +81,7 @@ export function createTrashRepository(database: Database): TrashRepository {
 // except the uploads of a new version.
 export async function findNameHolder(executor: Executor, ownerId: UserId, parentId: NodeId, name: string): Promise<NameHolder | null> {
 	const holdsName = and(
-		eq(nodes.ownerId, ownerId),
+		ownedBy(ownerId),
 		eq(nodes.parentId, parentId),
 		isNull(nodes.deletedAt),
 		isNull(nodes.replacesId),
@@ -97,9 +98,9 @@ export async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: 
 	// The whole subtree shares the batch, pending uploads included, so it comes back, or goes, together.
 	await executor.execute(sql`
 		with recursive subtree as (
-			select id from nodes where id = ${nodeId} and owner_id = ${ownerId} and deleted_at is null
+			select id from nodes where id = ${nodeId} and ${reachableIn('nodes', ownerId)} and ${notTrashedIn('nodes')}
 			union all
-			select child.id from nodes child join subtree on child.parent_id = subtree.id where child.deleted_at is null
+			select child.id from nodes child join subtree on child.parent_id = subtree.id where ${notTrashedIn('child')}
 		)
 		update nodes set deleted_at = now(), deleted_batch_id = ${batchId} where id in (select id from subtree)
 	`);
@@ -136,7 +137,7 @@ async function findVisibleNode(executor: Executor, ownerId: UserId, nodeId: Node
 	const [row] = await executor
 		.select(nodeColumns)
 		.from(nodes)
-		.where(and(eq(nodes.id, nodeId), eq(nodes.ownerId, ownerId), isVisible));
+		.where(and(eq(nodes.id, nodeId), reachableBy(ownerId), isVisible));
 
 	return row === undefined ? null : toDriveNode(row);
 }
@@ -151,7 +152,7 @@ async function findRootFolder(executor: Executor, ownerId: UserId): Promise<Fold
 	const [row] = await executor
 		.select(nodeColumns)
 		.from(nodes)
-		.where(and(eq(nodes.ownerId, ownerId), isNull(nodes.parentId)));
+		.where(and(ownedBy(ownerId), isNull(nodes.parentId)));
 
 	if (row === undefined) {
 		throw new Error('The owner has no root folder');
@@ -190,7 +191,7 @@ async function restoreBatch(executor: Executor, ownerId: UserId, target: Restore
 		const restored = await executor
 			.update(nodes)
 			.set({ deletedAt: null, deletedBatchId: null })
-			.where(and(eq(nodes.deletedBatchId, target.batchId), eq(nodes.ownerId, ownerId)))
+			.where(and(eq(nodes.deletedBatchId, target.batchId), ownedBy(ownerId)))
 			.returning(nodeColumns);
 		const root = restored.find((row) => row.id === batch.rootNodeId);
 
@@ -235,7 +236,7 @@ async function removeOwnBatches(executor: Executor, ownerId: UserId, condition: 
 // and gives the slots and bytes back.
 async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashScope): Promise<EmptiedTrash> {
 	const isInScope = scope.kind === 'all' ? undefined : inArray(nodes.deletedBatchId, [...scope.batchIds]);
-	const isOwnTrashed = and(eq(nodes.ownerId, ownerId), isNotNull(nodes.deletedAt), isInScope);
+	const isOwnTrashed = and(ownedBy(ownerId), isNotNull(nodes.deletedAt), isInScope);
 	const isScopedBatch = scope.kind === 'all' ? eq(trashBatches.ownerId, ownerId) : inArray(trashBatches.id, [...scope.batchIds]);
 	const trashed = await executor
 		.select({ kind: nodes.kind, status: nodes.status, sizeBytes: nodes.sizeBytes, storageKey: nodes.storageKey })
@@ -283,7 +284,7 @@ async function deleteTrashedNodes(executor: Executor, ownerId: UserId, scope: Tr
 		const result = await executor.execute(sql`
 			with deleted as (
 				delete from nodes node
-				where node.owner_id = ${ownerId} and node.deleted_at is not null and ${isInScope}
+				where ${ownedIn('node', ownerId)} and node.deleted_at is not null and ${isInScope}
 					and not exists (select 1 from nodes child where child.parent_id = node.id)
 				returning 1
 			)

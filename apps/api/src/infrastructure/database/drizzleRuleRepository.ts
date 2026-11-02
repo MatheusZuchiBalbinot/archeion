@@ -4,6 +4,7 @@ import { ruleFileTypeSchema, ruleIdSchema, type RuleId, type UserId } from '@arc
 
 import type { NewRule, RuleRepository, RuleView } from '../../application/rules/ruleRepository';
 import { RuleLimitReachedError } from '../../domain/errors';
+import { reachableBy } from './access';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { toNodeId } from './rowMapping';
@@ -49,7 +50,7 @@ export function createRuleRepository(database: Database): RuleRepository {
 		return database.transaction(async (transaction) => {
 			await transaction.select({ id: users.id }).from(users).where(eq(users.id, rule.ownerId)).for('update');
 
-			const isOwnFolder = and(eq(nodes.id, rule.destinationId), eq(nodes.ownerId, rule.ownerId), eq(nodes.kind, 'folder'), isNull(nodes.deletedAt));
+			const isOwnFolder = and(eq(nodes.id, rule.destinationId), reachableBy(rule.ownerId), eq(nodes.kind, 'folder'), isNull(nodes.deletedAt));
 			const [folder] = await transaction.select({ id: nodes.id }).from(nodes).where(isOwnFolder);
 
 			if (folder === undefined) {

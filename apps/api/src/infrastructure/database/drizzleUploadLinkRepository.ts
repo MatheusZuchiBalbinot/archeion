@@ -11,6 +11,7 @@ import type {
 	UploadLinkTransaction,
 } from '../../application/uploadLinks/uploadLinkRepository';
 import type { Folder } from '../../domain/nodes/node';
+import { reachableBy } from './access';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { nodeColumns } from './drizzleNodeRepository';
@@ -139,7 +140,7 @@ function bindTransaction(executor: Executor, ownerId: UserId): UploadLinkTransac
 		const [row] = await executor
 			.select(nodeColumns)
 			.from(nodes)
-			.where(and(eq(nodes.id, folderId), eq(nodes.ownerId, ownerId), isVisibleFolder));
+			.where(and(eq(nodes.id, folderId), reachableBy(ownerId), isVisibleFolder));
 
 		return row === undefined ? null : toFolder(row);
 	}

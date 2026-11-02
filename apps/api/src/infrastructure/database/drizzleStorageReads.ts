@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, isNull, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -6,8 +6,8 @@ import type { StorageTotals, UserId } from '@archeion/shared';
 
 import type { LocatedEntry } from '../../application/shared/located';
 import type { FolderSpace, StorageReads } from '../../application/views/storageReads';
+import { isVisible, notTrashedIn, ownedBy, ownedIn } from './access';
 import type { Database } from './database';
-import { isVisible } from './drizzleNodeRepository';
 import { selectLocated, toUnsortedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
 import { nodes } from './schema';
@@ -27,7 +27,7 @@ export function createStorageReads(database: Database): StorageReads {
 
 	async function listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
 		const rows = await selectLocated(database)
-			.where(and(eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible))
+			.where(and(ownedBy(ownerId), eq(nodes.kind, 'file'), isVisible))
 			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
 			.limit(limit);
 
@@ -36,7 +36,7 @@ export function createStorageReads(database: Database): StorageReads {
 
 	async function listStaleFiles(ownerId: UserId, unchangedSince: Date, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
 		const rows = await selectLocated(database)
-			.where(and(eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible, lt(nodes.updatedAt, unchangedSince)))
+			.where(and(ownedBy(ownerId), eq(nodes.kind, 'file'), isVisible, lt(nodes.updatedAt, unchangedSince)))
 			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
 			.limit(limit);
 
@@ -51,10 +51,10 @@ export function createStorageReads(database: Database): StorageReads {
 				.from(twin)
 				.where(
 					and(
-						eq(twin.ownerId, ownerId),
+						ownedBy(ownerId, twin.ownerId),
 						eq(twin.kind, 'file'),
 						eq(twin.status, 'ready'),
-						sql`${twin.deletedAt} is null`,
+						isNull(twin.deletedAt),
 						eq(twin.nameKey, nodes.nameKey),
 						eq(twin.sizeBytes, nodes.sizeBytes),
 						sql`${twin.id} <> ${nodes.id}`,
@@ -62,7 +62,7 @@ export function createStorageReads(database: Database): StorageReads {
 				),
 		);
 		const rows = await selectLocated(database)
-			.where(and(eq(nodes.ownerId, ownerId), eq(nodes.kind, 'file'), isVisible, hasTwin))
+			.where(and(ownedBy(ownerId), eq(nodes.kind, 'file'), isVisible, hasTwin))
 			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
 			.limit(limit);
 
@@ -76,12 +76,12 @@ export function createStorageReads(database: Database): StorageReads {
 				select top.id as top_id, top.id as node_id
 				from nodes top
 				join nodes root on root.id = top.parent_id and root.parent_id is null
-				where top.owner_id = ${ownerId} and top.kind = 'folder' and top.deleted_at is null
+				where ${ownedIn('top', ownerId)} and top.kind = 'folder' and ${notTrashedIn('top')}
 				union all
 				select under_top.top_id, child.id
 				from nodes child
 				join under_top on child.parent_id = under_top.node_id
-				where child.deleted_at is null
+				where ${notTrashedIn('child')}
 			)
 			select top.id as folder_id, top.name as folder_name, coalesce(sum(item.size_bytes) filter (where item.kind = 'file' and item.status = 'ready'), 0) as bytes
 			from under_top
@@ -92,7 +92,7 @@ export function createStorageReads(database: Database): StorageReads {
 			select null, null, coalesce(sum(file.size_bytes), 0)
 			from nodes file
 			join nodes root on root.id = file.parent_id and root.parent_id is null
-			where file.owner_id = ${ownerId} and file.kind = 'file' and file.status = 'ready' and file.deleted_at is null
+			where ${ownedIn('file', ownerId)} and file.kind = 'file' and file.status = 'ready' and ${notTrashedIn('file')}
 			order by bytes desc
 			limit ${limit}
 		`);
@@ -106,7 +106,7 @@ export function createStorageReads(database: Database): StorageReads {
 			with file as (
 				select name_key, size_bytes, updated_at
 				from nodes
-				where owner_id = ${ownerId} and kind = 'file' and status = 'ready' and deleted_at is null
+				where ${ownedIn('nodes', ownerId)} and kind = 'file' and status = 'ready' and ${notTrashedIn('nodes')}
 			),
 			copies as (
 				select size_bytes, count(*) - 1 as extra
