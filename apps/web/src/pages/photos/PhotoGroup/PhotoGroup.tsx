@@ -10,6 +10,7 @@ import Menu from '@/components/ui/Menu/Menu';
 import type { DayGroup } from '@/domain/items/dayGroups';
 
 import type { PhotoLayout, PhotoSize } from '../photoView/photoView';
+import styles from './PhotoGroup.module.css';
 
 type PhotoGroupProps = {
 	readonly group: DayGroup<PhotoDto>;
@@ -37,12 +38,12 @@ export default function PhotoGroup({ group, title, layout, size, dateFormat, onO
 	const headingId = useId();
 
 	return (
-		<section className="photo-month" aria-labelledby={headingId}>
-			<h2 id={headingId} className="photo-month-title">
+		<section className={styles.photoMonth} aria-labelledby={headingId}>
+			<h2 id={headingId} className={styles.photoMonthTitle}>
 				{title}
-				<span className="photo-month-count">{t('photos.count', { count: group.items.length })}</span>
+				<span className={styles.photoMonthCount}>{t('photos.count', { count: group.items.length })}</span>
 			</h2>
-			<ul className="photo-grid" data-layout={layout} data-size={size}>
+			<ul className={styles.photoGrid} data-layout={layout} data-size={size}>
 				{group.items.map((photo) => (
 					<PhotoTile key={photo.item.node.id} photo={photo} dateFormat={dateFormat} onOpen={onOpen} actions={actions} />
 				))}
@@ -70,8 +71,8 @@ function PhotoTile({ photo, dateFormat, onOpen, actions }: PhotoTileProps): Reac
 				<Thumbnail file={node} iconSize={ICON_SIZE} />
 			</button>
 			<span className="photo-caption" aria-hidden="true">
-				<span className="photo-caption-name">{node.name}</span>
-				<span className="photo-caption-date">{dateFormat.format(shownAt)}</span>
+				<span className={styles.photoCaptionName}>{node.name}</span>
+				<span className={styles.photoCaptionDate}>{dateFormat.format(shownAt)}</span>
 			</span>
 			<span className="photo-details">
 				<Menu

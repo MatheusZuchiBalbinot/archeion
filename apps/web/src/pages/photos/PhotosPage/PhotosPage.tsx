@@ -23,6 +23,7 @@ import PhotoGroup from '../PhotoGroup/PhotoGroup';
 import PhotosToolbar from '../PhotosToolbar/PhotosToolbar';
 import type { PhotoGrouping } from '../photoView/photoView';
 import { usePhotoView } from '../usePhotoView/usePhotoView';
+import styles from './PhotosPage.module.css';
 import { useLoadMoreOnView } from './useLoadMoreOnView';
 import { usePhotos } from './usePhotos';
 
@@ -92,7 +93,7 @@ export default function PhotosPage(): ReactElement {
 					)}
 					{photos.status === 'ready' && items.length === 0 && <StateMessage icon={Images} title={t('photos.empty')} text={t('photos.emptyHint')} />}
 					{photos.status === 'ready' && (
-						<div className="photo-months">
+						<div className={styles.photoMonths}>
 							{groups.map((group) => (
 								<PhotoGroup
 									key={group.key}

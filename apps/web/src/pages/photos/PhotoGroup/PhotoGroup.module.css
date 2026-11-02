@@ -54,7 +54,7 @@
 	flex-grow: 999;
 }
 
-.photo-grid[data-layout='original'] .photo-item {
+.photo-grid[data-layout='original'] :global(.photo-item) {
 	flex: 1 0 auto;
 	min-width: calc(var(--photo-row) * 0.75);
 	max-width: 100%;
@@ -62,7 +62,7 @@
 }
 
 /* The photo opens the viewer: the hand that says "open", not a magnifier that promises a zoom. */
-.photo-tile {
+:global(.photo-tile) {
 	display: block;
 	width: 100%;
 	aspect-ratio: 1;
@@ -72,36 +72,36 @@
 	cursor: pointer;
 }
 
-.photo-grid[data-layout='original'] .photo-tile {
+.photo-grid[data-layout='original'] :global(.photo-tile) {
 	height: 100%;
 	aspect-ratio: auto;
 }
 
-.photo-tile .thumbnail {
+:global(.photo-tile) :global(.thumbnail) {
 	display: grid;
 	place-items: center;
 	width: 100%;
 	height: 100%;
 }
 
-.photo-grid[data-layout='original'] .photo-tile .thumbnail {
+.photo-grid[data-layout='original'] :global(.photo-tile) :global(.thumbnail) {
 	display: block;
 }
 
 /* The row's height given outright (a percentage does not settle while the row is measured): the
    width then follows the photo's own shape, and the row stretches it a little to fill. */
-.photo-grid[data-layout='original'] .photo-tile img {
+.photo-grid[data-layout='original'] :global(.photo-tile) img {
 	width: auto;
 	min-width: 100%;
 	max-width: none;
 	height: var(--photo-row);
 }
 
-.photo-item:hover img {
+:global(.photo-item):hover img {
 	transform: scale(1.04);
 }
 
-.photo-tile:focus-visible {
+:global(.photo-tile):focus-visible {
 	outline-offset: calc(-1 * var(--focus-width));
 }
 
@@ -116,19 +116,19 @@
 	opacity: var(--opacity-soft);
 }
 
-.photo-details .button-icon {
+:global(.photo-details) :global(.button-icon) {
 	background: var(--photo-chip);
 	color: var(--on-photo);
 }
 
-.photo-item:hover .photo-caption,
-.photo-item:focus-within .photo-caption,
-.photo-item:hover .photo-details,
-.photo-item:focus-within .photo-details {
+:global(.photo-item):hover :global(.photo-caption),
+:global(.photo-item):focus-within :global(.photo-caption),
+:global(.photo-item):hover :global(.photo-details),
+:global(.photo-item):focus-within :global(.photo-details) {
 	opacity: 1;
 }
 
 /* The smallest tiles have no room for words: the details button alone. */
-.photo-grid[data-size='small'] .photo-caption {
+.photo-grid[data-size='small'] :global(.photo-caption) {
 	display: none;
 }
