@@ -13,7 +13,6 @@
 @import '../pages/storage/StorageSection/StorageSection.css';
 @import '../pages/storage/SpaceByFolder/SpaceByFolder.css';
 @import './page.css';
-@import '../pages/shared/SharedSummary/SharedSummary.css';
 @import '../pages/storage/DuplicateGroups/DuplicateGroups.css';
 @import '../components/ui/Dialog/Dialog.css';
 @import './controls.css';

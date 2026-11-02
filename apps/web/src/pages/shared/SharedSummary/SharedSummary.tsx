@@ -10,6 +10,8 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { getSharedSummary } from '@/api/viewsApi';
 import { activityRoute } from '@/constants/routes';
 
+import styles from './SharedSummary.module.css';
+
 type SummaryFigureProps = {
 	readonly icon: LucideIcon;
 	readonly tone: 'primary' | 'warning';
@@ -34,8 +36,8 @@ export default function SharedSummary(): ReactElement | null {
 	const { items, expiringSoon } = data.data;
 
 	return (
-		<div className="shared-summary">
-			<ul className="shared-figures">
+		<div className={styles.sharedSummary}>
+			<ul className={styles.sharedFigures}>
 				<SummaryFigure icon={Link2} tone="primary" value={items} label={t('sharedView.summary.active', { count: items })} />
 				<SummaryFigure
 					icon={CalendarClock}
@@ -54,12 +56,12 @@ export default function SharedSummary(): ReactElement | null {
 
 function SummaryFigure({ icon: Icon, tone, value, label }: SummaryFigureProps): ReactElement {
 	return (
-		<li className="shared-figure" data-tone={tone}>
-			<span className="shared-figure-icon" aria-hidden="true">
+		<li className={styles.sharedFigure} data-tone={tone}>
+			<span className={styles.sharedFigureIcon} aria-hidden="true">
 				<Icon size={ICON_SIZE} />
 			</span>
-			<span className="shared-figure-value">{value}</span>
-			<span className="shared-figure-label">{label}</span>
+			<span className={styles.sharedFigureValue}>{value}</span>
+			<span className={styles.sharedFigureLabel}>{label}</span>
 		</li>
 	);
 }
