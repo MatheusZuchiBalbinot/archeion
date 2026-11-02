@@ -2,6 +2,8 @@ import type { ReactElement } from 'react';
 
 import type { CategoryShare } from '@/domain/items/storageShares';
 
+import styles from './UsageDonut.module.css';
+
 type UsageDonutProps = {
 	readonly shares: ReadonlyArray<CategoryShare>;
 	readonly totalBytes: number;
@@ -30,12 +32,12 @@ export default function UsageDonut({ shares, totalBytes }: UsageDonutProps): Rea
 	const segments = segmentsOf(shares, totalBytes);
 
 	return (
-		<svg className="usage-donut" viewBox="0 0 42 42" aria-hidden="true">
-			<circle className="usage-donut-track" cx={CENTER} cy={CENTER} r={RADIUS} strokeWidth={STROKE_WIDTH} />
+		<svg className={styles.usageDonut} viewBox="0 0 42 42" aria-hidden="true">
+			<circle className={styles.usageDonutTrack} cx={CENTER} cy={CENTER} r={RADIUS} strokeWidth={STROKE_WIDTH} />
 			{segments.map((segment) => (
 				<circle
 					key={segment.category}
-					className="usage-donut-arc"
+					className={styles.usageDonutArc}
 					data-category={segment.category}
 					cx={CENTER}
 					cy={CENTER}

@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router';
 import { useAssistant } from '@/components/assistant/assistantContext/assistantContext';
 import { ROUTES } from '@/constants/routes';
 
+import styles from './StorageAudit.module.css';
+
 const ICON_SIZE = 16;
 const BADGE_ICON_SIZE = 18;
 
@@ -24,11 +26,11 @@ export default function StorageAudit(): ReactElement {
 	}
 
 	return (
-		<section className="storage-audit" aria-labelledby={titleId}>
-			<span className="storage-audit-badge" aria-hidden="true">
+		<section className={styles.storageAudit} aria-labelledby={titleId}>
+			<span className={styles.storageAuditBadge} aria-hidden="true">
 				<Sparkles size={BADGE_ICON_SIZE} />
 			</span>
-			<div className="storage-audit-text">
+			<div className={styles.storageAuditText}>
 				<h2 id={titleId} className="storage-section-title">
 					{t('storagePage.audit.title')}
 				</h2>

@@ -6,7 +6,10 @@ import { Link } from 'react-router';
 import type { FolderSpace } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/constants/routes';
+import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
+
+import styles from './SpaceByFolder.module.css';
 
 type SpaceByFolderProps = {
 	readonly spaces: ReadonlyArray<FolderSpace>;
@@ -24,7 +27,7 @@ export default function SpaceByFolder({ spaces }: SpaceByFolderProps): ReactElem
 	const largest = spaces[0]?.bytes ?? 0;
 
 	return (
-		<ul className="card folder-space">
+		<ul className={cx('card', styles.folderSpace)}>
 			{spaces.map((space) => (
 				<li key={space.folder?.id ?? 'root'}>
 					<Link className="folder-space-name" to={space.folder === null ? ROUTES.home : folderRoute(space.folder.id)}>
@@ -34,7 +37,7 @@ export default function SpaceByFolder({ spaces }: SpaceByFolderProps): ReactElem
 					<span className="folder-space-bar" aria-hidden="true">
 						<span style={{ width: `${(space.bytes / largest) * PERCENT}%` }} />
 					</span>
-					<span className="folder-space-bytes">{formatBytes(space.bytes, locale)}</span>
+					<span className={styles.folderSpaceBytes}>{formatBytes(space.bytes, locale)}</span>
 				</li>
 			))}
 		</ul>

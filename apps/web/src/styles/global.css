@@ -6,14 +6,7 @@
 @import './base.css';
 @import './shell.css';
 @import '../components/layout/BrandMark/BrandMark.css';
-@import '../pages/storage/StoragePage/StoragePage.css';
-@import '../pages/storage/StorageOverview/StorageOverview.css';
-@import '../pages/storage/UsageDonut/UsageDonut.css';
-@import '../pages/storage/StorageAudit/StorageAudit.css';
-@import '../pages/storage/StorageSection/StorageSection.css';
-@import '../pages/storage/SpaceByFolder/SpaceByFolder.css';
 @import './page.css';
-@import '../pages/storage/DuplicateGroups/DuplicateGroups.css';
 @import '../components/ui/Dialog/Dialog.css';
 @import './controls.css';
 @import './items.css';

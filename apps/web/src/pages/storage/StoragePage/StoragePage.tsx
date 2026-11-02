@@ -18,6 +18,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 import StorageSections from '../StorageSections/StorageSections';
 import { useStorageInsights } from '../useStorageInsights/useStorageInsights';
+import styles from './StoragePage.module.css';
 
 export default function StoragePage(): ReactElement {
 	const { t } = useTranslation();
@@ -57,7 +58,7 @@ export default function StoragePage(): ReactElement {
 				</div>
 			</div>
 			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
-				<div className="storage-sections">
+				<div className={styles.storageSections}>
 					{bulkBar !== null && <BulkBar {...bulkBar} />}
 					<StorageSections storage={storage} actions={actions} within={within} />
 				</div>

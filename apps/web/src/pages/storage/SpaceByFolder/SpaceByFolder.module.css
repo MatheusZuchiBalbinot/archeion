@@ -18,7 +18,7 @@
 	padding: var(--space-2) var(--space-4);
 }
 
-.folder-space-name {
+:global(.folder-space-name) {
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-2);
@@ -29,17 +29,17 @@
 	text-decoration: none;
 }
 
-.folder-space-name svg {
+:global(.folder-space-name) svg {
 	flex: none;
 	color: var(--primary);
 }
 
-.folder-space-name:hover span {
+:global(.folder-space-name):hover span {
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }
 
-.folder-space-bar {
+:global(.folder-space-bar) {
 	height: 0.375rem;
 	overflow: hidden;
 	border-radius: var(--radius-full);
@@ -58,7 +58,7 @@
 	.folder-space {
 		grid-template-columns: minmax(0, 1fr) auto;
 	}
-	.folder-space-bar {
+	:global(.folder-space-bar) {
 		grid-column: 1 / -1;
 		grid-row: 2;
 	}

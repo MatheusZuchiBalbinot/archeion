@@ -1,7 +1,7 @@
 /* The storage page's opening, kept short so the lists stay near the top: the donut of kinds beside
    the three figures, then the assistant's audit as a slim band. One column once the page is narrow,
    the details panel open included, so it follows its own width and not the window's. */
-.storage-overview {
+:global(.storage-overview) {
 	display: grid;
 	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
 	gap: var(--space-3);
@@ -147,11 +147,11 @@
 }
 
 @container (max-width: 46rem) {
-	.storage-overview {
+	:global(.storage-overview) {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	/* The figures' card, stacked, is one short row. */
-	.storage-overview > .card:nth-child(2) {
+	:global(.storage-overview) > :global(.card):nth-child(2) {
 		min-height: 5rem;
 	}
 	/* Stacked, the figures sit side by side, each with its words under the number. */

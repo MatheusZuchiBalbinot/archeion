@@ -11,6 +11,7 @@ import type { Selection } from '@/components/selection/useSelection/useSelection
 import { formatBytes } from '@/lib/formatBytes';
 
 import { readyListing } from '../storageListing/storageListing';
+import styles from './DuplicateGroups.module.css';
 
 type DuplicateGroup = StorageInsights['duplicates'][number];
 
@@ -48,7 +49,7 @@ export default function DuplicateGroups({ groups, actions, selectionOf }: Duplic
 	}
 
 	return (
-		<div className="duplicate-groups">
+		<div className={styles.duplicateGroups}>
 			{groups.map((group) => (
 				<DuplicateGroupItems key={group.items[0]?.node.id} group={group} actions={actions} selection={selectionOf(group)} empty={empty} />
 			))}
@@ -66,8 +67,8 @@ function DuplicateGroupItems({ group, actions, selection, empty }: DuplicateGrou
 	const listing = readyListing(group.items.map(fromLocatedNode));
 
 	return (
-		<div className="duplicate-group">
-			<h3 className="duplicate-group-title">{caption}</h3>
+		<div className={styles.duplicateGroup}>
+			<h3 className={styles.duplicateGroupTitle}>{caption}</h3>
 			<DriveItems
 				caption={caption}
 				listing={listing}

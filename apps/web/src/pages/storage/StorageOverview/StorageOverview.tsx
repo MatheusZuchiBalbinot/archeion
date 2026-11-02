@@ -8,10 +8,12 @@ import { STALE_FILE_DAYS, type StorageInsights } from '@archeion/shared';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getUsage } from '@/api/sessionApi';
 import { sharesByCategory } from '@/domain/items/storageShares';
+import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
 
 import StorageAudit from '../StorageAudit/StorageAudit';
 import UsageDonut from '../UsageDonut/UsageDonut';
+import styles from './StorageOverview.module.css';
 
 type StorageOverviewProps = {
 	// Null while the page's figures load: the overview holds its place meanwhile.
@@ -51,16 +53,16 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 
 	return (
 		<div className="storage-overview">
-			<section className="card storage-usage" aria-labelledby={titleId}>
+			<section className={cx('card', styles.storageUsage)} aria-labelledby={titleId}>
 				<h2 id={titleId} className="storage-section-title">
 					{t('storagePage.overview.title')}
 				</h2>
-				<div className="storage-usage-body">
+				<div className={styles.storageUsageBody}>
 					<div className="storage-donut">
 						<UsageDonut shares={shares} totalBytes={filesBytes} />
 						<p className="storage-donut-center">
-							<span className="storage-donut-value">{formatBytes(usage.usedBytes, locale)}</span>
-							<span className="storage-donut-caption">
+							<span className={styles.storageDonutValue}>{formatBytes(usage.usedBytes, locale)}</span>
+							<span className={styles.storageDonutCaption}>
 								{t('storagePage.overview.ofQuota', {
 									share: percentFormat.format(usage.usedBytes / usage.quotaBytes),
 									quota: formatBytes(usage.quotaBytes, locale),
@@ -70,19 +72,19 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 					</div>
 					{shares.length === 0 && <p className="storage-section-desc">{t('storagePage.overview.noFiles')}</p>}
 					{shares.length > 0 && (
-						<ul className="storage-kinds">
+						<ul className={styles.storageKinds}>
 							{shares.map((share) => (
 								<li key={share.category} data-category={share.category}>
-									<span className="storage-kind-name">{t(`storage.categories.${share.category}`)}</span>
-									<span className="storage-kind-files">{t('storagePage.overview.files', { count: share.files })}</span>
-									<span className="storage-kind-bytes">{formatBytes(share.bytes, locale)}</span>
+									<span className={styles.storageKindName}>{t(`storage.categories.${share.category}`)}</span>
+									<span className={styles.storageKindFiles}>{t('storagePage.overview.files', { count: share.files })}</span>
+									<span className={styles.storageKindBytes}>{formatBytes(share.bytes, locale)}</span>
 								</li>
 							))}
 						</ul>
 					)}
 				</div>
 			</section>
-			<ul className="card storage-stats">
+			<ul className={cx('card', styles.storageStats)}>
 				<StatTile
 					icon={Files}
 					tone="primary"
@@ -119,13 +121,13 @@ function PendingOverview(): ReactElement {
 
 function StatTile({ icon: Icon, tone, value, label }: StatTileProps): ReactElement {
 	return (
-		<li className="storage-stat" data-tone={tone}>
-			<span className="storage-stat-icon" aria-hidden="true">
+		<li className={styles.storageStat} data-tone={tone}>
+			<span className={styles.storageStatIcon} aria-hidden="true">
 				<Icon size={TILE_ICON_SIZE} />
 			</span>
-			<span className="storage-stat-text">
-				<span className="storage-stat-value">{value}</span>
-				<span className="storage-stat-label">{label}</span>
+			<span className={styles.storageStatText}>
+				<span className={styles.storageStatValue}>{value}</span>
+				<span className={styles.storageStatLabel}>{label}</span>
 			</span>
 		</li>
 	);
