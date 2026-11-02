@@ -14,7 +14,7 @@ import {
 	type TrashPage,
 } from '@archeion/shared';
 
-import type { ApiErrorCode } from '@/domain/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 import { getJson, requestJson, type ApiResult } from './client';
 

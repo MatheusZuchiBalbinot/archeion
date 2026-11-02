@@ -18,7 +18,7 @@ export const ROUTES = {
 	rules: '/rules',
 	collection: '/collections/:collectionId',
 	documents: '/documents',
-	share: WEB_ROUTES.share,
+	sharedFile: WEB_ROUTES.sharedFile,
 	// The public page of an upload link, where someone without an account sends files.
 	uploadLink: '/u/:token',
 	// The public page of an album: a collection shared by link.
@@ -34,7 +34,7 @@ export function albumRoute(token: string): string {
 }
 
 // The public page a share link opens: what the person sends to someone else.
-export function shareRoute(token: string): string {
+export function sharedFileRoute(token: string): string {
 	return `/s/${encodeURIComponent(token)}`;
 }
 

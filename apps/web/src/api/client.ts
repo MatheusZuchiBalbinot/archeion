@@ -2,7 +2,7 @@ import type { z } from 'zod';
 
 import { errorResponseSchema } from '@archeion/shared';
 
-import type { ApiErrorCode } from '@/domain/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 // `details` is what some errors carry for the client to act on, such as the conflicts of a restore.
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorCode; details?: unknown };

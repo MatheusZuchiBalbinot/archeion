@@ -2,6 +2,7 @@ import i18n, { type InitOptions } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { readPreference, writePreference } from '@/lib/preferenceStorage';
 
 import en from './locales/en.json';
 import ptBR from './locales/pt-BR.json';
@@ -72,22 +73,13 @@ function matchBrowserLanguage(): Language | null {
 }
 
 function readStoredLanguage(): Language | null {
-	try {
-		const storedValue = localStorage.getItem(STORAGE_KEYS.language);
+	const storedValue = readPreference(STORAGE_KEYS.language);
 
-		return isLanguage(storedValue) ? storedValue : null;
-	} catch {
-		// Storage can be blocked (private window, site data disabled); the browser language is a safe fallback.
-		return null;
-	}
+	return isLanguage(storedValue) ? storedValue : null;
 }
 
 function storeLanguage(language: Language): void {
-	try {
-		localStorage.setItem(STORAGE_KEYS.language, language);
-	} catch {
-		// Same as above: without storage the choice only lasts until the page reloads.
-	}
+	writePreference(STORAGE_KEYS.language, language);
 }
 
 function syncDocumentLanguage(language: string): void {

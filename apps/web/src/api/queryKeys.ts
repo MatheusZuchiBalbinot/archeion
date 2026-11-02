@@ -1,7 +1,7 @@
 import type { ActivityKind } from '@archeion/shared';
 
-import type { ChildrenFilter } from '@/domain/childrenFilter';
-import type { ChildrenOrder } from '@/domain/childrenOrder';
+import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
+import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
 
 import type { DocumentFilters } from './documentsApi';
 

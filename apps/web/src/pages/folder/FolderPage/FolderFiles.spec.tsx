@@ -1,0 +1,1124 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { strToU8, zipSync } from 'fflate';
+import i18n from 'i18next';
+import { describe, expect, it, vi } from 'vitest';
+
+import { API_PATHS, fillApiPath, startUploadRequestSchema } from '@archeion/shared';
+
+import { ITEM_DRAG_TYPE } from '@/components/drag/dragContext/dragContext';
+import { folderRoute, ROUTES } from '@/constants/routes';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { navigateTo } from '@/lib/navigation';
+import { chooseOption } from '@/test/chooseOption';
+import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
+import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
+import { errorResponse, file, okResponse, rawResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
+import { CREATED_FOLDER_ID, findRequest, HOME, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
+import { renderRoute } from '@/test/renderRoute';
+import { pickRowAction } from '@/test/rowActions';
+
+// Following a download link is browser navigation, which jsdom cannot do.
+vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn(() => true) }));
+
+const CONTRACT = file('01900000-0000-7000-8000-000000000020', ROOT_FOLDER_ID, 'contrato.pdf', 1536);
+const STORAGE_ACCEPTED = 204;
+const COMPLETE_PATH = fillApiPath(API_PATHS.uploadComplete, { uploadId: UPLOAD_ID });
+const CONTRACT_DOWNLOAD_PATH = fillApiPath(API_PATHS.fileDownload, { fileId: CONTRACT.id });
+const SIGNED_URL = 'http://storage.test/archeion-files/objects/abc?X-Amz-Signature=xyz';
+
+function pdfNamed(name: string): File {
+	return new File(['%PDF-1.7 conteúdo'], name, { type: 'application/pdf' });
+}
+
+// The input stays hidden behind the "Upload files" button, so it has no role or label to query by.
+function fileInput(): HTMLInputElement {
+	const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+
+	if (input === null) {
+		throw new Error('No file input on the page');
+	}
+
+	return input;
+}
+
+async function chooseFiles(...files: File[]): Promise<void> {
+	const user = userEvent.setup();
+
+	// The hidden input of New; its button only opens the browser's file picker.
+	await screen.findByRole('button', { name: i18n.t('newMenu.label') });
+	await user.upload(fileInput(), files);
+}
+
+function liveAnnouncement(): string {
+	const regions = screen.getAllByRole('status').filter((region) => region.classList.contains('visually-hidden'));
+
+	return regions[0]?.textContent ?? '';
+}
+
+describe('files in a folder', () => {
+	it('lists a file after the folders, with its size, without a link', async () => {
+		mockDrive({ files: [CONTRACT] });
+		renderRoute(ROUTES.home);
+
+		const fileName = await screen.findByText('contrato.pdf');
+		const rows = screen.getAllByRole('row');
+
+		expect(fileName.closest('a')).toBeNull();
+		expect(screen.getByText('1,5 kB')).toBeDefined();
+		expect(rows.at(-1)?.textContent).toContain('contrato.pdf');
+	});
+
+	it('uploads a chosen file straight to storage, then announces it and lists it', async () => {
+		const storage = installFakeStorage(STORAGE_ACCEPTED);
+		const api = mockDrive();
+		const chosen = pdfNamed('relatório.pdf');
+
+		renderRoute(ROUTES.home);
+		await chooseFiles(chosen);
+
+		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'relatório.pdf' }));
+
+		const sentFields = storage.sent[0]?.fields ?? [];
+
+		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toEqual({
+			parentId: ROOT_FOLDER_ID,
+			name: 'relatório.pdf',
+			sizeBytes: chosen.size,
+			onConflict: 'fail',
+		});
+		expect(storage.sent[0]?.url).toBe(STORAGE_URL);
+		expect(sentFields.map(([name]) => name)).toEqual(['key', 'policy', 'Content-Type', 'file']);
+		expect(findRequest(api, 'POST', COMPLETE_PATH)).toBeDefined();
+		expect(await screen.findAllByText('relatório.pdf')).toHaveLength(2);
+
+		const row = screen.getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'relatório.pdf' }) }).closest('tr');
+
+		await vi.waitFor(() => expect(row?.hasAttribute('data-spotlight')).toBe(true));
+	});
+
+	it('keeps uploading after the person leaves the folder, and says where the file went', async () => {
+		const storage = installHeldStorage(STORAGE_ACCEPTED);
+		const trashListing = { [`GET ${API_PATHS.trash}`]: () => okResponse({ items: [], nextCursor: null }) };
+		const api = mockDrive({ extraRoutes: trashListing });
+		const user = userEvent.setup();
+
+		renderRoute(folderRoute(WORK.id));
+		await chooseFiles(pdfNamed('relatório.pdf'));
+		await vi.waitFor(() => expect(storage.sent).toHaveLength(1));
+		await user.click(screen.getByRole('link', { name: i18n.t('nav.trash') }));
+		await screen.findByRole('heading', { level: 1, name: i18n.t('trash.title') });
+		expect(isLeavingThePageQuestioned()).toBe(true);
+		storage.release();
+
+		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'relatório.pdf' }));
+		expect(findRequest(api, 'POST', COMPLETE_PATH)).toBeDefined();
+		expect(isLeavingThePageQuestioned()).toBe(false);
+
+		await user.click(screen.getByRole('link', { name: i18n.t('folders.rootName') }));
+
+		const panel = await screen.findByRole('region', { name: i18n.t('uploads.heading') });
+
+		expect(within(panel).getByText(i18n.t('uploads.destination', { folder: 'Trabalho' }))).toBeDefined();
+	});
+
+	it('uploads the files dropped onto the folder', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive();
+		renderRoute(ROUTES.home);
+
+		const table = await screen.findByRole('table');
+		const dataTransfer = { files: [pdfNamed('arrastado.pdf')], types: ['Files'] };
+
+		fireEvent.dragEnter(table, { dataTransfer });
+		fireEvent.dragOver(table, { dataTransfer });
+		fireEvent.drop(table, { dataTransfer });
+
+		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'arrastado.pdf' }));
+	});
+
+	it('uploads a file pasted on the page, naming a clipboard image by when it was pasted', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const api = mockDrive();
+
+		renderRoute(ROUTES.home);
+		await screen.findByRole('table');
+
+		const screenshot = new File([Uint8Array.from([0x89, 0x50, 0x4e, 0x47])], 'image.png', { type: 'image/png' });
+
+		fireEvent.paste(document.body, { clipboardData: { files: [screenshot] } });
+
+		await vi.waitFor(() => expect(findRequest(api, 'POST', API_PATHS.uploads)).toBeDefined());
+
+		const { name } = startUploadRequestSchema.parse(findRequest(api, 'POST', API_PATHS.uploads)?.body);
+
+		expect(name).toMatch(new RegExp(`^${i18n.t('uploads.pastedImage')} \\d{4}-\\d{2}-\\d{2} \\d{2}\\.\\d{2}\\.\\d{2}\\.png$`));
+	});
+
+	it('leaves a paste into a field alone', async () => {
+		const api = mockDrive();
+
+		renderRoute(ROUTES.home);
+
+		const search = await screen.findByRole('searchbox', { name: i18n.t('search.label') });
+
+		fireEvent.paste(search, { clipboardData: { files: [pdfNamed('colado.pdf')] } });
+
+		expect(findRequest(api, 'POST', API_PATHS.uploads)).toBeUndefined();
+	});
+
+	it('asks what to do when the name is taken, and sends the file again with the choice', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const nameTaken: MockRoutes = { [`POST ${API_PATHS.uploads}`]: () => errorResponse(409, 'name_conflict') };
+		const api = mockDrive({ extraRoutes: nameTaken });
+
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('relatório.pdf'));
+
+		const user = userEvent.setup();
+		const keepBoth = await screen.findByRole('button', { name: i18n.t('uploads.keepBothLabel', { name: 'relatório.pdf' }) });
+
+		await expectAnnouncement(i18n.t('uploads.announce.conflict', { name: 'relatório.pdf' }));
+		expect(screen.getByRole('button', { name: i18n.t('uploads.replaceLabel', { name: 'relatório.pdf' }) })).toBeDefined();
+		await user.click(keepBoth);
+
+		await vi.waitFor(() =>
+			expect(api.requests.filter((request) => request.path === API_PATHS.uploads).at(-1)?.body).toMatchObject({ onConflict: 'keepBoth' }),
+		);
+	});
+
+	it('uploads a picked folder: creates it, then sends its files into it', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const api = mockDrive();
+		const photo = pdfNamed('relatório.pdf');
+
+		// What the browser gives a file picked with its folder.
+		Object.defineProperty(photo, 'webkitRelativePath', { value: 'Viagem/relatório.pdf' });
+		renderRoute(ROUTES.home);
+		await screen.findByRole('button', { name: i18n.t('newMenu.label') });
+
+		const folderInput = document.querySelector<HTMLInputElement>('input[webkitdirectory]');
+
+		if (folderInput === null) {
+			throw new Error('New should have a folder picker');
+		}
+
+		await userEvent.setup().upload(folderInput, photo);
+
+		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'relatório.pdf' }));
+		expect(findRequest(api, 'POST', API_PATHS.folders)?.body).toEqual({ parentId: ROOT_FOLDER_ID, name: 'Viagem' });
+		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({ parentId: CREATED_FOLDER_ID, name: 'relatório.pdf' });
+	});
+
+	it('sends three at a time; one still waiting can be canceled and tried again', async () => {
+		const storage = installHeldStorage(STORAGE_ACCEPTED);
+
+		mockDrive();
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('um.pdf'), pdfNamed('dois.pdf'), pdfNamed('tres.pdf'), pdfNamed('quatro.pdf'));
+
+		const user = userEvent.setup();
+		const panel = await screen.findByRole('region', { name: i18n.t('uploads.heading') });
+
+		await vi.waitFor(() => expect(storage.sent).toHaveLength(3));
+		await user.click(within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'quatro.pdf' }) }));
+
+		expect(within(panel).getByText(i18n.t('uploads.status.canceled'))).toBeDefined();
+		await user.click(within(panel).getByRole('button', { name: i18n.t('uploads.retryLabel', { name: 'quatro.pdf' }) }));
+		storage.release();
+
+		await vi.waitFor(() => expect(storage.sent).toHaveLength(4));
+	});
+
+	it('refuses a file type before calling the API', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const api = mockDrive();
+
+		renderRoute(ROUTES.home);
+		await chooseFiles(new File(['<html></html>'], 'pagina.html', { type: 'text/html' }));
+
+		expect(await screen.findByText(i18n.t('uploads.failures.typeNotAllowed'))).toBeDefined();
+		expect(findRequest(api, 'POST', API_PATHS.uploads)).toBeUndefined();
+	});
+
+	it('says when the content does not match the extension', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive({ extraRoutes: { [`POST ${COMPLETE_PATH}`]: () => errorResponse(422, 'file_content_rejected') } });
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('programa.pdf'));
+
+		const reason = i18n.t('uploads.failures.contentRejected');
+
+		expect(await screen.findByText(reason)).toBeDefined();
+		await expectAnnouncement(i18n.t('uploads.announce.failed', { name: 'programa.pdf', reason }));
+	});
+
+	it('says how much space there is when the file does not fit', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive({ extraRoutes: { [`POST ${API_PATHS.uploads}`]: () => errorResponse(409, 'quota_exceeded') } });
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('grande.pdf'));
+
+		expect(await screen.findByText('Não cabe no seu espaço de 1 GB.')).toBeDefined();
+	});
+
+	it('clears the finished uploads from the panel', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive();
+		renderRoute(ROUTES.home);
+		await chooseFiles(new File(['x'], 'pagina.html'));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('uploads.close') }));
+
+		expect(screen.queryByRole('region', { name: i18n.t('uploads.heading') })).toBeNull();
+	});
+
+	it('stars a file from its row, which the API is asked to keep', async () => {
+		const starPath = fillApiPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id });
+		const api = mockDrive({ files: [CONTRACT], extraRoutes: { [`PUT ${starPath}`]: () => okResponse({ ...CONTRACT, isStarred: true }) } });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const star = await screen.findByRole('button', { name: i18n.t('favorites.toggle', { name: 'contrato.pdf' }) });
+
+		expect(star.getAttribute('aria-pressed')).toBe('false');
+		await user.click(star);
+
+		expect(findRequest(api, 'PUT', starPath)).toBeDefined();
+	});
+
+	it('shows a file’s details beside the list, and gives focus back to its menu on Escape', async () => {
+		const activity = { items: [{ kind: 'renamed', at: '2026-10-28T12:00:00.000Z', name: 'contrato.pdf', folder: null, rewoundTo: null }] };
+		const activityRoute: MockRoutes = { [`GET ${fillApiPath(API_PATHS.nodeActivity, { nodeId: CONTRACT.id })}`]: () => okResponse(activity) };
+
+		mockDrive({ files: [CONTRACT], extraRoutes: activityRoute });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('details.title'));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+
+		expect(within(panel).getByRole('heading', { level: 3, name: 'contrato.pdf' })).toBeDefined();
+		expect(within(panel).getByText(`${i18n.t('details.kinds.document')} · PDF`)).toBeDefined();
+		expect(within(panel).getByText('1,5 kB')).toBeDefined();
+		expect(await within(panel).findByText(i18n.t('details.events.renamed', { name: 'contrato.pdf' }))).toBeDefined();
+		expect(document.activeElement).toBe(within(panel).getByRole('heading', { level: 2 }));
+
+		await user.keyboard('{Escape}');
+
+		expect(screen.queryByRole('region', { name: i18n.t('details.title') })).toBeNull();
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'contrato.pdf' }) }));
+	});
+
+	it('keeps notes on a file in its details: adds one, and deletes one after asking', async () => {
+		const notesPath = fillApiPath(API_PATHS.nodeNotes, { nodeId: CONTRACT.id });
+		const notePath = fillApiPath(API_PATHS.note, { noteId: '01900000-0000-7000-8000-0000000000b9' });
+		let notes = [{ id: '01900000-0000-7000-8000-0000000000b9', text: 'Assinado em outubro.', createdAt: '2026-10-28T12:00:00.000Z' }];
+		const notesRoutes: MockRoutes = {
+			[`GET ${notesPath}`]: () => okResponse({ items: notes }),
+			[`POST ${notesPath}`]: () => {
+				notes = [{ id: '01900000-0000-7000-8000-0000000000ba', text: 'Renovar em 2027.', createdAt: '2026-10-29T12:00:00.000Z' }, ...notes];
+
+				return { status: 201, body: notes[0] };
+			},
+			[`DELETE ${notePath}`]: () => {
+				notes = notes.filter((note) => note.id !== '01900000-0000-7000-8000-0000000000b9');
+
+				return { status: 204, body: null };
+			},
+		};
+		const api = mockDrive({ files: [CONTRACT], extraRoutes: notesRoutes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('details.title'));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+
+		expect(await within(panel).findByText('Assinado em outubro.')).toBeDefined();
+
+		await user.type(within(panel).getByRole('textbox', { name: i18n.t('details.notes.label') }), 'Renovar em 2027.');
+		await user.click(within(panel).getByRole('button', { name: i18n.t('details.notes.add') }));
+
+		expect(await within(panel).findByText('Renovar em 2027.')).toBeDefined();
+		expect(findRequest(api, 'POST', notesPath)?.body).toEqual({ text: 'Renovar em 2027.' });
+
+		const [, older] = within(panel).getAllByRole('button', { name: i18n.t('details.notes.delete') });
+
+		if (older === undefined) {
+			throw new Error('No second note');
+		}
+
+		await user.click(older);
+		await user.click(
+			within(screen.getByRole('dialog', { name: i18n.t('details.notes.deleteTitle') })).getByRole('button', {
+				name: i18n.t('details.notes.deleteConfirm'),
+			}),
+		);
+
+		await vi.waitFor(() => expect(within(panel).queryByText('Assinado em outubro.')).toBeNull());
+	});
+
+	it('lists the earlier versions of a file, restores one and deletes another after asking', async () => {
+		const older = {
+			id: '01900000-0000-7000-8000-0000000000a1',
+			sizeBytes: 900,
+			contentType: 'application/pdf',
+			createdAt: '2026-10-01T12:00:00.000Z',
+		};
+		const oldest = {
+			id: '01900000-0000-7000-8000-0000000000a2',
+			sizeBytes: 700,
+			contentType: 'application/pdf',
+			createdAt: '2026-09-01T12:00:00.000Z',
+		};
+		const restorePath = fillApiPath(API_PATHS.fileVersionRestore, { fileId: CONTRACT.id, versionId: older.id });
+		const deletePath = fillApiPath(API_PATHS.fileVersion, { fileId: CONTRACT.id, versionId: oldest.id });
+		const versionRoutes: MockRoutes = {
+			[`GET ${fillApiPath(API_PATHS.fileVersions, { fileId: CONTRACT.id })}`]: () => okResponse({ items: [older, oldest] }),
+			[`POST ${restorePath}`]: () => okResponse({ ...CONTRACT, sizeBytes: 900 }),
+			[`DELETE ${deletePath}`]: () => new Response(null, { status: 204 }),
+		};
+		const api = mockDrive({ files: [CONTRACT], extraRoutes: versionRoutes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('details.title'));
+
+		const versions = await screen.findByRole('region', { name: i18n.t('details.versions.title') });
+		const [olderDate, oldestDate] = within(versions)
+			.getAllByRole('time')
+			.map((time) => time.textContent ?? '');
+
+		await user.click(within(versions).getByRole('button', { name: i18n.t('details.versions.restore', { date: olderDate }) }));
+
+		expect(await screen.findByText(i18n.t('details.versions.restored', { date: olderDate, name: 'contrato.pdf' }))).toBeDefined();
+		expect(findRequest(api, 'POST', restorePath)).toBeDefined();
+
+		await user.click(within(versions).getByRole('button', { name: i18n.t('details.versions.delete', { date: oldestDate }) }));
+
+		const confirm = screen.getByRole('dialog', { name: i18n.t('details.versions.confirmTitle') });
+
+		await user.click(within(confirm).getByRole('button', { name: i18n.t('details.versions.confirm') }));
+
+		expect(await screen.findByText(i18n.t('details.versions.deleted'))).toBeDefined();
+		expect(findRequest(api, 'DELETE', deletePath)).toBeDefined();
+	});
+
+	it('makes a link for someone to send files into a folder, shown once', async () => {
+		const linkPath = fillApiPath(API_PATHS.folderUploadLinks, { folderId: WORK.id });
+		const created = {
+			link: {
+				id: '01900000-0000-7000-8000-0000000000b1',
+				folderId: WORK.id,
+				createdAt: '2026-10-31T12:00:00.000Z',
+				expiresAt: '2026-11-07T12:00:00.000Z',
+				hasPassword: false,
+				maxFiles: 500,
+				filesReceived: 0,
+			},
+			token: 'b'.repeat(43),
+		};
+		const routes: MockRoutes = { [`GET ${linkPath}`]: () => okResponse({ items: [] }), [`POST ${linkPath}`]: () => okResponse(created) };
+		const api = mockDrive({ extraRoutes: routes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Trabalho', i18n.t('uploadLinks.action'));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('uploadLinks.dialog.title', { name: 'Trabalho' }) });
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+
+		expect((await within(dialog).findByRole('textbox', { name: i18n.t('shares.dialog.newLinkLabel') })).getAttribute('value')).toContain(
+			`/u/${created.token}`,
+		);
+		expect(findRequest(api, 'POST', linkPath)?.body).toMatchObject({ maxFiles: null, password: null });
+		expect(within(dialog).getByRole('img', { name: i18n.t('shares.qr.label') })).toBeDefined();
+		expect(within(dialog).getByRole('button', { name: i18n.t('shares.qr.save') })).toBeDefined();
+	});
+
+	it('compares an earlier version of a text file with the current one, line by line', async () => {
+		const notes = file('01900000-0000-7000-8000-000000000047', ROOT_FOLDER_ID, 'lista.txt', 16);
+		const version = {
+			id: '01900000-0000-7000-8000-0000000000a9',
+			sizeBytes: 9,
+			contentType: 'text/plain; charset=utf-8',
+			createdAt: '2026-10-01T12:00:00.000Z',
+		};
+		const versionUrl = 'http://storage.test/archeion-files/objects/old?X-Amz-Signature=old';
+		const routes: MockRoutes = {
+			[`GET ${fillApiPath(API_PATHS.fileVersions, { fileId: notes.id })}`]: () => okResponse({ items: [version] }),
+			[`GET ${fillApiPath(API_PATHS.fileVersionDownload, { fileId: notes.id, versionId: version.id })}`]: () =>
+				okResponse({ url: versionUrl, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(versionUrl).pathname}`]: () => rawResponse('pão\nleite'),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('pão\nleite\ncafé'),
+		};
+
+		mockDrive({ files: [notes], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'lista.txt', i18n.t('details.title'));
+
+		const versions = await screen.findByRole('region', { name: i18n.t('details.versions.title') });
+		const compare = await within(versions).findByRole('button', { name: /^Comparar a versão de/ });
+
+		await user.click(compare);
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('diff.title', { name: 'lista.txt' }) });
+
+		expect(await within(dialog).findByText(i18n.t('diff.addedCount', { count: 1 }))).toBeDefined();
+		expect(within(dialog).getByText('café').closest('tr')?.getAttribute('data-change')).toBe('added');
+	});
+
+	it('describes the folder on screen when nothing is selected', async () => {
+		mockDrive();
+		renderRoute(folderRoute(WORK.id));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('details.toggle') }));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+
+		expect(within(panel).getByRole('heading', { level: 3, name: 'Trabalho' })).toBeDefined();
+		expect(within(panel).getByRole('link', { name: i18n.t('folders.rootName') })).toBeDefined();
+	});
+
+	it('keeps the panel open on the next folder, and tells what each folder holds', async () => {
+		const workDetails = { kind: 'folder', childCount: 3, folderCount: 1, fileCount: 4, totalBytes: 2_500_000 };
+		const homeDetails = { kind: 'folder', childCount: 1, folderCount: 0, fileCount: 1, totalBytes: 1000 };
+
+		mockDrive({
+			extraRoutes: {
+				[`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: WORK.id })}`]: () => okResponse(workDetails),
+				[`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: HOME.id })}`]: () => okResponse(homeDetails),
+			},
+		});
+		renderRoute(folderRoute(WORK.id));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('details.toggle') }));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+		const contents = i18n.t('details.facts.foldersAndFiles', {
+			folders: i18n.t('details.facts.folders', { count: 1 }),
+			files: i18n.t('details.facts.files', { count: 4 }),
+		});
+
+		expect(await within(panel).findByText(contents)).toBeDefined();
+		expect(within(panel).getByText(i18n.t('details.facts.items', { count: 3 }))).toBeDefined();
+		expect(localStorage.getItem(STORAGE_KEYS.detailsOpen)).toBe('true');
+		await user.click(
+			within(screen.getByRole('navigation', { name: i18n.t('folders.breadcrumbLabel') })).getByRole('link', { name: i18n.t('folders.rootName') }),
+		);
+		await user.click(await screen.findByRole('link', { name: 'Casa' }));
+
+		const nextPanel = await screen.findByRole('region', { name: i18n.t('details.title') });
+
+		expect(await within(nextPanel).findByText(i18n.t('details.facts.items', { count: 1 }))).toBeDefined();
+		expect(screen.getByRole('button', { name: i18n.t('details.toggle') }).getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it('tells what was read from a file: its pages, words and first lines', async () => {
+		const contractDetails = {
+			kind: 'file',
+			contentType: 'application/pdf',
+			versionCount: 0,
+			activeLinkCount: 0,
+			content: { status: 'ready', excerpt: 'Contrato de locação entre as partes.', wordCount: 312, pageCount: 2, slideCount: null, takenAt: null },
+		};
+
+		mockDrive({
+			files: [CONTRACT],
+			extraRoutes: { [`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: CONTRACT.id })}`]: () => okResponse(contractDetails) },
+		});
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('details.title'));
+
+		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
+		const reading = `${i18n.t('details.facts.pages', { count: 2 })} · ${i18n.t('details.facts.words', { count: 312 })}`;
+
+		expect(await within(panel).findByText(reading)).toBeDefined();
+		expect(within(panel).getByText('application/pdf')).toBeDefined();
+		expect(within(panel).getByText('Contrato de locação entre as partes.')).toBeDefined();
+	});
+
+	it('moves a file dragged onto a folder row, the keyboard having the Move action for the same', async () => {
+		const api = mockDrive({ files: [CONTRACT] });
+
+		renderRoute(ROUTES.home);
+
+		const fileRow = (await screen.findByText('contrato.pdf')).closest('tr');
+		const folderRow = screen.getByRole('link', { name: 'Trabalho' }).closest('tr');
+		const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), types: [ITEM_DRAG_TYPE], effectAllowed: 'none', dropEffect: 'none' };
+
+		if (fileRow === null || folderRow === null) {
+			throw new Error('Both rows should be listed');
+		}
+
+		fireEvent.dragStart(fileRow, { dataTransfer });
+		fireEvent.dragOver(folderRow, { dataTransfer });
+		expect(folderRow.hasAttribute('data-drop-over')).toBe(true);
+		fireEvent.drop(folderRow, { dataTransfer });
+
+		expect(await screen.findByText(i18n.t('bulk.toasts.moved', { count: 1 }))).toBeDefined();
+		expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: CONTRACT.id }))?.body).toEqual({ parentId: WORK.id });
+	});
+
+	it('opens a file in the preview, which walks the folder’s files with the arrow keys', async () => {
+		const beach = file('01900000-0000-7000-8000-000000000041', ROOT_FOLDER_ID, 'praia.png', 2048);
+		const mountain = file('01900000-0000-7000-8000-000000000042', ROOT_FOLDER_ID, 'serra.png', 2048);
+
+		const api = mockDrive({ files: [CONTRACT, beach, mountain] });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
+
+		expect(screen.getByRole('dialog', { name: 'praia.png' })).toBeDefined();
+		// The API cannot see the bytes leave storage: the page writes the view into the file's history.
+		await vi.waitFor(() =>
+			expect(findRequest(api, 'POST', fillApiPath(API_PATHS.fileAccess, { fileId: beach.id }))?.body).toEqual({ kind: 'viewed' }),
+		);
+		expect(screen.getByText(i18n.t('viewer.position', { current: 2, total: 3 }))).toBeDefined();
+		await user.keyboard('{ArrowRight}');
+		expect(screen.getByRole('dialog', { name: 'serra.png' })).toBeDefined();
+		expect(screen.getByRole('button', { name: i18n.t('viewer.next') }).hasAttribute('disabled')).toBe(true);
+
+		await user.click(screen.getByRole('button', { name: i18n.t('viewer.close') }));
+
+		// The list points out the file seen last, not the one opened.
+		const mountainRow = screen.getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'serra.png' }) }).closest('tr');
+		const beachRow = screen.getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }).closest('tr');
+
+		await vi.waitFor(() => expect(mountainRow?.hasAttribute('data-spotlight')).toBe(true));
+		expect(beachRow?.hasAttribute('data-spotlight')).toBe(false);
+	});
+
+	it('zooms a photo with buttons too, for one finger and the keyboard, which only zoom in at the fit', async () => {
+		const beach = file('01900000-0000-7000-8000-000000000041', ROOT_FOLDER_ID, 'praia.png', 2048);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: beach.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+		};
+
+		mockDrive({ files: [beach], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'praia.png' });
+
+		expect(await within(dialog).findByRole('img', { name: 'praia.png' })).toBeDefined();
+		expect(
+			within(dialog)
+				.getByRole('button', { name: i18n.t('preview.zoomIn') })
+				.hasAttribute('disabled'),
+		).toBe(false);
+		expect(
+			within(dialog)
+				.getByRole('button', { name: i18n.t('preview.zoomOut') })
+				.hasAttribute('disabled'),
+		).toBe(true);
+		expect(
+			within(dialog)
+				.getByRole('button', { name: i18n.t('preview.zoomReset') })
+				.hasAttribute('disabled'),
+		).toBe(true);
+	});
+
+	it('shows a Markdown file as a page, read from storage through its signed link', async () => {
+		const notes = file('01900000-0000-7000-8000-000000000043', ROOT_FOLDER_ID, 'roteiro.md', 64);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('# Lisboa\n\n- **Belém** de manhã\n- [mapa](https://exemplo.com)'),
+		};
+
+		mockDrive({ files: [notes], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'roteiro.md' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'roteiro.md' });
+
+		expect(await within(dialog).findByRole('heading', { level: 3, name: 'Lisboa' })).toBeDefined();
+		expect(within(dialog).getByRole('link', { name: 'mapa' }).getAttribute('rel')).toBe('noopener noreferrer');
+	});
+
+	it('edits a text file in place and saves it as a new version of the same file', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const notes = file('01900000-0000-7000-8000-000000000045', ROOT_FOLDER_ID, 'roteiro.md', 64);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('# Lisboa'),
+		};
+		const api = mockDrive({ files: [notes], extraRoutes: routes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'roteiro.md' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'roteiro.md' });
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('editor.edit') }));
+
+		const editor = await within(dialog).findByRole('textbox', { name: i18n.t('editor.label', { name: 'roteiro.md' }) });
+
+		await user.type(editor, ' e Sintra');
+
+		expect(within(dialog).getByRole('heading', { level: 3, name: 'Lisboa e Sintra' })).toBeDefined();
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('editor.save') }));
+
+		expect(await screen.findByText(i18n.t('editor.saved', { name: 'roteiro.md' }))).toBeDefined();
+		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({ parentId: ROOT_FOLDER_ID, name: 'roteiro.md', onConflict: 'replace' });
+	});
+
+	it('asks before closing an editor with unsaved changes', async () => {
+		const notes = file('01900000-0000-7000-8000-000000000046', ROOT_FOLDER_ID, 'lista.txt', 16);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('pão'),
+		};
+
+		mockDrive({ files: [notes], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'lista.txt' }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
+		await user.type(await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'lista.txt' }) }), ', café');
+		await user.click(screen.getByRole('button', { name: i18n.t('viewer.close') }));
+
+		const confirm = screen.getByRole('dialog', { name: i18n.t('editor.discardTitle') });
+
+		await user.click(within(confirm).getByRole('button', { name: i18n.t('editor.discard') }));
+
+		expect(screen.queryByRole('dialog', { name: 'lista.txt' })).toBeNull();
+	});
+
+	it('shows a CSV file as a numbered table, its size above and its numbers to the right', async () => {
+		const sheet = file('01900000-0000-7000-8000-000000000044', ROOT_FOLDER_ID, 'gastos.csv', 32);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: sheet.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('mes;valor\nout;120,50'),
+		};
+
+		mockDrive({ files: [sheet], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'gastos.csv' }) }));
+
+		const table = await within(screen.getByRole('dialog', { name: 'gastos.csv' })).findByRole('table', { name: 'gastos.csv' });
+
+		expect(within(table).getByRole('columnheader', { name: 'valor' })).toBeDefined();
+		expect(within(table).getByRole('cell', { name: '120,50' }).hasAttribute('data-numeric')).toBe(true);
+		expect(within(table).getByRole('cell', { name: 'out' }).hasAttribute('data-numeric')).toBe(false);
+		expect(within(table).getByRole('rowheader', { name: '1' })).toBeDefined();
+		expect(screen.getByText(`${i18n.t('preview.rows', { count: 1 })} · ${i18n.t('preview.columns', { count: 2 })}`)).toBeDefined();
+	});
+
+	it('draws a Word file as itself, with its headings announced and no way for it to run script', async () => {
+		const letter = file('01900000-0000-7000-8000-000000000045', ROOT_FOLDER_ID, 'carta.docx', 512);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: letter.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse(letterDocx()),
+		};
+
+		mockDrive({ files: [letter], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'carta.docx' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'carta.docx' });
+		const page = await vi.waitFor(() => {
+			const shadow = dialog.querySelector('.docx-host')?.shadowRoot;
+
+			expect(shadow?.textContent).toContain('a partir de 30 de novembro');
+
+			return shadow;
+		});
+
+		expect(page?.querySelector('[role="heading"]')?.textContent).toBe('Carta de demissão');
+		expect(page?.querySelector('script, iframe')).toBeNull();
+		expect(page?.querySelector('a')?.hasAttribute('href')).toBe(false);
+	});
+
+	it('shows a workbook one sheet at a time, its tabs moved through with the arrow keys', async () => {
+		const workbook = file('01900000-0000-7000-8000-000000000048', ROOT_FOLDER_ID, 'orcamento.xlsx', 2048);
+		const routes = {
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: workbook.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse(budgetXlsx()),
+		};
+
+		mockDrive({ files: [workbook], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'orcamento.xlsx' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'orcamento.xlsx' });
+		const outubro = await within(dialog).findByRole('tab', { name: 'Outubro' });
+
+		expect(outubro.getAttribute('aria-selected')).toBe('true');
+		expect(within(dialog).getByRole('cell', { name: '120' }).hasAttribute('data-numeric')).toBe(true);
+		await user.click(outubro);
+		await user.keyboard('{ArrowRight}');
+
+		const novembro = within(dialog).getByRole('tab', { name: 'Novembro' });
+
+		expect(novembro.getAttribute('aria-selected')).toBe('true');
+		expect(document.activeElement).toBe(novembro);
+		expect(within(dialog).getByRole('cell', { name: 'Farmácia' })).toBeDefined();
+	});
+
+	it('offers the download when the preview cannot read the file', async () => {
+		mockDrive({ files: [CONTRACT], extraRoutes: { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => errorResponse(404, 'not_found') } });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'contrato.pdf' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'contrato.pdf' });
+
+		expect(await within(dialog).findByText(i18n.t('preview.failed'))).toBeDefined();
+		expect(within(dialog).getAllByRole('button', { name: i18n.t('folders.download') }).length).toBeGreaterThan(0);
+	});
+
+	it('follows the download link the API signs', async () => {
+		const routes = { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }) };
+
+		mockDrive({ files: [CONTRACT], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.download'));
+
+		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));
+	});
+
+	it('says so when a download link cannot be had', async () => {
+		mockDrive({ files: [CONTRACT], extraRoutes: { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => errorResponse(404, 'not_found') } });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.download'));
+
+		expect(await screen.findByText(i18n.t('folders.errors.downloadFailed', { name: 'contrato.pdf' }))).toBeDefined();
+	});
+
+	describe('sharing', () => {
+		const LINKS_PATH = fillApiPath(API_PATHS.fileShareLinks, { fileId: CONTRACT.id });
+		const TOKEN = 'k7Qe2s9vXbN4pL0aZr8tYwk7Qe2s9vXbN4pL0aZr8tY';
+		const LINK = {
+			id: '01900000-0000-7000-8000-0000000000d1',
+			expiresAt: '2026-11-04T12:00:00.000Z',
+			createdAt: '2026-10-28T12:00:00.000Z',
+			hasPassword: true,
+			maxAccesses: 5,
+			accessCount: 2,
+			lastAccessedAt: '2026-10-28T11:00:00.000Z',
+		};
+
+		function mockSharing(): ReturnType<typeof mockDrive> {
+			let links: ReadonlyArray<typeof LINK> = [];
+			const routes = {
+				[`GET ${LINKS_PATH}`]: () => okResponse({ items: links }),
+				[`POST ${LINKS_PATH}`]: () => {
+					links = [LINK];
+
+					return { status: 201, body: { link: LINK, token: TOKEN } };
+				},
+				[`POST ${fillApiPath(API_PATHS.shareLinkRevoke, { linkId: LINK.id })}`]: () => {
+					links = [];
+
+					return { status: 204, body: null };
+				},
+			};
+
+			return mockDrive({ files: [CONTRACT], extraRoutes: routes });
+		}
+
+		async function openShareDialog(): Promise<HTMLElement> {
+			const user = userEvent.setup();
+
+			await pickRowAction(user, 'contrato.pdf', i18n.t('shares.share'));
+
+			return screen.getByRole('dialog', { name: i18n.t('shares.dialog.title', { name: 'contrato.pdf' }) });
+		}
+
+		it('makes a link that expires when asked, and shows it once', async () => {
+			const api = mockSharing();
+
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+			const dialog = await openShareDialog();
+
+			await chooseOption(
+				user,
+				within(dialog).getByRole('combobox', { name: i18n.t('shares.dialog.expiryLabel') }),
+				i18n.t('shares.dialog.expiry.day'),
+			);
+			await chooseOption(
+				user,
+				within(dialog).getByRole('combobox', { name: i18n.t('shares.dialog.limitLabel') }),
+				i18n.t('shares.dialog.limit.five'),
+			);
+			await user.type(within(dialog).getByLabelText(i18n.t('shares.dialog.passwordLabel')), 'lisboa2026');
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+
+			const field = await within(dialog).findByLabelText(i18n.t('shares.dialog.newLinkLabel'));
+
+			expect(field).toHaveProperty('value', `${window.location.origin}/s/${TOKEN}`);
+			expect(findRequest(api, 'POST', LINKS_PATH)?.body).toEqual({ expiresInSeconds: 86_400, password: 'lisboa2026', maxAccesses: 5 });
+			expect(await within(dialog).findByRole('button', { name: /Revogar o link que expira em/ })).toBeDefined();
+			// How the link is used: protected, two of its five accesses given.
+			expect(within(dialog).getByText(i18n.t('shares.dialog.withPassword'))).toBeDefined();
+			expect(within(dialog).getByText(i18n.t('shares.dialog.accessesOf', { count: 2, limit: 5 }))).toBeDefined();
+		});
+
+		it('says a password too short beside its field, and sends nothing', async () => {
+			const api = mockSharing();
+
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+			const dialog = await openShareDialog();
+			const passwordField = within(dialog).getByLabelText(i18n.t('shares.dialog.passwordLabel'));
+
+			await user.type(passwordField, '123');
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+
+			expect(passwordField.getAttribute('aria-invalid')).toBe('true');
+			expect(within(dialog).getByText(i18n.t('shares.dialog.passwordShort', { count: 6 }))).toBeDefined();
+			expect(findRequest(api, 'POST', LINKS_PATH)).toBeUndefined();
+		});
+
+		it('revokes an active link', async () => {
+			mockSharing();
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+			const dialog = await openShareDialog();
+
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+			await user.click(await within(dialog).findByRole('button', { name: /Revogar o link que expira em/ }));
+
+			// Irreversible, so it asks first, naming the file.
+			const confirm = await screen.findByRole('dialog', { name: i18n.t('shares.revokeConfirm.title') });
+
+			expect(within(confirm).getByText(/contrato\.pdf/)).toBeDefined();
+			await user.click(within(confirm).getByRole('button', { name: i18n.t('shares.revokeConfirm.confirm') }));
+
+			expect(await screen.findByText(i18n.t('shares.toasts.revoked'))).toBeDefined();
+			expect(await within(dialog).findByText(i18n.t('shares.dialog.none'))).toBeDefined();
+		});
+
+		it('explains the limit of active links', async () => {
+			mockDrive({
+				files: [CONTRACT],
+				extraRoutes: {
+					[`GET ${LINKS_PATH}`]: () => okResponse({ items: [] }),
+					[`POST ${LINKS_PATH}`]: () => errorResponse(409, 'share_link_limit_reached'),
+				},
+			});
+			renderRoute(ROUTES.home);
+
+			const user = userEvent.setup();
+			const dialog = await openShareDialog();
+
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+
+			expect(await screen.findByText(i18n.t('shares.errors.limitReached'))).toBeDefined();
+		});
+	});
+
+	it('renames a file, and explains why another type of extension is refused', async () => {
+		mockDrive({
+			files: [CONTRACT],
+			extraRoutes: { [`PATCH ${fillApiPath(API_PATHS.node, { nodeId: CONTRACT.id })}`]: () => errorResponse(400, 'file_type_not_allowed') },
+		});
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.rename'));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.nameDialog.renameTitle.file') });
+		const input = within(dialog).getByLabelText(i18n.t('folders.nameDialog.nameLabel'));
+
+		await user.clear(input);
+		await user.type(input, 'contrato.exe');
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('folders.nameDialog.submitRename') }));
+
+		expect(await within(dialog).findByText(i18n.t('folders.errors.fileTypeNotAllowed'))).toBeDefined();
+		expect(input.getAttribute('aria-invalid')).toBe('true');
+	});
+
+	it('offers only folders as destinations when moving a file', async () => {
+		mockDrive({ files: [CONTRACT, file('01900000-0000-7000-8000-000000000021', ROOT_FOLDER_ID, 'outro.pdf', 10)] });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.move'));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.title', { name: 'contrato.pdf' }) });
+
+		expect(await within(dialog).findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'Trabalho' }) })).toBeDefined();
+		expect(within(dialog).queryByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'outro.pdf' }) })).toBeNull();
+	});
+
+	it('has no automatically detectable accessibility violations with the upload panel open', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive({ files: [CONTRACT] });
+		renderRoute(ROUTES.home);
+		await chooseFiles(new File(['x'], 'pagina.html'));
+		await screen.findByText(i18n.t('uploads.failures.typeNotAllowed'));
+
+		await expectNoAxeViolations();
+	});
+});
+
+// The browser asks before closing the tab when a beforeunload listener cancels the event.
+function isLeavingThePageQuestioned(): boolean {
+	const event = new Event('beforeunload', { cancelable: true });
+
+	window.dispatchEvent(event);
+
+	return event.defaultPrevented;
+}
+
+async function expectAnnouncement(text: string): Promise<void> {
+	await screen.findByText(text, { selector: '.visually-hidden' });
+
+	expect(liveAnnouncement()).toBe(text);
+}
+
+// A small but complete .docx: a title, a paragraph, and a link whose target is a script.
+function letterDocx(): Uint8Array<ArrayBuffer> {
+	const contentTypes =
+		'<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+		'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+		'<Default Extension="xml" ContentType="application/xml"/>' +
+		'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+	const packageRels =
+		'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+		'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+	const documentRels =
+		'<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+		'<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="javascript:alert(1)" TargetMode="External"/></Relationships>';
+	const body =
+		'<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
+		'<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>Carta de demissão</w:t></w:r></w:p>' +
+		'<w:p><w:r><w:t xml:space="preserve">Venho pedir demissão a partir de 30 de novembro. </w:t></w:r><w:hyperlink r:id="rId9"><w:r><w:t>clique</w:t></w:r></w:hyperlink></w:p>' +
+		'</w:body></w:document>';
+	const zipped = zipSync({
+		'[Content_Types].xml': strToU8(contentTypes),
+		'_rels/.rels': strToU8(packageRels),
+		'word/_rels/document.xml.rels': strToU8(documentRels),
+		'word/document.xml': strToU8(body),
+	});
+
+	return new Uint8Array(zipped);
+}
+
+// A two-sheet workbook with inline strings: enough for the sheet reader.
+function budgetXlsx(): Uint8Array<ArrayBuffer> {
+	const relsNs = 'http://schemas.openxmlformats.org/package/2006/relationships';
+	const sheetType = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet';
+	const mainNs = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+	const cell = (ref: string, value: string | number): string =>
+		typeof value === 'number' ? `<c r="${ref}"><v>${String(value)}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t>${value}</t></is></c>`;
+	const sheet = (rows: ReadonlyArray<readonly [string, string | number]>): string =>
+		`<?xml version="1.0"?><worksheet xmlns="${mainNs}"><sheetData>` +
+		rows
+			.map(
+				([label, value], index) =>
+					`<row r="${String(index + 1)}">${cell(`A${String(index + 1)}`, label)}${cell(`B${String(index + 1)}`, value)}</row>`,
+			)
+			.join('') +
+		'</sheetData></worksheet>';
+	const zipped = zipSync({
+		'[Content_Types].xml': strToU8(
+			'<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+				'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+				'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+				'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+				'<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+		),
+		'_rels/.rels': strToU8(
+			`<?xml version="1.0"?><Relationships xmlns="${relsNs}"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+		),
+		'xl/workbook.xml': strToU8(
+			`<?xml version="1.0"?><workbook xmlns="${mainNs}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>` +
+				'<sheet name="Outubro" sheetId="1" r:id="rId1"/><sheet name="Novembro" sheetId="2" r:id="rId2"/></sheets></workbook>',
+		),
+		'xl/_rels/workbook.xml.rels': strToU8(
+			`<?xml version="1.0"?><Relationships xmlns="${relsNs}"><Relationship Id="rId1" Type="${sheetType}" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${sheetType}" Target="worksheets/sheet2.xml"/></Relationships>`,
+		),
+		'xl/worksheets/sheet1.xml': strToU8(
+			sheet([
+				['Gasto', 'Valor'],
+				['Mercado', 120],
+			]),
+		),
+		'xl/worksheets/sheet2.xml': strToU8(
+			sheet([
+				['Gasto', 'Valor'],
+				['Farmácia', 62],
+			]),
+		),
+	});
+
+	return new Uint8Array(zipped);
+}

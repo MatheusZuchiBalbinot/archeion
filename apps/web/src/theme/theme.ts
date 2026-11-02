@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { readPreference, removePreference, writePreference } from '@/lib/preferenceStorage';
 
 // "system" follows the operating system's light or dark setting.
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -6,14 +7,9 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 export const THEME_CHOICES: ReadonlyArray<ThemeChoice> = ['system', 'light', 'dark'];
 
 export function readStoredTheme(): ThemeChoice {
-	try {
-		const stored = localStorage.getItem(STORAGE_KEYS.theme);
+	const stored = readPreference(STORAGE_KEYS.theme);
 
-		return isThemeChoice(stored) ? stored : 'system';
-	} catch {
-		// Blocked storage: follow the system.
-		return 'system';
-	}
+	return isThemeChoice(stored) ? stored : 'system';
 }
 
 /**
@@ -31,17 +27,13 @@ export function applyTheme(choice: ThemeChoice): void {
 }
 
 export function storeTheme(choice: ThemeChoice): void {
-	try {
-		if (choice === 'system') {
-			localStorage.removeItem(STORAGE_KEYS.theme);
+	if (choice === 'system') {
+		removePreference(STORAGE_KEYS.theme);
 
-			return;
-		}
-
-		localStorage.setItem(STORAGE_KEYS.theme, choice);
-	} catch {
-		// Blocked storage: the choice lasts until the page closes.
+		return;
 	}
+
+	writePreference(STORAGE_KEYS.theme, choice);
 }
 
 function isThemeChoice(value: unknown): value is ThemeChoice {

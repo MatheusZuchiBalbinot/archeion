@@ -19,3 +19,12 @@ export function writePreference(key: string, value: string): void {
 		// Nothing to do: the choice still holds in memory for this visit.
 	}
 }
+
+// Forgets a preference, so the default applies again.
+export function removePreference(key: string): void {
+	try {
+		localStorage.removeItem(key);
+	} catch {
+		// Nothing to do: with blocked storage nothing was kept.
+	}
+}

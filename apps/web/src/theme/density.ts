@@ -1,15 +1,11 @@
 import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { readPreference, removePreference, writePreference } from '@/lib/preferenceStorage';
 
 // How much room each row of a list takes: the mock's spacing, or tighter for long lists.
 export type Density = 'comfortable' | 'compact';
 
 export function readStoredDensity(): Density {
-	try {
-		return localStorage.getItem(STORAGE_KEYS.density) === 'compact' ? 'compact' : 'comfortable';
-	} catch {
-		// Blocked storage: the default spacing.
-		return 'comfortable';
-	}
+	return readPreference(STORAGE_KEYS.density) === 'compact' ? 'compact' : 'comfortable';
 }
 
 /**
@@ -27,15 +23,11 @@ export function applyDensity(density: Density): void {
 }
 
 export function storeDensity(density: Density): void {
-	try {
-		if (density === 'comfortable') {
-			localStorage.removeItem(STORAGE_KEYS.density);
+	if (density === 'comfortable') {
+		removePreference(STORAGE_KEYS.density);
 
-			return;
-		}
-
-		localStorage.setItem(STORAGE_KEYS.density, density);
-	} catch {
-		// Blocked storage: the choice lasts until the page closes.
+		return;
 	}
+
+	writePreference(STORAGE_KEYS.density, density);
 }
