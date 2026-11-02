@@ -17,9 +17,6 @@
 @import '../pages/storage/DuplicateGroups/DuplicateGroups.css';
 @import '../pages/search/ContentMatches/ContentMatches.css';
 @import '../components/ui/Dialog/Dialog.css';
-@import '../pages/rules/RulesPage/RulesPage.css';
-@import '../pages/rules/RuleForm/RuleForm.css';
-@import '../pages/rules/RuleRow/RuleRow.css';
 @import './controls.css';
 @import './items.css';
 @import '../components/nodes/ItemName/ItemName.css';

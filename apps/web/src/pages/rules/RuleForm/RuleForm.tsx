@@ -7,6 +7,9 @@ import { MAX_RULE_TEXT_LENGTH, ruleFileTypeSchema, type CreateRuleRequest, type 
 import FolderPickerDialog, { type PickedFolder } from '@/components/nodeDialogs/FolderPickerDialog/FolderPickerDialog';
 import { useSignedInUser } from '@/components/session/signedInUser/signedInUser';
 import Select, { type SelectOption } from '@/components/ui/Select/Select';
+import { cx } from '@/lib/cx';
+
+import styles from './RuleForm.module.css';
 
 type RuleFormProps = {
 	readonly onCreate: (request: CreateRuleRequest) => Promise<boolean>;
@@ -86,7 +89,7 @@ export default function RuleForm({ onCreate }: RuleFormProps): ReactElement {
 				</span>
 				<button
 					type="button"
-					className="button button-secondary rule-destination"
+					className={cx('button button-secondary', styles.ruleDestination)}
 					aria-describedby={destinationLabelId}
 					onClick={() => setIsPicking(true)}
 				>
@@ -94,7 +97,7 @@ export default function RuleForm({ onCreate }: RuleFormProps): ReactElement {
 					{destination === null ? t('rules.choose') : destination.name}
 				</button>
 			</div>
-			<button type="submit" className="button rule-submit" disabled={!canCreate}>
+			<button type="submit" className={cx('button', styles.ruleSubmit)} disabled={!canCreate}>
 				<Wand2 size={FOLDER_ICON_SIZE} aria-hidden="true" />
 				{t('rules.create')}
 			</button>

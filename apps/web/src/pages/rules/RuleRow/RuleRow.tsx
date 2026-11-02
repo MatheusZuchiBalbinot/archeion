@@ -6,6 +6,8 @@ import type { RuleDto } from '@archeion/shared';
 
 import IconButton from '@/components/ui/IconButton/IconButton';
 
+import styles from './RuleRow.module.css';
+
 type RuleRowProps = {
 	readonly rule: RuleDto;
 	readonly onToggle: (rule: RuleDto) => void;
@@ -24,7 +26,7 @@ export default function RuleRow({ rule, onToggle, onDelete }: RuleRowProps): Rea
 			: t('rules.summaryTyped', { words: rule.nameContains, type: t(`rules.types.${rule.fileType}`).toLowerCase() });
 
 	return (
-		<li className="rule-row" data-enabled={rule.isEnabled ? '' : undefined}>
+		<li className={styles.ruleRow} data-enabled={rule.isEnabled ? '' : undefined}>
 			<input
 				id={switchId}
 				type="checkbox"
@@ -34,13 +36,13 @@ export default function RuleRow({ rule, onToggle, onDelete }: RuleRowProps): Rea
 				aria-label={t('rules.enabledLabel', { words: rule.nameContains })}
 				onChange={() => onToggle(rule)}
 			/>
-			<div className="rule-text">
-				<span className="rule-summary">
+			<div className={styles.ruleText}>
+				<span className={styles.ruleSummary}>
 					{summary}
 					<ArrowRight size={ICON_SIZE} aria-hidden="true" />
 					<strong>{rule.destination.name}</strong>
 				</span>
-				<span className="rule-applied">{t('rules.applied', { count: rule.appliedCount })}</span>
+				<span className={styles.ruleApplied}>{t('rules.applied', { count: rule.appliedCount })}</span>
 			</div>
 			<IconButton label={t('rules.delete', { words: rule.nameContains })} icon={Trash2} onClick={() => onDelete(rule)} />
 		</li>

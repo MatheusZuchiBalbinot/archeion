@@ -1,5 +1,5 @@
 /* The grid's gap spaces the fields; the stacked-form margin would push the second and third down. */
-.rule-form > .field + .field {
+:global(.rule-form) > :global(.field) + :global(.field) {
 	margin-top: 0;
 }
 

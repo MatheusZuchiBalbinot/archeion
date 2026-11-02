@@ -14,9 +14,11 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog/ConfirmDialog';
 import LoadingRows from '@/components/ui/LoadingRows/LoadingRows';
 import StateMessage from '@/components/ui/StateMessage/StateMessage';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { cx } from '@/lib/cx';
 
 import RuleForm from '../RuleForm/RuleForm';
 import RuleRow from '../RuleRow/RuleRow';
+import styles from './RulesPage.module.css';
 
 /**
  * The first match wins; a rule can be turned off without losing it.
@@ -84,11 +86,11 @@ export default function RulesPage(): ReactElement {
 					<p className="page-desc">{t('rules.description')}</p>
 				</div>
 			</div>
-			<div className="rules-page">
-				<section className="rules-section" aria-label={t('rules.formTitle')}>
+			<div className={styles.rulesPage}>
+				<section className={styles.rulesSection} aria-label={t('rules.formTitle')}>
 					<RuleForm onCreate={create} />
 				</section>
-				<section className="rules-section" aria-labelledby={listTitleId}>
+				<section className={styles.rulesSection} aria-labelledby={listTitleId}>
 					<h2 id={listTitleId} className="storage-section-title">
 						{t('rules.listTitle')}
 					</h2>
@@ -106,7 +108,7 @@ export default function RulesPage(): ReactElement {
 						<StateMessage icon={Wand2} title={t('rules.none')} text={t('rules.noneHint')} />
 					)}
 					{rules.status === 'ready' && rules.data.items.length > 0 && (
-						<ol className="card rule-list">
+						<ol className={cx('card', styles.ruleList)}>
 							{rules.data.items.map((rule) => (
 								<RuleRow key={rule.id} rule={rule} onToggle={(target) => void toggle(target)} onDelete={setDeleting} />
 							))}
