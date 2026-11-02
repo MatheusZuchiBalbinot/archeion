@@ -3,8 +3,10 @@ import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@/components/toast/toastContext/toastContext';
+import { cx } from '@/lib/cx';
 
 import LinkQrCode from '../LinkQrCode/LinkQrCode';
+import styles from './CreatedLink.module.css';
 
 type CreatedLinkProps = {
 	readonly url: string;
@@ -42,7 +44,7 @@ export default function CreatedLink({ url, name }: CreatedLinkProps): ReactEleme
 					{t('shares.dialog.copy')}
 				</button>
 			</div>
-			<p className="field-hint notice">{t('shares.dialog.shownOnce')}</p>
+			<p className={cx('field-hint', styles.notice)}>{t('shares.dialog.shownOnce')}</p>
 			<LinkQrCode url={url} name={name} />
 		</div>
 	);

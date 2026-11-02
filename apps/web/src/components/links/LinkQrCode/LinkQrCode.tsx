@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { qrCodeOf } from '@/domain/links/qrCode';
 
+import styles from './LinkQrCode.module.css';
+
 type LinkQrCodeProps = {
 	readonly url: string;
 	// What the link opens (a file, a folder): it names the saved image.
@@ -38,7 +40,7 @@ export default function LinkQrCode({ url, name }: LinkQrCodeProps): ReactElement
 	}
 
 	return (
-		<figure className="link-qr">
+		<figure className={styles.linkQr}>
 			<svg
 				ref={svgRef}
 				xmlns="http://www.w3.org/2000/svg"

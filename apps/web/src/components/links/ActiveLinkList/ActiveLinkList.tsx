@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import type { QueryState } from '@/api/queryState';
 import InlineStatus from '@/components/ui/InlineStatus/InlineStatus';
 
+import styles from './ActiveLinkList.module.css';
+
 // What every kind of link has: a share link, an upload link, an album link.
 type ActiveLink = {
 	readonly id: string;
@@ -40,11 +42,11 @@ export default function ActiveLinkList<TLink extends ActiveLink>({
 				<ul className="dialog-list">
 					{state.data.items.map((link) => (
 						<li key={link.id}>
-							<span className="share-link-text">
+							<span className={styles.shareLinkText}>
 								<span>{t('shares.dialog.expires', { date: expiryOf(link) })}</span>
-								<span className="share-link-status">
+								<span className={styles.shareLinkStatus}>
 									{link.hasPassword && (
-										<span className="share-link-tag">
+										<span className={styles.shareLinkTag}>
 											<LockKeyhole size={TAG_ICON_SIZE} aria-hidden="true" />
 											{t('shares.dialog.withPassword')}
 										</span>

@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { MIN_SHARE_PASSWORD_LENGTH } from '@archeion/shared';
 
 import Select, { type SelectOption } from '@/components/ui/Select/Select';
+import { cx } from '@/lib/cx';
+
+import styles from './LinkForm.module.css';
 
 // One choice of the link's limit: how many times it may be opened, or how many files it takes.
 export type LinkLimitChoice = {
@@ -86,7 +89,7 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 
 	return (
 		<form className="share-form" onSubmit={(event) => void handleSubmit(event)}>
-			<div className="share-form-row">
+			<div className={styles.shareFormRow}>
 				<div className="field">
 					<span id={expiryLabelId} className="field-label">
 						{t('shares.dialog.expiryLabel')}
@@ -117,7 +120,7 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 					{t(isPasswordShort ? 'shares.dialog.passwordShort' : 'shares.dialog.passwordHint', { count: MIN_SHARE_PASSWORD_LENGTH })}
 				</p>
 			</div>
-			<button type="submit" className="button share-form-submit">
+			<button type="submit" className={cx('button', styles.shareFormSubmit)}>
 				<Link2 size={ICON_SIZE} aria-hidden="true" />
 				{t('shares.dialog.create')}
 			</button>

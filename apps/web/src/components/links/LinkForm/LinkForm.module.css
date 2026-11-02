@@ -1,5 +1,5 @@
 /* Sharing: the choices of a new link, then each active link with how it is used. */
-.share-form {
+:global(.share-form) {
 	display: grid;
 	gap: var(--space-4);
 }
@@ -10,12 +10,12 @@
 	gap: var(--space-3);
 }
 
-.share-form-row .select {
+.share-form-row :global(.select) {
 	width: 100%;
 }
 
 /* Side by side, not stacked: the second field keeps the first one's line. */
-.share-form-row > .field + .field {
+.share-form-row > :global(.field) + :global(.field) {
 	margin-top: 0;
 }
 
