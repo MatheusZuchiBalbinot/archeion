@@ -29,7 +29,7 @@
 	}
 }
 
-.toast-error {
+.toast[data-tone='error'] {
 	--toast-color: var(--danger);
 }
 

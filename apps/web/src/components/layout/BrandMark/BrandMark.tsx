@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 
 import brandMarkUrl from '@/assets/brand-mark.svg';
+import { cx } from '@/lib/cx';
 
 type BrandMarkProps = {
 	readonly className?: string;
@@ -14,5 +15,5 @@ const MARK_SIZE = 32;
  * "Archeion", so it is decorative here.
  */
 export default function BrandMark({ className }: BrandMarkProps): ReactElement {
-	return <img className={['brand-mark', className].filter(Boolean).join(' ')} src={brandMarkUrl} alt="" width={MARK_SIZE} height={MARK_SIZE} />;
+	return <img className={cx('brand-mark', className)} src={brandMarkUrl} alt="" width={MARK_SIZE} height={MARK_SIZE} />;
 }

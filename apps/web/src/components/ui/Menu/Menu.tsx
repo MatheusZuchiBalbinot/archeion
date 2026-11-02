@@ -16,6 +16,7 @@ import { createPortal } from 'react-dom';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useOutsidePointerDown } from '@/hooks/useOutsidePointerDown';
 import { useViewportChange } from '@/hooks/useViewportChange';
+import { cx } from '@/lib/cx';
 
 import { useDismissibleTooltip } from '../useDismissibleTooltip/useDismissibleTooltip';
 import { menuPlacement, type MenuAlign, type MenuPlacementInput, type MenuSide } from './menuPlacement';
@@ -45,6 +46,8 @@ type MenuProps = {
 	readonly footer?: ReactNode;
 	readonly items: ReadonlyArray<MenuItem>;
 	readonly className?: string;
+	// The floating panel lives in a portal, away from the menu: its own class reaches it there.
+	readonly panelClassName?: string;
 	// Told each time the panel opens, as a list of notifications is then read.
 	readonly onOpen?: () => void;
 };
@@ -76,6 +79,7 @@ export default function Menu({
 	footer,
 	items,
 	className,
+	panelClassName,
 	onOpen,
 }: MenuProps): ReactElement {
 	const [state, setState] = useState<MenuState>({ isOpen: false });
@@ -195,7 +199,7 @@ export default function Menu({
 	}
 
 	return (
-		<div ref={containerRef} className={['menu', className].filter(Boolean).join(' ')} onBlur={handleBlur}>
+		<div ref={containerRef} className={cx('menu', className)} onBlur={handleBlur}>
 			<button
 				ref={triggerRef}
 				id={triggerId}
@@ -216,14 +220,7 @@ export default function Menu({
 			{state.isOpen &&
 				createPortal(
 					// A region named by its trigger: the portal puts the panel outside the page's landmarks.
-					<div
-						ref={panelRef}
-						id={panelId}
-						role="region"
-						aria-labelledby={triggerId}
-						data-menu-panel
-						className={['menu-panel', className === undefined ? '' : `${className}-panel`].join(' ')}
-					>
+					<div ref={panelRef} id={panelId} role="region" aria-labelledby={triggerId} data-menu-panel className={cx('menu-panel', panelClassName)}>
 						{header}
 						<ul ref={listRef}>
 							{items.map((item) => (

@@ -115,6 +115,7 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 			tooltip={label}
 			placement={placement}
 			className="notifications"
+			panelClassName="notifications-panel"
 			triggerClassName="button button-quiet button-icon notifications-trigger"
 			trigger={
 				<>

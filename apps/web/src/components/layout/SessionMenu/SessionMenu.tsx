@@ -46,6 +46,7 @@ export default function SessionMenu(): ReactElement | null {
 		<>
 			<Menu
 				className="account-menu"
+				panelClassName="account-menu-panel"
 				label={t('session.accountLabel', { email })}
 				triggerClassName="account-trigger"
 				trigger={

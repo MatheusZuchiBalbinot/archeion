@@ -81,7 +81,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 
 	return (
 		<div className="toast-item" data-leaving={toast.isLeaving ? '' : undefined}>
-			<div className={`toast toast-${toast.tone}`}>
+			<div className="toast" data-tone={toast.tone}>
 				<ToneIcon size={TONE_ICON_SIZE} aria-hidden="true" />
 				<p>{toast.message}</p>
 				{toast.action !== undefined && (
