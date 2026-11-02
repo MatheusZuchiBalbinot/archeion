@@ -142,22 +142,6 @@
 	margin-top: var(--space-4);
 }
 
-.card-header {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-2-5);
-	min-height: 3.125rem;
-	padding: var(--space-2-5) var(--space-4);
-	border-bottom: 1px solid var(--border);
-}
-
-.card-title {
-	font-size: var(--text-md);
-	font-weight: var(--weight-semibold);
-}
-
 /* A filter bar, as shadcn's data tables have: the name field, the facets, and "Clear". */
 .filter-bar {
 	display: flex;

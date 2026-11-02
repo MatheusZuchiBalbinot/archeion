@@ -48,13 +48,6 @@
 	font-weight: var(--weight-semibold);
 }
 
-.hero-card > .node-icon {
-	width: 3.5rem;
-	height: 3.5rem;
-	margin-bottom: var(--space-1);
-	border-radius: var(--radius-xl);
-}
-
 @keyframes enter-rise {
 	from {
 		opacity: 0;
