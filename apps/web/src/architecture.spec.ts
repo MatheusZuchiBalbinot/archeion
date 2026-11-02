@@ -9,6 +9,8 @@ const SOURCES: Readonly<Record<string, string>> = import.meta.glob(['./**/*.{ts,
 	import: 'default',
 	eager: true,
 });
+// Every file under the component and page folders, by path from `src/`: only the names are read.
+const UNIT_FILES: ReadonlyArray<string> = Object.keys(import.meta.glob(['./components/**/*', './pages/**/*']));
 const IMPORT = /^\s*(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"]((?:@\/|\.)[^'"]+)['"]/gm;
 
 // A file's module: the page or the group of components it is in, or the top folder.
@@ -105,6 +107,27 @@ function cyclesOf(graph: ReadonlyMap<Module, ReadonlySet<Module>>): ReadonlyArra
 	return cycles;
 }
 
+function withoutExtension(path: string): string {
+	return path.replace(/\.(tsx?|css)$/, '');
+}
+
+// The page each file imports from, by the file it imports: what only one page uses belongs to it.
+function pagesUsing(): ReadonlyMap<string, ReadonlySet<Module>> {
+	const users = new Map<string, Set<Module>>();
+
+	for (const [path, text] of Object.entries(SOURCES)) {
+		for (const match of text.matchAll(IMPORT)) {
+			const target = targetOf(path, match[1] ?? '');
+			const using = users.get(target) ?? new Set<Module>();
+
+			using.add(moduleOf(path));
+			users.set(target, using);
+		}
+	}
+
+	return users;
+}
+
 describe('the web modules', () => {
 	it('are all read', () => {
 		expect(Object.keys(SOURCES).length).toBeGreaterThan(0);
@@ -113,5 +136,36 @@ describe('the web modules', () => {
 
 	it('depend on one another without cycles', () => {
 		expect(cyclesOf(moduleGraph())).toEqual([]);
+	});
+
+	it('keep a subject or a page as folders only, one per component or shared piece', () => {
+		const loose = UNIT_FILES.filter((path) => path.split('/').length < 5);
+
+		expect(loose).toEqual([]);
+	});
+
+	it('give each folder one component at most, named after it, and its sheet the same name', () => {
+		const misnamed = UNIT_FILES.filter((path) => {
+			const parts = path.split('/');
+			const folder = parts.at(-2) ?? '';
+			const file = parts.at(-1) ?? '';
+			const isComponent = file.endsWith('.tsx') && !file.endsWith('.spec.tsx');
+
+			return (isComponent || file.endsWith('.css')) && withoutExtension(file) !== folder;
+		});
+
+		expect(misnamed).toEqual([]);
+	});
+
+	it('leave nothing shared that only one page uses', () => {
+		const users = pagesUsing();
+		const shared = Object.keys(SOURCES).filter((path) => path.startsWith('./components/') || path.startsWith('./hooks/'));
+		const onePage = shared.filter((path) => {
+			const using = Array.from(users.get(withoutExtension(path)) ?? []);
+
+			return using.length > 0 && using.every((module) => module === using[0] && module.startsWith('pages/'));
+		});
+
+		expect(onePage).toEqual([]);
 	});
 });

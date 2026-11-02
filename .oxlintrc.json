@@ -124,6 +124,24 @@
 			}
 		},
 		{
+			// The shared hooks are generic (DOM, time, media): a hook that talks to the API lives with its subject.
+			"files": ["apps/web/src/hooks/**"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"patterns": [
+							{ "group": ["@/pages/*", "@/app/*"], "message": "shared code cannot depend on a page or on the route tree." },
+							{
+								"group": ["@/api/*", "@/components/*"],
+								"message": "a hook of hooks/ is generic: one that knows the API or a component lives with its subject."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
 			// An integration test wires the real adapters to the use case it exercises.
 			"files": ["**/*.spec.ts", "**/*.spec.tsx"],
 			"rules": { "no-restricted-imports": "off" }
