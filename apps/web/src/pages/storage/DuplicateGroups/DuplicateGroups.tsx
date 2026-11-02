@@ -28,10 +28,6 @@ type DuplicateGroupItemsProps = {
 	readonly empty: EmptyState;
 };
 
-/**
- * Each set of files sharing a name and a size, under a line that names it, so the person compares
- * where the copies are before sending one to the trash.
- */
 export default function DuplicateGroups({ groups, actions, selectionOf }: DuplicateGroupsProps): ReactElement {
 	const { t } = useTranslation();
 	const empty: EmptyState = { icon: Copy, title: t('storagePage.duplicates.empty'), text: t('storagePage.duplicates.emptyHint') };

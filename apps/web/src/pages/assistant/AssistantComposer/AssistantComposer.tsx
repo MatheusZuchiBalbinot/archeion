@@ -10,11 +10,6 @@ const SEND_ICON_SIZE = 18;
 // Tall enough to read as a place to write, before the box grows with the text.
 const TEXTAREA_ROWS = 2;
 
-/**
- * Where the person writes: a box that reads as one, with an example inside while it is empty. Enter
- * sends and Shift+Enter breaks the line, as in any chat; the box grows with the text up to a few
- * lines.
- */
 export default function AssistantComposer(): ReactElement {
 	const { t } = useTranslation();
 	const inputId = useId();

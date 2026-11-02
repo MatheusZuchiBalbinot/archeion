@@ -27,9 +27,7 @@ const FEATURE_ICON_SIZE = 20;
 const ACTION_ICON_SIZE = 17;
 
 /**
- * Where a signed-out person lands: what Archeion is, beside a panel that sends them to the provider's
- * sign-in page. There is no sign-up form: accounts are made by invitation, so the
- * panel says how to get one.
+ * There is no sign-up form: accounts are made by invitation, so the panel says how to get one.
  */
 export default function SignInPage(): ReactElement {
 	const { t } = useTranslation();

@@ -17,10 +17,6 @@ const ITEM_ICON_SIZE = 16;
 // The names listed until the person asks for all: enough to recognize the selection without a long column.
 const LISTED_NAMES = 8;
 
-/**
- * Several selected items at once: how many of each, what the files weigh, the last change and the
- * names. The bar over the list acts on them.
- */
 export default function SelectionDetails({ nodes }: SelectionDetailsProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;

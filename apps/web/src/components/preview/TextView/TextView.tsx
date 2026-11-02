@@ -8,8 +8,8 @@ type TextViewProps = {
 };
 
 /**
- * Plain text as a page: a readable width, long lines wrapping, and each line numbered in a gutter
- * that copying leaves out. A file's lines never reorder, so their place serves as their key.
+ * The gutter's numbers are left out of a copy. A file's lines never reorder, so their place serves
+ * as their key.
  */
 export default function TextView({ text }: TextViewProps): ReactElement {
 	const { t } = useTranslation();

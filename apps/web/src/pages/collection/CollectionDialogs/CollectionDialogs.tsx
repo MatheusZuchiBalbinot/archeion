@@ -24,10 +24,6 @@ type CollectionDialogsProps = {
 	readonly onClose: () => void;
 };
 
-/**
- * The dialog open over a collection: sharing it as an album, editing it, or deleting it, which
- * never touches its items and goes back home.
- */
 export default function CollectionDialogs({ dialog, onClose }: CollectionDialogsProps): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();

@@ -57,9 +57,7 @@ const ICON_SIZE = 16;
 const PREVIEW_ICON_SIZE = 40;
 
 /**
- * Beside the list, what there is to know about one item (what it is, how big, where, when, and
- * whether it is shared, with the actions that change it) or, while several are selected, what they
- * add up to. Focus moves to its heading as it opens.
+ * Focus moves to its heading as it opens.
  */
 export default function DetailsPanel({ subject, actions, onClose }: DetailsPanelProps): ReactElement {
 	const { t } = useTranslation();

@@ -21,11 +21,6 @@ import { useDriveActivity } from './useDriveActivity';
 
 const CLEAR_ICON_SIZE = 14;
 
-/**
- * What happened across the drive, day by day, newest first: the changes, who opened what (the
- * owner, or someone through a link) and the links themselves, all or one kind at a time. Items in
- * the trash are left out.
- */
 export default function ActivityPage(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);

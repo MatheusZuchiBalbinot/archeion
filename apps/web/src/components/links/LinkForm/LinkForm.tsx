@@ -43,8 +43,7 @@ const DEFAULT_EXPIRY: ExpiryKey = 'week';
 const ICON_SIZE = 16;
 
 /**
- * The choices of a new link, a share link, an upload link or an album alike: how long it lasts,
- * its limit when it has one, and an optional password. A password too short is said beside its field, before anything is sent.
+ * A password too short is said beside its field, before anything is sent.
  */
 export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps): ReactElement {
 	const { t } = useTranslation();

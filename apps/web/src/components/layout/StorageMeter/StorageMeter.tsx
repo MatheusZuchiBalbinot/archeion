@@ -16,9 +16,7 @@ const PERCENT = 100;
 const MAX_PERCENT_DIGITS = 0;
 
 /**
- * How much of the account's space is taken, and by what kind of file, in the colors of the file
- * icons: the whole card is the way to the storage page, which its tooltip says. The bar only draws
- * what the words already say.
+ * The bar only draws what the words already say.
  */
 export default function StorageMeter(): ReactElement | null {
 	const { t, i18n } = useTranslation();

@@ -20,10 +20,7 @@ type MobileBarProps = {
 };
 
 /**
- * On a narrow screen, over the page: the button that opens the sidebar as a drawer, the brand and
- * the notifications.
- * A landmark of its own, the way to the navigation there. Hidden on a wide one, where the sidebar is
- * always there.
+ * A landmark of its own: the way to the navigation on a narrow screen.
  */
 export default function MobileBar({ toggleRef, isOpen, navId, hasNotifications, onOpen }: MobileBarProps): ReactElement {
 	const { t } = useTranslation();

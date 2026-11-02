@@ -26,10 +26,6 @@ const SORT_OPTIONS: ReadonlyArray<SortOption> = [
 	{ key: 'size:asc', field: 'size', direction: 'asc' },
 ];
 
-/**
- * The order of a folder, for the list and the grid alike; the list's column headers change the
- * same order.
- */
 export default function SortSelect(): ReactElement {
 	const { t } = useTranslation();
 	const { order, setOrder } = useViewMode();

@@ -3,9 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 import { applyDensity, readStoredDensity, storeDensity, type Density } from '@/theme/density';
 
-/**
- * Tighter rows for long lists, as a switch beside the theme.
- */
 export default function DensitySwitch(): ReactElement {
 	const { t } = useTranslation();
 	const switchId = useId();

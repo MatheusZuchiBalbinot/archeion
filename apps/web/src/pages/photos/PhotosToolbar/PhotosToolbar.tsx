@@ -14,10 +14,6 @@ type PhotosToolbarProps = {
 
 const ICON_SIZE = 14;
 
-/**
- * How the photos show: grouped by day, month or year; cropped to squares or whole; and how large,
- * stepped like the zoom of a photo app.
- */
 export default function PhotosToolbar({ view }: PhotosToolbarProps): ReactElement {
 	const { t } = useTranslation();
 	const groupingLabelId = useId();

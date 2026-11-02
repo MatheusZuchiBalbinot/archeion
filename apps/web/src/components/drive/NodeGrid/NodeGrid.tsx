@@ -69,11 +69,6 @@ const ICON_SIZE = 16;
 const FOLDER_ICON_SIZE = 18;
 const FILE_PREVIEW_ICON_SIZE = 36;
 
-/**
- * The grid view: folders as compact tiles on top, files as cards below, each under its own heading,
- * as the drives people already know lay them out. Grouped, each group gets a heading and its folders
- * and files below it.
- */
 export default function NodeGrid({ groups, actions, selection }: NodeGridProps): ReactElement {
 	const { t } = useTranslation();
 	const [first] = groups;

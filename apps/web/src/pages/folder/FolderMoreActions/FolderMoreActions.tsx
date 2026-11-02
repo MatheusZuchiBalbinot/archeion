@@ -11,10 +11,6 @@ type FolderMoreActionsProps = {
 
 const ICON_SIZE = 16;
 
-/**
- * What the open folder can do beyond its list, in one menu at the end of its header, so the next
- * action finds a place without one more icon in a row.
- */
 export default function FolderMoreActions({ onRequestFiles, onRewind }: FolderMoreActionsProps): ReactElement {
 	const { t } = useTranslation();
 	const label = t('folders.moreActions');

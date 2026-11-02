@@ -13,8 +13,7 @@ const ICON_SIZE = 16;
 const SEARCH_SHORTCUT = '/';
 
 /**
- * Search across the whole drive. Submitting opens the results page, whose address keeps the text,
- * so a search can be reloaded, shared with oneself or reached with Back.
+ * The results page keeps the text in its address, so a search can be reloaded or reached with Back.
  */
 export default function SearchForm(): ReactElement {
 	const { t } = useTranslation();

@@ -9,9 +9,7 @@ type CsvViewProps = {
 };
 
 /**
- * A CSV as a sheet: how many rows and columns above it, each row numbered, the header staying in
- * view while the rows scroll, and number columns lined up on the right. A file's rows and columns
- * never reorder, so their place serves as their key.
+ * A file's rows and columns never reorder, so their place serves as their key.
  */
 export default function CsvView({ table, caption }: CsvViewProps): ReactElement {
 	const { t } = useTranslation();

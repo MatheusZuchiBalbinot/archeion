@@ -18,9 +18,8 @@ const FIT_SCALE = 1;
 const ZOOMED_ABOVE = 1.01;
 
 /**
- * A photo that zooms with a pinch, the wheel or a double click, and pans while zoomed. Buttons do
- * the same for one finger or the keyboard. While zoomed, the area says so (`data-zoomed`), so a
- * drag to look around is not taken for a swipe to the next photo.
+ * While zoomed, the area says so (`data-zoomed`), so a drag to look around is not taken for a swipe
+ * to the next photo.
  */
 export default function ZoomableImage({ src, alt }: ZoomableImageProps): ReactElement {
 	const { t } = useTranslation();

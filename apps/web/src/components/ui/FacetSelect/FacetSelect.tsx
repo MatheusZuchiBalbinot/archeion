@@ -17,9 +17,7 @@ const ANY = '';
 const ICON_SIZE = 14;
 
 /**
- * One way to narrow a list, as a compact button in a filter bar (shadcn's faceted filter): dashed
- * while it filters nothing, lit with its value while it does. Picking the value that is on turns
- * the filter off again, and so does "any".
+ * Picking the value that is on turns the filter off again, and so does "any".
  */
 export default function FacetSelect<TValue extends string>({ label, value, options, anyLabel, onChange }: FacetSelectProps<TValue>): ReactElement {
 	const labelId = useId();

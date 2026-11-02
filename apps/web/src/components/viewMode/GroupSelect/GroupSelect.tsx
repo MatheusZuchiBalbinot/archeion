@@ -9,10 +9,6 @@ import { useViewMode } from '../viewMode/viewMode';
 
 const ICON_SIZE = 14;
 
-/**
- * Whether the lists of items come in headed groups, by kind or by when they changed; the same on
- * every page that offers it.
- */
 export default function GroupSelect(): ReactElement {
 	const { t } = useTranslation();
 	const { groupBy, setGroupBy } = useViewMode();

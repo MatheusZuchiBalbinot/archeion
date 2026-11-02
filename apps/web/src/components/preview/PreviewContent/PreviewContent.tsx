@@ -54,9 +54,6 @@ const TEXT_PREVIEW_LINES = 5000;
 const ICON_SIZE = 18;
 const NO_PREVIEW_ICON_SIZE = 40;
 
-/**
- * The file itself, in the form its kind allows (`previewKindOf`).
- */
 export default function PreviewContent({ source, onDownload }: PreviewProps): ReactElement {
 	const kind = previewKindOf(source.name);
 

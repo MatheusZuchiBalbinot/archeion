@@ -12,8 +12,8 @@ type DialogProps = {
 };
 
 /**
- * A modal dialog on the native `<dialog>`. It is open while mounted: the parent closes it by not
- * rendering it, and Escape or a click on the backdrop asks the parent to do so through `onClose`.
+ * Open while mounted: the parent closes it by not rendering it, and Escape or a click on the
+ * backdrop asks it to through `onClose`.
  */
 export default function Dialog({ title, onClose, children, size = 'regular' }: DialogProps): ReactElement {
 	const dialogRef = useRef<HTMLDialogElement>(null);

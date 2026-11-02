@@ -34,10 +34,6 @@ type SidebarProps = {
 	readonly resizable: SidebarWidth | null;
 };
 
-/**
- * The sidebar: the brand and the bell, the search with New beside it, the views, the space used
- * and the account, with the edge that sets its width.
- */
 export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizable }: SidebarProps): ReactElement {
 	const { t } = useTranslation();
 	const apiHealth = useApiHealth();

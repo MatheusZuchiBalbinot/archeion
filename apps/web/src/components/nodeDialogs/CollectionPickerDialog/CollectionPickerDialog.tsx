@@ -22,8 +22,7 @@ type CollectionPickerDialogProps = {
 const ICON_SIZE = 16;
 
 /**
- * Puts the chosen items into one of the owner's collections, or into a new one named here. One
- * request per item, as the other actions on several items do; one toast says how it went.
+ * One request per item, as the other actions on several items do; one toast says how it went.
  */
 export default function CollectionPickerDialog({ nodes, onClose }: CollectionPickerDialogProps): ReactElement {
 	const { t } = useTranslation();

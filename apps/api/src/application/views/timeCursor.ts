@@ -7,9 +7,6 @@ import type { TimeSortKey } from '../shared/located';
 
 const cursorPayloadSchema = z.tuple([z.iso.datetime(), nodeIdSchema]);
 
-/**
- * An opaque cursor for the next page of a newest-first view.
- */
 export function encodeTimeCursor(sortKey: TimeSortKey): string {
 	const payload = JSON.stringify([sortKey.at.toISOString(), sortKey.id]);
 

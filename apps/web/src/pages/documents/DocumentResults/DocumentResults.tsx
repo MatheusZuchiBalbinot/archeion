@@ -20,9 +20,6 @@ type ReadyDocuments = Extract<Documents, { status: 'ready' }>;
 
 type DocumentListProps = Omit<DocumentResultsProps, 'documents'> & { readonly documents: ReadyDocuments };
 
-/**
- * The table under the filters: loading, failed, empty (with or without filters) or the documents.
- */
 export default function DocumentResults({ documents, isFiltering, actions }: DocumentResultsProps): ReactElement {
 	const { t } = useTranslation();
 

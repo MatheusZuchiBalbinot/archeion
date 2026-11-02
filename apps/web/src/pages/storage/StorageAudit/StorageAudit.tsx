@@ -10,8 +10,7 @@ const ICON_SIZE = 16;
 const BADGE_ICON_SIZE = 18;
 
 /**
- * Hands the storage to the assistant: it reads the same figures through its tools and suggests a
- * clean-up as cards, which change nothing until the person confirms each one.
+ * The assistant's suggestions change nothing until the person confirms each one.
  */
 export default function StorageAudit(): ReactElement {
 	const { t } = useTranslation();

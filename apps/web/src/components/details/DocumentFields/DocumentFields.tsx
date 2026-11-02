@@ -24,10 +24,6 @@ type FailureKey = AiFailureKey | 'details.summary.nothing' | 'documents.fields.f
 
 const ICON_SIZE = 16;
 
-/**
- * What a document says (its kind, amount, dates, the other party), read by the model on request
- * and kept with the file's content, so the documents page can filter and sort by it.
- */
 export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactElement {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();

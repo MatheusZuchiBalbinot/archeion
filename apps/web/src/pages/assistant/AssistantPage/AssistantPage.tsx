@@ -15,8 +15,7 @@ const ICON_SIZE = 16;
 const WELCOME_ICON_SIZE = 22;
 
 /**
- * A conversation with the assistant: it reads the person's drive and prepares changes as cards
- * they confirm. Nothing is saved; the conversation lasts as long as the tab and the session.
+ * Nothing is saved: the conversation lasts as long as the tab and the session.
  */
 export default function AssistantPage(): ReactElement {
 	const { t } = useTranslation();

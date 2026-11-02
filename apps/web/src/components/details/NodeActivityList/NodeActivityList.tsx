@@ -19,8 +19,7 @@ type NodeActivityListProps = {
 const EVENT_ICON_SIZE = 14;
 
 /**
- * What happened to an item lately, newest first, in the details panel. Under the `folders` query
- * key: any change to the drive refreshes it.
+ * Under the `folders` query key: any change to the drive refreshes it.
  */
 export default function NodeActivityList({ nodeId }: NodeActivityListProps): ReactElement {
 	const { t, i18n } = useTranslation();

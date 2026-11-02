@@ -25,11 +25,6 @@ const ICON_SIZE = 16;
 
 type SaveStatusKey = 'editor.saving' | 'editor.failed' | 'editor.unsaved' | 'editor.hint';
 
-/**
- * The file's text, to change in place. A Markdown file can show its preview beside the text as it
- * is typed. Saving makes the text the file's new content and keeps the old one as a version;
- * Ctrl+S saves too.
- */
 export default function TextEditor({ file, initialText, isMarkdown, onDirtyChange, onSaved, onCancel }: TextEditorProps): ReactElement {
 	const { t } = useTranslation();
 	const editorId = useId();

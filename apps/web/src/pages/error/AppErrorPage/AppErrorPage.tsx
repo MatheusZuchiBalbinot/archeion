@@ -14,10 +14,7 @@ import { assertUnreachable } from '@/lib/assertUnreachable';
 const reportedErrors = new WeakSet<object>();
 
 /**
- * What the app shows when a page fails instead of the router's bare stack trace: a missing page,
- * a new version to reload, or a plain "we tripped" with a way to try again and the error's message
- * folded away for whoever is helping. Under the signed-in layout it takes the content's place, so
- * the sidebar still leads elsewhere.
+ * Under the signed-in layout it takes the content's place, so the sidebar still leads elsewhere.
  */
 export default function AppErrorPage(): ReactElement {
 	const { t } = useTranslation();

@@ -20,8 +20,7 @@ type RowControlsProps = {
 };
 
 /**
- * The uploads of this session, in a corner of every page: they keep going while the person moves
- * around, and the list folds away. Their announcements come from `UploadsProvider`.
+ * Its announcements come from `UploadsProvider`.
  */
 export default function UploadDock(): ReactElement | null {
 	const { t, i18n } = useTranslation();

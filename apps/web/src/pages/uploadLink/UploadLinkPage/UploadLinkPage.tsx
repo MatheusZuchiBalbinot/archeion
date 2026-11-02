@@ -15,9 +15,8 @@ import { useNoReferrer } from '@/hooks/useNoReferrer';
 import LinkUploader from '../LinkUploader/LinkUploader';
 
 /**
- * What someone who received an upload link sees: the folder's name, and a place to send files
- * into it. Nothing of the owner's drive shows. A link that is expired, revoked, full, trashed or
- * made up all look the same: unavailable.
+ * Nothing of the owner's drive shows. A link that is expired, revoked, full, trashed or made up all
+ * look the same: unavailable.
  */
 export default function UploadLinkPage(): ReactElement {
 	const { t, i18n } = useTranslation();

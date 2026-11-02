@@ -25,9 +25,7 @@ const POLL_MS = 60_000;
 const ICON_SIZE = 16;
 
 /**
- * The bell: what the drive has to tell (a file opened through its link, files received through an
- * upload link, a link about to end), with how many are new. Opening it marks them read; picking one
- * goes to the item, lit up in its folder.
+ * Opening it marks them read.
  */
 export default function NotificationsMenu({ placement }: NotificationsMenuProps): ReactElement {
 	const { t, i18n } = useTranslation();

@@ -21,9 +21,8 @@ const ICON_SIZE = 16;
 const DEFAULT_LANGUAGE: SummaryLanguage = 'pt-BR';
 
 /**
- * What an item is about, in a few lines written by the model, on request only (each one is a paid
- * call). The text is shown as text, line by line, never as HTML. Keyed by the item and its content
- * by the panel, so a new version starts over.
+ * On request only: each one is a paid call. Shown as text, never as HTML. Keyed by the item and its
+ * content by the panel, so a new version starts over.
  */
 export default function NodeSummary({ nodeId }: NodeSummaryProps): ReactElement {
 	const { t, i18n } = useTranslation();

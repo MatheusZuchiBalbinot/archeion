@@ -12,11 +12,6 @@ import FolderTree from '../FolderTree/FolderTree';
 import { NavLinkItem, NavSection, type NavEntry } from '../NavSection/NavSection';
 import { useCollapsedNavSections } from '../useCollapsedNavSections/useCollapsedNavSections';
 
-/**
- * The views of the drive, in the order the known drives use: the library (the files with their
- * folders, and the ways back to them, what is shared among them), the collections, the tools, and,
- * apart, the trash and the storage.
- */
 export default function MainNav(): ReactElement | null {
 	const { t } = useTranslation();
 	const currentUser = useCurrentUser();

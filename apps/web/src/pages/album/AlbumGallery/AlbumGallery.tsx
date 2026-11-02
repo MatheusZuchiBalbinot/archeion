@@ -24,9 +24,7 @@ type PhotoViewerProps = {
 const ICON_SIZE = 16;
 
 /**
- * The opened album: its photos as a grid that opens each one large, the arrows going through them,
- * and its other files listed with their download. The links come signed from the API and are
- * followed only when they are http(s).
+ * The links come signed from the API and are followed only when they are http(s).
  */
 export default function AlbumGallery({ album }: AlbumGalleryProps): ReactElement {
 	const { t, i18n } = useTranslation();

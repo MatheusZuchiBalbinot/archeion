@@ -31,10 +31,6 @@ type FileListSectionProps = {
 	readonly empty: EmptyState;
 };
 
-/**
- * The page's sections in order: what the space is made of, the folders, the largest files, likely
- * copies and the files left untouched.
- */
 export default function StorageSections({ storage, actions, within }: StorageSectionsProps): ReactElement {
 	const { t } = useTranslation();
 	const insights = storage.status === 'ready' ? storage.insights : null;

@@ -35,8 +35,7 @@ const ICON_SIZE = 16;
 const ITEM_ICON_SIZE = 14;
 
 /**
- * A change the assistant prepared, for the person to confirm or dismiss. Confirming calls the usual
- * endpoint; what happened shows on the card itself, read out as it changes.
+ * Confirming calls the usual endpoint.
  */
 export default function ProposalCard({ entryId, entry }: ProposalCardProps): ReactElement {
 	const { t } = useTranslation();

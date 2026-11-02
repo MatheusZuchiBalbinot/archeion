@@ -38,9 +38,9 @@ const OVERSCAN_ROWS = 8;
 const NEAR_END_ROWS = 10;
 
 /**
- * The list view of a long listing, drawn a window at a time as the page scrolls (only the rows near
- * the screen exist). It stays one table: group headings are rows of it, spacer rows keep its height,
- * and every row says its place (aria-rowindex, out of aria-rowcount) for screen readers.
+ * Only the rows near the screen exist, but it stays one table: group headings are rows of it,
+ * spacer rows keep its height, and every row says its place (aria-rowindex, out of aria-rowcount)
+ * for screen readers.
  */
 export default function VirtualNodeTable({
 	caption,

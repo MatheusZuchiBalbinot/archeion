@@ -17,10 +17,6 @@ type PdfReaderProps = {
 const ICON_SIZE = 16;
 const SEARCH_DELAY_MS = 300;
 
-/**
- * A PDF in pdf.js's viewer under a slim bar: the page in view, zoom, fit to width, and a search
- * that highlights every match and steps through them (Enter, Shift+Enter).
- */
 export default function PdfReader({ document, module }: PdfReaderProps): ReactElement {
 	const { t } = useTranslation();
 	const searchId = useId();

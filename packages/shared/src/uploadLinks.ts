@@ -17,7 +17,6 @@ export type PublicUploadStartRequest = z.input<typeof publicUploadStartRequestSc
 
 // Enough for a semester of receipts or the photos of a party; a link is not a mailbox.
 export const MAX_UPLOAD_LINK_FILES = 500;
-// The active links one folder may have at a time.
 export const MAX_ACTIVE_UPLOAD_LINKS_PER_FOLDER = 10;
 
 export const uploadLinkIdSchema = z.uuid().brand<'UploadLinkId'>();

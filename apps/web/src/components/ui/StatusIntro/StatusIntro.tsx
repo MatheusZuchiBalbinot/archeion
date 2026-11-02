@@ -16,9 +16,7 @@ type StatusIntroProps = {
 const ICON_SIZE = 24;
 
 /**
- * The opening of a page without the drive around it (sign-in, a shared link, a missing page), as
- * the Centavo panel opens its pages: a signal in the tone's color, a line above the title, and the
- * page's one heading. The heading takes focus after a navigation, like every page's.
+ * The heading takes focus after a navigation, like every page's.
  */
 export default function StatusIntro({ tone, icon: Icon, eyebrow, title, description, footer }: StatusIntroProps): ReactElement {
 	return (

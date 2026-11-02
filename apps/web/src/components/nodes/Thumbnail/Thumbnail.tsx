@@ -13,10 +13,9 @@ type ThumbnailProps = {
 };
 
 /**
- * An image file shows itself; any other file, an image that fails to load or one not near the
- * screen yet, its icon. The image is the file itself, through the same short-lived link a
- * download uses (an <img> ignores its "attachment"): there are no resized copies yet, so only what
- * scrolls near the screen is asked for. Decorative: the name next to it says what it is.
+ * The image is the file itself, through the same short-lived link a download uses (an <img> ignores
+ * its "attachment"): there are no resized copies yet, so only what scrolls near the screen is asked
+ * for. Decorative: the name next to it says what it is.
  */
 export default function Thumbnail({ file, iconSize }: ThumbnailProps): ReactElement {
 	const isImage = fileCategoryOf(file.name) === 'image';

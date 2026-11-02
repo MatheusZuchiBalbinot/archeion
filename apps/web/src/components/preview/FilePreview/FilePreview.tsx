@@ -32,11 +32,6 @@ type FilePreviewProps = {
 
 const EDITABLE_KINDS: ReadonlySet<PreviewKind | 'none'> = new Set(['text', 'markdown', 'csv']);
 
-/**
- * A file seen without downloading it: an image, a PDF, text, Markdown or a CSV table, and the
- * details with a download button for what the browser cannot show. The arrows (or the buttons)
- * go through the page's other files; Escape closes.
- */
 export default function FilePreview({ files, startIndex, onDownload, onClose }: FilePreviewProps): ReactElement | null {
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();

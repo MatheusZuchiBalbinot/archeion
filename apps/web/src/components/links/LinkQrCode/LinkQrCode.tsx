@@ -13,8 +13,7 @@ type LinkQrCodeProps = {
 const ICON_SIZE = 16;
 
 /**
- * The new link as a QR code, to open it on a phone or print it ("send your photos here"), with a
- * button that saves it as an image. Always dark on white, whatever the theme: scanners need it.
+ * Always dark on white, whatever the theme: scanners need it.
  */
 export default function LinkQrCode({ url, name }: LinkQrCodeProps): ReactElement {
 	const { t } = useTranslation();

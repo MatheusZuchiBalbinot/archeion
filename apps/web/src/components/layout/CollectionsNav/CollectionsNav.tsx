@@ -21,10 +21,6 @@ type CollectionsNavProps = {
 	readonly fold: NavSectionFold;
 };
 
-/**
- * The owner's collections in the sidebar, by name, the first few and the open one, with a button
- * for the rest and the one that makes a new collection and then opens it.
- */
 export default function CollectionsNav({ pathname, fold }: CollectionsNavProps): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();

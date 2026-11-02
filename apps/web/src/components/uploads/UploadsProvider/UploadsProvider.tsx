@@ -14,9 +14,7 @@ type UploadsProviderProps = {
 };
 
 /**
- * Keeps the uploads going while the person moves between pages of the session; signing out ends
- * them. The live region announces each file as it finishes, on whatever page is open, and is
- * rendered even when empty, because screen readers only announce changes.
+ * The live region is rendered even when empty: screen readers only announce changes.
  */
 export default function UploadsProvider({ sessionKey, children }: UploadsProviderProps): ReactElement {
 	const { t, i18n } = useTranslation();

@@ -13,9 +13,8 @@ type AppProvidersProps = {
 };
 
 /**
- * What every page of the app can reach: the spotlight, the queue of uploads, the view mode, the
- * shortcuts and the item being dragged. Always mounted, so nothing is rebuilt when the session
- * resolves; the spotlight sits outside the uploads, which point out each file they finish.
+ * Always mounted, so nothing is rebuilt when the session resolves; the spotlight sits outside the
+ * uploads, which point out each file they finish.
  */
 export default function AppProviders({ sessionKey, children }: AppProvidersProps): ReactElement {
 	return (

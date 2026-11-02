@@ -27,9 +27,6 @@ export type Release = {
 // last free slot or byte cannot both pass. Run inside the transaction that inserts the node: a
 // failure later on (a name conflict) rolls the count back with it.
 
-/**
- * Takes one item slot for a new folder.
- */
 export async function takeItemSlot(executor: Executor, ownerId: UserId, itemLimit: number): Promise<void> {
 	const hasFreeSlot = and(eq(users.id, ownerId), lt(users.itemCount, itemLimit));
 	const [owner] = await executor

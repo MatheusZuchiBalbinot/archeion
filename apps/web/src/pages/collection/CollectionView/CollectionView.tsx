@@ -24,11 +24,6 @@ type CollectionActionsProps = {
 	readonly onOpen: (dialog: CollectionDialog) => void;
 };
 
-/**
- * One collection: its items from all over the drive in the person's order, each with where it is,
- * its own description, and the way to share it as an album, edit it or delete it, which never
- * touches the items.
- */
 export default function CollectionView({ collectionId }: CollectionViewProps): ReactElement {
 	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<CollectionDialog | null>(null);

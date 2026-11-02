@@ -22,10 +22,6 @@ type ActiveLinkListProps<TLink extends ActiveLink> = {
 
 const TAG_ICON_SIZE = 13;
 
-/**
- * The links still working, each with when it ends, whether it asks a password, what it has done so
- * far, and a way to revoke it.
- */
 export default function ActiveLinkList<TLink extends ActiveLink>({
 	state,
 	emptyText,

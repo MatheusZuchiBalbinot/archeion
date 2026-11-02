@@ -53,11 +53,6 @@ type FoundFolderProps = {
 	readonly onOpen: (folderId: string) => void;
 };
 
-/**
- * Picks a folder by walking the tree inside the dialog (open a subfolder, go back through the path)
- * or by searching every folder of the drive by name, then confirms the folder on screen. Moving
- * items uses it, and so does choosing where a rule sends files.
- */
 export default function FolderPickerDialog({
 	title,
 	confirmLabel,

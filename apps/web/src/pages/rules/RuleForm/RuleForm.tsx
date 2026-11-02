@@ -18,8 +18,7 @@ const FOLDER_ICON_SIZE = 16;
 const DONE = { ok: true, data: null } as const;
 
 /**
- * A new rule: the words the name must have, the kind of file, and the folder it goes to, picked by
- * walking the tree. My files itself is no destination: that is where the files already land.
+ * My files itself is no destination: that is where the files already land.
  */
 export default function RuleForm({ onCreate }: RuleFormProps): ReactElement {
 	const { t } = useTranslation();

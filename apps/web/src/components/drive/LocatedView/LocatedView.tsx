@@ -38,10 +38,6 @@ type LocatedViewProps = {
 	readonly collection?: CollectionRef;
 };
 
-/**
- * A page of items from any folder (recent, favorites, shared, search results): the same list, grid
- * and actions as a folder, with where each item is.
- */
 export default function LocatedView({
 	eyebrow,
 	title,

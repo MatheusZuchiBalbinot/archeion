@@ -27,9 +27,7 @@ type SortArrowProps = {
 const ARROW_SIZE = 14;
 
 /**
- * A column header that is also the button that sorts by it. It looks like one: an arrow pair on every
- * sortable column, the column in use lit with its direction, and a tooltip that says what a click
- * does. `aria-sort` says which column orders the table, and which way, without extra words.
+ * `aria-sort` says which column orders the table, and which way, without extra words.
  */
 export default function SortableHeader({ field, label, sorting, className }: SortableHeaderProps): ReactElement {
 	const { t } = useTranslation();

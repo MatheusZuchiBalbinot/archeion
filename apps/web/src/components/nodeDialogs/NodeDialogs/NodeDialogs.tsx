@@ -31,9 +31,6 @@ type NodeDialogsProps = {
 	readonly onClose: () => void;
 };
 
-/**
- * The dialog an item action opened, if any, with what happens when it is confirmed.
- */
 export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): ReactElement | null {
 	const { t } = useTranslation();
 	const { showToast } = useToast();

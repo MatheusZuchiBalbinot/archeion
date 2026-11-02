@@ -31,11 +31,9 @@ type SelectProps<Value extends string> = {
 const ICON_SIZE = 16;
 
 /**
- * A select drawn by the app: the select-only combobox of the WAI-ARIA practices. Focus stays on
- * the box, and `aria-activedescendant` points at the option the arrows reach; Enter, Space or Tab
- * picks it, Escape closes without picking. Escape stops here, so a menu or a dialog around the
- * select stays open. The list is fixed to the window, so a dialog that scrolls does not cut it, and
- * follows the box when the page scrolls.
+ * The select-only combobox of the WAI-ARIA practices. Escape stops here, so a menu or a dialog
+ * around the select stays open. The list is fixed to the window, so a dialog that scrolls does not
+ * cut it.
  */
 export default function Select<Value extends string>({
 	labelId,

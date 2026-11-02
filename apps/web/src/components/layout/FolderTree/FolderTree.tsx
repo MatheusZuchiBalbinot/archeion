@@ -51,9 +51,8 @@ const ICON_SIZE = 16;
 const FOLDER_ICON_SIZE = 14;
 
 /**
- * "My files" with its folders under it, as the known drives show them: each folder opens in place
- * with its arrow, and the folders above the one on screen open on their own. Links and
- * disclosure buttons, not an ARIA tree: Tab walks them and screen readers read them as they are.
+ * Links and disclosure buttons, not an ARIA tree: Tab walks them and screen readers read them as
+ * they are.
  */
 export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElement {
 	const { t } = useTranslation();

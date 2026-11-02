@@ -19,8 +19,7 @@ type AnswerProps = {
 const AVATAR_ICON_SIZE = 15;
 
 /**
- * The conversation, oldest first, as a log: what is added is read out, the rest is not repeated.
- * It follows the newest message as it comes.
+ * A log: what is added is read out, the rest is not repeated.
  */
 export default function AssistantLog(): ReactElement {
 	const { t } = useTranslation();

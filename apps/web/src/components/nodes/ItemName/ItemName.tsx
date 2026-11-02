@@ -15,10 +15,6 @@ type ItemNameProps = {
 
 const BADGE_SIZE = 13;
 
-/**
- * An item's name, as a way in: a folder's name opens it, a file's name opens its preview. A star and a
- * link follow it when the item is a favorite or shared, with words for screen readers.
- */
 export default function ItemName({ item, actions }: ItemNameProps): ReactElement {
 	const { t } = useTranslation();
 	const { node } = item;

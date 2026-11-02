@@ -10,8 +10,7 @@ import AppShell from '../AppShell/AppShell';
 const MAIN_CONTENT_ID = 'main-content';
 
 /**
- * Every page inside the app's frame: the skip link, what all pages can reach, and the shell, drawn
- * once the API says who is there.
+ * Nothing is drawn until the API says who is there, so the frame of whoever left never shows.
  */
 export default function AppLayout(): ReactElement {
 	const { t } = useTranslation();

@@ -19,9 +19,8 @@ type DragStart = {
 };
 
 /**
- * The edge between the sidebar and the page, as a window splitter: dragged with a mouse, a pen or a
- * finger, stepped with the arrows (Shift for more) and sent to its ends with Home and End once it
- * has the focus; a double click puts the default width back. Its tooltip says so.
+ * The window splitter pattern: dragged, stepped with the arrows (Shift for more), sent to its ends
+ * with Home and End; a double click puts the default width back.
  */
 export default function SidebarResizer({ width, controls, onResize, onReset }: SidebarResizerProps): ReactElement {
 	const { t } = useTranslation();

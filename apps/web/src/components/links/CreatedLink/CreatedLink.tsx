@@ -15,8 +15,7 @@ type CreatedLinkProps = {
 const ICON_SIZE = 16;
 
 /**
- * A link just made, in a field to select or a button to copy, with its QR code. It shows once: the
- * API keeps only its hash.
+ * It shows once: the API keeps only its hash.
  */
 export default function CreatedLink({ url, name }: CreatedLinkProps): ReactElement {
 	const { t } = useTranslation();

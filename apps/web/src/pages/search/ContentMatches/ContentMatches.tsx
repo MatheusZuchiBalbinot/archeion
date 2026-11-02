@@ -31,9 +31,7 @@ type MatchRowProps = {
 const ICON_SIZE = 18;
 
 /**
- * The files whose text mentions the search, under the name matches: what each says around the
- * words, and a way into it. Files are read a few seconds after they arrive, so a new one may not
- * show yet.
+ * Files are read a few seconds after they arrive, so a new one may not show yet.
  */
 export default function ContentMatches({ text }: ContentMatchesProps): ReactElement | null {
 	const { t } = useTranslation();

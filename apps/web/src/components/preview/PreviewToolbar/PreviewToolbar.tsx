@@ -32,9 +32,6 @@ type FullscreenButtonProps = {
 
 const FULLSCREEN_ICON_SIZE = 16;
 
-/**
- * One slim bar over the file: going through the page's files, the slideshow, editing, downloading, closing.
- */
 export default function PreviewToolbar({
 	index,
 	total,

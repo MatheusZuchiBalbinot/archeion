@@ -33,11 +33,6 @@ const TITLE_FORMATS: Readonly<Record<PhotoGrouping, Intl.DateTimeFormatOptions>>
 };
 const CAPTION_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
 
-/**
- * The drive's images as photos, by the date each was taken (from its EXIF) or else uploaded:
- * grouped by day, month or year, cropped to squares or whole, small to large. A photo opens the
- * viewer, which goes through all of them and plays them as a slideshow; its "i" shows its details.
- */
 export default function PhotosPage(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;

@@ -24,8 +24,7 @@ const TOP_OFFSET = 25;
 const GAP = 0.8;
 
 /**
- * What the space used is made of, in the colors of the file icons. Drawing only: the legend beside
- * it says the same in words.
+ * Drawing only: the legend beside it says the same in words.
  */
 export default function UsageDonut({ shares, totalBytes }: UsageDonutProps): ReactElement {
 	const segments = segmentsOf(shares, totalBytes);

@@ -13,8 +13,6 @@ import AlbumPasswordForm from '../AlbumPasswordForm/AlbumPasswordForm';
 import { useAlbumOpening } from './useAlbumOpening';
 
 /**
- * An album as whoever received its link sees it: its photos as a gallery and its other files to
- * download, after its password when the link asks for one. Opening it is counted once per visit.
  * A link that expired, was revoked or never existed reads the same: unavailable.
  */
 export default function AlbumPage(): ReactElement {

@@ -17,10 +17,6 @@ type AppShellProps = {
 	readonly mainContentId: string;
 };
 
-/**
- * The sidebar beside the page, or, on a narrow screen, the page under a bar whose menu button slides
- * the sidebar in as a drawer. Signed out, the same markup is a plain bar above the page.
- */
 export default function AppShell({ user, mainContentId }: AppShellProps): ReactElement {
 	const mainRef = useRef<HTMLElement>(null);
 	const navId = useId();

@@ -21,11 +21,6 @@ type AlbumShareDialogProps = {
 	readonly onClose: () => void;
 };
 
-/**
- * Shares a collection as an album: a link to a page with its files, the photos as a gallery, for
- * anyone who has it until it expires. The link shows once; the working ones are listed with how
- * many times they were opened, and each can be revoked.
- */
 export default function AlbumShareDialog({ collection, onClose }: AlbumShareDialogProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();

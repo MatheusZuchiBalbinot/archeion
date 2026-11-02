@@ -5,9 +5,6 @@ import type { ActivitySortKey } from './activityReads';
 
 const cursorPayloadSchema = z.tuple([z.iso.datetime(), z.uuid()]);
 
-/**
- * An opaque cursor for the next page of the drive's activity.
- */
 export function encodeActivityCursor(sortKey: ActivitySortKey): string {
 	const payload = JSON.stringify([sortKey.at.toISOString(), sortKey.eventId]);
 

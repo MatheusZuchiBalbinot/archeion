@@ -30,9 +30,6 @@ type DiffSummaryProps = {
 // Unchanged lines kept around each change, as most diffs show them.
 const CONTEXT_LINES = 3;
 
-/**
- * What changed between an earlier version of a text file and its current content, line by line.
- */
 export default function VersionDiffDialog({ file, version, versionDate, onClose }: VersionDiffDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const current = useFileText(previewSourceOf(file), TEXT_PREVIEW_MAX_BYTES);

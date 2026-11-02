@@ -17,11 +17,6 @@ import { useReadAllDocuments, type ReadAllState } from './useReadAllDocuments';
 const TYPING_DELAY_MS = 400;
 const NO_FILTERS: DocumentFilterInput = { sort: 'date', kind: null, month: '', minAmount: '' };
 
-/**
- * The documents whose fields were read, as a table to filter and sort: "bills of October over
- * 500". Fields are read from a file's details panel, or for every file that looks like a document
- * at once, on request.
- */
 export default function DocumentsPage(): ReactElement {
 	const { t } = useTranslation();
 	const [input, setInput] = useState<DocumentFilterInput>(NO_FILTERS);

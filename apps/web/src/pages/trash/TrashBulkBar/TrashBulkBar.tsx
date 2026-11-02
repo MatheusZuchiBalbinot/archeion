@@ -13,10 +13,6 @@ type TrashBulkBarProps = {
 
 const ICON_SIZE = 16;
 
-/**
- * The selected items of the trash, brought back or deleted for good at once, in the same floating
- * bar as the rest of the drive.
- */
 export default function TrashBulkBar({ count, onRestore, onDelete, onClear }: TrashBulkBarProps): ReactElement {
 	const { t } = useTranslation();
 

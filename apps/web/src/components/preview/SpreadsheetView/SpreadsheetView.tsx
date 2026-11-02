@@ -10,8 +10,8 @@ type SpreadsheetViewProps = {
 };
 
 /**
- * A workbook as the sheet view, one tab per sheet when it has more than one. The tabs follow the
- * WAI-ARIA pattern: one Tab stop for the row, the arrows (and Home, End) move between them.
+ * The tabs follow the WAI-ARIA pattern: one Tab stop for the row, the arrows (and Home, End) move
+ * between them.
  */
 export default function SpreadsheetView({ sheets }: SpreadsheetViewProps): ReactElement {
 	const { t } = useTranslation();

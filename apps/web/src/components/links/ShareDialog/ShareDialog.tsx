@@ -38,10 +38,6 @@ const ACCESS_LIMITS = [
 	['fifty', 50],
 ] as const;
 
-/**
- * Makes links to one file and lists the active ones, each revocable. A new link is shown only
- * once: the API keeps its hash, not the link itself.
- */
 export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();

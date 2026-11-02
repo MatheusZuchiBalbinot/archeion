@@ -14,9 +14,8 @@ type DiffRowViewProps = {
 };
 
 /**
- * A diff as a table: the line numbers before and after, the sign, and the line. A sign (and words
- * for screen readers) says what changed, so the colors never carry it alone. A diff never
- * reorders, so a row's place serves as its key.
+ * A sign (and words for screen readers) says what changed, so the colors never carry it alone. A
+ * diff never reorders, so a row's place serves as its key.
  */
 export default function DiffView({ caption, rows }: DiffViewProps): ReactElement {
 	const { t } = useTranslation();

@@ -17,9 +17,7 @@ const CLEAR_ICON_SIZE = 14;
 const TYPES: ReadonlyArray<ItemType> = ['folder', 'image', 'document', 'spreadsheet', 'presentation', 'archive'];
 
 /**
- * Narrows the open folder by part of the name and by kind of item, in one slim bar: the field, the
- * kind as a facet button, and "Clear" while anything filters. The server filters, so the filter
- * holds across every page of a long folder.
+ * The server filters, so the filter holds across every page of a long folder.
  */
 export default function FolderFilterBar({ folderFilter }: FolderFilterBarProps): ReactElement {
 	const { t } = useTranslation();

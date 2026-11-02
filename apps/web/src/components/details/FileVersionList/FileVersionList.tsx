@@ -28,10 +28,6 @@ type VersionRowProps = {
 	readonly onCompare: ((version: FileVersionDto) => void) | null;
 };
 
-/**
- * The earlier contents of a file, newest first, in the details panel: each one can be downloaded,
- * made the current content again (the current one is kept as a version), or deleted for good.
- */
 export default function FileVersionList({ file }: FileVersionListProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const headingId = useId();

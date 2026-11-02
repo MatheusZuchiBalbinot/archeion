@@ -36,8 +36,6 @@ const ICON_SIZE = 16;
 const NAMES_SHOWN = 5;
 
 /**
- * Puts a folder and everything below it back to a moment: first what would change (the content of
- * files, what was deleted since, what was made since), then, on confirming, the change itself.
  * Renames and moves are not undone, and everything it does can be undone.
  */
 export default function RewindDialog({ folder, onClose }: RewindDialogProps): ReactElement {

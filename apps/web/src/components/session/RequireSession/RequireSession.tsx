@@ -10,9 +10,6 @@ import { assertUnreachable } from '@/lib/assertUnreachable';
 import { SignedInUserContext } from '../signedInUser/signedInUser';
 import { useCurrentUser } from '../useCurrentUser/useCurrentUser';
 
-/**
- * Renders its child routes only for a signed-in person; anyone else goes to the sign-in page.
- */
 export default function RequireSession(): ReactElement {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();

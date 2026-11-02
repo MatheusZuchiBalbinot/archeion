@@ -27,8 +27,7 @@ type SimilarRowProps = {
 const ICON_SIZE = 18;
 
 /**
- * Names close to the search that the name search missed: a letter off, a missing accent. Shown
- * only when there are some; a failure leaves the hint out, the results above being what matters.
+ * A failure leaves the hint out: the results above are what matters.
  */
 export default function SimilarNames({ text }: SimilarNamesProps): ReactElement | null {
 	const { t } = useTranslation();

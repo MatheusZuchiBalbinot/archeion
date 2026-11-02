@@ -28,11 +28,9 @@ const COMPONENTS: Components = {
 };
 
 /**
- * Markdown as React elements, by react-markdown with GitHub's extras (tables, task lists,
- * strikethrough, autolinks). No HTML from the text reaches the page: raw HTML is dropped, links
- * follow http, https and mailto only, and images show their description instead of loading (a
- * remote image would tell its owner who opened the file). Headings start at h3, under the
- * dialog's own title.
+ * No HTML from the text reaches the page: raw HTML is dropped, links follow http, https and mailto
+ * only, and images show their description instead of loading (a remote image would tell its owner
+ * who opened the file). Headings start at h3, under the dialog's own title.
  */
 export default function MarkdownView({ text }: MarkdownViewProps): ReactElement {
 	return (

@@ -21,8 +21,7 @@ const ICON_SIZE = 18;
 const LINK_ICON_SIZE = 14;
 
 /**
- * Over the shared files: how many have a working link, how many stop working soon, and the way to
- * who opened them. Counted by the server over all of them, whatever page of the list is loaded.
+ * Counted by the server over all of them, whatever page of the list is loaded.
  */
 export default function SharedSummary(): ReactElement | null {
 	const { t } = useTranslation();

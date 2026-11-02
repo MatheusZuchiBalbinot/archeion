@@ -20,10 +20,6 @@ type DocumentRowProps = {
 	readonly actions: NodeActions;
 };
 
-/**
- * The documents with what was read from them: kind, date, due date, amount and the other party, and
- * where each file is. A name opens the file, as anywhere in the drive.
- */
 export default function DocumentTable({ entries, actions }: DocumentTableProps): ReactElement {
 	const { t } = useTranslation();
 

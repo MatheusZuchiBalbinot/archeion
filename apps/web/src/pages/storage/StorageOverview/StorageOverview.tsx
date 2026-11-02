@@ -29,9 +29,8 @@ const TILE_ICON_SIZE = 17;
 const MAX_PERCENT_DIGITS = 0;
 
 /**
- * The page's opening: what the space used is made of, three figures worth acting on, and the
- * assistant's audit. Until its figures arrive, empty cards of the same size stand in for it, so the
- * lists under it do not jump down when they do.
+ * Until its figures arrive, empty cards of the same size stand in for it, so the lists under it do
+ * not jump down when they do.
  */
 export default function StorageOverview({ insights }: StorageOverviewProps): ReactElement {
 	const { t, i18n } = useTranslation();

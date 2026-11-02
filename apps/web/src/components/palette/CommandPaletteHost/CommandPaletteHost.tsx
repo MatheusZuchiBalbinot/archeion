@@ -3,8 +3,8 @@ import { useEffect, useState, type ReactElement } from 'react';
 import CommandPalette from '../CommandPalette/CommandPalette';
 
 /**
- * Ctrl+K (Cmd+K on a Mac) opens the palette from anywhere, typing in a field included: a
- * combination, not a single key, so it never gets in the way of text.
+ * A combination, not a single key, so it never gets in the way of text, and it works from inside a
+ * field too.
  */
 export default function CommandPaletteHost(): ReactElement | null {
 	const [isOpen, setIsOpen] = useState(false);

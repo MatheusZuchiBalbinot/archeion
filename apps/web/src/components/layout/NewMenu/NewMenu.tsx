@@ -25,10 +25,6 @@ type NewMenuProps = {
 const ICON_SIZE = 16;
 const NEW_FOLDER_SHORTCUT = 'n';
 
-/**
- * "+ New", the one place to add things, as in the drives people know: a folder or files, into the
- * folder on screen, or into My files from any other page.
- */
 export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();

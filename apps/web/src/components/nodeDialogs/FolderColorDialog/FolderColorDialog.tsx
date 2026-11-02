@@ -14,8 +14,8 @@ type FolderColorDialogProps = {
 const NO_COLOR = 'none';
 
 /**
- * Picks a folder's color among a few, or none. Native radio buttons: one Tab stop, arrows to
- * move, and every swatch has its color's name, so color is never the only cue.
+ * Native radio buttons: one Tab stop, arrows to move, and every swatch has its color's name, so
+ * color is never the only cue.
  */
 export default function FolderColorDialog({ folder, onApply, onClose }: FolderColorDialogProps): ReactElement {
 	const { t } = useTranslation();

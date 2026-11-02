@@ -62,11 +62,9 @@ const SIDES_OF: Readonly<Record<MenuPlacement, readonly [MenuSide, MenuAlign]>> 
 };
 
 /**
- * A button that shows a short list of actions: the disclosure pattern, with buttons inside, so Tab
- * walks through them as usual. The panel floats in a portal beside the trigger, as Radix and
- * shadcn menus do, so no card or scrolling box clips it; it flips to fit the window. The arrows also move between the actions; Escape, a click outside or
- * leaving with Tab closes it. Picking an action gives focus back to the trigger first, so a dialog
- * the action opens returns focus there when it closes.
+ * The disclosure pattern, with buttons inside, so Tab walks through them as usual. The panel floats
+ * in a portal, so no card or scrolling box clips it. Picking an action gives focus back to the
+ * trigger first, so a dialog the action opens returns focus there when it closes.
  */
 export default function Menu({
 	label,

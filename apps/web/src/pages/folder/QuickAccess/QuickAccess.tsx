@@ -17,10 +17,6 @@ type QuickAccessProps = {
 // One row of cards on a wide screen: the files most likely to be opened next.
 const QUICK_ACCESS_SIZE = 4;
 
-/**
- * The files worked on last, on top of My files, so the usual next step is one click away.
- * Nothing shows until there is something to show.
- */
 export default function QuickAccess({ actions }: QuickAccessProps): ReactElement | null {
 	const { t } = useTranslation();
 	const headingId = useId();

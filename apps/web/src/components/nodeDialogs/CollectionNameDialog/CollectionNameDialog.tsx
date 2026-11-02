@@ -21,8 +21,7 @@ type CollectionNameDialogProps = {
 };
 
 /**
- * The name of a new collection, or a new name for one, with an optional description for its page
- * and its album. A failure the person can fix (the limit of collections) shows under the field.
+ * A failure the person can fix (the limit of collections) shows under the field.
  */
 export default function CollectionNameDialog({ mode, onDone, onClose }: CollectionNameDialogProps): ReactElement {
 	const { t } = useTranslation();

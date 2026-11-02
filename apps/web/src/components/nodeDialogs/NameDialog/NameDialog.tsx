@@ -23,8 +23,7 @@ type NameDialogProps = {
 type FormState = { status: 'editing'; error: string | null } | { status: 'submitting' };
 
 /**
- * The name form shared by "new folder" and "rename" (of a folder or a file): checks the name with the same rules as the
- * API, and shows a conflict next to the field.
+ * Checks the name with the same rules as the API.
  */
 export default function NameDialog({ title, submitLabel, initialName, onSubmit, onClose }: NameDialogProps): ReactElement {
 	const { t } = useTranslation();

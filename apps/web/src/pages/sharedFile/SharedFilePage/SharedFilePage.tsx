@@ -16,9 +16,7 @@ import SharedFile from '../SharedFile/SharedFile';
 import { useShareAccess } from '../useShareAccess/useShareAccess';
 
 /**
- * What someone who received a link sees: the file, its password when the link asks for one, and the
- * file itself or its download. A link that is expired, revoked, used up, trashed or made up all
- * look the same: unavailable.
+ * A link that is expired, revoked, used up, trashed or made up all look the same: unavailable.
  */
 export default function SharedFilePage(): ReactElement {
 	const { t } = useTranslation();

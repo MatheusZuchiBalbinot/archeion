@@ -25,11 +25,6 @@ type FileFactsProps = {
 	readonly locale: string;
 };
 
-/**
- * What the panel learns from the API beyond the item's row: what a folder holds, with its
- * subfolders, and for a file its format and what was read from it (pages, words, the date a photo
- * was taken, and its first lines).
- */
 export default function NodeFacts({ node }: NodeFactsProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const headingId = useId();

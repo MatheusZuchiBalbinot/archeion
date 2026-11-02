@@ -23,10 +23,6 @@ const PERIODS: ReadonlyArray<ModifiedPeriod> = ['week', 'month', 'year'];
 const SIZES: ReadonlyArray<SizeRange> = ['small', 'medium', 'large'];
 const CLEAR_ICON_SIZE = 14;
 
-/**
- * Narrows a search in one slim bar of facet buttons: one kind of item, how recently it changed, and
- * how large a file is, with "Clear" while any of them filters.
- */
 export default function SearchFilters({ type, period, size, onTypeChange, onPeriodChange, onSizeChange, onClear }: SearchFiltersProps): ReactElement {
 	const { t } = useTranslation();
 	const isFiltering = type !== null || period !== null || size !== null;

@@ -15,8 +15,7 @@ const CHOICE_ICONS: Readonly<Record<ThemeChoice, LucideIcon>> = { system: Monito
 const ICON_SIZE = 15;
 
 /**
- * The theme as three segments (the system's, light, dark) with a lit thumb that slides to the picked
- * one. Native radios underneath: the arrows move the pick, as in any radio group.
+ * Native radios underneath: the arrows move the pick, as in any radio group.
  */
 export default function ThemeSwitcher(): ReactElement {
 	const { t } = useTranslation();

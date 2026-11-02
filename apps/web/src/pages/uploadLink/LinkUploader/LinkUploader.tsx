@@ -30,9 +30,8 @@ type FailureKey =
 	| 'uploadLinks.public.errors.generic';
 
 /**
- * Where the files go in: the password when the link asks one, a place to drop files or a button to
- * pick them (the button is always there, WCAG 2.5.7), and each file with how it is going. A wrong
- * password is said once, at the field, which takes the focus; the files wait in line meanwhile.
+ * The button is there beside the drop area (WCAG 2.5.7). A wrong password is said once, at the
+ * field, which takes the focus; the files wait in line meanwhile.
  */
 export default function LinkUploader({ token, link }: LinkUploaderProps): ReactElement {
 	const { t } = useTranslation();

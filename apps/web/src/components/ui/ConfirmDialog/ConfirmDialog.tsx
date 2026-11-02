@@ -17,9 +17,8 @@ type ConfirmDialogProps = {
 const ICON_SIZE = 20;
 
 /**
- * Asks before something that cannot be undone. "Cancel" comes first, so it is where focus lands
- * when the dialog opens: an Enter pressed out of habit does not go ahead. The confirm button waits
- * while the action runs, so a second click does not repeat it.
+ * "Cancel" comes first, so focus lands there: an Enter pressed out of habit does not go ahead. The
+ * confirm button waits while the action runs, so a second click does not repeat it.
  */
 export default function ConfirmDialog({ title, children, confirmLabel, onConfirm, onClose }: ConfirmDialogProps): ReactElement {
 	const { t } = useTranslation();

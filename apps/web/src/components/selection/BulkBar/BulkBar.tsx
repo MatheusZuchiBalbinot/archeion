@@ -17,10 +17,6 @@ export type BulkBarProps = {
 
 const ICON_SIZE = 16;
 
-/**
- * What can be done to the selected items at once. It shows only while something is selected;
- * Escape or the close button clears the selection.
- */
 export default function BulkBar({ selected, onStar, onMove, onCollect, onTrash, onClear }: BulkBarProps): ReactElement {
 	const { t } = useTranslation();
 	const isUnstarring = selected.every((node) => node.isStarred);

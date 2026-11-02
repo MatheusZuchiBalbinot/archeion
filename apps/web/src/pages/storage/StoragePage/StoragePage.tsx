@@ -19,11 +19,6 @@ import { useEscapeKey } from '@/hooks/useEscapeKey';
 import StorageSections from '../StorageSections/StorageSections';
 import { useStorageInsights } from '../useStorageInsights/useStorageInsights';
 
-/**
- * Where the space goes: what it is made of and what could be freed, an audit by the assistant, the
- * folders that take the most, the largest files, likely copies and files left untouched for
- * months, each with the usual actions to clean them up.
- */
 export default function StoragePage(): ReactElement {
 	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);

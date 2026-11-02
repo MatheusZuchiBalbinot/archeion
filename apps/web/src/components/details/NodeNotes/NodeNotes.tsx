@@ -26,8 +26,7 @@ type NoteItemProps = {
 };
 
 /**
- * What the owner wrote down about an item, for themselves, newest first: a line to add and a way
- * to delete one, which asks first. Shown as text, never as HTML.
+ * Shown as text, never as HTML.
  */
 export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 	const { t, i18n } = useTranslation();

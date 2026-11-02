@@ -22,8 +22,7 @@ type TrashConfirmDialogProps = {
 };
 
 /**
- * The question before what cannot be undone. The dialog stays open, its button waiting, until the
- * request answers.
+ * The dialog stays open, its button waiting, until the request answers.
  */
 export default function TrashConfirmDialog({ confirming, total, onDeleted, onClose }: TrashConfirmDialogProps): ReactElement {
 	const { t } = useTranslation();

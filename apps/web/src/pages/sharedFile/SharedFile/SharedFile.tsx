@@ -23,10 +23,6 @@ type SharedFileProps = {
 
 const ACTION_ICON_SIZE = 16;
 
-/**
- * A shared file as its recipient sees it: what it is, the password when the link asks for one, and
- * the file itself (previewed on the page when the browser can show it) or its download.
- */
 export default function SharedFile({ token, share, access }: SharedFileProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;

@@ -57,10 +57,6 @@ type DriveItemsProps = {
 // From here on, the list view draws only the rows near the screen.
 const VIRTUAL_FROM_ITEMS = 100;
 
-/**
- * The items of a page, in the view the person picked (list or grid), with the loading, failed and
- * empty states around them and the button for the next page.
- */
 export default function DriveItems({ caption, listing, actions, extraColumns, sorting, selection, empty, groupBy }: DriveItemsProps): ReactElement {
 	const { t } = useTranslation();
 	const { viewMode } = useViewMode();

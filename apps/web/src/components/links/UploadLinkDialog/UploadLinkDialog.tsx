@@ -32,11 +32,6 @@ const FILE_LIMITS = [
 	['hundred', 100],
 ] as const;
 
-/**
- * Asks someone for files: a link to a page where they send files into this folder, without an
- * account and without seeing anything else. The link shows once; the active ones are listed with
- * how many files came in, and each can be revoked.
- */
 export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();

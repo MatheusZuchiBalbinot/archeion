@@ -19,8 +19,7 @@ import RuleForm from '../RuleForm/RuleForm';
 import RuleRow from '../RuleRow/RuleRow';
 
 /**
- * Rules that sort new files: made here or proposed by the assistant, applied as uploads to My files
- * complete. The first match wins; a rule can be turned off without losing it.
+ * The first match wins; a rule can be turned off without losing it.
  */
 export default function RulesPage(): ReactElement {
 	const { t } = useTranslation();

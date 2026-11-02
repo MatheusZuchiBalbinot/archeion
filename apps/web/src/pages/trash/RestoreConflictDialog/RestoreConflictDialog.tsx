@@ -13,11 +13,6 @@ type RestoreConflictDialogProps = {
 	readonly onCancel: () => void;
 };
 
-/**
- * One conflict at a time: says which item collides with what, and where, and asks whether to
- * rename it or overwrite what is there. "Apply to all" uses the same answer for the conflicts
- * that are left.
- */
 export default function RestoreConflictDialog({ conflicts, onResolved, onCancel }: RestoreConflictDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const [index, setIndex] = useState(0);

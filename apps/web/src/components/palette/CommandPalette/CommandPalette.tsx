@@ -51,10 +51,6 @@ const ARROW_STEPS: ReadonlyMap<string, number> = new Map([
 	['ArrowUp', -1],
 ]);
 
-/**
- * Anything in a few keystrokes: type to filter the views and actions, or to find a folder by
- * name, then Enter. The arrows move from the field into the list and through it.
- */
 export default function CommandPalette({ onClose }: CommandPaletteProps): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();

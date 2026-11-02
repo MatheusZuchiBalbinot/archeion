@@ -20,9 +20,6 @@ type TrashResultsProps = {
 	readonly onRestore: (entry: TrashEntry) => void;
 };
 
-/**
- * What the trash holds: loading, failed, empty (or nothing matching the filter) or its items.
- */
 export default function TrashResults({ listing, filterText, selected, onToggle, onRestore }: TrashResultsProps): ReactElement {
 	const { t } = useTranslation();
 

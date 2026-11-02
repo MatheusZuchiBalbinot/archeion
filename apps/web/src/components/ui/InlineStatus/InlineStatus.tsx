@@ -13,8 +13,7 @@ type InlineStatusProps = {
 const ICON_SIZE = 16;
 
 /**
- * A small section's loading or failed line, for a panel or a dialog where a full empty state would
- * be too much: loading is announced politely, a failure as an alert, with a way to try again.
+ * Loading is announced politely, a failure as an alert.
  */
 export default function InlineStatus({ state }: InlineStatusProps): ReactElement {
 	const { t } = useTranslation();

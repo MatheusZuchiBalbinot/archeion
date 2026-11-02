@@ -16,8 +16,7 @@ const PERCENT = 100;
 const ICON_SIZE = 16;
 
 /**
- * The space under each folder at the root, largest first, with a bar against the largest. The bar
- * only draws what the figure beside it says.
+ * The bar only draws what the figure beside it says.
  */
 export default function SpaceByFolder({ spaces }: SpaceByFolderProps): ReactElement {
 	const { t, i18n } = useTranslation();
