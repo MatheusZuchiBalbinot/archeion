@@ -1,10 +1,10 @@
-import { X } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SearchType, SizeRange } from '@archeion/shared';
 
 import FacetSelect from '@/components/ui/FacetSelect/FacetSelect';
+import FilterBar from '@/components/ui/FilterBar/FilterBar';
 
 import type { ModifiedPeriod } from '../searchFilters/searchFilters';
 
@@ -21,14 +21,13 @@ type SearchFiltersProps = {
 const TYPES: ReadonlyArray<SearchType> = ['folder', 'image', 'document', 'spreadsheet', 'presentation', 'archive'];
 const PERIODS: ReadonlyArray<ModifiedPeriod> = ['week', 'month', 'year'];
 const SIZES: ReadonlyArray<SizeRange> = ['small', 'medium', 'large'];
-const CLEAR_ICON_SIZE = 14;
 
 export default function SearchFilters({ type, period, size, onTypeChange, onPeriodChange, onSizeChange, onClear }: SearchFiltersProps): ReactElement {
 	const { t } = useTranslation();
 	const isFiltering = type !== null || period !== null || size !== null;
 
 	return (
-		<div className="filter-bar search-filters">
+		<FilterBar onClear={isFiltering ? onClear : null} className="search-filters">
 			<FacetSelect
 				label={t('search.filters.type')}
 				value={type}
@@ -50,12 +49,6 @@ export default function SearchFilters({ type, period, size, onTypeChange, onPeri
 				anyLabel={t('search.filters.anySize')}
 				onChange={onSizeChange}
 			/>
-			{isFiltering && (
-				<button type="button" className="button button-quiet button-small filter-clear" onClick={onClear}>
-					{t('folders.filter.clear')}
-					<X size={CLEAR_ICON_SIZE} aria-hidden="true" />
-				</button>
-			)}
-		</div>
+		</FilterBar>
 	);
 }

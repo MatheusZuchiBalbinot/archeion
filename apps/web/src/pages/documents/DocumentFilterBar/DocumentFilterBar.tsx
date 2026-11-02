@@ -1,10 +1,11 @@
-import { ArrowUpDown, CalendarDays, Coins, X } from 'lucide-react';
+import { ArrowUpDown, CalendarDays, Coins } from 'lucide-react';
 import { useId, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { documentKindSchema, documentSortSchema, type DocumentKind, type DocumentSort } from '@archeion/shared';
 
 import FacetSelect from '@/components/ui/FacetSelect/FacetSelect';
+import FilterBar from '@/components/ui/FilterBar/FilterBar';
 import Select, { type SelectOption } from '@/components/ui/Select/Select';
 import { cx } from '@/lib/cx';
 
@@ -24,7 +25,6 @@ type DocumentFilterBarProps = {
 };
 
 const ICON_SIZE = 16;
-const CLEAR_ICON_SIZE = 14;
 
 // The kind, the month, a least amount and the order of the documents, with "Clear" while any filters.
 export default function DocumentFilterBar({ input, onChange }: DocumentFilterBarProps): ReactElement {
@@ -63,7 +63,7 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 	);
 
 	return (
-		<div className="filter-bar">
+		<FilterBar onClear={isFiltering ? handleClear : null}>
 			<FacetSelect
 				label={t('documents.filters.kind')}
 				value={input.kind}
@@ -93,12 +93,6 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 				leading={sortLeading}
 				variant="toolbar"
 			/>
-			{isFiltering && (
-				<button type="button" className="button button-quiet button-small filter-clear" onClick={handleClear}>
-					{t('folders.filter.clear')}
-					<X size={CLEAR_ICON_SIZE} aria-hidden="true" />
-				</button>
-			)}
-		</div>
+		</FilterBar>
 	);
 }

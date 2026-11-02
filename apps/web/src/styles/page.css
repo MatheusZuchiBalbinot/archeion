@@ -47,28 +47,6 @@
 	margin-top: var(--space-4);
 }
 
-/* A filter bar, as shadcn's data tables have: the name field, the facets, and "Clear". */
-.filter-bar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-2);
-	margin-bottom: var(--space-3-5);
-}
-
-.filter-clear {
-	gap: var(--space-1-5);
-	min-height: 2.25rem;
-}
-
-@media (max-width: 40rem) {
-	/* On a phone the field gives way, so it and the facets stay on one row. */
-	.filter-bar > .filter-field {
-		flex: 1 1 10rem;
-		min-width: 0;
-	}
-}
-
 .filter-field {
 	display: flex;
 	flex: 0 1 18rem;

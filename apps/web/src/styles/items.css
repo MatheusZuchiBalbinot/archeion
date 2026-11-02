@@ -154,13 +154,6 @@
 	color: var(--violet);
 }
 
-.list-footer {
-	display: flex;
-	justify-content: center;
-	padding: var(--space-3);
-	border-top: 1px solid var(--border);
-}
-
 /* A long list's stand-in for the rows not drawn: height only, no line, no hover. */
 .node-table tbody tr.virtual-spacer {
 	border: 0;

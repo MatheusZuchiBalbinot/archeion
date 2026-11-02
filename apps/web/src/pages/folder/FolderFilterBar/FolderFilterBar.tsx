@@ -1,10 +1,11 @@
-import { ListFilter, X } from 'lucide-react';
+import { ListFilter } from 'lucide-react';
 import { useId, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MAX_FILTER_LENGTH, type ItemType } from '@archeion/shared';
 
 import FacetSelect from '@/components/ui/FacetSelect/FacetSelect';
+import FilterBar from '@/components/ui/FilterBar/FilterBar';
 
 import type { FolderFilter } from '../useFolderFilter/useFolderFilter';
 
@@ -13,7 +14,6 @@ type FolderFilterBarProps = {
 };
 
 const ICON_SIZE = 16;
-const CLEAR_ICON_SIZE = 14;
 const TYPES: ReadonlyArray<ItemType> = ['folder', 'image', 'document', 'spreadsheet', 'presentation', 'archive'];
 
 /**
@@ -30,7 +30,7 @@ export default function FolderFilterBar({ folderFilter }: FolderFilterBarProps):
 	}
 
 	return (
-		<div className="filter-bar">
+		<FilterBar onClear={isFiltering ? folderFilter.clear : null}>
 			<div className="filter-field">
 				<label htmlFor={inputId} className="filter-field-label">
 					<ListFilter size={ICON_SIZE} aria-hidden="true" />
@@ -45,12 +45,6 @@ export default function FolderFilterBar({ folderFilter }: FolderFilterBarProps):
 				anyLabel={t('search.filters.anyType')}
 				onChange={folderFilter.setType}
 			/>
-			{isFiltering && (
-				<button type="button" className="button button-quiet button-small filter-clear" onClick={folderFilter.clear}>
-					{t('folders.filter.clear')}
-					<X size={CLEAR_ICON_SIZE} aria-hidden="true" />
-				</button>
-			)}
-		</div>
+		</FilterBar>
 	);
 }

@@ -1,4 +1,4 @@
-import { History, X } from 'lucide-react';
+import { History } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,8 +6,9 @@ import { activityKindSchema, type ActivityKind, type DriveEvent } from '@archeio
 
 import NodeDialogs from '@/components/nodeDialogs/NodeDialogs/NodeDialogs';
 import { useNodeActions, type NodeDialog } from '@/components/nodes/useNodeActions/useNodeActions';
-import BusyButton from '@/components/ui/BusyButton/BusyButton';
 import FacetSelect from '@/components/ui/FacetSelect/FacetSelect';
+import FilterBar from '@/components/ui/FilterBar/FilterBar';
+import LoadMoreFooter from '@/components/ui/LoadMoreFooter/LoadMoreFooter';
 import PageHeader from '@/components/ui/PageHeader/PageHeader';
 import type { SelectOption } from '@/components/ui/Select/Select';
 import StateMessage from '@/components/ui/StateMessage/StateMessage';
@@ -20,8 +21,6 @@ import ActivityDay from '../ActivityDay/ActivityDay';
 import styles from './ActivityPage.module.css';
 import { useActivityKind } from './useActivityKind';
 import { useDriveActivity } from './useDriveActivity';
-
-const CLEAR_ICON_SIZE = 14;
 
 export default function ActivityPage(): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -44,7 +43,7 @@ export default function ActivityPage(): ReactElement {
 	return (
 		<>
 			<PageHeader eyebrow={t('nav.sections.library')} title={t('activityPage.title')} description={t('activityPage.description')} />
-			<div className="filter-bar">
+			<FilterBar onClear={kind !== null ? () => setKind(null) : null}>
 				<FacetSelect
 					label={t('activityPage.filters.kind')}
 					value={kind}
@@ -52,13 +51,7 @@ export default function ActivityPage(): ReactElement {
 					anyLabel={t('activityPage.filters.anyKind')}
 					onChange={setKind}
 				/>
-				{kind !== null && (
-					<button type="button" className="button button-quiet button-small filter-clear" onClick={() => setKind(null)}>
-						{t('folders.filter.clear')}
-						<X size={CLEAR_ICON_SIZE} aria-hidden="true" />
-					</button>
-				)}
-			</div>
+			</FilterBar>
 			{activity.status === 'loading' && (
 				<p role="status" className="page-desc">
 					{t('folders.loading')}
@@ -78,13 +71,7 @@ export default function ActivityPage(): ReactElement {
 					{days.map((day) => (
 						<ActivityDay key={day.key} day={day} title={formatDay(day.date, now, locale)} actions={actions} />
 					))}
-					{activity.hasMore && (
-						<div className="list-footer">
-							<BusyButton className="button button-secondary" isBusy={activity.isLoadingMore} onClick={activity.loadMore}>
-								{t('folders.loadMore')}
-							</BusyButton>
-						</div>
-					)}
+					{activity.hasMore && <LoadMoreFooter isLoading={activity.isLoadingMore} onLoadMore={activity.loadMore} />}
 				</div>
 			)}
 			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />

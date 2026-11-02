@@ -6,8 +6,8 @@ import type { DriveItem, ExtraColumn } from '@/components/nodes/driveItem/driveI
 import type { NodeActions } from '@/components/nodes/nodeActions/nodeActions';
 import type { Selection } from '@/components/selection/useSelection/useSelection';
 import { useSpotlightReveal } from '@/components/spotlight/useSpotlightReveal/useSpotlightReveal';
-import BusyButton from '@/components/ui/BusyButton/BusyButton';
 import LoadingRows from '@/components/ui/LoadingRows/LoadingRows';
+import LoadMoreFooter from '@/components/ui/LoadMoreFooter/LoadMoreFooter';
 import StateMessage, { type StateAction } from '@/components/ui/StateMessage/StateMessage';
 import { useViewMode, type ViewMode } from '@/components/viewMode/viewMode/viewMode';
 import { groupItems, type GroupBy, type GroupItemsInput, type ItemGroup } from '@/domain/items/itemGroups';
@@ -86,13 +86,7 @@ export default function DriveItems({ caption, listing, actions, extraColumns, so
 	return (
 		<>
 			<ItemsView {...itemsView} />
-			{listing.hasMore && (
-				<div className="list-footer">
-					<BusyButton className="button button-secondary" isBusy={listing.isLoadingMore} onClick={listing.loadMore}>
-						{t('folders.loadMore')}
-					</BusyButton>
-				</div>
-			)}
+			{listing.hasMore && <LoadMoreFooter isLoading={listing.isLoadingMore} onLoadMore={listing.loadMore} />}
 		</>
 	);
 }

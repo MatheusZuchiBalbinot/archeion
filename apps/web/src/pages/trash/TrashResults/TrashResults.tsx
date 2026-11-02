@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
-import BusyButton from '@/components/ui/BusyButton/BusyButton';
 import LoadingRows from '@/components/ui/LoadingRows/LoadingRows';
+import LoadMoreFooter from '@/components/ui/LoadMoreFooter/LoadMoreFooter';
 import StateMessage from '@/components/ui/StateMessage/StateMessage';
 
 import TrashList from '../TrashList/TrashList';
@@ -49,13 +49,7 @@ export default function TrashResults({ listing, filterText, selected, onToggle, 
 	return (
 		<>
 			<TrashList entries={listing.entries} selected={selected} onToggle={onToggle} onRestore={onRestore} />
-			{listing.hasMore && (
-				<div className="list-footer">
-					<BusyButton className="button button-secondary" isBusy={listing.isLoadingMore} onClick={listing.loadMore}>
-						{t('folders.loadMore')}
-					</BusyButton>
-				</div>
-			)}
+			{listing.hasMore && <LoadMoreFooter isLoading={listing.isLoadingMore} onLoadMore={listing.loadMore} />}
 		</>
 	);
 }

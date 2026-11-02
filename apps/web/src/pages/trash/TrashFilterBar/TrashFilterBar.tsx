@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { MAX_SEARCH_LENGTH } from '@archeion/shared';
 
+import FilterBar from '@/components/ui/FilterBar/FilterBar';
+
 type TrashFilterBarProps = {
 	readonly text: string;
 	readonly onChange: (text: string) => void;
@@ -17,7 +19,7 @@ export default function TrashFilterBar({ text, onChange }: TrashFilterBarProps):
 	const inputId = useId();
 
 	return (
-		<div className="filter-bar">
+		<FilterBar onClear={null}>
 			<div className="filter-field">
 				<label htmlFor={inputId} className="filter-field-label">
 					<ListFilter size={ICON_SIZE} aria-hidden="true" />
@@ -32,6 +34,6 @@ export default function TrashFilterBar({ text, onChange }: TrashFilterBarProps):
 					onChange={(event) => onChange(event.target.value)}
 				/>
 			</div>
-		</div>
+		</FilterBar>
 	);
 }

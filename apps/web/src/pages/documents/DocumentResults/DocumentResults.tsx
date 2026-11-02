@@ -3,8 +3,8 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { NodeActions } from '@/components/nodes/nodeActions/nodeActions';
-import BusyButton from '@/components/ui/BusyButton/BusyButton';
 import LoadingRows from '@/components/ui/LoadingRows/LoadingRows';
+import LoadMoreFooter from '@/components/ui/LoadMoreFooter/LoadMoreFooter';
 import StateMessage from '@/components/ui/StateMessage/StateMessage';
 
 import DocumentTable from '../DocumentTable/DocumentTable';
@@ -57,13 +57,7 @@ function DocumentList({ documents, isFiltering, actions }: DocumentListProps): R
 	return (
 		<>
 			<DocumentTable entries={documents.entries} actions={actions} />
-			{documents.hasMore && (
-				<div className="list-footer">
-					<BusyButton className="button button-secondary" isBusy={documents.isLoadingMore} onClick={documents.loadMore}>
-						{t('folders.loadMore')}
-					</BusyButton>
-				</div>
-			)}
+			{documents.hasMore && <LoadMoreFooter isLoading={documents.isLoadingMore} onLoadMore={documents.loadMore} />}
 		</>
 	);
 }

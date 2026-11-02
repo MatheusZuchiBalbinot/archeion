@@ -11,8 +11,8 @@ import { useDetailsPanel } from '@/components/details/useDetailsPanel/useDetails
 import NodeDialogs from '@/components/nodeDialogs/NodeDialogs/NodeDialogs';
 import { fromLocatedNode } from '@/components/nodes/driveItem/driveItem';
 import { useNodeActions, type NodeDialog } from '@/components/nodes/useNodeActions/useNodeActions';
-import BusyButton from '@/components/ui/BusyButton/BusyButton';
 import LoadingRows from '@/components/ui/LoadingRows/LoadingRows';
+import LoadMoreFooter from '@/components/ui/LoadMoreFooter/LoadMoreFooter';
 import PageHeader from '@/components/ui/PageHeader/PageHeader';
 import StateMessage from '@/components/ui/StateMessage/StateMessage';
 import { groupByDay, groupByMonth, groupByYear, type DayGroup } from '@/domain/items/dayGroups';
@@ -106,13 +106,7 @@ export default function PhotosPage(): ReactElement {
 								/>
 							))}
 							<div ref={endRef} />
-							{photos.hasMore && (
-								<div className="list-footer">
-									<BusyButton className="button button-secondary" isBusy={photos.isLoadingMore} onClick={photos.loadMore}>
-										{t('folders.loadMore')}
-									</BusyButton>
-								</div>
-							)}
+							{photos.hasMore && <LoadMoreFooter isLoading={photos.isLoadingMore} onLoadMore={photos.loadMore} />}
 						</div>
 					)}
 				</div>
