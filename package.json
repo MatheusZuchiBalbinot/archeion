@@ -24,7 +24,8 @@
 		"local:setup": "pnpm db:migrate && pnpm storage:setup",
 		"local:reset": "docker compose down --volumes && docker compose up -d --wait && pnpm local:setup",
 		"local:seed": "pnpm --filter @archeion/api local:seed",
-		"test:e2e": "pnpm --filter @archeion/web test:e2e"
+		"test:e2e": "pnpm --filter @archeion/web test:e2e",
+		"test:visual": "pnpm --filter @archeion/web test:visual"
 	},
 	"devDependencies": {
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",

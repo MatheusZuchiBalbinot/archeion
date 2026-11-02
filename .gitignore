@@ -20,3 +20,6 @@ playwright-report
 # Notes, plans and agent instructions stay local; only the readme is published.
 *.md
 !README.md
+
+# Visual comparison shots: taken and compared on one machine, against the local seed.
+apps/web/e2e/visual/__screenshots__
