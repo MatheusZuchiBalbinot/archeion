@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import IconButton from '@/components/ui/IconButton/IconButton';
 
 import { ToastContext, type ToastAction, type ToastInput } from '../toastContext/toastContext';
+import styles from './ToastProvider.module.css';
 import { useAutoDismiss } from './useAutoDismiss';
 
 // A toast leaving plays its way out before it is removed.
@@ -80,7 +81,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 	}
 
 	return (
-		<div className="toast-item" data-leaving={toast.isLeaving ? '' : undefined}>
+		<div className={styles.toastItem} data-leaving={toast.isLeaving ? '' : undefined}>
 			<div className="toast" data-tone={toast.tone}>
 				<ToneIcon size={TONE_ICON_SIZE} aria-hidden="true" />
 				<p>{toast.message}</p>

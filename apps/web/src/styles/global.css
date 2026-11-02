@@ -76,7 +76,6 @@
 @import '../components/details/VersionDiffDialog/VersionDiffDialog.css';
 @import '../components/details/DiffView/DiffView.css';
 @import '../components/preview/ZoomableImage/ZoomableImage.css';
-@import '../components/toast/ToastProvider/ToastProvider.css';
 @import './toasts.css';
 @import './uploads.css';
 @import '../components/uploads/UploadDock/UploadDock.css';

@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+
+// The CSS Modules and the source files, as text, by path from this folder.
+const MODULES: Readonly<Record<string, string>> = import.meta.glob('../**/*.module.css', { query: '?raw', import: 'default', eager: true });
+const SOURCES: Readonly<Record<string, string>> = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.spec.{ts,tsx}'], {
+	query: '?raw',
+	import: 'default',
+	eager: true,
+});
+const MODULE_IMPORT = /^import (\w+) from '\.\/([^']+\.module\.css)';$/gm;
+const COMMENT = /\/\*[\s\S]*?\*\//g;
+const GLOBAL_PART = /:global\([^)]*\)/g;
+const CLASS = /\.([a-z][\w-]*)/g;
+
+type Use = { readonly source: string; readonly sheet: string; readonly key: string };
+
+// The keys a module gives its importers: its own classes, in camelCase.
+function keysOf(sheet: string): ReadonlySet<string> {
+	const selectors = Array.from(sheet.replace(COMMENT, '').matchAll(/([^{}]+)\{/g), (match) => match[1] ?? '');
+	const classes = selectors
+		.filter((selector) => !selector.trim().startsWith('@'))
+		.flatMap((selector) => Array.from(selector.replace(GLOBAL_PART, '').matchAll(CLASS), (match) => match[1] ?? ''));
+
+	return new Set(classes.map((name) => name.replace(/-([a-z0-9])/g, (_, letter: string) => letter.toUpperCase())));
+}
+
+function usesOfModules(): ReadonlyArray<Use> {
+	return Object.entries(SOURCES).flatMap(([source, text]) =>
+		Array.from(text.matchAll(MODULE_IMPORT)).flatMap((match) => {
+			const [, name = '', file = ''] = match;
+			const sheet = `${source.slice(0, source.lastIndexOf('/'))}/${file}`;
+
+			return Array.from(text.matchAll(new RegExp(`\\b${name}\\.(\\w+)`, 'g')), (use) => ({ source, sheet, key: use[1] ?? '' }));
+		}),
+	);
+}
+
+describe('the CSS Modules', () => {
+	const uses = usesOfModules();
+
+	it('have every class a component asks for', () => {
+		const missing = uses.filter(({ sheet, key }) => !keysOf(MODULES[sheet] ?? '').has(key));
+
+		expect(missing.map(({ source, key }) => `${source}: ${key}`)).toEqual([]);
+	});
+
+	it('have no class that nothing uses', () => {
+		const unused = Object.entries(MODULES).flatMap(([sheet, text]) =>
+			Array.from(keysOf(text))
+				.filter((key) => !uses.some((use) => use.sheet === sheet && use.key === key))
+				.map((key) => `${sheet}: ${key}`),
+		);
+
+		expect(unused).toEqual([]);
+	});
+});

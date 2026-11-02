@@ -18,33 +18,33 @@
 	padding-top: 0;
 }
 
-.toast-item[data-leaving] .toast {
+.toast-item[data-leaving] :global(.toast) {
 	animation: toast-out var(--duration-base) var(--ease-in) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
 	/* Without the motion the hairline would only be empty from the start. */
-	.toast-timer {
+	:global(.toast-timer) {
 		display: none;
 	}
 }
 
-.toast[data-tone='error'] {
+:global(.toast)[data-tone='error'] {
 	--toast-color: var(--danger);
 }
 
-.toast > svg {
+:global(.toast) > svg {
 	margin-top: var(--space-0-5);
 	color: var(--toast-color);
 }
 
-.toast p {
+:global(.toast) p {
 	flex: 1;
 	align-self: center;
 	overflow-wrap: anywhere;
 }
 
-.toast .button-icon {
+:global(.toast) :global(.button-icon) {
 	width: 1.75rem;
 	min-height: 1.75rem;
 }
