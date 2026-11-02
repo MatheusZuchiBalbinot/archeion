@@ -35,6 +35,13 @@ async function shot(page: Page, name: string): Promise<void> {
 	await expect.soft(page).toHaveScreenshot(`${name}.png`, { fullPage: true });
 }
 
+// A dialog alone: the page behind it may have scrolled to the row that opened it.
+async function dialogShot(page: Page, name: string): Promise<void> {
+	await page.waitForLoadState('networkidle');
+	await page.waitForTimeout(SETTLE_MS);
+	await expect.soft(page.getByRole('dialog')).toHaveScreenshot(`${name}.png`);
+}
+
 function routeName(route: string): string {
 	return route.replace(/[^a-z]/g, '');
 }
@@ -88,7 +95,7 @@ test('the pages look as they did', async ({ page }) => {
 
 	await page.goto('/recent');
 	await page.getByRole('row').filter({ hasText: /\.pdf/ }).first().getByRole('rowheader').getByRole('button').first().click();
-	await shot(page, '31-pdf-preview');
+	await dialogShot(page, '31-pdf-preview');
 	await page.keyboard.press('Escape');
 
 	await page.setViewportSize(NARROW_SCREEN);
