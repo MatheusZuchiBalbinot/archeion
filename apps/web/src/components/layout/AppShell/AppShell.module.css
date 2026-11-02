@@ -17,7 +17,7 @@
 	.app-main {
 		padding: var(--space-5) var(--space-4) var(--space-12);
 	}
-	.nav-backdrop {
+	:global(.nav-backdrop) {
 		position: fixed;
 		inset: 0;
 		z-index: var(--z-backdrop);
@@ -28,7 +28,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.nav-backdrop {
+	:global(.nav-backdrop) {
 		animation: none;
 	}
 }

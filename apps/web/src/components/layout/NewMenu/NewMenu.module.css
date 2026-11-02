@@ -4,11 +4,11 @@
 
 /* "New" as a plus beside the search, drawn like the field: the same fill, edge and height, so the
    two read as one bar. Its menu opens below, from its right edge. */
-.new-menu .menu {
+.new-menu :global(.menu) {
 	display: flex;
 }
 
-.new-menu .button.new-trigger {
+.new-menu :global(.button).new-trigger {
 	width: 2.25rem;
 	min-height: 2.25rem;
 	padding: 0;
@@ -22,13 +22,13 @@
 		color var(--duration-base) var(--ease-out);
 }
 
-.new-menu .button.new-trigger:hover {
+.new-menu :global(.button).new-trigger:hover {
 	border-color: var(--border-strong);
 	background: var(--surface-hover);
 	color: var(--fg);
 }
 
-.new-menu .button.new-trigger[aria-expanded='true'] {
+.new-menu :global(.button).new-trigger[aria-expanded='true'] {
 	border-color: var(--primary);
 	background: var(--surface);
 	color: var(--primary);

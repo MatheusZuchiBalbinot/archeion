@@ -21,6 +21,7 @@ import StorageMeter from '../StorageMeter/StorageMeter';
 import ThemeSwitcher from '../ThemeSwitcher/ThemeSwitcher';
 import { describeApiHealth, useApiHealth } from '../useApiHealth/useApiHealth';
 import type { SidebarWidth } from '../useSidebarWidth/useSidebarWidth';
+import styles from './Sidebar.module.css';
 
 type SidebarProps = {
 	// Null for someone signed out: the same bar, with the language, the theme and the API's status.
@@ -59,7 +60,7 @@ export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizab
 			)}
 			{/* Under the brand, near the top however long the folders get: one click, "/" or "N" away. */}
 			{user !== null && (
-				<div className="sidebar-actions">
+				<div className={styles.sidebarActions}>
 					<SearchForm key={searchFormKey} />
 					<CommandPaletteHost />
 					<NewMenu rootFolderId={user.rootFolderId} />

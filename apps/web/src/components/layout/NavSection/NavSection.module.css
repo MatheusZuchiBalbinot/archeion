@@ -11,7 +11,7 @@
 	gap: var(--space-2);
 }
 
-.nav-section-head .button-icon {
+.nav-section-head :global(.button-icon) {
 	width: 1.5rem;
 	min-height: 1.5rem;
 	/* Its icon on the right line, under the arrow of My files. */

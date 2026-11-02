@@ -15,6 +15,7 @@ import { entriesShown, NAV_COLLECTIONS_SHOWN, shelfOf } from '@/domain/layout/na
 
 import { NavLinkItem, NavSection } from '../NavSection/NavSection';
 import type { NavSectionFold } from '../useCollapsedNavSections/useCollapsedNavSections';
+import styles from './CollectionsNav.module.css';
 
 type CollectionsNavProps = {
 	readonly pathname: string;
@@ -51,7 +52,7 @@ export default function CollectionsNav({ pathname, fold }: CollectionsNavProps):
 				})}
 				{hasMore && (
 					<li>
-						<button type="button" className="nav-more" aria-expanded={isShowingAll} onClick={() => setIsShowingAll(!isShowingAll)}>
+						<button type="button" className={styles.navMore} aria-expanded={isShowingAll} onClick={() => setIsShowingAll(!isShowingAll)}>
 							{isShowingAll ? t('collections.showFewer') : t('collections.showAll', { count: collections.length })}
 						</button>
 					</li>

@@ -11,6 +11,7 @@ import DensitySwitch from '../DensitySwitch/DensitySwitch';
 import LanguageSwitcher from '../LanguageSwitcher/LanguageSwitcher';
 import ThemeSwitcher from '../ThemeSwitcher/ThemeSwitcher';
 import { describeApiHealth, useApiHealth } from '../useApiHealth/useApiHealth';
+import styles from './SessionMenu.module.css';
 import { useSignOut } from './useSignOut';
 
 const CHEVRON_SIZE = 14;
@@ -52,10 +53,10 @@ export default function SessionMenu(): ReactElement | null {
 				trigger={
 					<>
 						{/* An icon, not the address's first letter: a letter would be visible text missing from the name. */}
-						<span className="avatar" aria-hidden="true">
+						<span className={styles.avatar} aria-hidden="true">
 							<UserRound size={AVATAR_ICON_SIZE} />
 						</span>
-						<span className="account-email">{email}</span>
+						<span className={styles.accountEmail}>{email}</span>
 						<ChevronsUpDown size={CHEVRON_SIZE} aria-hidden="true" />
 					</>
 				}

@@ -1,5 +1,5 @@
 /* A card at the foot of the sidebar: how much is taken, the share in figures, by kind of file. */
-.storage {
+:global(.storage) {
 	display: grid;
 	gap: var(--space-2);
 	margin: 0 var(--sidebar-gutter) var(--sidebar-gutter);
@@ -16,13 +16,13 @@
 }
 
 /* The whole card leads to the storage page. */
-.storage:hover {
+:global(.storage):hover {
 	border-color: var(--border-strong);
 	background: var(--surface-hover);
 }
 
 /* Its tooltip over its left edge, inside the sidebar, rather than past its right one. */
-.storage[data-tooltip]::after {
+:global(.storage)[data-tooltip]::after {
 	right: auto;
 	left: 0;
 	transform-origin: bottom left;
@@ -67,6 +67,6 @@
 	background: var(--category-color, var(--muted));
 }
 
-.storage[data-nearly-full] .storage-bytes {
+:global(.storage)[data-nearly-full] .storage-bytes {
 	color: var(--warning);
 }

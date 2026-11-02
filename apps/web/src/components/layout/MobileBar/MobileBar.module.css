@@ -4,7 +4,7 @@
 
 @media (max-width: 54rem) {
 	/* Signed in: a slim bar over the page with the menu button and the brand. */
-	.mobile-bar {
+	:global(.mobile-bar) {
 		position: sticky;
 		top: 0;
 		z-index: var(--z-bar);
@@ -16,7 +16,7 @@
 		border-bottom: 1px solid var(--border);
 		background: var(--chrome);
 	}
-	.mobile-bar .mobile-brand {
+	:global(.mobile-bar) .mobile-brand {
 		margin: 0;
 	}
 }

@@ -14,7 +14,10 @@ import Menu, { type MenuItem, type MenuPlacement } from '@/components/ui/Menu/Me
 import { collectionRoute, folderRoute, ROUTES } from '@/constants/routes';
 import { useNow } from '@/hooks/useNow';
 import { assertUnreachable } from '@/lib/assertUnreachable';
+import { cx } from '@/lib/cx';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
+
+import styles from './NotificationsMenu.module.css';
 
 type NotificationsMenuProps = {
 	readonly placement: MenuPlacement;
@@ -116,12 +119,12 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 			placement={placement}
 			className="notifications"
 			panelClassName="notifications-panel"
-			triggerClassName="button button-quiet button-icon notifications-trigger"
+			triggerClassName={cx('button button-quiet button-icon', styles.notificationsTrigger)}
 			trigger={
 				<>
 					<Bell size={ICON_SIZE} aria-hidden="true" />
 					{unreadCount > 0 && (
-						<span className="notifications-badge" aria-hidden="true">
+						<span className={styles.notificationsBadge} aria-hidden="true">
 							{unreadCount}
 						</span>
 					)}

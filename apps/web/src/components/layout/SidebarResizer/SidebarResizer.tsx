@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip/useDismissibleTooltip';
 import { clampSidebarWidth, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, widthAfterKey } from '@/domain/layout/sidebarWidth';
 
+import styles from './SidebarResizer.module.css';
+
 type SidebarResizerProps = {
 	readonly width: number;
 	// The sidebar it sizes.
@@ -72,7 +74,7 @@ export default function SidebarResizer({ width, controls, onResize, onReset }: S
 
 	return (
 		<div
-			className="sidebar-resizer"
+			className={styles.sidebarResizer}
 			role="separator"
 			aria-orientation="vertical"
 			aria-label={t('layout.resizeSidebar')}

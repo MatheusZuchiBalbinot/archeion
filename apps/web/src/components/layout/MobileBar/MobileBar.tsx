@@ -5,9 +5,11 @@ import { Link } from 'react-router';
 
 import IconButton from '@/components/ui/IconButton/IconButton';
 import { ROUTES } from '@/constants/routes';
+import { cx } from '@/lib/cx';
 
 import BrandMark from '../BrandMark/BrandMark';
 import NotificationsMenu from '../NotificationsMenu/NotificationsMenu';
+import styles from './MobileBar.module.css';
 
 type MobileBarProps = {
 	// The focus comes back here as the drawer closes.
@@ -34,12 +36,12 @@ export default function MobileBar({ toggleRef, isOpen, navId, hasNotifications, 
 				expandedControls={{ isExpanded: isOpen, controls: navId }}
 				onClick={onOpen}
 			/>
-			<Link className="brand mobile-brand" to={ROUTES.home}>
+			<Link className={cx('brand', styles.mobileBrand)} to={ROUTES.home}>
 				<BrandMark />
 				<span className="brand-name">{t('app.name')}</span>
 			</Link>
 			{hasNotifications && (
-				<span className="mobile-bar-end">
+				<span className={styles.mobileBarEnd}>
 					<NotificationsMenu placement="below-end" />
 				</span>
 			)}

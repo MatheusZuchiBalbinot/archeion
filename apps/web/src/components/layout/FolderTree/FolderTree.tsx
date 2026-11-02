@@ -16,6 +16,7 @@ import { NO_FILTER } from '@/domain/folders/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/folders/childrenOrder';
 import { shelfOf, TREE_FOLDERS_SHOWN } from '@/domain/layout/navSections';
 
+import styles from './FolderTree.module.css';
 import { useOpenOnDragHover } from './useOpenOnDragHover';
 
 type TreeState = {
@@ -93,7 +94,7 @@ export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElem
 			<div className="tree-row">
 				<Link to={ROUTES.home} aria-current={isAtRoot ? 'page' : undefined} {...rootDropTarget}>
 					<FolderClosed size={ICON_SIZE} aria-hidden="true" />
-					<span className="tree-name">{t('folders.rootName')}</span>
+					<span className={styles.treeName}>{t('folders.rootName')}</span>
 				</Link>
 				<IconButton
 					label={t('folderTree.toggle', { name: t('folders.rootName') })}
@@ -213,7 +214,7 @@ function TreeItem({ folder, ancestorIds, depth, tree }: TreeItemProps): ReactEle
 					onDrop={handleDrop}
 				>
 					<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
-					<span className="tree-name">{folder.name}</span>
+					<span className={styles.treeName}>{folder.name}</span>
 				</Link>
 				<IconButton
 					label={t('folderTree.toggle', { name: folder.name })}

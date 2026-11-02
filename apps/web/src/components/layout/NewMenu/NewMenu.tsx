@@ -17,6 +17,9 @@ import { useUploadEntries } from '@/components/uploads/useUploadEntries/useUploa
 import { ROUTES } from '@/constants/routes';
 import { isRootFolder } from '@/domain/folders/folders';
 import type { RelativeFile } from '@/domain/folders/folderUploadPlan';
+import { cx } from '@/lib/cx';
+
+import styles from './NewMenu.module.css';
 
 type NewMenuProps = {
 	readonly rootFolderId: string;
@@ -78,11 +81,11 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 	}
 
 	return (
-		<div className="new-menu">
+		<div className={styles.newMenu}>
 			<Menu
 				label={t('newMenu.label')}
 				tooltip={t('newMenu.label')}
-				triggerClassName="button button-icon new-trigger"
+				triggerClassName={cx('button button-icon', styles.newTrigger)}
 				trigger={<Plus size={ICON_SIZE} aria-hidden="true" />}
 				placement="below-end"
 				header={<p className="menu-header">{t('newMenu.target', { folder: targetName })}</p>}

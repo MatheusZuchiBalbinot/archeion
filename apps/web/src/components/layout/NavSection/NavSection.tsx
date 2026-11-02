@@ -2,7 +2,10 @@ import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import { cx } from '@/lib/cx';
+
 import type { NavSectionFold } from '../useCollapsedNavSections/useCollapsedNavSections';
+import styles from './NavSection.module.css';
 
 export type NavEntry = {
 	readonly to: string;
@@ -36,14 +39,14 @@ export function NavSection({ label, children, action, fold }: NavSectionProps): 
 	const isExpanded = fold?.isCollapsed !== true;
 	const heading =
 		fold === undefined ? (
-			<p id={labelId} className="nav-section-label">
+			<p id={labelId} className={styles.navSectionLabel}>
 				{label}
 			</p>
 		) : (
 			<button
 				id={labelId}
 				type="button"
-				className="nav-section-label nav-section-toggle"
+				className={cx(styles.navSectionLabel, styles.navSectionToggle)}
 				aria-expanded={isExpanded}
 				aria-controls={listId}
 				onClick={fold.onToggle}
@@ -54,8 +57,8 @@ export function NavSection({ label, children, action, fold }: NavSectionProps): 
 		);
 
 	return (
-		<div className="nav-section" data-collapsed={isExpanded ? undefined : ''}>
-			<div className="nav-section-head">
+		<div className={styles.navSection} data-collapsed={isExpanded ? undefined : ''}>
+			<div className={styles.navSectionHead}>
 				{heading}
 				{action}
 			</div>

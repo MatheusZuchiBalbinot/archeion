@@ -1,7 +1,7 @@
 /* Held to the window's left edge (fixed, not sticky: sticky lets go wherever its grid row ends
    before the page does). Signed in, only its views scroll, between the search and the foot
    (`.sidebar-nav`). */
-.app-sidebar {
+:global(.app-sidebar) {
 	position: fixed;
 	top: 0;
 	bottom: 0;
@@ -23,7 +23,7 @@
    that shows a line in the brand color over the border while pointed at, held or focused. Only beside the page:
    the drawer of a narrow screen keeps its own width. */
 /* With the sidebar in the selector: the tooltip's own `position: relative` comes later in the cascade. */
-.app-sidebar .sidebar-resizer {
+:global(.app-sidebar) :global(.sidebar-resizer) {
 	position: fixed;
 	top: 0;
 	bottom: 0;
@@ -39,12 +39,12 @@
    that scrolls, so the top and the foot are always in reach. A shadow shows at an edge only while
    something is hidden past it: the chrome-colored covers scroll with the content and hide the
    shadows when the list reaches that end. */
-.sidebar-nav {
+:global(.sidebar-nav) {
 	flex: 1 0 auto;
 }
 
 /* The account takes the whole foot, its address cut short. */
-.sidebar-foot .account-menu {
+:global(.sidebar-foot) :global(.account-menu) {
 	flex: 1;
 	min-width: 0;
 }
@@ -58,7 +58,7 @@
 }
 
 @media (max-width: 54rem) {
-	.nav-close {
+	:global(.nav-close) {
 		position: absolute;
 		top: 0.875rem;
 		right: var(--sidebar-gutter);

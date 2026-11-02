@@ -8,6 +8,7 @@ import AssistantProvider from '@/components/assistant/AssistantProvider/Assistan
 import MobileBar from '../MobileBar/MobileBar';
 import Sidebar from '../Sidebar/Sidebar';
 import { useSidebarWidth } from '../useSidebarWidth/useSidebarWidth';
+import styles from './AppShell.module.css';
 import { useFocusHeadingOnNavigation } from './useFocusHeadingOnNavigation';
 import { useNavDrawer } from './useNavDrawer';
 
@@ -48,12 +49,12 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 			)}
 			{/* Keyed by the person: signing out, or in as someone else, starts the conversation over. */}
 			<AssistantProvider key={user?.id ?? 'signed-out'}>
-				<div className="main-column" inert={isPageInert}>
+				<div className={styles.mainColumn} inert={isPageInert}>
 					{user !== null && (
 						<MobileBar toggleRef={toggleRef} isOpen={drawer.isOpen} navId={navId} hasNotifications={drawer.isDrawer} onOpen={drawer.open} />
 					)}
 					{/* tabIndex -1: the skip link moves focus here without adding a Tab stop. */}
-					<main id={mainContentId} ref={mainRef} tabIndex={-1} className="app-main">
+					<main id={mainContentId} ref={mainRef} tabIndex={-1} className={styles.appMain}>
 						<Outlet />
 					</main>
 				</div>

@@ -5,19 +5,7 @@
    (a rule wins over one of the same specificity only by coming later). */
 @import './base.css';
 @import './shell.css';
-@import '../components/layout/Sidebar/Sidebar.css';
-@import '../components/layout/SidebarResizer/SidebarResizer.css';
 @import '../components/layout/BrandMark/BrandMark.css';
-@import '../components/layout/MainNav/MainNav.css';
-@import '../components/layout/NavSection/NavSection.css';
-@import '../components/layout/FolderTree/FolderTree.css';
-@import '../components/layout/CollectionsNav/CollectionsNav.css';
-@import '../components/layout/StorageMeter/StorageMeter.css';
-@import '../components/layout/NewMenu/NewMenu.css';
-@import '../components/layout/AppShell/AppShell.css';
-@import '../components/layout/SearchForm/SearchForm.css';
-@import '../components/layout/NotificationsMenu/NotificationsMenu.css';
-@import '../components/layout/MobileBar/MobileBar.css';
 @import '../pages/storage/StoragePage/StoragePage.css';
 @import '../pages/storage/StorageOverview/StorageOverview.css';
 @import '../pages/storage/UsageDonut/UsageDonut.css';
@@ -45,7 +33,6 @@
 @import '../components/ui/LoadingRows/LoadingRows.css';
 @import '../components/ui/Menu/Menu.css';
 @import './menus.css';
-@import '../components/layout/SessionMenu/SessionMenu.css';
 @import '../components/layout/ThemeSwitcher/ThemeSwitcher.css';
 @import '../components/ui/Select/Select.css';
 @import './select.css';

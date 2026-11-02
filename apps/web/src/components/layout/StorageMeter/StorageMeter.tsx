@@ -10,6 +10,8 @@ import { ROUTES } from '@/constants/routes';
 import { sharesByCategory } from '@/domain/items/storageShares';
 import { formatBytes } from '@/lib/formatBytes';
 
+import styles from './StorageMeter.module.css';
+
 // From here on the space left is shown in amber: an upload may no longer fit.
 const NEARLY_FULL_RATIO = 0.9;
 const PERCENT = 100;
@@ -38,16 +40,16 @@ export default function StorageMeter(): ReactElement | null {
 
 	return (
 		<Link className="storage" to={ROUTES.storage} data-tooltip={action} data-nearly-full={isNearlyFull ? '' : undefined} {...tooltipProps}>
-			<span className="storage-head">
+			<span className={styles.storageHead}>
 				<span>{t('storage.label')}</span>
-				<span className="storage-share">{usedShare}</span>
+				<span className={styles.storageShare}>{usedShare}</span>
 			</span>
-			<span className="storage-bar" aria-hidden="true">
+			<span className={styles.storageBar} aria-hidden="true">
 				{shares.map((share) => (
 					<span key={share.category} data-category={share.category} style={{ width: `${(share.bytes / usage.quotaBytes) * PERCENT}%` }} />
 				))}
 			</span>
-			<span className="storage-bytes">{bytes}</span>
+			<span className={styles.storageBytes}>{bytes}</span>
 			{/* Where it leads, after what it shows, in its name: the tooltip says the same to the eye. */}
 			<span className="visually-hidden">{action}</span>
 		</Link>

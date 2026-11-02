@@ -9,6 +9,8 @@ import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext/sh
 import { useShortcut } from '@/components/shortcuts/useShortcut/useShortcut';
 import { SEARCH_PARAM, searchRoute } from '@/constants/routes';
 
+import styles from './SearchForm.module.css';
+
 const ICON_SIZE = 16;
 const SEARCH_SHORTCUT = '/';
 
@@ -43,10 +45,10 @@ export default function SearchForm(): ReactElement {
 	}
 
 	return (
-		<form role="search" className="search-form" data-filled={text === '' ? undefined : ''} onSubmit={handleSubmit}>
-			<label htmlFor={inputId} className="search-label">
+		<form role="search" className={styles.searchForm} data-filled={text === '' ? undefined : ''} onSubmit={handleSubmit}>
+			<label htmlFor={inputId} className={styles.searchLabel}>
 				<Search size={ICON_SIZE} aria-hidden="true" />
-				<span className="search-label-text">{t('search.label')}</span>
+				<span className={styles.searchLabelText}>{t('search.label')}</span>
 			</label>
 			<input
 				ref={inputRef}
@@ -59,7 +61,7 @@ export default function SearchForm(): ReactElement {
 				onChange={handleChange}
 			/>
 			{areShortcutsEnabled && (
-				<kbd className="search-key" aria-hidden="true">
+				<kbd className={styles.searchKey} aria-hidden="true">
 					{SEARCH_SHORTCUT}
 				</kbd>
 			)}

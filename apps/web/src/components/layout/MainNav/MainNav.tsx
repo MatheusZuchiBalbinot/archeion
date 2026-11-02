@@ -11,6 +11,7 @@ import CollectionsNav from '../CollectionsNav/CollectionsNav';
 import FolderTree from '../FolderTree/FolderTree';
 import { NavLinkItem, NavSection, type NavEntry } from '../NavSection/NavSection';
 import { useCollapsedNavSections } from '../useCollapsedNavSections/useCollapsedNavSections';
+import styles from './MainNav.module.css';
 
 export default function MainNav(): ReactElement | null {
 	const { t } = useTranslation();
@@ -56,7 +57,7 @@ export default function MainNav(): ReactElement | null {
 					<NavLinkItem key={entry.to} entry={entry} isCurrent={entry.to === pathname} />
 				))}
 			</NavSection>
-			<ul className="nav-apart">
+			<ul className={styles.navApart}>
 				{apart.map((entry) => (
 					<NavLinkItem key={entry.to} entry={entry} isCurrent={entry.to === pathname} />
 				))}

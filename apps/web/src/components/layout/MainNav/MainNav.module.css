@@ -1,9 +1,9 @@
-.main-nav {
+:global(.main-nav) {
 	margin-top: var(--space-5);
 	padding: 0 var(--sidebar-gutter) var(--space-3);
 }
 
-.main-nav ul {
+:global(.main-nav) ul {
 	display: grid;
 	gap: var(--space-0-5);
 	margin: 0;
@@ -13,16 +13,16 @@
 
 /* A grid item is as wide as its content unless told otherwise: without this, a long folder name in
    the tree (which does not wrap) widens its row past the sidebar instead of ending in "…". */
-.main-nav li {
+:global(.main-nav) li {
 	min-width: 0;
 }
 
 /* Folded with nothing to show: no empty gap under the label. */
-.main-nav ul:empty {
+:global(.main-nav) ul:empty {
 	display: none;
 }
 
-.main-nav a {
+:global(.main-nav) a {
 	display: flex;
 	flex: 1;
 	align-items: center;
@@ -39,17 +39,17 @@
 		color var(--duration-base) var(--ease-out);
 }
 
-.main-nav a > svg {
+:global(.main-nav) a > svg {
 	flex: none;
 }
 
-.main-nav a[aria-current] svg {
+:global(.main-nav) a[aria-current] svg {
 	color: var(--primary);
 }
 
 /* The compact list (`data-density` on <html>) tightens the sidebar's links too: one preference for
    how much air the drive has. Still well above the 24px a target needs. */
-[data-density='compact'] .main-nav a {
+[data-density='compact'] :global(.main-nav) a {
 	min-height: 1.875rem;
 }
 

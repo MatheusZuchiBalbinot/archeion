@@ -1,11 +1,11 @@
-.tree-row > a[aria-current],
-.tree-row > a:hover {
+:global(.tree-row) > a[aria-current],
+:global(.tree-row) > a:hover {
 	background: none;
 	box-shadow: none;
 }
 
 /* Folder tree: each row is the folder's link, with its arrow at the end, both inside one highlight. */
-.tree-row {
+:global(.tree-row) {
 	display: flex;
 	align-items: center;
 	min-width: 0;
@@ -15,11 +15,11 @@
 	transition: background-color var(--duration-base) var(--ease-out);
 }
 
-.tree-row > a {
+:global(.tree-row) > a {
 	padding-right: var(--space-1);
 }
 
-.tree-row .button-icon {
+:global(.tree-row) :global(.button-icon) {
 	flex: none;
 	width: 1.5rem;
 	min-height: 1.5rem;
@@ -29,29 +29,29 @@
 	color: var(--faint);
 }
 
-.tree-row .button-icon:hover:not(:disabled) {
+:global(.tree-row) :global(.button-icon):hover:not(:disabled) {
 	background: var(--hover-wash);
 	color: var(--fg);
 }
 
-.tree-row .button-icon svg {
+:global(.tree-row) :global(.button-icon) svg {
 	transition: transform var(--duration-fast) var(--ease-out);
 }
 
-.tree-row .button-icon[aria-expanded='true'] svg {
+:global(.tree-row) :global(.button-icon)[aria-expanded='true'] svg {
 	transform: rotate(90deg);
 }
 
-.folder-tree {
+:global(.folder-tree) {
 	margin-top: var(--space-0-5) !important;
 }
 
-.folder-tree li {
+:global(.folder-tree) li {
 	padding-left: calc(var(--depth, 1) * var(--space-3));
 }
 
 /* As specific as it must be to win over the views' links around it, whatever order the sheets load in. */
-.folder-tree .tree-row > a {
+:global(.folder-tree) :global(.tree-row) > a {
 	gap: var(--space-2);
 	min-height: 1.875rem;
 	font-size: var(--text-xs);
@@ -64,6 +64,6 @@
 	white-space: nowrap;
 }
 
-.tree-more:hover {
+:global(.tree-more):hover {
 	color: var(--fg);
 }
