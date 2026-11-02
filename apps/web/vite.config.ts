@@ -6,9 +6,22 @@ import { defineConfig } from 'vitest/config';
 const API_DEV_SERVER = 'http://127.0.0.1:3000';
 const sourceDir = fileURLToPath(new URL('./src', import.meta.url));
 const TEST_TIMEOUT_MS = 15_000;
+const BASE_CHUNK = /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]|[\\/]src[\\/]styles[\\/]global\.css/;
+// Above the bundler's default groups, so these modules land in this chunk and no other.
+const BASE_CHUNK_PRIORITY = 10;
 
 export default defineConfig({
 	plugins: [react()],
+	build: {
+		rolldownOptions: {
+			output: {
+				// The shared sheets travel with React, in a chunk every other chunk depends on: the build
+				// loads a chunk's sheets after those of the chunks it depends on, so the shared sheets
+				// always come before a component's own module, as the cascade needs.
+				codeSplitting: { groups: [{ name: 'base', test: BASE_CHUNK, priority: BASE_CHUNK_PRIORITY }] },
+			},
+		},
+	},
 	resolve: { alias: { '@': sourceDir } },
 	server: { proxy: { '/api': API_DEV_SERVER } },
 	test: {
