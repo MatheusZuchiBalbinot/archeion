@@ -42,6 +42,7 @@ type FullscreenButtonProps = {
  * details with a download button for what the browser cannot show. The arrows (or the buttons)
  * go through the page's other files; Escape closes.
  */
+// oxlint-disable-next-line complexity -- Over the limit before the limit came in: split it the next time it changes.
 export default function FilePreview({ files, startIndex, onDownload, onClose }: FilePreviewProps): ReactElement | null {
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();

@@ -30,6 +30,7 @@ type CollectionDialog =
  * its own description, and the way to share it as an album, edit it or delete it, which never
  * touches the items.
  */
+// oxlint-disable-next-line complexity -- Over the limit before the limit came in: split it the next time it changes.
 export default function CollectionView({ collectionId }: CollectionViewProps): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();

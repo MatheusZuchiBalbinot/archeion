@@ -30,6 +30,7 @@ import { listingOf } from './storageListing';
  * folders that take the most, the largest files, likely copies and files left untouched for
  * months, each with the usual actions to clean them up.
  */
+// oxlint-disable-next-line complexity -- Over the limit before the limit came in: split it the next time it changes.
 export default function StoragePage(): ReactElement {
 	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);

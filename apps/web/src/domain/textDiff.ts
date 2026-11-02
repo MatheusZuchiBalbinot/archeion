@@ -131,6 +131,7 @@ function shortestEdits(oldLines: ReadonlyArray<string>, newLines: ReadonlyArray<
 	return null;
 }
 
+// oxlint-disable-next-line complexity -- Myers' diff, walked back step by step: the branches are the algorithm's own.
 function walkBack({ trace, oldLines, newLines, offset }: WalkBackInput): ReadonlyArray<Edit> {
 	const edits: Edit[] = [];
 	let x = oldLines.length;

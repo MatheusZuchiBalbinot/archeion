@@ -8,6 +8,7 @@ import { assertUnreachable } from '@/lib/assertUnreachable';
 const REWOUND_FORMAT = { when: { dateStyle: 'medium', timeStyle: 'short' } } as const;
 
 // One line of an item's history, as the details panel and the activity page tell it.
+// oxlint-disable-next-line complexity -- One case per kind of event, exhaustive: a new kind is a compile error here, not a split.
 export function describeEvent(event: NodeEventDto, t: TFunction): string {
 	switch (event.kind) {
 		case 'created':

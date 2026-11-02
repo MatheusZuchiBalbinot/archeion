@@ -46,7 +46,10 @@
 		"import/no-duplicates": "error",
 		"import/no-cycle": "error",
 		"import/no-self-import": "error",
-		"import/no-empty-named-blocks": "error"
+		"import/no-empty-named-blocks": "error",
+
+		// A function past this many paths is split before it grows further.
+		"complexity": ["error", { "max": 15 }]
 
 		// Deliberately NOT set: `import/order`. oxlint does not implement it yet;
 		// @ianvs/prettier-plugin-sort-imports in .prettierrc.json owns the order.

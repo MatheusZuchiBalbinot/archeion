@@ -25,6 +25,7 @@ const NO_FILTERS: DocumentFilterInput = { sort: 'date', kind: null, month: '', m
  * 500". Fields are read from a file's details panel, or for every file that looks like a document
  * at once, on request.
  */
+// oxlint-disable-next-line complexity -- Over the limit before the limit came in: split it the next time it changes.
 export default function DocumentsPage(): ReactElement {
 	const { t } = useTranslation();
 	const [input, setInput] = useState<DocumentFilterInput>(NO_FILTERS);

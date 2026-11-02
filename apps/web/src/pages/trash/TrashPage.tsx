@@ -30,6 +30,7 @@ type Confirming = { readonly type: 'empty' } | { readonly type: 'delete'; readon
 const ACTION_ICON_SIZE = 16;
 const TYPING_DELAY_MS = 300;
 
+// oxlint-disable-next-line complexity -- Over the limit before the limit came in: split it the next time it changes.
 export default function TrashPage(): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();

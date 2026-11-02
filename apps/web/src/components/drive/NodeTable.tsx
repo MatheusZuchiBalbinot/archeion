@@ -130,6 +130,7 @@ export function NodeTableHead({ extraColumns, sorting, selection }: NodeTableHea
 	);
 }
 
+// oxlint-disable-next-line complexity -- Over the limit before the limit came in: split it the next time it changes.
 export function NodeRow({ item, actions, extraColumns, selection, format, virtualRow }: NodeRowProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { now, fullDateFormat } = format;

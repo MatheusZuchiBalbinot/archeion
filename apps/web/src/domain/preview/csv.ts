@@ -40,6 +40,7 @@ function detectDelimiter(text: string): Delimiter {
 }
 
 // Records until `limit`, one character at a time: the only way to honor quotes across lines.
+// oxlint-disable-next-line complexity -- A parser of RFC 4180: one branch per kind of character is the clearest it gets.
 function readRecords(text: string, delimiter: Delimiter, limit: number): ReadonlyArray<ReadonlyArray<string>> {
 	const records: string[][] = [];
 	let record: string[] = [];

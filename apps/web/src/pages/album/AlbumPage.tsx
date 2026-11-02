@@ -26,6 +26,7 @@ type Opening = { status: 'waiting' } | { status: 'open'; password: string | null
  * download, after its password when the link asks for one. Opening it is counted once per visit.
  * A link that expired, was revoked or never existed reads the same: unavailable.
  */
+// oxlint-disable-next-line complexity -- Over the limit before the limit came in: split it the next time it changes.
 export default function AlbumPage(): ReactElement {
 	const { t } = useTranslation();
 	const { token = '' } = useParams();
