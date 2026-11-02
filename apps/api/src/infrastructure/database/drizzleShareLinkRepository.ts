@@ -134,7 +134,7 @@ function bindTransaction(executor: Executor, ownerId: UserId): ShareLinkTransact
 	async function create(link: NewShareLink): Promise<ShareLink> {
 		const values = {
 			nodeId: link.fileId,
-			createdBy: link.createdBy,
+			ownerId: link.ownerId,
 			tokenHash: link.tokenHash,
 			expiresAt: sql`now() + make_interval(secs => ${link.expiresInSeconds})`,
 			passwordHash: link.passwordHash,

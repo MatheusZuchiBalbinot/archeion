@@ -15,7 +15,7 @@ export type ShareLink = {
 
 export type NewShareLink = {
 	readonly fileId: NodeId;
-	readonly createdBy: UserId;
+	readonly ownerId: UserId;
 	readonly tokenHash: string;
 	readonly expiresInSeconds: number;
 	readonly passwordHash: string | null;

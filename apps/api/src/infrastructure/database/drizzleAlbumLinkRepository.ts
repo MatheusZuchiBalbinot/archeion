@@ -71,7 +71,7 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 
 			const values = {
 				collectionId: link.collectionId,
-				createdBy: link.ownerId,
+				ownerId: link.ownerId,
 				tokenHash: link.tokenHash,
 				expiresAt: sql`now() + make_interval(secs => ${link.expiresInSeconds})`,
 				passwordHash: link.passwordHash,

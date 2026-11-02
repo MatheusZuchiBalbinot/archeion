@@ -54,7 +54,7 @@ export function buildCreateShareLink(dependencies: CreateShareLinkDependencies):
 
 			const newLink: NewShareLink = {
 				fileId: file.id,
-				createdBy: input.ownerId,
+				ownerId: input.ownerId,
 				tokenHash,
 				expiresInSeconds: input.expiresInSeconds,
 				passwordHash,

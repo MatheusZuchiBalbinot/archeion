@@ -1106,8 +1106,8 @@
 					"primaryKey": false,
 					"notNull": true
 				},
-				"created_by": {
-					"name": "created_by",
+				"owner_id": {
+					"name": "owner_id",
 					"type": "uuid",
 					"primaryKey": false,
 					"notNull": true
@@ -1190,11 +1190,11 @@
 					"onDelete": "restrict",
 					"onUpdate": "no action"
 				},
-				"share_links_created_by_users_id_fk": {
-					"name": "share_links_created_by_users_id_fk",
+				"share_links_owner_id_users_id_fk": {
+					"name": "share_links_owner_id_users_id_fk",
 					"tableFrom": "share_links",
 					"tableTo": "users",
-					"columnsFrom": ["created_by"],
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
 					"onDelete": "restrict",
 					"onUpdate": "no action"

@@ -164,7 +164,7 @@ export const shareLinks = pgTable(
 		nodeId: uuid('node_id')
 			.notNull()
 			.references(() => nodes.id, { onDelete: 'restrict' }),
-		createdBy: uuid('created_by')
+		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
 		tokenHash: text('token_hash').notNull().unique(),
@@ -448,7 +448,7 @@ export const albumLinks = pgTable(
 		collectionId: uuid('collection_id')
 			.notNull()
 			.references(() => collections.id, { onDelete: 'cascade' }),
-		createdBy: uuid('created_by')
+		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
 		tokenHash: text('token_hash').notNull().unique(),
