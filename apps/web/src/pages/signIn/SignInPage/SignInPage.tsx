@@ -10,6 +10,8 @@ import { useCurrentUser } from '@/components/session/useCurrentUser/useCurrentUs
 import { ROUTES } from '@/constants/routes';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
+import styles from './SignInPage.module.css';
+
 type Feature = {
 	readonly key: 'upload' | 'share' | 'trash' | 'find';
 	readonly icon: LucideIcon;
@@ -43,20 +45,20 @@ export default function SignInPage(): ReactElement {
 	}
 
 	return (
-		<div className="sign-in">
-			<div className="sign-in-intro">
+		<div className={styles.signIn}>
+			<div className={styles.signInIntro}>
 				<p className="page-eyebrow">{t('signIn.eyebrow')}</p>
-				<h1 tabIndex={-1} className="sign-in-title">
+				<h1 tabIndex={-1} className={styles.signInTitle}>
 					{t('signIn.heading')}
 				</h1>
 				<p className="sign-in-lead">{t('signIn.intro')}</p>
 			</div>
-			<section className="sign-in-panel" aria-labelledby={panelTitleId}>
-				<BrandMark className="sign-in-mark" />
+			<section className={styles.signInPanel} aria-labelledby={panelTitleId}>
+				<BrandMark className={styles.signInMark} />
 				<h2 id={panelTitleId} className="sign-in-panel-title">
 					{t('signIn.panelTitle')}
 				</h2>
-				<p className="sign-in-panel-text">{t('signIn.panelText')}</p>
+				<p className={styles.signInPanelText}>{t('signIn.panelText')}</p>
 				{hasFailed && (
 					<p role="alert" className="error-text">
 						{t('signIn.failed')}
@@ -67,7 +69,7 @@ export default function SignInPage(): ReactElement {
 					<LogIn size={ACTION_ICON_SIZE} aria-hidden="true" />
 					{t('signIn.action')}
 				</a>
-				<p className="sign-in-note">{t('signIn.hint')}</p>
+				<p className={styles.signInNote}>{t('signIn.hint')}</p>
 				<div className="sign-in-invite">
 					<h3>{t('signIn.invite.title')}</h3>
 					<p>{t('signIn.invite.text')}</p>
@@ -79,7 +81,7 @@ export default function SignInPage(): ReactElement {
 						<span className="node-icon" data-category={feature.category} aria-hidden="true">
 							<feature.icon size={FEATURE_ICON_SIZE} />
 						</span>
-						<span className="sign-in-feature-text">
+						<span className={styles.signInFeatureText}>
 							<strong>{t(`signIn.features.${feature.key}.title`)}</strong>
 							{t(`signIn.features.${feature.key}.detail`, { days: TRASH_RETENTION_DAYS })}
 						</span>

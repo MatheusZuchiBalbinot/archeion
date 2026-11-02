@@ -31,7 +31,7 @@
 	text-wrap: balance;
 }
 
-.sign-in-features {
+:global(.sign-in-features) {
 	display: grid;
 	grid-area: features;
 	align-self: start;
@@ -42,7 +42,7 @@
 	list-style: none;
 }
 
-.sign-in-features .node-icon {
+:global(.sign-in-features) :global(.node-icon) {
 	width: 2.75rem;
 	height: 2.75rem;
 	border-radius: var(--radius-lg);
@@ -89,7 +89,7 @@
 	text-align: center;
 }
 
-.sign-in-invite p {
+:global(.sign-in-invite) p {
 	color: var(--faint);
 	font-size: var(--text-xs);
 	line-height: var(--leading-relaxed);
@@ -111,7 +111,7 @@
 }
 
 @media (max-width: 30rem) {
-	.sign-in-features {
+	:global(.sign-in-features) {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
