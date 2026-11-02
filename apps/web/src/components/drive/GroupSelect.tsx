@@ -2,9 +2,10 @@ import { Rows3 } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useViewMode } from '@/components/layout/viewMode';
 import Select, { type SelectOption } from '@/components/ui/Select';
 import { GROUP_BY_OPTIONS, type GroupBy } from '@/domain/itemGroups';
+
+import { useViewMode } from './viewMode';
 
 const ICON_SIZE = 14;
 

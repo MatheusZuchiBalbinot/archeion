@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { STORAGE_KEYS } from '@/app/storageKeys';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { parseCollapsedSections, type NavSectionKey } from '@/domain/navSections';
 import { readPreference, writePreference } from '@/lib/preferenceStorage';
 

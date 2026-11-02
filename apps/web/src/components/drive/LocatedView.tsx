@@ -1,7 +1,5 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 
-import { useViewMode } from '@/components/layout/viewMode';
-import ViewModeToggle from '@/components/layout/ViewModeToggle';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import type { CollectionRef } from '@/hooks/useCollectionItemActions';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -18,6 +16,8 @@ import NodeDialogs from './NodeDialogs';
 import { useBulkSelection, type BulkSelectionInput } from './useBulkSelection';
 import { useDetailsPanel } from './useDetailsPanel';
 import { useNodeActions, type NodeDialog } from './useNodeActions';
+import { useViewMode } from './viewMode';
+import ViewModeToggle from './ViewModeToggle';
 
 type LocatedViewProps = {
 	// The part of the drive the page belongs to, over the title, as the sidebar groups it.

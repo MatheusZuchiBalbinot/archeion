@@ -3,11 +3,10 @@ import type { RouteObject } from 'react-router';
 
 import AppLayout from '@/components/layout/AppLayout';
 import RequireSession from '@/components/session/RequireSession';
+import { ROUTES } from '@/constants/routes';
 import AppErrorPage from '@/pages/error/AppErrorPage';
 import FolderPage from '@/pages/folder/FolderPage';
 import NotFoundPage from '@/pages/notFound/NotFoundPage';
-
-import { ROUTES } from './routes';
 
 type PageModule = { readonly default: ComponentType };
 

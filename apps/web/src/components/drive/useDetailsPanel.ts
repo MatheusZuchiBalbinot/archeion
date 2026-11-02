@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { useViewMode } from '@/components/layout/viewMode';
+import { useViewMode } from './viewMode';
 
 export type DetailsPanel = {
 	readonly isOpen: boolean;

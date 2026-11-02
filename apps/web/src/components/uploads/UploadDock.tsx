@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react';
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import NodeIcon from '@/components/drive/NodeIcon';
+import NodeIcon from '@/components/files/NodeIcon';
 import IconButton from '@/components/ui/IconButton';
 import { isRetryable } from '@/domain/uploadFailures';
 

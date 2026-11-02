@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
-import { ROUTES } from '@/app/routes';
+import { ROUTES } from '@/constants/routes';
 import { entriesShown } from '@/domain/navSections';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { API_PATHS, createRuleRequestSchema, fillApiPath, ruleIdSchema, type RuleDto } from '@archeion/shared';
 
-import { ROUTES } from '@/app/routes';
+import { ROUTES } from '@/constants/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { errorResponse, okResponse, type MockRoutes } from '@/test/mockApi';
 import { findRequest, mockDrive, WORK } from '@/test/mockDrive';

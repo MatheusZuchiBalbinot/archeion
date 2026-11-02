@@ -12,8 +12,8 @@ import ItemName from '@/components/drive/ItemName';
 import LocationLink from '@/components/drive/LocationLink';
 import type { NodeActions } from '@/components/drive/nodeActions';
 import NodeDialogs from '@/components/drive/NodeDialogs';
-import NodeIcon from '@/components/drive/NodeIcon';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
+import NodeIcon from '@/components/files/NodeIcon';
 
 type SimilarNamesProps = {
 	readonly text: string;

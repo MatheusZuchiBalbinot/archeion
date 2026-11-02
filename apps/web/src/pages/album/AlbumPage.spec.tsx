@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { albumAccessRequestSchema, albumAccessSchema, API_PATHS, fillApiPath } from '@archeion/shared';
 
-import { albumRoute } from '@/app/routes';
+import { albumRoute } from '@/constants/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { errorResponse, mockApi, okResponse, type MockRequest, type MockResponse } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';

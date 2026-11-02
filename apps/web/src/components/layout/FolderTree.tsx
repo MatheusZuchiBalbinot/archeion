@@ -5,11 +5,11 @@ import { Link, useMatch } from 'react-router';
 
 import type { FolderDto, NodeDto } from '@archeion/shared';
 
-import { folderRoute, ROUTES } from '@/app/routes';
 import { useFolderDropTarget } from '@/components/drive/useFolderDropTarget';
 import { useItemDragSource } from '@/components/drive/useItemDragSource';
 import BusyButton from '@/components/ui/BusyButton';
 import IconButton from '@/components/ui/IconButton';
+import { folderRoute, ROUTES } from '@/constants/routes';
 import { NO_FILTER } from '@/domain/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/childrenOrder';
 import { shelfOf, TREE_FOLDERS_SHOWN } from '@/domain/navSections';

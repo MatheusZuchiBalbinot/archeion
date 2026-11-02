@@ -14,7 +14,7 @@ import NodeDialogs from '@/components/drive/NodeDialogs';
 import { useBulkSelection, type BulkSelectionInput } from '@/components/drive/useBulkSelection';
 import { useDetailsPanel } from '@/components/drive/useDetailsPanel';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
-import ViewModeToggle from '@/components/layout/ViewModeToggle';
+import ViewModeToggle from '@/components/drive/ViewModeToggle';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 

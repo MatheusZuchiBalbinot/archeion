@@ -22,10 +22,10 @@ import { useNavigate } from 'react-router';
 
 import { QUERY_KEYS, type SearchKeyFilters } from '@/api/queryKeys';
 import { searchNodes, type SearchFilters } from '@/api/viewsApi';
-import { folderRoute, ROUTES } from '@/app/routes';
-import { useViewMode } from '@/components/layout/viewMode';
+import { useViewMode } from '@/components/drive/viewMode';
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import Dialog from '@/components/ui/Dialog';
+import { folderRoute, ROUTES } from '@/constants/routes';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 type CommandPaletteProps = {

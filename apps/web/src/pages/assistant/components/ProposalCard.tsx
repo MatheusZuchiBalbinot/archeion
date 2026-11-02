@@ -8,7 +8,7 @@ import { describeApiError } from '@/api/describeApiError';
 import { useAssistant } from '@/components/assistant/assistantContext';
 import { useProposalRunner } from '@/components/assistant/useProposalRunner';
 import { describeFieldError } from '@/components/drive/folderErrors';
-import NodeIcon from '@/components/drive/NodeIcon';
+import NodeIcon from '@/components/files/NodeIcon';
 import type { ProposalEntry } from '@/domain/assistantConversation';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 

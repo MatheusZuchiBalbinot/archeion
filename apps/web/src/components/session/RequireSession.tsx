@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet } from 'react-router';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { ROUTES } from '@/app/routes';
+import { ROUTES } from '@/constants/routes';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 

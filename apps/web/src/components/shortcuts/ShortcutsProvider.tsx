@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
-import { STORAGE_KEYS } from '@/app/storageKeys';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 
 import { ShortcutsContext } from './shortcutsContext';
 import ShortcutsDialog from './ShortcutsDialog';

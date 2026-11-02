@@ -3,8 +3,8 @@ import type { ReactElement, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { ROUTES } from '@/app/routes';
 import IconButton from '@/components/ui/IconButton';
+import { ROUTES } from '@/constants/routes';
 
 import BrandMark from './BrandMark';
 import NotificationsMenu from './NotificationsMenu';

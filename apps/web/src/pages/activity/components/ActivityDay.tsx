@@ -9,7 +9,7 @@ import EventIcon from '@/components/drive/EventIcon';
 import ItemName from '@/components/drive/ItemName';
 import LocationLink from '@/components/drive/LocationLink';
 import type { NodeActions } from '@/components/drive/nodeActions';
-import NodeIcon from '@/components/drive/NodeIcon';
+import NodeIcon from '@/components/files/NodeIcon';
 import type { DayGroup } from '@/domain/dayGroups';
 
 type ActivityDayProps = {

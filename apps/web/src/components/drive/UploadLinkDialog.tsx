@@ -8,10 +8,10 @@ import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { createUploadLink, listUploadLinks, revokeUploadLink } from '@/api/uploadLinksApi';
-import { uploadLinkRoute } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
+import { uploadLinkRoute } from '@/constants/routes';
 import { isRootFolder } from '@/domain/folders';
 
 import ActiveLinkList from './ActiveLinkList';

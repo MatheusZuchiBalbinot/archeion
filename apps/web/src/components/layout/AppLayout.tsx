@@ -3,15 +3,16 @@ import { useId, useRef, type CSSProperties, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useMatch } from 'react-router';
 
-import { ROUTES } from '@/app/routes';
 import AssistantProvider from '@/components/assistant/AssistantProvider';
 import ItemDragProvider from '@/components/drive/ItemDragProvider';
+import ViewModeProvider from '@/components/drive/ViewModeProvider';
 import CommandPaletteHost from '@/components/palette/CommandPaletteHost';
 import ShortcutsProvider from '@/components/shortcuts/ShortcutsProvider';
 import SpotlightProvider from '@/components/spotlight/SpotlightProvider';
 import ToastProvider from '@/components/toast/ToastProvider';
 import IconButton from '@/components/ui/IconButton';
 import UploadsProvider from '@/components/uploads/UploadsProvider';
+import { ROUTES } from '@/constants/routes';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 
 import BrandMark from './BrandMark';
@@ -29,7 +30,6 @@ import { describeApiHealth, useApiHealth } from './useApiHealth';
 import { useFocusHeadingOnNavigation } from './useFocusHeadingOnNavigation';
 import { useNavDrawer } from './useNavDrawer';
 import { useSidebarWidth } from './useSidebarWidth';
-import ViewModeProvider from './ViewModeProvider';
 
 const MAIN_CONTENT_ID = 'main-content';
 

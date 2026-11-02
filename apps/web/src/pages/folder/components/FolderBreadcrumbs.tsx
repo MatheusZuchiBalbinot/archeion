@@ -4,8 +4,8 @@ import { Link } from 'react-router';
 
 import type { FolderDto } from '@archeion/shared';
 
-import { folderRoute, ROUTES } from '@/app/routes';
 import { useFolderDropTarget } from '@/components/drive/useFolderDropTarget';
+import { folderRoute, ROUTES } from '@/constants/routes';
 import { isRootFolder } from '@/domain/folders';
 
 type CrumbLinkProps = {

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactElement, type ReactNode } fro
 
 import { sortDirectionSchema, sortFieldSchema } from '@archeion/shared';
 
-import { STORAGE_KEYS } from '@/app/storageKeys';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { DEFAULT_ORDER, type ChildrenOrder } from '@/domain/childrenOrder';
 import { isGroupBy, type GroupBy } from '@/domain/itemGroups';
 import { readPreference, writePreference } from '@/lib/preferenceStorage';

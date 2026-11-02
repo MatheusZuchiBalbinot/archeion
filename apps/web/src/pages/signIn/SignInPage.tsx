@@ -5,8 +5,8 @@ import { Navigate, useSearchParams } from 'react-router';
 
 import { API_PATHS, SIGN_IN_ERROR_PARAM, signInErrorSchema, TRASH_RETENTION_DAYS, type FileCategory } from '@archeion/shared';
 
-import { ROUTES } from '@/app/routes';
 import BrandMark from '@/components/layout/BrandMark';
+import { ROUTES } from '@/constants/routes';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 

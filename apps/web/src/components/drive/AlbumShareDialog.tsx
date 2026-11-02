@@ -8,10 +8,10 @@ import { createAlbumLink, listAlbumLinks, revokeAlbumLink } from '@/api/albumsAp
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
-import { albumRoute } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
+import { albumRoute } from '@/constants/routes';
 
 import ActiveLinkList from './ActiveLinkList';
 import CreatedLink from './CreatedLink';

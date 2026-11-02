@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { API_PATHS, fillApiPath, type LocatedNode } from '@archeion/shared';
 
-import { ROUTES } from '@/app/routes';
-import { STORAGE_KEYS } from '@/app/storageKeys';
+import { ROUTES } from '@/constants/routes';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, file, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME } from '@/test/mockDrive';

@@ -5,8 +5,8 @@ import { Link } from 'react-router';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getUsage } from '@/api/sessionApi';
-import { ROUTES } from '@/app/routes';
 import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
+import { ROUTES } from '@/constants/routes';
 import { sharesByCategory } from '@/domain/storageShares';
 import { formatBytes } from '@/lib/formatBytes';
 

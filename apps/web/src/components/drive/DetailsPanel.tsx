@@ -9,6 +9,7 @@ import { fileCategoryOf, fileExtensionOf, type NodeDto, type NodeLocation } from
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { listShareLinks } from '@/api/sharesApi';
+import NodeIcon from '@/components/files/NodeIcon';
 import IconButton from '@/components/ui/IconButton';
 import InlineStatus from '@/components/ui/InlineStatus';
 import { assertUnreachable } from '@/lib/assertUnreachable';
@@ -20,7 +21,6 @@ import LocationLink from './LocationLink';
 import type { NodeActions } from './nodeActions';
 import NodeActivityList from './NodeActivityList';
 import NodeFacts from './NodeFacts';
-import NodeIcon from './NodeIcon';
 import NodeNotes from './NodeNotes';
 import NodeSummary from './NodeSummary';
 import SelectionDetails from './SelectionDetails';

@@ -9,7 +9,6 @@ import type { CollectionDto } from '@archeion/shared';
 import { deleteCollection, listCollectionItems, listCollections } from '@/api/collectionsApi';
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { ROUTES } from '@/app/routes';
 import AlbumShareDialog from '@/components/drive/AlbumShareDialog';
 import CollectionNameDialog from '@/components/drive/CollectionNameDialog';
 import LocatedView from '@/components/drive/LocatedView';
@@ -17,6 +16,7 @@ import StateMessage from '@/components/drive/StateMessage';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import IconButton from '@/components/ui/IconButton';
+import { ROUTES } from '@/constants/routes';
 
 type CollectionViewProps = {
 	readonly collectionId: string;

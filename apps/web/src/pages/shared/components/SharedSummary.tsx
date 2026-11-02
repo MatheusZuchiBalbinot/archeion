@@ -8,7 +8,7 @@ import { EXPIRING_SOON_DAYS } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getSharedSummary } from '@/api/viewsApi';
-import { activityRoute } from '@/app/routes';
+import { activityRoute } from '@/constants/routes';
 
 type SummaryFigureProps = {
 	readonly icon: LucideIcon;

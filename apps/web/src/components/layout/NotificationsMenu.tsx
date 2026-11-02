@@ -9,9 +9,9 @@ import type { LocatedNode, NodeLocation, Notification } from '@archeion/shared';
 
 import { listNotifications, markNotificationsSeen } from '@/api/notificationsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { collectionRoute, folderRoute, ROUTES } from '@/app/routes';
 import { useSpotlight } from '@/components/spotlight/spotlightContext';
 import Menu, { type MenuItem, type MenuPlacement } from '@/components/ui/Menu';
+import { collectionRoute, folderRoute, ROUTES } from '@/constants/routes';
 import { useNow } from '@/hooks/useNow';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';

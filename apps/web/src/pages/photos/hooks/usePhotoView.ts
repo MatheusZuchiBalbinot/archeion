@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { STORAGE_KEYS } from '@/app/storageKeys';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { readPreference, writePreference } from '@/lib/preferenceStorage';
 
 import { toPhotoGrouping, toPhotoLayout, toPhotoSize, type PhotoGrouping, type PhotoLayout, type PhotoSize } from '../photoView';

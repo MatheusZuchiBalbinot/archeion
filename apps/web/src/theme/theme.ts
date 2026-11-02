@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from '@/app/storageKeys';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 
 // "system" follows the operating system's light or dark setting.
 export type ThemeChoice = 'system' | 'light' | 'dark';

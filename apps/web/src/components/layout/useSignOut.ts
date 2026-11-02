@@ -7,8 +7,8 @@ import type { SignOutResponse } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { signOut, signOutEverywhere } from '@/api/sessionApi';
-import { ROUTES } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
+import { ROUTES } from '@/constants/routes';
 import { navigateTo } from '@/lib/navigation';
 
 export type SignOutScope = 'thisDevice' | 'everywhere';

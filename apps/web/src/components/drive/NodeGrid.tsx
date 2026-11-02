@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { fileCategoryOf } from '@archeion/shared';
 
+import NodeIcon from '@/components/files/NodeIcon';
 import { useSpotlight } from '@/components/spotlight/spotlightContext';
 import Menu from '@/components/ui/Menu';
 import { dropFolderOf } from '@/domain/folderDrop';
@@ -18,7 +19,6 @@ import { groupTitleOf } from './groupTitle';
 import ItemName from './ItemName';
 import LocationLink from './LocationLink';
 import { menuItemsOf, type NodeActions } from './nodeActions';
-import NodeIcon from './NodeIcon';
 import Thumbnail from './Thumbnail';
 import { useFolderDropTarget } from './useFolderDropTarget';
 import { useItemDragSource } from './useItemDragSource';

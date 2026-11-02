@@ -6,13 +6,13 @@ import { useMatch } from 'react-router';
 import type { FolderDto, NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { ROUTES } from '@/app/routes';
 import NameDialog from '@/components/drive/NameDialog';
 import { useShortcut } from '@/components/shortcuts/useShortcut';
 import { useToast } from '@/components/toast/toastContext';
 import Menu, { type MenuItem } from '@/components/ui/Menu';
 import { useUploads } from '@/components/uploads/uploadsContext';
 import { useUploadEntries } from '@/components/uploads/useUploadEntries';
+import { ROUTES } from '@/constants/routes';
 import { isRootFolder } from '@/domain/folders';
 import type { RelativeFile } from '@/domain/folderUploadPlan';
 import { useFolderMutations } from '@/hooks/useFolderMutations';

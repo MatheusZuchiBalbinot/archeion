@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, assistantProposalSchema, assistantTurnRequestSchema, fillApiPath } from '@archeion/shared';
 
-import { ROUTES } from '@/app/routes';
+import { ROUTES } from '@/constants/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, errorResponse, file, mockApi, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME } from '@/test/mockDrive';

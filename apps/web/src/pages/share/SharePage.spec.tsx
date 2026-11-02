@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillApiPath } from '@archeion/shared';
 
-import { shareRoute } from '@/app/routes';
+import { shareRoute } from '@/constants/routes';
 import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { errorResponse, mockApi, okResponse, rawResponse } from '@/test/mockApi';

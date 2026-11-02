@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { STORAGE_KEYS } from '@/app/storageKeys';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { parseStoredWidth, SIDEBAR_DEFAULT_WIDTH } from '@/domain/sidebarWidth';
 import { readPreference, writePreference } from '@/lib/preferenceStorage';
 

@@ -8,9 +8,9 @@ import type { CollectionDto } from '@archeion/shared';
 
 import { listCollections } from '@/api/collectionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { collectionRoute } from '@/app/routes';
 import CollectionNameDialog from '@/components/drive/CollectionNameDialog';
 import IconButton from '@/components/ui/IconButton';
+import { collectionRoute } from '@/constants/routes';
 import { entriesShown, NAV_COLLECTIONS_SHOWN, shelfOf } from '@/domain/navSections';
 
 import { NavLinkItem, NavSection } from './NavSection';

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import LocationLink from '@/components/drive/LocationLink';
-import NodeIcon from '@/components/drive/NodeIcon';
+import NodeIcon from '@/components/files/NodeIcon';
 import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';

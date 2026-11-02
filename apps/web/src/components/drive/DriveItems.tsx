@@ -2,7 +2,6 @@ import type { LucideIcon } from 'lucide-react';
 import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useViewMode, type ViewMode } from '@/components/layout/viewMode';
 import { useSpotlightReveal } from '@/components/spotlight/useSpotlightReveal';
 import BusyButton from '@/components/ui/BusyButton';
 import { groupItems, type GroupBy, type GroupItemsInput, type ItemGroup } from '@/domain/itemGroups';
@@ -17,6 +16,7 @@ import type { TableSorting } from './SortableHeader';
 import StateMessage, { type StateAction } from './StateMessage';
 import { useListKeyboard, type ListKeyboardInput } from './useListKeyboard';
 import type { Selection } from './useSelection';
+import { useViewMode, type ViewMode } from './viewMode';
 import VirtualNodeTable from './VirtualNodeTable';
 
 export type DriveItemsListing =

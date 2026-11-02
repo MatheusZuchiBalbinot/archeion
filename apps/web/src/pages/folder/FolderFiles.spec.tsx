@@ -6,9 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillApiPath, startUploadRequestSchema } from '@archeion/shared';
 
-import { folderRoute, ROUTES } from '@/app/routes';
-import { STORAGE_KEYS } from '@/app/storageKeys';
 import { ITEM_DRAG_TYPE } from '@/components/drive/dragContext';
+import { folderRoute, ROUTES } from '@/constants/routes';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { navigateTo } from '@/lib/navigation';
 import { chooseOption } from '@/test/chooseOption';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';

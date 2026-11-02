@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { API_PATHS, fillApiPath, publicUploadStartRequestSchema } from '@archeion/shared';
 
-import { uploadLinkRoute } from '@/app/routes';
+import { uploadLinkRoute } from '@/constants/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage } from '@/test/fakeStorage';
 import { errorResponse, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';

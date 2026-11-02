@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillApiPath } from '@archeion/shared';
 
-import { folderRoute, ROUTES } from '@/app/routes';
-import { STORAGE_KEYS } from '@/app/storageKeys';
+import { folderRoute, ROUTES } from '@/constants/routes';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { changeLanguage } from '@/i18n/i18n';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { errorResponse, folder, okResponse, ROOT_FOLDER_ID, type MockApi, type MockRoutes } from '@/test/mockApi';

@@ -3,8 +3,8 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { ROUTES } from '@/app/routes';
 import StatusIntro from '@/components/ui/StatusIntro';
+import { ROUTES } from '@/constants/routes';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 export default function NotFoundPage(): ReactElement {

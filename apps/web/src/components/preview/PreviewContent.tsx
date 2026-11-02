@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { fileExtensionOf } from '@archeion/shared';
 
-import NodeIcon from '@/components/drive/NodeIcon';
+import NodeIcon from '@/components/files/NodeIcon';
 import Spinner from '@/components/ui/Spinner';
 import { parseCsv } from '@/domain/preview/csv';
 import { previewKindOf } from '@/domain/preview/previewKind';

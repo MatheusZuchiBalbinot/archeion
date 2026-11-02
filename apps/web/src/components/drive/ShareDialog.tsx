@@ -8,10 +8,10 @@ import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { createShareLink, listShareLinks, revokeShareLink } from '@/api/sharesApi';
-import { shareRoute } from '@/app/routes';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
+import { shareRoute } from '@/constants/routes';
 import { useNow } from '@/hooks/useNow';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 

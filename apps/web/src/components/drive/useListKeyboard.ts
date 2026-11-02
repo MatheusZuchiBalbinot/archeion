@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
-import type { ViewMode } from '@/components/layout/viewMode';
 import { listKeyOf, listTargetIndex } from '@/domain/listNavigation';
 
 import type { DriveItem } from './driveItem';
 import type { NodeActions } from './nodeActions';
 import type { Selection } from './useSelection';
+import type { ViewMode } from './viewMode';
 
 export type ListKeyboardInput = {
 	readonly items: ReadonlyArray<DriveItem>;

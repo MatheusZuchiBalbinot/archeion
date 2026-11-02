@@ -2,10 +2,9 @@ import { useState, type ReactElement } from 'react';
 
 import { fileCategoryOf, type FileDto } from '@archeion/shared';
 
+import NodeIcon from '@/components/files/NodeIcon';
 import { useImageUrl } from '@/hooks/useImageUrl';
 import { useInView } from '@/hooks/useInView';
-
-import NodeIcon from './NodeIcon';
 
 type ThumbnailProps = {
 	readonly file: FileDto;

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, collectionIdSchema, collectionRequestSchema, fillApiPath, type CollectionDto, type LocatedNode } from '@archeion/shared';
 
-import { collectionRoute, folderRoute } from '@/app/routes';
+import { collectionRoute, folderRoute } from '@/constants/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { file, okResponse, type MockRequest, type MockResponse } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive } from '@/test/mockDrive';

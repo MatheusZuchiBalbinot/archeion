@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { folderRoute, ROUTES } from '@/app/routes';
+import { folderRoute, ROUTES } from '@/constants/routes';
 import { HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 

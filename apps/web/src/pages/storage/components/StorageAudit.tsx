@@ -3,8 +3,8 @@ import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import { ROUTES } from '@/app/routes';
 import { useAssistant } from '@/components/assistant/assistantContext';
+import { ROUTES } from '@/constants/routes';
 
 const ICON_SIZE = 16;
 const BADGE_ICON_SIZE = 18;

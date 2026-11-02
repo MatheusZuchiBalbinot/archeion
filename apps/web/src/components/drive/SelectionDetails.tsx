@@ -4,10 +4,9 @@ import { useTranslation } from 'react-i18next';
 
 import type { NodeDto } from '@archeion/shared';
 
+import NodeIcon from '@/components/files/NodeIcon';
 import { summarizeSelection } from '@/domain/selectionSummary';
 import { formatBytes } from '@/lib/formatBytes';
-
-import NodeIcon from './NodeIcon';
 
 type SelectionDetailsProps = {
 	readonly nodes: ReadonlyArray<NodeDto>;

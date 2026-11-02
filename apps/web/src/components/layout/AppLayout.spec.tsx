@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillApiPath, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
 
-import { ROUTES } from '@/app/routes';
-import { STORAGE_KEYS } from '@/app/storageKeys';
+import { ROUTES } from '@/constants/routes';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH } from '@/domain/sidebarWidth';
 import { LOCALES } from '@/i18n/i18n';
 import { chooseOption } from '@/test/chooseOption';

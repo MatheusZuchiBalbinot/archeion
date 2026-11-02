@@ -7,9 +7,9 @@ import type { SearchType, SizeRange } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { searchNodes } from '@/api/viewsApi';
-import { SEARCH_MODIFIED_PARAM, SEARCH_PARAM, SEARCH_SIZE_PARAM, SEARCH_TYPE_PARAM } from '@/app/routes';
 import LocatedView from '@/components/drive/LocatedView';
 import StateMessage from '@/components/drive/StateMessage';
+import { SEARCH_MODIFIED_PARAM, SEARCH_PARAM, SEARCH_SIZE_PARAM, SEARCH_TYPE_PARAM } from '@/constants/routes';
 
 import ContentMatches from './components/ContentMatches';
 import SearchFilters from './components/SearchFilters';

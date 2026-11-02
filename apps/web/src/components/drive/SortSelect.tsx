@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 
 import type { SortDirection, SortField } from '@archeion/shared';
 
-import { useViewMode } from '@/components/layout/viewMode';
 import Select, { type SelectOption } from '@/components/ui/Select';
+
+import { useViewMode } from './viewMode';
 
 type SortKey = `${SortField}:${SortDirection}`;
 

@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { API_PATHS, folderSchema, meResponseSchema } from '@archeion/shared';
 
-import { folderRoute } from '../src/app/routes';
+import { folderRoute } from '../src/constants/routes';
 
 // A local Dex user of the tests' own (deploy/local/dex.yaml): Ana's drive is for trying the app.
 const EMAIL = 'e2e@example.com';

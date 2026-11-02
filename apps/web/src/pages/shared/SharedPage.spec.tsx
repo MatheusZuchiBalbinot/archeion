@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { API_PATHS, EXPIRING_SOON_DAYS } from '@archeion/shared';
 
-import { ROUTES } from '@/app/routes';
+import { ROUTES } from '@/constants/routes';
 import { file, okResponse } from '@/test/mockApi';
 import { HOME, mockDrive } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';

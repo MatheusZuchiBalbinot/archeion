@@ -13,7 +13,7 @@ import {
 	type TrashEntry,
 } from '@archeion/shared';
 
-import { ROUTES } from '@/app/routes';
+import { ROUTES } from '@/constants/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import {
 	ANA,

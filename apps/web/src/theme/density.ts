@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from '@/app/storageKeys';
+import { STORAGE_KEYS } from '@/constants/storageKeys';
 
 // How much room each row of a list takes: the mock's spacing, or tighter for long lists.
 export type Density = 'comfortable' | 'compact';

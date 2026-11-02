@@ -5,9 +5,9 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { MAX_SEARCH_LENGTH } from '@archeion/shared';
 
-import { SEARCH_PARAM, searchRoute } from '@/app/routes';
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import { useShortcut } from '@/components/shortcuts/useShortcut';
+import { SEARCH_PARAM, searchRoute } from '@/constants/routes';
 
 const ICON_SIZE = 16;
 const SEARCH_SHORTCUT = '/';

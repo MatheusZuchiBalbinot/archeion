@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 
 import type { NodeLocation } from '@archeion/shared';
 
-import { folderRoute, ROUTES } from '@/app/routes';
+import { folderRoute, ROUTES } from '@/constants/routes';
 
 type LocationLinkProps = {
 	readonly location: NodeLocation;

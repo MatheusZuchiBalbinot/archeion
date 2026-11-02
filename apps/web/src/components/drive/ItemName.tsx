@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { folderRoute } from '@/app/routes';
+import { folderRoute } from '@/constants/routes';
 
 import type { DriveItem } from './driveItem';
 import type { NodeActions } from './nodeActions';

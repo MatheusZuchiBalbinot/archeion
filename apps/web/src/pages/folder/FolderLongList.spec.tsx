@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ROUTES } from '@/app/routes';
+import { ROUTES } from '@/constants/routes';
 import { file, ROOT_FOLDER_ID } from '@/test/mockApi';
 import { mockDrive } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';

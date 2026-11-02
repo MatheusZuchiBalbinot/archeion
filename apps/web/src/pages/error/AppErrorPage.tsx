@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useRouteError } from 'react-router';
 
 import { reportClientError } from '@/api/clientErrorsApi';
-import { ROUTES } from '@/app/routes';
 import StatusIntro from '@/components/ui/StatusIntro';
+import { ROUTES } from '@/constants/routes';
 import { routeErrorKindOf, routeErrorMessageOf } from '@/domain/routeError';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { assertUnreachable } from '@/lib/assertUnreachable';

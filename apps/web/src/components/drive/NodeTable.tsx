@@ -2,6 +2,7 @@ import { Link2, MoreHorizontal, Star } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import NodeIcon from '@/components/files/NodeIcon';
 import { useSpotlight } from '@/components/spotlight/spotlightContext';
 import IconButton from '@/components/ui/IconButton';
 import Menu from '@/components/ui/Menu';
@@ -17,7 +18,6 @@ import { groupTitleOf } from './groupTitle';
 import ItemName from './ItemName';
 import LocationLink from './LocationLink';
 import { menuItemsOf, type NodeActions } from './nodeActions';
-import NodeIcon from './NodeIcon';
 import { columnCountOf, HEADER_ROWS, useRowFormat, type RowFormat } from './nodeTableLayout';
 import SelectAllCheckbox from './SelectAllCheckbox';
 import SortableHeader, { type TableSorting } from './SortableHeader';

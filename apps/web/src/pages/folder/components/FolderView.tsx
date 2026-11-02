@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 
 import type { FolderDto, NodeDto, NodeLocation, SortField } from '@archeion/shared';
 
-import { ROUTES } from '@/app/routes';
 import BulkBar from '@/components/drive/BulkBar';
 import DetailsPanel, { type DetailsSubject } from '@/components/drive/DetailsPanel';
 import { pickDetailsSubject } from '@/components/drive/detailsSubject';
@@ -19,13 +18,14 @@ import StateMessage from '@/components/drive/StateMessage';
 import { useBulkSelection, type BulkSelectionInput } from '@/components/drive/useBulkSelection';
 import { useDetailsPanel } from '@/components/drive/useDetailsPanel';
 import { useNodeActions, type NodeDialog } from '@/components/drive/useNodeActions';
-import { useViewMode } from '@/components/layout/viewMode';
-import ViewModeToggle from '@/components/layout/ViewModeToggle';
+import { useViewMode } from '@/components/drive/viewMode';
+import ViewModeToggle from '@/components/drive/ViewModeToggle';
 import { useSignedInUser } from '@/components/session/signedInUser';
 import { useMarkOnLeave } from '@/components/spotlight/useMarkOnLeave';
 import { useEscapeKey } from '@/components/ui/useEscapeKey';
 import { useUploads } from '@/components/uploads/uploadsContext';
 import { useUploadEntries } from '@/components/uploads/useUploadEntries';
+import { ROUTES } from '@/constants/routes';
 import { isFiltered } from '@/domain/childrenFilter';
 import { nextOrder } from '@/domain/childrenOrder';
 import { isRootFolder } from '@/domain/folders';

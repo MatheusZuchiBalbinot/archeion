@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { API_PATHS, fillApiPath } from '@archeion/shared';
 
-import { ROUTES } from '@/app/routes';
+import { ROUTES } from '@/constants/routes';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
