@@ -9,6 +9,7 @@ import { isRetryable } from '@/domain/errors/uploadFailures';
 
 import { isFinished, useUploads, type Upload } from '../uploadsContext/uploadsContext';
 import { describeUploadState } from '../uploadTexts/uploadTexts';
+import styles from './UploadDock.module.css';
 import { useDockSpace } from './useDockSpace';
 
 const PERCENT = 100;
@@ -39,8 +40,8 @@ export default function UploadDock(): ReactElement | null {
 
 	return (
 		<section ref={dockRef} className="upload-dock" aria-label={t('uploads.heading')}>
-			<div className="upload-dock-header">
-				<h2 className="upload-dock-title">{summarize(uploads, t)}</h2>
+			<div className={styles.uploadDockHeader}>
+				<h2 className={styles.uploadDockTitle}>{summarize(uploads, t)}</h2>
 				<IconButton
 					label={t('uploads.listToggle')}
 					icon={isExpanded ? ChevronDown : ChevronUp}
@@ -53,14 +54,14 @@ export default function UploadDock(): ReactElement | null {
 			<div className="upload-dock-progress" aria-hidden="true">
 				<span style={{ width: `${(finishedCount / uploads.length) * PERCENT}%` }} />
 			</div>
-			<ul id={listId} className="upload-list" hidden={!isExpanded}>
+			<ul id={listId} className={styles.uploadList} hidden={!isExpanded}>
 				{uploads.map((upload) => (
-					<li key={upload.id} className="upload-row">
+					<li key={upload.id} className={styles.uploadRow}>
 						<NodeIcon kind="file" name={upload.name} />
-						<div className="upload-body">
-							<p className="upload-name">{upload.name}</p>
-							<p className="upload-destination">{t('uploads.destination', { folder: upload.destination.folderName })}</p>
-							<div className="upload-state">
+						<div className={styles.uploadBody}>
+							<p className={styles.uploadName}>{upload.name}</p>
+							<p className={styles.uploadDestination}>{t('uploads.destination', { folder: upload.destination.folderName })}</p>
+							<div className={styles.uploadState}>
 								{upload.state.status === 'sending' && (
 									<progress value={upload.state.progress} max={1} aria-label={t('uploads.progressLabel', { name: upload.name })} />
 								)}
@@ -127,7 +128,7 @@ function RowControls({ upload, onCancel, onRetry }: RowControlsProps): ReactElem
 		return (
 			<button
 				type="button"
-				className="upload-control"
+				className={styles.uploadControl}
 				aria-label={t('uploads.cancelLabel', { name: upload.name })}
 				onClick={() => onCancel(upload.id)}
 			>
@@ -138,7 +139,12 @@ function RowControls({ upload, onCancel, onRetry }: RowControlsProps): ReactElem
 
 	if (canRetry) {
 		return (
-			<button type="button" className="upload-control" aria-label={t('uploads.retryLabel', { name: upload.name })} onClick={() => onRetry(upload.id)}>
+			<button
+				type="button"
+				className={styles.uploadControl}
+				aria-label={t('uploads.retryLabel', { name: upload.name })}
+				onClick={() => onRetry(upload.id)}
+			>
 				{t('uploads.retry')}
 			</button>
 		);

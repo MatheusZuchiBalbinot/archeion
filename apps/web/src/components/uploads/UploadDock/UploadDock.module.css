@@ -11,7 +11,7 @@
 	font-weight: var(--weight-semibold);
 }
 
-.upload-dock-progress {
+:global(.upload-dock-progress) {
 	height: 2px;
 	background: var(--border);
 }
@@ -61,11 +61,11 @@
 	font-size: var(--text-xs);
 }
 
-.upload-state .error-text {
+.upload-state :global(.error-text) {
 	font-weight: var(--weight-medium);
 }
 
-.upload-choices .button {
+:global(.upload-choices) :global(.button) {
 	min-height: 2rem;
 	font-size: var(--text-xs);
 }
