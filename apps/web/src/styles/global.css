@@ -51,8 +51,6 @@
 @import '../pages/uploadLink/UploadLinkPage/UploadLinkPage.css';
 @import '../pages/uploadLink/LinkUploader/LinkUploader.css';
 @import '../pages/error/AppErrorPage/AppErrorPage.css';
-@import '../pages/album/AlbumGallery/AlbumGallery.css';
-@import '../pages/album/AlbumPasswordForm/AlbumPasswordForm.css';
 @import './grid.css';
 @import '../components/nodes/LocationLink/LocationLink.css';
 @import '../pages/folder/QuickAccess/QuickAccess.css';

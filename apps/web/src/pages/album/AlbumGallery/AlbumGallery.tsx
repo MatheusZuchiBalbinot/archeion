@@ -8,7 +8,10 @@ import { useArrowKeys } from '@/components/preview/useArrowKeys/useArrowKeys';
 import Dialog from '@/components/ui/Dialog/Dialog';
 import IconButton from '@/components/ui/IconButton/IconButton';
 import { isSafeLink } from '@/domain/preview/safeLink';
+import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
+
+import styles from './AlbumGallery.module.css';
 
 type AlbumGalleryProps = {
 	readonly album: AlbumAccess;
@@ -36,25 +39,25 @@ export default function AlbumGallery({ album }: AlbumGalleryProps): ReactElement
 	const cover = photos.find((photo) => photo.id === album.coverId) ?? null;
 
 	return (
-		<div className="album">
+		<div className={styles.album}>
 			{/* The cover opens the album; the same photo is in the grid below, to open large. */}
-			{cover !== null && <img className="album-cover" src={cover.url} alt="" decoding="async" />}
-			<header className="album-header">
+			{cover !== null && <img className={styles.albumCover} src={cover.url} alt="" decoding="async" />}
+			<header className={styles.albumHeader}>
 				<p className="page-eyebrow">{t('albums.public.eyebrow')}</p>
 				<h1 tabIndex={-1} className="page-title">
 					{album.name}
 				</h1>
-				{album.description !== null && <p className="album-description">{album.description}</p>}
+				{album.description !== null && <p className={styles.albumDescription}>{album.description}</p>}
 				<p className="page-desc">{t('albums.public.count', { count: files.length })}</p>
 			</header>
 			{files.length === 0 && <p className="muted">{t('albums.public.empty')}</p>}
 			{photos.length > 0 && (
-				<ul className="album-grid" aria-label={t('albums.public.photos')}>
+				<ul className={styles.albumGrid} aria-label={t('albums.public.photos')}>
 					{photos.map((photo, index) => (
 						<li key={photo.id}>
 							<button
 								type="button"
-								className="album-tile"
+								className={styles.albumTile}
 								aria-label={t('albums.public.view', { name: photo.name })}
 								onClick={() => setViewing(index)}
 							>
@@ -65,12 +68,12 @@ export default function AlbumGallery({ album }: AlbumGalleryProps): ReactElement
 				</ul>
 			)}
 			{others.length > 0 && (
-				<ul className="card album-files" aria-label={t('albums.public.files')}>
+				<ul className={cx('card', styles.albumFiles)} aria-label={t('albums.public.files')}>
 					{others.map((file) => (
 						<li key={file.id}>
 							<FileText size={ICON_SIZE} aria-hidden="true" />
-							<span className="album-file-name">{file.name}</span>
-							<span className="album-file-size">{formatBytes(file.sizeBytes, locale)}</span>
+							<span className={styles.albumFileName}>{file.name}</span>
+							<span className={styles.albumFileSize}>{formatBytes(file.sizeBytes, locale)}</span>
 							<a className="button button-secondary" href={file.url} aria-label={t('albums.public.download', { name: file.name })}>
 								<Download size={ICON_SIZE} aria-hidden="true" />
 								{t('shares.public.download')}
@@ -106,7 +109,7 @@ function PhotoViewer({ photos, index, onIndexChange, onClose }: PhotoViewerProps
 
 	return (
 		<Dialog title={photo.name} size="wide" onClose={onClose}>
-			<div className="viewer-controls album-viewer-controls">
+			<div className={cx('viewer-controls', styles.albumViewerControls)}>
 				<IconButton label={t('viewer.previous')} icon={ChevronLeft} isDisabled={!hasPrevious} onClick={() => goTo(index - 1)} />
 				<p className="viewer-position">{t('viewer.position', { current: index + 1, total: photos.length })}</p>
 				<IconButton label={t('viewer.next')} icon={ChevronRight} isDisabled={!hasNext} onClick={() => goTo(index + 1)} />
@@ -116,7 +119,7 @@ function PhotoViewer({ photos, index, onIndexChange, onClose }: PhotoViewerProps
 				</a>
 				<IconButton label={t('viewer.close')} icon={X} onClick={onClose} />
 			</div>
-			<div className="album-viewer-stage">
+			<div className={styles.albumViewerStage}>
 				<img src={photo.url} alt={photo.name} />
 			</div>
 		</Dialog>

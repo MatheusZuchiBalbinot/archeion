@@ -1,6 +1,8 @@
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import styles from './AlbumPasswordForm.module.css';
+
 type AlbumPasswordFormProps = {
 	readonly isWrong: boolean;
 	readonly onSubmit: (password: string) => void;
@@ -23,7 +25,7 @@ export default function AlbumPasswordForm({ isWrong, onSubmit }: AlbumPasswordFo
 	}
 
 	return (
-		<form className="album-password" onSubmit={handleSubmit}>
+		<form className={styles.albumPassword} onSubmit={handleSubmit}>
 			<div className="field">
 				<label htmlFor={fieldId}>{t('shares.public.passwordLabel')}</label>
 				<input
