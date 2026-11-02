@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import Dialog from '@/components/ui/Dialog/Dialog';
 
 import { useShortcutsSettings } from '../shortcutsContext/shortcutsContext';
+import styles from './ShortcutsDialog.module.css';
 
 type ShortcutsDialogProps = {
 	readonly onClose: () => void;
@@ -34,11 +35,11 @@ export default function ShortcutsDialog({ onClose }: ShortcutsDialogProps): Reac
 
 	return (
 		<Dialog title={t('shortcuts.title')} onClose={onClose}>
-			<div className="shortcuts-toggle">
+			<div className={styles.shortcutsToggle}>
 				<input id={toggleId} type="checkbox" role="switch" aria-checked={isEnabled} checked={isEnabled} onChange={handleToggle} />
 				<label htmlFor={toggleId}>{t('shortcuts.enable')}</label>
 			</div>
-			<dl className="shortcuts-list" data-disabled={isEnabled ? undefined : ''}>
+			<dl className={styles.shortcutsList} data-disabled={isEnabled ? undefined : ''}>
 				{SHORTCUTS.map((shortcut) => (
 					<div key={shortcut.key}>
 						<dt>
@@ -49,7 +50,7 @@ export default function ShortcutsDialog({ onClose }: ShortcutsDialogProps): Reac
 				))}
 			</dl>
 			<h3>{t('shortcuts.listTitle')}</h3>
-			<dl className="shortcuts-list">
+			<dl className={styles.shortcutsList}>
 				{LIST_KEYS.map((action) => (
 					<div key={action}>
 						<dt>
