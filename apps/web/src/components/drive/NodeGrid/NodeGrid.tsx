@@ -23,6 +23,7 @@ import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
 import GroupCount from '../GroupCount/GroupCount';
 import { groupTitleOf } from '../groupTitle/groupTitle';
+import styles from './NodeGrid.module.css';
 
 type NodeGridProps = {
 	readonly groups: ReadonlyArray<ItemGroup<DriveItem>>;
@@ -79,7 +80,7 @@ export default function NodeGrid({ groups, actions, selection }: NodeGridProps):
 	}
 
 	return (
-		<div className="node-grid">
+		<div className={styles.nodeGrid}>
 			{groups.map((group) => (
 				<GroupSection key={group.key} title={groupTitleOf(group.label, t) ?? ''} items={group.items} actions={actions} selection={selection} />
 			))}
@@ -106,7 +107,7 @@ function KindSections({ items, actions, selection }: KindSectionsProps): ReactEl
 	const files = items.filter((item) => item.node.kind === 'file');
 
 	return (
-		<div className="node-grid">
+		<div className={styles.nodeGrid}>
 			{folders.length > 0 && (
 				<GridSection title={t('folders.sections.folders')} kind="folder" items={folders} actions={actions} selection={selection} />
 			)}
@@ -127,7 +128,7 @@ function GroupSection({ title, items, actions, selection }: GroupSectionProps): 
 				{title}
 				<GroupCount count={items.length} />
 			</h2>
-			<div className="grid-group">
+			<div className={styles.gridGroup}>
 				{folders.length > 0 && <TileList kind="folder" items={folders} actions={actions} selection={selection} />}
 				{files.length > 0 && <TileList kind="file" items={files} actions={actions} selection={selection} />}
 			</div>
@@ -189,7 +190,7 @@ function Tile({ item, actions, selection, now }: TileProps): ReactElement {
 				{node.kind === 'folder' && <NodeIcon kind="folder" name={node.name} size={FOLDER_ICON_SIZE} color={node.color} />}
 				<div className="tile-text">
 					<ItemName item={item} actions={actions} />
-					<span className="tile-meta">{item.location === null ? details : <LocationLink location={item.location} />}</span>
+					<span className={styles.tileMeta}>{item.location === null ? details : <LocationLink location={item.location} />}</span>
 				</div>
 				<Menu
 					label={t('folders.actionsLabel', { name: node.name })}

@@ -6,6 +6,8 @@ import type { SortField } from '@archeion/shared';
 
 import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
 
+import styles from './SortableHeader.module.css';
+
 // A table that sorts: the order on screen and what to do when a header is picked.
 export type TableSorting = {
 	readonly order: ChildrenOrder;
@@ -45,7 +47,13 @@ export default function SortableHeader({ field, label, sorting, className }: Sor
 
 	return (
 		<th scope="col" className={className} aria-sort={isSorted ? ariaSortOf(sorting.order) : undefined}>
-			<button type="button" className="sort-button" data-sorted={isSorted ? '' : undefined} data-tooltip={hint} onClick={() => sorting.onSort(field)}>
+			<button
+				type="button"
+				className={styles.sortButton}
+				data-sorted={isSorted ? '' : undefined}
+				data-tooltip={hint}
+				onClick={() => sorting.onSort(field)}
+			>
 				{label}
 				<SortArrow isSorted={isSorted} order={sorting.order} />
 			</button>

@@ -21,7 +21,7 @@
 	gap: var(--space-0-5);
 }
 
-.row-quick {
+:global(.row-quick) {
 	display: inline-flex;
 	gap: var(--space-0-5);
 	opacity: 0;
@@ -31,53 +31,53 @@
 		transform var(--duration-base) var(--ease-out);
 }
 
-tr:hover .row-quick,
-tr:focus-within .row-quick {
+tr:hover :global(.row-quick),
+tr:focus-within :global(.row-quick) {
 	opacity: 1;
 	transform: none;
 }
 
 /* A favorite keeps its star in view; the badge next to the name would only repeat it. */
-.row-quick[data-starred] {
+:global(.row-quick)[data-starred] {
 	opacity: 1;
 	transform: none;
 }
 
 /* Starring pops the star, so the click is felt where the eye already is. */
-.row-quick .button-icon[aria-pressed='true'] svg {
+:global(.row-quick) :global(.button-icon)[aria-pressed='true'] svg {
 	animation: star-pop var(--duration-slow) var(--ease-spring);
 }
 
-.row-quick[data-starred] .button-icon:not([aria-pressed='true']) {
+:global(.row-quick)[data-starred] :global(.button-icon):not([aria-pressed='true']) {
 	opacity: 0;
 }
 
-tr:hover .row-quick[data-starred] .button-icon,
-tr:focus-within .row-quick[data-starred] .button-icon {
+tr:hover :global(.row-quick)[data-starred] :global(.button-icon),
+tr:focus-within :global(.row-quick)[data-starred] :global(.button-icon) {
 	opacity: 1;
 }
 
 /* The star of a favorite: filled, in amber. */
-.row-quick .button-icon[aria-pressed='true'] {
+:global(.row-quick) :global(.button-icon)[aria-pressed='true'] {
 	background: transparent;
 	color: var(--warning);
 }
 
-.row-quick .button-icon[aria-pressed='true'] svg {
+:global(.row-quick) :global(.button-icon)[aria-pressed='true'] svg {
 	fill: currentColor;
 }
 
 @media (hover: none) {
 	/* Without a pointer that hovers, the quick actions are always there. */
-	.row-quick,
-	.row-quick[data-starred] .button-icon:not([aria-pressed='true']) {
+	:global(.row-quick),
+	:global(.row-quick)[data-starred] :global(.button-icon):not([aria-pressed='true']) {
 		opacity: 1;
 	}
 }
 
 @media (max-width: 40rem) {
 	/* Narrow: no room for quick actions; the star goes back next to the name. */
-	.row-quick {
+	:global(.row-quick) {
 		display: none;
 	}
 }

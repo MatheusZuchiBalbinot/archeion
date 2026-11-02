@@ -17,6 +17,7 @@ import NodeGrid from '../NodeGrid/NodeGrid';
 import NodeTable from '../NodeTable/NodeTable';
 import type { TableSorting } from '../SortableHeader/SortableHeader';
 import VirtualNodeTable from '../VirtualNodeTable/VirtualNodeTable';
+import styles from './DriveItems.module.css';
 import { useListKeyboard, type ListKeyboardInput } from './useListKeyboard';
 
 export type DriveItemsListing =
@@ -110,7 +111,7 @@ function ItemsView({ caption, groups, actions, extraColumns, sorting, selection,
 	useSpotlightReveal({ containerRef, listedIds: items.map((item) => item.node.id), revealRef });
 
 	return (
-		<div ref={containerRef} className="items-view">
+		<div ref={containerRef} className={styles.itemsView}>
 			{layout === 'grid' ? (
 				<NodeGrid groups={groups} actions={actions} selection={selection} />
 			) : (

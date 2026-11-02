@@ -26,6 +26,7 @@ import GroupCount from '../GroupCount/GroupCount';
 import { groupTitleOf } from '../groupTitle/groupTitle';
 import { columnCountOf, HEADER_ROWS, useRowFormat, type RowFormat } from '../nodeTableLayout/nodeTableLayout';
 import SortableHeader, { type TableSorting } from '../SortableHeader/SortableHeader';
+import styles from './NodeTable.module.css';
 
 export type NodeRowProps = {
 	readonly item: DriveItem;
@@ -230,7 +231,7 @@ function ActionsCell({ node, actions }: ActionsCellProps): ReactElement {
 
 	return (
 		<td className="column-actions">
-			<div className="row-actions">
+			<div className={styles.rowActions}>
 				<span className="row-quick" data-starred={node.isStarred ? '' : undefined}>
 					{node.kind === 'file' && (
 						<IconButton label={t('shares.shareLabel', { name: node.name })} icon={Link2} onClick={() => actions.onShare(node)} />
@@ -262,11 +263,11 @@ function SharedUntil({ until, format }: SharedUntilProps): ReactElement {
 	const isSoon = isExpiringSoon(date, format.now);
 
 	return (
-		<span className="shared-until" data-soon={isSoon ? '' : undefined}>
+		<span className={styles.sharedUntil} data-soon={isSoon ? '' : undefined}>
 			<time dateTime={until} title={format.fullDateFormat.format(date)}>
 				{format.shortDateFormat.format(date)}
 			</time>
-			{isSoon && <span className="shared-until-soon">{t('sharedView.expiresSoon')}</span>}
+			{isSoon && <span className={styles.sharedUntilSoon}>{t('sharedView.expiresSoon')}</span>}
 		</span>
 	);
 }

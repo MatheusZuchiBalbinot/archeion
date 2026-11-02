@@ -9,24 +9,24 @@
 	gap: var(--space-3);
 }
 
-.tile-text .node-link,
-.tile-text .node-button {
+:global(.tile-text) :global(.node-link),
+:global(.tile-text) :global(.node-button) {
 	font-weight: var(--weight-semibold);
 }
 
-.tile-text {
+:global(.tile-text) {
 	display: grid;
 	flex: 1;
 	min-width: 0;
 }
 
-.tile-text .node-link {
+:global(.tile-text) :global(.node-link) {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.tile-text .item-name {
+:global(.tile-text) :global(.item-name) {
 	flex-wrap: nowrap;
 }
 
@@ -38,7 +38,7 @@
 	white-space: nowrap;
 }
 
-.tile-select {
+:global(.tile-select) {
 	position: absolute;
 	top: 0.625rem;
 	left: 0.625rem;
@@ -48,7 +48,7 @@
 }
 
 @media (hover: none) {
-	.tile-select {
+	:global(.tile-select) {
 		opacity: 1;
 	}
 }
