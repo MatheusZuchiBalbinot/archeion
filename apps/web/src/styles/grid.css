@@ -1,37 +1,9 @@
-/* Item names, with a star for favorites and a link for shared files */
-
-.item-name {
-	display: inline-flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-1) var(--space-1-5);
-	min-width: 0;
-}
-
-.item-badge {
-	display: inline-flex;
-}
-
 .item-badge[data-badge='star'] {
 	color: var(--warning);
 }
 
-.item-badge[data-badge='star'] svg {
-	fill: currentColor;
-}
-
 .item-badge[data-badge='shared'] {
 	color: var(--primary);
-}
-
-.location-link {
-	color: var(--muted);
-	text-decoration: none;
-}
-
-.location-link:hover {
-	color: var(--fg);
-	text-decoration: underline;
 }
 
 .node-table .column-location {
@@ -46,7 +18,6 @@
 }
 
 /* View toggle: list or grid */
-
 /* Two segments in a small panel, the picked one lit in cyan, as the mock draws them. */
 .view-toggle {
 	display: inline-flex;
@@ -74,23 +45,11 @@
 	color: var(--primary);
 }
 
-/* Grid view and quick access */
-
-.node-grid {
-	display: grid;
-	gap: var(--space-6);
-}
-
 .grid-heading {
 	margin-bottom: var(--space-3);
 	color: var(--fg);
 	font-size: var(--text-md);
 	font-weight: var(--weight-semibold);
-}
-
-.grid-group {
-	display: grid;
-	gap: var(--space-3);
 }
 
 .quick-access {
@@ -211,93 +170,19 @@
 	grid-area: menu;
 }
 
-.tile-text .node-link,
-.tile-text .node-button {
-	font-weight: var(--weight-semibold);
-}
-
-.tile-text {
-	display: grid;
-	flex: 1;
-	min-width: 0;
-}
-
-.tile-text .node-link {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.tile-text .item-name {
-	flex-wrap: nowrap;
-}
-
-.tile-meta {
-	overflow: hidden;
-	color: var(--faint);
-	font-size: var(--text-xs);
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-/* Narrow screens: quick access becomes a strip that scrolls sideways, out to the screen's edges, so
-   the next card cut by the edge says there is more. Cards wide enough for a name, one per swipe. */
 @media (max-width: 40rem) {
-	/* With the kind, to win over the file grid's own columns below. */
-	.quick-access .tile-list[data-kind='file'] {
-		grid-template-columns: none;
-		grid-auto-columns: 72%;
-		grid-auto-flow: column;
-		/* Out over the page's side padding on a narrow screen (shell.css). */
-		margin-inline: calc(-1 * var(--space-4));
-		padding: var(--space-1) var(--space-4) var(--space-2);
-		overflow-x: auto;
-		scroll-padding-inline: var(--space-4);
-		scroll-snap-type: x mandatory;
-		scrollbar-width: none;
-	}
-
-	.quick-access .tile-list > .tile {
-		scroll-snap-align: start;
-	}
-
 	.tile-list[data-kind='file'] {
 		grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
 	}
-
 	.tile-preview {
 		height: 5rem;
 	}
-
 	.tile-preview .node-icon {
 		width: 3rem;
 		height: 3rem;
 	}
 }
 
-/* A quick access card while the files are fetched: the card's shape with grey in place of words. */
-.tile-skeleton {
-	pointer-events: none;
-}
-
 .tile-skeleton .tile-preview {
 	background: var(--surface-2);
-}
-
-.tile-skeleton .tile-body {
-	display: grid;
-	gap: var(--space-2);
-	/* The height of a real card's name and size lines with their padding (64.5px). */
-	min-height: 4.03125rem;
-	align-content: center;
-}
-
-.tile-skeleton .loading-bar {
-	flex: none;
-	width: 70%;
-}
-
-.tile-skeleton .loading-bar-short {
-	width: 40%;
-	margin-left: 0;
 }

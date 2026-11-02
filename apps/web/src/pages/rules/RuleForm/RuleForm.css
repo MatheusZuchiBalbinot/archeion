@@ -1,0 +1,17 @@
+/* The grid's gap spaces the fields; the stacked-form margin would push the second and third down. */
+.rule-form > .field + .field {
+	margin-top: 0;
+}
+
+.rule-destination {
+	justify-content: flex-start;
+	width: 100%;
+	min-height: 2.5rem;
+	overflow: hidden;
+	white-space: nowrap;
+}
+
+.rule-submit {
+	grid-column: 1 / -1;
+	justify-self: end;
+}

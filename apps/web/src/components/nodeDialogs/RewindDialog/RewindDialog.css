@@ -1,0 +1,8 @@
+.rewind-plan {
+	display: grid;
+	gap: var(--space-3);
+}
+
+.rewind-plan-title {
+	font-weight: var(--weight-semibold);
+}

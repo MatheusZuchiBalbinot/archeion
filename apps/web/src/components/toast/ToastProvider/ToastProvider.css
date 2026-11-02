@@ -1,0 +1,57 @@
+/* Each toast sits in a row that folds to nothing as it leaves, so the ones below slide up into its
+   place instead of jumping. */
+.toast-item {
+	display: grid;
+	grid-template-rows: 1fr;
+	padding-top: var(--space-2-5);
+	transition:
+		grid-template-rows var(--duration-slow) var(--ease-out),
+		padding var(--duration-slow) var(--ease-out);
+}
+
+.toast-item > * {
+	min-height: 0;
+}
+
+.toast-item[data-leaving] {
+	grid-template-rows: 0fr;
+	padding-top: 0;
+}
+
+.toast-item[data-leaving] .toast {
+	animation: toast-out var(--duration-base) var(--ease-in) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	/* Without the motion the hairline would only be empty from the start. */
+	.toast-timer {
+		display: none;
+	}
+}
+
+.toast-error {
+	--toast-color: var(--danger);
+}
+
+.toast > svg {
+	margin-top: var(--space-0-5);
+	color: var(--toast-color);
+}
+
+.toast p {
+	flex: 1;
+	align-self: center;
+	overflow-wrap: anywhere;
+}
+
+.toast .button-icon {
+	width: 1.75rem;
+	min-height: 1.75rem;
+}
+
+@keyframes toast-out {
+	to {
+		opacity: 0;
+		transform: translateX(-1rem) scale(0.97);
+	}
+}

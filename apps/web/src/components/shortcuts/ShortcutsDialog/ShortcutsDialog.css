@@ -1,0 +1,28 @@
+/* Keyboard shortcuts */
+.shortcuts-toggle {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2-5);
+	margin-bottom: var(--space-4);
+}
+
+.shortcuts-list {
+	display: grid;
+	gap: var(--space-2);
+	margin: 0;
+}
+
+.shortcuts-list > div {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+}
+
+.shortcuts-list dd {
+	margin: 0;
+	color: var(--muted);
+}
+
+.shortcuts-list[data-disabled] {
+	opacity: var(--opacity-dimmed);
+}

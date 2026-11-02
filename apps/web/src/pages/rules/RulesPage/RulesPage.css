@@ -1,0 +1,17 @@
+/* Rules: the form for a new one, then the list in the order they apply. */
+.rules-page {
+	display: grid;
+	gap: var(--space-8);
+}
+
+.rules-section {
+	display: grid;
+	gap: var(--space-1-5);
+}
+
+.rule-list {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}

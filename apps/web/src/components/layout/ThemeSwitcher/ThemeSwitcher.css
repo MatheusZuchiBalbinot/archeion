@@ -1,0 +1,26 @@
+.theme-switch[data-choice='light'] .theme-switch-thumb {
+	transform: translateX(100%);
+}
+
+.theme-switch[data-choice='dark'] .theme-switch-thumb {
+	transform: translateX(200%);
+}
+
+.theme-switch-option:hover {
+	color: var(--fg);
+}
+
+.theme-switch-option:has(:checked) {
+	color: var(--primary);
+}
+
+.theme-switch-option:has(:focus-visible) {
+	outline: var(--focus-outline);
+	outline-offset: 1px;
+}
+
+/* The tooltip follows the keyboard too: focus is on the hidden radio inside. */
+.theme-switch-option:has(:focus-visible)::after {
+	opacity: 1;
+	visibility: visible;
+}

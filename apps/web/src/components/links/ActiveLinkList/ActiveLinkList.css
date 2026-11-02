@@ -1,0 +1,24 @@
+.share-link-text {
+	display: grid;
+	gap: var(--space-0-5);
+	min-width: 0;
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
+.share-link-status {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1) var(--space-2-5);
+	color: var(--faint);
+	font-size: var(--text-xs);
+}
+
+.share-link-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	color: var(--primary);
+	font-weight: var(--weight-semibold);
+}

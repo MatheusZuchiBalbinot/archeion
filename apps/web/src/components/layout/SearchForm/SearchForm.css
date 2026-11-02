@@ -1,0 +1,117 @@
+/* Search across the whole drive, in the sidebar under the brand: a slim filled field, as tall as a
+   link. The magnifier and the "Search" label, both at full text contrast, are what identify it
+   (WCAG 1.4.11), so its edge can stay as quiet as the sidebar's other lines until it takes focus. */
+.search-form {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: var(--space-2);
+	min-width: 0;
+	min-height: 2.25rem;
+	/* The magnifier on the left line: the inset, less the field's own border. */
+	padding: 0 var(--space-1-5) 0 calc(var(--sidebar-inset) - 1px);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--surface-2);
+	color: var(--muted);
+	cursor: text;
+	transition:
+		border-color var(--duration-fast) var(--ease-out),
+		background-color var(--duration-fast) var(--ease-out);
+}
+
+.search-form:hover:not(:focus-within) {
+	border-color: var(--border-strong);
+	background: var(--surface-hover);
+}
+
+.search-form:focus-within {
+	border-color: var(--primary);
+	background: var(--surface);
+	box-shadow: var(--ring-glow);
+}
+
+.search-label {
+	display: flex;
+	align-items: center;
+	font-size: var(--text-sm);
+	white-space: nowrap;
+	cursor: text;
+}
+
+/* The word slides away while typing (or once there is text), leaving the magnifier and giving the
+   field its room; it is still the input's label for screen readers, only folded to no width. */
+.search-label-text {
+	display: inline-block;
+	max-width: 6rem;
+	margin-left: var(--space-2);
+	overflow: hidden;
+	transition:
+		max-width var(--duration-base) var(--ease-out),
+		margin var(--duration-base) var(--ease-out),
+		opacity var(--duration-fast) var(--ease-out);
+}
+
+.search-form:focus-within .search-label-text,
+.search-form[data-filled] .search-label-text {
+	max-width: 0;
+	margin-left: 0;
+	opacity: 0;
+}
+
+.search-form:focus-within .search-label {
+	color: var(--primary);
+}
+
+/* The reminder of the "/" key is no use once the field has focus. */
+.search-form:focus-within .search-key {
+	display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.search-label-text {
+		transition: none;
+	}
+}
+
+.search-form input {
+	flex: 1;
+	min-width: 0;
+	height: 2.125rem;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--fg);
+	font-size: var(--text-sm);
+}
+
+/* The form's edge shows focus for the whole field. */
+.search-form input:focus-visible {
+	outline: none;
+}
+
+/* The browser's own clear button, drawn in its colors, clashes with the dark field. */
+.search-form input::-webkit-search-cancel-button {
+	appearance: none;
+}
+
+.search-key {
+	display: inline-grid;
+	place-items: center;
+	min-width: 1.25rem;
+	height: 1.25rem;
+	padding: 0 var(--space-1);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-sm);
+	color: var(--faint);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	line-height: var(--leading-none);
+}
+
+@media (pointer: coarse) {
+	/* A touch screen usually has no keys to press: the shortcut reminders would only take room. */
+	.search-key {
+		display: none;
+	}
+}

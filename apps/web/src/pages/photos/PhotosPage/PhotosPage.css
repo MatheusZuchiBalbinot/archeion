@@ -1,0 +1,5 @@
+/* Photos: square tiles month by month, the image filling each one. */
+.photo-months {
+	display: grid;
+	gap: var(--space-8);
+}

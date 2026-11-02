@@ -1,5 +1,4 @@
 /* Details panel: beside the list on wide screens, over it on narrow ones */
-
 .page-body {
 	--details-width: 20rem;
 	--details-gap: 1.25rem;
@@ -10,39 +9,6 @@
 	grid-template-columns: minmax(0, 1fr) var(--details-width);
 	align-items: start;
 	gap: var(--details-gap);
-}
-
-.details-panel {
-	position: sticky;
-	top: 5rem;
-	display: grid;
-	/* Each part as tall as it is, and the panel scrolls: auto rows would shrink to fit its height,
-	   down to nothing for the preview (it clips, so its minimum is zero), letting the text below
-	   ride over the picture. */
-	grid-auto-rows: max-content;
-	align-content: start;
-	gap: var(--space-3-5);
-	max-height: calc(100svh - 6rem);
-	padding: var(--space-4);
-	overflow-y: auto;
-	border: 1px solid var(--border-bright);
-	border-radius: var(--radius-lg);
-	background: linear-gradient(160deg, var(--surface), var(--surface-dim));
-	box-shadow: var(--inset-highlight);
-	animation: enter-rise var(--duration-base) var(--ease-out);
-}
-
-.details-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-2);
-}
-
-.details-title {
-	color: var(--muted);
-	font-size: var(--text-sm);
-	font-weight: var(--weight-semibold);
 }
 
 .details-preview {
@@ -63,30 +29,6 @@
 	border-radius: var(--radius-xl);
 }
 
-/* Several selected: a smaller picture than one file's, so the summary comes up first. */
-.details-preview-selection {
-	--category-color: var(--primary);
-
-	aspect-ratio: 3 / 1;
-	color: var(--primary);
-}
-
-.details-selection-list {
-	display: grid;
-	gap: var(--space-1-5);
-	margin: 0;
-	padding: 0;
-	font-size: var(--text-sm);
-	list-style: none;
-}
-
-.details-selection-list li {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-	min-width: 0;
-}
-
 .details-summary {
 	color: var(--fg);
 	font-size: var(--text-sm);
@@ -94,73 +36,9 @@
 	white-space: pre-line;
 }
 
-.details-notes {
-	display: grid;
-	gap: var(--space-2);
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.details-note {
-	display: grid;
-	gap: var(--space-0-5);
-	padding: var(--space-2) var(--space-2-5);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-md);
-	background: var(--surface-2);
-}
-
-.details-note-foot {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	color: var(--muted);
-	font-size: var(--text-xs);
-}
-
-/* The same field look as a dialog's, in the panel's narrower column. */
-.details-note-form {
-	display: grid;
-	gap: var(--space-2);
-}
-
-.details-note-form textarea {
-	width: 100%;
-	min-height: 3.5rem;
-	padding: var(--space-2) var(--space-3);
-	border: 1px solid var(--border-control);
-	border-radius: var(--radius-md);
-	background: var(--surface-2);
-	color: var(--fg);
-	font: inherit;
-	font-size: var(--text-sm);
-	resize: vertical;
-}
-
-.details-note-form textarea:focus-visible {
-	outline: none;
-	border-color: var(--primary);
-	box-shadow: var(--ring-glow);
-}
-
-.details-note-form .button {
-	justify-self: start;
-}
-
 .details-summary-button {
 	justify-self: start;
 	gap: var(--space-1-5);
-}
-
-.details-selection-toggle {
-	justify-self: start;
-}
-
-.details-selection-list span {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .details-name {
@@ -179,17 +57,6 @@
 
 .details-hint {
 	margin-top: 0;
-}
-
-.details-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-1);
-}
-
-.details-actions .button-secondary {
-	margin-right: auto;
 }
 
 .details-list {
@@ -211,30 +78,6 @@
 	overflow-wrap: anywhere;
 }
 
-/* Inside a section that already has its line on top. */
-.details-list-plain {
-	padding-top: 0;
-	border-top: 0;
-}
-
-.details-mono {
-	font-family: var(--font-mono);
-	font-size: var(--text-xs);
-}
-
-/* The first lines read from a file, as a quote under its facts. */
-.details-excerpt {
-	margin: 0;
-	padding: var(--space-2) var(--space-3);
-	border-left: 2px solid var(--border-strong);
-	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-	background: var(--surface-2);
-	color: var(--muted);
-	font-size: var(--text-sm);
-	line-height: var(--leading-normal);
-	overflow-wrap: anywhere;
-}
-
 .details-sharing {
 	display: grid;
 	gap: var(--space-2);
@@ -248,31 +91,9 @@
 	font-weight: var(--weight-medium);
 }
 
-.details-links {
-	display: grid;
-	gap: var(--space-1);
-	margin: 0;
-	padding: 0;
-	font-size: var(--text-sm);
-	list-style: none;
-}
-
 @media (max-width: 64rem) {
 	.page-body[data-details] {
 		display: block;
-	}
-
-	/* No room beside the list: the panel slides over it from the right edge. */
-	.details-panel {
-		position: fixed;
-		top: 0;
-		right: 0;
-		bottom: 0;
-		z-index: var(--z-overlay);
-		width: min(22rem, 100vw);
-		max-height: none;
-		border-radius: 0;
-		box-shadow: var(--shadow-modal);
 	}
 }
 
@@ -284,75 +105,4 @@
 /* The quick link and star make room too: both are in the row's menu and in the panel itself. */
 .page-body[data-details] .row-quick {
 	display: none;
-}
-
-.activity-list {
-	display: grid;
-	gap: var(--space-2);
-	margin: 0;
-	padding: 0;
-	font-size: var(--text-sm);
-	list-style: none;
-}
-
-/* A timeline: each event's icon on the line, its words, and when under them. */
-.activity-list li {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr);
-	column-gap: var(--space-2-5);
-	row-gap: var(--space-0-5);
-}
-
-.activity-list li > svg {
-	grid-row: span 2;
-	box-sizing: content-box;
-	padding: var(--space-1);
-	border-radius: var(--radius-full);
-	background: var(--surface-2);
-	color: var(--muted);
-}
-
-/* Someone opening the file, or a link changing, stands out from the owner's own edits. */
-.activity-list li:is([data-kind='link_opened'], [data-kind='received'], [data-kind='shared']) > svg {
-	background: var(--primary-soft);
-	color: var(--primary-on-soft);
-}
-
-.activity-list time {
-	color: var(--faint);
-	font-size: var(--text-xs);
-}
-
-/* Earlier versions of a file: the date and size, with the three actions at the end of the line. */
-.version-list {
-	display: grid;
-	gap: var(--space-1);
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.version-row {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-2);
-}
-
-.version-text {
-	display: grid;
-	min-width: 0;
-	font-size: var(--text-sm);
-}
-
-.version-size {
-	color: var(--faint);
-	font-family: var(--font-mono);
-	font-size: var(--text-xs);
-}
-
-.version-actions {
-	display: flex;
-	flex: none;
-	gap: var(--space-0-5);
 }

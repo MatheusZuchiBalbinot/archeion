@@ -1,0 +1,113 @@
+/* A proposal: what it does, why, the items, and what happened to it. */
+.proposal-card {
+	display: grid;
+	gap: var(--space-2);
+	max-width: 36rem;
+	padding: var(--space-3-5) var(--space-4);
+	border: 1px solid var(--primary-line);
+	border-radius: var(--radius-lg);
+	background: linear-gradient(180deg, var(--primary-wash), var(--surface));
+	animation: assistant-in var(--duration-slow) var(--ease-spring);
+	transition:
+		border-color var(--duration-base) var(--ease-out),
+		opacity var(--duration-base) var(--ease-out);
+}
+
+.proposal-card[data-status='done'] {
+	border-color: var(--success-line);
+}
+
+.proposal-card[data-status='failed'] {
+	border-color: var(--danger-line);
+}
+
+.proposal-card[data-status='dismissed'] {
+	border-color: var(--border);
+	background: var(--surface);
+	opacity: var(--opacity-dimmed);
+}
+
+.proposal-head {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2-5);
+}
+
+.proposal-icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: var(--radius-md);
+	background: var(--primary-soft);
+	color: var(--primary-on-soft);
+}
+
+.proposal-icon[data-kind='trash'] {
+	background: var(--danger-soft);
+	color: var(--danger);
+}
+
+.proposal-title {
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+	overflow-wrap: anywhere;
+}
+
+.proposal-reason {
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
+.proposal-items {
+	display: grid;
+	gap: var(--space-1);
+	max-height: 10rem;
+	margin: 0;
+	padding: var(--space-2) var(--space-2-5);
+	overflow-y: auto;
+	border: 1px solid var(--border-soft);
+	border-radius: var(--radius-md);
+	background: var(--bg);
+	font-size: var(--text-xs);
+	list-style: none;
+}
+
+.proposal-items li {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-width: 0;
+}
+
+.proposal-items span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.proposal-foot {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+	margin-top: var(--space-1);
+}
+
+.proposal-state {
+	display: flex;
+	align-items: center;
+	gap: var(--space-1-5);
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
+.proposal-done {
+	color: var(--success);
+	animation: assistant-in var(--duration-slow) var(--ease-spring);
+}
+
+.proposal-failed {
+	color: var(--danger);
+}

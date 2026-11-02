@@ -1,0 +1,20 @@
+.state-icon {
+	display: grid;
+	place-items: center;
+	width: 3rem;
+	height: 3rem;
+	margin-bottom: var(--space-1);
+	border-radius: var(--radius-full);
+	background: var(--surface-2);
+	color: var(--muted);
+}
+
+.state-title {
+	font-size: var(--text-lg);
+	font-weight: var(--weight-semibold);
+}
+
+.state-text {
+	max-width: 32rem;
+	color: var(--muted);
+}

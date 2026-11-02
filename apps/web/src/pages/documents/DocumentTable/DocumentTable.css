@@ -1,0 +1,16 @@
+/* Documents: the amounts lined up by their digits. */
+.documents-table .column-amount {
+	text-align: end;
+}
+
+.documents-counterparty {
+	max-width: 14rem;
+	overflow: hidden;
+	color: var(--muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.documents-table-card {
+	overflow-x: auto;
+}

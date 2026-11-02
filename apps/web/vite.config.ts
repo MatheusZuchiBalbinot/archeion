@@ -22,6 +22,6 @@ export default defineConfig({
 		testTimeout: TEST_TIMEOUT_MS,
 		// The app's stylesheets, read as text by the test that guards their tokens; left out, Vitest
 		// would hand them over empty.
-		css: { include: [/styles\/[^/]+\.css/] },
+		css: { include: [/\.css/] },
 	},
 });

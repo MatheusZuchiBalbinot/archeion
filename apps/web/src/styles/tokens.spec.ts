@@ -4,7 +4,7 @@ import { BREAKPOINTS } from '@/theme/breakpoints';
 
 // Every sheet as text, by its path. Vitest hands a stylesheet over empty unless its config lets it
 // process that file (`test.css` in vite.config.ts): the check below makes sure it did.
-const SHEETS: Readonly<Record<string, string>> = import.meta.glob('./*.css', { query: '?raw', import: 'default', eager: true });
+const SHEETS: Readonly<Record<string, string>> = import.meta.glob('../**/*.css', { query: '?raw', import: 'default', eager: true });
 // The tokens are defined here; every other sheet uses them.
 const TOKENS_FILE = './base.css';
 const RAW_Z_INDEX = /z-index:\s*-?\d/;

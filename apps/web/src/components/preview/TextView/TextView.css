@@ -1,0 +1,42 @@
+/* Plain text as a page on the stage: a readable width, centered, numbered lines in a gutter. */
+.preview-page {
+	align-self: start;
+	justify-self: center;
+	width: min(100%, 52rem);
+	margin: var(--space-6) auto;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	box-shadow: var(--shadow-control);
+}
+
+.preview-text {
+	margin: 0;
+	padding: var(--space-4) var(--space-5) var(--space-4) 0;
+	color: var(--fg);
+	font-family: var(--font-mono);
+	font-size: var(--text-sm);
+	line-height: var(--leading-relaxed);
+}
+
+.preview-text-line {
+	display: grid;
+	grid-template-columns: 3.5rem minmax(0, 1fr);
+}
+
+.preview-line-number {
+	padding-right: var(--space-4);
+	color: var(--faint);
+	text-align: right;
+	user-select: none;
+}
+
+.preview-line-text {
+	min-height: 1lh;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+
+.preview-text-line:hover .preview-line-number {
+	color: var(--muted);
+}

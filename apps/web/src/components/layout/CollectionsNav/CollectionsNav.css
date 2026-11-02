@@ -1,0 +1,19 @@
+/* "Show all" under the first collections: quiet, as wide as a link, in line with their labels. */
+.nav-more {
+	width: 100%;
+	min-height: 2rem;
+	/* In line with the links' labels: past their 16px icon and their gap. */
+	padding: 0 var(--sidebar-inset) 0 calc(var(--sidebar-inset) + var(--space-4) + var(--space-2-5));
+	border: 0;
+	border-radius: var(--radius-md);
+	background: none;
+	color: var(--muted);
+	font-size: var(--text-xs);
+	text-align: left;
+	cursor: pointer;
+}
+
+.nav-more:hover {
+	background: var(--hover-wash);
+	color: var(--fg);
+}

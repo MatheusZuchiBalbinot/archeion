@@ -1,0 +1,88 @@
+.upload-dock-header {
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-4);
+}
+
+.upload-dock-title {
+	flex: 1;
+	font-size: var(--text-md);
+	font-weight: var(--weight-semibold);
+}
+
+.upload-dock-progress {
+	height: 2px;
+	background: var(--border);
+}
+
+.upload-list {
+	display: grid;
+	align-content: start;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.upload-row {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: var(--space-3);
+	padding: var(--space-2-5) var(--space-4);
+	border-top: 1px solid var(--border);
+}
+
+.upload-body {
+	display: grid;
+	gap: var(--space-0-5);
+	min-width: 0;
+}
+
+.upload-name {
+	overflow: hidden;
+	font-weight: var(--weight-medium);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.upload-destination {
+	color: var(--faint);
+	font-size: var(--text-xs);
+}
+
+.upload-state {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1) var(--space-3);
+	color: var(--muted);
+	font-size: var(--text-xs);
+}
+
+.upload-state .error-text {
+	font-weight: var(--weight-medium);
+}
+
+.upload-choices .button {
+	min-height: 2rem;
+	font-size: var(--text-xs);
+}
+
+.upload-control {
+	justify-self: start;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--primary);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-medium);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+}
+
+.upload-control:hover {
+	color: var(--primary-hover);
+}

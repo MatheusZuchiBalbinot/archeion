@@ -1,0 +1,61 @@
+.main-nav {
+	margin-top: var(--space-5);
+	padding: 0 var(--sidebar-gutter) var(--space-3);
+}
+
+.main-nav ul {
+	display: grid;
+	gap: var(--space-0-5);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A grid item is as wide as its content unless told otherwise: without this, a long folder name in
+   the tree (which does not wrap) widens its row past the sidebar instead of ending in "…". */
+.main-nav li {
+	min-width: 0;
+}
+
+/* Folded with nothing to show: no empty gap under the label. */
+.main-nav ul:empty {
+	display: none;
+}
+
+.main-nav a {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: var(--space-2-5);
+	min-width: 0;
+	min-height: 2.25rem;
+	padding: 0 var(--sidebar-inset);
+	border-radius: var(--radius-md);
+	color: var(--muted);
+	font-size: var(--text-sm);
+	text-decoration: none;
+	transition:
+		background-color var(--duration-base) var(--ease-out),
+		color var(--duration-base) var(--ease-out);
+}
+
+.main-nav a > svg {
+	flex: none;
+}
+
+.main-nav a[aria-current] svg {
+	color: var(--primary);
+}
+
+/* The compact list (`data-density` on <html>) tightens the sidebar's links too: one preference for
+   how much air the drive has. Still well above the 24px a target needs. */
+[data-density='compact'] .main-nav a {
+	min-height: 1.875rem;
+}
+
+/* The trash apart from the views that lead back to the files. */
+.nav-apart {
+	margin-top: var(--space-2) !important;
+	padding-top: var(--space-2) !important;
+	border-top: 1px solid var(--border-soft);
+}

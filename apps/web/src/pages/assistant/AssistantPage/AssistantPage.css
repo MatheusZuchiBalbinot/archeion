@@ -1,0 +1,90 @@
+/* Nothing said yet: what it can do, and a few things to ask. */
+.assistant-welcome {
+	display: grid;
+	justify-items: center;
+	gap: var(--space-2);
+	padding: var(--space-10) var(--space-6);
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius-xl);
+	text-align: center;
+}
+
+.assistant-welcome-icon {
+	display: grid;
+	place-items: center;
+	width: 3rem;
+	height: 3rem;
+	margin-bottom: var(--space-2);
+	border-radius: var(--radius-lg);
+	background: var(--gradient-brand);
+	color: var(--primary-fg);
+	box-shadow: 0 8px 24px var(--primary-glow);
+}
+
+.assistant-welcome-title {
+	font-size: var(--text-lg);
+	font-weight: var(--weight-semibold);
+}
+
+.assistant-welcome-text {
+	max-width: 34rem;
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
+.assistant-suggestions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--space-2);
+	margin: var(--space-3) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.assistant-suggestion {
+	min-height: 2rem;
+	padding: var(--space-1) var(--space-3);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-full);
+	background: var(--surface);
+	color: var(--muted);
+	font-size: var(--text-sm);
+	cursor: pointer;
+	transition:
+		border-color var(--duration-base) var(--ease-out),
+		background-color var(--duration-base) var(--ease-out),
+		color var(--duration-base) var(--ease-out),
+		transform var(--duration-slow) var(--ease-spring);
+}
+
+.assistant-suggestion:hover {
+	border-color: var(--border-control);
+	background: var(--item-hover);
+	color: var(--fg);
+	transform: translateY(-1px);
+}
+
+.assistant-suggestion:active {
+	transform: scale(0.97);
+}
+
+.assistant-error {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2-5);
+	padding: var(--space-2-5) var(--space-3-5);
+	border: 1px solid var(--danger-line);
+	border-radius: var(--radius-md);
+	background: var(--danger-wash);
+	font-size: var(--text-sm);
+}
+
+.assistant-error > svg {
+	color: var(--danger);
+}
+
+.assistant-error p {
+	flex: 1;
+}

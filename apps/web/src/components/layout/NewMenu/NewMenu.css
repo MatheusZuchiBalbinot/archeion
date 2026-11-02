@@ -1,0 +1,35 @@
+.new-menu {
+	flex: none;
+}
+
+/* "New" as a plus beside the search, drawn like the field: the same fill, edge and height, so the
+   two read as one bar. Its menu opens below, from its right edge. */
+.new-menu .menu {
+	display: flex;
+}
+
+.new-menu .button.new-trigger {
+	width: 2.25rem;
+	min-height: 2.25rem;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--surface-2);
+	color: var(--muted);
+	transition:
+		border-color var(--duration-base) var(--ease-out),
+		background-color var(--duration-base) var(--ease-out),
+		color var(--duration-base) var(--ease-out);
+}
+
+.new-menu .button.new-trigger:hover {
+	border-color: var(--border-strong);
+	background: var(--surface-hover);
+	color: var(--fg);
+}
+
+.new-menu .button.new-trigger[aria-expanded='true'] {
+	border-color: var(--primary);
+	background: var(--surface);
+	color: var(--primary);
+}

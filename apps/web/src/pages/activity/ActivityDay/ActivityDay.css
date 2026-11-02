@@ -1,0 +1,81 @@
+.activity-day {
+	display: grid;
+	gap: var(--space-2);
+}
+
+.activity-day-title {
+	color: var(--muted);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+}
+
+.activity-day-title::first-letter {
+	text-transform: uppercase;
+}
+
+.activity-lines {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.activity-line {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: var(--space-3);
+	padding: var(--space-2-5) var(--space-4);
+}
+
+.activity-line + .activity-line {
+	border-top: 1px solid var(--border);
+}
+
+.activity-line-text {
+	display: grid;
+	gap: var(--space-0-5);
+	min-width: 0;
+}
+
+.activity-line-what {
+	display: flex;
+	align-items: center;
+	gap: var(--space-1-5);
+	min-width: 0;
+	color: var(--muted);
+	font-size: var(--text-xs);
+}
+
+.activity-line-words {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.activity-line-what > svg {
+	flex: none;
+}
+
+/* Someone else's doing (through a link) in the brand color, the owner's own in the text's. */
+.activity-line-what:is([data-kind='link_opened'], [data-kind='received']) > svg {
+	color: var(--primary);
+}
+
+@media (max-width: 40rem) {
+	/* Narrow: the event's words wrap under the name rather than ending in "…" before the folder. */
+	.activity-line-what {
+		align-items: flex-start;
+	}
+	.activity-line-words {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}
+
+.activity-line time {
+	color: var(--faint);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}

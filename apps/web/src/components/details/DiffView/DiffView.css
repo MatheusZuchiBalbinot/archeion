@@ -1,0 +1,26 @@
+.diff-number {
+	width: 1%;
+	color: var(--faint);
+	text-align: right;
+	white-space: nowrap;
+	user-select: none;
+}
+
+.diff-sign {
+	width: 1%;
+	text-align: center;
+	user-select: none;
+}
+
+.diff-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.diff-skipped td {
+	padding: var(--space-1) var(--space-2-5);
+	border-block: 1px solid var(--border-soft);
+	background: var(--surface);
+	color: var(--muted);
+	text-align: center;
+}

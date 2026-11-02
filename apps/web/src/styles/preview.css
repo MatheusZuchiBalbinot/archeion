@@ -1,6 +1,5 @@
 /* File preview: the file in a stage that keeps its size from one file to the next, so going through
    them with the arrows never moves the controls. */
-
 .preview-meta {
 	grid-column: 1;
 	padding: 0 0 var(--space-3) var(--space-4);
@@ -22,13 +21,6 @@
 .preview-toolbar [data-tooltip]::after {
 	top: calc(100% + 0.375rem);
 	bottom: auto;
-}
-
-.preview-toolbar-divider {
-	width: 1px;
-	height: 1.25rem;
-	margin: 0 var(--space-1-5);
-	background: var(--border);
 }
 
 .preview-stage {
@@ -65,41 +57,6 @@
 	min-height: 0;
 }
 
-.pdf-toolbar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-2) var(--space-4);
-	padding: var(--space-2) var(--space-4);
-	border-bottom: 1px solid var(--border);
-	background: var(--surface);
-}
-
-.pdf-page-status,
-.pdf-zoom-value,
-.pdf-search-count {
-	color: var(--muted);
-	font-size: var(--text-xs);
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-}
-
-.pdf-zoom-value {
-	min-width: 3rem;
-	text-align: center;
-}
-
-.pdf-zoom,
-.pdf-search {
-	display: flex;
-	align-items: center;
-	gap: var(--space-1);
-}
-
-.pdf-search {
-	margin-left: auto;
-}
-
 .pdf-search .filter-field {
 	flex-basis: 14rem;
 	min-width: 10rem;
@@ -117,11 +74,6 @@
 	overflow: auto;
 }
 
-.pdf-container:focus-visible {
-	outline: var(--focus-outline);
-	outline-offset: calc(-1 * var(--focus-width));
-}
-
 /* pdf.js draws each page with a border image for its shadow; a plain shadow suits the stage. */
 .pdf-container .pdfViewer .page {
 	margin: var(--space-4) auto;
@@ -133,64 +85,6 @@
 .docx-host {
 	display: block;
 	min-height: 100%;
-}
-
-/* Plain text as a page on the stage: a readable width, centered, numbered lines in a gutter. */
-.preview-page {
-	align-self: start;
-	justify-self: center;
-	width: min(100%, 52rem);
-	margin: var(--space-6) auto;
-	border: 1px solid var(--border);
-	border-radius: var(--radius-lg);
-	background: var(--surface);
-	box-shadow: var(--shadow-control);
-}
-
-.preview-text {
-	margin: 0;
-	padding: var(--space-4) var(--space-5) var(--space-4) 0;
-	color: var(--fg);
-	font-family: var(--font-mono);
-	font-size: var(--text-sm);
-	line-height: var(--leading-relaxed);
-}
-
-.preview-text-line {
-	display: grid;
-	grid-template-columns: 3.5rem minmax(0, 1fr);
-}
-
-.preview-line-number {
-	padding-right: var(--space-4);
-	color: var(--faint);
-	text-align: right;
-	user-select: none;
-}
-
-.preview-line-text {
-	min-height: 1lh;
-	overflow-wrap: anywhere;
-	white-space: pre-wrap;
-}
-
-.preview-text-line:hover .preview-line-number {
-	color: var(--muted);
-}
-
-/* Markdown set as a readable page: a measure of about 72 characters at the size of prose. */
-.preview-markdown {
-	max-width: 46rem;
-	margin: 0 auto;
-	padding: var(--space-7) var(--space-8) var(--space-10);
-	color: var(--fg);
-	font-size: var(--text-lg);
-	line-height: var(--leading-relaxed);
-	overflow-wrap: anywhere;
-}
-
-.preview-markdown > * + * {
-	margin-top: var(--space-3-5);
 }
 
 .preview-markdown h3,
@@ -208,53 +102,9 @@
 	letter-spacing: var(--tracking-display);
 }
 
-.preview-markdown h4 {
-	font-size: var(--text-xl);
-}
-
-.preview-markdown h5 {
-	font-size: var(--text-lg);
-}
-
-.preview-markdown h6 {
-	color: var(--muted);
-	font-size: var(--text-md);
-}
-
-.preview-markdown > :first-child {
-	margin-top: 0;
-}
-
 .preview-markdown ul,
 .preview-markdown ol {
 	padding-left: var(--space-5);
-}
-
-.preview-markdown li + li {
-	margin-top: var(--space-1);
-}
-
-.preview-markdown blockquote {
-	margin: 0;
-	padding: var(--space-1) 0 var(--space-1) var(--space-4);
-	border-left: 3px solid var(--primary);
-	color: var(--muted);
-}
-
-.preview-markdown code {
-	padding: 1px var(--space-1);
-	border-radius: var(--radius-sm);
-	background: var(--surface-2);
-	font-family: var(--font-mono);
-	font-size: var(--text-code);
-}
-
-.preview-markdown pre {
-	padding: var(--space-3-5) var(--space-4);
-	overflow-x: auto;
-	border: 1px solid var(--border-soft);
-	border-radius: var(--radius-md);
-	background: var(--surface);
 }
 
 .preview-markdown pre code {
@@ -262,25 +112,9 @@
 	background: none;
 }
 
-.preview-markdown hr {
-	border: 0;
-	border-top: 1px solid var(--border);
-}
-
 .preview-markdown a {
 	color: var(--primary);
 	text-underline-offset: 3px;
-}
-
-/* A CSV as a sheet: the header stays in view, numbers line up, every cell keeps to one line. */
-/* GitHub's Markdown extras: tables, task lists, strikethrough, and images shown as their text. */
-.preview-markdown-table {
-	overflow-x: auto;
-}
-
-.preview-markdown-table table {
-	border-collapse: collapse;
-	font-size: var(--text-sm);
 }
 
 .preview-markdown-table th,
@@ -290,71 +124,12 @@
 	text-align: left;
 }
 
-.preview-markdown-table th {
-	background: var(--surface-2);
-	font-weight: var(--weight-semibold);
-}
-
-.preview-markdown del {
-	color: var(--muted);
-}
-
-.preview-markdown li.task-list-item {
-	list-style: none;
-}
-
-.preview-markdown li.task-list-item input {
-	margin: 0 var(--space-2) 0 calc(-1 * var(--space-6));
-	vertical-align: middle;
-}
-
-.preview-markdown-image {
-	padding: 0 var(--space-1);
-	border: 1px dashed var(--border-strong);
-	border-radius: var(--radius-sm);
-	color: var(--muted);
-	font-size: var(--text-sm);
-}
-
 /* A workbook: one tab per sheet above the sheet view. */
 .preview-workbook {
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr);
 	min-height: 0;
 	max-height: 100%;
-}
-
-.preview-sheet-tabs {
-	display: flex;
-	gap: var(--space-1);
-	padding: var(--space-3) var(--space-5) 0;
-	overflow-x: auto;
-	border-bottom: 1px solid var(--border);
-}
-
-.preview-sheet-tabs [role='tab'] {
-	padding: var(--space-1-5) var(--space-3-5);
-	border: 1px solid transparent;
-	border-bottom: 0;
-	border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-	background: transparent;
-	color: var(--muted);
-	font-size: var(--text-sm);
-	white-space: nowrap;
-	cursor: pointer;
-}
-
-.preview-sheet-tabs [role='tab']:hover {
-	color: var(--fg);
-	background: var(--surface-hover);
-}
-
-.preview-sheet-tabs [role='tab'][aria-selected='true'] {
-	border-color: var(--border);
-	background: var(--surface);
-	color: var(--fg);
-	font-weight: var(--weight-semibold);
-	box-shadow: inset 0 2px 0 var(--primary);
 }
 
 /* A CSV as a sheet on the stage: its size above, the table in a card that scrolls on its own. */
@@ -368,33 +143,12 @@
 	padding: var(--space-4) var(--space-5) var(--space-5);
 }
 
-.preview-sheet-summary {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-1) var(--space-4);
-	color: var(--muted);
-	font-size: var(--text-xs);
-}
-
-.preview-sheet-summary span {
-	color: var(--faint);
-}
-
 .preview-sheet-scroll {
 	min-height: 0;
 	overflow: auto;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-lg);
 	background: var(--surface);
-}
-
-.preview-table {
-	width: max-content;
-	min-width: 100%;
-	border-collapse: separate;
-	border-spacing: 0;
-	font-size: var(--text-sm);
-	font-variant-numeric: tabular-nums;
 }
 
 .preview-table th,
@@ -436,132 +190,10 @@
 	text-align: right;
 }
 
-/* The row's number: a narrow gutter, fainter than the data. */
-.preview-table .preview-row-number {
-	width: 1%;
-	padding-inline: var(--space-3);
-	border-right: 1px solid var(--border-soft);
-	color: var(--faint);
-	font-size: var(--text-xs);
-	font-weight: var(--weight-regular);
-	text-align: right;
-}
-
 .preview-note {
 	padding: var(--space-3) var(--space-3-5);
 	color: var(--faint);
 	font-size: var(--text-xs);
-}
-
-/* No preview, too large, or could not open: the file's card and the way to download it. */
-.preview-empty {
-	display: grid;
-	justify-items: center;
-	gap: var(--space-4);
-	max-width: 24rem;
-	padding: var(--space-8);
-	text-align: center;
-}
-
-.preview-empty .node-icon {
-	width: 4.5rem;
-	height: 4.5rem;
-	border-radius: var(--radius-xl);
-}
-
-.preview-empty-icon {
-	color: var(--faint);
-}
-
-.preview-empty-title {
-	color: var(--muted);
-}
-
-/* Editor: a bar of actions over the text, and the Markdown preview beside it when asked for. */
-.text-editor {
-	display: grid;
-	grid-column: 1 / -1;
-	grid-template-rows: auto minmax(0, 1fr);
-	min-height: 0;
-	border-top: 1px solid var(--border);
-}
-
-.text-editor-bar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--space-2);
-	padding: var(--space-2-5) var(--space-4);
-	border-bottom: 1px solid var(--border-soft);
-}
-
-.text-editor-status {
-	margin-left: auto;
-	color: var(--faint);
-	font-size: var(--text-xs);
-}
-
-.text-editor-panes {
-	display: grid;
-	min-height: 0;
-}
-
-.text-editor-panes[data-split] {
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
-.text-editor-input {
-	width: 100%;
-	height: 100%;
-	padding: var(--space-5) var(--space-6);
-	border: 0;
-	background: var(--bg);
-	color: var(--fg);
-	font-family: var(--font-mono);
-	font-size: var(--text-sm);
-	line-height: var(--leading-relaxed);
-	resize: none;
-	tab-size: 4;
-}
-
-.text-editor-input:focus-visible {
-	outline: var(--focus-outline);
-	outline-offset: calc(-1 * var(--focus-width));
-}
-
-.text-editor-preview {
-	overflow-y: auto;
-	border-left: 1px solid var(--border-soft);
-	background: var(--surface);
-}
-
-@media (max-width: 48rem) {
-	.text-editor-panes[data-split] {
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-	}
-
-	.text-editor-preview {
-		border-top: 1px solid var(--border-soft);
-		border-left: 0;
-	}
-}
-
-/* Diff: line numbers, a sign, the line; removed lines in red, added in green, the signs saying it too. */
-.diff-counts {
-	display: flex;
-	gap: var(--space-4);
-	padding: var(--space-3) var(--space-4);
-	font-family: var(--font-mono);
-	font-size: var(--text-xs);
-}
-
-.diff-counts [data-change='added'] {
-	color: var(--success);
-}
-
-.diff-counts [data-change='removed'] {
-	color: var(--danger);
 }
 
 .diff {
@@ -575,25 +207,6 @@
 .diff td {
 	padding: 0 var(--space-2-5);
 	vertical-align: top;
-}
-
-.diff-number {
-	width: 1%;
-	color: var(--faint);
-	text-align: right;
-	white-space: nowrap;
-	user-select: none;
-}
-
-.diff-sign {
-	width: 1%;
-	text-align: center;
-	user-select: none;
-}
-
-.diff-text {
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
 }
 
 .diff tr[data-change='added'] {
@@ -612,14 +225,6 @@
 	color: var(--danger);
 }
 
-.diff-skipped td {
-	padding: var(--space-1) var(--space-2-5);
-	border-block: 1px solid var(--border-soft);
-	background: var(--surface);
-	color: var(--muted);
-	text-align: center;
-}
-
 /* A photo that zooms and pans: the area fills the stage, the photo fits inside it, and the zoom
    buttons float in a corner. */
 .zoomable-image {
@@ -629,37 +234,11 @@
 	min-height: 0;
 }
 
-.zoomable-image .zoomable-image-area {
-	width: 100%;
-	height: 100%;
-}
-
-.zoomable-image .zoomable-image-content {
-	display: grid;
-	place-items: center;
-	width: 100%;
-	height: 100%;
-}
-
 .zoomable-image img {
 	max-width: 100%;
 	max-height: 100%;
 	object-fit: contain;
 	user-select: none;
-}
-
-/* The magnifier only over the photo itself, which a double click zooms; zoomed, the photo is
-   dragged around; the stage around it keeps the ordinary pointer. */
-.zoomable-image img {
-	cursor: zoom-in;
-}
-
-.zoomable-image[data-zoomed] img {
-	cursor: grab;
-}
-
-.zoomable-image[data-zoomed] img:active {
-	cursor: grabbing;
 }
 
 .zoomable-image-controls {

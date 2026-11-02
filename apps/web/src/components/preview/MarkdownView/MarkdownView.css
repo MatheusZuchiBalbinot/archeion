@@ -1,0 +1,100 @@
+/* Markdown set as a readable page: a measure of about 72 characters at the size of prose. */
+.preview-markdown {
+	max-width: 46rem;
+	margin: 0 auto;
+	padding: var(--space-7) var(--space-8) var(--space-10);
+	color: var(--fg);
+	font-size: var(--text-lg);
+	line-height: var(--leading-relaxed);
+	overflow-wrap: anywhere;
+}
+
+.preview-markdown > * + * {
+	margin-top: var(--space-3-5);
+}
+
+.preview-markdown h4 {
+	font-size: var(--text-xl);
+}
+
+.preview-markdown h5 {
+	font-size: var(--text-lg);
+}
+
+.preview-markdown h6 {
+	color: var(--muted);
+	font-size: var(--text-md);
+}
+
+.preview-markdown > :first-child {
+	margin-top: 0;
+}
+
+.preview-markdown li + li {
+	margin-top: var(--space-1);
+}
+
+.preview-markdown blockquote {
+	margin: 0;
+	padding: var(--space-1) 0 var(--space-1) var(--space-4);
+	border-left: 3px solid var(--primary);
+	color: var(--muted);
+}
+
+.preview-markdown code {
+	padding: 1px var(--space-1);
+	border-radius: var(--radius-sm);
+	background: var(--surface-2);
+	font-family: var(--font-mono);
+	font-size: var(--text-code);
+}
+
+.preview-markdown pre {
+	padding: var(--space-3-5) var(--space-4);
+	overflow-x: auto;
+	border: 1px solid var(--border-soft);
+	border-radius: var(--radius-md);
+	background: var(--surface);
+}
+
+.preview-markdown hr {
+	border: 0;
+	border-top: 1px solid var(--border);
+}
+
+/* A CSV as a sheet: the header stays in view, numbers line up, every cell keeps to one line. */
+/* GitHub's Markdown extras: tables, task lists, strikethrough, and images shown as their text. */
+.preview-markdown-table {
+	overflow-x: auto;
+}
+
+.preview-markdown-table table {
+	border-collapse: collapse;
+	font-size: var(--text-sm);
+}
+
+.preview-markdown-table th {
+	background: var(--surface-2);
+	font-weight: var(--weight-semibold);
+}
+
+.preview-markdown del {
+	color: var(--muted);
+}
+
+.preview-markdown li.task-list-item {
+	list-style: none;
+}
+
+.preview-markdown li.task-list-item input {
+	margin: 0 var(--space-2) 0 calc(-1 * var(--space-6));
+	vertical-align: middle;
+}
+
+.preview-markdown-image {
+	padding: 0 var(--space-1);
+	border: 1px dashed var(--border-strong);
+	border-radius: var(--radius-sm);
+	color: var(--muted);
+	font-size: var(--text-sm);
+}

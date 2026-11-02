@@ -7,8 +7,6 @@ import { aiFailureKeyOf, type AiFailureKey } from '@/domain/errors/aiFailure';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
-import '@/styles/assistant.css';
-
 import AssistantComposer from '../AssistantComposer/AssistantComposer';
 import AssistantLog from '../AssistantLog/AssistantLog';
 

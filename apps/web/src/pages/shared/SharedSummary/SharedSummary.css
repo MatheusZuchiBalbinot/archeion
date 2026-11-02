@@ -1,0 +1,58 @@
+/* The shared page's summary: two figures with their pictures, and the way to who opened the files. */
+.shared-summary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3) var(--space-6);
+	margin-bottom: var(--space-4);
+	padding: var(--space-3-5) var(--space-4);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+}
+
+.shared-figures {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3) var(--space-8);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.shared-figure {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2-5);
+}
+
+.shared-figure[data-tone='primary'] {
+	--figure-color: var(--primary);
+}
+
+.shared-figure[data-tone='warning'] {
+	--figure-color: var(--warning);
+}
+
+.shared-figure-icon {
+	display: grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: var(--radius-full);
+	background: color-mix(in oklch, var(--figure-color) var(--mix-tint), transparent);
+	color: var(--figure-color);
+}
+
+.shared-figure-value {
+	font-family: var(--font-mono);
+	font-size: var(--text-lg);
+	font-weight: var(--weight-semibold);
+	font-variant-numeric: tabular-nums;
+}
+
+.shared-figure-label {
+	color: var(--muted);
+	font-size: var(--text-sm);
+}

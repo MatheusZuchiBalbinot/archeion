@@ -1,0 +1,8 @@
+.brand-mark {
+	display: block;
+	flex: none;
+	width: 1.5rem;
+	height: 1.5rem;
+	border-radius: var(--radius-md);
+	box-shadow: 0 3px 10px var(--primary-glow);
+}

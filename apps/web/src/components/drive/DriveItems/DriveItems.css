@@ -1,0 +1,33 @@
+/* A table that cannot shrink to its column (the details panel open on a narrow window) scrolls
+   inside its card instead of running under the panel. */
+.items-view > .card {
+	overflow-x: auto;
+}
+
+/* The items fade in as they arrive; a list being replaced (new order or filter) stays, dimmed,
+   until the new one is in. */
+.items-view {
+	animation: items-in var(--duration-base) var(--ease-out);
+	transition: opacity var(--duration-base) var(--ease-out);
+}
+
+[data-stale] .items-view {
+	opacity: var(--opacity-dimmed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.items-view {
+		animation: none;
+		transition: none;
+	}
+}
+
+@keyframes items-in {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}

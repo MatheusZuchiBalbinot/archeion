@@ -1,0 +1,67 @@
+.details-panel {
+	position: sticky;
+	top: 5rem;
+	display: grid;
+	/* Each part as tall as it is, and the panel scrolls: auto rows would shrink to fit its height,
+	   down to nothing for the preview (it clips, so its minimum is zero), letting the text below
+	   ride over the picture. */
+	grid-auto-rows: max-content;
+	align-content: start;
+	gap: var(--space-3-5);
+	max-height: calc(100svh - 6rem);
+	padding: var(--space-4);
+	overflow-y: auto;
+	border: 1px solid var(--border-bright);
+	border-radius: var(--radius-lg);
+	background: linear-gradient(160deg, var(--surface), var(--surface-dim));
+	box-shadow: var(--inset-highlight);
+	animation: enter-rise var(--duration-base) var(--ease-out);
+}
+
+.details-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2);
+}
+
+.details-title {
+	color: var(--muted);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+}
+
+.details-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1);
+}
+
+.details-actions .button-secondary {
+	margin-right: auto;
+}
+
+.details-links {
+	display: grid;
+	gap: var(--space-1);
+	margin: 0;
+	padding: 0;
+	font-size: var(--text-sm);
+	list-style: none;
+}
+
+@media (max-width: 64rem) {
+	/* No room beside the list: the panel slides over it from the right edge. */
+	.details-panel {
+		position: fixed;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		z-index: var(--z-overlay);
+		width: min(22rem, 100vw);
+		max-height: none;
+		border-radius: 0;
+		box-shadow: var(--shadow-modal);
+	}
+}

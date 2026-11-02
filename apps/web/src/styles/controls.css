@@ -1,5 +1,4 @@
 /* Buttons. `.button` alone is the main action; one per place. */
-
 .button {
 	display: inline-flex;
 	align-items: center;
@@ -138,14 +137,8 @@
 	animation: spin var(--duration-spin) linear infinite;
 }
 
-@keyframes spin {
-	to {
-		transform: rotate(360deg);
-	}
-}
-
-/* Slower, but still turning: a spinner that stops reads as frozen. */
 @media (prefers-reduced-motion: reduce) {
+	/* Slower, but still turning: a spinner that stops reads as frozen. */
 	.spin {
 		animation-duration: calc(var(--duration-spin) * 3) !important;
 		animation-iteration-count: infinite !important;
@@ -177,7 +170,6 @@
 }
 
 /* Tooltips: what an icon-only button does, on hover and on keyboard focus. */
-
 [data-tooltip] {
 	position: relative;
 }
@@ -238,7 +230,6 @@
 		width: var(--control-height);
 		padding: 0;
 	}
-
 	.button-collapsible .button-text {
 		position: absolute;
 		width: 1px;
@@ -248,14 +239,12 @@
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
-
 	.button-collapsible[data-tooltip]::after {
 		display: block;
 	}
 }
 
 /* Forms */
-
 .field {
 	display: grid;
 	gap: var(--space-2);
@@ -446,42 +435,43 @@ input[type='checkbox'][role='switch']:checked::before {
 	transform: translateX(1rem);
 }
 
-/* A finger needs a bigger box than a pointer: 24px drawn, the tick grown with it. */
 @media (pointer: coarse) {
+	/* A finger needs a bigger box than a pointer: 24px drawn, the tick grown with it. */
 	input[type='checkbox']:not([role='switch']) {
 		width: 1.5rem;
 		height: 1.5rem;
 	}
-
 	input[type='checkbox']:not([role='switch'])::before {
 		scale: 1.3;
 	}
 }
 
-/* High contrast (Windows) repaints every colour with the system's and drops fills, which would take
-   the tick, the switch's knob and a checked box's fill with it: these keep the system's own colours. */
 @media (forced-colors: active) {
+	/* High contrast (Windows) repaints every colour with the system's and drops fills, which would take
+	the tick, the switch's knob and a checked box's fill with it: these keep the system's own colours. */
 	input[type='checkbox'] {
 		forced-color-adjust: none;
 		border-color: ButtonText;
 		background: ButtonFace;
 	}
-
 	input[type='checkbox']:checked,
 	input[type='checkbox']:indeterminate {
 		border-color: Highlight;
 		background: Highlight;
 	}
-
 	input[type='checkbox']::before {
 		border-color: HighlightText;
 	}
-
 	input[type='checkbox'][role='switch']::before {
 		background: ButtonText;
 	}
-
 	input[type='checkbox'][role='switch']:checked::before {
 		background: HighlightText;
+	}
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
 	}
 }

@@ -1,0 +1,6 @@
+.notice {
+	padding: var(--space-3);
+	border: 1px solid var(--warning-line);
+	border-radius: var(--radius-md);
+	background: var(--warning-wash);
+}

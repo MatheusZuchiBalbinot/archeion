@@ -1,0 +1,36 @@
+.activity-list {
+	display: grid;
+	gap: var(--space-2);
+	margin: 0;
+	padding: 0;
+	font-size: var(--text-sm);
+	list-style: none;
+}
+
+/* A timeline: each event's icon on the line, its words, and when under them. */
+.activity-list li {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: var(--space-2-5);
+	row-gap: var(--space-0-5);
+}
+
+.activity-list li > svg {
+	grid-row: span 2;
+	box-sizing: content-box;
+	padding: var(--space-1);
+	border-radius: var(--radius-full);
+	background: var(--surface-2);
+	color: var(--muted);
+}
+
+/* Someone opening the file, or a link changing, stands out from the owner's own edits. */
+.activity-list li:is([data-kind='link_opened'], [data-kind='received'], [data-kind='shared']) > svg {
+	background: var(--primary-soft);
+	color: var(--primary-on-soft);
+}
+
+.activity-list time {
+	color: var(--faint);
+	font-size: var(--text-xs);
+}

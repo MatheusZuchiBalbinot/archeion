@@ -1,6 +1,5 @@
 /* Shell: a sidebar beside the page. Signed out, and on narrow screens, the sidebar becomes a bar
    above it. */
-
 .shell {
 	/* Two lines down each side of the sidebar: the gutter, where every box starts and ends (the
 	   search, "+", the links' highlight, the storage card, the account), and the inset within it,
@@ -16,84 +15,6 @@
 	background: radial-gradient(circle at 74% -10%, var(--shell-glow), transparent 28%), var(--bg);
 }
 
-/* Held to the window's left edge (fixed, not sticky: sticky lets go wherever its grid row ends
-   before the page does). Signed in, only its views scroll, between the search and the foot
-   (`.sidebar-nav`). */
-.app-sidebar {
-	position: fixed;
-	top: 0;
-	bottom: 0;
-	left: 0;
-	/* Above the page, so what pops out of it (its edge's tooltip, a link's) is not drawn under the
-	   page's cards; below the floating bars, the toasts and the menus. */
-	z-index: var(--z-bar);
-	display: flex;
-	flex-direction: column;
-	width: var(--sidebar-width);
-	padding-top: var(--space-5);
-	overflow-y: auto;
-	border-right: 1px solid var(--border);
-	background: var(--chrome);
-	scrollbar-width: thin;
-}
-
-/* The edge between the sidebar and the page: a strip wider than it looks, so it is easy to catch,
-   that shows a line in the brand color over the border while pointed at, held or focused. Only beside the page:
-   the drawer of a narrow screen keeps its own width. */
-/* With the sidebar in the selector: the tooltip's own `position: relative` comes later in the cascade. */
-.app-sidebar .sidebar-resizer {
-	position: fixed;
-	top: 0;
-	bottom: 0;
-	/* Mostly over the page: the sidebar's own scrollbar runs along its right edge. */
-	left: calc(var(--sidebar-width) - 0.125rem);
-	z-index: var(--z-raised);
-	width: 0.5rem;
-	cursor: col-resize;
-	touch-action: none;
-}
-
-.sidebar-resizer::before {
-	content: '';
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	left: 0;
-	width: 2px;
-	background: transparent;
-	transition: background-color var(--duration-fast) var(--ease-out);
-}
-
-.sidebar-resizer:hover::before,
-.sidebar-resizer:active::before,
-.sidebar-resizer:focus-visible::before {
-	background: var(--primary);
-}
-
-/* Its tooltip beside the edge, halfway down, over the page: the strip is as tall as the window. */
-.sidebar-resizer[data-tooltip]::after {
-	top: 50%;
-	right: auto;
-	bottom: auto;
-	left: calc(100% + 0.375rem);
-	transform: translate(-3px, -50%) scale(0.96);
-	transform-origin: left center;
-}
-
-.sidebar-resizer[data-tooltip]:is(:hover, :focus-visible):not([data-tooltip-dismissed])::after {
-	transform: translateY(-50%);
-}
-
-/* Out of the way while the edge is held. */
-.sidebar-resizer[data-tooltip]:active::after {
-	visibility: hidden;
-}
-
-/* The line is the focus ring here: a ring around a strip as tall as the window says little. */
-.sidebar-resizer:focus-visible {
-	outline: none;
-}
-
 .brand {
 	display: flex;
 	align-items: center;
@@ -104,28 +25,11 @@
 	text-decoration: none;
 }
 
-.brand-mark {
-	display: block;
-	flex: none;
-	width: 1.5rem;
-	height: 1.5rem;
-	border-radius: var(--radius-md);
-	box-shadow: 0 3px 10px var(--primary-glow);
-}
-
 .brand-name {
 	font-size: var(--text-md);
 	font-weight: var(--weight-bold);
 	letter-spacing: var(--tracking-tight);
 	line-height: var(--leading-tight);
-}
-
-/* The room between the top (search, New) and the foot (the account): the only part of the sidebar
-   that scrolls, so the top and the foot are always in reach. A shadow shows at an edge only while
-   something is hidden past it: the chrome-colored covers scroll with the content and hide the
-   shadows when the list reaches that end. */
-.sidebar-nav {
-	flex: 1 0 auto;
 }
 
 .shell[data-layout='app'] .app-sidebar {
@@ -145,108 +49,6 @@
 	scrollbar-width: thin;
 }
 
-.main-nav {
-	margin-top: var(--space-5);
-	padding: 0 var(--sidebar-gutter) var(--space-3);
-}
-
-.main-nav ul {
-	display: grid;
-	gap: var(--space-0-5);
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-/* A grid item is as wide as its content unless told otherwise: without this, a long folder name in
-   the tree (which does not wrap) widens its row past the sidebar instead of ending in "…". */
-.main-nav li {
-	min-width: 0;
-}
-
-/* Groups under a small label, as the mock names its "Biblioteca". */
-.nav-section + .nav-section {
-	margin-top: var(--space-3);
-}
-
-/* A section's label, with its action (the new collection button) at the end of the line. */
-.nav-section-head {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--space-2);
-}
-
-.nav-section-head .button-icon {
-	width: 1.5rem;
-	min-height: 1.5rem;
-	/* Its icon on the right line, under the arrow of My files. */
-	margin-right: calc(var(--sidebar-inset) - var(--space-1));
-	margin-bottom: var(--space-1);
-}
-
-/* A step left of the links' icons, between them and the edge of the lit row: the label reads as
-   the head of the list below it rather than as one more entry. */
-.nav-section-label {
-	margin: 0 var(--sidebar-inset) var(--space-1) calc(var(--sidebar-inset) - var(--space-1));
-	color: var(--faint);
-	font-size: var(--text-xs);
-	font-weight: var(--weight-bold);
-	letter-spacing: var(--tracking-caps);
-	text-transform: uppercase;
-}
-
-/* A section that folds: its label is the button, with a chevron that turns when it is folded. */
-.nav-section-toggle {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-1-5);
-	min-height: 1.5rem;
-	padding: 0;
-	border: 0;
-	background: none;
-	font-family: inherit;
-	cursor: pointer;
-}
-
-.nav-section-toggle:hover {
-	color: var(--fg);
-}
-
-.nav-section-toggle > svg {
-	transition: transform var(--duration-base) var(--ease-out);
-}
-
-.nav-section-toggle[aria-expanded='false'] > svg {
-	transform: rotate(-90deg);
-}
-
-/* Folded with nothing to show: no empty gap under the label. */
-.main-nav ul:empty {
-	display: none;
-}
-
-.main-nav a {
-	display: flex;
-	flex: 1;
-	align-items: center;
-	gap: var(--space-2-5);
-	min-width: 0;
-	min-height: 2.25rem;
-	padding: 0 var(--sidebar-inset);
-	border-radius: var(--radius-md);
-	color: var(--muted);
-	font-size: var(--text-sm);
-	text-decoration: none;
-	transition:
-		background-color var(--duration-base) var(--ease-out),
-		color var(--duration-base) var(--ease-out);
-}
-
-.main-nav a > svg {
-	flex: none;
-}
-
 .main-nav a:hover,
 .tree-row:hover {
 	background: var(--hover-wash);
@@ -263,186 +65,11 @@
 	font-weight: var(--weight-medium);
 }
 
-.tree-row > a[aria-current],
-.tree-row > a:hover {
-	background: none;
-	box-shadow: none;
-}
-
-.main-nav a[aria-current] svg {
-	color: var(--primary);
-}
-
-/* The compact list (`data-density` on <html>) tightens the sidebar's links too: one preference for
-   how much air the drive has. Still well above the 24px a target needs. */
-[data-density='compact'] .main-nav a {
-	min-height: 1.875rem;
-}
-
-[data-density='compact'] .nav-section + .nav-section {
-	margin-top: var(--space-2);
-}
-
-/* "Show all" under the first collections: quiet, as wide as a link, in line with their labels. */
-.nav-more {
-	width: 100%;
-	min-height: 2rem;
-	/* In line with the links' labels: past their 16px icon and their gap. */
-	padding: 0 var(--sidebar-inset) 0 calc(var(--sidebar-inset) + var(--space-4) + var(--space-2-5));
-	border: 0;
-	border-radius: var(--radius-md);
-	background: none;
-	color: var(--muted);
-	font-size: var(--text-xs);
-	text-align: left;
-	cursor: pointer;
-}
-
-.nav-more:hover {
-	background: var(--hover-wash);
-	color: var(--fg);
-}
-
-/* The trash apart from the views that lead back to the files. */
-.nav-apart {
-	margin-top: var(--space-2) !important;
-	padding-top: var(--space-2) !important;
-	border-top: 1px solid var(--border-soft);
-}
-
-/* Folder tree: each row is the folder's link, with its arrow at the end, both inside one highlight. */
-.tree-row {
-	display: flex;
-	align-items: center;
-	min-width: 0;
-	/* The arrow's icon on the sidebar's right line, like the bell's and "+"'s. */
-	padding-right: calc(var(--sidebar-inset) - var(--space-1));
-	border-radius: var(--radius-md);
-	transition: background-color var(--duration-base) var(--ease-out);
-}
-
-.tree-row > a {
-	padding-right: var(--space-1);
-}
-
-.tree-row .button-icon {
-	flex: none;
-	width: 1.5rem;
-	min-height: 1.5rem;
-	border: 0;
-	border-radius: var(--radius-sm);
-	background: transparent;
-	color: var(--faint);
-}
-
-.tree-row .button-icon:hover:not(:disabled) {
-	background: var(--hover-wash);
-	color: var(--fg);
-}
-
-.tree-row .button-icon svg {
-	transition: transform var(--duration-fast) var(--ease-out);
-}
-
-.tree-row .button-icon[aria-expanded='true'] svg {
-	transform: rotate(90deg);
-}
-
-.folder-tree {
-	margin-top: var(--space-0-5) !important;
-}
-
 /* Inside the sidebar's middle, which scrolls, a ring drawn outside the row would be cut at the sides. */
 .folder-tree a:focus-visible,
 .folder-tree .button-icon:focus-visible,
 .tree-more:focus-visible {
 	outline-offset: calc(-1 * var(--focus-width));
-}
-
-.folder-tree li {
-	padding-left: calc(var(--depth, 1) * var(--space-3));
-}
-
-.folder-tree a {
-	gap: var(--space-2);
-	min-height: 1.875rem;
-	font-size: var(--text-xs);
-}
-
-.tree-name {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-/* A card at the foot of the sidebar: how much is taken, the share in figures, by kind of file. */
-.storage {
-	display: grid;
-	gap: var(--space-2);
-	margin: 0 var(--sidebar-gutter) var(--sidebar-gutter);
-	/* Its words on the sidebar's lines: the inset, less the card's own border. */
-	padding: var(--space-3) calc(var(--sidebar-inset) - 1px);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-lg);
-	background: var(--surface);
-	color: inherit;
-	text-decoration: none;
-	transition:
-		border-color var(--duration-base) var(--ease-out),
-		background-color var(--duration-base) var(--ease-out);
-}
-
-/* The whole card leads to the storage page. */
-.storage:hover {
-	border-color: var(--border-strong);
-	background: var(--surface-hover);
-}
-
-/* Its tooltip over its left edge, inside the sidebar, rather than past its right one. */
-.storage[data-tooltip]::after {
-	right: auto;
-	left: 0;
-	transform-origin: bottom left;
-}
-
-.storage-head {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: var(--space-2);
-	color: var(--muted);
-	font-size: var(--text-xs);
-	font-weight: var(--weight-medium);
-}
-
-.storage-share {
-	color: var(--fg);
-	font-weight: var(--weight-semibold);
-	font-variant-numeric: tabular-nums;
-}
-
-.storage-bytes {
-	color: var(--faint);
-	font-size: var(--text-xs);
-	font-variant-numeric: tabular-nums;
-}
-
-.storage-bar {
-	display: flex;
-	gap: var(--space-0-5);
-	height: 0.3125rem;
-	overflow: hidden;
-	border-radius: var(--radius-full);
-	background: var(--border);
-}
-
-/* One segment per kind of file, in the color of its icon. A kind with a few bytes still shows a
-   sliver, so the bar never reads as empty when something is stored. */
-.storage-bar span {
-	min-width: 0.25rem;
-	height: 100%;
-	background: var(--category-color, var(--muted));
 }
 
 [data-category='image'] {
@@ -467,16 +94,6 @@
 
 [data-category='folder'] {
 	--category-color: var(--primary);
-}
-
-.storage[data-nearly-full] .storage-bytes {
-	color: var(--warning);
-}
-
-/* The account takes the whole foot, its address cut short. */
-.sidebar-foot .account-menu {
-	flex: 1;
-	min-width: 0;
 }
 
 .sidebar-foot {
@@ -531,20 +148,6 @@
 	--status-color: var(--danger);
 }
 
-@keyframes live-pulse {
-	0% {
-		box-shadow: 0 0 0 0 color-mix(in oklch, var(--status-color) var(--mix-strong), transparent);
-	}
-
-	70% {
-		box-shadow: 0 0 0 7px transparent;
-	}
-
-	100% {
-		box-shadow: 0 0 0 0 transparent;
-	}
-}
-
 .language-switcher {
 	display: flex;
 	align-items: center;
@@ -563,176 +166,6 @@
 	min-height: 2rem;
 	padding-left: var(--space-2);
 	border-radius: var(--radius-md);
-}
-
-/* Search and "New" side by side: one line at the top of the sidebar instead of two. */
-.sidebar-actions {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2);
-	margin: 0 var(--sidebar-gutter) var(--space-1);
-}
-
-.new-menu {
-	flex: none;
-}
-
-/* "New" as a plus beside the search, drawn like the field: the same fill, edge and height, so the
-   two read as one bar. Its menu opens below, from its right edge. */
-.new-menu .menu {
-	display: flex;
-}
-
-.new-menu .button.new-trigger {
-	width: 2.25rem;
-	min-height: 2.25rem;
-	padding: 0;
-	border: 1px solid var(--border);
-	border-radius: var(--radius-md);
-	background: var(--surface-2);
-	color: var(--muted);
-	transition:
-		border-color var(--duration-base) var(--ease-out),
-		background-color var(--duration-base) var(--ease-out),
-		color var(--duration-base) var(--ease-out);
-}
-
-.new-menu .button.new-trigger:hover {
-	border-color: var(--border-strong);
-	background: var(--surface-hover);
-	color: var(--fg);
-}
-
-.new-menu .button.new-trigger[aria-expanded='true'] {
-	border-color: var(--primary);
-	background: var(--surface);
-	color: var(--primary);
-}
-
-/* The second column: the sidebar is out of the grid's flow, held to the window. */
-.main-column {
-	grid-column: 2;
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
-
-/* Search across the whole drive, in the sidebar under the brand: a slim filled field, as tall as a
-   link. The magnifier and the "Search" label, both at full text contrast, are what identify it
-   (WCAG 1.4.11), so its edge can stay as quiet as the sidebar's other lines until it takes focus. */
-.search-form {
-	display: flex;
-	flex: 1;
-	align-items: center;
-	gap: var(--space-2);
-	min-width: 0;
-	min-height: 2.25rem;
-	/* The magnifier on the left line: the inset, less the field's own border. */
-	padding: 0 var(--space-1-5) 0 calc(var(--sidebar-inset) - 1px);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-md);
-	background: var(--surface-2);
-	color: var(--muted);
-	cursor: text;
-	transition:
-		border-color var(--duration-fast) var(--ease-out),
-		background-color var(--duration-fast) var(--ease-out);
-}
-
-.search-form:hover:not(:focus-within) {
-	border-color: var(--border-strong);
-	background: var(--surface-hover);
-}
-
-.search-form:focus-within {
-	border-color: var(--primary);
-	background: var(--surface);
-	box-shadow: var(--ring-glow);
-}
-
-.search-label {
-	display: flex;
-	align-items: center;
-	font-size: var(--text-sm);
-	white-space: nowrap;
-	cursor: text;
-}
-
-/* The word slides away while typing (or once there is text), leaving the magnifier and giving the
-   field its room; it is still the input's label for screen readers, only folded to no width. */
-.search-label-text {
-	display: inline-block;
-	max-width: 6rem;
-	margin-left: var(--space-2);
-	overflow: hidden;
-	transition:
-		max-width var(--duration-base) var(--ease-out),
-		margin var(--duration-base) var(--ease-out),
-		opacity var(--duration-fast) var(--ease-out);
-}
-
-.search-form:focus-within .search-label-text,
-.search-form[data-filled] .search-label-text {
-	max-width: 0;
-	margin-left: 0;
-	opacity: 0;
-}
-
-.search-form:focus-within .search-label {
-	color: var(--primary);
-}
-
-/* The reminder of the "/" key is no use once the field has focus. */
-.search-form:focus-within .search-key {
-	display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.search-label-text {
-		transition: none;
-	}
-}
-
-.search-form input {
-	flex: 1;
-	min-width: 0;
-	height: 2.125rem;
-	padding: 0;
-	border: 0;
-	background: transparent;
-	color: var(--fg);
-	font-size: var(--text-sm);
-}
-
-/* The form's edge shows focus for the whole field. */
-.search-form input:focus-visible {
-	outline: none;
-}
-
-/* The browser's own clear button, drawn in its colors, clashes with the dark field. */
-.search-form input::-webkit-search-cancel-button {
-	appearance: none;
-}
-
-.search-key {
-	display: inline-grid;
-	place-items: center;
-	min-width: 1.25rem;
-	height: 1.25rem;
-	padding: 0 var(--space-1);
-	border: 1px solid var(--border-strong);
-	border-radius: var(--radius-sm);
-	color: var(--faint);
-	font-family: var(--font-mono);
-	font-size: var(--text-xs);
-	line-height: var(--leading-none);
-}
-
-.app-main {
-	width: 100%;
-	max-width: var(--content-width);
-	margin: 0 auto;
-	padding: var(--space-11) var(--space-14) var(--space-20);
 }
 
 .shell[data-layout='public'],
@@ -779,28 +212,6 @@
 	right: var(--sidebar-gutter);
 }
 
-.notifications-trigger {
-	position: relative;
-}
-
-.notifications-badge {
-	position: absolute;
-	top: -0.25rem;
-	right: -0.25rem;
-	display: grid;
-	place-items: center;
-	min-width: 1.125rem;
-	height: 1.125rem;
-	padding: 0 var(--space-1);
-	border-radius: var(--radius-full);
-	background: var(--danger);
-	color: var(--bg);
-	font-size: var(--text-xs);
-	font-weight: var(--weight-bold);
-	font-variant-numeric: tabular-nums;
-	line-height: var(--leading-none);
-}
-
 .notifications-panel {
 	max-width: min(24rem, calc(100vw - 2rem));
 }
@@ -808,10 +219,6 @@
 .notifications-panel .menu-item {
 	white-space: normal;
 	text-align: left;
-}
-
-.mobile-bar-end {
-	margin-left: auto;
 }
 
 /* Hidden where the sidebar is always on screen. */
@@ -825,32 +232,9 @@
 	.shell {
 		display: block;
 	}
-
-	.app-main {
-		padding: var(--space-5) var(--space-4) var(--space-12);
-	}
-
-	/* Signed in: a slim bar over the page with the menu button and the brand. */
-	.mobile-bar {
-		position: sticky;
-		top: 0;
-		z-index: var(--z-bar);
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-height: 3.25rem;
-		padding: 0 var(--space-3);
-		border-bottom: 1px solid var(--border);
-		background: var(--chrome);
-	}
-
-	.mobile-bar .mobile-brand {
-		margin: 0;
-	}
-
 	/* The sidebar, whole and as on a wide screen, slides in from the left over the page. Closed, it is
-	   hidden (visibility), so it is out of the Tab order and of what screen readers read; it goes
-	   only once it has slid away. Under the menus it opens, which float above it. */
+	hidden (visibility), so it is out of the Tab order and of what screen readers read; it goes
+	only once it has slid away. Under the menus it opens, which float above it. */
 	.shell[data-layout='app'] .app-sidebar {
 		z-index: var(--z-drawer);
 		width: min(18rem, 86vw);
@@ -861,31 +245,13 @@
 			transform var(--duration-slow) var(--ease-out),
 			visibility 0s linear var(--duration-slow);
 	}
-
 	.shell[data-nav='open'] .app-sidebar {
 		visibility: visible;
 		transform: none;
 		transition: transform var(--duration-slow) var(--ease-out);
 	}
-
-	.nav-close {
-		position: absolute;
-		top: 0.875rem;
-		right: var(--sidebar-gutter);
-		display: block;
-	}
-
-	.nav-backdrop {
-		position: fixed;
-		inset: 0;
-		z-index: var(--z-backdrop);
-		display: block;
-		background: var(--overlay);
-		animation: nav-backdrop-in var(--duration-base) var(--ease-out);
-	}
-
 	/* Signed out, the bar above the page keeps the API's dot; the words are still read out, from the
-	   same live region. */
+	same live region. */
 	.api-status {
 		position: absolute;
 		width: 1px;
@@ -896,20 +262,10 @@
 	}
 }
 
-@keyframes nav-backdrop-in {
-	from {
-		opacity: 0;
-	}
-}
-
 @media (prefers-reduced-motion: reduce) {
 	.shell[data-layout='app'] .app-sidebar,
 	.shell[data-nav='open'] .app-sidebar {
 		transition: none;
-	}
-
-	.nav-backdrop {
-		animation: none;
 	}
 }
 
@@ -928,26 +284,29 @@
 	cursor: pointer;
 }
 
-.tree-more:hover {
-	color: var(--fg);
-}
-
 .tree-more[aria-busy='true'] {
 	cursor: progress;
 }
 
-/* A touch screen usually has no keys to press: the shortcut reminders would only take room. */
-@media (pointer: coarse) {
-	.search-key {
-		display: none;
-	}
-}
-
-/* High contrast drops the fill that marks the page open now: a line beside it marks it instead. */
 @media (forced-colors: active) {
+	/* High contrast drops the fill that marks the page open now: a line beside it marks it instead. */
 	.main-nav a[aria-current],
 	.tree-row > a[aria-current] {
 		outline: 2px solid Highlight;
 		outline-offset: -2px;
+	}
+}
+
+@keyframes live-pulse {
+	0% {
+		box-shadow: 0 0 0 0 color-mix(in oklch, var(--status-color) var(--mix-strong), transparent);
+	}
+
+	70% {
+		box-shadow: 0 0 0 7px transparent;
+	}
+
+	100% {
+		box-shadow: 0 0 0 0 transparent;
 	}
 }

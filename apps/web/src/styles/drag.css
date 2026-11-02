@@ -1,6 +1,5 @@
 /* Dragging items: a folder that would take them lights up under the pointer; one that cannot (a folder
    into itself or its own subfolder) says no in the danger color, beside the browser's "no drop" cursor. */
-
 [data-drop-over] {
 	outline: 2px dashed var(--primary);
 	outline-offset: -2px;

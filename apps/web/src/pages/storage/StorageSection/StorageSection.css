@@ -1,0 +1,7 @@
+/* One column that may be narrower than a table in it: the table then scrolls inside its card. */
+.storage-section {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-1-5);
+	min-width: 0;
+}

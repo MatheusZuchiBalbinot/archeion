@@ -1,0 +1,33 @@
+/* Several selected: a smaller picture than one file's, so the summary comes up first. */
+.details-preview-selection {
+	--category-color: var(--primary);
+
+	aspect-ratio: 3 / 1;
+	color: var(--primary);
+}
+
+.details-selection-list {
+	display: grid;
+	gap: var(--space-1-5);
+	margin: 0;
+	padding: 0;
+	font-size: var(--text-sm);
+	list-style: none;
+}
+
+.details-selection-list li {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	min-width: 0;
+}
+
+.details-selection-toggle {
+	justify-self: start;
+}
+
+.details-selection-list span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

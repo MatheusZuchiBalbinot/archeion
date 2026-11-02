@@ -1,3 +1,6 @@
+// Every sheet, in the cascade's order: the shared ones and each component's own.
+import '@/styles/global.css';
+
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -8,7 +11,6 @@ import { applyTheme, readStoredTheme } from '@/theme/theme';
 
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/geist-mono';
-import '@/styles/global.css';
 
 const rootElement = document.getElementById('root');
 

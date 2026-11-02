@@ -1,0 +1,54 @@
+/* Grid view and quick access */
+.node-grid {
+	display: grid;
+	gap: var(--space-6);
+}
+
+.grid-group {
+	display: grid;
+	gap: var(--space-3);
+}
+
+.tile-text .node-link,
+.tile-text .node-button {
+	font-weight: var(--weight-semibold);
+}
+
+.tile-text {
+	display: grid;
+	flex: 1;
+	min-width: 0;
+}
+
+.tile-text .node-link {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tile-text .item-name {
+	flex-wrap: nowrap;
+}
+
+.tile-meta {
+	overflow: hidden;
+	color: var(--faint);
+	font-size: var(--text-xs);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tile-select {
+	position: absolute;
+	top: 0.625rem;
+	left: 0.625rem;
+	z-index: var(--z-raised);
+	opacity: 0;
+	transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: none) {
+	.tile-select {
+		opacity: 1;
+	}
+}

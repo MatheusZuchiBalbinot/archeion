@@ -1,10 +1,3 @@
-/* Select: a box that opens its options below it, or above near the foot of the window. The list is
-   fixed to the window (placed by `listboxPlacement`), so no container that scrolls cuts it. */
-
-.select {
-	display: inline-flex;
-}
-
 .select-trigger {
 	display: inline-flex;
 	align-items: center;
@@ -46,25 +39,6 @@
 	box-shadow: var(--ring-glow);
 }
 
-.select-trigger svg {
-	flex: none;
-	color: var(--muted);
-	transition: transform var(--duration-fast) var(--ease-out);
-}
-
-.select-trigger[aria-expanded='true'] svg {
-	transform: rotate(180deg);
-}
-
-/* In a page's bar: the label and its icon inside the box, then a hairline, then the value. */
-.select-leading {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space-1-5);
-	color: var(--muted);
-	font-weight: var(--weight-medium);
-}
-
 .select-leading::after {
 	content: '';
 	width: 1px;
@@ -86,36 +60,11 @@
 	box-shadow: none;
 }
 
-.select[data-variant='facet'] .select-trigger > svg:last-child {
-	display: none;
-}
-
-.select[data-variant='facet']:not([data-active]) .select-leading::after {
-	display: none;
-}
-
-.select[data-variant='facet']:not([data-active]) .select-value {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
 .select[data-variant='facet'][data-active] .select-trigger {
 	border-style: solid;
 	border-color: var(--primary-line-strong);
 	background: var(--primary-soft);
 	color: var(--primary-on-soft);
-}
-
-.select[data-variant='facet'][data-active] .select-leading {
-	color: inherit;
-}
-
-.select[data-variant='facet'][data-active] .select-value {
-	font-weight: var(--weight-semibold);
 }
 
 /* In a form, as tall as the text fields beside it. */
@@ -161,19 +110,4 @@
 .select-option:hover,
 .select-option[data-active] {
 	background: var(--item-hover);
-}
-
-.select-option svg {
-	position: absolute;
-	right: 0.5rem;
-	color: var(--primary);
-	visibility: hidden;
-}
-
-.select-option[aria-selected='true'] {
-	font-weight: var(--weight-medium);
-}
-
-.select-option[aria-selected='true'] svg {
-	visibility: visible;
 }

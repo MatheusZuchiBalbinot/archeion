@@ -1,0 +1,7 @@
+.group-count {
+	margin-left: var(--space-2);
+	color: var(--faint);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-regular);
+}

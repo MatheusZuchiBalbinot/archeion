@@ -248,9 +248,9 @@
 	--font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', monospace;
 }
 
-/* The light theme: picked, or following the system when nothing is picked. The two blocks hold the
-   same values: CSS cannot share one block between a media query and an attribute. */
 @media (prefers-color-scheme: light) {
+	/* The light theme: picked, or following the system when nothing is picked. The two blocks hold the
+	same values: CSS cannot share one block between a media query and an attribute. */
 	:root:not([data-theme='dark']) {
 		color-scheme: light;
 
@@ -397,8 +397,8 @@
 	--shadow-modal: 0 24px 60px oklch(0 0 0 / 18%);
 }
 
-/* A finger needs a bigger target than a mouse pointer. */
 @media (pointer: coarse) {
+	/* A finger needs a bigger target than a mouse pointer. */
 	:root {
 		--control-height: 2.75rem;
 	}
@@ -470,9 +470,9 @@ svg {
 	flex-shrink: 0;
 }
 
-/* Asked for less motion, every animation and transition ends at once, wherever it is defined. What
-   still needs to move to say something (a spinner) opts back in with its own `!important`. */
 @media (prefers-reduced-motion: reduce) {
+	/* Asked for less motion, every animation and transition ends at once, wherever it is defined. What
+	still needs to move to say something (a spinner) opts back in with its own `!important`. */
 	*,
 	*::before,
 	*::after {
@@ -483,28 +483,25 @@ svg {
 	}
 }
 
-/* Scrollbars: a thin rounded thumb in the theme's grays, no track, no arrow buttons, lighter while
-   pointed at. Chromium and Safari draw them from the -webkit- pseudo-elements, which leave out the
-   arrows the standard properties bring back on Windows (the little boxes at both ends); Chromium
-   ignores these pseudo-elements on any element with `scrollbar-color`, so the standard properties
-   go only to the browsers without them (Firefox). The thumb is inset by a transparent border, cut
-   off by `background-clip`, so it floats in its lane instead of touching the edges. */
 @supports selector(::-webkit-scrollbar) {
+	/* Scrollbars: a thin rounded thumb in the theme's grays, no track, no arrow buttons, lighter while
+	pointed at. Chromium and Safari draw them from the -webkit- pseudo-elements, which leave out the
+	arrows the standard properties bring back on Windows (the little boxes at both ends); Chromium
+	ignores these pseudo-elements on any element with `scrollbar-color`, so the standard properties
+	go only to the browsers without them (Firefox). The thumb is inset by a transparent border, cut
+	off by `background-clip`, so it floats in its lane instead of touching the edges. */
 	::-webkit-scrollbar {
 		width: 0.625rem;
 		height: 0.625rem;
 		background: transparent;
 	}
-
 	::-webkit-scrollbar-track,
 	::-webkit-scrollbar-corner {
 		background: transparent;
 	}
-
 	::-webkit-scrollbar-button {
 		display: none;
 	}
-
 	::-webkit-scrollbar-thumb {
 		min-height: 2rem;
 		border: 3px solid transparent;
@@ -512,7 +509,6 @@ svg {
 		background: var(--scrollbar-thumb);
 		background-clip: padding-box;
 	}
-
 	:hover::-webkit-scrollbar-thumb {
 		background-color: var(--scrollbar-thumb-hover);
 	}
@@ -523,7 +519,6 @@ svg {
 		scrollbar-width: thin;
 		scrollbar-color: var(--scrollbar-thumb) transparent;
 	}
-
 	*:hover {
 		scrollbar-color: var(--scrollbar-thumb-hover) transparent;
 	}

@@ -1,0 +1,5 @@
+/* Activity page: a heading per day, then one line per event */
+.activity-days {
+	display: grid;
+	gap: var(--space-6);
+}

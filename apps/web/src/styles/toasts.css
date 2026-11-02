@@ -1,5 +1,4 @@
 /* Toasts: in the bottom right corner, above the uploads dock while it is there. */
-
 .toast-region {
 	position: fixed;
 	right: 1.25rem;
@@ -15,44 +14,6 @@
 	display: grid;
 }
 
-/* Each toast sits in a row that folds to nothing as it leaves, so the ones below slide up into its
-   place instead of jumping. */
-.toast-item {
-	display: grid;
-	grid-template-rows: 1fr;
-	padding-top: var(--space-2-5);
-	transition:
-		grid-template-rows var(--duration-slow) var(--ease-out),
-		padding var(--duration-slow) var(--ease-out);
-}
-
-.toast-item > * {
-	min-height: 0;
-}
-
-.toast-item[data-leaving] {
-	grid-template-rows: 0fr;
-	padding-top: 0;
-}
-
-.toast-item[data-leaving] .toast {
-	animation: toast-out var(--duration-base) var(--ease-in) forwards;
-}
-
-@keyframes toast-in {
-	from {
-		opacity: 0;
-		transform: translateY(0.75rem) scale(0.96);
-	}
-}
-
-@keyframes toast-out {
-	to {
-		opacity: 0;
-		transform: translateX(-1rem) scale(0.97);
-	}
-}
-
 /* How long a success has left, as a hairline that runs out along its foot. */
 .toast-timer {
 	position: absolute;
@@ -65,19 +26,6 @@
 	transform-origin: left;
 	/* The duration comes from the toast's own time limit, set on the element. */
 	animation: toast-timer var(--duration-base) linear forwards;
-}
-
-@keyframes toast-timer {
-	to {
-		transform: scaleX(0);
-	}
-}
-
-/* Without the motion the hairline would only be empty from the start. */
-@media (prefers-reduced-motion: reduce) {
-	.toast-timer {
-		display: none;
-	}
 }
 
 .toast {
@@ -99,29 +47,22 @@
 	animation: toast-in var(--duration-slow) var(--ease-spring);
 }
 
-.toast-error {
-	--toast-color: var(--danger);
-}
-
-.toast > svg {
-	margin-top: var(--space-0-5);
-	color: var(--toast-color);
-}
-
-.toast p {
-	flex: 1;
-	align-self: center;
-	overflow-wrap: anywhere;
-}
-
-.toast .button-icon {
-	width: 1.75rem;
-	min-height: 1.75rem;
-}
-
 .toast-action {
 	min-height: 1.75rem;
 	padding: var(--space-0-5) var(--space-2);
 	color: var(--primary);
 	font-weight: var(--weight-semibold);
+}
+
+@keyframes toast-in {
+	from {
+		opacity: 0;
+		transform: translateY(0.75rem) scale(0.96);
+	}
+}
+
+@keyframes toast-timer {
+	to {
+		transform: scaleX(0);
+	}
 }

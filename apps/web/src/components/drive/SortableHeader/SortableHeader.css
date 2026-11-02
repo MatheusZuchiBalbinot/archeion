@@ -1,0 +1,59 @@
+/* Sorting: column headers that are buttons, and the select for the list and the grid */
+/* A header that sorts reads as a button: the arrows, a wash on hover, a ring from the keyboard; the
+   column in use is lit in the accent. Headers that do not sort stay plain text. */
+.sort-button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1-5);
+	margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+	padding: var(--space-1) var(--space-2);
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	cursor: pointer;
+	transition:
+		background-color var(--duration-fast) var(--ease-out),
+		color var(--duration-fast) var(--ease-out);
+}
+
+.sort-button svg {
+	opacity: var(--opacity-dimmed);
+	transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.sort-button:hover {
+	background: var(--hover-wash);
+	color: var(--fg);
+}
+
+.sort-button:hover svg,
+.sort-button:focus-visible svg {
+	opacity: 1;
+}
+
+.sort-button:active {
+	background: var(--primary-soft);
+}
+
+.sort-button[data-sorted] {
+	color: var(--fg);
+}
+
+.sort-button[data-sorted] svg {
+	color: var(--primary);
+	opacity: 1;
+}
+
+/* Under the header, not above it: the table's card would cut a tooltip that rises out of it. */
+.sort-button[data-tooltip]::after {
+	top: calc(100% + 0.375rem);
+	right: auto;
+	bottom: auto;
+	left: 0;
+	text-transform: none;
+	letter-spacing: normal;
+}

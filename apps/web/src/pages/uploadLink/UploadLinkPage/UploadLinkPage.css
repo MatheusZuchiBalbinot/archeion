@@ -1,0 +1,6 @@
+/* Upload link: the folder's name over a place to drop files, then each file and how it went. */
+.link-upload-page {
+	display: grid;
+	gap: var(--space-6);
+	width: min(40rem, 100%);
+}

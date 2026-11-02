@@ -1,0 +1,32 @@
+/* A shared file: the opening with its actions, and the file itself under it once opened. */
+.shared-file {
+	display: grid;
+	gap: var(--space-5);
+	width: min(56rem, 100%);
+}
+
+.shared-file .status-intro {
+	width: auto;
+}
+
+.shared-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--space-3);
+	width: 100%;
+}
+
+.shared-actions .error-text {
+	flex-basis: 100%;
+}
+
+.shared-protected {
+	color: var(--muted);
+}
+
+/* The preview at a fixed height, so opening it does not make the page jump about as it loads. */
+.shared-preview {
+	display: grid;
+	height: min(70svh, 44rem);
+}

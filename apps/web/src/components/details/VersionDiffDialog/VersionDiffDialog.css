@@ -1,0 +1,16 @@
+/* Diff: line numbers, a sign, the line; removed lines in red, added in green, the signs saying it too. */
+.diff-counts {
+	display: flex;
+	gap: var(--space-4);
+	padding: var(--space-3) var(--space-4);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}
+
+.diff-counts [data-change='added'] {
+	color: var(--success);
+}
+
+.diff-counts [data-change='removed'] {
+	color: var(--danger);
+}

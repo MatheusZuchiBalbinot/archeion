@@ -1,0 +1,61 @@
+/* The second column: the sidebar is out of the grid's flow, held to the window. */
+.main-column {
+	grid-column: 2;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.app-main {
+	width: 100%;
+	max-width: var(--content-width);
+	margin: 0 auto;
+	padding: var(--space-11) var(--space-14) var(--space-20);
+}
+
+@media (max-width: 54rem) {
+	.app-main {
+		padding: var(--space-5) var(--space-4) var(--space-12);
+	}
+	.nav-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: var(--z-backdrop);
+		display: block;
+		background: var(--overlay);
+		animation: nav-backdrop-in var(--duration-base) var(--ease-out);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nav-backdrop {
+		animation: none;
+	}
+}
+
+/* A page arriving fades up a few pixels, so moving between views reads as a change of place rather
+   than a flicker. Its blocks come one after another, a beat apart. */
+.app-main > * {
+	animation: page-in var(--duration-slow) var(--ease-out) backwards;
+}
+
+.app-main > :nth-child(2) {
+	animation-delay: var(--stagger);
+}
+
+.app-main > :nth-child(n + 3) {
+	animation-delay: calc(var(--stagger) * 2);
+}
+
+@keyframes nav-backdrop-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes page-in {
+	from {
+		opacity: 0;
+		transform: translateY(0.375rem);
+	}
+}

@@ -1,5 +1,4 @@
 /* Selection: a checkbox per row or card, and a bar for what can be done to them at once */
-
 .node-table .column-select {
 	width: 1%;
 	padding-right: 0;
@@ -10,26 +9,11 @@
 	background: var(--selection-row);
 }
 
-.tile-select {
-	position: absolute;
-	top: 0.625rem;
-	left: 0.625rem;
-	z-index: var(--z-raised);
-	opacity: 0;
-	transition: opacity var(--duration-fast) var(--ease-out);
-}
-
 .tile:hover .tile-select,
 .tile:focus-within .tile-select,
 .tile[data-selected] .tile-select,
 .tile-list:has(.tile[data-selected]) .tile-select {
 	opacity: 1;
-}
-
-@media (hover: none) {
-	.tile-select {
-		opacity: 1;
-	}
 }
 
 /* On a folder card, beside its menu at the top. */
@@ -65,28 +49,12 @@
 	animation: spotlight-ring var(--duration-spotlight) var(--ease-out);
 }
 
-@keyframes spotlight-row {
-	0%,
-	40% {
-		background-color: var(--primary-soft);
-	}
-}
-
-@keyframes spotlight-ring {
-	0%,
-	40% {
-		border-color: var(--primary);
-		box-shadow: var(--ring-glow);
-	}
-}
-
-/* Without the fade, the same light holds still for as long. */
 @media (prefers-reduced-motion: reduce) {
+	/* Without the fade, the same light holds still for as long. */
 	.node-table tr[data-spotlight] > * {
 		animation: none;
 		background-color: var(--primary-soft);
 	}
-
 	.tile[data-spotlight] {
 		animation: none;
 		border-color: var(--primary);
@@ -144,8 +112,8 @@
 	color: var(--danger);
 }
 
-/* The panel slides over the list there: the bar goes back to the middle of the page. */
 @media (max-width: 64rem) {
+	/* The panel slides over the list there: the bar goes back to the middle of the page. */
 	.page-body[data-details] .bulk-bar {
 		left: calc((100vw + var(--sidebar-width)) / 2);
 		max-width: calc(100vw - var(--sidebar-width) - 2.5rem);
@@ -159,20 +127,33 @@
 		left: 50%;
 		max-width: calc(100vw - 2rem);
 	}
-
 	.bulk-actions {
 		margin-left: 0;
 	}
 }
 
-/* High contrast drops the fill that marks a selected row or card: a line marks it instead. */
 @media (forced-colors: active) {
+	/* High contrast drops the fill that marks a selected row or card: a line marks it instead. */
 	.node-table tr[data-selected] {
 		outline: 2px solid Highlight;
 		outline-offset: -2px;
 	}
-
 	.tile[data-selected] {
 		outline: var(--focus-width) solid Highlight;
+	}
+}
+
+@keyframes spotlight-row {
+	0%,
+	40% {
+		background-color: var(--primary-soft);
+	}
+}
+
+@keyframes spotlight-ring {
+	0%,
+	40% {
+		border-color: var(--primary);
+		box-shadow: var(--ring-glow);
 	}
 }

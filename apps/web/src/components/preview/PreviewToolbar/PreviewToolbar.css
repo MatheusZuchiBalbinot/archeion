@@ -1,0 +1,6 @@
+.preview-toolbar-divider {
+	width: 1px;
+	height: 1.25rem;
+	margin: 0 var(--space-1-5);
+	background: var(--border);
+}

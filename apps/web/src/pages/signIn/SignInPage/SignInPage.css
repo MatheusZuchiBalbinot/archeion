@@ -1,0 +1,117 @@
+/* Sign-in, laid out as the mock: what Archeion is on the left, the panel that leads to the
+   provider's sign-in page on the right. */
+/* In the page's order, text, panel, features; side by side on a wide screen, the panel on the
+   right, so the reading order and what the eye sees stay the same. */
+.sign-in {
+	display: grid;
+	grid-template-areas:
+		'intro panel'
+		'features panel';
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	align-items: center;
+	gap: var(--space-10) var(--space-18);
+	max-width: 70rem;
+	margin: 0 auto;
+	padding-top: 4vh;
+}
+
+.sign-in-intro {
+	display: grid;
+	grid-area: intro;
+	align-self: end;
+	min-width: 0;
+}
+
+.sign-in-title {
+	max-width: 15ch;
+	font-size: var(--text-hero);
+	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-display);
+	line-height: var(--leading-display);
+	text-wrap: balance;
+}
+
+.sign-in-features {
+	display: grid;
+	grid-area: features;
+	align-self: start;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-3-5);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sign-in-features .node-icon {
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: var(--radius-lg);
+}
+
+.sign-in-feature-text {
+	display: grid;
+	gap: var(--space-1);
+	color: var(--faint);
+	font-size: var(--text-xs);
+	line-height: var(--leading-normal);
+}
+
+.sign-in-feature-text strong {
+	color: var(--fg);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+}
+
+.sign-in-panel {
+	display: grid;
+	grid-area: panel;
+	gap: var(--space-3-5);
+	padding: var(--space-9) var(--space-8);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-xl);
+	background: radial-gradient(circle at 50% -20%, var(--primary-tint), transparent 55%), var(--surface);
+	box-shadow: var(--shadow-modal);
+}
+
+.sign-in-mark {
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: var(--radius-lg);
+}
+
+.sign-in-panel-text {
+	color: var(--muted);
+}
+
+.sign-in-note {
+	color: var(--faint);
+	font-size: var(--text-xs);
+	text-align: center;
+}
+
+.sign-in-invite p {
+	color: var(--faint);
+	font-size: var(--text-xs);
+	line-height: var(--leading-relaxed);
+}
+
+@media (max-width: 54rem) {
+	.sign-in {
+		grid-template-areas:
+			'intro'
+			'panel'
+			'features';
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-8);
+		padding-top: 0;
+	}
+	.sign-in-panel {
+		padding: var(--space-7) var(--space-5);
+	}
+}
+
+@media (max-width: 30rem) {
+	.sign-in-features {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

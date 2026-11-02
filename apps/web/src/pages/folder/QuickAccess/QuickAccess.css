@@ -1,0 +1,41 @@
+@media (max-width: 40rem) {
+	/* With the kind, to win over the file grid's own columns below. */
+	.quick-access .tile-list[data-kind='file'] {
+		grid-template-columns: none;
+		grid-auto-columns: 72%;
+		grid-auto-flow: column;
+		/* Out over the page's side padding on a narrow screen (shell.css). */
+		margin-inline: calc(-1 * var(--space-4));
+		padding: var(--space-1) var(--space-4) var(--space-2);
+		overflow-x: auto;
+		scroll-padding-inline: var(--space-4);
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+	.quick-access .tile-list > .tile {
+		scroll-snap-align: start;
+	}
+}
+
+/* A quick access card while the files are fetched: the card's shape with grey in place of words. */
+.tile-skeleton {
+	pointer-events: none;
+}
+
+.tile-skeleton .tile-body {
+	display: grid;
+	gap: var(--space-2);
+	/* The height of a real card's name and size lines with their padding (64.5px). */
+	min-height: 4.03125rem;
+	align-content: center;
+}
+
+.tile-skeleton .loading-bar {
+	flex: none;
+	width: 70%;
+}
+
+.tile-skeleton .loading-bar-short {
+	width: 40%;
+	margin-left: 0;
+}

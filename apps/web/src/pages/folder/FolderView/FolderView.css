@@ -1,0 +1,15 @@
+/* Drop zone: the folder page takes files dragged onto it. */
+.drop-target {
+	position: relative;
+}
+
+.drop-target[data-dragging]::after {
+	content: '';
+	position: absolute;
+	inset: -0.5rem;
+	z-index: var(--z-drop);
+	border: 2px dashed var(--primary);
+	border-radius: var(--radius-xl);
+	background: var(--primary-haze);
+	pointer-events: none;
+}

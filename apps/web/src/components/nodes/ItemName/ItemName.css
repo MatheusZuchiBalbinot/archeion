@@ -1,0 +1,21 @@
+.node-link:hover {
+	color: var(--primary);
+	text-decoration: underline;
+}
+
+/* Item names, with a star for favorites and a link for shared files */
+.item-name {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1) var(--space-1-5);
+	min-width: 0;
+}
+
+.item-badge {
+	display: inline-flex;
+}
+
+.item-badge[data-badge='star'] svg {
+	fill: currentColor;
+}

@@ -1,0 +1,18 @@
+/* Loading: rows of grey bars in the shape of the list, gently pulsing (still for reduced motion). */
+.loading-row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	min-height: 3.75rem;
+	padding: var(--space-3) var(--space-4);
+	border-bottom: 1px solid var(--border-soft);
+}
+
+.loading-row:last-child {
+	border-bottom: 0;
+}
+
+.loading-icon {
+	width: 2.125rem;
+	height: 2.125rem;
+}
