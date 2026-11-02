@@ -18,6 +18,7 @@ import { useNodeActions, type NodeDialog } from '@/components/nodes/useNodeActio
 import InlineStatus from '@/components/ui/InlineStatus/InlineStatus';
 
 import HighlightedText from '../HighlightedText/HighlightedText';
+import styles from './ContentMatches.module.css';
 
 type ContentMatchesProps = {
 	readonly text: string;
@@ -83,7 +84,7 @@ function MatchRow({ match, actions }: MatchRowProps): ReactElement {
 					<ItemName item={fromLocatedNode(match.item)} actions={actions} />
 					<LocationLink location={location} />
 				</span>
-				<p className="content-match-snippet">
+				<p className={styles.contentMatchSnippet}>
 					<HighlightedText parts={match.snippet} />
 				</p>
 			</div>

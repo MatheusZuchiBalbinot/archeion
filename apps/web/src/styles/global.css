@@ -15,7 +15,6 @@
 @import './page.css';
 @import '../pages/shared/SharedSummary/SharedSummary.css';
 @import '../pages/storage/DuplicateGroups/DuplicateGroups.css';
-@import '../pages/search/ContentMatches/ContentMatches.css';
 @import '../components/ui/Dialog/Dialog.css';
 @import './controls.css';
 @import './items.css';
