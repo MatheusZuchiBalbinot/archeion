@@ -2,6 +2,8 @@ import { Link2, MoreHorizontal, Star } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { NodeDto } from '@archeion/shared';
+
 import NodeIcon from '@/components/files/NodeIcon';
 import { useSpotlight } from '@/components/spotlight/spotlightContext';
 import IconButton from '@/components/ui/IconButton';
@@ -60,6 +62,19 @@ type NodeTableProps = {
 };
 
 const ICON_SIZE = 16;
+
+type SelectCellProps = {
+	readonly node: NodeDto;
+	readonly selection: Selection;
+	readonly isSelected: boolean;
+};
+
+type ExtraCellsProps = Pick<NodeRowProps, 'item' | 'extraColumns' | 'format'>;
+
+type ActionsCellProps = {
+	readonly node: NodeDto;
+	readonly actions: NodeActions;
+};
 
 type SharedUntilProps = {
 	readonly until: string;
@@ -130,9 +145,8 @@ export function NodeTableHead({ extraColumns, sorting, selection }: NodeTableHea
 	);
 }
 
-// oxlint-disable-next-line complexity -- Over the limit before the limit came in: split it the next time it changes.
 export function NodeRow({ item, actions, extraColumns, selection, format, virtualRow }: NodeRowProps): ReactElement {
-	const { t, i18n } = useTranslation();
+	const { i18n } = useTranslation();
 	const { now, fullDateFormat } = format;
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 	const { node } = item;
@@ -159,16 +173,7 @@ export function NodeRow({ item, actions, extraColumns, selection, format, virtua
 			{...dragSource}
 			{...dropProps}
 		>
-			{selection !== null && (
-				<td className="column-select">
-					<input
-						type="checkbox"
-						aria-label={t('bulk.select', { name: node.name })}
-						checked={isSelected}
-						onChange={(event) => changeSelection(event, node, selection)}
-					/>
-				</td>
-			)}
+			{selection !== null && <SelectCell node={node} selection={selection} isSelected={isSelected} />}
 			<th scope="row">
 				<div className="node-name">
 					<NodeIcon kind={node.kind} name={node.name} color={node.kind === 'folder' ? node.color : null} />
@@ -178,42 +183,75 @@ export function NodeRow({ item, actions, extraColumns, selection, format, virtua
 					</span>
 				</div>
 			</th>
-			{extraColumns.includes('location') && (
-				<td className="column-location">{item.location !== null && <LocationLink location={item.location} />}</td>
-			)}
-			{extraColumns.includes('sharedUntil') && (
-				<td className="column-numeric">{item.sharedUntil !== null && <SharedUntil until={item.sharedUntil} format={format} />}</td>
-			)}
+			<ExtraCells item={item} extraColumns={extraColumns} format={format} />
 			<td className="column-numeric">{size ?? <span aria-hidden="true">—</span>}</td>
 			<td className="column-numeric">
 				<time dateTime={node.updatedAt} title={fullDateFormat.format(updatedAt)}>
 					{modified}
 				</time>
 			</td>
-			<td className="column-actions">
-				<div className="row-actions">
-					<span className="row-quick" data-starred={node.isStarred ? '' : undefined}>
-						{node.kind === 'file' && (
-							<IconButton label={t('shares.shareLabel', { name: node.name })} icon={Link2} onClick={() => actions.onShare(node)} />
-						)}
-						<IconButton
-							label={t('favorites.toggle', { name: node.name })}
-							icon={Star}
-							isPressed={node.isStarred}
-							onClick={() => actions.onToggleStar(node)}
-						/>
-					</span>
-					<Menu
-						label={t('folders.actionsLabel', { name: node.name })}
-						tooltip={t('folders.actionsLabel', { name: node.name })}
-						triggerClassName="button button-quiet button-icon"
-						trigger={<MoreHorizontal size={ICON_SIZE} aria-hidden="true" />}
-						placement="below-end"
-						items={menuItemsOf(node, actions, t)}
-					/>
-				</div>
-			</td>
+			<ActionsCell node={node} actions={actions} />
 		</tr>
+	);
+}
+
+function SelectCell({ node, selection, isSelected }: SelectCellProps): ReactElement {
+	const { t } = useTranslation();
+
+	return (
+		<td className="column-select">
+			<input
+				type="checkbox"
+				aria-label={t('bulk.select', { name: node.name })}
+				checked={isSelected}
+				onChange={(event) => changeSelection(event, node, selection)}
+			/>
+		</td>
+	);
+}
+
+// The columns only some views have, in the order of the header's.
+function ExtraCells({ item, extraColumns, format }: ExtraCellsProps): ReactElement {
+	return (
+		<>
+			{extraColumns.includes('location') && (
+				<td className="column-location">{item.location !== null && <LocationLink location={item.location} />}</td>
+			)}
+			{extraColumns.includes('sharedUntil') && (
+				<td className="column-numeric">{item.sharedUntil !== null && <SharedUntil until={item.sharedUntil} format={format} />}</td>
+			)}
+		</>
+	);
+}
+
+function ActionsCell({ node, actions }: ActionsCellProps): ReactElement {
+	const { t } = useTranslation();
+	const actionsLabel = t('folders.actionsLabel', { name: node.name });
+
+	return (
+		<td className="column-actions">
+			<div className="row-actions">
+				<span className="row-quick" data-starred={node.isStarred ? '' : undefined}>
+					{node.kind === 'file' && (
+						<IconButton label={t('shares.shareLabel', { name: node.name })} icon={Link2} onClick={() => actions.onShare(node)} />
+					)}
+					<IconButton
+						label={t('favorites.toggle', { name: node.name })}
+						icon={Star}
+						isPressed={node.isStarred}
+						onClick={() => actions.onToggleStar(node)}
+					/>
+				</span>
+				<Menu
+					label={actionsLabel}
+					tooltip={actionsLabel}
+					triggerClassName="button button-quiet button-icon"
+					trigger={<MoreHorizontal size={ICON_SIZE} aria-hidden="true" />}
+					placement="below-end"
+					items={menuItemsOf(node, actions, t)}
+				/>
+			</div>
+		</td>
 	);
 }
 

@@ -1,8 +1,8 @@
-import { Download, Eye, FileDown, LockKeyhole } from 'lucide-react';
-import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
+import { Download, Eye, FileDown } from 'lucide-react';
+import { useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { PublicShare } from '@archeion/shared';
+import type { DownloadLink, PublicShare } from '@archeion/shared';
 
 import PreviewContent from '@/components/preview/PreviewContent';
 import type { PreviewSource } from '@/components/preview/previewSource';
@@ -13,6 +13,7 @@ import { formatBytes } from '@/lib/formatBytes';
 import { navigateTo } from '@/lib/navigation';
 
 import type { ShareAccess } from '../hooks/useShareAccess';
+import SharePasswordField from './SharePasswordField';
 
 type SharedFileProps = {
 	readonly token: string;
@@ -26,12 +27,9 @@ const ACTION_ICON_SIZE = 16;
  * A shared file as its recipient sees it: what it is, the password when the link asks for one, and
  * the file itself (previewed on the page when the browser can show it) or its download.
  */
-// oxlint-disable-next-line complexity -- Over the limit before the limit came in: split it the next time it changes.
 export default function SharedFile({ token, share, access }: SharedFileProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const passwordId = useId();
-	const passwordErrorId = useId();
 	const passwordRef = useRef<HTMLInputElement>(null);
 	const [password, setPassword] = useState('');
 	const [isPreviewing, setIsPreviewing] = useState(false);
@@ -41,7 +39,6 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 	const canPreview = previewKindOf(share.name) !== 'none';
 	const isWrongPassword = access.state.status === 'wrongPassword';
 	const isOpening = access.state.status === 'opening';
-	const grant = access.state.status === 'granted' ? access.state.grant : null;
 	const isOpeningPreview = isOpening && requested === 'preview';
 	const isOpeningDownload = isOpening && requested === 'download';
 
@@ -75,36 +72,9 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 		setHasDownloadFailed(url !== null && !navigateTo(url));
 	}
 
-	function handlePasswordChange(event: ChangeEvent<HTMLInputElement>): void {
-		setPassword(event.target.value);
-	}
-
 	const footer = (
 		<form className="shared-actions" onSubmit={(event) => void handlePreview(event)}>
-			{share.requiresPassword && (
-				<div className="field shared-password">
-					<label htmlFor={passwordId}>
-						<LockKeyhole size={ACTION_ICON_SIZE} aria-hidden="true" />
-						{t('shares.public.passwordLabel')}
-					</label>
-					<input
-						ref={passwordRef}
-						id={passwordId}
-						type="password"
-						autoComplete="current-password"
-						required
-						value={password}
-						aria-invalid={isWrongPassword}
-						aria-describedby={isWrongPassword ? passwordErrorId : undefined}
-						onChange={handlePasswordChange}
-					/>
-					{isWrongPassword && (
-						<p id={passwordErrorId} className="error-text">
-							{t('shares.public.passwordWrong')}
-						</p>
-					)}
-				</div>
-			)}
+			{share.requiresPassword && <SharePasswordField ref={passwordRef} value={password} isWrong={isWrongPassword} onChange={setPassword} />}
 			{canPreview && (
 				<BusyButton type="submit" className="button button-large" disabled={isOpening} isBusy={isOpeningPreview}>
 					{!isOpeningPreview && <Eye size={ACTION_ICON_SIZE} aria-hidden="true" />}
@@ -127,15 +97,6 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 			)}
 		</form>
 	);
-	const source: PreviewSource | null =
-		grant === null
-			? null
-			: {
-					cacheKey: `share:${token}:${grant.expiresAt}`,
-					name: share.name,
-					sizeBytes: share.sizeBytes,
-					signedUrl: () => Promise.resolve({ ok: true, data: grant.url }),
-				};
 
 	return (
 		<div className="shared-file">
@@ -152,11 +113,21 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 				}
 				footer={footer}
 			/>
-			{isPreviewing && source !== null && (
+			{isPreviewing && access.state.status === 'granted' && (
 				<section className="shared-preview" aria-label={share.name}>
-					<PreviewContent source={source} onDownload={() => void handleDownload()} />
+					<PreviewContent source={sharedSourceOf(token, share, access.state.grant)} onDownload={() => void handleDownload()} />
 				</section>
 			)}
 		</div>
 	);
+}
+
+// The granted link read in place; keyed by its expiry, so a new grant reads the file afresh.
+function sharedSourceOf(token: string, share: PublicShare, grant: DownloadLink): PreviewSource {
+	return {
+		cacheKey: `share:${token}:${grant.expiresAt}`,
+		name: share.name,
+		sizeBytes: share.sizeBytes,
+		signedUrl: () => Promise.resolve({ ok: true, data: grant.url }),
+	};
 }

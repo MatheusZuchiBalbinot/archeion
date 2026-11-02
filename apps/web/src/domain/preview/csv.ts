@@ -10,6 +10,18 @@ type Delimiter = ',' | ';' | '\t';
 const DELIMITERS: ReadonlyArray<Delimiter> = [',', ';', '\t'];
 const QUOTE = '"';
 
+type Field = {
+	readonly value: string;
+	// Where the field stops: at its delimiter, its line break or the end of the text.
+	readonly end: number;
+};
+
+type CsvRecord = {
+	readonly fields: ReadonlyArray<string>;
+	// Where its last field stops: at a line break or the end of the text.
+	readonly end: number;
+};
+
 /**
  * Reads CSV text into a header and rows, up to `maxRows` rows. Quoted fields may hold the
  * delimiter, line breaks and doubled quotes. The delimiter is the one the first line uses most:
@@ -39,72 +51,91 @@ function detectDelimiter(text: string): Delimiter {
 	return counts.reduce((best, candidate) => (candidate.count > best.count ? candidate : best), noDelimiter).delimiter;
 }
 
-// Records until `limit`, one character at a time: the only way to honor quotes across lines.
-// oxlint-disable-next-line complexity -- A parser of RFC 4180: one branch per kind of character is the clearest it gets.
+// Records until `limit`. Fields are read a character at a time: the only way to honor quotes across lines.
 function readRecords(text: string, delimiter: Delimiter, limit: number): ReadonlyArray<ReadonlyArray<string>> {
-	const records: string[][] = [];
-	let record: string[] = [];
-	let field = '';
-	let isQuoted = false;
+	const records: Array<ReadonlyArray<string>> = [];
 	let index = 0;
 
 	while (index < text.length && records.length < limit) {
-		const char = text[index];
-		const next = text[index + 1];
+		const record = readRecord(text, index, delimiter);
+		const lineBreakLength = lineBreakLengthAt(text, record.end);
+		// Only quotes left at the end of the text, with nothing in them: no row of their own.
+		const isEmptyTail = lineBreakLength === 0 && record.fields.length === 1 && record.fields[0] === '';
 
-		if (isQuoted && char === QUOTE && next === QUOTE) {
-			field += QUOTE;
-			index += 2;
-			continue;
+		if (!isEmptyTail) {
+			records.push(record.fields);
 		}
 
-		if (isQuoted && char === QUOTE) {
-			isQuoted = false;
-			index += 1;
-			continue;
-		}
-
-		if (isQuoted) {
-			field += char;
-			index += 1;
-			continue;
-		}
-
-		if (char === QUOTE && field === '') {
-			isQuoted = true;
-			index += 1;
-			continue;
-		}
-
-		if (char === delimiter) {
-			record.push(field);
-			field = '';
-			index += 1;
-			continue;
-		}
-
-		if (char === '\n' || char === '\r') {
-			record.push(field);
-			records.push(record);
-			record = [];
-			field = '';
-			// \r\n is one line break.
-			index += char === '\r' && next === '\n' ? 2 : 1;
-			continue;
-		}
-
-		field += char;
-		index += 1;
-	}
-
-	const hasPendingRecord = field !== '' || record.length > 0;
-
-	if (hasPendingRecord && records.length < limit) {
-		record.push(field);
-		records.push(record);
+		index = record.end + lineBreakLength;
 	}
 
 	return records;
+}
+
+function readRecord(text: string, start: number, delimiter: Delimiter): CsvRecord {
+	const fields: string[] = [];
+	let field = readField(text, start, delimiter);
+
+	fields.push(field.value);
+
+	while (text[field.end] === delimiter) {
+		field = readField(text, field.end + 1, delimiter);
+		fields.push(field.value);
+	}
+
+	return { fields, end: field.end };
+}
+
+// A field may open with a quoted part; whatever follows it, up to the delimiter, is kept as written.
+function readField(text: string, start: number, delimiter: Delimiter): Field {
+	const quoted = text[start] === QUOTE ? readQuoted(text, start + 1) : { value: '', end: start };
+	let value = quoted.value;
+	let index = quoted.end;
+
+	while (index < text.length && !isFieldEnd(text[index], delimiter)) {
+		value += text[index];
+		index += 1;
+	}
+
+	return { value, end: index };
+}
+
+// The quoted part from just past its opening quote: a doubled quote is one quote, and an unclosed one runs to the end.
+function readQuoted(text: string, start: number): Field {
+	let value = '';
+	let index = start;
+
+	while (index < text.length) {
+		const char = text[index];
+
+		if (char !== QUOTE) {
+			value += char;
+			index += 1;
+			continue;
+		}
+
+		if (text[index + 1] !== QUOTE) {
+			return { value, end: index + 1 };
+		}
+
+		value += QUOTE;
+		index += 2;
+	}
+
+	return { value, end: index };
+}
+
+function isFieldEnd(char: string | undefined, delimiter: Delimiter): boolean {
+	return char === delimiter || char === '\n' || char === '\r';
+}
+
+// \r\n is one line break.
+function lineBreakLengthAt(text: string, index: number): number {
+	if (text[index] === '\r' && text[index + 1] === '\n') {
+		return 2;
+	}
+
+	return text[index] === '\r' || text[index] === '\n' ? 1 : 0;
 }
 
 // A number as people write it in a sheet: an optional sign and currency, digits grouped by dots,

@@ -21,6 +21,14 @@ type WalkBackInput = {
 	readonly offset: number;
 };
 
+// One step of the search: the furthest x on each diagonal so far, and the step's number of edits.
+type StepInput = {
+	readonly furthest: Int32Array;
+	readonly offset: number;
+	readonly diagonal: number;
+	readonly edits: number;
+};
+
 /**
  * The lines of `before` and `after` as a shortest list of kept, removed and added lines (Myers'
  * algorithm), numbered as in each text. The lines both texts start and end with are set aside
@@ -111,8 +119,8 @@ function shortestEdits(oldLines: ReadonlyArray<string>, newLines: ReadonlyArray<
 		trace.push(furthest.slice());
 
 		for (let diagonal = -edits; diagonal <= edits; diagonal += 2) {
-			const goesDown = diagonal === -edits || (diagonal !== edits && (furthest[offset + diagonal - 1] ?? 0) < (furthest[offset + diagonal + 1] ?? 0));
-			let x = goesDown ? (furthest[offset + diagonal + 1] ?? 0) : (furthest[offset + diagonal - 1] ?? 0) + 1;
+			const goesDown = isDownStep({ furthest, offset, diagonal, edits });
+			let x = goesDown ? reachedOn(furthest, offset + diagonal + 1) : reachedOn(furthest, offset + diagonal - 1) + 1;
 			let y = x - diagonal;
 
 			while (x < oldLength && y < newLength && oldLines[x] === newLines[y]) {
@@ -131,7 +139,6 @@ function shortestEdits(oldLines: ReadonlyArray<string>, newLines: ReadonlyArray<
 	return null;
 }
 
-// oxlint-disable-next-line complexity -- Myers' diff, walked back step by step: the branches are the algorithm's own.
 function walkBack({ trace, oldLines, newLines, offset }: WalkBackInput): ReadonlyArray<Edit> {
 	const edits: Edit[] = [];
 	let x = oldLines.length;
@@ -140,9 +147,9 @@ function walkBack({ trace, oldLines, newLines, offset }: WalkBackInput): Readonl
 	for (let step = trace.length - 1; step >= 0; step -= 1) {
 		const furthest = trace[step] ?? new Int32Array();
 		const diagonal = x - y;
-		const cameDown = diagonal === -step || (diagonal !== step && (furthest[offset + diagonal - 1] ?? 0) < (furthest[offset + diagonal + 1] ?? 0));
+		const cameDown = isDownStep({ furthest, offset, diagonal, edits: step });
 		const previousDiagonal = cameDown ? diagonal + 1 : diagonal - 1;
-		const previousX = furthest[offset + previousDiagonal] ?? 0;
+		const previousX = reachedOn(furthest, offset + previousDiagonal);
 		const previousY = previousX - previousDiagonal;
 
 		while (x > previousX && y > previousY) {
@@ -166,6 +173,20 @@ function walkBack({ trace, oldLines, newLines, offset }: WalkBackInput): Readonl
 	}
 
 	return edits.toReversed();
+}
+
+// Whether diagonal k is reached from k + 1 (a line added) rather than from k - 1 (a line removed):
+// at the lower edge it must be, at the upper edge it cannot be, and between them the further one wins.
+function isDownStep({ furthest, offset, diagonal, edits }: StepInput): boolean {
+	if (diagonal === -edits) {
+		return true;
+	}
+
+	return diagonal !== edits && reachedOn(furthest, offset + diagonal - 1) < reachedOn(furthest, offset + diagonal + 1);
+}
+
+function reachedOn(furthest: Int32Array, index: number): number {
+	return furthest[index] ?? 0;
 }
 
 function numbered(edits: ReadonlyArray<Edit>): ReadonlyArray<DiffLine> {
