@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 
 import { uploadLinkIdSchema, type NodeId, type UploadLinkId, type UserId } from '@archeion/shared';
 
@@ -15,6 +15,7 @@ import { reachableBy } from './access';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { nodeColumns } from './drizzleNodeRepository';
+import { isOpenLink } from './linkRows';
 import { toFolder, toNodeId, toUserId } from './rowMapping';
 import { nodes, uploadLinks, users } from './schema';
 
@@ -39,7 +40,7 @@ const linkColumns = {
 };
 
 // Not revoked and not expired; whether files are left is checked on its own.
-const isOpenUploadLink = and(isNull(uploadLinks.revokedAt), gt(uploadLinks.expiresAt, sql`now()`));
+const isOpenUploadLink = isOpenLink(uploadLinks);
 const hasFilesLeft = lt(uploadLinks.filesReceived, uploadLinks.maxFiles);
 // The folder a link sends to, outside the trash.
 const isVisibleFolder = and(eq(nodes.kind, 'folder'), isNull(nodes.deletedAt));

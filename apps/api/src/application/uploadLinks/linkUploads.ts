@@ -1,11 +1,12 @@
 import type { NodeId, NodeName } from '@archeion/shared';
 
-import { NotFoundError, SharePasswordInvalidError } from '../../domain/errors';
+import { NotFoundError } from '../../domain/errors';
 import type { CompleteUpload } from '../files/completeUpload';
 import type { StartUpload, UploadTicket } from '../files/startUpload';
 import type { UploadRepository } from '../files/uploadRepository';
+import type { PasswordHasher } from '../links/passwordHasher';
+import { checkLinkPassword } from '../links/publicLink';
 import { hashToken } from '../secureTokens';
-import type { PasswordHasher } from '../shares/passwordHasher';
 import type { OpenUploadLink, UploadLinkRepository } from './uploadLinkRepository';
 
 export type LinkUploadsDependencies = {
@@ -79,13 +80,7 @@ export function buildLinkUploads(dependencies: LinkUploadsDependencies): LinkUpl
 	async function start(input: StartLinkUploadInput): Promise<UploadTicket> {
 		const link = await findTakingFilesOrFail(input.token);
 
-		if (link.passwordHash !== null) {
-			const isRight = input.password !== null && (await passwords.verify(link.passwordHash, input.password));
-
-			if (!isRight) {
-				throw new SharePasswordInvalidError('The password is not right');
-			}
-		}
+		await checkLinkPassword(passwords, link.passwordHash, input.password);
 
 		if (!(await uploadLinks.takeFileSlot(link.id))) {
 			throw new NotFoundError('Upload link not found');

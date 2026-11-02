@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 
 import { shareLinkIdSchema, type NodeId, type ShareLinkId, type UserId } from '@archeion/shared';
 
@@ -15,6 +15,7 @@ import { isVisible, reachableBy } from './access';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { nodeColumns } from './drizzleNodeRepository';
+import { isOpenLink } from './linkRows';
 import { toNodeId, toStoredFile } from './rowMapping';
 import { nodes, shareLinks, users } from './schema';
 
@@ -44,11 +45,7 @@ const linkColumns = {
  * A link that still works: not revoked, not expired, and with an access left when it is limited.
  * The one definition, for the links of a file, the public route and the Shared view alike.
  */
-export const isActiveShareLink = and(
-	isNull(shareLinks.revokedAt),
-	gt(shareLinks.expiresAt, sql`now()`),
-	or(isNull(shareLinks.maxAccesses), lt(shareLinks.accessCount, shareLinks.maxAccesses)),
-);
+export const isActiveShareLink = and(isOpenLink(shareLinks), or(isNull(shareLinks.maxAccesses), lt(shareLinks.accessCount, shareLinks.maxAccesses)));
 
 export function createShareLinkRepository(database: Database): ShareLinkRepository {
 	return { runExclusive, listActive, revoke, findSharedLink, recordAccess };

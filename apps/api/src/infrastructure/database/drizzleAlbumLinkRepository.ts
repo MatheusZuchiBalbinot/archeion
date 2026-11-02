@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import { albumLinkIdSchema, collectionIdSchema, userIdSchema, type AlbumLinkId, type CollectionId, type UserId } from '@archeion/shared';
 
@@ -12,12 +12,13 @@ import type {
 } from '../../application/albums/albumLinkRepository';
 import { ShareLinkLimitReachedError } from '../../domain/errors';
 import type { Database } from './database';
+import { isOpenLink } from './linkRows';
 import { albumLinks, collections } from './schema';
 
 const MS_PER_SECOND = 1000;
 
 // A link works until it expires or is revoked.
-export const isActiveAlbumLink = and(isNull(albumLinks.revokedAt), gt(albumLinks.expiresAt, sql`now()`));
+export const isActiveAlbumLink = isOpenLink(albumLinks);
 
 const linkColumns = {
 	id: albumLinks.id,

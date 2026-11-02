@@ -1,12 +1,13 @@
 import { MAX_ALBUM_FILES } from '@archeion/shared';
 
-import { NotFoundError, SharePasswordInvalidError } from '../../domain/errors';
+import { NotFoundError } from '../../domain/errors';
 import type { DriveNode, StoredFile } from '../../domain/nodes/node';
 import type { CollectionReads } from '../collections/collectionReads';
 import type { DownloadUrlSigner } from '../files/downloadUrlSigner';
 import { DOWNLOAD_URL_TTL_SECONDS } from '../files/getDownloadUrl';
+import type { PasswordHasher } from '../links/passwordHasher';
+import { checkLinkPassword } from '../links/publicLink';
 import { hashToken } from '../secureTokens';
-import type { PasswordHasher } from '../shares/passwordHasher';
 import type { AlbumLinkRepository } from './albumLinkRepository';
 
 export type OpenAlbumDependencies = {
@@ -76,13 +77,7 @@ export function buildOpenAlbum({ albumLinks, views, passwords, signer }: OpenAlb
 			throw new NotFoundError('Album not found');
 		}
 
-		if (album.passwordHash !== null) {
-			const isRight = input.password !== null && (await passwords.verify(album.passwordHash, input.password));
-
-			if (!isRight) {
-				throw new SharePasswordInvalidError('The password is not right');
-			}
-		}
+		await checkLinkPassword(passwords, album.passwordHash, input.password);
 
 		if ((await albumLinks.recordAccess(album.linkId, ALBUM_ACCESS_QUIET_MS)) === 'inactive') {
 			throw new NotFoundError('Album not found');

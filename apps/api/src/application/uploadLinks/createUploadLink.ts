@@ -2,8 +2,8 @@ import { MAX_ACTIVE_UPLOAD_LINKS_PER_FOLDER, MAX_UPLOAD_LINK_FILES, type NodeId,
 
 import { NotFoundError, ShareLinkLimitReachedError } from '../../domain/errors';
 import type { AuditLog } from '../auth/ports';
-import { generateToken, hashToken } from '../secureTokens';
-import type { PasswordHasher } from '../shares/passwordHasher';
+import type { PasswordHasher } from '../links/passwordHasher';
+import { createLinkSecrets } from '../links/publicLink';
 import type { UploadLink, UploadLinkRepository } from './uploadLinkRepository';
 
 export type CreateUploadLinkDependencies = {
@@ -36,9 +36,7 @@ export type CreateUploadLink = (input: CreateUploadLinkInput) => Promise<Created
  */
 export function buildCreateUploadLink({ uploadLinks, auditLog, passwords }: CreateUploadLinkDependencies): CreateUploadLink {
 	return async function createUploadLink(input: CreateUploadLinkInput): Promise<CreatedUploadLink> {
-		const token = generateToken();
-		// Hashed before the owner's lock: Argon2 is slow on purpose, and the lock need not wait for it.
-		const passwordHash = input.password === null ? null : await passwords.hash(input.password);
+		const { token, tokenHash, passwordHash } = await createLinkSecrets(passwords, input.password);
 		const link = await uploadLinks.runExclusive(input.ownerId, async (transaction) => {
 			const folder = await transaction.findOwnedFolder(input.folderId);
 
@@ -53,7 +51,7 @@ export function buildCreateUploadLink({ uploadLinks, auditLog, passwords }: Crea
 			const newLink = {
 				ownerId: input.ownerId,
 				folderId: folder.id,
-				tokenHash: hashToken(token),
+				tokenHash,
 				expiresInSeconds: input.expiresInSeconds,
 				passwordHash,
 				maxFiles: input.maxFiles ?? MAX_UPLOAD_LINK_FILES,

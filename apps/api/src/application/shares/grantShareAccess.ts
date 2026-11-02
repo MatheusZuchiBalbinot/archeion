@@ -1,10 +1,11 @@
-import { NotFoundError, SharePasswordInvalidError } from '../../domain/errors';
+import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { DownloadUrlSigner, SignedDownload } from '../files/downloadUrlSigner';
 import { DOWNLOAD_URL_TTL_SECONDS } from '../files/getDownloadUrl';
+import type { PasswordHasher } from '../links/passwordHasher';
+import { checkLinkPassword } from '../links/publicLink';
 import { hashToken } from '../secureTokens';
 import type { NodeEventLog } from '../shared/nodeEventLog';
-import type { PasswordHasher } from './passwordHasher';
 import type { ShareLinkRepository } from './shareLinkRepository';
 
 export type GrantShareAccessDependencies = {
@@ -43,13 +44,7 @@ export function buildGrantShareAccess(dependencies: GrantShareAccessDependencies
 			throw new NotFoundError('Share link not found');
 		}
 
-		if (link.passwordHash !== null) {
-			const isRight = input.password !== null && (await passwords.verify(link.passwordHash, input.password));
-
-			if (!isRight) {
-				throw new SharePasswordInvalidError('The password is not right');
-			}
-		}
+		await checkLinkPassword(passwords, link.passwordHash, input.password);
 
 		if (!(await shares.recordAccess(link.id))) {
 			throw new NotFoundError('Share link not found');

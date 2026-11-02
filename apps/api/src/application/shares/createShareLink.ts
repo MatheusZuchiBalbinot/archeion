@@ -2,9 +2,9 @@ import { MAX_ACTIVE_SHARE_LINKS_PER_FILE, type NodeId, type UserId } from '@arch
 
 import { NotFoundError, ShareLinkLimitReachedError } from '../../domain/errors';
 import type { AuditLog } from '../auth/ports';
-import { generateToken, hashToken } from '../secureTokens';
+import type { PasswordHasher } from '../links/passwordHasher';
+import { createLinkSecrets } from '../links/publicLink';
 import type { NodeEventLog } from '../shared/nodeEventLog';
-import type { PasswordHasher } from './passwordHasher';
 import type { NewShareLink, ShareLink, ShareLinkRepository } from './shareLinkRepository';
 
 export type CreateShareLinkDependencies = {
@@ -40,9 +40,7 @@ export function buildCreateShareLink(dependencies: CreateShareLinkDependencies):
 	const { shares, auditLog, events, passwords } = dependencies;
 
 	return async function createShareLink(input: CreateShareLinkInput): Promise<CreatedLink> {
-		const token = generateToken();
-		// Hashed before taking the owner's lock: Argon2 is slow on purpose, and the lock need not wait for it.
-		const passwordHash = input.password === null ? null : await passwords.hash(input.password);
+		const { token, tokenHash, passwordHash } = await createLinkSecrets(passwords, input.password);
 		const link = await shares.runExclusive(input.ownerId, async (transaction) => {
 			const file = await transaction.findOwnedFile(input.fileId);
 
@@ -57,7 +55,7 @@ export function buildCreateShareLink(dependencies: CreateShareLinkDependencies):
 			const newLink: NewShareLink = {
 				fileId: file.id,
 				createdBy: input.ownerId,
-				tokenHash: hashToken(token),
+				tokenHash,
 				expiresInSeconds: input.expiresInSeconds,
 				passwordHash,
 				maxAccesses: input.maxAccesses,

@@ -2,8 +2,8 @@ import { MAX_ACTIVE_ALBUM_LINKS, type AlbumLinkId, type CollectionId, type UserI
 
 import { NotFoundError } from '../../domain/errors';
 import type { AuditLog } from '../auth/ports';
-import { generateToken, hashToken } from '../secureTokens';
-import type { PasswordHasher } from '../shares/passwordHasher';
+import type { PasswordHasher } from '../links/passwordHasher';
+import { createLinkSecrets } from '../links/publicLink';
 import type { AlbumLink, AlbumLinkRepository } from './albumLinkRepository';
 
 export type ManageAlbumLinksDependencies = {
@@ -39,12 +39,11 @@ export type ManageAlbumLinks = {
  */
 export function buildManageAlbumLinks({ albumLinks, passwords, auditLog }: ManageAlbumLinksDependencies): ManageAlbumLinks {
 	async function create(input: CreateAlbumLinkInput): Promise<CreatedAlbumLink> {
-		const token = generateToken();
-		const passwordHash = input.password === null ? null : await passwords.hash(input.password);
+		const { token, tokenHash, passwordHash } = await createLinkSecrets(passwords, input.password);
 		const newLink = {
 			ownerId: input.ownerId,
 			collectionId: input.collectionId,
-			tokenHash: hashToken(token),
+			tokenHash,
 			expiresInSeconds: input.expiresInSeconds,
 			passwordHash,
 		};

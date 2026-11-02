@@ -1,6 +1,6 @@
 import { hash, verify } from '@node-rs/argon2';
 
-import type { PasswordHasher } from '../../application/shares/passwordHasher';
+import type { PasswordHasher } from '../../application/links/passwordHasher';
 
 /**
  * Argon2id with the library's defaults (19 MiB, 2 passes, one lane: OWASP's recommendation). The

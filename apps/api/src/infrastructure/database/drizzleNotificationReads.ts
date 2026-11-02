@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
 
 import { collectionIdSchema, type UserId } from '@archeion/shared';
 
@@ -13,6 +13,7 @@ import type {
 import { isVisible, reachableBy } from './access';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
+import { isOpenLink } from './linkRows';
 import { locatedColumns, location, toUnsortedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
 import { albumLinks, collections, nodeEvents, nodes, shareLinks, uploadLinks } from './schema';
@@ -93,12 +94,7 @@ export function createNotificationReads(database: Database): NotificationReads {
 
 	// A request for files still open, its folder outside the trash, ending before the date.
 	async function listEndingUploadLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<EndingUploadLink>> {
-		const isWorking = and(
-			isNull(uploadLinks.revokedAt),
-			gt(uploadLinks.expiresAt, sql`now()`),
-			lt(uploadLinks.filesReceived, uploadLinks.maxFiles),
-			lt(uploadLinks.expiresAt, before),
-		);
+		const isWorking = and(isOpenLink(uploadLinks), lt(uploadLinks.filesReceived, uploadLinks.maxFiles), lt(uploadLinks.expiresAt, before));
 		const rows = await database
 			.select({
 				folderId: nodes.id,
