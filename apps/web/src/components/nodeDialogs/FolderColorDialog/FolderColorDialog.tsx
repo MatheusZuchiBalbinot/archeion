@@ -5,6 +5,8 @@ import { folderColorSchema, type FolderColor, type FolderDto } from '@archeion/s
 
 import Dialog from '@/components/ui/Dialog/Dialog';
 
+import styles from './FolderColorDialog.module.css';
+
 type FolderColorDialogProps = {
 	readonly folder: FolderDto;
 	readonly onApply: (color: FolderColor | null) => void;
@@ -25,12 +27,12 @@ export default function FolderColorDialog({ folder, onApply, onClose }: FolderCo
 
 	return (
 		<Dialog title={t('folderColor.title', { name: folder.name })} onClose={onClose}>
-			<fieldset className="color-options">
+			<fieldset className={styles.colorOptions}>
 				<legend className="visually-hidden">{t('folderColor.legend')}</legend>
 				{options.map((color) => (
-					<label key={color ?? NO_COLOR} className="color-option" data-color={color ?? undefined}>
+					<label key={color ?? NO_COLOR} className={styles.colorOption} data-color={color ?? undefined}>
 						<input type="radio" name={groupName} checked={picked === color} onChange={() => setPicked(color)} />
-						<span className="color-swatch" aria-hidden="true" />
+						<span className={styles.colorSwatch} aria-hidden="true" />
 						{t(`folderColor.colors.${color ?? NO_COLOR}`)}
 					</label>
 				))}

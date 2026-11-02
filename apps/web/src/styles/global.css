@@ -52,11 +52,8 @@
 @import '../components/ui/Select/Select.css';
 @import './select.css';
 @import './dialogs.css';
-@import '../components/nodeDialogs/RewindDialog/RewindDialog.css';
 @import '../components/nodeDialogs/CollectionPickerDialog/CollectionPickerDialog.css';
-@import '../components/nodeDialogs/FolderPickerDialog/FolderPickerDialog.css';
 @import '../pages/trash/RestoreConflictDialog/RestoreConflictDialog.css';
-@import '../components/nodeDialogs/FolderColorDialog/FolderColorDialog.css';
 @import '../components/ui/ConfirmDialog/ConfirmDialog.css';
 @import './preview.css';
 @import '../components/preview/ZoomableImage/ZoomableImage.css';

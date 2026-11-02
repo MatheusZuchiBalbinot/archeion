@@ -16,6 +16,8 @@ import InlineStatus from '@/components/ui/InlineStatus/InlineStatus';
 import { fromLocalMinute, toLocalMinute } from '@/domain/items/rewindMoment';
 import { useNow } from '@/hooks/useNow';
 
+import styles from './RewindDialog.module.css';
+
 type RewindDialogProps = {
 	readonly folder: { readonly id: string; readonly name: string };
 	readonly onClose: () => void;
@@ -125,7 +127,7 @@ function PlanSummary({ plan }: PlanSummaryProps): ReactElement {
 	}
 
 	return (
-		<div role="status" className="rewind-plan">
+		<div role="status" className={styles.rewindPlan}>
 			{plan.versions.length > 0 && (
 				<PlanList title={t('rewind.versions', { count: plan.versions.length })} names={plan.versions.map((item) => item.name)} />
 			)}
@@ -146,7 +148,7 @@ function PlanList({ title, names }: PlanListProps): ReactElement {
 
 	return (
 		<div className="rewind-plan-group">
-			<p className="rewind-plan-title">{title}</p>
+			<p className={styles.rewindPlanTitle}>{title}</p>
 			<ul>
 				{names.slice(0, NAMES_SHOWN).map((name, index) => (
 					<li key={`${name}-${String(index)}`}>{name}</li>

@@ -17,6 +17,7 @@ import { DEFAULT_ORDER } from '@/domain/folders/childrenOrder';
 import { isRootFolder } from '@/domain/folders/folders';
 
 import { describeFieldError } from '../folderErrors/folderErrors';
+import styles from './FolderPickerDialog.module.css';
 import { useFolderSearch, type FolderSearch } from './useFolderSearch';
 
 // The folder picked, with what the picker shows of it.
@@ -134,7 +135,7 @@ export default function FolderPickerDialog({
 				<label htmlFor={searchId}>{t('folders.moveDialog.searchLabel')}</label>
 				<input id={searchId} type="search" value={searchText} autoComplete="off" onChange={handleSearchChange} />
 			</div>
-			<p ref={locationRef} tabIndex={-1} className="move-location">
+			<p ref={locationRef} tabIndex={-1} className={styles.moveLocation}>
 				{t('folders.moveDialog.location', { name: destinationName })}
 			</p>
 			{ancestors.length > 0 && (
