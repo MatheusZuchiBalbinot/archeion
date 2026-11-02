@@ -14,6 +14,7 @@ import { navigateTo } from '@/lib/navigation';
 
 import SharePasswordField from '../SharePasswordField/SharePasswordField';
 import type { ShareAccess } from '../useShareAccess/useShareAccess';
+import styles from './SharedFile.module.css';
 
 type SharedFileProps = {
 	readonly token: string;
@@ -69,7 +70,7 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 	}
 
 	const footer = (
-		<form className="shared-actions" onSubmit={(event) => void handlePreview(event)}>
+		<form className={styles.sharedActions} onSubmit={(event) => void handlePreview(event)}>
 			{share.requiresPassword && <SharePasswordField ref={passwordRef} value={password} isWrong={isWrongPassword} onChange={setPassword} />}
 			{canPreview && (
 				<BusyButton type="submit" className="button button-large" disabled={isOpening} isBusy={isOpeningPreview}>
@@ -95,7 +96,7 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 	);
 
 	return (
-		<div className="shared-file">
+		<div className={styles.sharedFile}>
 			<StatusIntro
 				tone="info"
 				icon={FileDown}
@@ -104,13 +105,13 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 				description={
 					<>
 						<span className="mono">{formatBytes(share.sizeBytes, locale)}</span>
-						{share.requiresPassword && <span className="shared-protected"> · {t('shares.public.protected')}</span>}
+						{share.requiresPassword && <span className={styles.sharedProtected}> · {t('shares.public.protected')}</span>}
 					</>
 				}
 				footer={footer}
 			/>
 			{isPreviewing && access.state.status === 'granted' && (
-				<section className="shared-preview" aria-label={share.name}>
+				<section className={styles.sharedPreview} aria-label={share.name}>
 					<PreviewContent source={sharedSourceOf(token, share, access.state.grant)} onDownload={() => void handleDownload()} />
 				</section>
 			)}

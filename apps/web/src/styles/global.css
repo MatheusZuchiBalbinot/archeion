@@ -36,8 +36,6 @@
 @import '../components/ui/StatusIntro/StatusIntro.css';
 @import '../pages/signIn/SignInPage/SignInPage.css';
 @import './public-pages.css';
-@import '../pages/sharedFile/SharedFile/SharedFile.css';
-@import '../pages/sharedFile/SharePasswordField/SharePasswordField.css';
 @import '../pages/uploadLink/UploadLinkPage/UploadLinkPage.css';
 @import '../pages/uploadLink/LinkUploader/LinkUploader.css';
 @import './grid.css';

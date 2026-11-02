@@ -5,7 +5,7 @@
 	width: min(56rem, 100%);
 }
 
-.shared-file .status-intro {
+.shared-file :global(.status-intro) {
 	width: auto;
 }
 
@@ -17,7 +17,7 @@
 	width: 100%;
 }
 
-.shared-actions .error-text {
+.shared-actions :global(.error-text) {
 	flex-basis: 100%;
 }
 

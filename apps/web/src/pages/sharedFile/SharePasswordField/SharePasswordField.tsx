@@ -2,6 +2,10 @@ import { LockKeyhole } from 'lucide-react';
 import { useId, type ChangeEvent, type ReactElement, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { cx } from '@/lib/cx';
+
+import styles from './SharePasswordField.module.css';
+
 type SharePasswordFieldProps = {
 	readonly value: string;
 	readonly isWrong: boolean;
@@ -22,7 +26,7 @@ export default function SharePasswordField({ value, isWrong, onChange, ref }: Sh
 	}
 
 	return (
-		<div className="field shared-password">
+		<div className={cx('field', styles.sharedPassword)}>
 			<label htmlFor={inputId}>
 				<LockKeyhole size={ICON_SIZE} aria-hidden="true" />
 				{t('shares.public.passwordLabel')}
