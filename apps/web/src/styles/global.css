@@ -13,7 +13,6 @@
 @import '../pages/storage/StorageSection/StorageSection.css';
 @import '../pages/storage/SpaceByFolder/SpaceByFolder.css';
 @import './page.css';
-@import '../pages/documents/DocumentFilterBar/DocumentFilterBar.css';
 @import '../pages/shared/SharedSummary/SharedSummary.css';
 @import '../pages/storage/DuplicateGroups/DuplicateGroups.css';
 @import '../pages/search/ContentMatches/ContentMatches.css';
@@ -23,7 +22,6 @@
 @import '../pages/rules/RulesPage/RulesPage.css';
 @import '../pages/rules/RuleForm/RuleForm.css';
 @import '../pages/rules/RuleRow/RuleRow.css';
-@import '../pages/documents/DocumentTable/DocumentTable.css';
 @import './controls.css';
 @import './items.css';
 @import '../components/nodes/ItemName/ItemName.css';

@@ -6,6 +6,9 @@ import { documentKindSchema, documentSortSchema, type DocumentKind, type Documen
 
 import FacetSelect from '@/components/ui/FacetSelect/FacetSelect';
 import Select, { type SelectOption } from '@/components/ui/Select/Select';
+import { cx } from '@/lib/cx';
+
+import styles from './DocumentFilterBar.module.css';
 
 export type DocumentFilterInput = {
 	readonly sort: DocumentSort;
@@ -68,14 +71,14 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 				anyLabel={t('documents.filters.anyKind')}
 				onChange={(kind) => onChange({ ...input, kind })}
 			/>
-			<div className="filter-field filter-field-small">
+			<div className={cx('filter-field', styles.filterFieldSmall)}>
 				<label htmlFor={monthId} className="filter-field-label">
 					<CalendarDays size={ICON_SIZE} aria-hidden="true" />
 					<span>{t('documents.filters.month')}</span>
 				</label>
 				<input id={monthId} type="month" value={input.month} onChange={handleMonthChange} />
 			</div>
-			<div className="filter-field filter-field-small">
+			<div className={cx('filter-field', styles.filterFieldSmall)}>
 				<label htmlFor={amountId} className="filter-field-label">
 					<Coins size={ICON_SIZE} aria-hidden="true" />
 					<span>{t('documents.filters.minAmount')}</span>

@@ -9,6 +9,9 @@ import LocationLink from '@/components/nodes/LocationLink/LocationLink';
 import type { NodeActions } from '@/components/nodes/nodeActions/nodeActions';
 import NodeIcon from '@/components/nodes/NodeIcon/NodeIcon';
 import { formatAmount, formatCalendarDate } from '@/domain/items/documentFields';
+import { cx } from '@/lib/cx';
+
+import styles from './DocumentTable.module.css';
 
 type DocumentTableProps = {
 	readonly entries: ReadonlyArray<DocumentEntry>;
@@ -24,8 +27,8 @@ export default function DocumentTable({ entries, actions }: DocumentTableProps):
 	const { t } = useTranslation();
 
 	return (
-		<div className="card documents-table-card">
-			<table className="node-table documents-table">
+		<div className={cx('card', styles.documentsTableCard)}>
+			<table className={cx('node-table', styles.documentsTable)}>
 				<caption className="visually-hidden">{t('documents.title')}</caption>
 				<thead>
 					<tr>
@@ -33,7 +36,7 @@ export default function DocumentTable({ entries, actions }: DocumentTableProps):
 						<th scope="col">{t('documents.columns.kind')}</th>
 						<th scope="col">{t('documents.columns.date')}</th>
 						<th scope="col">{t('documents.columns.due')}</th>
-						<th scope="col" className="column-amount">
+						<th scope="col" className={styles.columnAmount}>
 							{t('documents.columns.amount')}
 						</th>
 						<th scope="col">{t('documents.columns.counterparty')}</th>
@@ -69,10 +72,10 @@ function DocumentRow({ entry, actions }: DocumentRowProps): ReactElement {
 			<td>{t(`documents.kinds.${fields.documentKind}`)}</td>
 			<td className="column-numeric">{fields.documentDate === null ? '—' : formatCalendarDate(fields.documentDate, locale)}</td>
 			<td className="column-numeric">{fields.dueDate === null ? '—' : formatCalendarDate(fields.dueDate, locale)}</td>
-			<td className="column-numeric column-amount">
+			<td className={cx('column-numeric', styles.columnAmount)}>
 				{fields.amountCents === null ? '—' : formatAmount(fields.amountCents, fields.currency, locale)}
 			</td>
-			<td className="documents-counterparty">{fields.counterparty ?? '—'}</td>
+			<td className={styles.documentsCounterparty}>{fields.counterparty ?? '—'}</td>
 			<td className="column-location">
 				<LocationLink location={entry.item.location} />
 			</td>
