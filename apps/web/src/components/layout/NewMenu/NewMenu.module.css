@@ -22,6 +22,12 @@
 		color var(--duration-base) var(--ease-out);
 }
 
+/* Held down, as any button: at the weight of the rule above, so the hover's colours still win. */
+.new-menu :global(.button).new-trigger:where(:active:not(:disabled)) {
+	background: var(--primary-active);
+	transition-duration: var(--duration-fast);
+}
+
 .new-menu :global(.button).new-trigger:hover {
 	border-color: var(--border-strong);
 	background: var(--surface-hover);

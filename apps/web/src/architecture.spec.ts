@@ -108,7 +108,7 @@ function cyclesOf(graph: ReadonlyMap<Module, ReadonlySet<Module>>): ReadonlyArra
 }
 
 function withoutExtension(path: string): string {
-	return path.replace(/\.(tsx?|css)$/, '');
+	return path.replace(/\.(module\.css|tsx?|css)$/, '');
 }
 
 // The page each file imports from, by the file it imports: what only one page uses belongs to it.

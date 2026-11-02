@@ -39,11 +39,12 @@
 	animation: page-in var(--duration-slow) var(--ease-out) backwards;
 }
 
-.app-main > :nth-child(2) {
+/* A dialog among the page's blocks keeps its own entrance, delay included. */
+.app-main > :nth-child(2):not(:where(dialog)) {
 	animation-delay: var(--stagger);
 }
 
-.app-main > :nth-child(n + 3) {
+.app-main > :nth-child(n + 3):not(:where(dialog)) {
 	animation-delay: calc(var(--stagger) * 2);
 }
 

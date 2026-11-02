@@ -19,22 +19,6 @@
 	scrollbar-width: thin;
 }
 
-/* The edge between the sidebar and the page: a strip wider than it looks, so it is easy to catch,
-   that shows a line in the brand color over the border while pointed at, held or focused. Only beside the page:
-   the drawer of a narrow screen keeps its own width. */
-/* With the sidebar in the selector: the tooltip's own `position: relative` comes later in the cascade. */
-:global(.app-sidebar) :global(.sidebar-resizer) {
-	position: fixed;
-	top: 0;
-	bottom: 0;
-	/* Mostly over the page: the sidebar's own scrollbar runs along its right edge. */
-	left: calc(var(--sidebar-width) - 0.125rem);
-	z-index: var(--z-raised);
-	width: 0.5rem;
-	cursor: col-resize;
-	touch-action: none;
-}
-
 /* The room between the top (search, New) and the foot (the account): the only part of the sidebar
    that scrolls, so the top and the foot are always in reach. A shadow shows at an edge only while
    something is hidden past it: the chrome-colored covers scroll with the content and hide the

@@ -15,7 +15,9 @@
 	transition: background-color var(--duration-base) var(--ease-out);
 }
 
-:global(.tree-row) > a {
+/* With the list item in the selector: the views' own links around the tree set their padding with the
+   same weight, and the sheets' load order no longer decides between them. */
+li > :global(.tree-row) > a {
 	padding-right: var(--space-1);
 }
 
