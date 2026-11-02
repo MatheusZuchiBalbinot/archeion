@@ -2,12 +2,13 @@ import type { NodeId, SummaryLanguage, UserId } from '@archeion/shared';
 
 import { AssistantFailedError, NotFoundError, NothingToReadError } from '../../domain/errors';
 import type { Folder, StoredFile } from '../../domain/nodes/node';
+import { converseFor, type MeteredModel } from '../ai/aiUsage';
+import type { ConversationRequest } from '../ai/assistantModel';
+import { quoted } from '../ai/modelText';
 import type { FileContentRepository, FileContentState } from '../contents/fileContentRepository';
 import type { NodeRepository } from '../nodes/nodeRepository';
-import { converseFor, type MeteredModel } from './aiUsage';
-import type { ConversationRequest } from './assistantModel';
 import type { SummaryCache } from './summaryCache';
-import { describeNode, quoted } from './toolText';
+import { describeNode } from './toolText';
 
 export type SummarizeNodeDependencies = {
 	readonly nodes: NodeRepository;

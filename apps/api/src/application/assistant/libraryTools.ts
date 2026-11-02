@@ -14,13 +14,15 @@ import {
 import { InvalidRewindDateError, NotFoundError } from '../../domain/errors';
 import { isRootFolder, type DriveNode } from '../../domain/nodes/node';
 import { assertUnreachable } from '../../lib/assertUnreachable';
+import type { AssistantTool } from '../ai/assistantModel';
+import { quoted } from '../ai/modelText';
 import type { CollectionView } from '../collections/collectionRepository';
+import type { DocumentEntry } from '../documents/documentReads';
 import type { Notification } from '../notifications/notifications';
-import type { DocumentEntry, LocatedEntry } from '../views/nodeViews';
-import type { AssistantTool } from './assistantModel';
+import type { LocatedEntry } from '../shared/located';
 import { formatInstant } from './formatInstant';
 import type { ToolContext } from './toolContext';
-import { describeLocation, describeNode, linesOr, quoted } from './toolText';
+import { describeLocation, describeNode, linesOr } from './toolText';
 
 // Enough to answer with; a longer list is narrowed by its filters instead of paged.
 const COLLECTION_ITEMS_LIMIT = 60;

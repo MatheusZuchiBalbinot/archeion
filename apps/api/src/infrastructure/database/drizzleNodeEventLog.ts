@@ -3,7 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import type { NodeEventKind, NodeId, UserId } from '@archeion/shared';
 
-import type { NewAccessEvent, NewNodeEvent, NodeEvent, NodeEventLog } from '../../application/activity/nodeEventLog';
+import type { NewAccessEvent, NewNodeEvent, NodeEvent, NodeEventLog } from '../../application/shared/nodeEventLog';
 import type { Database } from './database';
 import { toNodeId } from './rowMapping';
 import { nodeEvents, nodes } from './schema';

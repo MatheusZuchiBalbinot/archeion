@@ -1,6 +1,7 @@
 import type { NodeLocation } from '@archeion/shared';
 
-import type { AlbumOpenings, EndingUploadLink, ExpiringLink, FilesReceived, LinkOpenings, LocatedEntry } from '../views/nodeViews';
+import type { LocatedEntry } from '../shared/located';
+import type { AlbumOpenings, EndingUploadLink, ExpiringLink, FilesReceived, LinkOpenings } from './notificationReads';
 
 export type Notification =
 	| { readonly kind: 'linkOpened'; readonly item: LocatedEntry<null>; readonly count: number; readonly at: Date; readonly isUnread: boolean }

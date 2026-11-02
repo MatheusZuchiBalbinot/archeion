@@ -3,7 +3,7 @@ import type { NodeId, NodeName, UserId } from '@archeion/shared';
 import { FileTypeNotAllowedError, InvalidMoveError, NotFoundError, RootFolderImmutableError } from '../../domain/errors';
 import { keepsContentType } from '../../domain/files/contentCheck';
 import { isRootFolder, type DriveNode } from '../../domain/nodes/node';
-import type { NodeEventLog } from '../activity/nodeEventLog';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { NodeRepository, NodeTransaction } from './nodeRepository';
 
 export type UpdateNodeInput = {

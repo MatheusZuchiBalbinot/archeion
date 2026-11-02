@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { nodeIdSchema } from '@archeion/shared';
 
 import { InvalidCursorError } from '../../domain/errors';
-import type { TimeSortKey } from './nodeViews';
+import type { TimeSortKey } from '../shared/located';
 
 const cursorPayloadSchema = z.tuple([z.iso.datetime(), nodeIdSchema]);
 

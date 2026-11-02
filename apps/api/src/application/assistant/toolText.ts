@@ -1,17 +1,10 @@
 import type { DriveNode } from '../../domain/nodes/node';
-import type { NodeLocation } from '../views/nodeViews';
+import { quoted } from '../ai/modelText';
+import type { NodeLocation } from '../shared/located';
 import { formatInstant } from './formatInstant';
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB'] as const;
 const BYTES_PER_UNIT = 1000;
-
-/**
- * A name as a JSON string: quotes and line breaks escaped, so a name can never pass for the
- * tool's own words.
- */
-export function quoted(name: string): string {
-	return JSON.stringify(name);
-}
 
 // One line per item: what the model needs to name it, find it again and propose a change to it.
 export function describeNode(node: DriveNode, timeZone: string): string {

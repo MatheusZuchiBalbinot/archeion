@@ -1,0 +1,68 @@
+import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+
+import type { NodeEventKind } from '@archeion/shared';
+
+import type { ActivityEntry, ActivityReads, ActivitySortKey, ActivityViewQuery } from '../../application/activity/activityReads';
+import type { Database } from './database';
+import { isVisible } from './drizzleNodeRepository';
+import { locatedColumns, location, toLocatedEntry, type LocatedRow } from './locatedRows';
+import { toNodeId } from './rowMapping';
+import { nodeEvents, nodes } from './schema';
+
+type ActivityRow = LocatedRow & {
+	readonly eventId: string;
+	readonly eventKind: NodeEventKind;
+	readonly eventAt: Date;
+	readonly eventName: string | null;
+	readonly eventRewoundTo: Date | null;
+	readonly destinationId: string | null;
+	readonly destinationName: string | null;
+	readonly destinationIsRoot: boolean;
+};
+
+// The folder an item was moved to, read with its current name.
+const destination = alias(nodes, 'destination');
+
+export function createActivityReads(database: Database): ActivityReads {
+	return { listActivity };
+
+	async function listActivity(query: ActivityViewQuery): Promise<ReadonlyArray<ActivityEntry>> {
+		const isAfterCursor = query.after === null ? undefined : eventComesBefore(query.after);
+		const isOfKind = query.eventKinds === null ? undefined : inArray(nodeEvents.kind, [...query.eventKinds]);
+		const rows = await database
+			.select({
+				...locatedColumns,
+				eventId: nodeEvents.id,
+				eventKind: nodeEvents.kind,
+				eventAt: nodeEvents.createdAt,
+				eventName: nodeEvents.name,
+				eventRewoundTo: nodeEvents.rewoundTo,
+				destinationId: destination.id,
+				destinationName: destination.name,
+				destinationIsRoot: sql<boolean>`${destination.parentId} is null`,
+			})
+			.from(nodeEvents)
+			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.leftJoin(destination, eq(destination.id, nodeEvents.folderId))
+			.where(and(eq(nodeEvents.ownerId, query.ownerId), isVisible, isAfterCursor, isOfKind))
+			.orderBy(desc(nodeEvents.createdAt), desc(nodeEvents.id))
+			.limit(query.limit);
+
+		return rows.map(toActivityEntry);
+	}
+}
+
+function toActivityEntry(row: ActivityRow): ActivityEntry {
+	const { destinationId, destinationName } = row;
+	const folder =
+		destinationId === null || destinationName === null ? null : { id: toNodeId(destinationId), name: destinationName, isRoot: row.destinationIsRoot };
+	const event = { kind: row.eventKind, at: row.eventAt, name: row.eventName, folder, rewoundTo: row.eventRewoundTo };
+
+	return { ...toLocatedEntry(row, { at: row.eventAt, eventId: row.eventId }), event };
+}
+
+function eventComesBefore(sortKey: ActivitySortKey): SQL {
+	return sql`(${nodeEvents.createdAt}, ${nodeEvents.id}) < (${sortKey.at.toISOString()}::timestamptz, ${sortKey.eventId}::uuid)`;
+}

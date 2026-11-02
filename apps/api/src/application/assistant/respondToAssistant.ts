@@ -1,6 +1,6 @@
 import type { AssistantMessage, AssistantProposal, NodeId, UserId } from '@archeion/shared';
 
-import { converseFor, type MeteredModel } from './aiUsage';
+import { converseFor, type MeteredModel } from '../ai/aiUsage';
 import { buildAssistantPrompt } from './assistantPrompt';
 import { buildContentTools } from './contentTools';
 import { knownTimeZoneOr } from './formatInstant';

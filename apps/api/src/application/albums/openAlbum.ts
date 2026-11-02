@@ -2,16 +2,16 @@ import { MAX_ALBUM_FILES } from '@archeion/shared';
 
 import { NotFoundError, SharePasswordInvalidError } from '../../domain/errors';
 import type { DriveNode, StoredFile } from '../../domain/nodes/node';
+import type { CollectionReads } from '../collections/collectionReads';
 import type { DownloadUrlSigner } from '../files/downloadUrlSigner';
 import { DOWNLOAD_URL_TTL_SECONDS } from '../files/getDownloadUrl';
 import { hashToken } from '../secureTokens';
 import type { PasswordHasher } from '../shares/passwordHasher';
-import type { NodeViews } from '../views/nodeViews';
 import type { AlbumLinkRepository } from './albumLinkRepository';
 
 export type OpenAlbumDependencies = {
 	readonly albumLinks: AlbumLinkRepository;
-	readonly views: NodeViews;
+	readonly views: CollectionReads;
 	readonly passwords: PasswordHasher;
 	readonly signer: DownloadUrlSigner;
 };

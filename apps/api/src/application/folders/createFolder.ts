@@ -1,8 +1,8 @@
 import { MAX_ITEMS_PER_USER, type NodeId, type NodeName, type UserId } from '@archeion/shared';
 
 import type { Folder } from '../../domain/nodes/node';
-import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { NodeRepository } from '../nodes/nodeRepository';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 
 export type CreateFolderInput = {
 	readonly ownerId: UserId;

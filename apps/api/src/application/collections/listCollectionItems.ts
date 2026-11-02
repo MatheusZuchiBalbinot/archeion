@@ -1,14 +1,14 @@
 import type { CollectionId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
-import { toLocatedPage, type LocatedPage } from '../views/locatedPage';
-import type { NodeViews } from '../views/nodeViews';
+import { toLocatedPage, type LocatedPage } from '../shared/locatedPage';
 import { decodeCollectionCursor, encodeCollectionCursor } from './collectionCursor';
+import type { CollectionReads } from './collectionReads';
 import type { CollectionRepository } from './collectionRepository';
 
 export type ListCollectionItemsDependencies = {
 	readonly collections: CollectionRepository;
-	readonly views: NodeViews;
+	readonly views: CollectionReads;
 };
 
 export type ListCollectionItemsInput = {

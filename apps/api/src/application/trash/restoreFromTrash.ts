@@ -4,7 +4,7 @@ import { NotFoundError, RestoreConflictError } from '../../domain/errors';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import { suffixedName } from '../../domain/nodes/suffixedName';
 import type { RestoreConflict } from '../../domain/trash/restoreConflict';
-import type { NodeEventLog } from '../activity/nodeEventLog';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { TrashBatch, TrashRepository, TrashTransaction } from './trashRepository';
 
 export type RestoreItem = {

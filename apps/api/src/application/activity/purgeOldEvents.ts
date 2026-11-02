@@ -1,6 +1,6 @@
 import { ACTIVITY_KIND_EVENTS, nodeEventKindSchema, type NodeEventKind } from '@archeion/shared';
 
-import type { NodeEventLog } from './nodeEventLog';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 
 export type PurgeOldEvents = (now: Date) => Promise<number>;
 

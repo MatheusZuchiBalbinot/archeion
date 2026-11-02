@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { documentSortSchema, nodeIdSchema, type DocumentSort } from '@archeion/shared';
 
 import { InvalidCursorError } from '../../domain/errors';
-import type { DocumentSortKey } from '../views/nodeViews';
+import type { DocumentSortKey } from './documentReads';
 
 // The order it was made for goes with it: a cursor of one order is no good for another.
 const cursorPayloadSchema = z.tuple([documentSortSchema, z.string(), nodeIdSchema]);

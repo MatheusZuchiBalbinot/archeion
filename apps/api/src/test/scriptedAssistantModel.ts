@@ -1,4 +1,4 @@
-import type { AssistantModel, ConversationRequest } from '../application/assistant/assistantModel';
+import type { AssistantModel, ConversationRequest } from '../application/ai/assistantModel';
 
 export type ScriptedToolCall = {
 	readonly tool: string;

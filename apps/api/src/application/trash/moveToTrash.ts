@@ -2,7 +2,7 @@ import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
 
 import { NotFoundError, RootFolderImmutableError } from '../../domain/errors';
 import { isRootFolder } from '../../domain/nodes/node';
-import type { NodeEventLog } from '../activity/nodeEventLog';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { TrashRepository } from './trashRepository';
 
 export type MoveToTrashDependencies = {

@@ -3,8 +3,8 @@ import type { UserId } from '@archeion/shared';
 import { NameConflictError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
 import { firstMatchingRule } from '../../domain/rules/uploadRule';
-import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { NodeRepository } from '../nodes/nodeRepository';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { RuleRepository } from './ruleRepository';
 
 export type OrganizeUploadDependencies = {

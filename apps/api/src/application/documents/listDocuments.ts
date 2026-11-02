@@ -1,8 +1,8 @@
 import type { DocumentKind, DocumentSort, UserId } from '@archeion/shared';
 
-import { toLocatedPage, type LocatedPage } from '../views/locatedPage';
-import type { DocumentEntry, NodeViews } from '../views/nodeViews';
+import { toLocatedPage, type LocatedPage } from '../shared/locatedPage';
 import { decodeDocumentCursor, encodeDocumentCursor } from './documentCursor';
+import type { DocumentEntry, DocumentReads } from './documentReads';
 
 export type ListDocumentsInput = {
 	readonly ownerId: UserId;
@@ -17,7 +17,7 @@ export type ListDocumentsInput = {
 export type ListDocuments = (input: ListDocumentsInput) => Promise<LocatedPage<DocumentEntry>>;
 
 // The owner's documents with fields read, filtered and sorted, a page at a time.
-export function buildListDocuments(views: NodeViews): ListDocuments {
+export function buildListDocuments(views: DocumentReads): ListDocuments {
 	return async function listDocuments(input: ListDocumentsInput): Promise<LocatedPage<DocumentEntry>> {
 		const after = input.cursor === undefined ? null : decodeDocumentCursor(input.cursor, input.sort);
 		const { ownerId, sort, kind, month, minAmountCents, limit } = input;

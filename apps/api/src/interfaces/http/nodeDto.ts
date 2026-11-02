@@ -1,6 +1,6 @@
 import type { FileDto, FolderDto, LocatedNode, NodeDto } from '@archeion/shared';
 
-import type { LocatedEntry } from '../../application/views/nodeViews';
+import type { LocatedEntry } from '../../application/shared/located';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 
 // The owner and the storage key stay out of the responses: a client only sees its own nodes,

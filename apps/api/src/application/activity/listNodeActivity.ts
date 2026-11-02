@@ -2,7 +2,7 @@ import type { NodeId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { NodeRepository } from '../nodes/nodeRepository';
-import type { NodeEvent, NodeEventLog } from './nodeEventLog';
+import type { NodeEvent, NodeEventLog } from '../shared/nodeEventLog';
 
 export type ListNodeActivityDependencies = {
 	readonly nodes: NodeRepository;

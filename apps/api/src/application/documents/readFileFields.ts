@@ -1,9 +1,9 @@
 import type { NodeId, UserId } from '@archeion/shared';
 
 import { AssistantFailedError, NotFoundError, NothingToReadError } from '../../domain/errors';
-import { converseFor, type MeteredModel } from '../assistant/aiUsage';
-import type { ConversationRequest } from '../assistant/assistantModel';
-import { quoted } from '../assistant/toolText';
+import { converseFor, type MeteredModel } from '../ai/aiUsage';
+import type { ConversationRequest } from '../ai/assistantModel';
+import { quoted } from '../ai/modelText';
 import type { FileContentRepository } from '../contents/fileContentRepository';
 import type { NodeRepository } from '../nodes/nodeRepository';
 import { parseExtractedFields } from './extractedFields';

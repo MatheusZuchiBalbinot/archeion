@@ -33,18 +33,19 @@ import {
 	type StorageInsights,
 } from '@archeion/shared';
 
+import type { ActivityEntry } from '../../../application/activity/activityReads';
 import type { ListDriveActivity } from '../../../application/activity/listDriveActivity';
 import type { ListNodeActivity } from '../../../application/activity/listNodeActivity';
-import type { NodeEvent } from '../../../application/activity/nodeEventLog';
 import type { SetStarred } from '../../../application/nodes/setStarred';
+import type { LocatedPage } from '../../../application/shared/locatedPage';
+import type { NodeEvent } from '../../../application/shared/nodeEventLog';
+import type { PhotoEntry } from '../../../application/views/driveViews';
 import type { GetNodeDetails } from '../../../application/views/getNodeDetails';
 import type { GetStorageInsights } from '../../../application/views/getStorageInsights';
 import type { ListPhotos } from '../../../application/views/listPhotos';
 import type { ListRecent } from '../../../application/views/listRecent';
 import type { ListShared } from '../../../application/views/listShared';
 import type { ListStarred } from '../../../application/views/listStarred';
-import type { LocatedPage } from '../../../application/views/locatedPage';
-import type { ActivityEntry, PhotoEntry } from '../../../application/views/nodeViews';
 import type { SearchFileContents } from '../../../application/views/searchFileContents';
 import type { SearchNodes } from '../../../application/views/searchNodes';
 import type { SearchSimilarNames } from '../../../application/views/searchSimilarNames';

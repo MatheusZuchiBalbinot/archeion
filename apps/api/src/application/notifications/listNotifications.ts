@@ -1,11 +1,11 @@
 import type { UserId } from '@archeion/shared';
 
-import type { NodeViews } from '../views/nodeViews';
+import type { NotificationReads } from './notificationReads';
 import { buildNotifications, EXPIRING_NOTICE_MS, type Notification } from './notifications';
 import type { NotificationState } from './notificationState';
 
 export type ListNotificationsDependencies = {
-	readonly views: NodeViews;
+	readonly views: NotificationReads;
 	readonly state: NotificationState;
 };
 

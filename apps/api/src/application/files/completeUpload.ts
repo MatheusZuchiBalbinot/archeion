@@ -3,8 +3,8 @@ import { allowedFileTypeOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '
 import { FileContentRejectedError, NotFoundError, UploadNotReceivedError } from '../../domain/errors';
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import type { StoredFile } from '../../domain/nodes/node';
-import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { OrganizeUpload } from '../rules/organizeUpload';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { FileStorage } from './fileStorage';
 import type { PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
 

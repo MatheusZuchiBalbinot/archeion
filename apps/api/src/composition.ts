@@ -5,9 +5,9 @@ import { buildListDriveActivity } from './application/activity/listDriveActivity
 import { buildListNodeActivity } from './application/activity/listNodeActivity';
 import { buildPurgeOldEvents, type PurgeOldEvents } from './application/activity/purgeOldEvents';
 import { buildRecordFileAccess } from './application/activity/recordFileAccess';
+import type { AssistantModel } from './application/ai/assistantModel';
 import { buildManageAlbumLinks } from './application/albums/manageAlbumLinks';
 import { buildOpenAlbum } from './application/albums/openAlbum';
-import type { AssistantModel } from './application/assistant/assistantModel';
 import { buildRespondToAssistant } from './application/assistant/respondToAssistant';
 import { buildSummarizeNode } from './application/assistant/summarizeNode';
 import { buildAuthenticateSession } from './application/auth/authenticateSession';
@@ -70,24 +70,29 @@ import { createFetchingContentReader } from './infrastructure/contents/fetchingC
 import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
+import { createActivityReads } from './infrastructure/database/drizzleActivityReads';
 import { createAiUsage } from './infrastructure/database/drizzleAiUsage';
 import { createAlbumLinkRepository } from './infrastructure/database/drizzleAlbumLinkRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
+import { createCollectionReads } from './infrastructure/database/drizzleCollectionReads';
 import { createCollectionRepository } from './infrastructure/database/drizzleCollectionRepository';
+import { createDocumentReads } from './infrastructure/database/drizzleDocumentReads';
+import { createDriveViews } from './infrastructure/database/drizzleDriveViews';
 import { createFileContentRepository } from './infrastructure/database/drizzleFileContentRepository';
 import { createFileFieldsRepository } from './infrastructure/database/drizzleFileFieldsRepository';
 import { createFileVersionRepository } from './infrastructure/database/drizzleFileVersionRepository';
 import { createNodeEventLog } from './infrastructure/database/drizzleNodeEventLog';
 import { createNodeRepository } from './infrastructure/database/drizzleNodeRepository';
 import { createDrizzleNodeSummaries } from './infrastructure/database/drizzleNodeSummaries';
-import { createNodeViews } from './infrastructure/database/drizzleNodeViews';
 import { createNoteRepository } from './infrastructure/database/drizzleNoteRepository';
+import { createNotificationReads } from './infrastructure/database/drizzleNotificationReads';
 import { createNotificationState } from './infrastructure/database/drizzleNotificationState';
 import { createObjectDeletionQueue } from './infrastructure/database/drizzleObjectDeletionQueue';
 import { createRewindReader } from './infrastructure/database/drizzleRewindReader';
 import { createRuleRepository } from './infrastructure/database/drizzleRuleRepository';
 import { createSessionRepository } from './infrastructure/database/drizzleSessionRepository';
 import { createShareLinkRepository } from './infrastructure/database/drizzleShareLinkRepository';
+import { createStorageReads } from './infrastructure/database/drizzleStorageReads';
 import { createSummaryCache } from './infrastructure/database/drizzleSummaryCache';
 import { createTrashRepository } from './infrastructure/database/drizzleTrashRepository';
 import { createUploadLinkRepository } from './infrastructure/database/drizzleUploadLinkRepository';
@@ -128,7 +133,8 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const sessions = createSessionRepository(database);
 	const auditLog = createAuditLog(database);
 	const nodes = createNodeRepository(database);
-	const views = createNodeViews(database);
+	const views = createDriveViews(database);
+	const collectionReads = createCollectionReads(database);
 	const versions = createFileVersionRepository(database);
 	const events = createNodeEventLog(database);
 	const uploads = createUploadRepository(database);
@@ -160,14 +166,14 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		updateNode: buildUpdateNode({ nodes, events }),
 		listNodeActivity: buildListNodeActivity({ nodes, events }),
 		recordFileAccess: buildRecordFileAccess({ nodes, events }),
-		listNotifications: buildListNotifications({ views, state: notificationState }),
+		listNotifications: buildListNotifications({ views: createNotificationReads(database), state: notificationState }),
 		markNotificationsSeen: buildMarkNotificationsSeen(notificationState),
 		manageCollections: buildManageCollections({ collections, auditLog }),
 		manageNotes: buildManageNotes(createNoteRepository(database)),
-		listCollectionItems: buildListCollectionItems({ collections, views }),
+		listCollectionItems: buildListCollectionItems({ collections, views: collectionReads }),
 		manageAlbumLinks: buildManageAlbumLinks({ albumLinks, passwords, auditLog }),
-		openAlbum: buildOpenAlbum({ albumLinks, views, passwords, signer }),
-		listDocuments: buildListDocuments(views),
+		openAlbum: buildOpenAlbum({ albumLinks, views: collectionReads, passwords, signer }),
+		listDocuments: buildListDocuments(createDocumentReads(database)),
 		getNodeDetails: buildGetNodeDetails({ summaries: createDrizzleNodeSummaries(database) }),
 		setStarred: buildSetStarred(nodes),
 		setFolderColor: buildSetFolderColor(nodes),
@@ -177,8 +183,8 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		summarizeShared: buildSummarizeShared(views),
 		searchSimilarNames: buildSearchSimilarNames(views),
 		searchNodes: buildSearchNodes(views),
-		getStorageInsights: buildGetStorageInsights(views),
-		listDriveActivity: buildListDriveActivity(views),
+		getStorageInsights: buildGetStorageInsights(createStorageReads(database)),
+		listDriveActivity: buildListDriveActivity(createActivityReads(database)),
 		searchFileContents: buildSearchFileContents(views),
 		listPhotos: buildListPhotos(views),
 		listFileVersions: buildListFileVersions(versions),

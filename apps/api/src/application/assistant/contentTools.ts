@@ -4,10 +4,11 @@ import { nodeIdSchema } from '@archeion/shared';
 
 import type { HighlightPart } from '../../domain/search/highlight';
 import { assertUnreachable } from '../../lib/assertUnreachable';
-import type { ContentMatch, ContentScope } from '../views/nodeViews';
-import type { AssistantTool } from './assistantModel';
+import type { AssistantTool } from '../ai/assistantModel';
+import { quoted } from '../ai/modelText';
+import type { ContentMatch, ContentScope } from '../views/driveViews';
 import type { ToolContext } from './toolContext';
-import { describeLocation, describeNode, linesOr, quoted } from './toolText';
+import { describeLocation, describeNode, linesOr } from './toolText';
 
 type ScopeLookup = { readonly ok: true; readonly scope: ContentScope } | { readonly ok: false; readonly reason: string };
 

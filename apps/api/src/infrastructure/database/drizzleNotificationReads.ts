@@ -1,0 +1,128 @@
+import { and, asc, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
+
+import { collectionIdSchema, type UserId } from '@archeion/shared';
+
+import type {
+	AlbumOpenings,
+	EndingUploadLink,
+	ExpiringLink,
+	FilesReceived,
+	LinkOpenings,
+	NotificationReads,
+} from '../../application/notifications/notificationReads';
+import type { Database } from './database';
+import { isVisible } from './drizzleNodeRepository';
+import { isActiveShareLink } from './drizzleShareLinkRepository';
+import { locatedColumns, location, toUnsortedEntry } from './locatedRows';
+import { toNodeId } from './rowMapping';
+import { albumLinks, collections, nodeEvents, nodes, shareLinks, uploadLinks } from './schema';
+
+type FilesReceivedRow = {
+	readonly folderId: string;
+	readonly folderName: string;
+	readonly folderParentId: string | null;
+	readonly files: number;
+	readonly lastAt: Date;
+};
+
+export function createNotificationReads(database: Database): NotificationReads {
+	return { listLinkOpenings, listFilesReceived, listAlbumOpenings, listExpiringLinks, listEndingUploadLinks };
+
+	async function listLinkOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<LinkOpenings>> {
+		const openings = sql<number>`count(${nodeEvents.id})::int`;
+		const lastAt = sql<Date>`max(${nodeEvents.createdAt})`.mapWith(nodeEvents.createdAt);
+		const rows = await database
+			.select({ ...locatedColumns, openings, lastAt })
+			.from(nodeEvents)
+			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.where(and(eq(nodeEvents.ownerId, ownerId), eq(nodeEvents.kind, 'link_opened'), gt(nodeEvents.createdAt, since), isVisible))
+			.groupBy(nodes.id, location.id)
+			.orderBy(desc(lastAt))
+			.limit(limit);
+
+		return rows.map((row) => ({ ...toUnsortedEntry(row), count: row.openings, lastAt: row.lastAt }));
+	}
+
+	async function listAlbumOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<AlbumOpenings>> {
+		const openings = sql<number>`sum(${albumLinks.accessCount})::int`;
+		const lastAt = sql<Date>`max(${albumLinks.lastAccessedAt})`.mapWith(albumLinks.lastAccessedAt);
+		const rows = await database
+			.select({ id: collections.id, name: collections.name, openings, lastAt })
+			.from(albumLinks)
+			.innerJoin(collections, eq(collections.id, albumLinks.collectionId))
+			.where(and(eq(collections.ownerId, ownerId), gt(albumLinks.lastAccessedAt, since)))
+			.groupBy(collections.id)
+			.orderBy(desc(lastAt))
+			.limit(limit);
+
+		return rows.map((row) => ({ collection: { id: collectionIdSchema.parse(row.id), name: row.name }, count: row.openings, lastAt: row.lastAt }));
+	}
+
+	async function listFilesReceived(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<FilesReceived>> {
+		const files = sql<number>`count(${nodeEvents.id})::int`;
+		const lastAt = sql<Date>`max(${nodeEvents.createdAt})`.mapWith(nodeEvents.createdAt);
+		const rows = await database
+			.select({ folderId: location.id, folderName: location.name, folderParentId: location.parentId, files, lastAt })
+			.from(nodeEvents)
+			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.where(and(eq(nodeEvents.ownerId, ownerId), eq(nodeEvents.kind, 'received'), gt(nodeEvents.createdAt, since), isVisible))
+			.groupBy(location.id)
+			.orderBy(desc(lastAt))
+			.limit(limit);
+
+		return rows.map(toFilesReceived);
+	}
+
+	async function listExpiringLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<ExpiringLink>> {
+		const expiresAt = sql<Date>`min(${shareLinks.expiresAt})`.mapWith(shareLinks.expiresAt);
+		const isEndingLink = and(eq(shareLinks.nodeId, nodes.id), isActiveShareLink, lt(shareLinks.expiresAt, before));
+		const rows = await database
+			.select({ ...locatedColumns, expiresAt })
+			.from(nodes)
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.innerJoin(shareLinks, isEndingLink)
+			.where(and(eq(nodes.ownerId, ownerId), isVisible))
+			.groupBy(nodes.id, location.id)
+			.orderBy(asc(expiresAt))
+			.limit(limit);
+
+		return rows.map((row) => ({ ...toUnsortedEntry(row), expiresAt: row.expiresAt }));
+	}
+
+	// A request for files still open, its folder outside the trash, ending before the date.
+	async function listEndingUploadLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<EndingUploadLink>> {
+		const isWorking = and(
+			isNull(uploadLinks.revokedAt),
+			gt(uploadLinks.expiresAt, sql`now()`),
+			lt(uploadLinks.filesReceived, uploadLinks.maxFiles),
+			lt(uploadLinks.expiresAt, before),
+		);
+		const rows = await database
+			.select({
+				folderId: nodes.id,
+				folderName: nodes.name,
+				folderParentId: nodes.parentId,
+				filesReceived: uploadLinks.filesReceived,
+				expiresAt: uploadLinks.expiresAt,
+			})
+			.from(uploadLinks)
+			.innerJoin(nodes, eq(nodes.id, uploadLinks.folderId))
+			.where(and(eq(nodes.ownerId, ownerId), isVisible, isWorking))
+			.orderBy(asc(uploadLinks.expiresAt))
+			.limit(limit);
+
+		return rows.map((row) => ({
+			folder: { id: toNodeId(row.folderId), name: row.folderName, isRoot: row.folderParentId === null },
+			filesReceived: row.filesReceived,
+			expiresAt: row.expiresAt,
+		}));
+	}
+}
+
+function toFilesReceived(row: FilesReceivedRow): FilesReceived {
+	const folder = { id: toNodeId(row.folderId), name: row.folderName, isRoot: row.folderParentId === null };
+
+	return { folder, count: row.files, lastAt: row.lastAt };
+}

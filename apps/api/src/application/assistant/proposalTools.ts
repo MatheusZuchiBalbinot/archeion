@@ -13,9 +13,9 @@ import {
 
 import { keepsContentType } from '../../domain/files/contentCheck';
 import { isRootFolder, type DriveNode, type Folder } from '../../domain/nodes/node';
-import type { AssistantTool } from './assistantModel';
+import type { AssistantTool } from '../ai/assistantModel';
+import { quoted } from '../ai/modelText';
 import type { ToolContext } from './toolContext';
-import { quoted } from './toolText';
 
 // Either what was found, or why the proposal is not made, in words for the model.
 type Lookup<TValue> = { readonly ok: true; readonly value: TValue } | { readonly ok: false; readonly reason: string };

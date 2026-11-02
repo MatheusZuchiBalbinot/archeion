@@ -11,7 +11,7 @@ import {
 	type DocumentPage,
 } from '@archeion/shared';
 
-import type { AssistantModel } from '../../../application/assistant/assistantModel';
+import type { AssistantModel } from '../../../application/ai/assistantModel';
 import { buildStartupTasks } from '../../../composition';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';

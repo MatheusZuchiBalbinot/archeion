@@ -1,4 +1,4 @@
-import type { LocatedEntry } from './nodeViews';
+import type { LocatedEntry } from './located';
 
 export type LocatedPage<TEntry = LocatedEntry<unknown>> = {
 	readonly items: ReadonlyArray<TEntry>;

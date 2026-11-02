@@ -1,6 +1,6 @@
 import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
-import type { NodeEventLog } from '../activity/nodeEventLog';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { FileVersionRepository, VersionTarget } from './fileVersionRepository';
 
 export type RestoreFileVersionDependencies = {

@@ -1,4 +1,4 @@
-import type { AssistantModel } from '../../application/assistant/assistantModel';
+import type { AssistantModel } from '../../application/ai/assistantModel';
 import { AssistantUnavailableError } from '../../domain/errors';
 
 // Without an API key the API still starts; only the assistant says it is not set up.

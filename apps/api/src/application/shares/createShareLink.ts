@@ -1,9 +1,9 @@
 import { MAX_ACTIVE_SHARE_LINKS_PER_FILE, type NodeId, type UserId } from '@archeion/shared';
 
 import { NotFoundError, ShareLinkLimitReachedError } from '../../domain/errors';
-import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { AuditLog } from '../auth/ports';
 import { generateToken, hashToken } from '../secureTokens';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { PasswordHasher } from './passwordHasher';
 import type { NewShareLink, ShareLink, ShareLinkRepository } from './shareLinkRepository';
 

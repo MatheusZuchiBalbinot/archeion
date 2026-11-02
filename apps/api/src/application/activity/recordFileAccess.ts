@@ -2,7 +2,7 @@ import type { FileAccessKind, NodeId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { NodeRepository } from '../nodes/nodeRepository';
-import type { NodeEventLog } from './nodeEventLog';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 
 export type RecordFileAccessDependencies = {
 	readonly nodes: NodeRepository;

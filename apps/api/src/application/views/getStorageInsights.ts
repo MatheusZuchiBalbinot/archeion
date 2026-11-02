@@ -1,6 +1,7 @@
 import { STALE_FILE_DAYS, type StorageTotals, type UserId } from '@archeion/shared';
 
-import type { FolderSpace, LocatedEntry, NodeViews } from './nodeViews';
+import type { LocatedEntry } from '../shared/located';
+import type { FolderSpace, StorageReads } from './storageReads';
 
 export type StorageInsightsResult = {
 	readonly largest: ReadonlyArray<LocatedEntry<null>>;
@@ -19,7 +20,7 @@ const DUPLICATE_ROWS_LIMIT = 40;
 const FOLDER_LIMIT = 8;
 const DAY_MS = 86_400_000;
 
-export function buildGetStorageInsights(views: NodeViews): GetStorageInsights {
+export function buildGetStorageInsights(views: StorageReads): GetStorageInsights {
 	return async function getStorageInsights(ownerId: UserId): Promise<StorageInsightsResult> {
 		const unchangedSince = new Date(Date.now() - STALE_FILE_DAYS * DAY_MS);
 		const [largest, stale, duplicateRows, byFolder, totals] = await Promise.all([

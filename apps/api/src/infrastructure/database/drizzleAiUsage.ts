@@ -2,8 +2,8 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import type { UserId } from '@archeion/shared';
 
-import type { AiUsage } from '../../application/assistant/aiUsage';
-import type { TokenUsage } from '../../application/assistant/assistantModel';
+import type { AiUsage } from '../../application/ai/aiUsage';
+import type { TokenUsage } from '../../application/ai/assistantModel';
 import type { Database } from './database';
 import { aiUsage } from './schema';
 

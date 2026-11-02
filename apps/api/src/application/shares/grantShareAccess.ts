@@ -1,9 +1,9 @@
 import { NotFoundError, SharePasswordInvalidError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
-import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { DownloadUrlSigner, SignedDownload } from '../files/downloadUrlSigner';
 import { DOWNLOAD_URL_TTL_SECONDS } from '../files/getDownloadUrl';
 import { hashToken } from '../secureTokens';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { PasswordHasher } from './passwordHasher';
 import type { ShareLinkRepository } from './shareLinkRepository';
 

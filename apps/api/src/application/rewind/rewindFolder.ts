@@ -8,8 +8,8 @@ import {
 	QuotaExceededError,
 	RestoreConflictError,
 } from '../../domain/errors';
-import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { NodeRepository } from '../nodes/nodeRepository';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { MoveToTrash } from '../trash/moveToTrash';
 import type { RestoreFromTrash } from '../trash/restoreFromTrash';
 import type { RestoreFileVersion } from '../versions/restoreFileVersion';

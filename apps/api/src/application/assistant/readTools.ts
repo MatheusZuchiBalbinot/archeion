@@ -3,12 +3,14 @@ import { z } from 'zod';
 import { nodeIdSchema, searchTypeSchema } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
+import type { ActivityEntry } from '../activity/activityReads';
+import type { AssistantTool } from '../ai/assistantModel';
+import { quoted } from '../ai/modelText';
 import { WHOLE_FOLDER } from '../nodes/nodeRepository';
-import type { ActivityEntry, LocatedEntry } from '../views/nodeViews';
-import type { AssistantTool } from './assistantModel';
+import type { LocatedEntry } from '../shared/located';
 import { formatInstant } from './formatInstant';
 import type { ToolContext } from './toolContext';
-import { describeLocation, describeNode, formatSize, linesOr, quoted } from './toolText';
+import { describeLocation, describeNode, formatSize, linesOr } from './toolText';
 
 // Enough to answer and to act on; the model can narrow a search instead of paging.
 const SEARCH_LIMIT = 25;

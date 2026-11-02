@@ -1,7 +1,7 @@
 import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder } from '../../domain/nodes/node';
-import type { NodeLocation } from '../views/nodeViews';
+import type { NodeLocation } from '../shared/located';
 
 export type TrashBatch = {
 	readonly id: TrashBatchId;

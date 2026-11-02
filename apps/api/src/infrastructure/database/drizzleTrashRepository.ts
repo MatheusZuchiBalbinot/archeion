@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { trashBatchIdSchema, type NodeId, type TrashBatchId, type UserId } from '@archeion/shared';
 
+import type { NodeLocation } from '../../application/shared/located';
 import type {
 	EmptiedTrash,
 	ListedTrashBatch,
@@ -15,7 +16,6 @@ import type {
 	TrashRepository,
 	TrashTransaction,
 } from '../../application/trash/trashRepository';
-import type { NodeLocation } from '../../application/views/nodeViews';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import type { Executor } from './accountUsage';
 import type { Database } from './database';

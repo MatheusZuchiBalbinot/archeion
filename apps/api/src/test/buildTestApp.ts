@@ -3,7 +3,7 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 
 import { API_PATHS } from '@archeion/shared';
 
-import type { AssistantModel } from '../application/assistant/assistantModel';
+import type { AssistantModel } from '../application/ai/assistantModel';
 import { buildAppServices } from '../composition';
 import { loadConfig } from '../config';
 import { unavailableAssistantModel } from '../infrastructure/ai/unavailableAssistantModel';

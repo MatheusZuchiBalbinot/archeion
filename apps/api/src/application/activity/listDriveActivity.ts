@@ -1,8 +1,8 @@
 import { ACTIVITY_KIND_EVENTS, type ActivityKind, type UserId } from '@archeion/shared';
 
-import { toLocatedPage, type LocatedPage } from '../views/locatedPage';
-import type { ActivityEntry, NodeViews } from '../views/nodeViews';
+import { toLocatedPage, type LocatedPage } from '../shared/locatedPage';
 import { decodeActivityCursor, encodeActivityCursor } from './activityCursor';
+import type { ActivityEntry, ActivityReads } from './activityReads';
 
 export type ListDriveActivityInput = {
 	readonly ownerId: UserId;
@@ -14,7 +14,7 @@ export type ListDriveActivityInput = {
 
 export type ListDriveActivity = (input: ListDriveActivityInput) => Promise<LocatedPage<ActivityEntry>>;
 
-export function buildListDriveActivity(views: NodeViews): ListDriveActivity {
+export function buildListDriveActivity(views: ActivityReads): ListDriveActivity {
 	return async function listDriveActivity(input: ListDriveActivityInput): Promise<LocatedPage<ActivityEntry>> {
 		const after = input.cursor === undefined ? null : decodeActivityCursor(input.cursor);
 		const eventKinds = input.kind === undefined ? null : ACTIVITY_KIND_EVENTS[input.kind];

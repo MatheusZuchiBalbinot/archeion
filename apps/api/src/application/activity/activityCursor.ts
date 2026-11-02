@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { InvalidCursorError } from '../../domain/errors';
-import type { ActivitySortKey } from '../views/nodeViews';
+import type { ActivitySortKey } from './activityReads';
 
 const cursorPayloadSchema = z.tuple([z.iso.datetime(), z.uuid()]);
 

@@ -1,8 +1,8 @@
 import type { ShareLinkId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
-import type { NodeEventLog } from '../activity/nodeEventLog';
 import type { AuditLog } from '../auth/ports';
+import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { ShareLinkRepository } from './shareLinkRepository';
 
 export type RevokeShareLinkDependencies = {

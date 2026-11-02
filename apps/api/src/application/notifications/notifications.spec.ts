@@ -4,7 +4,7 @@ import { collectionIdSchema, nodeIdSchema, userIdSchema } from '@archeion/shared
 
 import { storageKeySchema } from '../../domain/files/storageKey';
 import type { StoredFile } from '../../domain/nodes/node';
-import type { LocatedEntry } from '../views/nodeViews';
+import type { LocatedEntry } from '../shared/located';
 import { buildNotifications, EXPIRING_NOTICE_MS, type NotificationSources } from './notifications';
 
 const HOUR_MS = 60 * 60 * 1000;

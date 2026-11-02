@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-import type { AssistantModel, AssistantTool, ConversationRequest, ConversationResult, TokenUsage } from '../../application/assistant/assistantModel';
+import type { AssistantModel, AssistantTool, ConversationRequest, ConversationResult, TokenUsage } from '../../application/ai/assistantModel';
 import { AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
 
 export type AnthropicAssistantConfig = {

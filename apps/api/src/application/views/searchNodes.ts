@@ -1,8 +1,8 @@
 import type { SearchType, SizeRange, UserId } from '@archeion/shared';
 
 import { decodeNodeCursor, encodeNodeCursor } from '../nodes/nodeCursor';
-import { toLocatedPage, type LocatedPage } from './locatedPage';
-import type { NodeViews } from './nodeViews';
+import { toLocatedPage, type LocatedPage } from '../shared/locatedPage';
+import type { DriveViews } from './driveViews';
 
 export type SearchNodesInput = {
 	readonly ownerId: UserId;
@@ -16,7 +16,7 @@ export type SearchNodesInput = {
 
 export type SearchNodes = (input: SearchNodesInput) => Promise<LocatedPage>;
 
-export function buildSearchNodes(views: NodeViews): SearchNodes {
+export function buildSearchNodes(views: DriveViews): SearchNodes {
 	return async function searchNodes(input: SearchNodesInput): Promise<LocatedPage> {
 		const after = input.cursor === undefined ? null : decodeNodeCursor(input.cursor);
 		const query = {

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { nodeIdSchema } from '@archeion/shared';
 
 import { InvalidCursorError } from '../../domain/errors';
-import type { CollectionSortKey } from '../views/nodeViews';
+import type { CollectionSortKey } from './collectionReads';
 
 const cursorPayloadSchema = z.tuple([z.number().int(), nodeIdSchema]);
 
