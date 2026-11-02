@@ -11,8 +11,10 @@ import { getPublicUploadLink } from '@/api/uploadLinksApi';
 import StatusIntro from '@/components/ui/StatusIntro/StatusIntro';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNoReferrer } from '@/hooks/useNoReferrer';
+import { cx } from '@/lib/cx';
 
 import LinkUploader from '../LinkUploader/LinkUploader';
+import styles from './UploadLinkPage.module.css';
 
 /**
  * Nothing of the owner's drive shows. A link that is expired, revoked, full, trashed or made up all
@@ -56,7 +58,7 @@ export default function UploadLinkPage(): ReactElement {
 	);
 
 	return (
-		<div className="center-page link-upload-page">
+		<div className={cx('center-page', styles.linkUploadPage)}>
 			<StatusIntro
 				tone="info"
 				icon={Inbox}

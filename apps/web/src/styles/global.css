@@ -28,8 +28,6 @@
 @import './uploads.css';
 @import '../components/ui/StatusIntro/StatusIntro.css';
 @import './public-pages.css';
-@import '../pages/uploadLink/UploadLinkPage/UploadLinkPage.css';
-@import '../pages/uploadLink/LinkUploader/LinkUploader.css';
 @import './grid.css';
 @import '../components/nodes/LocationLink/LocationLink.css';
 @import '../pages/folder/QuickAccess/QuickAccess.css';

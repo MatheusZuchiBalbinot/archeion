@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next';
 import type { PublicUploadLink } from '@archeion/shared';
 
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import { cx } from '@/lib/cx';
 
+import styles from './LinkUploader.module.css';
 import { useLinkUploader, type SendItem } from './useLinkUploader';
 
 type LinkUploaderProps = {
@@ -80,7 +82,7 @@ export default function LinkUploader({ token, link }: LinkUploaderProps): ReactE
 	}
 
 	return (
-		<section className="link-uploader">
+		<section className={styles.linkUploader}>
 			{link.requiresPassword && (
 				<form className="field link-password" onSubmit={handleResume}>
 					<label htmlFor={passwordId}>
@@ -110,17 +112,17 @@ export default function LinkUploader({ token, link }: LinkUploaderProps): ReactE
 				</form>
 			)}
 			<div
-				className="link-drop"
+				className={styles.linkDrop}
 				data-dragging={isDragging ? '' : undefined}
 				onDragOver={handleDragOver}
 				onDragLeave={() => setIsDragging(false)}
 				onDrop={handleDrop}
 			>
-				<span className="link-drop-icon" aria-hidden="true">
+				<span className={styles.linkDropIcon} aria-hidden="true">
 					<FileUp size={DROP_ICON_SIZE} />
 				</span>
-				<p className="link-drop-title">{t('uploadLinks.public.dropTitle')}</p>
-				<p className="link-drop-hint">{t('uploadLinks.public.dropHint', { count: link.filesLeft })}</p>
+				<p className={styles.linkDropTitle}>{t('uploadLinks.public.dropTitle')}</p>
+				<p className={styles.linkDropHint}>{t('uploadLinks.public.dropHint', { count: link.filesLeft })}</p>
 				<button type="button" className="button" onClick={() => inputRef.current?.click()}>
 					{t('uploadLinks.public.choose')}
 				</button>
@@ -128,10 +130,10 @@ export default function LinkUploader({ token, link }: LinkUploaderProps): ReactE
 			</div>
 			{uploader.items.length > 0 && (
 				<>
-					<p role="status" className="link-uploader-summary">
+					<p role="status" className={styles.linkUploaderSummary}>
 						{t('uploadLinks.public.summary', { count: sent, total: uploader.items.length })}
 					</p>
-					<ul className="link-sends">
+					<ul className={styles.linkSends}>
 						{uploader.items.map((item) => (
 							<SendRow key={item.id} item={item} onRetry={uploader.retry} />
 						))}
@@ -147,23 +149,23 @@ function SendRow({ item, onRetry }: SendRowProps): ReactElement {
 	const { state } = item;
 
 	return (
-		<li className="link-send" data-status={state.status}>
-			<span className="link-send-name">{item.name}</span>
-			{state.status === 'waiting' && <span className="link-send-state">{t('uploadLinks.public.waiting')}</span>}
+		<li className={styles.linkSend} data-status={state.status}>
+			<span className={styles.linkSendName}>{item.name}</span>
+			{state.status === 'waiting' && <span className={styles.linkSendState}>{t('uploadLinks.public.waiting')}</span>}
 			{state.status === 'sending' && (
-				<span className="link-send-state">
+				<span className={styles.linkSendState}>
 					<LoaderCircle className="spin" size={ICON_SIZE} aria-hidden="true" />
 					{t('uploadLinks.public.sending', { percent: Math.round(state.progress * PERCENT) })}
 				</span>
 			)}
 			{state.status === 'done' && (
-				<span className="link-send-state link-send-done">
+				<span className={cx(styles.linkSendState, styles.linkSendDone)}>
 					<CircleCheck size={ICON_SIZE} aria-hidden="true" />
 					{state.savedAs === item.name ? t('uploadLinks.public.done') : t('uploadLinks.public.doneAs', { name: state.savedAs })}
 				</span>
 			)}
 			{state.status === 'failed' && (
-				<span className="link-send-state link-send-failed">
+				<span className={cx(styles.linkSendState, styles.linkSendFailed)}>
 					<CircleAlert size={ICON_SIZE} aria-hidden="true" />
 					{t(failureKeyOf(state.error))}
 					<button type="button" className="button button-quiet" onClick={() => onRetry(item.id)}>
