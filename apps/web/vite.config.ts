@@ -22,6 +22,8 @@ export default defineConfig({
 			},
 		},
 	},
+	// A module's classes are written in kebab-case in CSS and read in camelCase in TypeScript.
+	css: { modules: { localsConvention: 'camelCaseOnly' } },
 	resolve: { alias: { '@': sourceDir } },
 	server: { proxy: { '/api': API_DEV_SERVER } },
 	test: {
