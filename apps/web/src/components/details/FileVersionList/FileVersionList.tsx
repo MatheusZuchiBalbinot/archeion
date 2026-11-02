@@ -11,6 +11,7 @@ import { previewKindOf } from '@/domain/preview/previewKind';
 import { formatBytes } from '@/lib/formatBytes';
 
 import VersionDiffDialog from '../VersionDiffDialog/VersionDiffDialog';
+import styles from './FileVersionList.module.css';
 import { useFileVersions } from './useFileVersions';
 
 type FileVersionListProps = {
@@ -57,7 +58,7 @@ export default function FileVersionList({ file }: FileVersionListProps): ReactEl
 			{versions.status !== 'ready' && <InlineStatus state={versions} />}
 			{versions.status === 'ready' && versions.data.items.length === 0 && <p className="details-hint">{t('details.versions.none')}</p>}
 			{versions.status === 'ready' && versions.data.items.length > 0 && (
-				<ol className="version-list">
+				<ol className={styles.versionList}>
 					{versions.data.items.map((version) => (
 						<VersionRow
 							key={version.id}
@@ -93,12 +94,12 @@ function VersionRow({ version, date, size, onDownload, onRestore, onDelete, onCo
 	const { t } = useTranslation();
 
 	return (
-		<li className="version-row">
-			<span className="version-text">
+		<li className={styles.versionRow}>
+			<span className={styles.versionText}>
 				<time dateTime={version.createdAt}>{date}</time>
-				<span className="version-size">{size}</span>
+				<span className={styles.versionSize}>{size}</span>
 			</span>
-			<span className="version-actions">
+			<span className={styles.versionActions}>
 				{onCompare !== null && <IconButton label={t('details.versions.compare', { date })} icon={GitCompare} onClick={() => onCompare(version)} />}
 				<IconButton label={t('details.versions.download', { date })} icon={Download} onClick={() => onDownload(version)} />
 				<IconButton label={t('details.versions.restore', { date })} icon={RotateCcw} onClick={() => onRestore(version)} />

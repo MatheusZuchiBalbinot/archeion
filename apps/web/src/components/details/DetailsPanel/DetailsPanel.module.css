@@ -15,7 +15,7 @@
 	border-radius: var(--radius-lg);
 	background: linear-gradient(160deg, var(--surface), var(--surface-dim));
 	box-shadow: var(--inset-highlight);
-	animation: enter-rise var(--duration-base) var(--ease-out);
+	animation: global(enter-rise) var(--duration-base) var(--ease-out);
 }
 
 .details-header {
@@ -38,7 +38,7 @@
 	gap: var(--space-1);
 }
 
-.details-actions .button-secondary {
+.details-actions :global(.button-secondary) {
 	margin-right: auto;
 }
 

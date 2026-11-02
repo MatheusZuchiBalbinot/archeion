@@ -48,6 +48,6 @@
 	box-shadow: var(--ring-glow);
 }
 
-.details-note-form .button {
+.details-note-form :global(.button) {
 	justify-self: start;
 }

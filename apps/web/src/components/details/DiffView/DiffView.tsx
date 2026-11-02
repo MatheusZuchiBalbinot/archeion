@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { DiffRow } from '@/domain/preview/textDiff';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
+import styles from './DiffView.module.css';
+
 type DiffViewProps = {
 	readonly caption: string;
 	readonly rows: ReadonlyArray<DiffRow>;
@@ -46,47 +48,47 @@ function DiffRowView({ row }: DiffRowViewProps): ReactElement {
 	switch (row.kind) {
 		case 'skipped':
 			return (
-				<tr className="diff-skipped">
+				<tr className={styles.diffSkipped}>
 					<td colSpan={4}>{t('diff.skipped', { count: row.count })}</td>
 				</tr>
 			);
 		case 'same':
 			return (
 				<tr>
-					<td className="diff-number">{row.oldNumber}</td>
-					<td className="diff-number">{row.newNumber}</td>
+					<td className={styles.diffNumber}>{row.oldNumber}</td>
+					<td className={styles.diffNumber}>{row.newNumber}</td>
 					<td className="diff-sign">
 						<span className="visually-hidden">{t('diff.unchanged')}</span>
 					</td>
-					<td className="diff-text">{row.text}</td>
+					<td className={styles.diffText}>{row.text}</td>
 				</tr>
 			);
 		case 'removed':
 			return (
 				<tr data-change="removed">
-					<td className="diff-number">{row.oldNumber}</td>
-					<td className="diff-number">
+					<td className={styles.diffNumber}>{row.oldNumber}</td>
+					<td className={styles.diffNumber}>
 						<span className="visually-hidden">{t('diff.noLine')}</span>
 					</td>
 					<td className="diff-sign">
 						<span aria-hidden="true">−</span>
 						<span className="visually-hidden">{t('diff.removed')}</span>
 					</td>
-					<td className="diff-text">{row.text}</td>
+					<td className={styles.diffText}>{row.text}</td>
 				</tr>
 			);
 		case 'added':
 			return (
 				<tr data-change="added">
-					<td className="diff-number">
+					<td className={styles.diffNumber}>
 						<span className="visually-hidden">{t('diff.noLine')}</span>
 					</td>
-					<td className="diff-number">{row.newNumber}</td>
+					<td className={styles.diffNumber}>{row.newNumber}</td>
 					<td className="diff-sign">
 						<span aria-hidden="true">+</span>
 						<span className="visually-hidden">{t('diff.added')}</span>
 					</td>
-					<td className="diff-text">{row.text}</td>
+					<td className={styles.diffText}>{row.text}</td>
 				</tr>
 			);
 		default:

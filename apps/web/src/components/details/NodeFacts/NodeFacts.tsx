@@ -9,7 +9,10 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { getNodeDetails } from '@/api/viewsApi';
 import InlineStatus from '@/components/ui/InlineStatus/InlineStatus';
+import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
+
+import styles from './NodeFacts.module.css';
 
 type NodeFactsProps = {
 	readonly node: NodeDto;
@@ -48,7 +51,7 @@ function FolderFacts({ details, locale }: FolderFactsProps): ReactElement {
 	const { t } = useTranslation();
 
 	return (
-		<dl className="details-list details-list-plain">
+		<dl className={cx('details-list', styles.detailsListPlain)}>
 			<dt>{t('details.facts.here')}</dt>
 			<dd>{t('details.facts.items', { count: details.childCount })}</dd>
 			<dt>{t('details.facts.inside')}</dt>
@@ -73,9 +76,9 @@ function FileFacts({ details, locale }: FileFactsProps): ReactElement {
 
 	return (
 		<>
-			<dl className="details-list details-list-plain">
+			<dl className={cx('details-list', styles.detailsListPlain)}>
 				<dt>{t('details.facts.format')}</dt>
-				<dd className="details-mono">{details.contentType}</dd>
+				<dd className={styles.detailsMono}>{details.contentType}</dd>
 				<dt>{t('details.facts.content')}</dt>
 				<dd>{describeContent(content, t)}</dd>
 				{takenAt !== null && (
@@ -86,7 +89,7 @@ function FileFacts({ details, locale }: FileFactsProps): ReactElement {
 				)}
 			</dl>
 			{excerpt !== '' && (
-				<blockquote className="details-excerpt" aria-label={t('details.facts.excerpt')}>
+				<blockquote className={styles.detailsExcerpt} aria-label={t('details.facts.excerpt')}>
 					{excerpt}
 				</blockquote>
 			)}

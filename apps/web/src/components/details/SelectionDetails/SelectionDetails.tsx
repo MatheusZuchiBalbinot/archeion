@@ -6,7 +6,10 @@ import type { NodeDto } from '@archeion/shared';
 
 import NodeIcon from '@/components/nodes/NodeIcon/NodeIcon';
 import { summarizeSelection } from '@/domain/items/selectionSummary';
+import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
+
+import styles from './SelectionDetails.module.css';
 
 type SelectionDetailsProps = {
 	readonly nodes: ReadonlyArray<NodeDto>;
@@ -33,7 +36,7 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 
 	return (
 		<>
-			<div className="details-preview details-preview-selection" aria-hidden="true">
+			<div className={cx('details-preview', styles.detailsPreviewSelection)} aria-hidden="true">
 				<Files size={PREVIEW_ICON_SIZE} />
 			</div>
 			<h3 className="details-name">{t('bulk.selected', { count: nodes.length })}</h3>
@@ -61,7 +64,7 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 				<dd>{t('details.selection.starredCount', { count: summary.starred, total: nodes.length })}</dd>
 			</dl>
 			{summary.folders > 0 && <p className="details-hint">{t('details.selection.foldersNotCounted')}</p>}
-			<ul id={listId} className="details-selection-list">
+			<ul id={listId} className={styles.detailsSelectionList}>
 				{listed.map((node) => (
 					<li key={node.id}>
 						<NodeIcon kind={node.kind} name={node.name} size={ITEM_ICON_SIZE} color={node.kind === 'folder' ? node.color : null} />
@@ -72,7 +75,7 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 			{foldedCount > 0 && (
 				<button
 					type="button"
-					className="button button-quiet button-small details-selection-toggle"
+					className={cx('button button-quiet button-small', styles.detailsSelectionToggle)}
 					aria-expanded={isShowingAll}
 					aria-controls={listId}
 					onClick={() => setIsShowingAll(!isShowingAll)}

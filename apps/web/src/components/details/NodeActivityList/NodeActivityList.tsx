@@ -11,6 +11,7 @@ import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
 import { describeEvent } from '../describeEvent/describeEvent';
 import EventIcon from '../EventIcon/EventIcon';
+import styles from './NodeActivityList.module.css';
 
 type NodeActivityListProps = {
 	readonly nodeId: string;
@@ -37,7 +38,7 @@ export default function NodeActivityList({ nodeId }: NodeActivityListProps): Rea
 			{state.status !== 'ready' && <InlineStatus state={state} />}
 			{state.status === 'ready' && state.data.items.length === 0 && <p className="details-hint">{t('details.noActivity')}</p>}
 			{state.status === 'ready' && state.data.items.length > 0 && (
-				<ol className="activity-list">
+				<ol className={styles.activityList}>
 					{state.data.items.map((event) => (
 						<li key={`${event.kind}-${event.at}`} data-kind={event.kind}>
 							<EventIcon kind={event.kind} size={EVENT_ICON_SIZE} />

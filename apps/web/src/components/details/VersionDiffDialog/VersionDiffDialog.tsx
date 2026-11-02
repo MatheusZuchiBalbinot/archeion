@@ -14,6 +14,7 @@ import Dialog from '@/components/ui/Dialog/Dialog';
 import { diffLines, foldUnchanged, type DiffLine } from '@/domain/preview/textDiff';
 
 import DiffView from '../DiffView/DiffView';
+import styles from './VersionDiffDialog.module.css';
 
 type VersionDiffDialogProps = {
 	readonly file: FileDto;
@@ -75,7 +76,7 @@ function DiffSummary({ lines, title }: DiffSummaryProps): ReactElement {
 
 	return (
 		<>
-			<p className="diff-counts">
+			<p className={styles.diffCounts}>
 				<span data-change="added">{t('diff.addedCount', { count: added })}</span>
 				<span data-change="removed">{t('diff.removedCount', { count: removed })}</span>
 			</p>

@@ -15,6 +15,8 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog/ConfirmDialog';
 import IconButton from '@/components/ui/IconButton/IconButton';
 import InlineStatus from '@/components/ui/InlineStatus/InlineStatus';
 
+import styles from './NodeNotes.module.css';
+
 type NodeNotesProps = {
 	readonly nodeId: string;
 };
@@ -86,13 +88,13 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 			</h3>
 			{notes.status !== 'ready' && <InlineStatus state={notes} />}
 			{notes.status === 'ready' && notes.data.items.length > 0 && (
-				<ul className="details-notes">
+				<ul className={styles.detailsNotes}>
 					{notes.data.items.map((note) => (
 						<NoteItem key={note.id} note={note} dateFormat={dateFormat} onDelete={setDeleting} />
 					))}
 				</ul>
 			)}
-			<form className="details-note-form" onSubmit={(event) => void handleSubmit(event)}>
+			<form className={styles.detailsNoteForm} onSubmit={(event) => void handleSubmit(event)}>
 				<label htmlFor={fieldId} className="visually-hidden">
 					{t('details.notes.label')}
 				</label>
@@ -126,9 +128,9 @@ function NoteItem({ note, dateFormat, onDelete }: NoteItemProps): ReactElement {
 	const { t } = useTranslation();
 
 	return (
-		<li className="details-note">
+		<li className={styles.detailsNote}>
 			<p className="details-summary">{note.text}</p>
-			<span className="details-note-foot">
+			<span className={styles.detailsNoteFoot}>
 				<time dateTime={note.createdAt}>{dateFormat.format(new Date(note.createdAt))}</time>
 				<IconButton label={t('details.notes.delete')} icon={Trash2} onClick={() => onDelete(note)} />
 			</span>

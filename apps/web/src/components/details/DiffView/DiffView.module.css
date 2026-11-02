@@ -6,7 +6,7 @@
 	user-select: none;
 }
 
-.diff-sign {
+:global(.diff-sign) {
 	width: 1%;
 	text-align: center;
 	user-select: none;

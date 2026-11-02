@@ -25,6 +25,7 @@ import NodeFacts from '../NodeFacts/NodeFacts';
 import NodeNotes from '../NodeNotes/NodeNotes';
 import NodeSummary from '../NodeSummary/NodeSummary';
 import SelectionDetails from '../SelectionDetails/SelectionDetails';
+import styles from './DetailsPanel.module.css';
 
 // What the panel describes: an item and the folder it is in (null for the root), or several selected
 // items at once.
@@ -78,9 +79,9 @@ export default function DetailsPanel({ subject, actions, onClose }: DetailsPanel
 	}, []);
 
 	return (
-		<section className="details-panel" aria-labelledby={headingId}>
-			<div className="details-header">
-				<h2 id={headingId} ref={headingRef} tabIndex={-1} className="details-title">
+		<section className={styles.detailsPanel} aria-labelledby={headingId}>
+			<div className={styles.detailsHeader}>
+				<h2 id={headingId} ref={headingRef} tabIndex={-1} className={styles.detailsTitle}>
 					{t('details.title')}
 				</h2>
 				<IconButton label={t('details.close')} icon={X} onClick={onClose} />
@@ -126,7 +127,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 			</div>
 			<h3 className="details-name">{name}</h3>
 			<p className="details-kind">{describeKind(node, t)}</p>
-			<div className="details-actions">
+			<div className={styles.detailsActions}>
 				{node.kind === 'file' && (
 					<button type="button" className="button button-secondary" onClick={() => actions.onDownload(node)}>
 						<Download size={ICON_SIZE} aria-hidden="true" />
@@ -186,7 +187,7 @@ function FileSharing({ fileId, onManage }: FileSharingProps): ReactElement {
 			{links.status !== 'ready' && <InlineStatus state={links} />}
 			{links.status === 'ready' && links.data.items.length === 0 && <p className="details-hint">{t('shares.dialog.none')}</p>}
 			{links.status === 'ready' && links.data.items.length > 0 && (
-				<ul className="details-links">
+				<ul className={styles.detailsLinks}>
 					{links.data.items.map((link) => (
 						<li key={link.id}>{t('shares.dialog.expires', { date: dateFormat.format(new Date(link.expiresAt)) })}</li>
 					))}
