@@ -11,7 +11,7 @@
 		}
 	},
 	"scripts": {
-		"dev": "pnpm --parallel --filter @archeion/api --filter @archeion/web dev",
+		"dev": "pnpm --parallel --filter @archeion/api --filter @archeion/web run \"/^dev/\"",
 		"build": "pnpm --recursive build",
 		"typecheck": "pnpm --recursive typecheck",
 		"test": "pnpm --recursive test",
