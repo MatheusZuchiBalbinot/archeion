@@ -5,10 +5,12 @@ import { z } from 'zod';
 
 import { errorResponseSchema } from '@archeion/shared';
 
+import * as domainErrors from '../../domain/errors';
 import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../test/buildTestApp';
 
 const ECHO_PATH = '/test/echo';
 const FAILURE_PATH = '/test/failure';
+const DOMAIN_ERROR_PATH = '/test/domain-error/:name';
 const INTERNAL_DETAIL = 'connection to 10.0.0.5 refused';
 const PINO_ERROR_LEVEL = 50;
 // Over the 64 KiB body limit.
@@ -63,6 +65,13 @@ describe('error handling', () => {
 		expect(readErrorCode(response.json())).toBe('unsupported_media_type');
 	});
 
+	// A domain error left out of the table would reach the client as internal_error.
+	it.each(Object.keys(domainErrors))('gives %s its own code, never internal_error', async (name) => {
+		const response = await testApp.app.inject({ method: 'GET', url: DOMAIN_ERROR_PATH.replace(':name', name) });
+
+		expect(readErrorCode(response.json())).not.toBe('internal_error');
+	});
+
 	it('hides the detail of an unexpected error from the client and logs it', async () => {
 		const response = await testApp.app.inject({ method: 'GET', url: FAILURE_PATH });
 		const loggedErrors = testApp.readLogs().filter(isErrorLog);
@@ -81,6 +90,27 @@ function registerTestRoutes(app: FastifyInstance): void {
 	app.get(FAILURE_PATH, () => {
 		throw new Error(INTERNAL_DETAIL);
 	});
+	app.get<{ Params: { name: string } }>(DOMAIN_ERROR_PATH, (request) => {
+		throw domainErrorNamed(request.params.name);
+	});
+}
+
+// Every domain error takes a message, but the restore's, which takes its conflicts.
+function domainErrorNamed(name: string): Error {
+	const errorClass: unknown = Object.entries(domainErrors).find(([key]) => key === name)?.[1];
+
+	if (typeof errorClass !== 'function') {
+		throw new TypeError(`No domain error named ${name}`);
+	}
+
+	const constructorArguments = errorClass === domainErrors.RestoreConflictError ? [[]] : ['A test failure'];
+	const error: unknown = Reflect.construct(errorClass, constructorArguments);
+
+	if (!(error instanceof Error)) {
+		throw new TypeError(`${name} is not an error`);
+	}
+
+	return error;
 }
 
 function readErrorCode(body: unknown): string {
