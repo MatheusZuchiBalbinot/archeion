@@ -67,13 +67,15 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	registerCurrentUser(app);
 	requireSameOrigin(app, config.appOrigin);
 	await app.register(cookie);
-	await registerRateLimits(app);
+	const guardLinkPassword = await registerRateLimits(app);
+	const publicLinkOptions = { ...services, guardLinkPassword };
+
 	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase });
 	await app.register(clientErrorRoutes);
 	await app.register(authRoutes, authOptions);
-	await app.register(publicShareRoutes, services);
-	await app.register(publicUploadLinkRoutes, services);
-	await app.register(publicAlbumRoutes, services);
+	await app.register(publicShareRoutes, publicLinkOptions);
+	await app.register(publicUploadLinkRoutes, publicLinkOptions);
+	await app.register(publicAlbumRoutes, publicLinkOptions);
 	await app.register(registerSessionScope, services);
 
 	return app;

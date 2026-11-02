@@ -27,7 +27,7 @@ import {
 	SharePasswordInvalidError,
 	UploadNotReceivedError,
 } from '../../domain/errors';
-import { UnauthenticatedError, UntrustedOriginError } from './httpErrors';
+import { TooManyPasswordTriesError, UnauthenticatedError, UntrustedOriginError } from './httpErrors';
 
 type ErrorMapping = {
 	readonly errorClass: new (...args: never[]) => Error;
@@ -78,6 +78,12 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		message: 'The assistant has done enough for today',
 	},
 	{ errorClass: UnauthenticatedError, status: HTTP_STATUS.unauthorized, code: 'unauthorized', message: 'Sign in to continue' },
+	{
+		errorClass: TooManyPasswordTriesError,
+		status: HTTP_STATUS.tooManyRequests,
+		code: 'rate_limited',
+		message: 'Too many wrong passwords; wait a minute',
+	},
 	{ errorClass: UntrustedOriginError, status: HTTP_STATUS.forbidden, code: 'forbidden', message: 'The request did not come from the app' },
 	{ errorClass: NotFoundError, status: HTTP_STATUS.notFound, code: 'not_found', message: 'Not found' },
 	{ errorClass: NameConflictError, status: HTTP_STATUS.conflict, code: 'name_conflict', message: 'An item with this name already exists here' },

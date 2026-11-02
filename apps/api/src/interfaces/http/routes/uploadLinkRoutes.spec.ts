@@ -19,6 +19,10 @@ import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const STORAGE_ACCEPTED = 204;
 const ONE_DAY_SECONDS = 86_400;
+// The wrong passwords one address may try in a minute, whatever the link.
+const WRONG_PASSWORD_LIMIT = 10;
+// More right-password uploads than that limit: they must not count.
+const RIGHT_PASSWORD_UPLOADS = 12;
 
 describe('upload links', () => {
 	let testApp: TestApp;
@@ -107,6 +111,22 @@ describe('upload links', () => {
 		expect(withoutPassword.statusCode).toBe(401);
 		expect(errorCodeOf(wrongPassword)).toBe('share_password_invalid');
 		expect((await sendFile(token, 'foto.png', SAMPLE_FILES.png, 'confete')).statusCode).toBe(200);
+	});
+
+	it('counts only wrong passwords, and past ten in a minute holds back even the right one', async () => {
+		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Festa');
+		const { token } = await createLink(inbox.id, { password: 'confete', maxFiles: RIGHT_PASSWORD_UPLOADS + 1 });
+
+		// A folder of photos sent with the right password uses none of the tries.
+		for (let index = 0; index < RIGHT_PASSWORD_UPLOADS; index += 1) {
+			expect((await startUpload(token, `foto-${String(index)}.png`, SAMPLE_FILES.png, 'confete')).statusCode).toBe(201);
+		}
+
+		for (let index = 0; index < WRONG_PASSWORD_LIMIT; index += 1) {
+			expect(errorCodeOf(await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'serpentina'))).toBe('share_password_invalid');
+		}
+
+		expect(errorCodeOf(await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'confete'))).toBe('rate_limited');
 	});
 
 	it('takes no more files than it says, and is gone once it has them all', async () => {

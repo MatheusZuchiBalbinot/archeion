@@ -1,6 +1,12 @@
 import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
+import { SharePasswordInvalidError } from '../../domain/errors';
+import { TooManyPasswordTriesError } from './httpErrors';
+
+// Runs a use case that checks a link's password, under the limit of wrong passwords.
+export type LinkPasswordGuard = <T>(request: FastifyRequest, work: () => Promise<T>) => Promise<T>;
+
 // Every limiter of the API, by name. A route opts in with `config: { rateLimit: RATE_LIMITS.x }`.
 // The counters live in memory: there is a single API instance, and the store keeps
 // a bounded number of keys.
@@ -27,12 +33,41 @@ export const RATE_LIMITS = {
 	clientErrors: { max: 10, timeWindow: '1 minute' },
 } as const;
 
+// Wrong passwords of any public link (shared file, upload, album), per IP. Only wrong ones count, so
+// sending many files through a link with a password never uses them up; past the limit even the
+// right password waits, or guessing would go on unhindered.
+const WRONG_LINK_PASSWORDS = { max: 10, timeWindow: '1 minute' } as const;
+
 /**
  * Registers the limiter without applying it anywhere by default. It runs as a preHandler, after
- * the session hook, so a signed-in person is counted by id and anyone else by IP.
+ * the session hook, so a signed-in person is counted by id and anyone else by IP. Returns the guard
+ * every route that checks a link's password goes through, one count for all of them.
  */
-export async function registerRateLimits(app: FastifyInstance): Promise<void> {
+export async function registerRateLimits(app: FastifyInstance): Promise<LinkPasswordGuard> {
 	await app.register(rateLimit, { global: false, hook: 'preHandler', keyGenerator: rateLimitKeyOf });
+
+	const wrongPasswords = app.createRateLimit({ ...WRONG_LINK_PASSWORDS, keyGenerator: (request) => `link-password:${request.ip}` });
+
+	return async function guardLinkPassword<T>(request: FastifyRequest, work: () => Promise<T>): Promise<T> {
+		// Looked at without counting: a right password costs nothing. The limiter says `isAllowed` only
+		// for a key on its allow list; anyone else is held back once no try is left.
+		const allowance = await wrongPasswords(request, { increment: false });
+		const isHeldBack = !allowance.isAllowed && allowance.remaining === 0;
+
+		if (isHeldBack) {
+			throw new TooManyPasswordTriesError('Too many wrong passwords from this address');
+		}
+
+		try {
+			return await work();
+		} catch (error) {
+			if (error instanceof SharePasswordInvalidError) {
+				await wrongPasswords(request);
+			}
+
+			throw error;
+		}
+	};
 }
 
 function rateLimitKeyOf(request: FastifyRequest): string {

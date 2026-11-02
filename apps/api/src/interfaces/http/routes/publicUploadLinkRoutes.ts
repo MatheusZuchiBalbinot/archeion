@@ -14,9 +14,10 @@ import {
 } from '@archeion/shared';
 
 import type { LinkUploads } from '../../../application/uploadLinks/linkUploads';
-import { RATE_LIMITS } from '../rateLimits';
+import { RATE_LIMITS, type LinkPasswordGuard } from '../rateLimits';
 
 export type PublicUploadLinkRoutesOptions = {
+	readonly guardLinkPassword: LinkPasswordGuard;
 	readonly linkUploads: LinkUploads;
 };
 
@@ -54,7 +55,8 @@ export async function publicUploadLinkRoutes(app: FastifyInstance, options: Publ
 
 	async function handleStart(request: FastifyRequest<StartRoute>, reply: FastifyReply): Promise<UploadTicket> {
 		const { name, sizeBytes, password } = request.body;
-		const ticket = await options.linkUploads.start({ token: request.params.token, password, name, sizeBytes });
+		const startInput = { token: request.params.token, password, name, sizeBytes };
+		const ticket = await options.guardLinkPassword(request, () => options.linkUploads.start(startInput));
 
 		reply.code(HTTP_CREATED);
 

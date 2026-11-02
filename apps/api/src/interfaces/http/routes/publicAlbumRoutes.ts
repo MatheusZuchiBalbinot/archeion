@@ -12,9 +12,10 @@ import {
 } from '@archeion/shared';
 
 import type { OpenAlbum } from '../../../application/albums/openAlbum';
-import { RATE_LIMITS } from '../rateLimits';
+import { RATE_LIMITS, type LinkPasswordGuard } from '../rateLimits';
 
 export type PublicAlbumRoutesOptions = {
+	readonly guardLinkPassword: LinkPasswordGuard;
 	readonly openAlbum: OpenAlbum;
 };
 
@@ -38,7 +39,8 @@ export async function publicAlbumRoutes(app: FastifyInstance, options: PublicAlb
 	}
 
 	async function handleAccess(request: FastifyRequest<AlbumAccessRoute>): Promise<AlbumAccess> {
-		const album = await options.openAlbum.open({ token: request.params.token, password: request.body.password });
+		const openInput = { token: request.params.token, password: request.body.password };
+		const album = await options.guardLinkPassword(request, () => options.openAlbum.open(openInput));
 		const files = album.files.map(({ file, url }) => ({
 			id: file.id,
 			name: file.name,

@@ -13,9 +13,10 @@ import {
 
 import type { GrantShareAccess } from '../../../application/shares/grantShareAccess';
 import type { ResolvePublicShare } from '../../../application/shares/resolvePublicShare';
-import { RATE_LIMITS } from '../rateLimits';
+import { RATE_LIMITS, type LinkPasswordGuard } from '../rateLimits';
 
 export type PublicShareRoutesOptions = {
+	readonly guardLinkPassword: LinkPasswordGuard;
 	readonly resolvePublicShare: ResolvePublicShare;
 	readonly grantShareAccess: GrantShareAccess;
 };
@@ -45,7 +46,8 @@ export async function publicShareRoutes(app: FastifyInstance, options: PublicSha
 	}
 
 	async function handleAccess(request: FastifyRequest<ShareAccessRoute>): Promise<ShareAccess> {
-		const { download } = await options.grantShareAccess({ token: request.params.token, password: request.body.password });
+		const accessInput = { token: request.params.token, password: request.body.password };
+		const { download } = await options.guardLinkPassword(request, () => options.grantShareAccess(accessInput));
 
 		return { download: { url: download.url, expiresAt: download.expiresAt.toISOString() } };
 	}
