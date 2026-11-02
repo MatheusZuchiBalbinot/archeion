@@ -7,6 +7,7 @@ import IconButton from '@/components/ui/IconButton/IconButton';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 import type { PdfViewerModule } from '../usePdfDocument/usePdfDocument';
+import styles from './PdfReader.module.css';
 import { usePdfViewer, type PdfViewerInput } from './usePdfViewer';
 
 type PdfReaderProps = {
@@ -48,13 +49,13 @@ export default function PdfReader({ document, module }: PdfReaderProps): ReactEl
 
 	return (
 		<div className="pdf-reader">
-			<div className="pdf-toolbar">
-				<p className="pdf-page-status" aria-live="polite">
+			<div className={styles.pdfToolbar}>
+				<p className={styles.pdfPageStatus} aria-live="polite">
 					{t('preview.page', { page: pdf.pageNumber, count: pdf.pageCount })}
 				</p>
-				<div className="pdf-zoom">
+				<div className={styles.pdfZoom}>
 					<IconButton label={t('preview.zoomOut')} icon={ZoomOut} onClick={pdf.zoomOut} />
-					<span className="pdf-zoom-value">{t('preview.zoom', { percent: pdf.zoom })}</span>
+					<span className={styles.pdfZoomValue}>{t('preview.zoom', { percent: pdf.zoom })}</span>
 					<IconButton label={t('preview.zoomIn')} icon={ZoomIn} onClick={pdf.zoomIn} />
 					<IconButton label={t('preview.fitWidth')} icon={Maximize2} onClick={pdf.fitWidth} />
 				</div>
@@ -67,7 +68,7 @@ export default function PdfReader({ document, module }: PdfReaderProps): ReactEl
 						<input id={searchId} type="search" value={query} autoComplete="off" onChange={handleQueryChange} onKeyDown={handleQueryKeyDown} />
 					</div>
 					{settledQuery !== '' && (
-						<span className="pdf-search-count" role="status">
+						<span className={styles.pdfSearchCount} role="status">
 							{hasMatches ? t('preview.matches', { current: pdf.matches.current, total: pdf.matches.total }) : t('preview.noMatches')}
 						</span>
 					)}

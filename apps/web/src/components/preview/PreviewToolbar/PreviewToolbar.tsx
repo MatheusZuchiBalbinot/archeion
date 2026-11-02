@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton/IconButton';
 
+import styles from './PreviewToolbar.module.css';
+
 type PreviewToolbarProps = {
 	readonly index: number;
 	readonly total: number;
@@ -76,7 +78,7 @@ function PositionControls({ index, total, onGoTo }: PositionControlsProps): Reac
 			<IconButton label={t('viewer.previous')} icon={ChevronLeft} isDisabled={index === 0} onClick={() => onGoTo(index - 1)} />
 			<p className="viewer-position">{t('viewer.position', { current: index + 1, total })}</p>
 			<IconButton label={t('viewer.next')} icon={ChevronRight} isDisabled={index === total - 1} onClick={() => onGoTo(index + 1)} />
-			<span className="preview-toolbar-divider" aria-hidden="true" />
+			<span className={styles.previewToolbarDivider} aria-hidden="true" />
 		</>
 	);
 }

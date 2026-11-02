@@ -21,6 +21,7 @@ import TextView from '../TextView/TextView';
 import { TEXT_PREVIEW_MAX_BYTES, useFileBytes, useFileText, useFileUrl, type FileContent } from '../useFileContent/useFileContent';
 import { usePdfDocument } from '../usePdfDocument/usePdfDocument';
 import ZoomableImage from '../ZoomableImage/ZoomableImage';
+import styles from './PreviewContent.module.css';
 import { useDocxRender } from './useDocxRender';
 import { useSpreadsheet } from './useSpreadsheet';
 
@@ -231,9 +232,9 @@ function NoPreview({ source, onDownload }: PreviewProps): ReactElement {
 
 	return (
 		<div data-preview-stage className="preview-stage">
-			<div className="preview-empty">
+			<div className={styles.previewEmpty}>
 				<NodeIcon kind="file" name={source.name} size={NO_PREVIEW_ICON_SIZE} />
-				<p className="preview-empty-title">{t('preview.noPreview', { extension: extension.toUpperCase() })}</p>
+				<p className={styles.previewEmptyTitle}>{t('preview.noPreview', { extension: extension.toUpperCase() })}</p>
 				<button type="button" className="button" onClick={onDownload}>
 					<Download size={ICON_SIZE} aria-hidden="true" />
 					{t('folders.download')}
@@ -276,11 +277,11 @@ function PreviewProblem({ message, onDownload }: PreviewProblemProps): ReactElem
 
 	return (
 		<div data-preview-stage className="preview-stage">
-			<div className="preview-empty">
-				<span className="preview-empty-icon" aria-hidden="true">
+			<div className={styles.previewEmpty}>
+				<span className={styles.previewEmptyIcon} aria-hidden="true">
 					<FileQuestion size={NO_PREVIEW_ICON_SIZE} />
 				</span>
-				<p className="preview-empty-title">{message}</p>
+				<p className={styles.previewEmptyTitle}>{message}</p>
 				<button type="button" className="button" onClick={onDownload}>
 					<Download size={ICON_SIZE} aria-hidden="true" />
 					{t('folders.download')}

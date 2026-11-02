@@ -10,7 +10,7 @@
 	color: var(--faint);
 }
 
-.preview-table {
+:global(.preview-table) {
 	width: max-content;
 	min-width: 100%;
 	border-collapse: separate;
@@ -20,7 +20,7 @@
 }
 
 /* The row's number: a narrow gutter, fainter than the data. */
-.preview-table .preview-row-number {
+:global(.preview-table) .preview-row-number {
 	width: 1%;
 	padding-inline: var(--space-3);
 	border-right: 1px solid var(--border-soft);

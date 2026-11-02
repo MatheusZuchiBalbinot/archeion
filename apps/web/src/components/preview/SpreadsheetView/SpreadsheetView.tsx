@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { SheetTable } from '@/domain/preview/spreadsheet';
 
 import CsvView from '../CsvView/CsvView';
+import styles from './SpreadsheetView.module.css';
 
 type SpreadsheetViewProps = {
 	readonly sheets: ReadonlyArray<SheetTable>;
@@ -49,7 +50,7 @@ export default function SpreadsheetView({ sheets }: SpreadsheetViewProps): React
 
 	return (
 		<div className="preview-workbook">
-			<div ref={tabsRef} role="tablist" aria-label={t('preview.sheets')} className="preview-sheet-tabs">
+			<div ref={tabsRef} role="tablist" aria-label={t('preview.sheets')} className={styles.previewSheetTabs}>
 				{sheets.map((sheet, index) => (
 					<button
 						key={sheet.name}

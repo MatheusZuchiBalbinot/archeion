@@ -63,14 +63,6 @@
 @import '../components/links/ActiveLinkList/ActiveLinkList.css';
 @import '../components/links/LinkQrCode/LinkQrCode.css';
 @import './preview.css';
-@import '../components/preview/PreviewToolbar/PreviewToolbar.css';
-@import '../components/preview/PdfReader/PdfReader.css';
-@import '../components/preview/TextView/TextView.css';
-@import '../components/preview/MarkdownView/MarkdownView.css';
-@import '../components/preview/SpreadsheetView/SpreadsheetView.css';
-@import '../components/preview/CsvView/CsvView.css';
-@import '../components/preview/PreviewContent/PreviewContent.css';
-@import '../components/preview/TextEditor/TextEditor.css';
 @import '../components/details/VersionDiffDialog/VersionDiffDialog.css';
 @import '../components/details/DiffView/DiffView.css';
 @import '../components/preview/ZoomableImage/ZoomableImage.css';

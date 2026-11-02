@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { numericColumnsOf, type CsvTable } from '@/domain/preview/csv';
 
+import styles from './CsvView.module.css';
+
 type CsvViewProps = {
 	readonly table: CsvTable;
 	readonly caption: string;
@@ -19,7 +21,7 @@ export default function CsvView({ table, caption }: CsvViewProps): ReactElement 
 
 	return (
 		<div className="preview-sheet">
-			<p className="preview-sheet-summary">
+			<p className={styles.previewSheetSummary}>
 				{rowCount} · {columnCount}
 				{table.isTruncated && <span>{t('preview.csvTruncated', { count: table.rows.length })}</span>}
 			</p>
@@ -28,7 +30,7 @@ export default function CsvView({ table, caption }: CsvViewProps): ReactElement 
 					<caption className="visually-hidden">{caption}</caption>
 					<thead>
 						<tr>
-							<th scope="col" className="preview-row-number">
+							<th scope="col" className={styles.previewRowNumber}>
 								<span className="visually-hidden">{t('preview.rowNumber')}</span>
 							</th>
 							{table.header.map((cell, index) => (
@@ -41,7 +43,7 @@ export default function CsvView({ table, caption }: CsvViewProps): ReactElement 
 					<tbody>
 						{table.rows.map((row, rowIndex) => (
 							<tr key={rowIndex}>
-								<th scope="row" className="preview-row-number">
+								<th scope="row" className={styles.previewRowNumber}>
 									{rowIndex + 1}
 								</th>
 								{row.map((cell, cellIndex) => (

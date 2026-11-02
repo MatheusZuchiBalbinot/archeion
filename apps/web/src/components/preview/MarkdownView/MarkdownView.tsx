@@ -5,6 +5,8 @@ import remarkGfm from 'remark-gfm';
 
 import { isSafeLink } from '@/domain/preview/safeLink';
 
+import styles from './MarkdownView.module.css';
+
 type MarkdownViewProps = {
 	readonly text: string;
 };
@@ -62,7 +64,7 @@ function MarkdownLink({ href, children }: ElementProps<'a'>): ReactElement {
 function MarkdownImage({ alt }: ElementProps<'img'>): ReactElement {
 	const { t } = useTranslation();
 
-	return <span className="preview-markdown-image">{alt === undefined || alt === '' ? t('preview.imageWithoutText') : alt}</span>;
+	return <span className={styles.previewMarkdownImage}>{alt === undefined || alt === '' ? t('preview.imageWithoutText') : alt}</span>;
 }
 
 // A wide table scrolls on its own instead of widening the page.

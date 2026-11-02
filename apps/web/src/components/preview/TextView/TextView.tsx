@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { TextLines } from '@/domain/preview/textLines';
 
+import styles from './TextView.module.css';
+
 type TextViewProps = {
 	readonly text: TextLines;
 };
@@ -15,14 +17,14 @@ export default function TextView({ text }: TextViewProps): ReactElement {
 	const { t } = useTranslation();
 
 	return (
-		<div className="preview-page">
-			<pre className="preview-text">
+		<div className={styles.previewPage}>
+			<pre className={styles.previewText}>
 				{text.lines.map((line, index) => (
-					<span key={index} className="preview-text-line">
-						<span className="preview-line-number" aria-hidden="true">
+					<span key={index} className={styles.previewTextLine}>
+						<span className={styles.previewLineNumber} aria-hidden="true">
 							{index + 1}
 						</span>
-						<span className="preview-line-text">{line}</span>
+						<span className={styles.previewLineText}>{line}</span>
 					</span>
 				))}
 			</pre>

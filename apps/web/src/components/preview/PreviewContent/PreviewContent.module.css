@@ -8,7 +8,7 @@
 	text-align: center;
 }
 
-.preview-empty .node-icon {
+.preview-empty :global(.node-icon) {
 	width: 4.5rem;
 	height: 4.5rem;
 	border-radius: var(--radius-xl);

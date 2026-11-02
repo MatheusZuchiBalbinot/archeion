@@ -8,6 +8,7 @@ import BusyButton from '@/components/ui/BusyButton/BusyButton';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 import MarkdownView from '../MarkdownView/MarkdownView';
+import styles from './TextEditor.module.css';
 import { useTextSave } from './useTextSave';
 
 type TextEditorProps = {
@@ -72,8 +73,8 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	}
 
 	return (
-		<div className="text-editor">
-			<div className="text-editor-bar">
+		<div className={styles.textEditor}>
+			<div className={styles.textEditorBar}>
 				<BusyButton className="button" disabled={!canSave} isBusy={saveState.status === 'saving'} onClick={() => void submit()}>
 					{saveState.status !== 'saving' && <Save size={ICON_SIZE} aria-hidden="true" />}
 					{t('editor.save')}
@@ -87,17 +88,17 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 						{t('editor.preview')}
 					</button>
 				)}
-				<p id={statusId} className="text-editor-status" role="status">
+				<p id={statusId} className={styles.textEditorStatus} role="status">
 					{t(saveStatusKey(saveState, isDirty))}
 				</p>
 			</div>
-			<div className="text-editor-panes" data-split={isPreviewShown ? '' : undefined}>
+			<div className={styles.textEditorPanes} data-split={isPreviewShown ? '' : undefined}>
 				<label htmlFor={editorId} className="visually-hidden">
 					{t('editor.label', { name: file.name })}
 				</label>
 				<textarea
 					id={editorId}
-					className="text-editor-input"
+					className={styles.textEditorInput}
 					value={text}
 					spellCheck={isMarkdown}
 					aria-describedby={statusId}
@@ -105,7 +106,7 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 					onKeyDown={handleKeyDown}
 				/>
 				{isMarkdown && isPreviewShown && (
-					<div className="text-editor-preview" aria-label={t('editor.previewLabel')} role="region">
+					<div className={styles.textEditorPreview} aria-label={t('editor.previewLabel')} role="region">
 						<MarkdownView text={text} />
 					</div>
 				)}
