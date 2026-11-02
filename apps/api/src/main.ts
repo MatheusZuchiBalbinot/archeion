@@ -51,6 +51,8 @@ async function start(): Promise<void> {
 	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel });
 	const app = await buildApp({ config, services });
 	const tasks = buildStartupTasks({ pool, storage, contentSigner });
+	// The tasks run inside the one API process. With more than one, each would run them: safe (they
+	// work under the owner's lock), but wasted; they would then move to a scheduler of their own.
 	const cleanupTimer = setInterval(() => void runDailyCleanup(app, tasks), TRASH_CLEANUP_INTERVAL_MS);
 	const stopIndexing = startContentIndexing(app, tasks);
 	const runningApp = { app, pool, cleanupTimer, stopIndexing };
