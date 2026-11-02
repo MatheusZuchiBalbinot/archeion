@@ -18,6 +18,11 @@ import {
 	type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
+import { DOCUMENT_KINDS, NODE_EVENT_KINDS } from '@archeion/shared';
+
+// The contract's list, as SQL literals: constants of the code, never input, so inlining them is safe.
+const DOCUMENT_KIND_LIST = DOCUMENT_KINDS.map((kind) => `'${kind}'`).join(', ');
+
 export const users = pgTable(
 	'users',
 	{
@@ -236,21 +241,7 @@ function timestampColumn(name: string) {
 	return timestamp(name, { withTimezone: true }).notNull().defaultNow();
 }
 
-export const nodeEventKind = pgEnum('node_event_kind', [
-	'created',
-	'renamed',
-	'moved',
-	'restored',
-	'shared',
-	'updated',
-	'viewed',
-	'downloaded',
-	'link_opened',
-	'unshared',
-	'received',
-	'trashed',
-	'rewound',
-]);
+export const nodeEventKind = pgEnum('node_event_kind', NODE_EVENT_KINDS);
 
 // What happened to an item, for its activity in the details panel. CASCADE on purpose: when the
 // item is deleted for good, its history goes with it; the security trail is audit_log's job.
@@ -495,7 +486,7 @@ export const fileFields = pgTable(
 	(table) => [
 		index('file_fields_owner_date_idx').on(table.ownerId, table.documentDate),
 		index('file_fields_owner_amount_idx').on(table.ownerId, table.amountCents),
-		check('file_fields_document_kind', sql`${table.documentKind} in ('invoice', 'receipt', 'bill', 'contract', 'statement', 'other')`),
+		check('file_fields_document_kind', sql`${table.documentKind} in (${sql.raw(DOCUMENT_KIND_LIST)})`),
 		check('file_fields_amount_not_negative', sql`${table.amountCents} is null or ${table.amountCents} >= 0`),
 		check('file_fields_currency', sql`${table.currency} is null or ${table.currency} ~ '^[A-Z]{3}$'`),
 		check('file_fields_counterparty_length', sql`${table.counterparty} is null or length(${table.counterparty}) <= 200`),

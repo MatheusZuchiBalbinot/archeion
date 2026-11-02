@@ -64,7 +64,8 @@ export type ActivityKind = z.infer<typeof activityKindSchema>;
 // What can happen to an item. "viewed" and "downloaded" are the owner's own opening of a file;
 // "link_opened" is someone without an account getting it through a share link, and "received" a file
 // sent through an upload link. The person behind a link is never known: links are anonymous.
-export const nodeEventKindSchema = z.enum([
+// As a tuple too: the database's enum is built from the same list.
+export const NODE_EVENT_KINDS = [
 	'created',
 	'renamed',
 	'moved',
@@ -78,7 +79,9 @@ export const nodeEventKindSchema = z.enum([
 	'received',
 	'trashed',
 	'rewound',
-]);
+] as const;
+
+export const nodeEventKindSchema = z.enum(NODE_EVENT_KINDS);
 
 // The activity page's filter: what changed, who opened what, and the links.
 export const activityKindSchema = z.enum(['changes', 'access', 'sharing']);

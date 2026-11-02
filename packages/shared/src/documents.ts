@@ -20,7 +20,10 @@ export type DocumentPage = z.infer<typeof documentPageSchema>;
 export const MAX_COUNTERPARTY_LENGTH = 200;
 
 // What a document is, as the model reads it.
-export const documentKindSchema = z.enum(['invoice', 'receipt', 'bill', 'contract', 'statement', 'other']);
+// As a tuple too: the database's check is built from the same list.
+export const DOCUMENT_KINDS = ['invoice', 'receipt', 'bill', 'contract', 'statement', 'other'] as const;
+
+export const documentKindSchema = z.enum(DOCUMENT_KINDS);
 
 // A calendar day, without a time or a zone: the date a document bears.
 export const calendarDateSchema = z.iso.date();
