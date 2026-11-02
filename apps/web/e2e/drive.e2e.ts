@@ -495,7 +495,10 @@ test('replaces a file with a new upload, keeps the old content as a version and 
 	const versions = page.getByRole('region', { name: 'Versões anteriores' });
 
 	await expect(versions.getByRole('listitem')).toHaveCount(1);
-	expect((await new AxeBuilder({ page }).include('.details-panel').analyze()).violations).toEqual([]);
+	// The panel, found by the heading that names it: axe takes a selector, not a role.
+	const panelHeading = await page.getByRole('region', { name: 'Detalhes' }).getAttribute('aria-labelledby');
+
+	expect((await new AxeBuilder({ page }).include(`[aria-labelledby="${panelHeading ?? ''}"]`).analyze()).violations).toEqual([]);
 
 	await versions.getByRole('button', { name: /^Restaurar a versão de/ }).click();
 	await expect(page.getByText(/restaurada em/)).toBeVisible();
