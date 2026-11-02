@@ -775,7 +775,7 @@ describe('files in a folder', () => {
 
 		const dialog = screen.getByRole('dialog', { name: 'carta.docx' });
 		const page = await vi.waitFor(() => {
-			const shadow = dialog.querySelector('.docx-host')?.shadowRoot;
+			const shadow = Array.from(dialog.querySelectorAll('div'), (element) => element.shadowRoot).find((root) => root !== null);
 
 			expect(shadow?.textContent).toContain('a partir de 30 de novembro');
 

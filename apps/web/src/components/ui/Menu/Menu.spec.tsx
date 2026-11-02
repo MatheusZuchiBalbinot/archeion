@@ -80,7 +80,7 @@ describe('Menu', () => {
 
 		await user.click(screen.getByRole('button', { name: TRIGGER }));
 
-		const panel = screen.getByRole('button', { name: 'Renomear' }).closest('.menu-panel');
+		const panel = document.getElementById(screen.getByRole('button', { name: TRIGGER }).getAttribute('aria-controls') ?? '');
 
 		expect(panel?.parentElement).toBe(document.body);
 		expect(screen.getByTestId('card').contains(panel ?? null)).toBe(false);

@@ -72,7 +72,8 @@ describe('AlbumPage', () => {
 
 		expect(await screen.findByRole('heading', { level: 1, name: 'Praia 2026' })).toBeDefined();
 		expect(screen.getByText('Uma semana em Ubatuba.')).toBeDefined();
-		expect(document.querySelector('.album-cover')?.getAttribute('src')).toBe('https://storage.test/serra.png');
+		// The cover is decorative: the grid below has the same photo, with its name.
+		expect(document.querySelector('img[alt=""][src="https://storage.test/serra.png"]')).not.toBeNull();
 
 		const photos = screen.getByRole('list', { name: i18n.t('albums.public.photos') });
 

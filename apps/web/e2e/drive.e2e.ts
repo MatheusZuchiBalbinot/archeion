@@ -71,7 +71,7 @@ async function openWorkspace(page: Page): Promise<void> {
 
 // The picker behind "New" → "Upload files": an empty folder has another, behind its own button.
 function filePicker(page: Page): ReturnType<Page['locator']> {
-	return page.locator('.new-menu input[type="file"]:not([webkitdirectory])');
+	return page.getByRole('banner').locator('input[type="file"]:not([webkitdirectory])');
 }
 
 async function uploadPdf(page: Page, name: string): Promise<void> {
@@ -223,7 +223,7 @@ test('reads the folder path to a screen reader without its separators', async ({
 });
 
 test('resizes the sidebar by dragging its edge, the page following, and keeps the width on reload', async ({ page }) => {
-	const sidebar = page.locator('.app-sidebar');
+	const sidebar = page.getByRole('banner');
 	const edge = page.getByRole('separator', { name: 'Largura da barra lateral' });
 	const before = (await sidebar.boundingBox())?.width ?? 0;
 	const handle = await edge.boundingBox();
@@ -241,7 +241,7 @@ test('resizes the sidebar by dragging its edge, the page following, and keeps th
 
 	expect(after).toBeCloseTo(before + 80, 0);
 	// The page starts where the sidebar now ends.
-	expect((await page.locator('.main-column').boundingBox())?.x).toBeCloseTo(after, 0);
+	expect((await page.getByRole('main').boundingBox())?.x).toBeCloseTo(after, 0);
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
 	await page.reload();
@@ -258,13 +258,13 @@ test('keeps the top and the foot of the sidebar in a laptop window, only the vie
 	]) {
 		await page.setViewportSize(size);
 
-		const sidebarOverflow = await page.locator('.app-sidebar').evaluate((element) => element.scrollHeight - element.clientHeight);
+		const sidebarOverflow = await page.getByRole('banner').evaluate((element) => element.scrollHeight - element.clientHeight);
 
 		expect(sidebarOverflow).toBeLessThanOrEqual(0);
 		await expect(page.getByRole('search')).toBeInViewport();
 		await expect(page.getByRole('button', { name: 'Novo', exact: true })).toBeInViewport();
 		await expect(page.getByRole('link', { name: 'Ver o que ocupa espaço' })).toBeInViewport();
-		await expect(page.locator('.account-trigger')).toBeInViewport();
+		await expect(page.getByRole('button', { name: /^Conta de / })).toBeInViewport();
 	}
 });
 
@@ -353,16 +353,26 @@ test('works from the keyboard: the dialog takes focus, keeps it, closes on Escap
 test('opens the actions of an item from the keyboard and gives focus back to them', async ({ page }) => {
 	const name = unique('Ações');
 	const trigger = page.getByRole('button', { name: `Ações de ${name}`, exact: true });
-	const menu = page.locator('.menu-panel');
 
 	await createFolder(page, name);
 	// The row's quick actions, shown on hover, show for the keyboard's focus too.
 	await page.mouse.move(0, 0);
 	await page.getByRole('link', { name, exact: true }).focus();
-	await expect(page.getByRole('row').filter({ hasText: name }).locator('.row-quick')).toHaveCSS('opacity', '1');
+	// The star's wrapper is the quick actions' group, which fades in.
+	const quickActions = page
+		.getByRole('row')
+		.filter({ hasText: name })
+		.getByRole('button', { name: `Favoritar ${name}` })
+		.locator('..');
+
+	await expect(quickActions).toHaveCSS('opacity', '1');
 
 	await trigger.focus();
 	await page.keyboard.press('Enter');
+
+	// The panel the trigger controls while open; it keeps its id from one opening to the next.
+	const menu = page.locator(`[id="${(await trigger.getAttribute('aria-controls')) ?? ''}"]`);
+
 	await expect(menu.getByRole('button', { name: 'Detalhes', exact: true })).toBeFocused();
 	await page.keyboard.press('ArrowDown');
 	await expect(menu.getByRole('button', { name: 'Pedir arquivos', exact: true })).toBeFocused();
@@ -591,7 +601,7 @@ test('reads a PDF in the viewer, finds a word in it, and says when a PDF is dama
 
 	// The viewer's stylesheet, now loaded, leaves the app's own dialogs and sidebar as they were.
 	await expect(viewer).toHaveCSS('font-family', /Plus Jakarta Sans/);
-	await expect(page.locator('.app-sidebar')).toHaveCSS('position', 'fixed');
+	await expect(page.getByRole('banner')).toHaveCSS('position', 'fixed');
 
 	await viewer.getByRole('button', { name: 'Próxima', exact: true }).click();
 	await expect(page.getByRole('dialog', { name: 'quebrado.pdf' }).getByText(/Não foi possível ler este arquivo/)).toBeVisible();

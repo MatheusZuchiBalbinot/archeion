@@ -84,11 +84,11 @@ describe('AppLayout', () => {
 
 		const user = userEvent.setup();
 		const edge = await screen.findByRole('separator', { name: i18n.t('layout.resizeSidebar') });
-		const shell = document.querySelector('.shell');
+		const shell = document.querySelector('[data-layout="app"]');
 
 		expect(edge.getAttribute('aria-valuenow')).toBe('300');
 		expect(edge.getAttribute('data-tooltip')).toBe(i18n.t('layout.resizeSidebarHint'));
-		expect(edge.getAttribute('aria-controls')).toBe(document.querySelector('.app-sidebar')?.id);
+		expect(edge.getAttribute('aria-controls')).toBe(screen.getByRole('banner').id);
 
 		edge.focus();
 		await user.keyboard('{ArrowRight}');
