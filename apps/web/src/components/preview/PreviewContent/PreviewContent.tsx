@@ -87,7 +87,7 @@ function ImagePreview({ source, onDownload }: PreviewProps): ReactElement {
 	}
 
 	return (
-		<div className="preview-stage">
+		<div data-preview-stage className="preview-stage">
 			<ZoomableImage src={url.content} alt={source.name} />
 		</div>
 	);
@@ -117,7 +117,7 @@ function PdfDocumentPreview({ bytes, onDownload }: BytesPreviewProps): ReactElem
 	}
 
 	return (
-		<div className="preview-stage preview-stage-pdf">
+		<div data-preview-stage className="preview-stage preview-stage-pdf">
 			<PdfReader document={pdf.document} module={pdf.module} />
 		</div>
 	);
@@ -147,7 +147,7 @@ function WorkbookPreview({ bytes, onDownload }: BytesPreviewProps): ReactElement
 	}
 
 	return (
-		<div className="preview-stage preview-stage-document">
+		<div data-preview-stage className="preview-stage preview-stage-document">
 			<SpreadsheetView sheets={workbook.sheets} />
 		</div>
 	);
@@ -175,7 +175,7 @@ function DocxDocumentPreview({ bytes, onDownload }: BytesPreviewProps): ReactEle
 
 	// The host stays mounted while the document is drawn into it, hidden until it is ready.
 	return (
-		<div className="preview-stage preview-stage-document">
+		<div data-preview-stage className="preview-stage preview-stage-document">
 			{status === 'loading' && <PreviewLoading />}
 			<div ref={hostRef} className="docx-host" hidden={status !== 'ready'} />
 		</div>
@@ -190,7 +190,7 @@ function TextPreview({ source, onDownload }: PreviewProps): ReactElement {
 	}
 
 	return (
-		<div className="preview-stage preview-stage-document">
+		<div data-preview-stage className="preview-stage preview-stage-document">
 			<TextView text={textLinesOf(content.content, TEXT_PREVIEW_LINES)} />
 		</div>
 	);
@@ -204,7 +204,7 @@ function MarkdownPreview({ source, onDownload }: PreviewProps): ReactElement {
 	}
 
 	return (
-		<div className="preview-stage preview-stage-document">
+		<div data-preview-stage className="preview-stage preview-stage-document">
 			<MarkdownView text={content.content} />
 		</div>
 	);
@@ -218,7 +218,7 @@ function CsvPreview({ source, onDownload }: PreviewProps): ReactElement {
 	}
 
 	return (
-		<div className="preview-stage preview-stage-document">
+		<div data-preview-stage className="preview-stage preview-stage-document">
 			<CsvView table={parseCsv(content.content, CSV_PREVIEW_ROWS)} caption={source.name} />
 		</div>
 	);
@@ -230,7 +230,7 @@ function NoPreview({ source, onDownload }: PreviewProps): ReactElement {
 	const extension = fileExtensionOf(source.name) ?? '';
 
 	return (
-		<div className="preview-stage">
+		<div data-preview-stage className="preview-stage">
 			<div className="preview-empty">
 				<NodeIcon kind="file" name={source.name} size={NO_PREVIEW_ICON_SIZE} />
 				<p className="preview-empty-title">{t('preview.noPreview', { extension: extension.toUpperCase() })}</p>
@@ -261,7 +261,7 @@ function PreviewLoading(): ReactElement {
 	const { t } = useTranslation();
 
 	return (
-		<div className="preview-stage" aria-busy="true">
+		<div data-preview-stage className="preview-stage" aria-busy="true">
 			<p role="status" className="inline-status">
 				<Spinner />
 				{t('folders.loading')}
@@ -275,7 +275,7 @@ function PreviewProblem({ message, onDownload }: PreviewProblemProps): ReactElem
 	const { t } = useTranslation();
 
 	return (
-		<div className="preview-stage">
+		<div data-preview-stage className="preview-stage">
 			<div className="preview-empty">
 				<span className="preview-empty-icon" aria-hidden="true">
 					<FileQuestion size={NO_PREVIEW_ICON_SIZE} />

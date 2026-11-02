@@ -27,9 +27,9 @@ type KeyContext = {
 
 // What the keys reach: each item's element carries its id, and its name is the place focus goes.
 const ITEM_SELECTOR = '[data-node-id]';
-const NAME_SELECTOR = '.node-link';
+const NAME_SELECTOR = '[data-item-name]';
 // Where keys belong to something else: typing, a menu, a select.
-const OWN_KEYS_SELECTOR = 'input:not([type="checkbox"]), textarea, .menu-panel, [role="combobox"]';
+const OWN_KEYS_SELECTOR = 'input:not([type="checkbox"]), textarea, [data-menu-panel], [role="combobox"]';
 // Frames to wait for a revealed item to be drawn before giving up on focusing it.
 const REVEAL_FRAMES = 10;
 

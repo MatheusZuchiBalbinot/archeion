@@ -22,7 +22,7 @@ export default function FileEditor({ file, isMarkdown, onDirtyChange, onSaved, o
 
 	if (content.status !== 'ready') {
 		return (
-			<p role="status" className="preview-stage preview-note">
+			<p role="status" data-preview-stage className="preview-stage preview-note">
 				{content.status === 'loading' ? t('folders.loading') : t('editor.cannotOpen')}
 			</p>
 		);

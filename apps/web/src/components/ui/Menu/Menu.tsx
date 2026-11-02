@@ -221,6 +221,7 @@ export default function Menu({
 						id={panelId}
 						role="region"
 						aria-labelledby={triggerId}
+						data-menu-panel
 						className={['menu-panel', className === undefined ? '' : `${className}-panel`].join(' ')}
 					>
 						{header}

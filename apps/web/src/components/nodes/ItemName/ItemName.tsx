@@ -22,12 +22,13 @@ export default function ItemName({ item, actions }: ItemNameProps): ReactElement
 	return (
 		<span className="item-name">
 			{node.kind === 'folder' ? (
-				<Link to={folderRoute(node.id)} className="node-link">
+				<Link to={folderRoute(node.id)} data-item-name className="node-link">
 					{node.name}
 				</Link>
 			) : (
 				<button
 					type="button"
+					data-item-name
 					className="node-link node-button"
 					aria-label={t('viewer.openLabel', { name: node.name })}
 					onClick={() => actions.onOpen(node)}

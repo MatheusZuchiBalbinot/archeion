@@ -102,7 +102,7 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 		() => goTo(index + 1),
 	);
 	useSwipe(
-		'.preview-stage',
+		'[data-preview-stage]',
 		() => goTo(index - 1),
 		() => goTo(index + 1),
 	);

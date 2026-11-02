@@ -50,7 +50,7 @@ export default function VersionDiffDialog({ file, version, versionDate, onClose 
 		<Dialog title={title} size="wide" onClose={onClose}>
 			<p className="preview-meta">{t('diff.subtitle', { date: versionDate })}</p>
 			<div className="preview-toolbar" />
-			<div className="preview-stage preview-stage-document">
+			<div data-preview-stage className="preview-stage preview-stage-document">
 				{hasFailed && <p className="preview-note">{t('diff.failed')}</p>}
 				{!hasFailed && diff === null && (
 					<p role="status" className="preview-note">
