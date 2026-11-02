@@ -18,7 +18,7 @@ describe('the details of an item', () => {
 	beforeEach(async () => {
 		testApp = await buildTestApp();
 		actions = createApiActions(testApp);
-		tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, signer: testApp.storage.signer });
+		tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, contentSigner: testApp.storage.signer });
 		ana = await actions.signInPerson('ana@example.com');
 	});
 

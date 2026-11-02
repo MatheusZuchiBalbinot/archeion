@@ -103,7 +103,11 @@ export type ServiceDependencies = {
 	readonly assistantModel: AssistantModel;
 };
 
-export type StartupTaskDependencies = Pick<ServiceDependencies, 'pool' | 'storage' | 'signer'>;
+export type StartupTaskDependencies = Pick<ServiceDependencies, 'pool' | 'storage'> & {
+	// How the indexer reaches a file's bytes: its own signer, never the one behind public downloads,
+	// so its reads never go out through the download distribution nor count as downloads.
+	readonly contentSigner: DownloadUrlSigner;
+};
 
 // Work the API runs once when it starts, besides serving requests.
 export type StartupTasks = {
@@ -236,7 +240,7 @@ export function buildStartupTasks(dependencies: StartupTaskDependencies): Startu
 		purgeOldEvents: buildPurgeOldEvents(createNodeEventLog(database)),
 		indexUnreadContents: buildIndexUnreadContents({
 			contents: createFileContentRepository(database),
-			reader: createFetchingContentReader(dependencies.signer),
+			reader: createFetchingContentReader(dependencies.contentSigner),
 		}),
 	};
 }

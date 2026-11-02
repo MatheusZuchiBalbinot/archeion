@@ -52,7 +52,7 @@ describe('document fields', () => {
 	}
 
 	async function indexAll(): Promise<void> {
-		const tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, signer: testApp.storage.signer });
+		const tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, contentSigner: testApp.storage.signer });
 
 		await tasks.indexUnreadContents();
 	}

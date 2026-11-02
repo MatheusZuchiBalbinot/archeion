@@ -42,13 +42,15 @@ async function start(): Promise<void> {
 	const storageClient = createS3Client(config.storage);
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
 	const signer = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
+	// The same kind of signer today; downloads move to another one, the indexer keeps reading storage.
+	const contentSigner = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
 	const assistantModel =
 		config.assistant.apiKey === null
 			? unavailableAssistantModel
 			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model });
 	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel });
 	const app = await buildApp({ config, services });
-	const tasks = buildStartupTasks({ pool, storage, signer });
+	const tasks = buildStartupTasks({ pool, storage, contentSigner });
 	const cleanupTimer = setInterval(() => void runDailyCleanup(app, tasks), TRASH_CLEANUP_INTERVAL_MS);
 	const stopIndexing = startContentIndexing(app, tasks);
 	const runningApp = { app, pool, cleanupTimer, stopIndexing };

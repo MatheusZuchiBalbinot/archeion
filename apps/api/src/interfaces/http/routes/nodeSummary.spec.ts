@@ -20,7 +20,7 @@ describe('summaries', () => {
 	async function start(assistant: ScriptedAssistant | null): Promise<Person> {
 		testApp = await buildTestApp({}, assistant?.model);
 		actions = createApiActions(testApp);
-		tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, signer: testApp.storage.signer });
+		tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, contentSigner: testApp.storage.signer });
 
 		return actions.signInPerson('ana@example.com');
 	}

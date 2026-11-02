@@ -33,7 +33,7 @@ describe('looking inside files', () => {
 
 		testApp = await buildTestApp({}, assistant.model);
 		actions = createApiActions(testApp);
-		tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, signer: testApp.storage.signer });
+		tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, contentSigner: testApp.storage.signer });
 
 		return { ana: await actions.signInPerson('ana@example.com'), toolResults: assistant.toolResults };
 	}

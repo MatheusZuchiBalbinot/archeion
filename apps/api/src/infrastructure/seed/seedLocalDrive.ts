@@ -79,7 +79,7 @@ async function seed(): Promise<void> {
 		await setAges(pool, [...anaSeeder.ages, ...brunoSeeder.ages]);
 
 		log('Lendo o conteúdo dos arquivos…');
-		await readAllContents(buildStartupTasks({ pool, storage, signer }));
+		await readAllContents(buildStartupTasks({ pool, storage, contentSigner: signer }));
 		log('Pronto. Entre como ana@example.com (senha "password") e explore; bruno@example.com tem um drive pequeno à parte.');
 	} finally {
 		await pool.end();
