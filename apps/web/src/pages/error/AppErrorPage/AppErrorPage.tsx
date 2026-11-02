@@ -10,6 +10,8 @@ import { routeErrorKindOf, routeErrorMessageOf } from '@/domain/errors/routeErro
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
+import styles from './AppErrorPage.module.css';
+
 // The errors already told to the API: an object stays the same while its screen is shown.
 const reportedErrors = new WeakSet<object>();
 
@@ -90,12 +92,12 @@ function ErrorIntro({ kind, message }: { readonly kind: ReturnType<typeof routeE
 					title={t('appError.unexpected.heading')}
 					description={t('appError.unexpected.description')}
 					footer={
-						<div className="app-error-footer">
-							<div className="app-error-actions">
+						<div className={styles.appErrorFooter}>
+							<div className={styles.appErrorActions}>
 								{reload}
 								{home}
 							</div>
-							<details className="app-error-details">
+							<details className={styles.appErrorDetails}>
 								<summary>{t('appError.technicalDetails')}</summary>
 								<code>{message}</code>
 							</details>
