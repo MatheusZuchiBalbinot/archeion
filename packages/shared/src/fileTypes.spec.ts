@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { allowedFileTypeOf, contentTypeOf, fileExtensionOf } from './fileTypes';
+import { allowedFileTypeOf, contentTypeOf, fileExtensionOf, storedFileTypes, type FileType } from './fileTypes';
 
 describe('fileExtensionOf', () => {
 	it.each([
@@ -41,5 +41,20 @@ describe('allowedFileTypeOf', () => {
 		expect(jpg).not.toBeNull();
 		expect(jpg).toEqual(jpeg);
 		expect(markdown === null ? null : contentTypeOf(markdown)).toBe('text/markdown; charset=utf-8');
+	});
+});
+
+describe('the file types', () => {
+	const types = Array.from(storedFileTypes().values());
+
+	it('preview and read as images only what is an image', () => {
+		const isConsistent = (type: FileType): boolean => (type.category === 'image') === (type.preview === 'image');
+
+		expect(types.every(isConsistent)).toBe(true);
+		expect(types.filter((type) => type.reading === 'photo').every((type) => type.category === 'image')).toBe(true);
+	});
+
+	it('read every text format as text', () => {
+		expect(types.filter((type) => type.content.kind === 'text').every((type) => type.reading === 'text')).toBe(true);
 	});
 });

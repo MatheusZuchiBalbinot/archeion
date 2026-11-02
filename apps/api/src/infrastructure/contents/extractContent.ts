@@ -2,8 +2,9 @@ import exifr from 'exifr';
 import { unzipSync, type UnzipFileInfo } from 'fflate';
 import { extractText } from 'unpdf';
 
+import type { ContentKind } from '@archeion/shared';
+
 import type { ReadContent } from '../../application/contents/contentReader';
-import type { ContentKind } from '../../domain/files/readableContent';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 
 // Enough for a long contract or a book chapter; past it the rest is left out of the index.
