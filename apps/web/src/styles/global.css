@@ -40,7 +40,6 @@
 @import '../components/preview/ZoomableImage/ZoomableImage.css';
 @import './toasts.css';
 @import './uploads.css';
-@import '../pages/folder/FolderView/FolderView.css';
 @import '../components/ui/StatusIntro/StatusIntro.css';
 @import '../pages/signIn/SignInPage/SignInPage.css';
 @import './public-pages.css';

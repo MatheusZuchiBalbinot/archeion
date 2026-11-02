@@ -14,6 +14,7 @@ import FolderFilterBar from '../FolderFilterBar/FolderFilterBar';
 import FolderHeader from '../FolderHeader/FolderHeader';
 import QuickAccess from '../QuickAccess/QuickAccess';
 import { useFolderPage, type FolderPage } from '../useFolderPage/useFolderPage';
+import styles from './FolderView.module.css';
 import { useFolderUploads } from './useFolderUploads';
 
 type FolderViewProps = {
@@ -56,7 +57,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 			{path.status === 'ready' && (
 				<div className="page-body" data-details={details.isOpen ? '' : undefined}>
 					<div
-						className="drop-target"
+						className={styles.dropTarget}
 						// The list being replaced stays, dimmed, instead of blinking to a skeleton.
 						data-stale={isStale ? '' : undefined}
 						aria-busy={isStale}
