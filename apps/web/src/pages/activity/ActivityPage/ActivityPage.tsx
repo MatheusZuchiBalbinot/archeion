@@ -16,6 +16,7 @@ import { useNow } from '@/hooks/useNow';
 import { formatDay } from '@/lib/formatDay';
 
 import ActivityDay from '../ActivityDay/ActivityDay';
+import styles from './ActivityPage.module.css';
 import { useActivityKind } from './useActivityKind';
 import { useDriveActivity } from './useDriveActivity';
 
@@ -80,7 +81,7 @@ export default function ActivityPage(): ReactElement {
 				<StateMessage icon={History} title={t('activityPage.emptyFiltered')} text={t('activityPage.emptyFilteredHint')} />
 			)}
 			{activity.status === 'ready' && (
-				<div className="activity-days">
+				<div className={styles.activityDays}>
 					{days.map((day) => (
 						<ActivityDay key={day.key} day={day} title={formatDay(day.date, now, locale)} actions={actions} />
 					))}

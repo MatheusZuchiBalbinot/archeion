@@ -16,8 +16,6 @@
 @import '../pages/documents/DocumentFilterBar/DocumentFilterBar.css';
 @import '../pages/shared/SharedSummary/SharedSummary.css';
 @import '../pages/storage/DuplicateGroups/DuplicateGroups.css';
-@import '../pages/activity/ActivityPage/ActivityPage.css';
-@import '../pages/activity/ActivityDay/ActivityDay.css';
 @import '../pages/search/ContentMatches/ContentMatches.css';
 @import '../pages/photos/PhotosPage/PhotosPage.css';
 @import '../pages/photos/PhotoGroup/PhotoGroup.css';
