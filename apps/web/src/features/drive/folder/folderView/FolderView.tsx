@@ -10,6 +10,7 @@ import DetailsPanel from '@/features/details/detailsPanel/DetailsPanel';
 import CreateFolderDialog from '@/features/itemDialogs/CreateFolderDialog';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import BulkBar from '@/features/selection/BulkBar';
+import { maxFileSizeOf } from '@/features/uploads/uploadTexts';
 
 import DriveItems, { type EmptyState } from '../../driveItems/DriveItems';
 import FolderFilterBar from '../FolderFilterBar';
@@ -28,18 +29,26 @@ type EmptyInput = {
 	readonly pickFiles: () => void;
 	readonly createFolder: () => void;
 	readonly openHelp: () => void;
+	readonly maxSize: string;
 	readonly t: TFunction;
 };
 
 export default function FolderView({ folderId }: FolderViewProps): ReactElement {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const page = useFolderPage(folderId);
 	const { fileDrop, pickFiles, pickerRef, onPicked } = useFolderUploads(folderId, page.title);
 	const { path, listing, details } = page;
 	const isStale = listing.status === 'ready' && listing.isStale;
 	const { openHelp } = useShortcutsSettings();
 	const [isCreatingFolder, setIsCreatingFolder] = useState(false);
-	const emptyInput: EmptyInput = { page, pickFiles, createFolder: () => setIsCreatingFolder(true), openHelp, t };
+	const emptyInput: EmptyInput = {
+		page,
+		pickFiles,
+		createFolder: () => setIsCreatingFolder(true),
+		openHelp,
+		maxSize: maxFileSizeOf(i18n.resolvedLanguage ?? i18n.language),
+		t,
+	};
 
 	return (
 		<>
@@ -100,7 +109,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 
 // An empty folder offers the first upload; an empty drive, its first steps; one emptied by the
 // filter, a way out of it.
-function describeEmpty({ page, pickFiles, createFolder, openHelp, t }: EmptyInput): EmptyState {
+function describeEmpty({ page, pickFiles, createFolder, openHelp, maxSize, t }: EmptyInput): EmptyState {
 	if (page.isFiltering) {
 		const action = { label: t('folders.filter.clear'), onClick: page.folderFilter.clear };
 
@@ -116,11 +125,16 @@ function describeEmpty({ page, pickFiles, createFolder, openHelp, t }: EmptyInpu
 		return {
 			icon: FolderOpen,
 			title: t('folders.rootEmpty.title'),
-			text: t('folders.rootEmpty.text'),
+			text: t('folders.rootEmpty.text', { maxSize }),
 			action: { label: t('uploads.choose'), onClick: pickFiles },
 			moreActions,
 		};
 	}
 
-	return { icon: FolderOpen, title: t('folders.empty'), text: t('folders.emptyHint'), action: { label: t('uploads.choose'), onClick: pickFiles } };
+	return {
+		icon: FolderOpen,
+		title: t('folders.empty'),
+		text: t('folders.emptyHint', { maxSize }),
+		action: { label: t('uploads.choose'), onClick: pickFiles },
+	};
 }

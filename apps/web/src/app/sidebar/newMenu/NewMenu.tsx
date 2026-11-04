@@ -11,6 +11,7 @@ import { useFolderPath } from '@/features/items/data/useFolderPath';
 import { isRootFolder } from '@/features/items/folders';
 import type { RelativeFile } from '@/features/uploads/domain/folderUploadPlan/folderUploadPlan';
 import { useUploads } from '@/features/uploads/uploadsContext';
+import { maxFileSizeOf } from '@/features/uploads/uploadTexts';
 import { useUploadEntries } from '@/features/uploads/useUploadEntries';
 import { cx } from '@/lib/cx';
 import menuHeaderStyles from '@/styles/menuHeader.module.css';
@@ -25,7 +26,7 @@ const ICON_SIZE = 16;
 const NEW_FOLDER_SHORTCUT = 'n';
 
 export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { enqueue } = useUploads();
 	const uploadEntries = useUploadEntries();
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -71,7 +72,11 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 				triggerClassName={cx('button button-icon', styles.newTrigger)}
 				trigger={<Plus size={ICON_SIZE} aria-hidden="true" />}
 				placement="below-end"
-				header={<p className={menuHeaderStyles.menuHeader}>{t('newMenu.target', { folder: targetName })}</p>}
+				header={
+					<p className={menuHeaderStyles.menuHeader}>
+						{t('newMenu.target', { folder: targetName, maxSize: maxFileSizeOf(i18n.resolvedLanguage ?? i18n.language) })}
+					</p>
+				}
 				items={items}
 			/>
 			<input ref={fileInputRef} type="file" multiple hidden onChange={handleFilesChosen} />

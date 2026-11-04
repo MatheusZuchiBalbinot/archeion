@@ -359,7 +359,7 @@
 	},
 	"newMenu": {
 		"label": "Novo",
-		"target": "Em {{folder}}"
+		"target": "Em {{folder}} · arquivos de até {{maxSize}}"
 	},
 	"search": {
 		"label": "Buscar",
@@ -498,7 +498,7 @@
 		"breadcrumbLabel": "Caminho da pasta",
 		"newFolder": "Nova pasta",
 		"empty": "Esta pasta está vazia.",
-		"emptyHint": "Arraste arquivos para cá, cole com Ctrl+V ou use o botão abaixo.",
+		"emptyHint": "Arraste arquivos para cá, cole com Ctrl+V ou use o botão abaixo. Cada arquivo pode ter até {{maxSize}}.",
 		"loading": "Carregando…",
 		"loadFailed": "Não foi possível carregar esta pasta.",
 		"loadMore": "Carregar mais",
@@ -576,7 +576,7 @@
 		"moreActions": "Mais ações da pasta",
 		"rootEmpty": {
 			"title": "Seus arquivos começam aqui",
-			"text": "Envie arquivos ou crie uma pasta para começar. Também dá para arrastar arquivos para cá ou colar com Ctrl+V.",
+			"text": "Envie arquivos de até {{maxSize}} ou crie uma pasta para começar. Também dá para arrastar arquivos para cá ou colar com Ctrl+V.",
 			"shortcuts": "Ver atalhos"
 		}
 	},

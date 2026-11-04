@@ -45,8 +45,13 @@ export function announceFinished(upload: Upload, t: TFunction, locale: string): 
 	}
 }
 
+// Said before a file is chosen, as well as when one is refused for it.
+export function maxFileSizeOf(locale: string): string {
+	return formatBytes(MAX_FILE_SIZE_BYTES, locale);
+}
+
 function describeFailure(failure: UploadFailure, t: TFunction, locale: string): string {
-	const limits = { maxSize: formatBytes(MAX_FILE_SIZE_BYTES, locale), quota: formatBytes(USER_QUOTA_BYTES, locale), limit: MAX_ITEMS_PER_USER };
+	const limits = { maxSize: maxFileSizeOf(locale), quota: formatBytes(USER_QUOTA_BYTES, locale), limit: MAX_ITEMS_PER_USER };
 
 	return t(`uploads.failures.${failure}`, limits);
 }

@@ -37,6 +37,8 @@ describe('FolderPage', () => {
 		const user = userEvent.setup();
 
 		expect(await screen.findByText(i18n.t('folders.rootEmpty.title'))).toBeDefined();
+		// The size limit is said before a file is chosen, not only when one is refused.
+		expect(screen.getByText(i18n.t('folders.rootEmpty.text', { maxSize: '100 MB' }))).toBeDefined();
 		expect(screen.getAllByRole('button', { name: i18n.t('uploads.choose') }).length).toBeGreaterThan(0);
 
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.newFolder') }));

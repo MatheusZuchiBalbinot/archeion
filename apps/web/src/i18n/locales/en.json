@@ -359,7 +359,7 @@
 	},
 	"newMenu": {
 		"label": "New",
-		"target": "In {{folder}}"
+		"target": "In {{folder}} · files up to {{maxSize}}"
 	},
 	"search": {
 		"label": "Search",
@@ -498,7 +498,7 @@
 		"breadcrumbLabel": "Folder path",
 		"newFolder": "New folder",
 		"empty": "This folder is empty.",
-		"emptyHint": "Drag files here, paste them with Ctrl+V, or use the button below.",
+		"emptyHint": "Drag files here, paste them with Ctrl+V, or use the button below. Each file can be up to {{maxSize}}.",
 		"loading": "Loading…",
 		"loadFailed": "This folder could not be loaded.",
 		"loadMore": "Load more",
@@ -576,7 +576,7 @@
 		"moreActions": "More folder actions",
 		"rootEmpty": {
 			"title": "Your files start here",
-			"text": "Upload files or create a folder to begin. You can also drag files here or paste them with Ctrl+V.",
+			"text": "Upload files up to {{maxSize}} or create a folder to begin. You can also drag files here or paste them with Ctrl+V.",
 			"shortcuts": "See shortcuts"
 		}
 	},
