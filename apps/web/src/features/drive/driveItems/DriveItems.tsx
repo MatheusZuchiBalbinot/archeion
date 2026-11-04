@@ -30,6 +30,7 @@ export type EmptyState = {
 	readonly title: string;
 	readonly text: string;
 	readonly action?: StateAction;
+	readonly moreActions?: ReadonlyArray<StateAction>;
 };
 
 type ItemsViewProps = {
@@ -74,7 +75,7 @@ export default function DriveItems({ caption, listing, actions, extraColumns, so
 	}
 
 	if (listing.items.length === 0) {
-		return <StateMessage icon={empty.icon} title={empty.title} text={empty.text} action={empty.action} />;
+		return <StateMessage icon={empty.icon} title={empty.title} text={empty.text} action={empty.action} moreActions={empty.moreActions} />;
 	}
 
 	const groupInput: GroupItemsInput<DriveItem> = { items: listing.items, by: groupBy, nodeOf: (item) => item.node, now };

@@ -9,7 +9,7 @@ import { folderRoute, ROUTES } from '@/constants/routes';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { changeLanguage } from '@/i18n/i18n';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { errorResponse, folder, okResponse, ROOT_FOLDER_ID, type MockApi, type MockRoutes } from '@/test/mockApi';
+import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, type MockApi, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { openNewFolderDialog, pickRowAction } from '@/test/rowActions';
@@ -24,6 +24,27 @@ describe('FolderPage', () => {
 		expect(screen.getByRole('link', { name: 'Casa' })).toBeDefined();
 		expect(screen.queryByRole('navigation', { name: i18n.t('folders.breadcrumbLabel') })).toBeNull();
 		expect(document.title).toBe(`${i18n.t('folders.rootName')} · Archeion`);
+	});
+
+	it('greets an empty drive with its first steps: upload, a new folder and the shortcuts', async () => {
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${fillApiPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
+			[`GET ${fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+		});
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		expect(await screen.findByText(i18n.t('folders.rootEmpty.title'))).toBeDefined();
+		expect(screen.getAllByRole('button', { name: i18n.t('uploads.choose') }).length).toBeGreaterThan(0);
+
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.newFolder') }));
+		expect(await screen.findByRole('dialog', { name: i18n.t('folders.nameDialog.createTitle') })).toBeDefined();
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.cancel') }));
+
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.rootEmpty.shortcuts') }));
+		expect(await screen.findByRole('dialog', { name: i18n.t('shortcuts.title') })).toBeDefined();
 	});
 
 	it('shows the path to a subfolder, with the current one marked', async () => {

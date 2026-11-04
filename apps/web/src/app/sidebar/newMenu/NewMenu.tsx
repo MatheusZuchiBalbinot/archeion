@@ -3,15 +3,10 @@ import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from
 import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
 
-import type { FolderDto, NodeName } from '@archeion/shared';
-
-import type { ApiResult } from '@/api/client';
 import { useShortcut } from '@/components/shortcuts/useShortcut/useShortcut';
-import { useToast } from '@/components/toast/toastContext';
 import Menu, { type MenuItem } from '@/components/ui/overlays/menu/Menu';
 import { ROUTES } from '@/constants/routes';
-import NameDialog from '@/features/itemDialogs/NameDialog';
-import { useFolderMutations } from '@/features/items/data/useFolderMutations';
+import CreateFolderDialog from '@/features/itemDialogs/CreateFolderDialog';
 import { useFolderPath } from '@/features/items/data/useFolderPath';
 import { isRootFolder } from '@/features/items/folders';
 import type { RelativeFile } from '@/features/uploads/domain/folderUploadPlan/folderUploadPlan';
@@ -31,9 +26,7 @@ const NEW_FOLDER_SHORTCUT = 'n';
 
 export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 	const { t } = useTranslation();
-	const { showToast } = useToast();
 	const { enqueue } = useUploads();
-	const folderMutations = useFolderMutations();
 	const uploadEntries = useUploadEntries();
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const folderInputRef = useRef<HTMLInputElement>(null);
@@ -70,17 +63,6 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 		event.target.value = '';
 	}
 
-	async function handleCreate(name: NodeName): Promise<ApiResult<FolderDto>> {
-		const result = await folderMutations.create({ parentId: targetId, name });
-
-		if (result.ok) {
-			setIsCreating(false);
-			showToast({ tone: 'success', message: t('folders.toasts.created', { name: result.data.name }) });
-		}
-
-		return result;
-	}
-
 	return (
 		<div className={styles.newMenu}>
 			<Menu
@@ -94,15 +76,7 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 			/>
 			<input ref={fileInputRef} type="file" multiple hidden onChange={handleFilesChosen} />
 			<input ref={folderInputRef} type="file" multiple hidden onChange={handleFolderChosen} />
-			{isCreating && (
-				<NameDialog
-					title={t('folders.nameDialog.createTitle')}
-					submitLabel={t('folders.nameDialog.submitCreate')}
-					initialName=""
-					onSubmit={handleCreate}
-					onClose={() => setIsCreating(false)}
-				/>
-			)}
+			{isCreating && <CreateFolderDialog parentId={targetId} onClose={() => setIsCreating(false)} />}
 		</div>
 	);
 }

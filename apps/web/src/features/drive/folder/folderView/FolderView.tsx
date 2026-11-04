@@ -1,11 +1,13 @@
 import type { TFunction } from 'i18next';
 import { FolderOpen, FolderX, ListFilter } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import { ROUTES } from '@/constants/routes';
 import DetailsPanel from '@/features/details/detailsPanel/DetailsPanel';
+import CreateFolderDialog from '@/features/itemDialogs/CreateFolderDialog';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import BulkBar from '@/features/selection/BulkBar';
 
@@ -24,6 +26,8 @@ type FolderViewProps = {
 type EmptyInput = {
 	readonly page: FolderPage;
 	readonly pickFiles: () => void;
+	readonly createFolder: () => void;
+	readonly openHelp: () => void;
 	readonly t: TFunction;
 };
 
@@ -33,7 +37,9 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const { fileDrop, pickFiles, pickerRef, onPicked } = useFolderUploads(folderId, page.title);
 	const { path, listing, details } = page;
 	const isStale = listing.status === 'ready' && listing.isStale;
-	const emptyInput: EmptyInput = { page, pickFiles, t };
+	const { openHelp } = useShortcutsSettings();
+	const [isCreatingFolder, setIsCreatingFolder] = useState(false);
+	const emptyInput: EmptyInput = { page, pickFiles, createFolder: () => setIsCreatingFolder(true), openHelp, t };
 
 	return (
 		<>
@@ -86,17 +92,34 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 				</div>
 			)}
 			<NodeDialogs dialog={page.dialog} onClose={page.closeDialog} />
+			{isCreatingFolder && <CreateFolderDialog parentId={folderId} onClose={() => setIsCreatingFolder(false)} />}
 			<input ref={pickerRef} type="file" multiple hidden onChange={onPicked} />
 		</>
 	);
 }
 
-// An empty folder offers the first upload; one emptied by the filter, a way out of it.
-function describeEmpty({ page, pickFiles, t }: EmptyInput): EmptyState {
+// An empty folder offers the first upload; an empty drive, its first steps; one emptied by the
+// filter, a way out of it.
+function describeEmpty({ page, pickFiles, createFolder, openHelp, t }: EmptyInput): EmptyState {
 	if (page.isFiltering) {
 		const action = { label: t('folders.filter.clear'), onClick: page.folderFilter.clear };
 
 		return { icon: ListFilter, title: t('folders.filter.empty'), text: t('folders.filter.emptyHint'), action };
+	}
+
+	if (page.isRoot) {
+		const moreActions = [
+			{ label: t('folders.newFolder'), onClick: createFolder },
+			{ label: t('folders.rootEmpty.shortcuts'), onClick: openHelp },
+		];
+
+		return {
+			icon: FolderOpen,
+			title: t('folders.rootEmpty.title'),
+			text: t('folders.rootEmpty.text'),
+			action: { label: t('uploads.choose'), onClick: pickFiles },
+			moreActions,
+		};
 	}
 
 	return { icon: FolderOpen, title: t('folders.empty'), text: t('folders.emptyHint'), action: { label: t('uploads.choose'), onClick: pickFiles } };

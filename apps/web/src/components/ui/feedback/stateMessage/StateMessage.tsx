@@ -20,13 +20,15 @@ type StateMessageProps = {
 	// An alert is announced as it appears, for a failure; the rest is read in its turn.
 	readonly tone?: 'alert';
 	readonly action?: StateAction;
+	// Other first steps beside the action, quieter than it.
+	readonly moreActions?: ReadonlyArray<StateAction>;
 	readonly link?: StateLink;
 };
 
 const ICON_SIZE = 22;
 
 // What a page says instead of its items: empty, or unable to load them.
-export default function StateMessage({ title, text, icon, tone, action, link }: StateMessageProps): ReactElement {
+export default function StateMessage({ title, text, icon, tone, action, moreActions = [], link }: StateMessageProps): ReactElement {
 	const Icon = icon ?? TriangleAlert;
 
 	return (
@@ -36,10 +38,22 @@ export default function StateMessage({ title, text, icon, tone, action, link }: 
 			</span>
 			<p className="state-title">{title}</p>
 			{text !== undefined && <p className="state-text">{text}</p>}
-			{action !== undefined && (
+			{action !== undefined && moreActions.length === 0 && (
 				<button type="button" className="button button-secondary" onClick={action.onClick}>
 					{action.label}
 				</button>
+			)}
+			{action !== undefined && moreActions.length > 0 && (
+				<div className="state-actions">
+					<button type="button" className="button" onClick={action.onClick}>
+						{action.label}
+					</button>
+					{moreActions.map((more) => (
+						<button key={more.label} type="button" className="button button-secondary" onClick={more.onClick}>
+							{more.label}
+						</button>
+					))}
+				</div>
 			)}
 			{link !== undefined && (
 				<Link to={link.to} className="button button-secondary">
