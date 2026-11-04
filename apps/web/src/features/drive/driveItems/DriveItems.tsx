@@ -9,7 +9,7 @@ import type { DriveItem, ExtraColumn } from '@/features/items/driveItem';
 import type { NodeActions } from '@/features/items/nodeActions';
 import { useSpotlightReveal } from '@/features/items/spotlight/useSpotlightReveal';
 import type { Selection } from '@/features/selection/useSelection';
-import { groupItems, type GroupBy, type GroupItemsInput, type ItemGroup } from '@/features/viewMode/domain/itemGroups/itemGroups';
+import { groupItems, type GroupBy, type GroupItemsInput, type ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
 import { useViewMode, type ViewMode } from '@/features/viewMode/viewMode';
 import { useNow } from '@/hooks/useNow';
 

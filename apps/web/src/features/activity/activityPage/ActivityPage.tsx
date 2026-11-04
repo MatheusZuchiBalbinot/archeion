@@ -12,7 +12,7 @@ import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import type { SelectOption } from '@/components/ui/select/Select';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
-import { groupByDay } from '@/features/photos/domain/dayGroups/dayGroups';
+import { groupByDay } from '@/features/photos/dayGroups/dayGroups';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
 import { formatDay } from '@/lib/formatDay';

@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
-import type { ChatEntry, ProposalState } from './domain/assistantConversation/assistantConversation';
+import type { ChatEntry, ProposalState } from './assistantConversation/assistantConversation';
 
 export type AssistantConversation = {
 	readonly entries: ReadonlyArray<ChatEntry>;

@@ -11,7 +11,7 @@ import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cx } from '@/lib/cx';
 
 import { useAssistant } from '../assistantContext';
-import type { ProposalEntry } from '../domain/assistantConversation/assistantConversation';
+import type { ProposalEntry } from '../assistantConversation/assistantConversation';
 import styles from './ProposalCard.module.css';
 import { useProposalRunner } from './useProposalRunner';
 

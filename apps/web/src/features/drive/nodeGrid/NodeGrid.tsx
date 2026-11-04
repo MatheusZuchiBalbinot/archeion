@@ -16,7 +16,7 @@ import { dropFolderOf } from '@/features/selection/domain/folderDrop/folderDrop'
 import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
 import { useItemDragSource } from '@/features/selection/useItemDragSource';
 import { changeSelection, type Selection } from '@/features/selection/useSelection';
-import type { ItemGroup } from '@/features/viewMode/domain/itemGroups/itemGroups';
+import type { ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';

@@ -6,7 +6,7 @@ import { STORAGE_KEYS } from '@/constants/storageKeys';
 import { DEFAULT_ORDER, type ChildrenOrder } from '@/domain/folders/childrenOrder';
 import { readPreference, writePreference } from '@/lib/preferenceStorage';
 
-import { isGroupBy, type GroupBy } from './domain/itemGroups/itemGroups';
+import { isGroupBy, type GroupBy } from './itemGroups/itemGroups';
 import { isViewMode, ViewModeContext, type ViewMode } from './viewMode';
 
 type ViewModeProviderProps = {

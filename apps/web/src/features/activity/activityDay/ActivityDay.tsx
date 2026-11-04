@@ -10,7 +10,7 @@ import ItemName from '@/features/items/itemName/ItemName';
 import LocationLink from '@/features/items/locationLink/LocationLink';
 import type { NodeActions } from '@/features/items/nodeActions';
 import NodeIcon from '@/features/items/NodeIcon';
-import type { DayGroup } from '@/features/photos/domain/dayGroups/dayGroups';
+import type { DayGroup } from '@/features/photos/dayGroups/dayGroups';
 import { cx } from '@/lib/cx';
 
 import styles from './ActivityDay.module.css';

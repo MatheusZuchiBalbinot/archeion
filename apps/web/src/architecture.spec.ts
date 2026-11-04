@@ -183,6 +183,15 @@ describe('the web modules', () => {
 		expect(lonely.map(([folder]) => folder)).toEqual([]);
 	});
 
+	it('leave no folder holding nothing but another folder', () => {
+		const files = new Set(UNIT_FILES);
+		const wrappers = Array.from(entriesByFolder()).filter(
+			([folder, entries]) => entries.size === 1 && !files.has(`${folder}/${Array.from(entries)[0] ?? ''}`),
+		);
+
+		expect(wrappers.map(([folder]) => folder)).toEqual([]);
+	});
+
 	it('give a component folder one component, named after it, and its sheet the same name', () => {
 		const misplaced = UNIT_FILES.filter((path) => {
 			const parts = path.split('/');

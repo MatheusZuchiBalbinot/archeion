@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-import type { CategoryShare } from '../domain/storageShares/storageShares';
+import type { CategoryShare } from '../storageShares/storageShares';
 import styles from './UsageDonut.module.css';
 
 type UsageDonutProps = {

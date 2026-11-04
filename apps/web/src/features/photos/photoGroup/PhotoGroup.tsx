@@ -8,7 +8,7 @@ import Menu from '@/components/ui/overlays/menu/Menu';
 import { menuItemsOf, type NodeActions } from '@/features/items/nodeActions';
 import Thumbnail from '@/features/items/thumbnail/Thumbnail';
 
-import type { DayGroup } from '../domain/dayGroups/dayGroups';
+import type { DayGroup } from '../dayGroups/dayGroups';
 import type { PhotoLayout, PhotoSize } from '../photoView';
 import styles from './PhotoGroup.module.css';
 

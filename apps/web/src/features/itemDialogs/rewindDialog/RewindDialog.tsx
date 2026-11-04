@@ -15,7 +15,7 @@ import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { applyRewind, getRewindPlan } from '@/features/items/data/foldersApi';
 import { useNow } from '@/hooks/useNow';
 
-import { fromLocalMinute, toLocalMinute } from '../domain/rewindMoment/rewindMoment';
+import { fromLocalMinute, toLocalMinute } from '../rewindMoment/rewindMoment';
 import styles from './RewindDialog.module.css';
 
 type RewindDialogProps = {

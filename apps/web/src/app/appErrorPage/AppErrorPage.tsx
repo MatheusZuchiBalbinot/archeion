@@ -9,7 +9,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import { reportClientError } from '../clientErrorsApi';
-import { routeErrorKindOf, routeErrorMessageOf } from '../domain/routeError/routeError';
+import { routeErrorKindOf, routeErrorMessageOf } from '../routeError/routeError';
 import styles from './AppErrorPage.module.css';
 
 // The errors already told to the API: an object stays the same while its screen is shown.

@@ -17,7 +17,7 @@ import SelectAllCheckbox from '@/features/selection/SelectAllCheckbox';
 import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
 import { useItemDragSource } from '@/features/selection/useItemDragSource';
 import { changeSelection, type Selection } from '@/features/selection/useSelection';
-import type { ItemGroup } from '@/features/viewMode/domain/itemGroups/itemGroups';
+import type { ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 

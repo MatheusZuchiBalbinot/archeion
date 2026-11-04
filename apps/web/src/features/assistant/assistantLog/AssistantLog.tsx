@@ -6,7 +6,7 @@ import MarkdownView from '@/features/preview/readers/markdownView/MarkdownView';
 import { cx } from '@/lib/cx';
 
 import { useAssistant } from '../assistantContext';
-import type { ChatEntry } from '../domain/assistantConversation/assistantConversation';
+import type { ChatEntry } from '../assistantConversation/assistantConversation';
 import ProposalCard from '../proposalCard/ProposalCard';
 import styles from './AssistantLog.module.css';
 

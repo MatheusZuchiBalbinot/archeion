@@ -10,8 +10,8 @@ import { getUsage } from '@/features/session/sessionApi';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
 
-import { sharesByCategory } from '../domain/storageShares/storageShares';
 import StorageAudit from '../storageAudit/StorageAudit';
+import { sharesByCategory } from '../storageShares/storageShares';
 import UsageDonut from '../usageDonut/UsageDonut';
 import styles from './StorageOverview.module.css';
 

@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 
-import type { GroupLabel } from '@/features/viewMode/domain/itemGroups/itemGroups';
+import type { GroupLabel } from '@/features/viewMode/itemGroups/itemGroups';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 // The heading of a group of items; the single group of an ungrouped list has none.

@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 
 import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
 
-import type { GroupBy } from './domain/itemGroups/itemGroups';
+import type { GroupBy } from './itemGroups/itemGroups';
 
 export type ViewMode = 'list' | 'grid';
 

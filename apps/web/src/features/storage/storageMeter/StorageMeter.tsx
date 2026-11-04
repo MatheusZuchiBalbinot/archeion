@@ -9,7 +9,7 @@ import { ROUTES } from '@/constants/routes';
 import { getUsage } from '@/features/session/sessionApi';
 import { formatBytes } from '@/lib/formatBytes';
 
-import { sharesByCategory } from '../domain/storageShares/storageShares';
+import { sharesByCategory } from '../storageShares/storageShares';
 import styles from './StorageMeter.module.css';
 
 // From here on the space left is shown in amber: an upload may no longer fit.

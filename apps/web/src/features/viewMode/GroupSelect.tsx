@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import Select, { type SelectOption } from '@/components/ui/select/Select';
 
-import { GROUP_BY_OPTIONS, type GroupBy } from './domain/itemGroups/itemGroups';
+import { GROUP_BY_OPTIONS, type GroupBy } from './itemGroups/itemGroups';
 import { useViewMode } from './viewMode';
 
 const ICON_SIZE = 14;

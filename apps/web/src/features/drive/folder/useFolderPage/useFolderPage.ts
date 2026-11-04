@@ -19,7 +19,7 @@ import type { BulkBarProps } from '@/features/selection/BulkBar';
 import { useBulkSelection, type BulkSelectionInput } from '@/features/selection/useBulkSelection';
 import type { Selection } from '@/features/selection/useSelection';
 import { useSignedInUser } from '@/features/session/signedInUser';
-import type { GroupBy } from '@/features/viewMode/domain/itemGroups/itemGroups';
+import type { GroupBy } from '@/features/viewMode/itemGroups/itemGroups';
 import { useViewMode } from '@/features/viewMode/viewMode';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';

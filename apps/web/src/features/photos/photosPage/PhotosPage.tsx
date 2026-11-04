@@ -19,7 +19,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
-import { groupByDay, groupByMonth, groupByYear, type DayGroup } from '../domain/dayGroups/dayGroups';
+import { groupByDay, groupByMonth, groupByYear, type DayGroup } from '../dayGroups/dayGroups';
 import PhotoGroup from '../photoGroup/PhotoGroup';
 import PhotosToolbar from '../PhotosToolbar';
 import type { PhotoGrouping } from '../photoView';

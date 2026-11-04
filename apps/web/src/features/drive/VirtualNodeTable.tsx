@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { DriveItem, ExtraColumn } from '@/features/items/driveItem';
 import type { NodeActions } from '@/features/items/nodeActions';
 import type { Selection } from '@/features/selection/useSelection';
-import type { ItemGroup } from '@/features/viewMode/domain/itemGroups/itemGroups';
+import type { ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
 
 import GroupCount from './groupCount/GroupCount';
 import { NodeRow, NodeTableHead } from './nodeTable/NodeTable';
