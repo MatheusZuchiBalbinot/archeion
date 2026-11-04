@@ -29,6 +29,7 @@ export function createScriptedAssistant(calls: ReadonlyArray<ScriptedToolCall>):
 	let callCount = 0;
 
 	const model: AssistantModel = {
+		isAvailable: true,
 		async converse(request) {
 			lastRequest = request;
 			callCount += 1;

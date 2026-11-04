@@ -81,7 +81,7 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 		}
 	}
 
-	return { converse };
+	return { isAvailable: true, converse };
 }
 
 // The model's input is untrusted: each tool validates it and answers in words. A tool that throws

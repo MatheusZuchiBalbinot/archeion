@@ -46,6 +46,7 @@ export const QUERY_KEYS = {
 	// Under `folders`: what a folder holds changes with every upload, move or trash.
 	nodeDetails: (nodeId: string) => ['folders', 'nodeDetails', nodeId] as const,
 	nodeNotes: (nodeId: string) => ['folders', 'nodeNotes', nodeId] as const,
+	keptSummary: (nodeId: string, language: string) => ['folders', 'keptSummary', nodeId, language] as const,
 	versions: (fileId: string) => ['folders', 'versions', fileId] as const,
 	search: (text: string, filters: SearchKeyFilters) => ['folders', 'search', text, filters.type, filters.modified, filters.size] as const,
 	contentSearch: (text: string) => ['folders', 'contentSearch', text] as const,

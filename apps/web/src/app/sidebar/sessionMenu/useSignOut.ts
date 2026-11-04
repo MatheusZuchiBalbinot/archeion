@@ -15,6 +15,8 @@ export type SignOutScope = 'thisDevice' | 'everywhere';
 
 export type SignOutControls = {
 	readonly signOutFrom: (scope: SignOutScope) => void;
+	// After the session ended some other way (the account deleted): the same way out.
+	readonly leave: (logoutUrl: string | null) => Promise<void>;
 };
 
 const SIGN_OUT_REQUESTS: Readonly<Record<SignOutScope, () => Promise<ApiResult<SignOutResponse>>>> = {
@@ -50,10 +52,12 @@ export function useSignOut(): SignOutControls {
 			return;
 		}
 
+		await leave(result.ok ? result.data.logoutUrl : null);
+	}
+
+	async function leave(logoutUrl: string | null): Promise<void> {
 		// Nothing of the person who left may stay in the cache for the next one.
 		queryClient.clear();
-
-		const logoutUrl = result.ok ? result.data.logoutUrl : null;
 
 		if (logoutUrl !== null && navigateTo(logoutUrl)) {
 			return;
@@ -62,5 +66,5 @@ export function useSignOut(): SignOutControls {
 		await navigate(ROUTES.signIn, { replace: true });
 	}
 
-	return { signOutFrom: (scope) => void signOutAndLeave(scope) };
+	return { signOutFrom: (scope) => void signOutAndLeave(scope), leave };
 }

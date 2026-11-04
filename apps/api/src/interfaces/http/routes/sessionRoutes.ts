@@ -2,14 +2,17 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import {
 	API_PATHS,
+	deleteAccountRequestSchema,
 	meResponseSchema,
 	signOutResponseSchema,
 	usageResponseSchema,
+	type DeleteAccountRequest,
 	type MeResponse,
 	type SignOutResponse,
 	type UsageResponse,
 } from '@archeion/shared';
 
+import type { DeleteAccount } from '../../../application/account/deleteAccount';
 import type { GetUsage } from '../../../application/account/getUsage';
 import type { IdentityProvider } from '../../../application/auth/identityProvider';
 import type { SignOutEverywhere } from '../../../application/auth/signOut';
@@ -20,7 +23,11 @@ export type SessionRoutesOptions = {
 	readonly identityProvider: IdentityProvider;
 	readonly signOutEverywhere: SignOutEverywhere;
 	readonly getUsage: GetUsage;
+	readonly isAssistantAvailable: boolean;
+	readonly deleteAccount: DeleteAccount;
 };
+
+type DeleteAccountRoute = { Body: DeleteAccountRequest };
 
 /**
  * Routes about the signed-in person. Registered inside a session scope.
@@ -29,11 +36,16 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	app.get(API_PATHS.me, { schema: { response: { 200: meResponseSchema } } }, handleMe);
 	app.get(API_PATHS.meUsage, { schema: { response: { 200: usageResponseSchema } } }, handleUsage);
 	app.post(API_PATHS.signOutEverywhere, { schema: { response: { 200: signOutResponseSchema } } }, handleSignOutEverywhere);
+	app.delete<DeleteAccountRoute>(
+		API_PATHS.me,
+		{ schema: { body: deleteAccountRequestSchema, response: { 200: signOutResponseSchema } } },
+		handleDeleteAccount,
+	);
 
 	async function handleMe(request: FastifyRequest): Promise<MeResponse> {
 		const user = getCurrentUser(request);
 
-		return { id: user.id, email: user.email, rootFolderId: user.rootFolderId };
+		return { id: user.id, email: user.email, rootFolderId: user.rootFolderId, isAssistantAvailable: options.isAssistantAvailable };
 	}
 
 	async function handleUsage(request: FastifyRequest): Promise<UsageResponse> {
@@ -46,6 +58,15 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 		const user = getCurrentUser(request);
 
 		await options.signOutEverywhere({ userId: user.id, requestId: request.id });
+		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
+
+		return { logoutUrl: options.identityProvider.buildLogoutUrl()?.href ?? null };
+	}
+
+	// The provider's own session ends too, or the next visit would sign the same person straight into
+	// a new, empty account.
+	async function handleDeleteAccount(request: FastifyRequest<DeleteAccountRoute>, reply: FastifyReply): Promise<SignOutResponse> {
+		await options.deleteAccount({ user: getCurrentUser(request), confirmation: request.body.confirmation, requestId: request.id });
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
 		return { logoutUrl: options.identityProvider.buildLogoutUrl()?.href ?? null };

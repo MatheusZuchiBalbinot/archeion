@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import { MAX_ASSISTANT_MESSAGES, type AssistantReply } from '@archeion/shared';
 
 import { sendAssistantTurn } from '@/api/assistantApi';
+import { QUERY_KEYS } from '@/api/queryKeys';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 import { messagesForTurn, type ChatEntry, type ProposalState } from './assistantConversation/assistantConversation';
@@ -25,6 +27,7 @@ type ProposalUpdate = {
  * dropped.
  */
 export default function AssistantProvider({ children }: AssistantProviderProps): ReactElement {
+	const queryClient = useQueryClient();
 	const [entries, setEntries] = useState<ReadonlyArray<ChatEntry>>([]);
 	const [isWaiting, setIsWaiting] = useState(false);
 	const [error, setError] = useState<ApiErrorCode | null>(null);
@@ -45,6 +48,9 @@ export default function AssistantProvider({ children }: AssistantProviderProps):
 		setError(null);
 
 		const result = await sendAssistantTurn({ messages: [...messagesForTurn(conversation, MAX_ASSISTANT_MESSAGES)], timeZone });
+
+		// Counted on the day's allowance even when it failed.
+		void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.usage });
 
 		if (generation !== generationRef.current) {
 			return;

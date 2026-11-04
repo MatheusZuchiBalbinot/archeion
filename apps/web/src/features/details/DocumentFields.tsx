@@ -9,6 +9,7 @@ import { extractFileFields, getFileFields } from '@/api/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import BusyButton from '@/components/ui/BusyButton';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { cx } from '@/lib/cx';
 
 import { aiFailureKeyOf, type AiFailureKey } from './domain/aiFailure/aiFailure';
@@ -27,7 +28,11 @@ type FailureKey = AiFailureKey | 'details.summary.nothing' | 'documents.fields.f
 
 const ICON_SIZE = 16;
 
-export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactElement {
+/**
+ * What was read from a document. Reading it again is a paid call, offered only when the server has a
+ * model; without one, a file never read shows nothing.
+ */
+export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactElement | null {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const headingId = useId();
@@ -35,6 +40,7 @@ export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactEl
 	const [failure, setFailure] = useState<ApiErrorCode | null>(null);
 	const query = useQuery({ queryKey: QUERY_KEYS.fileFields(fileId), queryFn: () => getFileFields(fileId) });
 	const fields = query.data?.ok === true ? query.data.data.fields : null;
+	const isAvailable = useIsAssistantAvailable();
 
 	async function read(): Promise<void> {
 		setIsReading(true);
@@ -45,12 +51,18 @@ export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactEl
 		setIsReading(false);
 
 		if (!result.ok) {
+			// Counted on the day's allowance even when it failed.
+			void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.usage });
 			setFailure(result.error);
 
 			return;
 		}
 
 		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
+	}
+
+	if (!isAvailable && fields === null) {
+		return null;
 	}
 
 	return (
@@ -65,10 +77,12 @@ export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactEl
 					{t(failureKeyOf(failure))}
 				</p>
 			)}
-			<BusyButton className={cx('button button-secondary', detailsStyles.detailsSummaryButton)} isBusy={isReading} onClick={() => void read()}>
-				<ScanText size={ICON_SIZE} aria-hidden="true" />
-				{fields === null ? t('documents.fields.read') : t('documents.fields.readAgain')}
-			</BusyButton>
+			{isAvailable && (
+				<BusyButton className={cx('button button-secondary', detailsStyles.detailsSummaryButton)} isBusy={isReading} onClick={() => void read()}>
+					<ScanText size={ICON_SIZE} aria-hidden="true" />
+					{fields === null ? t('documents.fields.read') : t('documents.fields.readAgain')}
+				</BusyButton>
+			)}
 		</section>
 	);
 }

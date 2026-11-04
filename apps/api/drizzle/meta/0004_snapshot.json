@@ -684,13 +684,13 @@
 					"name": "oidc_subject",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true
+					"notNull": false
 				},
 				"email": {
 					"name": "email",
 					"type": "text",
 					"primaryKey": false,
-					"notNull": true
+					"notNull": false
 				},
 				"item_count": {
 					"name": "item_count",

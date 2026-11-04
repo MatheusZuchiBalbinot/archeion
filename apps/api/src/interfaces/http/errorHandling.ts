@@ -4,6 +4,7 @@ import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 import type { ErrorCode, ErrorResponse } from '@archeion/shared';
 
 import {
+	AccountConfirmationMismatchError,
 	AiQuotaReachedError,
 	AssistantFailedError,
 	AssistantUnavailableError,
@@ -69,6 +70,12 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		status: HTTP_STATUS.badRequest,
 		code: 'invalid_rewind_date',
 		message: 'Pick a moment in the past the trash still keeps',
+	},
+	{
+		errorClass: AccountConfirmationMismatchError,
+		status: HTTP_STATUS.badRequest,
+		code: 'account_confirmation_mismatch',
+		message: 'Type the account’s email to delete it',
 	},
 	{ errorClass: NothingToReadError, status: HTTP_STATUS.conflict, code: 'nothing_to_read', message: 'There is no text to read yet' },
 	{

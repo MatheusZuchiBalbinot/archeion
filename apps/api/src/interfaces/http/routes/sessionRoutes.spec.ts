@@ -1,10 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, MAX_ITEMS_PER_USER, usageResponseSchema, USER_QUOTA_BYTES, type UsageResponse } from '@archeion/shared';
+import {
+	API_PATHS,
+	MAX_AI_REQUESTS_PER_DAY,
+	MAX_ITEMS_PER_USER,
+	meResponseSchema,
+	usageResponseSchema,
+	USER_QUOTA_BYTES,
+	type UsageResponse,
+} from '@archeion/shared';
 
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
+import { createScriptedAssistant } from '../../../test/scriptedAssistantModel';
+
+const QUESTION = { messages: [{ role: 'user', content: 'Onde está o contrato?' }], timeZone: 'America/Sao_Paulo' };
 
 describe('usage', () => {
 	let testApp: TestApp;
@@ -36,7 +47,16 @@ describe('usage', () => {
 			itemCount: 0,
 			itemLimit: MAX_ITEMS_PER_USER,
 			byContentType: [],
+			aiRequestsToday: 0,
+			aiRequestsPerDay: MAX_AI_REQUESTS_PER_DAY,
 		});
+	});
+
+	it('counts nothing on the AI allowance when the server has no model', async () => {
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, QUESTION);
+
+		expect(response.statusCode).toBe(503);
+		expect(await readUsage(ana)).toMatchObject({ aiRequestsToday: 0 });
 	});
 
 	it('counts the folders and the bytes of the files, and only those of the person asking', async () => {
@@ -53,9 +73,52 @@ describe('usage', () => {
 		expect(await readUsage(bruno)).toMatchObject({ usedBytes: 0, itemCount: 0 });
 	});
 
+	it('counts each request to the model, for the person who asked', async () => {
+		const withModel = await buildTestApp({}, createScriptedAssistant([]).model);
+		const withModelActions = createApiActions(withModel);
+
+		try {
+			const carla = await withModelActions.signInPerson('carla@example.com');
+			const daniel = await withModelActions.signInPerson('daniel@example.com');
+
+			expect((await withModelActions.send(carla, 'POST', API_PATHS.assistantMessages, QUESTION)).statusCode).toBe(200);
+
+			const carlaUsage = usageResponseSchema.parse((await withModelActions.send(carla, 'GET', API_PATHS.meUsage)).json());
+			const danielUsage = usageResponseSchema.parse((await withModelActions.send(daniel, 'GET', API_PATHS.meUsage)).json());
+
+			expect(carlaUsage.aiRequestsToday).toBe(1);
+			expect(danielUsage.aiRequestsToday).toBe(0);
+		} finally {
+			await withModel.close();
+		}
+	});
+
 	it('asks for a session', async () => {
 		const response = await testApp.app.inject({ method: 'GET', url: API_PATHS.meUsage });
 
 		expect(response.statusCode).toBe(401);
+	});
+});
+
+describe('the signed-in person', () => {
+	it('says whether the assistant is set up on this server', async () => {
+		const withoutModel = await buildTestApp();
+		const withModel = await buildTestApp({}, createScriptedAssistant([]).model);
+
+		try {
+			for (const [testApp, isAssistantAvailable] of [
+				[withoutModel, false],
+				[withModel, true],
+			] as const) {
+				const actions = createApiActions(testApp);
+				const ana = await actions.signInPerson('ana@example.com');
+				const me = meResponseSchema.parse((await actions.send(ana, 'GET', API_PATHS.me)).json());
+
+				expect(me).toMatchObject({ email: 'ana@example.com', isAssistantAvailable });
+			}
+		} finally {
+			await withoutModel.close();
+			await withModel.close();
+		}
 	});
 });

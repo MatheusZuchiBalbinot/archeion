@@ -25,7 +25,7 @@ export function createAccountRepository(database: Database): AccountRepository {
 				.insert(users)
 				.values(userValues)
 				.onConflictDoUpdate({ target: users.oidcSubject, set: userUpdate })
-				.returning({ id: users.id, email: users.email });
+				.returning({ id: users.id });
 
 			if (user === undefined) {
 				throw new Error('Upserting the user returned no row');
@@ -42,7 +42,7 @@ export function createAccountRepository(database: Database): AccountRepository {
 				throw new Error('The user has no root folder');
 			}
 
-			return { id: toUserId(user.id), email: user.email, rootFolderId: toNodeId(root.id) };
+			return { id: toUserId(user.id), email: identity.email, rootFolderId: toNodeId(root.id) };
 		});
 	}
 }

@@ -176,9 +176,13 @@ test('can be installed: the page links a manifest whose icons load', async ({ pa
 	expect(manifest.icons.map((icon) => icon.sizes)).toEqual(['192x192', '512x512']);
 });
 
-test('opens the assistant, which says when the server has no model, with no accessibility violations', async ({ page }) => {
-	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Assistente' }).click();
+test('leaves the assistant out when the server has no model, and says so on its page, with no accessibility violations', async ({ page }) => {
+	await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Regras' })).toBeVisible();
+	await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Assistente' })).toHaveCount(0);
+	await page.goto('/assistant');
 	await expect(page.getByRole('heading', { level: 1, name: 'Assistente' })).toBeVisible();
+	await expect(page.getByText('O assistente está desligado neste servidor')).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Pergunte ou peça uma mudança' })).toHaveCount(0);
 
 	for (const colorScheme of ['light', 'dark'] as const) {
 		await page.emulateMedia({ colorScheme });
@@ -187,11 +191,6 @@ test('opens the assistant, which says when the server has no model, with no acce
 
 		expect(results.violations).toEqual([]);
 	}
-
-	await page.getByRole('textbox', { name: 'Pergunte ou peça uma mudança' }).fill('Quais são os meus maiores arquivos?');
-	await page.keyboard.press('Enter');
-	await expect(page.getByRole('log').getByText('Quais são os meus maiores arquivos?')).toBeVisible();
-	await expect(page.getByText(/não está configurado neste servidor/)).toBeVisible();
 });
 
 test('finds a file by a word inside it, once the indexer has read it', async ({ page }) => {

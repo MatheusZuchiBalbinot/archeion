@@ -33,7 +33,8 @@ export type AuditAction =
 	| 'upload_link_created'
 	| 'upload_link_revoked'
 	| 'album_link_created'
-	| 'album_link_revoked';
+	| 'album_link_revoked'
+	| 'account_deleted';
 
 export type AuditEvent = {
 	readonly actorId: UserId;

@@ -92,6 +92,8 @@ export type SummaryLanguage = z.infer<typeof summaryLanguageSchema>;
 
 export type SummaryResponse = z.infer<typeof summaryResponseSchema>;
 
+export type KeptSummaryResponse = z.infer<typeof keptSummaryResponseSchema>;
+
 // The languages the app speaks: the summary comes in the person's.
 export const summaryLanguageSchema = z.enum(['pt-BR', 'en']);
 
@@ -99,3 +101,6 @@ export const summaryRequestSchema = z.object({ language: summaryLanguageSchema }
 
 // Plain text, a few lines; never HTML.
 export const summaryResponseSchema = z.object({ summary: z.string() });
+
+// The one made before, if any: null when the file was never summed up in that language.
+export const keptSummaryResponseSchema = z.object({ summary: z.string().nullable() });

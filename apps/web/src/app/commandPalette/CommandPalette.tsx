@@ -25,6 +25,7 @@ import { searchNodes, type SearchFilters } from '@/api/viewsApi';
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { folderRoute, ROUTES } from '@/constants/routes';
+import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { useViewMode } from '@/features/viewMode/viewMode';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
@@ -55,6 +56,7 @@ const ARROW_STEPS: ReadonlyMap<string, number> = new Map([
 
 export default function CommandPalette({ onClose }: CommandPaletteProps): ReactElement {
 	const { t } = useTranslation();
+	const isAssistantAvailable = useIsAssistantAvailable();
 	const navigate = useNavigate();
 	const { setViewMode } = useViewMode();
 	const { openHelp } = useShortcutsSettings();
@@ -84,13 +86,16 @@ export default function CommandPalette({ onClose }: CommandPaletteProps): ReactE
 		};
 	}
 
+	const assistantCommands: ReadonlyArray<Command> = isAssistantAvailable
+		? [{ key: 'assistant', label: t('nav.assistant'), icon: Sparkles, run: go(ROUTES.assistant) }]
+		: [];
 	const fixed: ReadonlyArray<Command> = [
 		{ key: 'home', label: t('folders.rootName'), icon: FolderClosed, run: go(ROUTES.home) },
 		{ key: 'recent', label: t('nav.recent'), icon: Clock, run: go(ROUTES.recent) },
 		{ key: 'photos', label: t('nav.photos'), icon: Images, run: go(ROUTES.photos) },
 		{ key: 'starred', label: t('nav.starred'), icon: Star, run: go(ROUTES.starred) },
 		{ key: 'activity', label: t('nav.activity'), icon: History, run: go(ROUTES.activity) },
-		{ key: 'assistant', label: t('nav.assistant'), icon: Sparkles, run: go(ROUTES.assistant) },
+		...assistantCommands,
 		{ key: 'rules', label: t('nav.rules'), icon: Wand2, run: go(ROUTES.rules) },
 		{ key: 'shared', label: t('nav.shared'), icon: Link2, run: go(ROUTES.shared) },
 		{ key: 'trash', label: t('nav.trash'), icon: Trash2, run: go(ROUTES.trash) },

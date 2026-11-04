@@ -28,6 +28,7 @@ export const ANA: MeResponse = meResponseSchema.parse({
 	id: '01900000-0000-7000-8000-0000000000aa',
 	email: 'ana@example.com',
 	rootFolderId: ROOT_FOLDER_ID,
+	isAssistantAvailable: true,
 });
 export const TEST_API_VERSION = 'test-version';
 

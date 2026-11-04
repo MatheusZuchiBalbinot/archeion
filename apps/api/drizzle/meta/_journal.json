@@ -183,6 +183,13 @@
 			"when": 1793536801109,
 			"tag": "0025_node_notes",
 			"breakpoints": true
+		},
+		{
+			"idx": 26,
+			"version": "7",
+			"when": 1793829398645,
+			"tag": "0026_account_deletion",
+			"breakpoints": true
 		}
 	]
 }

@@ -27,8 +27,11 @@ export const users = pgTable(
 	'users',
 	{
 		id: primaryId(),
-		oidcSubject: text('oidc_subject').notNull().unique(),
-		email: text('email').notNull(),
+		// Both cleared when the account is deleted: the row stays for the security trail that names
+		// it, without the person's email, and the same sign-in later starts a new account.
+		oidcSubject: text('oidc_subject').unique(),
+		email: text('email'),
+		deletedAt: timestamp('deleted_at', { withTimezone: true }),
 		// How many items (folders and files, the root not counted) the user owns, kept in step with
 		// `nodes` in the same transaction, so the item limit is one conditional UPDATE.
 		itemCount: integer('item_count').notNull().default(0),
@@ -153,6 +156,7 @@ export const auditAction = pgEnum('audit_action', [
 	'upload_link_revoked',
 	'album_link_created',
 	'album_link_revoked',
+	'account_deleted',
 ]);
 
 // A link that lets anyone holding the token download one file until it expires or is revoked.

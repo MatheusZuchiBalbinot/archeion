@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 
 import { ROUTES } from '@/constants/routes';
 import { useAssistant } from '@/features/assistant/assistantContext';
+import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import storageSectionStyles from '@/styles/storageSection.module.css';
 
 import styles from './StorageAudit.module.css';
@@ -15,15 +16,20 @@ const BADGE_ICON_SIZE = 18;
 /**
  * The assistant's suggestions change nothing until the person confirms each one.
  */
-export default function StorageAudit(): ReactElement {
+export default function StorageAudit(): ReactElement | null {
 	const { t } = useTranslation();
 	const titleId = useId();
 	const { send } = useAssistant();
 	const navigate = useNavigate();
+	const isAssistantAvailable = useIsAssistantAvailable();
 
 	function startAudit(): void {
 		send(t('storagePage.audit.prompt'));
 		void navigate(ROUTES.assistant);
+	}
+
+	if (!isAssistantAvailable) {
+		return null;
 	}
 
 	return (

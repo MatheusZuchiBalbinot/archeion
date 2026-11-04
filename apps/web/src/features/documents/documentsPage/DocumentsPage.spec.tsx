@@ -86,6 +86,20 @@ describe('DocumentsPage', () => {
 		expect(await screen.findByText(i18n.t('documents.emptyFiltered'))).toBeDefined();
 	});
 
+	it('without a model, still lists what was read but offers no reading', async () => {
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse({ ...ANA, isAssistantAvailable: false }),
+			[`GET ${API_PATHS.documents}`]: answer,
+			[`GET ${API_PATHS.documentsPending}`]: () => okResponse({ count: 5 }),
+		});
+		renderRoute(ROUTES.documents);
+
+		const table = await screen.findByRole('table', { name: i18n.t('documents.title') });
+
+		expect(within(table).getByText('Enel')).toBeDefined();
+		expect(screen.queryByRole('button', { name: i18n.t('documents.readAll.start', { count: 5 }) })).toBeNull();
+	});
+
 	it('reads every file that looks like a document at once, batch after batch, then says how many', async () => {
 		const batches = [
 			{ read: 3, failed: 0, remaining: 2 },

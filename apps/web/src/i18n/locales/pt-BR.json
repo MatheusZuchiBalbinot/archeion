@@ -448,6 +448,15 @@
 			"title": "Sair de todos os dispositivos?",
 			"text": "Todas as sessões de {{email}} serão encerradas, inclusive esta. Para voltar, será preciso entrar de novo em cada aparelho.",
 			"confirm": "Sair de todos"
+		},
+		"deleteAccount": {
+			"menu": "Excluir conta…",
+			"title": "Excluir a conta para sempre?",
+			"text": "Tudo o que está em {{email}} será apagado: arquivos, pastas, versões, links, coleções, regras, notas e o histórico. Isso não se desfaz.",
+			"label": "Para confirmar, digite o seu e-mail",
+			"confirm": "Excluir para sempre",
+			"cancel": "Cancelar",
+			"mismatch": "Digite exatamente o e-mail desta conta."
 		}
 	},
 	"signIn": {
@@ -1028,7 +1037,12 @@
 			"addToCollection_other": "Adicionar {{count}} itens à coleção “{{name}}”",
 			"rewind_one": "Voltar {{folder}} a {{when}}: {{count}} item muda",
 			"rewind_other": "Voltar {{folder}} a {{when}}: {{count}} itens mudam"
-		}
+		},
+		"unavailable": {
+			"title": "O assistente está desligado neste servidor",
+			"text": "Ele precisa de uma chave da Anthropic configurada na API. O resto do Archeion funciona normalmente."
+		},
+		"allowance": "Hoje: {{used}} de {{limit}} pedidos à IA"
 	},
 	"rules": {
 		"title": "Regras",
@@ -1297,6 +1311,7 @@
 		"nothing_to_read": "Ainda não há texto lido neste item.",
 		"ai_quota_reached": "Você usou todos os pedidos de IA de hoje. Amanhã eles voltam.",
 		"invalid_rewind_date": "Escolha um momento no passado, dentro do que a lixeira ainda guarda.",
+		"account_confirmation_mismatch": "O e-mail digitado não é o desta conta.",
 		"payload_too_large": "O arquivo passa do tamanho máximo aceito.",
 		"unsupported_media_type": "O servidor não aceitou o formato do pedido. Recarregue a página.",
 		"internal_error": "Algo deu errado do nosso lado. Tente de novo em instantes.",

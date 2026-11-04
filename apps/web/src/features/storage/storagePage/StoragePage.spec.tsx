@@ -45,6 +45,8 @@ const USAGE: UsageResponse = {
 	quotaBytes: 1_000_000_000,
 	itemCount: 4,
 	itemLimit: 10_000,
+	aiRequestsToday: 0,
+	aiRequestsPerDay: 100,
 	byContentType: [
 		{ contentType: 'video/mp4', bytes: 9_000_000, files: 1 },
 		{ contentType: 'application/pdf', bytes: 3072, files: 2 },

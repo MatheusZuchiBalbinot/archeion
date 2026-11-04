@@ -1,12 +1,15 @@
-import { CircleAlert, MessageSquarePlus, Sparkles } from 'lucide-react';
+import { CircleAlert, MessageSquarePlus, PlugZap, Sparkles } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { aiFailureKeyOf, type AiFailureKey } from '@/features/details/domain/aiFailure/aiFailure';
+import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
+import AiAllowance from '../aiAllowance/AiAllowance';
 import AssistantComposer from '../assistantComposer/AssistantComposer';
 import { useAssistant } from '../assistantContext';
 import AssistantLog from '../assistantLog/AssistantLog';
@@ -23,8 +26,18 @@ export default function AssistantPage(): ReactElement {
 	const { t } = useTranslation();
 	const logTitleId = useId();
 	const { entries, error, send, retry, startOver } = useAssistant();
+	const isAvailable = useIsAssistantAvailable();
 
 	useDocumentTitle(t('assistant.title'));
+
+	if (!isAvailable) {
+		return (
+			<div className="page-narrow">
+				<PageHeader eyebrow={t('nav.sections.tools')} title={t('assistant.title')} description={t('assistant.description')} />
+				<StateMessage icon={PlugZap} title={t('assistant.unavailable.title')} text={t('assistant.unavailable.text')} />
+			</div>
+		);
+	}
 
 	return (
 		<div className="page-narrow">
@@ -78,6 +91,7 @@ export default function AssistantPage(): ReactElement {
 				)}
 				<AssistantComposer />
 				<p className={styles.assistantNote}>{t('assistant.note')}</p>
+				<AiAllowance />
 			</section>
 		</div>
 	);

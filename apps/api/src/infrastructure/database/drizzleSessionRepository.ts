@@ -35,7 +35,8 @@ export function createSessionRepository(database: Database): SessionRepository {
 			.innerJoin(nodes, isOwnRoot)
 			.where(isActive);
 
-		if (row === undefined) {
+		// A deleted account keeps its row without an email, and opens nothing.
+		if (row === undefined || row.email === null) {
 			return null;
 		}
 

@@ -5,6 +5,7 @@ import { useLocation } from 'react-router';
 
 import { ROUTES } from '@/constants/routes';
 import { useCurrentUser } from '@/features/session/useCurrentUser';
+import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 
 import CollectionsNav from '../collectionsNav/CollectionsNav';
 import FolderTree from '../folderTree/FolderTree';
@@ -16,6 +17,7 @@ import styles from './MainNav.module.css';
 export default function MainNav(): ReactElement | null {
 	const { t } = useTranslation();
 	const currentUser = useCurrentUser();
+	const isAssistantAvailable = useIsAssistantAvailable();
 	const { pathname } = useLocation();
 	const sections = useCollapsedNavSections();
 
@@ -30,8 +32,9 @@ export default function MainNav(): ReactElement | null {
 		{ to: ROUTES.shared, label: t('nav.shared'), icon: Link2 },
 		{ to: ROUTES.activity, label: t('nav.activity'), icon: History },
 	];
+	const assistantEntries: ReadonlyArray<NavEntry> = isAssistantAvailable ? [{ to: ROUTES.assistant, label: t('nav.assistant'), icon: Sparkles }] : [];
 	const tools: ReadonlyArray<NavEntry> = [
-		{ to: ROUTES.assistant, label: t('nav.assistant'), icon: Sparkles },
+		...assistantEntries,
 		{ to: ROUTES.rules, label: t('nav.rules'), icon: Wand2 },
 		{ to: ROUTES.documents, label: t('nav.documents'), icon: ReceiptText },
 	];

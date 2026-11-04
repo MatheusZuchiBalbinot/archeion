@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, MAX_AI_REQUESTS_PER_DAY, summaryResponseSchema } from '@archeion/shared';
+import { API_PATHS, fillApiPath, keptSummaryResponseSchema, MAX_AI_REQUESTS_PER_DAY, summaryResponseSchema } from '@archeion/shared';
 
 import { buildStartupTasks, type StartupTasks } from '../../../composition';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
@@ -66,6 +66,29 @@ describe('summaries', () => {
 		await summarize(ana, bills.id);
 
 		expect(assistant.callCount()).toBe(2);
+	});
+
+	it('reads the kept summary without the model, and only the person’s own', async () => {
+		const assistant = createScriptedAssistant([]);
+		const ana = await start(assistant);
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const bills = await actions.uploadFile(ana, ana.rootFolderId, 'contas.csv', SAMPLE_FILES.text);
+		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+
+		function readKept(person: Person, nodeId: string): ReturnType<ApiActions['send']> {
+			return actions.send(person, 'GET', `${fillApiPath(API_PATHS.nodeSummary, { nodeId })}?language=pt-BR`);
+		}
+
+		await tasks.indexUnreadContents();
+
+		expect(keptSummaryResponseSchema.parse((await readKept(ana, bills.id)).json())).toEqual({ summary: null });
+
+		await summarize(ana, bills.id);
+
+		expect(keptSummaryResponseSchema.parse((await readKept(ana, bills.id)).json())).toEqual({ summary: SCRIPTED_REPLY });
+		expect(keptSummaryResponseSchema.parse((await readKept(ana, trip.id)).json())).toEqual({ summary: null });
+		expect((await readKept(bruno, bills.id)).statusCode).toBe(404);
+		expect(assistant.callCount()).toBe(1);
 	});
 
 	it('keeps what each request cost, and stops at the requests a day allows', async () => {

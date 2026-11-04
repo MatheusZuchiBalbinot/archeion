@@ -1,5 +1,6 @@
 import type pg from 'pg';
 
+import { buildDeleteAccount } from './application/account/deleteAccount';
 import { buildGetUsage } from './application/account/getUsage';
 import { buildListDriveActivity } from './application/activity/listDriveActivity';
 import { buildListNodeActivity } from './application/activity/listNodeActivity';
@@ -8,6 +9,7 @@ import { buildRecordFileAccess } from './application/activity/recordFileAccess';
 import type { AssistantModel } from './application/ai/assistantModel';
 import { buildManageAlbumLinks } from './application/albums/manageAlbumLinks';
 import { buildOpenAlbum } from './application/albums/openAlbum';
+import { buildReadKeptSummary } from './application/assistant/readKeptSummary';
 import { buildRespondToAssistant } from './application/assistant/respondToAssistant';
 import { buildSummarizeNode } from './application/assistant/summarizeNode';
 import { buildAuthenticateSession } from './application/auth/authenticateSession';
@@ -69,6 +71,7 @@ import { buildSummarizeShared } from './application/views/summarizeShared';
 import { createFetchingContentReader } from './infrastructure/contents/fetchingContentReader';
 import { createUsageReader } from './infrastructure/database/accountUsage';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
+import { createAccountEraser } from './infrastructure/database/drizzleAccountEraser';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createActivityReads } from './infrastructure/database/drizzleActivityReads';
 import { createAiUsage } from './infrastructure/database/drizzleAiUsage';
@@ -152,7 +155,10 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
-	const services: Omit<AppServices, 'respondToAssistant' | 'summarizeNode' | 'readFileFields' | 'readDocumentBatch' | 'rewindFolder'> = {
+	const services: Omit<
+		AppServices,
+		'respondToAssistant' | 'summarizeNode' | 'readKeptSummary' | 'readFileFields' | 'readDocumentBatch' | 'rewindFolder'
+	> = {
 		checkDatabase: () => isDatabaseReachable(pool),
 		identityProvider,
 		completeSignIn: buildCompleteSignIn(signInDependencies),
@@ -160,6 +166,8 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		signOut: buildSignOut(signOutDependencies),
 		signOutEverywhere: buildSignOutEverywhere(signOutDependencies),
 		getUsage: buildGetUsage(createUsageReader(database)),
+		isAssistantAvailable: assistantModel.isAvailable,
+		deleteAccount: buildDeleteAccount({ accounts: createAccountEraser(database), deletionQueue, storage, auditLog }),
 		createFolder: buildCreateFolder({ nodes, events }),
 		listFolderChildren: buildListFolderChildren(nodes),
 		getFolderPath: buildGetFolderPath(nodes),
@@ -223,12 +231,14 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const assistantReads = { ...services, nodes, contents, rewindFolder };
 	const metered = { model: assistantModel, usage: createAiUsage(database) };
 	const fileFields = createFileFieldsRepository(database);
+	const summaries = createSummaryCache(database);
 	const readFileFields = buildReadFileFields({ nodes, contents, fields: fileFields, metered });
 
 	return {
 		...services,
 		respondToAssistant: buildRespondToAssistant({ metered, reads: assistantReads }),
-		summarizeNode: buildSummarizeNode({ nodes, contents, metered, summaries: createSummaryCache(database) }),
+		summarizeNode: buildSummarizeNode({ nodes, contents, metered, summaries }),
+		readKeptSummary: buildReadKeptSummary({ nodes, contents, summaries }),
 		readFileFields,
 		readDocumentBatch: buildReadDocumentBatch({ fields: fileFields, readFileFields }),
 		rewindFolder,

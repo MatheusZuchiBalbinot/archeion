@@ -28,6 +28,7 @@ const FIELDS_BY_FILE: Readonly<Record<string, string>> = {
 };
 
 const fieldsModel: AssistantModel = {
+	isAvailable: true,
 	async converse(request) {
 		const message = request.messages[0]?.content ?? '';
 		const fileName = Object.keys(FIELDS_BY_FILE).find((name) => message.includes(`"${name}"`)) ?? '';

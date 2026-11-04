@@ -147,4 +147,24 @@ describe('AssistantPage', () => {
 		expect((await screen.findByText(i18n.t('assistant.errors.unavailable'))).closest('[role="alert"]')).not.toBeNull();
 		expect(screen.queryByRole('button', { name: i18n.t('assistant.retry') })).toBeNull();
 	});
+
+	it('says the assistant is off instead of offering a conversation that would fail', async () => {
+		const api = mockApi({ ...assistantRoutes(), [`GET ${API_PATHS.me}`]: () => okResponse({ ...ANA, isAssistantAvailable: false }) });
+
+		renderRoute(ROUTES.assistant);
+
+		expect(await screen.findByText(i18n.t('assistant.unavailable.title'))).toBeDefined();
+		expect(screen.queryByRole('textbox', { name: i18n.t('assistant.inputLabel') })).toBeNull();
+		expect(screen.queryByRole('button', { name: i18n.t('assistant.suggestions.tidy') })).toBeNull();
+		expect(findRequest(api, 'POST', API_PATHS.assistantMessages)).toBeUndefined();
+	});
+
+	it('says how much of today’s AI allowance is spent', async () => {
+		const usage = { usedBytes: 0, quotaBytes: 1000, itemCount: 0, itemLimit: 10, byContentType: [], aiRequestsToday: 7, aiRequestsPerDay: 100 };
+
+		mockApi({ ...assistantRoutes(), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
+		renderRoute(ROUTES.assistant);
+
+		expect(await screen.findByText(i18n.t('assistant.allowance', { used: 7, limit: 100 }))).toBeDefined();
+	});
 });

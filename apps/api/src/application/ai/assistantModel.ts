@@ -48,5 +48,7 @@ export type ConversationResult = {
  * AssistantUnavailableError when it cannot be used at all, AssistantFailedError when a turn failed.
  */
 export interface AssistantModel {
+	// False when no provider is set up: nothing is asked of it, and nothing counts on the quota.
+	readonly isAvailable: boolean;
 	converse(request: ConversationRequest): Promise<ConversationResult>;
 }

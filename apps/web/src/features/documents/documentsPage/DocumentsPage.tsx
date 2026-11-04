@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import type { DocumentFilters } from '@/api/documentsApi';
 import BusyButton from '@/components/ui/BusyButton';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
+import AiAllowance from '@/features/assistant/aiAllowance/AiAllowance';
 import { centsOf } from '@/features/details/domain/documentFields/documentFields';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
@@ -30,7 +32,9 @@ export default function DocumentsPage(): ReactElement {
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: () => undefined, items: nodes });
 	const readAll = useReadAllDocuments();
 	const isReading = readAll.state.status === 'reading';
-	const hasReadAll = readAll.pending > 0 || isReading;
+	const isAssistantAvailable = useIsAssistantAvailable();
+	// Without a model the documents already read still list; reading more is what goes.
+	const hasReadAll = isAssistantAvailable && (readAll.pending > 0 || isReading);
 
 	useDocumentTitle(t('documents.title'));
 
@@ -41,11 +45,14 @@ export default function DocumentsPage(): ReactElement {
 				title={t('documents.title')}
 				description={t('documents.description')}
 				actions={
-					hasReadAll ? (
+					isAssistantAvailable ? (
 						<>
-							<BusyButton className="button" isBusy={isReading} onClick={() => void readAll.start()}>
-								<ReadAllLabel state={readAll.state} pending={readAll.pending} />
-							</BusyButton>
+							<AiAllowance />
+							{hasReadAll && (
+								<BusyButton className="button" isBusy={isReading} onClick={() => void readAll.start()}>
+									<ReadAllLabel state={readAll.state} pending={readAll.pending} />
+								</BusyButton>
+							)}
 						</>
 					) : null
 				}

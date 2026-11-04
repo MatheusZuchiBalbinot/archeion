@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillApiPath, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
+import { API_PATHS, fillApiPath, MAX_AI_REQUESTS_PER_DAY, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
 
 import { ROUTES } from '@/constants/routes';
 import { STORAGE_KEYS } from '@/constants/storageKeys';
@@ -217,7 +217,8 @@ describe('AppLayout', () => {
 
 	it('shows how much of the account is taken, the whole card leading to the storage page', async () => {
 		const byContentType = [{ contentType: 'application/pdf', bytes: 1536, files: 1 }];
-		const usage = { usedBytes: 1536, quotaBytes: USER_QUOTA_BYTES, itemCount: 3, itemLimit: MAX_ITEMS_PER_USER, byContentType };
+		const aiRequests = { aiRequestsToday: 0, aiRequestsPerDay: MAX_AI_REQUESTS_PER_DAY };
+		const usage = { usedBytes: 1536, quotaBytes: USER_QUOTA_BYTES, itemCount: 3, itemLimit: MAX_ITEMS_PER_USER, byContentType, ...aiRequests };
 
 		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
 		renderRoute(ROUTES.home);
@@ -279,5 +280,45 @@ describe('AppLayout', () => {
 
 		expect(await screen.findByText(i18n.t('session.signOutFailed'))).toBeDefined();
 		expect(screen.getByRole('heading', { level: 1, name: i18n.t('folders.rootName') })).toBeDefined();
+	});
+
+	it('deletes the account only with its email typed again, then leaves for the sign-in page', async () => {
+		const routes = signedInRoutes({ signedIn: true });
+		const api = mockApi({ ...routes, [`DELETE ${API_PATHS.me}`]: () => okResponse({ logoutUrl: null }) });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('session.accountLabel', { email: ANA.email }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('session.deleteAccount.menu') }));
+
+		const dialog = await screen.findByRole('dialog', { name: i18n.t('session.deleteAccount.title') });
+		const input = within(dialog).getByLabelText(i18n.t('session.deleteAccount.label'));
+		const confirm = within(dialog).getByRole('button', { name: i18n.t('session.deleteAccount.confirm') });
+
+		await user.type(input, 'bruno@example.com');
+		await user.click(confirm);
+
+		expect(input.getAttribute('aria-invalid')).toBe('true');
+		expect(within(dialog).getByText(i18n.t('session.deleteAccount.mismatch'))).toBeDefined();
+		expect(api.requests.some((request) => request.method === 'DELETE')).toBe(false);
+
+		await user.clear(input);
+		await user.type(input, ANA.email);
+		await user.click(confirm);
+
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('signIn.heading') })).toBeDefined();
+		expect(api.requests.find((request) => request.method === 'DELETE' && request.path === API_PATHS.me)?.body).toEqual({ confirmation: ANA.email });
+	});
+
+	it('leaves the assistant out of the sidebar when the server has no model', async () => {
+		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.me}`]: () => okResponse({ ...ANA, isAssistantAvailable: false }) });
+		renderRoute(ROUTES.home);
+
+		const navigation = await screen.findByRole('navigation', { name: i18n.t('nav.label') });
+
+		expect(within(navigation).getByRole('link', { name: i18n.t('nav.rules') })).toBeDefined();
+		expect(within(navigation).queryByRole('link', { name: i18n.t('nav.assistant') })).toBeNull();
 	});
 });

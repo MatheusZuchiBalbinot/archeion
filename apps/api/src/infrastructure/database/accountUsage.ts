@@ -6,7 +6,7 @@ import type { AccountCounters, ContentTypeUsage, UsageReader } from '../../appli
 import { ItemLimitReachedError, QuotaExceededError } from '../../domain/errors';
 import { ownedBy } from './access';
 import type { Database } from './database';
-import { fileVersions, nodes, users } from './schema';
+import { aiUsage, fileVersions, nodes, users } from './schema';
 
 export type Executor = Pick<Database, 'select' | 'insert' | 'update' | 'delete' | 'execute'>;
 
@@ -125,6 +125,16 @@ export function createUsageReader(executor: Executor): UsageReader {
 				bytes: row.bytes + (versionsByType.get(row.contentType ?? '') ?? 0),
 				files: row.files,
 			}));
+		},
+
+		// The day is the database's, as when the request was counted.
+		async readAiRequestsToday(ownerId: UserId): Promise<number> {
+			const [today] = await executor
+				.select({ requests: aiUsage.requests })
+				.from(aiUsage)
+				.where(and(eq(aiUsage.ownerId, ownerId), eq(aiUsage.day, sql`current_date`)));
+
+			return today?.requests ?? 0;
 		},
 	};
 }

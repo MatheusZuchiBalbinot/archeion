@@ -105,3 +105,8 @@ export class NotesFullError extends Error {
 export class RuleLimitReachedError extends Error {
 	override readonly name = 'RuleLimitReachedError';
 }
+
+// Deleting the account asks for its email typed again, and what was typed is not it.
+export class AccountConfirmationMismatchError extends Error {
+	override readonly name = 'AccountConfirmationMismatchError';
+}

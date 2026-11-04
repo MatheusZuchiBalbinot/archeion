@@ -16,6 +16,10 @@ pnpm dev
 
 The web app opens at http://localhost:5173 and forwards `/api` to the API on port 3000. Sign in as `ana@example.com` or `bruno@example.com`, both with the password `password` (see `deploy/local/dex.yaml`).
 
+`pnpm local:seed` fills those two drives with sample files. It also writes what the model would have read from some of them (the fields of eight documents and a few summaries), so the Documents page and the summaries show something without a model. These are fixed sample answers, not live readings.
+
+The assistant, the summaries and document reading need `ANTHROPIC_API_KEY` in `apps/api/.env`. Without it the API still starts, and the web leaves out whatever would call the model.
+
 ## Checks
 
 The API tests start their own Postgres container, so they need Docker too.

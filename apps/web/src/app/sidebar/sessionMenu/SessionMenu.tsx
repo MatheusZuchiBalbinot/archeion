@@ -1,4 +1,4 @@
-import { ChevronsUpDown, Keyboard, LogOut, MonitorSmartphone, UserRound } from 'lucide-react';
+import { ChevronsUpDown, Keyboard, LogOut, MonitorSmartphone, UserRound, UserX } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,8 +14,12 @@ import DensitySwitch from '../../preferences/DensitySwitch';
 import LanguageSwitcher from '../../preferences/LanguageSwitcher';
 import ThemeSwitcher from '../../preferences/themeSwitcher/ThemeSwitcher';
 import { describeApiHealth, useApiHealth } from '../../useApiHealth';
+import DeleteAccountDialog from '../DeleteAccountDialog';
 import styles from './SessionMenu.module.css';
 import { useSignOut } from './useSignOut';
+
+// What the menu opens: each asks before something that cannot be taken back.
+type AccountDialog = 'signOutEverywhere' | 'deleteAccount';
 
 const CHEVRON_SIZE = 14;
 const AVATAR_ICON_SIZE = 15;
@@ -23,11 +27,11 @@ const AVATAR_ICON_SIZE = 15;
 export default function SessionMenu(): ReactElement | null {
 	const { t } = useTranslation();
 	const currentUser = useCurrentUser();
-	const { signOutFrom } = useSignOut();
+	const { signOutFrom, leave } = useSignOut();
 	const apiHealth = useApiHealth();
 	const { openHelp } = useShortcutsSettings();
 	// Ending every session, this one too, is asked first; signing out here is not.
-	const [isConfirmingEverywhere, setIsConfirmingEverywhere] = useState(false);
+	const [openDialog, setOpenDialog] = useState<AccountDialog | null>(null);
 
 	if (currentUser.status !== 'signedIn') {
 		return null;
@@ -42,8 +46,9 @@ export default function SessionMenu(): ReactElement | null {
 			label: t('session.signOutEverywhere'),
 			icon: MonitorSmartphone,
 			tone: 'danger',
-			onSelect: () => setIsConfirmingEverywhere(true),
+			onSelect: () => setOpenDialog('signOutEverywhere'),
 		},
+		{ key: 'deleteAccount', label: t('session.deleteAccount.menu'), icon: UserX, tone: 'danger', onSelect: () => setOpenDialog('deleteAccount') },
 	];
 
 	return (
@@ -77,16 +82,17 @@ export default function SessionMenu(): ReactElement | null {
 				}
 				items={items}
 			/>
-			{isConfirmingEverywhere && (
+			{openDialog === 'signOutEverywhere' && (
 				<ConfirmDialog
 					title={t('session.signOutEverywhereConfirm.title')}
 					confirmLabel={t('session.signOutEverywhereConfirm.confirm')}
 					onConfirm={() => signOutFrom('everywhere')}
-					onClose={() => setIsConfirmingEverywhere(false)}
+					onClose={() => setOpenDialog(null)}
 				>
 					<p>{t('session.signOutEverywhereConfirm.text', { email })}</p>
 				</ConfirmDialog>
 			)}
+			{openDialog === 'deleteAccount' && <DeleteAccountDialog email={email} onDeleted={leave} onClose={() => setOpenDialog(null)} />}
 		</>
 	);
 }

@@ -448,6 +448,15 @@
 			"title": "Sign out of every device?",
 			"text": "Every session of {{email}} will end, this one included. To come back, you will have to sign in again on each device.",
 			"confirm": "Sign out everywhere"
+		},
+		"deleteAccount": {
+			"menu": "Delete account…",
+			"title": "Delete the account forever?",
+			"text": "Everything in {{email}} will be erased: files, folders, versions, links, collections, rules, notes and the history. This cannot be undone.",
+			"label": "To confirm, type your email",
+			"confirm": "Delete forever",
+			"cancel": "Cancel",
+			"mismatch": "Type this account’s email exactly."
 		}
 	},
 	"signIn": {
@@ -1028,7 +1037,12 @@
 			"addToCollection_other": "Add {{count}} items to the collection “{{name}}”",
 			"rewind_one": "Take {{folder}} back to {{when}}: {{count}} item changes",
 			"rewind_other": "Take {{folder}} back to {{when}}: {{count}} items change"
-		}
+		},
+		"unavailable": {
+			"title": "The assistant is off on this server",
+			"text": "It needs an Anthropic key set up in the API. The rest of Archeion works as usual."
+		},
+		"allowance": "Today: {{used}} of {{limit}} AI requests"
 	},
 	"rules": {
 		"title": "Rules",
@@ -1297,6 +1311,7 @@
 		"nothing_to_read": "No text has been read from this item yet.",
 		"ai_quota_reached": "You used all of today’s AI requests. They come back tomorrow.",
 		"invalid_rewind_date": "Pick a moment in the past, within what the trash still keeps.",
+		"account_confirmation_mismatch": "The email typed is not this account’s.",
 		"payload_too_large": "The file is larger than the largest accepted.",
 		"unsupported_media_type": "The server did not accept the request’s format. Reload the page.",
 		"internal_error": "Something went wrong on our side. Try again in a moment.",

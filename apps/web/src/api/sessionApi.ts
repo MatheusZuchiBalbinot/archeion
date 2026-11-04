@@ -3,6 +3,7 @@ import {
 	meResponseSchema,
 	signOutResponseSchema,
 	usageResponseSchema,
+	type DeleteAccountRequest,
 	type MeResponse,
 	type SignOutResponse,
 	type UsageResponse,
@@ -24,4 +25,9 @@ export function signOut(): Promise<ApiResult<SignOutResponse>> {
 
 export function signOutEverywhere(): Promise<ApiResult<SignOutResponse>> {
 	return requestJson({ method: 'POST', path: API_PATHS.signOutEverywhere, schema: signOutResponseSchema });
+}
+
+// The account's email typed again; the answer says where to end the provider's session too.
+export function deleteAccount(request: DeleteAccountRequest): Promise<ApiResult<SignOutResponse>> {
+	return requestJson({ method: 'DELETE', path: API_PATHS.me, schema: signOutResponseSchema, body: request });
 }
