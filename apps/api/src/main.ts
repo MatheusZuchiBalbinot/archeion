@@ -1,9 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
+import { pino } from 'pino';
 
 import { createAnthropicAssistantModel } from './infrastructure/ai/anthropicAssistantModel';
 import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';
 import { createPool } from './infrastructure/database/database';
+import { createLogProductEvents } from './infrastructure/observability/logProductEvents';
 import { createOpenIdConnectProvider } from './infrastructure/oidc/openIdConnectProvider';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
@@ -39,7 +41,8 @@ async function start(): Promise<void> {
 		config.assistant.apiKey === null
 			? unavailableAssistantModel
 			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model });
-	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel });
+	const productEvents = createLogProductEvents(pino({ level: config.logLevel }));
+	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel, productEvents });
 	const app = await buildApp({ config, services });
 	const runningApp = { app, pool };
 

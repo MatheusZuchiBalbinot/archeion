@@ -2,6 +2,7 @@ import { nodeNameSchema, summaryLanguageSchema, type NodeId, type UserId } from 
 
 import type { IdentityProvider } from '../../application/auth/identityProvider';
 import { WHOLE_FOLDER } from '../../application/nodes/nodeRepository';
+import type { ProductEvents } from '../../application/shared/productEvents';
 import { buildAppServices, buildStartupTasks } from '../../composition';
 import { loadConfig } from '../../config';
 import type { StoredFile } from '../../domain/nodes/node';
@@ -39,6 +40,9 @@ const LOCAL_CONNECTOR = 'local';
 const ONE_WEEK_SECONDS = 7 * 24 * 3600;
 const NAME_ORDER = { field: 'name', direction: 'asc' } as const;
 
+// What the seed does is not anyone using the product: it counts nothing.
+const seedProductEvents: ProductEvents = { record: () => undefined };
+
 // The sign-in never runs here: the seed makes the accounts as the first sign-in would.
 const offlineIdentityProvider: IdentityProvider = {
 	startSignIn: () => Promise.reject(new Error('The seed does not sign in')),
@@ -58,7 +62,14 @@ async function seed(): Promise<void> {
 	const storageClient = createS3Client(config.storage);
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
 	const signer = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
-	const services = buildAppServices({ pool, identityProvider: offlineIdentityProvider, storage, signer, assistantModel: unavailableAssistantModel });
+	const services = buildAppServices({
+		pool,
+		identityProvider: offlineIdentityProvider,
+		storage,
+		signer,
+		assistantModel: unavailableAssistantModel,
+		productEvents: seedProductEvents,
+	});
 	const database = createDatabase(pool);
 	const accounts = createAccountRepository(database);
 

@@ -39,6 +39,7 @@ import type { ListNodeActivity } from '../../../application/activity/listNodeAct
 import type { SetStarred } from '../../../application/nodes/setStarred';
 import type { LocatedPage } from '../../../application/shared/locatedPage';
 import type { NodeEvent } from '../../../application/shared/nodeEventLog';
+import type { ProductEvents } from '../../../application/shared/productEvents';
 import type { PhotoEntry } from '../../../application/views/driveViews';
 import type { GetNodeDetails } from '../../../application/views/getNodeDetails';
 import type { GetStorageInsights } from '../../../application/views/getStorageInsights';
@@ -67,6 +68,7 @@ export type ViewRoutesOptions = {
 	readonly listDriveActivity: ListDriveActivity;
 	readonly searchFileContents: SearchFileContents;
 	readonly listPhotos: ListPhotos;
+	readonly productEvents: ProductEvents;
 };
 
 // The routes about one item: its star, its activity and its details.
@@ -142,6 +144,8 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		const { id: ownerId } = getCurrentUser(request);
 		const matches = await options.searchFileContents({ ownerId, text: request.query.q, scope: { kind: 'everywhere' }, limit: CONTENT_SEARCH_LIMIT });
 
+		options.productEvents.record({ name: 'search_performed', ownerId, scope: 'content', hasResults: matches.length > 0 });
+
 		return { items: matches.map((match) => ({ item: toLocatedNodeDto(match), snippet: [...match.snippet] })) };
 	}
 
@@ -204,7 +208,14 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 			limit,
 		};
 
-		return toPageDto(await options.searchNodes(searchInput));
+		const page = await options.searchNodes(searchInput);
+
+		// The person's searches from the pages, not the assistant's; a further page is the same search.
+		if (cursor === undefined) {
+			options.productEvents.record({ name: 'search_performed', ownerId, scope: 'name', hasResults: page.items.length > 0 });
+		}
+
+		return toPageDto(page);
 	}
 }
 

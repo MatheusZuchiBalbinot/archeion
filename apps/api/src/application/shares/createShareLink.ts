@@ -5,6 +5,7 @@ import type { AuditLog } from '../auth/ports';
 import type { PasswordHasher } from '../links/passwordHasher';
 import { createLinkSecrets } from '../links/publicLink';
 import type { NodeEventLog } from '../shared/nodeEventLog';
+import type { ProductEvents } from '../shared/productEvents';
 import type { NewShareLink, ShareLink, ShareLinkRepository } from './shareLinkRepository';
 
 export type CreateShareLinkDependencies = {
@@ -12,6 +13,7 @@ export type CreateShareLinkDependencies = {
 	readonly auditLog: AuditLog;
 	readonly events: NodeEventLog;
 	readonly passwords: PasswordHasher;
+	readonly productEvents: ProductEvents;
 };
 
 export type CreateShareLinkInput = {
@@ -37,7 +39,7 @@ export type CreateShareLink = (input: CreateShareLinkInput) => Promise<CreatedLi
  * A link to one file, for anyone who has it, until it expires. Folders are not shared by link.
  */
 export function buildCreateShareLink(dependencies: CreateShareLinkDependencies): CreateShareLink {
-	const { shares, auditLog, events, passwords } = dependencies;
+	const { shares, auditLog, events, passwords, productEvents } = dependencies;
 
 	return async function createShareLink(input: CreateShareLinkInput): Promise<CreatedLink> {
 		const { token, tokenHash, passwordHash } = await createLinkSecrets(passwords, input.password);
@@ -66,6 +68,12 @@ export function buildCreateShareLink(dependencies: CreateShareLinkDependencies):
 
 		await auditLog.record({ actorId: input.ownerId, action: 'share_link_created', requestId: input.requestId });
 		await events.record({ kind: 'shared', ownerId: input.ownerId, nodeId: input.fileId });
+		productEvents.record({
+			name: 'share_link_created',
+			ownerId: input.ownerId,
+			hasPassword: input.password !== null,
+			expiresInSeconds: input.expiresInSeconds,
+		});
 
 		return { link, token };
 	};

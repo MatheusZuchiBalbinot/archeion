@@ -20,6 +20,7 @@
 		"format:check": "prettier --check .",
 		"db:generate": "pnpm --filter @archeion/api db:generate",
 		"db:migrate": "pnpm --filter @archeion/api db:migrate",
+		"adoption:report": "pnpm --filter @archeion/api adoption:report",
 		"storage:setup": "pnpm --filter @archeion/api storage:setup",
 		"local:setup": "pnpm db:migrate && pnpm storage:setup",
 		"local:reset": "docker compose down --volumes && docker compose up -d --wait && pnpm local:setup",

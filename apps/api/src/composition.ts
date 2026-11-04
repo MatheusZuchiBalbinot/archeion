@@ -39,6 +39,7 @@ import { buildMarkNotificationsSeen } from './application/notifications/markNoti
 import { buildRewindFolder } from './application/rewind/rewindFolder';
 import { buildManageRules } from './application/rules/manageRules';
 import { buildOrganizeUpload } from './application/rules/organizeUpload';
+import type { ProductEvents } from './application/shared/productEvents';
 import { buildCreateShareLink } from './application/shares/createShareLink';
 import { buildGrantShareAccess } from './application/shares/grantShareAccess';
 import { buildListShareLinks } from './application/shares/listShareLinks';
@@ -109,6 +110,7 @@ export type ServiceDependencies = {
 	readonly storage: FileStorage;
 	readonly signer: DownloadUrlSigner;
 	readonly assistantModel: AssistantModel;
+	readonly productEvents: ProductEvents;
 };
 
 export type StartupTaskDependencies = Pick<ServiceDependencies, 'pool' | 'storage'> & {
@@ -131,7 +133,7 @@ export type StartupTasks = {
  * and the storage container of the test run.
  */
 export function buildAppServices(dependencies: ServiceDependencies): AppServices {
-	const { pool, identityProvider, storage, signer, assistantModel } = dependencies;
+	const { pool, identityProvider, storage, signer, assistantModel, productEvents } = dependencies;
 	const database = createDatabase(pool);
 	const sessions = createSessionRepository(database);
 	const auditLog = createAuditLog(database);
@@ -151,7 +153,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const collections = createCollectionRepository(database);
 	const albumLinks = createAlbumLinkRepository(database);
 	const startUpload = buildStartUpload({ uploads, storage });
-	const completeUpload = buildCompleteUpload({ uploads, storage, events, organize: buildOrganizeUpload({ rules, nodes, events }) });
+	const completeUpload = buildCompleteUpload({ uploads, storage, events, organize: buildOrganizeUpload({ rules, nodes, events }), productEvents });
 	const signOutDependencies = { sessions, auditLog };
 	const signInDependencies = { accounts: createAccountRepository(database), sessions, auditLog };
 
@@ -167,13 +169,14 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		signOutEverywhere: buildSignOutEverywhere(signOutDependencies),
 		getUsage: buildGetUsage(createUsageReader(database)),
 		isAssistantAvailable: assistantModel.isAvailable,
+		productEvents,
 		deleteAccount: buildDeleteAccount({ accounts: createAccountEraser(database), deletionQueue, storage, auditLog }),
 		createFolder: buildCreateFolder({ nodes, events }),
 		listFolderChildren: buildListFolderChildren(nodes),
 		getFolderPath: buildGetFolderPath(nodes),
 		updateNode: buildUpdateNode({ nodes, events }),
 		listNodeActivity: buildListNodeActivity({ nodes, events }),
-		recordFileAccess: buildRecordFileAccess({ nodes, events }),
+		recordFileAccess: buildRecordFileAccess({ nodes, events, productEvents }),
 		listNotifications: buildListNotifications({ views: createNotificationReads(database), state: notificationState }),
 		markNotificationsSeen: buildMarkNotificationsSeen(notificationState),
 		manageCollections: buildManageCollections({ collections, auditLog }),
@@ -212,7 +215,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		restoreFromTrash: buildRestoreFromTrash({ trash, events }),
 		emptyTrash: buildEmptyTrash({ trash, deletionQueue, storage, auditLog }),
 		deleteFromTrash: buildDeleteFromTrash({ trash, deletionQueue, storage, auditLog }),
-		createShareLink: buildCreateShareLink({ shares, auditLog, events, passwords }),
+		createShareLink: buildCreateShareLink({ shares, auditLog, events, passwords, productEvents }),
 		listShareLinks: buildListShareLinks({ nodes, shares }),
 		revokeShareLink: buildRevokeShareLink({ shares, auditLog, events }),
 		resolvePublicShare: buildResolvePublicShare({ shares }),
@@ -229,7 +232,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	});
 	// The assistant reads through the same use cases as the pages, so the same owner filter applies.
 	const assistantReads = { ...services, nodes, contents, rewindFolder };
-	const metered = { model: assistantModel, usage: createAiUsage(database) };
+	const metered = { model: assistantModel, usage: createAiUsage(database), productEvents };
 	const fileFields = createFileFieldsRepository(database);
 	const summaries = createSummaryCache(database);
 	const readFileFields = buildReadFileFields({ nodes, contents, fields: fileFields, metered });

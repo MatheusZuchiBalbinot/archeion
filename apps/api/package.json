@@ -12,6 +12,7 @@
 		"test": "vitest run",
 		"db:generate": "drizzle-kit generate --name",
 		"db:migrate": "tsx --env-file-if-exists=.env src/infrastructure/database/migrate.ts",
+		"adoption:report": "tsx --env-file-if-exists=.env src/infrastructure/database/reportAdoption.ts",
 		"storage:setup": "tsx --env-file-if-exists=.env src/infrastructure/storage/setupLocalStorage.ts",
 		"local:seed": "tsx --env-file-if-exists=.env src/infrastructure/seed/seedLocalDrive.ts"
 	},

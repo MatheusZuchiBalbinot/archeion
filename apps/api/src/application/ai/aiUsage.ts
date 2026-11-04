@@ -1,6 +1,7 @@
 import { MAX_AI_REQUESTS_PER_DAY, type UserId } from '@archeion/shared';
 
-import { AiQuotaReachedError, AssistantUnavailableError } from '../../domain/errors';
+import { AiQuotaReachedError, AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
+import type { AiFailureCode, ProductEvents } from '../shared/productEvents';
 import type { AssistantModel, ConversationRequest, ConversationResult, TokenUsage } from './assistantModel';
 
 export interface AiUsage {
@@ -12,6 +13,7 @@ export interface AiUsage {
 export type MeteredModel = {
 	readonly model: AssistantModel;
 	readonly usage: AiUsage;
+	readonly productEvents: ProductEvents;
 };
 
 /**
@@ -20,6 +22,20 @@ export type MeteredModel = {
  * nothing was asked, so nothing counts.
  */
 export async function converseFor(metered: MeteredModel, ownerId: UserId, request: ConversationRequest): Promise<ConversationResult> {
+	try {
+		return await converseOnAllowance(metered, ownerId, request);
+	} catch (error) {
+		const code = aiFailureCodeOf(error);
+
+		if (code !== null) {
+			metered.productEvents.record({ name: 'ai_request_failed', ownerId, code });
+		}
+
+		throw error;
+	}
+}
+
+async function converseOnAllowance(metered: MeteredModel, ownerId: UserId, request: ConversationRequest): Promise<ConversationResult> {
 	if (!metered.model.isAvailable) {
 		throw new AssistantUnavailableError('No model is configured');
 	}
@@ -33,4 +49,16 @@ export async function converseFor(metered: MeteredModel, ownerId: UserId, reques
 	await metered.usage.addTokens(ownerId, result.tokens);
 
 	return result;
+}
+
+function aiFailureCodeOf(error: unknown): AiFailureCode | null {
+	if (error instanceof AssistantUnavailableError) {
+		return 'assistant_unavailable';
+	}
+
+	if (error instanceof AssistantFailedError) {
+		return 'assistant_failed';
+	}
+
+	return error instanceof AiQuotaReachedError ? 'ai_quota_reached' : null;
 }

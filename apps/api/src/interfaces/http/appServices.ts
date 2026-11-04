@@ -31,6 +31,7 @@ import type { ListNotifications } from '../../application/notifications/listNoti
 import type { MarkNotificationsSeen } from '../../application/notifications/markNotificationsSeen';
 import type { RewindFolder } from '../../application/rewind/rewindFolder';
 import type { ManageRules } from '../../application/rules/manageRules';
+import type { ProductEvents } from '../../application/shared/productEvents';
 import type { CreateShareLink } from '../../application/shares/createShareLink';
 import type { GrantShareAccess } from '../../application/shares/grantShareAccess';
 import type { ListShareLinks } from '../../application/shares/listShareLinks';
@@ -70,6 +71,7 @@ export type AppServices = {
 	readonly getUsage: GetUsage;
 	readonly deleteAccount: DeleteAccount;
 	readonly isAssistantAvailable: boolean;
+	readonly productEvents: ProductEvents;
 	readonly createFolder: CreateFolder;
 	readonly listFolderChildren: ListFolderChildren;
 	readonly getFolderPath: GetFolderPath;

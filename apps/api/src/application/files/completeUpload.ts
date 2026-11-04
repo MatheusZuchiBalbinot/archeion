@@ -5,6 +5,7 @@ import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck
 import type { StoredFile } from '../../domain/nodes/node';
 import type { OrganizeUpload } from '../rules/organizeUpload';
 import type { NodeEventLog } from '../shared/nodeEventLog';
+import { categoryOf, type ProductEvents } from '../shared/productEvents';
 import type { FileStorage } from './fileStorage';
 import type { PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
 
@@ -14,6 +15,7 @@ export type CompleteUploadDependencies = {
 	readonly events: NodeEventLog;
 	// The owner's rules, for a new file that lands in My files.
 	readonly organize: OrganizeUpload;
+	readonly productEvents: ProductEvents;
 };
 
 // Who sent the file: the owner, or someone without an account through one of their upload links.
@@ -33,7 +35,7 @@ export type CompleteUpload = (input: CompleteUploadInput) => Promise<StoredFile>
  * published returns that file: a retried request is harmless.
  */
 export function buildCompleteUpload(dependencies: CompleteUploadDependencies): CompleteUpload {
-	const { uploads, storage, events, organize } = dependencies;
+	const { uploads, storage, events, organize, productEvents } = dependencies;
 
 	return async function completeUpload(input: CompleteUploadInput): Promise<StoredFile> {
 		const upload = await findUploadOrFail(input);
@@ -65,6 +67,13 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		}
 
 		await recordPublished(input, published);
+		productEvents.record({
+			name: 'file_uploaded',
+			ownerId: input.ownerId,
+			category: categoryOf(published.file.name),
+			sizeBytes: published.file.sizeBytes,
+			byLink: input.source === 'uploadLink',
+		});
 
 		// A new version stays where its file is; only a new file is sorted by the rules.
 		return published.kind === 'created' ? organize({ ownerId: input.ownerId, file: published.file }) : published.file;

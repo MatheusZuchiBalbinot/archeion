@@ -7,6 +7,7 @@ import type { AssistantModel } from '../application/ai/assistantModel';
 import { buildAppServices } from '../composition';
 import { loadConfig } from '../config';
 import { unavailableAssistantModel } from '../infrastructure/ai/unavailableAssistantModel';
+import { createLogProductEvents } from '../infrastructure/observability/logProductEvents';
 import { buildApp } from '../interfaces/http/app';
 import type { AppServices } from '../interfaces/http/appServices';
 import { SESSION_COOKIE, SIGN_IN_COOKIE } from '../interfaces/http/cookies';
@@ -58,8 +59,10 @@ export async function buildTestApp(
 	const database = await createTestDatabase();
 	const identityProvider = createFakeIdentityProvider();
 	const storage = createTestStorage();
+	// Into the same lines as the requests', as in production.
+	const productEvents = createLogProductEvents({ info: (fields, msg) => logLines.push(JSON.stringify({ ...fields, msg })) });
 	const services = {
-		...buildAppServices({ pool: database.pool, identityProvider, storage: storage.storage, signer: storage.signer, assistantModel }),
+		...buildAppServices({ pool: database.pool, identityProvider, storage: storage.storage, signer: storage.signer, assistantModel, productEvents }),
 		...overrides,
 	};
 	const app = await buildApp({ config, services, logStream });
