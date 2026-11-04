@@ -6,8 +6,8 @@ import type { RestoreConflict, RestoreResolution } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { restoreFromTrash } from '@/api/trashApi';
 import { useToast } from '@/components/toast/toastContext';
-import { restoreFromTrash } from '@/features/items/data/trashApi';
 
 export type Resolutions = ReadonlyMap<string, RestoreResolution>;
 

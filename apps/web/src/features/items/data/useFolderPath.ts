@@ -3,9 +3,8 @@ import { useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@
 import type { FolderDto, FolderPath, NodePage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { getFolderPath } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-
-import { getFolderPath } from './foldersApi';
 
 export type FolderPathState =
 	| { status: 'loading' }

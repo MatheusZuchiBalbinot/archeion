@@ -3,9 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { CreateFolderRequest, FolderDto, NodeDto, UpdateNodeRequest } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { createFolder, updateNode } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-
-import { createFolder, updateNode } from './foldersApi';
 
 export type FolderMutations = {
 	readonly create: (request: CreateFolderRequest) => Promise<ApiResult<FolderDto>>;

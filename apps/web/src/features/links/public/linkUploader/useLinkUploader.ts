@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 
 import { MAX_FILE_SIZE_BYTES, nodeNameSchema } from '@archeion/shared';
 
+import { completeLinkUpload, startLinkUpload } from '@/api/uploadLinksApi';
+import { sendToStorage } from '@/api/uploadsApi';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
-import { sendToStorage } from '@/features/uploads/uploadsApi';
 import { useLatest } from '@/hooks/useLatest';
-
-import { completeLinkUpload, startLinkUpload } from '../../uploadLinksApi';
 
 export type SendState =
 	| { readonly status: 'waiting' }

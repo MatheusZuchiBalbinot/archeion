@@ -4,8 +4,7 @@ import type { MeResponse } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
-
-import { getMe } from './sessionApi';
+import { getMe } from '@/api/sessionApi';
 
 export type CurrentUser =
 	| { status: 'loading' }

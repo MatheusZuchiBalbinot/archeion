@@ -7,8 +7,8 @@ import { Link } from 'react-router';
 import { EXPIRING_SOON_DAYS } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { getSharedSummary } from '@/api/viewsApi';
 import { activityRoute } from '@/constants/routes';
-import { getSharedSummary } from '@/features/items/data/viewsApi';
 
 import styles from './SharedSummary.module.css';
 

@@ -3,11 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { AssistantProposal } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { addToCollection } from '@/api/collectionsApi';
+import { applyRewind, createFolder, updateNode } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { addToCollection } from '@/features/items/data/collectionsApi';
-import { applyRewind, createFolder, updateNode } from '@/features/items/data/foldersApi';
-import { moveToTrash } from '@/features/items/data/trashApi';
-import { createRule } from '@/features/rules/rulesApi';
+import { createRule } from '@/api/rulesApi';
+import { moveToTrash } from '@/api/trashApi';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 type Outcome = ApiResult<null>;

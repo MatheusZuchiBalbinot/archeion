@@ -1,7 +1,7 @@
 import type { FileDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { getDownloadLink } from '@/features/items/data/filesApi';
+import { getDownloadLink } from '@/api/filesApi';
 
 // What the preview needs to show a file, wherever its link comes from: a file of the drive, which
 // asks the API for a signed link, or a shared file, whose link came with the access.

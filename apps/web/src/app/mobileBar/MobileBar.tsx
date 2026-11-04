@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import IconButton from '@/components/ui/IconButton';
 import { ROUTES } from '@/constants/routes';
-import NotificationsMenu from '@/features/notifications/notificationsMenu/NotificationsMenu';
+import NotificationsMenu from '@/features/activity/notificationsMenu/NotificationsMenu';
 import { cx } from '@/lib/cx';
 
 import styles from './MobileBar.module.css';

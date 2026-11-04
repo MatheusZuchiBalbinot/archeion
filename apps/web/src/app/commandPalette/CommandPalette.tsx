@@ -21,10 +21,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import { QUERY_KEYS, type SearchKeyFilters } from '@/api/queryKeys';
+import { searchNodes, type SearchFilters } from '@/api/viewsApi';
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { folderRoute, ROUTES } from '@/constants/routes';
-import { searchNodes, type SearchFilters } from '@/features/items/data/viewsApi';
 import { useViewMode } from '@/features/viewMode/viewMode';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 

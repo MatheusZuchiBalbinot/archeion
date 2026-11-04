@@ -6,9 +6,9 @@ import { useSearchParams } from 'react-router';
 import type { SearchType, SizeRange } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { searchNodes } from '@/api/viewsApi';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import { SEARCH_MODIFIED_PARAM, SEARCH_PARAM, SEARCH_SIZE_PARAM, SEARCH_TYPE_PARAM } from '@/constants/routes';
-import { searchNodes } from '@/features/items/data/viewsApi';
 
 import LocatedView from '../../LocatedView';
 import ContentMatches from '../contentMatches/ContentMatches';

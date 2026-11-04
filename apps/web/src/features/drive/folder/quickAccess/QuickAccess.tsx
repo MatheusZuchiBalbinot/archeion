@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { LocatedNode } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listRecent } from '@/features/items/data/viewsApi';
+import { listRecent } from '@/api/viewsApi';
 import type { DriveItem } from '@/features/items/driveItem';
 import type { NodeActions } from '@/features/items/nodeActions';
 

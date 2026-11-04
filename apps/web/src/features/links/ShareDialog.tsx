@@ -7,6 +7,7 @@ import type { CreateShareLinkRequest, FileDto, ShareLinkDto } from '@archeion/sh
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
+import { createShareLink, listShareLinks, revokeShareLink } from '@/api/sharesApi';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
@@ -17,7 +18,6 @@ import { formatRelativeDate } from '@/lib/formatRelativeDate';
 import ActiveLinkList from './activeLinkList/ActiveLinkList';
 import CreatedLink from './createdLink/CreatedLink';
 import LinkForm, { type LinkFormValues, type LinkLimitChoice } from './linkForm/LinkForm';
-import { createShareLink, listShareLinks, revokeShareLink } from './sharesApi';
 
 type ShareDialogProps = {
 	readonly file: FileDto;

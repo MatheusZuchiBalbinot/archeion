@@ -6,9 +6,9 @@ import type { TrashEntry } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { deleteFromTrash, emptyTrash } from '@/api/trashApi';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
-import { deleteFromTrash, emptyTrash } from '@/features/items/data/trashApi';
 
 // What waits for a confirmation: emptying the whole trash, or deleting the chosen items for good.
 export type Confirming = { readonly type: 'empty' } | { readonly type: 'delete'; readonly entries: ReadonlyArray<TrashEntry> };

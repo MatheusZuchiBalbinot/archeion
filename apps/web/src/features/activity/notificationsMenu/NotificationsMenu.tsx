@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router';
 
 import type { LocatedNode, NodeLocation, Notification } from '@archeion/shared';
 
+import { listNotifications, markNotificationsSeen } from '@/api/notificationsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import Menu, { type MenuItem, type MenuPlacement } from '@/components/ui/overlays/menu/Menu';
 import { collectionRoute, folderRoute, ROUTES } from '@/constants/routes';
@@ -16,7 +17,6 @@ import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cx } from '@/lib/cx';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
-import { listNotifications, markNotificationsSeen } from '../notificationsApi';
 import styles from './NotificationsMenu.module.css';
 
 type NotificationsMenuProps = {

@@ -6,14 +6,14 @@ import type { FileDto, FileVersionDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { readFromStorage } from '@/api/storageApi';
+import { getVersionDownloadLink } from '@/api/versionsApi';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { previewSourceOf } from '@/features/preview/previewSource';
-import { readFromStorage } from '@/features/preview/storageApi';
 import { TEXT_PREVIEW_MAX_BYTES, useFileText } from '@/features/preview/useFileContent';
 
 import DiffView from '../diffView/DiffView';
 import { diffLines, foldUnchanged, type DiffLine } from '../textDiff/textDiff';
-import { getVersionDownloadLink } from '../versionsApi';
 import styles from './VersionDiffDialog.module.css';
 
 type VersionDiffDialogProps = {

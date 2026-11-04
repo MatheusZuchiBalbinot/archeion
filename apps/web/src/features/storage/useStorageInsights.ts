@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { StorageInsights } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { getStorageInsights } from '@/features/items/data/viewsApi';
+import { getStorageInsights } from '@/api/viewsApi';
 
 export type StorageInsightsState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'ready'; insights: StorageInsights };
 

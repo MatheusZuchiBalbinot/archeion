@@ -6,11 +6,11 @@ import { useNavigate } from 'react-router';
 
 import type { CollectionDto } from '@archeion/shared';
 
+import { listCollections } from '@/api/collectionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import IconButton from '@/components/ui/IconButton';
 import { collectionRoute } from '@/constants/routes';
 import CollectionNameDialog from '@/features/itemDialogs/CollectionNameDialog';
-import { listCollections } from '@/features/items/data/collectionsApi';
 
 import { NavLinkItem, NavSection } from '../navSection/NavSection';
 import { entriesShown, NAV_COLLECTIONS_SHOWN, shelfOf } from '../navSections/navSections';

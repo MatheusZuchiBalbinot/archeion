@@ -8,7 +8,7 @@ import type { MeResponse } from '@archeion/shared';
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import IconButton from '@/components/ui/IconButton';
 import { ROUTES } from '@/constants/routes';
-import NotificationsMenu from '@/features/notifications/notificationsMenu/NotificationsMenu';
+import NotificationsMenu from '@/features/activity/notificationsMenu/NotificationsMenu';
 import StorageMeter from '@/features/storage/storageMeter/StorageMeter';
 
 import CommandPaletteHost from '../../CommandPaletteHost';

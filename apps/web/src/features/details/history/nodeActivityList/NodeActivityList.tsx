@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
+import { getNodeActivity } from '@/api/viewsApi';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
-import { getNodeActivity } from '@/features/items/data/viewsApi';
 import { useNow } from '@/hooks/useNow';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 

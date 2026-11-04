@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { STALE_FILE_DAYS, type StorageInsights } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { getUsage } from '@/features/session/sessionApi';
+import { getUsage } from '@/api/sessionApi';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
 

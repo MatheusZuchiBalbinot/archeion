@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { DEFAULT_PAGE_SIZE } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listRecent } from '@/features/items/data/viewsApi';
+import { listRecent } from '@/api/viewsApi';
 
 import LocatedView from '../LocatedView';
 

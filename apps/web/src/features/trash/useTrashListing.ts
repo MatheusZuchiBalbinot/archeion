@@ -4,7 +4,7 @@ import type { TrashEntry, TrashPage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listTrash } from '@/features/items/data/trashApi';
+import { listTrash } from '@/api/trashApi';
 
 export type TrashListing =
 	| { status: 'loading' }

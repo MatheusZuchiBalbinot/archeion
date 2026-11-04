@@ -212,6 +212,12 @@ describe('the web modules', () => {
 		expect(misplaced).toEqual([]);
 	});
 
+	it('keep every client of the API in api/, never in a feature', () => {
+		const clients = Object.keys(SOURCES).filter((path) => path.endsWith('Api.ts') && !path.startsWith('./api/'));
+
+		expect(clients).toEqual([]);
+	});
+
 	it('leave nothing shared that only one feature uses', () => {
 		const users = modulesUsing();
 		const shared = Object.keys(SOURCES).filter((path) => path.startsWith('./components/') || path.startsWith('./hooks/'));

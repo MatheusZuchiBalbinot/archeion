@@ -7,10 +7,10 @@ import { useParams } from 'react-router';
 import { shareTokenSchema } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { getPublicShare } from '@/api/sharesApi';
 import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
-import { getPublicShare } from '../../sharesApi';
 import SharedFile from '../sharedFile/SharedFile';
 import { useNoReferrer } from '../useNoReferrer';
 import { useShareAccess } from '../useShareAccess';

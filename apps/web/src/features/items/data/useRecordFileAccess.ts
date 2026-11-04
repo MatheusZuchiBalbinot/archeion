@@ -3,9 +3,8 @@ import { useCallback } from 'react';
 
 import type { FileAccessKind } from '@archeion/shared';
 
+import { recordFileAccess } from '@/api/filesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-
-import { recordFileAccess } from './filesApi';
 
 /**
  * Writes a view or a download into the file's history, and refreshes the history shown in the

@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import { MAX_COLLECTION_DESCRIPTION_LENGTH, MAX_COLLECTION_NAME_LENGTH, type CollectionDto } from '@archeion/shared';
 
+import { createCollection, updateCollection } from '@/api/collectionsApi';
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
-import { createCollection, updateCollection } from '@/features/items/data/collectionsApi';
 
 // Making a collection, or editing one: the same name and description.
 export type CollectionNameMode = { type: 'create' } | { type: 'edit'; collection: Pick<CollectionDto, 'id' | 'name' | 'description'> };

@@ -4,7 +4,7 @@ import type { ActivityKind, DriveActivityPage, DriveEvent } from '@archeion/shar
 
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listDriveActivity } from '@/features/items/data/viewsApi';
+import { listDriveActivity } from '@/api/viewsApi';
 
 export type DriveActivity =
 	| { status: 'loading' }

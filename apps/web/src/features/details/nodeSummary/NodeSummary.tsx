@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 
 import { summaryLanguageSchema, type SummaryLanguage } from '@archeion/shared';
 
+import { summarizeNode } from '@/api/assistantApi';
 import BusyButton from '@/components/ui/BusyButton';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
-import { summarizeNode } from '../assistantApi';
 import { aiFailureKeyOf, type AiFailureKey } from '../domain/aiFailure/aiFailure';
 
 type NodeSummaryProps = {

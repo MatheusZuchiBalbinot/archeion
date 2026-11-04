@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
 
+import { getDownloadLink } from '@/api/filesApi';
 import { useToast } from '@/components/toast/toastContext';
 import { navigateTo } from '@/lib/navigation';
 
-import { getDownloadLink } from './filesApi';
 import { useRecordFileAccess } from './useRecordFileAccess';
 
 /**

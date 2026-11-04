@@ -5,10 +5,10 @@ import type { NameConflictChoice } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { completeUpload, sendToStorage, startUpload } from '@/api/uploadsApi';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 
 import { checkBeforeUpload, uploadFailureOf } from '../domain/uploadFailures';
-import { completeUpload, sendToStorage, startUpload } from '../uploadsApi';
 import { isFinished, type ConflictChoice, type Upload, type UploadDestination, type Uploads, type UploadState } from '../uploadsContext';
 
 type QueuedFile = {

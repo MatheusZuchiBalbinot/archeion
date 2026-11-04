@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next';
 
 import type { NodeDto } from '@archeion/shared';
 
+import { updateNode } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { restoreFromTrash } from '@/api/trashApi';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
-
-import { updateNode } from './foldersApi';
-import { restoreFromTrash } from './trashApi';
 
 export type Undo = {
 	// The toast action that brings these batches back from the trash.

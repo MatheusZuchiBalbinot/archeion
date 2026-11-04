@@ -3,10 +3,10 @@ import { useState } from 'react';
 
 import { shareTokenSchema, type AlbumAccess, type PublicAlbum } from '@archeion/shared';
 
+import { getPublicAlbum, openPublicAlbum } from '@/api/albumsApi';
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
 
-import { getPublicAlbum, openPublicAlbum } from '../../albumsApi';
 import { renewalDelay } from '../../domain/albumRenewal/albumRenewal';
 
 // What the page shows: a link that expired, was revoked or never existed reads the same, unavailable.

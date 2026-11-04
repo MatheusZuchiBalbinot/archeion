@@ -8,6 +8,7 @@ import type { CreateRuleRequest, RuleDto } from '@archeion/shared';
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
+import { createRule, deleteRule, listRules, setRuleEnabled } from '@/api/rulesApi';
 import { useToast } from '@/components/toast/toastContext';
 import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
@@ -18,7 +19,6 @@ import { cx } from '@/lib/cx';
 
 import RuleForm from '../ruleForm/RuleForm';
 import RuleRow from '../ruleRow/RuleRow';
-import { createRule, deleteRule, listRules, setRuleEnabled } from '../rulesApi';
 import styles from './RulesPage.module.css';
 
 /**

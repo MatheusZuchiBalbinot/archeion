@@ -7,8 +7,8 @@ import type { ContentSummary, NodeDetails, NodeDto } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
+import { getNodeDetails } from '@/api/viewsApi';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
-import { getNodeDetails } from '@/features/items/data/viewsApi';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
 

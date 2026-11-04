@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { AlbumLinkDto, CreateAlbumLinkRequest } from '@archeion/shared';
 
+import { createAlbumLink, listAlbumLinks, revokeAlbumLink } from '@/api/albumsApi';
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
@@ -12,7 +13,6 @@ import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog'
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { albumRoute } from '@/constants/routes';
 import ActiveLinkList from '@/features/links/activeLinkList/ActiveLinkList';
-import { createAlbumLink, listAlbumLinks, revokeAlbumLink } from '@/features/links/albumsApi';
 import CreatedLink from '@/features/links/createdLink/CreatedLink';
 import LinkForm, { type LinkFormValues } from '@/features/links/linkForm/LinkForm';
 

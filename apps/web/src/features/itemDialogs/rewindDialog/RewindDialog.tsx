@@ -6,13 +6,13 @@ import { useTranslation } from 'react-i18next';
 import { MAX_REWIND_DAYS, type RewindPlan } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
+import { applyRewind, getRewindPlan } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
-import { applyRewind, getRewindPlan } from '@/features/items/data/foldersApi';
 import { useNow } from '@/hooks/useNow';
 
 import { fromLocalMinute, toLocalMinute } from '../rewindMoment/rewindMoment';

@@ -6,8 +6,8 @@ import { useTranslation } from 'react-i18next';
 import type { LocatedNode } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { searchSimilarNames } from '@/api/viewsApi';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
-import { searchSimilarNames } from '@/features/items/data/viewsApi';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
 import LocationLink from '@/features/items/locationLink/LocationLink';

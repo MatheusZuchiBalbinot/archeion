@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { readFromStorage } from '@/api/storageApi';
 
 import type { PreviewSource } from './previewSource';
-import { readFromStorage } from './storageApi';
 
 export type FileContent<T> =
 	| { readonly status: 'loading' }

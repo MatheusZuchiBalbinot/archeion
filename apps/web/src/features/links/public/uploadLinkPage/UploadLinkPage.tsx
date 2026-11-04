@@ -7,11 +7,11 @@ import { useParams } from 'react-router';
 import { shareTokenSchema } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { getPublicUploadLink } from '@/api/uploadLinksApi';
 import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cx } from '@/lib/cx';
 
-import { getPublicUploadLink } from '../../uploadLinksApi';
 import LinkUploader from '../linkUploader/LinkUploader';
 import { useNoReferrer } from '../useNoReferrer';
 import styles from './UploadLinkPage.module.css';

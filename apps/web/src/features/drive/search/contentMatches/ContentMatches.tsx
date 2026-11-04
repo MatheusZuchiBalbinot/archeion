@@ -7,9 +7,9 @@ import type { ContentMatchDto } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
+import { searchContent } from '@/api/viewsApi';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
-import { searchContent } from '@/features/items/data/viewsApi';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
 import LocationLink from '@/features/items/locationLink/LocationLink';

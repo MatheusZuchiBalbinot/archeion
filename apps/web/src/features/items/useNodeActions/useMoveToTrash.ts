@@ -5,9 +5,9 @@ import type { NodeDto } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { moveToTrash } from '@/api/trashApi';
 import { useToast } from '@/components/toast/toastContext';
 
-import { moveToTrash } from '../data/trashApi';
 import { useUndo } from '../data/useUndo';
 
 /**

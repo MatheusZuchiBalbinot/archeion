@@ -5,9 +5,8 @@ import type { NodeDto } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { setStarred } from '@/api/viewsApi';
 import { useToast } from '@/components/toast/toastContext';
-
-import { setStarred } from '../data/viewsApi';
 
 /**
  * Stars an item that is not a favorite and unstars one that is. The star next to the name says it

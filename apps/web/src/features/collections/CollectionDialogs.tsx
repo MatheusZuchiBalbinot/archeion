@@ -5,13 +5,13 @@ import { useNavigate } from 'react-router';
 
 import type { CollectionDto } from '@archeion/shared';
 
+import { deleteCollection } from '@/api/collectionsApi';
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import { ROUTES } from '@/constants/routes';
 import CollectionNameDialog from '@/features/itemDialogs/CollectionNameDialog';
-import { deleteCollection } from '@/features/items/data/collectionsApi';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import AlbumShareDialog from './AlbumShareDialog';

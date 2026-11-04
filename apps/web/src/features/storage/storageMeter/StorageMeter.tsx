@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { getUsage } from '@/api/sessionApi';
 import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
 import { ROUTES } from '@/constants/routes';
-import { getUsage } from '@/features/session/sessionApi';
 import { formatBytes } from '@/lib/formatBytes';
 
 import { sharesByCategory } from '../storageShares/storageShares';

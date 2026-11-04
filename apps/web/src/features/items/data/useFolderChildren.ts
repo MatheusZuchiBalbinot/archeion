@@ -3,11 +3,10 @@ import { infiniteQueryOptions, useInfiniteQuery, type InfiniteData, type Query }
 import type { NodeDto, NodePage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { listFolderChildren } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
 import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
-
-import { listFolderChildren } from './foldersApi';
 
 export type FolderChildren =
 	| { status: 'loading' }

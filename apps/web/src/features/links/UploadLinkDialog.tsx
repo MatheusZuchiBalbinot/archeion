@@ -7,6 +7,7 @@ import type { CreateUploadLinkRequest, FolderDto, UploadLinkDto } from '@archeio
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
+import { createUploadLink, listUploadLinks, revokeUploadLink } from '@/api/uploadLinksApi';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
@@ -16,7 +17,6 @@ import { isRootFolder } from '@/features/items/folders';
 import ActiveLinkList from './activeLinkList/ActiveLinkList';
 import CreatedLink from './createdLink/CreatedLink';
 import LinkForm, { type LinkFormValues, type LinkLimitChoice } from './linkForm/LinkForm';
-import { createUploadLink, listUploadLinks, revokeUploadLink } from './uploadLinksApi';
 
 type UploadLinkDialogProps = {
 	readonly folder: FolderDto;

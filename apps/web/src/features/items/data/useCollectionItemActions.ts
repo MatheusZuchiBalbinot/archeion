@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next';
 import type { CollectionMoveRequest, NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { moveInCollection, removeFromCollection, setCollectionCover } from '@/api/collectionsApi';
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
-
-import { moveInCollection, removeFromCollection, setCollectionCover } from './collectionsApi';
 
 export type CollectionRef = {
 	readonly id: string;

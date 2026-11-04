@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { MAX_NOTE_LENGTH, type NoteDto } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
+import { addNote, deleteNote, listNotes } from '@/api/notesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { useToast } from '@/components/toast/toastContext';
@@ -14,7 +15,6 @@ import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import IconButton from '@/components/ui/IconButton';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 
-import { addNote, deleteNote, listNotes } from '../notesApi';
 import styles from './NodeNotes.module.css';
 
 type NodeNotesProps = {

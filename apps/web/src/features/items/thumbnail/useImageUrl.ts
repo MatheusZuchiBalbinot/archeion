@@ -2,9 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { FileDto } from '@archeion/shared';
 
+import { getDownloadLink } from '@/api/filesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-
-import { getDownloadLink } from '../data/filesApi';
 
 // The signed link lasts five minutes; a loaded image stays on screen past that.
 const LINK_STALE_MS = 4 * 60 * 1000;

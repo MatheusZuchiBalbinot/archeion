@@ -2,8 +2,8 @@ import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 
 import { MAX_ASSISTANT_MESSAGES, type AssistantReply } from '@archeion/shared';
 
+import { sendAssistantTurn } from '@/api/assistantApi';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
-import { sendAssistantTurn } from '@/features/details/assistantApi';
 
 import { messagesForTurn, type ChatEntry, type ProposalState } from './assistantConversation/assistantConversation';
 import { AssistantContext, type AssistantConversation } from './assistantContext';

@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 import type { NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { updateNode } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { moveToTrash } from '@/api/trashApi';
+import { setStarred } from '@/api/viewsApi';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
-import { updateNode } from '@/features/items/data/foldersApi';
-import { moveToTrash } from '@/features/items/data/trashApi';
 import { useUndo } from '@/features/items/data/useUndo';
-import { setStarred } from '@/features/items/data/viewsApi';
 
 export type BulkActions = {
 	readonly starAll: (nodes: ReadonlyArray<NodeDto>) => Promise<void>;

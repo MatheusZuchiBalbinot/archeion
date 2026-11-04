@@ -6,9 +6,9 @@ import { useNavigate } from 'react-router';
 import type { SignOutResponse } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { signOut, signOutEverywhere } from '@/api/sessionApi';
 import { useToast } from '@/components/toast/toastContext';
 import { ROUTES } from '@/constants/routes';
-import { signOut, signOutEverywhere } from '@/features/session/sessionApi';
 import { navigateTo } from '@/lib/navigation';
 
 export type SignOutScope = 'thisDevice' | 'everywhere';

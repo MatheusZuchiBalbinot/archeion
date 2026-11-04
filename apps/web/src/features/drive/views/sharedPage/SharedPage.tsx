@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listShared } from '@/features/items/data/viewsApi';
+import { listShared } from '@/api/viewsApi';
 
 import LocatedView from '../../LocatedView';
 import SharedSummary from '../sharedSummary/SharedSummary';

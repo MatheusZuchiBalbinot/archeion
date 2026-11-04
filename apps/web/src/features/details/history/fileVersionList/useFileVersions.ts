@@ -5,10 +5,9 @@ import type { FileDto, FileVersionDto, FileVersionList } from '@archeion/shared'
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf, type QueryState } from '@/api/queryState';
+import { deleteFileVersion, getVersionDownloadLink, listFileVersions, restoreFileVersion } from '@/api/versionsApi';
 import { useToast } from '@/components/toast/toastContext';
 import { navigateTo } from '@/lib/navigation';
-
-import { deleteFileVersion, getVersionDownloadLink, listFileVersions, restoreFileVersion } from '../versionsApi';
 
 export type FileVersions = {
 	readonly versions: QueryState<FileVersionList>;

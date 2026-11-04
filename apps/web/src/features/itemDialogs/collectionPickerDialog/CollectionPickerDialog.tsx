@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { MAX_COLLECTION_NAME_LENGTH, type CollectionDto, type NodeDto } from '@archeion/shared';
 
+import { addToCollection, createCollection, listCollections } from '@/api/collectionsApi';
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
@@ -12,7 +13,6 @@ import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
-import { addToCollection, createCollection, listCollections } from '@/features/items/data/collectionsApi';
 
 type CollectionPickerDialogProps = {
 	readonly nodes: ReadonlyArray<NodeDto>;

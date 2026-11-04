@@ -3,12 +3,12 @@ import { useEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useRouteError } from 'react-router';
 
+import { reportClientError } from '@/api/clientErrorsApi';
 import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
 import { ROUTES } from '@/constants/routes';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
-import { reportClientError } from '../clientErrorsApi';
 import { routeErrorKindOf, routeErrorMessageOf } from '../routeError/routeError';
 import styles from './AppErrorPage.module.css';
 

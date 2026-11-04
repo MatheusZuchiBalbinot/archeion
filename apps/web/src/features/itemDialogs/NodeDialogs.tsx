@@ -6,9 +6,9 @@ import type { FolderColor, FolderDto, NodeDto, NodeName } from '@archeion/shared
 
 import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
+import { setFolderColor } from '@/api/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
-import { setFolderColor } from '@/features/items/data/foldersApi';
 import { useFileDownload } from '@/features/items/data/useFileDownload';
 import { useFolderMutations } from '@/features/items/data/useFolderMutations';
 import { useUndo } from '@/features/items/data/useUndo';

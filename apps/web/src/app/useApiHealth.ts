@@ -4,10 +4,9 @@ import type { TFunction } from 'i18next';
 import type { HealthResponse } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { getHealth } from '@/api/healthApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { assertUnreachable } from '@/lib/assertUnreachable';
-
-import { getHealth } from './healthApi';
 
 export type ApiHealth = { status: 'loading' } | { status: 'ready'; version: string } | { status: 'unavailable' };
 

@@ -8,13 +8,13 @@ import { fileCategoryOf, fileExtensionOf, type NodeDto, type NodeLocation } from
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
+import { listShareLinks } from '@/api/sharesApi';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import IconButton from '@/components/ui/IconButton';
 import LocationLink from '@/features/items/locationLink/LocationLink';
 import type { NodeActions } from '@/features/items/nodeActions';
 import NodeIcon from '@/features/items/NodeIcon';
 import Thumbnail from '@/features/items/thumbnail/Thumbnail';
-import { listShareLinks } from '@/features/links/sharesApi';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { formatBytes } from '@/lib/formatBytes';
 

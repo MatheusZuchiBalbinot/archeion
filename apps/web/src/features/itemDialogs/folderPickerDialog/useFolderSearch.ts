@@ -4,7 +4,7 @@ import type { LocatedNode } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf, type QueryState } from '@/api/queryState';
-import { searchNodes, type SearchFilters } from '@/features/items/data/viewsApi';
+import { searchNodes, type SearchFilters } from '@/api/viewsApi';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 // Nothing typed: the picker shows the folder it is in instead.

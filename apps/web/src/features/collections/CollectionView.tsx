@@ -5,12 +5,12 @@ import { useTranslation } from 'react-i18next';
 
 import type { CollectionDto } from '@archeion/shared';
 
+import { listCollectionItems, listCollections } from '@/api/collectionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import IconButton from '@/components/ui/IconButton';
 import { ROUTES } from '@/constants/routes';
 import LocatedView from '@/features/drive/LocatedView';
-import { listCollectionItems, listCollections } from '@/features/items/data/collectionsApi';
 import type { CollectionRef } from '@/features/items/data/useCollectionItemActions';
 
 import CollectionDialogs, { type CollectionDialog } from './CollectionDialogs';

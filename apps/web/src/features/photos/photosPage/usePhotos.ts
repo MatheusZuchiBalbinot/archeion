@@ -4,7 +4,7 @@ import type { PhotoDto, PhotoPage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listPhotos } from '@/features/items/data/viewsApi';
+import { listPhotos } from '@/api/viewsApi';
 
 export type Photos =
 	| { status: 'loading' }

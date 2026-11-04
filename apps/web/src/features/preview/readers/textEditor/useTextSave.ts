@@ -4,7 +4,7 @@ import type { FileDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { completeUpload, sendToStorage, startUpload } from '@/features/uploads/uploadsApi';
+import { completeUpload, sendToStorage, startUpload } from '@/api/uploadsApi';
 
 /**
  * Saves new text into a file the way any upload replaces one: the same name in the same folder,
