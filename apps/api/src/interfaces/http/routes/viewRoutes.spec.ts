@@ -263,8 +263,8 @@ describe('views across folders', () => {
 			const accessPath = fillApiPath(API_PATHS.fileAccess, { fileId: contract.id });
 
 			expect((await actions.send(ana, 'POST', accessPath, { kind: 'viewed' })).statusCode).toBe(204);
-			// Viewed again at once: still one line.
-			await actions.send(ana, 'POST', accessPath, { kind: 'viewed' });
+			// Viewed again, and several times at once: still one line.
+			await Promise.all(Array.from({ length: 5 }, () => actions.send(ana, 'POST', accessPath, { kind: 'viewed' })));
 			await actions.send(ana, 'POST', accessPath, { kind: 'downloaded' });
 
 			const created = await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: contract.id }), {
