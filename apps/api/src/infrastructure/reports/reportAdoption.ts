@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { createPool } from './database';
+import { createPool } from '../database/database';
 
 // How many owners used each feature at least once, and the AI requests per day: what decides
 // whether a feature earns its upkeep, from the tables alone, with no tracking added. Live accounts
