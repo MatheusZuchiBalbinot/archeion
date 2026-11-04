@@ -32,6 +32,7 @@ const CONTRACT_COPY: LocatedNode = {
 const INSIGHTS: StorageInsights = {
 	largest: [VIDEO, CONTRACT, CONTRACT_COPY],
 	stale: [VIDEO],
+	unreadable: [CONTRACT_COPY],
 	duplicates: [{ items: [CONTRACT, CONTRACT_COPY] }],
 	byFolder: [
 		{ folder: IN_HOME, bytes: 9_001_536 },
@@ -86,6 +87,7 @@ describe('StoragePage', () => {
 
 		expect(within(copies).getAllByRole('row')).toHaveLength(3);
 		expect(within(screen.getByRole('region', { name: i18n.t('storagePage.stale.title') })).getByText('viagem.mp4')).toBeDefined();
+		expect(within(screen.getByRole('region', { name: i18n.t('storagePage.unreadable.title') })).getByText('Contrato.pdf')).toBeDefined();
 		await expectNoAxeViolations();
 	});
 

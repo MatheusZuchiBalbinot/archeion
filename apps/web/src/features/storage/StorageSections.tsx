@@ -1,4 +1,4 @@
-import { Clock, HardDrive } from 'lucide-react';
+import { Clock, FileWarning, HardDrive } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -36,6 +36,9 @@ export default function StorageSections({ storage, actions, within }: StorageSec
 	const insights = storage.status === 'ready' ? storage.insights : null;
 	const hasFolders = insights !== null && insights.byFolder.length > 0;
 	const largestEmpty = { icon: HardDrive, title: t('storagePage.largest.empty'), text: t('storagePage.largest.emptyHint') };
+	// Shown only when there is something to say: most drives have nothing unreadable.
+	const hasUnreadable = insights !== null && insights.unreadable.length > 0;
+	const unreadableEmpty = { icon: FileWarning, title: t('storagePage.unreadable.title'), text: t('storagePage.unreadable.description') };
 	const staleEmpty = { icon: Clock, title: t('storagePage.stale.empty'), text: t('storagePage.stale.emptyHint', { days: STALE_FILE_DAYS }) };
 
 	return (
@@ -70,6 +73,16 @@ export default function StorageSections({ storage, actions, within }: StorageSec
 					actions={actions}
 					selection={within(nodesOf(insights.stale))}
 					empty={staleEmpty}
+				/>
+			)}
+			{hasUnreadable && (
+				<FileListSection
+					title={t('storagePage.unreadable.title')}
+					description={t('storagePage.unreadable.description')}
+					listing={listingOf(storage, (ready) => ready.unreadable)}
+					actions={actions}
+					selection={within(nodesOf(insights.unreadable))}
+					empty={unreadableEmpty}
 				/>
 			)}
 		</>

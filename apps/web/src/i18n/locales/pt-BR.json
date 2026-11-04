@@ -759,6 +759,10 @@
 			"description": "Arquivos sem mudanças há mais de {{days}} dias, dos maiores para os menores.",
 			"empty": "Nada parado por aqui.",
 			"emptyHint": "Os arquivos que ficarem {{days}} dias sem mudanças aparecem aqui."
+		},
+		"unreadable": {
+			"title": "Não consegui ler",
+			"description": "Arquivos cujo texto não deu para ler, como um PDF escaneado ou um arquivo danificado: ficam de fora da busca pelo conteúdo e do que o assistente lê."
 		}
 	},
 	"rewind": {

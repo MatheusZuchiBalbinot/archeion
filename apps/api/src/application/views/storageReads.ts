@@ -14,6 +14,8 @@ export interface StorageReads {
 	listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;
 	// The files unchanged since a date, largest first.
 	listStaleFiles(ownerId: UserId, unchangedSince: Date, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;
+	// The files whose current content could not be read, largest first.
+	listUnreadableFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;
 	// The files sharing a name (ignoring case) and a size with another, by size then name, so the
 	// files of one group come together.
 	listPossibleDuplicates(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>>;

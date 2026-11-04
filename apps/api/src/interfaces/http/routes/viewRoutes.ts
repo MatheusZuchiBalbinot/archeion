@@ -170,6 +170,7 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 		return {
 			largest: insights.largest.map(toLocatedNodeDto),
 			stale: insights.stale.map(toLocatedNodeDto),
+			unreadable: insights.unreadable.map(toLocatedNodeDto),
 			duplicates: insights.duplicates.map((group) => ({ items: group.map(toLocatedNodeDto) })),
 			byFolder: [...insights.byFolder],
 			totals: insights.totals,

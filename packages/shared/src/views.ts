@@ -142,6 +142,9 @@ export const storageInsightsSchema = z.object({
 	stale: z.array(locatedNodeSchema),
 	// Files sharing a name and a size: likely the same file kept twice, largest first.
 	duplicates: z.array(z.object({ items: z.array(locatedNodeSchema) })),
+	// Files whose current content the indexer could not read (a scanned PDF, a damaged file): out
+	// of the search by content and of what the assistant reads. Largest first.
+	unreadable: z.array(locatedNodeSchema),
 	byFolder: z.array(folderSpaceSchema),
 	totals: storageTotalsSchema,
 });

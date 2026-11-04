@@ -759,6 +759,10 @@
 			"description": "Files not changed for more than {{days}} days, largest first.",
 			"empty": "Nothing untouched here.",
 			"emptyHint": "Files left unchanged for {{days}} days show here."
+		},
+		"unreadable": {
+			"title": "Could not be read",
+			"description": "Files whose text could not be read, such as a scanned PDF or a damaged file: they are left out of the search by content and of what the assistant reads."
 		}
 	},
 	"rewind": {

@@ -7,6 +7,7 @@ export type StorageInsightsResult = {
 	readonly largest: ReadonlyArray<LocatedEntry<null>>;
 	readonly stale: ReadonlyArray<LocatedEntry<null>>;
 	readonly duplicates: ReadonlyArray<ReadonlyArray<LocatedEntry<null>>>;
+	readonly unreadable: ReadonlyArray<LocatedEntry<null>>;
 	readonly byFolder: ReadonlyArray<FolderSpace>;
 	readonly totals: StorageTotals;
 };
@@ -15,6 +16,7 @@ export type GetStorageInsights = (ownerId: UserId) => Promise<StorageInsightsRes
 
 const LARGEST_LIMIT = 10;
 const STALE_LIMIT = 10;
+const UNREADABLE_LIMIT = 10;
 // Rows, not groups: a group of copies takes two or more.
 const DUPLICATE_ROWS_LIMIT = 40;
 const FOLDER_LIMIT = 8;
@@ -23,15 +25,16 @@ const DAY_MS = 86_400_000;
 export function buildGetStorageInsights(views: StorageReads): GetStorageInsights {
 	return async function getStorageInsights(ownerId: UserId): Promise<StorageInsightsResult> {
 		const unchangedSince = new Date(Date.now() - STALE_FILE_DAYS * DAY_MS);
-		const [largest, stale, duplicateRows, byFolder, totals] = await Promise.all([
+		const [largest, stale, unreadable, duplicateRows, byFolder, totals] = await Promise.all([
 			views.listLargestFiles(ownerId, LARGEST_LIMIT),
 			views.listStaleFiles(ownerId, unchangedSince, STALE_LIMIT),
+			views.listUnreadableFiles(ownerId, UNREADABLE_LIMIT),
 			views.listPossibleDuplicates(ownerId, DUPLICATE_ROWS_LIMIT),
 			views.spaceByTopFolder(ownerId, FOLDER_LIMIT),
 			views.storageTotals(ownerId, unchangedSince),
 		]);
 
-		return { largest, stale, duplicates: groupCopies(duplicateRows), byFolder, totals };
+		return { largest, stale, unreadable, duplicates: groupCopies(duplicateRows), byFolder, totals };
 	};
 }
 

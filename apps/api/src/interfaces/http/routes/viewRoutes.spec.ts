@@ -429,6 +429,20 @@ describe('views across folders', () => {
 			expect(storage.totals).toMatchObject({ staleBytes: SAMPLE_FILES.pdf.byteLength, staleFiles: 1 });
 		});
 
+		it('lists the files whose current content could not be read', async () => {
+			const scanned = await actions.uploadFile(ana, ana.rootFolderId, 'escaneado.pdf', SAMPLE_FILES.pdf);
+			const fixed = await actions.uploadFile(ana, ana.rootFolderId, 'corrigido.pdf', SAMPLE_FILES.pdf);
+			const markUnreadable = `insert into file_contents (node_id, owner_id, storage_key, status)
+				select id, owner_id, storage_key, 'unreadable' from nodes where id = $1`;
+
+			await testApp.database.pool.query(markUnreadable, [scanned.id]);
+			await testApp.database.pool.query(markUnreadable, [fixed.id]);
+			// A new version since: what was said of the old content says nothing of this one.
+			await testApp.database.pool.query('update file_contents set storage_key = gen_random_uuid() where node_id = $1', [fixed.id]);
+
+			expect(namesOf((await readStorage(ana)).unreadable)).toEqual(['escaneado.pdf']);
+		});
+
 		it('totals what the extra copies take over the whole drive, every copy but one in each group', async () => {
 			const backup = await actions.createFolder(ana, ana.rootFolderId, 'Backup');
 			const archive = await actions.createFolder(ana, ana.rootFolderId, 'Arquivo');
@@ -455,6 +469,7 @@ describe('views across folders', () => {
 			expect(storage).toEqual({
 				largest: [],
 				stale: [],
+				unreadable: [],
 				duplicates: [],
 				byFolder: [],
 				totals: { copiesBytes: 0, copiesFiles: 0, staleBytes: 0, staleFiles: 0 },

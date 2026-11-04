@@ -10,7 +10,7 @@ import { isVisible, notTrashedIn, ownedBy, ownedIn } from './access';
 import type { Database } from './database';
 import { selectLocated, toUnsortedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
-import { nodes } from './schema';
+import { fileContents, nodes } from './schema';
 
 // Rows of the space query, which Drizzle returns untyped and in snake_case. Sums come back as text.
 const folderSpaceRowSchema = z.object({ folder_id: z.string().nullable(), folder_name: z.string().nullable(), bytes: z.coerce.number() });
@@ -23,7 +23,7 @@ const storageTotalsRowSchema = z.object({
 });
 
 export function createStorageReads(database: Database): StorageReads {
-	return { listLargestFiles, listStaleFiles, listPossibleDuplicates, spaceByTopFolder, storageTotals };
+	return { listLargestFiles, listStaleFiles, listUnreadableFiles, listPossibleDuplicates, spaceByTopFolder, storageTotals };
 
 	async function listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
 		const rows = await selectLocated(database)
@@ -37,6 +37,22 @@ export function createStorageReads(database: Database): StorageReads {
 	async function listStaleFiles(ownerId: UserId, unchangedSince: Date, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
 		const rows = await selectLocated(database)
 			.where(and(ownedBy(ownerId), eq(nodes.kind, 'file'), isVisible, lt(nodes.updatedAt, unchangedSince)))
+			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
+			.limit(limit);
+
+		return rows.map(toUnsortedEntry);
+	}
+
+	// Read from the current content only: a row kept for an older version says nothing of this one.
+	async function listUnreadableFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
+		const isUnreadable = exists(
+			database
+				.select({ nodeId: fileContents.nodeId })
+				.from(fileContents)
+				.where(and(eq(fileContents.nodeId, nodes.id), eq(fileContents.storageKey, nodes.storageKey), eq(fileContents.status, 'unreadable'))),
+		);
+		const rows = await selectLocated(database)
+			.where(and(ownedBy(ownerId), eq(nodes.kind, 'file'), isVisible, isUnreadable))
 			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
 			.limit(limit);
 
