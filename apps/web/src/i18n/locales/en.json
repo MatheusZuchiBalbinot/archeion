@@ -131,7 +131,9 @@
 			"moved_other": "{{count}} items moved.",
 			"failed_one": "{{count}} item could not be changed: the name may already exist there.",
 			"failed_other": "{{count}} items could not be changed: the name may already exist there."
-		}
+		},
+		"download": "Download",
+		"downloadFilesOnly": "Download the files"
 	},
 	"details": {
 		"title": "Details",

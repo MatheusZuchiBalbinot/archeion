@@ -1,5 +1,6 @@
-import type { NodeDto } from '@archeion/shared';
+import type { FileDto, NodeDto } from '@archeion/shared';
 
+import { useFileDownload } from '@/features/items/data/useFileDownload';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 import type { BulkBarProps } from './BulkBar';
@@ -13,6 +14,9 @@ export type BulkSelectionInput = {
 	readonly onMove: (nodes: ReadonlyArray<NodeDto>) => void;
 	readonly onCollect: (nodes: ReadonlyArray<NodeDto>) => void;
 };
+
+// Each download sends the page to a link; too close together, the browser keeps only the last.
+const DOWNLOAD_SPACING_MS = 400;
 
 export type BulkSelection = {
 	readonly selection: Selection;
@@ -30,6 +34,7 @@ export type BulkSelection = {
 export function useBulkSelection({ nodes, isDialogOpen, onMove, onCollect }: BulkSelectionInput): BulkSelection {
 	const { selection, within, selected, clear } = useSelection(nodes);
 	const bulkActions = useBulkActions();
+	const download = useFileDownload();
 	const hasSelection = selected.length > 0;
 
 	useEscapeKey(hasSelection && !isDialogOpen, clear);
@@ -37,6 +42,18 @@ export function useBulkSelection({ nodes, isDialogOpen, onMove, onCollect }: Bul
 	async function starSelected(): Promise<void> {
 		await bulkActions.starAll(selected);
 		clear();
+	}
+
+	async function downloadSelected(): Promise<void> {
+		const files = selected.filter((node): node is FileDto => node.kind === 'file');
+
+		for (const [index, file] of files.entries()) {
+			if (index > 0) {
+				await new Promise((resolve) => setTimeout(resolve, DOWNLOAD_SPACING_MS));
+			}
+
+			download(file);
+		}
 	}
 
 	async function trashSelected(): Promise<void> {
@@ -55,6 +72,7 @@ export function useBulkSelection({ nodes, isDialogOpen, onMove, onCollect }: Bul
 		bulkBar: {
 			selected,
 			onStar: () => void starSelected(),
+			onDownload: () => void downloadSelected(),
 			onMove: () => onMove(selected),
 			onCollect: () => onCollect(selected),
 			onTrash: () => void trashSelected(),

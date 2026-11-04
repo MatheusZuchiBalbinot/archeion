@@ -844,6 +844,27 @@ describe('files in a folder', () => {
 		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));
 	});
 
+	it('downloads each selected file from the selection bar, leaving the folders out', async () => {
+		const notes = file('01900000-0000-7000-8000-000000000021', ROOT_FOLDER_ID, 'notas.txt', 12);
+		const notesUrl = 'http://storage.test/archeion-files/objects/def?X-Amz-Signature=uvw';
+		const expiresAt = '2026-10-28T12:05:00.000Z';
+		const routes = {
+			[`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => okResponse({ url: SIGNED_URL, expiresAt }),
+			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: notesUrl, expiresAt }),
+		};
+
+		vi.mocked(navigateTo).mockClear();
+		mockDrive({ files: [CONTRACT, notes], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.selectAll') }));
+		await user.click(screen.getByRole('button', { name: i18n.t('bulk.downloadFilesOnly') }));
+
+		await vi.waitFor(() => expect(vi.mocked(navigateTo).mock.calls.map(([url]) => url)).toEqual([SIGNED_URL, notesUrl]));
+	});
+
 	it('says so when a download link cannot be had', async () => {
 		mockDrive({ files: [CONTRACT], extraRoutes: { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => errorResponse(404, 'not_found') } });
 		renderRoute(ROUTES.home);

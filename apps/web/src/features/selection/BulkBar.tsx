@@ -1,4 +1,4 @@
-import { FolderInput, LibraryBig, Star, StarOff, Trash2, X } from 'lucide-react';
+import { Download, FolderInput, LibraryBig, Star, StarOff, Trash2, X } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +11,8 @@ import bulkBarStyles from '@/styles/bulkBar.module.css';
 export type BulkBarProps = {
 	readonly selected: ReadonlyArray<NodeDto>;
 	readonly onStar: () => void;
+	// Each selected file on its own: a folder has no single file to save.
+	readonly onDownload: () => void;
 	readonly onMove: () => void;
 	readonly onCollect: () => void;
 	readonly onTrash: () => void;
@@ -19,9 +21,11 @@ export type BulkBarProps = {
 
 const ICON_SIZE = 16;
 
-export default function BulkBar({ selected, onStar, onMove, onCollect, onTrash, onClear }: BulkBarProps): ReactElement {
+export default function BulkBar({ selected, onStar, onDownload, onMove, onCollect, onTrash, onClear }: BulkBarProps): ReactElement {
 	const { t } = useTranslation();
 	const isUnstarring = selected.every((node) => node.isStarred);
+	const hasFiles = selected.some((node) => node.kind === 'file');
+	const hasFolders = selected.some((node) => node.kind === 'folder');
 
 	return (
 		<section className={bulkBarStyles.bulkBar} aria-label={t('bulk.label')}>
@@ -32,6 +36,12 @@ export default function BulkBar({ selected, onStar, onMove, onCollect, onTrash, 
 					{isUnstarring ? <StarOff size={ICON_SIZE} aria-hidden="true" /> : <Star size={ICON_SIZE} aria-hidden="true" />}
 					{t(isUnstarring ? 'bulk.unstar' : 'bulk.star')}
 				</button>
+				{hasFiles && (
+					<button type="button" className="button button-quiet" onClick={onDownload}>
+						<Download size={ICON_SIZE} aria-hidden="true" />
+						{t(hasFolders ? 'bulk.downloadFilesOnly' : 'bulk.download')}
+					</button>
+				)}
 				<button type="button" className="button button-quiet" onClick={onMove}>
 					<FolderInput size={ICON_SIZE} aria-hidden="true" />
 					{t('bulk.move')}
