@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
+import { cx } from '@/lib/cx';
+import bulkBarStyles from '@/styles/bulkBar.module.css';
 
 type TrashBulkBarProps = {
 	readonly count: number;
@@ -17,15 +19,15 @@ export default function TrashBulkBar({ count, onRestore, onDelete, onClear }: Tr
 	const { t } = useTranslation();
 
 	return (
-		<section className="bulk-bar" aria-label={t('bulk.label')}>
+		<section className={bulkBarStyles.bulkBar} aria-label={t('bulk.label')}>
 			<IconButton label={t('bulk.clear')} icon={X} onClick={onClear} />
-			<p className="bulk-count">{t('bulk.selected', { count })}</p>
-			<div className="bulk-actions">
+			<p className={bulkBarStyles.bulkCount}>{t('bulk.selected', { count })}</p>
+			<div className={bulkBarStyles.bulkActions}>
 				<button type="button" className="button button-quiet" onClick={onRestore}>
 					<RotateCcw size={ICON_SIZE} aria-hidden="true" />
 					{t('trash.restore')}
 				</button>
-				<button type="button" className="button button-quiet bulk-danger" onClick={onDelete}>
+				<button type="button" className={cx('button button-quiet', bulkBarStyles.bulkDanger)} onClick={onDelete}>
 					<Trash2 size={ICON_SIZE} aria-hidden="true" />
 					{t('trash.deleteForever.open')}
 				</button>

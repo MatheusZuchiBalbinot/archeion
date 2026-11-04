@@ -23,7 +23,7 @@ export default function DiffView({ caption, rows }: DiffViewProps): ReactElement
 	const { t } = useTranslation();
 
 	return (
-		<table className="diff">
+		<table className={styles.diff}>
 			<caption className="visually-hidden">{caption}</caption>
 			<thead className="visually-hidden">
 				<tr>
@@ -57,7 +57,7 @@ function DiffRowView({ row }: DiffRowViewProps): ReactElement {
 				<tr>
 					<td className={styles.diffNumber}>{row.oldNumber}</td>
 					<td className={styles.diffNumber}>{row.newNumber}</td>
-					<td className="diff-sign">
+					<td className={styles.diffSign}>
 						<span className="visually-hidden">{t('diff.unchanged')}</span>
 					</td>
 					<td className={styles.diffText}>{row.text}</td>
@@ -70,7 +70,7 @@ function DiffRowView({ row }: DiffRowViewProps): ReactElement {
 					<td className={styles.diffNumber}>
 						<span className="visually-hidden">{t('diff.noLine')}</span>
 					</td>
-					<td className="diff-sign">
+					<td className={styles.diffSign}>
 						<span aria-hidden="true">−</span>
 						<span className="visually-hidden">{t('diff.removed')}</span>
 					</td>
@@ -84,7 +84,7 @@ function DiffRowView({ row }: DiffRowViewProps): ReactElement {
 						<span className="visually-hidden">{t('diff.noLine')}</span>
 					</td>
 					<td className={styles.diffNumber}>{row.newNumber}</td>
-					<td className="diff-sign">
+					<td className={styles.diffSign}>
 						<span aria-hidden="true">+</span>
 						<span className="visually-hidden">{t('diff.added')}</span>
 					</td>

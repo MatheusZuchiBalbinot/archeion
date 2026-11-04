@@ -9,6 +9,7 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { getNodeDetails } from '@/api/viewsApi';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
+import detailsStyles from '@/features/details/details.module.css';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
 
@@ -36,8 +37,8 @@ export default function NodeFacts({ node }: NodeFactsProps): ReactElement {
 	const state = queryStateOf(query);
 
 	return (
-		<section className="details-sharing" aria-labelledby={headingId}>
-			<h3 id={headingId} className="details-subtitle">
+		<section className={detailsStyles.detailsSharing} aria-labelledby={headingId}>
+			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
 				{t(node.kind === 'folder' ? 'details.facts.folderTitle' : 'details.facts.fileTitle')}
 			</h3>
 			{state.status !== 'ready' && <InlineStatus state={state} />}
@@ -51,7 +52,7 @@ function FolderFacts({ details, locale }: FolderFactsProps): ReactElement {
 	const { t } = useTranslation();
 
 	return (
-		<dl className={cx('details-list', styles.detailsListPlain)}>
+		<dl className={cx(detailsStyles.detailsList, styles.detailsListPlain)}>
 			<dt>{t('details.facts.here')}</dt>
 			<dd>{t('details.facts.items', { count: details.childCount })}</dd>
 			<dt>{t('details.facts.inside')}</dt>
@@ -76,7 +77,7 @@ function FileFacts({ details, locale }: FileFactsProps): ReactElement {
 
 	return (
 		<>
-			<dl className={cx('details-list', styles.detailsListPlain)}>
+			<dl className={cx(detailsStyles.detailsList, styles.detailsListPlain)}>
 				<dt>{t('details.facts.format')}</dt>
 				<dd className={styles.detailsMono}>{details.contentType}</dd>
 				<dt>{t('details.facts.content')}</dt>

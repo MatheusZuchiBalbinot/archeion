@@ -1,5 +1,7 @@
 import { useId, type ReactElement, type ReactNode } from 'react';
 
+import storageSectionStyles from '@/styles/storageSection.module.css';
+
 import styles from './StorageSection.module.css';
 
 type StorageSectionProps = {
@@ -14,10 +16,10 @@ export default function StorageSection({ title, description, children }: Storage
 
 	return (
 		<section className={styles.storageSection} aria-labelledby={titleId}>
-			<h2 id={titleId} className="storage-section-title">
+			<h2 id={titleId} className={storageSectionStyles.storageSectionTitle}>
 				{title}
 			</h2>
-			<p className="storage-section-desc">{description}</p>
+			<p className={storageSectionStyles.storageSectionDesc}>{description}</p>
 			{children}
 		</section>
 	);

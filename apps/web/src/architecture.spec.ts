@@ -202,8 +202,9 @@ describe('the web modules', () => {
 			const isComponentFolder = parts.length > 3 && UNIT_FILES.includes(`${parts.slice(0, -1).join('/')}/${owner}.tsx`);
 			const isComponent = file.endsWith('.tsx') && !file.endsWith('.spec.tsx');
 
+			// A component's own sheet, or the module its folder's components share.
 			if (file.endsWith('.css')) {
-				return withoutExtension(file) !== owner;
+				return withoutExtension(file) !== owner && file !== `${folder}.module.css`;
 			}
 
 			return isComponentFolder && isComponent && withoutExtension(file) !== owner;

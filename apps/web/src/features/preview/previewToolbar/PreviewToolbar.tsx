@@ -3,6 +3,8 @@ import type { MouseEvent, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
+import dialogsStyles from '@/styles/dialogs.module.css';
+import previewStyles from '@/styles/preview.module.css';
 
 import styles from './PreviewToolbar.module.css';
 
@@ -52,7 +54,7 @@ export default function PreviewToolbar({
 	const hasSeveral = total > 1;
 
 	return (
-		<div className="preview-toolbar">
+		<div className={previewStyles.previewToolbar}>
 			{hasSeveral && <PositionControls index={index} total={total} onGoTo={onGoTo} />}
 			{isImage && hasSeveral && (
 				<IconButton
@@ -76,7 +78,7 @@ function PositionControls({ index, total, onGoTo }: PositionControlsProps): Reac
 	return (
 		<>
 			<IconButton label={t('viewer.previous')} icon={ChevronLeft} isDisabled={index === 0} onClick={() => onGoTo(index - 1)} />
-			<p className="viewer-position">{t('viewer.position', { current: index + 1, total })}</p>
+			<p className={dialogsStyles.viewerPosition}>{t('viewer.position', { current: index + 1, total })}</p>
 			<IconButton label={t('viewer.next')} icon={ChevronRight} isDisabled={index === total - 1} onClick={() => onGoTo(index + 1)} />
 			<span className={styles.previewToolbarDivider} aria-hidden="true" />
 		</>

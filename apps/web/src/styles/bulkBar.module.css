@@ -1,0 +1,69 @@
+/* Floats at the foot of the screen, in the middle of the page beside the sidebar, over the content
+   and out of its flow, so selecting never moves the list; above the uploads dock while it is
+   there. `translate` centers it, leaving `transform` to the entrance animation. */
+.bulk-bar {
+	position: fixed;
+	bottom: calc(1.25rem + var(--upload-dock-space, 0px));
+	left: calc((100vw + var(--sidebar-width)) / 2);
+	z-index: var(--z-overlay);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1) var(--space-3);
+	width: max-content;
+	max-width: calc(100vw - var(--sidebar-width) - 2.5rem);
+	padding: var(--space-1-5) var(--space-2);
+	border: 1px solid var(--primary-line);
+	border-radius: var(--radius-lg);
+	background: var(--selection-surface);
+	box-shadow: var(--shadow-modal);
+	translate: -50% 0;
+	animation: global(enter-rise) var(--duration-base) var(--ease-out);
+}
+
+/* With the details panel open, in the middle of the list's column instead (the panel and its gap
+   come off the right). */
+:global(.page-body)[data-details] .bulk-bar {
+	left: calc((100vw + var(--sidebar-width) - var(--details-width) - var(--details-gap)) / 2);
+	max-width: calc(100vw - var(--sidebar-width) - var(--details-width) - var(--details-gap) - 2.5rem);
+}
+
+.bulk-count {
+	font-weight: var(--weight-semibold);
+}
+
+.bulk-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1);
+	margin-left: auto;
+}
+
+.bulk-actions :global(.button-quiet) {
+	color: var(--fg);
+}
+
+.bulk-actions .bulk-danger,
+.bulk-actions .bulk-danger:hover:not(:disabled) {
+	color: var(--danger);
+}
+
+@media (max-width: 64rem) {
+	/* The panel slides over the list there: the bar goes back to the middle of the page. */
+	:global(.page-body)[data-details] .bulk-bar {
+		left: calc((100vw + var(--sidebar-width)) / 2);
+		max-width: calc(100vw - var(--sidebar-width) - 2.5rem);
+	}
+}
+
+@media (max-width: 54rem) {
+	.bulk-bar,
+	:global(.page-body)[data-details] .bulk-bar {
+		bottom: calc(1rem + var(--upload-dock-space, 0px));
+		left: 50%;
+		max-width: calc(100vw - 2rem);
+	}
+	.bulk-actions {
+		margin-left: 0;
+	}
+}

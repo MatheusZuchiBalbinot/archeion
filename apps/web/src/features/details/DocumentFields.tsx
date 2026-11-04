@@ -9,9 +9,11 @@ import { extractFileFields, getFileFields } from '@/api/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import BusyButton from '@/components/ui/BusyButton';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import { cx } from '@/lib/cx';
 
 import { aiFailureKeyOf, type AiFailureKey } from './domain/aiFailure/aiFailure';
 import { formatAmount, formatCalendarDate } from './domain/documentFields/documentFields';
+import detailsStyles from './details.module.css';
 
 type DocumentFieldsProps = {
 	readonly fileId: string;
@@ -52,18 +54,18 @@ export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactEl
 	}
 
 	return (
-		<section className="details-sharing" aria-labelledby={headingId}>
-			<h3 id={headingId} className="details-subtitle">
+		<section className={detailsStyles.detailsSharing} aria-labelledby={headingId}>
+			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
 				{t('documents.fields.title')}
 			</h3>
 			{fields !== null && <FieldsList fields={fields} />}
-			{fields === null && failure === null && <p className="details-hint">{t('documents.fields.none')}</p>}
+			{fields === null && failure === null && <p className={detailsStyles.detailsHint}>{t('documents.fields.none')}</p>}
 			{failure !== null && (
-				<p role="alert" className="details-hint">
+				<p role="alert" className={detailsStyles.detailsHint}>
 					{t(failureKeyOf(failure))}
 				</p>
 			)}
-			<BusyButton className="button button-secondary details-summary-button" isBusy={isReading} onClick={() => void read()}>
+			<BusyButton className={cx('button button-secondary', detailsStyles.detailsSummaryButton)} isBusy={isReading} onClick={() => void read()}>
 				<ScanText size={ICON_SIZE} aria-hidden="true" />
 				{fields === null ? t('documents.fields.read') : t('documents.fields.readAgain')}
 			</BusyButton>
@@ -76,7 +78,7 @@ function FieldsList({ fields }: FieldsListProps): ReactElement {
 	const locale = i18n.resolvedLanguage ?? i18n.language;
 
 	return (
-		<dl className="details-list">
+		<dl className={detailsStyles.detailsList}>
 			<dt>{t('documents.columns.kind')}</dt>
 			<dd>{t(`documents.kinds.${fields.documentKind}`)}</dd>
 			{fields.amountCents !== null && (

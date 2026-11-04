@@ -8,6 +8,7 @@ import { API_PATHS, SIGN_IN_ERROR_PARAM, signInErrorSchema, TRASH_RETENTION_DAYS
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import { ROUTES } from '@/constants/routes';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { cx } from '@/lib/cx';
 
 import { useCurrentUser } from '../useCurrentUser';
 import styles from './SignInPage.module.css';
@@ -51,11 +52,11 @@ export default function SignInPage(): ReactElement {
 				<h1 tabIndex={-1} className={styles.signInTitle}>
 					{t('signIn.heading')}
 				</h1>
-				<p className="sign-in-lead">{t('signIn.intro')}</p>
+				<p className={styles.signInLead}>{t('signIn.intro')}</p>
 			</div>
 			<section className={styles.signInPanel} aria-labelledby={panelTitleId}>
 				<BrandMark className={styles.signInMark} />
-				<h2 id={panelTitleId} className="sign-in-panel-title">
+				<h2 id={panelTitleId} className={styles.signInPanelTitle}>
 					{t('signIn.panelTitle')}
 				</h2>
 				<p className={styles.signInPanelText}>{t('signIn.panelText')}</p>
@@ -65,17 +66,17 @@ export default function SignInPage(): ReactElement {
 					</p>
 				)}
 				{/* A full navigation, not a router link: the API answers with a redirect to the provider. */}
-				<a className="button button-large sign-in-action" href={API_PATHS.signIn}>
+				<a className={cx('button button-large', styles.signInAction)} href={API_PATHS.signIn}>
 					<LogIn size={ACTION_ICON_SIZE} aria-hidden="true" />
 					{t('signIn.action')}
 				</a>
 				<p className={styles.signInNote}>{t('signIn.hint')}</p>
-				<div className="sign-in-invite">
+				<div className={styles.signInInvite}>
 					<h3>{t('signIn.invite.title')}</h3>
 					<p>{t('signIn.invite.text')}</p>
 				</div>
 			</section>
-			<ul className="sign-in-features" aria-label={t('signIn.features.title')}>
+			<ul className={styles.signInFeatures} aria-label={t('signIn.features.title')}>
 				{FEATURES.map((feature) => (
 					<li key={feature.key}>
 						<span className="node-icon" data-category={feature.category} aria-hidden="true">

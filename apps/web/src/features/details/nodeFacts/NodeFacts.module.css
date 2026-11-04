@@ -1,5 +1,6 @@
-/* Inside a section that already has its line on top. */
-.details-list-plain {
+/* Inside a section that already has its line on top. The tag outweighs the shared `.details-list`,
+   whose module may load after this one. */
+dl.details-list-plain {
 	padding-top: 0;
 	border-top: 0;
 }

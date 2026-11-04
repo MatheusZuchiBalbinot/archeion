@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
 import Select, { type SelectOption } from '@/components/ui/select/Select';
+import viewToggleStyles from '@/styles/viewToggle.module.css';
 
 import { PHOTO_GROUPINGS, PHOTO_SIZES, type PhotoGrouping } from './photoView';
 import type { PhotoView } from './usePhotoView';
@@ -53,7 +54,7 @@ export default function PhotosToolbar({ view }: PhotosToolbarProps): ReactElemen
 				leading={leading}
 				variant="toolbar"
 			/>
-			<div className="view-toggle" role="group" aria-label={t('photos.layout.label')}>
+			<div className={viewToggleStyles.viewToggle} role="group" aria-label={t('photos.layout.label')}>
 				<IconButton label={t('photos.layout.square')} icon={Square} isPressed={view.layout === 'square'} onClick={() => view.setLayout('square')} />
 				<IconButton
 					label={t('photos.layout.original')}
@@ -62,7 +63,7 @@ export default function PhotosToolbar({ view }: PhotosToolbarProps): ReactElemen
 					onClick={() => view.setLayout('original')}
 				/>
 			</div>
-			<div className="view-toggle" role="group" aria-label={t('photos.size.label')}>
+			<div className={viewToggleStyles.viewToggle} role="group" aria-label={t('photos.size.label')}>
 				<IconButton label={t('photos.size.smaller')} icon={ZoomOut} isDisabled={smaller === undefined} onClick={showSmaller} />
 				<IconButton label={t('photos.size.larger')} icon={ZoomIn} isDisabled={larger === undefined} onClick={showLarger} />
 			</div>

@@ -1,10 +1,10 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import appStyles from '@/app/app.module.css';
 import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
 
-import { clampSidebarWidth, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, widthAfterKey } from '../sidebarWidth/sidebarWidth';
-import styles from './SidebarResizer.module.css';
+import { clampSidebarWidth, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, widthAfterKey } from './sidebarWidth/sidebarWidth';
 
 type SidebarResizerProps = {
 	readonly width: number;
@@ -74,7 +74,7 @@ export default function SidebarResizer({ width, controls, onResize, onReset }: S
 
 	return (
 		<div
-			className={styles.sidebarResizer}
+			className={appStyles.sidebarResizer}
 			role="separator"
 			aria-orientation="vertical"
 			aria-label={t('layout.resizeSidebar')}

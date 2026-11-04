@@ -1,3 +1,23 @@
+/* Going back in time: the moment and its preview button on one line, then what would change. */
+.rewind-moment {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--space-2);
+	margin-bottom: var(--space-4);
+}
+
+.rewind-moment :global(.field) {
+	flex: 1 1 14rem;
+}
+
+.rewind-plan-group ul {
+	margin: var(--space-1) 0 0;
+	padding-left: var(--space-5);
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
 .rewind-plan {
 	display: grid;
 	gap: var(--space-3);

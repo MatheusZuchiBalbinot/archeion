@@ -9,6 +9,7 @@ import { EXPIRING_SOON_DAYS } from '@archeion/shared';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { getSharedSummary } from '@/api/viewsApi';
 import { activityRoute } from '@/constants/routes';
+import { cx } from '@/lib/cx';
 
 import styles from './SharedSummary.module.css';
 
@@ -46,7 +47,7 @@ export default function SharedSummary(): ReactElement | null {
 					label={t('sharedView.summary.expiringSoon', { count: expiringSoon, days: EXPIRING_SOON_DAYS })}
 				/>
 			</ul>
-			<Link className="button button-secondary shared-opened" to={activityRoute('access')}>
+			<Link className={cx('button button-secondary', styles.sharedOpened)} to={activityRoute('access')}>
 				<SquareArrowOutUpRight size={LINK_ICON_SIZE} aria-hidden="true" />
 				{t('sharedView.summary.whoOpened')}
 			</Link>

@@ -7,6 +7,8 @@ import { summaryLanguageSchema, type SummaryLanguage } from '@archeion/shared';
 import { summarizeNode } from '@/api/assistantApi';
 import BusyButton from '@/components/ui/BusyButton';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import detailsStyles from '@/features/details/details.module.css';
+import { cx } from '@/lib/cx';
 
 import { aiFailureKeyOf, type AiFailureKey } from '../domain/aiFailure/aiFailure';
 
@@ -41,17 +43,21 @@ export default function NodeSummary({ nodeId }: NodeSummaryProps): ReactElement 
 	}
 
 	return (
-		<section className="details-sharing" aria-labelledby={headingId}>
-			<h3 id={headingId} className="details-subtitle">
+		<section className={detailsStyles.detailsSharing} aria-labelledby={headingId}>
+			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
 				{t('details.summary.title')}
 			</h3>
-			{state.status === 'ready' && <p className="details-summary">{state.text}</p>}
+			{state.status === 'ready' && <p className={detailsStyles.detailsSummary}>{state.text}</p>}
 			{state.status === 'failed' && (
-				<p role="alert" className="details-hint">
+				<p role="alert" className={detailsStyles.detailsHint}>
 					{t(failureKeyOf(state.error))}
 				</p>
 			)}
-			<BusyButton className="button button-secondary details-summary-button" isBusy={state.status === 'loading'} onClick={() => void summarize()}>
+			<BusyButton
+				className={cx('button button-secondary', detailsStyles.detailsSummaryButton)}
+				isBusy={state.status === 'loading'}
+				onClick={() => void summarize()}
+			>
 				<Sparkles size={ICON_SIZE} aria-hidden="true" />
 				{state.status === 'ready' ? t('details.summary.again') : t('details.summary.start')}
 			</BusyButton>

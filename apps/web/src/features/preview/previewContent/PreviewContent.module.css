@@ -1,3 +1,16 @@
+/* A PDF in pdf.js's viewer: a slim bar on top, the pages scrolling under it. pdf.js requires its
+   container absolutely placed, so the stage is the positioned box it fills. The tag outweighs the
+   shared `.preview-stage`, whose module may load after this one. */
+div.preview-stage-pdf {
+	place-items: stretch;
+}
+
+/* A Word file, drawn inside its own shadow root (useDocxRender). */
+.docx-host {
+	display: block;
+	min-height: 100%;
+}
+
 /* No preview, too large, or could not open: the file's card and the way to download it. */
 .preview-empty {
 	display: grid;

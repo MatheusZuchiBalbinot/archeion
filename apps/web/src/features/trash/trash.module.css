@@ -1,0 +1,6 @@
+.node-label {
+	color: var(--fg);
+	font-weight: var(--weight-medium);
+	overflow-wrap: break-word;
+	text-decoration: none;
+}

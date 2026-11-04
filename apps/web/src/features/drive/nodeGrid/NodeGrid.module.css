@@ -9,46 +9,10 @@
 	gap: var(--space-3);
 }
 
-:global(.tile-text) :global(.node-link),
-:global(.tile-text) :global(.node-button) {
-	font-weight: var(--weight-semibold);
-}
-
-:global(.tile-text) {
-	display: grid;
-	flex: 1;
-	min-width: 0;
-}
-
-:global(.tile-text) :global(.node-link) {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-:global(.tile-text) :global(.item-name) {
-	flex-wrap: nowrap;
-}
-
 .tile-meta {
 	overflow: hidden;
 	color: var(--faint);
 	font-size: var(--text-xs);
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-
-:global(.tile-select) {
-	position: absolute;
-	top: 0.625rem;
-	left: 0.625rem;
-	z-index: var(--z-raised);
-	opacity: 0;
-	transition: opacity var(--duration-fast) var(--ease-out);
-}
-
-@media (hover: none) {
-	:global(.tile-select) {
-		opacity: 1;
-	}
 }

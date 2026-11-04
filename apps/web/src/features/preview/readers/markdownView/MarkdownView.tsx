@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import Markdown, { type Components, type ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
+import markdownStyles from '@/styles/markdown.module.css';
+
 import { isSafeLink } from '../../domain/safeLink/safeLink';
 import styles from './MarkdownView.module.css';
 
@@ -35,7 +37,7 @@ const COMPONENTS: Components = {
  */
 export default function MarkdownView({ text }: MarkdownViewProps): ReactElement {
 	return (
-		<div className="preview-markdown">
+		<div className={markdownStyles.previewMarkdown}>
 			<Markdown remarkPlugins={REMARK_PLUGINS} skipHtml urlTransform={safeUrl} components={COMPONENTS}>
 				{text}
 			</Markdown>
@@ -69,7 +71,7 @@ function MarkdownImage({ alt }: ElementProps<'img'>): ReactElement {
 // A wide table scrolls on its own instead of widening the page.
 function MarkdownTable({ children }: ElementProps<'table'>): ReactElement {
 	return (
-		<div className="preview-markdown-table">
+		<div className={styles.previewMarkdownTable}>
 			<table>{children}</table>
 		</div>
 	);

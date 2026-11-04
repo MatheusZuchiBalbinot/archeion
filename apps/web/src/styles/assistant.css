@@ -1,17 +1,4 @@
-/* Assistant: a conversation down the page (the person's messages on the right, the assistant's on
-   the left with its mark), proposal cards under the answer that made them, and the box to write in
-   kept in view at the foot. */
-.assistant {
-	display: grid;
-	gap: var(--space-4);
-}
-
-.assistant-composer-hint,
-.assistant-note {
-	color: var(--faint);
-	font-size: var(--text-xs);
-}
-
+/* The assistant's messages and proposal cards come in the same way. */
 @keyframes assistant-in {
 	from {
 		opacity: 0;

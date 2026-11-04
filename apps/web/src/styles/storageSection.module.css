@@ -1,0 +1,10 @@
+.storage-section-title {
+	font-size: var(--text-md);
+	font-weight: var(--weight-semibold);
+}
+
+.storage-section-desc {
+	margin-bottom: var(--space-2);
+	color: var(--muted);
+	font-size: var(--text-sm);
+}

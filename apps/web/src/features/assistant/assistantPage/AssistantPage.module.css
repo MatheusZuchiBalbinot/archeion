@@ -1,3 +1,15 @@
+/* Assistant: a conversation down the page (the person's messages on the right, the assistant's on
+   the left with its mark), proposal cards under the answer that made them, and the box to write in
+   kept in view at the foot. */
+.assistant {
+	display: grid;
+	gap: var(--space-4);
+}
+.assistant-note {
+	color: var(--faint);
+	font-size: var(--text-xs);
+}
+
 /* Nothing said yet: what it can do, and a few things to ask. */
 .assistant-welcome {
 	display: grid;

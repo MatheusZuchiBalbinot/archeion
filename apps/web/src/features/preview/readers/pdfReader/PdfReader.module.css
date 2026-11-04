@@ -1,3 +1,33 @@
+.pdf-reader {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	min-height: 0;
+}
+
+.pdf-search :global(.filter-field) {
+	flex-basis: 14rem;
+	min-width: 10rem;
+}
+
+.pdf-stage {
+	position: relative;
+	min-height: 0;
+	background: var(--bg);
+}
+
+.pdf-container {
+	position: absolute;
+	inset: 0;
+	overflow: auto;
+}
+
+/* pdf.js draws each page with a border image for its shadow; a plain shadow suits the stage. */
+.pdf-container :global(.pdfViewer) :global(.page) {
+	margin: var(--space-4) auto;
+	border: 0;
+	box-shadow: var(--shadow-page);
+}
+
 .pdf-toolbar {
 	display: flex;
 	flex-wrap: wrap;
@@ -23,17 +53,17 @@
 }
 
 .pdf-zoom,
-:global(.pdf-search) {
+.pdf-search {
 	display: flex;
 	align-items: center;
 	gap: var(--space-1);
 }
 
-:global(.pdf-search) {
+.pdf-search {
 	margin-left: auto;
 }
 
-:global(.pdf-container):focus-visible {
+.pdf-container:focus-visible {
 	outline: var(--focus-outline);
 	outline-offset: calc(-1 * var(--focus-width));
 }

@@ -8,6 +8,7 @@ import FacetSelect from '@/components/ui/FacetSelect';
 import FilterBar from '@/components/ui/filterBar/FilterBar';
 import Select, { type SelectOption } from '@/components/ui/select/Select';
 import { cx } from '@/lib/cx';
+import filterFieldStyles from '@/styles/filterField.module.css';
 
 import styles from './DocumentFilterBar.module.css';
 
@@ -72,14 +73,14 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 				onChange={(kind) => onChange({ ...input, kind })}
 			/>
 			<div className={cx('filter-field', styles.filterFieldSmall)}>
-				<label htmlFor={monthId} className="filter-field-label">
+				<label htmlFor={monthId} className={filterFieldStyles.filterFieldLabel}>
 					<CalendarDays size={ICON_SIZE} aria-hidden="true" />
 					<span>{t('documents.filters.month')}</span>
 				</label>
 				<input id={monthId} type="month" value={input.month} onChange={handleMonthChange} />
 			</div>
 			<div className={cx('filter-field', styles.filterFieldSmall)}>
-				<label htmlFor={amountId} className="filter-field-label">
+				<label htmlFor={amountId} className={filterFieldStyles.filterFieldLabel}>
 					<Coins size={ICON_SIZE} aria-hidden="true" />
 					<span>{t('documents.filters.minAmount')}</span>
 				</label>

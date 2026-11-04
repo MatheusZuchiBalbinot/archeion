@@ -66,7 +66,7 @@ export default function AssistantComposer(): ReactElement {
 				onKeyDown={handleKeyDown}
 			/>
 			<div className={styles.assistantComposerFoot}>
-				<p id={hintId} className="assistant-composer-hint">
+				<p id={hintId} className={styles.assistantComposerHint}>
 					{t('assistant.inputHint')}
 				</p>
 				<button

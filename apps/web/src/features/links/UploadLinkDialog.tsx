@@ -13,6 +13,7 @@ import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog'
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { uploadLinkRoute } from '@/constants/routes';
 import { isRootFolder } from '@/features/items/folders';
+import dialogsStyles from '@/styles/dialogs.module.css';
 
 import ActiveLinkList from './activeLinkList/ActiveLinkList';
 import CreatedLink from './createdLink/CreatedLink';
@@ -80,7 +81,7 @@ export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogPr
 	return (
 		<>
 			<Dialog title={t('uploadLinks.dialog.title', { name: folderName })} onClose={onClose}>
-				<p className="dialog-lead">{t('uploadLinks.dialog.lead')}</p>
+				<p className={dialogsStyles.dialogLead}>{t('uploadLinks.dialog.lead')}</p>
 				<LinkForm limitLabel={t('uploadLinks.dialog.limitLabel')} limits={limits} onCreate={create} />
 				{createdUrl !== null && <CreatedLink url={createdUrl} name={folderName} />}
 				<ActiveLinkList

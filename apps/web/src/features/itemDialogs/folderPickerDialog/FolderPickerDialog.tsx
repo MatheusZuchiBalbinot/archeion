@@ -12,9 +12,13 @@ import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { NO_FILTER } from '@/domain/folders/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/folders/childrenOrder';
+import itemDialogsStyles from '@/features/itemDialogs/itemDialogs.module.css';
 import { useFolderChildren } from '@/features/items/data/useFolderChildren';
 import { useFolderPath } from '@/features/items/data/useFolderPath';
 import { isRootFolder } from '@/features/items/folders';
+import { cx } from '@/lib/cx';
+import breadcrumbsStyles from '@/styles/breadcrumbs.module.css';
+import dialogsStyles from '@/styles/dialogs.module.css';
 
 import { describeFieldError } from '../folderErrors';
 import styles from './FolderPickerDialog.module.css';
@@ -131,7 +135,7 @@ export default function FolderPickerDialog({
 
 	return (
 		<Dialog title={title} onClose={onClose}>
-			<div className="field folder-search">
+			<div className={cx('field', styles.folderSearch)}>
 				<label htmlFor={searchId}>{t('folders.moveDialog.searchLabel')}</label>
 				<input id={searchId} type="search" value={searchText} autoComplete="off" onChange={handleSearchChange} />
 			</div>
@@ -139,7 +143,7 @@ export default function FolderPickerDialog({
 				{t('folders.moveDialog.location', { name: destinationName })}
 			</p>
 			{ancestors.length > 0 && (
-				<nav aria-label={t('folders.moveDialog.pathLabel')} className="breadcrumbs move-path">
+				<nav aria-label={t('folders.moveDialog.pathLabel')} className={cx(breadcrumbsStyles.breadcrumbs, styles.movePath)}>
 					<ol>
 						{ancestors.map((ancestor) => (
 							<li key={ancestor.id}>
@@ -155,12 +159,12 @@ export default function FolderPickerDialog({
 			{search.status === 'idle' && children.status !== 'ready' && <InlineStatus state={children} />}
 			{search.status === 'idle' && children.status === 'ready' && (
 				<>
-					<ul className="dialog-list">
+					<ul className={dialogsStyles.dialogList}>
 						{destinations.map((child) => (
 							<li key={child.id}>
 								<button
 									type="button"
-									className="button button-quiet folder-choice"
+									className={cx('button button-quiet', itemDialogsStyles.folderChoice)}
 									aria-label={t('folders.moveDialog.open', { name: child.name })}
 									onClick={() => openFolder(child.id)}
 								>
@@ -218,7 +222,7 @@ function SearchResults({ search, hiddenIds, onOpen }: SearchResultsProps): React
 			</p>
 			{folders.length === 0 && <p className="muted">{t('folders.moveDialog.noMatches')}</p>}
 			{folders.length > 0 && (
-				<ul className="dialog-list">
+				<ul className={dialogsStyles.dialogList}>
 					{folders.map((found) => (
 						<li key={found.node.id}>
 							<FoundFolder found={found} onOpen={onOpen} />
@@ -237,13 +241,13 @@ function FoundFolder({ found, onOpen }: FoundFolderProps): ReactElement {
 	return (
 		<button
 			type="button"
-			className="button button-quiet folder-choice folder-found"
+			className={cx('button button-quiet', itemDialogsStyles.folderChoice, itemDialogsStyles.folderFound)}
 			aria-label={t('folders.moveDialog.openFound', { name: found.node.name, location: where })}
 			onClick={() => onOpen(found.node.id)}
 		>
 			<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
-			<span className="folder-found-name">{found.node.name}</span>
-			<span className="folder-found-where">{where}</span>
+			<span className={itemDialogsStyles.folderFoundName}>{found.node.name}</span>
+			<span className={itemDialogsStyles.folderFoundWhere}>{where}</span>
 		</button>
 	);
 }

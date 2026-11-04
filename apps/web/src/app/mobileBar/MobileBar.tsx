@@ -3,6 +3,7 @@ import type { ReactElement, RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import appStyles from '@/app/app.module.css';
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import IconButton from '@/components/ui/IconButton';
 import { ROUTES } from '@/constants/routes';
@@ -28,7 +29,7 @@ export default function MobileBar({ toggleRef, isOpen, navId, hasNotifications, 
 	const { t } = useTranslation();
 
 	return (
-		<nav className="mobile-bar" aria-label={t('layout.menuBar')}>
+		<nav className={styles.mobileBar} aria-label={t('layout.menuBar')}>
 			<IconButton
 				ref={toggleRef}
 				label={t('layout.openMenu')}
@@ -36,9 +37,9 @@ export default function MobileBar({ toggleRef, isOpen, navId, hasNotifications, 
 				expandedControls={{ isExpanded: isOpen, controls: navId }}
 				onClick={onOpen}
 			/>
-			<Link className={cx('brand', styles.mobileBrand)} to={ROUTES.home}>
+			<Link className={cx(appStyles.brand, styles.mobileBrand)} to={ROUTES.home}>
 				<BrandMark />
-				<span className="brand-name">{t('app.name')}</span>
+				<span className={appStyles.brandName}>{t('app.name')}</span>
 			</Link>
 			{hasNotifications && (
 				<span className={styles.mobileBarEnd}>

@@ -1,0 +1,26 @@
+.folder-choice {
+	width: 100%;
+	color: var(--fg);
+}
+
+.folder-choice svg {
+	color: var(--primary);
+}
+
+.folder-found {
+	gap: var(--space-2);
+}
+
+.folder-found-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.folder-found-where {
+	flex: none;
+	margin-left: auto;
+	color: var(--muted);
+	font-size: var(--text-xs);
+}

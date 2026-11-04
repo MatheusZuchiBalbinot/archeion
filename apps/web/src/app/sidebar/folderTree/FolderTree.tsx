@@ -91,7 +91,7 @@ export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElem
 
 	return (
 		<li className="tree-root">
-			<div className="tree-row">
+			<div className={styles.treeRow}>
 				<Link to={ROUTES.home} aria-current={isAtRoot ? 'page' : undefined} {...rootDropTarget}>
 					<FolderClosed size={ICON_SIZE} aria-hidden="true" />
 					<span className={styles.treeName}>{t('folders.rootName')}</span>
@@ -114,7 +114,7 @@ function Subfolders({ parentId, ancestorIds, listId, depth, tree }: SubfoldersPr
 	const isOpen = tree.isExpanded(parentId);
 
 	return (
-		<ul id={listId} className="folder-tree" hidden={!isOpen}>
+		<ul id={listId} className={styles.folderTree} hidden={!isOpen}>
 			{isOpen && <SubfolderItems parentId={parentId} ancestorIds={ancestorIds} depth={depth} tree={tree} />}
 		</ul>
 	);
@@ -153,7 +153,7 @@ function SubfolderItems({ parentId, ancestorIds, depth, tree }: Omit<SubfoldersP
 			{/* Pages list folders first: while there is another page, it may hold more folders. */}
 			{(isHidingSome || children.hasMore) && (
 				<li style={indentOf(depth)}>
-					<BusyButton className="tree-more" isBusy={children.isLoadingMore} onClick={showMore}>
+					<BusyButton className={styles.treeMore} isBusy={children.isLoadingMore} onClick={showMore}>
 						{t('folderTree.more')}
 					</BusyButton>
 				</li>
@@ -202,7 +202,7 @@ function TreeItem({ folder, ancestorIds, depth, tree }: TreeItemProps): ReactEle
 
 	return (
 		<li style={indentOf(depth)}>
-			<div className="tree-row">
+			<div className={styles.treeRow}>
 				<Link
 					ref={linkRef}
 					to={folderRoute(folder.id)}

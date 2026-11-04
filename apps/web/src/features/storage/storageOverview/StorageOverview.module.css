@@ -1,7 +1,35 @@
+/* The grid's gap spaces the cards: the margin between stacked cards would push the second one down.
+   The height the figures take is held from the start, so the cards arriving move nothing. */
+.storage-overview > :global(.card) {
+	min-height: 12rem;
+	margin-top: 0;
+}
+
+/* The title at the top, the donut and its legend in the middle of the height left (the card is as
+   tall as the figures beside it). */
+.storage-card-pending {
+	background: var(--surface-dim);
+}
+
+.storage-donut {
+	position: relative;
+	flex: none;
+	width: 7.5rem;
+	aspect-ratio: 1;
+}
+
+.storage-donut-center {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-content: center;
+	text-align: center;
+}
+
 /* The storage page's opening, kept short so the lists stay near the top: the donut of kinds beside
    the three figures, then the assistant's audit as a slim band. One column once the page is narrow,
    the details panel open included, so it follows its own width and not the window's. */
-:global(.storage-overview) {
+.storage-overview {
 	display: grid;
 	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
 	gap: var(--space-3);
@@ -147,11 +175,11 @@
 }
 
 @container (max-width: 46rem) {
-	:global(.storage-overview) {
+	.storage-overview {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	/* The figures' card, stacked, is one short row. */
-	:global(.storage-overview) > :global(.card):nth-child(2) {
+	.storage-overview > :global(.card):nth-child(2) {
 		min-height: 5rem;
 	}
 	/* Stacked, the figures sit side by side, each with its words under the number. */

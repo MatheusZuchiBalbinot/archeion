@@ -2,10 +2,13 @@ import { ChevronsUpDown, Keyboard, LogOut, MonitorSmartphone, UserRound } from '
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import appStyles from '@/app/app.module.css';
+import sidebarStyles from '@/app/sidebar/sidebar.module.css';
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Menu, { type MenuItem } from '@/components/ui/overlays/menu/Menu';
 import { useCurrentUser } from '@/features/session/useCurrentUser';
+import menuHeaderStyles from '@/styles/menuHeader.module.css';
 
 import DensitySwitch from '../../preferences/DensitySwitch';
 import LanguageSwitcher from '../../preferences/LanguageSwitcher';
@@ -46,10 +49,10 @@ export default function SessionMenu(): ReactElement | null {
 	return (
 		<>
 			<Menu
-				className="account-menu"
-				panelClassName="account-menu-panel"
+				className={appStyles.accountMenu}
+				panelClassName={styles.accountMenuPanel}
 				label={t('session.accountLabel', { email })}
-				triggerClassName="account-trigger"
+				triggerClassName={styles.accountTrigger}
 				trigger={
 					<>
 						{/* An icon, not the address's first letter: a letter would be visible text missing from the name. */}
@@ -61,13 +64,13 @@ export default function SessionMenu(): ReactElement | null {
 					</>
 				}
 				placement="above-start"
-				header={<p className="menu-header">{t('session.signedInAs', { email })}</p>}
+				header={<p className={menuHeaderStyles.menuHeader}>{t('session.signedInAs', { email })}</p>}
 				footer={
 					<>
 						<LanguageSwitcher />
 						<ThemeSwitcher />
 						<DensitySwitch />
-						<p className="api-status" data-state={apiHealth.status}>
+						<p className={sidebarStyles.apiStatus} data-state={apiHealth.status}>
 							{describeApiHealth(apiHealth, t)}
 						</p>
 					</>

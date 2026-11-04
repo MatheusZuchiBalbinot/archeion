@@ -66,15 +66,15 @@ function PhotoTile({ photo, dateFormat, onOpen, actions }: PhotoTileProps): Reac
 	const shownAt = new Date(photo.takenAt ?? node.createdAt);
 
 	return (
-		<li className="photo-item">
-			<button type="button" className="photo-tile" aria-label={t('viewer.openLabel', { name: node.name })} onClick={() => onOpen(node)}>
+		<li className={styles.photoItem}>
+			<button type="button" className={styles.photoTile} aria-label={t('viewer.openLabel', { name: node.name })} onClick={() => onOpen(node)}>
 				<Thumbnail file={node} iconSize={ICON_SIZE} />
 			</button>
-			<span className="photo-caption" aria-hidden="true">
+			<span className={styles.photoCaption} aria-hidden="true">
 				<span className={styles.photoCaptionName}>{node.name}</span>
 				<span className={styles.photoCaptionDate}>{dateFormat.format(shownAt)}</span>
 			</span>
-			<span className="photo-details">
+			<span className={styles.photoDetails}>
 				<Menu
 					label={t('folders.actionsLabel', { name: node.name })}
 					tooltip={t('folders.actionsLabel', { name: node.name })}

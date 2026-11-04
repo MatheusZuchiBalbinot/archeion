@@ -1,5 +1,24 @@
+.rule-form {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+	align-items: start;
+	gap: var(--space-4);
+	padding: var(--space-5);
+	overflow: visible;
+}
+
+.rule-form :global(.select) {
+	width: 100%;
+}
+
+@media (max-width: 48rem) {
+	.rule-form {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 /* The grid's gap spaces the fields; the stacked-form margin would push the second and third down. */
-:global(.rule-form) > :global(.field) + :global(.field) {
+.rule-form > :global(.field) + :global(.field) {
 	margin-top: 0;
 }
 

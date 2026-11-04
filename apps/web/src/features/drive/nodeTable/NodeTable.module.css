@@ -1,3 +1,8 @@
+/* The quick link and star make room too: both are in the row's menu and in the panel itself. */
+:global(.page-body)[data-details] .row-quick {
+	display: none;
+}
+
 .shared-until {
 	display: inline-flex;
 	flex-wrap: wrap;
@@ -21,7 +26,7 @@
 	gap: var(--space-0-5);
 }
 
-:global(.row-quick) {
+.row-quick {
 	display: inline-flex;
 	gap: var(--space-0-5);
 	opacity: 0;
@@ -31,53 +36,53 @@
 		transform var(--duration-base) var(--ease-out);
 }
 
-tr:hover :global(.row-quick),
-tr:focus-within :global(.row-quick) {
+tr:hover .row-quick,
+tr:focus-within .row-quick {
 	opacity: 1;
 	transform: none;
 }
 
 /* A favorite keeps its star in view; the badge next to the name would only repeat it. */
-:global(.row-quick)[data-starred] {
+.row-quick[data-starred] {
 	opacity: 1;
 	transform: none;
 }
 
 /* Starring pops the star, so the click is felt where the eye already is. */
-:global(.row-quick) :global(.button-icon)[aria-pressed='true'] svg {
+.row-quick :global(.button-icon)[aria-pressed='true'] svg {
 	animation: star-pop var(--duration-slow) var(--ease-spring);
 }
 
-:global(.row-quick)[data-starred] :global(.button-icon):not([aria-pressed='true']) {
+.row-quick[data-starred] :global(.button-icon):not([aria-pressed='true']) {
 	opacity: 0;
 }
 
-tr:hover :global(.row-quick)[data-starred] :global(.button-icon),
-tr:focus-within :global(.row-quick)[data-starred] :global(.button-icon) {
+tr:hover .row-quick[data-starred] :global(.button-icon),
+tr:focus-within .row-quick[data-starred] :global(.button-icon) {
 	opacity: 1;
 }
 
 /* The star of a favorite: filled, in amber. */
-:global(.row-quick) :global(.button-icon)[aria-pressed='true'] {
+.row-quick :global(.button-icon)[aria-pressed='true'] {
 	background: transparent;
 	color: var(--warning);
 }
 
-:global(.row-quick) :global(.button-icon)[aria-pressed='true'] svg {
+.row-quick :global(.button-icon)[aria-pressed='true'] svg {
 	fill: currentColor;
 }
 
 @media (hover: none) {
 	/* Without a pointer that hovers, the quick actions are always there. */
-	:global(.row-quick),
-	:global(.row-quick)[data-starred] :global(.button-icon):not([aria-pressed='true']) {
+	.row-quick,
+	.row-quick[data-starred] :global(.button-icon):not([aria-pressed='true']) {
 		opacity: 1;
 	}
 }
 
 @media (max-width: 40rem) {
 	/* Narrow: no room for quick actions; the star goes back next to the name. */
-	:global(.row-quick) {
+	.row-quick {
 		display: none;
 	}
 }

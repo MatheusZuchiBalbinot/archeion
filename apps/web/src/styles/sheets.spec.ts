@@ -11,6 +11,8 @@ const GLOBAL_SHEET = './global.css';
 const SHEET_IMPORT = /^@import '([^']+)';$/gm;
 const CSS_IMPORT = /^import (?:\w+ from )?'([^']+\.css)';$/gm;
 const MODULE = /\.module\.css$/;
+// A component's own module is named after it, in PascalCase; a shared one, in camelCase.
+const COMPONENT_MODULE = /\/[A-Z][\w]*\.module\.css$/;
 // The entry point imports the shared sheets; pdf.js brings the viewer's own sheet, loaded with it.
 const ALLOWED_PLAIN_IMPORTS: ReadonlyArray<string> = ['@/styles/global.css', 'pdfjs-dist/web/pdf_viewer.css'];
 
@@ -27,11 +29,22 @@ describe('the stylesheets', () => {
 	});
 
 	it('of a component are modules, imported only by a file of its own folder', () => {
-		const modules = Object.keys(SHEETS).filter((path) => MODULE.test(path));
-		const unimported = modules.filter((sheet) => {
+		const ownModules = Object.keys(SHEETS).filter((path) => COMPONENT_MODULE.test(path));
+		const unimported = ownModules.filter((sheet) => {
 			const name = sheet.slice(sheet.lastIndexOf('/') + 1);
 
 			return !Object.entries(SOURCES).some(([path, text]) => folderOf(path) === folderOf(sheet) && text.includes(`'./${name}'`));
+		});
+
+		expect(unimported).toEqual([]);
+	});
+
+	it('shared by several components are modules some file imports', () => {
+		const shared = Object.keys(SHEETS).filter((path) => MODULE.test(path) && !COMPONENT_MODULE.test(path));
+		const unimported = shared.filter((sheet) => {
+			const name = sheet.slice(sheet.lastIndexOf('/') + 1);
+
+			return !Object.values(SOURCES).some((text) => text.includes(`/${name}'`));
 		});
 
 		expect(unimported).toEqual([]);

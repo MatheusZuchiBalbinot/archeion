@@ -6,10 +6,12 @@ import type { DocumentEntry } from '@archeion/shared';
 import { formatAmount, formatCalendarDate } from '@/features/details/domain/documentFields/documentFields';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
-import LocationLink from '@/features/items/locationLink/LocationLink';
+import LocationLink from '@/features/items/LocationLink';
 import type { NodeActions } from '@/features/items/nodeActions';
 import NodeIcon from '@/features/items/NodeIcon';
 import { cx } from '@/lib/cx';
+import nodeNameStyles from '@/styles/nodeName.module.css';
+import nodeTableStyles from '@/styles/nodeTable.module.css';
 
 import styles from './DocumentTable.module.css';
 
@@ -28,7 +30,7 @@ export default function DocumentTable({ entries, actions }: DocumentTableProps):
 
 	return (
 		<div className={cx('card', styles.documentsTableCard)}>
-			<table className={cx('node-table', styles.documentsTable)}>
+			<table className={cx(nodeTableStyles.nodeTable, styles.documentsTable)}>
 				<caption className="visually-hidden">{t('documents.title')}</caption>
 				<thead>
 					<tr>
@@ -62,21 +64,21 @@ function DocumentRow({ entry, actions }: DocumentRowProps): ReactElement {
 	return (
 		<tr>
 			<th scope="row">
-				<div className="node-name">
+				<div className={nodeNameStyles.nodeName}>
 					<NodeIcon kind={node.kind} name={node.name} color={null} />
-					<span className="node-name-text">
+					<span className={nodeNameStyles.nodeNameText}>
 						<ItemName item={fromLocatedNode(entry.item)} actions={actions} />
 					</span>
 				</div>
 			</th>
 			<td>{t(`documents.kinds.${fields.documentKind}`)}</td>
-			<td className="column-numeric">{fields.documentDate === null ? '—' : formatCalendarDate(fields.documentDate, locale)}</td>
-			<td className="column-numeric">{fields.dueDate === null ? '—' : formatCalendarDate(fields.dueDate, locale)}</td>
-			<td className={cx('column-numeric', styles.columnAmount)}>
+			<td className={nodeTableStyles.columnNumeric}>{fields.documentDate === null ? '—' : formatCalendarDate(fields.documentDate, locale)}</td>
+			<td className={nodeTableStyles.columnNumeric}>{fields.dueDate === null ? '—' : formatCalendarDate(fields.dueDate, locale)}</td>
+			<td className={cx(nodeTableStyles.columnNumeric, styles.columnAmount)}>
 				{fields.amountCents === null ? '—' : formatAmount(fields.amountCents, fields.currency, locale)}
 			</td>
 			<td className={styles.documentsCounterparty}>{fields.counterparty ?? '—'}</td>
-			<td className="column-location">
+			<td className={nodeTableStyles.columnLocation}>
 				<LocationLink location={entry.item.location} />
 			</td>
 		</tr>

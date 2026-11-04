@@ -69,7 +69,7 @@ export default function RuleForm({ onCreate }: RuleFormProps): ReactElement {
 	}
 
 	return (
-		<form className="card rule-form" onSubmit={(event) => void handleSubmit(event)}>
+		<form className={cx('card', styles.ruleForm)} onSubmit={(event) => void handleSubmit(event)}>
 			<div className="field">
 				<label htmlFor={nameId}>{t('rules.nameLabel')}</label>
 				<input id={nameId} type="text" maxLength={MAX_RULE_TEXT_LENGTH} value={words} aria-describedby={nameHintId} onChange={handleWordsChange} />

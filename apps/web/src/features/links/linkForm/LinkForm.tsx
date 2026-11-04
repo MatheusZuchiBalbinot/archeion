@@ -6,6 +6,7 @@ import { MIN_SHARE_PASSWORD_LENGTH } from '@archeion/shared';
 
 import Select, { type SelectOption } from '@/components/ui/select/Select';
 import { cx } from '@/lib/cx';
+import dialogsStyles from '@/styles/dialogs.module.css';
 
 import styles from './LinkForm.module.css';
 
@@ -88,7 +89,7 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 	}
 
 	return (
-		<form className="share-form" onSubmit={(event) => void handleSubmit(event)}>
+		<form className={dialogsStyles.shareForm} onSubmit={(event) => void handleSubmit(event)}>
 			<div className={styles.shareFormRow}>
 				<div className="field">
 					<span id={expiryLabelId} className="field-label">

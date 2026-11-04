@@ -39,7 +39,7 @@ export default function UploadDock(): ReactElement | null {
 	const isActive = finishedCount < uploads.length;
 
 	return (
-		<section ref={dockRef} className="upload-dock" aria-label={t('uploads.heading')}>
+		<section ref={dockRef} className={styles.uploadDock} aria-label={t('uploads.heading')}>
 			<div className={styles.uploadDockHeader}>
 				<h2 className={styles.uploadDockTitle}>{summarize(uploads, t)}</h2>
 				<IconButton
@@ -51,7 +51,7 @@ export default function UploadDock(): ReactElement | null {
 				{!isActive && <IconButton label={t('uploads.close')} icon={X} onClick={clearFinished} />}
 			</div>
 			{/* Only the words say how far it got; the bar repeats it for the eye. */}
-			<div className="upload-dock-progress" aria-hidden="true">
+			<div className={styles.uploadDockProgress} aria-hidden="true">
 				<span style={{ width: `${(finishedCount / uploads.length) * PERCENT}%` }} />
 			</div>
 			<ul id={listId} className={styles.uploadList} hidden={!isExpanded}>
@@ -69,7 +69,7 @@ export default function UploadDock(): ReactElement | null {
 							</div>
 							<RowControls upload={upload} onCancel={cancel} onRetry={retry} />
 							{upload.state.status === 'conflict' && (
-								<div className="upload-choices">
+								<div className={styles.uploadChoices}>
 									<button
 										type="button"
 										className="button button-secondary"

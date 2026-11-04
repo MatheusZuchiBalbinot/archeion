@@ -1,0 +1,52 @@
+/* File preview: the file in a stage that keeps its size from one file to the next, so going through
+   them with the arrows never moves the controls. */
+.preview-meta {
+	grid-column: 1;
+	padding: 0 0 var(--space-3) var(--space-4);
+	color: var(--faint);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}
+
+.preview-toolbar {
+	display: flex;
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	align-items: center;
+	gap: var(--space-0-5);
+	padding: 0 var(--space-2-5) 0 var(--space-4);
+}
+
+/* At the top of the dialog there is no room above: the names show below the buttons. */
+.preview-toolbar [data-tooltip]::after {
+	top: calc(100% + 0.375rem);
+	bottom: auto;
+}
+
+.preview-stage {
+	display: grid;
+	grid-column: 1 / -1;
+	place-items: center;
+	min-height: 0;
+	overflow: hidden;
+	border-top: 1px solid var(--border);
+	background: var(--bg);
+}
+
+.preview-stage img {
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+}
+
+/* Documents read from the top and scroll inside the stage. */
+.preview-stage-document {
+	place-items: stretch;
+	overflow: auto;
+}
+
+.preview-note {
+	padding: var(--space-3) var(--space-3-5);
+	color: var(--faint);
+	font-size: var(--text-xs);
+}

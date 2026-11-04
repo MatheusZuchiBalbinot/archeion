@@ -2,27 +2,8 @@
 	align-items: center;
 }
 
-.node-table .item-badge[data-badge='star'] {
-	display: none;
-}
-
 .button-icon[aria-pressed='true'] {
 	border-color: transparent;
 	background: var(--primary-soft);
 	color: var(--primary-on-soft);
-}
-
-.node-table .column-numeric {
-	width: 8.5rem;
-}
-
-.node-table tbody th,
-.node-table tbody td {
-	padding-block: var(--space-1);
-}
-
-@media (max-width: 40rem) {
-	.node-table .item-badge[data-badge='star'] {
-		display: inline-flex;
-	}
 }

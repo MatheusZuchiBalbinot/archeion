@@ -16,6 +16,7 @@ import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog'
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cx } from '@/lib/cx';
+import storageSectionStyles from '@/styles/storageSection.module.css';
 
 import RuleForm from '../ruleForm/RuleForm';
 import RuleRow from '../ruleRow/RuleRow';
@@ -84,10 +85,10 @@ export default function RulesPage(): ReactElement {
 					<RuleForm onCreate={create} />
 				</section>
 				<section className={styles.rulesSection} aria-labelledby={listTitleId}>
-					<h2 id={listTitleId} className="storage-section-title">
+					<h2 id={listTitleId} className={storageSectionStyles.storageSectionTitle}>
 						{t('rules.listTitle')}
 					</h2>
-					<p className="storage-section-desc">{t('rules.listHint')}</p>
+					<p className={storageSectionStyles.storageSectionDesc}>{t('rules.listHint')}</p>
 					{rules.status === 'loading' && <LoadingRows />}
 					{rules.status === 'failed' && (
 						<StateMessage

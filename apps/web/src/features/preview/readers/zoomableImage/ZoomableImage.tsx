@@ -5,6 +5,8 @@ import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 
 import IconButton from '@/components/ui/IconButton';
 
+import styles from './ZoomableImage.module.css';
+
 type ZoomableImageProps = {
 	readonly src: string;
 	readonly alt: string;
@@ -31,7 +33,7 @@ export default function ZoomableImage({ src, alt }: ZoomableImageProps): ReactEl
 	}
 
 	return (
-		<div className="zoomable-image" data-zoomed={isZoomed ? '' : undefined}>
+		<div className={styles.zoomableImage} data-zoomed={isZoomed ? '' : undefined}>
 			<TransformWrapper
 				minScale={FIT_SCALE}
 				maxScale={MAX_SCALE}
@@ -46,7 +48,7 @@ export default function ZoomableImage({ src, alt }: ZoomableImageProps): ReactEl
 						<TransformComponent wrapperClass="zoomable-image-area" contentClass="zoomable-image-content">
 							<img src={src} alt={alt} draggable={false} />
 						</TransformComponent>
-						<div className="zoomable-image-controls">
+						<div className={styles.zoomableImageControls}>
 							<IconButton label={t('preview.zoomOut')} icon={ZoomOut} isDisabled={!isZoomed} onClick={() => void zoomOut(BUTTON_STEP)} />
 							<IconButton label={t('preview.zoomIn')} icon={ZoomIn} onClick={() => void zoomIn(BUTTON_STEP)} />
 							<IconButton label={t('preview.zoomReset')} icon={RotateCcw} isDisabled={!isZoomed} onClick={() => void resetTransform()} />

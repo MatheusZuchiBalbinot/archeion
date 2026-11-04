@@ -1,10 +1,32 @@
-:global(.account-trigger) > svg {
-	margin-left: auto;
-	color: var(--faint);
+.account-trigger {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2-5);
+	width: 100%;
+	min-height: 2.75rem;
+	/* The avatar and the arrow on the sidebar's lines: the inset, less the border. */
+	padding: var(--space-1-5) calc(var(--sidebar-inset) - 1px);
+	border: 1px solid transparent;
+	border-radius: var(--radius-lg);
+	background: transparent;
+	color: var(--fg);
+	font-size: var(--text-xs);
+	text-align: left;
+	cursor: pointer;
 }
 
-:global(.account-menu) {
-	display: flex;
+.account-trigger:hover {
+	background: var(--surface-hover);
+}
+
+/* Wide enough for "Português (Brasil)" beside its name without cutting it. */
+.account-menu-panel {
+	min-width: 17rem;
+}
+
+.account-trigger > svg {
+	margin-left: auto;
+	color: var(--faint);
 }
 
 .avatar {
@@ -23,10 +45,4 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-
-@media (max-width: 54rem) {
-	:global(.account-menu) {
-		min-width: 0;
-	}
 }

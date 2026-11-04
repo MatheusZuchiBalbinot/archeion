@@ -1,7 +1,0 @@
-.tile-preview:has(.thumbnail[data-loaded]) {
-	background: var(--bg);
-}
-
-.tile-preview {
-	overflow: hidden;
-}

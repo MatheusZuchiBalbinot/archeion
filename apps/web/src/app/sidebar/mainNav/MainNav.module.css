@@ -1,9 +1,38 @@
-:global(.main-nav) {
+.main-nav a:hover {
+	color: var(--fg);
+}
+
+/* A link of the folder tree sits in its row, which the tree lights whole, arrow included, so the
+   arrow does not hang outside the highlight: only the other links light themselves. */
+.main-nav li > a:hover {
+	background: var(--hover-wash);
+}
+
+/* The current view, lit as the mock lights it. */
+.main-nav a[aria-current] {
+	color: var(--nav-current-fg);
+	font-weight: var(--weight-medium);
+}
+
+.main-nav li > a[aria-current] {
+	background: linear-gradient(90deg, var(--nav-current-from), var(--nav-current-to));
+	box-shadow: inset 0 0 0 1px var(--nav-current-ring);
+}
+
+@media (forced-colors: active) {
+	/* High contrast drops the fill that marks the page open now: a line beside it marks it instead. */
+	.main-nav a[aria-current] {
+		outline: 2px solid Highlight;
+		outline-offset: -2px;
+	}
+}
+
+.main-nav {
 	margin-top: var(--space-5);
 	padding: 0 var(--sidebar-gutter) var(--space-3);
 }
 
-:global(.main-nav) ul {
+.main-nav ul {
 	display: grid;
 	gap: var(--space-0-5);
 	margin: 0;
@@ -13,16 +42,16 @@
 
 /* A grid item is as wide as its content unless told otherwise: without this, a long folder name in
    the tree (which does not wrap) widens its row past the sidebar instead of ending in "…". */
-:global(.main-nav) li {
+.main-nav li {
 	min-width: 0;
 }
 
 /* Folded with nothing to show: no empty gap under the label. */
-:global(.main-nav) ul:empty {
+.main-nav ul:empty {
 	display: none;
 }
 
-:global(.main-nav) a {
+.main-nav a {
 	display: flex;
 	flex: 1;
 	align-items: center;
@@ -39,17 +68,17 @@
 		color var(--duration-base) var(--ease-out);
 }
 
-:global(.main-nav) a > svg {
+.main-nav a > svg {
 	flex: none;
 }
 
-:global(.main-nav) a[aria-current] svg {
+.main-nav a[aria-current] svg {
 	color: var(--primary);
 }
 
 /* The compact list (`data-density` on <html>) tightens the sidebar's links too: one preference for
    how much air the drive has. Still well above the 24px a target needs. */
-[data-density='compact'] :global(.main-nav) a {
+[data-density='compact'] .main-nav a {
 	min-height: 1.875rem;
 }
 

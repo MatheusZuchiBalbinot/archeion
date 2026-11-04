@@ -37,7 +37,7 @@ type MenuProps = {
 	// The trigger's accessible name; it contains whatever the trigger shows.
 	readonly label: string;
 	readonly trigger: ReactNode;
-	readonly triggerClassName: string;
+	readonly triggerClassName?: string;
 	// Only for a trigger that shows an icon alone.
 	readonly tooltip?: string;
 	readonly placement: MenuPlacement;

@@ -7,6 +7,7 @@ import type { FolderDto } from '@archeion/shared';
 import { folderRoute, ROUTES } from '@/constants/routes';
 import { isRootFolder } from '@/features/items/folders';
 import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
+import breadcrumbsStyles from '@/styles/breadcrumbs.module.css';
 
 type CrumbLinkProps = {
 	readonly folder: FolderDto;
@@ -38,7 +39,7 @@ export default function FolderBreadcrumbs({ path }: FolderBreadcrumbsProps): Rea
 	}
 
 	return (
-		<nav aria-label={t('folders.breadcrumbLabel')} className="breadcrumbs">
+		<nav aria-label={t('folders.breadcrumbLabel')} className={breadcrumbsStyles.breadcrumbs}>
 			<ol>
 				{path.map((folder, index) => (
 					<li key={folder.id}>

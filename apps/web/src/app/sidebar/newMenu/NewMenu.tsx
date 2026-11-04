@@ -18,6 +18,7 @@ import type { RelativeFile } from '@/features/uploads/domain/folderUploadPlan/fo
 import { useUploads } from '@/features/uploads/uploadsContext';
 import { useUploadEntries } from '@/features/uploads/useUploadEntries';
 import { cx } from '@/lib/cx';
+import menuHeaderStyles from '@/styles/menuHeader.module.css';
 
 import styles from './NewMenu.module.css';
 
@@ -88,7 +89,7 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 				triggerClassName={cx('button button-icon', styles.newTrigger)}
 				trigger={<Plus size={ICON_SIZE} aria-hidden="true" />}
 				placement="below-end"
-				header={<p className="menu-header">{t('newMenu.target', { folder: targetName })}</p>}
+				header={<p className={menuHeaderStyles.menuHeader}>{t('newMenu.target', { folder: targetName })}</p>}
 				items={items}
 			/>
 			<input ref={fileInputRef} type="file" multiple hidden onChange={handleFilesChosen} />

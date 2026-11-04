@@ -8,7 +8,7 @@ import IconButton from '@/components/ui/IconButton';
 import Menu from '@/components/ui/overlays/menu/Menu';
 import type { DriveItem, ExtraColumn } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
-import LocationLink from '@/features/items/locationLink/LocationLink';
+import LocationLink from '@/features/items/LocationLink';
 import { menuItemsOf, type NodeActions } from '@/features/items/nodeActions';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
@@ -20,6 +20,8 @@ import { changeSelection, type Selection } from '@/features/selection/useSelecti
 import type { ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
+import nodeNameStyles from '@/styles/nodeName.module.css';
+import nodeTableStyles from '@/styles/nodeTable.module.css';
 
 import { isExpiringSoon } from '../domain/shareExpiry/shareExpiry';
 import GroupCount from '../groupCount/GroupCount';
@@ -88,7 +90,7 @@ export default function NodeTable({ caption, groups, actions, extraColumns, sort
 	const columnCount = columnCountOf(extraColumns, selection);
 
 	return (
-		<table className="node-table">
+		<table className={nodeTableStyles.nodeTable}>
 			<caption className="visually-hidden">{caption}</caption>
 			<NodeTableHead extraColumns={extraColumns} sorting={sorting} selection={selection} />
 			{groups.map((group) => {
@@ -97,8 +99,8 @@ export default function NodeTable({ caption, groups, actions, extraColumns, sort
 				return (
 					<tbody key={group.key}>
 						{title !== null && (
-							<tr className="group-row">
-								<th scope="rowgroup" colSpan={columnCount} className="group-heading">
+							<tr className={nodeTableStyles.groupRow}>
+								<th scope="rowgroup" colSpan={columnCount} className={nodeTableStyles.groupHeading}>
 									{title}
 									<GroupCount count={group.items.length} />
 								</th>
@@ -121,24 +123,24 @@ export function NodeTableHead({ extraColumns, sorting, selection }: NodeTableHea
 		<thead>
 			<tr>
 				{selection !== null && (
-					<td className="column-select">
+					<td className={nodeTableStyles.columnSelect}>
 						<SelectAllCheckbox selection={selection} />
 					</td>
 				)}
 				<SortableHeader field="name" label={t('folders.columns.name')} sorting={sorting} />
 				{extraColumns.includes('location') && (
-					<th scope="col" className="column-location">
+					<th scope="col" className={nodeTableStyles.columnLocation}>
 						{t('folders.columns.location')}
 					</th>
 				)}
 				{extraColumns.includes('sharedUntil') && (
-					<th scope="col" className="column-numeric">
+					<th scope="col" className={nodeTableStyles.columnNumeric}>
 						{t('sharedView.until')}
 					</th>
 				)}
-				<SortableHeader field="size" label={t('folders.columns.size')} sorting={sorting} className="column-numeric" />
-				<SortableHeader field="modified" label={t('folders.columns.modified')} sorting={sorting} className="column-numeric" />
-				<th scope="col" className="column-actions">
+				<SortableHeader field="size" label={t('folders.columns.size')} sorting={sorting} className={nodeTableStyles.columnNumeric} />
+				<SortableHeader field="modified" label={t('folders.columns.modified')} sorting={sorting} className={nodeTableStyles.columnNumeric} />
+				<th scope="col" className={nodeTableStyles.columnActions}>
 					<span className="visually-hidden">{t('folders.columns.actions')}</span>
 				</th>
 			</tr>
@@ -176,17 +178,17 @@ export function NodeRow({ item, actions, extraColumns, selection, format, virtua
 		>
 			{selection !== null && <SelectCell node={node} selection={selection} isSelected={isSelected} />}
 			<th scope="row">
-				<div className="node-name">
+				<div className={nodeNameStyles.nodeName}>
 					<NodeIcon kind={node.kind} name={node.name} color={node.kind === 'folder' ? node.color : null} />
-					<span className="node-name-text">
+					<span className={nodeNameStyles.nodeNameText}>
 						<ItemName item={item} actions={actions} />
-						<span className="node-meta">{meta}</span>
+						<span className={nodeNameStyles.nodeMeta}>{meta}</span>
 					</span>
 				</div>
 			</th>
 			<ExtraCells item={item} extraColumns={extraColumns} format={format} />
-			<td className="column-numeric">{size ?? <span aria-hidden="true">—</span>}</td>
-			<td className="column-numeric">
+			<td className={nodeTableStyles.columnNumeric}>{size ?? <span aria-hidden="true">—</span>}</td>
+			<td className={nodeTableStyles.columnNumeric}>
 				<time dateTime={node.updatedAt} title={fullDateFormat.format(updatedAt)}>
 					{modified}
 				</time>
@@ -200,7 +202,7 @@ function SelectCell({ node, selection, isSelected }: SelectCellProps): ReactElem
 	const { t } = useTranslation();
 
 	return (
-		<td className="column-select">
+		<td className={nodeTableStyles.columnSelect}>
 			<input
 				type="checkbox"
 				aria-label={t('bulk.select', { name: node.name })}
@@ -216,10 +218,10 @@ function ExtraCells({ item, extraColumns, format }: ExtraCellsProps): ReactEleme
 	return (
 		<>
 			{extraColumns.includes('location') && (
-				<td className="column-location">{item.location !== null && <LocationLink location={item.location} />}</td>
+				<td className={nodeTableStyles.columnLocation}>{item.location !== null && <LocationLink location={item.location} />}</td>
 			)}
 			{extraColumns.includes('sharedUntil') && (
-				<td className="column-numeric">{item.sharedUntil !== null && <SharedUntil until={item.sharedUntil} format={format} />}</td>
+				<td className={nodeTableStyles.columnNumeric}>{item.sharedUntil !== null && <SharedUntil until={item.sharedUntil} format={format} />}</td>
 			)}
 		</>
 	);
@@ -230,9 +232,9 @@ function ActionsCell({ node, actions }: ActionsCellProps): ReactElement {
 	const actionsLabel = t('folders.actionsLabel', { name: node.name });
 
 	return (
-		<td className="column-actions">
+		<td className={nodeTableStyles.columnActions}>
 			<div className={styles.rowActions}>
-				<span className="row-quick" data-starred={node.isStarred ? '' : undefined}>
+				<span className={styles.rowQuick} data-starred={node.isStarred ? '' : undefined}>
 					{node.kind === 'file' && (
 						<IconButton label={t('shares.shareLabel', { name: node.name })} icon={Link2} onClick={() => actions.onShare(node)} />
 					)}

@@ -5,11 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
-import LocationLink from '@/features/items/locationLink/LocationLink';
+import LocationLink from '@/features/items/LocationLink';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
+import nodeNameStyles from '@/styles/nodeName.module.css';
+import nodeTableStyles from '@/styles/nodeTable.module.css';
+
+import trashStyles from './trash.module.css';
 
 type TrashListProps = {
 	readonly entries: ReadonlyArray<TrashEntry>;
@@ -38,24 +42,24 @@ export default function TrashList({ entries, selected, onToggle, onRestore }: Tr
 	const now = useNow();
 
 	return (
-		<table className="node-table">
+		<table className={nodeTableStyles.nodeTable}>
 			<caption className="visually-hidden">{t('trash.heading')}</caption>
 			<thead>
 				<tr>
 					<th scope="col">{t('folders.columns.name')}</th>
-					<th scope="col" className="column-location">
+					<th scope="col" className={nodeTableStyles.columnLocation}>
 						{t('trash.columns.origin')}
 					</th>
-					<th scope="col" className="column-numeric">
+					<th scope="col" className={nodeTableStyles.columnNumeric}>
 						{t('folders.columns.size')}
 					</th>
-					<th scope="col" className="column-numeric">
+					<th scope="col" className={nodeTableStyles.columnNumeric}>
 						{t('trash.columns.trashedAt')}
 					</th>
-					<th scope="col" className="column-numeric">
+					<th scope="col" className={nodeTableStyles.columnNumeric}>
 						{t('trash.columns.deletesOn')}
 					</th>
-					<th scope="col" className="column-actions">
+					<th scope="col" className={nodeTableStyles.columnActions}>
 						<span className="visually-hidden">{t('folders.columns.actions')}</span>
 					</th>
 				</tr>
@@ -90,13 +94,13 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 	return (
 		<tr>
 			<th scope="row">
-				<label className="node-name">
+				<label className={nodeNameStyles.nodeName}>
 					<input type="checkbox" checked={isSelected} onChange={() => onToggle(entry)} />
 					<NodeIcon kind={node.kind} name={node.name} color={node.kind === 'folder' ? node.color : null} />
-					<span className="node-name-text">
-						<span className="node-label">{node.name}</span>
+					<span className={nodeNameStyles.nodeNameText}>
+						<span className={trashStyles.nodeLabel}>{node.name}</span>
 						{/* On narrow screens the size and date columns give way to this line under the name. */}
-						<span className="node-meta">
+						<span className={nodeNameStyles.nodeMeta}>
 							{t(`trash.kind.${node.kind}`)}
 							{size !== null && ` · ${size}`}
 							{` · ${trashedAt}`}
@@ -104,19 +108,19 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 					</span>
 				</label>
 			</th>
-			<td className="column-location">
+			<td className={nodeTableStyles.columnLocation}>
 				{entry.origin === null ? <span className="muted">{t('trash.originGone')}</span> : <LocationLink location={entry.origin} />}
 			</td>
-			<td className="column-numeric">{size ?? <span aria-hidden="true">—</span>}</td>
-			<td className="column-numeric">
+			<td className={nodeTableStyles.columnNumeric}>{size ?? <span aria-hidden="true">—</span>}</td>
+			<td className={nodeTableStyles.columnNumeric}>
 				<time dateTime={entry.trashedAt} title={fullDateFormat.format(trashedDate)}>
 					{trashedAt}
 				</time>
 			</td>
-			<td className="column-numeric">
+			<td className={nodeTableStyles.columnNumeric}>
 				<time dateTime={deletesOn.toISOString()}>{fullDateFormat.format(deletesOn)}</time>
 			</td>
-			<td className="column-actions">
+			<td className={nodeTableStyles.columnActions}>
 				<button
 					type="button"
 					className="button button-quiet button-collapsible"

@@ -1,3 +1,12 @@
+/* A folder found by name: its name, then the folder it is in, quieter, at the end of the line. */
+.folder-search {
+	margin-bottom: var(--space-4);
+}
+
+.move-path {
+	margin-top: var(--space-2);
+}
+
 .move-location {
 	display: flex;
 	align-items: center;
@@ -5,7 +14,7 @@
 	font-weight: var(--weight-semibold);
 }
 
-:global(.move-path) :global(.button-quiet) {
+.move-path :global(.button-quiet) {
 	min-height: 1.75rem;
 	padding: var(--space-0-5) var(--space-1-5);
 	font-size: var(--text-sm);

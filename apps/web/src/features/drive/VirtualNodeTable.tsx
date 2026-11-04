@@ -6,6 +6,7 @@ import type { DriveItem, ExtraColumn } from '@/features/items/driveItem';
 import type { NodeActions } from '@/features/items/nodeActions';
 import type { Selection } from '@/features/selection/useSelection';
 import type { ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
+import nodeTableStyles from '@/styles/nodeTable.module.css';
 
 import GroupCount from './groupCount/GroupCount';
 import { NodeRow, NodeTableHead } from './nodeTable/NodeTable';
@@ -99,7 +100,7 @@ export default function VirtualNodeTable({
 	}, [lastIndex, rows.length, onNearEnd]);
 
 	return (
-		<table className="node-table" aria-rowcount={rows.length + HEADER_ROWS}>
+		<table className={nodeTableStyles.nodeTable} aria-rowcount={rows.length + HEADER_ROWS}>
 			<caption className="visually-hidden">{caption}</caption>
 			<NodeTableHead extraColumns={extraColumns} sorting={sorting} selection={selection} />
 			<tbody ref={bodyRef}>
@@ -119,9 +120,9 @@ export default function VirtualNodeTable({
 								ref={placement.ref}
 								data-index={placement.index}
 								aria-rowindex={placement.index + HEADER_ROWS + 1}
-								className="group-row"
+								className={nodeTableStyles.groupRow}
 							>
-								<th colSpan={columnCount} className="group-heading">
+								<th colSpan={columnCount} className={nodeTableStyles.groupHeading}>
 									{groupTitleOf(row.group.label, t)}
 									<GroupCount count={row.group.items.length} />
 								</th>
@@ -149,7 +150,7 @@ export default function VirtualNodeTable({
 
 // Holds the height of the rows not drawn, so the page scrolls as if they were there.
 function SpacerRow({ height }: { readonly height: number }): ReactElement {
-	return <tr className="virtual-spacer" aria-hidden="true" style={{ height }} />;
+	return <tr className={nodeTableStyles.virtualSpacer} aria-hidden="true" style={{ height }} />;
 }
 
 // Headings and items in screen order, one row each; an ungrouped list has items only.

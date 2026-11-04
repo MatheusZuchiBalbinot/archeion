@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import appStyles from '@/app/app.module.css';
 import ToastProvider from '@/components/toast/toastProvider/ToastProvider';
 import { useCurrentUser } from '@/features/session/useCurrentUser';
 
@@ -26,7 +27,7 @@ export default function AppLayout(): ReactElement {
 				{/* Until the API answers, neither layout is drawn: the signed-out one would show its bar for a
 				    moment and then jump to the sidebar (the page's largest layout shift on every load). */}
 				{currentUser.status === 'loading' ? (
-					<div className="shell" data-layout="pending" aria-busy="true" />
+					<div className={appStyles.shell} data-layout="pending" aria-busy="true" />
 				) : (
 					<AppShell user={user} mainContentId={MAIN_CONTENT_ID} />
 				)}

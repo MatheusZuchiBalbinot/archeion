@@ -1,97 +1,4 @@
-/* Item tables: the drive and the trash */
-.node-table {
-	width: 100%;
-	border-collapse: collapse;
-	font-size: var(--text-sm);
-}
-
-/* The whole header row, the select-all box's cell included (a td, not a th): the line under it
-   used to start after that cell. */
-.node-table thead > tr > * {
-	padding: var(--space-3) var(--space-4);
-	border-bottom: 1px solid var(--border);
-	background: var(--surface);
-	color: var(--faint);
-	font-size: var(--text-xs);
-	font-weight: var(--weight-semibold);
-	letter-spacing: var(--tracking-wide);
-	text-align: left;
-	text-transform: uppercase;
-	white-space: nowrap;
-}
-
-.node-table tbody th,
-.node-table tbody td {
-	padding: var(--space-3) var(--space-4);
-	border-bottom: 1px solid var(--border-soft);
-	font-weight: var(--weight-regular);
-	text-align: left;
-	vertical-align: middle;
-}
-
-.node-table tbody tr:last-child > * {
-	border-bottom: 0;
-}
-
-.node-table tbody tr:not(.group-row, .virtual-spacer):hover > * {
-	background: var(--surface-hover);
-	transition: background-color var(--duration-base) var(--ease-out);
-}
-
-.node-table .column-numeric {
-	width: 7.5rem;
-	color: var(--faint);
-	font-size: var(--text-xs);
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-}
-
-.node-table .column-actions {
-	width: 1%;
-	text-align: right;
-	white-space: nowrap;
-}
-
-.node-name {
-	display: flex;
-	align-items: center;
-	gap: var(--space-3);
-	min-height: 2.5rem;
-	min-width: 0;
-}
-
-.node-name-text {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	min-width: 0;
-}
-
-/* One line per row: the name column takes what the others leave (the zero maximum lets it shrink
-   below its text), and a long name ends in "…" with its badges kept beside it. The details panel
-   and the preview show it whole. */
-.node-table th[scope='row'] {
-	width: 100%;
-	max-width: 0;
-}
-
-.node-table .item-name {
-	flex-wrap: nowrap;
-	max-width: 100%;
-}
-
-.node-table .item-name .node-link {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.node-table .item-badge {
-	flex: none;
-}
-
-.node-link,
-.node-label {
+.node-link {
 	color: var(--fg);
 	font-weight: var(--weight-medium);
 	overflow-wrap: break-word;
@@ -106,12 +13,6 @@
 	font-weight: var(--weight-medium);
 	text-align: left;
 	cursor: pointer;
-}
-
-.node-meta {
-	display: none;
-	color: var(--faint);
-	font-size: var(--text-xs);
 }
 
 .node-icon {
@@ -154,42 +55,6 @@
 	color: var(--violet);
 }
 
-/* A long list's stand-in for the rows not drawn: height only, no line, no hover. */
-.node-table tbody tr.virtual-spacer {
-	border: 0;
-	background: none;
-}
-
-/* A group's heading row, when the list is grouped: a band across the table with the count. */
-.node-table tbody th.group-heading {
-	padding-block: var(--space-2);
-	border-top: 1px solid var(--border);
-	border-bottom: 1px solid var(--border-soft);
-	background: var(--surface-2);
-	color: var(--muted);
-	font-size: var(--text-xs);
-	font-weight: var(--weight-semibold);
-}
-
-.node-table tbody:first-of-type th.group-heading {
-	border-top: 0;
-}
-
-@media (max-width: 40rem) {
-	/* Narrow screens: size and date move under the name, so the row never scrolls sideways. */
-	.node-table thead .column-numeric,
-	.node-table tbody .column-numeric {
-		display: none;
-	}
-	.node-meta {
-		display: block;
-	}
-	.node-table tbody th,
-	.node-table tbody td {
-		padding-inline: var(--space-3);
-	}
-}
-
 /* Empty, loading and failed states */
 .state {
 	display: grid;
@@ -201,21 +66,6 @@
 
 .state .button {
 	margin-top: var(--space-2);
-}
-
-.node-table tbody th[scope='row'] {
-	min-width: 12rem;
-}
-
-/* Compact density (`data-density` on <html>): the same rows with less air, for long lists. */
-[data-density='compact'] .node-table tbody th,
-[data-density='compact'] .node-table tbody td {
-	padding-top: var(--space-1);
-	padding-bottom: var(--space-1);
-}
-
-[data-density='compact'] .node-name {
-	min-height: 2rem;
 }
 
 .loading-icon,
@@ -238,8 +88,7 @@
 /* Skeletons wait before showing: an answer that comes within 200 ms replaces them before they are
    seen, so a quick page change does not flash grey bars. They hold their place from the start, so
    nothing moves when they do show. */
-.loading-rows,
-.tile-skeleton {
+.loading-rows {
 	animation: skeleton-reveal var(--duration-base) var(--ease-out) var(--delay-skeleton) both;
 }
 
@@ -281,6 +130,12 @@
 	color: var(--folder-color);
 }
 
+@keyframes loading-pulse {
+	50% {
+		opacity: var(--opacity-faint);
+	}
+}
+
 @keyframes skeleton-reveal {
 	from {
 		opacity: 0;
@@ -288,11 +143,5 @@
 
 	to {
 		opacity: 1;
-	}
-}
-
-@keyframes loading-pulse {
-	50% {
-		opacity: var(--opacity-faint);
 	}
 }

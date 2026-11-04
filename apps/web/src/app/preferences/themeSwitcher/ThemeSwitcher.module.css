@@ -1,0 +1,86 @@
+/* Theme: three segments, the picked one under a thumb that slides there; its icon turns in. */
+.theme-switch {
+	position: relative;
+	display: inline-grid;
+	grid-template-columns: repeat(3, 2.125rem);
+	justify-self: start;
+	padding: var(--space-1);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-full);
+	background: var(--input-fill);
+}
+
+.theme-switch-thumb {
+	position: absolute;
+	top: 0.1875rem;
+	bottom: 0.1875rem;
+	left: 0.1875rem;
+	width: 2.125rem;
+	border-radius: var(--radius-full);
+	background: var(--primary-soft);
+	box-shadow: inset 0 0 0 1px var(--primary-edge);
+	transition: transform var(--duration-slow) var(--ease-spring);
+}
+
+.theme-switch-option {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: 1.75rem;
+	border-radius: var(--radius-full);
+	color: var(--faint);
+	cursor: pointer;
+	transition: color var(--duration-base) var(--ease-out);
+}
+
+/* The radio covers its segment: invisible, but it is what the pointer and the keyboard work. */
+.theme-switch-input {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.theme-switch-option:has(:checked) svg {
+	animation: theme-icon-in var(--duration-slower) var(--ease-out);
+}
+
+.theme-switch[data-choice='light'] .theme-switch-thumb {
+	transform: translateX(100%);
+}
+
+.theme-switch[data-choice='dark'] .theme-switch-thumb {
+	transform: translateX(200%);
+}
+
+.theme-switch-option:hover {
+	color: var(--fg);
+}
+
+.theme-switch-option:has(:checked) {
+	color: var(--primary);
+}
+
+.theme-switch-option:has(:focus-visible) {
+	outline: var(--focus-outline);
+	outline-offset: 1px;
+}
+
+/* The tooltip follows the keyboard too: focus is on the hidden radio inside. */
+.theme-switch-option:has(:focus-visible)::after {
+	opacity: 1;
+	visibility: visible;
+}
+
+@keyframes theme-icon-in {
+	from {
+		opacity: var(--opacity-faint);
+		transform: rotate(-60deg) scale(0.6);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}

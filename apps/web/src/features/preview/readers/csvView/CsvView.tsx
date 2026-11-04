@@ -19,13 +19,13 @@ export default function CsvView({ table, caption }: CsvViewProps): ReactElement 
 	const columnCount = t('preview.columns', { count: table.header.length });
 
 	return (
-		<div className="preview-sheet">
+		<div className={styles.previewSheet}>
 			<p className={styles.previewSheetSummary}>
 				{rowCount} · {columnCount}
 				{table.isTruncated && <span>{t('preview.csvTruncated', { count: table.rows.length })}</span>}
 			</p>
-			<div className="preview-sheet-scroll">
-				<table className="preview-table">
+			<div className={styles.previewSheetScroll}>
+				<table className={styles.previewTable}>
 					<caption className="visually-hidden">{caption}</caption>
 					<thead>
 						<tr>

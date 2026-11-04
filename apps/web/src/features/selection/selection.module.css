@@ -1,0 +1,19 @@
+/* The chip under the pointer while dragging, built off screen for the browser to take its picture. */
+.drag-preview {
+	position: fixed;
+	top: -100px;
+	left: -1000px;
+	max-width: 16rem;
+	padding: var(--space-1-5) var(--space-3);
+	overflow: hidden;
+	border: 1px solid var(--primary-line);
+	border-radius: var(--radius-md);
+	background: var(--elevated);
+	box-shadow: var(--shadow-drag);
+	color: var(--fg);
+	font-family: var(--font-sans);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

@@ -1,36 +1,13 @@
-/* Held to the window's left edge (fixed, not sticky: sticky lets go wherever its grid row ends
-   before the page does). Signed in, only its views scroll, between the search and the foot
-   (`.sidebar-nav`). */
-:global(.app-sidebar) {
-	position: fixed;
-	top: 0;
-	bottom: 0;
-	left: 0;
-	/* Above the page, so what pops out of it (its edge's tooltip, a link's) is not drawn under the
-	   page's cards; below the floating bars, the toasts and the menus. */
-	z-index: var(--z-bar);
-	display: flex;
-	flex-direction: column;
-	width: var(--sidebar-width);
-	padding-top: var(--space-5);
-	overflow-y: auto;
-	border-right: 1px solid var(--border);
-	background: var(--chrome);
-	scrollbar-width: thin;
+/* The bell, at the top right of the sidebar (in the bar above the page on a narrow screen), with
+   how many notices are new in a pill on its corner. */
+.sidebar-notifications {
+	position: absolute;
+	top: 1rem;
+	right: var(--sidebar-gutter);
 }
 
-/* The room between the top (search, New) and the foot (the account): the only part of the sidebar
-   that scrolls, so the top and the foot are always in reach. A shadow shows at an edge only while
-   something is hidden past it: the chrome-colored covers scroll with the content and hide the
-   shadows when the list reaches that end. */
-:global(.sidebar-nav) {
-	flex: 1 0 auto;
-}
-
-/* The account takes the whole foot, its address cut short. */
-:global(.sidebar-foot) :global(.account-menu) {
-	flex: 1;
-	min-width: 0;
+.nav-close {
+	display: none;
 }
 
 /* Search and "New" side by side: one line at the top of the sidebar instead of two. */
@@ -42,7 +19,7 @@
 }
 
 @media (max-width: 54rem) {
-	:global(.nav-close) {
+	.nav-close {
 		position: absolute;
 		top: 0.875rem;
 		right: var(--sidebar-gutter);

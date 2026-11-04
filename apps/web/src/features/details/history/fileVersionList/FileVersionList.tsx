@@ -7,6 +7,7 @@ import type { FileDto, FileVersionDto } from '@archeion/shared';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import IconButton from '@/components/ui/IconButton';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
+import detailsStyles from '@/features/details/details.module.css';
 import { previewKindOf } from '@/features/preview/domain/previewKind/previewKind';
 import { formatBytes } from '@/lib/formatBytes';
 
@@ -51,12 +52,12 @@ export default function FileVersionList({ file }: FileVersionListProps): ReactEl
 	}
 
 	return (
-		<section className="details-sharing" aria-labelledby={headingId}>
-			<h3 id={headingId} className="details-subtitle">
+		<section className={detailsStyles.detailsSharing} aria-labelledby={headingId}>
+			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
 				{t('details.versions.title')}
 			</h3>
 			{versions.status !== 'ready' && <InlineStatus state={versions} />}
-			{versions.status === 'ready' && versions.data.items.length === 0 && <p className="details-hint">{t('details.versions.none')}</p>}
+			{versions.status === 'ready' && versions.data.items.length === 0 && <p className={detailsStyles.detailsHint}>{t('details.versions.none')}</p>}
 			{versions.status === 'ready' && versions.data.items.length > 0 && (
 				<ol className={styles.versionList}>
 					{versions.data.items.map((version) => (

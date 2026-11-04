@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { NodeDto } from '@archeion/shared';
 
+import detailsStyles from '@/features/details/details.module.css';
 import NodeIcon from '@/features/items/NodeIcon';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
@@ -36,12 +37,12 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 
 	return (
 		<>
-			<div className={cx('details-preview', styles.detailsPreviewSelection)} aria-hidden="true">
+			<div className={cx(detailsStyles.detailsPreview, styles.detailsPreviewSelection)} aria-hidden="true">
 				<Files size={PREVIEW_ICON_SIZE} />
 			</div>
-			<h3 className="details-name">{t('bulk.selected', { count: nodes.length })}</h3>
-			<p className="details-kind">{kinds.join(' · ')}</p>
-			<dl className="details-list">
+			<h3 className={detailsStyles.detailsName}>{t('bulk.selected', { count: nodes.length })}</h3>
+			<p className={detailsStyles.detailsKind}>{kinds.join(' · ')}</p>
+			<dl className={detailsStyles.detailsList}>
 				<dt>{t('details.selection.size')}</dt>
 				<dd>{formatBytes(summary.fileBytes, locale)}</dd>
 				{summary.categories.length > 0 && (
@@ -63,7 +64,7 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 				<dt>{t('details.starred')}</dt>
 				<dd>{t('details.selection.starredCount', { count: summary.starred, total: nodes.length })}</dd>
 			</dl>
-			{summary.folders > 0 && <p className="details-hint">{t('details.selection.foldersNotCounted')}</p>}
+			{summary.folders > 0 && <p className={detailsStyles.detailsHint}>{t('details.selection.foldersNotCounted')}</p>}
 			<ul id={listId} className={styles.detailsSelectionList}>
 				{listed.map((node) => (
 					<li key={node.id}>

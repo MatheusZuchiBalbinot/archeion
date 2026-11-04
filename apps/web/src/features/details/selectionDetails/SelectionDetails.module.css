@@ -1,5 +1,6 @@
-/* Several selected: a smaller picture than one file's, so the summary comes up first. */
-.details-preview-selection {
+/* Several selected: a smaller picture than one file's, so the summary comes up first. The tag
+   outweighs the shared `.details-preview`, whose module may load after this one. */
+div.details-preview-selection {
 	--category-color: var(--primary);
 
 	aspect-ratio: 3 / 1;

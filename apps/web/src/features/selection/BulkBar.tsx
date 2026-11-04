@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import type { NodeDto } from '@archeion/shared';
 
 import IconButton from '@/components/ui/IconButton';
+import { cx } from '@/lib/cx';
+import bulkBarStyles from '@/styles/bulkBar.module.css';
 
 export type BulkBarProps = {
 	readonly selected: ReadonlyArray<NodeDto>;
@@ -22,10 +24,10 @@ export default function BulkBar({ selected, onStar, onMove, onCollect, onTrash, 
 	const isUnstarring = selected.every((node) => node.isStarred);
 
 	return (
-		<section className="bulk-bar" aria-label={t('bulk.label')}>
+		<section className={bulkBarStyles.bulkBar} aria-label={t('bulk.label')}>
 			<IconButton label={t('bulk.clear')} icon={X} onClick={onClear} />
-			<p className="bulk-count">{t('bulk.selected', { count: selected.length })}</p>
-			<div className="bulk-actions">
+			<p className={bulkBarStyles.bulkCount}>{t('bulk.selected', { count: selected.length })}</p>
+			<div className={bulkBarStyles.bulkActions}>
 				<button type="button" className="button button-quiet" onClick={onStar}>
 					{isUnstarring ? <StarOff size={ICON_SIZE} aria-hidden="true" /> : <Star size={ICON_SIZE} aria-hidden="true" />}
 					{t(isUnstarring ? 'bulk.unstar' : 'bulk.star')}
@@ -38,7 +40,7 @@ export default function BulkBar({ selected, onStar, onMove, onCollect, onTrash, 
 					<LibraryBig size={ICON_SIZE} aria-hidden="true" />
 					{t('bulk.collect')}
 				</button>
-				<button type="button" className="button button-quiet bulk-danger" onClick={onTrash}>
+				<button type="button" className={cx('button button-quiet', bulkBarStyles.bulkDanger)} onClick={onTrash}>
 					<Trash2 size={ICON_SIZE} aria-hidden="true" />
 					{t('bulk.trash')}
 				</button>

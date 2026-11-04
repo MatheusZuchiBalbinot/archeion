@@ -10,6 +10,7 @@ import { isSafeLink } from '@/features/preview/domain/safeLink/safeLink';
 import { useArrowKeys } from '@/features/preview/useArrowKeys';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
+import dialogsStyles from '@/styles/dialogs.module.css';
 
 import styles from './AlbumGallery.module.css';
 
@@ -111,7 +112,7 @@ function PhotoViewer({ photos, index, onIndexChange, onClose }: PhotoViewerProps
 		<Dialog title={photo.name} size="wide" onClose={onClose}>
 			<div className={cx('viewer-controls', styles.albumViewerControls)}>
 				<IconButton label={t('viewer.previous')} icon={ChevronLeft} isDisabled={!hasPrevious} onClick={() => goTo(index - 1)} />
-				<p className="viewer-position">{t('viewer.position', { current: index + 1, total: photos.length })}</p>
+				<p className={dialogsStyles.viewerPosition}>{t('viewer.position', { current: index + 1, total: photos.length })}</p>
 				<IconButton label={t('viewer.next')} icon={ChevronRight} isDisabled={!hasNext} onClick={() => goTo(index + 1)} />
 				<a className="button button-secondary" href={photo.url}>
 					<Download size={ICON_SIZE} aria-hidden="true" />

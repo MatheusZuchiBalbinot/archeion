@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef, useState, type ReactElement, type ReactNo
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
+import { cx } from '@/lib/cx';
 
 import { ToastContext, type ToastAction, type ToastInput } from '../toastContext';
 import styles from './ToastProvider.module.css';
@@ -49,7 +50,7 @@ export default function ToastProvider({ children }: { readonly children: ReactNo
 		<ToastContext value={toastApi}>
 			{children}
 			{/* Both regions are always in the DOM: screen readers only announce what changes inside a live region. */}
-			<div className="toast-region">
+			<div className={styles.toastRegion}>
 				<div role="status">
 					{successes.map((toast) => (
 						<ToastItem key={toast.id} toast={toast} onDismiss={dismissToast} />
@@ -82,16 +83,16 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 
 	return (
 		<div className={styles.toastItem} data-leaving={toast.isLeaving ? '' : undefined}>
-			<div className="toast" data-tone={toast.tone}>
+			<div className={styles.toast} data-tone={toast.tone}>
 				<ToneIcon size={TONE_ICON_SIZE} aria-hidden="true" />
 				<p>{toast.message}</p>
 				{toast.action !== undefined && (
-					<button type="button" className="button button-quiet toast-action" onClick={() => runAction(toast.action)}>
+					<button type="button" className={cx('button button-quiet', styles.toastAction)} onClick={() => runAction(toast.action)}>
 						{toast.action.label}
 					</button>
 				)}
 				<IconButton label={t('toast.dismiss')} icon={X} onClick={() => onDismiss(toast.id)} />
-				{delayMs !== null && <span className="toast-timer" style={{ animationDuration: `${String(delayMs)}ms` }} aria-hidden="true" />}
+				{delayMs !== null && <span className={styles.toastTimer} style={{ animationDuration: `${String(delayMs)}ms` }} aria-hidden="true" />}
 			</div>
 		</div>
 	);

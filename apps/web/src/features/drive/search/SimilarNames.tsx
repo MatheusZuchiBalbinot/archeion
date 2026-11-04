@@ -10,10 +10,14 @@ import { searchSimilarNames } from '@/api/viewsApi';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
-import LocationLink from '@/features/items/locationLink/LocationLink';
+import LocationLink from '@/features/items/LocationLink';
 import type { NodeActions } from '@/features/items/nodeActions';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import { cx } from '@/lib/cx';
+import locationLinkStyles from '@/styles/locationLink.module.css';
+
+import searchStyles from './search.module.css';
 
 type SimilarNamesProps = {
 	readonly text: string;
@@ -43,12 +47,12 @@ export default function SimilarNames({ text }: SimilarNamesProps): ReactElement 
 	}
 
 	return (
-		<section className="content-matches" aria-labelledby={titleId}>
-			<h2 id={titleId} className="content-matches-title">
+		<section className={searchStyles.contentMatches} aria-labelledby={titleId}>
+			<h2 id={titleId} className={searchStyles.contentMatchesTitle}>
 				<SpellCheck size={ICON_SIZE} aria-hidden="true" />
 				{t('search.similarTitle')}
 			</h2>
-			<ul className="card content-match-list">
+			<ul className={cx('card', searchStyles.contentMatchList)}>
 				{items.map((item) => (
 					<SimilarRow key={item.node.id} item={item} actions={actions} />
 				))}
@@ -62,10 +66,10 @@ function SimilarRow({ item, actions }: SimilarRowProps): ReactElement {
 	const { node, location } = item;
 
 	return (
-		<li className="content-match">
+		<li className={searchStyles.contentMatch}>
 			<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE} />
-			<div className="content-match-text">
-				<span className="content-match-name">
+			<div className={searchStyles.contentMatchText}>
+				<span className={locationLinkStyles.contentMatchName}>
 					<ItemName item={fromLocatedNode(item)} actions={actions} />
 					<LocationLink location={location} />
 				</span>

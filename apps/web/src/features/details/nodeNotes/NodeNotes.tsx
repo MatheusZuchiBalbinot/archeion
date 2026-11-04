@@ -14,6 +14,7 @@ import BusyButton from '@/components/ui/BusyButton';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import IconButton from '@/components/ui/IconButton';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
+import detailsStyles from '@/features/details/details.module.css';
 
 import styles from './NodeNotes.module.css';
 
@@ -82,8 +83,8 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 	}
 
 	return (
-		<section className="details-sharing" aria-labelledby={headingId}>
-			<h3 id={headingId} className="details-subtitle">
+		<section className={detailsStyles.detailsSharing} aria-labelledby={headingId}>
+			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
 				{t('details.notes.title')}
 			</h3>
 			{notes.status !== 'ready' && <InlineStatus state={notes} />}
@@ -117,7 +118,7 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 					onConfirm={() => confirmDelete(deleting)}
 					onClose={() => setDeleting(null)}
 				>
-					<p className="details-summary">{deleting.text}</p>
+					<p className={detailsStyles.detailsSummary}>{deleting.text}</p>
 				</ConfirmDialog>
 			)}
 		</section>
@@ -129,7 +130,7 @@ function NoteItem({ note, dateFormat, onDelete }: NoteItemProps): ReactElement {
 
 	return (
 		<li className={styles.detailsNote}>
-			<p className="details-summary">{note.text}</p>
+			<p className={detailsStyles.detailsSummary}>{note.text}</p>
 			<span className={styles.detailsNoteFoot}>
 				<time dateTime={note.createdAt}>{dateFormat.format(new Date(note.createdAt))}</time>
 				<IconButton label={t('details.notes.delete')} icon={Trash2} onClick={() => onDelete(note)} />

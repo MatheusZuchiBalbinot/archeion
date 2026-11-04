@@ -1,10 +1,15 @@
+/* Hidden where the sidebar is always on screen. */
+.mobile-bar {
+	display: none;
+}
+
 .mobile-bar-end {
 	margin-left: auto;
 }
 
 @media (max-width: 54rem) {
 	/* Signed in: a slim bar over the page with the menu button and the brand. */
-	:global(.mobile-bar) {
+	.mobile-bar {
 		position: sticky;
 		top: 0;
 		z-index: var(--z-bar);
@@ -16,7 +21,7 @@
 		border-bottom: 1px solid var(--border);
 		background: var(--chrome);
 	}
-	:global(.mobile-bar) .mobile-brand {
+	.mobile-bar .mobile-brand {
 		margin: 0;
 	}
 }

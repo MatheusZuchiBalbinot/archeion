@@ -15,6 +15,7 @@ import { albumRoute } from '@/constants/routes';
 import ActiveLinkList from '@/features/links/activeLinkList/ActiveLinkList';
 import CreatedLink from '@/features/links/createdLink/CreatedLink';
 import LinkForm, { type LinkFormValues } from '@/features/links/linkForm/LinkForm';
+import dialogsStyles from '@/styles/dialogs.module.css';
 
 type AlbumShareDialogProps = {
 	readonly collection: { readonly id: string; readonly name: string };
@@ -66,7 +67,7 @@ export default function AlbumShareDialog({ collection, onClose }: AlbumShareDial
 	return (
 		<>
 			<Dialog title={t('albums.dialog.title', { name: collection.name })} onClose={onClose}>
-				<p className="dialog-lead">{t('albums.dialog.lead')}</p>
+				<p className={dialogsStyles.dialogLead}>{t('albums.dialog.lead')}</p>
 				<LinkForm limitLabel="" limits={[]} onCreate={create} />
 				{createdUrl !== null && <CreatedLink url={createdUrl} name={collection.name} />}
 				<ActiveLinkList

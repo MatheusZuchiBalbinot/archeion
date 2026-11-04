@@ -1,0 +1,9 @@
+/* Where the actions apply ("In Lisbon trip", "Signed in as …"), quieter than the actions. */
+.menu-header {
+	margin: 0 0 var(--space-1);
+	padding: var(--space-2) var(--space-2-5) var(--space-2);
+	border-bottom: 1px solid var(--border-soft);
+	color: var(--faint);
+	font-size: var(--text-xs);
+	overflow-wrap: anywhere;
+}

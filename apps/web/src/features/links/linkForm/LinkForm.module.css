@@ -1,9 +1,3 @@
-/* Sharing: the choices of a new link, then each active link with how it is used. */
-:global(.share-form) {
-	display: grid;
-	gap: var(--space-4);
-}
-
 .share-form-row {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));

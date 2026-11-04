@@ -12,7 +12,7 @@ import BulkBar from '@/features/selection/BulkBar';
 import DriveItems, { type EmptyState } from '../../driveItems/DriveItems';
 import FolderFilterBar from '../FolderFilterBar';
 import FolderHeader from '../FolderHeader';
-import QuickAccess from '../quickAccess/QuickAccess';
+import QuickAccess from '../QuickAccess';
 import { useFolderPage, type FolderPage } from '../useFolderPage/useFolderPage';
 import styles from './FolderView.module.css';
 import { useFolderUploads } from './useFolderUploads';

@@ -6,16 +6,6 @@
 	list-style: none;
 }
 
-/* Where the actions apply ("In Lisbon trip", "Signed in as …"), quieter than the actions. */
-.menu-header {
-	margin: 0 0 var(--space-1);
-	padding: var(--space-2) var(--space-2-5) var(--space-2);
-	border-bottom: 1px solid var(--border-soft);
-	color: var(--faint);
-	font-size: var(--text-xs);
-	overflow-wrap: anywhere;
-}
-
 /* Each action: a full-width row with its icon. Pointed at, it lights; focused from the keyboard, it
    also gets a ring inside its edge; pressed, it dips into the accent. */
 .menu-item {
@@ -81,108 +71,8 @@
 	color: var(--primary);
 }
 
-.node-table tbody tr:has(.menu > button[aria-expanded='true']) > * {
-	background: var(--surface-hover);
-}
-
-.tile:has(.menu > button[aria-expanded='true']) {
-	border-color: var(--border-control);
-}
-
 .menu-footer {
 	margin-top: var(--space-1);
 	padding: var(--space-3) var(--space-2-5) var(--space-2);
 	border-top: 1px solid var(--border-soft);
-}
-
-.account-trigger {
-	display: flex;
-	align-items: center;
-	gap: var(--space-2-5);
-	width: 100%;
-	min-height: 2.75rem;
-	/* The avatar and the arrow on the sidebar's lines: the inset, less the border. */
-	padding: var(--space-1-5) calc(var(--sidebar-inset) - 1px);
-	border: 1px solid transparent;
-	border-radius: var(--radius-lg);
-	background: transparent;
-	color: var(--fg);
-	font-size: var(--text-xs);
-	text-align: left;
-	cursor: pointer;
-}
-
-.account-trigger:hover {
-	background: var(--surface-hover);
-}
-
-/* Wide enough for "Português (Brasil)" beside its name without cutting it. */
-.account-menu-panel {
-	min-width: 17rem;
-}
-
-.menu-footer .api-status {
-	grid-column: 1 / -1;
-	justify-self: start;
-	margin-top: var(--space-1);
-}
-
-/* Theme: three segments, the picked one under a thumb that slides there; its icon turns in. */
-.theme-switch {
-	position: relative;
-	display: inline-grid;
-	grid-template-columns: repeat(3, 2.125rem);
-	justify-self: start;
-	padding: var(--space-1);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-full);
-	background: var(--input-fill);
-}
-
-.theme-switch-thumb {
-	position: absolute;
-	top: 0.1875rem;
-	bottom: 0.1875rem;
-	left: 0.1875rem;
-	width: 2.125rem;
-	border-radius: var(--radius-full);
-	background: var(--primary-soft);
-	box-shadow: inset 0 0 0 1px var(--primary-edge);
-	transition: transform var(--duration-slow) var(--ease-spring);
-}
-
-.theme-switch-option {
-	position: relative;
-	display: grid;
-	place-items: center;
-	height: 1.75rem;
-	border-radius: var(--radius-full);
-	color: var(--faint);
-	cursor: pointer;
-	transition: color var(--duration-base) var(--ease-out);
-}
-
-/* The radio covers its segment: invisible, but it is what the pointer and the keyboard work. */
-.theme-switch-input {
-	position: absolute;
-	inset: 0;
-	margin: 0;
-	opacity: 0;
-	cursor: pointer;
-}
-
-.theme-switch-option:has(:checked) svg {
-	animation: theme-icon-in var(--duration-slower) var(--ease-out);
-}
-
-@keyframes theme-icon-in {
-	from {
-		opacity: var(--opacity-faint);
-		transform: rotate(-60deg) scale(0.6);
-	}
-
-	to {
-		opacity: 1;
-		transform: none;
-	}
 }

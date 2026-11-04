@@ -7,7 +7,7 @@ import { describeEvent } from '@/features/details/history/describeEvent/describe
 import EventIcon from '@/features/details/history/EventIcon';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
-import LocationLink from '@/features/items/locationLink/LocationLink';
+import LocationLink from '@/features/items/LocationLink';
 import type { NodeActions } from '@/features/items/nodeActions';
 import NodeIcon from '@/features/items/NodeIcon';
 import type { DayGroup } from '@/features/photos/dayGroups/dayGroups';
@@ -59,7 +59,7 @@ function ActivityLine({ entry, actions }: ActivityLineProps): ReactElement {
 			<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE} color={node.kind === 'folder' ? node.color : null} />
 			<div className={styles.activityLineText}>
 				<ItemName item={fromLocatedNode(entry.item)} actions={actions} />
-				<span className="activity-line-what" data-kind={entry.event.kind}>
+				<span className={styles.activityLineWhat} data-kind={entry.event.kind}>
 					<EventIcon kind={entry.event.kind} size={EVENT_ICON_SIZE} />
 					<span className={styles.activityLineWords}>
 						{describeEvent(entry.event, t)} · <LocationLink location={location} />

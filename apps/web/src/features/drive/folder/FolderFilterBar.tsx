@@ -6,6 +6,7 @@ import { MAX_FILTER_LENGTH, type ItemType } from '@archeion/shared';
 
 import FacetSelect from '@/components/ui/FacetSelect';
 import FilterBar from '@/components/ui/filterBar/FilterBar';
+import filterFieldStyles from '@/styles/filterField.module.css';
 
 import type { FolderFilter } from './useFolderFilter';
 
@@ -32,7 +33,7 @@ export default function FolderFilterBar({ folderFilter }: FolderFilterBarProps):
 	return (
 		<FilterBar onClear={isFiltering ? folderFilter.clear : null}>
 			<div className="filter-field">
-				<label htmlFor={inputId} className="filter-field-label">
+				<label htmlFor={inputId} className={filterFieldStyles.filterFieldLabel}>
 					<ListFilter size={ICON_SIZE} aria-hidden="true" />
 					<span>{t('folders.filter.label')}</span>
 				</label>

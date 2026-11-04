@@ -1,3 +1,40 @@
+/* Uploads: a dock in the bottom right corner of every page, above the content */
+.upload-dock {
+	position: fixed;
+	right: 1.25rem;
+	bottom: 1.25rem;
+	z-index: var(--z-dock);
+	display: grid;
+	width: min(24rem, calc(100vw - 2rem));
+	max-height: min(28rem, 60svh);
+	grid-template-rows: auto auto minmax(0, 1fr);
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-lg);
+	background: var(--elevated);
+	box-shadow: var(--shadow-modal);
+}
+
+.upload-dock-progress span {
+	display: block;
+	height: 100%;
+	background: var(--primary);
+	transition: width var(--duration-base) var(--ease-out);
+}
+
+@media (max-width: 54rem) {
+	.upload-dock {
+		right: 1rem;
+		bottom: 1rem;
+	}
+}
+
+.upload-choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1-5);
+	margin-top: var(--space-1-5);
+}
+
 .upload-dock-header {
 	display: flex;
 	align-items: center;
@@ -11,7 +48,7 @@
 	font-weight: var(--weight-semibold);
 }
 
-:global(.upload-dock-progress) {
+.upload-dock-progress {
 	height: 2px;
 	background: var(--border);
 }
@@ -65,7 +102,7 @@
 	font-weight: var(--weight-medium);
 }
 
-:global(.upload-choices) :global(.button) {
+.upload-choices :global(.button) {
 	min-height: 2rem;
 	font-size: var(--text-xs);
 }

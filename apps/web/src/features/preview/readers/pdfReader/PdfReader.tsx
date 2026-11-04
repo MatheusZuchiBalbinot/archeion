@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import filterFieldStyles from '@/styles/filterField.module.css';
 
 import type { PdfViewerModule } from '../usePdfDocument/usePdfDocument';
 import styles from './PdfReader.module.css';
@@ -48,7 +49,7 @@ export default function PdfReader({ document, module }: PdfReaderProps): ReactEl
 	}
 
 	return (
-		<div className="pdf-reader">
+		<div className={styles.pdfReader}>
 			<div className={styles.pdfToolbar}>
 				<p className={styles.pdfPageStatus} aria-live="polite">
 					{t('preview.page', { page: pdf.pageNumber, count: pdf.pageCount })}
@@ -59,9 +60,9 @@ export default function PdfReader({ document, module }: PdfReaderProps): ReactEl
 					<IconButton label={t('preview.zoomIn')} icon={ZoomIn} onClick={pdf.zoomIn} />
 					<IconButton label={t('preview.fitWidth')} icon={Maximize2} onClick={pdf.fitWidth} />
 				</div>
-				<div className="pdf-search" role="search">
+				<div className={styles.pdfSearch} role="search">
 					<div className="filter-field">
-						<label htmlFor={searchId} className="filter-field-label">
+						<label htmlFor={searchId} className={filterFieldStyles.filterFieldLabel}>
 							<Search size={ICON_SIZE} aria-hidden="true" />
 							<span>{t('preview.searchLabel')}</span>
 						</label>
@@ -76,10 +77,10 @@ export default function PdfReader({ document, module }: PdfReaderProps): ReactEl
 					<IconButton label={t('preview.nextMatch')} icon={ChevronDown} isDisabled={!hasMatches} onClick={() => find(query.trim(), 'next')} />
 				</div>
 			</div>
-			<div className="pdf-stage">
+			<div className={styles.pdfStage}>
 				{/* pdf.js needs its container absolutely placed, with the pages' box as its child. */}
 				{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the pages scroll in this box: it takes focus so the keyboard alone can scroll them. */}
-				<div ref={containerRef} className="pdf-container" tabIndex={0} role="region" aria-label={t('preview.pdfPages')}>
+				<div ref={containerRef} className={styles.pdfContainer} tabIndex={0} role="region" aria-label={t('preview.pdfPages')}>
 					<div className="pdfViewer" />
 				</div>
 			</div>

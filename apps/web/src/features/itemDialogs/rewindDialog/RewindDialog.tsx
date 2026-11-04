@@ -14,6 +14,7 @@ import BusyButton from '@/components/ui/BusyButton';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { useNow } from '@/hooks/useNow';
+import dialogsStyles from '@/styles/dialogs.module.css';
 
 import { fromLocalMinute, toLocalMinute } from '../rewindMoment/rewindMoment';
 import styles from './RewindDialog.module.css';
@@ -88,8 +89,8 @@ export default function RewindDialog({ folder, onClose }: RewindDialogProps): Re
 
 	return (
 		<Dialog title={t('rewind.title', { name: folder.name })} onClose={onClose}>
-			<p className="dialog-lead">{t('rewind.lead')}</p>
-			<form className="rewind-moment" onSubmit={handlePlan}>
+			<p className={dialogsStyles.dialogLead}>{t('rewind.lead')}</p>
+			<form className={styles.rewindMoment} onSubmit={handlePlan}>
 				<div className="field">
 					<label htmlFor={momentId}>{t('rewind.momentLabel')}</label>
 					<input id={momentId} type="datetime-local" value={moment} min={earliest} max={toLocalMinute(now)} onChange={handleMomentChange} required />
@@ -147,7 +148,7 @@ function PlanList({ title, names }: PlanListProps): ReactElement {
 	const hidden = names.length - NAMES_SHOWN;
 
 	return (
-		<div className="rewind-plan-group">
+		<div className={styles.rewindPlanGroup}>
 			<p className={styles.rewindPlanTitle}>{title}</p>
 			<ul>
 				{names.slice(0, NAMES_SHOWN).map((name, index) => (

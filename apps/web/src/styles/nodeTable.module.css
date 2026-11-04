@@ -1,0 +1,215 @@
+/* Item tables: the drive and the trash */
+.node-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--text-sm);
+}
+
+/* The whole header row, the select-all box's cell included (a td, not a th): the line under it
+   used to start after that cell. */
+.node-table thead > tr > * {
+	padding: var(--space-3) var(--space-4);
+	border-bottom: 1px solid var(--border);
+	background: var(--surface);
+	color: var(--faint);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+	letter-spacing: var(--tracking-wide);
+	text-align: left;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.node-table tbody th,
+.node-table tbody td {
+	padding: var(--space-3) var(--space-4);
+	border-bottom: 1px solid var(--border-soft);
+	font-weight: var(--weight-regular);
+	text-align: left;
+	vertical-align: middle;
+}
+
+.node-table tbody tr:last-child > * {
+	border-bottom: 0;
+}
+
+.node-table tbody tr:not(.group-row, .virtual-spacer):hover > * {
+	background: var(--surface-hover);
+	transition: background-color var(--duration-base) var(--ease-out);
+}
+
+.node-table .column-numeric {
+	width: 7.5rem;
+	color: var(--faint);
+	font-size: var(--text-xs);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.node-table .column-actions {
+	width: 1%;
+	text-align: right;
+	white-space: nowrap;
+}
+
+/* One line per row: the name column takes what the others leave (the zero maximum lets it shrink
+   below its text), and a long name ends in "…" with its badges kept beside it. The details panel
+   and the preview show it whole. */
+.node-table th[scope='row'] {
+	width: 100%;
+	max-width: 0;
+}
+
+.node-table :global(.item-name) {
+	flex-wrap: nowrap;
+	max-width: 100%;
+}
+
+.node-table :global(.item-name) :global(.node-link) {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.node-table :global(.item-badge) {
+	flex: none;
+}
+
+/* A long list's stand-in for the rows not drawn: height only, no line, no hover. */
+.node-table tbody tr.virtual-spacer {
+	border: 0;
+	background: none;
+}
+
+/* A group's heading row, when the list is grouped: a band across the table with the count. */
+.node-table tbody th.group-heading {
+	padding-block: var(--space-2);
+	border-top: 1px solid var(--border);
+	border-bottom: 1px solid var(--border-soft);
+	background: var(--surface-2);
+	color: var(--muted);
+	font-size: var(--text-xs);
+	font-weight: var(--weight-semibold);
+}
+
+.node-table tbody:first-of-type th.group-heading {
+	border-top: 0;
+}
+
+@media (max-width: 40rem) {
+	/* Narrow screens: size and date move under the name, so the row never scrolls sideways. */
+	.node-table thead .column-numeric,
+	.node-table tbody .column-numeric {
+		display: none;
+	}
+	.node-table tbody th,
+	.node-table tbody td {
+		padding-inline: var(--space-3);
+	}
+}
+
+.node-table tbody th[scope='row'] {
+	min-width: 12rem;
+}
+
+/* Compact density (`data-density` on <html>): the same rows with less air, for long lists. */
+[data-density='compact'] .node-table tbody th,
+[data-density='compact'] .node-table tbody td {
+	padding-top: var(--space-1);
+	padding-bottom: var(--space-1);
+}
+
+.node-table tbody tr:has(:global(.menu) > button[aria-expanded='true']) > * {
+	background: var(--surface-hover);
+}
+
+.node-table .column-location {
+	width: 12rem;
+	white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+	.node-table .column-location {
+		display: none;
+	}
+}
+
+.node-table :global(.item-badge)[data-badge='star'] {
+	display: none;
+}
+
+.node-table .column-numeric {
+	width: 8.5rem;
+}
+
+.node-table tbody th,
+.node-table tbody td {
+	padding-block: var(--space-1);
+}
+
+@media (max-width: 40rem) {
+	.node-table :global(.item-badge)[data-badge='star'] {
+		display: inline-flex;
+	}
+}
+
+/* Selection: a checkbox per row or card, and a bar for what can be done to them at once */
+.node-table .column-select {
+	width: 1%;
+	padding-right: 0;
+	padding-left: var(--space-4);
+}
+
+.node-table tr[data-selected] > * {
+	background: var(--selection-row);
+}
+
+/* Spotlight: the folder the person came back from, the file they closed in the preview or the one an
+   upload just finished glows and fades back, so the eye finds it. It lasts as long as the
+   provider keeps it lit (`LIT_MS` in SpotlightProvider); the end of each fade is the item's own look. */
+.node-table tr[data-spotlight] > * {
+	animation: spotlight-row var(--duration-spotlight) var(--ease-out);
+}
+
+.node-table tr[data-spotlight] {
+	/* The grays of the row stay readable over its tint. */
+	--muted: var(--muted-on-tint);
+	--faint: var(--muted-on-tint);
+}
+
+.node-table tr[data-spotlight] > :first-child {
+	box-shadow: inset 3px 0 0 var(--primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	/* Without the fade, the same light holds still for as long. */
+	.node-table tr[data-spotlight] > * {
+		animation: none;
+		background-color: var(--primary-soft);
+	}
+}
+
+@media (forced-colors: active) {
+	/* High contrast drops the fill that marks a selected row or card: a line marks it instead. */
+	.node-table tr[data-selected] {
+		outline: 2px solid Highlight;
+		outline-offset: -2px;
+	}
+}
+
+/* With the panel open the list is narrower: the panel says where an item is, the column goes. */
+:global(.page-body)[data-details] .column-location {
+	display: none;
+}
+
+.node-table tr[data-drop-over] > * {
+	background: var(--primary-soft);
+}
+
+@keyframes spotlight-row {
+	0%,
+	40% {
+		background-color: var(--primary-soft);
+	}
+}

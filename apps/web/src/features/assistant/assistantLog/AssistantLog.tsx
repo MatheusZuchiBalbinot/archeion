@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import MarkdownView from '@/features/preview/readers/markdownView/MarkdownView';
 import { cx } from '@/lib/cx';
+import markdownStyles from '@/styles/markdown.module.css';
 
 import { useAssistant } from '../assistantContext';
 import type { ChatEntry } from '../assistantConversation/assistantConversation';
@@ -60,9 +61,9 @@ function Question({ content }: QuestionProps): ReactElement {
 	const { t } = useTranslation();
 
 	return (
-		<li className={styles.assistantQuestion}>
+		<li className={markdownStyles.assistantQuestion}>
 			<p className="visually-hidden">{t('assistant.you')}</p>
-			<p className={styles.assistantBubble}>{content}</p>
+			<p className={markdownStyles.assistantBubble}>{content}</p>
 		</li>
 	);
 }
@@ -82,11 +83,11 @@ function Answer({ entry }: AnswerProps): ReactElement {
 			<div className={styles.assistantAnswerBody}>
 				<p className="visually-hidden">{t('assistant.assistantName')}</p>
 				{entry.content !== '' && (
-					<div className={styles.assistantBubble}>
+					<div className={markdownStyles.assistantBubble}>
 						<MarkdownView text={entry.content} />
 					</div>
 				)}
-				{isEmpty && <p className={cx(styles.assistantBubble, styles.assistantMuted)}>{t('assistant.emptyReply')}</p>}
+				{isEmpty && <p className={cx(markdownStyles.assistantBubble, styles.assistantMuted)}>{t('assistant.emptyReply')}</p>}
 				{uniqueToolNames.length > 0 && <p className={styles.assistantConsulted}>{t('assistant.consulted', { tools: consulted })}</p>}
 				{entry.proposals.map((proposal) => (
 					<ProposalCard key={proposal.id} entryId={entry.id} entry={proposal} />

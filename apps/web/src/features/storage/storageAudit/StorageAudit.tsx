@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 
 import { ROUTES } from '@/constants/routes';
 import { useAssistant } from '@/features/assistant/assistantContext';
+import storageSectionStyles from '@/styles/storageSection.module.css';
 
 import styles from './StorageAudit.module.css';
 
@@ -31,7 +32,7 @@ export default function StorageAudit(): ReactElement {
 				<Sparkles size={BADGE_ICON_SIZE} />
 			</span>
 			<div className={styles.storageAuditText}>
-				<h2 id={titleId} className="storage-section-title">
+				<h2 id={titleId} className={storageSectionStyles.storageSectionTitle}>
 					{t('storagePage.audit.title')}
 				</h2>
 				<p>{t('storagePage.audit.description')}</p>

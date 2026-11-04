@@ -9,6 +9,7 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { getUsage } from '@/api/sessionApi';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
+import storageSectionStyles from '@/styles/storageSection.module.css';
 
 import StorageAudit from '../storageAudit/StorageAudit';
 import { sharesByCategory } from '../storageShares/storageShares';
@@ -52,15 +53,15 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 	const { totals } = insights;
 
 	return (
-		<div className="storage-overview">
+		<div className={styles.storageOverview}>
 			<section className={cx('card', styles.storageUsage)} aria-labelledby={titleId}>
-				<h2 id={titleId} className="storage-section-title">
+				<h2 id={titleId} className={storageSectionStyles.storageSectionTitle}>
 					{t('storagePage.overview.title')}
 				</h2>
 				<div className={styles.storageUsageBody}>
-					<div className="storage-donut">
+					<div className={styles.storageDonut}>
 						<UsageDonut shares={shares} totalBytes={filesBytes} />
-						<p className="storage-donut-center">
+						<p className={styles.storageDonutCenter}>
 							<span className={styles.storageDonutValue}>{formatBytes(usage.usedBytes, locale)}</span>
 							<span className={styles.storageDonutCaption}>
 								{t('storagePage.overview.ofQuota', {
@@ -70,7 +71,7 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 							</span>
 						</p>
 					</div>
-					{shares.length === 0 && <p className="storage-section-desc">{t('storagePage.overview.noFiles')}</p>}
+					{shares.length === 0 && <p className={storageSectionStyles.storageSectionDesc}>{t('storagePage.overview.noFiles')}</p>}
 					{shares.length > 0 && (
 						<ul className={styles.storageKinds}>
 							{shares.map((share) => (
@@ -111,9 +112,9 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 
 function PendingOverview(): ReactElement {
 	return (
-		<div className="storage-overview">
-			<div className="card storage-card-pending" aria-hidden="true" />
-			<div className="card storage-card-pending" aria-hidden="true" />
+		<div className={styles.storageOverview}>
+			<div className={cx('card', styles.storageCardPending)} aria-hidden="true" />
+			<div className={cx('card', styles.storageCardPending)} aria-hidden="true" />
 			<StorageAudit />
 		</div>
 	);

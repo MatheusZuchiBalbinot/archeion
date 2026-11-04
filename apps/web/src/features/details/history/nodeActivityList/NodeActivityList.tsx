@@ -6,6 +6,7 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { getNodeActivity } from '@/api/viewsApi';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
+import detailsStyles from '@/features/details/details.module.css';
 import { useNow } from '@/hooks/useNow';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 
@@ -31,12 +32,12 @@ export default function NodeActivityList({ nodeId }: NodeActivityListProps): Rea
 	const state = queryStateOf(query);
 
 	return (
-		<section className="details-sharing" aria-labelledby={headingId}>
-			<h3 id={headingId} className="details-subtitle">
+		<section className={detailsStyles.detailsSharing} aria-labelledby={headingId}>
+			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
 				{t('details.activity')}
 			</h3>
 			{state.status !== 'ready' && <InlineStatus state={state} />}
-			{state.status === 'ready' && state.data.items.length === 0 && <p className="details-hint">{t('details.noActivity')}</p>}
+			{state.status === 'ready' && state.data.items.length === 0 && <p className={detailsStyles.detailsHint}>{t('details.noActivity')}</p>}
 			{state.status === 'ready' && state.data.items.length > 0 && (
 				<ol className={styles.activityList}>
 					{state.data.items.map((event) => (

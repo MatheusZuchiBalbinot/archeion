@@ -44,7 +44,7 @@ export default function MainNav(): ReactElement | null {
 	const toolsShown = entriesShown(tools, toolsFold.isCollapsed, (entry) => entry.to === pathname);
 
 	return (
-		<nav aria-label={t('nav.label')} className="main-nav">
+		<nav aria-label={t('nav.label')} className={styles.mainNav}>
 			<NavSection label={t('nav.sections.library')}>
 				<FolderTree rootFolderId={currentUser.user.rootFolderId} />
 				{library.map((entry) => (

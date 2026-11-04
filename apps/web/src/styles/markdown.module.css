@@ -1,0 +1,151 @@
+.preview-markdown h3,
+.preview-markdown h4,
+.preview-markdown h5,
+.preview-markdown h6 {
+	margin-top: var(--space-7);
+	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-tight);
+	line-height: var(--leading-tight);
+}
+
+.preview-markdown h3 {
+	font-size: var(--text-2xl);
+	letter-spacing: var(--tracking-display);
+}
+
+.preview-markdown ul,
+.preview-markdown ol {
+	padding-left: var(--space-5);
+}
+
+.preview-markdown pre code {
+	padding: 0;
+	background: none;
+}
+
+.preview-markdown a {
+	color: var(--primary);
+	text-underline-offset: 3px;
+}
+
+.assistant-question {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.assistant-question .assistant-bubble {
+	max-width: min(36rem, 85%);
+	border-color: var(--primary-line);
+	border-bottom-right-radius: var(--radius-sm);
+	background: var(--primary-soft);
+	color: var(--primary-on-soft);
+	white-space: pre-wrap;
+}
+
+.assistant-bubble {
+	justify-self: start;
+	max-width: 100%;
+	padding: var(--space-2-5) var(--space-3-5);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	border-top-left-radius: var(--radius-sm);
+	background: var(--surface);
+	font-size: var(--text-md);
+	line-height: var(--leading-relaxed);
+	overflow-wrap: anywhere;
+}
+
+/* The answer's Markdown at the size of a chat, without the preview's page margins. */
+.assistant-bubble .preview-markdown {
+	max-width: none;
+	padding: 0;
+	font-size: var(--text-md);
+	line-height: var(--leading-relaxed);
+}
+
+.assistant-bubble .preview-markdown > * + * {
+	margin-top: var(--space-2);
+}
+
+.assistant-bubble .preview-markdown h3,
+.assistant-bubble .preview-markdown h4 {
+	margin-top: var(--space-3);
+	font-size: var(--text-md);
+}
+
+/* Markdown set as a readable page: a measure of about 72 characters at the size of prose. */
+.preview-markdown {
+	max-width: 46rem;
+	margin: 0 auto;
+	padding: var(--space-7) var(--space-8) var(--space-10);
+	color: var(--fg);
+	font-size: var(--text-lg);
+	line-height: var(--leading-relaxed);
+	overflow-wrap: anywhere;
+}
+
+.preview-markdown > * + * {
+	margin-top: var(--space-3-5);
+}
+
+.preview-markdown h4 {
+	font-size: var(--text-xl);
+}
+
+.preview-markdown h5 {
+	font-size: var(--text-lg);
+}
+
+.preview-markdown h6 {
+	color: var(--muted);
+	font-size: var(--text-md);
+}
+
+.preview-markdown > :first-child {
+	margin-top: 0;
+}
+
+.preview-markdown li + li {
+	margin-top: var(--space-1);
+}
+
+.preview-markdown blockquote {
+	margin: 0;
+	padding: var(--space-1) 0 var(--space-1) var(--space-4);
+	border-left: 3px solid var(--primary);
+	color: var(--muted);
+}
+
+.preview-markdown code {
+	padding: 1px var(--space-1);
+	border-radius: var(--radius-sm);
+	background: var(--surface-2);
+	font-family: var(--font-mono);
+	font-size: var(--text-code);
+}
+
+.preview-markdown pre {
+	padding: var(--space-3-5) var(--space-4);
+	overflow-x: auto;
+	border: 1px solid var(--border-soft);
+	border-radius: var(--radius-md);
+	background: var(--surface);
+}
+
+.preview-markdown hr {
+	border: 0;
+	border-top: 1px solid var(--border);
+}
+
+.preview-markdown del {
+	color: var(--muted);
+}
+
+.preview-markdown li:global(.task-list-item) {
+	list-style: none;
+}
+
+.preview-markdown li:global(.task-list-item) input {
+	margin: 0 var(--space-2) 0 calc(-1 * var(--space-6));
+	vertical-align: middle;
+}

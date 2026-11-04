@@ -13,6 +13,11 @@ import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import itemDialogsStyles from '@/features/itemDialogs/itemDialogs.module.css';
+import { cx } from '@/lib/cx';
+import dialogsStyles from '@/styles/dialogs.module.css';
+
+import styles from './CollectionPickerDialog.module.css';
 
 type CollectionPickerDialogProps = {
 	readonly nodes: ReadonlyArray<NodeDto>;
@@ -99,24 +104,24 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 			{collections.status !== 'ready' && <InlineStatus state={collections} />}
 			{collections.status === 'ready' && collections.data.items.length === 0 && <p className="muted">{t('collections.picker.none')}</p>}
 			{collections.status === 'ready' && collections.data.items.length > 0 && (
-				<ul className="dialog-list">
+				<ul className={dialogsStyles.dialogList}>
 					{collections.data.items.map((collection) => (
 						<li key={collection.id}>
 							<BusyButton
-								className="button button-quiet folder-choice folder-found"
+								className={cx('button button-quiet', itemDialogsStyles.folderChoice, itemDialogsStyles.folderFound)}
 								isBusy={busyId === collection.id}
 								disabled={busyId !== null}
 								onClick={() => void addTo(collection)}
 							>
 								<LibraryBig size={ICON_SIZE} aria-hidden="true" />
-								<span className="folder-found-name">{collection.name}</span>
-								<span className="folder-found-where">{t('collections.itemCount', { count: collection.itemCount })}</span>
+								<span className={itemDialogsStyles.folderFoundName}>{collection.name}</span>
+								<span className={itemDialogsStyles.folderFoundWhere}>{t('collections.itemCount', { count: collection.itemCount })}</span>
 							</BusyButton>
 						</li>
 					))}
 				</ul>
 			)}
-			<form className="collection-new" onSubmit={(event) => void handleCreate(event)}>
+			<form className={styles.collectionNew} onSubmit={(event) => void handleCreate(event)}>
 				<div className="field">
 					<label htmlFor={nameId}>{t('collections.picker.newLabel')}</label>
 					<input id={nameId} type="text" value={name} maxLength={MAX_COLLECTION_NAME_LENGTH} autoComplete="off" onChange={handleNameChange} />

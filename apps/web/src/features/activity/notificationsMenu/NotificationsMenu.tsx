@@ -16,6 +16,7 @@ import { useNow } from '@/hooks/useNow';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cx } from '@/lib/cx';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
+import menuHeaderStyles from '@/styles/menuHeader.module.css';
 
 import styles from './NotificationsMenu.module.css';
 
@@ -118,7 +119,7 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 			tooltip={label}
 			placement={placement}
 			className="notifications"
-			panelClassName="notifications-panel"
+			panelClassName={styles.notificationsPanel}
 			triggerClassName={cx('button button-quiet button-icon', styles.notificationsTrigger)}
 			trigger={
 				<>
@@ -130,7 +131,7 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 					)}
 				</>
 			}
-			header={<p className="menu-header">{headerOf(query.data?.ok, items.length, t)}</p>}
+			header={<p className={menuHeaderStyles.menuHeader}>{headerOf(query.data?.ok, items.length, t)}</p>}
 			items={items}
 			onOpen={() => void markSeen()}
 		/>

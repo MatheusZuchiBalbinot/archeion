@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { QueryState } from '@/api/queryState';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
+import dialogsStyles from '@/styles/dialogs.module.css';
 
 import styles from './ActiveLinkList.module.css';
 
@@ -39,7 +40,7 @@ export default function ActiveLinkList<TLink extends ActiveLink>({
 			{state.status !== 'ready' && <InlineStatus state={state} />}
 			{state.status === 'ready' && state.data.items.length === 0 && <p className="muted">{emptyText}</p>}
 			{state.status === 'ready' && state.data.items.length > 0 && (
-				<ul className="dialog-list">
+				<ul className={dialogsStyles.dialogList}>
 					{state.data.items.map((link) => (
 						<li key={link.id}>
 							<span className={styles.shareLinkText}>

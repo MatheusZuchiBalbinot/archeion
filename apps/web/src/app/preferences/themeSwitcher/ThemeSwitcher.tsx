@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import { applyTheme, readStoredTheme, storeTheme, THEME_CHOICES, type ThemeChoice } from '@/theme/theme';
 
+import styles from './ThemeSwitcher.module.css';
+
 type ThemeOptionProps = {
 	readonly choice: ThemeChoice;
 	readonly groupName: string;
@@ -32,8 +34,8 @@ export default function ThemeSwitcher(): ReactElement {
 	return (
 		<div className="language-switcher">
 			<span id={labelId}>{t('theme.label')}</span>
-			<div role="radiogroup" aria-labelledby={labelId} className="theme-switch" data-choice={choice}>
-				<span className="theme-switch-thumb" aria-hidden="true" />
+			<div role="radiogroup" aria-labelledby={labelId} className={styles.themeSwitch} data-choice={choice}>
+				<span className={styles.themeSwitchThumb} aria-hidden="true" />
 				{THEME_CHOICES.map((option) => (
 					<ThemeOption key={option} choice={option} groupName={groupName} isPicked={option === choice} onPick={pick} />
 				))}
@@ -48,8 +50,8 @@ function ThemeOption({ choice, groupName, isPicked, onPick }: ThemeOptionProps):
 	const label = t(`theme.choices.${choice}`);
 
 	return (
-		<label className="theme-switch-option" data-tooltip={label}>
-			<input type="radio" className="theme-switch-input" name={groupName} value={choice} checked={isPicked} onChange={() => onPick(choice)} />
+		<label className={styles.themeSwitchOption} data-tooltip={label}>
+			<input type="radio" className={styles.themeSwitchInput} name={groupName} value={choice} checked={isPicked} onChange={() => onPick(choice)} />
 			<Icon size={ICON_SIZE} aria-hidden="true" />
 			<span className="visually-hidden">{label}</span>
 		</label>

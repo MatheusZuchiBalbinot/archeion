@@ -1,0 +1,284 @@
+.tile-skeleton {
+	animation: global(skeleton-reveal) var(--duration-base) var(--ease-out) var(--delay-skeleton) both;
+}
+
+.tile:has(:global(.menu) > button[aria-expanded='true']) {
+	border-color: var(--border-control);
+}
+
+.grid-heading {
+	margin-bottom: var(--space-3);
+	color: var(--fg);
+	font-size: var(--text-md);
+	font-weight: var(--weight-semibold);
+}
+
+.quick-access {
+	margin-bottom: var(--space-12);
+}
+
+/* A card off screen is skipped by the browser's layout and paint until it comes near: a folder of
+   thousands stays light in the grid, which keeps every card in the page for the keyboard. */
+.tile-list > .tile {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 13rem;
+}
+
+.tile-list {
+	display: grid;
+	gap: var(--space-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.tile-list {
+	gap: var(--space-3);
+}
+
+.tile-list[data-kind='folder'] {
+	grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+}
+
+.tile-list[data-kind='file'] {
+	grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+
+/* Quick access: one row of four, as the mock lays it out. */
+.quick-access .tile-list {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--space-3-5);
+}
+
+@media (max-width: 75rem) {
+	.quick-access .tile-list {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.tile {
+	position: relative;
+	display: grid;
+	min-width: 0;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	transition:
+		border-color var(--duration-base) var(--ease-out),
+		box-shadow var(--duration-base) var(--ease-out),
+		transform var(--duration-base) var(--ease-out);
+}
+
+.tile:hover,
+.tile:focus-within {
+	border-color: var(--border-control);
+	box-shadow: var(--shadow-lift);
+	transform: translateY(-2px);
+}
+
+/* A file card opens on its kind: the top tinted in the icon's color, the icon in the middle. Mixed
+   in oklab: in oklch the hue would travel toward the surface's own (0, red, for white). */
+.tile-preview {
+	display: grid;
+	place-items: center;
+	height: 8.25rem;
+	border-bottom: 1px solid var(--border-soft);
+	border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+	background: linear-gradient(
+		140deg,
+		color-mix(in oklab, var(--category-color, var(--muted)) var(--tile-tint), var(--surface)),
+		color-mix(in oklab, var(--category-color, var(--muted)) calc(var(--tile-tint) / 2), var(--surface))
+	);
+}
+
+.tile-preview :global(.node-icon) {
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: var(--radius-lg);
+}
+
+.tile-body {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2-5);
+	min-width: 0;
+	padding: var(--space-3) var(--space-2-5) var(--space-3-5) var(--space-3);
+}
+
+/* A folder card: its icon and menu on top, the name and the date below them. */
+.tile[data-kind='folder'] .tile-body {
+	display: grid;
+	grid-template-areas:
+		'icon . menu'
+		'text text text';
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	row-gap: var(--space-3-5);
+	padding: var(--space-3-5) var(--space-2-5) var(--space-4) var(--space-4);
+}
+
+.tile[data-kind='folder'] :global(.node-icon) {
+	grid-area: icon;
+	width: 2.25rem;
+	height: 2.25rem;
+}
+
+.tile[data-kind='folder'] .tile-text {
+	grid-area: text;
+	gap: var(--space-0-5);
+}
+
+.tile[data-kind='folder'] :global(.menu) {
+	grid-area: menu;
+}
+
+@media (max-width: 40rem) {
+	.tile-list[data-kind='file'] {
+		grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+	}
+	.tile-preview {
+		height: 5rem;
+	}
+	.tile-preview :global(.node-icon) {
+		width: 3rem;
+		height: 3rem;
+	}
+}
+
+.tile-skeleton .tile-preview {
+	background: var(--surface-2);
+}
+
+@media (max-width: 40rem) {
+	/* With the kind, to win over the file grid's own columns below. */
+	.quick-access .tile-list[data-kind='file'] {
+		grid-template-columns: none;
+		grid-auto-columns: 72%;
+		grid-auto-flow: column;
+		/* Out over the page's side padding on a narrow screen (shell.css). */
+		margin-inline: calc(-1 * var(--space-4));
+		padding: var(--space-1) var(--space-4) var(--space-2);
+		overflow-x: auto;
+		scroll-padding-inline: var(--space-4);
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+	.quick-access .tile-list > .tile {
+		scroll-snap-align: start;
+	}
+}
+
+/* A quick access card while the files are fetched: the card's shape with grey in place of words. */
+.tile-skeleton {
+	pointer-events: none;
+}
+
+.tile-skeleton .tile-body {
+	display: grid;
+	gap: var(--space-2);
+	/* The height of a real card's name and size lines with their padding (64.5px). */
+	min-height: 4.03125rem;
+	align-content: center;
+}
+
+.tile-skeleton :global(.loading-bar) {
+	flex: none;
+	width: 70%;
+}
+
+.tile-skeleton :global(.loading-bar-short) {
+	width: 40%;
+	margin-left: 0;
+}
+
+.tile:hover .tile-select,
+.tile:focus-within .tile-select,
+.tile[data-selected] .tile-select,
+.tile-list:has(.tile[data-selected]) .tile-select {
+	opacity: 1;
+}
+
+/* On a folder card, beside its menu at the top. */
+.tile[data-kind='folder'] .tile-select {
+	top: 1.4375rem;
+	right: 3rem;
+	left: auto;
+}
+
+.tile[data-selected] {
+	border-color: var(--primary);
+	box-shadow: 0 0 0 1px var(--primary);
+}
+
+.tile[data-spotlight] {
+	animation: spotlight-ring var(--duration-spotlight) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tile[data-spotlight] {
+		animation: none;
+		border-color: var(--primary);
+		box-shadow: var(--ring-glow);
+	}
+}
+
+@media (forced-colors: active) {
+	.tile[data-selected] {
+		outline: var(--focus-width) solid Highlight;
+	}
+}
+
+.tile-preview:has(:global(.thumbnail)[data-loaded]) {
+	background: var(--bg);
+}
+
+.tile-preview {
+	overflow: hidden;
+}
+
+.tile[draggable='true'] {
+	cursor: grab;
+}
+
+.tile-text :global(.node-link),
+.tile-text :global(.node-button) {
+	font-weight: var(--weight-semibold);
+}
+
+.tile-text {
+	display: grid;
+	flex: 1;
+	min-width: 0;
+}
+
+.tile-text :global(.node-link) {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tile-text :global(.item-name) {
+	flex-wrap: nowrap;
+}
+
+.tile-select {
+	position: absolute;
+	top: 0.625rem;
+	left: 0.625rem;
+	z-index: var(--z-raised);
+	opacity: 0;
+	transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: none) {
+	.tile-select {
+		opacity: 1;
+	}
+}
+
+@keyframes spotlight-ring {
+	0%,
+	40% {
+		border-color: var(--primary);
+		box-shadow: var(--ring-glow);
+	}
+}

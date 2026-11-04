@@ -1,0 +1,21 @@
+.content-match-name {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-1) var(--space-3);
+	font-size: var(--text-sm);
+}
+
+.content-match-name .location-link {
+	font-size: var(--text-xs);
+}
+
+.location-link {
+	color: var(--muted);
+	text-decoration: none;
+}
+
+.location-link:hover {
+	color: var(--fg);
+	text-decoration: underline;
+}

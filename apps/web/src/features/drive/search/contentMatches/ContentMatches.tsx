@@ -9,13 +9,16 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { searchContent } from '@/api/viewsApi';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
+import searchStyles from '@/features/drive/search/search.module.css';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
-import LocationLink from '@/features/items/locationLink/LocationLink';
+import LocationLink from '@/features/items/LocationLink';
 import type { NodeActions } from '@/features/items/nodeActions';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import { cx } from '@/lib/cx';
+import locationLinkStyles from '@/styles/locationLink.module.css';
 
 import HighlightedText from '../HighlightedText';
 import styles from './ContentMatches.module.css';
@@ -47,7 +50,7 @@ export default function ContentMatches({ text }: ContentMatchesProps): ReactElem
 	// Looking inside files takes a moment longer than the names: say so, and say when it failed.
 	if (state.status !== 'ready') {
 		return (
-			<div className="content-matches">
+			<div className={searchStyles.contentMatches}>
 				<InlineStatus state={state} />
 			</div>
 		);
@@ -58,12 +61,12 @@ export default function ContentMatches({ text }: ContentMatchesProps): ReactElem
 	}
 
 	return (
-		<section className="content-matches" aria-labelledby={titleId}>
-			<h2 id={titleId} className="content-matches-title">
+		<section className={searchStyles.contentMatches} aria-labelledby={titleId}>
+			<h2 id={titleId} className={searchStyles.contentMatchesTitle}>
 				<FileSearch size={ICON_SIZE} aria-hidden="true" />
 				{t('search.contentTitle', { count: matches.length })}
 			</h2>
-			<ul className="card content-match-list">
+			<ul className={cx('card', searchStyles.contentMatchList)}>
 				{matches.map((match) => (
 					<MatchRow key={match.item.node.id} match={match} actions={actions} />
 				))}
@@ -77,10 +80,10 @@ function MatchRow({ match, actions }: MatchRowProps): ReactElement {
 	const { node, location } = match.item;
 
 	return (
-		<li className="content-match">
+		<li className={searchStyles.contentMatch}>
 			<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE} />
-			<div className="content-match-text">
-				<span className="content-match-name">
+			<div className={searchStyles.contentMatchText}>
+				<span className={locationLinkStyles.contentMatchName}>
 					<ItemName item={fromLocatedNode(match.item)} actions={actions} />
 					<LocationLink location={location} />
 				</span>

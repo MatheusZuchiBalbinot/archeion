@@ -11,7 +11,8 @@ import { queryStateOf } from '@/api/queryState';
 import { listShareLinks } from '@/api/sharesApi';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import IconButton from '@/components/ui/IconButton';
-import LocationLink from '@/features/items/locationLink/LocationLink';
+import detailsStyles from '@/features/details/details.module.css';
+import LocationLink from '@/features/items/LocationLink';
 import type { NodeActions } from '@/features/items/nodeActions';
 import NodeIcon from '@/features/items/NodeIcon';
 import Thumbnail from '@/features/items/thumbnail/Thumbnail';
@@ -95,7 +96,7 @@ function PanelContent({ subject, actions }: PanelContentProps): ReactElement {
 	const { t } = useTranslation();
 
 	if (subject === null) {
-		return <p className="details-hint">{t('details.emptyHint')}</p>;
+		return <p className={detailsStyles.detailsHint}>{t('details.emptyHint')}</p>;
 	}
 
 	switch (subject.kind) {
@@ -118,15 +119,15 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 
 	return (
 		<>
-			<div className="details-preview" data-category={node.kind === 'folder' ? 'folder' : fileCategoryOf(node.name)}>
+			<div className={detailsStyles.detailsPreview} data-category={node.kind === 'folder' ? 'folder' : fileCategoryOf(node.name)}>
 				{node.kind === 'file' ? (
 					<Thumbnail file={node} iconSize={PREVIEW_ICON_SIZE} />
 				) : (
 					<NodeIcon kind="folder" name={node.name} size={PREVIEW_ICON_SIZE} color={node.color} />
 				)}
 			</div>
-			<h3 className="details-name">{name}</h3>
-			<p className="details-kind">{describeKind(node, t)}</p>
+			<h3 className={detailsStyles.detailsName}>{name}</h3>
+			<p className={detailsStyles.detailsKind}>{describeKind(node, t)}</p>
 			<div className={styles.detailsActions}>
 				{node.kind === 'file' && (
 					<button type="button" className="button button-secondary" onClick={() => actions.onDownload(node)}>
@@ -143,7 +144,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 				<IconButton label={t('folders.move')} icon={FolderInput} onClick={() => actions.onMove(node)} />
 				<IconButton label={t('collections.addTo')} icon={LibraryBig} onClick={() => actions.onCollect([node])} />
 			</div>
-			<dl className="details-list">
+			<dl className={detailsStyles.detailsList}>
 				{node.kind === 'file' && (
 					<>
 						<dt>{t('folders.columns.size')}</dt>
@@ -180,12 +181,12 @@ function FileSharing({ fileId, onManage }: FileSharingProps): ReactElement {
 	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
 
 	return (
-		<section className="details-sharing" aria-labelledby={headingId}>
-			<h3 id={headingId} className="details-subtitle">
+		<section className={detailsStyles.detailsSharing} aria-labelledby={headingId}>
+			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
 				{t('details.sharing')}
 			</h3>
 			{links.status !== 'ready' && <InlineStatus state={links} />}
-			{links.status === 'ready' && links.data.items.length === 0 && <p className="details-hint">{t('shares.dialog.none')}</p>}
+			{links.status === 'ready' && links.data.items.length === 0 && <p className={detailsStyles.detailsHint}>{t('shares.dialog.none')}</p>}
 			{links.status === 'ready' && links.data.items.length > 0 && (
 				<ul className={styles.detailsLinks}>
 					{links.data.items.map((link) => (

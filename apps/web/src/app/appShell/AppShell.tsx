@@ -3,6 +3,7 @@ import { Outlet } from 'react-router';
 
 import type { MeResponse } from '@archeion/shared';
 
+import appStyles from '@/app/app.module.css';
 import AssistantProvider from '@/features/assistant/AssistantProvider';
 
 import MobileBar from '../mobileBar/MobileBar';
@@ -34,7 +35,7 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 	useFocusHeadingOnNavigation(mainRef);
 
 	return (
-		<div className="shell" data-layout={user === null ? 'public' : 'app'} data-nav={drawer.isOpen ? 'open' : undefined} style={shellStyle}>
+		<div className={appStyles.shell} data-layout={user === null ? 'public' : 'app'} data-nav={drawer.isOpen ? 'open' : undefined} style={shellStyle}>
 			<Sidebar
 				user={user}
 				id={navId}
@@ -45,7 +46,7 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 			/>
 			{drawer.isOpen && (
 				// A mouse and touch shortcut only: Escape and the drawer's close button do the same for the keyboard.
-				<div className="nav-backdrop" aria-hidden="true" onClick={drawer.close} />
+				<div className={styles.navBackdrop} aria-hidden="true" onClick={drawer.close} />
 			)}
 			{/* Keyed by the person: signing out, or in as someone else, starts the conversation over. */}
 			<AssistantProvider key={user?.id ?? 'signed-out'}>

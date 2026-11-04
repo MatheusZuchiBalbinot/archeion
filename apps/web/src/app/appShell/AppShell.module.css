@@ -1,3 +1,7 @@
+.nav-backdrop {
+	display: none;
+}
+
 /* The second column: the sidebar is out of the grid's flow, held to the window. */
 .main-column {
 	grid-column: 2;
@@ -17,7 +21,7 @@
 	.app-main {
 		padding: var(--space-5) var(--space-4) var(--space-12);
 	}
-	:global(.nav-backdrop) {
+	.nav-backdrop {
 		position: fixed;
 		inset: 0;
 		z-index: var(--z-backdrop);
@@ -28,7 +32,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	:global(.nav-backdrop) {
+	.nav-backdrop {
 		animation: none;
 	}
 }

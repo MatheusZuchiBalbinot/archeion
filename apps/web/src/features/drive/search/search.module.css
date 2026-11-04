@@ -1,0 +1,44 @@
+/* Matches inside files, under the name matches of a search: each file with what it says around
+   the words, the words marked. */
+.content-matches {
+	display: grid;
+	gap: var(--space-2-5);
+	margin-top: var(--space-8);
+}
+
+.content-matches-title {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	font-size: var(--text-md);
+	font-weight: var(--weight-semibold);
+}
+
+.content-matches-title svg {
+	color: var(--primary);
+}
+
+.content-match-list {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.content-match {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: start;
+	gap: var(--space-3);
+	padding: var(--space-3) var(--space-4);
+}
+
+.content-match + .content-match {
+	border-top: 1px solid var(--border-soft);
+}
+
+.content-match-text {
+	display: grid;
+	gap: var(--space-1);
+	min-width: 0;
+}

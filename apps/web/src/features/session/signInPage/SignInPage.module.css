@@ -1,3 +1,46 @@
+.sign-in-lead {
+	max-width: 46ch;
+	margin-top: var(--space-4);
+	color: var(--muted);
+	font-size: var(--text-lg);
+}
+
+.sign-in-features li {
+	display: grid;
+	align-content: start;
+	gap: var(--space-3-5);
+	padding: var(--space-4);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+}
+
+.sign-in-panel-title {
+	margin-top: var(--space-1-5);
+	font-size: var(--text-2xl);
+	font-weight: var(--weight-bold);
+	letter-spacing: var(--tracking-display);
+	line-height: var(--leading-tight);
+}
+
+.sign-in-action {
+	width: 100%;
+	margin-top: var(--space-2);
+}
+
+.sign-in-invite {
+	display: grid;
+	gap: var(--space-1-5);
+	margin-top: var(--space-3);
+	padding-top: var(--space-5);
+	border-top: 1px solid var(--border-soft);
+}
+
+.sign-in-invite h3 {
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+}
+
 /* Sign-in, laid out as the mock: what Archeion is on the left, the panel that leads to the
    provider's sign-in page on the right. */
 /* In the page's order, text, panel, features; side by side on a wide screen, the panel on the
@@ -31,7 +74,7 @@
 	text-wrap: balance;
 }
 
-:global(.sign-in-features) {
+.sign-in-features {
 	display: grid;
 	grid-area: features;
 	align-self: start;
@@ -42,7 +85,7 @@
 	list-style: none;
 }
 
-:global(.sign-in-features) :global(.node-icon) {
+.sign-in-features :global(.node-icon) {
 	width: 2.75rem;
 	height: 2.75rem;
 	border-radius: var(--radius-lg);
@@ -89,7 +132,7 @@
 	text-align: center;
 }
 
-:global(.sign-in-invite) p {
+.sign-in-invite p {
 	color: var(--faint);
 	font-size: var(--text-xs);
 	line-height: var(--leading-relaxed);
@@ -111,7 +154,7 @@
 }
 
 @media (max-width: 30rem) {
-	:global(.sign-in-features) {
+	.sign-in-features {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }

@@ -1,3 +1,9 @@
+@media (max-width: 40rem) {
+	.activity-line-what > svg {
+		margin-top: var(--space-0-5);
+	}
+}
+
 .activity-day {
 	display: grid;
 	gap: var(--space-2);
@@ -38,7 +44,7 @@
 	min-width: 0;
 }
 
-:global(.activity-line-what) {
+.activity-line-what {
 	display: flex;
 	align-items: center;
 	gap: var(--space-1-5);
@@ -54,18 +60,18 @@
 	white-space: nowrap;
 }
 
-:global(.activity-line-what) > svg {
+.activity-line-what > svg {
 	flex: none;
 }
 
 /* Someone else's doing (through a link) in the brand color, the owner's own in the text's. */
-:global(.activity-line-what):is([data-kind='link_opened'], [data-kind='received']) > svg {
+.activity-line-what:is([data-kind='link_opened'], [data-kind='received']) > svg {
 	color: var(--primary);
 }
 
 @media (max-width: 40rem) {
 	/* Narrow: the event's words wrap under the name rather than ending in "…" before the folder. */
-	:global(.activity-line-what) {
+	.activity-line-what {
 		align-items: flex-start;
 	}
 	.activity-line-words {

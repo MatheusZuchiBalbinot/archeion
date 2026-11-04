@@ -1,3 +1,7 @@
+.shared-opened {
+	gap: var(--space-1-5);
+}
+
 /* The shared page's summary: two figures with their pictures, and the way to who opened the files. */
 .shared-summary {
 	display: flex;

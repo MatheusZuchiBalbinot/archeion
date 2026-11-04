@@ -11,6 +11,8 @@ import { getVersionDownloadLink } from '@/api/versionsApi';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { previewSourceOf } from '@/features/preview/previewSource';
 import { TEXT_PREVIEW_MAX_BYTES, useFileText } from '@/features/preview/useFileContent';
+import { cx } from '@/lib/cx';
+import previewStyles from '@/styles/preview.module.css';
 
 import DiffView from '../diffView/DiffView';
 import { diffLines, foldUnchanged, type DiffLine } from '../textDiff/textDiff';
@@ -49,16 +51,16 @@ export default function VersionDiffDialog({ file, version, versionDate, onClose 
 
 	return (
 		<Dialog title={title} size="wide" onClose={onClose}>
-			<p className="preview-meta">{t('diff.subtitle', { date: versionDate })}</p>
-			<div className="preview-toolbar" />
-			<div data-preview-stage className="preview-stage preview-stage-document">
-				{hasFailed && <p className="preview-note">{t('diff.failed')}</p>}
+			<p className={previewStyles.previewMeta}>{t('diff.subtitle', { date: versionDate })}</p>
+			<div className={previewStyles.previewToolbar} />
+			<div data-preview-stage className={cx(previewStyles.previewStage, previewStyles.previewStageDocument)}>
+				{hasFailed && <p className={previewStyles.previewNote}>{t('diff.failed')}</p>}
 				{!hasFailed && diff === null && (
-					<p role="status" className="preview-note">
+					<p role="status" className={previewStyles.previewNote}>
 						{t('folders.loading')}
 					</p>
 				)}
-				{diff?.status === 'tooDifferent' && <p className="preview-note">{t('diff.tooDifferent')}</p>}
+				{diff?.status === 'tooDifferent' && <p className={previewStyles.previewNote}>{t('diff.tooDifferent')}</p>}
 				{diff?.status === 'ready' && <DiffSummary lines={diff.lines} title={title} />}
 			</div>
 		</Dialog>
@@ -71,7 +73,7 @@ function DiffSummary({ lines, title }: DiffSummaryProps): ReactElement {
 	const removed = lines.filter((line) => line.kind === 'removed').length;
 
 	if (added === 0 && removed === 0) {
-		return <p className="preview-note">{t('diff.same')}</p>;
+		return <p className={previewStyles.previewNote}>{t('diff.same')}</p>;
 	}
 
 	return (

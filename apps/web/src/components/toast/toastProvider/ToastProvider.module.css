@@ -1,3 +1,73 @@
+.toast {
+	--toast-color: var(--success);
+
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	gap: var(--space-3);
+	padding: var(--space-2-5) var(--space-2) var(--space-2-5) var(--space-3-5);
+	border: 1px solid var(--border-strong);
+	border-left: 3px solid var(--toast-color);
+	overflow: hidden;
+	border-radius: var(--radius-md);
+	background: var(--elevated);
+	box-shadow: var(--shadow);
+	font-size: var(--text-sm);
+	pointer-events: auto;
+	animation: toast-in var(--duration-slow) var(--ease-spring);
+}
+
+@keyframes toast-in {
+	from {
+		opacity: 0;
+		transform: translateY(0.75rem) scale(0.96);
+	}
+}
+
+/* Toasts: in the bottom right corner, above the uploads dock while it is there. */
+.toast-region {
+	position: fixed;
+	right: 1.25rem;
+	bottom: calc(1.25rem + var(--upload-dock-space, 0px));
+	z-index: var(--z-toast);
+	display: grid;
+	gap: var(--space-2-5);
+	width: min(23.75rem, calc(100vw - 2rem));
+	pointer-events: none;
+}
+
+.toast-region > div {
+	display: grid;
+}
+
+/* How long a success has left, as a hairline that runs out along its foot. */
+.toast-timer {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 2px;
+	background: var(--toast-color);
+	opacity: var(--opacity-dimmed);
+	transform-origin: left;
+	/* The duration comes from the toast's own time limit, set on the element. */
+	animation: toast-timer var(--duration-base) linear forwards;
+}
+
+.toast-action {
+	min-height: 1.75rem;
+	padding: var(--space-0-5) var(--space-2);
+	color: var(--primary);
+	font-weight: var(--weight-semibold);
+}
+
+@media (max-width: 54rem) {
+	.toast-region {
+		right: 1rem;
+		bottom: calc(1rem + var(--upload-dock-space, 0px));
+	}
+}
+
 /* Each toast sits in a row that folds to nothing as it leaves, so the ones below slide up into its
    place instead of jumping. */
 .toast-item {
@@ -18,33 +88,33 @@
 	padding-top: 0;
 }
 
-.toast-item[data-leaving] :global(.toast) {
+.toast-item[data-leaving] .toast {
 	animation: toast-out var(--duration-base) var(--ease-in) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
 	/* Without the motion the hairline would only be empty from the start. */
-	:global(.toast-timer) {
+	.toast-timer {
 		display: none;
 	}
 }
 
-:global(.toast)[data-tone='error'] {
+.toast[data-tone='error'] {
 	--toast-color: var(--danger);
 }
 
-:global(.toast) > svg {
+.toast > svg {
 	margin-top: var(--space-0-5);
 	color: var(--toast-color);
 }
 
-:global(.toast) p {
+.toast p {
 	flex: 1;
 	align-self: center;
 	overflow-wrap: anywhere;
 }
 
-:global(.toast) :global(.button-icon) {
+.toast :global(.button-icon) {
 	width: 1.75rem;
 	min-height: 1.75rem;
 }
@@ -53,5 +123,11 @@
 	to {
 		opacity: 0;
 		transform: translateX(-1rem) scale(0.97);
+	}
+}
+
+@keyframes toast-timer {
+	to {
+		transform: scaleX(0);
 	}
 }

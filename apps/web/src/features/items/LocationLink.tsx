@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import type { NodeLocation } from '@archeion/shared';
 
 import { folderRoute, ROUTES } from '@/constants/routes';
+import locationLinkStyles from '@/styles/locationLink.module.css';
 
 type LocationLinkProps = {
 	readonly location: NodeLocation;
@@ -16,7 +17,7 @@ export default function LocationLink({ location }: LocationLinkProps): ReactElem
 	const target = location.isRoot ? ROUTES.home : folderRoute(location.id);
 
 	return (
-		<Link to={target} className="location-link">
+		<Link to={target} className={locationLinkStyles.locationLink}>
 			{location.isRoot ? t('folders.rootName') : location.name}
 		</Link>
 	);

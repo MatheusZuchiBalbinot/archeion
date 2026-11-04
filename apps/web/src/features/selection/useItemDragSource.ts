@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { NodeDto } from '@archeion/shared';
 
 import { ITEM_DRAG_TYPE, useItemDrag } from './dragContext';
+import selectionStyles from './selection.module.css';
 import type { Selection } from './useSelection';
 
 export type ItemDragSource = {
@@ -41,7 +42,7 @@ export function useItemDragSource(node: NodeDto, selection: Selection | null): I
 function showDragPreview(event: DragEvent<HTMLElement>, label: string): void {
 	const preview = document.createElement('div');
 
-	preview.className = 'drag-preview';
+	preview.className = selectionStyles.dragPreview ?? '';
 	preview.textContent = label;
 	document.body.append(preview);
 	// Scheduled first, so the chip goes even if the browser refuses the picture.

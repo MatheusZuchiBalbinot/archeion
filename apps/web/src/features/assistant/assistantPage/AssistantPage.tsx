@@ -41,7 +41,7 @@ export default function AssistantPage(): ReactElement {
 					</>
 				}
 			/>
-			<section className="assistant" aria-labelledby={logTitleId}>
+			<section className={styles.assistant} aria-labelledby={logTitleId}>
 				<h2 id={logTitleId} className="visually-hidden">
 					{t('assistant.logTitle')}
 				</h2>
@@ -77,7 +77,7 @@ export default function AssistantPage(): ReactElement {
 					</div>
 				)}
 				<AssistantComposer />
-				<p className="assistant-note">{t('assistant.note')}</p>
+				<p className={styles.assistantNote}>{t('assistant.note')}</p>
 			</section>
 		</div>
 	);

@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import previewStyles from '@/styles/preview.module.css';
+
 import type { TextLines } from '../../domain/textLines/textLines';
 import styles from './TextView.module.css';
 
@@ -27,7 +29,7 @@ export default function TextView({ text }: TextViewProps): ReactElement {
 					</span>
 				))}
 			</pre>
-			{text.isTruncated && <p className="preview-note">{t('preview.textTruncated', { count: text.lines.length })}</p>}
+			{text.isTruncated && <p className={previewStyles.previewNote}>{t('preview.textTruncated', { count: text.lines.length })}</p>}
 		</div>
 	);
 }

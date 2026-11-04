@@ -6,6 +6,7 @@ import type { RestoreConflict, RestoreResolution } from '@archeion/shared';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 
 import type { Resolutions } from '../useRestore';
+import styles from './RestoreConflictDialog.module.css';
 
 type RestoreConflictDialogProps = {
 	readonly conflicts: ReadonlyArray<RestoreConflict>;
@@ -41,7 +42,7 @@ export default function RestoreConflictDialog({ conflicts, onResolved, onCancel 
 		<Dialog title={t('trash.conflict.title')} onClose={onCancel}>
 			{conflicts.length > 1 && <p className="muted">{t('trash.conflict.progress', { current: index + 1, total: conflicts.length })}</p>}
 			<p>{t(`trash.conflict.message.${conflict?.existing.kind ?? 'file'}`, { name: conflict?.name ?? '', folder: destinationName })}</p>
-			<ul className="conflict-options">
+			<ul className={styles.conflictOptions}>
 				<li>{t('trash.conflict.renameHint')}</li>
 				<li>{t('trash.conflict.overwriteHint')}</li>
 			</ul>

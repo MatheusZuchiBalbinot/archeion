@@ -1,9 +1,0 @@
-.location-link {
-	color: var(--muted);
-	text-decoration: none;
-}
-
-.location-link:hover {
-	color: var(--fg);
-	text-decoration: underline;
-}

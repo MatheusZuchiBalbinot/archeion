@@ -1,6 +1,8 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import previewStyles from '@/styles/preview.module.css';
+
 import type { SheetTable } from '../../domain/spreadsheet/spreadsheet';
 import CsvView from '../csvView/CsvView';
 import styles from './SpreadsheetView.module.css';
@@ -21,7 +23,7 @@ export default function SpreadsheetView({ sheets }: SpreadsheetViewProps): React
 	const active = sheets[activeIndex];
 
 	if (active === undefined) {
-		return <p className="preview-note">{t('preview.emptyWorkbook')}</p>;
+		return <p className={previewStyles.previewNote}>{t('preview.emptyWorkbook')}</p>;
 	}
 
 	if (sheets.length === 1) {
@@ -48,7 +50,7 @@ export default function SpreadsheetView({ sheets }: SpreadsheetViewProps): React
 	}
 
 	return (
-		<div className="preview-workbook">
+		<div className={styles.previewWorkbook}>
 			<div ref={tabsRef} role="tablist" aria-label={t('preview.sheets')} className={styles.previewSheetTabs}>
 				{sheets.map((sheet, index) => (
 					<button

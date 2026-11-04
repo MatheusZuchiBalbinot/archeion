@@ -9,6 +9,7 @@ import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { useRecordFileAccess } from '@/features/items/data/useRecordFileAccess';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 import { formatBytes } from '@/lib/formatBytes';
+import previewStyles from '@/styles/preview.module.css';
 
 import { previewKindOf } from '../domain/previewKind/previewKind';
 import PreviewContent from '../previewContent/PreviewContent';
@@ -115,7 +116,7 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 	return (
 		<>
 			<Dialog title={file.name} size="wide" onClose={() => editGuard.leave(close)}>
-				<p className="preview-meta">{formatBytes(file.sizeBytes, locale)}</p>
+				<p className={previewStyles.previewMeta}>{formatBytes(file.sizeBytes, locale)}</p>
 				<PreviewToolbar
 					index={index}
 					total={files.length}

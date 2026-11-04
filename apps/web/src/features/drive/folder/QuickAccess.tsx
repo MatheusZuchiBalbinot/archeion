@@ -6,10 +6,12 @@ import type { LocatedNode } from '@archeion/shared';
 
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { listRecent } from '@/api/viewsApi';
+import driveStyles from '@/features/drive/drive.module.css';
 import type { DriveItem } from '@/features/items/driveItem';
 import type { NodeActions } from '@/features/items/nodeActions';
+import { cx } from '@/lib/cx';
 
-import { TileList } from '../../nodeGrid/NodeGrid';
+import { TileList } from '../nodeGrid/NodeGrid';
 
 type QuickAccessProps = {
 	readonly actions: NodeActions;
@@ -30,8 +32,8 @@ export default function QuickAccess({ actions }: QuickAccessProps): ReactElement
 	}
 
 	return (
-		<section aria-labelledby={headingId} className="quick-access">
-			<h2 id={headingId} className="grid-heading">
+		<section aria-labelledby={headingId} className={driveStyles.quickAccess}>
+			<h2 id={headingId} className={driveStyles.gridHeading}>
 				{t('quickAccess.title')}
 			</h2>
 			{isLoading ? <SkeletonTiles /> : <TileList kind="file" items={items} actions={actions} selection={null} />}
@@ -48,11 +50,11 @@ function toQuickAccessItem(located: LocatedNode): DriveItem {
 // The row the cards will fill, held while they load so the list below does not jump when they come.
 function SkeletonTiles(): ReactElement {
 	return (
-		<ul className="tile-list" data-kind="file" aria-hidden="true">
+		<ul className={driveStyles.tileList} data-kind="file" aria-hidden="true">
 			{Array.from({ length: QUICK_ACCESS_SIZE }, (_, index) => (
-				<li key={index} className="tile tile-skeleton">
-					<div className="tile-preview" />
-					<div className="tile-body">
+				<li key={index} className={cx(driveStyles.tile, driveStyles.tileSkeleton)}>
+					<div className={driveStyles.tilePreview} />
+					<div className={driveStyles.tileBody}>
 						<span className="loading-bar" />
 						<span className="loading-bar loading-bar-short" />
 					</div>

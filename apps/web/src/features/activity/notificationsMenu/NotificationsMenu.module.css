@@ -1,3 +1,12 @@
+.notifications-panel {
+	max-width: min(24rem, calc(100vw - 2rem));
+}
+
+.notifications-panel :global(.menu-item) {
+	white-space: normal;
+	text-align: left;
+}
+
 .notifications-trigger {
 	position: relative;
 }

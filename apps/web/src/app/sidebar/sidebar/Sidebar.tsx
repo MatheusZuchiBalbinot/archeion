@@ -5,6 +5,8 @@ import { Link, useMatch } from 'react-router';
 
 import type { MeResponse } from '@archeion/shared';
 
+import appStyles from '@/app/app.module.css';
+import sidebarStyles from '@/app/sidebar/sidebar.module.css';
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import IconButton from '@/components/ui/IconButton';
 import { ROUTES } from '@/constants/routes';
@@ -19,7 +21,7 @@ import MainNav from '../mainNav/MainNav';
 import NewMenu from '../newMenu/NewMenu';
 import SearchForm from '../searchForm/SearchForm';
 import SessionMenu from '../sessionMenu/SessionMenu';
-import SidebarResizer from '../sidebarResizer/SidebarResizer';
+import SidebarResizer from '../SidebarResizer';
 import type { SidebarWidth } from '../useSidebarWidth';
 import styles from './Sidebar.module.css';
 
@@ -42,19 +44,19 @@ export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizab
 	const searchFormKey = useMatch(ROUTES.search) === null ? 'elsewhere' : 'results';
 
 	return (
-		<header id={id} className="app-sidebar">
-			<Link className="brand" to={ROUTES.home}>
+		<header id={id} className={appStyles.appSidebar}>
+			<Link className={appStyles.brand} to={ROUTES.home}>
 				<BrandMark />
-				<span className="brand-name">{t('app.name')}</span>
+				<span className={appStyles.brandName}>{t('app.name')}</span>
 			</Link>
 			{/* One bell at a time, the sidebar's or the narrow screen's bar's: two would poll and read twice. */}
 			{user !== null && !isDrawer && (
-				<span className="sidebar-notifications">
+				<span className={styles.sidebarNotifications}>
 					<NotificationsMenu placement="below-start" />
 				</span>
 			)}
 			{user !== null && (
-				<span className="nav-close">
+				<span className={styles.navClose}>
 					<IconButton ref={closeRef} label={t('layout.closeMenu')} icon={X} onClick={onClose} />
 				</span>
 			)}
@@ -66,15 +68,15 @@ export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizab
 					<NewMenu rootFolderId={user.rootFolderId} />
 				</div>
 			)}
-			<div className="sidebar-nav">
+			<div className={appStyles.sidebarNav}>
 				<MainNav />
 			</div>
 			{user !== null && <StorageMeter />}
-			<div className="sidebar-foot">
+			<div className={appStyles.sidebarFoot}>
 				{/* Signed in, the API status and the language picker live in the account menu instead. */}
 				{user === null && (
 					<>
-						<p role="status" className="api-status" data-state={apiHealth.status}>
+						<p role="status" className={sidebarStyles.apiStatus} data-state={apiHealth.status}>
 							{describeApiHealth(apiHealth, t)}
 						</p>
 						<LanguageSwitcher />

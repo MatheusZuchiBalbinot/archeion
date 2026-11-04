@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
 
+import { cx } from '@/lib/cx';
+import previewStyles from '@/styles/preview.module.css';
+
 import { previewSourceOf } from '../previewSource';
 import { TEXT_PREVIEW_MAX_BYTES, useFileText } from '../useFileContent';
 import TextEditor from './textEditor/TextEditor';
@@ -22,7 +25,7 @@ export default function FileEditor({ file, isMarkdown, onDirtyChange, onSaved, o
 
 	if (content.status !== 'ready') {
 		return (
-			<p role="status" data-preview-stage className="preview-stage preview-note">
+			<p role="status" data-preview-stage className={cx(previewStyles.previewStage, previewStyles.previewNote)}>
 				{content.status === 'loading' ? t('folders.loading') : t('editor.cannotOpen')}
 			</p>
 		);

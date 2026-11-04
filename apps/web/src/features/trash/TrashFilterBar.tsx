@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MAX_SEARCH_LENGTH } from '@archeion/shared';
 
 import FilterBar from '@/components/ui/filterBar/FilterBar';
+import filterFieldStyles from '@/styles/filterField.module.css';
 
 type TrashFilterBarProps = {
 	readonly text: string;
@@ -21,7 +22,7 @@ export default function TrashFilterBar({ text, onChange }: TrashFilterBarProps):
 	return (
 		<FilterBar onClear={null}>
 			<div className="filter-field">
-				<label htmlFor={inputId} className="filter-field-label">
+				<label htmlFor={inputId} className={filterFieldStyles.filterFieldLabel}>
 					<ListFilter size={ICON_SIZE} aria-hidden="true" />
 					<span>{t('folders.filter.label')}</span>
 				</label>
