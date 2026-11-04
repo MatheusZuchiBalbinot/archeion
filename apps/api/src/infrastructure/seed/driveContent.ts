@@ -56,15 +56,15 @@ const NIGHT: Palette = {
 	water: [16, 20, 50],
 };
 
-const RESIGNATION_LETTER = [
+const COVER_LETTER = [
 	'São Paulo, 28 de outubro de 2026.',
-	'À Coordenação de Recursos Humanos da Lumen Tecnologia Ltda.',
+	'À equipe de Dados da Aurora Logística.',
 	'Prezados,',
-	'Venho por meio desta comunicar meu pedido de demissão do cargo de Analista de Dados Sênior, que ocupo desde março de 2022.',
-	'Cumprirei o aviso prévio de 30 dias previsto na CLT, com último dia de trabalho em 27 de novembro de 2026. Nesse período, me comprometo a documentar os relatórios de vendas e a transferir os painéis do Power BI para a equipe de Carla Mendes.',
-	'Agradeço pela confiança e pelas oportunidades de crescimento nestes quatro anos. Saio com muito carinho pela equipe.',
+	'Escrevo para me candidatar à vaga de Coordenadora de Dados. Há quatro anos na Lumen Tecnologia, cuido dos painéis de vendas e dos modelos de previsão de demanda usados por toda a área comercial.',
+	'Nesse período, reduzi de um dia para uma hora o atraso dos relatórios de vendas e montei com a equipe de Carla Mendes a governança dos dados de clientes.',
+	'Gostaria de levar essa experiência para a operação da Aurora e fico à disposição para conversarmos.',
 	'Atenciosamente,',
-	'Ana Souza — CPF 123.456.789-00',
+	'Ana Souza',
 ];
 
 export const SAMPLE_DRIVE: ReadonlyArray<SeedFolder> = [
@@ -78,12 +78,12 @@ export const SAMPLE_DRIVE: ReadonlyArray<SeedFolder> = [
 					// The same name twice: the first becomes the earlier version of the second.
 					{
 						kind: 'word',
-						name: 'Carta de demissão - Ana Souza.docx',
-						title: 'Pedido de demissão (rascunho)',
-						paragraphs: ['Venho comunicar meu pedido de demissão do cargo de Analista de Dados.', 'Aviso prévio a combinar.'],
+						name: 'Carta de apresentação - Ana Souza.docx',
+						title: 'Carta de apresentação (rascunho)',
+						paragraphs: ['Escrevo para me candidatar à vaga de Coordenadora de Dados.', 'Experiência a detalhar.'],
 						daysAgo: 5,
 					},
-					{ kind: 'word', name: 'Carta de demissão - Ana Souza.docx', title: 'Pedido de demissão', paragraphs: RESIGNATION_LETTER, daysAgo: 3 },
+					{ kind: 'word', name: 'Carta de apresentação - Ana Souza.docx', title: 'Carta de apresentação', paragraphs: COVER_LETTER, daysAgo: 3 },
 					{
 						kind: 'pdf',
 						name: 'Contrato de trabalho - Lumen.pdf',
@@ -415,12 +415,17 @@ export const SAMPLE_ROOT_FILES: ReadonlyArray<SeedFile> = [
 			},
 		],
 	},
-	{ kind: 'text', name: 'Senhas do wi-fi.txt', daysAgo: 600, text: 'Casa: Laranjeiras_5G\nEscritório: Lumen-Visitantes (pedir na recepção)\n' },
+	{
+		kind: 'text',
+		name: 'Lembretes.txt',
+		daysAgo: 600,
+		text: 'Renovar o passaporte até março\nRevisão do carro em dezembro\nPresente de aniversário da Lia\n',
+	},
 ];
 
 // Kept in the trash, to show what it looks like.
 export const SAMPLE_TRASHED: ReadonlyArray<SeedFile> = [
-	{ kind: 'text', name: 'Rascunho antigo da carta.txt', daysAgo: 10, text: 'Venho comunicar meu pedido de demissão... (rascunho, não usar)\n' },
+	{ kind: 'text', name: 'Rascunho antigo da carta.txt', daysAgo: 10, text: 'Escrevo para me candidatar à vaga... (rascunho, não usar)\n' },
 ];
 
 // Sent to My files after the rule exists: the rule takes it to Finanças/2026 on its own.
@@ -445,5 +450,5 @@ export const BRUNO_FILES: ReadonlyArray<SeedFile> = [
 		daysAgo: 40,
 		text: '# Férias de janeiro\n\nPraia do Rosa, 10 dias. Reservar pousada até novembro.\n',
 	},
-	{ kind: 'text', name: 'Anotações da demissão do Pedro.txt', daysAgo: 8, text: 'Conversa sobre a demissão do Pedro marcada para sexta.\n' },
+	{ kind: 'text', name: 'Lista para a mudança.txt', daysAgo: 8, text: 'Caixas, fita e plástico bolha.\nAvisar o condomínio da mudança no dia 20.\n' },
 ];

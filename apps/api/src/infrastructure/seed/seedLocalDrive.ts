@@ -1,16 +1,21 @@
-import { nodeNameSchema, type NodeId, type UserId } from '@archeion/shared';
+import { nodeNameSchema, summaryLanguageSchema, type NodeId, type UserId } from '@archeion/shared';
 
 import type { IdentityProvider } from '../../application/auth/identityProvider';
 import { WHOLE_FOLDER } from '../../application/nodes/nodeRepository';
 import { buildAppServices, buildStartupTasks } from '../../composition';
 import { loadConfig } from '../../config';
+import type { StoredFile } from '../../domain/nodes/node';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import { unavailableAssistantModel } from '../ai/unavailableAssistantModel';
 import { createDatabase, createPool } from '../database/database';
 import { createAccountRepository } from '../database/drizzleAccountRepository';
+import { createFileContentRepository } from '../database/drizzleFileContentRepository';
+import { createFileFieldsRepository } from '../database/drizzleFileFieldsRepository';
+import { createSummaryCache } from '../database/drizzleSummaryCache';
 import { createS3DownloadUrlSigner } from '../storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from '../storage/s3FileStorage';
 import { BRUNO_FILES, RULED_INVOICE, SAMPLE_DRIVE, SAMPLE_ROOT_FILES, SAMPLE_TRASHED, type SeedFile, type SeedFolder } from './driveContent';
+import { SAMPLE_FIELDS, SAMPLE_SUMMARIES } from './modelReadings';
 import { pdfDocument, spreadsheet, wordDocument } from './sampleDocuments';
 import { landscapePng } from './samplePhotos';
 
@@ -54,7 +59,8 @@ async function seed(): Promise<void> {
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
 	const signer = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
 	const services = buildAppServices({ pool, identityProvider: offlineIdentityProvider, storage, signer, assistantModel: unavailableAssistantModel });
-	const accounts = createAccountRepository(createDatabase(pool));
+	const database = createDatabase(pool);
+	const accounts = createAccountRepository(database);
 
 	try {
 		const ana = await accounts.findOrCreateBySubject({ subject: dexLocalSubject(ANA.userId), email: ANA.email });
@@ -80,6 +86,8 @@ async function seed(): Promise<void> {
 
 		log('Lendo o conteúdo dos arquivos…');
 		await readAllContents(buildStartupTasks({ pool, storage, contentSigner: signer }));
+		log('Gravando o que o modelo teria lido…');
+		await keepModelReadings(database, anaSeeder);
 		log('Pronto. Entre como ana@example.com (senha "password") e explore; bruno@example.com tem um drive pequeno à parte.');
 	} finally {
 		await pool.end();
@@ -226,6 +234,36 @@ async function readAllContents(tasks: ReturnType<typeof buildStartupTasks>): Pro
 		}
 
 		round = await tasks.indexUnreadContents();
+	}
+}
+
+// After the content is read: the fields and the summaries are kept for the content they came from.
+async function keepModelReadings(database: ReturnType<typeof createDatabase>, seeder: Seeder): Promise<void> {
+	const contents = createFileContentRepository(database);
+	const fields = createFileFieldsRepository(database);
+	const summaries = createSummaryCache(database);
+
+	async function storedFileNamed(name: string): Promise<StoredFile> {
+		const id = seeder.made.get(name);
+		const found = id === undefined ? null : await contents.findContent(seeder.ownerId, id);
+
+		if (found === null) {
+			throw new Error(`The seed made no file named ${name}`);
+		}
+
+		return found.file;
+	}
+
+	for (const [name, read] of SAMPLE_FIELDS) {
+		await fields.save(await storedFileNamed(name), read);
+	}
+
+	for (const [name, byLanguage] of SAMPLE_SUMMARIES) {
+		const file = await storedFileNamed(name);
+
+		for (const language of summaryLanguageSchema.options) {
+			await summaries.save(file, language, byLanguage[language]);
+		}
 	}
 }
 
