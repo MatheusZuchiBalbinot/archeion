@@ -1047,7 +1047,10 @@
 			"title": "The assistant is off on this server",
 			"text": "It needs an Anthropic key set up in the API. The rest of Archeion works as usual."
 		},
-		"allowance": "Today: {{used}} of {{limit}} AI requests"
+		"allowance": "Today: {{used}} of {{limit}} AI requests",
+		"allowanceNearlySpent_one": "{{count}} request left",
+		"allowanceNearlySpent_other": "{{count}} requests left",
+		"allowanceSpent": "none left today; they come back tomorrow"
 	},
 	"rules": {
 		"title": "Rules",

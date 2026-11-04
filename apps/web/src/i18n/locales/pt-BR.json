@@ -1047,7 +1047,10 @@
 			"title": "O assistente está desligado neste servidor",
 			"text": "Ele precisa de uma chave da Anthropic configurada na API. O resto do Archeion funciona normalmente."
 		},
-		"allowance": "Hoje: {{used}} de {{limit}} pedidos à IA"
+		"allowance": "Hoje: {{used}} de {{limit}} pedidos à IA",
+		"allowanceNearlySpent_one": "resta {{count}} pedido",
+		"allowanceNearlySpent_other": "restam {{count}} pedidos",
+		"allowanceSpent": "acabaram por hoje; amanhã eles voltam"
 	},
 	"rules": {
 		"title": "Regras",

@@ -167,4 +167,15 @@ describe('AssistantPage', () => {
 
 		expect(await screen.findByText(i18n.t('assistant.allowance', { used: 7, limit: 100 }))).toBeDefined();
 	});
+
+	it('warns near the end of the day’s AI requests, in words and not only in color', async () => {
+		const usage = { usedBytes: 0, quotaBytes: 1000, itemCount: 0, itemLimit: 10, byContentType: [], aiRequestsToday: 85, aiRequestsPerDay: 100 };
+
+		mockApi({ ...assistantRoutes(), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
+		renderRoute(ROUTES.assistant);
+
+		const status = await screen.findByText(new RegExp(i18n.t('assistant.allowanceNearlySpent', { count: 15 })));
+
+		expect(status.textContent).toContain(i18n.t('assistant.allowance', { used: 85, limit: 100 }));
+	});
 });
