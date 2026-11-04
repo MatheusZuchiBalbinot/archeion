@@ -1,6 +1,8 @@
 import { useId, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { TRASH_RETENTION_DAYS } from '@archeion/shared';
+
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 
 import { useShortcutsSettings } from '../shortcutsContext';
@@ -23,6 +25,9 @@ const SHORTCUTS = [
 // The keys of a list of items, with focus inside it: they belong to the list, so the switch above
 // does not turn them off (they cannot fire by accident elsewhere on the page).
 const LIST_KEYS = ['move', 'preview', 'rename', 'trash', 'select', 'selectAll'] as const;
+
+// The tools whose page is the only place that says what they do, from the most used.
+const TOOLS = ['rewind', 'requestFiles', 'rules', 'collections', 'documents', 'assistant', 'trash'] as const;
 
 export default function ShortcutsDialog({ onClose }: ShortcutsDialogProps): ReactElement {
 	const { t } = useTranslation();
@@ -57,6 +62,15 @@ export default function ShortcutsDialog({ onClose }: ShortcutsDialogProps): Reac
 							<kbd>{t(`shortcuts.listKeys.${action}.key`)}</kbd>
 						</dt>
 						<dd>{t(`shortcuts.listKeys.${action}.label`)}</dd>
+					</div>
+				))}
+			</dl>
+			<h3>{t('shortcuts.toolsTitle')}</h3>
+			<dl className={styles.toolHelp}>
+				{TOOLS.map((tool) => (
+					<div key={tool}>
+						<dt>{t(`shortcuts.tools.${tool}.name`)}</dt>
+						<dd>{t(`shortcuts.tools.${tool}.text`, { days: TRASH_RETENTION_DAYS })}</dd>
 					</div>
 				))}
 			</dl>

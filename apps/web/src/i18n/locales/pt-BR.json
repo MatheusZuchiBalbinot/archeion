@@ -302,7 +302,7 @@
 		"noLine": "sem linha"
 	},
 	"shortcuts": {
-		"title": "Atalhos de teclado",
+		"title": "Atalhos e ajuda",
 		"enable": "Usar atalhos de uma tecla",
 		"actions": {
 			"palette": "Abrir “Ir para…”",
@@ -337,6 +337,37 @@
 			"selectAll": {
 				"key": "Ctrl A",
 				"label": "Selecionar todos"
+			}
+		},
+		"toolsTitle": "O que cada ferramenta faz",
+		"tools": {
+			"rewind": {
+				"name": "Voltar no tempo",
+				"text": "No menu de uma pasta: mostra como ela estava num momento do passado e devolve as versões e os itens daquele momento, sem apagar o que veio depois."
+			},
+			"requestFiles": {
+				"name": "Pedir arquivos",
+				"text": "No menu de uma pasta: cria um link para alguém sem conta mandar arquivos para ela, com prazo e limite de arquivos."
+			},
+			"rules": {
+				"name": "Regras",
+				"text": "Levam um arquivo que chega para a pasta certa, pelo nome e pelo tipo. Valem para os envios novos."
+			},
+			"collections": {
+				"name": "Coleções e álbuns",
+				"text": "Juntam arquivos de pastas diferentes sem movê-los. Uma coleção pode virar um álbum público, com link e senha."
+			},
+			"documents": {
+				"name": "Documentos",
+				"text": "Notas, recibos, contas e contratos com o valor, a data e de quem são, lidos pela IA: dá para filtrar e ordenar."
+			},
+			"assistant": {
+				"name": "Assistente",
+				"text": "Responde sobre os seus arquivos e prepara mudanças que só acontecem quando você confirma. Aparece quando o servidor tem IA."
+			},
+			"trash": {
+				"name": "Lixeira",
+				"text": "“Mover para a lixeira” se desfaz; o que fica lá some sozinho em {{days}} dias. “Excluir para sempre” não se desfaz."
 			}
 		}
 	},

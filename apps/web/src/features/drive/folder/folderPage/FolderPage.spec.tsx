@@ -46,7 +46,11 @@ describe('FolderPage', () => {
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.cancel') }));
 
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.rootEmpty.shortcuts') }));
-		expect(await screen.findByRole('dialog', { name: i18n.t('shortcuts.title') })).toBeDefined();
+		const help = await screen.findByRole('dialog', { name: i18n.t('shortcuts.title') });
+
+		// Beside the keys, what each tool does, since only its own page says it otherwise.
+		expect(within(help).getByText(i18n.t('shortcuts.tools.rewind.name'))).toBeDefined();
+		expect(within(help).getByText(i18n.t('shortcuts.tools.trash.text', { days: 30 }))).toBeDefined();
 	});
 
 	it('shows the path to a subfolder, with the current one marked', async () => {

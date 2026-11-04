@@ -302,7 +302,7 @@
 		"noLine": "no line"
 	},
 	"shortcuts": {
-		"title": "Keyboard shortcuts",
+		"title": "Shortcuts and help",
 		"enable": "Use single-key shortcuts",
 		"actions": {
 			"palette": "Open “Go to…”",
@@ -337,6 +337,37 @@
 			"selectAll": {
 				"key": "Ctrl A",
 				"label": "Select all"
+			}
+		},
+		"toolsTitle": "What each tool does",
+		"tools": {
+			"rewind": {
+				"name": "Rewind",
+				"text": "In a folder’s menu: shows how it looked at a past moment and brings back the versions and items of that moment, without deleting what came after."
+			},
+			"requestFiles": {
+				"name": "Request files",
+				"text": "In a folder’s menu: makes a link for someone without an account to send files into it, with a deadline and a file limit."
+			},
+			"rules": {
+				"name": "Rules",
+				"text": "Take an arriving file to the right folder, by its name and type. They apply to new uploads."
+			},
+			"collections": {
+				"name": "Collections and albums",
+				"text": "Gather files from different folders without moving them. A collection can become a public album, with a link and a password."
+			},
+			"documents": {
+				"name": "Documents",
+				"text": "Invoices, receipts, bills and contracts with their amount, date and counterparty, read by the AI: filter and sort them."
+			},
+			"assistant": {
+				"name": "Assistant",
+				"text": "Answers about your files and prepares changes that happen only when you confirm. It shows when the server has AI."
+			},
+			"trash": {
+				"name": "Trash",
+				"text": "“Move to trash” can be undone; what stays there goes away on its own after {{days}} days. “Delete forever” cannot be undone."
 			}
 		}
 	},
