@@ -1,6 +1,98 @@
 # Archeion
 
-A small file drive built to learn AWS: folders, uploads straight from the browser to S3, downloads through CloudFront with signed URLs, a trash, and expiring share links.
+A personal file drive, built to learn AWS: folders, uploads straight from the browser to storage, downloads through signed URLs, a trash, expiring share links, public albums, and an assistant that proposes changes the person confirms.
+
+The whole product runs on one machine today, with stand-ins for the AWS services. Moving it to AWS, one service at a time, is the next part of the project (see [Roadmap](#roadmap-the-aws-part)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/drive-dark.png">
+  <img alt="My files: quick access to recent files above the list of folders and files, with the sidebar on the left" src="docs/screenshots/drive-light.png">
+</picture>
+
+|                                                                                                                               |                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| ![The details panel of a rental contract, with its facts and a summary](docs/screenshots/details-light.png)                   | ![A PDF open in the preview, with page navigation and search](docs/screenshots/preview-light.png)                  |
+| Details and summary of a file                                                                                                 | Preview of PDF, Word, Excel, CSV, Markdown and images                                                              |
+| ![Documents: invoices, receipts and contracts with their amount, date and counterparty](docs/screenshots/documents-light.png) | ![Storage: what the space is made of, the largest files and the likely copies](docs/screenshots/storage-light.png) |
+| Documents, with the fields read from them                                                                                     | Where the space goes                                                                                               |
+| ![Photos grouped by the month they were taken](docs/screenshots/photos-light.png)                                             | ![Rewinding a folder to a moment in the past](docs/screenshots/rewind-light.png)                                   |
+| Photos, by the date they were taken                                                                                           | Rewind a folder to a past moment                                                                                   |
+
+The screenshots come from `pnpm readme:screenshots`, on the sample drive of `pnpm local:seed`. Every name and document in them is made up.
+
+## What it does
+
+- **Files and folders:** upload files and whole folders (or paste them), rename, move by dragging or by keyboard, star, color folders, keep up to 10 versions of a file, and edit text files in place.
+- **Finding things:** search by name and by the words inside files (PDF, Word, Excel, text), recent files, photos by the date they were taken, and a history of what happened to each item.
+- **Sharing:** links to a file with an expiry, a password and an access limit; links for someone without an account to send files into a folder; collections shared as public albums, a folder included.
+- **Safety nets:** a trash with undo and a 30-day retention, rewinding a folder to a past moment, and a security trail with the open sessions.
+- **AI, when a model is set up:** a summary of a file or folder, the amount, date and counterparty of invoices and contracts, and an assistant that searches the drive and proposes changes as cards. Nothing it proposes runs until the person confirms it, and every call counts against a daily allowance.
+
+## Architecture
+
+The target on AWS, in `us-east-1`. Locally, Dex plays Cognito and RustFS plays S3, behind the same interfaces.
+
+```mermaid
+flowchart LR
+    U[Browser]
+    subgraph AWS["AWS us-east-1"]
+        CFA["App CloudFront"]
+        WEB[(S3: web app)]
+        COG[Cognito managed login]
+        subgraph EC2["EC2"]
+            API[Fastify API] --> PG[(Postgres)]
+            WORKER[Background worker] --> PG
+        end
+        FILES[("S3: files<br/>pending/ and objects/")]
+        CFF["Files CloudFront"]
+    end
+    U -->|"pages and /api"| CFA
+    CFA -->|"/*"| WEB
+    CFA -->|"/api/*"| API
+    U -->|sign-in| COG
+    U -->|"direct upload, signed POST"| FILES
+    API -->|"checks and publishes"| FILES
+    U -->|"download, signed URL"| CFF --> FILES
+```
+
+The repository is a pnpm workspace:
+
+- `apps/api`: Fastify in layers (`interfaces/http` → `application` → `domain` ← `infrastructure`), with Drizzle on Postgres. A worker process runs the content indexer and the clean-ups.
+- `apps/web`: React 19 and Vite, organized by feature, with CSS Modules and TanStack Query.
+- `packages/shared`: the Zod schemas, API paths, error codes and limits both sides use.
+
+## Decisions, and why
+
+- **The API never touches the bytes.** The browser uploads straight to storage with a signed POST, into `pending/`; the API then checks the content against the extension (a PDF must start like one) before publishing it to `objects/`. Downloads use a signed URL that lasts a few minutes.
+- **A backend for the frontend.** The browser only holds an `HttpOnly`, `__Host-` session cookie; the identity provider's tokens never leave the API. Changing requests check `Origin`.
+- **One place decides access.** Who reaches an item, and what counts as out of the trash, is written once (`access.ts`), and a test refuses that rule written anywhere else. Someone else's item answers 404, never 403.
+- **Public links keep no secret.** Only the SHA-256 of a link's token is stored, and it is shown once. Passwords use Argon2id, and wrong ones are rate-limited per IP.
+- **The database arbitrates races.** Quotas and limits are checked in the same statement that reserves them, under the owner's row lock, never read and then written.
+- **Deleting is deliberate.** "Move to trash" can be undone; "Delete forever" asks first. Storage objects go through a deletion queue after the commit, so a failure never leaves a row pointing at nothing. Deleting the account erases the person's data and keeps the security trail without anything personal.
+- **The model's words are data.** What the model reads (file names and text) never becomes instructions, and what it proposes runs only through the same confirmed routes as the pages.
+- **Measuring without watching.** Product events go to the logs without names, search terms or emails, and the owner appears as a hash with a daily salt.
+
+## How it is checked
+
+- Unit and HTTP tests run against the real app, with Postgres and S3-compatible storage started by Testcontainers.
+- Browser tests in Playwright run the main flows and check every page with axe; the target is WCAG 2.2 AA.
+- Architecture tests refuse cycles between folders and imports across layers; lint refuses functions above a complexity of 15.
+- A visual comparison catches changes of style, in both themes.
+
+## Roadmap: the AWS part
+
+Each phase ends with something working, and the AWS code (Terraform, IAM policies, the OIDC workflows) is written by hand to learn it:
+
+0. Account, budget alerts and this repository with green CI
+1. A first deploy by hand on EC2
+2. The same with Terraform and Session Manager
+3. Images in ECR, deployed by GitHub Actions through OIDC
+4. CloudFront in front of the app and the API
+5. Logs and alarms in CloudWatch
+6. Sign-in with Cognito, and Postgres backed up
+7. Uploads straight to S3
+8. Downloads through CloudFront with signed URLs
+9. Public pages with no Referer leaking a token
 
 ## Running locally
 
@@ -11,12 +103,13 @@ pnpm install
 docker compose up -d                       # Postgres, Dex as the OpenID Connect provider, RustFS as S3
 cp apps/api/.env.example apps/api/.env
 pnpm local:setup                           # migrations, and the local bucket
+pnpm local:seed                            # optional: a sample drive for the two test users
 pnpm dev
 ```
 
-The web app opens at http://localhost:5173 and forwards `/api` to the API on port 3000. Sign in as `ana@example.com` or `bruno@example.com`, both with the password `password` (see `deploy/local/dex.yaml`).
+The web app opens at <http://localhost:5173> and forwards `/api` to the API on port 3000. Sign in as `ana@example.com` or `bruno@example.com`, both with the password `password` (see `deploy/local/dex.yaml`). A new, empty drive also offers to start with the sample files.
 
-`pnpm local:seed` fills those two drives with sample files. It also writes what the model would have read from some of them (the fields of eight documents and a few summaries), so the Documents page and the summaries show something without a model. These are fixed sample answers, not live readings.
+`pnpm local:seed` also writes what the model would have read from some of the sample files (the fields of eight documents and a few summaries), so the Documents page and the summaries show something without a model. These are fixed sample answers, not live readings.
 
 The assistant, the summaries and document reading need `ANTHROPIC_API_KEY` in `apps/api/.env`. Without it the API still starts, and the web leaves out whatever would call the model.
 
