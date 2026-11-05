@@ -23,6 +23,20 @@ export type Release = {
 	readonly reservedBytes: number;
 };
 
+type ContentTypeRow = {
+	readonly contentType: string | null;
+	readonly bytes: number;
+	readonly files: number;
+};
+
+/**
+ * Holds the owner's row until the transaction ends: the lock every change to the drive shares. It is
+ * always taken before any other row, so two flows never wait on each other in opposite orders.
+ */
+export async function lockOwner(executor: Executor, ownerId: UserId): Promise<void> {
+	await executor.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
+}
+
 // Each check-and-count below is one UPDATE with the limit in its WHERE, so two requests at the
 // last free slot or byte cannot both pass. Run inside the transaction that inserts the node: a
 // failure later on (a name conflict) rolls the count back with it.
@@ -120,11 +134,7 @@ export function createUsageReader(executor: Executor): UsageReader {
 			// Versions take space, so they count under their type; they are not files of their own.
 			const versionsByType = new Map(versionRows.map((row) => [row.contentType, row.bytes]));
 
-			return rows.map((row) => ({
-				contentType: row.contentType ?? '',
-				bytes: row.bytes + (versionsByType.get(row.contentType ?? '') ?? 0),
-				files: row.files,
-			}));
+			return rows.map((row) => toContentTypeUsage(row, versionsByType));
 		},
 
 		// The day is the database's, as when the request was counted.
@@ -137,4 +147,13 @@ export function createUsageReader(executor: Executor): UsageReader {
 			return today?.requests ?? 0;
 		},
 	};
+}
+
+function toContentTypeUsage(row: ContentTypeRow, versionsByType: ReadonlyMap<string, number>): ContentTypeUsage {
+	// The query leaves out files without a type; one here means the query changed.
+	if (row.contentType === null) {
+		throw new Error('A ready file without a content type reached the storage page');
+	}
+
+	return { contentType: row.contentType, bytes: row.bytes + (versionsByType.get(row.contentType) ?? 0), files: row.files };
 }

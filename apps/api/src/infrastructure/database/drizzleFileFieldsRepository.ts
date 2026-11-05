@@ -43,7 +43,7 @@ export function createFileFieldsRepository(database: Database): FileFieldsReposi
 
 	async function save(file: StoredFile, fields: ExtractedFields): Promise<StoredFields> {
 		const values = { nodeId: file.id, ownerId: file.ownerId, storageKey: file.storageKey, ...fields };
-		const replacement = { target: fileFields.nodeId, set: { ...fields, storageKey: file.storageKey, extractedAt: new Date() } };
+		const replacement = { target: fileFields.nodeId, set: { ...fields, storageKey: file.storageKey, extractedAt: sql`now()` } };
 		const [row] = await database.insert(fileFields).values(values).onConflictDoUpdate(replacement).returning(fieldsColumns);
 
 		if (row === undefined) {
@@ -54,7 +54,7 @@ export function createFileFieldsRepository(database: Database): FileFieldsReposi
 	}
 
 	async function markUnusable(file: StoredFile): Promise<void> {
-		const replacement = { target: fileFieldFailures.nodeId, set: { storageKey: file.storageKey, failedAt: new Date() } };
+		const replacement = { target: fileFieldFailures.nodeId, set: { storageKey: file.storageKey, failedAt: sql`now()` } };
 
 		await database.insert(fileFieldFailures).values({ nodeId: file.id, storageKey: file.storageKey }).onConflictDoUpdate(replacement);
 	}

@@ -1,5 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
-import { z } from 'zod';
+import { and, count, desc, eq } from 'drizzle-orm';
 
 import { noteIdSchema, type NodeId, type NoteId, type UserId } from '@archeion/shared';
 
@@ -7,8 +6,6 @@ import type { AddedNote, Note, NoteRepository } from '../../application/notes/no
 import { isVisible, reachableBy } from './access';
 import type { Database } from './database';
 import { nodeNotes, nodes } from './schema';
-
-const insertedRowSchema = z.object({ id: z.string(), text: z.string(), created_at: z.coerce.date() });
 
 export function createNoteRepository(database: Database): NoteRepository {
 	return { list, add, remove };
@@ -27,27 +24,35 @@ export function createNoteRepository(database: Database): NoteRepository {
 		return rows.map((row) => ({ ...row, id: noteIdSchema.parse(row.id) }));
 	}
 
-	async function add(ownerId: UserId, nodeId: NodeId, text: string, maxNotes: number): Promise<AddedNote> {
-		if (!(await isOwnVisibleNode(ownerId, nodeId))) {
-			return { status: 'nodeNotFound' };
-		}
+	function add(ownerId: UserId, nodeId: NodeId, text: string, maxNotes: number): Promise<AddedNote> {
+		return database.transaction(async (transaction) => {
+			// The item's row, locked: two notes at once on the last free place count one after the other,
+			// as a count alone in the insert would see neither and let both in.
+			const isOwnNode = and(eq(nodes.id, nodeId), reachableBy(ownerId), isVisible);
+			const [node] = await transaction.select({ id: nodes.id }).from(nodes).where(isOwnNode).for('update');
 
-		// The insert of a select writes only below the limit: the check and the write are one statement.
-		const result = await database.execute(sql`
-			insert into ${nodeNotes} (owner_id, node_id, text)
-			select ${ownerId}::uuid, ${nodeId}::uuid, ${text}
-			where (select count(*) from ${nodeNotes} where node_id = ${nodeId}::uuid) < ${maxNotes}
-			returning id, text, created_at
-		`);
-		const [row] = result.rows;
+			if (node === undefined) {
+				return { status: 'nodeNotFound' };
+			}
 
-		if (row === undefined) {
-			return { status: 'full' };
-		}
+			const [notes] = await transaction.select({ total: count() }).from(nodeNotes).where(eq(nodeNotes.nodeId, nodeId));
+			const isFull = (notes?.total ?? 0) >= maxNotes;
 
-		const inserted = insertedRowSchema.parse(row);
+			if (isFull) {
+				return { status: 'full' };
+			}
 
-		return { status: 'added', note: { id: noteIdSchema.parse(inserted.id), text: inserted.text, createdAt: inserted.created_at } };
+			const [row] = await transaction
+				.insert(nodeNotes)
+				.values({ ownerId, nodeId, text })
+				.returning({ id: nodeNotes.id, text: nodeNotes.text, createdAt: nodeNotes.createdAt });
+
+			if (row === undefined) {
+				throw new Error('Inserting the note returned no row');
+			}
+
+			return { status: 'added', note: { ...row, id: noteIdSchema.parse(row.id) } };
+		});
 	}
 
 	async function remove(ownerId: UserId, noteId: NoteId): Promise<boolean> {

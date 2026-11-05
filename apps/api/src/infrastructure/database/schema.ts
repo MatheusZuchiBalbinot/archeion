@@ -126,6 +126,10 @@ export const nodes = pgTable(
 			.on(table.ownerId, table.starredAt, table.id)
 			.where(sql`${table.starredAt} is not null`),
 		index('nodes_owner_updated_idx').on(table.ownerId, table.updatedAt, table.id),
+		// The content indexer's scan across owners, newest first, so an idle round stops early.
+		index('nodes_readable_files_idx')
+			.on(table.updatedAt, table.id)
+			.where(sql`${table.kind} = 'file' and ${table.status} = 'ready' and ${table.deletedAt} is null`),
 		// The root, and only the root, has no parent and an empty name.
 		check('nodes_root_has_empty_name', sql`(${table.parentId} is null) = (${table.name} = '')`),
 	],
@@ -193,7 +197,11 @@ export const trashBatches = pgTable(
 			.references(() => nodes.id, { onDelete: 'restrict' }),
 		trashedAt: timestampColumn('trashed_at'),
 	},
-	(table) => [index('trash_batches_listing_idx').on(table.ownerId, table.trashedAt, table.id)],
+	(table) => [
+		index('trash_batches_listing_idx').on(table.ownerId, table.trashedAt, table.id),
+		// Deleting an item forever checks its batches through this foreign key.
+		index('trash_batches_root_idx').on(table.rootNodeId),
+	],
 );
 
 // Objects whose rows are gone but whose bytes may still be in storage: deleted after the commit
@@ -264,6 +272,8 @@ export const nodeEvents = pgTable(
 		index('node_events_owner_idx').on(table.ownerId, table.createdAt, table.id),
 		// The daily clean-up of what is past its retention, across owners.
 		index('node_events_created_idx').on(table.createdAt),
+		// Deleting a folder forever clears the moves into it through this foreign key.
+		index('node_events_folder_idx').on(table.folderId),
 	],
 );
 
@@ -379,6 +389,7 @@ export const uploadRules = pgTable(
 	},
 	(table) => [
 		index('upload_rules_owner_idx').on(table.ownerId, table.createdAt),
+		index('upload_rules_destination_idx').on(table.destinationId),
 		check(
 			'upload_rules_file_type',
 			sql`${table.fileType} is null or ${table.fileType} in ('image', 'document', 'spreadsheet', 'presentation', 'archive')`,
@@ -405,6 +416,7 @@ export const collections = pgTable(
 	},
 	(table) => [
 		index('collections_owner_idx').on(table.ownerId, table.name),
+		index('collections_cover_idx').on(table.coverNodeId),
 		check('collections_name_length', sql`length(${table.name}) between 1 and 100`),
 		check('collections_description_length', sql`${table.description} is null or length(${table.description}) between 1 and 500`),
 	],
@@ -455,6 +467,28 @@ export const albumLinks = pgTable(
 		createdAt: timestampColumn('created_at'),
 	},
 	(table) => [index('album_links_collection_idx').on(table.collectionId)],
+);
+
+// Each counted opening of an album, at most one per link and visit, so the notices count the recent
+// ones. CASCADE: the openings go with their link.
+export const albumOpenings = pgTable(
+	'album_openings',
+	{
+		id: primaryId(),
+		albumLinkId: uuid('album_link_id')
+			.notNull()
+			.references(() => albumLinks.id, { onDelete: 'cascade' }),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		openedAt: timestampColumn('opened_at'),
+	},
+	(table) => [
+		index('album_openings_owner_idx').on(table.ownerId, table.openedAt),
+		index('album_openings_link_idx').on(table.albumLinkId),
+		// The daily clean-up of what is past its retention, across owners.
+		index('album_openings_opened_idx').on(table.openedAt),
+	],
 );
 
 // The fields the model read from a file's text, on the owner's request. `storage_key` is the content

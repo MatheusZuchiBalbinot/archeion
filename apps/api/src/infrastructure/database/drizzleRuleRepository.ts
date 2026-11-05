@@ -1,14 +1,14 @@
-import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, sql } from 'drizzle-orm';
 
 import { ruleFileTypeSchema, ruleIdSchema, type RuleId, type UserId } from '@archeion/shared';
 
 import type { NewRule, RuleRepository, RuleView } from '../../application/rules/ruleRepository';
 import { RuleLimitReachedError } from '../../domain/errors';
-import { reachableBy } from './access';
-import type { Executor } from './accountUsage';
+import { isOpenFolder, isOutsideTrash, reachableBy } from './access';
+import { lockOwner, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { toNodeId } from './rowMapping';
-import { nodes, uploadRules, users } from './schema';
+import { nodes, uploadRules } from './schema';
 
 type RuleRow = {
 	readonly id: string;
@@ -35,7 +35,7 @@ const ruleColumns = {
 };
 
 // A rule whose folder is in the trash sends nothing anywhere, and is not listed.
-const hasVisibleDestination = and(eq(nodes.id, uploadRules.destinationId), isNull(nodes.deletedAt));
+const hasVisibleDestination = and(eq(nodes.id, uploadRules.destinationId), isOutsideTrash);
 
 export function createRuleRepository(database: Database): RuleRepository {
 	return { list, create, setEnabled, remove, recordApplied };
@@ -48,18 +48,25 @@ export function createRuleRepository(database: Database): RuleRepository {
 
 	function create(rule: NewRule, maxRules: number): Promise<RuleView | null> {
 		return database.transaction(async (transaction) => {
-			await transaction.select({ id: users.id }).from(users).where(eq(users.id, rule.ownerId)).for('update');
+			await lockOwner(transaction, rule.ownerId);
 
-			const isOwnFolder = and(eq(nodes.id, rule.destinationId), reachableBy(rule.ownerId), eq(nodes.kind, 'folder'), isNull(nodes.deletedAt));
+			const isOwnFolder = and(eq(nodes.id, rule.destinationId), reachableBy(rule.ownerId), isOpenFolder);
 			const [folder] = await transaction.select({ id: nodes.id }).from(nodes).where(isOwnFolder);
 
 			if (folder === undefined) {
 				return null;
 			}
 
-			const [existing] = await transaction.select({ total: count() }).from(uploadRules).where(eq(uploadRules.ownerId, rule.ownerId));
+			// Counted as the list shows them: a rule whose folder is in the trash leaves its place free, and
+			// restoring the folder may take the rules past the limit.
+			const [existing] = await transaction
+				.select({ total: count() })
+				.from(uploadRules)
+				.innerJoin(nodes, hasVisibleDestination)
+				.where(eq(uploadRules.ownerId, rule.ownerId));
+			const isFull = (existing?.total ?? 0) >= maxRules;
 
-			if ((existing?.total ?? 0) >= maxRules) {
+			if (isFull) {
 				throw new RuleLimitReachedError('There are as many rules as there may be');
 			}
 

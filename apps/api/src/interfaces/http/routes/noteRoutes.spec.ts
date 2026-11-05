@@ -59,6 +59,20 @@ describe('notes', () => {
 		expect(errorCodeOf(await actions.send(ana, 'POST', notesPath(folder.id), { text: 'mais uma' }))).toBe('notes_full');
 	});
 
+	it('lets only one of two notes sent at once take the last free place', async () => {
+		const folder = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
+		const fillUpToLast = `insert into node_notes (owner_id, node_id, text) select $1, $2, 'nota' from generate_series(1, $3)`;
+
+		await testApp.database.pool.query(fillUpToLast, [ana.id, folder.id, MAX_NOTES_PER_NODE - 1]);
+
+		const sent = await Promise.all([1, 2, 3].map((index) => actions.send(ana, 'POST', notesPath(folder.id), { text: `nota ${String(index)}` })));
+		const statuses = sent.map((response) => response.statusCode).sort((first, second) => first - second);
+		const notes = await testApp.database.pool.query('select count(*)::int as count from node_notes where node_id = $1', [folder.id]);
+
+		expect(statuses).toEqual([201, 409, 409]);
+		expect(notes.rows[0]?.count).toBe(MAX_NOTES_PER_NODE);
+	});
+
 	it('keeps an item’s notes to its owner, and away while it is in the trash', async () => {
 		const bruno = await actions.signInPerson('bruno@example.com');
 		const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);

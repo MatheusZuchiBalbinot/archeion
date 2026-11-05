@@ -4,11 +4,35 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { NodeEventKind, NodeId, UserId } from '@archeion/shared';
 
 import type { NewAccessEvent, NewNodeEvent, NodeEvent, NodeEventLog } from '../../application/shared/nodeEventLog';
+import { notTrashed } from './access';
 import type { Database } from './database';
 import { toNodeId } from './rowMapping';
 import { nodeEvents, nodes } from './schema';
 
+const MS_PER_SECOND = 1000;
+
+// The folder an item was moved to, read with its current name, and left out once in the trash.
 const destination = alias(nodes, 'destination');
+const isDestination = and(eq(destination.id, nodeEvents.folderId), notTrashed(destination.deletedAt));
+const eventColumns = {
+	kind: nodeEvents.kind,
+	at: nodeEvents.createdAt,
+	name: nodeEvents.name,
+	rewoundTo: nodeEvents.rewoundTo,
+	folderId: destination.id,
+	folderName: destination.name,
+	folderIsRoot: sql<boolean>`${destination.parentId} is null`,
+};
+
+type EventRow = {
+	readonly kind: NodeEventKind;
+	readonly at: Date;
+	readonly name: string | null;
+	readonly rewoundTo: Date | null;
+	readonly folderId: string | null;
+	readonly folderName: string | null;
+	readonly folderIsRoot: boolean;
+};
 
 export function createNodeEventLog(database: Database): NodeEventLog {
 	return { record, recordAccess, listForNode, deleteOlderThan };
@@ -24,8 +48,9 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 	// One statement alone lets two calls at once both see no recent line and both write one: the
 	// lock per file and kind makes the second wait, and its statement then sees the first's line.
 	// The casts name the types a select list's parameters do not take from the columns they go to.
+	// The window is measured by the database clock, the one that wrote created_at.
 	async function recordAccess(event: NewAccessEvent): Promise<void> {
-		const quietSince = new Date(Date.now() - event.quietMs);
+		const quietSince = sql`now() - make_interval(secs => ${event.quietMs / MS_PER_SECOND})`;
 
 		await database.transaction(async (transaction) => {
 			const recent = transaction
@@ -44,29 +69,14 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 
 	async function listForNode(ownerId: UserId, nodeId: NodeId, limit: number): Promise<ReadonlyArray<NodeEvent>> {
 		const rows = await database
-			.select({
-				kind: nodeEvents.kind,
-				at: nodeEvents.createdAt,
-				name: nodeEvents.name,
-				rewoundTo: nodeEvents.rewoundTo,
-				folderId: destination.id,
-				folderName: destination.name,
-				folderIsRoot: sql<boolean>`${destination.parentId} is null`,
-			})
+			.select(eventColumns)
 			.from(nodeEvents)
-			.leftJoin(destination, eq(destination.id, nodeEvents.folderId))
+			.leftJoin(destination, isDestination)
 			.where(and(eq(nodeEvents.ownerId, ownerId), eq(nodeEvents.nodeId, nodeId)))
 			.orderBy(desc(nodeEvents.createdAt), desc(nodeEvents.id))
 			.limit(limit);
 
-		return rows.map((row) => ({
-			kind: row.kind,
-			at: row.at,
-			name: row.name,
-			rewoundTo: row.rewoundTo,
-			folder:
-				row.folderId === null || row.folderName === null ? null : { id: toNodeId(row.folderId), name: row.folderName, isRoot: row.folderIsRoot },
-		}));
+		return rows.map(toNodeEvent);
 	}
 
 	// A batch at a time, so a long-unpurged table does not hold one huge delete.
@@ -80,4 +90,11 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 
 		return deleted.length;
 	}
+}
+
+function toNodeEvent(row: EventRow): NodeEvent {
+	const { folderId, folderName } = row;
+	const folder = folderId === null || folderName === null ? null : { id: toNodeId(folderId), name: folderName, isRoot: row.folderIsRoot };
+
+	return { kind: row.kind, at: row.at, name: row.name, rewoundTo: row.rewoundTo, folder };
 }

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, exists, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -6,7 +6,7 @@ import type { StorageTotals, UserId } from '@archeion/shared';
 
 import type { LocatedEntry } from '../../application/shared/located';
 import type { FolderSpace, StorageReads } from '../../application/views/storageReads';
-import { isVisible, notTrashedIn, ownedBy, ownedIn } from './access';
+import { isVisible, notTrashed, notTrashedIn, ownedBy, ownedIn } from './access';
 import type { Database } from './database';
 import { selectLocated, toUnsortedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
@@ -70,7 +70,7 @@ export function createStorageReads(database: Database): StorageReads {
 						ownedBy(ownerId, twin.ownerId),
 						eq(twin.kind, 'file'),
 						eq(twin.status, 'ready'),
-						isNull(twin.deletedAt),
+						notTrashed(twin.deletedAt),
 						eq(twin.nameKey, nodes.nameKey),
 						eq(twin.sizeBytes, nodes.sizeBytes),
 						sql`${twin.id} <> ${nodes.id}`,

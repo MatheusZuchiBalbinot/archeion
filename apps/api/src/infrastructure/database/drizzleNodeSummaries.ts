@@ -70,16 +70,17 @@ export function createDrizzleNodeSummaries(database: Database): NodeSummaries {
 	async function summarizeFile(ownerId: UserId, fileId: NodeId): Promise<FileSummary | null> {
 		// Read from the file's current content only: a new version makes the old reading stale.
 		const isCurrentContent = and(eq(fileContents.nodeId, nodes.id), eq(fileContents.storageKey, nodes.storageKey));
+		const columns = {
+			contentType: nodes.contentType,
+			contentStatus: fileContents.status,
+			textStart: sql<string>`left(${fileContents.text}, ${TEXT_START_LENGTH})`,
+			wordCount: sql<number>`regexp_count(${withoutMarkers}, '\\S+')::int`,
+			pageCount: sql<number>`regexp_count(${fileContents.text}, '^\\[page \\d+\\]$', 1, 'n')::int`,
+			slideCount: sql<number>`regexp_count(${fileContents.text}, '^\\[slide \\d+\\]$', 1, 'n')::int`,
+			takenAt: fileContents.takenAt,
+		};
 		const [row] = await database
-			.select({
-				contentType: nodes.contentType,
-				contentStatus: fileContents.status,
-				textStart: sql<string>`left(${fileContents.text}, ${TEXT_START_LENGTH})`,
-				wordCount: sql<number>`regexp_count(${withoutMarkers}, '\\S+')::int`,
-				pageCount: sql<number>`regexp_count(${fileContents.text}, '^\\[page \\d+\\]$', 1, 'n')::int`,
-				slideCount: sql<number>`regexp_count(${fileContents.text}, '^\\[slide \\d+\\]$', 1, 'n')::int`,
-				takenAt: fileContents.takenAt,
-			})
+			.select(columns)
 			.from(nodes)
 			.leftJoin(fileContents, isCurrentContent)
 			.where(and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible));

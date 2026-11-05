@@ -6,6 +6,7 @@ import {
 	collectionSchema,
 	fillApiPath,
 	locatedNodePageSchema,
+	MAX_COLLECTION_ITEMS,
 	MAX_COLLECTIONS,
 	type CollectionDto,
 } from '@archeion/shared';
@@ -171,5 +172,38 @@ describe('collections', () => {
 		}
 
 		expect(errorCodeOf(await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Uma a mais' }))).toBe('collection_limit_reached');
+	});
+
+	it('counts the items it shows, and takes again one already in a full collection as a no-op', async () => {
+		const house = await createCollection(ana, 'Casa');
+		const rent = await actions.uploadFile(ana, ana.rootFolderId, 'aluguel.pdf', SAMPLE_FILES.pdf);
+		const old = await actions.uploadFile(ana, ana.rootFolderId, 'antigo.pdf', SAMPLE_FILES.pdf);
+		const extra = await actions.uploadFile(ana, ana.rootFolderId, 'extra.pdf', SAMPLE_FILES.pdf);
+		// The rest of the places taken by folders straight in the database: through the API it would
+		// take a request for each.
+		const fillWithFolders = `
+			with made as (
+				insert into nodes (owner_id, parent_id, kind, name)
+				select $1, $2, 'folder', 'Pasta ' || n from generate_series(1, $3) as n
+				returning id, name
+			)
+			insert into collection_items (collection_id, node_id, position)
+			select $4, id, 100 + substring(name from 7)::int from made`;
+
+		await actions.send(ana, 'PUT', itemPath(house.id, rent.id));
+		await actions.send(ana, 'PUT', itemPath(house.id, old.id));
+		await testApp.database.pool.query(fillWithFolders, [ana.id, ana.rootFolderId, MAX_COLLECTION_ITEMS - 2, house.id]);
+
+		const before = await testApp.database.pool.query('select updated_at from collections where id = $1', [house.id]);
+		const again = await actions.send(ana, 'PUT', itemPath(house.id, rent.id));
+		const after = await testApp.database.pool.query('select updated_at from collections where id = $1', [house.id]);
+
+		expect(again.statusCode).toBe(200);
+		expect(after.rows[0]).toEqual(before.rows[0]);
+		expect(errorCodeOf(await actions.send(ana, 'PUT', itemPath(house.id, extra.id)))).toBe('collection_full');
+
+		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: old.id }));
+
+		expect((await actions.send(ana, 'PUT', itemPath(house.id, extra.id))).statusCode).toBe(200);
 	});
 });

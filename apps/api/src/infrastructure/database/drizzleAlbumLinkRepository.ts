@@ -1,7 +1,8 @@
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 
 import { albumLinkIdSchema, collectionIdSchema, userIdSchema, type AlbumLinkId, type CollectionId, type UserId } from '@archeion/shared';
 
+import type { AlbumOpeningPurge } from '../../application/activity/purgeOldEvents';
 import type {
 	AlbumAccessOutcome,
 	AlbumLink,
@@ -13,7 +14,7 @@ import type {
 } from '../../application/albums/albumLinkRepository';
 import type { Database } from './database';
 import { isOpenLink } from './linkRows';
-import { albumLinks, collections } from './schema';
+import { albumLinks, albumOpenings, collections } from './schema';
 
 const MS_PER_SECOND = 1000;
 
@@ -145,23 +146,47 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 		};
 	}
 
-	async function recordAccess(linkId: AlbumLinkId, quietMs: number): Promise<AlbumAccessOutcome> {
+	function recordAccess(linkId: AlbumLinkId, quietMs: number): Promise<AlbumAccessOutcome> {
 		const isDue = sql`(${albumLinks.lastAccessedAt} is null or ${albumLinks.lastAccessedAt} < now() - make_interval(secs => ${quietMs / MS_PER_SECOND}))`;
-		const [row] = await database
-			.update(albumLinks)
-			.set({
-				accessCount: sql`${albumLinks.accessCount} + case when ${isDue} then 1 else 0 end`,
-				lastAccessedAt: sql`case when ${isDue} then now() else ${albumLinks.lastAccessedAt} end`,
-			})
-			.where(and(eq(albumLinks.id, linkId), isActiveAlbumLink))
-			// now() is the statement's own time, so only a counted opening carries it.
-			.returning({ isCounted: sql<boolean>`${albumLinks.lastAccessedAt} = now()` });
+		const counters = {
+			accessCount: sql`${albumLinks.accessCount} + case when ${isDue} then 1 else 0 end`,
+			lastAccessedAt: sql`case when ${isDue} then now() else ${albumLinks.lastAccessedAt} end`,
+		};
 
-		if (row === undefined) {
-			return 'inactive';
-		}
+		return database.transaction(async (transaction) => {
+			const [row] = await transaction
+				.update(albumLinks)
+				.set(counters)
+				.where(and(eq(albumLinks.id, linkId), isActiveAlbumLink))
+				// now() is the statement's own time, so only a counted opening carries it.
+				.returning({ ownerId: albumLinks.ownerId, isCounted: sql<boolean>`${albumLinks.lastAccessedAt} = now()` });
 
-		return row.isCounted ? 'counted' : 'quiet';
+			if (row === undefined) {
+				return 'inactive';
+			}
+
+			if (!row.isCounted) {
+				return 'quiet';
+			}
+
+			await transaction.insert(albumOpenings).values({ albumLinkId: linkId, ownerId: row.ownerId });
+
+			return 'counted';
+		});
+	}
+}
+
+/**
+ * Deletes the album openings from before the date, a batch at a time.
+ */
+export function createAlbumOpeningPurge(database: Database): AlbumOpeningPurge {
+	return { deleteOlderThan };
+
+	async function deleteOlderThan(before: Date, limit: number): Promise<number> {
+		const batch = database.select({ id: albumOpenings.id }).from(albumOpenings).where(lt(albumOpenings.openedAt, before)).limit(limit);
+		const deleted = await database.delete(albumOpenings).where(inArray(albumOpenings.id, batch)).returning({ id: albumOpenings.id });
+
+		return deleted.length;
 	}
 }
 

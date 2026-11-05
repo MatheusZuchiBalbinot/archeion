@@ -142,12 +142,10 @@ export function createDriveViews(database: Database): DriveViews {
 	async function searchContent(query: ContentSearchQuery): Promise<ReadonlyArray<ContentMatch>> {
 		const terms = sql`websearch_to_tsquery('simple', ${query.text})`;
 		const isCurrentText = and(eq(fileContents.storageKey, nodes.storageKey), eq(fileContents.status, 'ready'));
+		// Only the start of a long text is scanned for the snippet: the match itself is found in full.
+		const snippet = sql<string>`ts_headline('simple', left(${fileContents.text}, ${SNIPPET_SCAN_CHARACTERS}), ${terms}, ${HEADLINE_OPTIONS})`;
 		const rows = await database
-			.select({
-				...locatedColumns,
-				// Only the start of a long text is scanned for the snippet: the match itself is found in full.
-				snippet: sql<string>`ts_headline('simple', left(${fileContents.text}, ${SNIPPET_SCAN_CHARACTERS}), ${terms}, ${HEADLINE_OPTIONS})`,
-			})
+			.select({ ...locatedColumns, snippet })
 			.from(fileContents)
 			.innerJoin(nodes, eq(nodes.id, fileContents.nodeId))
 			.innerJoin(location, eq(location.id, nodes.parentId))

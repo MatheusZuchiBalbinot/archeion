@@ -5,7 +5,7 @@ import { fileVersionIdSchema, type NodeId, type UserId } from '@archeion/shared'
 import type { FileVersion, FileVersionRepository, FileWithVersion, VersionTarget } from '../../application/versions/fileVersionRepository';
 import type { StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
-import type { Executor } from './accountUsage';
+import { lockOwner, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { findOwnedFile, nodeColumns } from './drizzleNodeRepository';
 import { removeVersions } from './fileVersionRows';
@@ -78,7 +78,7 @@ export function createFileVersionRepository(database: Database): FileVersionRepo
 	// version of the same file, nor with the trash.
 	function runLocked<T>(ownerId: UserId, work: (transaction: Executor) => Promise<T>): Promise<T> {
 		return database.transaction(async (transaction) => {
-			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
+			await lockOwner(transaction, ownerId);
 
 			return work(transaction);
 		});
@@ -105,14 +105,16 @@ async function findVersion(executor: Executor, target: VersionTarget): Promise<F
 async function swapContent(executor: Executor, { file, version }: FileWithVersion): Promise<StoredFile> {
 	// The version's row goes first: its storage key, unique, is about to be the file's.
 	await executor.delete(fileVersions).where(eq(fileVersions.id, version.id));
-	await executor.insert(fileVersions).values({
+	const pushedAside = {
 		ownerId: file.ownerId,
 		fileId: file.id,
 		storageKey: file.storageKey,
 		sizeBytes: file.sizeBytes,
 		contentType: file.contentType,
 		createdAt: file.updatedAt,
-	});
+	};
+
+	await executor.insert(fileVersions).values(pushedAside);
 
 	const restored = { storageKey: version.storageKey, sizeBytes: version.sizeBytes, contentType: version.contentType, updatedAt: sql`now()` };
 	const [row] = await executor.update(nodes).set(restored).where(eq(nodes.id, file.id)).returning(nodeColumns);

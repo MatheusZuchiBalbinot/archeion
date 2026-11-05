@@ -4,6 +4,7 @@ import type { NodeId, UserId } from '@archeion/shared';
 
 import type { ContentRecord, FileContentRepository, FileContentState } from '../../application/contents/fileContentRepository';
 import type { StoredFile } from '../../domain/nodes/node';
+import { isOutsideTrash } from './access';
 import type { Database } from './database';
 import { findOwnedFile, nodeColumns } from './drizzleNodeRepository';
 import { toStoredFile } from './rowMapping';
@@ -19,7 +20,7 @@ export function createFileContentRepository(database: Database): FileContentRepo
 			.select(nodeColumns)
 			.from(nodes)
 			.leftJoin(fileContents, eq(fileContents.nodeId, nodes.id))
-			.where(and(eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isNull(nodes.deletedAt), inArray(nodes.contentType, [...contentTypes]), isUnread))
+			.where(and(eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isOutsideTrash, inArray(nodes.contentType, [...contentTypes]), isUnread))
 			// Newest first: a file just uploaded is searched for now, the backlog can wait.
 			.orderBy(desc(nodes.updatedAt), desc(nodes.id))
 			.limit(limit);

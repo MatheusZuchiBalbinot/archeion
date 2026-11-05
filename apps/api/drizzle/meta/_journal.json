@@ -211,6 +211,20 @@
 			"when": 1793881798120,
 			"tag": "0029_file_field_failures",
 			"breakpoints": true
+		},
+		{
+			"idx": 30,
+			"version": "7",
+			"when": 1793897968933,
+			"tag": "0030_missing_indexes",
+			"breakpoints": true
+		},
+		{
+			"idx": 31,
+			"version": "7",
+			"when": 1793898292776,
+			"tag": "0031_album_openings",
+			"breakpoints": true
 		}
 	]
 }

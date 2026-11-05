@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -10,7 +10,6 @@ import type {
 	EmptiedTrash,
 	ListedTrashBatch,
 	ListTrashQuery,
-	NameHolder,
 	RestoreTarget,
 	TrashBatch,
 	TrashedSubtree,
@@ -18,25 +17,20 @@ import type {
 	TrashTransaction,
 } from '../../application/trash/trashRepository';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
-import { isVisible, notTrashedIn, ownedBy, ownedIn, reachableBy, reachableIn } from './access';
-import type { Executor } from './accountUsage';
+import { inTrash, isVisible, notTrashed, notTrashedIn, ownedBy, ownedIn, reachableBy, reachableIn, trashedIn } from './access';
+import { lockOwner, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { nodeColumns, translateNameConflict } from './drizzleNodeRepository';
 import { dropVersionsOf } from './fileVersionRows';
 import { instantText } from './locatedRows';
+import { findNameHolder } from './nameHolders';
 import { nameContains } from './nodeFilters';
+import { queuePublishedObjects } from './objectDeletionRows';
 import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
-import { nodes, objectDeletions, shareLinks, trashBatches, users } from './schema';
+import { nodes, shareLinks, trashBatches, users } from './schema';
 
 // Everything in the owner's trash, or only some batches of it.
-type TrashScope = { readonly kind: 'all' } | { readonly kind: 'batches'; readonly batchIds: ReadonlyArray<string> };
-
-type TrashedRow = {
-	readonly kind: 'folder' | 'file';
-	readonly status: 'pending' | 'ready' | null;
-	readonly sizeBytes: number | null;
-	readonly storageKey: string | null;
-};
+type TrashScope = { readonly kind: 'all' } | { readonly kind: 'batches'; readonly batchIds: ReadonlyArray<TrashBatchId> };
 
 // The folder a trashed item was in.
 const origin = alias(nodes, 'origin');
@@ -49,7 +43,7 @@ export function createTrashRepository(database: Database): TrashRepository {
 	function runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T> {
 		return database.transaction(async (transaction) => {
 			// The owner's row is the lock shared with moves and with every creation.
-			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
+			await lockOwner(transaction, ownerId);
 
 			return work(bindTransaction(transaction, ownerId));
 		});
@@ -76,28 +70,13 @@ export function createTrashRepository(database: Database): TrashRepository {
 			})
 			.from(trashBatches)
 			.innerJoin(nodes, eq(nodes.id, trashBatches.rootNodeId))
-			.leftJoin(origin, and(eq(origin.id, nodes.parentId), isNull(origin.deletedAt)))
+			.leftJoin(origin, and(eq(origin.id, nodes.parentId), notTrashed(origin.deletedAt)))
 			.where(and(eq(trashBatches.ownerId, query.ownerId), isBeforeCursor, isNamed))
 			.orderBy(desc(trashBatches.trashedAt), desc(trashBatches.id))
 			.limit(query.limit);
 
 		return rows.map((row) => ({ ...toTrashBatch(row), origin: originOf(row), cursorAt: row.cursorAt }));
 	}
-}
-
-// The unique index decides what holds a name: anything outside the trash, pending uploads included,
-// except the uploads of a new version.
-export async function findNameHolder(executor: Executor, ownerId: UserId, parentId: NodeId, name: string): Promise<NameHolder | null> {
-	const holdsName = and(
-		ownedBy(ownerId),
-		eq(nodes.parentId, parentId),
-		isNull(nodes.deletedAt),
-		isNull(nodes.replacesId),
-		sql`${nodes.nameKey} = lower(${name})`,
-	);
-	const [row] = await executor.select({ id: nodes.id, kind: nodes.kind }).from(nodes).where(holdsName);
-
-	return row === undefined ? null : { id: toNodeId(row.id), kind: row.kind };
 }
 
 export async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<TrashedSubtree> {
@@ -132,7 +111,7 @@ function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction 
 		findVisibleFolder: (folderId) => findVisibleFolder(executor, ownerId, folderId),
 		findRootFolder: () => findRootFolder(executor, ownerId),
 		findBatch: (batchId) => findBatch(executor, ownerId, batchId),
-		findNameHolder: (parentId, name) => findNameHolder(executor, ownerId, parentId, name),
+		findNameHolder: (parentId, name) => findNameHolder(executor, { ownerId, parentId }, name),
 		trash: (nodeId) => trashSubtree(executor, ownerId, nodeId),
 		restore: (target) => restoreBatch(executor, ownerId, target),
 		emptyAll: () => emptyAll(executor, ownerId),
@@ -237,43 +216,43 @@ async function removeOwnBatches(executor: Executor, ownerId: UserId, condition: 
 		return { removedItems: 0 };
 	}
 
-	return removeTrashed(executor, ownerId, { kind: 'batches', batchIds: own.map((batch) => batch.id) });
+	return removeTrashed(executor, ownerId, { kind: 'batches', batchIds: own.map((batch) => trashBatchIdSchema.parse(batch.id)) });
 }
 
 // Deletes the trashed rows in scope with their files' versions, queues their objects for deletion
 // and gives the slots and bytes back.
 async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashScope): Promise<EmptiedTrash> {
 	const isInScope = scope.kind === 'all' ? undefined : inArray(nodes.deletedBatchId, [...scope.batchIds]);
-	const isOwnTrashed = and(ownedBy(ownerId), isNotNull(nodes.deletedAt), isInScope);
+	const isOwnTrashed = and(ownedBy(ownerId), inTrash(), isInScope);
 	const isScopedBatch = scope.kind === 'all' ? eq(trashBatches.ownerId, ownerId) : inArray(trashBatches.id, [...scope.batchIds]);
-	const trashed = await executor
-		.select({ kind: nodes.kind, status: nodes.status, sizeBytes: nodes.sizeBytes, storageKey: nodes.storageKey })
+	const [trashed] = await executor
+		.select({
+			items: count(),
+			readyBytes: sql<number>`coalesce(sum(${nodes.sizeBytes}) filter (where ${nodes.status} = 'ready'), 0)::bigint`.mapWith(Number),
+			pendingBytes: sql<number>`coalesce(sum(${nodes.sizeBytes}) filter (where ${nodes.status} = 'pending'), 0)::bigint`.mapWith(Number),
+		})
 		.from(nodes)
 		.where(isOwnTrashed);
-	const storageKeys = trashed.flatMap(publishedKeyOf);
 
-	if (storageKeys.length > 0) {
-		const queued = storageKeys.map((storageKey) => ({ storageKey, ownerId }));
-
-		await executor.insert(objectDeletions).values(queued).onConflictDoNothing();
+	if (trashed === undefined) {
+		throw new Error('Counting the trashed items returned no row');
 	}
 
+	await queuePublishedObjects(executor, isOwnTrashed);
 	await executor.delete(trashBatches).where(isScopedBatch);
 	await executor.delete(shareLinks).where(inArray(shareLinks.nodeId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed)));
 
 	const versionBytes = await dropVersionsOf(executor, ownerId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed));
+	const counters = {
+		itemCount: sql`${users.itemCount} - ${trashed.items}`,
+		usedBytes: sql`${users.usedBytes} - ${trashed.readyBytes + versionBytes}`,
+		reservedBytes: sql`${users.reservedBytes} - ${trashed.pendingBytes}`,
+	};
 
 	await deleteTrashedNodes(executor, ownerId, scope);
-	await executor
-		.update(users)
-		.set({
-			itemCount: sql`${users.itemCount} - ${trashed.length}`,
-			usedBytes: sql`${users.usedBytes} - ${sumSizes(trashed, 'ready') + versionBytes}`,
-			reservedBytes: sql`${users.reservedBytes} - ${sumSizes(trashed, 'pending')}`,
-		})
-		.where(eq(users.id, ownerId));
+	await executor.update(users).set(counters).where(eq(users.id, ownerId));
 
-	return { removedItems: trashed.length };
+	return { removedItems: trashed.items };
 }
 
 // parent_id is ON DELETE RESTRICT, checked row by row, so a folder can only go once its
@@ -292,7 +271,7 @@ async function deleteTrashedNodes(executor: Executor, ownerId: UserId, scope: Tr
 		const result = await executor.execute(sql`
 			with deleted as (
 				delete from nodes node
-				where ${ownedIn('node', ownerId)} and node.deleted_at is not null and ${isInScope}
+				where ${ownedIn('node', ownerId)} and ${trashedIn('node')} and ${isInScope}
 					and not exists (select 1 from nodes child where child.parent_id = node.id)
 				returning 1
 			)
@@ -301,15 +280,6 @@ async function deleteTrashedNodes(executor: Executor, ownerId: UserId, scope: Tr
 
 		removed = countRowSchema.parse(result.rows[0]).removed;
 	} while (removed > 0);
-}
-
-// Only published files have an object to delete; a pending upload's bytes expire under pending/.
-function publishedKeyOf(row: TrashedRow): ReadonlyArray<string> {
-	return row.status === 'ready' && row.storageKey !== null ? [row.storageKey] : [];
-}
-
-function sumSizes(rows: ReadonlyArray<TrashedRow>, status: 'pending' | 'ready'): number {
-	return rows.reduce((total, row) => total + (row.status === status ? (row.sizeBytes ?? 0) : 0), 0);
 }
 
 function originOf(row: {

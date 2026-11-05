@@ -1,9 +1,12 @@
-import { and, desc, eq, inArray, notInArray, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { and, desc, eq, inArray, notInArray, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { z } from 'zod';
 
 import type { NodeId, UserId } from '@archeion/shared';
 
 import type { Executor } from './accountUsage';
 import { fileVersions, objectDeletions } from './schema';
+
+const removedBytesSchema = z.object({ bytes: z.coerce.number() });
 
 export type VersionTrim = {
 	readonly ownerId: UserId;
@@ -34,20 +37,17 @@ export function dropVersionsOf(executor: Executor, ownerId: UserId, fileIds: SQL
 	return removeVersions(executor, ownerId, and(eq(fileVersions.ownerId, ownerId), inArray(fileVersions.fileId, fileIds)));
 }
 
-// Deletes the versions, queues their objects for deletion after the commit, and returns their bytes.
+// Deletes the versions, queues their objects for deletion after the commit, and returns their bytes,
+// in one statement: an owner with many versions never passes the parameter limit of a statement.
 export async function removeVersions(executor: Executor, ownerId: UserId, where: SQL | undefined): Promise<number> {
-	const removed = await executor
-		.delete(fileVersions)
-		.where(where)
-		.returning({ storageKey: fileVersions.storageKey, sizeBytes: fileVersions.sizeBytes });
+	const result = await executor.execute(sql`
+		with removed as (
+			delete from ${fileVersions} where ${where ?? sql`true`} returning storage_key, size_bytes
+		), queued as (
+			insert into ${objectDeletions} (storage_key, owner_id) select storage_key, ${ownerId}::uuid from removed on conflict do nothing
+		)
+		select coalesce(sum(size_bytes), 0) as bytes from removed
+	`);
 
-	if (removed.length === 0) {
-		return 0;
-	}
-
-	const queued = removed.map((version) => ({ storageKey: version.storageKey, ownerId }));
-
-	await executor.insert(objectDeletions).values(queued).onConflictDoNothing();
-
-	return removed.reduce((total, version) => total + version.sizeBytes, 0);
+	return removedBytesSchema.parse(result.rows[0]).bytes;
 }

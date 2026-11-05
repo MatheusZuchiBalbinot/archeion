@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, ruleListSchema, ruleSchema, type CreateRuleRequest, type RuleDto } from '@archeion/shared';
+import { API_PATHS, fillApiPath, MAX_RULES, ruleListSchema, ruleSchema, type CreateRuleRequest, type RuleDto } from '@archeion/shared';
 
-import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
+import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 import { createScriptedAssistant, type ScriptedToolCall } from '../../../test/scriptedAssistantModel';
@@ -93,6 +93,25 @@ describe('rules for new files', () => {
 
 		expect(await listRules()).toEqual([]);
 		expect((await actions.uploadFile(ana, ana.rootFolderId, 'nota.pdf', SAMPLE_FILES.pdf)).parentId).toBe(ana.rootFolderId);
+	});
+
+	it('stops at the rules the list shows, leaving out those whose folder is in the trash', async () => {
+		await start();
+		const finances = await actions.createFolder(ana, ana.rootFolderId, 'Finanças');
+		const old = await actions.createFolder(ana, ana.rootFolderId, 'Antiga');
+		const fillRules = `insert into upload_rules (owner_id, name_contains, destination_id) select $1, 'nota', $2 from generate_series(1, $3)`;
+
+		await testApp.database.pool.query(fillRules, [ana.id, finances.id, MAX_RULES - 1]);
+		await createRule({ nameContains: 'velha', fileType: null, destinationId: old.id });
+
+		const full = await actions.send(ana, 'POST', API_PATHS.rules, { nameContains: 'x', destinationId: finances.id });
+
+		expect(errorCodeOf(full)).toBe('rule_limit_reached');
+
+		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: old.id }));
+
+		expect(await listRules()).toHaveLength(MAX_RULES - 1);
+		expect((await actions.send(ana, 'POST', API_PATHS.rules, { nameContains: 'x', destinationId: finances.id })).statusCode).toBe(201);
 	});
 
 	it('lets the assistant propose a rule, never one that sends files back to My files', async () => {

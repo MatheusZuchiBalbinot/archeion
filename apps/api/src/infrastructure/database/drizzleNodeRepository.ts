@@ -15,13 +15,13 @@ import type {
 } from '../../application/nodes/nodeRepository';
 import { NameConflictError, NotFoundError } from '../../domain/errors';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
-import { isOutsideTrash, isVisible, notTrashedIn, reachableBy, reachableIn } from './access';
-import { takeItemSlot, type Executor } from './accountUsage';
+import { isOpenFolder, isOutsideTrash, isVisible, notTrashedIn, reachableBy, reachableIn } from './access';
+import { lockOwner, takeItemSlot, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { itemTypeIs, nameContains } from './nodeFilters';
 import { isUniqueViolation } from './postgresErrors';
 import { toDriveNode, toFolder, toStoredFile, type NodeRow } from './rowMapping';
-import { nodes, users } from './schema';
+import { nodes } from './schema';
 
 const UNIQUE_NAME_CONSTRAINT = 'nodes_unique_name_in_parent';
 
@@ -85,7 +85,7 @@ export function createNodeRepository(database: Database): NodeRepository {
 	function runExclusive<T>(ownerId: UserId, work: (transaction: NodeTransaction) => Promise<T>): Promise<T> {
 		return database.transaction(async (transaction) => {
 			// The owner's row is the lock: every move of this owner waits for the previous one.
-			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
+			await lockOwner(transaction, ownerId);
 
 			return work(bindTransaction(transaction, ownerId));
 		});
@@ -168,7 +168,7 @@ async function findOwnedNode(executor: Executor, ownerId: UserId, nodeId: NodeId
 }
 
 async function findOwnedFolder(executor: Executor, ownerId: UserId, folderId: NodeId): Promise<Folder | null> {
-	const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), eq(nodes.kind, 'folder'), isNull(nodes.deletedAt));
+	const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), isOpenFolder);
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnFolder);
 
 	return row === undefined ? null : toFolder(row);
@@ -240,7 +240,7 @@ async function setStarred(executor: Executor, ownerId: UserId, nodeId: NodeId, i
 }
 
 async function setFolderColor(executor: Executor, ownerId: UserId, folderId: NodeId, color: FolderColor | null): Promise<Folder | null> {
-	const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), eq(nodes.kind, 'folder'), isNull(nodes.deletedAt), isNotNull(nodes.parentId));
+	const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), isOpenFolder, isNotNull(nodes.parentId));
 	const [row] = await executor.update(nodes).set({ color }).where(isOwnFolder).returning(nodeColumns);
 
 	return row === undefined ? null : toFolder(row);

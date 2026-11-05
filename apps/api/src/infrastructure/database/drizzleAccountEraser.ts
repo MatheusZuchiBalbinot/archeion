@@ -1,24 +1,24 @@
-import { and, eq, isNotNull, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { UserId } from '@archeion/shared';
 
 import type { AccountEraser } from '../../application/account/deleteAccount';
 import { ownedBy, ownedIn } from './access';
-import type { Executor } from './accountUsage';
+import { lockOwner, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { removeVersions } from './fileVersionRows';
+import { queuePublishedObjects } from './objectDeletionRows';
 import {
 	aiUsage,
 	albumLinks,
+	albumOpenings,
 	collections,
 	fileContents,
 	fileFields,
 	fileVersions,
 	nodeEvents,
 	nodeNotes,
-	nodes,
-	objectDeletions,
 	sessions,
 	shareLinks,
 	trashBatches,
@@ -26,6 +26,18 @@ import {
 	uploadRules,
 	users,
 } from './schema';
+
+// The row stays for the security trail, with nothing that names the person.
+const ERASED_USER = {
+	oidcSubject: null,
+	email: null,
+	deletedAt: sql`now()`,
+	itemCount: 0,
+	usedBytes: 0,
+	reservedBytes: 0,
+	notificationsSeenAt: null,
+	updatedAt: sql`now()`,
+};
 
 const countRowSchema = z.object({ removed: z.coerce.number() });
 
@@ -35,12 +47,13 @@ export function createAccountEraser(database: Database): AccountEraser {
 	function erase(ownerId: UserId): Promise<void> {
 		return database.transaction(async (transaction) => {
 			// The owner's row is the lock shared with moves and with every creation.
-			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
-			await queuePublishedObjects(transaction, ownerId);
+			await lockOwner(transaction, ownerId);
+			await queuePublishedObjects(transaction, ownedBy(ownerId));
 			await removeVersions(transaction, ownerId, eq(fileVersions.ownerId, ownerId));
 
 			// What points at the items first: every table here references them or the owner.
 			await transaction.delete(nodeNotes).where(eq(nodeNotes.ownerId, ownerId));
+			await transaction.delete(albumOpenings).where(eq(albumOpenings.ownerId, ownerId));
 			await transaction.delete(albumLinks).where(eq(albumLinks.ownerId, ownerId));
 			await transaction.delete(collections).where(eq(collections.ownerId, ownerId));
 			await transaction.delete(shareLinks).where(eq(shareLinks.ownerId, ownerId));
@@ -53,33 +66,8 @@ export function createAccountEraser(database: Database): AccountEraser {
 			await transaction.delete(aiUsage).where(eq(aiUsage.ownerId, ownerId));
 			await transaction.delete(sessions).where(eq(sessions.userId, ownerId));
 			await deleteNodes(transaction, ownerId);
-			await transaction
-				.update(users)
-				.set({
-					oidcSubject: null,
-					email: null,
-					deletedAt: sql`now()`,
-					itemCount: 0,
-					usedBytes: 0,
-					reservedBytes: 0,
-					notificationsSeenAt: null,
-					updatedAt: sql`now()`,
-				})
-				.where(eq(users.id, ownerId));
+			await transaction.update(users).set(ERASED_USER).where(eq(users.id, ownerId));
 		});
-	}
-}
-
-// Only published files have an object to delete; a pending upload's bytes expire under pending/.
-async function queuePublishedObjects(executor: Executor, ownerId: UserId): Promise<void> {
-	const published = await executor
-		.select({ storageKey: nodes.storageKey })
-		.from(nodes)
-		.where(and(ownedBy(ownerId), eq(nodes.status, 'ready'), isNotNull(nodes.storageKey)));
-	const queued = published.flatMap((row) => (row.storageKey === null ? [] : [{ storageKey: row.storageKey, ownerId }]));
-
-	if (queued.length > 0) {
-		await executor.insert(objectDeletions).values(queued).onConflictDoNothing();
 	}
 }
 

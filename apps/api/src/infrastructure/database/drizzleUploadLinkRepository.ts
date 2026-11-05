@@ -11,13 +11,13 @@ import type {
 	UploadLinkTransaction,
 } from '../../application/uploadLinks/uploadLinkRepository';
 import type { Folder } from '../../domain/nodes/node';
-import { reachableBy } from './access';
-import type { Executor } from './accountUsage';
+import { isOpenFolder, reachableBy } from './access';
+import { lockOwner, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { nodeColumns } from './drizzleNodeRepository';
 import { isOpenLink } from './linkRows';
 import { toFolder, toNodeId, toUserId } from './rowMapping';
-import { nodes, uploadLinks, users } from './schema';
+import { nodes, uploadLinks } from './schema';
 
 type UploadLinkRow = {
 	readonly id: string;
@@ -43,14 +43,13 @@ const linkColumns = {
 const isOpenUploadLink = isOpenLink(uploadLinks);
 const hasFilesLeft = lt(uploadLinks.filesReceived, uploadLinks.maxFiles);
 // The folder a link sends to, outside the trash.
-const isVisibleFolder = and(eq(nodes.kind, 'folder'), isNull(nodes.deletedAt));
 
 export function createUploadLinkRepository(database: Database): UploadLinkRepository {
 	return { runExclusive, listActive, revoke, findOpen, takeFileSlot, giveFileSlotBack };
 
 	function runExclusive<T>(ownerId: UserId, work: (transaction: UploadLinkTransaction) => Promise<T>): Promise<T> {
 		return database.transaction(async (transaction) => {
-			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
+			await lockOwner(transaction, ownerId);
 
 			return work(bindTransaction(transaction, ownerId));
 		});
@@ -100,7 +99,7 @@ export function createUploadLinkRepository(database: Database): UploadLinkReposi
 			.select(columns)
 			.from(uploadLinks)
 			.innerJoin(nodes, eq(nodes.id, uploadLinks.folderId))
-			.where(and(eq(uploadLinks.tokenHash, tokenHash), isOpenUploadLink, isVisibleFolder));
+			.where(and(eq(uploadLinks.tokenHash, tokenHash), isOpenUploadLink, isOpenFolder));
 
 		if (row === undefined) {
 			return null;
@@ -141,7 +140,7 @@ function bindTransaction(executor: Executor, ownerId: UserId): UploadLinkTransac
 		const [row] = await executor
 			.select(nodeColumns)
 			.from(nodes)
-			.where(and(eq(nodes.id, folderId), reachableBy(ownerId), isVisibleFolder));
+			.where(and(eq(nodes.id, folderId), reachableBy(ownerId), isOpenFolder));
 
 		return row === undefined ? null : toFolder(row);
 	}

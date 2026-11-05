@@ -109,6 +109,25 @@ describe('notifications', () => {
 		expect(list.items).toMatchObject([{ kind: 'albumOpened', collection: { id: collection.id, name: 'Viagem' }, count: 1, isUnread: true }]);
 	});
 
+	it('counts only the album’s openings of the period, not those of before', async () => {
+		const collection = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json());
+		const created = await actions.send(ana, 'POST', fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId: collection.id }), {
+			expiresInSeconds: ONE_WEEK_SECONDS,
+		});
+		const { token } = createdAlbumLinkSchema.parse(created.json());
+		const accessPath = fillApiPath(API_PATHS.publicAlbumAccess, { token });
+		const lastMonth = 'now() - make_interval(days => 30)';
+
+		await publicPost(accessPath, { password: null });
+		await testApp.database.pool.query(`update album_openings set opened_at = ${lastMonth}`);
+		await testApp.database.pool.query(`update album_links set last_accessed_at = ${lastMonth}`);
+		await publicPost(accessPath, { password: null });
+
+		const list = await readNotifications(ana);
+
+		expect(list.items).toMatchObject([{ kind: 'albumOpened', count: 1 }]);
+	});
+
 	it('reminds of a request for files that ends within a day, with what came so far', async () => {
 		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
 

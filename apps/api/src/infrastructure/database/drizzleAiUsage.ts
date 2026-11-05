@@ -29,12 +29,14 @@ export function createAiUsage(database: Database): AiUsage {
 	}
 
 	async function addTokens(ownerId: UserId, tokens: TokenUsage): Promise<void> {
+		const counters = {
+			inputTokens: sql`${aiUsage.inputTokens} + ${tokens.inputTokens}`,
+			outputTokens: sql`${aiUsage.outputTokens} + ${tokens.outputTokens}`,
+		};
+
 		await database
 			.update(aiUsage)
-			.set({
-				inputTokens: sql`${aiUsage.inputTokens} + ${tokens.inputTokens}`,
-				outputTokens: sql`${aiUsage.outputTokens} + ${tokens.outputTokens}`,
-			})
+			.set(counters)
 			.where(and(eq(aiUsage.ownerId, ownerId), eq(aiUsage.day, sql`${today}`)));
 	}
 }

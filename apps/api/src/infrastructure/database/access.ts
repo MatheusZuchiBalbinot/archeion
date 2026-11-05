@@ -1,4 +1,4 @@
-import { and, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
 import type { UserId } from '@archeion/shared';
@@ -23,8 +23,20 @@ export function ownedBy(ownerId: UserId, ownerColumn: AnyPgColumn = nodes.ownerI
 // An item joined to the person it belongs to, to find each person's own (their root folder).
 export const isOwnersNode = eq(nodes.ownerId, users.id);
 
-// Outside the trash, pending uploads included: what holds a name in its folder.
-export const isOutsideTrash = isNull(nodes.deletedAt);
+// Outside the trash, pending uploads included: what holds a name in its folder. The column is
+// `nodes.deleted_at` unless the query reads `nodes` under another name (the origin of a trashed item).
+export function notTrashed(deletedAtColumn: AnyPgColumn = nodes.deletedAt): SQL {
+	return isNull(deletedAtColumn);
+}
+
+export function inTrash(deletedAtColumn: AnyPgColumn = nodes.deletedAt): SQL {
+	return isNotNull(deletedAtColumn);
+}
+
+export const isOutsideTrash = notTrashed();
+
+// A folder that can still receive items.
+export const isOpenFolder = and(eq(nodes.kind, 'folder'), isOutsideTrash);
 
 // What the drive shows of an item at all: a folder, or a file whose upload was checked, outside the trash.
 export const isVisible = and(or(eq(nodes.kind, 'folder'), eq(nodes.status, 'ready')), isOutsideTrash);
@@ -40,4 +52,8 @@ export function ownedIn(name: string, ownerId: UserId): SQL {
 
 export function notTrashedIn(name: string): SQL {
 	return sql`${sql.identifier(name)}.deleted_at is null`;
+}
+
+export function trashedIn(name: string): SQL {
+	return sql`${sql.identifier(name)}.deleted_at is not null`;
 }

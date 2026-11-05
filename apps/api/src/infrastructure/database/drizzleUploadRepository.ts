@@ -1,4 +1,4 @@
-import { and, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, eq, lt, sql } from 'drizzle-orm';
 
 import type { NodeId, UserId } from '@archeion/shared';
 
@@ -15,19 +15,14 @@ import type { StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema } from '../../domain/nodes/storageKey';
 import { suffixedName } from '../../domain/nodes/suffixedName';
 import { assertUnreachable } from '../../lib/assertUnreachable';
-import { ownedBy, reachableBy } from './access';
-import { releaseUploads, reserveUpload, type Executor } from './accountUsage';
+import { isOutsideTrash, ownedBy, reachableBy } from './access';
+import { lockOwner, releaseUploads, reserveUpload, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { assertOwnFolder, findOwnedFile, nodeColumns, translateNameConflict } from './drizzleNodeRepository';
 import { dropVersionsBeyond } from './fileVersionRows';
+import { findNameHolder, type NameHolderRow, type NamePlace } from './nameHolders';
 import { toNodeId, toStoredFile } from './rowMapping';
 import { fileVersions, nodes, uploadLinks, users } from './schema';
-
-// Where a name is looked for: a folder of one owner.
-type Place = {
-	readonly ownerId: UserId;
-	readonly parentId: NodeId;
-};
 
 // The name a new upload takes, and the file it will replace when it completes.
 type NameSettlement = {
@@ -48,12 +43,6 @@ type Replacement = {
 	readonly input: MarkReadyInput;
 	readonly pending: LockedPending;
 	readonly file: StoredFile;
-};
-
-type NameHolderRow = {
-	readonly id: string;
-	readonly kind: 'folder' | 'file';
-	readonly status: 'pending' | 'ready' | null;
 };
 
 // "name (2)" is the first copy, as when restoring from the trash.
@@ -104,11 +93,13 @@ export function createUploadRepository(database: Database): UploadRepository {
 
 		try {
 			return await database.transaction(async (transaction) => {
+				// The owner's row first, as the trash takes it: the stale uploads go under it, and no other
+				// request takes the name settled below meanwhile.
+				await lockOwner(transaction, upload.ownerId);
 				await releaseStaleUploads(transaction, upload.ownerId, upload.staleAfterSeconds);
 				await reserveUpload(transaction, reservation);
 				await assertOwnFolder(transaction, upload.ownerId, upload.parentId);
 
-				// After reserveUpload: the owner's row is locked, so no other request takes the name meanwhile.
 				const settlement = await settleName(transaction, upload);
 				const [row] = await transaction
 					.insert(nodes)
@@ -127,7 +118,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 	}
 
 	async function findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null> {
-		const isOwnFile = and(eq(nodes.id, uploadId), reachableBy(ownerId), eq(nodes.kind, 'file'), isNull(nodes.deletedAt));
+		const isOwnFile = and(eq(nodes.id, uploadId), reachableBy(ownerId), eq(nodes.kind, 'file'), isOutsideTrash);
 		const [row] = await database
 			.select({ ...nodeColumns, ...pendingColumns, status: nodes.status })
 			.from(nodes)
@@ -151,6 +142,11 @@ export function createUploadRepository(database: Database): UploadRepository {
 
 	function markReady(input: MarkReadyInput): Promise<PublishedUpload | null> {
 		return database.transaction(async (transaction) => {
+			// The owner's row before the upload's, in the order the trash takes them, so the two never wait
+			// on each other. A restore or another version of the same file waits, and a free name found
+			// below stays free until the commit.
+			await lockOwner(transaction, input.ownerId);
+
 			const pending = await lockPending(transaction, input);
 
 			if (pending === null) {
@@ -160,10 +156,6 @@ export function createUploadRepository(database: Database): UploadRepository {
 			if (pending.replacesId === null) {
 				return { kind: 'created', file: await publishAsFile(transaction, input, pending.name) };
 			}
-
-			// The owner's row: a restore or another version of the same file waits, and a free name
-			// found below stays free until the commit.
-			await transaction.select({ id: users.id }).from(users).where(eq(users.id, input.ownerId)).for('update');
 
 			const file = await findReplaceable(transaction, input, pending.replacesId);
 
@@ -178,11 +170,16 @@ export function createUploadRepository(database: Database): UploadRepository {
 	}
 
 	async function releaseStale(ownerId: UserId, staleAfterSeconds: number): Promise<void> {
-		await database.transaction((transaction) => releaseStaleUploads(transaction, ownerId, staleAfterSeconds));
+		await database.transaction(async (transaction) => {
+			await lockOwner(transaction, ownerId);
+			await releaseStaleUploads(transaction, ownerId, staleAfterSeconds);
+		});
 	}
 
 	async function discard(ownerId: UserId, uploadId: NodeId): Promise<void> {
 		await database.transaction(async (transaction) => {
+			await lockOwner(transaction, ownerId);
+
 			const isOwnPending = and(eq(nodes.id, uploadId), ownedBy(ownerId), eq(nodes.status, 'pending'));
 			const removed = await transaction.delete(nodes).where(isOwnPending).returning(releasedColumns);
 
@@ -194,7 +191,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 
 // Locked, so a second completion of the same upload waits and then finds it no longer pending.
 async function lockPending(executor: Executor, input: MarkReadyInput): Promise<LockedPending | null> {
-	const isOwnPending = and(eq(nodes.id, input.uploadId), ownedBy(input.ownerId), eq(nodes.status, 'pending'), isNull(nodes.deletedAt));
+	const isOwnPending = and(eq(nodes.id, input.uploadId), ownedBy(input.ownerId), eq(nodes.status, 'pending'), isOutsideTrash);
 	const [row] = await executor
 		.select({ ...pendingColumns, replacesId: nodes.replacesId })
 		.from(nodes)
@@ -337,7 +334,7 @@ function sumSizes(rows: ReadonlyArray<{ readonly sizeBytes: number | null }>): n
  * nor an upload still on its way.
  */
 async function settleName(executor: Executor, upload: NewUpload): Promise<NameSettlement> {
-	const holder = await findHolder(executor, upload, upload.name);
+	const holder = await findNameHolder(executor, upload, upload.name);
 
 	if (holder === null) {
 		return { name: upload.name, replacesId: null };
@@ -362,40 +359,25 @@ function replaceableIdOf(holder: NameHolderRow): NodeId {
 		throw new NameConflictError('Only a file can be replaced by an upload');
 	}
 
-	return toNodeId(holder.id);
+	return holder.id;
 }
 
-async function freeNameFor(executor: Executor, place: Place, name: string): Promise<string> {
-	const holder = await findHolder(executor, place, name);
+async function freeNameFor(executor: Executor, place: NamePlace, name: string): Promise<string> {
+	const holder = await findNameHolder(executor, place, name);
 
 	return holder === null ? name : firstFreeName(executor, place, name);
 }
 
-async function firstFreeName(executor: Executor, place: Place, name: string): Promise<string> {
+async function firstFreeName(executor: Executor, place: NamePlace, name: string): Promise<string> {
 	for (let attempt = FIRST_SUFFIX; attempt < FIRST_SUFFIX + MAX_SUFFIX_ATTEMPTS; attempt += 1) {
 		const candidate = suffixedName(name, 'file', attempt);
 
-		if ((await findHolder(executor, place, candidate)) === null) {
+		if ((await findNameHolder(executor, place, candidate)) === null) {
 			return candidate;
 		}
 	}
 
 	throw new NameConflictError(`No free name for ${name} after ${MAX_SUFFIX_ATTEMPTS} attempts`);
-}
-
-// The unique index decides what holds a name: anything outside the trash, pending uploads included,
-// except the uploads of a new version.
-async function findHolder(executor: Executor, place: Place, name: string): Promise<NameHolderRow | null> {
-	const holdsName = and(
-		ownedBy(place.ownerId),
-		eq(nodes.parentId, place.parentId),
-		isNull(nodes.deletedAt),
-		isNull(nodes.replacesId),
-		sql`${nodes.nameKey} = lower(${name})`,
-	);
-	const [row] = await executor.select({ id: nodes.id, kind: nodes.kind, status: nodes.status }).from(nodes).where(holdsName);
-
-	return row ?? null;
 }
 
 function toPendingUpload(row: PendingRow): PendingUpload {

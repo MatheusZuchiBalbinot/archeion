@@ -12,11 +12,11 @@ import type {
 } from '../../application/collections/collectionRepository';
 import { CollectionFullError, CollectionLimitReachedError } from '../../domain/errors';
 import { isVisible, reachableBy } from './access';
-import type { Executor } from './accountUsage';
+import { lockOwner, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { isActiveAlbumLink } from './drizzleAlbumLinkRepository';
 import { toNodeId } from './rowMapping';
-import { albumLinks, collectionItems, collections, nodes, users } from './schema';
+import { albumLinks, collectionItems, collections, nodes } from './schema';
 
 // The items outside the trash: the joins keep only those, and count() skips the rows without one.
 const collectionColumns = {
@@ -56,7 +56,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 
 	function create(ownerId: UserId, details: CollectionDetails, maxCollections: number): Promise<CollectionView> {
 		return database.transaction(async (transaction) => {
-			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
+			await lockOwner(transaction, ownerId);
 
 			const [existing] = await transaction.select({ total: count() }).from(collections).where(eq(collections.ownerId, ownerId));
 
@@ -80,7 +80,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 
 	function createFromFolder(ownerId: UserId, folderId: NodeId, limits: CollectionLimits): Promise<CollectionView | null> {
 		return database.transaction(async (transaction) => {
-			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
+			await lockOwner(transaction, ownerId);
 
 			const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), isVisible, eq(nodes.kind, 'folder'), isNotNull(nodes.parentId));
 			const [folder] = await transaction.select({ name: nodes.name }).from(nodes).where(isOwnFolder);
@@ -164,7 +164,21 @@ export function createCollectionRepository(database: Database): CollectionReposi
 				return null;
 			}
 
-			const [held] = await transaction.select({ total: count() }).from(collectionItems).where(eq(collectionItems.collectionId, collectionId));
+			// Adding again what is already there is a no-op, even in a full collection.
+			const isItem = and(eq(collectionItems.collectionId, collectionId), eq(collectionItems.nodeId, nodeId));
+			const [present] = await transaction.select({ nodeId: collectionItems.nodeId }).from(collectionItems).where(isItem);
+
+			if (present !== undefined) {
+				return findIn(transaction, ownerId, collectionId);
+			}
+
+			// Counted as the collection shows them: an item in the trash leaves its place free, and
+			// restoring it may take the collection past the limit.
+			const [held] = await transaction
+				.select({ total: count() })
+				.from(collectionItems)
+				.innerJoin(nodes, and(eq(nodes.id, collectionItems.nodeId), isVisible))
+				.where(eq(collectionItems.collectionId, collectionId));
 			const isFull = (held?.total ?? 0) >= maxItems;
 
 			if (isFull) {
@@ -207,7 +221,9 @@ export function createCollectionRepository(database: Database): CollectionReposi
 				.from(collectionItems)
 				.where(and(eq(collectionItems.collectionId, collectionId), eq(collectionItems.nodeId, nodeId)));
 
-			if (collection === undefined || item === undefined) {
+			const isMissing = collection === undefined || item === undefined;
+
+			if (isMissing) {
 				return null;
 			}
 
@@ -222,7 +238,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 				.limit(1);
 
 			if (neighbor !== undefined) {
-				await placeItem(transaction, collectionId, neighbor.nodeId, item.position);
+				await placeItem(transaction, collectionId, toNodeId(neighbor.nodeId), item.position);
 				await placeItem(transaction, collectionId, nodeId, neighbor.position);
 				await touch(transaction, collectionId);
 			}
@@ -238,7 +254,9 @@ export function createCollectionRepository(database: Database): CollectionReposi
 			return null;
 		}
 
-		if (nodeId !== null && !(await isImageItem(collectionId, nodeId))) {
+		const isClearingCover = nodeId === null;
+
+		if (!isClearingCover && !(await isImageItem(collectionId, nodeId))) {
 			return null;
 		}
 
@@ -263,7 +281,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 	}
 }
 
-async function placeItem(executor: Executor, collectionId: CollectionId, nodeId: string, position: number): Promise<void> {
+async function placeItem(executor: Executor, collectionId: CollectionId, nodeId: NodeId, position: number): Promise<void> {
 	await executor
 		.update(collectionItems)
 		.set({ position })

@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 const DATABASE_DIR = import.meta.dirname;
 // Where the rules live, and the schema that names the columns.
 const RULE_FILES = new Set(['access.ts', 'schema.ts']);
-// An item filtered by its owner, in Drizzle or in raw SQL, and the trash rule written by hand.
-const SCATTERED_RULE = /eq\((?:nodes|twin)\.ownerId\b|\bowner_id\s*=|deleted_at is null/;
+// An item filtered by its owner, and the trash rule written by hand, in Drizzle or in raw SQL.
+const SCATTERED_RULE = /eq\((?:nodes|twin)\.ownerId\b|\bowner_id\s*=|deleted_at is (?:not )?null|is(?:Not)?Null\(\w+\.deletedAt\)/;
 
 function scatteredRules(): ReadonlyArray<string> {
 	return readdirSync(DATABASE_DIR)

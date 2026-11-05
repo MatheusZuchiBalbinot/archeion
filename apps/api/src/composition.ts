@@ -87,7 +87,7 @@ import { createAccountRepository } from './infrastructure/database/drizzleAccoun
 import { createActivityReads } from './infrastructure/database/drizzleActivityReads';
 import { createAiUsage } from './infrastructure/database/drizzleAiUsage';
 import { createAlbumCatalog } from './infrastructure/database/drizzleAlbumCatalog';
-import { createAlbumLinkRepository } from './infrastructure/database/drizzleAlbumLinkRepository';
+import { createAlbumLinkRepository, createAlbumOpeningPurge } from './infrastructure/database/drizzleAlbumLinkRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
 import { createCollectionReads } from './infrastructure/database/drizzleCollectionReads';
 import { createCollectionRepository } from './infrastructure/database/drizzleCollectionRepository';
@@ -261,20 +261,20 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listDriveActivity: services.listDriveActivity,
 		listTrash: services.listTrash,
 		searchFileContents: services.searchFileContents,
-		manageCollections: { list: services.manageCollections.list },
+		manageCollections: { list: services.manageCollections.list.bind(services.manageCollections) },
 		listCollectionItems: services.listCollectionItems,
 		listDocuments: services.listDocuments,
 		listNotifications: services.listNotifications,
-		rewindFolder: { plan: rewindFolder.plan },
-		contents: { findContent: contents.findContent },
+		rewindFolder: { plan: rewindFolder.plan.bind(rewindFolder) },
+		contents: { findContent: contents.findContent.bind(contents) },
 		nodes: {
-			findOwnedFolder: nodes.findOwnedFolder,
-			findOwnedFile: nodes.findOwnedFile,
-			findOwnedNodes: nodes.findOwnedNodes,
-			findTakenNames: nodes.findTakenNames,
-			listAncestry: nodes.listAncestry,
+			findOwnedFolder: nodes.findOwnedFolder.bind(nodes),
+			findOwnedFile: nodes.findOwnedFile.bind(nodes),
+			findOwnedNodes: nodes.findOwnedNodes.bind(nodes),
+			findTakenNames: nodes.findTakenNames.bind(nodes),
+			listAncestry: nodes.listAncestry.bind(nodes),
 		},
-		collectionReads: { findContained: collectionReads.findContained },
+		collectionReads: { findContained: collectionReads.findContained.bind(collectionReads) },
 	};
 	const metered = { model: assistantModel, usage: createAiUsage(database), productEvents };
 	const fileFields = createFileFieldsRepository(database);
@@ -301,7 +301,7 @@ export function buildStartupTasks(dependencies: StartupTaskDependencies): Startu
 	return {
 		purgeObjectDeletions: buildPurgeObjectDeletions(purgeDependencies),
 		purgeExpiredTrash: buildPurgeExpiredTrash({ ...purgeDependencies, trash: createTrashRepository(database) }),
-		purgeOldEvents: buildPurgeOldEvents(createNodeEventLog(database)),
+		purgeOldEvents: buildPurgeOldEvents(createNodeEventLog(database), createAlbumOpeningPurge(database)),
 		indexUnreadContents: buildIndexUnreadContents({
 			contents: createFileContentRepository(database),
 			reader: createFetchingContentReader(dependencies.contentSigner),

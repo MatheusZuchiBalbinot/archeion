@@ -16,7 +16,8 @@ const MAX_UNPACKED_PART_BYTES = 20_000_000;
 const MAX_UNPACKED_TOTAL_BYTES = 60_000_000;
 const MAX_UNPACKED_PARTS = 1000;
 // Control characters have no place in a document's text, and two of them mark the search's
-// highlights: a file holding them could fake one.
+// highlights: a file holding them could fake one. Matching them is the point of the expression.
+// oxlint-disable-next-line no-control-regex
 const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const WORD_BODY = 'word/document.xml';
 const SHARED_STRINGS = 'xl/sharedStrings.xml';

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { API_PATHS, fillApiPath } from '@archeion/shared';
 
 import { createDatabase } from '../../infrastructure/database/database';
+import { createAlbumOpeningPurge } from '../../infrastructure/database/drizzleAlbumLinkRepository';
 import { createNodeEventLog } from '../../infrastructure/database/drizzleNodeEventLog';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
@@ -19,7 +20,9 @@ describe('purgeOldEvents', () => {
 		testApp = await buildTestApp();
 		actions = createApiActions(testApp);
 		ana = await actions.signInPerson('ana@example.com');
-		purgeOldEvents = buildPurgeOldEvents(createNodeEventLog(createDatabase(testApp.database.pool)));
+		const database = createDatabase(testApp.database.pool);
+
+		purgeOldEvents = buildPurgeOldEvents(createNodeEventLog(database), createAlbumOpeningPurge(database));
 	});
 
 	afterEach(async () => {

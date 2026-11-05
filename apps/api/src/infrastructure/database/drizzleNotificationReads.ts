@@ -16,7 +16,7 @@ import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { isOpenLink } from './linkRows';
 import { locatedColumns, location, toUnsortedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
-import { albumLinks, collections, nodeEvents, nodes, shareLinks, uploadLinks } from './schema';
+import { albumLinks, albumOpenings, collections, nodeEvents, nodes, shareLinks, uploadLinks } from './schema';
 
 type FilesReceivedRow = {
 	readonly folderId: string;
@@ -45,14 +45,16 @@ export function createNotificationReads(database: Database): NotificationReads {
 		return rows.map((row) => ({ ...toUnsortedEntry(row), count: row.openings, lastAt: row.lastAt }));
 	}
 
+	// Counted from the openings of the period, as the notices of links are.
 	async function listAlbumOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<AlbumOpenings>> {
-		const openings = sql<number>`sum(${albumLinks.accessCount})::int`;
-		const lastAt = sql<Date>`max(${albumLinks.lastAccessedAt})`.mapWith(albumLinks.lastAccessedAt);
+		const openings = sql<number>`count(${albumOpenings.id})::int`;
+		const lastAt = sql<Date>`max(${albumOpenings.openedAt})`.mapWith(albumOpenings.openedAt);
 		const rows = await database
 			.select({ id: collections.id, name: collections.name, openings, lastAt })
-			.from(albumLinks)
+			.from(albumOpenings)
+			.innerJoin(albumLinks, eq(albumLinks.id, albumOpenings.albumLinkId))
 			.innerJoin(collections, eq(collections.id, albumLinks.collectionId))
-			.where(and(eq(collections.ownerId, ownerId), gt(albumLinks.lastAccessedAt, since)))
+			.where(and(eq(albumOpenings.ownerId, ownerId), gt(albumOpenings.openedAt, since)))
 			.groupBy(collections.id)
 			.orderBy(desc(lastAt))
 			.limit(limit);
@@ -95,14 +97,15 @@ export function createNotificationReads(database: Database): NotificationReads {
 	// A request for files still open, its folder outside the trash, ending before the date.
 	async function listEndingUploadLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<EndingUploadLink>> {
 		const isWorking = and(isOpenLink(uploadLinks), lt(uploadLinks.filesReceived, uploadLinks.maxFiles), lt(uploadLinks.expiresAt, before));
+		const columns = {
+			folderId: nodes.id,
+			folderName: nodes.name,
+			folderParentId: nodes.parentId,
+			filesReceived: uploadLinks.filesReceived,
+			expiresAt: uploadLinks.expiresAt,
+		};
 		const rows = await database
-			.select({
-				folderId: nodes.id,
-				folderName: nodes.name,
-				folderParentId: nodes.parentId,
-				filesReceived: uploadLinks.filesReceived,
-				expiresAt: uploadLinks.expiresAt,
-			})
+			.select(columns)
 			.from(uploadLinks)
 			.innerJoin(nodes, eq(nodes.id, uploadLinks.folderId))
 			.where(and(reachableBy(ownerId), isVisible, isWorking))

@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 
 import type { SummaryLanguage } from '@archeion/shared';
 
@@ -22,7 +22,7 @@ export function createSummaryCache(database: Database): SummaryCache {
 	async function save(file: StoredFile, language: SummaryLanguage, summary: string): Promise<void> {
 		const replacement = {
 			target: [fileSummaries.nodeId, fileSummaries.language],
-			set: { storageKey: file.storageKey, summary, createdAt: new Date() },
+			set: { storageKey: file.storageKey, summary, createdAt: sql`now()` },
 		};
 
 		await database.insert(fileSummaries).values({ nodeId: file.id, language, storageKey: file.storageKey, summary }).onConflictDoUpdate(replacement);

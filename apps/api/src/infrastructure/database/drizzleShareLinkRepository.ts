@@ -12,12 +12,12 @@ import type {
 } from '../../application/shares/shareLinkRepository';
 import type { StoredFile } from '../../domain/nodes/node';
 import { isVisible, reachableBy } from './access';
-import type { Executor } from './accountUsage';
+import { lockOwner, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { nodeColumns } from './drizzleNodeRepository';
 import { isOpenLink } from './linkRows';
 import { toNodeId, toStoredFile } from './rowMapping';
-import { nodes, shareLinks, users } from './schema';
+import { nodes, shareLinks } from './schema';
 
 type ShareLinkRow = {
 	readonly id: string;
@@ -52,7 +52,7 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 
 	function runExclusive<T>(ownerId: UserId, work: (transaction: ShareLinkTransaction) => Promise<T>): Promise<T> {
 		return database.transaction(async (transaction) => {
-			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
+			await lockOwner(transaction, ownerId);
 
 			return work(bindTransaction(transaction, ownerId));
 		});

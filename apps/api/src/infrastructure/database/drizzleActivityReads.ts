@@ -5,7 +5,7 @@ import type { NodeEventKind } from '@archeion/shared';
 
 import type { ActivityEntry, ActivityReads, ActivitySortKey, ActivityViewQuery } from '../../application/activity/activityReads';
 import type { InstantText } from '../../application/shared/opaqueCursor';
-import { isVisible } from './access';
+import { isVisible, notTrashed } from './access';
 import type { Database } from './database';
 import { instantText, locatedColumns, location, toLocatedEntry, type LocatedRow } from './locatedRows';
 import { toNodeId } from './rowMapping';
@@ -23,8 +23,21 @@ type ActivityRow = LocatedRow & {
 	readonly destinationIsRoot: boolean;
 };
 
-// The folder an item was moved to, read with its current name.
+// The folder an item was moved to, read with its current name, and left out once in the trash.
 const destination = alias(nodes, 'destination');
+const isDestination = and(eq(destination.id, nodeEvents.folderId), notTrashed(destination.deletedAt));
+const activityColumns = {
+	...locatedColumns,
+	eventId: nodeEvents.id,
+	eventKind: nodeEvents.kind,
+	eventAt: nodeEvents.createdAt,
+	eventAtText: instantText(nodeEvents.createdAt),
+	eventName: nodeEvents.name,
+	eventRewoundTo: nodeEvents.rewoundTo,
+	destinationId: destination.id,
+	destinationName: destination.name,
+	destinationIsRoot: sql<boolean>`${destination.parentId} is null`,
+};
 
 export function createActivityReads(database: Database): ActivityReads {
 	return { listActivity };
@@ -33,22 +46,11 @@ export function createActivityReads(database: Database): ActivityReads {
 		const isAfterCursor = query.after === null ? undefined : eventComesBefore(query.after);
 		const isOfKind = query.eventKinds === null ? undefined : inArray(nodeEvents.kind, [...query.eventKinds]);
 		const rows = await database
-			.select({
-				...locatedColumns,
-				eventId: nodeEvents.id,
-				eventKind: nodeEvents.kind,
-				eventAt: nodeEvents.createdAt,
-				eventAtText: instantText(nodeEvents.createdAt),
-				eventName: nodeEvents.name,
-				eventRewoundTo: nodeEvents.rewoundTo,
-				destinationId: destination.id,
-				destinationName: destination.name,
-				destinationIsRoot: sql<boolean>`${destination.parentId} is null`,
-			})
+			.select(activityColumns)
 			.from(nodeEvents)
 			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
 			.innerJoin(location, eq(location.id, nodes.parentId))
-			.leftJoin(destination, eq(destination.id, nodeEvents.folderId))
+			.leftJoin(destination, isDestination)
 			.where(and(eq(nodeEvents.ownerId, query.ownerId), isVisible, isAfterCursor, isOfKind))
 			.orderBy(desc(nodeEvents.createdAt), desc(nodeEvents.id))
 			.limit(query.limit);
