@@ -13,7 +13,7 @@ import {
 } from '@archeion/shared';
 
 import type { AssistantModel } from '../../../application/ai/assistantModel';
-import { buildStartupTasks } from '../../../composition';
+import { buildStartupTasks } from '../../../composition/startupTasks';
 import { AssistantFailedError } from '../../../domain/errors';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';

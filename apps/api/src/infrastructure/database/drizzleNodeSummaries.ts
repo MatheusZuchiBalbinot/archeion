@@ -31,7 +31,7 @@ type ContentRow = {
 	readonly takenAt: Date | null;
 };
 
-export function createDrizzleNodeSummaries(database: Database): NodeSummaries {
+export function createNodeSummaries(database: Database): NodeSummaries {
 	return { summarizeFolder, summarizeFile };
 
 	async function summarizeFolder(ownerId: UserId, folderId: NodeId): Promise<FolderSummary | null> {

@@ -1,10 +1,10 @@
 import { pino } from 'pino';
 
+import { buildStartupTasks } from './composition/startupTasks';
 import { createPool } from './infrastructure/database/database';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { startBackgroundTasks } from './backgroundTasks';
-import { buildStartupTasks } from './composition';
 import { loadConfig } from './config';
 
 const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;

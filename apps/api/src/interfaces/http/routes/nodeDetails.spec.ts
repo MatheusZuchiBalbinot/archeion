@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS, fillApiPath, nodeDetailsSchema, type NodeDetails } from '@archeion/shared';
 
-import { buildStartupTasks, type StartupTasks } from '../../../composition';
+import { buildStartupTasks, type StartupTasks } from '../../../composition/startupTasks';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { jpegTakenAt, pdfWithPages, SAMPLE_FILES } from '../../../test/sampleFiles';

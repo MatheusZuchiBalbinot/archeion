@@ -1,4 +1,4 @@
-import type { StartupTasks } from './composition';
+import type { StartupTasks } from './composition/startupTasks';
 
 // The part of a logger the tasks write to; pino's, and Fastify's, fit.
 export type TaskLogger = {

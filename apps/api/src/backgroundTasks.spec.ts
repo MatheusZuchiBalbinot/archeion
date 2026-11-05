@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { StartupTasks } from './composition/startupTasks';
 import { CONTENT_INDEX_BUSY_DELAY_MS, CONTENT_INDEX_IDLE_DELAY_MS, DAILY_CLEANUP_INTERVAL_MS, startBackgroundTasks } from './backgroundTasks';
-import type { StartupTasks } from './composition';
 
 const NO_FILES = { indexed: 0, failures: [] };
 const SOME_FILES = { indexed: 3, failures: [] };
