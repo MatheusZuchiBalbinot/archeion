@@ -1,10 +1,8 @@
-import { ACTIVITY_KIND_EVENTS, nodeEventKindSchema, type NodeEventKind } from '@archeion/shared';
+import { ACTIVITY_KIND_EVENTS, MS_PER_DAY, nodeEventKindSchema, type NodeEventKind } from '@archeion/shared';
 
 import type { NodeEventLog } from '../shared/nodeEventLog';
 
 export type PurgeOldEvents = (now: Date) => Promise<number>;
-
-const DAY_MS = 86_400_000;
 
 // Who opened what matters for a few months; what changed, and what was shared, for a year. Both
 // are longer than a folder can be taken back in time, which reads the changes.
@@ -21,8 +19,8 @@ const OTHER_KINDS: ReadonlyArray<NodeEventKind> = nodeEventKindSchema.options.fi
  */
 export function buildPurgeOldEvents(events: NodeEventLog): PurgeOldEvents {
 	return async function purgeOldEvents(now: Date): Promise<number> {
-		const accessesBefore = new Date(now.getTime() - ACCESS_RETENTION_DAYS * DAY_MS);
-		const changesBefore = new Date(now.getTime() - CHANGE_RETENTION_DAYS * DAY_MS);
+		const accessesBefore = new Date(now.getTime() - ACCESS_RETENTION_DAYS * MS_PER_DAY);
+		const changesBefore = new Date(now.getTime() - CHANGE_RETENTION_DAYS * MS_PER_DAY);
 
 		return (await deleteAll(ACCESS_KINDS, accessesBefore)) + (await deleteAll(OTHER_KINDS, changesBefore));
 	};

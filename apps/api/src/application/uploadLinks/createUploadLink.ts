@@ -1,6 +1,6 @@
 import { MAX_ACTIVE_UPLOAD_LINKS_PER_FOLDER, MAX_UPLOAD_LINK_FILES, type NodeId, type UserId } from '@archeion/shared';
 
-import { NotFoundError, ShareLinkLimitReachedError } from '../../domain/errors';
+import { LinkLimitReachedError, NotFoundError } from '../../domain/errors';
 import type { AuditLog } from '../auth/ports';
 import type { PasswordHasher } from '../links/passwordHasher';
 import { createLinkSecrets } from '../links/publicLink';
@@ -44,8 +44,11 @@ export function buildCreateUploadLink({ uploadLinks, auditLog, passwords }: Crea
 				throw new NotFoundError('Folder not found');
 			}
 
-			if ((await transaction.countActive(folder.id)) >= MAX_ACTIVE_UPLOAD_LINKS_PER_FOLDER) {
-				throw new ShareLinkLimitReachedError('This folder has as many active links as it may');
+			const activeLinks = await transaction.countActive(folder.id);
+			const isAtLinkLimit = activeLinks >= MAX_ACTIVE_UPLOAD_LINKS_PER_FOLDER;
+
+			if (isAtLinkLimit) {
+				throw new LinkLimitReachedError('This folder has as many active links as it may');
 			}
 
 			const newLink = {

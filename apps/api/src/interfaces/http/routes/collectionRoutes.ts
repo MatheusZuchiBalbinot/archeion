@@ -18,14 +18,18 @@ import {
 	type LocatedNodePage,
 } from '@archeion/shared';
 
+import type { CollectFolder } from '../../../application/collections/collectFolder';
 import type { CollectionView } from '../../../application/collections/collectionRepository';
 import type { ListCollectionItems } from '../../../application/collections/listCollectionItems';
+import type { ManageCollectionItems } from '../../../application/collections/manageCollectionItems';
 import type { ManageCollections } from '../../../application/collections/manageCollections';
 import { toLocatedNodeDto } from '../nodeDto';
 import { getCurrentUser } from '../session';
 
 export type CollectionRoutesOptions = {
 	readonly manageCollections: ManageCollections;
+	readonly manageCollectionItems: ManageCollectionItems;
+	readonly collectFolder: CollectFolder;
 	readonly listCollectionItems: ListCollectionItems;
 };
 
@@ -84,7 +88,7 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 
 	async function handleCollectFolder(request: FastifyRequest<FolderRoute>, reply: FastifyReply): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
-		const collection = await options.manageCollections.collectFolder({ ownerId, folderId: request.params.folderId });
+		const collection = await options.collectFolder({ ownerId, folderId: request.params.folderId });
 
 		reply.code(HTTP_CREATED);
 
@@ -117,27 +121,27 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 	async function handleAddItem(request: FastifyRequest<ItemRoute>): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
 
-		return toCollectionDto(await options.manageCollections.addItem({ ownerId, ...request.params }));
+		return toCollectionDto(await options.manageCollectionItems.addItem({ ownerId, ...request.params }));
 	}
 
 	async function handleMoveItem(request: FastifyRequest<MoveRoute>): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
 
-		return toCollectionDto(await options.manageCollections.moveItem({ ownerId, ...request.params, move: request.body.direction }));
+		return toCollectionDto(await options.manageCollectionItems.moveItem({ ownerId, ...request.params, move: request.body.direction }));
 	}
 
 	async function handleSetCover(request: FastifyRequest<CoverRoute>): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
 
 		return toCollectionDto(
-			await options.manageCollections.setCover({ ownerId, collectionId: request.params.collectionId, nodeId: request.body.nodeId }),
+			await options.manageCollectionItems.setCover({ ownerId, collectionId: request.params.collectionId, nodeId: request.body.nodeId }),
 		);
 	}
 
 	async function handleRemoveItem(request: FastifyRequest<ItemRoute>): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
 
-		return toCollectionDto(await options.manageCollections.removeItem({ ownerId, ...request.params }));
+		return toCollectionDto(await options.manageCollectionItems.removeItem({ ownerId, ...request.params }));
 	}
 }
 

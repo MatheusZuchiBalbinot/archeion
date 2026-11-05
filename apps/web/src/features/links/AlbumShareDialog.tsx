@@ -41,7 +41,7 @@ export default function AlbumShareDialog({ collection, onClose }: AlbumShareDial
 		const result = await createAlbumLink(collection.id, request);
 
 		if (!result.ok) {
-			const message = result.error === 'share_link_limit_reached' ? t('albums.errors.limitReached') : describeApiError(result.error, t);
+			const message = result.error === 'link_limit_reached' ? t('albums.errors.limitReached') : describeApiError(result.error, t);
 
 			showToast({ tone: 'error', message });
 

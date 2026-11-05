@@ -1,4 +1,4 @@
-import { MAX_REWIND_DAYS, MAX_REWIND_ITEMS, type NodeId, type UserId } from '@archeion/shared';
+import { MAX_REWIND_DAYS, MAX_REWIND_ITEMS, MS_PER_DAY, type NodeId, type UserId } from '@archeion/shared';
 
 import {
 	InvalidRewindDateError,
@@ -30,6 +30,10 @@ export type RewindInput = {
 	readonly at: Date;
 };
 
+export type RewindApplyInput = RewindInput & {
+	readonly requestId: string;
+};
+
 export type RewindPlan = {
 	readonly at: Date;
 	readonly versions: ReadonlyArray<ContentRewind>;
@@ -49,10 +53,9 @@ export type RewindFolder = {
 	readonly plan: (input: RewindInput) => Promise<RewindPlan>;
 	// Does it, through the same steps a person can undo: the content a file loses becomes a version,
 	// and what goes away goes to the trash.
-	readonly apply: (input: RewindInput) => Promise<RewindResult>;
+	readonly apply: (input: RewindApplyInput) => Promise<RewindResult>;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 // What a step meets when the drive changed since the plan: the rewind goes on without that item.
 const SKIPPABLE_ERRORS = [RestoreConflictError, NotFoundError, NameConflictError, ItemLimitReachedError, QuotaExceededError] as const;
 
@@ -65,7 +68,7 @@ export function buildRewindFolder(dependencies: RewindFolderDependencies): Rewin
 	const { nodes, reader } = dependencies;
 
 	async function plan(input: RewindInput): Promise<RewindPlan> {
-		const isTooOld = input.at.getTime() < Date.now() - MAX_REWIND_DAYS * DAY_MS;
+		const isTooOld = input.at.getTime() < Date.now() - MAX_REWIND_DAYS * MS_PER_DAY;
 		const isFuture = input.at.getTime() > Date.now();
 
 		if (isTooOld || isFuture) {
@@ -88,11 +91,13 @@ export function buildRewindFolder(dependencies: RewindFolderDependencies): Rewin
 		return { at: input.at, versions, restores, removals };
 	}
 
-	async function apply(input: RewindInput): Promise<RewindResult> {
+	async function apply(input: RewindApplyInput): Promise<RewindResult> {
 		const changes = await plan(input);
-		const removed = await countDone(changes.removals, (item) => dependencies.moveToTrash({ ownerId: input.ownerId, nodeId: item.id }));
+		const removed = await countDone(changes.removals, (item) =>
+			dependencies.moveToTrash({ ownerId: input.ownerId, nodeId: item.id, requestId: input.requestId }),
+		);
 		const restored = await countDone(changes.restores, (item) =>
-			dependencies.restoreFromTrash({ ownerId: input.ownerId, items: [{ batchId: item.batchId }] }),
+			dependencies.restoreFromTrash({ ownerId: input.ownerId, items: [{ batchId: item.batchId }], requestId: input.requestId }),
 		);
 		const reverted = await countDone(changes.versions, (item) =>
 			dependencies.restoreFileVersion({ ownerId: input.ownerId, fileId: item.id, versionId: item.versionId }),

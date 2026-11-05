@@ -1,4 +1,4 @@
-import { TRASH_RETENTION_DAYS } from '@archeion/shared';
+import { MS_PER_DAY, TRASH_RETENTION_DAYS } from '@archeion/shared';
 
 import type { DeleteQueuedObjectsDependencies } from './deleteQueuedObjects';
 import { buildPurgeObjectDeletions } from './purgeObjectDeletions';
@@ -15,8 +15,6 @@ export type ExpiredTrashPurge = {
 
 // Rejects only when the storage fails: the rows are gone by then, and their objects stay queued.
 export type PurgeExpiredTrash = (now: Date) => Promise<ExpiredTrashPurge>;
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
  * Deletes for good what has been in the trash longer than the retention, owner by owner, each

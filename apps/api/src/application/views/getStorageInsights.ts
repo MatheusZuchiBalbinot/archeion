@@ -1,4 +1,4 @@
-import { STALE_FILE_DAYS, type StorageTotals, type UserId } from '@archeion/shared';
+import { MS_PER_DAY, STALE_FILE_DAYS, type StorageTotals, type UserId } from '@archeion/shared';
 
 import type { LocatedEntry } from '../shared/located';
 import type { FolderSpace, StorageReads } from './storageReads';
@@ -20,11 +20,10 @@ const UNREADABLE_LIMIT = 10;
 // Rows, not groups: a group of copies takes two or more.
 const DUPLICATE_ROWS_LIMIT = 40;
 const FOLDER_LIMIT = 8;
-const DAY_MS = 86_400_000;
 
 export function buildGetStorageInsights(views: StorageReads): GetStorageInsights {
 	return async function getStorageInsights(ownerId: UserId): Promise<StorageInsightsResult> {
-		const unchangedSince = new Date(Date.now() - STALE_FILE_DAYS * DAY_MS);
+		const unchangedSince = new Date(Date.now() - STALE_FILE_DAYS * MS_PER_DAY);
 		const [largest, stale, unreadable, duplicateRows, byFolder, totals] = await Promise.all([
 			views.listLargestFiles(ownerId, LARGEST_LIMIT),
 			views.listStaleFiles(ownerId, unchangedSince, STALE_LIMIT),

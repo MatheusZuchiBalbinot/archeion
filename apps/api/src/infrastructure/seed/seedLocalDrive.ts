@@ -141,7 +141,9 @@ async function seedExtras(seeder: Seeder): Promise<void> {
 	await writeFiles(seeder, seeder.rootFolderId, [RULED_INVOICE]);
 
 	for (const file of SAMPLE_TRASHED) {
-		await services.moveToTrash({ ownerId, nodeId: await uploadSample(seeder, idOf('Trabalho'), file) });
+		const trashedId = await uploadSample(seeder, idOf('Trabalho'), file);
+
+		await services.moveToTrash({ ownerId, nodeId: trashedId, requestId: 'seed' });
 	}
 }
 

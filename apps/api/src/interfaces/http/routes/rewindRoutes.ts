@@ -49,7 +49,7 @@ export async function rewindRoutes(app: FastifyInstance, options: RewindRoutesOp
 	async function handleApply(request: FastifyRequest<ApplyRoute>): Promise<RewindResult> {
 		const { id: ownerId } = getCurrentUser(request);
 
-		return options.rewindFolder.apply({ ownerId, folderId: request.params.folderId, at: new Date(request.body.at) });
+		return options.rewindFolder.apply({ ownerId, folderId: request.params.folderId, at: new Date(request.body.at), requestId: request.id });
 	}
 }
 

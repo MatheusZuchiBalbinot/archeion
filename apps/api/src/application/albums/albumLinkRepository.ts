@@ -30,10 +30,11 @@ export type AlbumLinkRevokeOutcome = 'revoked' | 'alreadyRevoked' | 'notFound';
 
 export type AlbumAccessOutcome = 'counted' | 'quiet' | 'inactive';
 
+export type AlbumLinkCreation = { status: 'created'; link: AlbumLink } | { status: 'collectionNotFound' } | { status: 'limitReached' };
+
 export interface AlbumLinkRepository {
 	// Holds the collection's row while it counts and adds, so two at once cannot pass the limit.
-	// Null when the collection is not the owner's; throws past the limit of active links.
-	create(link: NewAlbumLink, maxActive: number): Promise<AlbumLink | null>;
+	create(link: NewAlbumLink, maxActive: number): Promise<AlbumLinkCreation>;
 	// Neither revoked nor expired, newest first; null when the collection is not the owner's.
 	listActive(ownerId: UserId, collectionId: CollectionId): Promise<ReadonlyArray<AlbumLink> | null>;
 	revoke(ownerId: UserId, linkId: AlbumLinkId): Promise<AlbumLinkRevokeOutcome>;

@@ -43,6 +43,7 @@ describe('startBackgroundTasks', () => {
 
 		await vi.advanceTimersByTimeAsync(DAILY_CLEANUP_INTERVAL_MS);
 
+		expect(tasks.purgeObjectDeletions).toHaveBeenCalledTimes(2);
 		expect(tasks.purgeExpiredTrash).toHaveBeenCalledTimes(2);
 		stop();
 	});

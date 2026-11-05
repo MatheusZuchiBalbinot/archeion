@@ -1,11 +1,11 @@
 import { MAX_ACTIVE_SHARE_LINKS_PER_FILE, type NodeId, type UserId } from '@archeion/shared';
 
-import { NotFoundError, ShareLinkLimitReachedError } from '../../domain/errors';
+import { LinkLimitReachedError, NotFoundError } from '../../domain/errors';
 import type { AuditLog } from '../auth/ports';
 import type { PasswordHasher } from '../links/passwordHasher';
 import { createLinkSecrets } from '../links/publicLink';
 import type { NodeEventLog } from '../shared/nodeEventLog';
-import type { ProductEvents } from '../shared/productEvents';
+import type { ProductEvent, ProductEvents } from '../shared/productEvents';
 import type { NewShareLink, ShareLink, ShareLinkRepository } from './shareLinkRepository';
 
 export type CreateShareLinkDependencies = {
@@ -50,8 +50,11 @@ export function buildCreateShareLink(dependencies: CreateShareLinkDependencies):
 				throw new NotFoundError('File not found');
 			}
 
-			if ((await transaction.countActive(file.id)) >= MAX_ACTIVE_SHARE_LINKS_PER_FILE) {
-				throw new ShareLinkLimitReachedError('This file has as many active links as it may');
+			const activeLinks = await transaction.countActive(file.id);
+			const isAtLinkLimit = activeLinks >= MAX_ACTIVE_SHARE_LINKS_PER_FILE;
+
+			if (isAtLinkLimit) {
+				throw new LinkLimitReachedError('This file has as many active links as it may');
 			}
 
 			const newLink: NewShareLink = {
@@ -68,12 +71,14 @@ export function buildCreateShareLink(dependencies: CreateShareLinkDependencies):
 
 		await auditLog.record({ actorId: input.ownerId, action: 'share_link_created', requestId: input.requestId });
 		await events.record({ kind: 'shared', ownerId: input.ownerId, nodeId: input.fileId });
-		productEvents.record({
+		const created: ProductEvent = {
 			name: 'share_link_created',
 			ownerId: input.ownerId,
 			hasPassword: input.password !== null,
 			expiresInSeconds: input.expiresInSeconds,
-		});
+		};
+
+		productEvents.record(created);
 
 		return { link, token };
 	};

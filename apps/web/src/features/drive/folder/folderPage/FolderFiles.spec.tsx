@@ -991,7 +991,7 @@ describe('files in a folder', () => {
 				files: [CONTRACT],
 				extraRoutes: {
 					[`GET ${LINKS_PATH}`]: () => okResponse({ items: [] }),
-					[`POST ${LINKS_PATH}`]: () => errorResponse(409, 'share_link_limit_reached'),
+					[`POST ${LINKS_PATH}`]: () => errorResponse(409, 'link_limit_reached'),
 				},
 			});
 			renderRoute(ROUTES.home);

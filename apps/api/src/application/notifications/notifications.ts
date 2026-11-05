@@ -1,4 +1,4 @@
-import type { NodeLocation } from '@archeion/shared';
+import { MS_PER_DAY, type NodeLocation } from '@archeion/shared';
 
 import type { LocatedEntry } from '../shared/located';
 import type { AlbumOpenings, EndingUploadLink, ExpiringLink, FilesReceived, LinkOpenings } from './notificationReads';
@@ -32,7 +32,7 @@ export type NotificationSources = {
 };
 
 // How far ahead a link's end is worth a notice.
-export const EXPIRING_NOTICE_MS = 24 * 60 * 60 * 1000;
+export const EXPIRING_NOTICE_MS = MS_PER_DAY;
 
 /**
  * The notifications, the links about to end first (they ask for something to be done), then what

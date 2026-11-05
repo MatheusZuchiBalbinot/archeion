@@ -5,7 +5,7 @@ import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck
 import type { StoredFile } from '../../domain/nodes/node';
 import type { OrganizeUpload } from '../rules/organizeUpload';
 import type { NodeEventLog } from '../shared/nodeEventLog';
-import { categoryOf, type ProductEvents } from '../shared/productEvents';
+import { categoryOf, type ProductEvent, type ProductEvents } from '../shared/productEvents';
 import type { FileStorage } from './fileStorage';
 import type { PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
 
@@ -68,13 +68,15 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		}
 
 		await recordPublished(input, published);
-		productEvents.record({
+		const uploaded: ProductEvent = {
 			name: 'file_uploaded',
 			ownerId: input.ownerId,
 			category: categoryOf(published.file.name),
 			sizeBytes: published.file.sizeBytes,
 			byLink: input.source === 'uploadLink',
-		});
+		};
+
+		productEvents.record(uploaded);
 
 		// A new version stays where its file is; only a new file is sorted by the rules.
 		return published.kind === 'created' ? organize({ ownerId: input.ownerId, file: published.file }) : published.file;

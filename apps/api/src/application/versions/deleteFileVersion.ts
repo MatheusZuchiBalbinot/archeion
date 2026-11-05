@@ -29,7 +29,7 @@ export function buildDeleteFileVersion(dependencies: DeleteFileVersionDependenci
 		try {
 			await deleteQueuedBatch({ deletionQueue, storage }, [storageKey]);
 		} catch {
-			// The key stays in object_deletions for the next empty or the next start of the API;
+			// The key stays in object_deletions for the next empty or the worker's daily clean-up;
 			// nothing reaches the object any more.
 		}
 	};

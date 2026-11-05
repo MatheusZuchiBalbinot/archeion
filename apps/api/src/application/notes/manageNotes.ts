@@ -9,10 +9,19 @@ export type NodeNotesTarget = {
 	readonly nodeId: NodeId;
 };
 
+export type AddNoteInput = NodeNotesTarget & {
+	readonly text: string;
+};
+
+export type RemoveNoteInput = {
+	readonly ownerId: UserId;
+	readonly noteId: NoteId;
+};
+
 export type ManageNotes = {
 	readonly list: (input: NodeNotesTarget) => Promise<ReadonlyArray<Note>>;
-	readonly add: (input: NodeNotesTarget & { readonly text: string }) => Promise<Note>;
-	readonly remove: (input: { readonly ownerId: UserId; readonly noteId: NoteId }) => Promise<void>;
+	readonly add: (input: AddNoteInput) => Promise<Note>;
+	readonly remove: (input: RemoveNoteInput) => Promise<void>;
 };
 
 /**
@@ -30,7 +39,7 @@ export function buildManageNotes(notes: NoteRepository): ManageNotes {
 		return found;
 	}
 
-	async function add(input: NodeNotesTarget & { readonly text: string }): Promise<Note> {
+	async function add(input: AddNoteInput): Promise<Note> {
 		const added = await notes.add(input.ownerId, input.nodeId, input.text, MAX_NOTES_PER_NODE);
 
 		switch (added.status) {
@@ -45,8 +54,10 @@ export function buildManageNotes(notes: NoteRepository): ManageNotes {
 		}
 	}
 
-	async function remove(input: { readonly ownerId: UserId; readonly noteId: NoteId }): Promise<void> {
-		if (!(await notes.remove(input.ownerId, input.noteId))) {
+	async function remove(input: RemoveNoteInput): Promise<void> {
+		const isRemoved = await notes.remove(input.ownerId, input.noteId);
+
+		if (!isRemoved) {
 			throw new NotFoundError('Note not found');
 		}
 	}

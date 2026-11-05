@@ -1,3 +1,5 @@
+import type { NodeId } from '@archeion/shared';
+
 import { READABLE_CONTENT_TYPES } from '../../domain/files/readableContent';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { ContentReader } from './contentReader';
@@ -9,7 +11,7 @@ export type IndexUnreadContentsDependencies = {
 };
 
 export type IndexFailure = {
-	readonly fileId: string;
+	readonly fileId: NodeId;
 	readonly error: unknown;
 };
 

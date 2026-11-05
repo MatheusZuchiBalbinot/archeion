@@ -23,7 +23,8 @@ export type EmptyTrash = (input: EmptyTrashInput) => Promise<EmptiedTrash>;
 /**
  * Deletes everything in the trash for good. The rows go first, in one transaction that also
  * queues their objects; the objects are deleted after the commit, and any that fail stay queued
- * for the next empty or the next start of the API (`purgeObjectDeletions`), so a storage hiccup never leaves a row pointing at a deleted object.
+ * for the next empty or the worker's daily clean-up (`purgeObjectDeletions`), so a storage hiccup
+ * never leaves a row pointing at a deleted object.
  */
 export function buildEmptyTrash(dependencies: EmptyTrashDependencies): EmptyTrash {
 	const { trash, auditLog } = dependencies;

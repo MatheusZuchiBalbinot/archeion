@@ -15,15 +15,15 @@ export type UpdateNodeInput = {
 
 export type UpdateNode = (input: UpdateNodeInput) => Promise<DriveNode>;
 
-/**
- * Renames and/or moves a folder or a file. The root stays where it is, a folder never moves into
- * itself or one of its own descendants, and a file keeps its content type.
- */
 export type UpdateNodeDependencies = {
 	readonly nodes: NodeRepository;
 	readonly events: NodeEventLog;
 };
 
+/**
+ * Renames and/or moves a folder or a file. The root stays where it is, a folder never moves into
+ * itself or one of its own descendants, and a file keeps its content type.
+ */
 export function buildUpdateNode({ nodes, events }: UpdateNodeDependencies): UpdateNode {
 	return async function updateNode(input: UpdateNodeInput): Promise<DriveNode> {
 		const { before, after } = await nodes.runExclusive(input.ownerId, (transaction) => applyUpdate(transaction, input));
@@ -32,7 +32,9 @@ export function buildUpdateNode({ nodes, events }: UpdateNodeDependencies): Upda
 			await events.record({ kind: 'renamed', ownerId: input.ownerId, nodeId: after.id, name: after.name });
 		}
 
-		if (after.parentId !== before.parentId && after.parentId !== null) {
+		const isMoved = after.parentId !== before.parentId && after.parentId !== null;
+
+		if (isMoved) {
 			await events.record({ kind: 'moved', ownerId: input.ownerId, nodeId: after.id, folderId: after.parentId });
 		}
 

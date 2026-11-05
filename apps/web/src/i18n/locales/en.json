@@ -1346,7 +1346,7 @@
 		"root_folder_immutable": "My files cannot be renamed, moved or go to the trash.",
 		"item_limit_reached": "This account has reached its limit of {{limit, number}} items.",
 		"restore_conflict": "There is already an item with this name where it came from.",
-		"share_link_limit_reached": "This item has as many active links as it may. Revoke one to make another.",
+		"link_limit_reached": "This item has as many active links as it may. Revoke one to make another.",
 		"rule_limit_reached": "You have as many rules as you may. Delete one to make another.",
 		"collection_limit_reached": "You have as many collections as you may. Delete one to make another.",
 		"collection_full": "This collection holds as many items as it may.",

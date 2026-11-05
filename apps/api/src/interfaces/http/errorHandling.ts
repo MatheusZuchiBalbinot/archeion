@@ -16,6 +16,7 @@ import {
 	InvalidMoveError,
 	InvalidRewindDateError,
 	ItemLimitReachedError,
+	LinkLimitReachedError,
 	NameConflictError,
 	NotesFullError,
 	NotFoundError,
@@ -24,7 +25,6 @@ import {
 	RestoreConflictError,
 	RootFolderImmutableError,
 	RuleLimitReachedError,
-	ShareLinkLimitReachedError,
 	SharePasswordInvalidError,
 	UploadNotReceivedError,
 } from '../../domain/errors';
@@ -108,9 +108,9 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		message: 'The item limit of this account is reached',
 	},
 	{
-		errorClass: ShareLinkLimitReachedError,
+		errorClass: LinkLimitReachedError,
 		status: HTTP_STATUS.conflict,
-		code: 'share_link_limit_reached',
+		code: 'link_limit_reached',
 		message: 'This file has as many active links as it may',
 	},
 	{ errorClass: RuleLimitReachedError, status: HTTP_STATUS.conflict, code: 'rule_limit_reached', message: 'There are as many rules as there may be' },

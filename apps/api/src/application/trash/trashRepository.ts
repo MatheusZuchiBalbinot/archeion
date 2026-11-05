@@ -3,6 +3,7 @@ import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import type { NodeLocation } from '../shared/located';
 import type { InstantText } from '../shared/opaqueCursor';
+import type { EndedLinks } from './endedLinks';
 
 export type TrashBatch = {
 	readonly id: TrashBatchId;
@@ -56,14 +57,19 @@ export interface TrashRepository {
 	listOwnersWithBatchesBefore(cutoff: Date): Promise<ReadonlyArray<UserId>>;
 }
 
+export type TrashedSubtree = {
+	readonly batchId: TrashBatchId;
+	readonly endedLinks: EndedLinks;
+};
+
 export interface TrashTransaction {
 	findVisibleNode(nodeId: NodeId): Promise<DriveNode | null>;
 	findVisibleFolder(folderId: NodeId): Promise<Folder | null>;
 	findRootFolder(): Promise<Folder>;
 	findBatch(batchId: TrashBatchId): Promise<TrashBatch | null>;
 	findNameHolder(parentId: NodeId, name: string): Promise<NameHolder | null>;
-	// Marks the node and its subtree as trashed, in a new batch.
-	trash(nodeId: NodeId): Promise<TrashBatchId>;
+	// Marks the node and its subtree as trashed, in a new batch, and ends the links inside it.
+	trash(nodeId: NodeId): Promise<TrashedSubtree>;
 	// Brings the whole batch back, its top item under `parentId` with `name`.
 	restore(target: RestoreTarget): Promise<DriveNode>;
 	// Deletes every trashed row, queues their objects for deletion and gives the slots and bytes back.

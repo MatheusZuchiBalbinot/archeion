@@ -26,7 +26,7 @@ export async function deleteQueuedBatch(dependencies: DeleteQueuedObjectsDepende
 
 /**
  * Deletes every object queued for the owner, a batch at a time. A batch the storage fails on stays
- * queued for the next try (`purgeObjectDeletions` at the next start): nothing reaches these
+ * queued for the next try (`purgeObjectDeletions`, in the worker's daily clean-up): nothing reaches these
  * objects any more, their rows are already gone.
  */
 export async function deleteQueuedObjectsOf(dependencies: DeleteQueuedObjectsDependencies, ownerId: UserId): Promise<void> {

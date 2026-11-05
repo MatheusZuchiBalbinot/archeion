@@ -20,6 +20,7 @@ export * from './rewind';
 export * from './rules';
 export * from './security';
 export * from './shares';
+export * from './time';
 export * from './trash';
 export * from './uploadLinks';
 export * from './uploads';

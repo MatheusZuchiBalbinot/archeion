@@ -64,7 +64,7 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 		const result = await createShareLink(file.id, request);
 
 		if (!result.ok) {
-			const message = result.error === 'share_link_limit_reached' ? t('shares.errors.limitReached') : describeApiError(result.error, t);
+			const message = result.error === 'link_limit_reached' ? t('shares.errors.limitReached') : describeApiError(result.error, t);
 
 			showToast({ tone: 'error', message });
 

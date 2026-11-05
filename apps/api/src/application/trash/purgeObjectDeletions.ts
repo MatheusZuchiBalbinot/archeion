@@ -4,8 +4,8 @@ import { deleteQueuedBatch, MAX_KEYS_PER_DELETE, type DeleteQueuedObjectsDepende
 export type PurgeObjectDeletions = () => Promise<number>;
 
 /**
- * Deletes every queued object, whoever it belonged to. The API runs it when it starts, so objects
- * left over by a failed empty don't wait for their owner to empty the trash again.
+ * Deletes every queued object, whoever it belonged to. The worker runs it in its daily clean-up,
+ * so objects left over by a failed empty don't wait for their owner to empty the trash again.
  */
 export function buildPurgeObjectDeletions(dependencies: DeleteQueuedObjectsDependencies): PurgeObjectDeletions {
 	const { deletionQueue } = dependencies;

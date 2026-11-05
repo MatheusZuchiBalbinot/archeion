@@ -52,8 +52,9 @@ export class RestoreConflictError extends Error {
 	}
 }
 
-export class ShareLinkLimitReachedError extends Error {
-	override readonly name = 'ShareLinkLimitReachedError';
+// The item already has as many active links of that kind (share, upload, album) as it may.
+export class LinkLimitReachedError extends Error {
+	override readonly name = 'LinkLimitReachedError';
 }
 
 // The link asks for a password and this one is not it (or none was given).

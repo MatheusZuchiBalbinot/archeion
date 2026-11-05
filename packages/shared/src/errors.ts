@@ -17,7 +17,7 @@ export const errorCodeSchema = z.enum([
 	'root_folder_immutable',
 	'item_limit_reached',
 	'restore_conflict',
-	'share_link_limit_reached',
+	'link_limit_reached',
 	'rule_limit_reached',
 	'collection_limit_reached',
 	'collection_full',

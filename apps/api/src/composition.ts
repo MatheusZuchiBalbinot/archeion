@@ -21,7 +21,9 @@ import { buildAuthenticateSession } from './application/auth/authenticateSession
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
 import { buildSignOut, buildSignOutEverywhere } from './application/auth/signOut';
+import { buildCollectFolder } from './application/collections/collectFolder';
 import { buildListCollectionItems } from './application/collections/listCollectionItems';
+import { buildManageCollectionItems } from './application/collections/manageCollectionItems';
 import { buildManageCollections } from './application/collections/manageCollections';
 import { buildIndexUnreadContents, type IndexUnreadContents } from './application/contents/indexUnreadContents';
 import { buildListDocuments } from './application/documents/listDocuments';
@@ -192,6 +194,8 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		listNotifications: buildListNotifications({ views: createNotificationReads(database), state: notificationState }),
 		markNotificationsSeen: buildMarkNotificationsSeen(notificationState),
 		manageCollections: buildManageCollections({ collections, auditLog }),
+		manageCollectionItems: buildManageCollectionItems(collections),
+		collectFolder: buildCollectFolder(collections),
 		manageNotes: buildManageNotes(createNoteRepository(database)),
 		listCollectionItems: buildListCollectionItems({ collections, views: collectionReads }),
 		manageAlbumLinks: buildManageAlbumLinks({ albumLinks, passwords, auditLog }),
@@ -225,9 +229,9 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		completeLinkUpload: buildCompleteLinkUpload({ uploadLinks, uploads, completeUpload }),
 		manageRules: buildManageRules(rules),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
-		moveToTrash: buildMoveToTrash({ trash, events }),
+		moveToTrash: buildMoveToTrash({ trash, events, auditLog }),
 		listTrash: buildListTrash(trash),
-		restoreFromTrash: buildRestoreFromTrash({ trash, events }),
+		restoreFromTrash: buildRestoreFromTrash({ trash, events, auditLog }),
 		emptyTrash: buildEmptyTrash({ trash, deletionQueue, storage, auditLog }),
 		deleteFromTrash: buildDeleteFromTrash({ trash, deletionQueue, storage, auditLog }),
 		createShareLink: buildCreateShareLink({ shares, auditLog, events, passwords, productEvents }),

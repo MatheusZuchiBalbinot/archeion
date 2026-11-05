@@ -225,7 +225,7 @@ describe('share links', () => {
 			await createLinkOrFail(report.id);
 		}
 
-		expect(errorCodeOf(await createLink(ana, report.id))).toBe('share_link_limit_reached');
+		expect(errorCodeOf(await createLink(ana, report.id))).toBe('link_limit_reached');
 	});
 
 	it('cuts every link of a trashed folder, and a restore does not bring them back', async () => {

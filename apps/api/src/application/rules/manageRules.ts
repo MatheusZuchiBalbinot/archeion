@@ -15,10 +15,14 @@ export type RuleTargetInput = {
 	readonly ruleId: RuleId;
 };
 
+export type SetRuleEnabledInput = RuleTargetInput & {
+	readonly isEnabled: boolean;
+};
+
 export type ManageRules = {
 	readonly list: (ownerId: UserId) => Promise<ReadonlyArray<RuleView>>;
 	readonly create: (input: CreateRuleInput) => Promise<RuleView>;
-	readonly setEnabled: (input: RuleTargetInput & { readonly isEnabled: boolean }) => Promise<RuleView>;
+	readonly setEnabled: (input: SetRuleEnabledInput) => Promise<RuleView>;
 	readonly remove: (input: RuleTargetInput) => Promise<void>;
 };
 
@@ -37,7 +41,7 @@ export function buildManageRules(rules: RuleRepository): ManageRules {
 		return created;
 	}
 
-	async function setEnabled(input: RuleTargetInput & { readonly isEnabled: boolean }): Promise<RuleView> {
+	async function setEnabled(input: SetRuleEnabledInput): Promise<RuleView> {
 		const updated = await rules.setEnabled(input.ownerId, input.ruleId, input.isEnabled);
 
 		if (updated === null) {
@@ -48,7 +52,9 @@ export function buildManageRules(rules: RuleRepository): ManageRules {
 	}
 
 	async function remove(input: RuleTargetInput): Promise<void> {
-		if (!(await rules.remove(input.ownerId, input.ruleId))) {
+		const isRemoved = await rules.remove(input.ownerId, input.ruleId);
+
+		if (!isRemoved) {
 			throw new NotFoundError('Rule not found');
 		}
 	}

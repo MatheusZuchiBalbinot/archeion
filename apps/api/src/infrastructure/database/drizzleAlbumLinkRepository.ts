@@ -5,12 +5,12 @@ import { albumLinkIdSchema, collectionIdSchema, userIdSchema, type AlbumLinkId, 
 import type {
 	AlbumAccessOutcome,
 	AlbumLink,
+	AlbumLinkCreation,
 	AlbumLinkRepository,
 	AlbumLinkRevokeOutcome,
 	NewAlbumLink,
 	SharedAlbum,
 } from '../../application/albums/albumLinkRepository';
-import { ShareLinkLimitReachedError } from '../../domain/errors';
 import type { Database } from './database';
 import { isOpenLink } from './linkRows';
 import { albumLinks, collections } from './schema';
@@ -49,13 +49,13 @@ type AlbumLinkRow = {
 export function createAlbumLinkRepository(database: Database): AlbumLinkRepository {
 	return { create, listActive, revoke, findShared, recordAccess };
 
-	function create(link: NewAlbumLink, maxActive: number): Promise<AlbumLink | null> {
+	function create(link: NewAlbumLink, maxActive: number): Promise<AlbumLinkCreation> {
 		return database.transaction(async (transaction) => {
 			const isOwnCollection = and(eq(collections.id, link.collectionId), eq(collections.ownerId, link.ownerId));
 			const [collection] = await transaction.select({ id: collections.id }).from(collections).where(isOwnCollection).for('update');
 
 			if (collection === undefined) {
-				return null;
+				return { status: 'collectionNotFound' };
 			}
 
 			const [active] = await transaction
@@ -63,8 +63,10 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 				.from(albumLinks)
 				.where(and(eq(albumLinks.collectionId, link.collectionId), isActiveAlbumLink));
 
-			if ((active?.total ?? 0) >= maxActive) {
-				throw new ShareLinkLimitReachedError('This collection has as many active links as it may');
+			const isAtLimit = (active?.total ?? 0) >= maxActive;
+
+			if (isAtLimit) {
+				return { status: 'limitReached' };
 			}
 
 			const values = {
@@ -80,7 +82,7 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 				throw new Error('Inserting the album link returned no row');
 			}
 
-			return toAlbumLink(row);
+			return { status: 'created', link: toAlbumLink(row) };
 		});
 	}
 

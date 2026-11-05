@@ -1,4 +1,4 @@
-import type { UserId } from '@archeion/shared';
+import { MS_PER_DAY, type UserId } from '@archeion/shared';
 
 import type { NotificationReads } from './notificationReads';
 import { buildNotifications, EXPIRING_NOTICE_MS, type Notification } from './notifications';
@@ -17,7 +17,7 @@ export type NotificationList = {
 export type ListNotifications = (input: { readonly ownerId: UserId }) => Promise<NotificationList>;
 
 // What happened in the last week is still worth telling; older is in the activity page.
-const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
+const RECENT_MS = 7 * MS_PER_DAY;
 // Each kind of notice keeps a short list: a panel, not a log.
 const NOTICES_PER_KIND = 10;
 

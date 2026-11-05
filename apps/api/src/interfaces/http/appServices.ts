@@ -17,7 +17,9 @@ import type { AuthenticateSession } from '../../application/auth/authenticateSes
 import type { CompleteSignIn } from '../../application/auth/completeSignIn';
 import type { IdentityProvider } from '../../application/auth/identityProvider';
 import type { SignOut, SignOutEverywhere } from '../../application/auth/signOut';
+import type { CollectFolder } from '../../application/collections/collectFolder';
 import type { ListCollectionItems } from '../../application/collections/listCollectionItems';
+import type { ManageCollectionItems } from '../../application/collections/manageCollectionItems';
 import type { ManageCollections } from '../../application/collections/manageCollections';
 import type { ListDocuments } from '../../application/documents/listDocuments';
 import type { ReadDocumentBatch } from '../../application/documents/readDocumentBatch';
@@ -94,6 +96,8 @@ export type AppServices = {
 	readonly summarizeNode: SummarizeNode;
 	readonly readKeptSummary: ReadKeptSummary;
 	readonly manageCollections: ManageCollections;
+	readonly manageCollectionItems: ManageCollectionItems;
+	readonly collectFolder: CollectFolder;
 	readonly listCollectionItems: ListCollectionItems;
 	readonly manageAlbumLinks: ManageAlbumLinks;
 	readonly describeAlbum: DescribeAlbum;

@@ -13,6 +13,7 @@ import type {
 	NameHolder,
 	RestoreTarget,
 	TrashBatch,
+	TrashedSubtree,
 	TrashRepository,
 	TrashTransaction,
 } from '../../application/trash/trashRepository';
@@ -99,7 +100,7 @@ export async function findNameHolder(executor: Executor, ownerId: UserId, parent
 	return row === undefined ? null : { id: toNodeId(row.id), kind: row.kind };
 }
 
-export async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<TrashBatchId> {
+export async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<TrashedSubtree> {
 	const batchId = trashBatchIdSchema.parse(randomUUID());
 
 	// The whole subtree shares the batch, pending uploads included, so it comes back, or goes, together.
@@ -113,16 +114,16 @@ export async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: 
 	`);
 	await executor.insert(trashBatches).values({ id: batchId, ownerId, rootNodeId: nodeId });
 	// Trashing cuts access: the links stop working now, and a restore does not bring them back.
-	await executor.execute(sql`
+	const endedShareLinks = await executor.execute(sql`
 		update share_links set revoked_at = now()
 		where revoked_at is null and node_id in (select id from nodes where deleted_batch_id = ${batchId})
 	`);
-	await executor.execute(sql`
+	const endedUploadLinks = await executor.execute(sql`
 		update upload_links set revoked_at = now()
 		where revoked_at is null and folder_id in (select id from nodes where deleted_batch_id = ${batchId})
 	`);
 
-	return batchId;
+	return { batchId, endedLinks: { shareLinks: endedShareLinks.rowCount ?? 0, uploadLinks: endedUploadLinks.rowCount ?? 0 } };
 }
 
 function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction {

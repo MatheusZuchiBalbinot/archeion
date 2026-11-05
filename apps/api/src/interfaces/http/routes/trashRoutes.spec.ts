@@ -196,6 +196,24 @@ describe('trash', () => {
 			expect((await listTrash(ana)).items[0]?.node.id).toBe(newer.id);
 		});
 
+		it('writes the links the trash ends into the security trail, and the overwritten item into its history', async () => {
+			const old = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
+			const batchId = await trashNode(ana, old.id);
+			const newer = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
+			const linksPath = fillApiPath(API_PATHS.fileShareLinks, { fileId: newer.id });
+
+			await actions.send(ana, 'POST', linksPath, { expiresInSeconds: 86_400 });
+			await actions.send(ana, 'POST', linksPath, { expiresInSeconds: 86_400 });
+			await restore(ana, [{ batchId, resolution: 'overwrite' }]);
+
+			const revoked = await testApp.database.pool.query("select count(*)::int as count from audit_events where action = 'share_link_revoked'");
+			// Read in the table: the history route serves items outside the trash only.
+			const history = await testApp.database.pool.query('select kind from node_events where node_id = $1', [newer.id]);
+
+			expect(revoked.rows[0]?.count).toBe(2);
+			expect(history.rows.map((row: { kind: string }) => row.kind)).toContain('trashed');
+		});
+
 		it('sees a conflict between two items restored together, and resolves both when asked', async () => {
 			const first = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
 			const firstBatch = await trashNode(ana, first.id);

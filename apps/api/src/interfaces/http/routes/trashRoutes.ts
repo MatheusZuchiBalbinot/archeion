@@ -51,7 +51,7 @@ export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOpti
 
 	async function handleTrash(request: FastifyRequest<TrashNodeRoute>): Promise<z.output<typeof trashedNodeResponseSchema>> {
 		const { id: ownerId } = getCurrentUser(request);
-		const batchId = await options.moveToTrash({ ownerId, nodeId: request.params.nodeId });
+		const batchId = await options.moveToTrash({ ownerId, nodeId: request.params.nodeId, requestId: request.id });
 
 		return { batchId };
 	}
@@ -71,7 +71,7 @@ export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOpti
 
 	async function handleRestore(request: FastifyRequest<RestoreRoute>): Promise<z.output<typeof restoreResponseSchema>> {
 		const { id: ownerId } = getCurrentUser(request);
-		const restored = await options.restoreFromTrash({ ownerId, items: request.body.items });
+		const restored = await options.restoreFromTrash({ ownerId, items: request.body.items, requestId: request.id });
 
 		return { items: restored.map(toNodeDto) };
 	}

@@ -56,7 +56,9 @@ export function buildOpenAlbum({ albumLinks, catalog, passwords, signer }: OpenA
 
 		// Counted in the statement that checks the link still works: one revoked since it was read is
 		// refused here, before any file is signed.
-		if ((await albumLinks.recordAccess(album.linkId, ALBUM_VISIT_QUIET_MS)) === 'inactive') {
+		const access = await albumLinks.recordAccess(album.linkId, ALBUM_VISIT_QUIET_MS);
+
+		if (access === 'inactive') {
 			throw new NotFoundError('Album not found');
 		}
 

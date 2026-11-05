@@ -1,6 +1,7 @@
 import { MAX_ACTIVE_ALBUM_LINKS, type AlbumLinkId, type CollectionId, type UserId } from '@archeion/shared';
 
-import { NotFoundError } from '../../domain/errors';
+import { LinkLimitReachedError, NotFoundError } from '../../domain/errors';
+import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { AuditLog } from '../auth/ports';
 import type { PasswordHasher } from '../links/passwordHasher';
 import { createLinkSecrets } from '../links/publicLink';
@@ -26,11 +27,22 @@ export type CreatedAlbumLink = {
 	readonly token: string;
 };
 
+export type AlbumLinksTarget = {
+	readonly ownerId: UserId;
+	readonly collectionId: CollectionId;
+};
+
+export type RevokeAlbumLinkInput = {
+	readonly ownerId: UserId;
+	readonly linkId: AlbumLinkId;
+	readonly requestId: string;
+};
+
 export type ManageAlbumLinks = {
 	readonly create: (input: CreateAlbumLinkInput) => Promise<CreatedAlbumLink>;
-	readonly list: (input: { readonly ownerId: UserId; readonly collectionId: CollectionId }) => Promise<ReadonlyArray<AlbumLink>>;
+	readonly list: (input: AlbumLinksTarget) => Promise<ReadonlyArray<AlbumLink>>;
 	// Revoking twice is a no-op, not an error.
-	readonly revoke: (input: { readonly ownerId: UserId; readonly linkId: AlbumLinkId; readonly requestId: string }) => Promise<void>;
+	readonly revoke: (input: RevokeAlbumLinkInput) => Promise<void>;
 };
 
 /**
@@ -47,18 +59,23 @@ export function buildManageAlbumLinks({ albumLinks, passwords, auditLog }: Manag
 			expiresInSeconds: input.expiresInSeconds,
 			passwordHash,
 		};
-		const link = await albumLinks.create(newLink, MAX_ACTIVE_ALBUM_LINKS);
+		const creation = await albumLinks.create(newLink, MAX_ACTIVE_ALBUM_LINKS);
 
-		if (link === null) {
-			throw new NotFoundError('Collection not found');
+		switch (creation.status) {
+			case 'collectionNotFound':
+				throw new NotFoundError('Collection not found');
+			case 'limitReached':
+				throw new LinkLimitReachedError('This collection has as many active links as it may');
+			case 'created':
+				await auditLog.record({ actorId: input.ownerId, action: 'album_link_created', requestId: input.requestId });
+
+				return { link: creation.link, token };
+			default:
+				return assertUnreachable(creation);
 		}
-
-		await auditLog.record({ actorId: input.ownerId, action: 'album_link_created', requestId: input.requestId });
-
-		return { link, token };
 	}
 
-	async function list(input: { readonly ownerId: UserId; readonly collectionId: CollectionId }): Promise<ReadonlyArray<AlbumLink>> {
+	async function list(input: AlbumLinksTarget): Promise<ReadonlyArray<AlbumLink>> {
 		const links = await albumLinks.listActive(input.ownerId, input.collectionId);
 
 		if (links === null) {
@@ -68,7 +85,7 @@ export function buildManageAlbumLinks({ albumLinks, passwords, auditLog }: Manag
 		return links;
 	}
 
-	async function revoke(input: { readonly ownerId: UserId; readonly linkId: AlbumLinkId; readonly requestId: string }): Promise<void> {
+	async function revoke(input: RevokeAlbumLinkInput): Promise<void> {
 		const outcome = await albumLinks.revoke(input.ownerId, input.linkId);
 
 		if (outcome === 'notFound') {

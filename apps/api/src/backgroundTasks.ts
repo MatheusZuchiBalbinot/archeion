@@ -13,8 +13,9 @@ export const CONTENT_INDEX_IDLE_DELAY_MS = 5000;
 export const CONTENT_INDEX_BUSY_DELAY_MS = 200;
 
 /**
- * Starts the work that runs besides the requests: right away, the object deletions left queued and
- * the daily cleanup; then the cleanup once a day, and the content indexer in rounds. Returns what
+ * Starts the work that runs besides the requests: the daily cleanup (the object deletions left
+ * queued, the expired trash, the old history) right away and then once a day, and the content
+ * indexer in rounds. Returns what
  * stops them. Locally the worker process runs this; in production a schedule and a storage event
  * will call the same tasks.
  */
@@ -22,7 +23,7 @@ export function startBackgroundTasks(tasks: StartupTasks, log: TaskLogger): () =
 	const cleanupTimer = setInterval(() => void runDailyCleanup(tasks, log), DAILY_CLEANUP_INTERVAL_MS);
 	const stopIndexing = startContentIndexing(tasks, log);
 
-	void purgeObjectDeletions(tasks, log).then(() => runDailyCleanup(tasks, log));
+	void runDailyCleanup(tasks, log);
 
 	return () => {
 		clearInterval(cleanupTimer);
@@ -78,6 +79,7 @@ async function indexContents(tasks: StartupTasks, log: TaskLogger): Promise<numb
 
 // What is past its time goes once a day: the trash beyond its retention, then the old history.
 async function runDailyCleanup(tasks: StartupTasks, log: TaskLogger): Promise<void> {
+	await purgeObjectDeletions(tasks, log);
 	await purgeExpiredTrash(tasks, log);
 	await purgeOldEvents(tasks, log);
 }

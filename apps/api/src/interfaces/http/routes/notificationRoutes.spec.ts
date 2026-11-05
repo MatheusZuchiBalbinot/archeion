@@ -75,6 +75,8 @@ describe('notifications', () => {
 		const token = await shareFile(contract.id, ONE_WEEK_SECONDS);
 
 		await publicPost(fillApiPath(API_PATHS.publicShareAccess, { token }), { password: null });
+		// An hour later, a visit of its own: openings close together are one line of history.
+		await testApp.database.pool.query("update node_events set created_at = now() - interval '1 hour' where kind = 'link_opened'");
 		await publicPost(fillApiPath(API_PATHS.publicShareAccess, { token }), { password: null });
 		await sendThroughUploadLink(inbox.id, ['recibo.pdf', 'nota.pdf']);
 
