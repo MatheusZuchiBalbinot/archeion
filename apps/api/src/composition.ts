@@ -9,6 +9,7 @@ import { buildListNodeActivity } from './application/activity/listNodeActivity';
 import { buildPurgeOldEvents, type PurgeOldEvents } from './application/activity/purgeOldEvents';
 import { buildRecordFileAccess } from './application/activity/recordFileAccess';
 import type { AssistantModel } from './application/ai/assistantModel';
+import { buildDescribeAlbum } from './application/albums/describeAlbum';
 import { buildManageAlbumLinks } from './application/albums/manageAlbumLinks';
 import { buildOpenAlbum } from './application/albums/openAlbum';
 import { buildReadKeptSummary } from './application/assistant/readKeptSummary';
@@ -78,6 +79,7 @@ import { createAccountEraser } from './infrastructure/database/drizzleAccountEra
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createActivityReads } from './infrastructure/database/drizzleActivityReads';
 import { createAiUsage } from './infrastructure/database/drizzleAiUsage';
+import { createAlbumCatalog } from './infrastructure/database/drizzleAlbumCatalog';
 import { createAlbumLinkRepository } from './infrastructure/database/drizzleAlbumLinkRepository';
 import { createAuditLog } from './infrastructure/database/drizzleAuditLog';
 import { createCollectionReads } from './infrastructure/database/drizzleCollectionReads';
@@ -187,7 +189,8 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		manageNotes: buildManageNotes(createNoteRepository(database)),
 		listCollectionItems: buildListCollectionItems({ collections, views: collectionReads }),
 		manageAlbumLinks: buildManageAlbumLinks({ albumLinks, passwords, auditLog }),
-		openAlbum: buildOpenAlbum({ albumLinks, views: collectionReads, passwords, signer }),
+		describeAlbum: buildDescribeAlbum(albumLinks),
+		openAlbum: buildOpenAlbum({ albumLinks, catalog: createAlbumCatalog(database), passwords, signer }),
 		listDocuments: buildListDocuments(createDocumentReads(database)),
 		getNodeDetails: buildGetNodeDetails({ summaries: createDrizzleNodeSummaries(database) }),
 		setStarred: buildSetStarred(nodes),

@@ -5,6 +5,7 @@ import type { StartWithSamples } from '../../application/account/startWithSample
 import type { ListDriveActivity } from '../../application/activity/listDriveActivity';
 import type { ListNodeActivity } from '../../application/activity/listNodeActivity';
 import type { RecordFileAccess } from '../../application/activity/recordFileAccess';
+import type { DescribeAlbum } from '../../application/albums/describeAlbum';
 import type { ManageAlbumLinks } from '../../application/albums/manageAlbumLinks';
 import type { OpenAlbum } from '../../application/albums/openAlbum';
 import type { ReadKeptSummary } from '../../application/assistant/readKeptSummary';
@@ -89,6 +90,7 @@ export type AppServices = {
 	readonly manageCollections: ManageCollections;
 	readonly listCollectionItems: ListCollectionItems;
 	readonly manageAlbumLinks: ManageAlbumLinks;
+	readonly describeAlbum: DescribeAlbum;
 	readonly openAlbum: OpenAlbum;
 	readonly readFileFields: ReadFileFields;
 	readonly readDocumentBatch: ReadDocumentBatch;

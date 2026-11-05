@@ -33,8 +33,6 @@ const sharedColumns = {
 	linkId: albumLinks.id,
 	collectionId: collections.id,
 	name: collections.name,
-	description: collections.description,
-	coverNodeId: collections.coverNodeId,
 	ownerId: collections.ownerId,
 	passwordHash: albumLinks.passwordHash,
 };
@@ -140,8 +138,6 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 			linkId: albumLinkIdSchema.parse(row.linkId),
 			collectionId: collectionIdSchema.parse(row.collectionId),
 			name: row.name,
-			description: row.description,
-			coverNodeId: row.coverNodeId,
 			ownerId: userIdSchema.parse(row.ownerId),
 			passwordHash: row.passwordHash,
 		};

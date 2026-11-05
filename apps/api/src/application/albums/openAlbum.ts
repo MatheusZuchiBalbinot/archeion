@@ -1,25 +1,20 @@
-import { MAX_ALBUM_FILES } from '@archeion/shared';
+import { MAX_ALBUM_FILES, type NodeId } from '@archeion/shared';
 
+import { ALBUM_VISIT_QUIET_MS } from '../../domain/albums/albumRules';
 import { NotFoundError } from '../../domain/errors';
-import type { DriveNode, StoredFile } from '../../domain/nodes/node';
-import type { CollectionReads } from '../collections/collectionReads';
-import type { DownloadUrlSigner } from '../files/downloadUrlSigner';
-import { DOWNLOAD_URL_TTL_SECONDS } from '../files/getDownloadUrl';
+import type { StoredFile } from '../../domain/nodes/node';
+import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner } from '../files/downloadUrlSigner';
 import type { PasswordHasher } from '../links/passwordHasher';
 import { checkLinkPassword } from '../links/publicLink';
 import { hashToken } from '../secureTokens';
+import type { AlbumCatalog } from './albumCatalog';
 import type { AlbumLinkRepository } from './albumLinkRepository';
 
 export type OpenAlbumDependencies = {
 	readonly albumLinks: AlbumLinkRepository;
-	readonly views: CollectionReads;
+	readonly catalog: AlbumCatalog;
 	readonly passwords: PasswordHasher;
 	readonly signer: DownloadUrlSigner;
-};
-
-export type AlbumDescription = {
-	readonly name: string;
-	readonly requiresPassword: boolean;
 };
 
 export type SignedAlbumFile = {
@@ -30,9 +25,9 @@ export type SignedAlbumFile = {
 export type OpenedAlbum = {
 	readonly name: string;
 	readonly description: string | null;
-	// Among the files: a cover that went to the trash is left out with them.
-	readonly coverId: string | null;
+	readonly coverId: NodeId | null;
 	readonly files: ReadonlyArray<SignedAlbumFile>;
+	// When the first of the links runs out: the page asks for fresh ones before then.
 	readonly expiresAt: Date;
 };
 
@@ -41,36 +36,16 @@ export type AlbumAccessInput = {
 	readonly password: string | null;
 };
 
+export type OpenAlbum = (input: AlbumAccessInput) => Promise<OpenedAlbum>;
+
 const MS_PER_SECOND = 1000;
 
-// The page asks for fresh links before the signed ones run out; within this long of a counted
-// opening, asking again is the same visit and is not counted.
-export const ALBUM_ACCESS_QUIET_MS = 30 * 60 * 1000;
-
-export type OpenAlbum = {
-	// What the page shows before it opens; the same 404 for any link that does not work.
-	readonly describe: (token: string) => Promise<AlbumDescription>;
-	// Checks the password, counts the opening (once per ALBUM_ACCESS_QUIET_MS) and signs a short
-	// link to each file outside the trash.
-	readonly open: (input: AlbumAccessInput) => Promise<OpenedAlbum>;
-};
-
 /**
- * An album as whoever holds its link sees it. A wrong password says so; anything else (expired,
- * revoked, made up, a deleted collection) is the same 404.
+ * An album as whoever holds its link sees it: the password checked, the visit counted, a short
+ * link signed for each file. A wrong password says so; anything else is the same 404.
  */
-export function buildOpenAlbum({ albumLinks, views, passwords, signer }: OpenAlbumDependencies): OpenAlbum {
-	async function describe(token: string): Promise<AlbumDescription> {
-		const album = await albumLinks.findShared(hashToken(token));
-
-		if (album === null) {
-			throw new NotFoundError('Album not found');
-		}
-
-		return { name: album.name, requiresPassword: album.passwordHash !== null };
-	}
-
-	async function open(input: AlbumAccessInput): Promise<OpenedAlbum> {
+export function buildOpenAlbum({ albumLinks, catalog, passwords, signer }: OpenAlbumDependencies): OpenAlbum {
+	return async function openAlbum(input: AlbumAccessInput): Promise<OpenedAlbum> {
 		const album = await albumLinks.findShared(hashToken(input.token));
 
 		if (album === null) {
@@ -79,26 +54,33 @@ export function buildOpenAlbum({ albumLinks, views, passwords, signer }: OpenAlb
 
 		await checkLinkPassword(passwords, album.passwordHash, input.password);
 
-		if ((await albumLinks.recordAccess(album.linkId, ALBUM_ACCESS_QUIET_MS)) === 'inactive') {
+		// Counted in the statement that checks the link still works: one revoked since it was read is
+		// refused here, before any file is signed.
+		if ((await albumLinks.recordAccess(album.linkId, ALBUM_VISIT_QUIET_MS)) === 'inactive') {
 			throw new NotFoundError('Album not found');
 		}
 
-		const query = { ownerId: album.ownerId, collectionId: album.collectionId, after: null, limit: MAX_ALBUM_FILES };
-		const entries = await views.listCollectionItems(query);
-		const files = entries.map((entry) => entry.node).filter(isStoredFile);
-		const downloads = await Promise.all(files.map((file) => signer.sign(file, DOWNLOAD_URL_TTL_SECONDS)));
-		const signedFiles = files.map((file, index) => ({ file, url: downloads[index]?.url ?? '' }));
-		// Signed together, so they end together; an empty album still says when to ask again.
-		const expiresAt = downloads[0]?.expiresAt ?? new Date(Date.now() + DOWNLOAD_URL_TTL_SECONDS * MS_PER_SECOND);
+		const contents = await catalog.contentsOf({ ownerId: album.ownerId, collectionId: album.collectionId, maxFiles: MAX_ALBUM_FILES });
 
-		const coverId = files.some((file) => file.id === album.coverNodeId) ? album.coverNodeId : null;
+		if (contents === null) {
+			throw new NotFoundError('Album not found');
+		}
 
-		return { name: album.name, description: album.description, coverId, files: signedFiles, expiresAt };
-	}
+		const files = await Promise.all(contents.files.map((file) => signFile(signer, file)));
 
-	return { describe, open };
+		return { name: contents.name, description: contents.description, coverId: contents.coverId, files, expiresAt: earliestExpiry(files) };
+	};
 }
 
-function isStoredFile(node: DriveNode): node is StoredFile {
-	return node.kind === 'file';
+async function signFile(signer: DownloadUrlSigner, file: StoredFile): Promise<SignedAlbumFile & { readonly expiresAt: Date }> {
+	const download = await signer.sign(file, DOWNLOAD_URL_TTL_SECONDS);
+
+	return { file, url: download.url, expiresAt: download.expiresAt };
+}
+
+// An empty album still says when to ask again.
+function earliestExpiry(files: ReadonlyArray<{ readonly expiresAt: Date }>): Date {
+	const fallback = new Date(Date.now() + DOWNLOAD_URL_TTL_SECONDS * MS_PER_SECOND);
+
+	return files.reduce((earliest, file) => (file.expiresAt < earliest ? file.expiresAt : earliest), fallback);
 }

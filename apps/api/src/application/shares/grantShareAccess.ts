@@ -1,7 +1,6 @@
 import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
-import type { DownloadUrlSigner, SignedDownload } from '../files/downloadUrlSigner';
-import { DOWNLOAD_URL_TTL_SECONDS } from '../files/getDownloadUrl';
+import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner, type SignedDownload } from '../files/downloadUrlSigner';
 import type { PasswordHasher } from '../links/passwordHasher';
 import { checkLinkPassword } from '../links/publicLink';
 import { hashToken } from '../secureTokens';

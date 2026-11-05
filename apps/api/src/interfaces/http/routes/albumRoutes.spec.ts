@@ -8,6 +8,7 @@ import {
 	collectionSchema,
 	createdAlbumLinkSchema,
 	fillApiPath,
+	MAX_ALBUM_FILES,
 	publicAlbumSchema,
 	type CollectionDto,
 	type CreatedAlbumLink,
@@ -91,6 +92,27 @@ describe('albums', () => {
 		);
 
 		expect(links.items).toMatchObject([{ hasPassword: false, accessCount: 1 }]);
+	});
+
+	it('shows its files even when more folders than the album holds come before them in the collection', async () => {
+		const album = await albumOf('Muitas pastas', ['praia.png']);
+		const { token } = await shareAlbum(album.id);
+		// Folders put first in the person's order, past what an album shows, straight in the database:
+		// through the API it would take a request for each.
+		const putFoldersFirst = `
+			with made as (
+				insert into nodes (owner_id, parent_id, kind, name)
+				select $1, $2, 'folder', 'Pasta ' || n from generate_series(1, $3) as n
+				returning id, name
+			)
+			insert into collection_items (collection_id, node_id, position)
+			select $4, id, -substring(name from 7)::int from made`;
+
+		await testApp.database.pool.query(putFoldersFirst, [ana.id, ana.rootFolderId, MAX_ALBUM_FILES, album.id]);
+
+		const opened = albumAccessSchema.parse((await openAlbum(token)).json());
+
+		expect(opened.files.map((file) => file.name)).toEqual(['praia.png']);
 	});
 
 	it('gives fresh links when asked again within the same visit, counting the opening once', async () => {

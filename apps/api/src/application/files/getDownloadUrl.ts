@@ -2,7 +2,7 @@ import type { NodeId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { NodeRepository } from '../nodes/nodeRepository';
-import type { DownloadUrlSigner, SignedDownload } from './downloadUrlSigner';
+import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner, type SignedDownload } from './downloadUrlSigner';
 
 export type GetDownloadUrlDependencies = {
 	readonly nodes: NodeRepository;
@@ -15,9 +15,6 @@ export type GetDownloadUrlInput = {
 };
 
 export type GetDownloadUrl = (input: GetDownloadUrlInput) => Promise<SignedDownload>;
-
-// The link that matters is the app's; the storage URL is disposable.
-export const DOWNLOAD_URL_TTL_SECONDS = 5 * 60;
 
 export function buildGetDownloadUrl(dependencies: GetDownloadUrlDependencies): GetDownloadUrl {
 	const { nodes, signer } = dependencies;

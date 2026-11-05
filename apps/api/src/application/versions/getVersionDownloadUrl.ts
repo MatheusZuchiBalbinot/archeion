@@ -1,6 +1,5 @@
 import { NotFoundError } from '../../domain/errors';
-import type { DownloadUrlSigner, SignedDownload } from '../files/downloadUrlSigner';
-import { DOWNLOAD_URL_TTL_SECONDS } from '../files/getDownloadUrl';
+import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner, type SignedDownload } from '../files/downloadUrlSigner';
 import type { FileVersionRepository, VersionTarget } from './fileVersionRepository';
 
 export type GetVersionDownloadUrlDependencies = {
