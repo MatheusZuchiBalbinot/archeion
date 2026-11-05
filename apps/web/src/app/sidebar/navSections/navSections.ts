@@ -1,5 +1,5 @@
 // The sidebar's sections that fold away; the library, the views of the files, always shows.
-export const COLLAPSIBLE_NAV_SECTIONS = ['collections', 'tools'] as const;
+const COLLAPSIBLE_NAV_SECTIONS = ['collections', 'tools'] as const;
 
 // How many entries a long list of the sidebar shows before "Show all": a shelf, not the whole list.
 export const NAV_COLLECTIONS_SHOWN = 5;

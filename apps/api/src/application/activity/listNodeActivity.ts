@@ -12,7 +12,7 @@ export type ListNodeActivityDependencies = {
 export type ListNodeActivity = (input: { readonly ownerId: UserId; readonly nodeId: NodeId }) => Promise<ReadonlyArray<NodeEvent>>;
 
 // Enough for "what happened lately" in a side panel; the full trail is not a feature.
-export const MAX_ACTIVITY_EVENTS = 20;
+const MAX_ACTIVITY_EVENTS = 20;
 
 export function buildListNodeActivity({ nodes, events }: ListNodeActivityDependencies): ListNodeActivity {
 	return async function listNodeActivity(input): Promise<ReadonlyArray<NodeEvent>> {

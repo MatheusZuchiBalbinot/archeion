@@ -13,8 +13,6 @@ export type CreatedShareLink = z.infer<typeof createdShareLinkSchema>;
 
 export type PublicShare = z.infer<typeof publicShareSchema>;
 
-export type ShareAccessRequest = z.input<typeof shareAccessRequestSchema>;
-
 export type ShareAccess = z.infer<typeof shareAccessSchema>;
 
 export type SharedSummary = z.infer<typeof sharedSummarySchema>;
@@ -34,7 +32,7 @@ export const MIN_SHARE_PASSWORD_LENGTH = 6;
 export const MAX_SHARE_PASSWORD_LENGTH = 128;
 
 // How many times a link may hand out the file (opened or downloaded), when it is limited.
-export const MAX_SHARE_LINK_ACCESSES = 1000;
+const MAX_SHARE_LINK_ACCESSES = 1000;
 
 // 32 random bytes in base64url.
 export const shareTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
@@ -51,7 +49,7 @@ export const createShareLinkRequestSchema = z.object({
 });
 
 // The password itself never leaves the API, only whether there is one.
-export const shareLinkSchema = z.object({
+const shareLinkSchema = z.object({
 	id: shareLinkIdSchema,
 	expiresAt: z.iso.datetime(),
 	createdAt: z.iso.datetime(),

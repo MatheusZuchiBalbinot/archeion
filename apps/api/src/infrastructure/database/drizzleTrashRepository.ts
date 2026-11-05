@@ -79,7 +79,7 @@ export function createTrashRepository(database: Database): TrashRepository {
 	}
 }
 
-export async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<TrashedSubtree> {
+async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<TrashedSubtree> {
 	const batchId = trashBatchIdSchema.parse(randomUUID());
 
 	// The whole subtree shares the batch, pending uploads included, so it comes back, or goes, together.

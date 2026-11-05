@@ -5,7 +5,7 @@ export type ErrorCode = z.infer<typeof errorCodeSchema>;
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
 
 // Clients branch on `code`, never on `message`: the message is for logs and humans.
-export const errorCodeSchema = z.enum([
+const errorCodeSchema = z.enum([
 	'bad_request',
 	'validation_failed',
 	'invalid_cursor',

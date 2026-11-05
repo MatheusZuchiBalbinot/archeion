@@ -2,7 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
+import { MS_PER_DAY, TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
 import LocationLink from '@/features/items/LocationLink';
@@ -33,7 +33,6 @@ type TrashRowProps = {
 };
 
 const ICON_SIZE = 16;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export default function TrashList({ entries, selected, onToggle, onRestore }: TrashListProps): ReactElement {
 	const { t, i18n } = useTranslation();

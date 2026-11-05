@@ -1,10 +1,8 @@
-import { EXPIRING_SOON_DAYS } from '@archeion/shared';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { EXPIRING_SOON_DAYS, MS_PER_DAY } from '@archeion/shared';
 
 /**
  * Whether a link that works until `until` stops within the next few days.
  */
 export function isExpiringSoon(until: Date, now: Date): boolean {
-	return until.getTime() - now.getTime() <= EXPIRING_SOON_DAYS * DAY_MS;
+	return until.getTime() - now.getTime() <= EXPIRING_SOON_DAYS * MS_PER_DAY;
 }

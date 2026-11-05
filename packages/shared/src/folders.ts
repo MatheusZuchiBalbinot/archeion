@@ -26,8 +26,6 @@ export type SortField = z.infer<typeof sortFieldSchema>;
 
 export type SortDirection = z.infer<typeof sortDirectionSchema>;
 
-export type ChildrenQuery = z.output<typeof childrenQuerySchema>;
-
 // As long as a search: a filter is a few words of a name.
 export const MAX_FILTER_LENGTH = 100;
 

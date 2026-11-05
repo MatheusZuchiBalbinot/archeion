@@ -23,7 +23,7 @@ export const AUDIT_ACTIONS = [
 	'session_ended',
 ] as const;
 
-export const auditActionSchema = z.enum(AUDIT_ACTIONS);
+const auditActionSchema = z.enum(AUDIT_ACTIONS);
 
 export type SessionId = z.infer<typeof sessionIdSchema>;
 

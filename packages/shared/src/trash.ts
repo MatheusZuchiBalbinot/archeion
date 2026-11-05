@@ -17,7 +17,7 @@ export type RestoreConflict = z.infer<typeof restoreConflictSchema>;
 
 export type DeleteFromTrashRequest = z.input<typeof deleteFromTrashRequestSchema>;
 
-export const MAX_RESTORE_ITEMS = 100;
+const MAX_RESTORE_ITEMS = 100;
 
 // The item the person trashed; what was inside it comes back with it.
 export const trashEntrySchema = z.object({
@@ -38,7 +38,7 @@ export const trashedNodeResponseSchema = z.object({ batchId: trashBatchIdSchema 
 
 // What to do when the name is taken in the destination: take the first free "name (2)", or send
 // the item that holds the name to the trash.
-export const restoreResolutionSchema = z.enum(['rename', 'overwrite']);
+const restoreResolutionSchema = z.enum(['rename', 'overwrite']);
 
 export const restoreRequestSchema = z.object({
 	items: z

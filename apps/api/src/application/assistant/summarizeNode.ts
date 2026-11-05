@@ -26,7 +26,7 @@ export type SummarizeNodeInput = {
 export type SummarizeNode = (input: SummarizeNodeInput) => Promise<string>;
 
 // The start of a long file says what it is about; past this the cost grows and the summary does not.
-export const MAX_SUMMARY_TEXT_CHARS = 24_000;
+const MAX_SUMMARY_TEXT_CHARS = 24_000;
 // A folder is summed up by what it holds, not by reading every file in it.
 const FOLDER_ITEMS_READ = 100;
 const FOLDER_ORDER = { field: 'name', direction: 'asc' } as const;

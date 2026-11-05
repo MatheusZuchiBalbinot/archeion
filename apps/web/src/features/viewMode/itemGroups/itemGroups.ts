@@ -1,4 +1,4 @@
-import { fileCategoryOf, type FileCategory } from '@archeion/shared';
+import { fileCategoryOf, MS_PER_DAY, type FileCategory } from '@archeion/shared';
 
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
@@ -38,7 +38,6 @@ const KIND_ORDER: ReadonlyArray<ItemKind> = ['folder', 'document', 'spreadsheet'
 const BUCKET_ORDER: ReadonlyArray<ModifiedBucket> = ['today', 'yesterday', 'week', 'month', 'older'];
 const WEEK_DAYS = 7;
 const MONTH_DAYS = 30;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export function isGroupBy(value: unknown): value is GroupBy {
 	return GROUP_BY_OPTIONS.some((option) => option === value);
@@ -72,10 +71,6 @@ export function groupItems<TItem>({ items, by, nodeOf, now }: GroupItemsInput<TI
 	return assertUnreachable(by);
 }
 
-export function kindOf(node: GroupedNode): ItemKind {
-	return node.kind === 'folder' ? 'folder' : fileCategoryOf(node.name);
-}
-
 /**
  * Which bucket a moment falls in, counted in whole local days back from today: a change late last
  * night is "yesterday" even if it was an hour ago.
@@ -100,6 +95,10 @@ export function modifiedBucketOf(date: Date, now: Date): ModifiedBucket {
 	}
 
 	return 'older';
+}
+
+function kindOf(node: GroupedNode): ItemKind {
+	return node.kind === 'folder' ? 'folder' : fileCategoryOf(node.name);
 }
 
 function collect<TItem, TKey extends string>(

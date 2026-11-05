@@ -31,7 +31,7 @@ export const createUploadLinkRequestSchema = z.object({
 	maxFiles: z.number().int().min(1).max(MAX_UPLOAD_LINK_FILES).nullable().default(null),
 });
 
-export const uploadLinkSchema = z.object({
+const uploadLinkSchema = z.object({
 	id: uploadLinkIdSchema,
 	folderId: nodeIdSchema,
 	createdAt: z.iso.datetime(),

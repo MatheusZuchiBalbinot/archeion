@@ -20,7 +20,7 @@ export type ViewModeApi = {
 	readonly setDetailsOpen: (isOpen: boolean) => void;
 };
 
-export const VIEW_MODES: ReadonlyArray<ViewMode> = ['list', 'grid'];
+const VIEW_MODES: ReadonlyArray<ViewMode> = ['list', 'grid'];
 
 export const ViewModeContext = createContext<ViewModeApi | null>(null);
 

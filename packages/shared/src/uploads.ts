@@ -16,7 +16,7 @@ export type FileVersionDto = z.infer<typeof fileVersionSchema>;
 
 export type FileVersionList = z.infer<typeof fileVersionListSchema>;
 
-export const nameConflictChoiceSchema = z.enum(['fail', 'keepBoth', 'replace']);
+const nameConflictChoiceSchema = z.enum(['fail', 'keepBoth', 'replace']);
 
 export const startUploadRequestSchema = z.object({
 	parentId: nodeIdSchema,
@@ -50,7 +50,7 @@ export const downloadLinkSchema = z.object({ url: z.url(), expiresAt: z.iso.date
 export const fileVersionParamsSchema = z.object({ fileId: nodeIdSchema, versionId: fileVersionIdSchema });
 
 // An earlier content of a file. `createdAt` is when it became the file's content.
-export const fileVersionSchema = z.object({
+const fileVersionSchema = z.object({
 	id: fileVersionIdSchema,
 	sizeBytes: z.number().int().nonnegative(),
 	contentType: z.string(),

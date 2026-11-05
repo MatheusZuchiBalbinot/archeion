@@ -1,9 +1,7 @@
 import { z } from 'zod';
 
-export type PageQuery = z.output<typeof pageQuerySchema>;
-
 export const DEFAULT_PAGE_SIZE = 50;
-export const MAX_PAGE_SIZE = 100;
+const MAX_PAGE_SIZE = 100;
 const MAX_CURSOR_LENGTH = 512;
 
 export const pageQuerySchema = z.object({

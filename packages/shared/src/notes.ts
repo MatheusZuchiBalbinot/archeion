@@ -6,8 +6,6 @@ export type NoteDto = z.infer<typeof noteSchema>;
 
 export type NoteList = z.infer<typeof noteListSchema>;
 
-export type NoteRequest = z.input<typeof noteRequestSchema>;
-
 // A few paragraphs: a note, not a document of its own.
 export const MAX_NOTE_LENGTH = 2000;
 // Enough for an item's story; past this the list stops being read.

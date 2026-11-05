@@ -3,7 +3,7 @@ import { History } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_REWIND_DAYS, type RewindPlan } from '@archeion/shared';
+import { MAX_REWIND_DAYS, MS_PER_DAY, type RewindPlan } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
 import { applyRewind, getRewindPlan } from '@/api/foldersApi';
@@ -33,7 +33,6 @@ type PlanListProps = {
 	readonly names: ReadonlyArray<string>;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const ICON_SIZE = 16;
 // The names shown under each kind of change; the count says the rest.
 const NAMES_SHOWN = 5;
@@ -46,7 +45,7 @@ export default function RewindDialog({ folder, onClose }: RewindDialogProps): Re
 	const { showToast } = useToast();
 	const queryClient = useQueryClient();
 	const momentId = useId();
-	const [moment, setMoment] = useState(() => toLocalMinute(new Date(Date.now() - DAY_MS)));
+	const [moment, setMoment] = useState(() => toLocalMinute(new Date(Date.now() - MS_PER_DAY)));
 	const [plannedAt, setPlannedAt] = useState<string | null>(null);
 	const [isApplying, setIsApplying] = useState(false);
 	const planQuery = useQuery({
@@ -56,7 +55,7 @@ export default function RewindDialog({ folder, onClose }: RewindDialogProps): Re
 	});
 	const plan = queryStateOf(planQuery);
 	const now = useNow();
-	const earliest = toLocalMinute(new Date(now.getTime() - MAX_REWIND_DAYS * DAY_MS));
+	const earliest = toLocalMinute(new Date(now.getTime() - MAX_REWIND_DAYS * MS_PER_DAY));
 
 	function handleMomentChange(event: ChangeEvent<HTMLInputElement>): void {
 		setMoment(event.target.value);

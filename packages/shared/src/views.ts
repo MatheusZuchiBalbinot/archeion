@@ -11,8 +11,6 @@ export type LocatedNode = z.infer<typeof locatedNodeSchema>;
 
 export type LocatedNodePage = z.infer<typeof locatedNodePageSchema>;
 
-export type SearchQuery = z.output<typeof searchQuerySchema>;
-
 export type SearchType = z.infer<typeof searchTypeSchema>;
 
 export const MAX_SEARCH_LENGTH = 100;
@@ -98,11 +96,11 @@ export type FileAccessKind = z.infer<typeof fileAccessKindSchema>;
 
 // What the owner tells the API about a file it cannot see being opened: the bytes go straight
 // from storage to the browser.
-export const fileAccessKindSchema = z.enum(['viewed', 'downloaded']);
+const fileAccessKindSchema = z.enum(['viewed', 'downloaded']);
 
 export const fileAccessBodySchema = z.object({ kind: fileAccessKindSchema });
 
-export const nodeEventSchema = z.object({
+const nodeEventSchema = z.object({
 	kind: nodeEventKindSchema,
 	at: z.iso.datetime(),
 	// The name it got, for "created", "renamed" and "received".
@@ -124,11 +122,11 @@ export type StorageTotals = z.infer<typeof storageTotalsSchema>;
 
 // The space under one folder at the root, its subfolders included; the root's own files are the
 // entry without a folder.
-export const folderSpaceSchema = z.object({ folder: nodeLocationSchema.nullable(), bytes: z.number().int().nonnegative() });
+const folderSpaceSchema = z.object({ folder: nodeLocationSchema.nullable(), bytes: z.number().int().nonnegative() });
 
 // Over the whole drive, where the lists stop at a few: what deleting the extra copies would free
 // (every file of a group of copies but one), and what has not changed in STALE_FILE_DAYS.
-export const storageTotalsSchema = z.object({
+const storageTotalsSchema = z.object({
 	copiesBytes: z.number().int().nonnegative(),
 	copiesFiles: z.number().int().nonnegative(),
 	staleBytes: z.number().int().nonnegative(),
@@ -157,7 +155,7 @@ export type DriveEvent = z.infer<typeof driveEventSchema>;
 export type DriveActivityPage = z.infer<typeof driveActivityPageSchema>;
 
 // Something that happened in the drive, with the item it happened to as it is now.
-export const driveEventSchema = z.object({ id: z.uuid(), event: nodeEventSchema, item: locatedNodeSchema });
+const driveEventSchema = z.object({ id: z.uuid(), event: nodeEventSchema, item: locatedNodeSchema });
 
 // Newest first, a page at a time; items in the trash are left out.
 export const driveActivityPageSchema = z.object({ items: z.array(driveEventSchema), nextCursor: z.string().nullable() });
@@ -169,12 +167,12 @@ export type ContentMatchDto = z.infer<typeof contentMatchSchema>;
 export type ContentSearchResult = z.infer<typeof contentSearchResultSchema>;
 
 // A piece of a snippet: what matched, or the words around it. Drawn as elements, never as HTML.
-export const highlightPartSchema = z.object({ text: z.string(), isMatch: z.boolean() });
+const highlightPartSchema = z.object({ text: z.string(), isMatch: z.boolean() });
 
 export const contentSearchQuerySchema = z.object({ q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH) });
 
 // A file whose text matches the search, with a few words around where it does.
-export const contentMatchSchema = z.object({ item: locatedNodeSchema, snippet: z.array(highlightPartSchema) });
+const contentMatchSchema = z.object({ item: locatedNodeSchema, snippet: z.array(highlightPartSchema) });
 
 // The best matches only, a short list: refining the words beats paging through text matches.
 export const contentSearchResultSchema = z.object({ items: z.array(contentMatchSchema) });
@@ -190,7 +188,7 @@ export type PhotoDto = z.infer<typeof photoSchema>;
 export type PhotoPage = z.infer<typeof photoPageSchema>;
 
 // An image of the drive, with the date it was taken when its EXIF says so.
-export const photoSchema = z.object({ item: locatedNodeSchema, takenAt: z.iso.datetime().nullable() });
+const photoSchema = z.object({ item: locatedNodeSchema, takenAt: z.iso.datetime().nullable() });
 
 // Newest first by the date taken (or, without one, the date it was uploaded), a page at a time.
 export const photoPageSchema = z.object({ items: z.array(photoSchema), nextCursor: z.string().nullable() });

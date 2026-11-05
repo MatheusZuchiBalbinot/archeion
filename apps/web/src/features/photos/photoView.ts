@@ -6,12 +6,13 @@ export type PhotoLayout = 'square' | 'original';
 export type PhotoSize = 'small' | 'medium' | 'large';
 
 export const PHOTO_GROUPINGS: ReadonlyArray<PhotoGrouping> = ['day', 'month', 'year'];
-export const PHOTO_LAYOUTS: ReadonlyArray<PhotoLayout> = ['square', 'original'];
+const PHOTO_LAYOUTS: ReadonlyArray<PhotoLayout> = ['square', 'original'];
+
 export const PHOTO_SIZES: ReadonlyArray<PhotoSize> = ['small', 'medium', 'large'];
 
-export const DEFAULT_PHOTO_GROUPING: PhotoGrouping = 'month';
-export const DEFAULT_PHOTO_LAYOUT: PhotoLayout = 'square';
-export const DEFAULT_PHOTO_SIZE: PhotoSize = 'medium';
+const DEFAULT_PHOTO_GROUPING: PhotoGrouping = 'month';
+const DEFAULT_PHOTO_LAYOUT: PhotoLayout = 'square';
+const DEFAULT_PHOTO_SIZE: PhotoSize = 'medium';
 
 // What storage gives back is the person's to edit: anything unknown means the default.
 export function toPhotoGrouping(value: string | null): PhotoGrouping {

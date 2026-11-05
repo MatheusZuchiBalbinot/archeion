@@ -8,7 +8,7 @@ import type { ReadContent } from '../../application/contents/contentReader';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 
 // Enough for a long contract or a book chapter; past it the rest is left out of the index.
-export const MAX_TEXT_CHARACTERS = 400_000;
+const MAX_TEXT_CHARACTERS = 400_000;
 // An Office part larger than this, once unpacked, is not a document but a zip bomb; and so is a
 // file whose wanted parts add up past the total, or come in more pieces than any deck has slides.
 // The unpacker sets aside each part's declared size before reading it, so these are checked first.

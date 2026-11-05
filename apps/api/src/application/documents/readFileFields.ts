@@ -29,7 +29,7 @@ export type ReadFileFields = {
 };
 
 // The first pages hold what matters (who, how much, when); past this the cost grows, not the answer.
-export const MAX_FIELDS_TEXT_CHARS = 16_000;
+const MAX_FIELDS_TEXT_CHARS = 16_000;
 
 const FIELDS_PROMPT = [
 	'You read one document of a person’s file drive and fill in a few fields from its text.',

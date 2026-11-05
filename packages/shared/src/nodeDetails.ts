@@ -5,7 +5,7 @@ export type NodeDetails = z.infer<typeof nodeDetailsSchema>;
 export type ContentSummary = z.infer<typeof contentSummarySchema>;
 
 // What the indexer made of a file's current content: not read yet, not readable, or read.
-export const contentSummarySchema = z.discriminatedUnion('status', [
+const contentSummarySchema = z.discriminatedUnion('status', [
 	z.object({ status: z.literal('unread') }),
 	z.object({ status: z.literal('unreadable') }),
 	z.object({

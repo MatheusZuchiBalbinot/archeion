@@ -6,7 +6,7 @@ import { withinDeadline } from './deadline';
 import { extractContent } from './extractContent';
 
 // Bigger files are left unread: parsing them in the API process would cost more than it gives.
-export const MAX_READ_BYTES = 25_000_000;
+const MAX_READ_BYTES = 25_000_000;
 const READ_URL_TTL_SECONDS = 60;
 // A slow storage answer is tried again next round; a file that takes longer than this to parse is
 // left unread, so one crafted PDF cannot hold the background tasks behind it.

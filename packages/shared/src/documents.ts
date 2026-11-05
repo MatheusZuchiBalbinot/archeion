@@ -11,8 +11,6 @@ export type FileFieldsResponse = z.infer<typeof fileFieldsResponseSchema>;
 
 export type DocumentSort = z.infer<typeof documentSortSchema>;
 
-export type DocumentQuery = z.input<typeof documentQuerySchema>;
-
 export type DocumentEntry = z.infer<typeof documentEntrySchema>;
 
 export type DocumentPage = z.infer<typeof documentPageSchema>;
@@ -60,7 +58,7 @@ export const documentQuerySchema = pageQuerySchema.extend({
 	sort: documentSortSchema.default('date'),
 });
 
-export const documentEntrySchema = z.object({ item: locatedNodeSchema, fields: fileFieldsSchema });
+const documentEntrySchema = z.object({ item: locatedNodeSchema, fields: fileFieldsSchema });
 
 export const documentPageSchema = z.object({ items: z.array(documentEntrySchema), nextCursor: z.string().nullable() });
 

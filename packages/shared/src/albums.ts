@@ -31,7 +31,7 @@ export const createAlbumLinkRequestSchema = z.object({
 	password: sharePasswordSchema.nullable().default(null),
 });
 
-export const albumLinkSchema = z.object({
+const albumLinkSchema = z.object({
 	id: albumLinkIdSchema,
 	expiresAt: z.iso.datetime(),
 	createdAt: z.iso.datetime(),
@@ -54,7 +54,7 @@ export const albumAccessRequestSchema = z.object({ password: z.string().max(MAX_
 
 // One file of the album, with a link to its bytes good for a few minutes. The folders of the
 // collection are not part of the album.
-export const albumFileSchema = z.object({
+const albumFileSchema = z.object({
 	id: nodeIdSchema,
 	name: z.string(),
 	sizeBytes: z.number().int().nonnegative(),

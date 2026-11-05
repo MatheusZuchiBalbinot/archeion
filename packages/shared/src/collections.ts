@@ -53,8 +53,6 @@ export const collectionItemParamsSchema = z.object({ collectionId: collectionIdS
 
 export type CollectionMoveRequest = z.input<typeof collectionMoveRequestSchema>;
 
-export type CollectionCoverRequest = z.input<typeof collectionCoverRequestSchema>;
-
 // Moving an item one place in the person's order: the keyboard's way, and the way on a phone.
 export const collectionMoveRequestSchema = z.object({ direction: z.enum(['up', 'down']) });
 

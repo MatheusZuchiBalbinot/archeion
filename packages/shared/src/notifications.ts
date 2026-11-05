@@ -11,7 +11,7 @@ export type NotificationList = z.infer<typeof notificationListSchema>;
 // sent into a folder through an upload link, a collection opened as an album (how many times its
 // recent links were opened), a link about to stop working. `at` is the last time it
 // happened, or when the link ends.
-export const notificationSchema = z.discriminatedUnion('kind', [
+const notificationSchema = z.discriminatedUnion('kind', [
 	z.object({
 		kind: z.literal('linkOpened'),
 		item: locatedNodeSchema,

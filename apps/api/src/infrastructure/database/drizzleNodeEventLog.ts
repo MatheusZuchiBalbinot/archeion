@@ -1,15 +1,13 @@
 import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import type { NodeEventKind, NodeId, UserId } from '@archeion/shared';
+import { MS_PER_SECOND, type NodeEventKind, type NodeId, type UserId } from '@archeion/shared';
 
 import type { NewAccessEvent, NewNodeEvent, NodeEvent, NodeEventLog } from '../../application/shared/nodeEventLog';
 import { notTrashed } from './access';
 import type { Database } from './database';
 import { toNodeId } from './rowMapping';
 import { nodeEvents, nodes } from './schema';
-
-const MS_PER_SECOND = 1000;
 
 // The folder an item was moved to, read with its current name, and left out once in the trash.
 const destination = alias(nodes, 'destination');

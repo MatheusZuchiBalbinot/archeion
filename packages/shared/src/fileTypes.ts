@@ -7,7 +7,7 @@ export type ExpectedContent = { readonly kind: 'binary'; readonly mime: string }
 export type FileCategory = z.infer<typeof fileCategorySchema>;
 
 // The kinds of file people tell apart: by icon, in the space used, and as a search filter.
-export const fileCategorySchema = z.enum(['image', 'document', 'spreadsheet', 'presentation', 'archive', 'other']);
+const fileCategorySchema = z.enum(['image', 'document', 'spreadsheet', 'presentation', 'archive', 'other']);
 
 // How the web shows a file in place.
 export type PreviewKind = 'image' | 'pdf' | 'docx' | 'spreadsheet' | 'text' | 'markdown' | 'csv';

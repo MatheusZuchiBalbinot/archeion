@@ -1,6 +1,14 @@
 import { and, count, desc, eq, inArray, isNull, lt, sql } from 'drizzle-orm';
 
-import { albumLinkIdSchema, collectionIdSchema, userIdSchema, type AlbumLinkId, type CollectionId, type UserId } from '@archeion/shared';
+import {
+	albumLinkIdSchema,
+	collectionIdSchema,
+	MS_PER_SECOND,
+	userIdSchema,
+	type AlbumLinkId,
+	type CollectionId,
+	type UserId,
+} from '@archeion/shared';
 
 import type { AlbumOpeningPurge } from '../../application/activity/purgeOldEvents';
 import type {
@@ -15,8 +23,6 @@ import type {
 import type { Database } from './database';
 import { isOpenLink } from './linkRows';
 import { albumLinks, albumOpenings, collections } from './schema';
-
-const MS_PER_SECOND = 1000;
 
 // A link works until it expires or is revoked.
 export const isActiveAlbumLink = isOpenLink(albumLinks);

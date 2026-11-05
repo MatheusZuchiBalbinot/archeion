@@ -26,7 +26,7 @@ export type ReadDocumentBatch = {
 };
 
 // A few per request: each is a call to the model, and the page shows progress between batches.
-export const DOCUMENT_BATCH_SIZE = 3;
+const DOCUMENT_BATCH_SIZE = 3;
 
 /**
  * Reading many documents at once, a batch per request, only among the files whose text reads like

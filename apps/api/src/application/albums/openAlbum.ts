@@ -1,4 +1,4 @@
-import { MAX_ALBUM_FILES, type NodeId } from '@archeion/shared';
+import { MAX_ALBUM_FILES, MS_PER_SECOND, type NodeId } from '@archeion/shared';
 
 import { ALBUM_VISIT_QUIET_MS } from '../../domain/albums/albumRules';
 import { NotFoundError } from '../../domain/errors';
@@ -37,8 +37,6 @@ export type AlbumAccessInput = {
 };
 
 export type OpenAlbum = (input: AlbumAccessInput) => Promise<OpenedAlbum>;
-
-const MS_PER_SECOND = 1000;
 
 /**
  * An album as whoever holds its link sees it: the password checked, the visit counted, a short

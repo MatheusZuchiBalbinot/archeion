@@ -1,2 +1,3 @@
 // Plain calendar arithmetic, in UTC: a day of the clock, not a day of the calendar with its changes of hour.
 export const MS_PER_DAY = 86_400_000;
+export const MS_PER_SECOND = 1000;

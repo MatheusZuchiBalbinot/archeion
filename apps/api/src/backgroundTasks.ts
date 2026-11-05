@@ -1,3 +1,5 @@
+import { MS_PER_DAY } from '@archeion/shared';
+
 import type { StartupTasks } from './composition/startupTasks';
 
 // The part of a logger the tasks write to; pino's, and Fastify's, fit.
@@ -7,7 +9,7 @@ export type TaskLogger = {
 };
 
 // The trash retention counts in days: once a day is often enough to honor it.
-export const DAILY_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+export const DAILY_CLEANUP_INTERVAL_MS = MS_PER_DAY;
 // Reading new files: soon after an upload, then right away again while files are waiting.
 export const CONTENT_INDEX_IDLE_DELAY_MS = 5000;
 export const CONTENT_INDEX_BUSY_DELAY_MS = 200;

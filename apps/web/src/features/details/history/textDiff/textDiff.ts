@@ -12,7 +12,7 @@ type Edit = { readonly kind: 'same' | 'removed' | 'added'; readonly text: string
 
 // The edits the search may go through before it gives up: the memory it keeps grows with their
 // square, and two texts that far apart are better compared side by side than line by line.
-export const MAX_DIFF_EDITS = 2000;
+const MAX_DIFF_EDITS = 2000;
 
 type WalkBackInput = {
 	readonly trace: ReadonlyArray<Int32Array>;

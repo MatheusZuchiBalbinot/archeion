@@ -22,7 +22,7 @@ export const MAX_ASSISTANT_MESSAGE_LENGTH = 4000;
 // The most items one proposal may touch: enough to tidy a folder, few enough to read in a card.
 export const MAX_ASSISTANT_PROPOSAL_ITEMS = 25;
 
-export const assistantMessageSchema = z.object({
+const assistantMessageSchema = z.object({
 	role: z.enum(['user', 'assistant']),
 	content: z.string().trim().min(1).max(MAX_ASSISTANT_MESSAGE_LENGTH),
 });
@@ -39,10 +39,10 @@ export const assistantTurnRequestSchema = z.object({
 });
 
 // An item a proposal acts on, as it was when proposed: the card names it without another request.
-export const assistantNodeRefSchema = z.object({ id: nodeIdSchema, name: z.string(), kind: z.enum(['folder', 'file']) });
+const assistantNodeRefSchema = z.object({ id: nodeIdSchema, name: z.string(), kind: z.enum(['folder', 'file']) });
 
 // A folder as a destination; the root has an empty name, shown under its own label.
-export const assistantFolderRefSchema = z.object({ id: nodeIdSchema, name: z.string(), isRoot: z.boolean() });
+const assistantFolderRefSchema = z.object({ id: nodeIdSchema, name: z.string(), isRoot: z.boolean() });
 
 /**
  * A change the assistant prepared and never made. The web shows it as a card; confirming it calls

@@ -1,4 +1,5 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { MS_PER_DAY } from '@archeion/shared';
+
 // "Today" and "yesterday" read better than a date; further back, the weekday and the date.
 const DAYS_SAID_IN_WORDS = 2;
 
@@ -7,7 +8,7 @@ const DAYS_SAID_IN_WORDS = 2;
  * it is another one.
  */
 export function formatDay(date: Date, now: Date, locale: string): string {
-	const days = Math.round((startOfDay(now) - startOfDay(date)) / DAY_MS);
+	const days = Math.round((startOfDay(now) - startOfDay(date)) / MS_PER_DAY);
 
 	if (days >= 0 && days < DAYS_SAID_IN_WORDS) {
 		return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-days, 'day');

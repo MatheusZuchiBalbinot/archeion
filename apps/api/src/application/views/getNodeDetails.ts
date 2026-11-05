@@ -12,7 +12,7 @@ export type GetNodeDetailsDependencies = {
 export type GetNodeDetails = (input: { readonly ownerId: UserId; readonly nodeId: NodeId }) => Promise<NodeDetails>;
 
 // A few lines in a side panel; the preview shows the rest.
-export const EXCERPT_LENGTH = 280;
+const EXCERPT_LENGTH = 280;
 
 export function buildGetNodeDetails({ summaries }: GetNodeDetailsDependencies): GetNodeDetails {
 	return async function getNodeDetails({ ownerId, nodeId }): Promise<NodeDetails> {
