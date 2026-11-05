@@ -73,8 +73,8 @@ export class AssistantFailedError extends Error {
 	override readonly name = 'AssistantFailedError';
 	readonly spentTokens: { readonly inputTokens: number; readonly outputTokens: number } | null;
 
-	constructor(message: string, spentTokens: { readonly inputTokens: number; readonly outputTokens: number } | null = null) {
-		super(message);
+	constructor(message: string, spentTokens: { readonly inputTokens: number; readonly outputTokens: number } | null = null, options?: ErrorOptions) {
+		super(message, options);
 		this.spentTokens = spentTokens;
 	}
 }

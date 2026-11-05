@@ -6,12 +6,25 @@ import { AssistantFailedError, AssistantUnavailableError } from '../../domain/er
 export type AnthropicAssistantConfig = {
 	readonly apiKey: string;
 	readonly model: string;
+	// Where the SDK sends its requests; the tests answer in the provider's place.
+	readonly fetch?: typeof fetch;
 };
 
 type ToolUse = Anthropic.Beta.BetaToolUseBlock;
 
+// One request of the turn. `spentTokens`: what its earlier rounds were charged, carried by a failure
+// so it still counts.
+type Step = {
+	readonly system: string;
+	readonly tools: ReadonlyArray<Anthropic.Beta.BetaTool>;
+	readonly messages: ReadonlyArray<Anthropic.Beta.BetaMessageParam>;
+	readonly spentTokens: TokenUsage;
+	readonly isLastRound: boolean;
+};
+
 const MAX_OUTPUT_TOKENS = 16_000;
 // Enough to read a few sources and prepare a few proposals; a turn that needs more is stuck.
+// The last round offers no tool, so the turn always ends in words.
 const MAX_TOOL_ROUNDS = 8;
 // On a policy decline the API reruns the request on a fallback model it picks by the reason.
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
@@ -21,7 +34,7 @@ const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
  * and sends their results back until it answers. Only this file knows the SDK.
  */
 export function createAnthropicAssistantModel(config: AnthropicAssistantConfig): AssistantModel {
-	const client = new Anthropic({ apiKey: config.apiKey });
+	const client = new Anthropic({ apiKey: config.apiKey, fetch: config.fetch });
 
 	async function converse(request: ConversationRequest): Promise<ConversationResult> {
 		const tools = request.tools.map(toAnthropicTool);
@@ -31,7 +44,9 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 		let tokens: TokenUsage = { inputTokens: 0, outputTokens: 0 };
 
 		for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
-			const response = await createMessage(request.systemPrompt, tools, messages, tokens);
+			const isLastRound = round === MAX_TOOL_ROUNDS - 1;
+			const step: Step = { system: request.systemPrompt, tools, messages, spentTokens: tokens, isLastRound };
+			const response = await createMessage(step);
 			const toolUses = response.content.filter(isToolUse);
 
 			text = textOf(response);
@@ -46,28 +61,25 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 			messages.push({ role: 'assistant', content: response.content });
 			toolCalls.push(...toolUses.map((toolUse) => toolUse.name));
 
-			const results = await Promise.all(toolUses.map((toolUse) => runTool(toolUse, request.tools)));
+			const results = await runTools(toolUses, request.tools, tokens);
 
 			// All results in one message: split, the model learns to stop calling tools in parallel.
-			messages.push({ role: 'user', content: results });
+			messages.push({ role: 'user', content: [...results] });
 		}
 
 		return { text, toolCalls, tokens };
 	}
 
-	// `spentTokens`: what the turn's earlier rounds were charged, carried by a failure so it still counts.
-	async function createMessage(
-		system: string,
-		tools: ReadonlyArray<Anthropic.Beta.BetaTool>,
-		messages: ReadonlyArray<Anthropic.Beta.BetaMessageParam>,
-		spentTokens: TokenUsage,
-	): Promise<Anthropic.Beta.BetaMessage> {
+	async function createMessage(step: Step): Promise<Anthropic.Beta.BetaMessage> {
+		// Still listed on the last round, so the cached prefix holds; only their use is closed.
+		const toolChoice: Anthropic.Beta.BetaToolChoice = step.isLastRound ? { type: 'none' } : { type: 'auto' };
 		const params: Anthropic.Beta.MessageCreateParamsNonStreaming = {
 			model: config.model,
 			max_tokens: MAX_OUTPUT_TOKENS,
-			system,
-			tools: [...tools],
-			messages: [...messages],
+			system: step.system,
+			tools: [...step.tools],
+			tool_choice: toolChoice,
+			messages: [...step.messages],
 			// A chat with a few tools: the default depth, set here since it differs between models.
 			output_config: { effort: 'medium' },
 			// The tools come first and never change, so later rounds and turns read them from cache.
@@ -79,15 +91,28 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 		try {
 			return await client.beta.messages.create(params);
 		} catch (error) {
-			throw translateProviderError(error, spentTokens);
+			throw translateProviderError(error, step.spentTokens);
 		}
 	}
 
 	return { isAvailable: true, converse };
 }
 
-// The model's input is untrusted: each tool validates it and answers in words. A tool that throws
-// is a fault of ours (the database, say) and fails the turn, so it reaches the logs.
+// A tool that throws is a fault of ours (the database, say): it fails the turn, with its cause for the
+// logs and the rounds already paid for, so they still count.
+async function runTools(
+	toolUses: ReadonlyArray<ToolUse>,
+	tools: ReadonlyArray<AssistantTool>,
+	spentTokens: TokenUsage,
+): Promise<ReadonlyArray<Anthropic.Beta.BetaToolResultBlockParam>> {
+	try {
+		return await Promise.all(toolUses.map((toolUse) => runTool(toolUse, tools)));
+	} catch (error) {
+		throw new AssistantFailedError('A tool of the assistant failed', spentTokens, { cause: error });
+	}
+}
+
+// The model's input is untrusted: each tool validates it and answers in words.
 async function runTool(toolUse: ToolUse, tools: ReadonlyArray<AssistantTool>): Promise<Anthropic.Beta.BetaToolResultBlockParam> {
 	const tool = tools.find((candidate) => candidate.name === toolUse.name);
 

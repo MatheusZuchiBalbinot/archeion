@@ -2,11 +2,16 @@ import type { ContentReader, ReadContent } from '../../application/contents/cont
 import type { DownloadUrlSigner } from '../../application/files/downloadUrlSigner';
 import { contentKindOf } from '../../domain/files/readableContent';
 import type { StoredFile } from '../../domain/nodes/node';
+import { withinDeadline } from './deadline';
 import { extractContent } from './extractContent';
 
 // Bigger files are left unread: parsing them in the API process would cost more than it gives.
 export const MAX_READ_BYTES = 25_000_000;
 const READ_URL_TTL_SECONDS = 60;
+// A slow storage answer is tried again next round; a file that takes longer than this to parse is
+// left unread, so one crafted PDF cannot hold the background tasks behind it.
+const FETCH_TIMEOUT_MS = 30_000;
+const EXTRACT_TIMEOUT_MS = 60_000;
 const UNREADABLE: ReadContent = { status: 'unreadable' };
 
 /**
@@ -17,13 +22,14 @@ export function createFetchingContentReader(signer: DownloadUrlSigner): ContentR
 	async function read(file: StoredFile): Promise<ReadContent> {
 		const kind = contentKindOf(file.contentType);
 		const isTooLarge = file.sizeBytes > MAX_READ_BYTES;
+		const isUnreadable = kind === null || isTooLarge;
 
-		if (kind === null || isTooLarge) {
+		if (isUnreadable) {
 			return UNREADABLE;
 		}
 
 		const { url } = await signer.sign(file, READ_URL_TTL_SECONDS);
-		const response = await fetch(url);
+		const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
 
 		if (!response.ok) {
 			throw new Error(`Storage answered ${String(response.status)} for the file's content`);
@@ -32,10 +38,10 @@ export function createFetchingContentReader(signer: DownloadUrlSigner): ContentR
 		const bytes = new Uint8Array(await response.arrayBuffer());
 
 		try {
-			return await extractContent(kind, bytes);
+			return await withinDeadline(extractContent(kind, bytes), EXTRACT_TIMEOUT_MS);
 		} catch {
-			// Damaged or not what its type says (the upload check only looks at the start): there is
-			// nothing to index, and trying again would not change that.
+			// Damaged, not what its type says (the upload check only looks at the start), or past the
+			// deadline: there is nothing to index, and trying again would not change that.
 			return UNREADABLE;
 		}
 	}

@@ -41,7 +41,8 @@ async function start(): Promise<void> {
 		config.assistant.apiKey === null
 			? unavailableAssistantModel
 			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model });
-	const productEvents = createLogProductEvents(pino({ level: config.logLevel }));
+	const eventLogger = pino({ level: config.logLevel });
+	const productEvents = createLogProductEvents({ logger: eventLogger, saltSecret: config.eventsSaltSecret });
 	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel, productEvents });
 	const app = await buildApp({ config, services });
 	const runningApp = { app, pool };

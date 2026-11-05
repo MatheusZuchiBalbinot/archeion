@@ -286,7 +286,11 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		respondToAssistant: buildRespondToAssistant({ metered, reads: assistantReads }),
 		summarizeNode: buildSummarizeNode({ nodes, contents, metered, summaries }),
 		readKeptSummary: buildReadKeptSummary({ nodes, contents, summaries }),
-		startWithSamples: buildStartWithSamples({ createFolder: services.createFolder, samples: createSampleDrive(services) }),
+		startWithSamples: buildStartWithSamples({
+			createFolder: services.createFolder,
+			moveToTrash: services.moveToTrash,
+			samples: createSampleDrive(services),
+		}),
 		readFileFields,
 		readDocumentBatch: buildReadDocumentBatch({ fields: fileFields, readFileFields }),
 		rewindFolder,

@@ -29,6 +29,11 @@ const rawConfigSchema = z.object({
 	AWS_REGION: z.string().min(1).default('us-east-1'),
 	// Read by the AWS SDK itself; listed here only so production can refuse the local placeholder.
 	AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+	// Draws each day's salt for the owner's hash in the product events.
+	EVENTS_SALT_SECRET: z.string().min(32),
+	// Set when CloudFront stands in front of the API and sends it as a custom origin header: requests
+	// that carry it are counted by the viewer's address. Unset, by the connection's.
+	ORIGIN_SECRET: z.string().min(32).optional(),
 	// The assistant's model on the Claude API. Unset, the API runs and the assistant says it is off.
 	ANTHROPIC_API_KEY: z.string().min(1).optional(),
 	ASSISTANT_MODEL: z.string().min(1).default('claude-opus-5-5'),
@@ -62,6 +67,8 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 		OIDC_CLIENT_SECRET: env.OIDC_CLIENT_SECRET,
 		AWS_SECRET_ACCESS_KEY: env.AWS_SECRET_ACCESS_KEY ?? '',
 		ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? '',
+		ORIGIN_SECRET: env.ORIGIN_SECRET ?? '',
+		EVENTS_SALT_SECRET: env.EVENTS_SALT_SECRET,
 	};
 	const origins = { APP_ORIGIN: env.APP_ORIGIN, OIDC_ISSUER_URL: env.OIDC_ISSUER_URL };
 
@@ -99,5 +106,7 @@ function toConfig(env: RawConfig) {
 		oidc,
 		storage,
 		assistant: { apiKey: env.ANTHROPIC_API_KEY ?? null, model: env.ASSISTANT_MODEL },
+		originSecret: env.ORIGIN_SECRET ?? null,
+		eventsSaltSecret: env.EVENTS_SALT_SECRET,
 	};
 }

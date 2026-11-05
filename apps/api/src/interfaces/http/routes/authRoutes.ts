@@ -13,6 +13,7 @@ import {
 } from '../../../application/auth/identityProvider';
 import type { SignOut } from '../../../application/auth/signOut';
 import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE, SESSION_COOKIE_OPTIONS, SIGN_IN_COOKIE, SIGN_IN_COOKIE_OPTIONS } from '../cookies';
+import { RATE_LIMITS } from '../rateLimits';
 
 export type AuthRoutesOptions = {
 	readonly appOrigin: string;
@@ -39,9 +40,10 @@ const SIGN_IN_FAILED_PATH = `${WEB_ROUTES.signIn}?${new URLSearchParams({ [SIGN_
  */
 export async function authRoutes(app: FastifyInstance, options: AuthRoutesOptions): Promise<void> {
 	const { identityProvider } = options;
+	const limited = { rateLimit: RATE_LIMITS.signIn };
 
-	app.get(API_PATHS.signIn, handleSignIn);
-	app.get(API_PATHS.signInCallback, { schema: { querystring: callbackQuerySchema } }, handleCallback);
+	app.get(API_PATHS.signIn, { config: limited }, handleSignIn);
+	app.get(API_PATHS.signInCallback, { schema: { querystring: callbackQuerySchema }, config: limited }, handleCallback);
 	app.post(API_PATHS.signOut, { schema: { response: { 200: signOutResponseSchema } } }, handleSignOut);
 
 	async function handleSignIn(_request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {

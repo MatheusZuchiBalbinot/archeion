@@ -34,8 +34,14 @@ export function createSampleDrive(services: DriveWriterServices): SampleDrive {
 		async write(ownerId: UserId, parentId: NodeId): Promise<void> {
 			const writer: DriveWriter = { services, ownerId, made: new Map(), ages: new Map() };
 
-			await writeFolders(writer, parentId, SAMPLE_DRIVE);
-			await writeFiles(writer, parentId, SAMPLE_ROOT_FILES);
+			// One folder at a time each, all of them at once: the request ends in seconds, well within
+			// what a proxy in front waits. Every write is settled before a failure is told.
+			const writes = [...SAMPLE_DRIVE.map((folder) => writeFolders(writer, parentId, [folder])), writeFiles(writer, parentId, SAMPLE_ROOT_FILES)];
+			const failure = (await Promise.allSettled(writes)).find(isRejected);
+
+			if (failure !== undefined) {
+				throw failure.reason;
+			}
 		},
 	};
 }
@@ -108,4 +114,8 @@ async function bytesOf(file: SeedFile): Promise<Uint8Array> {
 		default:
 			return assertUnreachable(file);
 	}
+}
+
+function isRejected(result: PromiseSettledResult<void>): result is PromiseRejectedResult {
+	return result.status === 'rejected';
 }

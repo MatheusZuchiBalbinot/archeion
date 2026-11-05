@@ -141,7 +141,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 
 	async function handleSamples(request: FastifyRequest<SamplesRoute>, reply: FastifyReply): Promise<FolderDto> {
 		const { id: ownerId, rootFolderId } = getCurrentUser(request);
-		const folder = await options.startWithSamples({ ownerId, rootFolderId, folderName: request.body.folderName });
+		const folder = await options.startWithSamples({ ownerId, rootFolderId, folderName: request.body.folderName, requestId: request.id });
 
 		reply.code(HTTP_CREATED);
 

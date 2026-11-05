@@ -120,28 +120,30 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 
 	async function handleAddItem(request: FastifyRequest<ItemRoute>): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
+		const { collectionId, nodeId } = request.params;
 
-		return toCollectionDto(await options.manageCollectionItems.addItem({ ownerId, ...request.params }));
+		return toCollectionDto(await options.manageCollectionItems.addItem({ ownerId, collectionId, nodeId }));
 	}
 
 	async function handleMoveItem(request: FastifyRequest<MoveRoute>): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
+		const { collectionId, nodeId } = request.params;
 
-		return toCollectionDto(await options.manageCollectionItems.moveItem({ ownerId, ...request.params, move: request.body.direction }));
+		return toCollectionDto(await options.manageCollectionItems.moveItem({ ownerId, collectionId, nodeId, move: request.body.direction }));
 	}
 
 	async function handleSetCover(request: FastifyRequest<CoverRoute>): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
+		const cover = { ownerId, collectionId: request.params.collectionId, nodeId: request.body.nodeId };
 
-		return toCollectionDto(
-			await options.manageCollectionItems.setCover({ ownerId, collectionId: request.params.collectionId, nodeId: request.body.nodeId }),
-		);
+		return toCollectionDto(await options.manageCollectionItems.setCover(cover));
 	}
 
 	async function handleRemoveItem(request: FastifyRequest<ItemRoute>): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
+		const { collectionId, nodeId } = request.params;
 
-		return toCollectionDto(await options.manageCollectionItems.removeItem({ ownerId, ...request.params }));
+		return toCollectionDto(await options.manageCollectionItems.removeItem({ ownerId, collectionId, nodeId }));
 	}
 }
 

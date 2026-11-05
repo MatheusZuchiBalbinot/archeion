@@ -57,13 +57,8 @@ export async function createOpenIdConnectProvider(settings: OpenIdConnectSetting
 			idTokenExpected: true,
 		};
 		const tokens = await exchangeCode(input.callbackUrl, checks);
-		const claims = identityClaimsSchema.safeParse(tokens.claims());
 
-		if (!claims.success) {
-			throw new SignInFailedError('The ID token lacks a subject or a verified email');
-		}
-
-		return { subject: claims.data.sub, email: claims.data.email };
+		return identityOf(tokens.claims());
 	}
 
 	async function exchangeCode(
@@ -85,4 +80,17 @@ export async function createOpenIdConnectProvider(settings: OpenIdConnectSetting
 
 		return hasEndSession ? oidc.buildEndSessionUrl(configuration, { client_id: settings.clientId }) : null;
 	}
+}
+
+/**
+ * The person an ID token names, by its subject and a verified email; anything else is refused.
+ */
+export function identityOf(claims: unknown): VerifiedIdentity {
+	const parsed = identityClaimsSchema.safeParse(claims);
+
+	if (!parsed.success) {
+		throw new SignInFailedError('The ID token lacks a subject or a verified email');
+	}
+
+	return { subject: parsed.data.sub, email: parsed.data.email };
 }

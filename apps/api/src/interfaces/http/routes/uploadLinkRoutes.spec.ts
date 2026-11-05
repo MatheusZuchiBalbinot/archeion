@@ -129,6 +129,16 @@ describe('upload links', () => {
 		expect(errorCodeOf(await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'confete'))).toBe('rate_limited');
 	});
 
+	it('lets wrong passwords sent at once take no more than the tries left', async () => {
+		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Festa');
+		const { token } = await createLink(inbox.id, { password: 'confete' });
+		const tries = Array.from({ length: WRONG_PASSWORD_LIMIT * 2 }, () => startUpload(token, 'foto.png', SAMPLE_FILES.png, 'serpentina'));
+		const codes = (await Promise.all(tries)).map(errorCodeOf);
+
+		expect(codes.filter((code) => code === 'share_password_invalid')).toHaveLength(WRONG_PASSWORD_LIMIT);
+		expect(codes.filter((code) => code === 'rate_limited')).toHaveLength(WRONG_PASSWORD_LIMIT);
+	});
+
 	it('takes no more files than it says, and is gone once it has them all', async () => {
 		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Um só');
 		const { token } = await createLink(inbox.id, { maxFiles: 1 });

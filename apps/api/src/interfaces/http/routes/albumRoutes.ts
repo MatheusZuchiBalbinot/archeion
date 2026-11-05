@@ -36,7 +36,7 @@ export async function albumRoutes(app: FastifyInstance, options: AlbumRoutesOpti
 	const createSchema = { params: collectionParamsSchema, body: createAlbumLinkRequestSchema, response: { [HTTP_CREATED]: createdAlbumLinkSchema } };
 	const listSchema = { params: collectionParamsSchema, response: { 200: albumLinkListSchema } };
 
-	app.post<CreateRoute>(API_PATHS.collectionAlbumLinks, { schema: createSchema, config: { rateLimit: RATE_LIMITS.createShareLink } }, handleCreate);
+	app.post<CreateRoute>(API_PATHS.collectionAlbumLinks, { schema: createSchema, config: { rateLimit: RATE_LIMITS.createAlbumLink } }, handleCreate);
 	app.get<ListRoute>(API_PATHS.collectionAlbumLinks, { schema: listSchema }, handleList);
 	app.post<RevokeRoute>(API_PATHS.albumLinkRevoke, { schema: { params: albumLinkParamsSchema } }, handleRevoke);
 

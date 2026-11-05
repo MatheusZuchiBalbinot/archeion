@@ -32,6 +32,9 @@ export const TEST_VERSION = 'test-version';
 // Every request that changes state must come from the app (interfaces/http/sameOrigin.ts).
 export const SAME_ORIGIN = { origin: TEST_ORIGIN } as const;
 
+// As CloudFront would send it; a request without it is counted by the connection's address.
+export const TEST_ORIGIN_SECRET = 'test-origin-secret-of-at-least-32-characters';
+
 const TEST_ENV = {
 	NODE_ENV: 'test',
 	APP_VERSION: TEST_VERSION,
@@ -41,6 +44,8 @@ const TEST_ENV = {
 	OIDC_CLIENT_ID: 'archeion-test',
 	OIDC_CLIENT_SECRET: 'test-secret',
 	S3_BUCKET: TEST_BUCKET,
+	ORIGIN_SECRET: TEST_ORIGIN_SECRET,
+	EVENTS_SALT_SECRET: 'test-events-secret-of-at-least-32-characters',
 };
 
 /**
@@ -60,7 +65,8 @@ export async function buildTestApp(
 	const identityProvider = createFakeIdentityProvider();
 	const storage = createTestStorage();
 	// Into the same lines as the requests', as in production.
-	const productEvents = createLogProductEvents({ info: (fields, msg) => logLines.push(JSON.stringify({ ...fields, msg })) });
+	const eventLogger = { info: (fields: object, msg: string) => logLines.push(JSON.stringify({ ...fields, msg })) };
+	const productEvents = createLogProductEvents({ logger: eventLogger, saltSecret: config.eventsSaltSecret });
 	const services = {
 		...buildAppServices({ pool: database.pool, identityProvider, storage: storage.storage, signer: storage.signer, assistantModel, productEvents }),
 		...overrides,

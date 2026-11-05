@@ -71,7 +71,6 @@ export type ViewRoutesOptions = {
 	readonly productEvents: ProductEvents;
 };
 
-// The routes about one item: its star, its activity and its details.
 // The best text matches only: the search page shows them beside the name matches.
 const CONTENT_SEARCH_LIMIT = 20;
 

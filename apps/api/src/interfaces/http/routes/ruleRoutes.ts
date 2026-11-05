@@ -46,7 +46,8 @@ export async function ruleRoutes(app: FastifyInstance, options: RuleRoutesOption
 
 	async function handleCreate(request: FastifyRequest<CreateRoute>, reply: FastifyReply): Promise<RuleDto> {
 		const { id: ownerId } = getCurrentUser(request);
-		const rule = await options.manageRules.create({ ownerId, ...request.body });
+		const { nameContains, fileType, destinationId } = request.body;
+		const rule = await options.manageRules.create({ ownerId, nameContains, fileType, destinationId });
 
 		reply.code(HTTP_CREATED);
 

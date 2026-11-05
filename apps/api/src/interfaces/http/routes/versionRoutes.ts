@@ -58,21 +58,24 @@ export async function versionRoutes(app: FastifyInstance, options: VersionRoutes
 
 	async function handleDownload(request: FastifyRequest<VersionRoute>): Promise<DownloadLink> {
 		const { id: ownerId } = getCurrentUser(request);
-		const download = await options.getVersionDownloadUrl({ ownerId, ...request.params });
+		const { fileId, versionId } = request.params;
+		const download = await options.getVersionDownloadUrl({ ownerId, fileId, versionId });
 
 		return { url: download.url, expiresAt: download.expiresAt.toISOString() };
 	}
 
 	async function handleRestore(request: FastifyRequest<VersionRoute>): Promise<FileDto> {
 		const { id: ownerId } = getCurrentUser(request);
+		const { fileId, versionId } = request.params;
 
-		return toFileDto(await options.restoreFileVersion({ ownerId, ...request.params }));
+		return toFileDto(await options.restoreFileVersion({ ownerId, fileId, versionId }));
 	}
 
 	async function handleDelete(request: FastifyRequest<VersionRoute>, reply: FastifyReply): Promise<FastifyReply> {
 		const { id: ownerId } = getCurrentUser(request);
+		const { fileId, versionId } = request.params;
 
-		await options.deleteFileVersion({ ownerId, ...request.params });
+		await options.deleteFileVersion({ ownerId, fileId, versionId });
 
 		return reply.code(HTTP_NO_CONTENT).send();
 	}

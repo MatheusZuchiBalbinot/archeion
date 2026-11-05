@@ -2,6 +2,7 @@ import type { NodeId, NodeName, UserId } from '@archeion/shared';
 
 import type { Folder } from '../../domain/nodes/node';
 import type { CreateFolder } from '../folders/createFolder';
+import type { MoveToTrash } from '../trash/moveToTrash';
 
 export interface SampleDrive {
 	// Sample folders and files (documents, spreadsheets, photos, notes) into the given folder.
@@ -10,6 +11,7 @@ export interface SampleDrive {
 
 export type StartWithSamplesDependencies = {
 	readonly createFolder: CreateFolder;
+	readonly moveToTrash: MoveToTrash;
 	readonly samples: SampleDrive;
 };
 
@@ -18,19 +20,28 @@ export type StartWithSamplesInput = {
 	readonly rootFolderId: NodeId;
 	// In the person's language: the web names it.
 	readonly folderName: NodeName;
+	readonly requestId: string;
 };
 
 export type StartWithSamples = (input: StartWithSamplesInput) => Promise<Folder>;
 
 /**
  * A new drive with something to try the app on: the samples go in a folder of their own, so they
- * leave for the trash in one go once they served their purpose.
+ * leave for the trash in one go once they served their purpose. A write that fails half way sends
+ * the folder to the trash, so trying again starts clean, under the same name.
  */
-export function buildStartWithSamples({ createFolder, samples }: StartWithSamplesDependencies): StartWithSamples {
+export function buildStartWithSamples({ createFolder, moveToTrash, samples }: StartWithSamplesDependencies): StartWithSamples {
 	return async function startWithSamples(input: StartWithSamplesInput): Promise<Folder> {
-		const folder = await createFolder({ ownerId: input.ownerId, parentId: input.rootFolderId, name: input.folderName });
+		const { ownerId, requestId } = input;
+		const folder = await createFolder({ ownerId, parentId: input.rootFolderId, name: input.folderName });
 
-		await samples.write(input.ownerId, folder.id);
+		try {
+			await samples.write(ownerId, folder.id);
+		} catch (error) {
+			await moveToTrash({ ownerId, nodeId: folder.id, requestId });
+
+			throw error;
+		}
 
 		return folder;
 	};

@@ -28,6 +28,7 @@ import { uploadRoutes } from './routes/uploadRoutes';
 import { versionRoutes } from './routes/versionRoutes';
 import { viewRoutes } from './routes/viewRoutes';
 import type { AppServices } from './appServices';
+import { buildClientAddressOf } from './clientAddress';
 import { registerErrorHandling } from './errorHandling';
 import { buildLoggerOptions } from './logging';
 import { registerRateLimits } from './rateLimits';
@@ -67,7 +68,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	registerCurrentUser(app);
 	requireSameOrigin(app, config.appOrigin);
 	await app.register(cookie);
-	const guardLinkPassword = await registerRateLimits(app);
+	const guardLinkPassword = await registerRateLimits(app, buildClientAddressOf(config.originSecret));
 	const publicLinkOptions = { ...services, guardLinkPassword };
 
 	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase });

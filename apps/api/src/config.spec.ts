@@ -9,6 +9,7 @@ const REQUIRED_ENV = {
 	OIDC_CLIENT_ID: 'archeion-local',
 	OIDC_CLIENT_SECRET: 'change-me-local-oidc-client-secret',
 	S3_BUCKET: 'archeion-files-local',
+	EVENTS_SALT_SECRET: 'change-me-local-events-salt-secret-0000',
 };
 
 const PRODUCTION_ENV = {
@@ -19,6 +20,7 @@ const PRODUCTION_ENV = {
 	OIDC_CLIENT_ID: 'client',
 	OIDC_CLIENT_SECRET: 'a-real-secret',
 	S3_BUCKET: 'archeion-files-prod',
+	EVENTS_SALT_SECRET: 'a-real-events-salt-secret-of-32-characters',
 };
 
 describe('loadConfig', () => {
@@ -59,6 +61,11 @@ describe('loadConfig', () => {
 		expect(() => loadConfig({ ...REQUIRED_ENV, DATABASE_URL: 'mysql://localhost/archeion' })).toThrow(/DATABASE_URL/);
 	});
 
+	it('counts by the viewer’s address only with an origin secret long enough to guess at no cost', () => {
+		expect(loadConfig(REQUIRED_ENV).originSecret).toBeNull();
+		expect(() => loadConfig({ ...REQUIRED_ENV, ORIGIN_SECRET: 'short' })).toThrow(/ORIGIN_SECRET/);
+	});
+
 	it('accepts a production environment without placeholders, over https', () => {
 		expect(loadConfig(PRODUCTION_ENV).nodeEnv).toBe('production');
 	});
@@ -67,6 +74,7 @@ describe('loadConfig', () => {
 		['OIDC_CLIENT_SECRET', 'change-me-local-oidc-client-secret'],
 		['DATABASE_URL', 'postgres://archeion_app:change-me-local-app-password@db:5432/archeion'],
 		['AWS_SECRET_ACCESS_KEY', 'change-me-local-storage-secret'],
+		['EVENTS_SALT_SECRET', 'change-me-local-events-salt-secret-0000'],
 	])('refuses the placeholder of %s in production', (name, value) => {
 		expect(() => loadConfig({ ...PRODUCTION_ENV, [name]: value })).toThrow(new RegExp(`${name} still has a placeholder`));
 	});

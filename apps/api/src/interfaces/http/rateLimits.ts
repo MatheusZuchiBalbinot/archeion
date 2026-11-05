@@ -2,6 +2,7 @@ import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import { SharePasswordInvalidError } from '../../domain/errors';
+import type { ClientAddressOf } from './clientAddress';
 import { TooManyPasswordTriesError } from './httpErrors';
 
 // Runs a use case that checks a link's password, under the limit of wrong passwords.
@@ -9,7 +10,7 @@ export type LinkPasswordGuard = <T>(request: FastifyRequest, work: () => Promise
 
 // Every limiter of the API, by name. A route opts in with `config: { rateLimit: RATE_LIMITS.x }`.
 // The counters live in memory: there is a single API instance, and the store keeps
-// a bounded number of keys.
+// a bounded number of keys. "Per IP" is the client's address as `clientAddressOf` reads it.
 export const RATE_LIMITS = {
 	// Generous for a person dropping a folder of files, tight for a script.
 	startUpload: { max: 60, timeWindow: '1 minute' },
@@ -17,6 +18,10 @@ export const RATE_LIMITS = {
 	download: { max: 120, timeWindow: '1 minute' },
 	createShareLink: { max: 30, timeWindow: '1 minute' },
 	createUploadLink: { max: 30, timeWindow: '1 minute' },
+	createAlbumLink: { max: 30, timeWindow: '1 minute' },
+	// Each callback costs a call to the identity provider's token endpoint, whose quota every person
+	// signing in shares: a few sign-ins a minute per address, not a script's.
+	signIn: { max: 30, timeWindow: '1 minute' },
 	// Sending through an upload link: public and keyed by IP, like the share links; a folder of
 	// photos fits, a script filling the owner's space does not.
 	publicUpload: { max: 60, timeWindow: '1 minute' },
@@ -42,23 +47,30 @@ const WRONG_LINK_PASSWORDS = { max: 10, timeWindow: '1 minute' } as const;
 
 /**
  * Registers the limiter without applying it anywhere by default. It runs as a preHandler, after
- * the session hook, so a signed-in person is counted by id and anyone else by IP. Returns the guard
- * every route that checks a link's password goes through, one count for all of them.
+ * the session hook, so a signed-in person is counted by id and anyone else by address. Returns the
+ * guard every route that checks a link's password goes through, one count for all of them.
  */
-export async function registerRateLimits(app: FastifyInstance): Promise<LinkPasswordGuard> {
+export async function registerRateLimits(app: FastifyInstance, clientAddressOf: ClientAddressOf): Promise<LinkPasswordGuard> {
 	await app.register(rateLimit, { global: false, hook: 'preHandler', keyGenerator: rateLimitKeyOf });
 
-	const wrongPasswords = app.createRateLimit({ ...WRONG_LINK_PASSWORDS, keyGenerator: (request) => `link-password:${request.ip}` });
+	const wrongPasswords = app.createRateLimit({ ...WRONG_LINK_PASSWORDS, keyGenerator: passwordKeyOf });
+	// Tries still running per address: each may yet turn out wrong, so it holds one of the tries left
+	// until it ends. Without it, tries sent at once would all pass the check before any is counted.
+	const triesRunning = new Map<string, number>();
 
 	return async function guardLinkPassword<T>(request: FastifyRequest, work: () => Promise<T>): Promise<T> {
+		const key = passwordKeyOf(request);
 		// Looked at without counting: a right password costs nothing. The limiter says `isAllowed` only
-		// for a key on its allow list; anyone else is held back once no try is left.
+		// for a key on its allow list; anyone else is held back once the tries running take what is left.
 		const allowance = await wrongPasswords(request, { increment: false });
-		const isHeldBack = !allowance.isAllowed && allowance.remaining === 0;
+		const running = triesRunning.get(key) ?? 0;
+		const isHeldBack = !allowance.isAllowed && allowance.remaining <= running;
 
 		if (isHeldBack) {
 			throw new TooManyPasswordTriesError('Too many wrong passwords from this address');
 		}
+
+		triesRunning.set(key, running + 1);
 
 		try {
 			return await work();
@@ -68,10 +80,28 @@ export async function registerRateLimits(app: FastifyInstance): Promise<LinkPass
 			}
 
 			throw error;
+		} finally {
+			endTry(key);
 		}
 	};
-}
 
-function rateLimitKeyOf(request: FastifyRequest): string {
-	return request.currentUser === null ? `ip:${request.ip}` : `user:${request.currentUser.id}`;
+	function endTry(key: string): void {
+		const left = (triesRunning.get(key) ?? 1) - 1;
+
+		if (left === 0) {
+			triesRunning.delete(key);
+
+			return;
+		}
+
+		triesRunning.set(key, left);
+	}
+
+	function passwordKeyOf(request: FastifyRequest): string {
+		return `link-password:${clientAddressOf(request)}`;
+	}
+
+	function rateLimitKeyOf(request: FastifyRequest): string {
+		return request.currentUser === null ? `ip:${clientAddressOf(request)}` : `user:${request.currentUser.id}`;
+	}
 }

@@ -17,7 +17,7 @@ import {
 } from '@archeion/shared';
 
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, SAME_ORIGIN, TEST_ORIGIN_SECRET, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const ONE_DAY = 86_400;
@@ -59,8 +59,8 @@ describe('share links', () => {
 		return actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: report.id }), { expiresInSeconds: ONE_DAY, ...options });
 	}
 
-	function openPublic(token: string): Promise<LightMyRequestResponse> {
-		return testApp.app.inject({ method: 'GET', url: fillApiPath(API_PATHS.publicShare, { token }) });
+	function openPublic(token: string, headers: Record<string, string> = {}): Promise<LightMyRequestResponse> {
+		return testApp.app.inject({ method: 'GET', url: fillApiPath(API_PATHS.publicShare, { token }), headers });
 	}
 
 	// Opening the file from the public page: no session, the page's origin, the password if any.
@@ -283,6 +283,26 @@ describe('share links', () => {
 
 		expect(response.statusCode).toBe(429);
 		expect(errorCodeOf(response)).toBe('rate_limited');
+	});
+
+	it('counts each viewer apart behind CloudFront, and trusts the viewer’s address only with the origin secret', async () => {
+		const first = { 'x-origin-secret': TEST_ORIGIN_SECRET, 'cloudfront-viewer-address': '198.51.100.10:46532' };
+		const second = { 'x-origin-secret': TEST_ORIGIN_SECRET, 'cloudfront-viewer-address': '2001:db8::1:51000' };
+		const forged = { 'x-origin-secret': 'not-the-secret', 'cloudfront-viewer-address': '203.0.113.7:40000' };
+
+		for (let index = 0; index < PUBLIC_RATE_LIMIT; index += 1) {
+			await openPublic(UNKNOWN_TOKEN, first);
+		}
+
+		expect((await openPublic(UNKNOWN_TOKEN, first)).statusCode).toBe(429);
+		expect((await openPublic(UNKNOWN_TOKEN, second)).statusCode).toBe(404);
+
+		for (let index = 0; index < PUBLIC_RATE_LIMIT; index += 1) {
+			await openPublic(UNKNOWN_TOKEN, forged);
+		}
+
+		// Forged, it counted against the connection's address, as a request without any header does.
+		expect((await openPublic(UNKNOWN_TOKEN)).statusCode).toBe(429);
 	});
 
 	it('refuses a malformed token before looking anything up', async () => {
