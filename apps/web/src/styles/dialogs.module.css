@@ -38,6 +38,10 @@
 }
 
 /* The explanation above a form stands apart from the first fields. */
+.dialog-lead {
+	margin-bottom: var(--space-4);
+}
+
 .dialog-lead + .share-form {
 	margin-top: var(--space-5);
 }
