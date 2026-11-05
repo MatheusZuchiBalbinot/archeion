@@ -1,8 +1,8 @@
-import { and, eq, gt, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { UserId } from '@archeion/shared';
 
-import type { ActiveSession, ActiveSessionQuery, NewSession, SessionRepository } from '../../application/auth/ports';
+import type { ActiveSession, ActiveSessionQuery, NewSession, OpenSession, SessionRepository } from '../../application/auth/ports';
 import { isOwnersNode } from './access';
 import type { Database } from './database';
 import { toNodeId, toUserId } from './rowMapping';
@@ -10,7 +10,7 @@ import { nodes, sessions, users } from './schema';
 
 // Every time comparison uses the database clock, so the API's clock never matters.
 export function createSessionRepository(database: Database): SessionRepository {
-	return { create, findActive, touch, revoke, revokeAllForUser, deleteEndedForUser };
+	return { create, findActive, touch, revoke, revokeAllForUser, listOpenForUser, revokeForUser, deleteEndedForUser };
 
 	async function create(session: NewSession): Promise<void> {
 		const expiresAt = sql`now() + make_interval(secs => ${session.maxAgeSeconds})`;
@@ -19,12 +19,7 @@ export function createSessionRepository(database: Database): SessionRepository {
 	}
 
 	async function findActive(query: ActiveSessionQuery): Promise<ActiveSession | null> {
-		const isActive = and(
-			eq(sessions.tokenHash, query.tokenHash),
-			isNull(sessions.revokedAt),
-			gt(sessions.expiresAt, sql`now()`),
-			gt(sessions.lastSeenAt, sql`now() - make_interval(secs => ${query.idleTimeoutSeconds})`),
-		);
+		const isActive = and(eq(sessions.tokenHash, query.tokenHash), isOpen(query.idleTimeoutSeconds));
 		const isTouchDue = sql<boolean>`${sessions.lastSeenAt} < now() - make_interval(secs => ${query.touchIntervalSeconds})`;
 		const isOwnRoot = and(isOwnersNode, isNull(nodes.parentId));
 		const columns = { sessionId: sessions.id, userId: users.id, email: users.email, rootFolderId: nodes.id, isTouchDue };
@@ -72,9 +67,35 @@ export function createSessionRepository(database: Database): SessionRepository {
 			.where(isActiveOfUser);
 	}
 
+	async function listOpenForUser(userId: UserId, idleTimeoutSeconds: number): Promise<ReadonlyArray<OpenSession>> {
+		return database
+			.select({ id: sessions.id, tokenHash: sessions.tokenHash, createdAt: sessions.createdAt, lastSeenAt: sessions.lastSeenAt })
+			.from(sessions)
+			.where(and(eq(sessions.userId, userId), isOpen(idleTimeoutSeconds)))
+			.orderBy(desc(sessions.createdAt), desc(sessions.id));
+	}
+
+	async function revokeForUser(userId: UserId, sessionId: string): Promise<boolean> {
+		const revoked = await database
+			.update(sessions)
+			.set({ revokedAt: sql`now()` })
+			.where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId), isNull(sessions.revokedAt)))
+			.returning({ id: sessions.id });
+
+		return revoked.length > 0;
+	}
+
 	async function deleteEndedForUser(userId: UserId): Promise<void> {
 		const hasEnded = or(isNotNull(sessions.revokedAt), lte(sessions.expiresAt, sql`now()`));
 
 		await database.delete(sessions).where(and(eq(sessions.userId, userId), hasEnded));
 	}
+}
+
+function isOpen(idleTimeoutSeconds: number): SQL | undefined {
+	return and(
+		isNull(sessions.revokedAt),
+		gt(sessions.expiresAt, sql`now()`),
+		gt(sessions.lastSeenAt, sql`now() - make_interval(secs => ${idleTimeoutSeconds})`),
+	);
 }

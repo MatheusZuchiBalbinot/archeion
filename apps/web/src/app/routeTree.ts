@@ -43,6 +43,7 @@ export const ROUTE_TREE: RouteObject[] = [
 					{ path: ROUTES.photos, ...lazyPage(() => import('@/features/photos/photosPage/PhotosPage')) },
 					{ path: ROUTES.assistant, ...lazyPage(() => import('@/features/assistant/assistantPage/AssistantPage')) },
 					{ path: ROUTES.rules, ...lazyPage(() => import('@/features/rules/rulesPage/RulesPage')) },
+					{ path: ROUTES.account, ...lazyPage(() => import('@/features/account/AccountPage')) },
 					{ path: ROUTES.collection, ...lazyPage(() => import('@/features/collections/collectionPage/CollectionPage')) },
 					{ path: ROUTES.documents, ...lazyPage(() => import('@/features/documents/documentsPage/DocumentsPage')) },
 				],

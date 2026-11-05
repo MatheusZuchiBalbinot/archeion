@@ -18,6 +18,7 @@ export * from './notifications';
 export * from './pagination';
 export * from './rewind';
 export * from './rules';
+export * from './security';
 export * from './shares';
 export * from './trash';
 export * from './uploadLinks';

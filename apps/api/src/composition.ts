@@ -1,5 +1,6 @@
 import type pg from 'pg';
 
+import { buildAccountSecurity } from './application/account/accountSecurity';
 import { buildDeleteAccount } from './application/account/deleteAccount';
 import { buildGetUsage } from './application/account/getUsage';
 import { buildListDriveActivity } from './application/activity/listDriveActivity';
@@ -170,6 +171,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		getUsage: buildGetUsage(createUsageReader(database)),
 		isAssistantAvailable: assistantModel.isAvailable,
 		productEvents,
+		accountSecurity: buildAccountSecurity({ sessions, auditLog }),
 		deleteAccount: buildDeleteAccount({ accounts: createAccountEraser(database), deletionQueue, storage, auditLog }),
 		createFolder: buildCreateFolder({ nodes, events }),
 		listFolderChildren: buildListFolderChildren(nodes),

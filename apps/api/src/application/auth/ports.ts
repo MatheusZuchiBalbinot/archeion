@@ -1,4 +1,4 @@
-import type { UserId } from '@archeion/shared';
+import type { AuditAction, UserId } from '@archeion/shared';
 
 import type { User } from '../../domain/users/user';
 import type { VerifiedIdentity } from './identityProvider';
@@ -22,20 +22,6 @@ export type ActiveSession = {
 	readonly isTouchDue: boolean;
 };
 
-export type AuditAction =
-	| 'sign_in'
-	| 'sign_out'
-	| 'sign_out_everywhere'
-	| 'trash_emptied'
-	| 'trash_items_deleted'
-	| 'share_link_created'
-	| 'share_link_revoked'
-	| 'upload_link_created'
-	| 'upload_link_revoked'
-	| 'album_link_created'
-	| 'album_link_revoked'
-	| 'account_deleted';
-
 export type AuditEvent = {
 	readonly actorId: UserId;
 	readonly action: AuditAction;
@@ -47,6 +33,19 @@ export interface AccountRepository {
 	findOrCreateBySubject(identity: VerifiedIdentity): Promise<User>;
 }
 
+export type OpenSession = {
+	readonly id: string;
+	readonly tokenHash: string;
+	readonly createdAt: Date;
+	readonly lastSeenAt: Date;
+};
+
+export type RecordedAuditEvent = {
+	readonly id: string;
+	readonly action: AuditAction;
+	readonly occurredAt: Date;
+};
+
 export interface SessionRepository {
 	create(session: NewSession): Promise<void>;
 	// Only a session that is neither revoked, expired nor idle for too long.
@@ -55,10 +54,16 @@ export interface SessionRepository {
 	// Returns the session's user, or null when no active session had that token.
 	revoke(tokenHash: string): Promise<UserId | null>;
 	revokeAllForUser(userId: UserId): Promise<void>;
+	// The ones still usable (not revoked, expired nor idle past the timeout), newest first.
+	listOpenForUser(userId: UserId, idleTimeoutSeconds: number): Promise<ReadonlyArray<OpenSession>>;
+	// False when no open session of the user had that id.
+	revokeForUser(userId: UserId, sessionId: string): Promise<boolean>;
 	// Keeps the table bounded: a user's revoked and expired sessions go away at their next sign-in.
 	deleteEndedForUser(userId: UserId): Promise<void>;
 }
 
 export interface AuditLog {
 	record(event: AuditEvent): Promise<void>;
+	// The actor's events, newest first, older than `beforeId` when given.
+	listForActor(actorId: UserId, beforeId: string | null, limit: number): Promise<ReadonlyArray<RecordedAuditEvent>>;
 }

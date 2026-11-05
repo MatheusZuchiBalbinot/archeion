@@ -1,3 +1,4 @@
+import type { AccountSecurity } from '../../application/account/accountSecurity';
 import type { DeleteAccount } from '../../application/account/deleteAccount';
 import type { GetUsage } from '../../application/account/getUsage';
 import type { ListDriveActivity } from '../../application/activity/listDriveActivity';
@@ -70,6 +71,7 @@ export type AppServices = {
 	readonly signOutEverywhere: SignOutEverywhere;
 	readonly getUsage: GetUsage;
 	readonly deleteAccount: DeleteAccount;
+	readonly accountSecurity: AccountSecurity;
 	readonly isAssistantAvailable: boolean;
 	readonly productEvents: ProductEvents;
 	readonly createFolder: CreateFolder;

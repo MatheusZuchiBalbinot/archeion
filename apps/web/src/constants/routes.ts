@@ -12,6 +12,7 @@ export const ROUTES = {
 	shared: '/shared',
 	search: '/search',
 	storage: '/storage',
+	account: '/account',
 	activity: '/activity',
 	photos: '/photos',
 	assistant: '/assistant',

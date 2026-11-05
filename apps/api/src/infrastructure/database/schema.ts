@@ -18,7 +18,7 @@ import {
 	type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
-import { DOCUMENT_KINDS, NODE_EVENT_KINDS } from '@archeion/shared';
+import { AUDIT_ACTIONS, DOCUMENT_KINDS, NODE_EVENT_KINDS } from '@archeion/shared';
 
 // The contract's list, as SQL literals: constants of the code, never input, so inlining them is safe.
 const DOCUMENT_KIND_LIST = DOCUMENT_KINDS.map((kind) => `'${kind}'`).join(', ');
@@ -144,20 +144,7 @@ export const sessions = pgTable(
 	(table) => [index('sessions_user_id_idx').on(table.userId)],
 );
 
-export const auditAction = pgEnum('audit_action', [
-	'sign_in',
-	'sign_out',
-	'sign_out_everywhere',
-	'trash_emptied',
-	'trash_items_deleted',
-	'share_link_created',
-	'share_link_revoked',
-	'upload_link_created',
-	'upload_link_revoked',
-	'album_link_created',
-	'album_link_revoked',
-	'account_deleted',
-]);
+export const auditAction = pgEnum('audit_action', AUDIT_ACTIONS);
 
 // A link that lets anyone holding the token download one file until it expires or is revoked.
 // Only the SHA-256 of the token is kept: the token itself is shown once, when the link is made.

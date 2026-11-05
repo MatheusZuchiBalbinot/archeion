@@ -483,7 +483,7 @@
 			"confirm": "Sair de todos"
 		},
 		"deleteAccount": {
-			"menu": "Excluir conta…",
+			"menu": "Excluir a conta…",
 			"title": "Excluir a conta para sempre?",
 			"text": "Tudo o que está em {{email}} será apagado: arquivos, pastas, versões, links, coleções, regras, notas e o histórico. Isso não se desfaz.",
 			"label": "Para confirmar, digite o seu e-mail",
@@ -1369,5 +1369,42 @@
 		"network_error": "Sem conexão com o servidor. Confira a internet e tente de novo.",
 		"invalid_response": "O servidor respondeu algo inesperado. Recarregue a página.",
 		"storage_rejected": "O armazenamento recusou o arquivo. Envie de novo."
+	},
+	"account": {
+		"eyebrow": "Sua conta",
+		"title": "Conta e segurança",
+		"description": "Onde {{email}} está conectado, o que aconteceu de importante na conta e como excluí-la.",
+		"sessions": {
+			"title": "Sessões abertas",
+			"description": "Cada navegador em que você entrou. O Archeion não guarda endereço nem aparelho: só quando a sessão começou e foi usada.",
+			"current": "Esta sessão",
+			"other": "Outra sessão",
+			"when": "Começou em {{started}} · usada por último em {{lastSeen}}",
+			"end": "Encerrar",
+			"ended": "Sessão encerrada."
+		},
+		"trail": {
+			"title": "Trilha de segurança",
+			"description": "Entradas, links criados e revogados e o que foi excluído para sempre, do mais novo para o mais antigo.",
+			"actions": {
+				"sign_in": "Entrada",
+				"sign_out": "Saída",
+				"sign_out_everywhere": "Saída de todos os dispositivos",
+				"trash_emptied": "Lixeira esvaziada",
+				"trash_items_deleted": "Itens excluídos para sempre",
+				"share_link_created": "Link de arquivo criado",
+				"share_link_revoked": "Link de arquivo revogado",
+				"upload_link_created": "Link de envio criado",
+				"upload_link_revoked": "Link de envio revogado",
+				"album_link_created": "Link de álbum criado",
+				"album_link_revoked": "Link de álbum revogado",
+				"account_deleted": "Conta excluída",
+				"session_ended": "Sessão encerrada"
+			}
+		},
+		"delete": {
+			"title": "Excluir a conta",
+			"description": "Apaga para sempre os arquivos, as pastas e tudo o mais desta conta. Isso não se desfaz."
+		}
 	}
 }

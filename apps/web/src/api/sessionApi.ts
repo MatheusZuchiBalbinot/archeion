@@ -1,15 +1,24 @@
+import { z } from 'zod';
+
 import {
 	API_PATHS,
+	fillApiPath,
 	meResponseSchema,
+	securityEventPageSchema,
+	sessionListSchema,
 	signOutResponseSchema,
 	usageResponseSchema,
 	type DeleteAccountRequest,
 	type MeResponse,
+	type SecurityEventPage,
+	type SessionList,
 	type SignOutResponse,
 	type UsageResponse,
 } from '@archeion/shared';
 
 import { getJson, requestJson, type ApiResult } from '@/api/client';
+
+const noContentSchema = z.null();
 
 export function getMe(): Promise<ApiResult<MeResponse>> {
 	return getJson(API_PATHS.me, meResponseSchema);
@@ -30,4 +39,16 @@ export function signOutEverywhere(): Promise<ApiResult<SignOutResponse>> {
 // The account's email typed again; the answer says where to end the provider's session too.
 export function deleteAccount(request: DeleteAccountRequest): Promise<ApiResult<SignOutResponse>> {
 	return requestJson({ method: 'DELETE', path: API_PATHS.me, schema: signOutResponseSchema, body: request });
+}
+
+export function listSessions(): Promise<ApiResult<SessionList>> {
+	return getJson(API_PATHS.meSessions, sessionListSchema);
+}
+
+export function endSession(sessionId: string): Promise<ApiResult<null>> {
+	return requestJson({ method: 'DELETE', path: fillApiPath(API_PATHS.meSession, { sessionId }), schema: noContentSchema });
+}
+
+export function listSecurityEvents(cursor: string | null): Promise<ApiResult<SecurityEventPage>> {
+	return getJson(API_PATHS.meSecurityEvents, securityEventPageSchema, cursor === null ? undefined : { cursor });
 }

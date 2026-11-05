@@ -483,7 +483,7 @@
 			"confirm": "Sign out everywhere"
 		},
 		"deleteAccount": {
-			"menu": "Delete account…",
+			"menu": "Delete the account…",
 			"title": "Delete the account forever?",
 			"text": "Everything in {{email}} will be erased: files, folders, versions, links, collections, rules, notes and the history. This cannot be undone.",
 			"label": "To confirm, type your email",
@@ -1369,5 +1369,42 @@
 		"network_error": "Could not reach the server. Check your connection and try again.",
 		"invalid_response": "The server answered something unexpected. Reload the page.",
 		"storage_rejected": "The storage refused the file. Send it again."
+	},
+	"account": {
+		"eyebrow": "Your account",
+		"title": "Account and security",
+		"description": "Where {{email}} is signed in, what mattered in the account, and how to delete it.",
+		"sessions": {
+			"title": "Open sessions",
+			"description": "Each browser you signed in from. Archeion keeps no address nor device: only when the session began and was last used.",
+			"current": "This session",
+			"other": "Another session",
+			"when": "Began {{started}} · last used {{lastSeen}}",
+			"end": "End",
+			"ended": "Session ended."
+		},
+		"trail": {
+			"title": "Security trail",
+			"description": "Sign-ins, links made and revoked, and what was deleted forever, newest first.",
+			"actions": {
+				"sign_in": "Signed in",
+				"sign_out": "Signed out",
+				"sign_out_everywhere": "Signed out on every device",
+				"trash_emptied": "Trash emptied",
+				"trash_items_deleted": "Items deleted forever",
+				"share_link_created": "File link created",
+				"share_link_revoked": "File link revoked",
+				"upload_link_created": "Upload link created",
+				"upload_link_revoked": "Upload link revoked",
+				"album_link_created": "Album link created",
+				"album_link_revoked": "Album link revoked",
+				"account_deleted": "Account deleted",
+				"session_ended": "Session ended"
+			}
+		},
+		"delete": {
+			"title": "Delete the account",
+			"description": "Erases for good the files, the folders and everything else of this account. This cannot be undone."
+		}
 	}
 }

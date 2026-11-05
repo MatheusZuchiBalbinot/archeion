@@ -16,6 +16,8 @@ export type SearchKeyFilters = {
 export const QUERY_KEYS = {
 	health: ['health'],
 	me: ['me'],
+	sessions: ['me', 'sessions'],
+	securityEvents: ['me', 'securityEvents'],
 	folders: ['folders'],
 	trash: ['trash'],
 	trashList: (text: string | null) => ['trash', text] as const,

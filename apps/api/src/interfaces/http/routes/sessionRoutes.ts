@@ -1,17 +1,25 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { z } from 'zod';
 
 import {
 	API_PATHS,
 	deleteAccountRequestSchema,
 	meResponseSchema,
+	pageQuerySchema,
+	securityEventPageSchema,
+	sessionListSchema,
+	sessionParamsSchema,
 	signOutResponseSchema,
 	usageResponseSchema,
 	type DeleteAccountRequest,
 	type MeResponse,
+	type SecurityEventPage,
+	type SessionList,
 	type SignOutResponse,
 	type UsageResponse,
 } from '@archeion/shared';
 
+import type { AccountSecurity } from '../../../application/account/accountSecurity';
 import type { DeleteAccount } from '../../../application/account/deleteAccount';
 import type { GetUsage } from '../../../application/account/getUsage';
 import type { IdentityProvider } from '../../../application/auth/identityProvider';
@@ -25,9 +33,14 @@ export type SessionRoutesOptions = {
 	readonly getUsage: GetUsage;
 	readonly isAssistantAvailable: boolean;
 	readonly deleteAccount: DeleteAccount;
+	readonly accountSecurity: AccountSecurity;
 };
 
+const HTTP_NO_CONTENT = 204;
+
 type DeleteAccountRoute = { Body: DeleteAccountRequest };
+type SessionRoute = { Params: z.output<typeof sessionParamsSchema> };
+type SecurityEventsRoute = { Querystring: z.output<typeof pageQuerySchema> };
 
 /**
  * Routes about the signed-in person. Registered inside a session scope.
@@ -36,6 +49,13 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	app.get(API_PATHS.me, { schema: { response: { 200: meResponseSchema } } }, handleMe);
 	app.get(API_PATHS.meUsage, { schema: { response: { 200: usageResponseSchema } } }, handleUsage);
 	app.post(API_PATHS.signOutEverywhere, { schema: { response: { 200: signOutResponseSchema } } }, handleSignOutEverywhere);
+	app.get(API_PATHS.meSessions, { schema: { response: { 200: sessionListSchema } } }, handleSessions);
+	app.delete<SessionRoute>(API_PATHS.meSession, { schema: { params: sessionParamsSchema } }, handleEndSession);
+	app.get<SecurityEventsRoute>(
+		API_PATHS.meSecurityEvents,
+		{ schema: { querystring: pageQuerySchema, response: { 200: securityEventPageSchema } } },
+		handleSecurityEvents,
+	);
 	app.delete<DeleteAccountRoute>(
 		API_PATHS.me,
 		{ schema: { body: deleteAccountRequestSchema, response: { 200: signOutResponseSchema } } },
@@ -70,5 +90,34 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
 		return { logoutUrl: options.identityProvider.buildLogoutUrl()?.href ?? null };
+	}
+
+	async function handleSessions(request: FastifyRequest): Promise<SessionList> {
+		const currentToken = request.cookies[SESSION_COOKIE] ?? '';
+		const listed = await options.accountSecurity.listSessions({ ownerId: getCurrentUser(request).id, currentToken });
+
+		return {
+			items: listed.map((session) => ({
+				id: session.id,
+				createdAt: session.createdAt.toISOString(),
+				lastSeenAt: session.lastSeenAt.toISOString(),
+				isCurrent: session.isCurrent,
+			})),
+		};
+	}
+
+	async function handleEndSession(request: FastifyRequest<SessionRoute>, reply: FastifyReply): Promise<void> {
+		await options.accountSecurity.endSession({ ownerId: getCurrentUser(request).id, sessionId: request.params.sessionId, requestId: request.id });
+		reply.code(HTTP_NO_CONTENT);
+	}
+
+	async function handleSecurityEvents(request: FastifyRequest<SecurityEventsRoute>): Promise<SecurityEventPage> {
+		const { cursor, limit } = request.query;
+		const page = await options.accountSecurity.listSecurityEvents({ ownerId: getCurrentUser(request).id, cursor: cursor ?? null, limit });
+
+		return {
+			items: page.items.map((event) => ({ id: event.id, action: event.action, occurredAt: event.occurredAt.toISOString() })),
+			nextCursor: page.nextCursor,
+		};
 	}
 }
