@@ -26,12 +26,14 @@ describe('FolderPage', () => {
 		expect(document.title).toBe(`${i18n.t('folders.rootName')} · Archeion`);
 	});
 
-	it('greets an empty drive with its first steps: upload, a new folder and the shortcuts', async () => {
-		mockApi({
+	it('greets an empty drive with its first steps: upload, a new folder, the samples and the shortcuts', async () => {
+		const api = mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 			[`GET ${fillApiPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
 			[`GET ${fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+			[`POST ${API_PATHS.meSamples}`]: () => ({ status: 201, body: folder('01900000-0000-7000-8000-0000000000d1', ROOT_FOLDER_ID, 'Exemplos') }),
 		});
+
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
@@ -51,6 +53,11 @@ describe('FolderPage', () => {
 		// Beside the keys, what each tool does, since only its own page says it otherwise.
 		expect(within(help).getByText(i18n.t('shortcuts.tools.rewind.name'))).toBeDefined();
 		expect(within(help).getByText(i18n.t('shortcuts.tools.trash.text', { days: 30 }))).toBeDefined();
+		await user.click(within(help).getByRole('button', { name: i18n.t('viewer.close') }));
+
+		await user.click(screen.getByRole('button', { name: i18n.t('samples.start') }));
+		expect(await screen.findByText(i18n.t('samples.created', { name: 'Exemplos' }))).toBeDefined();
+		expect(findRequest(api, 'POST', API_PATHS.meSamples)?.body).toEqual({ folderName: i18n.t('samples.folderName') });
 	});
 
 	it('shares a folder as an album: asks first, makes the collection, then offers its link', async () => {

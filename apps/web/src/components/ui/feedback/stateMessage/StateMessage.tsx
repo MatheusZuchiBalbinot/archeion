@@ -2,9 +2,13 @@ import { TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 
+import BusyButton from '../../BusyButton';
+
 export type StateAction = {
 	readonly label: string;
 	readonly onClick: () => void;
+	// While the request it started is on its way.
+	readonly isBusy?: boolean;
 };
 
 // A way out, for a page with nothing to show (a folder that does not exist).
@@ -49,9 +53,9 @@ export default function StateMessage({ title, text, icon, tone, action, moreActi
 						{action.label}
 					</button>
 					{moreActions.map((more) => (
-						<button key={more.label} type="button" className="button button-secondary" onClick={more.onClick}>
+						<BusyButton key={more.label} className="button button-secondary" isBusy={more.isBusy === true} onClick={more.onClick}>
 							{more.label}
-						</button>
+						</BusyButton>
 					))}
 				</div>
 			)}

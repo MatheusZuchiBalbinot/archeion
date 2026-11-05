@@ -1,4 +1,4 @@
-import { nodeNameSchema, summaryLanguageSchema, type NodeId, type UserId } from '@archeion/shared';
+import { summaryLanguageSchema, type NodeId } from '@archeion/shared';
 
 import type { IdentityProvider } from '../../application/auth/identityProvider';
 import { WHOLE_FOLDER } from '../../application/nodes/nodeRepository';
@@ -6,7 +6,6 @@ import type { ProductEvents } from '../../application/shared/productEvents';
 import { buildAppServices, buildStartupTasks } from '../../composition';
 import { loadConfig } from '../../config';
 import type { StoredFile } from '../../domain/nodes/node';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import { unavailableAssistantModel } from '../ai/unavailableAssistantModel';
 import { createDatabase, createPool } from '../database/database';
 import { createAccountRepository } from '../database/drizzleAccountRepository';
@@ -15,21 +14,15 @@ import { createFileFieldsRepository } from '../database/drizzleFileFieldsReposit
 import { createSummaryCache } from '../database/drizzleSummaryCache';
 import { createS3DownloadUrlSigner } from '../storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from '../storage/s3FileStorage';
-import { BRUNO_FILES, RULED_INVOICE, SAMPLE_DRIVE, SAMPLE_ROOT_FILES, SAMPLE_TRASHED, type SeedFile, type SeedFolder } from './driveContent';
+import { BRUNO_FILES, RULED_INVOICE, SAMPLE_DRIVE, SAMPLE_ROOT_FILES, SAMPLE_TRASHED } from './driveContent';
 import { SAMPLE_FIELDS, SAMPLE_SUMMARIES } from './modelReadings';
-import { pdfDocument, spreadsheet, wordDocument } from './sampleDocuments';
-import { landscapePng } from './samplePhotos';
+import { uploadSample, writeFiles, writeFolders, type DriveWriter } from './sampleDrive';
 
 type Services = ReturnType<typeof buildAppServices>;
 
-type Seeder = {
+type Seeder = DriveWriter & {
 	readonly services: Services;
-	readonly ownerId: UserId;
 	readonly rootFolderId: NodeId;
-	// Every file and folder made, by name, for the steps that act on one of them.
-	readonly made: Map<string, NodeId>;
-	// When each file last changed, to set once everything is in.
-	readonly ages: Map<NodeId, number>;
 };
 
 // The local Dex users (deploy/local/dex.yaml), and the subject Dex gives them: its local connector
@@ -89,10 +82,10 @@ async function seed(): Promise<void> {
 		const brunoSeeder: Seeder = { services, ownerId: bruno.id, rootFolderId: bruno.rootFolderId, made: new Map(), ages: new Map() };
 
 		log('Criando o drive da Ana…');
-		await seedFolders(anaSeeder, ana.rootFolderId, SAMPLE_DRIVE);
-		await seedFiles(anaSeeder, ana.rootFolderId, SAMPLE_ROOT_FILES);
+		await writeFolders(anaSeeder, ana.rootFolderId, SAMPLE_DRIVE);
+		await writeFiles(anaSeeder, ana.rootFolderId, SAMPLE_ROOT_FILES);
 		await seedExtras(anaSeeder);
-		await seedFiles(brunoSeeder, bruno.rootFolderId, BRUNO_FILES);
+		await writeFiles(brunoSeeder, bruno.rootFolderId, BRUNO_FILES);
 		await setAges(pool, [...anaSeeder.ages, ...brunoSeeder.ages]);
 
 		log('Lendo o conteúdo dos arquivos…');
@@ -102,76 +95,6 @@ async function seed(): Promise<void> {
 		log('Pronto. Entre como ana@example.com (senha "password") e explore; bruno@example.com tem um drive pequeno à parte.');
 	} finally {
 		await pool.end();
-	}
-}
-
-async function seedFolders(seeder: Seeder, parentId: NodeId, folders: ReadonlyArray<SeedFolder>): Promise<void> {
-	for (const folder of folders) {
-		const made = await seeder.services.createFolder({ ownerId: seeder.ownerId, parentId, name: nodeNameSchema.parse(folder.name) });
-
-		seeder.made.set(folder.name, made.id);
-		await seedFolders(seeder, made.id, folder.folders);
-		await seedFiles(seeder, made.id, folder.files);
-	}
-}
-
-async function seedFiles(seeder: Seeder, parentId: NodeId, files: ReadonlyArray<SeedFile>): Promise<void> {
-	for (const file of files) {
-		const id = await upload(seeder, parentId, file);
-
-		seeder.made.set(file.name, id);
-		seeder.ages.set(id, file.daysAgo);
-		log(`  ${file.name}`);
-	}
-}
-
-/**
- * The same two halves as the browser: a presigned form, the bytes posted straight to storage, then
- * the content check. A name already in the folder becomes a new version of that file.
- */
-async function upload(seeder: Seeder, parentId: NodeId, file: SeedFile): Promise<NodeId> {
-	const bytes = await bytesOf(file);
-	const startInput = {
-		ownerId: seeder.ownerId,
-		parentId,
-		name: nodeNameSchema.parse(file.name),
-		sizeBytes: bytes.length,
-		onConflict: 'replace' as const,
-	};
-	const ticket = await seeder.services.startUpload(startInput);
-	const form = new FormData();
-
-	for (const [name, value] of Object.entries(ticket.fields)) {
-		form.append(name, value);
-	}
-
-	form.append('file', new Blob([bytes]));
-
-	const response = await fetch(ticket.url, { method: 'POST', body: form });
-
-	if (!response.ok) {
-		throw new Error(`Storage refused ${file.name}: ${String(response.status)}`);
-	}
-
-	const completed = await seeder.services.completeUpload({ ownerId: seeder.ownerId, uploadId: ticket.uploadId, source: 'owner' });
-
-	return completed.id;
-}
-
-async function bytesOf(file: SeedFile): Promise<Uint8Array> {
-	switch (file.kind) {
-		case 'text':
-			return new TextEncoder().encode(file.text);
-		case 'pdf':
-			return pdfDocument(file.title, file.pages);
-		case 'word':
-			return wordDocument(file.title, file.paragraphs);
-		case 'sheet':
-			return spreadsheet(file.sheets);
-		case 'photo':
-			return landscapePng(file.photo);
-		default:
-			return assertUnreachable(file);
 	}
 }
 
@@ -215,10 +138,10 @@ async function seedExtras(seeder: Seeder): Promise<void> {
 	await services.createShareLink(itinerary);
 	await services.createUploadLink(accountantInbox);
 	await services.manageRules.create({ ownerId, nameContains: 'nota fiscal', fileType: 'document', destinationId: idOf('2026') });
-	await seedFiles(seeder, seeder.rootFolderId, [RULED_INVOICE]);
+	await writeFiles(seeder, seeder.rootFolderId, [RULED_INVOICE]);
 
 	for (const file of SAMPLE_TRASHED) {
-		await services.moveToTrash({ ownerId, nodeId: await upload(seeder, idOf('Trabalho'), file) });
+		await services.moveToTrash({ ownerId, nodeId: await uploadSample(seeder, idOf('Trabalho'), file) });
 	}
 }
 

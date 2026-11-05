@@ -4,14 +4,17 @@ import type { z } from 'zod';
 import {
 	API_PATHS,
 	deleteAccountRequestSchema,
+	folderSchema,
 	meResponseSchema,
 	pageQuerySchema,
 	securityEventPageSchema,
 	sessionListSchema,
 	sessionParamsSchema,
 	signOutResponseSchema,
+	startWithSamplesRequestSchema,
 	usageResponseSchema,
 	type DeleteAccountRequest,
+	type FolderDto,
 	type MeResponse,
 	type SecurityEventPage,
 	type SessionList,
@@ -22,9 +25,12 @@ import {
 import type { AccountSecurity } from '../../../application/account/accountSecurity';
 import type { DeleteAccount } from '../../../application/account/deleteAccount';
 import type { GetUsage } from '../../../application/account/getUsage';
+import type { StartWithSamples } from '../../../application/account/startWithSamples';
 import type { IdentityProvider } from '../../../application/auth/identityProvider';
 import type { SignOutEverywhere } from '../../../application/auth/signOut';
 import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE } from '../cookies';
+import { toFolderDto } from '../nodeDto';
+import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser } from '../session';
 
 export type SessionRoutesOptions = {
@@ -34,11 +40,14 @@ export type SessionRoutesOptions = {
 	readonly isAssistantAvailable: boolean;
 	readonly deleteAccount: DeleteAccount;
 	readonly accountSecurity: AccountSecurity;
+	readonly startWithSamples: StartWithSamples;
 };
 
+const HTTP_CREATED = 201;
 const HTTP_NO_CONTENT = 204;
 
 type DeleteAccountRoute = { Body: DeleteAccountRequest };
+type SamplesRoute = { Body: z.output<typeof startWithSamplesRequestSchema> };
 type SessionRoute = { Params: z.output<typeof sessionParamsSchema> };
 type SecurityEventsRoute = { Querystring: z.output<typeof pageQuerySchema> };
 
@@ -55,6 +64,11 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 		API_PATHS.meSecurityEvents,
 		{ schema: { querystring: pageQuerySchema, response: { 200: securityEventPageSchema } } },
 		handleSecurityEvents,
+	);
+	app.post<SamplesRoute>(
+		API_PATHS.meSamples,
+		{ schema: { body: startWithSamplesRequestSchema, response: { [HTTP_CREATED]: folderSchema } }, config: { rateLimit: RATE_LIMITS.samples } },
+		handleSamples,
 	);
 	app.delete<DeleteAccountRoute>(
 		API_PATHS.me,
@@ -119,5 +133,14 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 			items: page.items.map((event) => ({ id: event.id, action: event.action, occurredAt: event.occurredAt.toISOString() })),
 			nextCursor: page.nextCursor,
 		};
+	}
+
+	async function handleSamples(request: FastifyRequest<SamplesRoute>, reply: FastifyReply): Promise<FolderDto> {
+		const { id: ownerId, rootFolderId } = getCurrentUser(request);
+		const folder = await options.startWithSamples({ ownerId, rootFolderId, folderName: request.body.folderName });
+
+		reply.code(HTTP_CREATED);
+
+		return toFolderDto(folder);
 	}
 }

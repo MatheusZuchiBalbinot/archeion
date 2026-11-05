@@ -1406,5 +1406,10 @@
 			"title": "Delete the account",
 			"description": "Erases for good the files, the folders and everything else of this account. This cannot be undone."
 		}
+	},
+	"samples": {
+		"start": "Start with sample files",
+		"folderName": "Samples",
+		"created": "The sample files are in “{{name}}”. When you no longer need them, move the folder to the trash."
 	}
 }

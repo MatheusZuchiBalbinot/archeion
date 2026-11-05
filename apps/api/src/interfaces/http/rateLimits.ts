@@ -29,6 +29,8 @@ export const RATE_LIMITS = {
 	assistant: { max: 12, timeWindow: '1 minute' },
 	// A summary is a paid call too, of a whole file's text: a few a minute, read one by one.
 	summary: { max: 6, timeWindow: '1 minute' },
+	// Each call writes the sample drive, a few hundred kilobytes, into storage: once is the point.
+	samples: { max: 3, timeWindow: '1 hour' },
 	// A broken screen reports once; a loop or a script cannot fill the logs.
 	clientErrors: { max: 10, timeWindow: '1 minute' },
 } as const;

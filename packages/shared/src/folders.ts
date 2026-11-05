@@ -79,6 +79,11 @@ export const nodeParamsSchema = z.object({ nodeId: nodeIdSchema });
 
 export const createFolderRequestSchema = z.object({ parentId: nodeIdSchema, name: nodeNameSchema });
 
+export type StartWithSamplesRequest = z.input<typeof startWithSamplesRequestSchema>;
+
+// The folder the samples go in, named in the person's language.
+export const startWithSamplesRequestSchema = z.object({ folderName: nodeNameSchema });
+
 // Renames and/or moves a folder or a file.
 export const updateNodeRequestSchema = z
 	.object({ name: nodeNameSchema.optional(), parentId: nodeIdSchema.optional() })

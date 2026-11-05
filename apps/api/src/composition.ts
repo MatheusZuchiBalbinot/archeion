@@ -3,6 +3,7 @@ import type pg from 'pg';
 import { buildAccountSecurity } from './application/account/accountSecurity';
 import { buildDeleteAccount } from './application/account/deleteAccount';
 import { buildGetUsage } from './application/account/getUsage';
+import { buildStartWithSamples } from './application/account/startWithSamples';
 import { buildListDriveActivity } from './application/activity/listDriveActivity';
 import { buildListNodeActivity } from './application/activity/listNodeActivity';
 import { buildPurgeOldEvents, type PurgeOldEvents } from './application/activity/purgeOldEvents';
@@ -103,6 +104,7 @@ import { createTrashRepository } from './infrastructure/database/drizzleTrashRep
 import { createUploadLinkRepository } from './infrastructure/database/drizzleUploadLinkRepository';
 import { createUploadRepository } from './infrastructure/database/drizzleUploadRepository';
 import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
+import { createSampleDrive } from './infrastructure/seed/sampleDrive';
 import type { AppServices } from './interfaces/http/appServices';
 
 export type ServiceDependencies = {
@@ -160,7 +162,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 
 	const services: Omit<
 		AppServices,
-		'respondToAssistant' | 'summarizeNode' | 'readKeptSummary' | 'readFileFields' | 'readDocumentBatch' | 'rewindFolder'
+		'startWithSamples' | 'respondToAssistant' | 'summarizeNode' | 'readKeptSummary' | 'readFileFields' | 'readDocumentBatch' | 'rewindFolder'
 	> = {
 		checkDatabase: () => isDatabaseReachable(pool),
 		identityProvider,
@@ -244,6 +246,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		respondToAssistant: buildRespondToAssistant({ metered, reads: assistantReads }),
 		summarizeNode: buildSummarizeNode({ nodes, contents, metered, summaries }),
 		readKeptSummary: buildReadKeptSummary({ nodes, contents, summaries }),
+		startWithSamples: buildStartWithSamples({ createFolder: services.createFolder, samples: createSampleDrive(services) }),
 		readFileFields,
 		readDocumentBatch: buildReadDocumentBatch({ fields: fileFields, readFileFields }),
 		rewindFolder,

@@ -19,6 +19,7 @@ import QuickAccess from '../QuickAccess';
 import { useFolderPage, type FolderPage } from '../useFolderPage/useFolderPage';
 import styles from './FolderView.module.css';
 import { useFolderUploads } from './useFolderUploads';
+import { useStartWithSamples, type SampleStart } from './useStartWithSamples';
 
 type FolderViewProps = {
 	readonly folderId: string;
@@ -29,6 +30,7 @@ type EmptyInput = {
 	readonly pickFiles: () => void;
 	readonly createFolder: () => void;
 	readonly openHelp: () => void;
+	readonly samples: SampleStart;
 	readonly maxSize: string;
 	readonly t: TFunction;
 };
@@ -41,11 +43,13 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const isStale = listing.status === 'ready' && listing.isStale;
 	const { openHelp } = useShortcutsSettings();
 	const [isCreatingFolder, setIsCreatingFolder] = useState(false);
+	const samples = useStartWithSamples();
 	const emptyInput: EmptyInput = {
 		page,
 		pickFiles,
 		createFolder: () => setIsCreatingFolder(true),
 		openHelp,
+		samples,
 		maxSize: maxFileSizeOf(i18n.resolvedLanguage ?? i18n.language),
 		t,
 	};
@@ -109,7 +113,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 
 // An empty folder offers the first upload; an empty drive, its first steps; one emptied by the
 // filter, a way out of it.
-function describeEmpty({ page, pickFiles, createFolder, openHelp, maxSize, t }: EmptyInput): EmptyState {
+function describeEmpty({ page, pickFiles, createFolder, openHelp, samples, maxSize, t }: EmptyInput): EmptyState {
 	if (page.isFiltering) {
 		const action = { label: t('folders.filter.clear'), onClick: page.folderFilter.clear };
 
@@ -119,6 +123,7 @@ function describeEmpty({ page, pickFiles, createFolder, openHelp, maxSize, t }: 
 	if (page.isRoot) {
 		const moreActions = [
 			{ label: t('folders.newFolder'), onClick: createFolder },
+			{ label: t('samples.start'), onClick: samples.start, isBusy: samples.isBusy },
 			{ label: t('folders.rootEmpty.shortcuts'), onClick: openHelp },
 		];
 

@@ -11,6 +11,7 @@ export const API_PATHS = {
 	meSessions: '/api/me/sessions',
 	meSession: '/api/me/sessions/:sessionId',
 	meSecurityEvents: '/api/me/security-events',
+	meSamples: '/api/me/samples',
 	folders: '/api/folders',
 	folderChildren: '/api/folders/:folderId/children',
 	folderCollection: '/api/folders/:folderId/collection',

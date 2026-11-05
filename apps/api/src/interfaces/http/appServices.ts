@@ -1,6 +1,7 @@
 import type { AccountSecurity } from '../../application/account/accountSecurity';
 import type { DeleteAccount } from '../../application/account/deleteAccount';
 import type { GetUsage } from '../../application/account/getUsage';
+import type { StartWithSamples } from '../../application/account/startWithSamples';
 import type { ListDriveActivity } from '../../application/activity/listDriveActivity';
 import type { ListNodeActivity } from '../../application/activity/listNodeActivity';
 import type { RecordFileAccess } from '../../application/activity/recordFileAccess';
@@ -71,6 +72,7 @@ export type AppServices = {
 	readonly signOutEverywhere: SignOutEverywhere;
 	readonly getUsage: GetUsage;
 	readonly deleteAccount: DeleteAccount;
+	readonly startWithSamples: StartWithSamples;
 	readonly accountSecurity: AccountSecurity;
 	readonly isAssistantAvailable: boolean;
 	readonly productEvents: ProductEvents;

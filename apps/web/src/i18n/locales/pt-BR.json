@@ -1406,5 +1406,10 @@
 			"title": "Excluir a conta",
 			"description": "Apaga para sempre os arquivos, as pastas e tudo o mais desta conta. Isso não se desfaz."
 		}
+	},
+	"samples": {
+		"start": "Começar com arquivos de exemplo",
+		"folderName": "Exemplos",
+		"created": "Os arquivos de exemplo estão em “{{name}}”. Quando não precisar mais deles, mova a pasta para a lixeira."
 	}
 }

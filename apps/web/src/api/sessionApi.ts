@@ -3,16 +3,19 @@ import { z } from 'zod';
 import {
 	API_PATHS,
 	fillApiPath,
+	folderSchema,
 	meResponseSchema,
 	securityEventPageSchema,
 	sessionListSchema,
 	signOutResponseSchema,
 	usageResponseSchema,
 	type DeleteAccountRequest,
+	type FolderDto,
 	type MeResponse,
 	type SecurityEventPage,
 	type SessionList,
 	type SignOutResponse,
+	type StartWithSamplesRequest,
 	type UsageResponse,
 } from '@archeion/shared';
 
@@ -51,4 +54,9 @@ export function endSession(sessionId: string): Promise<ApiResult<null>> {
 
 export function listSecurityEvents(cursor: string | null): Promise<ApiResult<SecurityEventPage>> {
 	return getJson(API_PATHS.meSecurityEvents, securityEventPageSchema, cursor === null ? undefined : { cursor });
+}
+
+// The sample drive, in a folder of its own with the given name.
+export function startWithSamples(request: StartWithSamplesRequest): Promise<ApiResult<FolderDto>> {
+	return requestJson({ method: 'POST', path: API_PATHS.meSamples, schema: folderSchema, body: request });
 }
