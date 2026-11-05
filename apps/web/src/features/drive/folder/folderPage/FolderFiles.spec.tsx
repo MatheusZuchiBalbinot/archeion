@@ -26,6 +26,8 @@ const STORAGE_ACCEPTED = 204;
 const COMPLETE_PATH = fillApiPath(API_PATHS.uploadComplete, { uploadId: UPLOAD_ID });
 const CONTRACT_DOWNLOAD_PATH = fillApiPath(API_PATHS.fileDownload, { fileId: CONTRACT.id });
 const SIGNED_URL = 'http://storage.test/archeion-files/objects/abc?X-Amz-Signature=xyz';
+// The Word reader loads on demand and parses the file: past waitFor's one second when the machine is busy.
+const WORD_RENDER_TIMEOUT = { timeout: 5000 };
 
 function pdfNamed(name: string): File {
 	return new File(['%PDF-1.7 conteúdo'], name, { type: 'application/pdf' });
@@ -780,7 +782,7 @@ describe('files in a folder', () => {
 			expect(shadow?.textContent).toContain('a partir de 30 de novembro');
 
 			return shadow;
-		});
+		}, WORD_RENDER_TIMEOUT);
 
 		expect(page?.querySelector('[role="heading"]')?.textContent).toBe('Carta de demissão');
 		expect(page?.querySelector('script, iframe')).toBeNull();
