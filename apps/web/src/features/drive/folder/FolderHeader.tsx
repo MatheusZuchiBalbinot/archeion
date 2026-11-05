@@ -43,6 +43,7 @@ export default function FolderHeader({ page }: FolderHeaderProps): ReactElement 
 							<FolderMoreActions
 								onRequestFiles={() => openDialog({ type: 'requestFiles', folder: path.folder })}
 								onRewind={() => openDialog({ type: 'rewind', folder: path.folder })}
+								onShareAsAlbum={isRoot ? null : () => openDialog({ type: 'shareAsAlbum', folder: path.folder })}
 							/>
 						)}
 					</>

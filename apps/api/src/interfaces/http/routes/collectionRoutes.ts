@@ -10,6 +10,7 @@ import {
 	collectionParamsSchema,
 	collectionRequestSchema,
 	collectionSchema,
+	folderParamsSchema,
 	locatedNodePageSchema,
 	pageQuerySchema,
 	type CollectionDto,
@@ -35,13 +36,15 @@ type ItemsRoute = CollectionRoute & { Querystring: z.output<typeof pageQuerySche
 type ItemRoute = { Params: z.output<typeof collectionItemParamsSchema> };
 type MoveRoute = ItemRoute & { Body: z.output<typeof collectionMoveRequestSchema> };
 type CoverRoute = CollectionRoute & { Body: z.output<typeof collectionCoverRequestSchema> };
+type FolderRoute = { Params: z.output<typeof folderParamsSchema> };
 
 const HTTP_CREATED = 201;
 const HTTP_NO_CONTENT = 204;
 
 /**
  * The owner's collections: list, create, edit, delete, list one's items, PUT or DELETE an item in
- * one (repeating either is harmless), move an item in its order and pick its cover. Registered inside a session scope.
+ * one (repeating either is harmless), move an item in its order and pick its cover, and make one
+ * of a folder's files. Registered inside a session scope.
  */
 export async function collectionRoutes(app: FastifyInstance, options: CollectionRoutesOptions): Promise<void> {
 	const createSchema = { body: collectionRequestSchema, response: { [HTTP_CREATED]: collectionSchema } };
@@ -51,6 +54,11 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 
 	app.get(API_PATHS.collections, { schema: { response: { 200: collectionListSchema } } }, handleList);
 	app.post<CreateRoute>(API_PATHS.collections, { schema: createSchema }, handleCreate);
+	app.post<FolderRoute>(
+		API_PATHS.folderCollection,
+		{ schema: { params: folderParamsSchema, response: { [HTTP_CREATED]: collectionSchema } } },
+		handleCollectFolder,
+	);
 	app.patch<RenameRoute>(API_PATHS.collection, { schema: renameSchema }, handleRename);
 	app.delete<CollectionRoute>(API_PATHS.collection, { schema: { params: collectionParamsSchema } }, handleDelete);
 	app.get<ItemsRoute>(API_PATHS.collectionItems, { schema: itemsSchema }, handleItems);
@@ -68,6 +76,15 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 	async function handleCreate(request: FastifyRequest<CreateRoute>, reply: FastifyReply): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
 		const collection = await options.manageCollections.create({ ownerId, details: request.body });
+
+		reply.code(HTTP_CREATED);
+
+		return toCollectionDto(collection);
+	}
+
+	async function handleCollectFolder(request: FastifyRequest<FolderRoute>, reply: FastifyReply): Promise<CollectionDto> {
+		const { id: ownerId } = getCurrentUser(request);
+		const collection = await options.manageCollections.collectFolder({ ownerId, folderId: request.params.folderId });
 
 		reply.code(HTTP_CREATED);
 

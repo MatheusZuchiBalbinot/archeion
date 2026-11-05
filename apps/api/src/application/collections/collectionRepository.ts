@@ -23,6 +23,11 @@ export type RemovedCollection = {
 	readonly endedAlbumLinks: number;
 };
 
+export type CollectionLimits = {
+	readonly maxCollections: number;
+	readonly maxItems: number;
+};
+
 export interface CollectionRepository {
 	// By name.
 	list(ownerId: UserId): Promise<ReadonlyArray<CollectionView>>;
@@ -31,6 +36,10 @@ export interface CollectionRepository {
 	// Under the owner's lock, so two at once cannot pass the limit together; throws past it.
 	create(ownerId: UserId, details: CollectionDetails, maxCollections: number): Promise<CollectionView>;
 	update(ownerId: UserId, collectionId: CollectionId, details: CollectionDetails): Promise<CollectionView | null>;
+	// A collection named after the folder, holding the files right inside it (outside the trash) in
+	// name order, up to `maxItems`, with the first image as its cover. Under the owner's lock, as
+	// `create`; null when the folder is not the owner's, or is the root.
+	createFromFolder(ownerId: UserId, folderId: NodeId, limits: CollectionLimits): Promise<CollectionView | null>;
 	// How many album links that still worked it ended, or null when there was no such collection of the owner.
 	remove(ownerId: UserId, collectionId: CollectionId): Promise<RemovedCollection | null>;
 	// Null when the collection, or the item (outside the trash), is not the owner's. Adding one

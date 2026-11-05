@@ -12,9 +12,8 @@ import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import { ROUTES } from '@/constants/routes';
 import CollectionNameDialog from '@/features/itemDialogs/CollectionNameDialog';
+import AlbumShareDialog from '@/features/links/AlbumShareDialog';
 import { assertUnreachable } from '@/lib/assertUnreachable';
-
-import AlbumShareDialog from './AlbumShareDialog';
 
 export type CollectionDialog =
 	{ type: 'edit'; collection: CollectionDto } | { type: 'delete'; collection: CollectionDto } | { type: 'album'; collection: CollectionDto };

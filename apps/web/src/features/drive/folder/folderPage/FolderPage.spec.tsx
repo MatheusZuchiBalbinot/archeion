@@ -53,6 +53,35 @@ describe('FolderPage', () => {
 		expect(within(help).getByText(i18n.t('shortcuts.tools.trash.text', { days: 30 }))).toBeDefined();
 	});
 
+	it('shares a folder as an album: asks first, makes the collection, then offers its link', async () => {
+		const collectPath = fillApiPath(API_PATHS.folderCollection, { folderId: HOME.id });
+		const album = {
+			id: '01900000-0000-7000-8000-0000000000c1',
+			name: 'Casa',
+			description: null,
+			coverId: null,
+			itemCount: 2,
+			createdAt: '2026-11-04T12:00:00.000Z',
+			updatedAt: '2026-11-04T12:00:00.000Z',
+		};
+		const extraRoutes: MockRoutes = {
+			[`POST ${collectPath}`]: () => ({ status: 201, body: album }),
+			[`GET ${fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId: album.id })}`]: () => okResponse({ items: [] }),
+		};
+		const api = mockDrive({ extraRoutes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Casa', i18n.t('albums.share'));
+		expect(findRequest(api, 'POST', collectPath)).toBeUndefined();
+		await user.click(await screen.findByRole('button', { name: i18n.t('albums.fromFolder.confirm') }));
+
+		expect(await screen.findByRole('dialog', { name: i18n.t('albums.dialog.title', { name: 'Casa' }) })).toBeDefined();
+		expect(findRequest(api, 'POST', collectPath)).toBeDefined();
+	});
+
 	it('shows the path to a subfolder, with the current one marked', async () => {
 		mockDrive();
 		renderRoute(folderRoute(WORK.id));

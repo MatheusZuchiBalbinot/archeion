@@ -7,6 +7,7 @@ import {
 	History,
 	Image,
 	ImageOff,
+	Images,
 	Inbox,
 	Info,
 	LibraryBig,
@@ -37,6 +38,8 @@ export type NodeActions = {
 	readonly onPickColor: (folder: FolderDto) => void;
 	// A link for someone without an account to send files into the folder.
 	readonly onRequestFiles: (folder: FolderDto) => void;
+	// Its files, as they are now, in a public album.
+	readonly onShareAsAlbum: (folder: FolderDto) => void;
 	// Into one of the owner's collections, the items staying where they are.
 	readonly onCollect: (nodes: ReadonlyArray<NodeDto>) => void;
 	// The folder and everything below it back to a moment.
@@ -72,9 +75,10 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 	if (node.kind === 'folder') {
 		const color: MenuItem = { key: 'color', label: t('folderColor.action'), icon: Palette, onSelect: () => actions.onPickColor(node) };
 		const requestFiles: MenuItem = { key: 'requestFiles', label: t('uploadLinks.action'), icon: Inbox, onSelect: () => actions.onRequestFiles(node) };
+		const album: MenuItem = { key: 'shareAsAlbum', label: t('albums.share'), icon: Images, onSelect: () => actions.onShareAsAlbum(node) };
 		const rewind: MenuItem = { key: 'rewind', label: t('rewind.action'), icon: History, onSelect: () => actions.onRewind(node) };
 
-		return [details, requestFiles, color, ...changes.slice(0, -1), rewind, ...changes.slice(-1)];
+		return [details, requestFiles, album, color, ...changes.slice(0, -1), rewind, ...changes.slice(-1)];
 	}
 
 	return [

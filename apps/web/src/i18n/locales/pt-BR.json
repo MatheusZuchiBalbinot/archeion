@@ -894,6 +894,12 @@
 			"files": "Outros arquivos",
 			"view": "Ver {{name}}",
 			"download": "Baixar {{name}}"
+		},
+		"fromFolder": {
+			"title": "Compartilhar “{{name}}” como álbum?",
+			"text": "Cria a coleção “{{name}}” com os arquivos que estão na pasta agora, e então você escolhe o link. O que entrar na pasta depois fica de fora; as subpastas também.",
+			"confirm": "Criar o álbum",
+			"cancel": "Cancelar"
 		}
 	},
 	"collections": {

@@ -26,6 +26,11 @@ export function createCollection(request: CollectionRequest): Promise<ApiResult<
 }
 
 // The name and the description together: a missing description clears it.
+// A collection of a folder's files as they are now, named after it.
+export function collectFolder(folderId: string): Promise<ApiResult<CollectionDto>> {
+	return requestJson({ method: 'POST', path: fillApiPath(API_PATHS.folderCollection, { folderId }), schema: collectionSchema });
+}
+
 export function updateCollection(collectionId: string, request: CollectionRequest): Promise<ApiResult<CollectionDto>> {
 	const path = fillApiPath(API_PATHS.collection, { collectionId });
 

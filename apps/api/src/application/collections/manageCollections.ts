@@ -29,6 +29,8 @@ export type ManageCollections = {
 	// Deletes the collection only: its items stay where they are. Its album links end with it.
 	readonly remove: (input: RemoveCollectionInput) => Promise<void>;
 	readonly addItem: (input: CollectionItemTarget) => Promise<CollectionView>;
+	// A snapshot of a folder's files: what lands in the folder later stays out.
+	readonly collectFolder: (input: { readonly ownerId: UserId; readonly folderId: NodeId }) => Promise<CollectionView>;
 	readonly removeItem: (input: CollectionItemTarget) => Promise<CollectionView>;
 	readonly moveItem: (input: CollectionItemTarget & { readonly move: ItemMove }) => Promise<CollectionView>;
 	// An image of the collection, or null for none; anything else is a 404.
@@ -70,6 +72,17 @@ export function buildManageCollections({ collections, auditLog }: ManageCollecti
 		return foundOrThrow(await collections.addItem(input.ownerId, input.collectionId, input.nodeId, MAX_COLLECTION_ITEMS));
 	}
 
+	async function collectFolder(input: { readonly ownerId: UserId; readonly folderId: NodeId }): Promise<CollectionView> {
+		const limits = { maxCollections: MAX_COLLECTIONS, maxItems: MAX_COLLECTION_ITEMS };
+		const collection = await collections.createFromFolder(input.ownerId, input.folderId, limits);
+
+		if (collection === null) {
+			throw new NotFoundError('Folder not found');
+		}
+
+		return collection;
+	}
+
 	async function removeItem(input: CollectionItemTarget): Promise<CollectionView> {
 		return foundOrThrow(await collections.removeItem(input.ownerId, input.collectionId, input.nodeId));
 	}
@@ -80,6 +93,7 @@ export function buildManageCollections({ collections, auditLog }: ManageCollecti
 		update,
 		remove,
 		addItem,
+		collectFolder,
 		removeItem,
 		moveItem,
 		setCover,

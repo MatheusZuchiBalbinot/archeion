@@ -4,6 +4,7 @@ import { collectionIdSchema, IMAGE_TYPE_PREFIX, type CollectionId, type NodeId, 
 
 import type {
 	CollectionDetails,
+	CollectionLimits,
 	CollectionRepository,
 	CollectionView,
 	ItemMove,
@@ -39,7 +40,7 @@ type CollectionRow = {
 };
 
 export function createCollectionRepository(database: Database): CollectionRepository {
-	return { list, find, create, update, remove, addItem, removeItem, moveItem, setCover };
+	return { list, find, create, createFromFolder, update, remove, addItem, removeItem, moveItem, setCover };
 
 	async function list(ownerId: UserId): Promise<ReadonlyArray<CollectionView>> {
 		const rows = await selectCollections(database)
@@ -74,6 +75,49 @@ export function createCollectionRepository(database: Database): CollectionReposi
 			}
 
 			return created;
+		});
+	}
+
+	function createFromFolder(ownerId: UserId, folderId: NodeId, limits: CollectionLimits): Promise<CollectionView | null> {
+		return database.transaction(async (transaction) => {
+			await transaction.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update');
+
+			const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), isVisible, eq(nodes.kind, 'folder'), isNotNull(nodes.parentId));
+			const [folder] = await transaction.select({ name: nodes.name }).from(nodes).where(isOwnFolder);
+
+			if (folder === undefined) {
+				return null;
+			}
+
+			const [existing] = await transaction.select({ total: count() }).from(collections).where(eq(collections.ownerId, ownerId));
+
+			if ((existing?.total ?? 0) >= limits.maxCollections) {
+				throw new CollectionLimitReachedError('There are as many collections as there may be');
+			}
+
+			const files = await transaction
+				.select({ id: nodes.id, contentType: nodes.contentType })
+				.from(nodes)
+				.where(and(eq(nodes.parentId, folderId), reachableBy(ownerId), isVisible, eq(nodes.kind, 'file')))
+				.orderBy(asc(nodes.nameKey), asc(nodes.id))
+				.limit(limits.maxItems);
+			const cover = files.find((file) => file.contentType?.startsWith(IMAGE_TYPE_PREFIX) === true) ?? null;
+			const [inserted] = await transaction
+				.insert(collections)
+				.values({ ownerId, name: folder.name, description: null, coverNodeId: cover?.id ?? null })
+				.returning({ id: collections.id });
+
+			if (inserted === undefined) {
+				throw new Error('The collection was not created');
+			}
+
+			const collectionId = collectionIdSchema.parse(inserted.id);
+
+			if (files.length > 0) {
+				await transaction.insert(collectionItems).values(files.map((file, index) => ({ collectionId, nodeId: file.id, position: index + 1 })));
+			}
+
+			return findIn(transaction, ownerId, collectionId);
 		});
 	}
 

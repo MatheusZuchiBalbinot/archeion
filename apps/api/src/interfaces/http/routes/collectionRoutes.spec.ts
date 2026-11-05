@@ -68,6 +68,28 @@ describe('collections', () => {
 		expect(await itemNames(taxes.id)).toEqual(['salário.pdf @ Trabalho']);
 	});
 
+	it('makes a collection of a folder’s own files, by name, with its first image as the cover', async () => {
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+		const inside = await actions.createFolder(ana, trip.id, 'Rascunhos');
+		const beach = await actions.uploadFile(ana, trip.id, 'praia.png', SAMPLE_FILES.png);
+		const old = await actions.uploadFile(ana, trip.id, 'antigo.pdf', SAMPLE_FILES.pdf);
+		const path = fillApiPath(API_PATHS.folderCollection, { folderId: trip.id });
+
+		await actions.uploadFile(ana, trip.id, 'bilhetes.pdf', SAMPLE_FILES.pdf);
+		await actions.uploadFile(ana, inside.id, 'ideia.txt', SAMPLE_FILES.text);
+		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: old.id }));
+
+		const response = await actions.send(ana, 'POST', path);
+		const album = collectionSchema.parse(response.json());
+
+		expect(response.statusCode).toBe(201);
+		expect(album).toMatchObject({ name: 'Viagem', itemCount: 2, coverId: beach.id });
+		expect(await itemNames(album.id)).toEqual(['bilhetes.pdf @ Viagem', 'praia.png @ Viagem']);
+		expect((await actions.send(bruno, 'POST', path)).statusCode).toBe(404);
+		expect((await actions.send(ana, 'POST', fillApiPath(API_PATHS.folderCollection, { folderId: ana.rootFolderId }))).statusCode).toBe(404);
+	});
+
 	it('keeps the person’s order, new items last, and moves one up or down past the hidden ones', async () => {
 		const first = await actions.uploadFile(ana, ana.rootFolderId, 'b.pdf', SAMPLE_FILES.pdf);
 		const second = await actions.uploadFile(ana, ana.rootFolderId, 'a.pdf', SAMPLE_FILES.pdf);

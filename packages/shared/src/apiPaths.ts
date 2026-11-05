@@ -10,6 +10,7 @@ export const API_PATHS = {
 	meUsage: '/api/me/usage',
 	folders: '/api/folders',
 	folderChildren: '/api/folders/:folderId/children',
+	folderCollection: '/api/folders/:folderId/collection',
 	folderPath: '/api/folders/:folderId/path',
 	folderRewind: '/api/folders/:folderId/rewind',
 	node: '/api/nodes/:nodeId',

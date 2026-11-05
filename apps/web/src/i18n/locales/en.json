@@ -894,6 +894,12 @@
 			"files": "Other files",
 			"view": "View {{name}}",
 			"download": "Download {{name}}"
+		},
+		"fromFolder": {
+			"title": "Share “{{name}}” as an album?",
+			"text": "Makes the collection “{{name}}” with the files in the folder now, then you choose the link. What lands in the folder later stays out, and so do its subfolders.",
+			"confirm": "Make the album",
+			"cancel": "Cancel"
 		}
 	},
 	"collections": {

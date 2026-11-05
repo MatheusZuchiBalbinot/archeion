@@ -14,6 +14,7 @@ import { useFolderMutations } from '@/features/items/data/useFolderMutations';
 import { useUndo } from '@/features/items/data/useUndo';
 import { isRootFolder } from '@/features/items/folders';
 import type { NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import FolderAlbumDialog from '@/features/links/FolderAlbumDialog';
 import ShareDialog from '@/features/links/ShareDialog';
 import UploadLinkDialog from '@/features/links/UploadLinkDialog';
 import FilePreview from '@/features/preview/filePreview/FilePreview';
@@ -122,6 +123,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			return <ShareDialog file={dialog.file} onClose={onClose} />;
 		case 'requestFiles':
 			return <UploadLinkDialog folder={dialog.folder} onClose={onClose} />;
+		case 'shareAsAlbum':
+			return <FolderAlbumDialog folder={dialog.folder} onClose={onClose} />;
 		case 'color':
 			return <FolderColorDialog folder={dialog.folder} onApply={(color) => void applyColor(dialog.folder, color)} onClose={onClose} />;
 		case 'rewind':
