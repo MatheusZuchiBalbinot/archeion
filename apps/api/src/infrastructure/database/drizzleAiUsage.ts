@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import type { UserId } from '@archeion/shared';
 
-import type { AiUsage } from '../../application/ai/aiUsage';
+import type { AiUsage, DailyAiLimits } from '../../application/ai/aiUsage';
 import type { TokenUsage } from '../../application/ai/assistantModel';
 import type { Database } from './database';
 import { aiUsage } from './schema';
@@ -12,16 +12,16 @@ const today = sql`current_date`;
 export function createAiUsage(database: Database): AiUsage {
 	return { take, addTokens };
 
-	// One statement: the first request of the day makes the row, the next ones count only below the
-	// limit, so two requests at once cannot pass it together.
-	async function take(ownerId: UserId, maxPerDay: number): Promise<boolean> {
+	// One statement: the first request of the day makes the row, the next ones count only below both
+	// limits, so two requests at once cannot pass them together.
+	async function take(ownerId: UserId, limits: DailyAiLimits): Promise<boolean> {
 		const taken = await database
 			.insert(aiUsage)
 			.values({ ownerId, day: sql`${today}`, requests: 1 })
 			.onConflictDoUpdate({
 				target: [aiUsage.ownerId, aiUsage.day],
 				set: { requests: sql`${aiUsage.requests} + 1` },
-				setWhere: sql`${aiUsage.requests} < ${maxPerDay}`,
+				setWhere: sql`${aiUsage.requests} < ${limits.maxRequests} and ${aiUsage.inputTokens} + ${aiUsage.outputTokens} < ${limits.maxTokens}`,
 			})
 			.returning({ requests: aiUsage.requests });
 

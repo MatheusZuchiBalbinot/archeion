@@ -31,7 +31,7 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 		let tokens: TokenUsage = { inputTokens: 0, outputTokens: 0 };
 
 		for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
-			const response = await createMessage(request.systemPrompt, tools, messages);
+			const response = await createMessage(request.systemPrompt, tools, messages, tokens);
 			const toolUses = response.content.filter(isToolUse);
 
 			text = textOf(response);
@@ -55,10 +55,12 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 		return { text, toolCalls, tokens };
 	}
 
+	// `spentTokens`: what the turn's earlier rounds were charged, carried by a failure so it still counts.
 	async function createMessage(
 		system: string,
 		tools: ReadonlyArray<Anthropic.Beta.BetaTool>,
 		messages: ReadonlyArray<Anthropic.Beta.BetaMessageParam>,
+		spentTokens: TokenUsage,
 	): Promise<Anthropic.Beta.BetaMessage> {
 		const params: Anthropic.Beta.MessageCreateParamsNonStreaming = {
 			model: config.model,
@@ -77,7 +79,7 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 		try {
 			return await client.beta.messages.create(params);
 		} catch (error) {
-			throw translateProviderError(error);
+			throw translateProviderError(error, spentTokens);
 		}
 	}
 
@@ -101,7 +103,7 @@ function toAnthropicTool(tool: AssistantTool): Anthropic.Beta.BetaTool {
 	return { name: tool.name, description: tool.description, input_schema: tool.inputSchema, strict: true };
 }
 
-function translateProviderError(error: unknown): unknown {
+function translateProviderError(error: unknown, spentTokens: TokenUsage): unknown {
 	const isRefusedCredential = error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError;
 
 	if (isRefusedCredential) {
@@ -109,7 +111,7 @@ function translateProviderError(error: unknown): unknown {
 	}
 
 	if (error instanceof Anthropic.APIError) {
-		return new AssistantFailedError(`The model provider failed (${String(error.status ?? 'no status')})`);
+		return new AssistantFailedError(`The model provider failed (${String(error.status ?? 'no status')})`, spentTokens);
 	}
 
 	return error;

@@ -45,7 +45,7 @@ describe('startBackgroundTasks', () => {
 
 		expect(tasks.purgeObjectDeletions).toHaveBeenCalledTimes(2);
 		expect(tasks.purgeExpiredTrash).toHaveBeenCalledTimes(2);
-		stop();
+		await stop();
 	});
 
 	it('reads new files in rounds, right away again while files are waiting', async () => {
@@ -62,7 +62,7 @@ describe('startBackgroundTasks', () => {
 		await vi.advanceTimersByTimeAsync(CONTENT_INDEX_BUSY_DELAY_MS);
 
 		expect(tasks.indexUnreadContents).toHaveBeenCalledTimes(2);
-		stop();
+		await stop();
 	});
 
 	it('keeps reading after a round fails', async () => {
@@ -75,17 +75,45 @@ describe('startBackgroundTasks', () => {
 		await vi.advanceTimersByTimeAsync(CONTENT_INDEX_IDLE_DELAY_MS * 2);
 
 		expect(tasks.indexUnreadContents).toHaveBeenCalledTimes(2);
-		stop();
+		await stop();
 	});
 
 	it('runs nothing more once stopped', async () => {
 		const tasks = fakeTasks();
 		const stop = startBackgroundTasks(tasks, silentLog);
 
-		stop();
+		await stop();
 		await vi.advanceTimersByTimeAsync(DAILY_CLEANUP_INTERVAL_MS);
 
 		expect(tasks.indexUnreadContents).not.toHaveBeenCalled();
 		expect(tasks.purgeExpiredTrash).toHaveBeenCalledOnce();
+	});
+
+	it('waits, when stopped, for the round already running to finish', async () => {
+		const tasks = fakeTasks();
+		let finishRound = (): void => undefined;
+
+		tasks.indexUnreadContents.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					finishRound = () => resolve(NO_FILES);
+				}),
+		);
+
+		const stop = startBackgroundTasks(tasks, silentLog);
+
+		await vi.advanceTimersByTimeAsync(CONTENT_INDEX_IDLE_DELAY_MS);
+
+		let isStopped = false;
+		const stopping = stop().then(() => {
+			isStopped = true;
+		});
+
+		await vi.advanceTimersByTimeAsync(0);
+		expect(isStopped).toBe(false);
+
+		finishRound();
+		await stopping;
+		expect(isStopped).toBe(true);
 	});
 });

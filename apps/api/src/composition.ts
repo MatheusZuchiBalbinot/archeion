@@ -17,6 +17,7 @@ import { buildOpenAlbum } from './application/albums/openAlbum';
 import { buildReadKeptSummary } from './application/assistant/readKeptSummary';
 import { buildRespondToAssistant } from './application/assistant/respondToAssistant';
 import { buildSummarizeNode } from './application/assistant/summarizeNode';
+import type { AssistantReads } from './application/assistant/toolContext';
 import { buildAuthenticateSession } from './application/auth/authenticateSession';
 import { buildCompleteSignIn } from './application/auth/completeSignIn';
 import type { IdentityProvider } from './application/auth/identityProvider';
@@ -130,7 +131,8 @@ export type StartupTaskDependencies = Pick<ServiceDependencies, 'pool' | 'storag
 	readonly contentSigner: DownloadUrlSigner;
 };
 
-// Work the API runs once when it starts, besides serving requests.
+// The background work the worker runs: the cleanup when it starts and once a day, and the content
+// indexer in rounds.
 export type StartupTasks = {
 	readonly purgeObjectDeletions: PurgeObjectDeletions;
 	readonly purgeExpiredTrash: PurgeExpiredTrash;
@@ -250,7 +252,30 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		events,
 	});
 	// The assistant reads through the same use cases as the pages, so the same owner filter applies.
-	const assistantReads = { ...services, nodes, contents, rewindFolder };
+	// Named one by one: only reads reach the tools, never a service that changes the drive.
+	const assistantReads: AssistantReads = {
+		searchNodes: services.searchNodes,
+		listFolderChildren: services.listFolderChildren,
+		getUsage: services.getUsage,
+		getStorageInsights: services.getStorageInsights,
+		listDriveActivity: services.listDriveActivity,
+		listTrash: services.listTrash,
+		searchFileContents: services.searchFileContents,
+		manageCollections: { list: services.manageCollections.list },
+		listCollectionItems: services.listCollectionItems,
+		listDocuments: services.listDocuments,
+		listNotifications: services.listNotifications,
+		rewindFolder: { plan: rewindFolder.plan },
+		contents: { findContent: contents.findContent },
+		nodes: {
+			findOwnedFolder: nodes.findOwnedFolder,
+			findOwnedFile: nodes.findOwnedFile,
+			findOwnedNodes: nodes.findOwnedNodes,
+			findTakenNames: nodes.findTakenNames,
+			listAncestry: nodes.listAncestry,
+		},
+		collectionReads: { findContained: collectionReads.findContained },
+	};
 	const metered = { model: assistantModel, usage: createAiUsage(database), productEvents };
 	const fileFields = createFileFieldsRepository(database);
 	const summaries = createSummaryCache(database);

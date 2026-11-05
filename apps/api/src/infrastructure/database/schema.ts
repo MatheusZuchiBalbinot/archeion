@@ -487,6 +487,16 @@ export const fileFields = pgTable(
 	],
 );
 
+// A file's content the model gave no usable fields for: "read all" leaves it out until the file has
+// new content, so the same failure is not paid for again. It goes with the file (CASCADE).
+export const fileFieldFailures = pgTable('file_field_failures', {
+	nodeId: uuid('node_id')
+		.primaryKey()
+		.references(() => nodes.id, { onDelete: 'cascade' }),
+	storageKey: uuid('storage_key').notNull(),
+	failedAt: timestampColumn('failed_at'),
+});
+
 // What each person asked of the model each day (UTC): the requests, held to a daily limit in the
 // statement that counts them, and the tokens, to know what the feature costs.
 export const aiUsage = pgTable(

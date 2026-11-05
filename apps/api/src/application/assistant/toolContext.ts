@@ -2,6 +2,7 @@ import type { NodeId, UserId } from '@archeion/shared';
 
 import type { GetUsage } from '../account/getUsage';
 import type { ListDriveActivity } from '../activity/listDriveActivity';
+import type { CollectionReads } from '../collections/collectionReads';
 import type { ListCollectionItems } from '../collections/listCollectionItems';
 import type { ManageCollections } from '../collections/manageCollections';
 import type { FileContentRepository } from '../contents/fileContentRepository';
@@ -31,7 +32,8 @@ export type AssistantReads = {
 	readonly listNotifications: ListNotifications;
 	readonly rewindFolder: Pick<RewindFolder, 'plan'>;
 	readonly contents: Pick<FileContentRepository, 'findContent'>;
-	readonly nodes: Pick<NodeRepository, 'findOwnedFolder' | 'findOwnedFile' | 'listAncestry'>;
+	readonly nodes: Pick<NodeRepository, 'findOwnedFolder' | 'findOwnedFile' | 'findOwnedNodes' | 'findTakenNames' | 'listAncestry'>;
+	readonly collectionReads: Pick<CollectionReads, 'findContained'>;
 };
 
 // One turn of one person: every tool built from it sees only their drive.

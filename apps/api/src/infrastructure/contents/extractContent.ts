@@ -9,8 +9,15 @@ import { assertUnreachable } from '../../lib/assertUnreachable';
 
 // Enough for a long contract or a book chapter; past it the rest is left out of the index.
 export const MAX_TEXT_CHARACTERS = 400_000;
-// An Office part larger than this, once unpacked, is not a document but a zip bomb.
+// An Office part larger than this, once unpacked, is not a document but a zip bomb; and so is a
+// file whose wanted parts add up past the total, or come in more pieces than any deck has slides.
+// The unpacker sets aside each part's declared size before reading it, so these are checked first.
 const MAX_UNPACKED_PART_BYTES = 20_000_000;
+const MAX_UNPACKED_TOTAL_BYTES = 60_000_000;
+const MAX_UNPACKED_PARTS = 1000;
+// Control characters have no place in a document's text, and two of them mark the search's
+// highlights: a file holding them could fake one.
+const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const WORD_BODY = 'word/document.xml';
 const SHARED_STRINGS = 'xl/sharedStrings.xml';
 const SLIDE_PATH = /^ppt\/slides\/slide(\d+)\.xml$/;
@@ -75,9 +82,29 @@ function firstDateOf(tags: unknown): Date | null {
 	return dates[0] ?? null;
 }
 
-// Only the parts asked for are unpacked, and only when their unpacked size is sane.
+// Only the parts asked for are unpacked, and only when they are sane one by one and together; past
+// that the file is no document, and the reader takes it as unreadable.
 function unpackParts(bytes: Uint8Array, isWanted: (name: string) => boolean): ReadonlyMap<string, string> {
-	const isSafeWanted = (file: UnzipFileInfo): boolean => isWanted(file.name) && file.originalSize <= MAX_UNPACKED_PART_BYTES;
+	let totalBytes = 0;
+	let partCount = 0;
+
+	function isSafeWanted(file: UnzipFileInfo): boolean {
+		if (!isWanted(file.name)) {
+			return false;
+		}
+
+		totalBytes += file.originalSize;
+		partCount += 1;
+
+		const isTooBig = file.originalSize > MAX_UNPACKED_PART_BYTES || totalBytes > MAX_UNPACKED_TOTAL_BYTES || partCount > MAX_UNPACKED_PARTS;
+
+		if (isTooBig) {
+			throw new Error('The archive unpacks past what a document holds');
+		}
+
+		return true;
+	}
+
 	const parts = unzipSync(bytes, { filter: isSafeWanted });
 	const decoder = new TextDecoder('utf-8');
 
@@ -105,5 +132,5 @@ function decodeNumericEntity(_match: string, hexMarker: string, digits: string):
 }
 
 function withText(text: string): ReadContent {
-	return { status: 'ready', text: text.slice(0, MAX_TEXT_CHARACTERS), takenAt: null };
+	return { status: 'ready', text: text.replace(CONTROL_CHARACTERS, '').slice(0, MAX_TEXT_CHARACTERS), takenAt: null };
 }

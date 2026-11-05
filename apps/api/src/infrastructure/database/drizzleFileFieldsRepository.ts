@@ -8,7 +8,7 @@ import type { StoredFile } from '../../domain/nodes/node';
 import { isVisible, reachableBy } from './access';
 import type { Database } from './database';
 import { toNodeId } from './rowMapping';
-import { fileContents, fileFields, nodes } from './schema';
+import { fileContents, fileFieldFailures, fileFields, nodes } from './schema';
 
 // A document says what it is near its start; scanning further only costs time.
 const HINT_SCAN_CHARACTERS = 4000;
@@ -35,9 +35,11 @@ export type FieldsRow = {
 
 // Read with the content they were read from: a new version of the file leaves them out.
 export const isCurrentFields = and(eq(fileFields.nodeId, nodes.id), eq(fileFields.storageKey, nodes.storageKey));
+// An unusable answer counts for the content it was given for, and no longer once the file changes.
+const isCurrentFailure = and(eq(fileFieldFailures.nodeId, nodes.id), eq(fileFieldFailures.storageKey, nodes.storageKey));
 
 export function createFileFieldsRepository(database: Database): FileFieldsRepository {
-	return { save, findCurrent, listUnread };
+	return { save, markUnusable, findCurrent, listUnread };
 
 	async function save(file: StoredFile, fields: ExtractedFields): Promise<StoredFields> {
 		const values = { nodeId: file.id, ownerId: file.ownerId, storageKey: file.storageKey, ...fields };
@@ -49,6 +51,12 @@ export function createFileFieldsRepository(database: Database): FileFieldsReposi
 		}
 
 		return toStoredFields(row);
+	}
+
+	async function markUnusable(file: StoredFile): Promise<void> {
+		const replacement = { target: fileFieldFailures.nodeId, set: { storageKey: file.storageKey, failedAt: new Date() } };
+
+		await database.insert(fileFieldFailures).values({ nodeId: file.id, storageKey: file.storageKey }).onConflictDoUpdate(replacement);
 	}
 
 	async function findCurrent(ownerId: UserId, fileId: NodeId): Promise<StoredFields | null> {
@@ -69,6 +77,7 @@ export function createFileFieldsRepository(database: Database): FileFieldsReposi
 			eq(fileContents.status, 'ready'),
 			hasHint,
 			notExists(database.select({ id: fileFields.nodeId }).from(fileFields).where(isCurrentFields)),
+			notExists(database.select({ id: fileFieldFailures.nodeId }).from(fileFieldFailures).where(isCurrentFailure)),
 		);
 
 		// A new builder each time: Drizzle's builders change in place, and the list's limit would cut the count.

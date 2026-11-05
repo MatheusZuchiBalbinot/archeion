@@ -17,6 +17,7 @@ import {
 	InvalidRewindDateError,
 	ItemLimitReachedError,
 	LinkLimitReachedError,
+	ModelAnswerUnusableError,
 	NameConflictError,
 	NotesFullError,
 	NotFoundError,
@@ -63,6 +64,12 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		status: HTTP_STATUS.badGateway,
 		code: 'assistant_failed',
 		message: 'The assistant could not answer; try again',
+	},
+	{
+		errorClass: ModelAnswerUnusableError,
+		status: HTTP_STATUS.badGateway,
+		code: 'assistant_failed',
+		message: 'The assistant gave no usable answer',
 	},
 	{ errorClass: InvalidCursorError, status: HTTP_STATUS.badRequest, code: 'invalid_cursor', message: 'The cursor is not valid' },
 	{

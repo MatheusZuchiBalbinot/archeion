@@ -3,7 +3,8 @@ export type HighlightPart = {
 	readonly isMatch: boolean;
 };
 
-// Unlikely in any text, so a document cannot fake a highlight by containing them.
+// Control characters the content reader strips from every text it keeps, so a document cannot fake
+// a highlight by containing them.
 export const HIGHLIGHT_START = '\u0002';
 export const HIGHLIGHT_STOP = '\u0003';
 

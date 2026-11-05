@@ -5,10 +5,11 @@ import {
 	documentKindSchema,
 	MAX_ASSISTANT_PROPOSAL_ITEMS,
 	MAX_COLLECTION_ITEMS,
+	MAX_REWIND_DAYS,
 	nodeIdSchema,
 	type AssistantNodeRef,
+	type AssistantProposal,
 	type CollectionId,
-	type NodeId,
 } from '@archeion/shared';
 
 import { InvalidRewindDateError, NotFoundError } from '../../domain/errors';
@@ -63,10 +64,6 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 		const collections = await reads.manageCollections.list(ownerId);
 
 		return collections.find((collection) => collection.id === collectionId) ?? null;
-	}
-
-	async function findNode(nodeId: NodeId): Promise<DriveNode | null> {
-		return (await reads.nodes.findOwnedFolder(ownerId, nodeId)) ?? (await reads.nodes.findOwnedFile(ownerId, nodeId));
 	}
 
 	async function listCollections(): Promise<string> {
@@ -179,25 +176,34 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 		}
 
 		const uniqueIds = [...new Set(parsed.data.nodeIds)];
-		const found = await Promise.all(uniqueIds.map(findNode));
-		const nodes = found.filter((node): node is DriveNode => node !== null && !isRootFolder(node));
+		const found = await reads.nodes.findOwnedNodes(ownerId, uniqueIds);
+		const nodes = found.filter((node) => !isRootFolder(node));
 
 		if (nodes.length !== uniqueIds.length) {
 			return notProposed('some id is not an item of this person outside the trash, or is "My files" itself');
 		}
 
-		if (collection.itemCount + nodes.length > MAX_COLLECTION_ITEMS) {
+		const contained = await reads.collectionReads.findContained(ownerId, collection.id, uniqueIds);
+		const adding = nodes.filter((node) => !contained.has(node.id));
+
+		if (adding.length === 0) {
+			return notProposed('every item is already in the collection');
+		}
+
+		if (collection.itemCount + adding.length > MAX_COLLECTION_ITEMS) {
 			return notProposed(`a collection holds at most ${String(MAX_COLLECTION_ITEMS)} items`);
 		}
 
-		collector.add({
+		const proposal: AssistantProposal = {
 			kind: 'addToCollection',
 			reason: parsed.data.reason,
-			nodes: nodes.map(nodeRefOf),
+			nodes: adding.map(nodeRefOf),
 			collection: { id: collection.id, name: collection.name },
-		});
+		};
 
-		return `Proposed: add ${String(nodes.length)} items to the collection ${quoted(collection.name)}.`;
+		collector.add(proposal);
+
+		return `Proposed: add ${String(adding.length)} items to the collection ${quoted(collection.name)}.`;
 	}
 
 	async function proposeRewind(input: unknown): Promise<string> {
@@ -230,7 +236,7 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 			return `Proposed: take ${isRootFolder(folder) ? 'My files' : quoted(folder.name)} back to ${formatInstant(at, timeZone)}, ${String(changes)} items changing (renames and moves are not undone).`;
 		} catch (error) {
 			if (error instanceof InvalidRewindDateError) {
-				return notProposed('the moment must be in the past and within the last 30 days');
+				return notProposed(`the moment must be in the past and within the last ${String(MAX_REWIND_DAYS)} days`);
 			}
 
 			throw error;
@@ -300,8 +306,7 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 		},
 		{
 			name: 'propose_rewind',
-			description:
-				'Prepares taking a folder and everything below it back to how it was at a moment of the last 30 days, for the person to confirm: the content of each file, what was deleted since and what was made since. Renames and moves are not undone, and every step can be undone itself.',
+			description: `Prepares taking a folder and everything below it back to how it was at a moment of the last ${String(MAX_REWIND_DAYS)} days, for the person to confirm: the content of each file, what was deleted since and what was made since. Renames and moves are not undone, and every step can be undone itself.`,
 			inputSchema: {
 				type: 'object',
 				properties: {

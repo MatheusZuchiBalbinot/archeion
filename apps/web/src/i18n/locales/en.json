@@ -1360,7 +1360,7 @@
 		"assistant_unavailable": "The assistant is not available right now.",
 		"assistant_failed": "The assistant could not answer. Try again.",
 		"nothing_to_read": "No text has been read from this item yet.",
-		"ai_quota_reached": "You used all of today’s AI requests. They come back tomorrow.",
+		"ai_quota_reached": "You reached today’s AI limit. It comes back tomorrow.",
 		"invalid_rewind_date": "Pick a moment in the past, within what the trash still keeps.",
 		"account_confirmation_mismatch": "The email typed is not this account’s.",
 		"payload_too_large": "The file is larger than the largest accepted.",

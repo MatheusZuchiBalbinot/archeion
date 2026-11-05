@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { nodeIdSchema, searchTypeSchema } from '@archeion/shared';
+import { nodeIdSchema, searchTypeSchema, TRASH_RETENTION_DAYS } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { ActivityEntry } from '../activity/activityReads';
@@ -124,7 +124,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 		const page = await reads.listTrash({ ownerId, text: null, cursor: undefined, limit: TRASH_LIMIT });
 
 		return linesOr(
-			page.items.map((batch) => `- ${describeNode(batch.root, timeZone)}, trashed ${batch.trashedAt.toISOString()}`),
+			page.items.map((batch) => `- ${describeNode(batch.root, timeZone)}, trashed ${formatInstant(batch.trashedAt, timeZone)}`),
 			'The trash is empty.',
 		);
 	}
@@ -171,7 +171,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 		},
 		{
 			name: 'list_trash',
-			description: 'What is in the trash, newest first. Items there are deleted for good after 30 days.',
+			description: `What is in the trash, newest first. Items there are deleted for good after ${String(TRASH_RETENTION_DAYS)} days.`,
 			inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
 			run: listTrash,
 		},

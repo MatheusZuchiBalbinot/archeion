@@ -1,6 +1,6 @@
 import type { NodeId, UserId } from '@archeion/shared';
 
-import { AssistantFailedError, NotFoundError, NothingToReadError } from '../../domain/errors';
+import { ModelAnswerUnusableError, NotFoundError, NothingToReadError } from '../../domain/errors';
 import { converseFor, type MeteredModel } from '../ai/aiUsage';
 import type { ConversationRequest } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
@@ -79,7 +79,9 @@ export function buildReadFileFields({ nodes, contents, fields, metered }: ReadFi
 		const extracted = parseExtractedFields(result.text);
 
 		if (extracted === null) {
-			throw new AssistantFailedError('The model gave no fields');
+			await fields.markUnusable(found.file);
+
+			throw new ModelAnswerUnusableError('The model gave no fields');
 		}
 
 		return fields.save(found.file, extracted);

@@ -8,11 +8,13 @@ import {
 	fileFieldsResponseSchema,
 	fileFieldsSchema,
 	fillApiPath,
+	MAX_AI_REQUESTS_PER_DAY,
 	type DocumentPage,
 } from '@archeion/shared';
 
 import type { AssistantModel } from '../../../application/ai/assistantModel';
 import { buildStartupTasks } from '../../../composition';
+import { AssistantFailedError } from '../../../domain/errors';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
@@ -27,11 +29,22 @@ const FIELDS_BY_FILE: Readonly<Record<string, string>> = {
 		'{"documentKind":"receipt","amount":2100,"currency":"BRL","documentDate":"2026-09-30","dueDate":null,"counterparty":"Imobiliária Lar"}',
 };
 
+// A file the provider fails on, as a provider that is down or over its limits.
+const FAILING_FILE = 'falha.txt';
+// Which files the model was asked about, in order.
+const asked: string[] = [];
+
 const fieldsModel: AssistantModel = {
 	isAvailable: true,
 	async converse(request) {
 		const message = request.messages[0]?.content ?? '';
-		const fileName = Object.keys(FIELDS_BY_FILE).find((name) => message.includes(`"${name}"`)) ?? '';
+		const fileName = [...Object.keys(FIELDS_BY_FILE), FAILING_FILE, 'boleto.txt'].find((name) => message.includes(`"${name}"`)) ?? '';
+
+		asked.push(fileName);
+
+		if (fileName === FAILING_FILE) {
+			throw new AssistantFailedError('The model provider failed (529)');
+		}
 
 		return { text: FIELDS_BY_FILE[fileName] ?? 'I cannot read this.', toolCalls: [], tokens: { inputTokens: 0, outputTokens: 0 } };
 	},
@@ -43,6 +56,7 @@ describe('document fields', () => {
 
 	afterEach(async () => {
 		await testApp.close();
+		asked.length = 0;
 	});
 
 	async function start(): Promise<Person> {
@@ -109,8 +123,49 @@ describe('document fields', () => {
 
 		const batch = documentBatchSchema.parse((await actions.send(ana, 'POST', API_PATHS.documentsRead)).json());
 
-		expect(batch).toEqual({ read: 2, failed: 1, remaining: 1 });
+		expect(batch).toEqual({ read: 2, failed: 1, remaining: 0 });
 		expect((await listDocuments(ana)).items.map((entry) => entry.item.node.name).toSorted()).toEqual(['aluguel.txt', 'luz.txt']);
+
+		// Asked again, the file the model could not read is not paid for a second time.
+		const again = documentBatchSchema.parse((await actions.send(ana, 'POST', API_PATHS.documentsRead)).json());
+
+		expect(again).toEqual({ read: 0, failed: 0, remaining: 0 });
+		expect(asked.filter((name) => name === 'boleto.txt')).toHaveLength(1);
+	});
+
+	it('stops the batch at the requests a day allows', async () => {
+		const ana = await start();
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'luz.txt', BILL_TEXT);
+		await indexAll();
+		await testApp.database.pool.query('insert into ai_usage (owner_id, day, requests) values ($1, current_date, $2)', [
+			ana.id,
+			MAX_AI_REQUESTS_PER_DAY,
+		]);
+
+		const response = await actions.send(ana, 'POST', API_PATHS.documentsRead);
+
+		expect(response.statusCode).toBe(429);
+		expect(errorCodeOf(response)).toBe('ai_quota_reached');
+		expect(asked).toEqual([]);
+	});
+
+	it('ends the batch when the provider fails, says so, and still counts the request', async () => {
+		const ana = await start();
+
+		await actions.uploadFile(ana, ana.rootFolderId, FAILING_FILE, new TextEncoder().encode('Fatura de outubro\nTotal R$ 80,00\n'));
+		await indexAll();
+
+		const response = await actions.send(ana, 'POST', API_PATHS.documentsRead);
+		const usage = await testApp.database.pool.query('select requests from ai_usage');
+		const failures = testApp.readLogs().filter((line) => line['event'] === 'ai_request_failed');
+
+		expect(response.statusCode).toBe(502);
+		expect(errorCodeOf(response)).toBe('assistant_failed');
+		expect(usage.rows).toEqual([{ requests: 1 }]);
+		expect(failures).toMatchObject([{ code: 'assistant_failed' }]);
+		// Not kept as unreadable: once the provider is back, the file is read.
+		expect(documentsPendingSchema.parse((await actions.send(ana, 'GET', API_PATHS.documentsPending)).json())).toEqual({ count: 1 });
 	});
 
 	it('says when there is no text to read, keeps fields to their owner, and drops them with a new version', async () => {

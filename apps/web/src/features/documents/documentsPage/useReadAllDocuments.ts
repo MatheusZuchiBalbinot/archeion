@@ -73,8 +73,11 @@ export function useReadAllDocuments(): ReadAllDocuments {
 			remaining = batch.data.remaining;
 			setState({ status: 'reading', done, remaining });
 
-			// Nothing new read: what is left the model cannot read, and asking again would only cost.
-			if (batch.data.read === 0) {
+			// The API keeps what the model could not read and does not ask about it again; a batch that
+			// went through nothing means what is left has no text to read yet.
+			const isStalled = batch.data.read + batch.data.failed === 0;
+
+			if (isStalled) {
 				break;
 			}
 		}

@@ -67,6 +67,10 @@ export type NodeChanges = {
 export interface NodeRepository {
 	findOwnedFolder(ownerId: UserId, folderId: NodeId): Promise<Folder | null>;
 	findOwnedFile(ownerId: UserId, fileId: NodeId): Promise<StoredFile | null>;
+	// The ones of these the owner has outside the trash, in one read; the others are left out.
+	findOwnedNodes(ownerId: UserId, nodeIds: ReadonlyArray<NodeId>): Promise<ReadonlyArray<DriveNode>>;
+	// Which of these names the folder already holds, case aside: they would conflict there.
+	findTakenNames(ownerId: UserId, folderId: NodeId, names: ReadonlyArray<string>): Promise<ReadonlySet<string>>;
 	// Throws NotFoundError when the parent is not the owner's folder (or is in the trash),
 	// NameConflictError when it already has a node with that name, and ItemLimitReachedError
 	// when the owner is at the limit. No failure uses up a slot.

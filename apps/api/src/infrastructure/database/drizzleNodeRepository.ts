@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { FolderColor, NodeId, SortField, UserId } from '@archeion/shared';
@@ -15,7 +15,7 @@ import type {
 } from '../../application/nodes/nodeRepository';
 import { NameConflictError, NotFoundError } from '../../domain/errors';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
-import { isVisible, notTrashedIn, reachableBy, reachableIn } from './access';
+import { isOutsideTrash, isVisible, notTrashedIn, reachableBy, reachableIn } from './access';
 import { takeItemSlot, type Executor } from './accountUsage';
 import type { Database } from './database';
 import { itemTypeIs, nameContains } from './nodeFilters';
@@ -72,6 +72,8 @@ export function createNodeRepository(database: Database): NodeRepository {
 	return {
 		findOwnedFolder: (ownerId, folderId) => findOwnedFolder(database, ownerId, folderId),
 		findOwnedFile: (ownerId, fileId) => findOwnedFile(database, ownerId, fileId),
+		findOwnedNodes: (ownerId, nodeIds) => findOwnedNodes(database, ownerId, nodeIds),
+		findTakenNames: (ownerId, folderId, names) => findTakenNames(database, ownerId, folderId, names),
 		createFolder: (folder) => createFolder(database, folder),
 		listChildren: (query) => listChildren(database, query),
 		listAncestry: (ownerId, folderId) => listAncestry(database, ownerId, folderId),
@@ -127,6 +129,35 @@ function bindTransaction(executor: Executor, ownerId: UserId): NodeTransaction {
 		isSelfOrDescendant: (candidateId, ancestorId) => isSelfOrDescendant(executor, candidateId, ancestorId),
 		update: (nodeId, changes) => updateNode(executor, ownerId, nodeId, changes),
 	};
+}
+
+async function findOwnedNodes(executor: Executor, ownerId: UserId, nodeIds: ReadonlyArray<NodeId>): Promise<ReadonlyArray<DriveNode>> {
+	if (nodeIds.length === 0) {
+		return [];
+	}
+
+	const rows = await executor
+		.select(nodeColumns)
+		.from(nodes)
+		.where(and(inArray(nodes.id, [...nodeIds]), reachableBy(ownerId), isVisible));
+
+	return rows.map(toDriveNode);
+}
+
+// The same test as the unique index: pending uploads hold their name too, the trash does not.
+async function findTakenNames(executor: Executor, ownerId: UserId, folderId: NodeId, names: ReadonlyArray<string>): Promise<ReadonlySet<string>> {
+	if (names.length === 0) {
+		return new Set();
+	}
+
+	const keys = names.map((name) => name.toLowerCase());
+	const rows = await executor
+		.select({ nameKey: nodes.nameKey })
+		.from(nodes)
+		.where(and(eq(nodes.parentId, folderId), reachableBy(ownerId), isOutsideTrash, isNull(nodes.replacesId), inArray(nodes.nameKey, keys)));
+	const taken = new Set(rows.map((row) => row.nameKey));
+
+	return new Set(names.filter((name) => taken.has(name.toLowerCase())));
 }
 
 async function findOwnedNode(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<DriveNode | null> {

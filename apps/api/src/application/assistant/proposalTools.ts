@@ -6,6 +6,7 @@ import {
 	nodeIdSchema,
 	nodeNameSchema,
 	ruleFileTypeSchema,
+	TRASH_RETENTION_DAYS,
 	type AssistantFolderRef,
 	type AssistantNodeRef,
 	type NodeId,
@@ -49,21 +50,16 @@ const NODE_IDS_PROPERTY = {
 export function buildProposalTools(context: ToolContext): ReadonlyArray<AssistantTool> {
 	const { ownerId, rootFolderId, reads, collector } = context;
 
-	async function findNode(nodeId: NodeId): Promise<DriveNode | null> {
-		return (await reads.nodes.findOwnedFolder(ownerId, nodeId)) ?? (await reads.nodes.findOwnedFile(ownerId, nodeId));
-	}
-
-	// Every item there, none of them the root, each once.
+	// Every item there, none of them the root, each once, in one read.
 	async function findChangeableNodes(nodeIds: ReadonlyArray<NodeId>): Promise<Lookup<ReadonlyArray<DriveNode>>> {
 		const uniqueIds = [...new Set(nodeIds)];
-		const found = await Promise.all(uniqueIds.map(findNode));
-		const missingIndex = found.indexOf(null);
+		const nodes = await reads.nodes.findOwnedNodes(ownerId, uniqueIds);
+		const foundIds = new Set(nodes.map((node) => node.id));
+		const missingId = uniqueIds.find((id) => !foundIds.has(id));
 
-		if (missingIndex !== -1) {
-			return { ok: false, reason: `no item of this person has the id ${uniqueIds[missingIndex] ?? ''} (it may be in the trash)` };
+		if (missingId !== undefined) {
+			return { ok: false, reason: `no item of this person has the id ${missingId} (it may be in the trash)` };
 		}
-
-		const nodes = found.filter((node): node is DriveNode => node !== null);
 
 		if (nodes.some(isRootFolder)) {
 			return { ok: false, reason: '"My files" itself cannot be renamed, moved or trashed' };
@@ -95,6 +91,12 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 
 		if (!parent.ok) {
 			return notProposed(parent.reason);
+		}
+
+		const taken = await reads.nodes.findTakenNames(ownerId, parent.value.id, [name.data]);
+
+		if (taken.size > 0) {
+			return notProposed(`${describeFolder(parent.value)} already has an item named ${quoted(name.data)}`);
 		}
 
 		collector.add({ kind: 'createFolder', reason: parsed.data.reason, parent: folderRefOf(parent.value), name: name.data });
@@ -137,6 +139,15 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 			return notProposed(`a file keeps an extension of its own type (${node.contentType})`);
 		}
 
+		// Another case of the same name is a new name; another item with it is a conflict.
+		const isOnlyCaseChange = node.name.toLowerCase() === name.data.toLowerCase();
+		const taken =
+			isOnlyCaseChange || node.parentId === null ? new Set<string>() : await reads.nodes.findTakenNames(ownerId, node.parentId, [name.data]);
+
+		if (taken.size > 0) {
+			return notProposed(`the folder already has an item named ${quoted(name.data)}`);
+		}
+
 		collector.add({ kind: 'rename', reason: parsed.data.reason, node: nodeRefOf(node), newName: name.data });
 
 		return `Proposed: rename ${quoted(node.name)} to ${quoted(name.data)}.`;
@@ -174,6 +185,17 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 			return notProposed('every item is already in that folder');
 		}
 
+		const taken = await reads.nodes.findTakenNames(
+			ownerId,
+			destination.value.id,
+			moving.map((node) => node.name),
+		);
+		const conflicting = moving.find((node) => taken.has(node.name));
+
+		if (conflicting !== undefined) {
+			return notProposed(`${describeFolder(destination.value)} already has an item named ${quoted(conflicting.name)}`);
+		}
+
 		collector.add({ kind: 'move', reason: parsed.data.reason, nodes: moving.map(nodeRefOf), destination: folderRefOf(destination.value) });
 
 		return `Proposed: move ${String(moving.length)} item(s) to ${describeFolder(destination.value)}.`;
@@ -194,7 +216,7 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 
 		collector.add({ kind: 'trash', reason: parsed.data.reason, nodes: found.value.map(nodeRefOf) });
 
-		return `Proposed: send ${String(found.value.length)} item(s) to the trash (kept there for 30 days, and undoable).`;
+		return `Proposed: send ${String(found.value.length)} item(s) to the trash (kept there for ${String(TRASH_RETENTION_DAYS)} days, and undoable).`;
 	}
 
 	async function proposeRule(input: unknown): Promise<string> {
@@ -301,8 +323,7 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 		},
 		{
 			name: 'propose_trash',
-			description:
-				'Prepares sending folders and files to the trash, for the person to confirm. The trash keeps them 30 days and the move can be undone.',
+			description: `Prepares sending folders and files to the trash, for the person to confirm. The trash keeps them ${String(TRASH_RETENTION_DAYS)} days and the move can be undone.`,
 			inputSchema: {
 				type: 'object',
 				properties: { nodeIds: NODE_IDS_PROPERTY, reason: REASON_PROPERTY },

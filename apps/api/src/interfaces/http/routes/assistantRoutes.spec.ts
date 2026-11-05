@@ -1,11 +1,27 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, assistantReplySchema, collectionSchema, MAX_ASSISTANT_MESSAGES, type AssistantReply } from '@archeion/shared';
+import {
+	API_PATHS,
+	assistantReplySchema,
+	collectionSchema,
+	fillApiPath,
+	MAX_AI_REQUESTS_PER_DAY,
+	MAX_AI_TOKENS_PER_DAY,
+	MAX_ASSISTANT_MESSAGES,
+	type AssistantReply,
+} from '@archeion/shared';
 
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
-import { createScriptedAssistant, SCRIPTED_REPLY, type ScriptedAssistant, type ScriptedToolCall } from '../../../test/scriptedAssistantModel';
+import {
+	createFailingAssistant,
+	createScriptedAssistant,
+	FAILED_TURN_TOKENS,
+	SCRIPTED_REPLY,
+	type ScriptedAssistant,
+	type ScriptedToolCall,
+} from '../../../test/scriptedAssistantModel';
 
 const ONE_MINUTE_MS = 60_000;
 const QUESTION = [{ role: 'user', content: 'Organize meus contratos' }] as const;
@@ -43,6 +59,47 @@ describe('assistant', () => {
 
 		expect(response.statusCode).toBe(503);
 		expect(errorCodeOf(response)).toBe('assistant_unavailable');
+	});
+
+	it('says when the provider fails, and counts the request all the same', async () => {
+		testApp = await buildTestApp({}, createFailingAssistant());
+		actions = createApiActions(testApp);
+
+		const ana = await actions.signInPerson('ana@example.com');
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'UTC' });
+		const usage = await testApp.database.pool.query('select requests, input_tokens::int as input, output_tokens::int as output from ai_usage');
+
+		expect(response.statusCode).toBe(502);
+		expect(errorCodeOf(response)).toBe('assistant_failed');
+		expect(usage.rows).toEqual([{ requests: 1, input: FAILED_TURN_TOKENS.inputTokens, output: FAILED_TURN_TOKENS.outputTokens }]);
+		expect(testApp.readLogs().filter((line) => line['event'] === 'ai_request_failed')).toMatchObject([{ code: 'assistant_failed' }]);
+	});
+
+	it('stops at the tokens a day allows, even with requests left', async () => {
+		const { ana, assistant } = await startWith([]);
+		const spentDay = 'insert into ai_usage (owner_id, day, requests, input_tokens) values ($1, current_date, 1, $2)';
+
+		await testApp.database.pool.query(spentDay, [ana.id, MAX_AI_TOKENS_PER_DAY]);
+
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'UTC' });
+
+		expect(errorCodeOf(response)).toBe('ai_quota_reached');
+		expect(assistant?.callCount()).toBe(0);
+	});
+
+	it('stops at the requests a day allows', async () => {
+		const { ana, assistant } = await startWith([]);
+
+		await testApp.database.pool.query('insert into ai_usage (owner_id, day, requests) values ($1, current_date, $2)', [
+			ana.id,
+			MAX_AI_REQUESTS_PER_DAY,
+		]);
+
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'UTC' });
+
+		expect(response.statusCode).toBe(429);
+		expect(errorCodeOf(response)).toBe('ai_quota_reached');
+		expect(assistant?.callCount()).toBe(0);
 	});
 
 	it('refuses a conversation that does not end with the person, or that is too long', async () => {
@@ -106,6 +163,10 @@ describe('assistant', () => {
 		const child = await actions.createFolder(ana, parent.id, 'Filho');
 		const pdf = await actions.uploadFile(ana, ana.rootFolderId, 'relatorio.pdf', SAMPLE_FILES.pdf);
 		const brunosFile = await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.pdf', SAMPLE_FILES.pdf);
+		const sameName = await actions.uploadFile(ana, child.id, 'RELATORIO.pdf', SAMPLE_FILES.pdf);
+		const trip = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json());
+
+		await actions.send(ana, 'PUT', fillApiPath(API_PATHS.collectionItem, { collectionId: trip.id, nodeId: pdf.id }));
 
 		calls.push(
 			{ tool: 'propose_rename', input: { nodeId: ana.rootFolderId, newName: 'Raiz', reason: 'x' } },
@@ -114,6 +175,12 @@ describe('assistant', () => {
 			{ tool: 'propose_rename', input: { nodeId: pdf.id, newName: 'relatorio.exe', reason: 'x' } },
 			{ tool: 'propose_move', input: { nodeIds: [pdf.id], destinationId: ana.rootFolderId, reason: 'x' } },
 			{ tool: 'propose_trash', input: { nodeIds: 'tudo', reason: 'x' } },
+			// Names already taken there, case aside: the confirmation would fail.
+			{ tool: 'propose_create_folder', input: { parentId: ana.rootFolderId, name: 'pai', reason: 'x' } },
+			{ tool: 'propose_move', input: { nodeIds: [pdf.id], destinationId: child.id, reason: 'x' } },
+			{ tool: 'propose_rename', input: { nodeId: sameName.id, newName: 'Filho', reason: 'x' } },
+			// Already in the collection: nothing would change.
+			{ tool: 'propose_add_to_collection', input: { nodeIds: [pdf.id], collectionId: trip.id, reason: 'x' } },
 		);
 
 		const reply = await ask(ana);

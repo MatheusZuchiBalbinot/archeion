@@ -1,6 +1,6 @@
 import type { NodeId, SummaryLanguage, UserId } from '@archeion/shared';
 
-import { AssistantFailedError, NotFoundError, NothingToReadError } from '../../domain/errors';
+import { ModelAnswerUnusableError, NotFoundError, NothingToReadError } from '../../domain/errors';
 import type { Folder, StoredFile } from '../../domain/nodes/node';
 import { converseFor, type MeteredModel } from '../ai/aiUsage';
 import type { ConversationRequest } from '../ai/assistantModel';
@@ -79,7 +79,7 @@ export function buildSummarizeNode({ nodes, contents, metered, summaries }: Summ
 
 		// A declined or empty answer is a failed summary, not a summary of nothing.
 		if (summary === '') {
-			throw new AssistantFailedError('The model gave no summary');
+			throw new ModelAnswerUnusableError('The model gave no summary');
 		}
 
 		return summary;

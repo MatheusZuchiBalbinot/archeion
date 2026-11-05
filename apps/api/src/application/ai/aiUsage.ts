@@ -1,14 +1,22 @@
-import { MAX_AI_REQUESTS_PER_DAY, type UserId } from '@archeion/shared';
+import { MAX_AI_REQUESTS_PER_DAY, MAX_AI_TOKENS_PER_DAY, type UserId } from '@archeion/shared';
 
 import { AiQuotaReachedError, AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
 import type { AiFailureCode, ProductEvents } from '../shared/productEvents';
 import type { AssistantModel, ConversationRequest, ConversationResult, TokenUsage } from './assistantModel';
 
+export type DailyAiLimits = {
+	readonly maxRequests: number;
+	readonly maxTokens: number;
+};
+
 export interface AiUsage {
-	// Counts one of the owner's requests today, in the statement that checks the limit: false past it.
-	take(ownerId: UserId, maxPerDay: number): Promise<boolean>;
+	// Counts one of the owner's requests today, in the statement that checks both limits: false past
+	// either.
+	take(ownerId: UserId, limits: DailyAiLimits): Promise<boolean>;
 	addTokens(ownerId: UserId, tokens: TokenUsage): Promise<void>;
 }
+
+const DAILY_LIMITS: DailyAiLimits = { maxRequests: MAX_AI_REQUESTS_PER_DAY, maxTokens: MAX_AI_TOKENS_PER_DAY };
 
 export type MeteredModel = {
 	readonly model: AssistantModel;
@@ -40,15 +48,35 @@ async function converseOnAllowance(metered: MeteredModel, ownerId: UserId, reque
 		throw new AssistantUnavailableError('No model is configured');
 	}
 
-	if (!(await metered.usage.take(ownerId, MAX_AI_REQUESTS_PER_DAY))) {
-		throw new AiQuotaReachedError('The owner reached the daily requests to the model');
+	const isTaken = await metered.usage.take(ownerId, DAILY_LIMITS);
+
+	if (!isTaken) {
+		throw new AiQuotaReachedError('The owner reached what a day allows of the model');
 	}
 
-	const result = await metered.model.converse(request);
+	try {
+		const result = await metered.model.converse(request);
 
-	await metered.usage.addTokens(ownerId, result.tokens);
+		await keepTokens(metered, ownerId, result.tokens);
 
-	return result;
+		return result;
+	} catch (error) {
+		// The rounds before a provider's failure were charged for: they count too.
+		if (error instanceof AssistantFailedError && error.spentTokens !== null) {
+			await keepTokens(metered, ownerId, error.spentTokens);
+		}
+
+		throw error;
+	}
+}
+
+// Best effort: the answer is already paid for, and failing it over the count would only lose it.
+async function keepTokens(metered: MeteredModel, ownerId: UserId, tokens: TokenUsage): Promise<void> {
+	try {
+		await metered.usage.addTokens(ownerId, tokens);
+	} catch {
+		// Only the day's token count runs short; the request itself was counted before the call.
+	}
 }
 
 function aiFailureCodeOf(error: unknown): AiFailureCode | null {

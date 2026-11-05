@@ -12,32 +12,42 @@ export const DAILY_CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const CONTENT_INDEX_IDLE_DELAY_MS = 5000;
 export const CONTENT_INDEX_BUSY_DELAY_MS = 200;
 
+// Stops starting new work, and resolves once the work already running has finished.
+export type StopBackgroundTasks = () => Promise<void>;
+
 /**
  * Starts the work that runs besides the requests: the daily cleanup (the object deletions left
  * queued, the expired trash, the old history) right away and then once a day, and the content
- * indexer in rounds. Returns what
- * stops them. Locally the worker process runs this; in production a schedule and a storage event
- * will call the same tasks.
+ * indexer in rounds. Locally the worker process runs this; in production a schedule and a storage
+ * event will call the same tasks.
  */
-export function startBackgroundTasks(tasks: StartupTasks, log: TaskLogger): () => void {
-	const cleanupTimer = setInterval(() => void runDailyCleanup(tasks, log), DAILY_CLEANUP_INTERVAL_MS);
-	const stopIndexing = startContentIndexing(tasks, log);
+export function startBackgroundTasks(tasks: StartupTasks, log: TaskLogger): StopBackgroundTasks {
+	const running = new Set<Promise<void>>();
 
-	void runDailyCleanup(tasks, log);
+	function track(work: Promise<void>): void {
+		running.add(work);
+		void work.finally(() => running.delete(work));
+	}
 
-	return () => {
+	const cleanupTimer = setInterval(() => track(runDailyCleanup(tasks, log)), DAILY_CLEANUP_INTERVAL_MS);
+	const stopIndexing = startContentIndexing(tasks, log, track);
+
+	track(runDailyCleanup(tasks, log));
+
+	return async () => {
 		clearInterval(cleanupTimer);
 		stopIndexing();
+		await Promise.all(running);
 	};
 }
 
 // New files are read in rounds, one round after the other ends: never two at once.
-function startContentIndexing(tasks: StartupTasks, log: TaskLogger): () => void {
+function startContentIndexing(tasks: StartupTasks, log: TaskLogger, track: (work: Promise<void>) => void): () => void {
 	let timer: NodeJS.Timeout | null = null;
 	let isStopped = false;
 
 	function schedule(delayMs: number): void {
-		timer = setTimeout(() => void runRound(), delayMs);
+		timer = setTimeout(() => track(runRound()), delayMs);
 	}
 
 	async function runRound(): Promise<void> {

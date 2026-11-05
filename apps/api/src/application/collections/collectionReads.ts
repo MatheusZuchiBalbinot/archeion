@@ -1,4 +1,4 @@
-import type { CollectionId, NodeId } from '@archeion/shared';
+import type { CollectionId, NodeId, UserId } from '@archeion/shared';
 
 import type { LocatedEntry, ViewQuery } from '../shared/located';
 
@@ -15,4 +15,6 @@ export type CollectionItemsQuery = ViewQuery<CollectionSortKey> & {
 export interface CollectionReads {
 	// The items of one of the owner's collections, in the person's own order.
 	listCollectionItems(query: CollectionItemsQuery): Promise<ReadonlyArray<LocatedEntry<CollectionSortKey>>>;
+	// Which of these items the owner's collection already holds.
+	findContained(ownerId: UserId, collectionId: CollectionId, nodeIds: ReadonlyArray<NodeId>): Promise<ReadonlySet<NodeId>>;
 }

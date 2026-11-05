@@ -1,7 +1,7 @@
 import type { NodeId, UserId } from '@archeion/shared';
 
 import { DOCUMENT_HINT_WORDS } from '../../domain/documents/documentHints';
-import { AssistantFailedError, NothingToReadError } from '../../domain/errors';
+import { ModelAnswerUnusableError, NothingToReadError } from '../../domain/errors';
 import type { FileFieldsRepository } from './fileFieldsRepository';
 import type { ReadFileFields } from './readFileFields';
 
@@ -12,7 +12,7 @@ export type ReadDocumentBatchDependencies = {
 
 export type DocumentBatchResult = {
 	readonly read: number;
-	// Ones the model gave nothing usable for: they stay unread, and are not asked again in this run.
+	// Ones the model gave nothing usable for: kept as such, they are not asked again until they change.
 	readonly failed: number;
 	readonly remaining: number;
 };
@@ -47,17 +47,19 @@ export function buildReadDocumentBatch({ fields, readFileFields }: ReadDocumentB
 
 		const failed = unread.fileIds.length - read;
 
-		return { read, failed, remaining: unread.total - read };
+		return { read, failed, remaining: unread.total - unread.fileIds.length };
 	}
 
+	// A provider's failure, or the day's allowance spent, ends the batch with that error: the next
+	// files would fail the same way.
 	async function readOne(ownerId: UserId, fileId: NodeId): Promise<boolean> {
 		try {
 			await readFileFields.extract({ ownerId, fileId });
 
 			return true;
 		} catch (error) {
-			// The file changed or its text went since the list was made, or the model gave no fields.
-			if (error instanceof NothingToReadError || error instanceof AssistantFailedError) {
+			// The file's text went since the list was made, or the model gave no fields (kept as such).
+			if (error instanceof NothingToReadError || error instanceof ModelAnswerUnusableError) {
 				return false;
 			}
 

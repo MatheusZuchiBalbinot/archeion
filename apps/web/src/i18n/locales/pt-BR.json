@@ -1360,7 +1360,7 @@
 		"assistant_unavailable": "O assistente não está disponível agora.",
 		"assistant_failed": "O assistente não conseguiu responder. Tente de novo.",
 		"nothing_to_read": "Ainda não há texto lido neste item.",
-		"ai_quota_reached": "Você usou todos os pedidos de IA de hoje. Amanhã eles voltam.",
+		"ai_quota_reached": "Você chegou ao limite de IA de hoje. Amanhã ele volta.",
 		"invalid_rewind_date": "Escolha um momento no passado, dentro do que a lixeira ainda guarda.",
 		"account_confirmation_mismatch": "O e-mail digitado não é o desta conta.",
 		"payload_too_large": "O arquivo passa do tamanho máximo aceito.",

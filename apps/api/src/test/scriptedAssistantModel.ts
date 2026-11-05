@@ -1,4 +1,5 @@
 import type { AssistantModel, ConversationRequest } from '../application/ai/assistantModel';
+import { AssistantFailedError } from '../domain/errors';
 
 export type ScriptedToolCall = {
 	readonly tool: string;
@@ -49,4 +50,18 @@ export function createScriptedAssistant(calls: ReadonlyArray<ScriptedToolCall>):
 	};
 
 	return { model, toolResults: () => [...results], lastRequest: () => lastRequest, callCount: () => callCount };
+}
+
+// What a failing turn says its earlier rounds were charged.
+export const FAILED_TURN_TOKENS = { inputTokens: 900, outputTokens: 40 };
+
+/**
+ * A model whose provider fails on every turn, after rounds it charged for, as one that is down or
+ * over its limits.
+ */
+export function createFailingAssistant(): AssistantModel {
+	return {
+		isAvailable: true,
+		converse: () => Promise.reject(new AssistantFailedError('The model provider failed (529)', FAILED_TURN_TOKENS)),
+	};
 }

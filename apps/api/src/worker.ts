@@ -38,12 +38,12 @@ function start(): void {
 
 	async function shutDown(signal: NodeJS.Signals): Promise<void> {
 		log.info({ signal }, 'shutting down');
-		stop();
 
 		const forceExitTimer = setTimeout(forceExit, SHUTDOWN_TIMEOUT_MS);
 
 		forceExitTimer.unref();
-		// Waits for the queries still running, then closes the connections.
+		// The round or purge already running finishes first, then the connections close.
+		await stop();
 		await pool.end();
 	}
 

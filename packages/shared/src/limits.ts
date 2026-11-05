@@ -21,3 +21,6 @@ export const MAX_FILE_VERSIONS = 10;
 // Requests to the model a person may make in a day, assistant turns, summaries and document fields
 // together: each one costs money, and the limiters per minute alone let a whole day of them through.
 export const MAX_AI_REQUESTS_PER_DAY = 100;
+// A ceiling on what those requests cost, input and output tokens together: a turn that reads many
+// files over several rounds costs many times a short one. Past it, the requests left wait a day.
+export const MAX_AI_TOKENS_PER_DAY = 3_000_000;

@@ -23,8 +23,11 @@ export function ownedBy(ownerId: UserId, ownerColumn: AnyPgColumn = nodes.ownerI
 // An item joined to the person it belongs to, to find each person's own (their root folder).
 export const isOwnersNode = eq(nodes.ownerId, users.id);
 
+// Outside the trash, pending uploads included: what holds a name in its folder.
+export const isOutsideTrash = isNull(nodes.deletedAt);
+
 // What the drive shows of an item at all: a folder, or a file whose upload was checked, outside the trash.
-export const isVisible = and(or(eq(nodes.kind, 'folder'), eq(nodes.status, 'ready')), isNull(nodes.deletedAt));
+export const isVisible = and(or(eq(nodes.kind, 'folder'), eq(nodes.status, 'ready')), isOutsideTrash);
 
 // The same rules inside raw SQL, where `nodes` goes by a name of the query's own (`child`, `top`).
 export function reachableIn(name: string, viewer: UserId): SQL {

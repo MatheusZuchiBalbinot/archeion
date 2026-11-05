@@ -67,9 +67,16 @@ export class AssistantUnavailableError extends Error {
 	override readonly name = 'AssistantUnavailableError';
 }
 
-// The assistant's provider failed or is over its limits; trying again later may work.
+// The assistant's provider failed or is over its limits; trying again later may work. It carries
+// the tokens the rounds before the failure were charged for, so they still count.
 export class AssistantFailedError extends Error {
 	override readonly name = 'AssistantFailedError';
+	readonly spentTokens: { readonly inputTokens: number; readonly outputTokens: number } | null;
+
+	constructor(message: string, spentTokens: { readonly inputTokens: number; readonly outputTokens: number } | null = null) {
+		super(message);
+		this.spentTokens = spentTokens;
+	}
 }
 
 // A rewind to a moment in the future, or before what the trash still keeps.
@@ -110,4 +117,10 @@ export class RuleLimitReachedError extends Error {
 // Deleting the account asks for its email typed again, and what was typed is not it.
 export class AccountConfirmationMismatchError extends Error {
 	override readonly name = 'AccountConfirmationMismatchError';
+}
+
+// The model answered, but with nothing usable (no fields, an empty summary): unlike a provider's
+// failure, asking again about the same content would only give the same.
+export class ModelAnswerUnusableError extends Error {
+	override readonly name = 'ModelAnswerUnusableError';
 }
