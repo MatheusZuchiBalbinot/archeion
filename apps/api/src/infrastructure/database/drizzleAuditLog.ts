@@ -1,6 +1,6 @@
 import { and, desc, eq, lt } from 'drizzle-orm';
 
-import type { UserId } from '@archeion/shared';
+import { auditEventIdSchema, type AuditEventId, type UserId } from '@archeion/shared';
 
 import type { AuditEvent, AuditLog, RecordedAuditEvent } from '../../application/auth/ports';
 import type { Database } from './database';
@@ -14,14 +14,16 @@ export function createAuditLog(database: Database): AuditLog {
 	}
 
 	// The ids are time-ordered (UUIDv7), so the newest come first by id alone.
-	async function listForActor(actorId: UserId, beforeId: string | null, limit: number): Promise<ReadonlyArray<RecordedAuditEvent>> {
+	async function listForActor(actorId: UserId, beforeId: AuditEventId | null, limit: number): Promise<ReadonlyArray<RecordedAuditEvent>> {
 		const isBefore = beforeId === null ? undefined : lt(auditEvents.id, beforeId);
 
-		return database
+		const rows = await database
 			.select({ id: auditEvents.id, action: auditEvents.action, occurredAt: auditEvents.occurredAt })
 			.from(auditEvents)
 			.where(and(eq(auditEvents.actorId, actorId), isBefore))
 			.orderBy(desc(auditEvents.id))
 			.limit(limit);
+
+		return rows.map((row) => ({ ...row, id: auditEventIdSchema.parse(row.id) }));
 	}
 }

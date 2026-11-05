@@ -1,8 +1,10 @@
 import type pg from 'pg';
 
-import { buildAccountSecurity } from './application/account/accountSecurity';
 import { buildDeleteAccount } from './application/account/deleteAccount';
+import { buildEndSession } from './application/account/endSession';
 import { buildGetUsage } from './application/account/getUsage';
+import { buildListSecurityEvents } from './application/account/listSecurityEvents';
+import { buildListSessions } from './application/account/listSessions';
 import { buildStartWithSamples } from './application/account/startWithSamples';
 import { buildListDriveActivity } from './application/activity/listDriveActivity';
 import { buildListNodeActivity } from './application/activity/listNodeActivity';
@@ -55,9 +57,11 @@ import { buildMoveToTrash } from './application/trash/moveToTrash';
 import { buildPurgeExpiredTrash, type PurgeExpiredTrash } from './application/trash/purgeExpiredTrash';
 import { buildPurgeObjectDeletions, type PurgeObjectDeletions } from './application/trash/purgeObjectDeletions';
 import { buildRestoreFromTrash } from './application/trash/restoreFromTrash';
+import { buildCompleteLinkUpload } from './application/uploadLinks/completeLinkUpload';
 import { buildCreateUploadLink } from './application/uploadLinks/createUploadLink';
-import { buildLinkUploads } from './application/uploadLinks/linkUploads';
 import { buildListUploadLinks, buildRevokeUploadLink } from './application/uploadLinks/manageUploadLinks';
+import { buildResolveUploadLink } from './application/uploadLinks/resolveUploadLink';
+import { buildStartLinkUpload } from './application/uploadLinks/startLinkUpload';
 import { buildDeleteFileVersion } from './application/versions/deleteFileVersion';
 import { buildGetVersionDownloadUrl } from './application/versions/getVersionDownloadUrl';
 import { buildListFileVersions } from './application/versions/listFileVersions';
@@ -175,7 +179,9 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		getUsage: buildGetUsage(createUsageReader(database)),
 		isAssistantAvailable: assistantModel.isAvailable,
 		productEvents,
-		accountSecurity: buildAccountSecurity({ sessions, auditLog }),
+		listSessions: buildListSessions(sessions),
+		endSession: buildEndSession({ sessions, auditLog }),
+		listSecurityEvents: buildListSecurityEvents(auditLog),
 		deleteAccount: buildDeleteAccount({ accounts: createAccountEraser(database), deletionQueue, storage, auditLog }),
 		createFolder: buildCreateFolder({ nodes, events }),
 		listFolderChildren: buildListFolderChildren(nodes),
@@ -214,7 +220,9 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		createUploadLink: buildCreateUploadLink({ uploadLinks, auditLog, passwords }),
 		listUploadLinks: buildListUploadLinks({ nodes, uploadLinks }),
 		revokeUploadLink: buildRevokeUploadLink({ uploadLinks, auditLog }),
-		linkUploads: buildLinkUploads({ uploadLinks, passwords, uploads, startUpload, completeUpload }),
+		resolveUploadLink: buildResolveUploadLink(uploadLinks),
+		startLinkUpload: buildStartLinkUpload({ uploadLinks, passwords, uploads, startUpload }),
+		completeLinkUpload: buildCompleteLinkUpload({ uploadLinks, uploads, completeUpload }),
 		manageRules: buildManageRules(rules),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 		moveToTrash: buildMoveToTrash({ trash, events }),

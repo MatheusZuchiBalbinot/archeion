@@ -1,5 +1,6 @@
 import type { UserId } from '@archeion/shared';
 
+import { cutPage } from '../shared/locatedPage';
 import { decodeTrashCursor, encodeTrashCursor } from './trashCursor';
 import type { ListedTrashBatch, TrashRepository } from './trashRepository';
 
@@ -23,11 +24,7 @@ export function buildListTrash(trash: TrashRepository): ListTrash {
 		const after = input.cursor === undefined ? null : decodeTrashCursor(input.cursor);
 		// One extra row tells whether another page exists without a count query.
 		const batches = await trash.listBatches({ ownerId: input.ownerId, text: input.text, after, limit: input.limit + 1 });
-		const items = batches.slice(0, input.limit);
-		const last = items.at(-1);
-		const hasNextPage = batches.length > input.limit && last !== undefined;
-		const nextCursor = hasNextPage ? encodeTrashCursor({ trashedAt: last.trashedAt, id: last.id }) : null;
 
-		return { items, nextCursor };
+		return cutPage(batches, input.limit, (last) => encodeTrashCursor({ trashedAt: last.cursorAt, id: last.id }));
 	};
 }

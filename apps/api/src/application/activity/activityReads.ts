@@ -2,10 +2,11 @@ import type { NodeEventKind } from '@archeion/shared';
 
 import type { LocatedEntry, ViewQuery } from '../shared/located';
 import type { NodeEvent } from '../shared/nodeEventLog';
+import type { InstantText } from '../shared/opaqueCursor';
 
 // Events come newest first; the event's id breaks a tie in time.
 export type ActivitySortKey = {
-	readonly at: Date;
+	readonly at: InstantText;
 	readonly eventId: string;
 };
 

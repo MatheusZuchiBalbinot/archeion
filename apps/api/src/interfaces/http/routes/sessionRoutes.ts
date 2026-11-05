@@ -22,9 +22,11 @@ import {
 	type UsageResponse,
 } from '@archeion/shared';
 
-import type { AccountSecurity } from '../../../application/account/accountSecurity';
 import type { DeleteAccount } from '../../../application/account/deleteAccount';
+import type { EndSession } from '../../../application/account/endSession';
 import type { GetUsage } from '../../../application/account/getUsage';
+import type { ListSecurityEvents } from '../../../application/account/listSecurityEvents';
+import type { ListSessions } from '../../../application/account/listSessions';
 import type { StartWithSamples } from '../../../application/account/startWithSamples';
 import type { IdentityProvider } from '../../../application/auth/identityProvider';
 import type { SignOutEverywhere } from '../../../application/auth/signOut';
@@ -39,7 +41,9 @@ export type SessionRoutesOptions = {
 	readonly getUsage: GetUsage;
 	readonly isAssistantAvailable: boolean;
 	readonly deleteAccount: DeleteAccount;
-	readonly accountSecurity: AccountSecurity;
+	readonly listSessions: ListSessions;
+	readonly endSession: EndSession;
+	readonly listSecurityEvents: ListSecurityEvents;
 	readonly startWithSamples: StartWithSamples;
 };
 
@@ -108,7 +112,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 
 	async function handleSessions(request: FastifyRequest): Promise<SessionList> {
 		const currentToken = request.cookies[SESSION_COOKIE] ?? '';
-		const listed = await options.accountSecurity.listSessions({ ownerId: getCurrentUser(request).id, currentToken });
+		const listed = await options.listSessions({ ownerId: getCurrentUser(request).id, currentToken });
 
 		return {
 			items: listed.map((session) => ({
@@ -121,13 +125,13 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	}
 
 	async function handleEndSession(request: FastifyRequest<SessionRoute>, reply: FastifyReply): Promise<void> {
-		await options.accountSecurity.endSession({ ownerId: getCurrentUser(request).id, sessionId: request.params.sessionId, requestId: request.id });
+		await options.endSession({ ownerId: getCurrentUser(request).id, sessionId: request.params.sessionId, requestId: request.id });
 		reply.code(HTTP_NO_CONTENT);
 	}
 
 	async function handleSecurityEvents(request: FastifyRequest<SecurityEventsRoute>): Promise<SecurityEventPage> {
 		const { cursor, limit } = request.query;
-		const page = await options.accountSecurity.listSecurityEvents({ ownerId: getCurrentUser(request).id, cursor: cursor ?? null, limit });
+		const page = await options.listSecurityEvents({ ownerId: getCurrentUser(request).id, cursor: cursor ?? null, limit });
 
 		return {
 			items: page.items.map((event) => ({ id: event.id, action: event.action, occurredAt: event.occurredAt.toISOString() })),

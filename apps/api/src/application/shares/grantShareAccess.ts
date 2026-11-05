@@ -4,7 +4,7 @@ import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner, type SignedDownload }
 import type { PasswordHasher } from '../links/passwordHasher';
 import { checkLinkPassword } from '../links/publicLink';
 import { hashToken } from '../secureTokens';
-import type { NodeEventLog } from '../shared/nodeEventLog';
+import { ACCESS_QUIET_MS, type NodeEventLog } from '../shared/nodeEventLog';
 import type { ShareLinkRepository } from './shareLinkRepository';
 
 export type GrantShareAccessDependencies = {
@@ -45,11 +45,14 @@ export function buildGrantShareAccess(dependencies: GrantShareAccessDependencies
 
 		await checkLinkPassword(passwords, link.passwordHash, input.password);
 
-		if (!(await shares.recordAccess(link.id))) {
+		const isCounted = await shares.recordAccess(link.id);
+
+		if (!isCounted) {
 			throw new NotFoundError('Share link not found');
 		}
 
-		await events.record({ kind: 'link_opened', ownerId: link.file.ownerId, nodeId: link.file.id });
+		// Every opening counts against the link's limit; the history keeps one line per stretch of time.
+		await events.recordAccess({ kind: 'link_opened', ownerId: link.file.ownerId, nodeId: link.file.id, quietMs: ACCESS_QUIET_MS });
 
 		return { file: link.file, download: await signer.sign(link.file, DOWNLOAD_URL_TTL_SECONDS) };
 	};

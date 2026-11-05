@@ -22,6 +22,7 @@ import type { Executor } from './accountUsage';
 import type { Database } from './database';
 import { nodeColumns, translateNameConflict } from './drizzleNodeRepository';
 import { dropVersionsOf } from './fileVersionRows';
+import { instantText } from './locatedRows';
 import { nameContains } from './nodeFilters';
 import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
 import { nodes, objectDeletions, shareLinks, trashBatches, users } from './schema';
@@ -62,10 +63,16 @@ export function createTrashRepository(database: Database): TrashRepository {
 	async function listBatches(query: ListTrashQuery): Promise<ReadonlyArray<ListedTrashBatch>> {
 		const after = query.after;
 		const isBeforeCursor =
-			after === null ? undefined : sql`(${trashBatches.trashedAt}, ${trashBatches.id}) < (${after.trashedAt}, ${after.id}::uuid)`;
+			after === null ? undefined : sql`(${trashBatches.trashedAt}, ${trashBatches.id}) < (${after.trashedAt}::timestamptz, ${after.id}::uuid)`;
 		const isNamed = query.text === null ? undefined : nameContains(query.text);
 		const rows = await database
-			.select({ ...batchColumns, originId: origin.id, originName: origin.name, originParentId: origin.parentId })
+			.select({
+				...batchColumns,
+				cursorAt: instantText(trashBatches.trashedAt),
+				originId: origin.id,
+				originName: origin.name,
+				originParentId: origin.parentId,
+			})
 			.from(trashBatches)
 			.innerJoin(nodes, eq(nodes.id, trashBatches.rootNodeId))
 			.leftJoin(origin, and(eq(origin.id, nodes.parentId), isNull(origin.deletedAt)))
@@ -73,7 +80,7 @@ export function createTrashRepository(database: Database): TrashRepository {
 			.orderBy(desc(trashBatches.trashedAt), desc(trashBatches.id))
 			.limit(query.limit);
 
-		return rows.map((row) => ({ ...toTrashBatch(row), origin: originOf(row) }));
+		return rows.map((row) => ({ ...toTrashBatch(row), origin: originOf(row), cursorAt: row.cursorAt }));
 	}
 }
 

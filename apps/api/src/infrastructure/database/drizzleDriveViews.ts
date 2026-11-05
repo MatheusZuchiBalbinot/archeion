@@ -5,6 +5,7 @@ import { IMAGE_TYPE_PREFIX, type SharedSummary, type UserId } from '@archeion/sh
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type { LocatedEntry, TimeSortKey, ViewQuery } from '../../application/shared/located';
+import type { InstantText } from '../../application/shared/opaqueCursor';
 import type { ContentMatch, ContentScope, ContentSearchQuery, DriveViews, PhotoEntry, SearchViewQuery } from '../../application/views/driveViews';
 import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
 import { assertUnreachable } from '../../lib/assertUnreachable';
@@ -14,6 +15,7 @@ import { isActiveShareLink } from './drizzleShareLinkRepository';
 import {
 	comesAfterByName,
 	comesBefore,
+	instantText,
 	isActiveLinkOfNode,
 	locatedColumns,
 	location,
@@ -42,7 +44,10 @@ export function createDriveViews(database: Database): DriveViews {
 
 	async function listStarred(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesBefore(nodes.starredAt, query.after);
-		const rows = await selectLocated(database)
+		const rows = await database
+			.select({ ...locatedColumns, sortAt: instantText(nodes.starredAt) })
+			.from(nodes)
+			.innerJoin(location, eq(location.id, nodes.parentId))
 			.where(and(reachableBy(query.ownerId), isVisible, isNotNull(nodes.starredAt), isAfterCursor))
 			.orderBy(desc(nodes.starredAt), desc(nodes.id))
 			.limit(query.limit);
@@ -52,12 +57,15 @@ export function createDriveViews(database: Database): DriveViews {
 
 	async function listRecentFiles(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesBefore(nodes.updatedAt, query.after);
-		const rows = await selectLocated(database)
+		const rows = await database
+			.select({ ...locatedColumns, sortAt: instantText(nodes.updatedAt) })
+			.from(nodes)
+			.innerJoin(location, eq(location.id, nodes.parentId))
 			.where(and(reachableBy(query.ownerId), eq(nodes.kind, 'file'), isVisible, isAfterCursor))
 			.orderBy(desc(nodes.updatedAt), desc(nodes.id))
 			.limit(query.limit);
 
-		return rows.map((row) => toLocatedEntry(row, { at: row.updatedAt, id: toNodeId(row.id) }));
+		return rows.map((row) => toLocatedEntry(row, { at: row.sortAt, id: toNodeId(row.id) }));
 	}
 
 	async function listShared(query: ViewQuery<NodeSortKey>): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>> {
@@ -89,11 +97,10 @@ export function createDriveViews(database: Database): DriveViews {
 
 	async function listPhotos(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<PhotoEntry>> {
 		const shownAt = sql`coalesce(${fileContents.takenAt}, ${nodes.createdAt})`;
-		const isAfterCursor =
-			query.after === null ? undefined : sql`(${shownAt}, ${nodes.id}) < (${query.after.at.toISOString()}::timestamptz, ${query.after.id}::uuid)`;
+		const isAfterCursor = query.after === null ? undefined : comesBefore(shownAt, query.after);
 		const isCurrentContent = and(eq(fileContents.nodeId, nodes.id), eq(fileContents.storageKey, nodes.storageKey));
 		const rows = await database
-			.select({ ...locatedColumns, takenAt: fileContents.takenAt, shownAt: sql<Date>`${shownAt}`.mapWith(nodes.createdAt) })
+			.select({ ...locatedColumns, takenAt: fileContents.takenAt, sortAt: instantText(shownAt) })
 			.from(nodes)
 			.innerJoin(location, eq(location.id, nodes.parentId))
 			.leftJoin(fileContents, isCurrentContent)
@@ -161,13 +168,8 @@ export function createDriveViews(database: Database): DriveViews {
 	}
 }
 
-function toStarredEntry(row: LocatedRow): LocatedEntry<TimeSortKey> {
-	// The query only takes starred rows.
-	if (row.starredAt === null) {
-		throw new Error(`Node ${row.id} was listed as a favorite without a star`);
-	}
-
-	return toLocatedEntry(row, { at: row.starredAt, id: toNodeId(row.id) });
+function toStarredEntry(row: LocatedRow & { readonly sortAt: InstantText }): LocatedEntry<TimeSortKey> {
+	return toLocatedEntry(row, { at: row.sortAt, id: toNodeId(row.id) });
 }
 
 function scopeFilterOf(query: ContentSearchQuery): SQL | undefined {
@@ -203,6 +205,6 @@ function toContentMatch(row: LocatedRow & { readonly snippet: string }): Content
 	return { ...toLocatedEntry(row, null), snippet: splitHighlights(row.snippet) };
 }
 
-function toPhotoEntry(row: LocatedRow & { readonly takenAt: Date | null; readonly shownAt: Date }): PhotoEntry {
-	return { ...toLocatedEntry(row, { at: row.shownAt, id: toNodeId(row.id) }), takenAt: row.takenAt };
+function toPhotoEntry(row: LocatedRow & { readonly takenAt: Date | null; readonly sortAt: InstantText }): PhotoEntry {
+	return { ...toLocatedEntry(row, { at: row.sortAt, id: toNodeId(row.id) }), takenAt: row.takenAt };
 }

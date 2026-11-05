@@ -25,7 +25,13 @@ export const AUDIT_ACTIONS = [
 
 export const auditActionSchema = z.enum(AUDIT_ACTIONS);
 
-export const sessionIdSchema = z.uuid();
+export type SessionId = z.infer<typeof sessionIdSchema>;
+
+export type AuditEventId = z.infer<typeof auditEventIdSchema>;
+
+export const sessionIdSchema = z.uuid().brand<'SessionId'>();
+
+export const auditEventIdSchema = z.uuid().brand<'AuditEventId'>();
 
 // The sessions still open, newest first. No address nor device: neither is kept, on purpose.
 export const sessionListSchema = z.object({
@@ -44,6 +50,6 @@ export const sessionParamsSchema = z.object({ sessionId: sessionIdSchema });
 
 // The person's own security trail, newest first, a page at a time.
 export const securityEventPageSchema = z.object({
-	items: z.array(z.object({ id: z.uuid(), action: auditActionSchema, occurredAt: z.iso.datetime() })),
+	items: z.array(z.object({ id: auditEventIdSchema, action: auditActionSchema, occurredAt: z.iso.datetime() })),
 	nextCursor: z.string().nullable(),
 });

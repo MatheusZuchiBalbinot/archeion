@@ -57,7 +57,7 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 	async function handleStart(request: FastifyRequest<StartUploadRoute>, reply: FastifyReply): Promise<UploadTicket> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { parentId, name, sizeBytes, onConflict } = request.body;
-		const ticket = await options.startUpload({ ownerId, parentId, name, sizeBytes, onConflict });
+		const ticket = await options.startUpload({ ownerId, parentId, name, sizeBytes, onConflict, uploadLinkId: null });
 
 		reply.code(HTTP_CREATED);
 

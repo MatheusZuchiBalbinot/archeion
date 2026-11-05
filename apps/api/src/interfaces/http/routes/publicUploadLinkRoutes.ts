@@ -13,12 +13,16 @@ import {
 	type UploadTicket,
 } from '@archeion/shared';
 
-import type { LinkUploads } from '../../../application/uploadLinks/linkUploads';
+import type { CompleteLinkUpload } from '../../../application/uploadLinks/completeLinkUpload';
+import type { ResolveUploadLink } from '../../../application/uploadLinks/resolveUploadLink';
+import type { StartLinkUpload } from '../../../application/uploadLinks/startLinkUpload';
 import { RATE_LIMITS, type LinkPasswordGuard } from '../rateLimits';
 
 export type PublicUploadLinkRoutesOptions = {
 	readonly guardLinkPassword: LinkPasswordGuard;
-	readonly linkUploads: LinkUploads;
+	readonly resolveUploadLink: ResolveUploadLink;
+	readonly startLinkUpload: StartLinkUpload;
+	readonly completeLinkUpload: CompleteLinkUpload;
 };
 
 type TokenRoute = { Params: z.output<typeof uploadLinkTokenParamsSchema> };
@@ -43,7 +47,7 @@ export async function publicUploadLinkRoutes(app: FastifyInstance, options: Publ
 	app.post<CompleteRoute>(API_PATHS.publicUploadLinkComplete, { schema: completeSchema, config: uploadLimit }, handleComplete);
 
 	async function handleResolve(request: FastifyRequest<TokenRoute>): Promise<PublicUploadLink> {
-		const link = await options.linkUploads.resolve(request.params.token);
+		const link = await options.resolveUploadLink(request.params.token);
 
 		return {
 			folderName: link.folderName,
@@ -56,7 +60,7 @@ export async function publicUploadLinkRoutes(app: FastifyInstance, options: Publ
 	async function handleStart(request: FastifyRequest<StartRoute>, reply: FastifyReply): Promise<UploadTicket> {
 		const { name, sizeBytes, password } = request.body;
 		const startInput = { token: request.params.token, password, name, sizeBytes };
-		const ticket = await options.guardLinkPassword(request, () => options.linkUploads.start(startInput));
+		const ticket = await options.guardLinkPassword(request, () => options.startLinkUpload(startInput));
 
 		reply.code(HTTP_CREATED);
 
@@ -64,6 +68,6 @@ export async function publicUploadLinkRoutes(app: FastifyInstance, options: Publ
 	}
 
 	async function handleComplete(request: FastifyRequest<CompleteRoute>): Promise<{ name: string }> {
-		return options.linkUploads.complete({ token: request.params.token, uploadId: request.params.uploadId });
+		return options.completeLinkUpload({ token: request.params.token, uploadId: request.params.uploadId });
 	}
 }

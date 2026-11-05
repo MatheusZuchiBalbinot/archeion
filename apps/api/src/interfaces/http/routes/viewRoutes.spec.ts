@@ -115,6 +115,22 @@ describe('views across folders', () => {
 			expect(secondPage.nextCursor).toBeNull();
 		});
 
+		it('skips nothing changed in the same millisecond as the last item of a page', async () => {
+			const first = await actions.uploadFile(ana, ana.rootFolderId, 'primeiro.txt', SAMPLE_FILES.text);
+			const second = await actions.uploadFile(ana, ana.rootFolderId, 'segundo.txt', SAMPLE_FILES.text);
+			const setChanged = 'update nodes set updated_at = $2::timestamptz where id = $1';
+
+			// One millisecond apart only in the microseconds a JavaScript Date does not keep.
+			await testApp.database.pool.query(setChanged, [first.id, '2026-11-05 10:00:00.123456+00']);
+			await testApp.database.pool.query(setChanged, [second.id, '2026-11-05 10:00:00.123200+00']);
+
+			const firstPage = await readPage(ana, `${API_PATHS.recent}?limit=1`);
+			const secondPage = await readPage(ana, `${API_PATHS.recent}?limit=1&cursor=${firstPage.nextCursor ?? ''}`);
+
+			expect(firstPage.items.map((item) => item.node.name)).toEqual(['primeiro.txt']);
+			expect(secondPage.items.map((item) => item.node.name)).toEqual(['segundo.txt']);
+		});
+
 		it('refuses a cursor it did not make', async () => {
 			const response = await actions.send(ana, 'GET', `${API_PATHS.recent}?cursor=nope`);
 
@@ -279,6 +295,13 @@ describe('views across folders', () => {
 			});
 
 			expect(opened.statusCode).toBe(200);
+			// Opened again by the link at once: one line, as for the owner's own openings.
+			await testApp.app.inject({
+				method: 'POST',
+				url: fillApiPath(API_PATHS.publicShareAccess, { token }),
+				headers: SAME_ORIGIN,
+				payload: { password: null },
+			});
 			await actions.send(ana, 'POST', fillApiPath(API_PATHS.shareLinkRevoke, { linkId: link.id }));
 
 			const response = await actions.send(ana, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: contract.id }));

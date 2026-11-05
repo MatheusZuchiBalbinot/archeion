@@ -21,7 +21,7 @@ import type { Database } from './database';
 import { assertOwnFolder, findOwnedFile, nodeColumns, translateNameConflict } from './drizzleNodeRepository';
 import { dropVersionsBeyond } from './fileVersionRows';
 import { toNodeId, toStoredFile } from './rowMapping';
-import { fileVersions, nodes, users } from './schema';
+import { fileVersions, nodes, uploadLinks, users } from './schema';
 
 // Where a name is looked for: a folder of one owner.
 type Place = {
@@ -78,8 +78,15 @@ const pendingColumns = {
 	uploadExpiresAt: nodes.uploadExpiresAt,
 };
 
+type ReleasedUpload = {
+	readonly sizeBytes: number | null;
+	readonly uploadLinkId: string | null;
+};
+
+const releasedColumns = { sizeBytes: nodes.sizeBytes, uploadLinkId: nodes.uploadLinkId };
+
 export function createUploadRepository(database: Database): UploadRepository {
-	return { createPending, findOwned, markReady, discard };
+	return { createPending, findOwned, markReady, discard, releaseStale };
 
 	async function createPending(upload: NewUpload): Promise<PendingUpload> {
 		const reservation = { ownerId: upload.ownerId, itemLimit: upload.itemLimit, quotaBytes: upload.quotaBytes, sizeBytes: upload.sizeBytes };
@@ -92,6 +99,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 			storageKey: upload.storageKey,
 			status: 'pending' as const,
 			uploadExpiresAt: sql`now() + make_interval(secs => ${upload.expiresInSeconds})`,
+			uploadLinkId: upload.uploadLinkId,
 		};
 
 		try {
@@ -169,12 +177,17 @@ export function createUploadRepository(database: Database): UploadRepository {
 		});
 	}
 
+	async function releaseStale(ownerId: UserId, staleAfterSeconds: number): Promise<void> {
+		await database.transaction((transaction) => releaseStaleUploads(transaction, ownerId, staleAfterSeconds));
+	}
+
 	async function discard(ownerId: UserId, uploadId: NodeId): Promise<void> {
 		await database.transaction(async (transaction) => {
 			const isOwnPending = and(eq(nodes.id, uploadId), ownedBy(ownerId), eq(nodes.status, 'pending'));
-			const removed = await transaction.delete(nodes).where(isOwnPending).returning({ sizeBytes: nodes.sizeBytes });
+			const removed = await transaction.delete(nodes).where(isOwnPending).returning(releasedColumns);
 
 			await releaseUploads(transaction, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });
+			await giveLinkSlotsBack(transaction, removed);
 		});
 	}
 }
@@ -211,6 +224,8 @@ async function publishAsFile(executor: Executor, input: MarkReadyInput, name: st
 		replacesId: null,
 		contentType: input.contentType,
 		uploadExpiresAt: null,
+		// Received: the link's slot stays taken for good.
+		uploadLinkId: null,
 		updatedAt: sql`now()`,
 	};
 
@@ -286,9 +301,29 @@ async function releaseStaleUploads(executor: Executor, ownerId: UserId, staleAft
 		eq(nodes.status, 'pending'),
 		lt(nodes.uploadExpiresAt, sql`now() - make_interval(secs => ${staleAfterSeconds})`),
 	);
-	const removed = await executor.delete(nodes).where(isStale).returning({ sizeBytes: nodes.sizeBytes });
+	const removed = await executor.delete(nodes).where(isStale).returning(releasedColumns);
 
 	await releaseUploads(executor, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });
+	await giveLinkSlotsBack(executor, removed);
+}
+
+// An upload through a link that never became a file gives the link its slot back: the link counts
+// the files it received, not the tries.
+async function giveLinkSlotsBack(executor: Executor, removed: ReadonlyArray<ReleasedUpload>): Promise<void> {
+	const slotsByLink = new Map<string, number>();
+
+	for (const upload of removed) {
+		if (upload.uploadLinkId !== null) {
+			slotsByLink.set(upload.uploadLinkId, (slotsByLink.get(upload.uploadLinkId) ?? 0) + 1);
+		}
+	}
+
+	for (const [linkId, slots] of slotsByLink) {
+		await executor
+			.update(uploadLinks)
+			.set({ filesReceived: sql`greatest(${uploadLinks.filesReceived} - ${slots}, 0)` })
+			.where(eq(uploadLinks.id, linkId));
+	}
 }
 
 function sumSizes(rows: ReadonlyArray<{ readonly sizeBytes: number | null }>): number {

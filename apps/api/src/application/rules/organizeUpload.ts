@@ -1,9 +1,9 @@
-import type { UserId } from '@archeion/shared';
+import type { NodeId, UserId } from '@archeion/shared';
 
 import { NameConflictError } from '../../domain/errors';
-import type { StoredFile } from '../../domain/nodes/node';
+import type { DriveNode, StoredFile } from '../../domain/nodes/node';
 import { firstMatchingRule } from '../../domain/rules/uploadRule';
-import type { NodeRepository } from '../nodes/nodeRepository';
+import type { NodeRepository, NodeTransaction } from '../nodes/nodeRepository';
 import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { RuleRepository } from './ruleRepository';
 
@@ -36,7 +36,11 @@ export function buildOrganizeUpload({ rules, nodes, events }: OrganizeUploadDepe
 		}
 
 		try {
-			const moved = await nodes.runExclusive(ownerId, (transaction) => transaction.update(file.id, { parentId: rule.destinationId }));
+			const moved = await nodes.runExclusive(ownerId, (transaction) => moveUnderLock(transaction, file.id, rule.destinationId));
+
+			if (moved === null) {
+				return file;
+			}
 
 			await rules.recordApplied(rule.id);
 			await events.record({ kind: 'moved', ownerId, nodeId: file.id, folderId: rule.destinationId });
@@ -50,4 +54,18 @@ export function buildOrganizeUpload({ rules, nodes, events }: OrganizeUploadDepe
 			throw error;
 		}
 	};
+}
+
+// The rules were read before the lock: the destination, or the file itself, may have gone to the
+// trash since. A file moved into a trashed folder would stay visible inside it, and the folder
+// could then never be emptied from the trash.
+async function moveUnderLock(transaction: NodeTransaction, fileId: NodeId, destinationId: NodeId): Promise<DriveNode | null> {
+	const [destination, file] = await Promise.all([transaction.findOwnedFolder(destinationId), transaction.findOwnedNode(fileId)]);
+	const isStillPossible = destination !== null && file !== null;
+
+	if (!isStillPossible) {
+		return null;
+	}
+
+	return transaction.update(fileId, { parentId: destinationId });
 }

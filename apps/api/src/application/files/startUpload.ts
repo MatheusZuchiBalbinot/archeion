@@ -5,6 +5,7 @@ import {
 	type NameConflictChoice,
 	type NodeId,
 	type NodeName,
+	type UploadLinkId,
 	type UserId,
 } from '@archeion/shared';
 
@@ -25,6 +26,8 @@ export type StartUploadInput = {
 	readonly name: NodeName;
 	readonly sizeBytes: number;
 	readonly onConflict: NameConflictChoice;
+	// Through a link without an account, or null for the owner's own.
+	readonly uploadLinkId: UploadLinkId | null;
 };
 
 export type UploadTicket = UploadForm & {

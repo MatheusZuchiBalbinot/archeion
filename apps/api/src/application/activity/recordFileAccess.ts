@@ -2,7 +2,7 @@ import type { FileAccessKind, NodeId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { NodeRepository } from '../nodes/nodeRepository';
-import type { NodeEventLog } from '../shared/nodeEventLog';
+import { ACCESS_QUIET_MS, type NodeEventLog } from '../shared/nodeEventLog';
 import { categoryOf, type ProductEvents } from '../shared/productEvents';
 
 export type RecordFileAccessDependencies = {
@@ -18,9 +18,6 @@ export type RecordFileAccessInput = {
 };
 
 export type RecordFileAccess = (input: RecordFileAccessInput) => Promise<void>;
-
-// Opening a file again within this time writes no new line: a history of every glance tells nothing.
-export const ACCESS_QUIET_MS = 30 * 60 * 1000;
 
 /**
  * Notes that the owner viewed or downloaded one of their files. The API never sees the bytes go

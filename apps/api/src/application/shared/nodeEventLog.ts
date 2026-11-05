@@ -11,8 +11,11 @@ export type NewNodeEvent =
 	  };
 
 // The owner opening a file, which happens again and again: one line per stretch of time is enough.
+// Opening a file again within this time writes no new line: a history of every glance tells nothing.
+export const ACCESS_QUIET_MS = 30 * 60 * 1000;
+
 export type NewAccessEvent = {
-	readonly kind: 'viewed' | 'downloaded';
+	readonly kind: 'viewed' | 'downloaded' | 'link_opened';
 	readonly ownerId: UserId;
 	readonly nodeId: NodeId;
 	// No new line when the same kind was recorded for the file this recently.
@@ -34,8 +37,7 @@ export type NodeEvent = {
  */
 export interface NodeEventLog {
 	record(event: NewNodeEvent): Promise<void>;
-	// Skipped when the same kind was recorded for the file within the quiet time; a near-duplicate from
-	// two tabs at the same instant is harmless, so this is not locked.
+	// Skipped when the same kind was recorded for the file within the quiet time, two at once included.
 	recordAccess(event: NewAccessEvent): Promise<void>;
 	// Newest first, at most `limit`.
 	listForNode(ownerId: UserId, nodeId: NodeId, limit: number): Promise<ReadonlyArray<NodeEvent>>;

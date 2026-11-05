@@ -1,8 +1,9 @@
-import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { and, eq, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type { LocatedEntry, TimeSortKey } from '../../application/shared/located';
+import type { InstantText } from '../../application/shared/opaqueCursor';
 import type { Database } from './database';
 import { nodeColumns } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
@@ -39,8 +40,13 @@ export function selectLocated(database: Database): ReturnType<typeof buildLocate
 }
 
 // Keyset pagination, newest first: strictly older than the last row of the previous page.
-export function comesBefore(column: typeof nodes.updatedAt | typeof nodes.starredAt, sortKey: TimeSortKey): SQL {
-	return sql`(${column}, ${nodes.id}) < (${sortKey.at.toISOString()}::timestamptz, ${sortKey.id}::uuid)`;
+export function comesBefore(instant: SQLWrapper, sortKey: TimeSortKey): SQL {
+	return sql`(${instant}, ${nodes.id}) < (${sortKey.at}::timestamptz, ${sortKey.id}::uuid)`;
+}
+
+// A timestamp as text, as the database writes it, microseconds included, for a cursor to carry.
+export function instantText(instant: SQLWrapper): SQL<InstantText> {
+	return sql<InstantText>`(${instant})::text`;
 }
 
 export function comesAfterByName(sortKey: NodeSortKey): SQL {

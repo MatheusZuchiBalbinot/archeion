@@ -71,6 +71,7 @@ export async function uploadSample(writer: DriveWriter, parentId: NodeId, file: 
 		name: nodeNameSchema.parse(file.name),
 		sizeBytes: bytes.length,
 		onConflict: 'replace' as const,
+		uploadLinkId: null,
 	};
 	const ticket = await writer.services.startUpload(startInput);
 	const form = new FormData();

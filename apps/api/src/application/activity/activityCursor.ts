@@ -1,36 +1,16 @@
 import { z } from 'zod';
 
-import { InvalidCursorError } from '../../domain/errors';
+import { decodeCursor, encodeCursor, instantTextSchema } from '../shared/opaqueCursor';
 import type { ActivitySortKey } from './activityReads';
 
-const cursorPayloadSchema = z.tuple([z.iso.datetime(), z.uuid()]);
+const cursorPayloadSchema = z.tuple([instantTextSchema, z.uuid()]);
 
 export function encodeActivityCursor(sortKey: ActivitySortKey): string {
-	const payload = JSON.stringify([sortKey.at.toISOString(), sortKey.eventId]);
-
-	return Buffer.from(payload, 'utf8').toString('base64url');
+	return encodeCursor([sortKey.at, sortKey.eventId]);
 }
 
-/**
- * Reads a cursor back. Throws InvalidCursorError for anything this API did not produce.
- */
 export function decodeActivityCursor(cursor: string): ActivitySortKey {
-	const parsed = cursorPayloadSchema.safeParse(parseJsonOrNull(cursor));
+	const [at, eventId] = decodeCursor(cursor, cursorPayloadSchema);
 
-	if (!parsed.success) {
-		throw new InvalidCursorError('The cursor is not valid');
-	}
-
-	const [at, eventId] = parsed.data;
-
-	return { at: new Date(at), eventId };
-}
-
-function parseJsonOrNull(cursor: string): unknown {
-	try {
-		return JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
-	} catch {
-		// Not JSON: the schema check right after rejects it as an invalid cursor.
-		return null;
-	}
+	return { at, eventId };
 }

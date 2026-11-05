@@ -1,0 +1,2 @@
+ALTER TABLE "nodes" ADD COLUMN "upload_link_id" uuid;--> statement-breakpoint
+ALTER TABLE "nodes" ADD CONSTRAINT "nodes_upload_link_id_upload_links_id_fk" FOREIGN KEY ("upload_link_id") REFERENCES "public"."upload_links"("id") ON DELETE set null ON UPDATE no action;

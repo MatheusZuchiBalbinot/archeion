@@ -1,4 +1,4 @@
-import type { NameConflictChoice, NodeId, NodeName, UserId } from '@archeion/shared';
+import type { NameConflictChoice, NodeId, NodeName, UploadLinkId, UserId } from '@archeion/shared';
 
 import type { StoredFile } from '../../domain/nodes/node';
 import type { StorageKey } from '../../domain/nodes/storageKey';
@@ -15,6 +15,8 @@ export type NewUpload = {
 	// Pending uploads of the owner this much past their expiry give their slot and bytes back.
 	readonly staleAfterSeconds: number;
 	readonly onConflict: NameConflictChoice;
+	// Through a link without an account, or null for the owner's own.
+	readonly uploadLinkId: UploadLinkId | null;
 };
 
 export type PendingUpload = {
@@ -53,6 +55,10 @@ export interface UploadRepository {
 	// `maxVersions` are queued in object_deletions. Null when the upload was no longer pending
 	// (another request completed it first).
 	markReady(input: MarkReadyInput): Promise<PublishedUpload | null>;
-	// Deletes a pending upload and gives its slot and bytes back.
+	// Deletes a pending upload and gives its slot and bytes back, and its link's slot when it came
+	// through one.
 	discard(ownerId: UserId, uploadId: NodeId): Promise<void>;
+	// Frees what the owner's pending uploads this long past their expiry hold, their links' slots
+	// included.
+	releaseStale(ownerId: UserId, staleAfterSeconds: number): Promise<void>;
 }

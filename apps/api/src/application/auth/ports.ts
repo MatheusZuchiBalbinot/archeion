@@ -1,4 +1,4 @@
-import type { AuditAction, UserId } from '@archeion/shared';
+import type { AuditAction, AuditEventId, SessionId, UserId } from '@archeion/shared';
 
 import type { User } from '../../domain/users/user';
 import type { VerifiedIdentity } from './identityProvider';
@@ -34,14 +34,14 @@ export interface AccountRepository {
 }
 
 export type OpenSession = {
-	readonly id: string;
+	readonly id: SessionId;
 	readonly tokenHash: string;
 	readonly createdAt: Date;
 	readonly lastSeenAt: Date;
 };
 
 export type RecordedAuditEvent = {
-	readonly id: string;
+	readonly id: AuditEventId;
 	readonly action: AuditAction;
 	readonly occurredAt: Date;
 };
@@ -57,7 +57,7 @@ export interface SessionRepository {
 	// The ones still usable (not revoked, expired nor idle past the timeout), newest first.
 	listOpenForUser(userId: UserId, idleTimeoutSeconds: number): Promise<ReadonlyArray<OpenSession>>;
 	// False when no open session of the user had that id.
-	revokeForUser(userId: UserId, sessionId: string): Promise<boolean>;
+	revokeForUser(userId: UserId, sessionId: SessionId): Promise<boolean>;
 	// Keeps the table bounded: a user's revoked and expired sessions go away at their next sign-in.
 	deleteEndedForUser(userId: UserId): Promise<void>;
 }
@@ -65,5 +65,5 @@ export interface SessionRepository {
 export interface AuditLog {
 	record(event: AuditEvent): Promise<void>;
 	// The actor's events, newest first, older than `beforeId` when given.
-	listForActor(actorId: UserId, beforeId: string | null, limit: number): Promise<ReadonlyArray<RecordedAuditEvent>>;
+	listForActor(actorId: UserId, beforeId: AuditEventId | null, limit: number): Promise<ReadonlyArray<RecordedAuditEvent>>;
 }

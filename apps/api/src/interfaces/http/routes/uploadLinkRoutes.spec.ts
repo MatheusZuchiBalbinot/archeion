@@ -147,6 +147,20 @@ describe('upload links', () => {
 		expect(await actions.listNames(ana, inbox.id)).toEqual([]);
 	});
 
+	it('gives the link its slot back when an upload through it is refused or abandoned', async () => {
+		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Um só');
+		const { token } = await createLink(inbox.id, { maxFiles: 1 });
+
+		expect(errorCodeOf(await sendFile(token, 'nota.pdf', SAMPLE_FILES.executable))).toBe('file_content_rejected');
+
+		// Started and never sent: once past its expiry, the next try takes its slot.
+		expect((await startUpload(token, 'esquecido.txt', SAMPLE_FILES.text)).statusCode).toBe(201);
+		await testApp.database.pool.query("update nodes set upload_expires_at = now() - interval '2 hours' where status = 'pending'");
+
+		expect((await sendFile(token, 'certo.txt', SAMPLE_FILES.text)).statusCode).toBe(200);
+		expect(await actions.listNames(ana, inbox.id)).toEqual(['file:certo.txt']);
+	});
+
 	it('completes only uploads of its own folder', async () => {
 		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Caixa');
 		const { token } = await createLink(inbox.id);

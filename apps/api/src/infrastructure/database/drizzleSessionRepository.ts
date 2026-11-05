@@ -1,6 +1,6 @@
 import { and, desc, eq, gt, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 
-import type { UserId } from '@archeion/shared';
+import { sessionIdSchema, type SessionId, type UserId } from '@archeion/shared';
 
 import type { ActiveSession, ActiveSessionQuery, NewSession, OpenSession, SessionRepository } from '../../application/auth/ports';
 import { isOwnersNode } from './access';
@@ -68,14 +68,16 @@ export function createSessionRepository(database: Database): SessionRepository {
 	}
 
 	async function listOpenForUser(userId: UserId, idleTimeoutSeconds: number): Promise<ReadonlyArray<OpenSession>> {
-		return database
+		const rows = await database
 			.select({ id: sessions.id, tokenHash: sessions.tokenHash, createdAt: sessions.createdAt, lastSeenAt: sessions.lastSeenAt })
 			.from(sessions)
 			.where(and(eq(sessions.userId, userId), isOpen(idleTimeoutSeconds)))
 			.orderBy(desc(sessions.createdAt), desc(sessions.id));
+
+		return rows.map((row) => ({ ...row, id: sessionIdSchema.parse(row.id) }));
 	}
 
-	async function revokeForUser(userId: UserId, sessionId: string): Promise<boolean> {
+	async function revokeForUser(userId: UserId, sessionId: SessionId): Promise<boolean> {
 		const revoked = await database
 			.update(sessions)
 			.set({ revokedAt: sql`now()` })

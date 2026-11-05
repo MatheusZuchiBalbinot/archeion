@@ -46,9 +46,10 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 
 		const contentType = await checkReceivedContent(upload);
 
+		// The row goes first: it holds the slot and the bytes, and the pending object expires anyway.
 		if (contentType === null) {
-			await storage.deletePending(upload.storageKey);
 			await uploads.discard(input.ownerId, upload.id);
+			await deletePendingQuietly(upload);
 
 			throw new FileContentRejectedError('The content does not match the extension');
 		}
@@ -137,8 +138,8 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		try {
 			await storage.deletePending(upload.storageKey);
 		} catch {
-			// The file is already published; a pending copy left behind is deleted by the bucket's
-			// lifecycle rule for pending/ after a day.
+			// Nothing reaches it any more (published, or refused): a pending object left behind is
+			// deleted by the bucket's lifecycle rule for pending/ after a day.
 		}
 	}
 }

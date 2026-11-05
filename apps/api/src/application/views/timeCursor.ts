@@ -2,37 +2,17 @@ import { z } from 'zod';
 
 import { nodeIdSchema } from '@archeion/shared';
 
-import { InvalidCursorError } from '../../domain/errors';
 import type { TimeSortKey } from '../shared/located';
+import { decodeCursor, encodeCursor, instantTextSchema } from '../shared/opaqueCursor';
 
-const cursorPayloadSchema = z.tuple([z.iso.datetime(), nodeIdSchema]);
+const cursorPayloadSchema = z.tuple([instantTextSchema, nodeIdSchema]);
 
 export function encodeTimeCursor(sortKey: TimeSortKey): string {
-	const payload = JSON.stringify([sortKey.at.toISOString(), sortKey.id]);
-
-	return Buffer.from(payload, 'utf8').toString('base64url');
+	return encodeCursor([sortKey.at, sortKey.id]);
 }
 
-/**
- * Reads a cursor back. Throws InvalidCursorError for anything this API did not produce.
- */
 export function decodeTimeCursor(cursor: string): TimeSortKey {
-	const parsed = cursorPayloadSchema.safeParse(parseJsonOrNull(cursor));
+	const [at, id] = decodeCursor(cursor, cursorPayloadSchema);
 
-	if (!parsed.success) {
-		throw new InvalidCursorError('The cursor is not valid');
-	}
-
-	const [at, id] = parsed.data;
-
-	return { at: new Date(at), id };
-}
-
-function parseJsonOrNull(cursor: string): unknown {
-	try {
-		return JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
-	} catch {
-		// Not JSON: the schema check right after rejects it as an invalid cursor.
-		return null;
-	}
+	return { at, id };
 }

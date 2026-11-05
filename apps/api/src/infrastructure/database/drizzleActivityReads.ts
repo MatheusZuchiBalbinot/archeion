@@ -4,9 +4,10 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { NodeEventKind } from '@archeion/shared';
 
 import type { ActivityEntry, ActivityReads, ActivitySortKey, ActivityViewQuery } from '../../application/activity/activityReads';
+import type { InstantText } from '../../application/shared/opaqueCursor';
 import { isVisible } from './access';
 import type { Database } from './database';
-import { locatedColumns, location, toLocatedEntry, type LocatedRow } from './locatedRows';
+import { instantText, locatedColumns, location, toLocatedEntry, type LocatedRow } from './locatedRows';
 import { toNodeId } from './rowMapping';
 import { nodeEvents, nodes } from './schema';
 
@@ -14,6 +15,7 @@ type ActivityRow = LocatedRow & {
 	readonly eventId: string;
 	readonly eventKind: NodeEventKind;
 	readonly eventAt: Date;
+	readonly eventAtText: InstantText;
 	readonly eventName: string | null;
 	readonly eventRewoundTo: Date | null;
 	readonly destinationId: string | null;
@@ -36,6 +38,7 @@ export function createActivityReads(database: Database): ActivityReads {
 				eventId: nodeEvents.id,
 				eventKind: nodeEvents.kind,
 				eventAt: nodeEvents.createdAt,
+				eventAtText: instantText(nodeEvents.createdAt),
 				eventName: nodeEvents.name,
 				eventRewoundTo: nodeEvents.rewoundTo,
 				destinationId: destination.id,
@@ -60,9 +63,9 @@ function toActivityEntry(row: ActivityRow): ActivityEntry {
 		destinationId === null || destinationName === null ? null : { id: toNodeId(destinationId), name: destinationName, isRoot: row.destinationIsRoot };
 	const event = { kind: row.eventKind, at: row.eventAt, name: row.eventName, folder, rewoundTo: row.eventRewoundTo };
 
-	return { ...toLocatedEntry(row, { at: row.eventAt, eventId: row.eventId }), event };
+	return { ...toLocatedEntry(row, { at: row.eventAtText, eventId: row.eventId }), event };
 }
 
 function eventComesBefore(sortKey: ActivitySortKey): SQL {
-	return sql`(${nodeEvents.createdAt}, ${nodeEvents.id}) < (${sortKey.at.toISOString()}::timestamptz, ${sortKey.eventId}::uuid)`;
+	return sql`(${nodeEvents.createdAt}, ${nodeEvents.id}) < (${sortKey.at}::timestamptz, ${sortKey.eventId}::uuid)`;
 }

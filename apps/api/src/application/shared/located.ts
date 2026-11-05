@@ -1,10 +1,11 @@
 import type { NodeId, UserId } from '@archeion/shared';
 
 import type { DriveNode } from '../../domain/nodes/node';
+import type { InstantText } from './opaqueCursor';
 
 // Newest first: when it was starred (Favorites) or last changed (Recent), then the id.
 export type TimeSortKey = {
-	readonly at: Date;
+	readonly at: InstantText;
 	readonly id: NodeId;
 };
 

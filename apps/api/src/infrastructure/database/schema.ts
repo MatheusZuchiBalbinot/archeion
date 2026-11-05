@@ -85,6 +85,9 @@ export const nodes = pgTable(
 		// own; it does not hold the name meanwhile. No foreign key: the file may be emptied from the
 		// trash before the upload completes, and completing then finds it gone.
 		replacesId: uuid('replaces_id'),
+		// The upload link a pending upload came through: the link's slot goes back with it when the
+		// upload is refused or abandoned, and stays taken once it completes.
+		uploadLinkId: uuid('upload_link_id').references((): AnyPgColumn => uploadLinks.id, { onDelete: 'set null' }),
 		// Set on a node and its whole subtree when it goes to the trash, cleared when it comes back.
 		deletedAt: timestamp('deleted_at', { withTimezone: true }),
 		deletedBatchId: uuid('deleted_batch_id'),

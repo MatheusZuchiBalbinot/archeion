@@ -2,6 +2,7 @@ import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import type { NodeLocation } from '../shared/located';
+import type { InstantText } from '../shared/opaqueCursor';
 
 export type TrashBatch = {
 	readonly id: TrashBatchId;
@@ -13,10 +14,12 @@ export type TrashBatch = {
 // As the trash lists it: with the folder it goes back to, when that folder is still in the drive.
 export type ListedTrashBatch = TrashBatch & {
 	readonly origin: NodeLocation | null;
+	// When it was trashed, at the database's precision, for the next page's cursor.
+	readonly cursorAt: InstantText;
 };
 
 export type TrashCursor = {
-	readonly trashedAt: Date;
+	readonly trashedAt: InstantText;
 	readonly id: TrashBatchId;
 };
 
