@@ -113,6 +113,10 @@ The web app opens at <http://localhost:5173> and forwards `/api` to the API on p
 
 The assistant, the summaries and document reading need `ANTHROPIC_API_KEY` in `apps/api/.env`. Without it the API still starts, and the web leaves out whatever would call the model.
 
+### The whole app in Docker
+
+`pnpm demo:reset` builds the API and the web into images and runs them with the same stand-ins, plus a background worker, then writes the sample drive. The app opens at <http://localhost:5173>, with the same users. It takes the development ports, so it stops the development stack first. Afterwards, `pnpm demo:up` starts it again with the data kept, and `pnpm demo:down` stops it.
+
 ## Checks
 
 The API tests start their own Postgres container, so they need Docker too.

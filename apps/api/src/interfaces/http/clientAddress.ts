@@ -6,7 +6,7 @@ export type ClientAddressOf = (request: FastifyRequest) => string;
 
 // CloudFront adds both to what it forwards: the secret, from the origin's settings, proves the
 // request came through it, and only then is the viewer's address its word.
-const ORIGIN_SECRET_HEADER = 'x-origin-secret';
+const ORIGIN_SECRET_HEADER = 'x-origin-verify';
 const VIEWER_ADDRESS_HEADER = 'cloudfront-viewer-address';
 
 /**

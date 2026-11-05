@@ -286,9 +286,9 @@ describe('share links', () => {
 	});
 
 	it('counts each viewer apart behind CloudFront, and trusts the viewer’s address only with the origin secret', async () => {
-		const first = { 'x-origin-secret': TEST_ORIGIN_SECRET, 'cloudfront-viewer-address': '198.51.100.10:46532' };
-		const second = { 'x-origin-secret': TEST_ORIGIN_SECRET, 'cloudfront-viewer-address': '2001:db8::1:51000' };
-		const forged = { 'x-origin-secret': 'not-the-secret', 'cloudfront-viewer-address': '203.0.113.7:40000' };
+		const first = { 'x-origin-verify': TEST_ORIGIN_SECRET, 'cloudfront-viewer-address': '198.51.100.10:46532' };
+		const second = { 'x-origin-verify': TEST_ORIGIN_SECRET, 'cloudfront-viewer-address': '2001:db8::1:51000' };
+		const forged = { 'x-origin-verify': 'not-the-secret', 'cloudfront-viewer-address': '203.0.113.7:40000' };
 
 		for (let index = 0; index < PUBLIC_RATE_LIMIT; index += 1) {
 			await openPublic(UNKNOWN_TOKEN, first);

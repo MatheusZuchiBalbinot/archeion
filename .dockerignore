@@ -3,7 +3,7 @@
 **/coverage
 .git
 .github
-.env
-.env.*
+**/.env
+**/.env.*
 *.md
 apps/web
