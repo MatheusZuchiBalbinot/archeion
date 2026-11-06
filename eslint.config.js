@@ -18,6 +18,19 @@ export default tseslint.config(
 			'no-else-return': ['error', { allowElseIf: false }],
 			'no-lonely-if': 'error',
 			'no-nested-ternary': 'error',
+			// A value compared or switched on comes from a constant (`STATUS.ready`, `NODE_KIND.folder`,
+			// `KEY.enter`), never a string typed in place. `typeof` and the empty string are exempt.
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: "BinaryExpression[operator=/^[!=]==$/]:not([left.operator='typeof']) > Literal[raw=/^'[^']/]",
+					message: 'Compare with a constant (constants/archeion.ts or @archeion/shared), not a string literal.',
+				},
+				{
+					selector: "SwitchStatement:not([discriminant.operator='typeof']) > SwitchCase > Literal.test[raw=/^'[^']/]",
+					message: 'Switch on a constant (constants/archeion.ts or @archeion/shared), not a string literal.',
+				},
+			],
 			// One blank line between the blocks of a function: after the
 			// declarations, around every block statement, before the return.
 			'@stylistic/padding-line-between-statements': [
@@ -47,5 +60,10 @@ export default tseslint.config(
 				},
 			],
 		},
+	},
+	{
+		// A test checks the value it expects spelled out, independent of the constants under test.
+		files: ['**/*.spec.{ts,tsx}', '**/test/**', '**/e2e/**'],
+		rules: { 'no-restricted-syntax': 'off' },
 	},
 );
