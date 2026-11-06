@@ -33,7 +33,7 @@ export function useMoveToTrash(): (node: NodeDto) => void {
 			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders }),
 			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash }),
 		]);
-		showToast({ tone: 'success', message: t('trash.toasts.trashed', { name: node.name }), action: undo.undoTrash([result.data.batchId]) });
+		showToast({ tone: 'success', message: t('trash.toasts.trashed', { name: node.name }), actions: [undo.undoTrash([result.data.batchId])] });
 	}
 
 	return (node) => void trash(node);

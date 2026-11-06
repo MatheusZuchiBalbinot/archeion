@@ -86,6 +86,28 @@ describe('DocumentsPage', () => {
 		expect(await screen.findByText(i18n.t('documents.emptyFiltered'))).toBeDefined();
 	});
 
+	it('filters by the month picked in its picker, which passes axe while open', async () => {
+		const api = mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.documents}`]: answer });
+
+		renderRoute(ROUTES.documents);
+		await screen.findByRole('table', { name: i18n.t('documents.title') });
+
+		const user = userEvent.setup();
+		const monthLabel = i18n.t('documents.filters.month');
+
+		await user.click(screen.getByRole('button', { name: monthLabel }));
+
+		const picker = screen.getByRole('dialog');
+
+		await expectNoAxeViolations();
+		await user.click(within(picker).getByRole('button', { name: i18n.t('monthPicker.previousYear') }));
+		await user.click(within(picker).getAllByRole('button', { pressed: false })[2] ?? picker);
+
+		const expectedYear = new Date().getFullYear() - 1;
+
+		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('month')).toBe(`${String(expectedYear)}-03`));
+	});
+
 	it('without a model, still lists what was read but offers no reading', async () => {
 		mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse({ ...ANA, isAssistantAvailable: false }),

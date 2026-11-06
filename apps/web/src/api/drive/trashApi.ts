@@ -9,6 +9,7 @@ import {
 	trashPageSchema,
 	type DeleteFromTrashRequest,
 	type EmptyTrashResponse,
+	type NodeDto,
 	type NodeId,
 	type RestoreConflict,
 	type RestoreRequest,
@@ -22,7 +23,8 @@ import { API_ERROR_CODE } from '@/constants/archeion';
 
 // A restore that went through either worked or stopped on name conflicts the person has to settle.
 export type RestoreOutcome =
-	{ readonly status: 'restored'; readonly count: number } | { readonly status: 'conflicts'; readonly conflicts: ReadonlyArray<RestoreConflict> };
+	| { readonly status: 'restored'; readonly items: ReadonlyArray<NodeDto> }
+	| { readonly status: 'conflicts'; readonly conflicts: ReadonlyArray<RestoreConflict> };
 
 // Several items to the trash at once, each in a batch of its own: all of them, or none.
 export function moveManyToTrash(nodeIds: ReadonlyArray<NodeId>): Promise<ApiResult<TrashedNodesResponse>> {
@@ -44,7 +46,7 @@ export async function restoreFromTrash(request: RestoreRequest): Promise<ApiResu
 	const result = await requestJson({ method: 'POST', path: API_PATHS.trashRestore, schema: restoreResponseSchema, body: request });
 
 	if (result.ok) {
-		return { ok: true, data: { status: 'restored', count: result.data.items.length } };
+		return { ok: true, data: { status: 'restored', items: result.data.items } };
 	}
 
 	const details = restoreConflictDetailsSchema.safeParse(result.details);

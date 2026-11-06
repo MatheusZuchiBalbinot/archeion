@@ -70,27 +70,34 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 	const { t } = useTranslation();
 	// A toast that offers an action stays until it is used or closed: a time limit on "Undo" would
 	// take it away from whoever reads or reaches it slowly (WCAG 2.2.1).
-	const delayMs = toast.tone === TONE.success && toast.action === undefined ? SUCCESS_DURATION_MS : null;
+	const actions = toast.actions ?? [];
+	const delayMs = toast.tone === TONE.success && actions.length === 0 ? SUCCESS_DURATION_MS : null;
 
 	useAutoDismiss(() => onDismiss(toast.id), delayMs);
 
 	const ToneIcon = toast.tone === TONE.success ? CircleCheck : CircleAlert;
 
-	function runAction(action: ToastAction | undefined): void {
+	function runAction(action: ToastAction): void {
 		onDismiss(toast.id);
-		action?.onAction();
+		action.onAction();
 	}
 
 	return (
 		<div className={styles.toastItem} data-leaving={toast.isLeaving ? '' : undefined}>
 			<div className={styles.toast} data-tone={toast.tone}>
 				<ToneIcon size={ICON_SIZE.lg} aria-hidden="true" />
-				<p>{toast.message}</p>
-				{toast.action !== undefined && (
-					<button type="button" className={cx('button button-quiet', styles.toastAction)} onClick={() => runAction(toast.action)}>
-						{toast.action.label}
-					</button>
-				)}
+				<div className={styles.toastBody}>
+					<p>{toast.message}</p>
+					{actions.length > 0 && (
+						<div className={styles.toastActions}>
+							{actions.map((action) => (
+								<button key={action.label} type="button" className={cx('button button-quiet', styles.toastAction)} onClick={() => runAction(action)}>
+									{action.label}
+								</button>
+							))}
+						</div>
+					)}
+				</div>
 				<IconButton label={t('toast.dismiss')} icon={X} onClick={() => onDismiss(toast.id)} />
 				{delayMs !== null && <span className={styles.toastTimer} style={{ animationDuration: `${String(delayMs)}ms` }} aria-hidden="true" />}
 			</div>

@@ -256,6 +256,11 @@ describe('FolderPage', () => {
 		expect(await screen.findByText(i18n.t('folders.toasts.moved.folder', { name: 'Trabalho' }))).toBeDefined();
 		expect(findRequest(api, 'PATCH', fillPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ parentId: HOME.id });
 		expect(screen.queryByRole('link', { name: 'Trabalho' })).toBeNull();
+
+		// The toast also leads to where it went.
+		await user.click(screen.getByRole('button', { name: i18n.t('toast.goToFolder') }));
+
+		expect(await screen.findByRole('heading', { level: 1, name: 'Casa' })).toBeDefined();
 	});
 
 	it('finds a folder deep in the tree from the move dialog, without opening the ones above it', async () => {

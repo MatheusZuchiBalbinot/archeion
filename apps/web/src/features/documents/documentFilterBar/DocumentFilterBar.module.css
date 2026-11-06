@@ -1,4 +1,4 @@
-/* A field for a short value (a month, an amount), its label inside like the rest of the bar. */
+/* A field for a short value (an amount), its label inside like the rest of the bar. */
 .filter-field-small {
 	flex-basis: 14rem;
 	min-width: 10rem;

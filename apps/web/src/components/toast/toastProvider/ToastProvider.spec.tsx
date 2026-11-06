@@ -55,6 +55,29 @@ describe('ToastProvider', () => {
 		expect(screen.queryByText('Algo deu errado.')).toBeNull();
 	});
 
+	it('offers Undo and a way to the place, keeps them until one is used, and runs only that one', async () => {
+		const undo = vi.fn();
+		const goTo = vi.fn();
+
+		renderWithToast({
+			tone: 'success',
+			message: 'Movido.',
+			actions: [
+				{ label: 'Desfazer', onAction: undo },
+				{ label: 'Ir para a pasta', onAction: goTo },
+			],
+		});
+		await act(() => vi.advanceTimersByTimeAsync(SUCCESS_DURATION_MS * 2));
+
+		expect(screen.getByRole('status').textContent).toContain('Movido.');
+		fireEvent.click(screen.getByRole('button', { name: 'Ir para a pasta' }));
+		await act(() => vi.advanceTimersByTimeAsync(TOAST_EXIT_MS));
+
+		expect(goTo).toHaveBeenCalledOnce();
+		expect(undo).not.toHaveBeenCalled();
+		expect(screen.queryByText('Movido.')).toBeNull();
+	});
+
 	it('keeps at most three toasts on screen, the newest ones', () => {
 		renderWithToast({ tone: 'error', message: 'Falha' });
 

@@ -108,10 +108,25 @@
 	color: var(--toast-color);
 }
 
-.toast p {
+.toast-body {
+	display: grid;
 	flex: 1;
 	align-self: center;
+	gap: var(--space-1);
+	min-width: 0;
+}
+
+.toast p {
 	overflow-wrap: anywhere;
+}
+
+/* Under the message, so two of them fit beside a long name; the quiet buttons' own padding lines
+   their text up with the message's. */
+.toast-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1);
+	margin-left: calc(-1 * var(--space-2));
 }
 
 .toast :global(.button-icon) {

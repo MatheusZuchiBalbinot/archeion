@@ -2,13 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { RestoreConflict, RestoreResolution } from '@archeion/shared';
+import type { NodeDto, RestoreConflict, RestoreResolution } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
 import { restoreFromTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { useToast } from '@/components/toast/toastContext';
+import { useToast, type ToastAction } from '@/components/toast/toastContext';
 import { STATUS } from '@/constants/archeion';
+import { useGoTo } from '@/features/items/data/useGoTo';
 
 export type Resolutions = ReadonlyMap<string, RestoreResolution>;
 
@@ -35,6 +36,7 @@ export function useRestore(): RestoreControls {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const { showToast } = useToast();
+	const goTo = useGoTo();
 	const [pending, setPending] = useState<PendingRestore | null>(null);
 
 	async function send(batchIds: ReadonlyArray<string>, resolutions: Resolutions): Promise<void> {
@@ -59,7 +61,18 @@ export function useRestore(): RestoreControls {
 			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash }),
 			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders }),
 		]);
-		showToast({ tone: 'success', message: t('trash.toasts.restored', { count: result.data.count }) });
+		const message = t('trash.toasts.restored', { count: result.data.items.length });
+
+		showToast({ tone: 'success', message, actions: locationActionsOf(result.data.items) });
+	}
+
+	// Where the restored items are, when they all went back to one folder.
+	function locationActionsOf(items: ReadonlyArray<NodeDto>): ReadonlyArray<ToastAction> {
+		const folderIds = new Set(items.map((item) => item.parentId));
+		const [folderId] = folderIds;
+		const isOneFolder = folderIds.size === 1 && folderId !== undefined && folderId !== null;
+
+		return isOneFolder ? [goTo.toLocation(folderId)] : [];
 	}
 
 	function resolve(resolutions: Resolutions): void {

@@ -12,6 +12,7 @@ import { useToast, type ToastInput } from '@/components/toast/toastContext';
 import { DIALOG } from '@/constants/archeion';
 import { useFileDownload } from '@/features/items/data/useFileDownload';
 import { useFolderMutations } from '@/features/items/data/useFolderMutations';
+import { useGoTo } from '@/features/items/data/useGoTo';
 import { useUndo } from '@/features/items/data/useUndo';
 import { isRootFolder } from '@/features/items/folders';
 import type { NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
@@ -39,6 +40,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	const folderMutations = useFolderMutations();
 	const bulkActions = useBulkActions();
 	const undo = useUndo();
+	const goTo = useGoTo();
 	const download = useFileDownload();
 	const queryClient = useQueryClient();
 
@@ -50,7 +52,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			const renamed: ToastInput = {
 				tone: 'success',
 				message: t(`folders.toasts.renamed.${result.data.kind}`, { name: result.data.name }),
-				action: undo.undoRename(node),
+				actions: [undo.undoRename(node)],
 			};
 
 			showToast(renamed);
@@ -77,7 +79,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			const moved: ToastInput = {
 				tone: 'success',
 				message: t(`folders.toasts.moved.${result.data.kind}`, { name: result.data.name }),
-				action: undo.undoMove([node]),
+				actions: [undo.undoMove([node]), goTo.toLocation(destinationId)],
 			};
 
 			showToast(moved);

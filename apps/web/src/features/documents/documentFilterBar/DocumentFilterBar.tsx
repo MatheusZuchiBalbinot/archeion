@@ -1,4 +1,4 @@
-import { ArrowUpDown, CalendarDays, Coins } from 'lucide-react';
+import { ArrowUpDown, Coins } from 'lucide-react';
 import { useId, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +11,7 @@ import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 import filterFieldStyles from '@/styles/modules/filterField.module.css';
 
+import MonthPicker from '../monthPicker/MonthPicker';
 import styles from './DocumentFilterBar.module.css';
 
 export type DocumentFilterInput = {
@@ -29,7 +30,6 @@ type DocumentFilterBarProps = {
 // The kind, the month, a least amount and the order of the documents, with "Clear" while any filters.
 export default function DocumentFilterBar({ input, onChange }: DocumentFilterBarProps): ReactElement {
 	const { t } = useTranslation();
-	const monthId = useId();
 	const amountId = useId();
 	const sortLabelId = useId();
 	const kindOptions: ReadonlyArray<SelectOption<DocumentKind>> = documentKindSchema.options.map((kind) => ({
@@ -42,8 +42,8 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 	}));
 	const isFiltering = input.kind !== null || input.month !== '' || input.minAmount !== '';
 
-	function handleMonthChange(event: ChangeEvent<HTMLInputElement>): void {
-		onChange({ ...input, month: event.target.value });
+	function handleMonthChange(month: string): void {
+		onChange({ ...input, month });
 	}
 
 	function handleAmountChange(event: ChangeEvent<HTMLInputElement>): void {
@@ -71,13 +71,7 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 				anyLabel={t('documents.filters.anyKind')}
 				onChange={(kind) => onChange({ ...input, kind })}
 			/>
-			<div className={cx('filter-field', styles.filterFieldSmall)}>
-				<label htmlFor={monthId} className={filterFieldStyles.filterFieldLabel}>
-					<CalendarDays size={ICON_SIZE.md} aria-hidden="true" />
-					<span>{t('documents.filters.month')}</span>
-				</label>
-				<input id={monthId} type="month" value={input.month} onChange={handleMonthChange} />
-			</div>
+			<MonthPicker label={t('documents.filters.month')} value={input.month} onChange={handleMonthChange} />
 			<div className={cx('filter-field', styles.filterFieldSmall)}>
 				<label htmlFor={amountId} className={filterFieldStyles.filterFieldLabel}>
 					<Coins size={ICON_SIZE.md} aria-hidden="true" />

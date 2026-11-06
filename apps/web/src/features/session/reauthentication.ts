@@ -17,6 +17,6 @@ export function reauthenticationToast(t: TFunction): ToastInput {
 	return {
 		tone: TONE.error,
 		message: describeApiError(API_ERROR_CODE.reauthentication_required, t),
-		action: { label: t('session.reauthenticate'), onAction: signInAgain },
+		actions: [{ label: t('session.reauthenticate'), onAction: signInAgain }],
 	};
 }

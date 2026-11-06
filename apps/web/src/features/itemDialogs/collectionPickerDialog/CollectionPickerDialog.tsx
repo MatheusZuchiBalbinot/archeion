@@ -15,6 +15,7 @@ import QueryList from '@/components/ui/feedback/QueryList';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { ICON_SIZE, NEW_COLLECTION_MARK } from '@/constants/archeion';
 import itemDialogsStyles from '@/features/itemDialogs/itemDialogs.module.css';
+import { useGoTo } from '@/features/items/data/useGoTo';
 import { cx } from '@/lib/cx';
 import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
@@ -32,6 +33,7 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const { showToast } = useToast();
+	const goTo = useGoTo();
 	const nameId = useId();
 	const [name, setName] = useState('');
 	const [busyId, setBusyId] = useState<string | null>(null);
@@ -58,12 +60,16 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.collections });
 		setBusyId(null);
 		onClose();
-		report(collection.name, failed);
+		report(collection, failed);
 	}
 
-	function report(collectionName: string, failed: number): void {
+	function report(collection: Pick<CollectionDto, 'id' | 'name'>, failed: number): void {
+		const collectionName = collection.name;
+
 		if (failed === 0) {
-			showToast({ tone: 'success', message: t('collections.toasts.added', { count: nodes.length, collection: collectionName }) });
+			const message = t('collections.toasts.added', { count: nodes.length, collection: collectionName });
+
+			showToast({ tone: 'success', message, actions: [goTo.intoCollection(collection.id)] });
 
 			return;
 		}

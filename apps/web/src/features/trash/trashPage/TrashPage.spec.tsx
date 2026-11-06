@@ -122,6 +122,8 @@ describe('TrashPage', () => {
 
 		expect(await screen.findByText(i18n.t('trash.toasts.restored', { count: 1 }))).toBeDefined();
 		expect(restoreBodies(api)).toEqual([{ items: [{ batchId: NOTES_BATCH }] }]);
+		// Back in one folder: the toast leads there.
+		expect(screen.getByRole('button', { name: i18n.t('toast.goToFolder') })).toBeDefined();
 	});
 
 	it('deletes the selected items for good once confirmed, from the bar at the foot', async () => {

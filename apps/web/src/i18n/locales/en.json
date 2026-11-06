@@ -1262,11 +1262,20 @@
 			}
 		}
 	},
+	"monthPicker": {
+		"previousYear": "Previous year",
+		"nextYear": "Next year",
+		"clear": "Clear",
+		"thisMonth": "This month"
+	},
 	"toast": {
 		"dismiss": "Dismiss",
 		"undo": "Undo",
 		"undone": "Undone.",
-		"undoFailed": "Could not undo: something with the same name is already there."
+		"undoFailed": "Could not undo: something with the same name is already there.",
+		"goToFolder": "Go to folder",
+		"openFolder": "Open folder",
+		"openCollection": "Open collection"
 	},
 	"notFound": {
 		"title": "Page not found",

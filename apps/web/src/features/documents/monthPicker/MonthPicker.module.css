@@ -1,0 +1,66 @@
+/* A year at a time: the year between its arrows, the months three a row, "Clear" and "This month"
+   at the foot. The panel itself is the select's list: fixed, layered and shadowed the same. */
+.month-picker {
+	gap: var(--space-2);
+	width: 16rem;
+	padding: var(--space-2);
+}
+
+.month-picker-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.month-picker-year {
+	font-size: var(--text-sm);
+	font-weight: var(--weight-semibold);
+	font-variant-numeric: tabular-nums;
+}
+
+.month-picker-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: var(--space-1);
+}
+
+.month-picker-month {
+	min-height: 2.25rem;
+	border: 1px solid transparent;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: var(--fg);
+	font-size: var(--text-sm);
+	text-transform: capitalize;
+	cursor: pointer;
+	transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.month-picker-month:hover {
+	background: var(--item-hover);
+}
+
+.month-picker-month:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 1px;
+}
+
+/* This month: a ring, so it is found again after browsing other years. */
+.month-picker-month[aria-current='date'] {
+	border-color: var(--border-strong);
+}
+
+.month-picker-month[aria-pressed='true'] {
+	border-color: var(--primary-line-strong);
+	background: var(--primary-soft);
+	color: var(--primary-on-soft);
+	font-weight: var(--weight-semibold);
+}
+
+.month-picker-footer {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--space-1);
+	padding-top: var(--space-1);
+	border-top: 1px solid var(--border);
+}

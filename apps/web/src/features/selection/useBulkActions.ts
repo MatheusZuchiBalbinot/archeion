@@ -10,6 +10,7 @@ import { moveManyToTrash } from '@/api/drive/trashApi';
 import { setStarred } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
+import { useGoTo } from '@/features/items/data/useGoTo';
 import { useUndo } from '@/features/items/data/useUndo';
 
 export type BulkActions = {
@@ -35,6 +36,7 @@ export function useBulkActions(): BulkActions {
 	const queryClient = useQueryClient();
 	const { showToast } = useToast();
 	const undo = useUndo();
+	const goTo = useGoTo();
 
 	async function runEach<TData>(nodes: ReadonlyArray<NodeDto>, request: (node: NodeDto) => Promise<ApiResult<TData>>): Promise<BulkOutcome<TData>> {
 		const done: Array<{ node: NodeDto; data: TData }> = [];
@@ -55,9 +57,9 @@ export function useBulkActions(): BulkActions {
 		return { done, failed: nodes.length - done.length };
 	}
 
-	function report(outcome: BulkOutcome<unknown>, successKey: SuccessKey, action?: ToastAction): void {
+	function report(outcome: BulkOutcome<unknown>, successKey: SuccessKey, actions: ReadonlyArray<ToastAction> = []): void {
 		if (outcome.done.length > 0) {
-			showToast({ tone: 'success', message: t(successKey, { count: outcome.done.length }), action });
+			showToast({ tone: 'success', message: t(successKey, { count: outcome.done.length }), actions });
 		}
 
 		if (outcome.failed > 0) {
@@ -96,7 +98,7 @@ export function useBulkActions(): BulkActions {
 		if (result.ok) {
 			const outcome = { done: nodes.map((node) => ({ node, data: null })), failed: 0 };
 
-			report(outcome, 'bulk.toasts.trashed', undo.undoTrash(result.data.batchIds));
+			report(outcome, 'bulk.toasts.trashed', [undo.undoTrash(result.data.batchIds)]);
 		}
 	}
 
@@ -108,7 +110,7 @@ export function useBulkActions(): BulkActions {
 			const outcome = { done: nodes.map((node) => ({ node, data: null })), failed: 0 };
 
 			// The items as they were before the move: their old folder is where "Undo" sends them.
-			report(outcome, 'bulk.toasts.moved', undo.undoMove(nodes));
+			report(outcome, 'bulk.toasts.moved', [undo.undoMove(nodes), goTo.toLocation(destinationId)]);
 		}
 	}
 

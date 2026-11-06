@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 
 export type ToastTone = 'success' | 'error';
 
-// One thing the toast offers to do, such as undoing what it reports.
+// One thing the toast offers to do, such as undoing what it reports or going to where it happened.
 export type ToastAction = {
 	readonly label: string;
 	readonly onAction: () => void;
@@ -11,7 +11,8 @@ export type ToastAction = {
 export type ToastInput = {
 	readonly tone: ToastTone;
 	readonly message: string;
-	readonly action?: ToastAction;
+	// "Undo" first, then a way to where the change happened; two at most, to keep the toast short.
+	readonly actions?: ReadonlyArray<ToastAction>;
 };
 
 export type ToastApi = {

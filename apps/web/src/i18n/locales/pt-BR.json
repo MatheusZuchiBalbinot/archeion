@@ -1262,11 +1262,20 @@
 			}
 		}
 	},
+	"monthPicker": {
+		"previousYear": "Ano anterior",
+		"nextYear": "Próximo ano",
+		"clear": "Limpar",
+		"thisMonth": "Este mês"
+	},
 	"toast": {
 		"dismiss": "Fechar",
 		"undo": "Desfazer",
 		"undone": "Desfeito.",
-		"undoFailed": "Não foi possível desfazer: algo com o mesmo nome já ocupa o lugar."
+		"undoFailed": "Não foi possível desfazer: algo com o mesmo nome já ocupa o lugar.",
+		"goToFolder": "Ir para a pasta",
+		"openFolder": "Abrir pasta",
+		"openCollection": "Abrir coleção"
 	},
 	"notFound": {
 		"title": "Página não encontrada",

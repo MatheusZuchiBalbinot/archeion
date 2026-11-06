@@ -12,6 +12,8 @@ export const KEY = {
 	escape: 'Escape',
 	f2: 'F2',
 	home: 'Home',
+	pageDown: 'PageDown',
+	pageUp: 'PageUp',
 	save: 's',
 	selectAll: 'a',
 	space: ' ',
