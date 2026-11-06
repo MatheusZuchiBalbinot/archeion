@@ -1,7 +1,7 @@
 import type { AuditAction, AuditEventId, SessionId, UserId } from '@archeion/shared';
 
 import type { User } from '../../domain/users/user';
-import type { VerifiedIdentity } from './identityProvider';
+import type { AccountIdentity } from './identityProvider';
 
 export type NewSession = {
 	readonly userId: UserId;
@@ -18,6 +18,8 @@ export type ActiveSessionQuery = {
 export type ActiveSession = {
 	readonly sessionId: string;
 	readonly user: User;
+	// When the sign-in that opened it happened: every sign-in opens a session of its own.
+	readonly startedAt: Date;
 	// The last use is older than the touch interval and should be recorded.
 	readonly isTouchDue: boolean;
 };
@@ -30,7 +32,7 @@ export type AuditEvent = {
 
 export interface AccountRepository {
 	// Creates the user and their root folder on the first sign-in; later sign-ins refresh the email.
-	findOrCreateBySubject(identity: VerifiedIdentity): Promise<User>;
+	findOrCreateBySubject(identity: AccountIdentity): Promise<User>;
 }
 
 export type OpenSession = {
@@ -68,8 +70,15 @@ export type SessionTrail = {
 	readonly auditLog: AuditLog;
 };
 
+// A sign-in that did not check out: nobody is known, so only where it came from, coarsely.
+export type FailedSignIn = {
+	readonly clientNetwork: string;
+	readonly requestId: string;
+};
+
 export interface AuditLog {
 	record(event: AuditEvent): Promise<void>;
+	recordFailedSignIn(failure: FailedSignIn): Promise<void>;
 	// The actor's events, newest first, older than `beforeId` when given.
 	listForActor(actorId: UserId, beforeId: AuditEventId | null, limit: number): Promise<ReadonlyArray<RecordedAuditEvent>>;
 }

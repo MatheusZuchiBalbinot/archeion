@@ -4,6 +4,7 @@ import { API_PATHS, fillPath } from '@archeion/shared';
 
 import { createDatabase } from '../../infrastructure/database/database';
 import { createAlbumOpeningPurge } from '../../infrastructure/database/drizzleAlbumLinkRepository';
+import { createFailedSignInPurge } from '../../infrastructure/database/drizzleAuditLog';
 import { createNodeEventLog } from '../../infrastructure/database/drizzleNodeEventLog';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
@@ -22,7 +23,11 @@ describe('purgeOldEvents', () => {
 		ana = await actions.signInPerson('ana@example.com');
 		const database = createDatabase(testApp.database.pool);
 
-		purgeOldEvents = buildPurgeOldEvents(createNodeEventLog(database), createAlbumOpeningPurge(database));
+		purgeOldEvents = buildPurgeOldEvents({
+			events: createNodeEventLog(database),
+			albumOpenings: createAlbumOpeningPurge(database),
+			failedSignIns: createFailedSignInPurge(database),
+		});
 	});
 
 	afterEach(async () => {
@@ -53,5 +58,23 @@ describe('purgeOldEvents', () => {
 
 		expect(await purgeOldEvents(new Date())).toBe(1);
 		expect(await kindsLeft()).toEqual([]);
+	});
+
+	it('deletes the failed sign-ins past the retention of accesses, and keeps the rest of the trail', async () => {
+		const pool = testApp.database.pool;
+
+		await pool.query(
+			`insert into audit_events (action, request_id, client_network, occurred_at) values ('sign_in_failed', 'old', '198.51.100.0/24', now() - make_interval(days => $1))`,
+			[ACCESS_RETENTION_DAYS + 1],
+		);
+		await pool.query(`insert into audit_events (action, request_id, client_network) values ('sign_in_failed', 'new', '198.51.100.0/24')`);
+
+		await purgeOldEvents(new Date());
+
+		const left = await pool.query<{ request_id: string }>(`select request_id from audit_events where action = 'sign_in_failed'`);
+		const signIns = await pool.query(`select 1 from audit_events where action = 'sign_in'`);
+
+		expect(left.rows.map((row) => row.request_id)).toEqual(['new']);
+		expect(signIns.rowCount).toBeGreaterThan(0);
 	});
 });

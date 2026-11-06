@@ -45,7 +45,7 @@ export async function publicAlbumRoutes(app: FastifyInstance, options: PublicAlb
 
 	async function handleAccess(request: FastifyRequest<AlbumAccessRoute>): Promise<AlbumAccess> {
 		const openInput = { token: request.params.token, password: request.body.password };
-		const album = await options.guardLinkPassword(request, () => options.openAlbum(openInput));
+		const album = await options.guardLinkPassword(request, request.params.token, () => options.openAlbum(openInput));
 		const files = album.files.map(({ file, url }) => ({
 			id: file.id,
 			name: file.name,

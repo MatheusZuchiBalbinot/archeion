@@ -2,7 +2,7 @@ import type { ContentReader, ReadContent } from '../../application/contents/cont
 import type { DownloadUrlSigner } from '../../application/files/downloadUrlSigner';
 import { contentKindOf } from '../../domain/files/readableContent';
 import type { StoredFile } from '../../domain/nodes/node';
-import { withinDeadline } from './deadline';
+import { createAbandonedWorkGate, StillBusyError } from './deadline';
 import { extractContent } from './extractContent';
 
 // Bigger files are left unread: parsing them in the API process would cost more than it gives.
@@ -19,6 +19,8 @@ const UNREADABLE: ReadContent = { status: 'unreadable' };
  * no storage call of its own; then extracts its text. In production a Lambda takes this over.
  */
 export function createFetchingContentReader(signer: DownloadUrlSigner): ContentReader {
+	const extractions = createAbandonedWorkGate(EXTRACT_TIMEOUT_MS);
+
 	async function read(file: StoredFile): Promise<ReadContent> {
 		const kind = contentKindOf(file.contentType);
 		const isTooLarge = file.sizeBytes > MAX_READ_BYTES;
@@ -38,8 +40,14 @@ export function createFetchingContentReader(signer: DownloadUrlSigner): ContentR
 		const bytes = new Uint8Array(await response.arrayBuffer());
 
 		try {
-			return await withinDeadline(extractContent(kind, bytes), EXTRACT_TIMEOUT_MS);
-		} catch {
+			return await extractions.run(() => extractContent(kind, bytes));
+		} catch (error) {
+			// A parse given up on before still runs: this file waits for a later round, unread but not
+			// unreadable.
+			if (error instanceof StillBusyError) {
+				throw error;
+			}
+
 			// Damaged, not what its type says (the upload check only looks at the start), or past the
 			// deadline: there is nothing to index, and trying again would not change that.
 			return UNREADABLE;

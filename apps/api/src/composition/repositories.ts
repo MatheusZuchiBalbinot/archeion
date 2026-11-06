@@ -11,7 +11,7 @@ import { createActivityReads } from '../infrastructure/database/drizzleActivityR
 import { createAiUsage } from '../infrastructure/database/drizzleAiUsage';
 import { createAlbumCatalog } from '../infrastructure/database/drizzleAlbumCatalog';
 import { createAlbumLinkRepository, createAlbumOpeningPurge } from '../infrastructure/database/drizzleAlbumLinkRepository';
-import { createAuditLog } from '../infrastructure/database/drizzleAuditLog';
+import { createAuditLog, createFailedSignInPurge } from '../infrastructure/database/drizzleAuditLog';
 import { createCollectionReads } from '../infrastructure/database/drizzleCollectionReads';
 import { createCollectionRepository } from '../infrastructure/database/drizzleCollectionRepository';
 import { createDocumentReads } from '../infrastructure/database/drizzleDocumentReads';
@@ -47,6 +47,7 @@ export type Repositories = {
 	readonly albumLinks: ReturnType<typeof createAlbumLinkRepository>;
 	readonly albumOpenings: ReturnType<typeof createAlbumOpeningPurge>;
 	readonly auditLog: ReturnType<typeof createAuditLog>;
+	readonly failedSignIns: ReturnType<typeof createFailedSignInPurge>;
 	readonly collectionReads: ReturnType<typeof createCollectionReads>;
 	readonly collections: ReturnType<typeof createCollectionRepository>;
 	readonly contents: ReturnType<typeof createFileContentRepository>;
@@ -96,6 +97,7 @@ export function buildRepositories(database: Database): Repositories {
 		albumLinks: createAlbumLinkRepository(database),
 		albumOpenings: createAlbumOpeningPurge(database),
 		auditLog: createAuditLog(database),
+		failedSignIns: createFailedSignInPurge(database),
 		collectionReads: createCollectionReads(database),
 		collections: createCollectionRepository(database),
 		contents: createFileContentRepository(database),

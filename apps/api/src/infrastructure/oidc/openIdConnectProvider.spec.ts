@@ -8,7 +8,19 @@ const EMAIL = 'ana@example.com';
 
 describe('identityOf', () => {
 	it('names the person by the subject and the verified email', () => {
-		expect(identityOf({ sub: SUBJECT, email: EMAIL, email_verified: true, name: 'Ana' })).toEqual({ subject: SUBJECT, email: EMAIL });
+		expect(identityOf({ sub: SUBJECT, email: EMAIL, email_verified: true, name: 'Ana' })).toEqual({
+			subject: SUBJECT,
+			email: EMAIL,
+			authenticatedAt: null,
+		});
+	});
+
+	it('reads when the credentials were typed, when the provider says', () => {
+		const authTimeSeconds = 1_800_000_000;
+
+		expect(identityOf({ sub: SUBJECT, email: EMAIL, email_verified: true, auth_time: authTimeSeconds }).authenticatedAt).toEqual(
+			new Date(authTimeSeconds * 1000),
+		);
 	});
 
 	// An address the provider has not verified could be anyone's: it must never sign in as its owner.

@@ -123,6 +123,30 @@ describe('rewind', () => {
 		expect((await actions.send(bruno, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(now)}`)).statusCode).toBe(404);
 	});
 
+	it('takes one rewind at a time per owner, and the next once the worker ran the first', async () => {
+		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+		const notes = await actions.uploadFile(ana, trip.id, 'notas.txt', NOTES);
+		const at = new Date(Date.now() - 60_000).toISOString();
+		const request = { at, itemIds: [notes.id] };
+		const first = await actions.send(ana, 'POST', rewindPath(trip.id), request);
+		const second = await actions.send(ana, 'POST', rewindPath(trip.id), request);
+
+		expect(first.statusCode).toBe(202);
+		expect(second.statusCode).toBe(409);
+		expect(errorCodeOf(second)).toBe('rewind_in_progress');
+
+		const workerInput = {
+			pool: testApp.database.pool,
+			storage: testApp.storage.storage,
+			contentSigner: testApp.storage.signer,
+			failureLog: QUIET_FAILURE_LOG,
+		};
+
+		await buildWorkerTasks(workerInput).runRewindJobs();
+
+		expect((await actions.send(ana, 'POST', rewindPath(trip.id), request)).statusCode).toBe(202);
+	});
+
 	it('changes only the items of the plan the person confirmed, whatever else changed since', async () => {
 		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
 		const notes = await actions.uploadFile(ana, trip.id, 'notas.txt', NOTES);

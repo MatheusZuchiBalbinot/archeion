@@ -8,7 +8,17 @@ export type AlbumOpeningPurge = {
 	deleteOlderThan(before: Date, limit: number): Promise<number>;
 };
 
-// Who opened what matters for a few months; what changed, and what was shared, for a year. Both
+export type FailedSignInPurge = {
+	deleteOlderThan(before: Date, limit: number): Promise<number>;
+};
+
+export type HistoryPurges = {
+	readonly events: NodeEventLog;
+	readonly albumOpenings: AlbumOpeningPurge;
+	readonly failedSignIns: FailedSignInPurge;
+};
+
+// Who opened what, and where a failed sign-in came from, matter for a few months; what changed, and what was shared, for a year. Both
 // are longer than a folder can be taken back in time, which reads the changes.
 export const ACCESS_RETENTION_DAYS = 90;
 export const CHANGE_RETENTION_DAYS = 365;
@@ -18,18 +28,19 @@ const ACCESS_KINDS = ACTIVITY_KIND_EVENTS.access;
 const OTHER_KINDS: ReadonlyArray<NodeEventKind> = nodeEventKindSchema.options.filter((kind) => !ACCESS_KINDS.includes(kind));
 
 /**
- * Deletes the history past its retention, the openings (of files and of albums) sooner than the
- * changes, a batch at a time until nothing is left. Returns how many events went.
+ * Deletes the history past its retention, the openings (of files and of albums) and the failed
+ * sign-ins sooner than the changes, a batch at a time until nothing is left. Returns how many went.
  */
-export function buildPurgeOldEvents(events: NodeEventLog, albumOpenings: AlbumOpeningPurge): PurgeOldEvents {
+export function buildPurgeOldEvents({ events, albumOpenings, failedSignIns }: HistoryPurges): PurgeOldEvents {
 	return async function purgeOldEvents(now: Date): Promise<number> {
 		const accessesBefore = new Date(now.getTime() - ACCESS_RETENTION_DAYS * MS_PER_DAY);
 		const changesBefore = new Date(now.getTime() - CHANGE_RETENTION_DAYS * MS_PER_DAY);
 		const accesses = await deleteAll((limit) => events.deleteOlderThan(ACCESS_KINDS, accessesBefore, limit));
 		const changes = await deleteAll((limit) => events.deleteOlderThan(OTHER_KINDS, changesBefore, limit));
 		const albumAccesses = await deleteAll((limit) => albumOpenings.deleteOlderThan(accessesBefore, limit));
+		const signInFailures = await deleteAll((limit) => failedSignIns.deleteOlderThan(accessesBefore, limit));
 
-		return accesses + changes + albumAccesses;
+		return accesses + changes + albumAccesses + signInFailures;
 	};
 }
 

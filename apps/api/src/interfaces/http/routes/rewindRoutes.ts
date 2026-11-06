@@ -19,6 +19,7 @@ import type { GetRewindJob } from '../../../application/rewind/getRewindJob';
 import type { RequestRewind } from '../../../application/rewind/requestRewind';
 import type { RewindFolder } from '../../../application/rewind/rewindFolder';
 import type { RewindItem } from '../../../application/rewind/rewindReader';
+import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser } from '../session';
 
 export type RewindRoutesOptions = {
@@ -41,8 +42,8 @@ export async function rewindRoutes(app: FastifyInstance, options: RewindRoutesOp
 	const applySchema = { params: folderParamsSchema, body: rewindRequestSchema, response: { [HTTP_STATUS.accepted]: rewindJobStartedSchema } };
 	const jobSchema = { params: rewindJobParamsSchema, response: { 200: rewindJobSchema } };
 
-	app.get<PlanRoute>(API_PATHS.folderRewind, { schema: planSchema }, handlePlan);
-	app.post<ApplyRoute>(API_PATHS.folderRewind, { schema: applySchema }, handleApply);
+	app.get<PlanRoute>(API_PATHS.folderRewind, { schema: planSchema, config: { rateLimit: RATE_LIMITS.rewindPlan } }, handlePlan);
+	app.post<ApplyRoute>(API_PATHS.folderRewind, { schema: applySchema, config: { rateLimit: RATE_LIMITS.rewind } }, handleApply);
 	app.get<JobRoute>(API_PATHS.rewindJob, { schema: jobSchema }, handleJob);
 
 	async function handlePlan(request: FastifyRequest<PlanRoute>): Promise<RewindPlan> {

@@ -4,27 +4,39 @@ import { z } from 'zod';
 import { nodeIdSchema, rewindJobIdSchema, rewindResultSchema, type RewindJob, type RewindJobId, type UserId } from '@archeion/shared';
 
 import type { RewindResult } from '../../application/rewind/rewindFolder';
-import type { ClaimedRewindJob, NewRewindJob, RewindJobRepository } from '../../application/rewind/rewindJobRepository';
+import type { ClaimedRewindJob, NewRewindJob, RewindJobCreation, RewindJobRepository } from '../../application/rewind/rewindJobRepository';
 import { STATUS } from '../../constants/archeion';
 import { ownedBy } from './access';
 import type { Database } from './database';
+import { isUniqueViolation } from './postgresErrors';
 import { toNodeId, toUserId } from './rowMapping';
 import { rewindJobs } from './schema';
 
 const itemIdsSchema = z.array(nodeIdSchema);
+// The database's guard: one rewind waiting or running per owner.
+const ONE_ACTIVE_PER_OWNER = 'rewind_jobs_one_active_per_owner';
 
 export function createRewindJobRepository(database: Database): RewindJobRepository {
 	return { create, find, claimNext, finish, fail };
 
-	async function create(job: NewRewindJob): Promise<RewindJobId> {
+	async function create(job: NewRewindJob): Promise<RewindJobCreation> {
 		const values = { ownerId: job.ownerId, folderId: job.folderId, rewindTo: job.at, itemIds: [...job.itemIds], requestId: job.requestId };
-		const [row] = await database.insert(rewindJobs).values(values).returning({ id: rewindJobs.id });
 
-		if (row === undefined) {
-			throw new Error('Inserting the rewind job returned no row');
+		try {
+			const [row] = await database.insert(rewindJobs).values(values).returning({ id: rewindJobs.id });
+
+			if (row === undefined) {
+				throw new Error('Inserting the rewind job returned no row');
+			}
+
+			return { status: 'created', jobId: rewindJobIdSchema.parse(row.id) };
+		} catch (error) {
+			if (isUniqueViolation(error, ONE_ACTIVE_PER_OWNER)) {
+				return { status: 'alreadyActive' };
+			}
+
+			throw error;
 		}
-
-		return rewindJobIdSchema.parse(row.id);
 	}
 
 	async function find(ownerId: UserId, jobId: RewindJobId): Promise<RewindJob | null> {

@@ -54,11 +54,14 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	const loggerInput = { level: config.logLevel, stream: logStream };
 	const logger = buildLoggerOptions(loggerInput);
 	const app = Fastify({ logger, bodyLimit: BODY_LIMIT_BYTES, genReqId: () => randomUUID() });
+	const clientAddressOf = buildClientAddressOf(config.originSecret);
 	const authOptions = {
 		appOrigin: config.appOrigin,
+		clientAddressOf,
 		identityProvider: services.identityProvider,
 		completeSignIn: services.completeSignIn,
 		signOut: services.signOut,
+		recordFailedSignIn: services.recordFailedSignIn,
 	};
 
 	app.setValidatorCompiler(validatorCompiler);
@@ -68,7 +71,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	registerCurrentUser(app);
 	requireSameOrigin(app, config.appOrigin);
 	await app.register(cookie);
-	const guardLinkPassword = await registerRateLimits(app, buildClientAddressOf(config.originSecret));
+	const guardLinkPassword = await registerRateLimits(app, clientAddressOf);
 	// Field by field: a route anyone can call holds only the use cases it serves.
 	const publicShareOptions: PublicShareRoutesOptions = {
 		guardLinkPassword,

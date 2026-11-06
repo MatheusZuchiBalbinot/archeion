@@ -1,10 +1,13 @@
 import * as oidc from 'openid-client';
 import { z } from 'zod';
 
+import { MS_PER_SECOND } from '@archeion/shared';
+
 import {
 	SignInFailedError,
 	type FinishSignInInput,
 	type IdentityProvider,
+	type SignInRequest,
 	type SignInStart,
 	type VerifiedIdentity,
 } from '../../application/auth/identityProvider';
@@ -21,7 +24,14 @@ const SCOPES = 'openid email';
 const PKCE_METHOD = 'S256';
 
 // Only verified addresses identify a person: an unverified email could belong to anyone.
-const identityClaimsSchema = z.object({ sub: z.string().min(1), email: z.string().min(1), email_verified: z.literal(true) });
+const identityClaimsSchema = z.object({
+	sub: z.string().min(1),
+	email: z.string().min(1),
+	email_verified: z.literal(true),
+	auth_time: z.number().int().positive().optional(),
+});
+// Makes the provider ask for the credentials again, whatever session of its own it keeps.
+const PROMPT_LOGIN = 'login';
 
 /**
  * Discovers the provider and returns an IdentityProvider for the authorization code flow with PKCE.
@@ -34,8 +44,13 @@ export async function createOpenIdConnectProvider(settings: OpenIdConnectSetting
 
 	return { startSignIn, finishSignIn, buildLogoutUrl };
 
-	async function startSignIn(): Promise<SignInStart> {
-		const pendingSignIn = { state: oidc.randomState(), nonce: oidc.randomNonce(), codeVerifier: oidc.randomPKCECodeVerifier() };
+	async function startSignIn(request: SignInRequest): Promise<SignInStart> {
+		const pendingSignIn = {
+			state: oidc.randomState(),
+			nonce: oidc.randomNonce(),
+			codeVerifier: oidc.randomPKCECodeVerifier(),
+			isReauthentication: request.isReauthentication,
+		};
 		const codeChallenge = await oidc.calculatePKCECodeChallenge(pendingSignIn.codeVerifier);
 		const parameters = {
 			redirect_uri: settings.redirectUri.href,
@@ -44,6 +59,7 @@ export async function createOpenIdConnectProvider(settings: OpenIdConnectSetting
 			code_challenge_method: PKCE_METHOD,
 			state: pendingSignIn.state,
 			nonce: pendingSignIn.nonce,
+			...(request.isReauthentication ? { prompt: PROMPT_LOGIN } : {}),
 		};
 
 		return { authorizationUrl: oidc.buildAuthorizationUrl(configuration, parameters), pendingSignIn };
@@ -93,5 +109,7 @@ export function identityOf(claims: unknown): VerifiedIdentity {
 		throw new SignInFailedError('The ID token lacks a subject or a verified email');
 	}
 
-	return { subject: parsed.data.sub, email: parsed.data.email };
+	const authTime = parsed.data.auth_time;
+
+	return { subject: parsed.data.sub, email: parsed.data.email, authenticatedAt: authTime === undefined ? null : new Date(authTime * MS_PER_SECOND) };
 }

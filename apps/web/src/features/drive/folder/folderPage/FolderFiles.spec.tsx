@@ -763,17 +763,18 @@ describe('files in a folder', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'carta.docx' }) }));
 
 		const dialog = screen.getByRole('dialog', { name: 'carta.docx' });
-		const page = await vi.waitFor(() => {
-			const shadow = Array.from(dialog.querySelectorAll('div'), (element) => element.shadowRoot).find((root) => root !== null);
+		const frame = await within(dialog).findByTitle('carta.docx', undefined, WORD_RENDER_TIMEOUT);
+		const page = new DOMParser().parseFromString(frame.getAttribute('srcdoc') ?? '', 'text/html');
+		const sandbox = (frame.getAttribute('sandbox') ?? '').split(' ');
 
-			expect(shadow?.textContent).toContain('a partir de 30 de novembro');
-
-			return shadow;
-		}, WORD_RENDER_TIMEOUT);
-
-		expect(page?.querySelector('[role="heading"]')?.textContent).toBe('Carta de demissão');
-		expect(page?.querySelector('script, iframe')).toBeNull();
-		expect(page?.querySelector('a')?.hasAttribute('href')).toBe(false);
+		expect(page.body.textContent).toContain('a partir de 30 de novembro');
+		expect(page.querySelector('[role="heading"]')?.textContent).toBe('Carta de demissão');
+		expect(page.querySelector('script, iframe')).toBeNull();
+		expect(page.querySelector('a')?.hasAttribute('href')).toBe(false);
+		// No scripts nor the app's origin inside the frame, and nothing it may fetch from outside.
+		expect(sandbox).not.toContain('allow-scripts');
+		expect(sandbox).not.toContain('allow-same-origin');
+		expect(page.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content')).toContain("default-src 'none'");
 	});
 
 	it('shows a workbook one sheet at a time, its tabs moved through with the arrow keys', async () => {
@@ -949,7 +950,7 @@ describe('files in a folder', () => {
 			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
 
 			expect(passwordField.getAttribute('aria-invalid')).toBe('true');
-			expect(within(dialog).getByText(i18n.t('shares.dialog.passwordShort', { count: 6 }))).toBeDefined();
+			expect(within(dialog).getByText(i18n.t('shares.dialog.passwordShort', { count: 8 }))).toBeDefined();
 			expect(findRequest(api, 'POST', LINKS_PATH)).toBeUndefined();
 		});
 

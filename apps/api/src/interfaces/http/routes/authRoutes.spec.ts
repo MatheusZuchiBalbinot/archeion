@@ -88,6 +88,23 @@ describe('sign-in and sessions', () => {
 		expect(callback.cookies.some((candidate) => candidate.name === SESSION_COOKIE)).toBe(false);
 	});
 
+	it('keeps a sign-in that did not check out in the trail, with only the network it came from', async () => {
+		const { signInCookie } = await startSignIn();
+		const query = { code: 'unknown-code', state: 'forged-state' };
+
+		await testApp.app.inject({
+			method: 'GET',
+			url: API_PATHS.signInCallback,
+			query,
+			headers: { cookie: signInCookie },
+			remoteAddress: '198.51.100.23',
+		});
+
+		const rows = await testApp.database.pool.query('select actor_id, client_network from audit_events where action = $1', ['sign_in_failed']);
+
+		expect(rows.rows).toEqual([{ actor_id: null, client_network: '198.51.100.0/24' }]);
+	});
+
 	it('sends the person back to the sign-in page when the sign-in cookie is missing', async () => {
 		const { state } = await startSignIn();
 		const query = { code: testApp.identityProvider.issueCode(ANA), state };

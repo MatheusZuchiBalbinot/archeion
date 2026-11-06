@@ -24,12 +24,13 @@ import {
 	NothingToReadError,
 	QuotaExceededError,
 	RestoreConflictError,
+	RewindInProgressError,
 	RootFolderImmutableError,
 	RuleLimitReachedError,
 	SharePasswordInvalidError,
 	UploadNotReceivedError,
 } from '../../domain/errors';
-import { TooManyPasswordTriesError, UnauthenticatedError, UntrustedOriginError } from './httpErrors';
+import { ReauthenticationRequiredError, TooManyPasswordTriesError, UnauthenticatedError, UntrustedOriginError } from './httpErrors';
 
 type ErrorMapping = {
 	readonly errorClass: new (...args: never[]) => Error;
@@ -85,6 +86,12 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		code: 'rate_limited',
 		message: 'Too many wrong passwords; wait a minute',
 	},
+	{
+		errorClass: ReauthenticationRequiredError,
+		status: HTTP_STATUS.unauthorized,
+		code: 'reauthentication_required',
+		message: 'Sign in again to confirm',
+	},
 	{ errorClass: UntrustedOriginError, status: HTTP_STATUS.forbidden, code: 'forbidden', message: 'The request did not come from the app' },
 	{ errorClass: NotFoundError, status: HTTP_STATUS.notFound, code: 'not_found', message: 'Not found' },
 	{ errorClass: NameConflictError, status: HTTP_STATUS.conflict, code: 'name_conflict', message: 'An item with this name already exists here' },
@@ -107,6 +114,7 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		code: 'link_limit_reached',
 		message: 'This item has as many active links as it may',
 	},
+	{ errorClass: RewindInProgressError, status: HTTP_STATUS.conflict, code: 'rewind_in_progress', message: 'A rewind is already waiting or running' },
 	{ errorClass: RuleLimitReachedError, status: HTTP_STATUS.conflict, code: 'rule_limit_reached', message: 'There are as many rules as there may be' },
 	{
 		errorClass: CollectionLimitReachedError,

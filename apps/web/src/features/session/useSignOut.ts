@@ -11,6 +11,8 @@ import { useToast } from '@/components/toast/toastContext';
 import { API_ERROR_CODE, ROUTES } from '@/constants/archeion';
 import { navigateTo } from '@/lib/navigation';
 
+import { reauthenticationToast } from './reauthentication';
+
 export type SignOutScope = 'thisDevice' | 'everywhere';
 
 export type SignOutControls = {
@@ -45,6 +47,12 @@ export function useSignOut(): SignOutControls {
 
 		// A session that had already ended is as good as a successful sign-out.
 		const hasSignedOut = result.ok || result.error === API_ERROR_CODE.unauthorized;
+
+		if (!result.ok && result.error === API_ERROR_CODE.reauthentication_required) {
+			showToast(reauthenticationToast(t));
+
+			return;
+		}
 
 		if (!hasSignedOut) {
 			showToast({ tone: 'error', message: t('session.signOutFailed') });

@@ -3,13 +3,19 @@ import { hashToken } from '../secureTokens';
 import type { SessionRepository } from './ports';
 import { SESSION_IDLE_TIMEOUT_SECONDS, SESSION_TOUCH_INTERVAL_SECONDS } from './sessionPolicy';
 
-export type AuthenticateSession = (sessionToken: string) => Promise<User | null>;
+// The person behind a session, and when they signed in to open it.
+export type AuthenticatedSession = {
+	readonly user: User;
+	readonly startedAt: Date;
+};
+
+export type AuthenticateSession = (sessionToken: string) => Promise<AuthenticatedSession | null>;
 
 /**
- * The user behind a session token, or null when the session is unknown, revoked, expired or idle.
+ * The user behind a session token and when they signed in, or null when the session is unknown, revoked, expired or idle.
  */
 export function buildAuthenticateSession(sessions: SessionRepository): AuthenticateSession {
-	return async function authenticateSession(sessionToken: string): Promise<User | null> {
+	return async function authenticateSession(sessionToken: string): Promise<AuthenticatedSession | null> {
 		const query = {
 			tokenHash: hashToken(sessionToken),
 			idleTimeoutSeconds: SESSION_IDLE_TIMEOUT_SECONDS,
@@ -25,6 +31,6 @@ export function buildAuthenticateSession(sessions: SessionRepository): Authentic
 			await sessions.touch(session.sessionId);
 		}
 
-		return session.user;
+		return { user: session.user, startedAt: session.startedAt };
 	};
 }

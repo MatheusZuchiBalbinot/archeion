@@ -14,4 +14,5 @@ CREATE TABLE "rewind_jobs" (
 --> statement-breakpoint
 ALTER TABLE "rewind_jobs" ADD CONSTRAINT "rewind_jobs_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "rewind_jobs_owner_idx" ON "rewind_jobs" USING btree ("owner_id");--> statement-breakpoint
-CREATE INDEX "rewind_jobs_pending_idx" ON "rewind_jobs" USING btree ("status","created_at");
+CREATE INDEX "rewind_jobs_pending_idx" ON "rewind_jobs" USING btree ("status","created_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "rewind_jobs_one_active_per_owner" ON "rewind_jobs" USING btree ("owner_id") WHERE "rewind_jobs"."status" in ('pending', 'running');

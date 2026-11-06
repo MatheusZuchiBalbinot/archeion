@@ -3,6 +3,7 @@
 
 export const STATUS = {
 	added: 'added',
+	alreadyActive: 'alreadyActive',
 	alreadyRevoked: 'alreadyRevoked',
 	created: 'created',
 	done: 'done',

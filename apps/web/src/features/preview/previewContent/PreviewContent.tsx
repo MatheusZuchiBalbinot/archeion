@@ -1,5 +1,5 @@
 import { FileQuestion } from 'lucide-react';
-import { useRef, type ComponentType, type ReactElement, type ReactNode } from 'react';
+import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fileExtensionOf } from '@archeion/shared';
@@ -42,6 +42,7 @@ type ContentStateProps = PreviewProps & {
 
 type ReaderProps = {
 	readonly bytes: Uint8Array;
+	readonly name: string;
 	readonly onDownload: () => void;
 };
 
@@ -63,6 +64,8 @@ const CSV_PREVIEW_ROWS = 300;
 // A look at the text, not the whole of a long log: past this, the download has the rest.
 const TEXT_PREVIEW_LINES = 5000;
 const PROBLEM_ICON = <FileQuestion size={ICON_SIZE.jumbo} />;
+// Popups only, for the document's links; no scripts, forms nor same origin.
+const DOCUMENT_FRAME_SANDBOX = 'allow-popups allow-popups-to-escape-sandbox';
 
 export default function PreviewContent({ source, onDownload }: PreviewProps): ReactElement {
 	const kind = previewKindOf(source.name);
@@ -112,7 +115,7 @@ function BytesPreview({ source, onDownload, maxBytes, Reader }: BytesPreviewProp
 	}
 
 	// Keyed by the file: the next file in the dialog is read from scratch.
-	return <Reader key={source.cacheKey} bytes={content.content} onDownload={onDownload} />;
+	return <Reader key={source.cacheKey} bytes={content.content} name={source.name} onDownload={onDownload} />;
 }
 
 // A file shown as text: plain, Markdown or a table.
@@ -180,20 +183,23 @@ function WorkbookPreview({ bytes, onDownload }: ReaderProps): ReactElement {
 	);
 }
 
-function DocxDocumentPreview({ bytes, onDownload }: ReaderProps): ReactElement {
+function DocxDocumentPreview({ bytes, onDownload, name }: ReaderProps): ReactElement {
 	const { t } = useTranslation();
-	const hostRef = useRef<HTMLDivElement>(null);
-	const status = useDocxRender(hostRef, bytes);
+	const render = useDocxRender(bytes);
 
-	if (status === STATUS.damaged) {
+	if (render.status === STATUS.damaged) {
 		return <PreviewProblem icon={PROBLEM_ICON} message={t('preview.damaged')} onDownload={onDownload} />;
 	}
 
-	// The host stays mounted while the document is drawn into it, hidden until it is ready.
+	if (render.status === STATUS.loading) {
+		return <PreviewLoading />;
+	}
+
+	// No scripts and another origin: the document's own CSS and links stay inside the frame. Its links
+	// open in a new tab, which leaves the sandbox behind.
 	return (
 		<div data-preview-stage className={cx(previewStyles.previewStage, previewStyles.previewStageDocument)}>
-			{status === STATUS.loading && <PreviewLoading />}
-			<div ref={hostRef} className={styles.docxHost} hidden={status !== STATUS.ready} />
+			<iframe className={styles.docxFrame} title={name} sandbox={DOCUMENT_FRAME_SANDBOX} srcDoc={render.page} />
 		</div>
 	);
 }

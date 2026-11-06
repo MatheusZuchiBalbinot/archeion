@@ -476,6 +476,7 @@
 		"signOut": "Sign out",
 		"signOutEverywhere": "Sign out of all devices",
 		"signOutFailed": "Could not sign out. Try again.",
+		"reauthenticate": "Confirm it’s you",
 		"signOutEverywhereConfirm": {
 			"title": "Sign out of every device?",
 			"text": "Every session of {{email}} will end, this one included. To come back, you will have to sign in again on each device.",
@@ -1361,6 +1362,8 @@
 		"nothing_to_read": "No text has been read from this item yet.",
 		"ai_quota_reached": "You reached today’s AI limit. It comes back tomorrow.",
 		"invalid_rewind_date": "Pick a moment in the past, within what the trash still keeps.",
+		"reauthentication_required": "For your safety, sign in again before doing this.",
+		"rewind_in_progress": "A rewind of this account is already waiting or running. Wait for it to finish.",
 		"account_confirmation_mismatch": "The email typed is not this account’s.",
 		"payload_too_large": "The file is larger than the largest accepted.",
 		"unsupported_media_type": "The server did not accept the request’s format. Reload the page.",
@@ -1398,7 +1401,8 @@
 				"album_link_created": "Album link created",
 				"album_link_revoked": "Album link revoked",
 				"account_deleted": "Account deleted",
-				"session_ended": "Session ended"
+				"session_ended": "Session ended",
+				"sign_in_failed": "Sign-in that failed"
 			}
 		},
 		"delete": {

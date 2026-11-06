@@ -476,6 +476,7 @@
 		"signOut": "Sair",
 		"signOutEverywhere": "Sair de todos os dispositivos",
 		"signOutFailed": "Não foi possível sair. Tente de novo.",
+		"reauthenticate": "Confirmar que é você",
 		"signOutEverywhereConfirm": {
 			"title": "Sair de todos os dispositivos?",
 			"text": "Todas as sessões de {{email}} serão encerradas, inclusive esta. Para voltar, será preciso entrar de novo em cada aparelho.",
@@ -1361,6 +1362,8 @@
 		"nothing_to_read": "Ainda não há texto lido neste item.",
 		"ai_quota_reached": "Você chegou ao limite de IA de hoje. Amanhã ele volta.",
 		"invalid_rewind_date": "Escolha um momento no passado, dentro do que a lixeira ainda guarda.",
+		"reauthentication_required": "Por segurança, entre de novo antes de fazer isso.",
+		"rewind_in_progress": "Já há um \"Voltar no tempo\" desta conta esperando ou em andamento. Espere ele terminar.",
 		"account_confirmation_mismatch": "O e-mail digitado não é o desta conta.",
 		"payload_too_large": "O arquivo passa do tamanho máximo aceito.",
 		"unsupported_media_type": "O servidor não aceitou o formato do pedido. Recarregue a página.",
@@ -1398,7 +1401,8 @@
 				"album_link_created": "Link de álbum criado",
 				"album_link_revoked": "Link de álbum revogado",
 				"account_deleted": "Conta excluída",
-				"session_ended": "Sessão encerrada"
+				"session_ended": "Sessão encerrada",
+				"sign_in_failed": "Entrada que não deu certo"
 			}
 		},
 		"delete": {

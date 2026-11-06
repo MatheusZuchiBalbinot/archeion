@@ -40,6 +40,10 @@ const errorCodeSchema = z.enum([
 	'ai_quota_reached',
 	// A rewind to the future, or further back than the trash keeps things.
 	'invalid_rewind_date',
+	// Deleting the account or ending every session needs a sign-in of the last few minutes.
+	'reauthentication_required',
+	// The owner already has a rewind waiting or running: one at a time, so nobody fills the queue.
+	'rewind_in_progress',
 	// Deleting the account asks for its email typed again, and what came does not match.
 	'account_confirmation_mismatch',
 	'payload_too_large',

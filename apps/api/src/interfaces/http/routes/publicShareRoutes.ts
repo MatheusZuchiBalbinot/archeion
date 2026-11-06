@@ -50,7 +50,7 @@ export async function publicShareRoutes(app: FastifyInstance, options: PublicSha
 
 	async function handleAccess(request: FastifyRequest<ShareAccessRoute>): Promise<ShareAccess> {
 		const accessInput = { token: request.params.token, password: request.body.password };
-		const { download } = await options.guardLinkPassword(request, () => options.grantShareAccess(accessInput));
+		const { download } = await options.guardLinkPassword(request, request.params.token, () => options.grantShareAccess(accessInput));
 
 		return { download: { url: download.url, expiresAt: download.expiresAt.toISOString() } };
 	}

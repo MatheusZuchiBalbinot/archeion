@@ -30,7 +30,7 @@ export const MAX_SHARE_LINK_SECONDS = 30 * SECONDS_PER_DAY;
 export const MAX_ACTIVE_SHARE_LINKS_PER_FILE = 20;
 
 // A link's password: short ones are guessed, and the access route lets few tries through.
-export const MIN_SHARE_PASSWORD_LENGTH = 6;
+export const MIN_SHARE_PASSWORD_LENGTH = 8;
 export const MAX_SHARE_PASSWORD_LENGTH = 128;
 
 // How many times a link may hand out the file (opened or downloaded), when it is limited.

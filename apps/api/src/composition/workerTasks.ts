@@ -55,7 +55,7 @@ export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTa
 	return {
 		purgeObjectDeletions: buildPurgeObjectDeletions(purgeDependencies),
 		purgeExpiredTrash: buildPurgeExpiredTrash({ trash }),
-		purgeOldEvents: buildPurgeOldEvents(repositories.events, albumOpenings),
+		purgeOldEvents: buildPurgeOldEvents({ events: repositories.events, albumOpenings, failedSignIns: repositories.failedSignIns }),
 		indexUnreadContents: buildIndexUnreadContents({ contents, reader }),
 		runRewindJobs: buildRunRewindJobs({ jobs: rewindJobs, rewindFolder }),
 	};

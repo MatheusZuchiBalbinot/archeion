@@ -1,0 +1,8 @@
+# Gitleaks' own rules, minus what is meant to be in the repository: the local stack's placeholders
+# (every one has "change-me", and the API refuses them in production) and the tests' made-up secret.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Local placeholders and test fixtures, never real secrets"
+regexes = ['''change-me[\w-]*''', '''test-origin-secret-of-at-least-32-characters''']

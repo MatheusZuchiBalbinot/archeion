@@ -34,7 +34,7 @@ import type { SignOutEverywhere } from '../../../application/auth/signOut';
 import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE } from '../cookies';
 import { toFolderDto } from '../nodeDto';
 import { RATE_LIMITS } from '../rateLimits';
-import { getCurrentUser } from '../session';
+import { getCurrentUser, requireRecentSignIn } from '../session';
 
 export type SessionRoutesOptions = {
 	readonly identityProvider: IdentityProvider;
@@ -96,6 +96,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	async function handleSignOutEverywhere(request: FastifyRequest, reply: FastifyReply): Promise<SignOutResponse> {
 		const user = getCurrentUser(request);
 
+		requireRecentSignIn(request);
 		await options.signOutEverywhere({ userId: user.id, requestId: request.id });
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
@@ -105,6 +106,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	// The provider's own session ends too, or the next visit would sign the same person straight into
 	// a new, empty account.
 	async function handleDeleteAccount(request: FastifyRequest<DeleteAccountRoute>, reply: FastifyReply): Promise<SignOutResponse> {
+		requireRecentSignIn(request);
 		await options.deleteAccount({ user: getCurrentUser(request), confirmation: request.body.confirmation, requestId: request.id });
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 

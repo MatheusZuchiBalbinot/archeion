@@ -2,6 +2,8 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+import { LOCAL_STORAGE_ORIGIN, securityHeaders } from './src/securityHeaders';
+
 // `pnpm dev` at the root starts the API here; the proxy keeps app and API on one origin, as in production.
 const API_DEV_SERVER = 'http://127.0.0.1:3000';
 const sourceDir = fileURLToPath(new URL('./src', import.meta.url));
@@ -9,6 +11,9 @@ const TEST_TIMEOUT_MS = 15_000;
 const BASE_CHUNK = /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]|[\\/]src[\\/]styles[\\/]global\.css/;
 // Above the bundler's default groups, so these modules land in this chunk and no other.
 const BASE_CHUNK_PRIORITY = 10;
+// The pages go out with the app's security headers in development too, so the browser tests run under them.
+const DEV_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: true, isHttps: false });
+const PREVIEW_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: false, isHttps: false });
 
 export default defineConfig({
 	plugins: [react()],
@@ -25,7 +30,8 @@ export default defineConfig({
 	// A module's classes are written in kebab-case in CSS and read in camelCase in TypeScript.
 	css: { modules: { localsConvention: 'camelCaseOnly' } },
 	resolve: { alias: { '@': sourceDir } },
-	server: { proxy: { '/api': API_DEV_SERVER } },
+	server: { proxy: { '/api': API_DEV_SERVER }, headers: DEV_HEADERS },
+	preview: { proxy: { '/api': API_DEV_SERVER }, headers: PREVIEW_HEADERS },
 	test: {
 		environment: 'jsdom',
 		setupFiles: ['./src/test/setup.ts'],

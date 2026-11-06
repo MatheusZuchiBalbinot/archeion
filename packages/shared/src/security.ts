@@ -21,6 +21,8 @@ export const AUDIT_ACTIONS = [
 	'album_link_revoked',
 	'account_deleted',
 	'session_ended',
+	// A sign-in the provider's answer did not check out for: no account is known, only the network.
+	'sign_in_failed',
 ] as const;
 
 const auditActionSchema = z.enum(AUDIT_ACTIONS);

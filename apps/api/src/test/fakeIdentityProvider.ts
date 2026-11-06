@@ -2,15 +2,18 @@ import { randomUUID } from 'node:crypto';
 
 import {
 	SignInFailedError,
+	type AccountIdentity,
 	type FinishSignInInput,
 	type IdentityProvider,
+	type SignInRequest,
 	type SignInStart,
 	type VerifiedIdentity,
 } from '../application/auth/identityProvider';
 
 export type FakeIdentityProvider = IdentityProvider & {
-	// What the provider would hand back for a person who typed their password: a one-time code.
-	issueCode: (identity: VerifiedIdentity) => string;
+	// What the provider would hand back for a person who typed their password: a one-time code. The
+	// moment they typed it is unknown unless given, as with a provider that sends no `auth_time`.
+	issueCode: (identity: AccountIdentity & { readonly authenticatedAt?: Date | null }) => string;
 };
 
 export const FAKE_AUTHORIZATION_URL = 'https://idp.test/authorize';
@@ -24,8 +27,8 @@ export function createFakeIdentityProvider(): FakeIdentityProvider {
 
 	return { startSignIn, finishSignIn, buildLogoutUrl: () => null, issueCode };
 
-	async function startSignIn(): Promise<SignInStart> {
-		const pendingSignIn = { state: randomUUID(), nonce: randomUUID(), codeVerifier: randomUUID() };
+	async function startSignIn(request: SignInRequest): Promise<SignInStart> {
+		const pendingSignIn = { state: randomUUID(), nonce: randomUUID(), codeVerifier: randomUUID(), isReauthentication: request.isReauthentication };
 		const authorizationUrl = new URL(FAKE_AUTHORIZATION_URL);
 
 		authorizationUrl.searchParams.set('state', pendingSignIn.state);
@@ -48,10 +51,10 @@ export function createFakeIdentityProvider(): FakeIdentityProvider {
 		return identity;
 	}
 
-	function issueCode(identity: VerifiedIdentity): string {
+	function issueCode(identity: AccountIdentity & { readonly authenticatedAt?: Date | null }): string {
 		const code = randomUUID();
 
-		identitiesByCode.set(code, identity);
+		identitiesByCode.set(code, { ...identity, authenticatedAt: identity.authenticatedAt ?? null });
 
 		return code;
 	}

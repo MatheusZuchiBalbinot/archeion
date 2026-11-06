@@ -23,6 +23,7 @@ import { SAMPLE_FILES } from '../../../test/sampleFiles';
 const ONE_DAY = 86_400;
 const PUBLIC_RATE_LIMIT = 30;
 const ACCESS_RATE_LIMIT = 10;
+const WRONG_PASSWORDS_PER_LINK = 20;
 const PASSWORD = 'lisboa2026';
 const UNKNOWN_TOKEN = 'A'.repeat(43);
 
@@ -64,11 +65,11 @@ describe('share links', () => {
 	}
 
 	// Opening the file from the public page: no session, the page's origin, the password if any.
-	function access(token: string, password: string | null = null): Promise<LightMyRequestResponse> {
+	function access(token: string, password: string | null = null, headers: Record<string, string> = {}): Promise<LightMyRequestResponse> {
 		return testApp.app.inject({
 			method: 'POST',
 			url: fillPath(API_PATHS.publicShareAccess, { token }),
-			headers: SAME_ORIGIN,
+			headers: { ...SAME_ORIGIN, ...headers },
 			payload: { password },
 		});
 	}
@@ -171,6 +172,20 @@ describe('share links', () => {
 		}
 
 		expect(errorCodeOf(await access(created.token, PASSWORD))).toBe('rate_limited');
+	});
+
+	it('limits wrong passwords for one link whatever address they come from', async () => {
+		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
+		const viewer = (index: number): Record<string, string> => ({
+			'x-origin-verify': TEST_ORIGIN_SECRET,
+			'cloudfront-viewer-address': `198.51.100.${String(index)}:40000`,
+		});
+
+		for (let index = 0; index < WRONG_PASSWORDS_PER_LINK; index += 1) {
+			expect(errorCodeOf(await access(created.token, 'chute-errado', viewer(index)))).toBe('share_password_invalid');
+		}
+
+		expect(errorCodeOf(await access(created.token, PASSWORD, viewer(WRONG_PASSWORDS_PER_LINK)))).toBe('rate_limited');
 	});
 
 	it.each([

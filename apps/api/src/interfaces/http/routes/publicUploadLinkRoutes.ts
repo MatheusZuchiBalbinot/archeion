@@ -66,7 +66,7 @@ export async function publicUploadLinkRoutes(app: FastifyInstance, options: Publ
 	async function handleStart(request: FastifyRequest<StartRoute>, reply: FastifyReply): Promise<UploadTicket> {
 		const { name, sizeBytes, password } = request.body;
 		const startInput = { token: request.params.token, password, name, sizeBytes };
-		const ticket = await options.guardLinkPassword(request, () => options.startLinkUpload(startInput));
+		const ticket = await options.guardLinkPassword(request, request.params.token, () => options.startLinkUpload(startInput));
 
 		reply.code(HTTP_STATUS.created);
 

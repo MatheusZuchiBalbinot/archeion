@@ -1877,6 +1877,22 @@
 					"concurrently": false,
 					"method": "btree",
 					"with": {}
+				},
+				"rewind_jobs_one_active_per_owner": {
+					"name": "rewind_jobs_one_active_per_owner",
+					"columns": [
+						{
+							"expression": "owner_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": true,
+					"where": "\"rewind_jobs\".\"status\" in ('pending', 'running')",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {

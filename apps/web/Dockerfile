@@ -21,5 +21,6 @@ RUN pnpm --filter @archeion/web build
 
 FROM ${NGINX_IMAGE} AS runtime
 COPY deploy/demo/nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/demo/securityHeaders.conf /etc/nginx/archeion/securityHeaders.conf
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
 EXPOSE 5173

@@ -101,35 +101,35 @@ describe('upload links', () => {
 
 	it('asks for the password of a link that has one', async () => {
 		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Fotos da festa');
-		const { token } = await createLink(inbox.id, { password: 'confete' });
+		const { token } = await createLink(inbox.id, { password: 'confete-2026' });
 
 		const withoutPassword = await startUpload(token, 'foto.png', SAMPLE_FILES.png);
 		const wrongPassword = await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'serpentina');
 
 		expect(withoutPassword.statusCode).toBe(401);
 		expect(errorCodeOf(wrongPassword)).toBe('share_password_invalid');
-		expect((await sendFile(token, 'foto.png', SAMPLE_FILES.png, 'confete')).statusCode).toBe(200);
+		expect((await sendFile(token, 'foto.png', SAMPLE_FILES.png, 'confete-2026')).statusCode).toBe(200);
 	});
 
 	it('counts only wrong passwords, and past ten in a minute holds back even the right one', async () => {
 		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Festa');
-		const { token } = await createLink(inbox.id, { password: 'confete', maxFiles: RIGHT_PASSWORD_UPLOADS + 1 });
+		const { token } = await createLink(inbox.id, { password: 'confete-2026', maxFiles: RIGHT_PASSWORD_UPLOADS + 1 });
 
 		// A folder of photos sent with the right password uses none of the tries.
 		for (let index = 0; index < RIGHT_PASSWORD_UPLOADS; index += 1) {
-			expect((await startUpload(token, `foto-${String(index)}.png`, SAMPLE_FILES.png, 'confete')).statusCode).toBe(201);
+			expect((await startUpload(token, `foto-${String(index)}.png`, SAMPLE_FILES.png, 'confete-2026')).statusCode).toBe(201);
 		}
 
 		for (let index = 0; index < WRONG_PASSWORD_LIMIT; index += 1) {
 			expect(errorCodeOf(await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'serpentina'))).toBe('share_password_invalid');
 		}
 
-		expect(errorCodeOf(await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'confete'))).toBe('rate_limited');
+		expect(errorCodeOf(await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'confete-2026'))).toBe('rate_limited');
 	});
 
 	it('lets wrong passwords sent at once take no more than the tries left', async () => {
 		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Festa');
-		const { token } = await createLink(inbox.id, { password: 'confete' });
+		const { token } = await createLink(inbox.id, { password: 'confete-2026' });
 		const tries = Array.from({ length: WRONG_PASSWORD_LIMIT * 2 }, () => startUpload(token, 'foto.png', SAMPLE_FILES.png, 'serpentina'));
 		const codes = (await Promise.all(tries)).map(errorCodeOf);
 

@@ -22,7 +22,14 @@ export function createSessionRepository(database: Database): SessionRepository {
 		const isActive = and(eq(sessions.tokenHash, query.tokenHash), isOpen(query.idleTimeoutSeconds));
 		const isTouchDue = sql<boolean>`${sessions.lastSeenAt} < now() - make_interval(secs => ${query.touchIntervalSeconds})`;
 		const isOwnRoot = and(isOwnersNode, isNull(nodes.parentId));
-		const columns = { sessionId: sessions.id, userId: users.id, email: users.email, rootFolderId: nodes.id, isTouchDue };
+		const columns = {
+			sessionId: sessions.id,
+			startedAt: sessions.createdAt,
+			userId: users.id,
+			email: users.email,
+			rootFolderId: nodes.id,
+			isTouchDue,
+		};
 		const [row] = await database
 			.select(columns)
 			.from(sessions)
@@ -37,7 +44,7 @@ export function createSessionRepository(database: Database): SessionRepository {
 
 		const user = { id: toUserId(row.userId), email: row.email, rootFolderId: toNodeId(row.rootFolderId) };
 
-		return { sessionId: row.sessionId, user, isTouchDue: row.isTouchDue };
+		return { sessionId: row.sessionId, user, startedAt: row.startedAt, isTouchDue: row.isTouchDue };
 	}
 
 	async function touch(sessionId: string): Promise<void> {

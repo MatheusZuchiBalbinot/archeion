@@ -1,7 +1,17 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-import { API_PATHS, SIGN_IN_ERROR_PARAM, signOutResponseSchema, WEB_ROUTES, type SignInError, type SignOutResponse } from '@archeion/shared';
+import {
+	API_PATHS,
+	MS_PER_SECOND,
+	REAUTHENTICATE_PARAM,
+	REAUTHENTICATE_VALUE,
+	SIGN_IN_ERROR_PARAM,
+	signOutResponseSchema,
+	WEB_ROUTES,
+	type SignInError,
+	type SignOutResponse,
+} from '@archeion/shared';
 
 import type { CompleteSignIn } from '../../../application/auth/completeSignIn';
 import {
@@ -11,7 +21,10 @@ import {
 	type PendingSignIn,
 	type VerifiedIdentity,
 } from '../../../application/auth/identityProvider';
+import type { RecordFailedSignIn } from '../../../application/auth/recordFailedSignIn';
+import { RECENT_SIGN_IN_SECONDS } from '../../../application/auth/sessionPolicy';
 import type { SignOut } from '../../../application/auth/signOut';
+import { networkOf, type ClientAddressOf } from '../clientAddress';
 import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE, SESSION_COOKIE_OPTIONS, SIGN_IN_COOKIE, SIGN_IN_COOKIE_OPTIONS } from '../cookies';
 import { RATE_LIMITS } from '../rateLimits';
 
@@ -19,15 +32,27 @@ export type AuthServices = {
 	readonly identityProvider: IdentityProvider;
 	readonly completeSignIn: CompleteSignIn;
 	readonly signOut: SignOut;
+	readonly recordFailedSignIn: RecordFailedSignIn;
 };
 
 export type AuthRoutesOptions = AuthServices & {
 	readonly appOrigin: string;
+	readonly clientAddressOf: ClientAddressOf;
 };
 
 const MAX_CALLBACK_PARAM_LENGTH = 2048;
 
-const pendingSignInSchema = z.object({ state: z.string().min(1), nonce: z.string().min(1), codeVerifier: z.string().min(1) });
+const pendingSignInSchema = z.object({
+	state: z.string().min(1),
+	nonce: z.string().min(1),
+	codeVerifier: z.string().min(1),
+	isReauthentication: z.boolean(),
+});
+
+// `?reauthenticate=true`: signing in again to confirm who one is, before an action that cannot be undone.
+const signInQuerySchema = z.object({ [REAUTHENTICATE_PARAM]: z.literal(REAUTHENTICATE_VALUE).optional() });
+
+type SignInRoute = { Querystring: z.output<typeof signInQuerySchema> };
 
 // The callback carries `code` and `state`, or `error` when the person or the provider gave up.
 // openid-client reads them from the URL; the schema only bounds what reaches it.
@@ -45,12 +70,13 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 	const { identityProvider } = options;
 	const limited = { rateLimit: RATE_LIMITS.signIn };
 
-	app.get(API_PATHS.signIn, { config: limited }, handleSignIn);
+	app.get<SignInRoute>(API_PATHS.signIn, { schema: { querystring: signInQuerySchema }, config: limited }, handleSignIn);
 	app.get(API_PATHS.signInCallback, { schema: { querystring: callbackQuerySchema }, config: limited }, handleCallback);
 	app.post(API_PATHS.signOut, { schema: { response: { 200: signOutResponseSchema } } }, handleSignOut);
 
-	async function handleSignIn(_request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
-		const { authorizationUrl, pendingSignIn } = await identityProvider.startSignIn();
+	async function handleSignIn(request: FastifyRequest<SignInRoute>, reply: FastifyReply): Promise<FastifyReply> {
+		const isReauthentication = request.query[REAUTHENTICATE_PARAM] === REAUTHENTICATE_VALUE;
+		const { authorizationUrl, pendingSignIn } = await identityProvider.startSignIn({ isReauthentication });
 
 		reply.setCookie(SIGN_IN_COOKIE, encodePendingSignIn(pendingSignIn), SIGN_IN_COOKIE_OPTIONS);
 
@@ -73,7 +99,11 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 		const finishInput = { callbackUrl: new URL(request.url, options.appOrigin), pendingSignIn };
 		const identity = await finishSignInOrNull(finishInput, request.log);
 
-		if (identity === null) {
+		const isStaleReauthentication = pendingSignIn.isReauthentication && !isRecentSignIn(identity);
+
+		if (identity === null || isStaleReauthentication) {
+			await recordFailure(request);
+
 			return reply.redirect(SIGN_IN_FAILED_PATH);
 		}
 
@@ -83,7 +113,8 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 
 		reply.setCookie(SESSION_COOKIE, sessionToken, SESSION_COOKIE_OPTIONS);
 
-		return reply.redirect(WEB_ROUTES.home);
+		// Back where the action that asked for it waits, to be asked again.
+		return reply.redirect(pendingSignIn.isReauthentication ? WEB_ROUTES.account : WEB_ROUTES.home);
 	}
 
 	async function handleSignOut(request: FastifyRequest, reply: FastifyReply): Promise<SignOutResponse> {
@@ -107,6 +138,15 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 			log.warn({ reason: error.message, causeName }, 'sign-in failed');
 
 			return null;
+		}
+	}
+
+	// Into the trail with the network it came from; a failure to write it must not hide the redirect.
+	async function recordFailure(request: FastifyRequest): Promise<void> {
+		try {
+			await options.recordFailedSignIn({ clientNetwork: networkOf(options.clientAddressOf(request)), requestId: request.id });
+		} catch (error) {
+			request.log.warn({ err: error }, 'could not record a failed sign-in');
 		}
 	}
 
@@ -144,4 +184,12 @@ function parseJsonOrNull(text: string): unknown {
 		// A cookie that is not JSON is treated as no pending sign-in, and the person starts over.
 		return null;
 	}
+}
+
+// A provider that says when the credentials were typed must say it was just now; one that does not
+// say was told to ask for them again (`prompt=login`).
+function isRecentSignIn(identity: VerifiedIdentity | null): boolean {
+	const authenticatedAt = identity?.authenticatedAt ?? null;
+
+	return authenticatedAt === null || Date.now() - authenticatedAt.getTime() <= RECENT_SIGN_IN_SECONDS * MS_PER_SECOND;
 }

@@ -106,6 +106,37 @@ jobs:
       - name: Audit
         run: pnpm audit --audit-level high
 
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The whole history: a secret removed later is still exposed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  workflows:
+    name: Workflow audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Findings in the log only: uploading them to code scanning would need write permission.
+      - uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          advanced-security: false
+          # Pinned: by default the action installs whatever zizmor is newest.
+          version: 1.31.1
+
   api-image:
     name: API image builds
     runs-on: ubuntu-latest
@@ -117,3 +148,11 @@ jobs:
 
       - name: Build
         run: docker build -f apps/api/Dockerfile --build-arg APP_VERSION=${{ github.sha }} -t archeion-api:ci .
+
+      # What the image carries, kept with the run: the list a vulnerability is checked against later.
+      - name: SBOM
+        uses: anchore/sbom-action@43a17d6e7add2b5535efe4dcae9952337c479a93 # v0.20.11
+        with:
+          image: archeion-api:ci
+          format: cyclonedx-json
+          artifact-name: archeion-api.cdx.json

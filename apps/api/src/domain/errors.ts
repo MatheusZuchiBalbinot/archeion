@@ -84,6 +84,11 @@ export class InvalidRewindDateError extends Error {
 	override readonly name = 'InvalidRewindDateError';
 }
 
+// The owner asked for a rewind while another of theirs is still waiting or running.
+export class RewindInProgressError extends Error {
+	override readonly name = 'RewindInProgressError';
+}
+
 // The model was asked to read a file with no text read from it, or an empty folder.
 export class NothingToReadError extends Error {
 	override readonly name = 'NothingToReadError';

@@ -1,6 +1,6 @@
 import { and, isNull, sql } from 'drizzle-orm';
 
-import type { VerifiedIdentity } from '../../application/auth/identityProvider';
+import type { AccountIdentity } from '../../application/auth/identityProvider';
 import type { AccountRepository } from '../../application/auth/ports';
 import type { User } from '../../domain/users/user';
 import { ownedBy } from './access';
@@ -17,7 +17,7 @@ export function createAccountRepository(database: Database): AccountRepository {
 	 * Safe under concurrent first sign-ins: the unique subject and the one-root-per-owner index
 	 * let Postgres arbitrate, so a race ends with one user and one root folder.
 	 */
-	function findOrCreateBySubject(identity: VerifiedIdentity): Promise<User> {
+	function findOrCreateBySubject(identity: AccountIdentity): Promise<User> {
 		return database.transaction(async (transaction) => {
 			const userValues = { oidcSubject: identity.subject, email: identity.email };
 			const userUpdate = { email: identity.email, updatedAt: sql`now()` };

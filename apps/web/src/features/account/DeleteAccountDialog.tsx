@@ -8,6 +8,7 @@ import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { API_ERROR_CODE, ICON_SIZE, STATUS } from '@/constants/archeion';
+import { reauthenticationToast } from '@/features/session/reauthentication';
 
 type DeleteAccountDialogProps = {
 	readonly email: string;
@@ -66,6 +67,13 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 		}
 
 		setFormState({ status: 'editing', hasMismatch: false });
+
+		if (result.error === API_ERROR_CODE.reauthentication_required) {
+			showToast(reauthenticationToast(t));
+
+			return;
+		}
+
 		showToast({ tone: 'error', message: describeApiError(result.error, t) });
 	}
 

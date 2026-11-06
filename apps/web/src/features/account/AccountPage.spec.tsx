@@ -1,15 +1,18 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillPath } from '@archeion/shared';
+import { API_PATHS, fillPath, REAUTHENTICATION_PATH } from '@archeion/shared';
 
 import { ROUTES } from '@/constants/archeion';
+import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { ANA, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';
+import { ANA, errorResponse, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';
 import { findRequest } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
+
+vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn(() => true) }));
 
 const THIS_SESSION = {
 	id: '01900000-0000-7000-8000-0000000000e1',
@@ -97,5 +100,28 @@ describe('AccountPage', () => {
 
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('signIn.heading') })).toBeDefined();
 		expect(findRequest(api, 'DELETE', API_PATHS.me)?.body).toEqual({ confirmation: ANA.email });
+	});
+
+	it('asks a session opened long ago to sign in again before deleting the account, and keeps it', async () => {
+		const routes = { ...accountRoutes(), [`DELETE ${API_PATHS.me}`]: () => errorResponse(401, 'reauthentication_required') };
+
+		mockApi(routes);
+		renderRoute(ROUTES.account);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('session.deleteAccount.menu') }));
+
+		const dialog = await screen.findByRole('dialog', { name: i18n.t('session.deleteAccount.title') });
+
+		await user.type(within(dialog).getByLabelText(i18n.t('session.deleteAccount.label')), ANA.email);
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('session.deleteAccount.confirm') }));
+
+		expect(await screen.findByText(i18n.t('apiErrors.reauthentication_required'))).toBeDefined();
+
+		await user.click(screen.getByRole('button', { name: i18n.t('session.reauthenticate') }));
+
+		expect(navigateTo).toHaveBeenCalledWith(new URL(REAUTHENTICATION_PATH, window.location.origin).href);
+		expect(screen.queryByRole('heading', { level: 1, name: i18n.t('signIn.heading') })).toBeNull();
 	});
 });
