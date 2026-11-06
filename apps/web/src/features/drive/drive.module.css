@@ -165,6 +165,17 @@
 	.quick-access .tile-list > .tile {
 		scroll-snap-align: start;
 	}
+	/* A short strip of recent files, not a gallery: the list below starts close after it. */
+	.quick-access {
+		margin-bottom: var(--space-6);
+	}
+	.quick-access .tile-preview {
+		height: 3.75rem;
+	}
+	.quick-access .tile-preview :global(.node-icon) {
+		width: 2.25rem;
+		height: 2.25rem;
+	}
 }
 
 /* A quick access card while the files are fetched: the card's shape with grey in place of words. */

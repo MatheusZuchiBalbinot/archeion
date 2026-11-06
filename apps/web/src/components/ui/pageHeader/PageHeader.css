@@ -70,24 +70,50 @@
 }
 
 @media (max-width: 40rem) {
-	/* On a phone: the two selects share the first row, the view buttons the second, and each select
-	keeps its icon while the label word stays for screen readers (it still names the box). */
+	/* On a phone every control of the header fits one row: each select shrinks to its icon, a square
+	as wide as the other icon buttons, its label and value kept for screen readers (they still name
+	and tell the box) and shown in full once it opens. */
 	.page-header {
-		margin-bottom: var(--space-6);
+		gap: var(--space-4);
+		margin-bottom: var(--space-5);
 	}
 	.page-actions {
 		width: 100%;
+		flex-wrap: nowrap;
+		gap: var(--space-1-5);
 	}
 	.page-actions > .select {
-		flex: 1 1 9rem;
-		min-width: 0;
+		flex: none;
 	}
-	.page-actions .select-leading > span {
+	/* Quiet, as the icon buttons beside it: a row of icons, not of boxes. */
+	.page-actions .select-trigger {
+		justify-content: center;
+		width: var(--control-height);
+		min-height: var(--control-height);
+		padding: 0;
+		border-color: transparent;
+		background: transparent;
+		box-shadow: none;
+		color: var(--muted);
+	}
+	.page-actions .select-trigger:hover {
+		border-color: transparent;
+		background: var(--surface-hover);
+		color: var(--fg);
+	}
+	.page-actions .select-leading::after {
+		display: none;
+	}
+	.page-actions .select-leading > span,
+	.page-actions .select-value {
 		position: absolute;
 		width: 1px;
 		height: 1px;
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+	.page-actions .select-trigger > svg:last-child {
+		display: none;
 	}
 }
