@@ -4,6 +4,7 @@ import {
 	ArrowUp,
 	Download,
 	FolderInput,
+	FolderOpen,
 	History,
 	Image,
 	ImageOff,
@@ -46,6 +47,10 @@ export type NodeActions = {
 	readonly onRewind: (folder: FolderDto) => void;
 	// Only on a collection's page: out of it, up or down in its order, as its cover.
 	readonly inCollection: CollectionItemActions | null;
+	// The folder the item is in, opened with the item pointed out.
+	readonly onShowInFolder: (node: NodeDto) => void;
+	// The folder the page lists, whose items are already where they live; null on any other page.
+	readonly listedFolderId: string | null;
 };
 
 /**
@@ -61,6 +66,14 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		onSelect: () => actions.onToggleStar(node),
 	};
 	const details: MenuItem = { key: 'details', label: t('details.title'), icon: Info, onSelect: () => actions.onShowDetails(node) };
+	const isElsewhere = node.parentId !== null && node.parentId !== actions.listedFolderId;
+	const showInFolder: MenuItem = {
+		key: 'showInFolder',
+		label: t('folders.showInFolder'),
+		icon: FolderOpen,
+		onSelect: () => actions.onShowInFolder(node),
+	};
+	const reads = isElsewhere ? [details, showInFolder] : [details];
 	const collect: MenuItem = { key: 'collect', label: t('collections.addTo'), icon: LibraryBig, onSelect: () => actions.onCollect([node]) };
 	const uncollect = actions.inCollection === null ? [] : collectionItemsOf(node, actions.inCollection, t);
 	const changes: ReadonlyArray<MenuItem> = [
@@ -78,11 +91,11 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		const album: MenuItem = { key: 'shareAsAlbum', label: t('albums.share'), icon: Images, onSelect: () => actions.onShareAsAlbum(node) };
 		const rewind: MenuItem = { key: 'rewind', label: t('rewind.action'), icon: History, onSelect: () => actions.onRewind(node) };
 
-		return [details, requestFiles, album, color, ...changes.slice(0, -1), rewind, ...changes.slice(-1)];
+		return [...reads, requestFiles, album, color, ...changes.slice(0, -1), rewind, ...changes.slice(-1)];
 	}
 
 	return [
-		details,
+		...reads,
 		{ key: 'download', label: t('folders.download'), icon: Download, onSelect: () => actions.onDownload(node) },
 		{ key: 'share', label: t('shares.share'), icon: Link2, onSelect: () => actions.onShare(node) },
 		...changes,

@@ -607,6 +607,7 @@
 		"notFoundTitle": "Esta pasta não existe",
 		"notFoundHint": "Ela pode ter ido para a lixeira, ou o endereço está errado.",
 		"moreActions": "Mais ações da pasta",
+		"showInFolder": "Ir para o local",
 		"rootEmpty": {
 			"title": "Seus arquivos começam aqui",
 			"text": "Envie arquivos de até {{maxSize}} ou crie uma pasta para começar. Também dá para arrastar arquivos para cá ou colar com Ctrl+V.",

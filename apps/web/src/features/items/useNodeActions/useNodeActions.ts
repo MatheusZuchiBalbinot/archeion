@@ -2,6 +2,7 @@ import { NODE_KIND, type FileDto, type FolderDto, type NodeDto } from '@archeion
 
 import { useCollectionItemActions, type CollectionRef } from '../data/useCollectionItemActions';
 import { useFileDownload } from '../data/useFileDownload';
+import { useGoTo } from '../data/useGoTo';
 import type { NodeActions } from '../nodeActions';
 import { useMoveToTrash } from './useMoveToTrash';
 import { useStarToggle } from './useStarToggle';
@@ -26,17 +27,20 @@ export type NodeActionsInput = {
 	// On a collection's page, the collection, whose items' menus can take them out, order them and
 	// pick its cover.
 	readonly collection?: CollectionRef;
+	// On a folder's page, that folder: its items need no way to their own folder.
+	readonly listedFolderId?: string;
 };
 
 /**
  * Every action on an item, for any page that lists items: the ones that ask first open a dialog
  * through `openDialog`, which the page renders with `NodeDialogs`; details open the page's panel.
  */
-export function useNodeActions({ openDialog, showDetails, items, collection }: NodeActionsInput): NodeActions {
+export function useNodeActions({ openDialog, showDetails, items, collection, listedFolderId }: NodeActionsInput): NodeActions {
 	const inCollection = useCollectionItemActions(collection ?? null);
 	const download = useFileDownload();
 	const trash = useMoveToTrash();
 	const toggleStar = useStarToggle();
+	const goTo = useGoTo();
 
 	// Every file opens in the preview, the page's other files a key away; what the browser cannot
 	// show offers its download there. A file the page does not list is previewed alone.
@@ -64,7 +68,18 @@ export function useNodeActions({ openDialog, showDetails, items, collection }: N
 		onTrash: trash,
 		onToggleStar: toggleStar,
 		onShowDetails: (node) => showDetails(node.id),
+		onShowInFolder: showInFolder,
+		listedFolderId: listedFolderId ?? null,
 	};
+
+	// The root has no folder of its own to open.
+	function showInFolder(node: NodeDto): void {
+		if (node.parentId === null) {
+			return;
+		}
+
+		goTo.showInFolder({ id: node.id, parentId: node.parentId });
+	}
 }
 
 function isFile(node: NodeDto): node is FileDto {

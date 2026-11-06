@@ -8,8 +8,9 @@ import { API_PATHS, fillPath, type LocatedNode } from '@archeion/shared';
 import { ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, file, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';
-import { findRequest, HOME } from '@/test/mockDrive';
+import { findRequest, HOME, mockDrive } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
+import { pickRowAction } from '@/test/rowActions';
 
 const CONTRACT = { ...file('01900000-0000-7000-8000-000000000020', HOME.id, 'contrato.pdf', 1536), isStarred: true };
 const STARRED: LocatedNode = { node: CONTRACT, location: { id: HOME.id, name: 'Casa', isRoot: false }, sharedUntil: '2026-11-05T12:00:00.000Z' };
@@ -40,6 +41,17 @@ describe('StarredPage', () => {
 		expect(within(row).getByText(i18n.t('favorites.badge'))).toBeDefined();
 		expect(within(row).getByText(i18n.t('shares.badge'))).toBeDefined();
 		expect(screen.getByRole('link', { name: i18n.t('nav.starred') }).getAttribute('aria-current')).toBe('page');
+	});
+
+	it('goes from the menu to the folder the favorite is in', async () => {
+		mockDrive({ extraRoutes: starredRoutes() });
+		renderRoute(ROUTES.starred);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.showInFolder'));
+
+		expect(await screen.findByRole('heading', { level: 1, name: 'Casa' })).toBeDefined();
 	});
 
 	it('shows the favorite as on in the actions menu, turns it off there, and the item leaves the list', async () => {

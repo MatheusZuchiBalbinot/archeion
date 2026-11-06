@@ -607,6 +607,7 @@
 		"notFoundTitle": "This folder does not exist",
 		"notFoundHint": "It may have gone to the trash, or the address is wrong.",
 		"moreActions": "More folder actions",
+		"showInFolder": "Go to location",
 		"rootEmpty": {
 			"title": "Your files start here",
 			"text": "Upload files up to {{maxSize}} or create a folder to begin. You can also drag files here or paste them with Ctrl+V.",

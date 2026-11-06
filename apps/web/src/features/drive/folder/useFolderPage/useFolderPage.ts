@@ -67,7 +67,7 @@ export function useFolderPage(folderId: NodeId): FolderPage {
 	const nodes = listing.status === STATUS.ready ? listing.nodes : [];
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes });
+	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes, listedFolderId: folderId });
 	const title = folderTitleOf(path, isRoot, t);
 	const bulkSelectionInput: BulkSelectionInput = {
 		nodes,
