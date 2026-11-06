@@ -28,8 +28,6 @@ export type SortField = z.infer<typeof sortFieldSchema>;
 
 export type SortDirection = z.infer<typeof sortDirectionSchema>;
 
-export type NodeKind = z.infer<typeof nodeKindSchema>;
-
 // An item of the drive is a folder or a file. As a tuple too: the database's enum is built from it.
 export const NODE_KINDS = ['folder', 'file'] as const;
 

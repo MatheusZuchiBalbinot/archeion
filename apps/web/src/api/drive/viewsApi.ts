@@ -74,12 +74,12 @@ export function listShared(cursor: string | null): Promise<ApiResult<LocatedNode
 	return getJson(API_PATHS.shared, locatedNodePageSchema, { cursor });
 }
 
-export function getSharedSummary(): Promise<ApiResult<SharedSummaryDto>> {
-	return getJson(API_PATHS.sharedSummary, sharedSummarySchema);
-}
-
 export function searchSimilarNames(text: string): Promise<ApiResult<SimilarNames>> {
 	return getJson(API_PATHS.searchSimilar, similarNamesSchema, { q: text });
+}
+
+function getSharedSummary(): Promise<ApiResult<SharedSummaryDto>> {
+	return getJson(API_PATHS.sharedSummary, sharedSummarySchema);
 }
 
 const FOLDERS_ONLY: SearchFilters = { type: 'folder', modifiedSince: null, size: null };
@@ -104,10 +104,6 @@ export function setStarred(nodeId: NodeId, isStarred: boolean): Promise<ApiResul
 	return requestJson({ method: isStarred ? 'PUT' : 'DELETE', path, schema: nodeSchema });
 }
 
-export function getNodeActivity(nodeId: NodeId): Promise<ApiResult<NodeActivity>> {
-	return getJson(fillPath(API_PATHS.nodeActivity, { nodeId }), nodeActivitySchema);
-}
-
 export function getNodeDetails(nodeId: NodeId): Promise<ApiResult<NodeDetails>> {
 	return getJson(fillPath(API_PATHS.nodeDetails, { nodeId }), nodeDetailsSchema);
 }
@@ -128,4 +124,8 @@ export function listDriveActivity(cursor: string | null, kind: ActivityKind | nu
 
 export function getStorageInsights(): Promise<ApiResult<StorageInsights>> {
 	return getJson(API_PATHS.storageInsights, storageInsightsSchema);
+}
+
+function getNodeActivity(nodeId: NodeId): Promise<ApiResult<NodeActivity>> {
+	return getJson(fillPath(API_PATHS.nodeActivity, { nodeId }), nodeActivitySchema);
 }

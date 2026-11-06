@@ -12,14 +12,14 @@ export function notesQuery(nodeId: NodeId): ApiQuery<NoteList> {
 
 const noContentSchema = z.null();
 
-export function listNotes(nodeId: NodeId): Promise<ApiResult<NoteList>> {
-	return getJson(fillPath(API_PATHS.nodeNotes, { nodeId }), noteListSchema);
-}
-
 export function addNote(nodeId: NodeId, text: string): Promise<ApiResult<NoteDto>> {
 	return requestJson({ method: 'POST', path: fillPath(API_PATHS.nodeNotes, { nodeId }), schema: noteSchema, body: { text } });
 }
 
 export function deleteNote(noteId: NoteId): Promise<ApiResult<null>> {
 	return requestJson({ method: 'DELETE', path: fillPath(API_PATHS.note, { noteId }), schema: noContentSchema });
+}
+
+function listNotes(nodeId: NodeId): Promise<ApiResult<NoteList>> {
+	return getJson(fillPath(API_PATHS.nodeNotes, { nodeId }), noteListSchema);
 }

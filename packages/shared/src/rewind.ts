@@ -16,7 +16,7 @@ export const MAX_REWIND_ITEMS = 200;
 export const rewindQuerySchema = z.object({ at: z.iso.datetime() });
 
 // Every item a plan can hold: each kind of change has its own cap.
-export const MAX_REWIND_PLAN_ITEMS = 3 * MAX_REWIND_ITEMS;
+const MAX_REWIND_PLAN_ITEMS = 3 * MAX_REWIND_ITEMS;
 
 // The ids of the plan the person confirmed: the rewind changes those and nothing else, however the
 // folder changed since.

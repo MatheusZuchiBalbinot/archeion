@@ -50,12 +50,6 @@ export function revokeShareLink(linkId: ShareLinkId): Promise<ApiResult<null>> {
 	return requestJson({ method: 'POST', path, schema: noContentSchema });
 }
 
-export function getPublicShare(token: string): Promise<ApiResult<PublicShare>> {
-	const path = fillPath(API_PATHS.publicShare, { token });
-
-	return getJson(path, publicShareSchema);
-}
-
 /**
  * Opens a shared file: counts an access and returns a download link of a few minutes. The
  * password goes in the body, never in the address.
@@ -64,4 +58,10 @@ export function requestShareAccess(token: string, password: string | null): Prom
 	const path = fillPath(API_PATHS.publicShareAccess, { token });
 
 	return requestJson({ method: 'POST', path, schema: shareAccessSchema, body: { password } });
+}
+
+function getPublicShare(token: string): Promise<ApiResult<PublicShare>> {
+	const path = fillPath(API_PATHS.publicShare, { token });
+
+	return getJson(path, publicShareSchema);
 }

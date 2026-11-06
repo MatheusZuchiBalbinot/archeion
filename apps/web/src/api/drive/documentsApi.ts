@@ -34,18 +34,9 @@ export type DocumentFilters = {
 	readonly minAmountCents: number | null;
 };
 
-export function getFileFields(fileId: NodeId): Promise<ApiResult<FileFieldsResponse>> {
-	return getJson(fillPath(API_PATHS.fileFields, { fileId }), fileFieldsResponseSchema);
-}
-
 // The model reads the fields now: a paid call, made only when the person asks.
 export function extractFileFields(fileId: NodeId): Promise<ApiResult<FileFields>> {
 	return requestJson({ method: 'POST', path: fillPath(API_PATHS.fileFields, { fileId }), schema: fileFieldsSchema });
-}
-
-// The files that read like documents and have no fields read yet.
-export function getPendingDocuments(): Promise<ApiResult<DocumentsPending>> {
-	return getJson(API_PATHS.documentsPending, documentsPendingSchema);
 }
 
 // The model reads the next few of them: paid calls, made only when the person asks.
@@ -73,4 +64,13 @@ export function listDocuments(filters: DocumentFilters, cursor: string | null): 
 	}
 
 	return getJson(API_PATHS.documents, documentPageSchema, query);
+}
+
+function getFileFields(fileId: NodeId): Promise<ApiResult<FileFieldsResponse>> {
+	return getJson(fillPath(API_PATHS.fileFields, { fileId }), fileFieldsResponseSchema);
+}
+
+// The files that read like documents and have no fields read yet.
+function getPendingDocuments(): Promise<ApiResult<DocumentsPending>> {
+	return getJson(API_PATHS.documentsPending, documentsPendingSchema);
 }

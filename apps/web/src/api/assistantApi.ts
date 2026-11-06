@@ -33,6 +33,6 @@ export function summarizeNode(nodeId: NodeId, language: SummaryLanguage): Promis
 }
 
 // The summary made before, read without asking the model again.
-export function getKeptSummary(nodeId: NodeId, language: SummaryLanguage): Promise<ApiResult<KeptSummaryResponse>> {
+function getKeptSummary(nodeId: NodeId, language: SummaryLanguage): Promise<ApiResult<KeptSummaryResponse>> {
 	return getJson(fillPath(API_PATHS.nodeSummary, { nodeId }), keptSummaryResponseSchema, { language });
 }

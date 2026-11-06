@@ -89,7 +89,7 @@ export function setFolderColor(folderId: NodeId, color: FolderColor | null): Pro
 }
 
 // What going back to a moment would change in the folder and below it, changing nothing.
-export function getRewindPlan(folderId: NodeId, at: string): Promise<ApiResult<RewindPlan>> {
+function getRewindPlan(folderId: NodeId, at: string): Promise<ApiResult<RewindPlan>> {
 	return getJson(fillPath(API_PATHS.folderRewind, { folderId }), rewindPlanSchema, { at });
 }
 

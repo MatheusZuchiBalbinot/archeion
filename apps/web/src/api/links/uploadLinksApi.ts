@@ -47,11 +47,6 @@ export function revokeUploadLink(linkId: UploadLinkId): Promise<ApiResult<null>>
 	return requestJson({ method: 'POST', path: fillPath(API_PATHS.uploadLinkRevoke, { linkId }), schema: noContentSchema });
 }
 
-// The calls of the public page: no session, the token in the path.
-export function getPublicUploadLink(token: string): Promise<ApiResult<PublicUploadLink>> {
-	return getJson(fillPath(API_PATHS.publicUploadLink, { token }), publicUploadLinkSchema);
-}
-
 export function startLinkUpload(token: string, request: PublicUploadStartRequest): Promise<ApiResult<UploadTicket>> {
 	const path = fillPath(API_PATHS.publicUploadLinkUploads, { token });
 
@@ -62,4 +57,9 @@ export function completeLinkUpload(token: string, uploadId: string): Promise<Api
 	const path = fillPath(API_PATHS.publicUploadLinkComplete, { token, uploadId });
 
 	return requestJson({ method: 'POST', path, schema: publicUploadCompletedSchema });
+}
+
+// The calls of the public page: no session, the token in the path.
+function getPublicUploadLink(token: string): Promise<ApiResult<PublicUploadLink>> {
+	return getJson(fillPath(API_PATHS.publicUploadLink, { token }), publicUploadLinkSchema);
 }
