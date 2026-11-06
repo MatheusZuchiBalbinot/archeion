@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next';
 import type { LocatedNode, StorageInsights } from '@archeion/shared';
 
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
+import { STATUS } from '@/constants/archeion';
 import DetailsPanel from '@/features/details/detailsPanel/DetailsPanel';
 import { pickDetailsSubject } from '@/features/details/detailsSubject/detailsSubject';
 import DetailsToggle from '@/features/details/DetailsToggle';
 import { useDetailsPanel } from '@/features/details/useDetailsPanel';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import { fromLocatedNode } from '@/features/items/driveItem';
+import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
 import BulkBar from '@/features/selection/BulkBar';
 import { useBulkSelection, type BulkSelectionInput } from '@/features/selection/useBulkSelection';
@@ -26,7 +28,7 @@ export default function StoragePage(): ReactElement {
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
 	const storage = useStorageInsights();
-	const located = storage.status === 'ready' ? uniqueItemsOf(storage.insights) : [];
+	const located = storage.status === STATUS.ready ? uniqueItemsOf(storage.insights) : [];
 	const nodes = located.map((item) => item.node);
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes });
 	// One selection for the page, so the bar acts on files picked in any list; each list's "select
@@ -44,27 +46,29 @@ export default function StoragePage(): ReactElement {
 	useEscapeKey(details.isOpen && dialog === null, details.close);
 
 	return (
-		<>
-			<PageHeader
-				eyebrow={t('nav.sections.library')}
-				title={t('storagePage.title')}
-				description={t('storagePage.description')}
-				actions={
-					<>
-						<ViewModeToggle />
-						<DetailsToggle details={details} />
-					</>
-				}
-			/>
-			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
-				<div className={styles.storageSections}>
-					{bulkBar !== null && <BulkBar {...bulkBar} />}
-					<StorageSections storage={storage} actions={actions} within={within} />
+		<NodeActionsContext value={actions}>
+			<>
+				<PageHeader
+					eyebrow={t('nav.sections.library')}
+					title={t('storagePage.title')}
+					description={t('storagePage.description')}
+					actions={
+						<>
+							<ViewModeToggle />
+							<DetailsToggle details={details} />
+						</>
+					}
+				/>
+				<div className="page-body" data-details={details.isOpen ? '' : undefined}>
+					<div className={styles.storageSections}>
+						{bulkBar !== null && <BulkBar {...bulkBar} />}
+						<StorageSections storage={storage} within={within} />
+					</div>
+					{details.isOpen && <DetailsPanel subject={detailsSubject} onClose={details.close} />}
 				</div>
-				{details.isOpen && <DetailsPanel subject={detailsSubject} actions={actions} onClose={details.close} />}
-			</div>
-			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
-		</>
+				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+			</>
+		</NodeActionsContext>
 	);
 }
 

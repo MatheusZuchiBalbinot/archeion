@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, nodeDetailsSchema, type NodeDetails } from '@archeion/shared';
+import { API_PATHS, fillPath, nodeDetailsSchema, type NodeDetails } from '@archeion/shared';
 
-import { buildStartupTasks, type StartupTasks } from '../../../composition/startupTasks';
+import { buildWorkerTasks, type WorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
 import { jpegTakenAt, pdfWithPages, SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const ONE_DAY_SECONDS = 24 * 3600;
@@ -12,13 +12,18 @@ const ONE_DAY_SECONDS = 24 * 3600;
 describe('the details of an item', () => {
 	let testApp: TestApp;
 	let actions: ApiActions;
-	let tasks: StartupTasks;
+	let tasks: WorkerTasks;
 	let ana: Person;
 
 	beforeEach(async () => {
 		testApp = await buildTestApp();
 		actions = createApiActions(testApp);
-		tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, contentSigner: testApp.storage.signer });
+		tasks = buildWorkerTasks({
+			pool: testApp.database.pool,
+			storage: testApp.storage.storage,
+			contentSigner: testApp.storage.signer,
+			failureLog: QUIET_FAILURE_LOG,
+		});
 		ana = await actions.signInPerson('ana@example.com');
 	});
 
@@ -27,7 +32,7 @@ describe('the details of an item', () => {
 	});
 
 	async function readDetails(person: Person, nodeId: string): Promise<NodeDetails> {
-		const response = await actions.send(person, 'GET', fillApiPath(API_PATHS.nodeDetails, { nodeId }));
+		const response = await actions.send(person, 'GET', fillPath(API_PATHS.nodeDetails, { nodeId }));
 
 		expect(response.statusCode).toBe(200);
 
@@ -49,7 +54,7 @@ describe('the details of an item', () => {
 		const photo = await actions.uploadFile(ana, work.id, 'foto.png', SAMPLE_FILES.png);
 		const old = await actions.uploadFile(ana, work.id, 'velho.txt', new TextEncoder().encode('velho'));
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: old.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: old.id }));
 
 		expect(await readDetails(ana, work.id)).toEqual({
 			kind: 'folder',
@@ -67,7 +72,7 @@ describe('the details of an item', () => {
 		const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', pdfWithPages(pages));
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', pdfWithPages(pages), 'replace');
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: contract.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+		await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: contract.id }), { expiresInSeconds: ONE_DAY_SECONDS });
 
 		expect(await readDetails(ana, contract.id)).toMatchObject({ kind: 'file', contentType: 'application/pdf', versionCount: 1, activeLinkCount: 1 });
 		expect(await readDetails(ana, contract.id)).toMatchObject({ content: { status: 'unread' } });
@@ -104,10 +109,10 @@ describe('the details of an item', () => {
 		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', new TextEncoder().encode('notas'));
 		const folder = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: folder.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: folder.id }));
 
-		const othersFile = await actions.send(bruno, 'GET', fillApiPath(API_PATHS.nodeDetails, { nodeId: file.id }));
-		const trashed = await actions.send(ana, 'GET', fillApiPath(API_PATHS.nodeDetails, { nodeId: folder.id }));
+		const othersFile = await actions.send(bruno, 'GET', fillPath(API_PATHS.nodeDetails, { nodeId: file.id }));
+		const trashed = await actions.send(ana, 'GET', fillPath(API_PATHS.nodeDetails, { nodeId: folder.id }));
 
 		expect([othersFile.statusCode, trashed.statusCode]).toEqual([404, 404]);
 		expect(errorCodeOf(othersFile)).toBe('not_found');

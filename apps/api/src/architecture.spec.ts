@@ -24,7 +24,8 @@ function sourceFiles(dir: string): ReadonlyArray<string> {
 
 // A file's module: the folder under its layer (`application/trash`), or the layer for a file at its top.
 function moduleOf(path: string): Module {
-	const parts = relative(SOURCE_DIR, path).split('/');
+	// Without the extension: an import names `./composition`, the file it reaches is `composition.ts`.
+	const parts = relative(SOURCE_DIR, path).replace(/\.ts$/, '').split('/');
 	const [layer = '', area] = parts;
 
 	if (parts.length <= 2 || area === undefined) {

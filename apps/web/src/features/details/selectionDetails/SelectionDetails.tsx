@@ -2,12 +2,14 @@ import { Files } from 'lucide-react';
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { NodeDto } from '@archeion/shared';
+import { NODE_KIND, type NodeDto } from '@archeion/shared';
 
+import { ICON_SIZE } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
 import NodeIcon from '@/features/items/NodeIcon';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import { summarizeSelection } from '../domain/selectionSummary/selectionSummary';
 import styles from './SelectionDetails.module.css';
@@ -16,15 +18,13 @@ type SelectionDetailsProps = {
 	readonly nodes: ReadonlyArray<NodeDto>;
 };
 
-const PREVIEW_ICON_SIZE = 40;
-const ITEM_ICON_SIZE = 16;
 // The names listed until the person asks for all: enough to recognize the selection without a long column.
 const LISTED_NAMES = 8;
 
 export default function SelectionDetails({ nodes }: SelectionDetailsProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const locale = localeOf(i18n);
+	const dateFormat = dateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
 	const listId = useId();
 	const [isShowingAll, setIsShowingAll] = useState(false);
 	const summary = summarizeSelection(nodes);
@@ -38,7 +38,7 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 	return (
 		<>
 			<div className={cx(detailsStyles.detailsPreview, styles.detailsPreviewSelection)} aria-hidden="true">
-				<Files size={PREVIEW_ICON_SIZE} />
+				<Files size={ICON_SIZE.jumbo} />
 			</div>
 			<h3 className={detailsStyles.detailsName}>{t('bulk.selected', { count: nodes.length })}</h3>
 			<p className={detailsStyles.detailsKind}>{kinds.join(' · ')}</p>
@@ -68,7 +68,7 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 			<ul id={listId} className={styles.detailsSelectionList}>
 				{listed.map((node) => (
 					<li key={node.id}>
-						<NodeIcon kind={node.kind} name={node.name} size={ITEM_ICON_SIZE} color={node.kind === 'folder' ? node.color : null} />
+						<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE.md} color={node.kind === NODE_KIND.folder ? node.color : null} />
 						<span>{node.name}</span>
 					</li>
 				))}

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 
-import { MAX_ASSISTANT_MESSAGES, type AssistantReply } from '@archeion/shared';
+import { CHAT_ROLE, MAX_ASSISTANT_MESSAGES, type AssistantReply } from '@archeion/shared';
 
 import { sendAssistantTurn } from '@/api/assistantApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
@@ -106,7 +106,7 @@ export default function AssistantProvider({ children }: AssistantProviderProps):
 }
 
 function withProposalState({ entry, entryId, proposalId, state }: ProposalUpdate): ChatEntry {
-	if (entry.role !== 'assistant' || entry.id !== entryId) {
+	if (entry.role !== CHAT_ROLE.assistant || entry.id !== entryId) {
 		return entry;
 	}
 

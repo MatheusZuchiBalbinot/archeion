@@ -1,3 +1,8 @@
+import { ALIGN, FLOATING_GAP_PX, VERTICAL_SIDE, VIEWPORT_EDGE_PX } from '@/constants/archeion';
+
+// Where the panel goes from its trigger, as the caller asks for it.
+export type MenuPlacement = 'below-end' | 'below-start' | 'above-start';
+
 export type MenuSide = 'below' | 'above';
 
 export type MenuAlign = 'start' | 'end';
@@ -29,8 +34,11 @@ export type MenuPlacementInput = {
 	readonly align: MenuAlign;
 };
 
-const GAP_PX = 4;
-const EDGE_PX = 8;
+const SIDES_OF: Readonly<Record<MenuPlacement, readonly [MenuSide, MenuAlign]>> = {
+	'below-end': ['below', 'end'],
+	'below-start': ['below', 'start'],
+	'above-start': ['above', 'start'],
+};
 
 /**
  * Where a menu's panel goes, fixed to the window beside its trigger, as floating menus do: on the
@@ -38,19 +46,41 @@ const EDGE_PX = 8;
  * with the trigger's start or end edge; and always inside the window.
  */
 export function menuPlacement({ anchor, panel, viewport, side, align }: MenuPlacementInput): MenuPosition {
-	const roomBelow = viewport.height - anchor.bottom - GAP_PX - EDGE_PX;
-	const roomAbove = anchor.top - GAP_PX - EDGE_PX;
+	const roomBelow = viewport.height - anchor.bottom - FLOATING_GAP_PX - VIEWPORT_EDGE_PX;
+	const roomAbove = anchor.top - FLOATING_GAP_PX - VIEWPORT_EDGE_PX;
 	const fitsBelow = panel.height <= roomBelow;
 	const fitsAbove = panel.height <= roomAbove;
-	const opensBelow = side === 'below' ? fitsBelow || (!fitsAbove && roomBelow >= roomAbove) : !fitsAbove && (fitsBelow || roomBelow > roomAbove);
-	const top = opensBelow ? anchor.bottom + GAP_PX : anchor.top - GAP_PX - panel.height;
-	const preferredLeft = align === 'start' ? anchor.left : anchor.right - panel.width;
+	const shouldOpenBelow =
+		side === VERTICAL_SIDE.below ? fitsBelow || (!fitsAbove && roomBelow >= roomAbove) : !fitsAbove && (fitsBelow || roomBelow > roomAbove);
+	const top = shouldOpenBelow ? anchor.bottom + FLOATING_GAP_PX : anchor.top - FLOATING_GAP_PX - panel.height;
+	const preferredLeft = align === ALIGN.start ? anchor.left : anchor.right - panel.width;
 
 	return {
-		top: clamp(top, EDGE_PX, viewport.height - panel.height - EDGE_PX),
-		left: clamp(preferredLeft, EDGE_PX, viewport.width - panel.width - EDGE_PX),
-		side: opensBelow ? 'below' : 'above',
+		top: clamp(top, VIEWPORT_EDGE_PX, viewport.height - panel.height - VIEWPORT_EDGE_PX),
+		left: clamp(preferredLeft, VIEWPORT_EDGE_PX, viewport.width - panel.width - VIEWPORT_EDGE_PX),
+		side: shouldOpenBelow ? 'below' : 'above',
 	};
+}
+
+// Set on the element, not in state: it only places the panel, and measuring needs it rendered.
+export function placePanel(trigger: HTMLElement | null, panel: HTMLElement | null, placement: MenuPlacement): void {
+	if (trigger === null || panel === null) {
+		return;
+	}
+
+	const [side, align] = SIDES_OF[placement];
+	const input: MenuPlacementInput = {
+		anchor: trigger.getBoundingClientRect(),
+		panel: { width: panel.offsetWidth, height: panel.offsetHeight },
+		viewport: { width: window.innerWidth, height: window.innerHeight },
+		side,
+		align,
+	};
+	const position = menuPlacement(input);
+
+	panel.style.top = `${String(position.top)}px`;
+	panel.style.left = `${String(position.left)}px`;
+	panel.dataset['side'] = position.side;
 }
 
 // Within [min, max]; when the panel is larger than the window, its start edge stays in view.

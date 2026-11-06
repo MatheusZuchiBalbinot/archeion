@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 
 import { MAX_FILE_SIZE_BYTES, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
 
+import { STATUS } from '@/constants/archeion';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { formatBytes } from '@/lib/formatBytes';
 
@@ -10,19 +11,19 @@ import type { Upload, UploadState } from './uploadsContext';
 
 export function describeUploadState(state: UploadState, t: TFunction, locale: string): string {
 	switch (state.status) {
-		case 'waiting':
+		case STATUS.waiting:
 			return t('uploads.status.waiting');
-		case 'sending':
+		case STATUS.sending:
 			return t('uploads.status.sending', { progress: state.progress });
-		case 'checking':
+		case STATUS.checking:
 			return t('uploads.status.checking');
-		case 'done':
+		case STATUS.done:
 			return state.isOrganized ? t('uploads.status.organized') : t('uploads.status.done');
-		case 'failed':
+		case STATUS.failed:
 			return describeFailure(state.failure, t, locale);
-		case 'conflict':
+		case STATUS.conflict:
 			return t('uploads.status.conflict');
-		case 'canceled':
+		case STATUS.canceled:
 			return t('uploads.status.canceled');
 		default:
 			return assertUnreachable(state);
@@ -32,13 +33,13 @@ export function describeUploadState(state: UploadState, t: TFunction, locale: st
 // What the live region says when an upload finishes.
 export function announceFinished(upload: Upload, t: TFunction, locale: string): string {
 	switch (upload.state.status) {
-		case 'failed':
+		case STATUS.failed:
 			return t('uploads.announce.failed', { name: upload.name, reason: describeFailure(upload.state.failure, t, locale) });
-		case 'conflict':
+		case STATUS.conflict:
 			return t('uploads.announce.conflict', { name: upload.name });
-		case 'canceled':
+		case STATUS.canceled:
 			return t('uploads.announce.canceled', { name: upload.name });
-		case 'done':
+		case STATUS.done:
 			return upload.state.isOrganized ? t('uploads.announce.organized', { name: upload.name }) : t('uploads.announce.done', { name: upload.name });
 		default:
 			return t('uploads.announce.done', { name: upload.name });

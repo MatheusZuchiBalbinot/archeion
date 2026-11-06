@@ -1,22 +1,23 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Wand2 } from 'lucide-react';
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { CreateRuleRequest, RuleDto } from '@archeion/shared';
 
-import { describeApiError } from '@/api/describeApiError';
+import { createRule, deleteRule, rulesQuery, setRuleEnabled } from '@/api/account/rulesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
-import { createRule, deleteRule, listRules, setRuleEnabled } from '@/api/rulesApi';
+import { useApiMutation } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
+import { STATUS } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cx } from '@/lib/cx';
-import storageSectionStyles from '@/styles/storageSection.module.css';
+import storageSectionStyles from '@/styles/modules/storageSection.module.css';
 
 import RuleForm from '../ruleForm/RuleForm';
 import RuleRow from '../ruleRow/RuleRow';
@@ -28,53 +29,40 @@ import styles from './RulesPage.module.css';
 export default function RulesPage(): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
-	const queryClient = useQueryClient();
 	const listTitleId = useId();
 	const [deleting, setDeleting] = useState<RuleDto | null>(null);
-	const query = useQuery({ queryKey: QUERY_KEYS.rules, queryFn: listRules });
+	const query = useQuery(rulesQuery);
 	const rules = queryStateOf(query);
+	// Turning a rule on or off and deleting it fetch the list again even when they fail: it may be stale.
+	const refetched = [QUERY_KEYS.rules];
+	const creating = useApiMutation({ call: createRule, invalidates: refetched, failureDisplay: 'toast' });
+	const toggling = useApiMutation({ call: toggledRule, invalidates: [], invalidatesEitherWay: refetched, failureDisplay: 'toast' });
+	const removing = useApiMutation({
+		call: (rule: RuleDto) => deleteRule(rule.id),
+		invalidates: [],
+		invalidatesEitherWay: refetched,
+		failureDisplay: 'toast',
+	});
 
 	useDocumentTitle(t('rules.title'));
 
-	async function refresh(): Promise<void> {
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.rules });
-	}
-
 	async function create(request: CreateRuleRequest): Promise<boolean> {
-		const result = await createRule(request);
+		const result = await creating.run(request);
 
-		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-
-			return false;
+		if (result.ok) {
+			showToast({ tone: 'success', message: t('rules.created') });
 		}
 
-		showToast({ tone: 'success', message: t('rules.created') });
-		await refresh();
-
-		return true;
+		return result.ok;
 	}
 
 	async function toggle(rule: RuleDto): Promise<void> {
-		const result = await setRuleEnabled(rule.id, !rule.isEnabled);
-
-		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-		}
-
-		await refresh();
+		await toggling.run(rule);
 	}
 
 	async function remove(rule: RuleDto): Promise<void> {
-		const result = await deleteRule(rule.id);
-
+		await removing.run(rule);
 		setDeleting(null);
-
-		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-		}
-
-		await refresh();
 	}
 
 	return (
@@ -89,8 +77,8 @@ export default function RulesPage(): ReactElement {
 						{t('rules.listTitle')}
 					</h2>
 					<p className={storageSectionStyles.storageSectionDesc}>{t('rules.listHint')}</p>
-					{rules.status === 'loading' && <LoadingRows />}
-					{rules.status === 'failed' && (
+					{rules.status === STATUS.loading && <LoadingRows />}
+					{rules.status === STATUS.failed && (
 						<StateMessage
 							tone="alert"
 							title={t('states.loadFailed')}
@@ -98,10 +86,10 @@ export default function RulesPage(): ReactElement {
 							action={{ label: t('session.retry'), onClick: rules.retry }}
 						/>
 					)}
-					{rules.status === 'ready' && rules.data.items.length === 0 && (
+					{rules.status === STATUS.ready && rules.data.items.length === 0 && (
 						<StateMessage icon={Wand2} title={t('rules.none')} text={t('rules.noneHint')} />
 					)}
-					{rules.status === 'ready' && rules.data.items.length > 0 && (
+					{rules.status === STATUS.ready && rules.data.items.length > 0 && (
 						<ol className={cx('card', styles.ruleList)}>
 							{rules.data.items.map((rule) => (
 								<RuleRow key={rule.id} rule={rule} onToggle={(target) => void toggle(target)} onDelete={setDeleting} />
@@ -122,4 +110,8 @@ export default function RulesPage(): ReactElement {
 			)}
 		</div>
 	);
+}
+
+function toggledRule(rule: RuleDto): ReturnType<typeof setRuleEnabled> {
+	return setRuleEnabled(rule.id, !rule.isEnabled);
 }

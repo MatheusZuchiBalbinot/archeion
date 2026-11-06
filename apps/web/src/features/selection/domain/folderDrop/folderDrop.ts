@@ -1,10 +1,10 @@
-import type { NodeDto } from '@archeion/shared';
+import type { NodeDto, NodeId } from '@archeion/shared';
 
 // A folder items may be dropped on, with the folders above it as far as the page knows them.
 export type DropFolder = {
-	readonly id: string;
+	readonly id: NodeId;
 	readonly name: string;
-	readonly ancestorIds: ReadonlyArray<string>;
+	readonly ancestorIds: ReadonlyArray<NodeId>;
 };
 
 export type DropVerdict =

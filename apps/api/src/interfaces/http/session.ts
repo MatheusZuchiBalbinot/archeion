@@ -11,6 +11,11 @@ declare module 'fastify' {
 	}
 }
 
+// What the session scope needs to let a request in.
+export type SessionScopeServices = {
+	readonly authenticateSession: AuthenticateSession;
+};
+
 /**
  * Gives every request a `currentUser`, null until a session scope fills it. Registered on the
  * root app so the property exists, as null, outside the session scopes too.

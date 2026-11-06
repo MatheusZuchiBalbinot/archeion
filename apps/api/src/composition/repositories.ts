@@ -2,7 +2,8 @@ import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import type { FileStorage } from '../application/files/fileStorage';
 import type { PasswordHasher } from '../application/links/passwordHasher';
 import type { ProductEvents } from '../application/shared/productEvents';
-import { createUsageReader } from '../infrastructure/database/accountUsage';
+import type { Atomically, Transact } from '../application/shared/transact';
+import { createUsageReader, lockOwner } from '../infrastructure/database/accountUsage';
 import type { Database } from '../infrastructure/database/database';
 import { createAccountEraser } from '../infrastructure/database/drizzleAccountEraser';
 import { createAccountRepository } from '../infrastructure/database/drizzleAccountRepository';
@@ -25,6 +26,7 @@ import { createNoteRepository } from '../infrastructure/database/drizzleNoteRepo
 import { createNotificationReads } from '../infrastructure/database/drizzleNotificationReads';
 import { createNotificationState } from '../infrastructure/database/drizzleNotificationState';
 import { createObjectDeletionQueue } from '../infrastructure/database/drizzleObjectDeletionQueue';
+import { createRewindJobRepository } from '../infrastructure/database/drizzleRewindJobRepository';
 import { createRewindReader } from '../infrastructure/database/drizzleRewindReader';
 import { createRuleRepository } from '../infrastructure/database/drizzleRuleRepository';
 import { createSessionRepository } from '../infrastructure/database/drizzleSessionRepository';
@@ -57,6 +59,7 @@ export type Repositories = {
 	readonly notes: ReturnType<typeof createNoteRepository>;
 	readonly notificationReads: ReturnType<typeof createNotificationReads>;
 	readonly notificationState: ReturnType<typeof createNotificationState>;
+	readonly rewindJobs: ReturnType<typeof createRewindJobRepository>;
 	readonly rewindReader: ReturnType<typeof createRewindReader>;
 	readonly rules: ReturnType<typeof createRuleRepository>;
 	readonly sessions: ReturnType<typeof createSessionRepository>;
@@ -69,6 +72,10 @@ export type Repositories = {
 	readonly usage: ReturnType<typeof createUsageReader>;
 	readonly versions: ReturnType<typeof createFileVersionRepository>;
 	readonly views: ReturnType<typeof createDriveViews>;
+	// Every repository above on one transaction, the owner's row locked first: a flow that writes
+	// more than once, the security trail included, commits or rolls back whole.
+	readonly transact: Transact<Repositories>;
+	readonly atomically: Atomically<Repositories>;
 };
 
 // The adapters outside the database that several areas share.
@@ -101,6 +108,7 @@ export function buildRepositories(database: Database): Repositories {
 		notes: createNoteRepository(database),
 		notificationReads: createNotificationReads(database),
 		notificationState: createNotificationState(database),
+		rewindJobs: createRewindJobRepository(database),
 		rewindReader: createRewindReader(database),
 		rules: createRuleRepository(database),
 		sessions: createSessionRepository(database),
@@ -113,5 +121,19 @@ export function buildRepositories(database: Database): Repositories {
 		usage: createUsageReader(database),
 		versions: createFileVersionRepository(database),
 		views: createDriveViews(database),
+		transact: (ownerId, work) => inTransaction(database, (transaction) => lockOwner(transaction, ownerId), work),
+		atomically: (work) => inTransaction(database, () => Promise.resolve(), work),
 	};
+}
+
+function inTransaction<T>(
+	database: Database,
+	lockFirst: (transaction: Database) => Promise<void>,
+	work: (repositories: Repositories) => Promise<T>,
+): Promise<T> {
+	return database.transaction(async (transaction) => {
+		await lockFirst(transaction);
+
+		return work(buildRepositories(transaction));
+	});
 }

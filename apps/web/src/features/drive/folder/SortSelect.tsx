@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { SortDirection, SortField } from '@archeion/shared';
 
 import Select, { type SelectOption } from '@/components/ui/select/Select';
+import { ICON_SIZE } from '@/constants/archeion';
 import { useViewMode } from '@/features/viewMode/viewMode';
 
 type SortKey = `${SortField}:${SortDirection}`;
@@ -14,8 +15,6 @@ type SortOption = {
 	readonly field: SortField;
 	readonly direction: SortDirection;
 };
-
-const ICON_SIZE = 14;
 
 const SORT_OPTIONS: ReadonlyArray<SortOption> = [
 	{ key: 'name:asc', field: 'name', direction: 'asc' },
@@ -47,7 +46,7 @@ export default function SortSelect(): ReactElement {
 
 	const leading = (
 		<>
-			<ArrowUpDown size={ICON_SIZE} aria-hidden="true" />
+			<ArrowUpDown size={ICON_SIZE.sm} aria-hidden="true" />
 			<span id={labelId}>{t('sorting.label')}</span>
 		</>
 	);

@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import {
 	API_PATHS,
 	createRuleRequestSchema,
+	HTTP_STATUS,
 	ruleListSchema,
 	ruleParamsSchema,
 	ruleSchema,
@@ -23,9 +24,6 @@ type CreateRoute = { Body: z.output<typeof createRuleRequestSchema> };
 type RuleRoute = { Params: z.output<typeof ruleParamsSchema> };
 type UpdateRoute = RuleRoute & { Body: z.output<typeof updateRuleRequestSchema> };
 
-const HTTP_CREATED = 201;
-const HTTP_NO_CONTENT = 204;
-
 /**
  * The owner's rules for new files in My files: list, create, turn off or on, delete. Registered
  * inside a session scope.
@@ -34,7 +32,11 @@ export async function ruleRoutes(app: FastifyInstance, options: RuleRoutesOption
 	const updateSchema = { params: ruleParamsSchema, body: updateRuleRequestSchema, response: { 200: ruleSchema } };
 
 	app.get(API_PATHS.rules, { schema: { response: { 200: ruleListSchema } } }, handleList);
-	app.post<CreateRoute>(API_PATHS.rules, { schema: { body: createRuleRequestSchema, response: { [HTTP_CREATED]: ruleSchema } } }, handleCreate);
+	app.post<CreateRoute>(
+		API_PATHS.rules,
+		{ schema: { body: createRuleRequestSchema, response: { [HTTP_STATUS.created]: ruleSchema } } },
+		handleCreate,
+	);
 	app.patch<UpdateRoute>(API_PATHS.rule, { schema: updateSchema }, handleUpdate);
 	app.delete<RuleRoute>(API_PATHS.rule, { schema: { params: ruleParamsSchema } }, handleDelete);
 
@@ -49,7 +51,7 @@ export async function ruleRoutes(app: FastifyInstance, options: RuleRoutesOption
 		const { nameContains, fileType, destinationId } = request.body;
 		const rule = await options.manageRules.create({ ownerId, nameContains, fileType, destinationId });
 
-		reply.code(HTTP_CREATED);
+		reply.code(HTTP_STATUS.created);
 
 		return toRuleDto(rule);
 	}
@@ -65,7 +67,7 @@ export async function ruleRoutes(app: FastifyInstance, options: RuleRoutesOption
 
 		await options.manageRules.remove({ ownerId, ruleId: request.params.ruleId });
 
-		return reply.code(HTTP_NO_CONTENT).send();
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 }
 

@@ -2,13 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FolderColor, FolderDto, NodeDto, NodeName } from '@archeion/shared';
+import type { FolderColor, FolderDto, NodeDto, NodeId, NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
-import { setFolderColor } from '@/api/foldersApi';
+import { setFolderColor } from '@/api/drive/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { useToast } from '@/components/toast/toastContext';
+import { useToast, type ToastInput } from '@/components/toast/toastContext';
+import { DIALOG } from '@/constants/archeion';
 import { useFileDownload } from '@/features/items/data/useFileDownload';
 import { useFolderMutations } from '@/features/items/data/useFolderMutations';
 import { useUndo } from '@/features/items/data/useUndo';
@@ -46,11 +47,13 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 
 		if (result.ok) {
 			onClose();
-			showToast({
+			const renamed: ToastInput = {
 				tone: 'success',
 				message: t(`folders.toasts.renamed.${result.data.kind}`, { name: result.data.name }),
 				action: undo.undoRename(node),
-			});
+			};
+
+			showToast(renamed);
 		}
 
 		return result;
@@ -71,11 +74,13 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 
 		if (result.ok) {
 			onClose();
-			showToast({
+			const moved: ToastInput = {
 				tone: 'success',
 				message: t(`folders.toasts.moved.${result.data.kind}`, { name: result.data.name }),
 				action: undo.undoMove([node]),
-			});
+			};
+
+			showToast(moved);
 		}
 
 		return result;
@@ -100,7 +105,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	}
 
 	switch (dialog.type) {
-		case 'rename':
+		case DIALOG.rename:
 			return (
 				<NameDialog
 					title={t(`folders.nameDialog.renameTitle.${dialog.node.kind}`)}
@@ -110,7 +115,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 					onClose={onClose}
 				/>
 			);
-		case 'move':
+		case DIALOG.move:
 			return (
 				<MoveNodeDialog
 					nodes={dialog.nodes}
@@ -119,19 +124,19 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 					onClose={onClose}
 				/>
 			);
-		case 'share':
+		case DIALOG.share:
 			return <ShareDialog file={dialog.file} onClose={onClose} />;
-		case 'requestFiles':
+		case DIALOG.requestFiles:
 			return <UploadLinkDialog folder={dialog.folder} onClose={onClose} />;
-		case 'shareAsAlbum':
+		case DIALOG.shareAsAlbum:
 			return <FolderAlbumDialog folder={dialog.folder} onClose={onClose} />;
-		case 'color':
+		case DIALOG.color:
 			return <FolderColorDialog folder={dialog.folder} onApply={(color) => void applyColor(dialog.folder, color)} onClose={onClose} />;
-		case 'rewind':
+		case DIALOG.rewind:
 			return <RewindDialog folder={rewindTargetOf(dialog.folder, t('folders.rootName'))} onClose={onClose} />;
-		case 'collect':
+		case DIALOG.collect:
 			return <CollectionPickerDialog nodes={dialog.nodes} onClose={onClose} />;
-		case 'preview':
+		case DIALOG.preview:
 			return <FilePreview files={dialog.files} startIndex={dialog.startIndex} onDownload={download} onClose={onClose} />;
 		default:
 			return assertUnreachable(dialog);
@@ -139,13 +144,13 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 }
 
 // The root's own name is empty: it reads as "My files", as everywhere else.
-function rewindTargetOf(folder: FolderDto, rootName: string): { readonly id: string; readonly name: string } {
+function rewindTargetOf(folder: FolderDto, rootName: string): { readonly id: NodeId; readonly name: string } {
 	return { id: folder.id, name: isRootFolder(folder) ? rootName : folder.name };
 }
 
 // Where the first item is: the items moved together come from one folder. Only the root has no
 // parent, and the root is never listed, so it never reaches the move dialog.
-function startOfMove(nodes: ReadonlyArray<NodeDto>): string {
+function startOfMove(nodes: ReadonlyArray<NodeDto>): NodeId {
 	const parentId = nodes[0]?.parentId ?? null;
 
 	if (parentId === null) {

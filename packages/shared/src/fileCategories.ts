@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { fileTypeOf, storedFileTypes, type FileCategory } from './fileTypes';
+import { FILE_CATEGORY, fileCategorySchema, fileTypeOf, storedFileTypes, type FileCategory } from './fileTypes';
+import { literalsOf } from './literals';
 
 /**
  * What kind of file a name looks like, for picking its icon.
@@ -13,7 +14,7 @@ export function fileCategoryOf(name: string): FileCategory {
 // space used by type. Images are told by their prefix instead.
 const CATEGORY_BY_CONTENT_TYPE: ReadonlyMap<string, FileCategory> = new Map(
 	Array.from(storedFileTypes(), ([contentType, type]) => [mediaTypeOf(contentType), type.category] as const).filter(
-		([, category]) => category !== 'image',
+		([, category]) => category !== FILE_CATEGORY.image,
 	),
 );
 
@@ -42,9 +43,14 @@ export function mediaTypesOf(category: FileCategory): ReadonlyArray<string> {
 	return Array.from(CATEGORY_BY_CONTENT_TYPE).flatMap(([mediaType, candidate]) => (candidate === category ? [mediaType] : []));
 }
 
+// The kinds a filter or a rule can name: every category but the catch-all.
+export const namedCategorySchema = fileCategorySchema.exclude(['other']);
+
 // What a list can be narrowed to: folders, or files of one kind. The search and a folder's
 // listing filter by the same values.
-export const itemTypeSchema = z.enum(['folder', 'image', 'document', 'spreadsheet', 'presentation', 'archive']);
+export const itemTypeSchema = z.enum(['folder', ...namedCategorySchema.options]);
+
+export const ITEM_TYPE = literalsOf(itemTypeSchema.options);
 
 function mediaTypeOf(contentType: string): string {
 	return (contentType.split(';')[0] ?? '').trim().toLowerCase();

@@ -5,6 +5,7 @@ import {
 	API_PATHS,
 	deleteAccountRequestSchema,
 	folderSchema,
+	HTTP_STATUS,
 	meResponseSchema,
 	pageQuerySchema,
 	securityEventPageSchema,
@@ -47,9 +48,6 @@ export type SessionRoutesOptions = {
 	readonly startWithSamples: StartWithSamples;
 };
 
-const HTTP_CREATED = 201;
-const HTTP_NO_CONTENT = 204;
-
 type DeleteAccountRoute = { Body: DeleteAccountRequest };
 type SamplesRoute = { Body: z.output<typeof startWithSamplesRequestSchema> };
 type SessionRoute = { Params: z.output<typeof sessionParamsSchema> };
@@ -71,7 +69,10 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	);
 	app.post<SamplesRoute>(
 		API_PATHS.meSamples,
-		{ schema: { body: startWithSamplesRequestSchema, response: { [HTTP_CREATED]: folderSchema } }, config: { rateLimit: RATE_LIMITS.samples } },
+		{
+			schema: { body: startWithSamplesRequestSchema, response: { [HTTP_STATUS.created]: folderSchema } },
+			config: { rateLimit: RATE_LIMITS.samples },
+		},
 		handleSamples,
 	);
 	app.delete<DeleteAccountRoute>(
@@ -126,12 +127,12 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 
 	async function handleEndSession(request: FastifyRequest<SessionRoute>, reply: FastifyReply): Promise<void> {
 		await options.endSession({ ownerId: getCurrentUser(request).id, sessionId: request.params.sessionId, requestId: request.id });
-		reply.code(HTTP_NO_CONTENT);
+		reply.code(HTTP_STATUS.noContent);
 	}
 
 	async function handleSecurityEvents(request: FastifyRequest<SecurityEventsRoute>): Promise<SecurityEventPage> {
 		const { cursor, limit } = request.query;
-		const page = await options.listSecurityEvents({ ownerId: getCurrentUser(request).id, cursor: cursor ?? null, limit });
+		const page = await options.listSecurityEvents({ ownerId: getCurrentUser(request).id, cursor, limit });
 
 		return {
 			items: page.items.map((event) => ({ id: event.id, action: event.action, occurredAt: event.occurredAt.toISOString() })),
@@ -143,7 +144,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 		const { id: ownerId, rootFolderId } = getCurrentUser(request);
 		const folder = await options.startWithSamples({ ownerId, rootFolderId, folderName: request.body.folderName, requestId: request.id });
 
-		reply.code(HTTP_CREATED);
+		reply.code(HTTP_STATUS.created);
 
 		return toFolderDto(folder);
 	}

@@ -1,4 +1,4 @@
-import type { NodeId, NodeName, UserId } from '@archeion/shared';
+import { NODE_KIND, type NodeId, type NodeName, type UserId } from '@archeion/shared';
 
 import { FileTypeNotAllowedError, InvalidMoveError, NotFoundError, RootFolderImmutableError } from '../../domain/errors';
 import { keepsContentType } from '../../domain/files/contentCheck';
@@ -20,13 +20,18 @@ export type UpdateNodeDependencies = {
 	readonly events: NodeEventLog;
 };
 
+export type NodeUpdate = {
+	readonly before: DriveNode;
+	readonly after: DriveNode;
+};
+
 /**
  * Renames and/or moves a folder or a file. The root stays where it is, a folder never moves into
  * itself or one of its own descendants, and a file keeps its content type.
  */
 export function buildUpdateNode({ nodes, events }: UpdateNodeDependencies): UpdateNode {
 	return async function updateNode(input: UpdateNodeInput): Promise<DriveNode> {
-		const { before, after } = await nodes.runExclusive(input.ownerId, (transaction) => applyUpdate(transaction, input));
+		const { before, after } = await nodes.runExclusive(input.ownerId, (transaction) => updateUnderLock(transaction, input));
 
 		if (after.name !== before.name) {
 			await events.record({ kind: 'renamed', ownerId: input.ownerId, nodeId: after.id, name: after.name });
@@ -42,7 +47,8 @@ export function buildUpdateNode({ nodes, events }: UpdateNodeDependencies): Upda
 	};
 }
 
-async function applyUpdate(transaction: NodeTransaction, input: UpdateNodeInput): Promise<{ readonly before: DriveNode; readonly after: DriveNode }> {
+// Every rule of a rename or a move, under the owner's lock: a move of several items runs it for each.
+export async function updateUnderLock(transaction: NodeTransaction, input: UpdateNodeInput): Promise<NodeUpdate> {
 	const node = await transaction.findOwnedNode(input.nodeId);
 
 	if (node === null) {
@@ -53,7 +59,7 @@ async function applyUpdate(transaction: NodeTransaction, input: UpdateNodeInput)
 		throw new RootFolderImmutableError('The root folder cannot be renamed or moved');
 	}
 
-	const isFileRenamedToOtherType = node.kind === 'file' && input.name !== undefined && !keepsContentType(node, input.name);
+	const isFileRenamedToOtherType = node.kind === NODE_KIND.file && input.name !== undefined && !keepsContentType(node, input.name);
 
 	if (isFileRenamedToOtherType) {
 		throw new FileTypeNotAllowedError('A file keeps an extension of its own content type');
@@ -77,7 +83,7 @@ async function assertValidDestination(transaction: NodeTransaction, node: DriveN
 	}
 
 	// Only a folder has descendants, so only a folder can be moved inside itself.
-	const isInsideItself = node.kind === 'folder' && (await transaction.isSelfOrDescendant(destinationId, node.id));
+	const isInsideItself = node.kind === NODE_KIND.folder && (await transaction.isSelfOrDescendant(destinationId, node.id));
 
 	if (isInsideItself) {
 		throw new InvalidMoveError('A folder cannot move into itself or one of its subfolders');

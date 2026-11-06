@@ -3,9 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath } from '@archeion/shared';
+import { API_PATHS, fillPath } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';
 import { findRequest } from '@/test/mockDrive';
@@ -38,7 +38,7 @@ function accountRoutes(): MockRoutes {
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 		[`GET ${API_PATHS.meSessions}`]: () => okResponse({ items: sessions }),
 		[`GET ${API_PATHS.meSecurityEvents}`]: () => okResponse(TRAIL),
-		[`DELETE ${fillApiPath(API_PATHS.meSession, { sessionId: PHONE.id })}`]: () => {
+		[`DELETE ${fillPath(API_PATHS.meSession, { sessionId: PHONE.id })}`]: () => {
 			sessions = [THIS_SESSION];
 
 			return { status: 204, body: null };
@@ -67,7 +67,7 @@ describe('AccountPage', () => {
 		await userEvent.setup().click(within(sessions).getByRole('button', { name: i18n.t('account.sessions.end') }));
 
 		expect(await screen.findByText(i18n.t('account.sessions.ended'))).toBeDefined();
-		expect(findRequest(api, 'DELETE', fillApiPath(API_PATHS.meSession, { sessionId: PHONE.id }))).toBeDefined();
+		expect(findRequest(api, 'DELETE', fillPath(API_PATHS.meSession, { sessionId: PHONE.id }))).toBeDefined();
 		expect(within(sessions).queryByRole('button', { name: i18n.t('account.sessions.end') })).toBeNull();
 	});
 

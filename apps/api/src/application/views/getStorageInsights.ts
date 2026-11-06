@@ -1,4 +1,4 @@
-import { MS_PER_DAY, STALE_FILE_DAYS, type StorageTotals, type UserId } from '@archeion/shared';
+import { MS_PER_DAY, NODE_KIND, STALE_FILE_DAYS, type StorageTotals, type UserId } from '@archeion/shared';
 
 import type { LocatedEntry } from '../shared/located';
 import type { FolderSpace, StorageReads } from './storageReads';
@@ -55,7 +55,7 @@ function groupCopies(rows: ReadonlyArray<LocatedEntry<null>>): ReadonlyArray<Rea
 }
 
 function copyKeyOf(entry: LocatedEntry<null>): string {
-	const sizeBytes = entry.node.kind === 'file' ? entry.node.sizeBytes : 0;
+	const sizeBytes = entry.node.kind === NODE_KIND.file ? entry.node.sizeBytes : 0;
 
 	return `${String(sizeBytes)}:${entry.node.name.toLowerCase()}`;
 }

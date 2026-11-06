@@ -3,9 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath } from '@archeion/shared';
+import { API_PATHS, fillPath } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { file, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
@@ -18,7 +18,7 @@ async function renderRoot(): Promise<ReturnType<typeof mockDrive>> {
 	const api = mockDrive({
 		files: [CONTRACT, NOTES],
 		extraRoutes: {
-			[`POST ${fillApiPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id })}`]: () => okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa' }),
+			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id })}`]: () => okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa' }),
 		},
 	});
 
@@ -98,6 +98,6 @@ describe('the keyboard in a folder’s list', () => {
 
 		expect(document.activeElement).toBe(nameOf('notas.txt'));
 		expect(await screen.findByText(i18n.t('trash.toasts.trashed', { name: 'contrato.pdf' }))).toBeDefined();
-		expect(findRequest(api, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id }))).toBeDefined();
+		expect(findRequest(api, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id }))).toBeDefined();
 	});
 });

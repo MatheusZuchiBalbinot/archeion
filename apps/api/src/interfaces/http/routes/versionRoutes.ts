@@ -8,6 +8,7 @@ import {
 	fileSchema,
 	fileVersionListSchema,
 	fileVersionParamsSchema,
+	HTTP_STATUS,
 	type DownloadLink,
 	type FileDto,
 	type FileVersionDto,
@@ -32,8 +33,6 @@ export type VersionRoutesOptions = {
 
 type FileRoute = { Params: z.output<typeof fileParamsSchema> };
 type VersionRoute = { Params: z.output<typeof fileVersionParamsSchema> };
-
-const HTTP_NO_CONTENT = 204;
 
 /**
  * The earlier contents of a file: list them, download one, make one the current content again, or
@@ -77,7 +76,7 @@ export async function versionRoutes(app: FastifyInstance, options: VersionRoutes
 
 		await options.deleteFileVersion({ ownerId, fileId, versionId });
 
-		return reply.code(HTTP_NO_CONTENT).send();
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 }
 

@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { NodeDto } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
+import { setStarred } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { setStarred } from '@/api/viewsApi';
 import { useToast } from '@/components/toast/toastContext';
 
 /**

@@ -14,7 +14,11 @@ export type NotificationList = {
 	readonly unreadCount: number;
 };
 
-export type ListNotifications = (input: { readonly ownerId: UserId }) => Promise<NotificationList>;
+export type ListNotificationsInput = {
+	readonly ownerId: UserId;
+};
+
+export type ListNotifications = (input: ListNotificationsInput) => Promise<NotificationList>;
 
 // What happened in the last week is still worth telling; older is in the activity page.
 const RECENT_MS = 7 * MS_PER_DAY;
@@ -22,7 +26,7 @@ const RECENT_MS = 7 * MS_PER_DAY;
 const NOTICES_PER_KIND = 10;
 
 export function buildListNotifications({ views, state }: ListNotificationsDependencies): ListNotifications {
-	return async function listNotifications({ ownerId }): Promise<NotificationList> {
+	return async function listNotifications({ ownerId }: ListNotificationsInput): Promise<NotificationList> {
 		const now = Date.now();
 		const since = new Date(now - RECENT_MS);
 		const endsBefore = new Date(now + EXPIRING_NOTICE_MS);

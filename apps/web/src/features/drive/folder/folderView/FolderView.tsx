@@ -3,14 +3,18 @@ import { FolderOpen, FolderX, ListFilter } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { NodeId } from '@archeion/shared';
+
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
-import { ROUTES } from '@/constants/routes';
+import { ROUTES, STATUS } from '@/constants/archeion';
 import DetailsPanel from '@/features/details/detailsPanel/DetailsPanel';
 import CreateFolderDialog from '@/features/itemDialogs/CreateFolderDialog';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
+import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import BulkBar from '@/features/selection/BulkBar';
 import { maxFileSizeOf } from '@/features/uploads/uploadTexts';
+import { localeOf } from '@/lib/locale';
 
 import DriveItems, { type EmptyState } from '../../driveItems/DriveItems';
 import FolderFilterBar from '../FolderFilterBar';
@@ -22,7 +26,7 @@ import { useFolderUploads } from './useFolderUploads';
 import { useStartWithSamples, type SampleStart } from './useStartWithSamples';
 
 type FolderViewProps = {
-	readonly folderId: string;
+	readonly folderId: NodeId;
 };
 
 type EmptyInput = {
@@ -40,7 +44,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	const page = useFolderPage(folderId);
 	const { fileDrop, pickFiles, pickerRef, onPicked } = useFolderUploads(folderId, page.title);
 	const { path, listing, details } = page;
-	const isStale = listing.status === 'ready' && listing.isStale;
+	const isStale = listing.status === STATUS.ready && listing.isStale;
 	const { openHelp } = useShortcutsSettings();
 	const [isCreatingFolder, setIsCreatingFolder] = useState(false);
 	const samples = useStartWithSamples();
@@ -50,64 +54,65 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 		createFolder: () => setIsCreatingFolder(true),
 		openHelp,
 		samples,
-		maxSize: maxFileSizeOf(i18n.resolvedLanguage ?? i18n.language),
+		maxSize: maxFileSizeOf(localeOf(i18n)),
 		t,
 	};
 
 	return (
-		<>
-			<FolderHeader page={page} />
-			{path.status === 'notFound' && (
-				<StateMessage
-					icon={FolderX}
-					title={t('folders.notFoundTitle')}
-					text={t('folders.notFoundHint')}
-					link={{ label: t('notFound.backHome'), to: ROUTES.home }}
-				/>
-			)}
-			{path.status === 'failed' && (
-				<StateMessage
-					tone="alert"
-					title={t('states.loadFailed')}
-					text={t('states.loadFailedHint')}
-					action={{ label: t('session.retry'), onClick: path.retry }}
-				/>
-			)}
-			{path.status === 'ready' && (
-				<div className="page-body" data-details={details.isOpen ? '' : undefined}>
-					<div
-						className={styles.dropTarget}
-						// The list being replaced stays, dimmed, instead of blinking to a skeleton.
-						data-stale={isStale ? '' : undefined}
-						aria-busy={isStale}
-						data-dragging={fileDrop.isDragging ? '' : undefined}
-						onDragEnter={fileDrop.onDragEnter}
-						onDragOver={fileDrop.onDragOver}
-						onDragLeave={fileDrop.onDragLeave}
-						onDrop={fileDrop.onDrop}
-					>
-						{page.bulkBar !== null && <BulkBar {...page.bulkBar} />}
-						<FolderFilterBar folderFilter={page.folderFilter} />
-						{/* Quick access is the whole drive's: it would only push a narrowed list down. */}
-						{page.isRoot && !page.isFiltering && <QuickAccess actions={page.actions} />}
-						<DriveItems
-							caption={t('folders.tableCaption', { name: page.title })}
-							listing={page.items}
-							actions={page.actions}
-							extraColumns={[]}
-							sorting={page.sorting}
-							selection={page.selection}
-							empty={describeEmpty(emptyInput)}
-							groupBy={page.groupBy}
-						/>
+		<NodeActionsContext value={page.actions}>
+			<>
+				<FolderHeader page={page} />
+				{path.status === STATUS.notFound && (
+					<StateMessage
+						icon={FolderX}
+						title={t('folders.notFoundTitle')}
+						text={t('folders.notFoundHint')}
+						link={{ label: t('notFound.backHome'), to: ROUTES.home }}
+					/>
+				)}
+				{path.status === STATUS.failed && (
+					<StateMessage
+						tone="alert"
+						title={t('states.loadFailed')}
+						text={t('states.loadFailedHint')}
+						action={{ label: t('session.retry'), onClick: path.retry }}
+					/>
+				)}
+				{path.status === STATUS.ready && (
+					<div className="page-body" data-details={details.isOpen ? '' : undefined}>
+						<div
+							className={styles.dropTarget}
+							// The list being replaced stays, dimmed, instead of blinking to a skeleton.
+							data-stale={isStale ? '' : undefined}
+							aria-busy={isStale}
+							data-dragging={fileDrop.isDragging ? '' : undefined}
+							onDragEnter={fileDrop.onDragEnter}
+							onDragOver={fileDrop.onDragOver}
+							onDragLeave={fileDrop.onDragLeave}
+							onDrop={fileDrop.onDrop}
+						>
+							{page.bulkBar !== null && <BulkBar {...page.bulkBar} />}
+							<FolderFilterBar folderFilter={page.folderFilter} />
+							{/* Quick access is the whole drive's: it would only push a narrowed list down. */}
+							{page.isRoot && !page.isFiltering && <QuickAccess />}
+							<DriveItems
+								caption={t('folders.tableCaption', { name: page.title })}
+								listing={page.items}
+								extraColumns={[]}
+								sorting={page.sorting}
+								selection={page.selection}
+								empty={describeEmpty(emptyInput)}
+								groupBy={page.groupBy}
+							/>
+						</div>
+						{details.isOpen && <DetailsPanel subject={page.detailsSubject} onClose={details.close} />}
 					</div>
-					{details.isOpen && <DetailsPanel subject={page.detailsSubject} actions={page.actions} onClose={details.close} />}
-				</div>
-			)}
-			<NodeDialogs dialog={page.dialog} onClose={page.closeDialog} />
-			{isCreatingFolder && <CreateFolderDialog parentId={folderId} onClose={() => setIsCreatingFolder(false)} />}
-			<input ref={pickerRef} type="file" multiple hidden onChange={onPicked} />
-		</>
+				)}
+				<NodeDialogs dialog={page.dialog} onClose={page.closeDialog} />
+				{isCreatingFolder && <CreateFolderDialog parentId={folderId} onClose={() => setIsCreatingFolder(false)} />}
+				<input ref={pickerRef} type="file" multiple hidden onChange={onPicked} />
+			</>
+		</NodeActionsContext>
 	);
 }
 

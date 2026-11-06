@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
-import type { NameConflictChoice } from '@archeion/shared';
+import { NAME_CONFLICT_CHOICE, type NameConflictChoice } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { completeUpload, sendToStorage, startUpload } from '@/api/drive/uploadsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { completeUpload, sendToStorage, startUpload } from '@/api/uploadsApi';
+import { API_ERROR_CODE } from '@/constants/archeion';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 
 import { checkBeforeUpload, uploadFailureOf } from '../domain/uploadFailures';
@@ -132,7 +133,7 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 			return updateState(id, { status: 'canceled' });
 		}
 
-		if (!ticket.ok && ticket.error === 'name_conflict' && onConflict === 'fail') {
+		if (!ticket.ok && ticket.error === API_ERROR_CODE.name_conflict && onConflict === NAME_CONFLICT_CHOICE.fail) {
 			return updateState(id, { status: 'conflict' });
 		}
 

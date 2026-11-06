@@ -1,3 +1,5 @@
+import { CHARACTER } from '@/constants/archeion';
+
 export type CsvTable = {
 	readonly header: ReadonlyArray<string>;
 	readonly rows: ReadonlyArray<ReadonlyArray<string>>;
@@ -126,16 +128,16 @@ function readQuoted(text: string, start: number): Field {
 }
 
 function isFieldEnd(char: string | undefined, delimiter: Delimiter): boolean {
-	return char === delimiter || char === '\n' || char === '\r';
+	return char === delimiter || char === CHARACTER.lineFeed || char === CHARACTER.carriageReturn;
 }
 
 // \r\n is one line break.
 function lineBreakLengthAt(text: string, index: number): number {
-	if (text[index] === '\r' && text[index + 1] === '\n') {
+	if (text[index] === CHARACTER.carriageReturn && text[index + 1] === CHARACTER.lineFeed) {
 		return 2;
 	}
 
-	return text[index] === '\r' || text[index] === '\n' ? 1 : 0;
+	return text[index] === CHARACTER.carriageReturn || text[index] === CHARACTER.lineFeed ? 1 : 0;
 }
 
 // A number as people write it in a sheet: an optional sign and currency, digits grouped by dots,

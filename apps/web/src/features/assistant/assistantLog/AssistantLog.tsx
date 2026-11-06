@@ -2,9 +2,13 @@ import { Sparkles } from 'lucide-react';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { CHAT_ROLE } from '@archeion/shared';
+
+import { ICON_SIZE } from '@/constants/archeion';
 import MarkdownView from '@/features/preview/readers/markdownView/MarkdownView';
 import { cx } from '@/lib/cx';
-import markdownStyles from '@/styles/markdown.module.css';
+import { localeOf } from '@/lib/locale';
+import markdownStyles from '@/styles/modules/markdown.module.css';
 
 import { useAssistant } from '../assistantContext';
 import type { ChatEntry } from '../assistantConversation/assistantConversation';
@@ -18,8 +22,6 @@ type QuestionProps = {
 type AnswerProps = {
 	readonly entry: Extract<ChatEntry, { role: 'assistant' }>;
 };
-
-const AVATAR_ICON_SIZE = 15;
 
 /**
  * A log: what is added is read out, the rest is not repeated.
@@ -39,14 +41,14 @@ export default function AssistantLog(): ReactElement {
 			<div role="log">
 				<ol className={styles.assistantEntries}>
 					{entries.map((entry) =>
-						entry.role === 'user' ? <Question key={entry.id} content={entry.content} /> : <Answer key={entry.id} entry={entry} />,
+						entry.role === CHAT_ROLE.user ? <Question key={entry.id} content={entry.content} /> : <Answer key={entry.id} entry={entry} />,
 					)}
 				</ol>
 			</div>
 			{isWaiting && (
 				<p role="status" className={styles.assistantThinking}>
 					<span className={styles.assistantAvatar} aria-hidden="true">
-						<Sparkles size={AVATAR_ICON_SIZE} />
+						<Sparkles size={ICON_SIZE.smPlus} />
 					</span>
 					{t('assistant.thinking')}
 					<span className={styles.assistantDots} aria-hidden="true" />
@@ -72,13 +74,13 @@ function Answer({ entry }: AnswerProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const toolNames = entry.toolCalls.map((name) => t(`assistant.tools.${name}`, { defaultValue: name }));
 	const uniqueToolNames = [...new Set(toolNames)];
-	const consulted = new Intl.ListFormat(i18n.resolvedLanguage ?? i18n.language, { type: 'conjunction' }).format(uniqueToolNames);
+	const consulted = new Intl.ListFormat(localeOf(i18n), { type: 'conjunction' }).format(uniqueToolNames);
 	const isEmpty = entry.content === '' && entry.proposals.length === 0;
 
 	return (
 		<li className={styles.assistantAnswer}>
 			<span className={styles.assistantAvatar} aria-hidden="true">
-				<Sparkles size={AVATAR_ICON_SIZE} />
+				<Sparkles size={ICON_SIZE.smPlus} />
 			</span>
 			<div className={styles.assistantAnswerBody}>
 				<p className="visually-hidden">{t('assistant.assistantName')}</p>

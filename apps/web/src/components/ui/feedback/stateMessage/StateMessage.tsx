@@ -2,6 +2,8 @@ import { TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { Link } from 'react-router';
 
+import { ICON_SIZE, TONE } from '@/constants/archeion';
+
 import BusyButton from '../../BusyButton';
 
 export type StateAction = {
@@ -29,16 +31,14 @@ type StateMessageProps = {
 	readonly link?: StateLink;
 };
 
-const ICON_SIZE = 22;
-
 // What a page says instead of its items: empty, or unable to load them.
 export default function StateMessage({ title, text, icon, tone, action, moreActions = [], link }: StateMessageProps): ReactElement {
 	const Icon = icon ?? TriangleAlert;
 
 	return (
-		<div className="state" role={tone === 'alert' ? 'alert' : undefined}>
+		<div className="state" role={tone === TONE.alert ? 'alert' : undefined}>
 			<span className="state-icon">
-				<Icon size={ICON_SIZE} aria-hidden="true" />
+				<Icon size={ICON_SIZE.xxl} aria-hidden="true" />
 			</span>
 			<p className="state-title">{title}</p>
 			{text !== undefined && <p className="state-text">{text}</p>}

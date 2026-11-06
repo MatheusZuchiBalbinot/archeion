@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
-import { nodeIdSchema, searchTypeSchema, TRASH_RETENTION_DAYS } from '@archeion/shared';
+import { nodeIdSchema, searchTypeSchema, STALE_FILE_DAYS, TRASH_RETENTION_DAYS } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { ActivityEntry } from '../activity/activityReads';
 import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
-import { WHOLE_FOLDER } from '../nodes/nodeRepository';
+import { BY_NAME, WHOLE_FOLDER } from '../nodes/nodeRepository';
 import type { LocatedEntry } from '../shared/located';
 import { formatInstant } from './formatInstant';
 import type { ToolContext } from './toolContext';
-import { describeLocation, describeNode, formatSize, linesOr } from './toolText';
+import { describeLocatedEntry, describeLocation, describeNode, formatSize, linesOr } from './toolText';
 
 // Enough to answer and to act on; the model can narrow a search instead of paging.
 const SEARCH_LIMIT = 25;
@@ -18,7 +18,6 @@ const FOLDER_LIMIT = 60;
 const ACTIVITY_LIMIT = 25;
 const TRASH_LIMIT = 25;
 const ANY_TYPE = 'any';
-const NAME_ORDER = { field: 'name', direction: 'asc' } as const;
 
 const searchInputSchema = z.object({ query: z.string().trim().min(1).max(100), type: z.enum([ANY_TYPE, ...searchTypeSchema.options]) });
 const folderInputSchema = z.object({ folderId: nodeIdSchema });
@@ -31,7 +30,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 	const { ownerId, timeZone, reads } = context;
 
 	function describeLocated(entry: LocatedEntry<unknown>): string {
-		return `${describeNode(entry.node, timeZone)} in ${describeLocation(entry.location)}`;
+		return describeLocatedEntry(entry, timeZone);
 	}
 
 	function describeActivity(entry: ActivityEntry): string {
@@ -73,7 +72,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 		}
 
 		try {
-			const listInput = { ownerId, folderId: parsed.data.folderId, order: NAME_ORDER, filter: WHOLE_FOLDER, cursor: undefined, limit: FOLDER_LIMIT };
+			const listInput = { ownerId, folderId: parsed.data.folderId, order: BY_NAME, filter: WHOLE_FOLDER, cursor: undefined, limit: FOLDER_LIMIT };
 			const page = await reads.listFolderChildren(listInput);
 			const more = page.nextCursor === null ? '' : `\n(the folder has more items than these ${String(FOLDER_LIMIT)})`;
 
@@ -107,7 +106,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 				'- none',
 			)}`,
 			`Possible copies (same name and size):\n${linesOr(copies, '- none')}`,
-			`Unchanged for six months or more:\n${linesOr(
+			`Unchanged for ${String(STALE_FILE_DAYS)} days or more:\n${linesOr(
 				insights.stale.map((entry) => `- ${describeLocated(entry)}`),
 				'- none',
 			)}`,
@@ -158,8 +157,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 		},
 		{
 			name: 'get_storage_overview',
-			description:
-				'How much space and how many items are used, the space under each folder at the root, the largest files, possible copies and files unchanged for six months.',
+			description: `How much space and how many items are used, the space under each folder at the root, the largest files, possible copies and files unchanged for ${String(STALE_FILE_DAYS)} days.`,
 			inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
 			run: storageOverview,
 		},

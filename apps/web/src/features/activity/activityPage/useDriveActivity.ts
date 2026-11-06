@@ -3,8 +3,8 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 import type { ActivityKind, DriveActivityPage, DriveEvent } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { listDriveActivity } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listDriveActivity } from '@/api/viewsApi';
 
 export type DriveActivity =
 	| { status: 'loading' }

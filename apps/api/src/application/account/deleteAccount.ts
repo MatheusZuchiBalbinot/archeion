@@ -4,6 +4,7 @@ import { AccountConfirmationMismatchError } from '../../domain/errors';
 import type { User } from '../../domain/users/user';
 import type { AuditLog } from '../auth/ports';
 import type { FileStorage } from '../files/fileStorage';
+import type { Transact } from '../shared/transact';
 import { deleteQueuedObjectsOf } from '../trash/deleteQueuedObjects';
 import type { ObjectDeletionQueue } from '../trash/objectDeletionQueue';
 
@@ -16,11 +17,16 @@ export interface AccountEraser {
 	erase(ownerId: UserId): Promise<void>;
 }
 
+// What erasing writes in one transaction: every row of the owner, and the line of the trail that says so.
+export type ErasureWithTrail = {
+	readonly accountEraser: AccountEraser;
+	readonly auditLog: AuditLog;
+};
+
 export type DeleteAccountDependencies = {
-	readonly accounts: AccountEraser;
+	readonly transact: Transact<ErasureWithTrail>;
 	readonly deletionQueue: ObjectDeletionQueue;
 	readonly storage: FileStorage;
-	readonly auditLog: AuditLog;
 };
 
 export type DeleteAccountInput = {
@@ -46,8 +52,12 @@ export function buildDeleteAccount(dependencies: DeleteAccountDependencies): Del
 			throw new AccountConfirmationMismatchError('The typed email is not the account’s');
 		}
 
-		await dependencies.accounts.erase(input.user.id);
-		await dependencies.auditLog.record({ actorId: input.user.id, action: 'account_deleted', requestId: input.requestId });
+		async function eraseWithTrail({ accountEraser, auditLog }: ErasureWithTrail): Promise<void> {
+			await accountEraser.erase(input.user.id);
+			await auditLog.record({ actorId: input.user.id, action: 'account_deleted', requestId: input.requestId });
+		}
+
+		await dependencies.transact(input.user.id, eraseWithTrail);
 		await deleteQueuedObjectsOf(dependencies, input.user.id);
 	};
 }

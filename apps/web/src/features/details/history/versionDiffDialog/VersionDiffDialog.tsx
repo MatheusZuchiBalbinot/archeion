@@ -1,18 +1,19 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FileDto, FileVersionDto } from '@archeion/shared';
+import type { FileDto, FileVersionDto, FileVersionId, NodeId } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { readFromStorage } from '@/api/drive/storageApi';
+import { getVersionDownloadLink } from '@/api/drive/versionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { readFromStorage } from '@/api/storageApi';
-import { getVersionDownloadLink } from '@/api/versionsApi';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import { DIFF_LINE, STATUS } from '@/constants/archeion';
 import { previewSourceOf } from '@/features/preview/previewSource';
 import { TEXT_PREVIEW_MAX_BYTES, useFileText } from '@/features/preview/useFileContent';
 import { cx } from '@/lib/cx';
-import previewStyles from '@/styles/preview.module.css';
+import previewStyles from '@/styles/modules/preview.module.css';
 
 import DiffView from '../diffView/DiffView';
 import { diffLines, foldUnchanged, type DiffLine } from '../textDiff/textDiff';
@@ -37,17 +38,12 @@ export default function VersionDiffDialog({ file, version, versionDate, onClose 
 	const { t } = useTranslation();
 	const current = useFileText(previewSourceOf(file), TEXT_PREVIEW_MAX_BYTES);
 	const isVersionTooLarge = version.sizeBytes > TEXT_PREVIEW_MAX_BYTES;
-	const earlier = useQuery({
-		queryKey: QUERY_KEYS.fileContent(`${file.id}:version:${version.id}`, 'text'),
-		queryFn: () => readVersionText(file.id, version.id),
-		enabled: !isVersionTooLarge,
-		staleTime: Infinity,
-	});
+	const earlier = useQuery({ ...versionTextQuery(file.id, version.id), enabled: !isVersionTooLarge });
 	const before = earlier.data?.ok === true ? earlier.data.data : null;
-	const after = current.status === 'ready' ? current.content : null;
+	const after = current.status === STATUS.ready ? current.content : null;
 	const diff = useMemo(() => (before === null || after === null ? null : diffLines(before, after)), [before, after]);
 	const title = t('diff.title', { name: file.name });
-	const hasFailed = isVersionTooLarge || current.status === 'failed' || current.status === 'tooLarge' || earlier.data?.ok === false;
+	const hasFailed = isVersionTooLarge || current.status === STATUS.failed || current.status === STATUS.tooLarge || earlier.data?.ok === false;
 
 	return (
 		<Dialog title={title} size="wide" onClose={onClose}>
@@ -60,8 +56,8 @@ export default function VersionDiffDialog({ file, version, versionDate, onClose 
 						{t('folders.loading')}
 					</p>
 				)}
-				{diff?.status === 'tooDifferent' && <p className={previewStyles.previewNote}>{t('diff.tooDifferent')}</p>}
-				{diff?.status === 'ready' && <DiffSummary lines={diff.lines} title={title} />}
+				{diff?.status === STATUS.tooDifferent && <p className={previewStyles.previewNote}>{t('diff.tooDifferent')}</p>}
+				{diff?.status === STATUS.ready && <DiffSummary lines={diff.lines} title={title} />}
 			</div>
 		</Dialog>
 	);
@@ -69,8 +65,8 @@ export default function VersionDiffDialog({ file, version, versionDate, onClose 
 
 function DiffSummary({ lines, title }: DiffSummaryProps): ReactElement {
 	const { t } = useTranslation();
-	const added = lines.filter((line) => line.kind === 'added').length;
-	const removed = lines.filter((line) => line.kind === 'removed').length;
+	const added = lines.filter((line) => line.kind === DIFF_LINE.added).length;
+	const removed = lines.filter((line) => line.kind === DIFF_LINE.removed).length;
 
 	if (added === 0 && removed === 0) {
 		return <p className={previewStyles.previewNote}>{t('diff.same')}</p>;
@@ -87,7 +83,16 @@ function DiffSummary({ lines, title }: DiffSummaryProps): ReactElement {
 	);
 }
 
-async function readVersionText(fileId: string, versionId: string): Promise<ApiResult<string>> {
+// A version never changes, so its text is read once.
+function versionTextQuery(fileId: NodeId, versionId: FileVersionId) {
+	return queryOptions({
+		queryKey: QUERY_KEYS.fileContent(`${fileId}:version:${versionId}`, 'text'),
+		queryFn: () => readVersionText(fileId, versionId),
+		staleTime: Infinity,
+	});
+}
+
+async function readVersionText(fileId: NodeId, versionId: FileVersionId): Promise<ApiResult<string>> {
 	const link = await getVersionDownloadLink(fileId, versionId);
 
 	if (!link.ok) {

@@ -1,4 +1,4 @@
-import { allowedFileTypeOf, contentTypeOf, type ExpectedContent } from '@archeion/shared';
+import { allowedFileTypeOf, contentTypeOf, EXPECTED_CONTENT_KIND, type ExpectedContent } from '@archeion/shared';
 
 import type { StoredFile } from '../nodes/node';
 
@@ -23,7 +23,7 @@ const REJECTED: ContentVerdict = { isAccepted: false };
  * text format must have no magic bytes at all, be valid UTF-8 and carry no NUL byte.
  */
 export function checkContent(expected: ExpectedContent, sample: ContentSample): ContentVerdict {
-	if (expected.kind === 'binary') {
+	if (expected.kind === EXPECTED_CONTENT_KIND.binary) {
 		return sample.detectedMime === expected.mime ? { isAccepted: true, contentType: expected.mime } : REJECTED;
 	}
 

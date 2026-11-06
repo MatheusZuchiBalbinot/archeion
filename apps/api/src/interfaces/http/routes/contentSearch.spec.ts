@@ -1,17 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-	API_PATHS,
-	contentSearchResultSchema,
-	createdShareLinkSchema,
-	fillApiPath,
-	photoPageSchema,
-	type ContentSearchResult,
-} from '@archeion/shared';
+import { API_PATHS, contentSearchResultSchema, createdShareLinkSchema, fillPath, photoPageSchema, type ContentSearchResult } from '@archeion/shared';
 
-import { buildStartupTasks, type StartupTasks } from '../../../composition/startupTasks';
+import { FAILED_READ_RETRY_SECONDS } from '../../../application/contents/indexUnreadContents';
+import { buildWorkerTasks, type WorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
 import { jpegTakenAt, pdfWithPages, SAMPLE_FILES, wordDocumentWith } from '../../../test/sampleFiles';
 import { createScriptedAssistant, type ScriptedToolCall } from '../../../test/scriptedAssistantModel';
 
@@ -20,7 +14,7 @@ const RESIGNATION = 'Venho por meio desta comunicar meu pedido de demissão a pa
 describe('looking inside files', () => {
 	let testApp: TestApp;
 	let actions: ApiActions;
-	let tasks: StartupTasks;
+	let tasks: WorkerTasks;
 
 	afterEach(async () => {
 		await testApp.close();
@@ -33,7 +27,12 @@ describe('looking inside files', () => {
 
 		testApp = await buildTestApp({}, assistant.model);
 		actions = createApiActions(testApp);
-		tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, contentSigner: testApp.storage.signer });
+		tasks = buildWorkerTasks({
+			pool: testApp.database.pool,
+			storage: testApp.storage.storage,
+			contentSigner: testApp.storage.signer,
+			failureLog: QUIET_FAILURE_LOG,
+		});
 
 		return { ana: await actions.signInPerson('ana@example.com'), toolResults: assistant.toolResults };
 	}
@@ -142,7 +141,7 @@ describe('looking inside files', () => {
 		);
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'avulso.txt', new TextEncoder().encode('Nada sobre demissão aqui, só a palavra.'));
-		const link = await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: shared.id }), { expiresInSeconds: 86_400 });
+		const link = await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: shared.id }), { expiresInSeconds: 86_400 });
 
 		expect(createdShareLinkSchema.safeParse(link.json()).success).toBe(true);
 		await indexAll();
@@ -198,5 +197,31 @@ describe('looking inside files', () => {
 
 		expect(first.indexed).toBe(1);
 		expect(second.indexed).toBe(0);
+	});
+
+	it('tries a file again once a failure to reach its bytes is old enough, not on every round', async () => {
+		const { ana } = await start();
+		const storageDown = { sign: (): Promise<never> => Promise.reject(new Error('storage down')) };
+		const failingTasks = buildWorkerTasks({
+			pool: testApp.database.pool,
+			storage: testApp.storage.storage,
+			contentSigner: storageDown,
+			failureLog: QUIET_FAILURE_LOG,
+		});
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'carta.txt', new TextEncoder().encode(RESIGNATION));
+
+		const failed = await failingTasks.indexUnreadContents();
+		const tooSoon = await tasks.indexUnreadContents();
+
+		expect(failed.failures).toHaveLength(1);
+		expect(tooSoon.indexed).toBe(0);
+
+		const retryAfter = `${String(FAILED_READ_RETRY_SECONDS + 1)} seconds`;
+
+		await testApp.database.pool.query(`update file_contents set indexed_at = now() - $1::interval`, [retryAfter]);
+		await indexAll();
+
+		expect((await searchContent(ana, 'demissão')).items.map((match) => match.item.node.name)).toEqual(['carta.txt']);
 	});
 });

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { API_PATHS, type DriveEvent } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, file, mockApi, okResponse, type MockRequest, type MockResponse } from '@/test/mockApi';
 import { HOME } from '@/test/mockDrive';

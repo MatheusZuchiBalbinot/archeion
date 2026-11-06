@@ -8,6 +8,7 @@ import { describeApiError } from '@/api/describeApiError';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import { STATUS } from '@/constants/archeion';
 
 import { describeFieldError } from './folderErrors';
 
@@ -33,7 +34,7 @@ export default function NameDialog({ title, submitLabel, initialName, onSubmit, 
 	const errorId = useId();
 	const [name, setName] = useState(initialName);
 	const [formState, setFormState] = useState<FormState>({ status: 'editing', error: null });
-	const error = formState.status === 'editing' ? formState.error : null;
+	const error = formState.status === STATUS.editing ? formState.error : null;
 	const hasError = error !== null;
 
 	function handleChange(event: ChangeEvent<HTMLInputElement>): void {
@@ -102,7 +103,7 @@ export default function NameDialog({ title, submitLabel, initialName, onSubmit, 
 					<button type="button" className="button button-secondary" onClick={onClose}>
 						{t('folders.nameDialog.cancel')}
 					</button>
-					<BusyButton type="submit" className="button" isBusy={formState.status === 'submitting'}>
+					<BusyButton type="submit" className="button" isBusy={formState.status === STATUS.submitting}>
 						{submitLabel}
 					</BusyButton>
 				</div>

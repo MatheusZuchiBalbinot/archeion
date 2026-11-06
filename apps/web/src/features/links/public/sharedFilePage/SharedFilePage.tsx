@@ -6,9 +6,9 @@ import { useParams } from 'react-router';
 
 import { shareTokenSchema } from '@archeion/shared';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
-import { getPublicShare } from '@/api/sharesApi';
+import { publicShareQuery } from '@/api/links/sharesApi';
 import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
+import { STATUS } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import SharedFile from '../sharedFile/SharedFile';
@@ -22,11 +22,11 @@ export default function SharedFilePage(): ReactElement {
 	const { t } = useTranslation();
 	const { token = '' } = useParams();
 	const isWellFormed = shareTokenSchema.safeParse(token).success;
-	const query = useQuery({ queryKey: QUERY_KEYS.publicShare(token), queryFn: () => getPublicShare(token), enabled: isWellFormed });
+	const query = useQuery({ ...publicShareQuery(token), enabled: isWellFormed });
 	const access = useShareAccess(token);
 	const share = query.data?.ok === true ? query.data.data : null;
 	// Used up or revoked while the page was open counts as unavailable too.
-	const isUnavailable = !isWellFormed || query.data?.ok === false || access.state.status === 'gone';
+	const isUnavailable = !isWellFormed || query.data?.ok === false || access.state.status === STATUS.gone;
 
 	useNoReferrer();
 	useDocumentTitle(share?.name ?? t('shares.public.title'));

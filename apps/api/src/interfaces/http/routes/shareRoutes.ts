@@ -6,6 +6,7 @@ import {
 	createdShareLinkSchema,
 	createShareLinkRequestSchema,
 	fileParamsSchema,
+	HTTP_STATUS,
 	shareLinkListSchema,
 	shareLinkParamsSchema,
 	type CreatedShareLink,
@@ -29,14 +30,11 @@ type CreateRoute = { Params: z.output<typeof fileParamsSchema>; Body: z.output<t
 type ListRoute = { Params: z.output<typeof fileParamsSchema> };
 type RevokeRoute = { Params: z.output<typeof shareLinkParamsSchema> };
 
-const HTTP_CREATED = 201;
-const HTTP_NO_CONTENT = 204;
-
 /**
  * The share links of the signed-in person's files. Registered inside a session scope.
  */
 export async function shareRoutes(app: FastifyInstance, options: ShareRoutesOptions): Promise<void> {
-	const createSchema = { params: fileParamsSchema, body: createShareLinkRequestSchema, response: { [HTTP_CREATED]: createdShareLinkSchema } };
+	const createSchema = { params: fileParamsSchema, body: createShareLinkRequestSchema, response: { [HTTP_STATUS.created]: createdShareLinkSchema } };
 	const listSchema = { params: fileParamsSchema, response: { 200: shareLinkListSchema } };
 
 	app.post<CreateRoute>(API_PATHS.fileShareLinks, { schema: createSchema, config: { rateLimit: RATE_LIMITS.createShareLink } }, handleCreate);
@@ -56,7 +54,7 @@ export async function shareRoutes(app: FastifyInstance, options: ShareRoutesOpti
 		};
 		const created = await options.createShareLink(createInput);
 
-		reply.code(HTTP_CREATED);
+		reply.code(HTTP_STATUS.created);
 
 		return { link: toShareLinkDto(created.link), token: created.token };
 	}
@@ -73,7 +71,7 @@ export async function shareRoutes(app: FastifyInstance, options: ShareRoutesOpti
 
 		await options.revokeShareLink({ ownerId, linkId: request.params.linkId, requestId: request.id });
 
-		return reply.code(HTTP_NO_CONTENT).send();
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 }
 

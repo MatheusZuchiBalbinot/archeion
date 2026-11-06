@@ -16,15 +16,16 @@ import type {
 	TrashRepository,
 	TrashTransaction,
 } from '../../application/trash/trashRepository';
+import { TRASH_SCOPE } from '../../constants/archeion';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
-import { inTrash, isVisible, notTrashed, notTrashedIn, ownedBy, ownedIn, reachableBy, reachableIn, trashedIn } from './access';
-import { lockOwner, type Executor } from './accountUsage';
-import type { Database } from './database';
-import { nodeColumns, translateNameConflict } from './drizzleNodeRepository';
+import { inTrash, notTrashed, notTrashedIn, ownedBy, ownedIn, reachableIn, trashedIn } from './access';
+import { lockOwner } from './accountUsage';
+import type { Database, Executor } from './database';
 import { dropVersionsOf } from './fileVersionRows';
 import { instantText } from './locatedRows';
 import { findNameHolder } from './nameHolders';
 import { nameContains } from './nodeFilters';
+import { findOwnedFolder, findOwnedNode, nodeColumns, translateNameConflict } from './nodeRows';
 import { queuePublishedObjects } from './objectDeletionRows';
 import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
 import { nodes, shareLinks, trashBatches, users } from './schema';
@@ -71,7 +72,7 @@ export function createTrashRepository(database: Database): TrashRepository {
 			.from(trashBatches)
 			.innerJoin(nodes, eq(nodes.id, trashBatches.rootNodeId))
 			.leftJoin(origin, and(eq(origin.id, nodes.parentId), notTrashed(origin.deletedAt)))
-			.where(and(eq(trashBatches.ownerId, query.ownerId), isBeforeCursor, isNamed))
+			.where(and(ownedBy(query.ownerId, trashBatches.ownerId), isBeforeCursor, isNamed))
 			.orderBy(desc(trashBatches.trashedAt), desc(trashBatches.id))
 			.limit(query.limit);
 
@@ -107,8 +108,8 @@ async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId)
 
 function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction {
 	return {
-		findVisibleNode: (nodeId) => findVisibleNode(executor, ownerId, nodeId),
-		findVisibleFolder: (folderId) => findVisibleFolder(executor, ownerId, folderId),
+		findVisibleNode: (nodeId) => findOwnedNode(executor, ownerId, nodeId),
+		findVisibleFolder: (folderId) => findOwnedFolder(executor, ownerId, folderId),
 		findRootFolder: () => findRootFolder(executor, ownerId),
 		findBatch: (batchId) => findBatch(executor, ownerId, batchId),
 		findNameHolder: (parentId, name) => findNameHolder(executor, { ownerId, parentId }, name),
@@ -118,21 +119,6 @@ function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction 
 		emptyBefore: (cutoff) => emptyBefore(executor, ownerId, cutoff),
 		emptyBatches: (batchIds) => emptyBatches(executor, ownerId, batchIds),
 	};
-}
-
-async function findVisibleNode(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<DriveNode | null> {
-	const [row] = await executor
-		.select(nodeColumns)
-		.from(nodes)
-		.where(and(eq(nodes.id, nodeId), reachableBy(ownerId), isVisible));
-
-	return row === undefined ? null : toDriveNode(row);
-}
-
-async function findVisibleFolder(executor: Executor, ownerId: UserId, folderId: NodeId): Promise<Folder | null> {
-	const node = await findVisibleNode(executor, ownerId, folderId);
-
-	return node?.kind === 'folder' ? node : null;
 }
 
 async function findRootFolder(executor: Executor, ownerId: UserId): Promise<Folder> {
@@ -153,7 +139,7 @@ async function findBatch(executor: Executor, ownerId: UserId, batchId: TrashBatc
 		.select(batchColumns)
 		.from(trashBatches)
 		.innerJoin(nodes, eq(nodes.id, trashBatches.rootNodeId))
-		.where(and(eq(trashBatches.id, batchId), eq(trashBatches.ownerId, ownerId)));
+		.where(and(eq(trashBatches.id, batchId), ownedBy(ownerId, trashBatches.ownerId)));
 
 	return row === undefined ? null : toTrashBatch(row);
 }
@@ -161,7 +147,7 @@ async function findBatch(executor: Executor, ownerId: UserId, batchId: TrashBatc
 async function restoreBatch(executor: Executor, ownerId: UserId, target: RestoreTarget): Promise<DriveNode> {
 	const [batch] = await executor
 		.delete(trashBatches)
-		.where(and(eq(trashBatches.id, target.batchId), eq(trashBatches.ownerId, ownerId)))
+		.where(and(eq(trashBatches.id, target.batchId), ownedBy(ownerId, trashBatches.ownerId)))
 		.returning({ rootNodeId: trashBatches.rootNodeId });
 
 	if (batch === undefined) {
@@ -210,7 +196,7 @@ async function removeOwnBatches(executor: Executor, ownerId: UserId, condition: 
 	const own = await executor
 		.select({ id: trashBatches.id })
 		.from(trashBatches)
-		.where(and(eq(trashBatches.ownerId, ownerId), condition));
+		.where(and(ownedBy(ownerId, trashBatches.ownerId), condition));
 
 	if (own.length === 0) {
 		return { removedItems: 0 };
@@ -222,9 +208,9 @@ async function removeOwnBatches(executor: Executor, ownerId: UserId, condition: 
 // Deletes the trashed rows in scope with their files' versions, queues their objects for deletion
 // and gives the slots and bytes back.
 async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashScope): Promise<EmptiedTrash> {
-	const isInScope = scope.kind === 'all' ? undefined : inArray(nodes.deletedBatchId, [...scope.batchIds]);
+	const isInScope = scope.kind === TRASH_SCOPE.all ? undefined : inArray(nodes.deletedBatchId, [...scope.batchIds]);
 	const isOwnTrashed = and(ownedBy(ownerId), inTrash(), isInScope);
-	const isScopedBatch = scope.kind === 'all' ? eq(trashBatches.ownerId, ownerId) : inArray(trashBatches.id, [...scope.batchIds]);
+	const isScopedBatch = scope.kind === TRASH_SCOPE.all ? ownedBy(ownerId, trashBatches.ownerId) : inArray(trashBatches.id, [...scope.batchIds]);
 	const [trashed] = await executor
 		.select({
 			items: count(),
@@ -238,7 +224,7 @@ async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashSc
 		throw new Error('Counting the trashed items returned no row');
 	}
 
-	await queuePublishedObjects(executor, isOwnTrashed);
+	await queuePublishedObjects(executor, ownerId, isOwnTrashed);
 	await executor.delete(trashBatches).where(isScopedBatch);
 	await executor.delete(shareLinks).where(inArray(shareLinks.nodeId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed)));
 
@@ -259,7 +245,7 @@ async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashSc
 // children are gone: leaves first, one level per round, until nothing trashed in scope is left.
 async function deleteTrashedNodes(executor: Executor, ownerId: UserId, scope: TrashScope): Promise<void> {
 	const isInScope =
-		scope.kind === 'all'
+		scope.kind === TRASH_SCOPE.all
 			? sql`true`
 			: sql`node.deleted_batch_id in (${sql.join(
 					scope.batchIds.map((batchId) => sql`${batchId}::uuid`),

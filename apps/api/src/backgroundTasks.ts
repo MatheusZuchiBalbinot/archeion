@@ -1,6 +1,7 @@
 import { MS_PER_DAY } from '@archeion/shared';
 
-import type { StartupTasks } from './composition/startupTasks';
+import type { WorkerTasks } from './composition/workerTasks';
+import { STATUS } from './constants/archeion';
 
 // The part of a logger the tasks write to; pino's, and Fastify's, fit.
 export type TaskLogger = {
@@ -13,6 +14,9 @@ export const DAILY_CLEANUP_INTERVAL_MS = MS_PER_DAY;
 // Reading new files: soon after an upload, then right away again while files are waiting.
 export const CONTENT_INDEX_IDLE_DELAY_MS = 5000;
 export const CONTENT_INDEX_BUSY_DELAY_MS = 200;
+// A confirmed rewind waits a moment at most; once one ran, the next goes soon after.
+export const REWIND_IDLE_DELAY_MS = 2000;
+export const REWIND_BUSY_DELAY_MS = 200;
 
 // Stops starting new work, and resolves once the work already running has finished.
 export type StopBackgroundTasks = () => Promise<void>;
@@ -20,10 +24,10 @@ export type StopBackgroundTasks = () => Promise<void>;
 /**
  * Starts the work that runs besides the requests: the daily cleanup (the object deletions left
  * queued, the expired trash, the old history) right away and then once a day, and the content
- * indexer in rounds. Locally the worker process runs this; in production a schedule and a storage
+ * indexer and the confirmed rewinds in rounds. Locally the worker process runs this; in production a schedule and a storage
  * event will call the same tasks.
  */
-export function startBackgroundTasks(tasks: StartupTasks, log: TaskLogger): StopBackgroundTasks {
+export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopBackgroundTasks {
 	const running = new Set<Promise<void>>();
 
 	function track(work: Promise<void>): void {
@@ -32,19 +36,21 @@ export function startBackgroundTasks(tasks: StartupTasks, log: TaskLogger): Stop
 	}
 
 	const cleanupTimer = setInterval(() => track(runDailyCleanup(tasks, log)), DAILY_CLEANUP_INTERVAL_MS);
-	const stopIndexing = startContentIndexing(tasks, log, track);
+	const stopIndexing = startRounds(() => indexContents(tasks, log), CONTENT_INDEX_IDLE_DELAY_MS, track);
+	const stopRewinds = startRounds(() => runRewinds(tasks, log), REWIND_IDLE_DELAY_MS, track);
 
 	track(runDailyCleanup(tasks, log));
 
 	return async () => {
 		clearInterval(cleanupTimer);
 		stopIndexing();
+		stopRewinds();
 		await Promise.all(running);
 	};
 }
 
-// New files are read in rounds, one round after the other ends: never two at once.
-function startContentIndexing(tasks: StartupTasks, log: TaskLogger, track: (work: Promise<void>) => void): () => void {
+// One round after the other ends, never two at once; each round says how long until the next.
+function startRounds(round: () => Promise<number>, firstDelayMs: number, track: (work: Promise<void>) => void): () => void {
 	let timer: NodeJS.Timeout | null = null;
 	let isStopped = false;
 
@@ -53,14 +59,14 @@ function startContentIndexing(tasks: StartupTasks, log: TaskLogger, track: (work
 	}
 
 	async function runRound(): Promise<void> {
-		const delayMs = await indexContents(tasks, log);
+		const delayMs = await round();
 
 		if (!isStopped) {
 			schedule(delayMs);
 		}
 	}
 
-	schedule(CONTENT_INDEX_IDLE_DELAY_MS);
+	schedule(firstDelayMs);
 
 	return () => {
 		isStopped = true;
@@ -71,8 +77,30 @@ function startContentIndexing(tasks: StartupTasks, log: TaskLogger, track: (work
 	};
 }
 
+// The delay before the next round: none right after a rewind ran, a moment when none waited.
+async function runRewinds(tasks: WorkerTasks, log: TaskLogger): Promise<number> {
+	try {
+		const run = await tasks.runRewindJobs();
+
+		if (run.status === STATUS.idle) {
+			return REWIND_IDLE_DELAY_MS;
+		}
+
+		if (run.status === STATUS.failed) {
+			log.warn({ err: run.error, jobId: run.jobId }, 'a confirmed rewind failed');
+		}
+
+		return REWIND_BUSY_DELAY_MS;
+	} catch (error) {
+		// Safe to leave: a job not taken waits for the next round.
+		log.warn({ err: error }, 'could not run a rewind round');
+
+		return REWIND_IDLE_DELAY_MS;
+	}
+}
+
 // The delay before the next round: short while files are waiting, longer once all are read.
-async function indexContents(tasks: StartupTasks, log: TaskLogger): Promise<number> {
+async function indexContents(tasks: WorkerTasks, log: TaskLogger): Promise<number> {
 	try {
 		const round = await tasks.indexUnreadContents();
 
@@ -90,13 +118,14 @@ async function indexContents(tasks: StartupTasks, log: TaskLogger): Promise<numb
 }
 
 // What is past its time goes once a day: the trash beyond its retention, then the old history.
-async function runDailyCleanup(tasks: StartupTasks, log: TaskLogger): Promise<void> {
-	await purgeObjectDeletions(tasks, log);
+async function runDailyCleanup(tasks: WorkerTasks, log: TaskLogger): Promise<void> {
+	// The trash first: the objects of what it deletes join the queue that comes right after.
 	await purgeExpiredTrash(tasks, log);
+	await purgeObjectDeletions(tasks, log);
 	await purgeOldEvents(tasks, log);
 }
 
-async function purgeOldEvents(tasks: StartupTasks, log: TaskLogger): Promise<void> {
+async function purgeOldEvents(tasks: WorkerTasks, log: TaskLogger): Promise<void> {
 	try {
 		const deletedEvents = await tasks.purgeOldEvents(new Date());
 
@@ -107,9 +136,13 @@ async function purgeOldEvents(tasks: StartupTasks, log: TaskLogger): Promise<voi
 	}
 }
 
-async function purgeExpiredTrash(tasks: StartupTasks, log: TaskLogger): Promise<void> {
+async function purgeExpiredTrash(tasks: WorkerTasks, log: TaskLogger): Promise<void> {
 	try {
-		const purged = await tasks.purgeExpiredTrash(new Date());
+		const { failures, ...purged } = await tasks.purgeExpiredTrash(new Date());
+
+		for (const failure of failures) {
+			log.warn({ err: failure.error, ownerId: failure.ownerId }, 'could not purge the expired trash of an owner');
+		}
 
 		log.info(purged, 'purged expired trash');
 	} catch (error) {
@@ -118,7 +151,7 @@ async function purgeExpiredTrash(tasks: StartupTasks, log: TaskLogger): Promise<
 	}
 }
 
-async function purgeObjectDeletions(tasks: StartupTasks, log: TaskLogger): Promise<void> {
+async function purgeObjectDeletions(tasks: WorkerTasks, log: TaskLogger): Promise<void> {
 	try {
 		const deletedObjects = await tasks.purgeObjectDeletions();
 

@@ -1,11 +1,17 @@
 import { useEffect, type RefObject } from 'react';
 
+import { NODE_KIND } from '@archeion/shared';
+
+import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
+import { KEY, VIEW_MODE } from '@/constants/archeion';
 import type { DriveItem } from '@/features/items/driveItem';
 import type { NodeActions } from '@/features/items/nodeActions';
 import { listKeyOf, listTargetIndex } from '@/features/selection/domain/listNavigation/listNavigation';
 import type { Selection } from '@/features/selection/useSelection';
 import type { ViewMode } from '@/features/viewMode/viewMode';
 import { useLatest } from '@/hooks/useLatest';
+
+import { gridTarget } from './gridNavigation';
 
 export type ListKeyboardInput = {
 	readonly items: ReadonlyArray<DriveItem>;
@@ -32,15 +38,19 @@ const NAME_SELECTOR = '[data-item-name]';
 const OWN_KEYS_SELECTOR = 'input:not([type="checkbox"]), textarea, [data-menu-panel], [role="combobox"]';
 // Frames to wait for a revealed item to be drawn before giving up on focusing it.
 const REVEAL_FRAMES = 10;
+// A key that types a letter (j, k, x): a single-key shortcut, off when the person turned them off.
+const LETTER_KEY = /^[a-z]$/i;
 
 /**
  * The keyboard on a list or grid of items, while focus is inside it: the arrows (or j and k) move
  * from item to item, Home and End to the ends; Space previews a file, Delete sends the item to the
  * trash (the toast can undo it), F2 renames it, x selects it, Ctrl+A selects them all. The keys only
- * act inside the list, so they never take over the rest of the page (WCAG 2.1.4).
+ * act inside the list, so they never take over the rest of the page, and the letters follow the
+ * setting that turns single-key shortcuts off (WCAG 2.1.4).
  */
 export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, input: ListKeyboardInput): void {
 	const inputRef = useLatest(input);
+	const { isEnabled: areLettersOn } = useShortcutsSettings();
 
 	useEffect(() => {
 		const container = containerRef.current;
@@ -51,11 +61,10 @@ export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, inp
 
 		function handleKeyDown(event: KeyboardEvent): void {
 			const current = inputRef.current;
-			const target = event.target instanceof Element ? event.target : null;
-			const isOwnedElsewhere = target === null || target.closest(OWN_KEYS_SELECTOR) !== null;
-			const itemElement = target?.closest<HTMLElement>(ITEM_SELECTOR) ?? null;
+			const isLetterTurnedOff = !areLettersOn && LETTER_KEY.test(event.key) && !hasModifier(event);
+			const itemElement = isLetterTurnedOff ? null : pressedItemOf(event.target);
 
-			if (isOwnedElsewhere || itemElement === null || container === null) {
+			if (itemElement === null || container === null) {
 				return;
 			}
 
@@ -68,7 +77,7 @@ export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, inp
 			const elements = Array.from(container.querySelectorAll<HTMLElement>(ITEM_SELECTOR));
 			const index = elements.indexOf(itemElement);
 
-			if (current.layout === 'grid') {
+			if (current.layout === VIEW_MODE.grid) {
 				const moved = gridMoveTarget(event, elements, index);
 
 				if (moved !== null) {
@@ -79,7 +88,7 @@ export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, inp
 				}
 			}
 
-			const listTargetId = current.layout === 'list' ? listMoveTarget(event, current.items, item) : null;
+			const listTargetId = current.layout === VIEW_MODE.list ? listMoveTarget(event, current.items, item) : null;
 
 			if (listTargetId !== null) {
 				event.preventDefault();
@@ -96,7 +105,19 @@ export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, inp
 		container.addEventListener('keydown', handleKeyDown);
 
 		return () => container.removeEventListener('keydown', handleKeyDown);
-	}, [containerRef, inputRef]);
+	}, [containerRef, inputRef, areLettersOn]);
+}
+
+// The item a key was pressed on, or null when the key belongs to something else (typing, a menu).
+function pressedItemOf(eventTarget: EventTarget | null): HTMLElement | null {
+	const target = eventTarget instanceof Element ? eventTarget : null;
+	const isOwnedElsewhere = target === null || target.closest(OWN_KEYS_SELECTOR) !== null;
+
+	if (isOwnedElsewhere) {
+		return null;
+	}
+
+	return target.closest<HTMLElement>(ITEM_SELECTOR);
 }
 
 // In a grid, the card a movement key leads to, or null when the key is not one.
@@ -159,66 +180,6 @@ function itemElementOf(container: HTMLElement, nodeId: string): HTMLElement | nu
 	return elements.find((element) => element.dataset['nodeId'] === nodeId) ?? null;
 }
 
-// In a grid, left and right are the neighbours in order; up and down are the cards above and below
-// by where they sit on screen (the folders' and the files' grids can have different column counts).
-function gridTarget(key: string, elements: ReadonlyArray<HTMLElement>, index: number): HTMLElement | null {
-	const current = elements[index];
-
-	if (current === undefined) {
-		return null;
-	}
-
-	if (key === 'ArrowRight') {
-		return elements[Math.min(index + 1, elements.length - 1)] ?? null;
-	}
-
-	if (key === 'ArrowLeft') {
-		return elements[Math.max(index - 1, 0)] ?? null;
-	}
-
-	const listKey = listKeyOf(key);
-
-	if (listKey === 'Home' || listKey === 'End') {
-		return elements[listTargetIndex(listKey, index, elements.length)] ?? null;
-	}
-
-	if (listKey === null) {
-		return null;
-	}
-
-	return verticalNeighbour(current, elements, listKey === 'ArrowDown' ? 'below' : 'above') ?? current;
-}
-
-// The nearest card in the next row below (or above), the one most in line with this card.
-function verticalNeighbour(current: HTMLElement, elements: ReadonlyArray<HTMLElement>, direction: 'below' | 'above'): HTMLElement | null {
-	const box = current.getBoundingClientRect();
-	const centre = box.left + box.width / 2;
-	const candidates = elements.filter((element) => isInDirection(element.getBoundingClientRect(), box, direction));
-
-	if (candidates.length === 0) {
-		return null;
-	}
-
-	const rowEdge = direction === 'below' ? Math.min(...candidates.map(topOf)) : Math.max(...candidates.map(topOf));
-	const row = candidates.filter((element) => topOf(element) === rowEdge);
-
-	return row.reduce((nearest, element) => (distanceTo(element, centre) < distanceTo(nearest, centre) ? element : nearest));
-}
-
-function isInDirection(candidate: DOMRect, from: DOMRect, direction: 'below' | 'above'): boolean {
-	return direction === 'below' ? candidate.top >= from.bottom - 1 : candidate.bottom <= from.top + 1;
-}
-
-function topOf(element: HTMLElement): number {
-	return element.getBoundingClientRect().top;
-}
-
-function distanceTo(element: HTMLElement, centre: number): number {
-	const box = element.getBoundingClientRect();
-
-	return Math.abs(box.left + box.width / 2 - centre);
-}
-
 function focusName(element: HTMLElement): void {
 	element.querySelector<HTMLElement>(NAME_SELECTOR)?.focus();
 }
@@ -226,7 +187,7 @@ function focusName(element: HTMLElement): void {
 // The keys that act on the item under focus.
 function act({ event, item, neighbour, input }: KeyContext): void {
 	const { node } = item;
-	const isSelectAll = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a';
+	const isSelectAll = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === KEY.selectAll;
 
 	if (isSelectAll && input.selection !== null) {
 		event.preventDefault();
@@ -241,28 +202,28 @@ function act({ event, item, neighbour, input }: KeyContext): void {
 		return;
 	}
 
-	if (event.key === ' ' && node.kind === 'file') {
+	if (event.key === KEY.space && node.kind === NODE_KIND.file) {
 		event.preventDefault();
 		input.actions.onOpen(node);
 
 		return;
 	}
 
-	if (event.key === 'F2') {
+	if (event.key === KEY.f2) {
 		event.preventDefault();
 		input.actions.onRename(node);
 
 		return;
 	}
 
-	if (event.key === 'x' && input.selection !== null) {
+	if (event.key === KEY.toggleSelection && input.selection !== null) {
 		event.preventDefault();
 		input.selection.onToggle(node);
 
 		return;
 	}
 
-	if (event.key !== 'Delete') {
+	if (event.key !== KEY.delete) {
 		return;
 	}
 

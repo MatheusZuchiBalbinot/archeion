@@ -32,6 +32,8 @@ export type RewindInput = {
 
 export type RewindApplyInput = RewindInput & {
 	readonly requestId: string;
+	// The plan as the person confirmed it: an item not among these is left as it is.
+	readonly itemIds: ReadonlyArray<NodeId>;
 };
 
 export type RewindPlan = {
@@ -55,6 +57,14 @@ export type RewindFolder = {
 	// and what goes away goes to the trash.
 	readonly apply: (input: RewindApplyInput) => Promise<RewindResult>;
 };
+
+/**
+ * The ids a plan would change, as the person confirms it: the rewind applied later changes these and
+ * no others.
+ */
+export function planItemIds(plan: RewindPlan): ReadonlyArray<NodeId> {
+	return [...plan.versions, ...plan.restores, ...plan.removals].map((item) => item.id);
+}
 
 // What a step meets when the drive changed since the plan: the rewind goes on without that item.
 const SKIPPABLE_ERRORS = [RestoreConflictError, NotFoundError, NameConflictError, ItemLimitReachedError, QuotaExceededError] as const;
@@ -92,7 +102,14 @@ export function buildRewindFolder(dependencies: RewindFolderDependencies): Rewin
 	}
 
 	async function apply(input: RewindApplyInput): Promise<RewindResult> {
-		const changes = await plan(input);
+		const confirmed = new Set(input.itemIds);
+		const isConfirmed = (item: RewindItem): boolean => confirmed.has(item.id);
+		const current = await plan(input);
+		const changes = {
+			versions: current.versions.filter(isConfirmed),
+			restores: current.restores.filter(isConfirmed),
+			removals: current.removals.filter(isConfirmed),
+		};
 		const removed = await countDone(changes.removals, (item) =>
 			dependencies.moveToTrash({ ownerId: input.ownerId, nodeId: item.id, requestId: input.requestId }),
 		);

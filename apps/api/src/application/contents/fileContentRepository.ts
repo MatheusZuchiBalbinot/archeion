@@ -3,8 +3,8 @@ import type { NodeId, UserId } from '@archeion/shared';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { ReadContent } from './contentReader';
 
-// A failure is recorded too, so a file that cannot be read is not tried on every round; new
-// content makes the row stale and the file is tried again.
+// A failure to reach or read the bytes is recorded too, so the file is not tried on every round: it
+// is tried again once the retry delay has passed, or at once when new content makes the row stale.
 export type ContentResult = ReadContent | { readonly status: 'failed' };
 
 export type ContentRecord = {
@@ -16,9 +16,17 @@ export type ContentRecord = {
 export type FileContentState =
 	{ readonly status: 'unread' } | { readonly status: 'unreadable' | 'failed' } | { readonly status: 'ready'; readonly text: string };
 
+export type UnreadContentQuery = {
+	readonly contentTypes: ReadonlyArray<string>;
+	// A failed read is listed again once it is this old.
+	readonly retryFailedAfterSeconds: number;
+	readonly limit: number;
+};
+
 export interface FileContentRepository {
-	// Ready files of these types whose current content was never read, newest change first, any owner.
-	listUnread(contentTypes: ReadonlyArray<string>, limit: number): Promise<ReadonlyArray<StoredFile>>;
+	// Ready files of these types whose current content was never read, or whose last read failed long
+	// enough ago, newest change first, any owner.
+	listUnread(query: UnreadContentQuery): Promise<ReadonlyArray<StoredFile>>;
 	// Replaces what was read from the file before.
 	save(record: ContentRecord): Promise<void>;
 	// Null when the file is not the owner's or is in the trash.

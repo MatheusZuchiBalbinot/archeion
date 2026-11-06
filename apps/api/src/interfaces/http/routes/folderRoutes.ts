@@ -8,6 +8,9 @@ import {
 	folderParamsSchema,
 	folderPathSchema,
 	folderSchema,
+	HTTP_STATUS,
+	movedNodesResponseSchema,
+	moveNodesRequestSchema,
 	nodePageSchema,
 	nodeParamsSchema,
 	nodeSchema,
@@ -22,6 +25,7 @@ import {
 import type { CreateFolder } from '../../../application/folders/createFolder';
 import type { GetFolderPath } from '../../../application/folders/getFolderPath';
 import type { ListFolderChildren } from '../../../application/folders/listFolderChildren';
+import type { MoveNodes } from '../../../application/nodes/moveNodes';
 import type { SetFolderColor } from '../../../application/nodes/setFolderColor';
 import type { UpdateNode } from '../../../application/nodes/updateNode';
 import { toFolderDto, toNodeDto } from '../nodeDto';
@@ -32,6 +36,7 @@ export type FolderRoutesOptions = {
 	readonly listFolderChildren: ListFolderChildren;
 	readonly getFolderPath: GetFolderPath;
 	readonly updateNode: UpdateNode;
+	readonly moveNodes: MoveNodes;
 	readonly setFolderColor: SetFolderColor;
 };
 
@@ -40,16 +45,15 @@ type CreateFolderRoute = { Body: z.output<typeof createFolderRequestSchema> };
 type ListChildrenRoute = { Params: z.output<typeof folderParamsSchema>; Querystring: z.output<typeof childrenQuerySchema> };
 type FolderPathRoute = { Params: z.output<typeof folderParamsSchema> };
 type FolderColorRoute = { Params: z.output<typeof folderParamsSchema>; Body: z.output<typeof setFolderColorRequestSchema> };
+type MoveNodesRoute = { Body: z.output<typeof moveNodesRequestSchema> };
 type UpdateNodeRoute = { Params: z.output<typeof nodeParamsSchema>; Body: z.output<typeof updateNodeRequestSchema> };
-
-const HTTP_CREATED = 201;
 
 /**
  * Folders, and the files listed in them, of the signed-in person. Registered inside a session scope; every use case is scoped
  * to the current user, so someone else's folder answers 404, never 403.
  */
 export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOptions): Promise<void> {
-	const createSchema = { body: createFolderRequestSchema, response: { [HTTP_CREATED]: folderSchema } };
+	const createSchema = { body: createFolderRequestSchema, response: { [HTTP_STATUS.created]: folderSchema } };
 	const listSchema = { params: folderParamsSchema, querystring: childrenQuerySchema, response: { 200: nodePageSchema } };
 	const pathSchema = { params: folderParamsSchema, response: { 200: folderPathSchema } };
 	const colorSchema = { params: folderParamsSchema, body: setFolderColorRequestSchema, response: { 200: folderSchema } };
@@ -59,6 +63,11 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 	app.get<ListChildrenRoute>(API_PATHS.folderChildren, { schema: listSchema }, handleListChildren);
 	app.get<FolderPathRoute>(API_PATHS.folderPath, { schema: pathSchema }, handlePath);
 	app.patch<UpdateNodeRoute>(API_PATHS.node, { schema: updateSchema }, handleUpdate);
+	app.post<MoveNodesRoute>(
+		API_PATHS.nodesMove,
+		{ schema: { body: moveNodesRequestSchema, response: { 200: movedNodesResponseSchema } } },
+		handleMoveMany,
+	);
 	// PUT: setting the same color twice changes nothing.
 	app.put<FolderColorRoute>(API_PATHS.folderColor, { schema: colorSchema }, handleColor);
 
@@ -73,7 +82,7 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 		const { id: ownerId } = getCurrentUser(request);
 		const folder = await options.createFolder({ ownerId, parentId: request.body.parentId, name: request.body.name });
 
-		reply.code(HTTP_CREATED);
+		reply.code(HTTP_STATUS.created);
 
 		return toFolderDto(folder);
 	}
@@ -101,5 +110,12 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 		const node = await options.updateNode(updateInput);
 
 		return toNodeDto(node);
+	}
+
+	async function handleMoveMany(request: FastifyRequest<MoveNodesRoute>): Promise<z.output<typeof movedNodesResponseSchema>> {
+		const { id: ownerId } = getCurrentUser(request);
+		const moved = await options.moveNodes({ ownerId, nodeIds: request.body.nodeIds, parentId: request.body.parentId });
+
+		return { items: moved.map(toNodeDto) };
 	}
 }

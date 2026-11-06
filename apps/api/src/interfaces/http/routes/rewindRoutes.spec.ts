@@ -1,9 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, folderSchema, nodeActivitySchema, nodePageSchema, rewindPlanSchema, rewindResultSchema } from '@archeion/shared';
+import {
+	API_PATHS,
+	fillPath,
+	folderSchema,
+	nodeActivitySchema,
+	nodePageSchema,
+	rewindJobSchema,
+	rewindJobStartedSchema,
+	rewindPlanSchema,
+	type RewindJob,
+	type RewindPlan,
+} from '@archeion/shared';
 
+import { buildWorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
 
 const FIRST_DRAFT = new TextEncoder().encode('Lisboa: Belém de manhã.\n');
 const SECOND_DRAFT = new TextEncoder().encode('Lisboa: Belém de manhã, Alfama à tarde, fado à noite.\n');
@@ -31,7 +43,30 @@ describe('rewind', () => {
 	});
 
 	function rewindPath(folderId: string): string {
-		return fillApiPath(API_PATHS.folderRewind, { folderId });
+		return fillPath(API_PATHS.folderRewind, { folderId });
+	}
+
+	// Confirms the plan, as the page does, then runs it as the worker would; answers how it went.
+	async function confirmAndRun(folderId: string, at: string, itemIds: ReadonlyArray<string>): Promise<RewindJob> {
+		const started = await actions.send(ana, 'POST', rewindPath(folderId), { at, itemIds });
+
+		expect(started.statusCode).toBe(202);
+
+		const { jobId } = rewindJobStartedSchema.parse(started.json());
+		const workerInput = {
+			pool: testApp.database.pool,
+			storage: testApp.storage.storage,
+			contentSigner: testApp.storage.signer,
+			failureLog: QUIET_FAILURE_LOG,
+		};
+
+		expect(await buildWorkerTasks(workerInput).runRewindJobs()).toEqual({ status: 'done', jobId });
+
+		return rewindJobSchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.rewindJob, { jobId }))).json());
+	}
+
+	function idsOf(plan: RewindPlan): ReadonlyArray<string> {
+		return [...plan.versions, ...plan.restores, ...plan.removals].map((item) => item.id);
 	}
 
 	it('puts a folder back as it was: the content a file had, what was deleted since and what was made since', async () => {
@@ -45,7 +80,7 @@ describe('rewind', () => {
 		await pause();
 
 		await actions.uploadFile(ana, trip.id, 'roteiro.txt', SECOND_DRAFT, 'replace');
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: notes.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: notes.id }));
 		await actions.uploadFile(ana, trip.id, 'novo.txt', NOTES);
 
 		const extra = folderSchema.parse((await actions.send(ana, 'POST', API_PATHS.folders, { parentId: trip.id, name: 'Extra' })).json());
@@ -59,19 +94,19 @@ describe('rewind', () => {
 		// Only the top of a new branch: trashing Extra takes what is inside.
 		expect(planned.removals.map((item) => item.name)).toEqual(['Extra', 'novo.txt']);
 
-		const applied = await actions.send(ana, 'POST', rewindPath(trip.id), { at });
+		const job = await confirmAndRun(trip.id, at, idsOf(planned));
 
-		expect(rewindResultSchema.parse(applied.json())).toEqual({ versions: 1, restores: 1, removals: 2, skipped: 0 });
+		expect(job).toEqual({ status: 'done', result: { versions: 1, restores: 1, removals: 2, skipped: 0 } });
 		expect(await actions.listNames(ana, trip.id)).toEqual(['file:notas.txt', 'file:roteiro.txt']);
 
-		const children = nodePageSchema.parse((await actions.send(ana, 'GET', fillApiPath(API_PATHS.folderChildren, { folderId: trip.id }))).json());
+		const children = nodePageSchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.folderChildren, { folderId: trip.id }))).json());
 		const roteiro = children.items.find((item) => item.id === plan.id);
 
 		// The first draft is back; the second is a version now, still there to restore.
 		expect(roteiro?.kind === 'file' ? roteiro.sizeBytes : null).toBe(FIRST_DRAFT.length);
 
 		// The folder's history says it was taken back, and to when.
-		const activity = nodeActivitySchema.parse((await actions.send(ana, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: trip.id }))).json());
+		const activity = nodeActivitySchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: trip.id }))).json());
 
 		expect(activity.items[0]).toMatchObject({ kind: 'rewound', rewoundTo: new Date(at).toISOString() });
 	});
@@ -84,7 +119,28 @@ describe('rewind', () => {
 		const now = new Date().toISOString();
 
 		expect(errorCodeOf(await actions.send(ana, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(future)}`))).toBe('invalid_rewind_date');
-		expect(errorCodeOf(await actions.send(ana, 'POST', rewindPath(trip.id), { at: tooOld }))).toBe('invalid_rewind_date');
+		expect(errorCodeOf(await actions.send(ana, 'POST', rewindPath(trip.id), { at: tooOld, itemIds: [trip.id] }))).toBe('invalid_rewind_date');
 		expect((await actions.send(bruno, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(now)}`)).statusCode).toBe(404);
+	});
+
+	it('changes only the items of the plan the person confirmed, whatever else changed since', async () => {
+		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+		const notes = await actions.uploadFile(ana, trip.id, 'notas.txt', NOTES);
+
+		await pause();
+		const at = new Date().toISOString();
+
+		await pause();
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: notes.id }));
+
+		const confirmed = rewindPlanSchema.parse((await actions.send(ana, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(at)}`)).json());
+
+		// Made after the plan was confirmed: the rewind leaves it alone.
+		await actions.uploadFile(ana, trip.id, 'depois.txt', NOTES);
+
+		const job = await confirmAndRun(trip.id, at, idsOf(confirmed));
+
+		expect(job).toEqual({ status: 'done', result: { versions: 0, restores: 1, removals: 0, skipped: 0 } });
+		expect(await actions.listNames(ana, trip.id)).toEqual(['file:depois.txt', 'file:notas.txt']);
 	});
 });

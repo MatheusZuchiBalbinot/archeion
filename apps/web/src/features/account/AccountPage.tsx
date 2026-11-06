@@ -2,10 +2,11 @@ import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
+import { STATUS } from '@/constants/archeion';
 import { useCurrentUser } from '@/features/session/useCurrentUser';
 import { useSignOut } from '@/features/session/useSignOut';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import storageSectionStyles from '@/styles/storageSection.module.css';
+import storageSectionStyles from '@/styles/modules/storageSection.module.css';
 
 import accountStyles from './account.module.css';
 import DeleteAccountDialog from './DeleteAccountDialog';
@@ -20,7 +21,7 @@ export default function AccountPage(): ReactElement {
 	const trailTitleId = useId();
 	const deleteTitleId = useId();
 	const [isDeleting, setIsDeleting] = useState(false);
-	const email = currentUser.status === 'signedIn' ? currentUser.user.email : '';
+	const email = currentUser.status === STATUS.signedIn ? currentUser.user.email : '';
 
 	useDocumentTitle(t('account.title'));
 

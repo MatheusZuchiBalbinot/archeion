@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import { MAX_ASSISTANT_MESSAGE_LENGTH } from '@archeion/shared';
 
+import { ICON_SIZE, KEY } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 
 import { useAssistant } from '../assistantContext';
 import styles from './AssistantComposer.module.css';
 
-const SEND_ICON_SIZE = 18;
 // Tall enough to read as a place to write, before the box grows with the text.
 const TEXTAREA_ROWS = 2;
 
@@ -36,7 +36,7 @@ export default function AssistantComposer(): ReactElement {
 	}
 
 	function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
-		const isSendKey = event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing;
+		const isSendKey = event.key === KEY.enter && !event.shiftKey && !event.nativeEvent.isComposing;
 
 		if (!isSendKey) {
 			return;
@@ -76,7 +76,7 @@ export default function AssistantComposer(): ReactElement {
 					data-tooltip={t('assistant.send')}
 					disabled={!canSend}
 				>
-					<ArrowUp size={SEND_ICON_SIZE} aria-hidden="true" />
+					<ArrowUp size={ICON_SIZE.lg} aria-hidden="true" />
 				</button>
 			</div>
 		</form>

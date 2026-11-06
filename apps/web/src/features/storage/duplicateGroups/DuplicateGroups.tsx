@@ -2,13 +2,13 @@ import { Copy } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { StorageInsights } from '@archeion/shared';
+import { NODE_KIND, type StorageInsights } from '@archeion/shared';
 
 import DriveItems, { type EmptyState } from '@/features/drive/driveItems/DriveItems';
 import { fromLocatedNode } from '@/features/items/driveItem';
-import type { NodeActions } from '@/features/items/nodeActions';
 import type { Selection } from '@/features/selection/useSelection';
 import { formatBytes } from '@/lib/formatBytes';
+import { localeOf } from '@/lib/locale';
 
 import { readyListing } from '../storageListing';
 import styles from './DuplicateGroups.module.css';
@@ -17,51 +17,38 @@ type DuplicateGroup = StorageInsights['duplicates'][number];
 
 type DuplicateGroupsProps = {
 	readonly groups: ReadonlyArray<DuplicateGroup>;
-	readonly actions: NodeActions;
 	// The page's selection, kept to one group's files.
 	readonly selectionOf: (group: DuplicateGroup) => Selection;
 };
 
 type DuplicateGroupItemsProps = {
 	readonly group: DuplicateGroup;
-	readonly actions: NodeActions;
 	readonly selection: Selection;
 	readonly empty: EmptyState;
 };
 
-export default function DuplicateGroups({ groups, actions, selectionOf }: DuplicateGroupsProps): ReactElement {
+export default function DuplicateGroups({ groups, selectionOf }: DuplicateGroupsProps): ReactElement {
 	const { t } = useTranslation();
 	const empty: EmptyState = { icon: Copy, title: t('storagePage.duplicates.empty'), text: t('storagePage.duplicates.emptyHint') };
 
 	if (groups.length === 0) {
-		return (
-			<DriveItems
-				caption=""
-				listing={readyListing([])}
-				actions={actions}
-				extraColumns={[]}
-				sorting={null}
-				selection={null}
-				empty={empty}
-				groupBy="none"
-			/>
-		);
+		return <DriveItems caption="" listing={readyListing([])} extraColumns={[]} sorting={null} selection={null} empty={empty} groupBy="none" />;
 	}
 
 	return (
 		<div className={styles.duplicateGroups}>
 			{groups.map((group) => (
-				<DuplicateGroupItems key={group.items[0]?.node.id} group={group} actions={actions} selection={selectionOf(group)} empty={empty} />
+				<DuplicateGroupItems key={group.items[0]?.node.id} group={group} selection={selectionOf(group)} empty={empty} />
 			))}
 		</div>
 	);
 }
 
-function DuplicateGroupItems({ group, actions, selection, empty }: DuplicateGroupItemsProps): ReactElement {
+function DuplicateGroupItems({ group, selection, empty }: DuplicateGroupItemsProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const first = group.items[0]?.node;
-	const sizeBytes = first?.kind === 'file' ? first.sizeBytes : 0;
+	const sizeBytes = first?.kind === NODE_KIND.file ? first.sizeBytes : 0;
 	const captionValues = { name: first?.name ?? '', count: group.items.length, size: formatBytes(sizeBytes, locale) };
 	const caption = t('storagePage.duplicates.group', captionValues);
 	const listing = readyListing(group.items.map(fromLocatedNode));
@@ -69,16 +56,7 @@ function DuplicateGroupItems({ group, actions, selection, empty }: DuplicateGrou
 	return (
 		<div className={styles.duplicateGroup}>
 			<h3 className={styles.duplicateGroupTitle}>{caption}</h3>
-			<DriveItems
-				caption={caption}
-				listing={listing}
-				actions={actions}
-				extraColumns={['location']}
-				sorting={null}
-				selection={selection}
-				empty={empty}
-				groupBy="none"
-			/>
+			<DriveItems caption={caption} listing={listing} extraColumns={['location']} sorting={null} selection={selection} empty={empty} groupBy="none" />
 		</div>
 	);
 }

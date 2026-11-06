@@ -2,7 +2,7 @@ import { Folder } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FolderDto, LocatedNode, NodeDto } from '@archeion/shared';
+import { NODE_KIND, type FolderDto, type NodeDto, type NodeId } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
@@ -10,6 +10,7 @@ import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import { NO_FILTER } from '@/domain/folders/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/folders/childrenOrder';
 import itemDialogsStyles from '@/features/itemDialogs/itemDialogs.module.css';
@@ -17,16 +18,17 @@ import { useFolderChildren } from '@/features/items/data/useFolderChildren';
 import { useFolderPath } from '@/features/items/data/useFolderPath';
 import { isRootFolder } from '@/features/items/folders';
 import { cx } from '@/lib/cx';
-import breadcrumbsStyles from '@/styles/breadcrumbs.module.css';
-import dialogsStyles from '@/styles/dialogs.module.css';
+import breadcrumbsStyles from '@/styles/modules/breadcrumbs.module.css';
+import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import { describeFieldError } from '../folderErrors';
+import FolderSearchResults from '../FolderSearchResults';
 import styles from './FolderPickerDialog.module.css';
-import { useFolderSearch, type FolderSearch } from './useFolderSearch';
+import { useFolderSearch } from './useFolderSearch';
 
 // The folder picked, with what the picker shows of it.
 export type PickedFolder = {
-	readonly id: string;
+	readonly id: NodeId;
 	readonly name: string;
 	readonly isRoot: boolean;
 };
@@ -34,29 +36,16 @@ export type PickedFolder = {
 type FolderPickerDialogProps = {
 	readonly title: string;
 	readonly confirmLabel: string;
-	readonly startAt: string;
+	readonly startAt: NodeId;
 	// Folders not offered, such as the ones being moved, so nobody walks into them.
 	readonly hiddenIds: ReadonlySet<string>;
 	// Where confirming would change nothing, such as the folder the items are in already.
-	readonly isUnchanged: (folderId: string) => boolean;
+	readonly isUnchanged: (folderId: NodeId) => boolean;
 	readonly onPick: (folder: PickedFolder) => Promise<ApiResult<unknown>>;
 	readonly onClose: () => void;
 };
 
-const FOLDER_ICON_SIZE = 16;
-
 type PickState = { status: 'browsing'; error: string | null } | { status: 'submitting' };
-
-type SearchResultsProps = {
-	readonly search: Exclude<FolderSearch, { status: 'idle' }>;
-	readonly hiddenIds: ReadonlySet<string>;
-	readonly onOpen: (folderId: string) => void;
-};
-
-type FoundFolderProps = {
-	readonly found: LocatedNode;
-	readonly onOpen: (folderId: string) => void;
-};
 
 export default function FolderPickerDialog({
 	title,
@@ -77,11 +66,11 @@ export default function FolderPickerDialog({
 	const search = useFolderSearch(searchText);
 	const path = useFolderPath(destinationId);
 	const children = useFolderChildren(destinationId, DEFAULT_ORDER, NO_FILTER);
-	const error = pickState.status === 'browsing' ? pickState.error : null;
-	const destinationName = path.status === 'ready' ? labelOf(path.folder) : '';
-	const destinations = children.status === 'ready' ? children.nodes.filter(isDestination) : [];
+	const error = pickState.status === STATUS.browsing ? pickState.error : null;
+	const destinationName = path.status === STATUS.ready ? labelOf(path.folder) : '';
+	const destinations = children.status === STATUS.ready ? children.nodes.filter(isDestination) : [];
 	// The folders above the destination: none at the root, and then no navigation to announce.
-	const ancestors = path.status === 'ready' ? path.items.slice(0, -1) : [];
+	const ancestors = path.status === STATUS.ready ? path.items.slice(0, -1) : [];
 
 	// The button that was clicked is gone after opening a folder; focus lands on where the person is now.
 	useEffect(() => {
@@ -96,7 +85,7 @@ export default function FolderPickerDialog({
 		return isRootFolder(candidate) ? t('folders.rootName') : candidate.name;
 	}
 
-	function openFolder(folderId: string): void {
+	function openFolder(folderId: NodeId): void {
 		setPickState({ status: 'browsing', error: null });
 		setSearchText('');
 		setDestinationId(folderId);
@@ -107,11 +96,11 @@ export default function FolderPickerDialog({
 	}
 
 	function isDestination(candidate: NodeDto): candidate is FolderDto {
-		return candidate.kind === 'folder' && !hiddenIds.has(candidate.id);
+		return candidate.kind === NODE_KIND.folder && !hiddenIds.has(candidate.id);
 	}
 
 	async function handlePick(): Promise<void> {
-		if (path.status !== 'ready') {
+		if (path.status !== STATUS.ready) {
 			return;
 		}
 
@@ -155,9 +144,9 @@ export default function FolderPickerDialog({
 					</ol>
 				</nav>
 			)}
-			{search.status !== 'idle' && <SearchResults search={search} hiddenIds={hiddenIds} onOpen={openFolder} />}
-			{search.status === 'idle' && children.status !== 'ready' && <InlineStatus state={children} />}
-			{search.status === 'idle' && children.status === 'ready' && (
+			{search.status !== STATUS.idle && <FolderSearchResults search={search} hiddenIds={hiddenIds} onOpen={openFolder} />}
+			{search.status === STATUS.idle && children.status !== STATUS.ready && <InlineStatus state={children} />}
+			{search.status === STATUS.idle && children.status === STATUS.ready && (
 				<>
 					<ul className={dialogsStyles.dialogList}>
 						{destinations.map((child) => (
@@ -168,7 +157,7 @@ export default function FolderPickerDialog({
 									aria-label={t('folders.moveDialog.open', { name: child.name })}
 									onClick={() => openFolder(child.id)}
 								>
-									<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
+									<Folder size={ICON_SIZE.md} aria-hidden="true" />
 									{child.name}
 								</button>
 							</li>
@@ -194,60 +183,12 @@ export default function FolderPickerDialog({
 				<BusyButton
 					className="button"
 					disabled={isUnchanged(destinationId)}
-					isBusy={pickState.status === 'submitting'}
+					isBusy={pickState.status === STATUS.submitting}
 					onClick={() => void handlePick()}
 				>
 					{confirmLabel}
 				</BusyButton>
 			</div>
 		</Dialog>
-	);
-}
-
-// The folders found, each with the folder it is in; opening one shows it in the picker, to confirm
-// or to go further down.
-function SearchResults({ search, hiddenIds, onOpen }: SearchResultsProps): ReactElement {
-	const { t } = useTranslation();
-
-	if (search.status !== 'ready') {
-		return <InlineStatus state={search} />;
-	}
-
-	const folders = search.data.filter((found) => !hiddenIds.has(found.node.id));
-
-	return (
-		<>
-			<p role="status" className="visually-hidden">
-				{t('folders.moveDialog.searchResults', { count: folders.length })}
-			</p>
-			{folders.length === 0 && <p className="muted">{t('folders.moveDialog.noMatches')}</p>}
-			{folders.length > 0 && (
-				<ul className={dialogsStyles.dialogList}>
-					{folders.map((found) => (
-						<li key={found.node.id}>
-							<FoundFolder found={found} onOpen={onOpen} />
-						</li>
-					))}
-				</ul>
-			)}
-		</>
-	);
-}
-
-function FoundFolder({ found, onOpen }: FoundFolderProps): ReactElement {
-	const { t } = useTranslation();
-	const where = found.location.isRoot ? t('folders.rootName') : found.location.name;
-
-	return (
-		<button
-			type="button"
-			className={cx('button button-quiet', itemDialogsStyles.folderChoice, itemDialogsStyles.folderFound)}
-			aria-label={t('folders.moveDialog.openFound', { name: found.node.name, location: where })}
-			onClick={() => onOpen(found.node.id)}
-		>
-			<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
-			<span className={itemDialogsStyles.folderFoundName}>{found.node.name}</span>
-			<span className={itemDialogsStyles.folderFoundWhere}>{where}</span>
-		</button>
 	);
 }

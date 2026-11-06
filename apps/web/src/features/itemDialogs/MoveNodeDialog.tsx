@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { NodeDto } from '@archeion/shared';
+import type { NodeDto, NodeId } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 
@@ -11,7 +11,7 @@ type MoveNodeDialogProps = {
 	// Files and folders, never the root: the root cannot move, so it has no Move button. Several
 	// at once when they were selected together, all from the same folder.
 	readonly nodes: ReadonlyArray<NodeDto>;
-	readonly startAt: string;
+	readonly startAt: NodeId;
 	readonly onMove: (destinationId: string) => Promise<ApiResult<unknown>>;
 	readonly onClose: () => void;
 };

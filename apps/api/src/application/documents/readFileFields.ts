@@ -1,5 +1,6 @@
 import type { NodeId, UserId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import { ModelAnswerUnusableError, NotFoundError, NothingToReadError } from '../../domain/errors';
 import { converseFor, type MeteredModel } from '../ai/aiUsage';
 import type { ConversationRequest } from '../ai/assistantModel';
@@ -67,7 +68,7 @@ export function buildReadFileFields({ nodes, contents, fields, metered }: ReadFi
 			throw new NotFoundError('File not found');
 		}
 
-		const text = found.content.status === 'ready' ? found.content.text.trim() : '';
+		const text = found.content.status === STATUS.ready ? found.content.text.trim() : '';
 
 		if (text === '') {
 			throw new NothingToReadError('The file has no text read from it');

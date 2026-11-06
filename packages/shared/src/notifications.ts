@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { collectionIdSchema } from './collections';
+import type { Literals } from './literals';
 import { locatedNodeSchema, nodeLocationSchema } from './views';
 
 export type Notification = z.infer<typeof notificationSchema>;
@@ -43,5 +44,13 @@ const notificationSchema = z.discriminatedUnion('kind', [
 	}),
 	z.object({ kind: z.literal('linkExpiring'), item: locatedNodeSchema, at: z.iso.datetime(), isUnread: z.boolean() }),
 ]);
+
+export const NOTIFICATION_KIND = {
+	linkOpened: 'linkOpened',
+	filesReceived: 'filesReceived',
+	albumOpened: 'albumOpened',
+	uploadLinkEnding: 'uploadLinkEnding',
+	linkExpiring: 'linkExpiring',
+} as const satisfies Literals<Notification['kind']>;
 
 export const notificationListSchema = z.object({ items: z.array(notificationSchema), unreadCount: z.number().int().nonnegative() });

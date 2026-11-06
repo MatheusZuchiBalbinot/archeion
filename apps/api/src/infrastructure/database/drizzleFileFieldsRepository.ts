@@ -5,7 +5,7 @@ import { documentKindSchema, type NodeId, type UserId } from '@archeion/shared';
 import type { ExtractedFields } from '../../application/documents/extractedFields';
 import type { FileFieldsRepository, StoredFields, UnreadDocuments } from '../../application/documents/fileFieldsRepository';
 import type { StoredFile } from '../../domain/nodes/node';
-import { isVisible, reachableBy } from './access';
+import { isVisible, ownedBy, reachableBy } from './access';
 import type { Database } from './database';
 import { toNodeId } from './rowMapping';
 import { fileContents, fileFieldFailures, fileFields, nodes } from './schema';
@@ -64,7 +64,7 @@ export function createFileFieldsRepository(database: Database): FileFieldsReposi
 			.select(fieldsColumns)
 			.from(fileFields)
 			.innerJoin(nodes, isCurrentFields)
-			.where(and(eq(fileFields.nodeId, fileId), eq(fileFields.ownerId, ownerId)));
+			.where(and(eq(fileFields.nodeId, fileId), ownedBy(ownerId, fileFields.ownerId)));
 
 		return row === undefined ? null : toStoredFields(row);
 	}

@@ -3,12 +3,12 @@ import { z } from 'zod';
 import {
 	MAX_ASSISTANT_PROPOSAL_ITEMS,
 	MAX_RULE_TEXT_LENGTH,
+	NODE_KIND,
 	nodeIdSchema,
 	nodeNameSchema,
 	ruleFileTypeSchema,
 	TRASH_RETENTION_DAYS,
 	type AssistantFolderRef,
-	type AssistantNodeRef,
 	type NodeId,
 } from '@archeion/shared';
 
@@ -16,12 +16,12 @@ import { keepsContentType } from '../../domain/files/contentCheck';
 import { isRootFolder, type DriveNode, type Folder } from '../../domain/nodes/node';
 import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
+import { nodeRefOf, notProposed, REASON_PROPERTY, reasonSchema } from './proposalParts';
 import type { ToolContext } from './toolContext';
 
 // Either what was found, or why the proposal is not made, in words for the model.
 type Lookup<TValue> = { readonly ok: true; readonly value: TValue } | { readonly ok: false; readonly reason: string };
 
-const reasonSchema = z.string().trim().min(1).max(300);
 const nodeIdsSchema = z.array(nodeIdSchema).min(1).max(MAX_ASSISTANT_PROPOSAL_ITEMS);
 const createFolderInputSchema = z.object({ parentId: nodeIdSchema, name: z.string(), reason: reasonSchema });
 const renameInputSchema = z.object({ nodeId: nodeIdSchema, newName: z.string(), reason: reasonSchema });
@@ -34,7 +34,6 @@ const ruleInputSchema = z.object({
 	destinationId: nodeIdSchema,
 	reason: reasonSchema,
 });
-const REASON_PROPERTY = { type: 'string', description: 'One short sentence, in the person’s language, saying why: shown on the card.' } as const;
 const NODE_IDS_PROPERTY = {
 	type: 'array',
 	description: `The ids of the items, from a read tool (at most ${String(MAX_ASSISTANT_PROPOSAL_ITEMS)}).`,
@@ -133,7 +132,7 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 			return notProposed('the item already has that name');
 		}
 
-		const isFileOfOtherType = node.kind === 'file' && !keepsContentType(node, name.data);
+		const isFileOfOtherType = node.kind === NODE_KIND.file && !keepsContentType(node, name.data);
 
 		if (isFileOfOtherType) {
 			return notProposed(`a file keeps an extension of its own type (${node.contentType})`);
@@ -173,7 +172,7 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 		// A folder cannot go into itself or any folder under it: the destination's path says.
 		const ancestry = await reads.nodes.listAncestry(ownerId, destination.value.id);
 		const pathIds = new Set([...ancestry.map((folder) => folder.id), destination.value.id]);
-		const movingIntoItself = found.value.find((node) => node.kind === 'folder' && pathIds.has(node.id));
+		const movingIntoItself = found.value.find((node) => node.kind === NODE_KIND.folder && pathIds.has(node.id));
 
 		if (movingIntoItself !== undefined) {
 			return notProposed(`${quoted(movingIntoItself.name)} cannot go into itself or one of its subfolders`);
@@ -333,12 +332,4 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 			run: proposeTrash,
 		},
 	];
-}
-
-function notProposed(reason: string): string {
-	return `Not proposed: ${reason}.`;
-}
-
-function nodeRefOf(node: DriveNode): AssistantNodeRef {
-	return { id: node.id, name: node.name, kind: node.kind };
 }

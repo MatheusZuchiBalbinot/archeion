@@ -8,8 +8,8 @@ import { extractContent } from './extractContent';
 // Bigger files are left unread: parsing them in the API process would cost more than it gives.
 const MAX_READ_BYTES = 25_000_000;
 const READ_URL_TTL_SECONDS = 60;
-// A slow storage answer is tried again next round; a file that takes longer than this to parse is
-// left unread, so one crafted PDF cannot hold the background tasks behind it.
+// A slow storage answer fails the read, and the indexer tries the file again later; a file that takes
+// longer than this to parse is left unread, so one crafted PDF cannot hold the background tasks behind it.
 const FETCH_TIMEOUT_MS = 30_000;
 const EXTRACT_TIMEOUT_MS = 60_000;
 const UNREADABLE: ReadContent = { status: 'unreadable' };

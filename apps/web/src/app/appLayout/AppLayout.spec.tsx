@@ -3,10 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillApiPath, MAX_AI_REQUESTS_PER_DAY, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
+import { API_PATHS, fillPath, MAX_AI_REQUESTS_PER_DAY, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { LOCALES } from '@/i18n/i18n';
 import { chooseOption } from '@/test/chooseOption';
 import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, TEST_API_VERSION, type MockRoutes } from '@/test/mockApi';
@@ -34,8 +33,8 @@ function narrowScreen(query: string): MediaQueryList {
 function signedInRoutes(session: { signedIn: boolean }): MockRoutes {
 	return {
 		[`GET ${API_PATHS.me}`]: () => (session.signedIn ? okResponse(ANA) : errorResponse(401, 'unauthorized')),
-		[`GET ${fillApiPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
-		[`GET ${fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+		[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
+		[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
 		[`POST ${API_PATHS.signOut}`]: () => {
 			session.signedIn = false;
 

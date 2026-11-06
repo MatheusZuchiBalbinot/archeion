@@ -1,15 +1,17 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SessionList as SessionListDto } from '@archeion/shared';
 
-import { describeApiError } from '@/api/describeApiError';
+import { endSession, sessionsQuery } from '@/api/account/sessionApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
-import { endSession, listSessions } from '@/api/sessionApi';
+import { useApiMutation } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
+import { STATUS } from '@/constants/archeion';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import accountStyles from './account.module.css';
 
@@ -22,20 +24,25 @@ type Session = SessionListDto['items'][number];
 export default function SessionList(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();
-	const queryClient = useQueryClient();
-	const query = useQuery({ queryKey: QUERY_KEYS.sessions, queryFn: listSessions });
+	const query = useQuery(sessionsQuery);
 	const sessions = queryStateOf(query);
-	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+	const ending = useApiMutation({
+		call: endSession,
+		invalidates: [],
+		invalidatesEitherWay: [QUERY_KEYS.sessions, QUERY_KEYS.securityEvents],
+		failureDisplay: 'toast',
+	});
+	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'medium', timeStyle: 'short' });
 
 	async function end(session: Session): Promise<void> {
-		const result = await endSession(session.id);
+		const result = await ending.run(session.id);
 
-		showToast(result.ok ? { tone: 'success', message: t('account.sessions.ended') } : { tone: 'error', message: describeApiError(result.error, t) });
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.sessions });
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.securityEvents });
+		if (result.ok) {
+			showToast({ tone: 'success', message: t('account.sessions.ended') });
+		}
 	}
 
-	if (sessions.status !== 'ready') {
+	if (sessions.status !== STATUS.ready) {
 		return <InlineStatus state={sessions} />;
 	}
 

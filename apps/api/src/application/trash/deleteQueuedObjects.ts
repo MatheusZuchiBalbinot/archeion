@@ -25,22 +25,30 @@ export async function deleteQueuedBatch(dependencies: DeleteQueuedObjectsDepende
 }
 
 /**
- * Deletes every object queued for the owner, a batch at a time. A batch the storage fails on stays
- * queued for the next try (`purgeObjectDeletions`, in the worker's daily clean-up): nothing reaches these
- * objects any more, their rows are already gone.
+ * Deletes every object queued for the owner, a batch at a time, however many there are (versions
+ * included). It stops at the first batch the storage keeps whole: that batch stays queued for the next
+ * try (`purgeObjectDeletions`, in the worker's daily clean-up), and nothing reaches these objects any
+ * more, their rows are already gone.
  */
 export async function deleteQueuedObjectsOf(dependencies: DeleteQueuedObjectsDependencies, ownerId: UserId): Promise<void> {
-	const queued = await dependencies.deletionQueue.listForOwner(ownerId);
+	let queued = await dependencies.deletionQueue.listForOwner(ownerId, MAX_KEYS_PER_DELETE);
 
-	for (let start = 0; start < queued.length; start += MAX_KEYS_PER_DELETE) {
-		await deleteBatchQuietly(dependencies, queued.slice(start, start + MAX_KEYS_PER_DELETE));
+	while (queued.length > 0) {
+		const deleted = await deleteBatchQuietly(dependencies, queued);
+
+		if (deleted === 0) {
+			return;
+		}
+
+		queued = await dependencies.deletionQueue.listForOwner(ownerId, MAX_KEYS_PER_DELETE);
 	}
 }
 
-async function deleteBatchQuietly(dependencies: DeleteQueuedObjectsDependencies, storageKeys: ReadonlyArray<StorageKey>): Promise<void> {
+async function deleteBatchQuietly(dependencies: DeleteQueuedObjectsDependencies, storageKeys: ReadonlyArray<StorageKey>): Promise<number> {
 	try {
-		await deleteQueuedBatch(dependencies, storageKeys);
+		return await deleteQueuedBatch(dependencies, storageKeys);
 	} catch {
 		// Left queued on purpose: see deleteQueuedObjectsOf.
+		return 0;
 	}
 }

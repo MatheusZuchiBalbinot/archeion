@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
 	API_PATHS,
-	fillApiPath,
+	fillPath,
 	restoreConflictSchema,
 	restoreRequestSchema,
 	trashEntrySchema,
@@ -13,7 +13,7 @@ import {
 	type TrashEntry,
 } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import {
 	ANA,
@@ -85,7 +85,7 @@ describe('TrashPage', () => {
 		expect(screen.getByText(/Arquivo · 2 kB/)).toBeDefined();
 		// The bar for the selected items shows only once something is selected.
 		expect(screen.queryByRole('region', { name: i18n.t('bulk.label') })).toBeNull();
-		expect(screen.getByRole('columnheader', { name: 'Apaga em' })).toBeDefined();
+		expect(screen.getByRole('columnheader', { name: 'Excluído para sempre em' })).toBeDefined();
 		expect(screen.getByRole('link', { name: i18n.t('nav.trash') }).getAttribute('aria-current')).toBe('page');
 	});
 
@@ -94,9 +94,9 @@ describe('TrashPage', () => {
 
 		renderRoute(ROUTES.trash);
 
-		const notesRow = (await screen.findByRole('checkbox', { name: /Notas/ })).closest('tr');
+		const notesRow = await screen.findByRole('row', { name: /Notas/ });
 
-		expect(notesRow === null ? null : within(notesRow).getByRole('link', { name: i18n.t('folders.rootName') })).toBeDefined();
+		expect(within(notesRow).getByRole('link', { name: i18n.t('folders.rootName') })).toBeDefined();
 		expect(screen.getByText(i18n.t('trash.originGone'))).toBeDefined();
 
 		await userEvent.setup().type(screen.getByRole('searchbox', { name: i18n.t('folders.filter.label') }), 'rel');
@@ -270,7 +270,7 @@ describe('TrashPage', () => {
 describe('moving to the trash from a folder', () => {
 	it('sends the item to the trash and says so', async () => {
 		const api = mockDrive({
-			extraRoutes: { [`POST ${fillApiPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => okResponse({ batchId: NOTES_BATCH }) },
+			extraRoutes: { [`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => okResponse({ batchId: NOTES_BATCH }) },
 		});
 
 		renderRoute(ROUTES.home);
@@ -280,13 +280,13 @@ describe('moving to the trash from a folder', () => {
 		await pickRowAction(user, 'Trabalho', i18n.t('folders.trash'));
 
 		expect(await screen.findByText(i18n.t('trash.toasts.trashed', { name: 'Trabalho' }))).toBeDefined();
-		expect(api.requests.some((request) => request.method === 'POST' && request.path === fillApiPath(API_PATHS.nodeTrash, { nodeId: WORK.id }))).toBe(
+		expect(api.requests.some((request) => request.method === 'POST' && request.path === fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id }))).toBe(
 			true,
 		);
 	});
 
 	it('reports a failure in a toast', async () => {
-		mockDrive({ extraRoutes: { [`POST ${fillApiPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => errorResponse(500, 'internal_error') } });
+		mockDrive({ extraRoutes: { [`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => errorResponse(500, 'internal_error') } });
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();

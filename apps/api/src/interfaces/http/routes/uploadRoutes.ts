@@ -7,6 +7,7 @@ import {
 	fileAccessBodySchema,
 	fileParamsSchema,
 	fileSchema,
+	HTTP_STATUS,
 	startUploadRequestSchema,
 	uploadParamsSchema,
 	uploadTicketSchema,
@@ -35,16 +36,13 @@ type CompleteUploadRoute = { Params: z.output<typeof uploadParamsSchema> };
 type DownloadRoute = { Params: z.output<typeof fileParamsSchema> };
 type FileAccessRoute = { Params: z.output<typeof fileParamsSchema>; Body: z.output<typeof fileAccessBodySchema> };
 
-const HTTP_CREATED = 201;
-const HTTP_NO_CONTENT = 204;
-
 /**
  * The two API halves of an upload (the file itself goes from the browser straight to storage in
  * between), download links, and the page saying a file was viewed or downloaded by those links.
  * Registered inside a session scope.
  */
 export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOptions): Promise<void> {
-	const startSchema = { body: startUploadRequestSchema, response: { [HTTP_CREATED]: uploadTicketSchema } };
+	const startSchema = { body: startUploadRequestSchema, response: { [HTTP_STATUS.created]: uploadTicketSchema } };
 	const completeSchema = { params: uploadParamsSchema, response: { 200: fileSchema } };
 	const downloadSchema = { params: fileParamsSchema, response: { 200: downloadLinkSchema } };
 	const accessSchema = { params: fileParamsSchema, body: fileAccessBodySchema };
@@ -59,7 +57,7 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 		const { parentId, name, sizeBytes, onConflict } = request.body;
 		const ticket = await options.startUpload({ ownerId, parentId, name, sizeBytes, onConflict, uploadLinkId: null });
 
-		reply.code(HTTP_CREATED);
+		reply.code(HTTP_STATUS.created);
 
 		return { uploadId: ticket.uploadId, name: ticket.name, url: ticket.url, fields: ticket.fields, expiresAt: ticket.expiresAt.toISOString() };
 	}
@@ -83,6 +81,6 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 
 		await options.recordFileAccess({ ownerId, fileId: request.params.fileId, kind: request.body.kind });
 
-		return reply.code(HTTP_NO_CONTENT).send();
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 }

@@ -1,12 +1,14 @@
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { DocumentFilters } from '@/api/documentsApi';
+import type { DocumentFilters } from '@/api/drive/documentsApi';
 import BusyButton from '@/components/ui/BusyButton';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
+import { STATUS } from '@/constants/archeion';
 import AiAllowance from '@/features/assistant/aiAllowance/AiAllowance';
 import { centsOf } from '@/features/details/domain/documentFields/documentFields';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
+import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
 import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -28,10 +30,10 @@ export default function DocumentsPage(): ReactElement {
 	const filters = filtersOf(input, settledAmount);
 	const isFiltering = filters.kind !== null || filters.month !== null || filters.minAmountCents !== null;
 	const documents = useDocuments(filters);
-	const nodes = documents.status === 'ready' ? documents.entries.map((entry) => entry.item.node) : [];
+	const nodes = documents.status === STATUS.ready ? documents.entries.map((entry) => entry.item.node) : [];
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: () => undefined, items: nodes });
 	const readAll = useReadAllDocuments();
-	const isReading = readAll.state.status === 'reading';
+	const isReading = readAll.state.status === STATUS.reading;
 	const isAssistantAvailable = useIsAssistantAvailable();
 	// Without a model the documents already read still list; reading more is what goes.
 	const hasReadAll = isAssistantAvailable && (readAll.pending > 0 || isReading);
@@ -39,28 +41,30 @@ export default function DocumentsPage(): ReactElement {
 	useDocumentTitle(t('documents.title'));
 
 	return (
-		<>
-			<PageHeader
-				eyebrow={t('nav.sections.tools')}
-				title={t('documents.title')}
-				description={t('documents.description')}
-				actions={
-					isAssistantAvailable ? (
-						<>
-							<AiAllowance />
-							{hasReadAll && (
-								<BusyButton className="button" isBusy={isReading} onClick={() => void readAll.start()}>
-									<ReadAllLabel state={readAll.state} pending={readAll.pending} />
-								</BusyButton>
-							)}
-						</>
-					) : null
-				}
-			/>
-			<DocumentFilterBar input={input} onChange={setInput} />
-			<DocumentResults documents={documents} isFiltering={isFiltering} actions={actions} />
-			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
-		</>
+		<NodeActionsContext value={actions}>
+			<>
+				<PageHeader
+					eyebrow={t('nav.sections.tools')}
+					title={t('documents.title')}
+					description={t('documents.description')}
+					actions={
+						isAssistantAvailable ? (
+							<>
+								<AiAllowance />
+								{hasReadAll && (
+									<BusyButton className="button" isBusy={isReading} onClick={() => void readAll.start()}>
+										<ReadAllLabel state={readAll.state} pending={readAll.pending} />
+									</BusyButton>
+								)}
+							</>
+						) : null
+					}
+				/>
+				<DocumentFilterBar input={input} onChange={setInput} />
+				<DocumentResults documents={documents} isFiltering={isFiltering} />
+				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+			</>
+		</NodeActionsContext>
 	);
 }
 
@@ -72,7 +76,7 @@ function filtersOf(input: DocumentFilterInput, settledAmount: string): DocumentF
 function ReadAllLabel({ state, pending }: { readonly state: ReadAllState; readonly pending: number }): ReactElement {
 	const { t } = useTranslation();
 
-	if (state.status === 'reading') {
+	if (state.status === STATUS.reading) {
 		return <span role="status">{t('documents.readAll.reading', { done: state.done, total: state.done + state.remaining })}</span>;
 	}
 

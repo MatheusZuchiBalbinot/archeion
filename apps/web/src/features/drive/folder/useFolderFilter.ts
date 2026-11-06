@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 
 import { itemTypeSchema, MAX_FILTER_LENGTH, type ItemType } from '@archeion/shared';
 
-import { FOLDER_FILTER_TEXT_PARAM, FOLDER_FILTER_TYPE_PARAM } from '@/constants/routes';
+import { FOLDER_FILTER_TEXT_PARAM, FOLDER_FILTER_TYPE_PARAM, TYPING_DELAY_MS } from '@/constants/archeion';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
@@ -17,8 +17,6 @@ export type FolderFilter = {
 	readonly setType: (type: ItemType | null) => void;
 	readonly clear: () => void;
 };
-
-const TYPING_DELAY_MS = 300;
 
 /**
  * The filter of the open folder, kept in the address so a reload keeps it, and dropped by opening

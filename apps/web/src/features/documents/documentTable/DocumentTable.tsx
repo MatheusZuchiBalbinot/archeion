@@ -7,25 +7,23 @@ import { formatAmount, formatCalendarDate } from '@/features/details/domain/docu
 import { fromLocatedNode } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
 import LocationLink from '@/features/items/LocationLink';
-import type { NodeActions } from '@/features/items/nodeActions';
 import NodeIcon from '@/features/items/NodeIcon';
 import { cx } from '@/lib/cx';
-import nodeNameStyles from '@/styles/nodeName.module.css';
-import nodeTableStyles from '@/styles/nodeTable.module.css';
+import { localeOf } from '@/lib/locale';
+import nodeNameStyles from '@/styles/modules/nodeName.module.css';
+import nodeTableStyles from '@/styles/modules/nodeTable.module.css';
 
 import styles from './DocumentTable.module.css';
 
 type DocumentTableProps = {
 	readonly entries: ReadonlyArray<DocumentEntry>;
-	readonly actions: NodeActions;
 };
 
 type DocumentRowProps = {
 	readonly entry: DocumentEntry;
-	readonly actions: NodeActions;
 };
 
-export default function DocumentTable({ entries, actions }: DocumentTableProps): ReactElement {
+export default function DocumentTable({ entries }: DocumentTableProps): ReactElement {
 	const { t } = useTranslation();
 
 	return (
@@ -47,7 +45,7 @@ export default function DocumentTable({ entries, actions }: DocumentTableProps):
 				</thead>
 				<tbody>
 					{entries.map((entry) => (
-						<DocumentRow key={entry.item.node.id} entry={entry} actions={actions} />
+						<DocumentRow key={entry.item.node.id} entry={entry} />
 					))}
 				</tbody>
 			</table>
@@ -55,9 +53,9 @@ export default function DocumentTable({ entries, actions }: DocumentTableProps):
 	);
 }
 
-function DocumentRow({ entry, actions }: DocumentRowProps): ReactElement {
+function DocumentRow({ entry }: DocumentRowProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const { fields } = entry;
 	const { node } = entry.item;
 
@@ -67,7 +65,7 @@ function DocumentRow({ entry, actions }: DocumentRowProps): ReactElement {
 				<div className={nodeNameStyles.nodeName}>
 					<NodeIcon kind={node.kind} name={node.name} color={null} />
 					<span className={nodeNameStyles.nodeNameText}>
-						<ItemName item={fromLocatedNode(entry.item)} actions={actions} />
+						<ItemName item={fromLocatedNode(entry.item)} />
 					</span>
 				</div>
 			</th>

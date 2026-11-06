@@ -15,9 +15,9 @@ import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { noteRoutes } from './routes/noteRoutes';
 import { notificationRoutes } from './routes/notificationRoutes';
-import { publicAlbumRoutes } from './routes/publicAlbumRoutes';
-import { publicShareRoutes } from './routes/publicShareRoutes';
-import { publicUploadLinkRoutes } from './routes/publicUploadLinkRoutes';
+import { publicAlbumRoutes, type PublicAlbumRoutesOptions } from './routes/publicAlbumRoutes';
+import { publicShareRoutes, type PublicShareRoutesOptions } from './routes/publicShareRoutes';
+import { publicUploadLinkRoutes, type PublicUploadLinkRoutesOptions } from './routes/publicUploadLinkRoutes';
 import { rewindRoutes } from './routes/rewindRoutes';
 import { ruleRoutes } from './routes/ruleRoutes';
 import { sessionRoutes } from './routes/sessionRoutes';
@@ -69,14 +69,26 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	requireSameOrigin(app, config.appOrigin);
 	await app.register(cookie);
 	const guardLinkPassword = await registerRateLimits(app, buildClientAddressOf(config.originSecret));
-	const publicLinkOptions = { ...services, guardLinkPassword };
+	// Field by field: a route anyone can call holds only the use cases it serves.
+	const publicShareOptions: PublicShareRoutesOptions = {
+		guardLinkPassword,
+		resolvePublicShare: services.resolvePublicShare,
+		grantShareAccess: services.grantShareAccess,
+	};
+	const publicUploadLinkOptions: PublicUploadLinkRoutesOptions = {
+		guardLinkPassword,
+		resolveUploadLink: services.resolveUploadLink,
+		startLinkUpload: services.startLinkUpload,
+		completeLinkUpload: services.completeLinkUpload,
+	};
+	const publicAlbumOptions: PublicAlbumRoutesOptions = { guardLinkPassword, describeAlbum: services.describeAlbum, openAlbum: services.openAlbum };
 
 	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase });
 	await app.register(clientErrorRoutes);
 	await app.register(authRoutes, authOptions);
-	await app.register(publicShareRoutes, publicLinkOptions);
-	await app.register(publicUploadLinkRoutes, publicLinkOptions);
-	await app.register(publicAlbumRoutes, publicLinkOptions);
+	await app.register(publicShareRoutes, publicShareOptions);
+	await app.register(publicUploadLinkRoutes, publicUploadLinkOptions);
+	await app.register(publicAlbumRoutes, publicAlbumOptions);
 	await app.register(registerSessionScope, services);
 
 	return app;

@@ -6,11 +6,11 @@ import { useParams } from 'react-router';
 
 import { shareTokenSchema } from '@archeion/shared';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
-import { getPublicUploadLink } from '@/api/uploadLinksApi';
+import { publicUploadLinkQuery } from '@/api/links/uploadLinksApi';
 import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cx } from '@/lib/cx';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import LinkUploader from '../linkUploader/LinkUploader';
 import { useNoReferrer } from '../useNoReferrer';
@@ -24,7 +24,7 @@ export default function UploadLinkPage(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { token = '' } = useParams();
 	const isWellFormed = shareTokenSchema.safeParse(token).success;
-	const query = useQuery({ queryKey: QUERY_KEYS.publicUploadLink(token), queryFn: () => getPublicUploadLink(token), enabled: isWellFormed });
+	const query = useQuery({ ...publicUploadLinkQuery(token), enabled: isWellFormed });
 	const link = query.data?.ok === true ? query.data.data : null;
 	const isUnavailable = !isWellFormed || query.data?.ok === false;
 
@@ -53,9 +53,7 @@ export default function UploadLinkPage(): ReactElement {
 		);
 	}
 
-	const until = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'long', timeStyle: 'short' }).format(
-		new Date(link.expiresAt),
-	);
+	const until = dateTimeFormat(localeOf(i18n), { dateStyle: 'long', timeStyle: 'short' }).format(new Date(link.expiresAt));
 
 	return (
 		<div className={cx('center-page', styles.linkUploadPage)}>

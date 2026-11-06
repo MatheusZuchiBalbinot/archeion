@@ -1,10 +1,15 @@
-import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { drizzle, type NodePgQueryResultHKT } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import type { PgDatabase } from 'drizzle-orm/pg-core';
 import pg from 'pg';
 
 import * as schema from './schema';
 
-export type Database = NodePgDatabase<typeof schema>;
+// The pool's database or a transaction of it: a repository built on a transaction joins it.
+export type Database = PgDatabase<NodePgQueryResultHKT, typeof schema>;
+
+// What a query needs to run, inside a transaction or not.
+export type Executor = Pick<Database, 'select' | 'insert' | 'update' | 'delete' | 'execute'>;
 
 // Relative to the working directory: apps/api in development, /app in the container image.
 export const MIGRATIONS_FOLDER = 'drizzle';

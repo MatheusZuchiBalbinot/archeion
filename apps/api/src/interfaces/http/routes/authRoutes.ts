@@ -15,11 +15,14 @@ import type { SignOut } from '../../../application/auth/signOut';
 import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE, SESSION_COOKIE_OPTIONS, SIGN_IN_COOKIE, SIGN_IN_COOKIE_OPTIONS } from '../cookies';
 import { RATE_LIMITS } from '../rateLimits';
 
-export type AuthRoutesOptions = {
-	readonly appOrigin: string;
+export type AuthServices = {
 	readonly identityProvider: IdentityProvider;
 	readonly completeSignIn: CompleteSignIn;
 	readonly signOut: SignOut;
+};
+
+export type AuthRoutesOptions = AuthServices & {
+	readonly appOrigin: string;
 };
 
 const MAX_CALLBACK_PARAM_LENGTH = 2048;

@@ -1,7 +1,7 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 
-import type { ErrorCode, ErrorResponse } from '@archeion/shared';
+import { HTTP_STATUS, type ErrorCode, type ErrorResponse } from '@archeion/shared';
 
 import {
 	AccountConfirmationMismatchError,
@@ -37,19 +37,6 @@ type ErrorMapping = {
 	readonly code: ErrorCode;
 	readonly message: string;
 };
-
-const HTTP_STATUS = {
-	badRequest: 400,
-	unauthorized: 401,
-	forbidden: 403,
-	notFound: 404,
-	conflict: 409,
-	tooManyRequests: 429,
-	unprocessableContent: 422,
-	internalServerError: 500,
-	badGateway: 502,
-	serviceUnavailable: 503,
-} as const;
 
 // Every expected error, in one table. The message is fixed here so that nothing internal leaks.
 const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
@@ -118,7 +105,7 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		errorClass: LinkLimitReachedError,
 		status: HTTP_STATUS.conflict,
 		code: 'link_limit_reached',
-		message: 'This file has as many active links as it may',
+		message: 'This item has as many active links as it may',
 	},
 	{ errorClass: RuleLimitReachedError, status: HTTP_STATUS.conflict, code: 'rule_limit_reached', message: 'There are as many rules as there may be' },
 	{

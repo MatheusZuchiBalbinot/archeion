@@ -1,0 +1,48 @@
+// The words the screens use for where something stands (a query, a request, a dialog). One
+// vocabulary for every state union, so a comparison never spells a state by hand.
+
+export const STATUS = {
+	asking: 'asking',
+	browsing: 'browsing',
+	canceled: 'canceled',
+	checking: 'checking',
+	conflict: 'conflict',
+	conflicts: 'conflicts',
+	damaged: 'damaged',
+	deleting: 'deleting',
+	dismissed: 'dismissed',
+	done: 'done',
+	editing: 'editing',
+	failed: 'failed',
+	gone: 'gone',
+	granted: 'granted',
+	idle: 'idle',
+	loading: 'loading',
+	made: 'made',
+	making: 'making',
+	notFound: 'notFound',
+	open: 'open',
+	opening: 'opening',
+	password: 'password',
+	pending: 'pending',
+	reading: 'reading',
+	ready: 'ready',
+	restored: 'restored',
+	running: 'running',
+	saving: 'saving',
+	sending: 'sending',
+	signedIn: 'signedIn',
+	signedOut: 'signedOut',
+	stopped: 'stopped',
+	submitting: 'submitting',
+	tooDifferent: 'tooDifferent',
+	tooLarge: 'tooLarge',
+	unavailable: 'unavailable',
+	unread: 'unread',
+	unreadable: 'unreadable',
+	waiting: 'waiting',
+	wrongPassword: 'wrongPassword',
+} as const;
+
+// The answer of a step that worked and has nothing to hand back.
+export const EMPTY_SUCCESS = { ok: true, data: null } as const;

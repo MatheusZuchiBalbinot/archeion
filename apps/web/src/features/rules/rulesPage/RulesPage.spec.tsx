@@ -3,9 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, createRuleRequestSchema, fillApiPath, ruleIdSchema, type RuleDto } from '@archeion/shared';
+import { API_PATHS, createRuleRequestSchema, fillPath, ruleIdSchema, type RuleDto } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { errorResponse, okResponse, type MockRoutes } from '@/test/mockApi';
 import { findRequest, mockDrive, WORK } from '@/test/mockDrive';
@@ -20,7 +20,7 @@ const RULE: RuleDto = {
 	appliedCount: 3,
 	createdAt: '2026-10-31T12:00:00.000Z',
 };
-const RULE_PATH = fillApiPath(API_PATHS.rule, { ruleId: RULE.id });
+const RULE_PATH = fillPath(API_PATHS.rule, { ruleId: RULE.id });
 
 function ruleRoutes(items: ReadonlyArray<RuleDto>): MockRoutes {
 	return {

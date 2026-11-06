@@ -1,3 +1,4 @@
+import { KEY } from '@/constants/archeion';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 // Moving through a list of items from the keyboard, and selecting a run of them.
@@ -26,13 +27,13 @@ export function listKeyOf(key: string): ListKey | null {
  */
 export function listTargetIndex(key: ListKey, index: number, count: number): number {
 	switch (key) {
-		case 'ArrowDown':
+		case KEY.arrowDown:
 			return Math.min(index + 1, count - 1);
-		case 'ArrowUp':
+		case KEY.arrowUp:
 			return Math.max(index - 1, 0);
-		case 'Home':
+		case KEY.home:
 			return 0;
-		case 'End':
+		case KEY.end:
 			return count - 1;
 		default:
 			return assertUnreachable(key);

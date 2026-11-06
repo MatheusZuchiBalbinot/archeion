@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { API_PATHS, fillApiPath, nodeSchema, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
+import { API_PATHS, fillPath, MIME_TYPE, nodeSchema, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
 
 import {
 	ANA,
@@ -31,10 +31,11 @@ export const STORAGE_URL = 'http://storage.test/archeion-files';
 const ROOT = folder(ROOT_FOLDER_ID, null, '');
 
 export const CREATED_FOLDER_ID = '01900000-0000-7000-8000-0000000000ff';
-const TICKET_FIELDS = { key: `pending/${UPLOAD_ID}`, policy: 'signed-policy', 'Content-Type': 'application/octet-stream' };
+const TICKET_FIELDS = { key: `pending/${UPLOAD_ID}`, policy: 'signed-policy', 'Content-Type': MIME_TYPE.octetStream };
 const createFolderBodySchema = z.object({ parentId: z.string(), name: z.string() });
 const startUploadBodySchema = z.object({ parentId: z.string(), name: z.string(), sizeBytes: z.number() });
 const updateBodySchema = z.object({ name: z.string().optional(), parentId: z.string().optional() });
+const moveManyBodySchema = z.object({ nodeIds: z.array(z.string()), parentId: z.string() });
 
 /**
  * A small in-memory drive behind the mocked API: listings, paths, create, rename, move and
@@ -49,13 +50,14 @@ export function mockDrive(options: MockDriveOptions = {}): MockApi {
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 		[`POST ${API_PATHS.folders}`]: createFolder,
 		[`POST ${API_PATHS.uploads}`]: startUpload,
-		[`POST ${fillApiPath(API_PATHS.uploadComplete, { uploadId: UPLOAD_ID })}`]: completeUpload,
+		[`POST ${fillPath(API_PATHS.uploadComplete, { uploadId: UPLOAD_ID })}`]: completeUpload,
+		[`POST ${API_PATHS.nodesMove}`]: moveMany,
 	};
 
 	for (const id of [...byId.keys(), UPLOAD_ID, CREATED_FOLDER_ID]) {
-		routes[`GET ${fillApiPath(API_PATHS.folderChildren, { folderId: id })}`] = () => okResponse({ items: childrenOf(id), nextCursor: null });
-		routes[`GET ${fillApiPath(API_PATHS.folderPath, { folderId: id })}`] = () => okResponse({ items: pathOf(id) });
-		routes[`PATCH ${fillApiPath(API_PATHS.node, { nodeId: id })}`] = (request) => update(id, request);
+		routes[`GET ${fillPath(API_PATHS.folderChildren, { folderId: id })}`] = () => okResponse({ items: childrenOf(id), nextCursor: null });
+		routes[`GET ${fillPath(API_PATHS.folderPath, { folderId: id })}`] = () => okResponse({ items: pathOf(id) });
+		routes[`PATCH ${fillPath(API_PATHS.node, { nodeId: id })}`] = (request) => update(id, request);
 	}
 
 	function childrenOf(parentId: string): NodeDto[] {
@@ -99,6 +101,15 @@ export function mockDrive(options: MockDriveOptions = {}): MockApi {
 		byId.set(uploaded.id, uploaded);
 
 		return okResponse(uploaded);
+	}
+
+	// All of them or none, as the API moves several items.
+	function moveMany(request: MockRequest): MockResponse {
+		const { nodeIds, parentId } = moveManyBodySchema.parse(request.body);
+		const responses = nodeIds.map((id) => update(id, { ...request, body: { parentId } }));
+		const failure = responses.find((response) => response.status !== 200);
+
+		return failure ?? okResponse({ items: responses.map((response) => response.body) });
 	}
 
 	function update(id: string, request: MockRequest): MockResponse {

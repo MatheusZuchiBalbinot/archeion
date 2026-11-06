@@ -1,16 +1,17 @@
+import { BYTES_PER_UNIT, NODE_KIND } from '@archeion/shared';
+
 import type { DriveNode } from '../../domain/nodes/node';
 import { quoted } from '../ai/modelText';
-import type { NodeLocation } from '../shared/located';
+import type { LocatedEntry, NodeLocation } from '../shared/located';
 import { formatInstant } from './formatInstant';
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB'] as const;
-const BYTES_PER_UNIT = 1000;
 
 // One line per item: what the model needs to name it, find it again and propose a change to it.
 export function describeNode(node: DriveNode, timeZone: string): string {
 	const changed = formatInstant(node.updatedAt, timeZone);
 
-	if (node.kind === 'folder') {
+	if (node.kind === NODE_KIND.folder) {
 		return `folder ${quoted(node.name)} (id ${node.id}, changed ${changed})`;
 	}
 
@@ -19,6 +20,11 @@ export function describeNode(node: DriveNode, timeZone: string): string {
 
 export function describeLocation(location: NodeLocation): string {
 	return location.isRoot ? 'My files' : `${quoted(location.name)} (id ${location.id})`;
+}
+
+// An item with the folder it sits in, for the lists that cut across folders.
+export function describeLocatedEntry(entry: LocatedEntry<unknown>, timeZone: string): string {
+	return `${describeNode(entry.node, timeZone)} in ${describeLocation(entry.location)}`;
 }
 
 export function formatSize(bytes: number): string {

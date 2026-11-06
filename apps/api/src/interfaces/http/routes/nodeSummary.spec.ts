@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, keptSummaryResponseSchema, MAX_AI_REQUESTS_PER_DAY, summaryResponseSchema } from '@archeion/shared';
+import { API_PATHS, fillPath, keptSummaryResponseSchema, MAX_AI_REQUESTS_PER_DAY, summaryResponseSchema } from '@archeion/shared';
 
-import { buildStartupTasks, type StartupTasks } from '../../../composition/startupTasks';
+import { buildWorkerTasks, type WorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 import { createScriptedAssistant, SCRIPTED_REPLY, SCRIPTED_TOKENS, type ScriptedAssistant } from '../../../test/scriptedAssistantModel';
 
 describe('summaries', () => {
 	let testApp: TestApp;
 	let actions: ApiActions;
-	let tasks: StartupTasks;
+	let tasks: WorkerTasks;
 
 	afterEach(async () => {
 		await testApp.close();
@@ -20,13 +20,18 @@ describe('summaries', () => {
 	async function start(assistant: ScriptedAssistant | null): Promise<Person> {
 		testApp = await buildTestApp({}, assistant?.model);
 		actions = createApiActions(testApp);
-		tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, contentSigner: testApp.storage.signer });
+		tasks = buildWorkerTasks({
+			pool: testApp.database.pool,
+			storage: testApp.storage.storage,
+			contentSigner: testApp.storage.signer,
+			failureLog: QUIET_FAILURE_LOG,
+		});
 
 		return actions.signInPerson('ana@example.com');
 	}
 
 	function summarize(person: Person, nodeId: string): ReturnType<ApiActions['send']> {
-		return actions.send(person, 'POST', fillApiPath(API_PATHS.nodeSummary, { nodeId }), { language: 'pt-BR' });
+		return actions.send(person, 'POST', fillPath(API_PATHS.nodeSummary, { nodeId }), { language: 'pt-BR' });
 	}
 
 	it('sums up a file from the text read from it, sent as data in the person’s language', async () => {
@@ -76,7 +81,7 @@ describe('summaries', () => {
 		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
 
 		function readKept(person: Person, nodeId: string): ReturnType<ApiActions['send']> {
-			return actions.send(person, 'GET', `${fillApiPath(API_PATHS.nodeSummary, { nodeId })}?language=pt-BR`);
+			return actions.send(person, 'GET', `${fillPath(API_PATHS.nodeSummary, { nodeId })}?language=pt-BR`);
 		}
 
 		await tasks.indexUnreadContents();

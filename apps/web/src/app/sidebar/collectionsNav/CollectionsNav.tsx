@@ -6,10 +6,9 @@ import { useNavigate } from 'react-router';
 
 import type { CollectionDto } from '@archeion/shared';
 
-import { listCollections } from '@/api/collectionsApi';
-import { QUERY_KEYS } from '@/api/queryKeys';
+import { collectionsQuery } from '@/api/drive/collectionsApi';
 import IconButton from '@/components/ui/IconButton';
-import { collectionRoute } from '@/constants/routes';
+import { collectionRoute } from '@/constants/archeion';
 import CollectionNameDialog from '@/features/itemDialogs/CollectionNameDialog';
 
 import { NavLinkItem, NavSection } from '../navSection/NavSection';
@@ -26,7 +25,7 @@ export default function CollectionsNav({ pathname, fold }: CollectionsNavProps):
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [isCreating, setIsCreating] = useState(false);
-	const { data } = useQuery({ queryKey: QUERY_KEYS.collections, queryFn: listCollections });
+	const { data } = useQuery(collectionsQuery);
 	const collections = data?.ok === true ? data.data.items : [];
 	const [isShowingAll, setIsShowingAll] = useState(false);
 	const currentId = collections.find((collection) => collectionRoute(collection.id) === pathname)?.id ?? null;

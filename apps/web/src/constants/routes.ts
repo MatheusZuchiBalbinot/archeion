@@ -1,4 +1,4 @@
-import { WEB_ROUTES, type ActivityKind } from '@archeion/shared';
+import { fillPath, WEB_ROUTES, type ActivityKind } from '@archeion/shared';
 
 // Route patterns of the router. The API redirects to `home` and `signIn`, so those two come from
 // the shared package; build links to a folder with `folderRoute`.
@@ -27,16 +27,16 @@ export const ROUTES = {
 } as const;
 
 export function uploadLinkRoute(token: string): string {
-	return `/u/${encodeURIComponent(token)}`;
+	return fillPath(ROUTES.uploadLink, { token });
 }
 
 export function albumRoute(token: string): string {
-	return `/a/${encodeURIComponent(token)}`;
+	return fillPath(ROUTES.album, { token });
 }
 
 // The public page a share link opens: what the person sends to someone else.
 export function sharedFileRoute(token: string): string {
-	return `/s/${encodeURIComponent(token)}`;
+	return fillPath(ROUTES.sharedFile, { token });
 }
 
 // The search page reads the text from this query parameter, so a search has its own address.
@@ -60,9 +60,9 @@ export function activityRoute(kind: ActivityKind): string {
 }
 
 export function collectionRoute(collectionId: string): string {
-	return `/collections/${encodeURIComponent(collectionId)}`;
+	return fillPath(ROUTES.collection, { collectionId });
 }
 
 export function folderRoute(folderId: string): string {
-	return `/folders/${encodeURIComponent(folderId)}`;
+	return fillPath(ROUTES.folder, { folderId });
 }

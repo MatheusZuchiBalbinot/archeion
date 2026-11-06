@@ -2,6 +2,8 @@ import { TriangleAlert } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ICON_SIZE } from '@/constants/archeion';
+
 import BusyButton from '../../BusyButton';
 import Dialog from '../dialog/Dialog';
 
@@ -13,8 +15,6 @@ type ConfirmDialogProps = {
 	readonly onConfirm: () => Promise<void> | void;
 	readonly onClose: () => void;
 };
-
-const ICON_SIZE = 20;
 
 /**
  * "Cancel" comes first, so focus lands there: an Enter pressed out of habit does not go ahead. The
@@ -38,7 +38,7 @@ export default function ConfirmDialog({ title, children, confirmLabel, onConfirm
 		<Dialog title={title} onClose={onClose}>
 			<div className="confirm-body">
 				<span className="confirm-icon" aria-hidden="true">
-					<TriangleAlert size={ICON_SIZE} />
+					<TriangleAlert size={ICON_SIZE.xl} />
 				</span>
 				<div className="confirm-text">{children}</div>
 			</div>

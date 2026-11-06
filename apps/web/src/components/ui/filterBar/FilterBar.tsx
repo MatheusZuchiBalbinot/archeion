@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 
 type FilterBarProps = {
@@ -10,8 +11,6 @@ type FilterBarProps = {
 	readonly className?: string;
 	readonly children: ReactNode;
 };
-
-const CLEAR_ICON_SIZE = 14;
 
 /**
  * A list's filters in one slim bar, as shadcn's data tables have them: the fields and facets, then
@@ -26,7 +25,7 @@ export default function FilterBar({ onClear, className, children }: FilterBarPro
 			{onClear !== null && (
 				<button type="button" className="button button-quiet button-small filter-clear" onClick={onClear}>
 					{t('folders.filter.clear')}
-					<X size={CLEAR_ICON_SIZE} aria-hidden="true" />
+					<X size={ICON_SIZE.sm} aria-hidden="true" />
 				</button>
 			)}
 		</div>

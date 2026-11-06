@@ -1,9 +1,9 @@
-import type { FileAccessKind, NodeId, UserId } from '@archeion/shared';
+import { FILE_ACCESS_KIND, fileCategoryOf, type FileAccessKind, type NodeId, type UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { NodeRepository } from '../nodes/nodeRepository';
 import { ACCESS_QUIET_MS, type NodeEventLog } from '../shared/nodeEventLog';
-import { categoryOf, type ProductEvents } from '../shared/productEvents';
+import type { ProductEvents } from '../shared/productEvents';
 
 export type RecordFileAccessDependencies = {
 	readonly nodes: NodeRepository;
@@ -33,8 +33,8 @@ export function buildRecordFileAccess({ nodes, events, productEvents }: RecordFi
 
 		await events.recordAccess({ kind: input.kind, ownerId: input.ownerId, nodeId: file.id, quietMs: ACCESS_QUIET_MS });
 
-		if (input.kind === 'viewed') {
-			productEvents.record({ name: 'file_previewed', ownerId: input.ownerId, category: categoryOf(file.name) });
+		if (input.kind === FILE_ACCESS_KIND.viewed) {
+			productEvents.record({ name: 'file_previewed', ownerId: input.ownerId, category: fileCategoryOf(file.name) });
 		}
 	};
 }

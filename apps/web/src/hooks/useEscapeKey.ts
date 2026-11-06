@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from 'react';
 
+import { KEY } from '@/constants/archeion';
 import { useLatest } from '@/hooks/useLatest';
 
 // What answers Escape now, the last opened last: a menu opened inside the sidebar drawer closes
@@ -38,7 +39,7 @@ export function useEscapeKey(isActive: boolean, onEscape: () => void): void {
 }
 
 function handleKeyDown(event: KeyboardEvent): void {
-	const isUnhandledEscape = event.key === 'Escape' && !event.defaultPrevented;
+	const isUnhandledEscape = event.key === KEY.escape && !event.defaultPrevented;
 	const top = activeHandlers.at(-1);
 
 	if (!isUnhandledEscape || top === undefined) {

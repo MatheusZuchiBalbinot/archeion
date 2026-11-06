@@ -4,15 +4,15 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillApiPath } from '@archeion/shared';
+import { API_PATHS, fillPath, nodeIdSchema } from '@archeion/shared';
 
 import { ANA, errorResponse, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';
 import { findRequest } from '@/test/mockDrive';
 
 import NodeSummary from './NodeSummary';
 
-const FILE_ID = '01900000-0000-7000-8000-000000000071';
-const SUMMARY_PATH = fillApiPath(API_PATHS.nodeSummary, { nodeId: FILE_ID });
+const FILE_ID = nodeIdSchema.parse('01900000-0000-7000-8000-000000000071');
+const SUMMARY_PATH = fillPath(API_PATHS.nodeSummary, { nodeId: FILE_ID });
 const KEPT_SUMMARY = 'Contrato de aluguel até 2028.';
 
 function routesWith(routes: MockRoutes, isAssistantAvailable = true): MockRoutes {

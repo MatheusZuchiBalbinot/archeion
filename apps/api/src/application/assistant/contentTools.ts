@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { nodeIdSchema } from '@archeion/shared';
+import { nodeIdSchema, type HighlightPart } from '@archeion/shared';
 
-import type { HighlightPart } from '../../domain/search/highlight';
+import { SEARCH_SCOPE, STATUS } from '../../constants/archeion';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
@@ -31,7 +31,7 @@ export function buildContentTools(context: ToolContext): ReadonlyArray<Assistant
 	const { ownerId, timeZone, reads } = context;
 
 	async function scopeOf(input: z.output<typeof searchInputSchema>): Promise<ScopeLookup> {
-		if (input.scope !== 'folder') {
+		if (input.scope !== SEARCH_SCOPE.folder) {
 			return { ok: true, scope: { kind: input.scope } };
 		}
 
@@ -84,12 +84,12 @@ export function buildContentTools(context: ToolContext): ReadonlyArray<Assistant
 		const { file, content } = found;
 
 		switch (content.status) {
-			case 'unread':
+			case STATUS.unread:
 				return `${quoted(file.name)} was not read yet (it is new or just changed); it should be ready in a few seconds.`;
-			case 'unreadable':
-			case 'failed':
+			case STATUS.unreadable:
+			case STATUS.failed:
 				return `${quoted(file.name)} has no text that can be read (an image, a damaged file or one too large).`;
-			case 'ready':
+			case STATUS.ready:
 				return partOf(file.name, content.text, parsed.data.part);
 			default:
 				return assertUnreachable(content);

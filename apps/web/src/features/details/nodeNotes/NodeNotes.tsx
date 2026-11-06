@@ -1,25 +1,26 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useId, useState, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_NOTE_LENGTH, type NoteDto } from '@archeion/shared';
+import { MAX_NOTE_LENGTH, type NodeId, type NoteDto } from '@archeion/shared';
 
-import { describeApiError } from '@/api/describeApiError';
-import { addNote, deleteNote, listNotes } from '@/api/notesApi';
+import { addNote, deleteNote, notesQuery } from '@/api/drive/notesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
-import { useToast } from '@/components/toast/toastContext';
+import { useApiMutation } from '@/api/useApiMutation';
 import BusyButton from '@/components/ui/BusyButton';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import IconButton from '@/components/ui/IconButton';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
+import { STATUS } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import styles from './NodeNotes.module.css';
 
 type NodeNotesProps = {
-	readonly nodeId: string;
+	readonly nodeId: NodeId;
 };
 
 type NoteItemProps = {
@@ -35,15 +36,14 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const headingId = useId();
 	const fieldId = useId();
-	const queryClient = useQueryClient();
-	const { showToast } = useToast();
 	const [text, setText] = useState('');
-	const [isSaving, setIsSaving] = useState(false);
 	const [deleting, setDeleting] = useState<NoteDto | null>(null);
-	const queryKey = QUERY_KEYS.nodeNotes(nodeId);
-	const notesQuery = useQuery({ queryKey, queryFn: () => listNotes(nodeId) });
-	const notes = queryStateOf(notesQuery);
-	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+	const notesResult = useQuery(notesQuery(nodeId));
+	const notes = queryStateOf(notesResult);
+	const invalidates = [QUERY_KEYS.nodeNotes(nodeId)];
+	const adding = useApiMutation({ call: (noteText: string) => addNote(nodeId, noteText), invalidates, failureDisplay: 'toast' });
+	const removing = useApiMutation({ call: (note: NoteDto) => deleteNote(note.id), invalidates, failureDisplay: 'toast' });
+	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'medium', timeStyle: 'short' });
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
 		event.preventDefault();
@@ -52,34 +52,16 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 			return;
 		}
 
-		setIsSaving(true);
+		const result = await adding.run(text);
 
-		const result = await addNote(nodeId, text);
-
-		setIsSaving(false);
-
-		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-
-			return;
+		if (result.ok) {
+			setText('');
 		}
-
-		setText('');
-		await queryClient.invalidateQueries({ queryKey });
 	}
 
 	async function confirmDelete(note: NoteDto): Promise<void> {
-		const result = await deleteNote(note.id);
-
+		await removing.run(note);
 		setDeleting(null);
-
-		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-
-			return;
-		}
-
-		await queryClient.invalidateQueries({ queryKey });
 	}
 
 	return (
@@ -87,8 +69,8 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
 				{t('details.notes.title')}
 			</h3>
-			{notes.status !== 'ready' && <InlineStatus state={notes} />}
-			{notes.status === 'ready' && notes.data.items.length > 0 && (
+			{notes.status !== STATUS.ready && <InlineStatus state={notes} />}
+			{notes.status === STATUS.ready && notes.data.items.length > 0 && (
 				<ul className={styles.detailsNotes}>
 					{notes.data.items.map((note) => (
 						<NoteItem key={note.id} note={note} dateFormat={dateFormat} onDelete={setDeleting} />
@@ -107,7 +89,7 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 					placeholder={t('details.notes.placeholder')}
 					onChange={(event) => setText(event.target.value)}
 				/>
-				<BusyButton type="submit" className="button button-secondary" isBusy={isSaving} disabled={text.trim() === ''}>
+				<BusyButton type="submit" className="button button-secondary" isBusy={adding.isRunning} disabled={text.trim() === ''}>
 					{t('details.notes.add')}
 				</BusyButton>
 			</form>

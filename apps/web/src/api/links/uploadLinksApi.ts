@@ -1,0 +1,65 @@
+import { z } from 'zod';
+
+import {
+	API_PATHS,
+	createdUploadLinkSchema,
+	fillPath,
+	publicUploadCompletedSchema,
+	publicUploadLinkSchema,
+	uploadLinkListSchema,
+	uploadTicketSchema,
+	type CreatedUploadLink,
+	type CreateUploadLinkRequest,
+	type NodeId,
+	type PublicUploadCompleted,
+	type PublicUploadLink,
+	type PublicUploadStartRequest,
+	type UploadLinkId,
+	type UploadLinkList,
+	type UploadTicket,
+} from '@archeion/shared';
+
+import { apiQuery, type ApiQuery } from '@/api/apiQuery';
+import { getJson, requestJson, type ApiResult } from '@/api/client';
+import { QUERY_KEYS } from '@/api/queryKeys';
+
+export function uploadLinksQuery(folderId: NodeId): ApiQuery<UploadLinkList> {
+	return apiQuery(QUERY_KEYS.uploadLinks(folderId), () => listUploadLinks(folderId));
+}
+
+export function publicUploadLinkQuery(token: string): ApiQuery<PublicUploadLink> {
+	return apiQuery(QUERY_KEYS.publicUploadLink(token), () => getPublicUploadLink(token));
+}
+
+const noContentSchema = z.null();
+
+export function listUploadLinks(folderId: NodeId): Promise<ApiResult<UploadLinkList>> {
+	return getJson(fillPath(API_PATHS.folderUploadLinks, { folderId }), uploadLinkListSchema);
+}
+
+export function createUploadLink(folderId: NodeId, request: CreateUploadLinkRequest): Promise<ApiResult<CreatedUploadLink>> {
+	const path = fillPath(API_PATHS.folderUploadLinks, { folderId });
+
+	return requestJson({ method: 'POST', path, schema: createdUploadLinkSchema, body: request });
+}
+
+export function revokeUploadLink(linkId: UploadLinkId): Promise<ApiResult<null>> {
+	return requestJson({ method: 'POST', path: fillPath(API_PATHS.uploadLinkRevoke, { linkId }), schema: noContentSchema });
+}
+
+// The calls of the public page: no session, the token in the path.
+export function getPublicUploadLink(token: string): Promise<ApiResult<PublicUploadLink>> {
+	return getJson(fillPath(API_PATHS.publicUploadLink, { token }), publicUploadLinkSchema);
+}
+
+export function startLinkUpload(token: string, request: PublicUploadStartRequest): Promise<ApiResult<UploadTicket>> {
+	const path = fillPath(API_PATHS.publicUploadLinkUploads, { token });
+
+	return requestJson({ method: 'POST', path, schema: uploadTicketSchema, body: request });
+}
+
+export function completeLinkUpload(token: string, uploadId: string): Promise<ApiResult<PublicUploadCompleted>> {
+	const path = fillPath(API_PATHS.publicUploadLinkComplete, { token, uploadId });
+
+	return requestJson({ method: 'POST', path, schema: publicUploadCompletedSchema });
+}

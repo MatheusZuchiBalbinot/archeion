@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
 import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
+import { STATUS } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
@@ -24,7 +25,7 @@ export default function AlbumPage(): ReactElement {
 	useDocumentTitle(name ?? t('albums.public.title'));
 
 	switch (state.status) {
-		case 'unavailable':
+		case STATUS.unavailable:
 			return (
 				<div className="center-page">
 					<StatusIntro
@@ -36,9 +37,9 @@ export default function AlbumPage(): ReactElement {
 					/>
 				</div>
 			);
-		case 'open':
+		case STATUS.open:
 			return <AlbumGallery album={state.access} />;
-		case 'password':
+		case STATUS.password:
 			return (
 				<div className="center-page">
 					<StatusIntro
@@ -51,7 +52,7 @@ export default function AlbumPage(): ReactElement {
 					/>
 				</div>
 			);
-		case 'loading':
+		case STATUS.loading:
 			return (
 				<p role="status" className="state muted">
 					{t('folders.loading')}

@@ -1,148 +1,47 @@
-import type { DeleteAccount } from '../../application/account/deleteAccount';
-import type { EndSession } from '../../application/account/endSession';
-import type { GetUsage } from '../../application/account/getUsage';
-import type { ListSecurityEvents } from '../../application/account/listSecurityEvents';
-import type { ListSessions } from '../../application/account/listSessions';
-import type { StartWithSamples } from '../../application/account/startWithSamples';
-import type { ListDriveActivity } from '../../application/activity/listDriveActivity';
-import type { ListNodeActivity } from '../../application/activity/listNodeActivity';
-import type { RecordFileAccess } from '../../application/activity/recordFileAccess';
-import type { DescribeAlbum } from '../../application/albums/describeAlbum';
-import type { ManageAlbumLinks } from '../../application/albums/manageAlbumLinks';
-import type { OpenAlbum } from '../../application/albums/openAlbum';
-import type { ReadKeptSummary } from '../../application/assistant/readKeptSummary';
-import type { RespondToAssistant } from '../../application/assistant/respondToAssistant';
-import type { SummarizeNode } from '../../application/assistant/summarizeNode';
-import type { AuthenticateSession } from '../../application/auth/authenticateSession';
-import type { CompleteSignIn } from '../../application/auth/completeSignIn';
-import type { IdentityProvider } from '../../application/auth/identityProvider';
-import type { SignOut, SignOutEverywhere } from '../../application/auth/signOut';
-import type { CollectFolder } from '../../application/collections/collectFolder';
-import type { ListCollectionItems } from '../../application/collections/listCollectionItems';
-import type { ManageCollectionItems } from '../../application/collections/manageCollectionItems';
-import type { ManageCollections } from '../../application/collections/manageCollections';
-import type { ListDocuments } from '../../application/documents/listDocuments';
-import type { ReadDocumentBatch } from '../../application/documents/readDocumentBatch';
-import type { ReadFileFields } from '../../application/documents/readFileFields';
-import type { CompleteUpload } from '../../application/files/completeUpload';
-import type { GetDownloadUrl } from '../../application/files/getDownloadUrl';
-import type { StartUpload } from '../../application/files/startUpload';
-import type { CreateFolder } from '../../application/folders/createFolder';
-import type { GetFolderPath } from '../../application/folders/getFolderPath';
-import type { ListFolderChildren } from '../../application/folders/listFolderChildren';
-import type { SetFolderColor } from '../../application/nodes/setFolderColor';
-import type { SetStarred } from '../../application/nodes/setStarred';
-import type { UpdateNode } from '../../application/nodes/updateNode';
-import type { ManageNotes } from '../../application/notes/manageNotes';
-import type { ListNotifications } from '../../application/notifications/listNotifications';
-import type { MarkNotificationsSeen } from '../../application/notifications/markNotificationsSeen';
-import type { RewindFolder } from '../../application/rewind/rewindFolder';
-import type { ManageRules } from '../../application/rules/manageRules';
-import type { ProductEvents } from '../../application/shared/productEvents';
-import type { CreateShareLink } from '../../application/shares/createShareLink';
-import type { GrantShareAccess } from '../../application/shares/grantShareAccess';
-import type { ListShareLinks } from '../../application/shares/listShareLinks';
-import type { ResolvePublicShare } from '../../application/shares/resolvePublicShare';
-import type { RevokeShareLink } from '../../application/shares/revokeShareLink';
-import type { DeleteFromTrash } from '../../application/trash/deleteFromTrash';
-import type { EmptyTrash } from '../../application/trash/emptyTrash';
-import type { ListTrash } from '../../application/trash/listTrash';
-import type { MoveToTrash } from '../../application/trash/moveToTrash';
-import type { RestoreFromTrash } from '../../application/trash/restoreFromTrash';
-import type { CompleteLinkUpload } from '../../application/uploadLinks/completeLinkUpload';
-import type { CreateUploadLink } from '../../application/uploadLinks/createUploadLink';
-import type { ListUploadLinks, RevokeUploadLink } from '../../application/uploadLinks/manageUploadLinks';
-import type { ResolveUploadLink } from '../../application/uploadLinks/resolveUploadLink';
-import type { StartLinkUpload } from '../../application/uploadLinks/startLinkUpload';
-import type { DeleteFileVersion } from '../../application/versions/deleteFileVersion';
-import type { GetVersionDownloadUrl } from '../../application/versions/getVersionDownloadUrl';
-import type { ListFileVersions } from '../../application/versions/listFileVersions';
-import type { RestoreFileVersion } from '../../application/versions/restoreFileVersion';
-import type { GetNodeDetails } from '../../application/views/getNodeDetails';
-import type { GetStorageInsights } from '../../application/views/getStorageInsights';
-import type { ListPhotos } from '../../application/views/listPhotos';
-import type { ListRecent } from '../../application/views/listRecent';
-import type { ListShared } from '../../application/views/listShared';
-import type { ListStarred } from '../../application/views/listStarred';
-import type { SearchFileContents } from '../../application/views/searchFileContents';
-import type { SearchNodes } from '../../application/views/searchNodes';
-import type { SearchSimilarNames } from '../../application/views/searchSimilarNames';
-import type { SummarizeShared } from '../../application/views/summarizeShared';
+import type { AlbumRoutesOptions } from './routes/albumRoutes';
+import type { AssistantRoutesOptions } from './routes/assistantRoutes';
+import type { AuthServices } from './routes/authRoutes';
+import type { CollectionRoutesOptions } from './routes/collectionRoutes';
+import type { DocumentRoutesOptions } from './routes/documentRoutes';
+import type { FolderRoutesOptions } from './routes/folderRoutes';
+import type { HealthServices } from './routes/healthRoutes';
+import type { NoteRoutesOptions } from './routes/noteRoutes';
+import type { NotificationRoutesOptions } from './routes/notificationRoutes';
+import type { PublicAlbumServices } from './routes/publicAlbumRoutes';
+import type { PublicShareServices } from './routes/publicShareRoutes';
+import type { PublicUploadLinkServices } from './routes/publicUploadLinkRoutes';
+import type { RewindRoutesOptions } from './routes/rewindRoutes';
+import type { RuleRoutesOptions } from './routes/ruleRoutes';
+import type { SessionRoutesOptions } from './routes/sessionRoutes';
+import type { ShareRoutesOptions } from './routes/shareRoutes';
+import type { TrashRoutesOptions } from './routes/trashRoutes';
+import type { UploadLinkRoutesOptions } from './routes/uploadLinkRoutes';
+import type { UploadRoutesOptions } from './routes/uploadRoutes';
+import type { VersionRoutesOptions } from './routes/versionRoutes';
+import type { ViewRoutesOptions } from './routes/viewRoutes';
+import type { SessionScopeServices } from './session';
 
-// What the HTTP layer needs from the rest of the app: use cases and the identity provider.
-export type AppServices = {
-	readonly checkDatabase: () => Promise<boolean>;
-	readonly identityProvider: IdentityProvider;
-	readonly completeSignIn: CompleteSignIn;
-	readonly authenticateSession: AuthenticateSession;
-	readonly signOut: SignOut;
-	readonly signOutEverywhere: SignOutEverywhere;
-	readonly getUsage: GetUsage;
-	readonly deleteAccount: DeleteAccount;
-	readonly startWithSamples: StartWithSamples;
-	readonly listSessions: ListSessions;
-	readonly endSession: EndSession;
-	readonly listSecurityEvents: ListSecurityEvents;
-	readonly isAssistantAvailable: boolean;
-	readonly productEvents: ProductEvents;
-	readonly createFolder: CreateFolder;
-	readonly listFolderChildren: ListFolderChildren;
-	readonly getFolderPath: GetFolderPath;
-	readonly updateNode: UpdateNode;
-	readonly listNodeActivity: ListNodeActivity;
-	readonly recordFileAccess: RecordFileAccess;
-	readonly listNotifications: ListNotifications;
-	readonly manageNotes: ManageNotes;
-	readonly summarizeNode: SummarizeNode;
-	readonly readKeptSummary: ReadKeptSummary;
-	readonly manageCollections: ManageCollections;
-	readonly manageCollectionItems: ManageCollectionItems;
-	readonly collectFolder: CollectFolder;
-	readonly listCollectionItems: ListCollectionItems;
-	readonly manageAlbumLinks: ManageAlbumLinks;
-	readonly describeAlbum: DescribeAlbum;
-	readonly openAlbum: OpenAlbum;
-	readonly readFileFields: ReadFileFields;
-	readonly readDocumentBatch: ReadDocumentBatch;
-	readonly listDocuments: ListDocuments;
-	readonly rewindFolder: RewindFolder;
-	readonly markNotificationsSeen: MarkNotificationsSeen;
-	readonly getNodeDetails: GetNodeDetails;
-	readonly setFolderColor: SetFolderColor;
-	readonly setStarred: SetStarred;
-	readonly listStarred: ListStarred;
-	readonly listRecent: ListRecent;
-	readonly getStorageInsights: GetStorageInsights;
-	readonly listDriveActivity: ListDriveActivity;
-	readonly searchFileContents: SearchFileContents;
-	readonly listPhotos: ListPhotos;
-	readonly respondToAssistant: RespondToAssistant;
-	readonly createUploadLink: CreateUploadLink;
-	readonly listUploadLinks: ListUploadLinks;
-	readonly revokeUploadLink: RevokeUploadLink;
-	readonly resolveUploadLink: ResolveUploadLink;
-	readonly startLinkUpload: StartLinkUpload;
-	readonly completeLinkUpload: CompleteLinkUpload;
-	readonly manageRules: ManageRules;
-	readonly listFileVersions: ListFileVersions;
-	readonly getVersionDownloadUrl: GetVersionDownloadUrl;
-	readonly restoreFileVersion: RestoreFileVersion;
-	readonly deleteFileVersion: DeleteFileVersion;
-	readonly listShared: ListShared;
-	readonly summarizeShared: SummarizeShared;
-	readonly searchSimilarNames: SearchSimilarNames;
-	readonly searchNodes: SearchNodes;
-	readonly startUpload: StartUpload;
-	readonly completeUpload: CompleteUpload;
-	readonly getDownloadUrl: GetDownloadUrl;
-	readonly moveToTrash: MoveToTrash;
-	readonly listTrash: ListTrash;
-	readonly restoreFromTrash: RestoreFromTrash;
-	readonly emptyTrash: EmptyTrash;
-	readonly deleteFromTrash: DeleteFromTrash;
-	readonly createShareLink: CreateShareLink;
-	readonly listShareLinks: ListShareLinks;
-	readonly revokeShareLink: RevokeShareLink;
-	readonly resolvePublicShare: ResolvePublicShare;
-	readonly grantShareAccess: GrantShareAccess;
-};
+// What the HTTP layer needs from the rest of the app: exactly what its routes and the session scope
+// declare, so a use case is named once, where it is served.
+export type AppServices = HealthServices &
+	AuthServices &
+	SessionScopeServices &
+	PublicShareServices &
+	PublicUploadLinkServices &
+	PublicAlbumServices &
+	SessionRoutesOptions &
+	FolderRoutesOptions &
+	UploadRoutesOptions &
+	TrashRoutesOptions &
+	ShareRoutesOptions &
+	ViewRoutesOptions &
+	NotificationRoutesOptions &
+	CollectionRoutesOptions &
+	NoteRoutesOptions &
+	AlbumRoutesOptions &
+	DocumentRoutesOptions &
+	RewindRoutesOptions &
+	VersionRoutesOptions &
+	AssistantRoutesOptions &
+	UploadLinkRoutesOptions &
+	RuleRoutesOptions;

@@ -4,15 +4,15 @@ import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
+import { PERCENT, STATUS } from '@/constants/archeion';
 import NodeIcon from '@/features/items/NodeIcon';
+import { localeOf } from '@/lib/locale';
 
 import { isRetryable } from '../domain/uploadFailures';
 import { isFinished, useUploads, type Upload } from '../uploadsContext';
 import { describeUploadState } from '../uploadTexts';
 import styles from './UploadDock.module.css';
 import { useDockSpace } from './useDockSpace';
-
-const PERCENT = 100;
 
 type RowControlsProps = {
 	readonly upload: Upload;
@@ -29,7 +29,7 @@ export default function UploadDock(): ReactElement | null {
 	const [isExpanded, setIsExpanded] = useState(true);
 	const listId = useId();
 	const dockRef = useDockSpace();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 
 	if (uploads.length === 0) {
 		return null;
@@ -62,13 +62,15 @@ export default function UploadDock(): ReactElement | null {
 							<p className={styles.uploadName}>{upload.name}</p>
 							<p className={styles.uploadDestination}>{t('uploads.destination', { folder: upload.destination.folderName })}</p>
 							<div className={styles.uploadState}>
-								{upload.state.status === 'sending' && (
+								{upload.state.status === STATUS.sending && (
 									<progress value={upload.state.progress} max={1} aria-label={t('uploads.progressLabel', { name: upload.name })} />
 								)}
-								<span className={upload.state.status === 'failed' ? 'error-text' : undefined}>{describeUploadState(upload.state, t, locale)}</span>
+								<span className={upload.state.status === STATUS.failed ? 'error-text' : undefined}>
+									{describeUploadState(upload.state, t, locale)}
+								</span>
 							</div>
 							<RowControls upload={upload} onCancel={cancel} onRetry={retry} />
-							{upload.state.status === 'conflict' && (
+							{upload.state.status === STATUS.conflict && (
 								<div className={styles.uploadChoices}>
 									<button
 										type="button"
@@ -98,9 +100,9 @@ export default function UploadDock(): ReactElement | null {
 
 function summarize(uploads: ReadonlyArray<Upload>, t: TFunction): string {
 	const active = uploads.filter((upload) => !isFinished(upload)).length;
-	const failed = uploads.filter((upload) => upload.state.status === 'failed').length;
+	const failed = uploads.filter((upload) => upload.state.status === STATUS.failed).length;
 
-	const conflicts = uploads.filter((upload) => upload.state.status === 'conflict').length;
+	const conflicts = uploads.filter((upload) => upload.state.status === STATUS.conflict).length;
 
 	if (active > 0) {
 		return t('uploads.summary.active', { count: active });
@@ -121,8 +123,8 @@ function summarize(uploads: ReadonlyArray<Upload>, t: TFunction): string {
 function RowControls({ upload, onCancel, onRetry }: RowControlsProps): ReactElement | null {
 	const { t } = useTranslation();
 	const { state } = upload;
-	const canCancel = state.status === 'waiting' || state.status === 'sending';
-	const canRetry = state.status === 'canceled' || (state.status === 'failed' && isRetryable(state.failure));
+	const canCancel = state.status === STATUS.waiting || state.status === STATUS.sending;
+	const canRetry = state.status === STATUS.canceled || (state.status === STATUS.failed && isRetryable(state.failure));
 
 	if (canCancel) {
 		return (

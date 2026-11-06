@@ -1,5 +1,7 @@
 import { MS_PER_DAY } from '@archeion/shared';
 
+import { dateTimeFormat } from '@/lib/locale';
+
 // "Today" and "yesterday" read better than a date; further back, the weekday and the date.
 const DAYS_SAID_IN_WORDS = 2;
 
@@ -19,7 +21,7 @@ export function formatDay(date: Date, now: Date, locale: string): string {
 		? { weekday: 'long', day: 'numeric', month: 'long' }
 		: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
 
-	return new Intl.DateTimeFormat(locale, options).format(date);
+	return dateTimeFormat(locale, options).format(date);
 }
 
 function startOfDay(date: Date): number {

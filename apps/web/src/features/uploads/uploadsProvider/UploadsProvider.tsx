@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { localeOf } from '@/lib/locale';
+
 import UploadDock from '../uploadDock/UploadDock';
 import { isFinished, UploadsContext } from '../uploadsContext';
 import { announceFinished } from '../uploadTexts';
@@ -19,7 +21,7 @@ type UploadsProviderProps = {
 export default function UploadsProvider({ sessionKey, children }: UploadsProviderProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const uploads = useUploadQueue(sessionKey);
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const lastFinished = uploads.uploads.findLast(isFinished);
 	const announcement = lastFinished === undefined ? '' : announceFinished(lastFinished, t, locale);
 	const hasUnfinished = uploads.uploads.some((upload) => !isFinished(upload));

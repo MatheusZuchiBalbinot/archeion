@@ -1,14 +1,14 @@
 import { z } from 'zod';
 
-import { auditEventIdSchema, type UserId } from '@archeion/shared';
+import { auditEventIdSchema, type AuditEventId, type UserId } from '@archeion/shared';
 
 import type { AuditLog, RecordedAuditEvent } from '../auth/ports';
-import { cutPage, type Page } from '../shared/locatedPage';
+import { readPage, type Page, type PageRequest } from '../shared/locatedPage';
 import { decodeCursor, encodeCursor } from '../shared/opaqueCursor';
 
 export type ListSecurityEventsInput = {
 	readonly ownerId: UserId;
-	readonly cursor: string | null;
+	readonly cursor: string | undefined;
 	readonly limit: number;
 };
 
@@ -21,9 +21,14 @@ const cursorPayloadSchema = z.tuple([auditEventIdSchema]);
  */
 export function buildListSecurityEvents(auditLog: AuditLog): ListSecurityEvents {
 	return async function listSecurityEvents(input: ListSecurityEventsInput): Promise<Page<RecordedAuditEvent>> {
-		const beforeId = input.cursor === null ? null : decodeCursor(input.cursor, cursorPayloadSchema)[0];
-		const events = await auditLog.listForActor(input.ownerId, beforeId, input.limit + 1);
+		const request: PageRequest<RecordedAuditEvent, AuditEventId> = {
+			cursor: input.cursor,
+			limit: input.limit,
+			decode: (cursor) => decodeCursor(cursor, cursorPayloadSchema)[0],
+			fetch: (beforeId, limit) => auditLog.listForActor(input.ownerId, beforeId, limit),
+			cursorOf: (last) => encodeCursor([last.id]),
+		};
 
-		return cutPage(events, input.limit, (last) => encodeCursor([last.id]));
+		return readPage(request);
 	};
 }

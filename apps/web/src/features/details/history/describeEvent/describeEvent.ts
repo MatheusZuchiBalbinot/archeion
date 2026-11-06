@@ -2,6 +2,8 @@ import type { TFunction } from 'i18next';
 
 import type { NodeEventDto, NodeEventKind } from '@archeion/shared';
 
+import { displayNameOf } from '@/features/items/folders';
+
 type Describe = (event: NodeEventDto, t: TFunction) => string;
 
 // The moment a folder went back to, as a person would say it.
@@ -34,7 +36,7 @@ function describeMove(event: NodeEventDto, t: TFunction): string {
 		return t('details.events.movedGone');
 	}
 
-	return t('details.events.moved', { folder: event.folder.isRoot ? t('folders.rootName') : event.folder.name });
+	return t('details.events.moved', { folder: displayNameOf(event.folder, t) });
 }
 
 function describeRewind(event: NodeEventDto, t: TFunction): string {

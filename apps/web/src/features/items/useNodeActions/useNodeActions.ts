@@ -1,4 +1,4 @@
-import type { FileDto, FolderDto, NodeDto } from '@archeion/shared';
+import { NODE_KIND, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
 
 import { useCollectionItemActions, type CollectionRef } from '../data/useCollectionItemActions';
 import { useFileDownload } from '../data/useFileDownload';
@@ -68,5 +68,5 @@ export function useNodeActions({ openDialog, showDetails, items, collection }: N
 }
 
 function isFile(node: NodeDto): node is FileDto {
-	return node.kind === 'file';
+	return node.kind === NODE_KIND.file;
 }

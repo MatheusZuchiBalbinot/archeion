@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Markdown, { type Components, type ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
-import markdownStyles from '@/styles/markdown.module.css';
+import markdownStyles from '@/styles/modules/markdown.module.css';
 
 import { isSafeLink } from '../../domain/safeLink/safeLink';
 import styles from './MarkdownView.module.css';

@@ -1,6 +1,7 @@
 import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder } from '../../domain/nodes/node';
+import type { AuditLog } from '../auth/ports';
 import type { NodeLocation } from '../shared/located';
 import type { InstantText } from '../shared/opaqueCursor';
 import type { EndedLinks } from './endedLinks';
@@ -46,6 +47,12 @@ export type RestoreTarget = {
 
 export type EmptiedTrash = {
 	readonly removedItems: number;
+};
+
+// What a change to the trash writes in one transaction: the items, and the security trail of the links it ends.
+export type TrashWithTrail = {
+	readonly trash: TrashRepository;
+	readonly auditLog: AuditLog;
 };
 
 export interface TrashRepository {

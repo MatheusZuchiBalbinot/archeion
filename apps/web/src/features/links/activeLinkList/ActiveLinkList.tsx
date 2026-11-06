@@ -3,8 +3,9 @@ import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { QueryState } from '@/api/queryState';
-import InlineStatus from '@/components/ui/feedback/InlineStatus';
-import dialogsStyles from '@/styles/dialogs.module.css';
+import QueryList from '@/components/ui/feedback/QueryList';
+import { ICON_SIZE } from '@/constants/archeion';
+import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import styles from './ActiveLinkList.module.css';
 
@@ -23,8 +24,6 @@ type ActiveLinkListProps<TLink extends ActiveLink> = {
 	readonly onRevoke: (link: TLink) => void;
 };
 
-const TAG_ICON_SIZE = 13;
-
 export default function ActiveLinkList<TLink extends ActiveLink>({
 	state,
 	emptyText,
@@ -37,36 +36,36 @@ export default function ActiveLinkList<TLink extends ActiveLink>({
 	return (
 		<>
 			<h3>{t('shares.dialog.activeHeading')}</h3>
-			{state.status !== 'ready' && <InlineStatus state={state} />}
-			{state.status === 'ready' && state.data.items.length === 0 && <p className="muted">{emptyText}</p>}
-			{state.status === 'ready' && state.data.items.length > 0 && (
-				<ul className={dialogsStyles.dialogList}>
-					{state.data.items.map((link) => (
-						<li key={link.id}>
-							<span className={styles.shareLinkText}>
-								<span>{t('shares.dialog.expires', { date: expiryOf(link) })}</span>
-								<span className={styles.shareLinkStatus}>
-									{link.hasPassword && (
-										<span className={styles.shareLinkTag}>
-											<LockKeyhole size={TAG_ICON_SIZE} aria-hidden="true" />
-											{t('shares.dialog.withPassword')}
-										</span>
-									)}
-									{usageOf(link)}
+			<QueryList state={state} empty={<p className="muted">{emptyText}</p>}>
+				{(links) => (
+					<ul className={dialogsStyles.dialogList}>
+						{links.map((link) => (
+							<li key={link.id}>
+								<span className={styles.shareLinkText}>
+									<span>{t('shares.dialog.expires', { date: expiryOf(link) })}</span>
+									<span className={styles.shareLinkStatus}>
+										{link.hasPassword && (
+											<span className={styles.shareLinkTag}>
+												<LockKeyhole size={ICON_SIZE.xs} aria-hidden="true" />
+												{t('shares.dialog.withPassword')}
+											</span>
+										)}
+										{usageOf(link)}
+									</span>
 								</span>
-							</span>
-							<button
-								type="button"
-								className="button button-quiet"
-								aria-label={t('shares.dialog.revokeLabel', { date: expiryOf(link) })}
-								onClick={() => onRevoke(link)}
-							>
-								{t('shares.dialog.revoke')}
-							</button>
-						</li>
-					))}
-				</ul>
-			)}
+								<button
+									type="button"
+									className="button button-quiet"
+									aria-label={t('shares.dialog.revokeLabel', { date: expiryOf(link) })}
+									onClick={() => onRevoke(link)}
+								>
+									{t('shares.dialog.revoke')}
+								</button>
+							</li>
+						))}
+					</ul>
+				)}
+			</QueryList>
 		</>
 	);
 }

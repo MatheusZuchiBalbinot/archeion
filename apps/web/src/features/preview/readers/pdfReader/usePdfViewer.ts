@@ -2,6 +2,8 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { EventBus, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
+import { FIND_DIRECTION, PERCENT } from '@/constants/archeion';
+
 import type { PdfViewerModule } from '../usePdfDocument/usePdfDocument';
 
 export type PdfMatches = { readonly current: number; readonly total: number };
@@ -29,7 +31,6 @@ export type PdfViewerInput = {
 const ZOOM_STEP = 1.25;
 const MIN_SCALE = 0.25;
 const MAX_SCALE = 5;
-const PERCENT = 100;
 const NO_MATCHES: PdfMatches = { current: 0, total: 0 };
 
 /**
@@ -115,7 +116,7 @@ export function usePdfViewer({ containerRef, document, module }: PdfViewerInput)
 
 	// Stable: the reader runs the search from an effect that depends on it.
 	const find = useCallback((query: string, direction: FindDirection): void => {
-		const type = direction === 'first' ? '' : 'again';
+		const type = direction === FIND_DIRECTION.first ? '' : 'again';
 
 		if (query === '') {
 			setMatches(NO_MATCHES);
@@ -128,7 +129,7 @@ export function usePdfViewer({ containerRef, document, module }: PdfViewerInput)
 			caseSensitive: false,
 			entireWord: false,
 			highlightAll: true,
-			findPrevious: direction === 'previous',
+			findPrevious: direction === FIND_DIRECTION.previous,
 			matchDiacritics: false,
 		});
 	}, []);

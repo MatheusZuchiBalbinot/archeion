@@ -1,5 +1,7 @@
 import { MS_PER_DAY, searchTypeSchema, sizeRangeSchema, type SearchType, type SizeRange } from '@archeion/shared';
 
+import { MODIFIED_PERIOD } from '@/constants/archeion';
+
 export type ModifiedPeriod = 'week' | 'month' | 'year';
 
 const DAYS_IN_PERIOD: Readonly<Record<ModifiedPeriod, number>> = { week: 7, month: 30, year: 365 };
@@ -18,7 +20,7 @@ export function toSizeRange(value: string | null): SizeRange | null {
 }
 
 export function toModifiedPeriod(value: string | null): ModifiedPeriod | null {
-	return value === 'week' || value === 'month' || value === 'year' ? value : null;
+	return value === MODIFIED_PERIOD.week || value === MODIFIED_PERIOD.month || value === MODIFIED_PERIOD.year ? value : null;
 }
 
 // The same, counted from the moment of the request.

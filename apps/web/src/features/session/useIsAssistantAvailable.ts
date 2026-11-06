@@ -1,3 +1,5 @@
+import { STATUS } from '@/constants/archeion';
+
 import { useCurrentUser } from './useCurrentUser';
 
 /**
@@ -7,5 +9,5 @@ import { useCurrentUser } from './useCurrentUser';
 export function useIsAssistantAvailable(): boolean {
 	const currentUser = useCurrentUser();
 
-	return currentUser.status === 'signedIn' && currentUser.user.isAssistantAvailable;
+	return currentUser.status === STATUS.signedIn && currentUser.user.isAssistantAvailable;
 }

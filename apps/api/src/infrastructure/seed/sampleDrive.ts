@@ -4,6 +4,7 @@ import type { SampleDrive } from '../../application/account/startWithSamples';
 import type { CompleteUpload } from '../../application/files/completeUpload';
 import type { StartUpload } from '../../application/files/startUpload';
 import type { CreateFolder } from '../../application/folders/createFolder';
+import { SAMPLE_KIND, SETTLED } from '../../constants/archeion';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import { SAMPLE_DRIVE, SAMPLE_ROOT_FILES, type SeedFile, type SeedFolder } from './driveContent';
 import { pdfDocument, spreadsheet, wordDocument } from './sampleDocuments';
@@ -101,15 +102,15 @@ export async function uploadSample(writer: DriveWriter, parentId: NodeId, file: 
 
 async function bytesOf(file: SeedFile): Promise<Uint8Array> {
 	switch (file.kind) {
-		case 'text':
+		case SAMPLE_KIND.text:
 			return new TextEncoder().encode(file.text);
-		case 'pdf':
+		case SAMPLE_KIND.pdf:
 			return pdfDocument(file.title, file.pages);
-		case 'word':
+		case SAMPLE_KIND.word:
 			return wordDocument(file.title, file.paragraphs);
-		case 'sheet':
+		case SAMPLE_KIND.sheet:
 			return spreadsheet(file.sheets);
-		case 'photo':
+		case SAMPLE_KIND.photo:
 			return landscapePng(file.photo);
 		default:
 			return assertUnreachable(file);
@@ -117,5 +118,5 @@ async function bytesOf(file: SeedFile): Promise<Uint8Array> {
 }
 
 function isRejected(result: PromiseSettledResult<void>): result is PromiseRejectedResult {
-	return result.status === 'rejected';
+	return result.status === SETTLED.rejected;
 }

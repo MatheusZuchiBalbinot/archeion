@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, userIdSchema } from '@archeion/shared';
+import { API_PATHS, fillPath, userIdSchema } from '@archeion/shared';
 
+import { buildRepositories } from '../../composition/repositories';
 import { createDatabase } from '../../infrastructure/database/database';
-import { createAuditLog } from '../../infrastructure/database/drizzleAuditLog';
 import { createObjectDeletionQueue } from '../../infrastructure/database/drizzleObjectDeletionQueue';
-import { createTrashRepository } from '../../infrastructure/database/drizzleTrashRepository';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
@@ -41,16 +40,11 @@ describe('purgeObjectDeletions', () => {
 	// Uploads a file, trashes it and empties the trash while the storage is down, so its object stays queued.
 	async function leaveQueuedObject(person: Person): Promise<string> {
 		const file = await actions.uploadFile(person, person.rootFolderId, 'relatório.pdf', SAMPLE_FILES.pdf);
-		const database = createDatabase(testApp.database.pool);
+		const repositories = buildRepositories(createDatabase(testApp.database.pool));
 		const failingStorage: FileStorage = { ...testApp.storage.storage, deletePublished: () => Promise.reject(new Error('storage is down')) };
-		const emptyTrashDependencies = {
-			trash: createTrashRepository(database),
-			deletionQueue: createObjectDeletionQueue(database),
-			storage: failingStorage,
-			auditLog: createAuditLog(database),
-		};
+		const emptyTrashDependencies = { transact: repositories.transact, deletionQueue: repositories.deletionQueue, storage: failingStorage };
 
-		await actions.send(person, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: file.id }));
+		await actions.send(person, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: file.id }));
 		await buildEmptyTrash(emptyTrashDependencies)({ ownerId: userIdSchema.parse(person.id), requestId: 'request-1' });
 
 		return actions.storageKeyOf(file.id);

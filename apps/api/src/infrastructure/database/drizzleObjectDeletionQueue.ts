@@ -1,24 +1,22 @@
-import { eq, inArray } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 
 import type { UserId } from '@archeion/shared';
 
 import type { ObjectDeletionQueue } from '../../application/trash/objectDeletionQueue';
 import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
+import { ownedBy } from './access';
 import type { Database } from './database';
 import { objectDeletions } from './schema';
-
-// Enough for the 10,000 items an account may hold.
-const MAX_QUEUED_PER_OWNER = 10_000;
 
 export function createObjectDeletionQueue(database: Database): ObjectDeletionQueue {
 	return { listForOwner, listAny, forget };
 
-	async function listForOwner(ownerId: UserId): Promise<ReadonlyArray<StorageKey>> {
+	async function listForOwner(ownerId: UserId, limit: number): Promise<ReadonlyArray<StorageKey>> {
 		const rows = await database
 			.select({ storageKey: objectDeletions.storageKey })
 			.from(objectDeletions)
-			.where(eq(objectDeletions.ownerId, ownerId))
-			.limit(MAX_QUEUED_PER_OWNER);
+			.where(ownedBy(ownerId, objectDeletions.ownerId))
+			.limit(limit);
 
 		return rows.map(toStorageKey);
 	}

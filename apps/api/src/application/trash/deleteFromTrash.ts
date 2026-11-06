@@ -2,7 +2,7 @@ import type { TrashBatchId, UserId } from '@archeion/shared';
 
 import { deleteQueuedObjectsOf } from './deleteQueuedObjects';
 import type { EmptyTrashDependencies } from './emptyTrash';
-import type { EmptiedTrash } from './trashRepository';
+import type { EmptiedTrash, TrashWithTrail } from './trashRepository';
 
 export type DeleteFromTrashInput = {
 	readonly ownerId: UserId;
@@ -18,16 +18,25 @@ export type DeleteFromTrash = (input: DeleteFromTrashInput) => Promise<EmptiedTr
  * removes nothing and is no error.
  */
 export function buildDeleteFromTrash(dependencies: EmptyTrashDependencies): DeleteFromTrash {
-	const { trash, auditLog } = dependencies;
+	const { transact } = dependencies;
 
 	return async function deleteFromTrash(input: DeleteFromTrashInput): Promise<EmptiedTrash> {
-		const deleted = await trash.runExclusive(input.ownerId, (transaction) => transaction.emptyBatches(input.batchIds));
+		async function deleteWithTrail({ trash, auditLog }: TrashWithTrail): Promise<EmptiedTrash> {
+			const removed = await trash.runExclusive(input.ownerId, (transaction) => transaction.emptyBatches(input.batchIds));
+
+			if (removed.removedItems > 0) {
+				await auditLog.record({ actorId: input.ownerId, action: 'trash_items_deleted', requestId: input.requestId });
+			}
+
+			return removed;
+		}
+
+		const deleted = await transact(input.ownerId, deleteWithTrail);
 
 		if (deleted.removedItems === 0) {
 			return deleted;
 		}
 
-		await auditLog.record({ actorId: input.ownerId, action: 'trash_items_deleted', requestId: input.requestId });
 		await deleteQueuedObjectsOf(dependencies, input.ownerId);
 
 		return deleted;

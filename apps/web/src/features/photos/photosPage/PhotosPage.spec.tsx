@@ -3,10 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, locatedNodeSchema, type PhotoDto } from '@archeion/shared';
+import { API_PATHS, fillPath, locatedNodeSchema, type PhotoDto } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, file, mockApi, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
@@ -93,7 +92,7 @@ describe('PhotosPage', () => {
 		mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 			[`GET ${API_PATHS.photos}`]: () => okResponse({ items: [BEACH, MOUNTAIN], nextCursor: null }),
-			[`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: BEACH.item.node.id })}`]: () => okResponse(details),
+			[`GET ${fillPath(API_PATHS.nodeDetails, { nodeId: BEACH.item.node.id })}`]: () => okResponse(details),
 		});
 		renderRoute(ROUTES.photos);
 

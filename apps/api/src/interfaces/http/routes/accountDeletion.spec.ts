@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, signOutResponseSchema } from '@archeion/shared';
+import { API_PATHS, fillPath, signOutResponseSchema } from '@archeion/shared';
 
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
@@ -42,10 +42,10 @@ describe('deleting the account', () => {
 		const collection = await actions.send(person, 'POST', API_PATHS.collections, { name: 'Papéis' });
 
 		await actions.uploadFile(person, folder.id, 'contrato.pdf', SAMPLE_FILES.pdf, 'replace');
-		await actions.send(person, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: contract.id }), { expiresInSeconds: ONE_DAY_SECONDS });
-		await actions.send(person, 'POST', fillApiPath(API_PATHS.nodeNotes, { nodeId: contract.id }), { text: 'Renovar em 2027.' });
+		await actions.send(person, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: contract.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+		await actions.send(person, 'POST', fillPath(API_PATHS.nodeNotes, { nodeId: contract.id }), { text: 'Renovar em 2027.' });
 		await actions.send(person, 'POST', API_PATHS.rules, { nameContains: 'nota', fileType: 'document', destinationId: folder.id });
-		await actions.send(person, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: old.id }));
+		await actions.send(person, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: old.id }));
 		expect(collection.statusCode).toBe(201);
 
 		return actions.storageKeyOf(contract.id);

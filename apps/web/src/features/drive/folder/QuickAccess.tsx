@@ -4,26 +4,22 @@ import { useTranslation } from 'react-i18next';
 
 import type { LocatedNode } from '@archeion/shared';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
-import { listRecent } from '@/api/viewsApi';
+import { recentQuery } from '@/api/drive/viewsApi';
 import driveStyles from '@/features/drive/drive.module.css';
 import type { DriveItem } from '@/features/items/driveItem';
-import type { NodeActions } from '@/features/items/nodeActions';
 import { cx } from '@/lib/cx';
 
 import { TileList } from '../nodeGrid/NodeGrid';
 
-type QuickAccessProps = {
-	readonly actions: NodeActions;
-};
+type QuickAccessProps = {};
 
 // One row of cards on a wide screen: the files most likely to be opened next.
 const QUICK_ACCESS_SIZE = 4;
 
-export default function QuickAccess({ actions }: QuickAccessProps): ReactElement | null {
+export default function QuickAccess(_props: QuickAccessProps): ReactElement | null {
 	const { t } = useTranslation();
 	const headingId = useId();
-	const { data } = useQuery({ queryKey: QUERY_KEYS.recent(QUICK_ACCESS_SIZE), queryFn: () => listRecent(null, QUICK_ACCESS_SIZE) });
+	const { data } = useQuery(recentQuery(QUICK_ACCESS_SIZE));
 	const items = data?.ok === true ? data.data.items.map(toQuickAccessItem) : [];
 	const isLoading = data === undefined;
 
@@ -36,7 +32,7 @@ export default function QuickAccess({ actions }: QuickAccessProps): ReactElement
 			<h2 id={headingId} className={driveStyles.gridHeading}>
 				{t('quickAccess.title')}
 			</h2>
-			{isLoading ? <SkeletonTiles /> : <TileList kind="file" items={items} actions={actions} selection={null} />}
+			{isLoading ? <SkeletonTiles /> : <TileList kind="file" items={items} />}
 		</section>
 	);
 }

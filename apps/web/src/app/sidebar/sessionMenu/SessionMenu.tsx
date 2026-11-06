@@ -8,19 +8,16 @@ import sidebarStyles from '@/app/sidebar/sidebar.module.css';
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Menu, { type MenuItem } from '@/components/ui/overlays/menu/Menu';
-import { ROUTES } from '@/constants/routes';
+import { ICON_SIZE, ROUTES, STATUS } from '@/constants/archeion';
 import { useCurrentUser } from '@/features/session/useCurrentUser';
 import { useSignOut } from '@/features/session/useSignOut';
-import menuHeaderStyles from '@/styles/menuHeader.module.css';
+import menuHeaderStyles from '@/styles/modules/menuHeader.module.css';
 
 import DensitySwitch from '../../preferences/DensitySwitch';
 import LanguageSwitcher from '../../preferences/LanguageSwitcher';
 import ThemeSwitcher from '../../preferences/themeSwitcher/ThemeSwitcher';
 import { describeApiHealth, useApiHealth } from '../../useApiHealth';
 import styles from './SessionMenu.module.css';
-
-const CHEVRON_SIZE = 14;
-const AVATAR_ICON_SIZE = 15;
 
 export default function SessionMenu(): ReactElement | null {
 	const { t } = useTranslation();
@@ -32,7 +29,7 @@ export default function SessionMenu(): ReactElement | null {
 	// Ending every session, this one too, is asked first; signing out here is not.
 	const [isConfirmingEverywhere, setIsConfirmingEverywhere] = useState(false);
 
-	if (currentUser.status !== 'signedIn') {
+	if (currentUser.status !== STATUS.signedIn) {
 		return null;
 	}
 
@@ -61,10 +58,10 @@ export default function SessionMenu(): ReactElement | null {
 					<>
 						{/* An icon, not the address's first letter: a letter would be visible text missing from the name. */}
 						<span className={styles.avatar} aria-hidden="true">
-							<UserRound size={AVATAR_ICON_SIZE} />
+							<UserRound size={ICON_SIZE.smPlus} />
 						</span>
 						<span className={styles.accountEmail}>{email}</span>
-						<ChevronsUpDown size={CHEVRON_SIZE} aria-hidden="true" />
+						<ChevronsUpDown size={ICON_SIZE.sm} aria-hidden="true" />
 					</>
 				}
 				placement="above-start"

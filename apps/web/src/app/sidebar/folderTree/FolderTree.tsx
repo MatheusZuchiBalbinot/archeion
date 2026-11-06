@@ -3,11 +3,11 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent,
 import { useTranslation } from 'react-i18next';
 import { Link, useMatch } from 'react-router';
 
-import type { FolderDto, NodeDto } from '@archeion/shared';
+import { NODE_KIND, type FolderDto, type NodeDto, type NodeId } from '@archeion/shared';
 
 import BusyButton from '@/components/ui/BusyButton';
 import IconButton from '@/components/ui/IconButton';
-import { folderRoute, ROUTES } from '@/constants/routes';
+import { folderRoute, ICON_SIZE, ROUTES, STATUS } from '@/constants/archeion';
 import { NO_FILTER } from '@/domain/folders/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/folders/childrenOrder';
 import { useFolderChildren } from '@/features/items/data/useFolderChildren';
@@ -16,26 +16,27 @@ import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
 import { useItemDragSource } from '@/features/selection/useItemDragSource';
 
 import { shelfOf, TREE_FOLDERS_SHOWN } from '../navSections/navSections';
+import { useRouteFolderId } from '../useRouteFolderId';
 import styles from './FolderTree.module.css';
 import { useOpenOnDragHover } from './useOpenOnDragHover';
 
 type TreeState = {
-	readonly currentId: string | null;
+	readonly currentId: NodeId | null;
 	// The folder on screen and those above it: never left behind "Show more".
-	readonly pathIds: ReadonlySet<string>;
-	readonly isExpanded: (folderId: string) => boolean;
-	readonly toggle: (folderId: string) => void;
-	readonly expand: (folderId: string) => void;
+	readonly pathIds: ReadonlySet<NodeId>;
+	readonly isExpanded: (folderId: NodeId) => boolean;
+	readonly toggle: (folderId: NodeId) => void;
+	readonly expand: (folderId: NodeId) => void;
 };
 
 type FolderTreeProps = {
-	readonly rootFolderId: string;
+	readonly rootFolderId: NodeId;
 };
 
 type SubfoldersProps = {
-	readonly parentId: string;
+	readonly parentId: NodeId;
 	// From the root down to the parent: the folders above each of its subfolders.
-	readonly ancestorIds: ReadonlyArray<string>;
+	readonly ancestorIds: ReadonlyArray<NodeId>;
 	readonly listId: string;
 	readonly depth: number;
 	readonly tree: TreeState;
@@ -43,13 +44,10 @@ type SubfoldersProps = {
 
 type TreeItemProps = {
 	readonly folder: FolderDto;
-	readonly ancestorIds: ReadonlyArray<string>;
+	readonly ancestorIds: ReadonlyArray<NodeId>;
 	readonly depth: number;
 	readonly tree: TreeState;
 };
-
-const ICON_SIZE = 16;
-const FOLDER_ICON_SIZE = 14;
 
 /**
  * Links and disclosure buttons, not an ARIA tree: Tab walks them and screen readers read them as
@@ -58,26 +56,25 @@ const FOLDER_ICON_SIZE = 14;
 export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElement {
 	const { t } = useTranslation();
 	const listId = useId();
-	const folderMatch = useMatch(ROUTES.folder);
 	const isAtRoot = useMatch(ROUTES.home) !== null;
-	const currentId = folderMatch?.params.folderId ?? null;
+	const currentId = useRouteFolderId();
 	const currentPath = useFolderPath(currentId ?? rootFolderId);
 	// Every folder above the one on screen; the root among them as soon as a folder is open.
-	const ancestorIds = new Set<string>(
-		currentPath.status === 'ready' && currentId !== null ? currentPath.items.slice(0, -1).map((folder) => folder.id) : [],
+	const ancestorIds = new Set<NodeId>(
+		currentPath.status === STATUS.ready && currentId !== null ? currentPath.items.slice(0, -1).map((folder) => folder.id) : [],
 	);
 	// What the person opened or closed by hand wins over what opens on its own.
-	const [manual, setManual] = useState<ReadonlyMap<string, boolean>>(new Map());
+	const [manual, setManual] = useState<ReadonlyMap<NodeId, boolean>>(new Map());
 
-	function isExpanded(folderId: string): boolean {
+	function isExpanded(folderId: NodeId): boolean {
 		return manual.get(folderId) ?? ancestorIds.has(folderId);
 	}
 
-	function toggle(folderId: string): void {
+	function toggle(folderId: NodeId): void {
 		setManual(new Map(manual).set(folderId, !isExpanded(folderId)));
 	}
 
-	function expand(folderId: string): void {
+	function expand(folderId: NodeId): void {
 		if (isExpanded(folderId)) {
 			return;
 		}
@@ -93,7 +90,7 @@ export default function FolderTree({ rootFolderId }: FolderTreeProps): ReactElem
 		<li className="tree-root">
 			<div className={styles.treeRow}>
 				<Link to={ROUTES.home} aria-current={isAtRoot ? 'page' : undefined} {...rootDropTarget}>
-					<FolderClosed size={ICON_SIZE} aria-hidden="true" />
+					<FolderClosed size={ICON_SIZE.md} aria-hidden="true" />
 					<span className={styles.treeName}>{t('folders.rootName')}</span>
 				</Link>
 				<IconButton
@@ -126,7 +123,7 @@ function SubfolderItems({ parentId, ancestorIds, depth, tree }: Omit<SubfoldersP
 	// A folder with many subfolders shows a few, so it does not push the rest of the sidebar away.
 	const [isShowingAll, setIsShowingAll] = useState(false);
 
-	if (children.status !== 'ready') {
+	if (children.status !== STATUS.ready) {
 		return null;
 	}
 
@@ -213,7 +210,7 @@ function TreeItem({ folder, ancestorIds, depth, tree }: TreeItemProps): ReactEle
 					onDragLeave={handleDragLeave}
 					onDrop={handleDrop}
 				>
-					<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
+					<Folder size={ICON_SIZE.sm} aria-hidden="true" />
 					<span className={styles.treeName}>{folder.name}</span>
 				</Link>
 				<IconButton
@@ -229,7 +226,7 @@ function TreeItem({ folder, ancestorIds, depth, tree }: TreeItemProps): ReactEle
 }
 
 function isFolder(node: NodeDto): node is FolderDto {
-	return node.kind === 'folder';
+	return node.kind === NODE_KIND.folder;
 }
 
 // Each level steps in by the width of its arrow, through a CSS variable the rows read.

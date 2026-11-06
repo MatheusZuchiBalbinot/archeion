@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { itemTypeSchema } from './fileCategories';
 import { nodeSchema } from './folders';
 import { nodeIdSchema } from './ids';
+import { literalsOf } from './literals';
 import { pageQuerySchema } from './pagination';
 
 export type NodeLocation = z.infer<typeof nodeLocationSchema>;
@@ -81,6 +82,8 @@ export const NODE_EVENT_KINDS = [
 
 export const nodeEventKindSchema = z.enum(NODE_EVENT_KINDS);
 
+export const NODE_EVENT_KIND = literalsOf(NODE_EVENT_KINDS);
+
 // The activity page's filter: what changed, who opened what, and the links.
 export const activityKindSchema = z.enum(['changes', 'access', 'sharing']);
 
@@ -97,6 +100,8 @@ export type FileAccessKind = z.infer<typeof fileAccessKindSchema>;
 // What the owner tells the API about a file it cannot see being opened: the bytes go straight
 // from storage to the browser.
 const fileAccessKindSchema = z.enum(['viewed', 'downloaded']);
+
+export const FILE_ACCESS_KIND = literalsOf(fileAccessKindSchema.options);
 
 export const fileAccessBodySchema = z.object({ kind: fileAccessKindSchema });
 

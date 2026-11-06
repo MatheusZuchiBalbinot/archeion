@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { literalsOf } from './literals';
+
 export type ErrorCode = z.infer<typeof errorCodeSchema>;
 
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
@@ -44,6 +46,8 @@ const errorCodeSchema = z.enum([
 	'unsupported_media_type',
 	'internal_error',
 ]);
+
+export const ERROR_CODE = literalsOf(errorCodeSchema.options);
 
 // `details` carries what a client needs to act on some errors, such as the conflicts of a restore.
 export const errorResponseSchema = z.object({ error: z.object({ code: errorCodeSchema, message: z.string(), details: z.unknown().optional() }) });

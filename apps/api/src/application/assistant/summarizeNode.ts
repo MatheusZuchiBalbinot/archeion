@@ -1,12 +1,13 @@
 import type { NodeId, SummaryLanguage, UserId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import { ModelAnswerUnusableError, NotFoundError, NothingToReadError } from '../../domain/errors';
 import type { Folder, StoredFile } from '../../domain/nodes/node';
 import { converseFor, type MeteredModel } from '../ai/aiUsage';
 import type { ConversationRequest } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import type { FileContentRepository, FileContentState } from '../contents/fileContentRepository';
-import type { NodeRepository } from '../nodes/nodeRepository';
+import { BY_NAME, WHOLE_FOLDER, type NodeRepository } from '../nodes/nodeRepository';
 import type { SummaryCache } from './summaryCache';
 import { describeNode } from './toolText';
 
@@ -29,8 +30,6 @@ export type SummarizeNode = (input: SummarizeNodeInput) => Promise<string>;
 const MAX_SUMMARY_TEXT_CHARS = 24_000;
 // A folder is summed up by what it holds, not by reading every file in it.
 const FOLDER_ITEMS_READ = 100;
-const FOLDER_ORDER = { field: 'name', direction: 'asc' } as const;
-const NO_FILTER = { text: null, type: null } as const;
 // Dates in the listing are only there to tell old from new.
 const LISTING_TIME_ZONE = 'UTC';
 const LANGUAGE_NAMES: Readonly<Record<SummaryLanguage, string>> = { 'pt-BR': 'Brazilian Portuguese', en: 'English' };
@@ -86,7 +85,7 @@ export function buildSummarizeNode({ nodes, contents, metered, summaries }: Summ
 	}
 
 	async function folderMaterial(ownerId: UserId, folder: Folder): Promise<string> {
-		const query = { ownerId, parentId: folder.id, order: FOLDER_ORDER, filter: NO_FILTER, after: null, limit: FOLDER_ITEMS_READ };
+		const query = { ownerId, parentId: folder.id, order: BY_NAME, filter: WHOLE_FOLDER, after: null, limit: FOLDER_ITEMS_READ };
 		const children = await nodes.listChildren(query);
 
 		if (children.length === 0) {
@@ -111,7 +110,7 @@ function fileMaterial(file: StoredFile, content: FileContentState): string {
 
 // The text the indexer read, when there is some to sum up.
 function readTextOf(content: FileContentState): string | null {
-	if (content.status !== 'ready') {
+	if (content.status !== STATUS.ready) {
 		return null;
 	}
 

@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { STORAGE_KEYS, THEME_CHOICE } from '@/constants/archeion';
 import { readPreference, removePreference, writePreference } from '@/lib/preferenceStorage';
 
 // "system" follows the operating system's light or dark setting.
@@ -17,7 +17,7 @@ export function readStoredTheme(): ThemeChoice {
  * Called before the first render too, so the page never flashes the other theme.
  */
 export function applyTheme(choice: ThemeChoice): void {
-	if (choice === 'system') {
+	if (choice === THEME_CHOICE.system) {
 		delete document.documentElement.dataset['theme'];
 
 		return;
@@ -27,7 +27,7 @@ export function applyTheme(choice: ThemeChoice): void {
 }
 
 export function storeTheme(choice: ThemeChoice): void {
-	if (choice === 'system') {
+	if (choice === THEME_CHOICE.system) {
 		removePreference(STORAGE_KEYS.theme);
 
 		return;

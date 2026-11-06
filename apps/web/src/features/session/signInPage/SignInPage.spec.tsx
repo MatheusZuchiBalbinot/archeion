@@ -2,9 +2,9 @@ import { screen } from '@testing-library/react';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath } from '@archeion/shared';
+import { API_PATHS, fillPath } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
@@ -43,8 +43,8 @@ describe('SignInPage', () => {
 	it('takes someone already signed in to their files', async () => {
 		mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
-			[`GET ${fillApiPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
-			[`GET ${fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+			[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
+			[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
 		});
 		renderRoute(ROUTES.signIn);
 

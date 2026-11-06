@@ -1,5 +1,6 @@
-import { MAX_ASSISTANT_MESSAGE_LENGTH, type AssistantMessage, type AssistantProposal } from '@archeion/shared';
+import { CHAT_ROLE, MAX_ASSISTANT_MESSAGE_LENGTH, PROPOSAL_KIND, type AssistantMessage, type AssistantProposal } from '@archeion/shared';
 
+import { STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
@@ -34,13 +35,13 @@ export type ChatEntry =
 export function messagesForTurn(entries: ReadonlyArray<ChatEntry>, maxMessages: number): ReadonlyArray<AssistantMessage> {
 	const messages = entries.map(toMessage).filter((message) => message.content !== '');
 	const newest = messages.slice(-maxMessages);
-	const firstFromPerson = newest.findIndex((message) => message.role === 'user');
+	const firstFromPerson = newest.findIndex((message) => message.role === CHAT_ROLE.user);
 
 	return firstFromPerson === -1 ? [] : newest.slice(firstFromPerson);
 }
 
 function toMessage(entry: ChatEntry): AssistantMessage {
-	if (entry.role === 'user') {
+	if (entry.role === CHAT_ROLE.user) {
 		return { role: 'user', content: entry.content.slice(0, MAX_ASSISTANT_MESSAGE_LENGTH) };
 	}
 
@@ -57,19 +58,19 @@ function noteOf(entry: ProposalEntry): string {
 
 function summaryOf(proposal: AssistantProposal): string {
 	switch (proposal.kind) {
-		case 'createFolder':
+		case PROPOSAL_KIND.createFolder:
 			return `create folder "${proposal.name}" in ${proposal.parent.isRoot ? 'My files' : `"${proposal.parent.name}"`}`;
-		case 'rename':
+		case PROPOSAL_KIND.rename:
 			return `rename "${proposal.node.name}" to "${proposal.newName}"`;
-		case 'move':
+		case PROPOSAL_KIND.move:
 			return `move ${String(proposal.nodes.length)} item(s) to ${proposal.destination.isRoot ? 'My files' : `"${proposal.destination.name}"`}`;
-		case 'trash':
+		case PROPOSAL_KIND.trash:
 			return `send ${String(proposal.nodes.length)} item(s) to the trash`;
-		case 'addToCollection':
+		case PROPOSAL_KIND.addToCollection:
 			return `add ${String(proposal.nodes.length)} item(s) to the collection "${proposal.collection.name}"`;
-		case 'rewind':
+		case PROPOSAL_KIND.rewind:
 			return `take ${proposal.folder.isRoot ? 'My files' : `"${proposal.folder.name}"`} back to ${proposal.at}`;
-		case 'createRule':
+		case PROPOSAL_KIND.createRule:
 			return `rule: new files named with "${proposal.nameContains}" go to "${proposal.destination.name}"`;
 		default:
 			return assertUnreachable(proposal);
@@ -78,15 +79,15 @@ function summaryOf(proposal: AssistantProposal): string {
 
 function outcomeOf(state: ProposalState): string {
 	switch (state.status) {
-		case 'pending':
+		case STATUS.pending:
 			return 'not confirmed yet';
-		case 'running':
+		case STATUS.running:
 			return 'being carried out';
-		case 'done':
+		case STATUS.done:
 			return 'confirmed and done';
-		case 'failed':
+		case STATUS.failed:
 			return `confirmed but failed (${state.error})`;
-		case 'dismissed':
+		case STATUS.dismissed:
 			return 'dismissed by the person';
 		default:
 			return assertUnreachable(state);

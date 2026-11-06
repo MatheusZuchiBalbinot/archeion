@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
 
-import { getDownloadLink } from '@/api/filesApi';
+import { getDownloadLink } from '@/api/drive/filesApi';
 import { useToast } from '@/components/toast/toastContext';
 import { navigateTo } from '@/lib/navigation';
 

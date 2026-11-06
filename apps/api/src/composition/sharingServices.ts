@@ -30,21 +30,24 @@ export type SharingServices = Pick<
 	| 'openAlbum'
 >;
 
-export function buildSharingServices(repositories: Repositories, adapters: Adapters): SharingServices {
-	const { nodes, shares, events, auditLog, collections, albumLinks } = repositories;
+export function buildSharingServices(
+	repositories: Repositories,
+	adapters: Pick<Adapters, 'passwords' | 'signer' | 'productEvents'>,
+): SharingServices {
+	const { nodes, shares, events, collections, albumLinks, transact } = repositories;
 	const { passwords, signer, productEvents } = adapters;
 
 	return {
-		createShareLink: buildCreateShareLink({ shares, auditLog, events, passwords, productEvents }),
+		createShareLink: buildCreateShareLink({ transact, events, passwords, productEvents }),
 		listShareLinks: buildListShareLinks({ nodes, shares }),
-		revokeShareLink: buildRevokeShareLink({ shares, auditLog, events }),
+		revokeShareLink: buildRevokeShareLink({ transact, events }),
 		resolvePublicShare: buildResolvePublicShare({ shares }),
 		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer, events }),
-		manageCollections: buildManageCollections({ collections, auditLog }),
+		manageCollections: buildManageCollections({ collections, transact }),
 		manageCollectionItems: buildManageCollectionItems(collections),
 		collectFolder: buildCollectFolder(collections),
 		listCollectionItems: buildListCollectionItems({ collections, views: repositories.collectionReads }),
-		manageAlbumLinks: buildManageAlbumLinks({ albumLinks, passwords, auditLog }),
+		manageAlbumLinks: buildManageAlbumLinks({ albumLinks, transact, passwords }),
 		describeAlbum: buildDescribeAlbum(albumLinks),
 		openAlbum: buildOpenAlbum({ albumLinks, catalog: repositories.albumCatalog, passwords, signer }),
 	};

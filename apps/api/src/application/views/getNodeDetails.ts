@@ -1,5 +1,6 @@
 import type { ContentSummary, NodeDetails, NodeId, UserId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import { excerptOf } from '../../domain/contents/excerpt';
 import { NotFoundError } from '../../domain/errors';
 import { READABLE_CONTENT_TYPES } from '../../domain/files/readableContent';
@@ -9,13 +10,18 @@ export type GetNodeDetailsDependencies = {
 	readonly summaries: NodeSummaries;
 };
 
-export type GetNodeDetails = (input: { readonly ownerId: UserId; readonly nodeId: NodeId }) => Promise<NodeDetails>;
+export type GetNodeDetailsInput = {
+	readonly ownerId: UserId;
+	readonly nodeId: NodeId;
+};
+
+export type GetNodeDetails = (input: GetNodeDetailsInput) => Promise<NodeDetails>;
 
 // A few lines in a side panel; the preview shows the rest.
 const EXCERPT_LENGTH = 280;
 
 export function buildGetNodeDetails({ summaries }: GetNodeDetailsDependencies): GetNodeDetails {
-	return async function getNodeDetails({ ownerId, nodeId }): Promise<NodeDetails> {
+	return async function getNodeDetails({ ownerId, nodeId }: GetNodeDetailsInput): Promise<NodeDetails> {
 		const folder = await summaries.summarizeFolder(ownerId, nodeId);
 
 		if (folder !== null) {
@@ -36,13 +42,13 @@ export function buildGetNodeDetails({ summaries }: GetNodeDetailsDependencies): 
 
 function toContentSummary(content: ContentDigest, contentType: string): ContentSummary {
 	// The indexer never reads some types (an archive): such a file is not "waiting to be read".
-	const isNeverRead = content.status === 'unread' && !READABLE_CONTENT_TYPES.includes(contentType);
+	const isNeverRead = content.status === STATUS.unread && !READABLE_CONTENT_TYPES.includes(contentType);
 
 	if (isNeverRead) {
 		return { status: 'unreadable' };
 	}
 
-	if (content.status !== 'ready') {
+	if (content.status !== STATUS.ready) {
 		return content;
 	}
 

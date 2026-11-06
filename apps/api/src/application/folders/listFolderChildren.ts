@@ -3,8 +3,8 @@ import type { NodeId, UserId } from '@archeion/shared';
 import { NotFoundError } from '../../domain/errors';
 import type { DriveNode } from '../../domain/nodes/node';
 import { decodeChildrenCursor, encodeChildrenCursor } from '../nodes/childrenCursor';
-import type { ChildrenFilter, ChildrenOrder, NodeRepository } from '../nodes/nodeRepository';
-import { cutPage } from '../shared/locatedPage';
+import type { ChildEntry, ChildrenFilter, ChildrenOrder, ChildrenSortKey, NodeRepository } from '../nodes/nodeRepository';
+import { readPage, type PageRequest } from '../shared/locatedPage';
 
 export type ListFolderChildrenInput = {
 	readonly ownerId: UserId;
@@ -25,16 +25,21 @@ export type ListFolderChildren = (input: ListFolderChildrenInput) => Promise<Fol
 
 export function buildListFolderChildren(nodes: NodeRepository): ListFolderChildren {
 	return async function listFolderChildren(input: ListFolderChildrenInput): Promise<FolderChildrenPage> {
-		const after = input.cursor === undefined ? null : decodeChildrenCursor(input.cursor, input.order);
 		const folder = await nodes.findOwnedFolder(input.ownerId, input.folderId);
 
 		if (folder === null) {
 			throw new NotFoundError('Folder not found');
 		}
 
-		// One extra row tells whether another page exists without a count query.
-		const query = { ownerId: input.ownerId, parentId: input.folderId, order: input.order, filter: input.filter, after, limit: input.limit + 1 };
-		const page = cutPage(await nodes.listChildren(query), input.limit, (last) => encodeChildrenCursor(input.order, last.sortKey));
+		const { ownerId, order, filter } = input;
+		const request: PageRequest<ChildEntry, ChildrenSortKey> = {
+			cursor: input.cursor,
+			limit: input.limit,
+			decode: (cursor) => decodeChildrenCursor(cursor, order),
+			fetch: (after, limit) => nodes.listChildren({ ownerId, parentId: input.folderId, order, filter, after, limit }),
+			cursorOf: (last) => encodeChildrenCursor(order, last.sortKey),
+		};
+		const page = await readPage(request);
 
 		return { items: page.items.map((entry) => entry.node), nextCursor: page.nextCursor };
 	};

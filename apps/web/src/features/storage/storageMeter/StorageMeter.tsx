@@ -3,28 +3,26 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
-import { getUsage } from '@/api/sessionApi';
+import { usageQuery } from '@/api/account/sessionApi';
 import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
-import { ROUTES } from '@/constants/routes';
+import { MAX_PERCENT_DIGITS, PERCENT, ROUTES } from '@/constants/archeion';
 import { formatBytes } from '@/lib/formatBytes';
+import { localeOf } from '@/lib/locale';
 
 import { sharesByCategory } from '../storageShares/storageShares';
 import styles from './StorageMeter.module.css';
 
 // From here on the space left is shown in amber: an upload may no longer fit.
 const NEARLY_FULL_RATIO = 0.9;
-const PERCENT = 100;
-const MAX_PERCENT_DIGITS = 0;
 
 /**
  * The bar only draws what the words already say.
  */
 export default function StorageMeter(): ReactElement | null {
 	const { t, i18n } = useTranslation();
-	const { data } = useQuery({ queryKey: QUERY_KEYS.usage, queryFn: getUsage });
+	const { data } = useQuery(usageQuery);
 	const tooltipProps = useDismissibleTooltip();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 
 	if (data?.ok !== true) {
 		return null;

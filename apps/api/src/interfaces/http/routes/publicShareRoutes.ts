@@ -15,10 +15,13 @@ import type { GrantShareAccess } from '../../../application/shares/grantShareAcc
 import type { ResolvePublicShare } from '../../../application/shares/resolvePublicShare';
 import { RATE_LIMITS, type LinkPasswordGuard } from '../rateLimits';
 
-export type PublicShareRoutesOptions = {
-	readonly guardLinkPassword: LinkPasswordGuard;
+export type PublicShareServices = {
 	readonly resolvePublicShare: ResolvePublicShare;
 	readonly grantShareAccess: GrantShareAccess;
+};
+
+export type PublicShareRoutesOptions = PublicShareServices & {
+	readonly guardLinkPassword: LinkPasswordGuard;
 };
 
 type PublicShareRoute = { Params: z.output<typeof shareTokenParamsSchema> };

@@ -1,6 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 
+import { ICON_SIZE } from '@/constants/archeion';
+
 export type StatusTone = 'info' | 'danger';
 
 type StatusIntroProps = {
@@ -13,8 +15,6 @@ type StatusIntroProps = {
 	readonly footer?: ReactNode;
 };
 
-const ICON_SIZE = 24;
-
 /**
  * The heading takes focus after a navigation, like every page's.
  */
@@ -22,7 +22,7 @@ export default function StatusIntro({ tone, icon: Icon, eyebrow, title, descript
 	return (
 		<div className="status-intro" data-tone={tone}>
 			<span className="status-intro-signal" aria-hidden="true">
-				<Icon size={ICON_SIZE} />
+				<Icon size={ICON_SIZE.xxxl} />
 			</span>
 			<div className="status-intro-body">
 				<p className="status-intro-eyebrow">{eyebrow}</p>

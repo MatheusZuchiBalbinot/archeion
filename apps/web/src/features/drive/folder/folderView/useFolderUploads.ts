@@ -1,5 +1,7 @@
 import { useRef, type ChangeEvent, type RefObject } from 'react';
 
+import type { NodeId } from '@archeion/shared';
+
 import { useUploads } from '@/features/uploads/uploadsContext';
 import { useUploadEntries } from '@/features/uploads/useUploadEntries';
 
@@ -20,7 +22,7 @@ export type FolderUploads = {
  * The ways files reach the folder on screen from its own page: dropped on the list, pasted outside a
  * field, or picked from its empty state.
  */
-export function useFolderUploads(folderId: string, folderName: string): FolderUploads {
+export function useFolderUploads(folderId: NodeId, folderName: string): FolderUploads {
 	const uploadEntries = useUploadEntries();
 	const { enqueue } = useUploads();
 	const pickerRef = useRef<HTMLInputElement>(null);

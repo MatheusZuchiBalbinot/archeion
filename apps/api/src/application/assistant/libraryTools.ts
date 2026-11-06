@@ -1,38 +1,39 @@
 import { z } from 'zod';
 
 import {
+	CENTS_PER_UNIT,
 	collectionIdSchema,
 	documentKindSchema,
 	MAX_ASSISTANT_PROPOSAL_ITEMS,
 	MAX_COLLECTION_ITEMS,
 	MAX_REWIND_DAYS,
 	nodeIdSchema,
-	type AssistantNodeRef,
+	NOTIFICATION_KIND,
 	type AssistantProposal,
 	type CollectionId,
 } from '@archeion/shared';
 
 import { InvalidRewindDateError, NotFoundError } from '../../domain/errors';
-import { isRootFolder, type DriveNode } from '../../domain/nodes/node';
+import { isRootFolder } from '../../domain/nodes/node';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import type { CollectionView } from '../collections/collectionRepository';
 import type { DocumentEntry } from '../documents/documentReads';
 import type { Notification } from '../notifications/notifications';
+import { planItemIds } from '../rewind/rewindFolder';
 import type { LocatedEntry } from '../shared/located';
 import { formatInstant } from './formatInstant';
+import { nodeRefOf, notProposed, REASON_PROPERTY, reasonSchema } from './proposalParts';
 import type { ToolContext } from './toolContext';
-import { describeLocation, describeNode, linesOr } from './toolText';
+import { describeLocatedEntry, describeLocation, linesOr } from './toolText';
 
 // Enough to answer with; a longer list is narrowed by its filters instead of paged.
 const COLLECTION_ITEMS_LIMIT = 60;
 const DOCUMENTS_LIMIT = 40;
 const ANY = 'any';
-const CENTS_PER_UNIT = 100;
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-const reasonSchema = z.string().trim().min(1).max(300);
 const collectionInputSchema = z.object({ collectionId: collectionIdSchema });
 const documentsInputSchema = z.object({
 	kind: z.enum([ANY, ...documentKindSchema.options]),
@@ -45,7 +46,6 @@ const addToCollectionInputSchema = z.object({
 	reason: reasonSchema,
 });
 const rewindInputSchema = z.object({ folderId: nodeIdSchema, at: z.iso.datetime({ offset: true }), reason: reasonSchema });
-const REASON_PROPERTY = { type: 'string', description: 'One short sentence, in the person’s language, saying why: shown on the card.' } as const;
 const NO_INPUT = { type: 'object', properties: {}, required: [], additionalProperties: false } as const;
 
 /**
@@ -57,7 +57,7 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 	const { ownerId, timeZone, reads, collector } = context;
 
 	function describeLocated(entry: LocatedEntry<unknown>): string {
-		return `${describeNode(entry.node, timeZone)} in ${describeLocation(entry.location)}`;
+		return describeLocatedEntry(entry, timeZone);
 	}
 
 	async function findCollection(collectionId: CollectionId): Promise<CollectionView | null> {
@@ -147,15 +147,15 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 		const isNew = notice.isUnread ? ' (new)' : '';
 
 		switch (notice.kind) {
-			case 'linkOpened':
+			case NOTIFICATION_KIND.linkOpened:
 				return `- ${at}${isNew}: opened ${String(notice.count)} times through its link: ${describeLocated(notice.item)}`;
-			case 'filesReceived':
+			case NOTIFICATION_KIND.filesReceived:
 				return `- ${at}${isNew}: ${String(notice.count)} files received through an upload link in ${describeLocation(notice.folder)}`;
-			case 'albumOpened':
+			case NOTIFICATION_KIND.albumOpened:
 				return `- ${at}${isNew}: the collection ${quoted(notice.collection.name)} opened ${String(notice.count)} times as an album`;
-			case 'uploadLinkEnding':
+			case NOTIFICATION_KIND.uploadLinkEnding:
 				return `- request for files ends ${at}: ${describeLocation(notice.folder)}, ${String(notice.filesReceived)} files received so far`;
-			case 'linkExpiring':
+			case NOTIFICATION_KIND.linkExpiring:
 				return `- link ends ${at}: ${describeLocated(notice.item)}`;
 			default:
 				return assertUnreachable(notice);
@@ -223,7 +223,8 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 
 		try {
 			const plan = await reads.rewindFolder.plan({ ownerId, folderId: folder.id, at });
-			const changes = plan.versions.length + plan.restores.length + plan.removals.length;
+			const itemIds = planItemIds(plan);
+			const changes = itemIds.length;
 
 			if (changes === 0) {
 				return notProposed('nothing in the folder changed since that moment');
@@ -231,7 +232,7 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 
 			const folderRef = { id: folder.id, name: folder.name, isRoot: isRootFolder(folder) };
 
-			collector.add({ kind: 'rewind', reason: parsed.data.reason, folder: folderRef, at: at.toISOString(), changes });
+			collector.add({ kind: 'rewind', reason: parsed.data.reason, folder: folderRef, at: at.toISOString(), itemIds: [...itemIds] });
 
 			return `Proposed: take ${isRootFolder(folder) ? 'My files' : quoted(folder.name)} back to ${formatInstant(at, timeZone)}, ${String(changes)} items changing (renames and moves are not undone).`;
 		} catch (error) {
@@ -320,12 +321,4 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 			run: proposeRewind,
 		},
 	];
-}
-
-function notProposed(reason: string): string {
-	return `Not proposed: ${reason}.`;
-}
-
-function nodeRefOf(node: DriveNode): AssistantNodeRef {
-	return { id: node.id, name: node.name, kind: node.kind };
 }

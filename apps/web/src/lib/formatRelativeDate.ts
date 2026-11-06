@@ -1,3 +1,5 @@
+import { dateTimeFormat } from '@/lib/locale';
+
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
@@ -33,7 +35,7 @@ export function formatRelativeDate(date: Date, now: Date, locale: string): strin
 	const isThisYear = date.getFullYear() === now.getFullYear();
 	const options: Intl.DateTimeFormatOptions = isThisYear ? { day: 'numeric', month: 'short' } : { dateStyle: 'medium' };
 
-	return new Intl.DateTimeFormat(locale, options).format(date);
+	return dateTimeFormat(locale, options).format(date);
 }
 
 // Midnights crossed, so a day and two hours from 01:00 is "yesterday", not "1 day ago" by the clock.

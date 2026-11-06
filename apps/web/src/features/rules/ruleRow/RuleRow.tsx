@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { RuleDto } from '@archeion/shared';
 
 import IconButton from '@/components/ui/IconButton';
+import { ICON_SIZE } from '@/constants/archeion';
 
 import styles from './RuleRow.module.css';
 
@@ -13,8 +14,6 @@ type RuleRowProps = {
 	readonly onToggle: (rule: RuleDto) => void;
 	readonly onDelete: (rule: RuleDto) => void;
 };
-
-const ICON_SIZE = 14;
 
 // One rule in a line: what it looks for, where it sends it, how often it did, and its switch.
 export default function RuleRow({ rule, onToggle, onDelete }: RuleRowProps): ReactElement {
@@ -39,7 +38,7 @@ export default function RuleRow({ rule, onToggle, onDelete }: RuleRowProps): Rea
 			<div className={styles.ruleText}>
 				<span className={styles.ruleSummary}>
 					{summary}
-					<ArrowRight size={ICON_SIZE} aria-hidden="true" />
+					<ArrowRight size={ICON_SIZE.sm} aria-hidden="true" />
 					<strong>{rule.destination.name}</strong>
 				</span>
 				<span className={styles.ruleApplied}>{t('rules.applied', { count: rule.appliedCount })}</span>

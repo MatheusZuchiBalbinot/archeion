@@ -1,15 +1,12 @@
 import { pino } from 'pino';
 
-import { buildStartupTasks } from './composition/startupTasks';
+import { buildWorkerTasks } from './composition/workerTasks';
+import { SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS } from './constants/archeion';
 import { createPool } from './infrastructure/database/database';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { startBackgroundTasks } from './backgroundTasks';
 import { loadConfig } from './config';
-
-const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
-// A round of the indexer or a purge gets this long to finish before the process gives up on it.
-const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 try {
 	start();
@@ -30,7 +27,8 @@ function start(): void {
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
 	// Reads files straight from storage: never through the signer of public downloads.
 	const contentSigner = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
-	const stop = startBackgroundTasks(buildStartupTasks({ pool, storage, contentSigner }), log);
+	const tasks = buildWorkerTasks({ pool, storage, contentSigner, failureLog: log });
+	const stop = startBackgroundTasks(tasks, log);
 
 	for (const signal of SHUTDOWN_SIGNALS) {
 		process.once(signal, () => void shutDown(signal));

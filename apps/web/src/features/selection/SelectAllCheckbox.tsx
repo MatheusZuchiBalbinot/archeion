@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { SELECTION_STATE } from '@/constants/archeion';
+
 import type { Selection } from './useSelection';
 
 type SelectAllCheckboxProps = {
@@ -12,7 +14,7 @@ type SelectAllCheckboxProps = {
 export default function SelectAllCheckbox({ selection }: SelectAllCheckboxProps): ReactElement {
 	const { t } = useTranslation();
 	const inputRef = useRef<HTMLInputElement>(null);
-	const isSome = selection.allState === 'some';
+	const isSome = selection.allState === SELECTION_STATE.some;
 
 	useEffect(() => {
 		if (inputRef.current === null) {
@@ -23,6 +25,12 @@ export default function SelectAllCheckbox({ selection }: SelectAllCheckboxProps)
 	}, [isSome]);
 
 	return (
-		<input ref={inputRef} type="checkbox" aria-label={t('bulk.selectAll')} checked={selection.allState === 'all'} onChange={selection.onToggleAll} />
+		<input
+			ref={inputRef}
+			type="checkbox"
+			aria-label={t('bulk.selectAll')}
+			checked={selection.allState === SELECTION_STATE.all}
+			onChange={selection.onToggleAll}
+		/>
 	);
 }

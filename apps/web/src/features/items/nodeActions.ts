@@ -19,7 +19,7 @@ import {
 	Trash2,
 } from 'lucide-react';
 
-import { fileCategoryOf, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
+import { FILE_CATEGORY, fileCategoryOf, NODE_KIND, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
 
 import type { MenuItem } from '@/components/ui/overlays/menu/Menu';
 
@@ -72,7 +72,7 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		{ key: 'trash', label: t('folders.trash'), icon: Trash2, tone: 'danger', onSelect: () => actions.onTrash(node) },
 	];
 
-	if (node.kind === 'folder') {
+	if (node.kind === NODE_KIND.folder) {
 		const color: MenuItem = { key: 'color', label: t('folderColor.action'), icon: Palette, onSelect: () => actions.onPickColor(node) };
 		const requestFiles: MenuItem = { key: 'requestFiles', label: t('uploadLinks.action'), icon: Inbox, onSelect: () => actions.onRequestFiles(node) };
 		const album: MenuItem = { key: 'shareAsAlbum', label: t('albums.share'), icon: Images, onSelect: () => actions.onShareAsAlbum(node) };
@@ -92,7 +92,7 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 // On a collection's page: the keyboard's way to order it (no dragging needed), the cover for an
 // image, and taking it out.
 function collectionItemsOf(node: NodeDto, inCollection: CollectionItemActions, t: TFunction): ReadonlyArray<MenuItem> {
-	const isImage = node.kind === 'file' && fileCategoryOf(node.name) === 'image';
+	const isImage = node.kind === NODE_KIND.file && fileCategoryOf(node.name) === FILE_CATEGORY.image;
 	const isCover = inCollection.coverId === node.id;
 	const order: ReadonlyArray<MenuItem> = [
 		{ key: 'moveUp', label: t('collections.moveUp'), icon: ArrowUp, onSelect: () => inCollection.move(node, 'up') },

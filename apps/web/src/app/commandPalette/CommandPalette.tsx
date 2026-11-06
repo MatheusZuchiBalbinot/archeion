@@ -20,11 +20,10 @@ import { useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type Rea
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import { QUERY_KEYS, type SearchKeyFilters } from '@/api/queryKeys';
-import { searchNodes, type SearchFilters } from '@/api/viewsApi';
+import { folderSearchQuery } from '@/api/drive/viewsApi';
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
-import { folderRoute, ROUTES } from '@/constants/routes';
+import { folderRoute, ICON_SIZE, KEY, ROUTES } from '@/constants/archeion';
 import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { useViewMode } from '@/features/viewMode/viewMode';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -45,10 +44,7 @@ type Command = {
 // Typing pauses this long before the folders are asked for.
 const SEARCH_DELAY_MS = 200;
 // The palette jumps to folders only.
-const FOLDER_SEARCH: SearchFilters = { type: 'folder', modifiedSince: null, size: null };
-const FOLDER_SEARCH_KEY: SearchKeyFilters = { type: 'folder', modified: null, size: null };
 const MIN_SEARCH_LENGTH = 2;
-const ICON_SIZE = 16;
 const ARROW_STEPS: ReadonlyMap<string, number> = new Map([
 	['ArrowDown', 1],
 	['ArrowUp', -1],
@@ -66,11 +62,7 @@ export default function CommandPalette({ onClose }: CommandPaletteProps): ReactE
 	const [text, setText] = useState('');
 	const query = useDebouncedValue(text.trim(), SEARCH_DELAY_MS);
 	const canSearch = query.length >= MIN_SEARCH_LENGTH;
-	const folders = useQuery({
-		queryKey: QUERY_KEYS.search(query, FOLDER_SEARCH_KEY),
-		queryFn: () => searchNodes(query, FOLDER_SEARCH, null),
-		enabled: canSearch,
-	});
+	const folders = useQuery({ ...folderSearchQuery(query), enabled: canSearch });
 
 	function go(path: string): () => void {
 		return () => {
@@ -119,14 +111,14 @@ export default function CommandPalette({ onClose }: CommandPaletteProps): ReactE
 	}
 
 	function handleInputKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-		if (event.key === 'Enter') {
+		if (event.key === KEY.enter) {
 			event.preventDefault();
 			commands[0]?.run();
 
 			return;
 		}
 
-		if (event.key === 'ArrowDown') {
+		if (event.key === KEY.arrowDown) {
 			event.preventDefault();
 			listRef.current?.querySelector('button')?.focus();
 		}
@@ -175,7 +167,7 @@ export default function CommandPalette({ onClose }: CommandPaletteProps): ReactE
 				{commands.map((command) => (
 					<li key={command.key}>
 						<button type="button" className="menu-item" onClick={command.run} onKeyDown={handleListKeyDown}>
-							<command.icon size={ICON_SIZE} aria-hidden="true" />
+							<command.icon size={ICON_SIZE.md} aria-hidden="true" />
 							{command.label}
 						</button>
 					</li>

@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next';
 import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
 import StateMessage, { type StateAction } from '@/components/ui/feedback/stateMessage/StateMessage';
+import { STATUS, VIEW_MODE } from '@/constants/archeion';
 import type { DriveItem, ExtraColumn } from '@/features/items/driveItem';
-import type { NodeActions } from '@/features/items/nodeActions';
+import { useItemActions } from '@/features/items/nodeActionsContext';
 import { useSpotlightReveal } from '@/features/items/spotlight/useSpotlightReveal';
+import { SelectionContext } from '@/features/selection/selectionContext';
 import type { Selection } from '@/features/selection/useSelection';
 import { groupItems, type GroupBy, type GroupItemsInput, type ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
 import { useViewMode, type ViewMode } from '@/features/viewMode/viewMode';
@@ -36,7 +38,6 @@ export type EmptyState = {
 type ItemsViewProps = {
 	readonly caption: string;
 	readonly groups: ReadonlyArray<ItemGroup<DriveItem>>;
-	readonly actions: NodeActions;
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 	readonly sorting: TableSorting | null;
 	readonly selection: Selection | null;
@@ -47,7 +48,6 @@ type ItemsViewProps = {
 type DriveItemsProps = {
 	readonly caption: string;
 	readonly listing: DriveItemsListing;
-	readonly actions: NodeActions;
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 	readonly sorting: TableSorting | null;
 	readonly selection: Selection | null;
@@ -59,16 +59,16 @@ type DriveItemsProps = {
 // From here on, the list view draws only the rows near the screen.
 const VIRTUAL_FROM_ITEMS = 100;
 
-export default function DriveItems({ caption, listing, actions, extraColumns, sorting, selection, empty, groupBy }: DriveItemsProps): ReactElement {
+export default function DriveItems({ caption, listing, extraColumns, sorting, selection, empty, groupBy }: DriveItemsProps): ReactElement {
 	const { t } = useTranslation();
 	const { viewMode } = useViewMode();
 	const now = useNow();
 
-	if (listing.status === 'loading') {
+	if (listing.status === STATUS.loading) {
 		return <LoadingRows />;
 	}
 
-	if (listing.status === 'failed') {
+	if (listing.status === STATUS.failed) {
 		const retry = { label: t('session.retry'), onClick: listing.retry };
 
 		return <StateMessage tone="alert" title={t('states.loadFailed')} text={t('states.loadFailedHint')} action={retry} />;
@@ -82,7 +82,7 @@ export default function DriveItems({ caption, listing, actions, extraColumns, so
 	const groups = groupItems(groupInput);
 	// A long list asks for its next page by itself as its end comes near; the button stays for the keyboard.
 	const onNearEnd = listing.hasMore && !listing.isLoadingMore ? listing.loadMore : null;
-	const itemsView: ItemsViewProps = { caption, groups, actions, extraColumns, sorting, selection, layout: viewMode, onNearEnd };
+	const itemsView: ItemsViewProps = { caption, groups, extraColumns, sorting, selection, layout: viewMode, onNearEnd };
 
 	return (
 		<>
@@ -93,27 +93,30 @@ export default function DriveItems({ caption, listing, actions, extraColumns, so
 }
 
 // The items in the picked layout, with the keyboard that moves through them and acts on them.
-function ItemsView({ caption, groups, actions, extraColumns, sorting, selection, layout, onNearEnd }: ItemsViewProps): ReactElement {
+function ItemsView({ caption, groups, extraColumns, sorting, selection, layout, onNearEnd }: ItemsViewProps): ReactElement {
+	const actions = useItemActions();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const revealRef = useRef<((nodeId: string) => void) | null>(null);
 	// In the order on screen, group after group.
 	const items = groups.flatMap((group) => group.items);
 	const isLong = items.length >= VIRTUAL_FROM_ITEMS;
 	const keyboard: ListKeyboardInput = { items, actions, selection, layout, reveal: (nodeId) => revealRef.current?.(nodeId) };
-	const tableProps = { caption, groups, actions, extraColumns, sorting, selection };
+	const tableProps = { caption, groups, extraColumns, sorting, selection };
 
 	useListKeyboard(containerRef, keyboard);
 	useSpotlightReveal({ containerRef, listedIds: items.map((item) => item.node.id), revealRef });
 
 	return (
-		<div ref={containerRef} className={styles.itemsView}>
-			{layout === 'grid' ? (
-				<NodeGrid groups={groups} actions={actions} selection={selection} />
-			) : (
-				<div className="card">
-					{isLong ? <VirtualNodeTable {...tableProps} revealRef={revealRef} onNearEnd={onNearEnd} /> : <NodeTable {...tableProps} />}
-				</div>
-			)}
-		</div>
+		<SelectionContext value={selection}>
+			<div ref={containerRef} className={styles.itemsView}>
+				{layout === VIEW_MODE.grid ? (
+					<NodeGrid groups={groups} />
+				) : (
+					<div className="card">
+						{isLong ? <VirtualNodeTable {...tableProps} revealRef={revealRef} onNearEnd={onNearEnd} /> : <NodeTable {...tableProps} />}
+					</div>
+				)}
+			</div>
+		</SelectionContext>
 	);
 }

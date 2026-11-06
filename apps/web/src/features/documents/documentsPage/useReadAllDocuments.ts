@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { getPendingDocuments, readDocumentBatch } from '@/api/documentsApi';
+import { documentsPendingQuery, readDocumentBatch } from '@/api/drive/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
+import { STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { aiFailureKeyOf } from '@/features/details/domain/aiFailure/aiFailure';
 
@@ -17,7 +18,8 @@ export type ReadAllDocuments = {
 	readonly start: () => Promise<void>;
 };
 
-type ReadOutcome = { readonly status: 'done'; readonly done: number } | { readonly status: 'failed'; readonly error: ApiErrorCode };
+type ReadOutcome =
+	{ readonly status: 'done'; readonly done: number } | { readonly status: 'failed'; readonly error: ApiErrorCode } | { readonly status: 'stopped' };
 
 /**
  * Reads the fields of every file that looks like a document, a batch per request, until none is
@@ -28,26 +30,36 @@ export function useReadAllDocuments(): ReadAllDocuments {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const queryClient = useQueryClient();
-	const { data } = useQuery({ queryKey: QUERY_KEYS.documentsPending, queryFn: getPendingDocuments });
+	const { data } = useQuery(documentsPendingQuery);
 	const [state, setState] = useState<ReadAllState>({ status: 'idle' });
-	const isMountedRef = useRef(true);
+	const leavingRef = useRef<AbortController | null>(null);
 	const pending = data?.ok === true ? data.data.count : 0;
 
 	useEffect(() => {
-		isMountedRef.current = true;
+		const leaving = new AbortController();
 
-		return () => {
-			isMountedRef.current = false;
-		};
+		leavingRef.current = leaving;
+
+		return () => leaving.abort();
 	}, []);
 
 	async function start(): Promise<void> {
-		const outcome = await readUntilDone();
+		const signal = leavingRef.current?.signal;
+
+		if (signal === undefined) {
+			return;
+		}
+
+		const outcome = await readUntilDone(signal);
+
+		if (outcome.status === STATUS.stopped) {
+			return;
+		}
 
 		setState({ status: 'idle' });
 		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
 
-		if (outcome.status === 'failed') {
+		if (outcome.status === STATUS.failed) {
 			showToast({ tone: 'error', message: t(aiFailureKeyOf(outcome.error) ?? 'documents.readAll.failed') });
 
 			return;
@@ -56,14 +68,18 @@ export function useReadAllDocuments(): ReadAllDocuments {
 		showToast({ tone: 'success', message: t('documents.readAll.done', { count: outcome.done }) });
 	}
 
-	async function readUntilDone(): Promise<ReadOutcome> {
+	async function readUntilDone(signal: AbortSignal): Promise<ReadOutcome> {
 		let done = 0;
 		let remaining = pending;
 
 		setState({ status: 'reading', done, remaining });
 
-		while (remaining > 0 && isMountedRef.current) {
-			const batch = await readDocumentBatch();
+		while (remaining > 0) {
+			const batch = await readDocumentBatch(signal);
+
+			if (signal.aborted) {
+				return { status: 'stopped' };
+			}
 
 			if (!batch.ok) {
 				return { status: 'failed', error: batch.error };

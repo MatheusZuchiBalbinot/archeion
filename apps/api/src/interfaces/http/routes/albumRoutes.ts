@@ -8,6 +8,7 @@ import {
 	collectionParamsSchema,
 	createAlbumLinkRequestSchema,
 	createdAlbumLinkSchema,
+	HTTP_STATUS,
 	type AlbumLinkDto,
 	type CreatedAlbumLink,
 } from '@archeion/shared';
@@ -25,15 +26,16 @@ type CreateRoute = { Params: z.output<typeof collectionParamsSchema>; Body: z.ou
 type ListRoute = { Params: z.output<typeof collectionParamsSchema> };
 type RevokeRoute = { Params: z.output<typeof albumLinkParamsSchema> };
 
-const HTTP_CREATED = 201;
-const HTTP_NO_CONTENT = 204;
-
 /**
  * The links that share a collection as an album: make one (its token in the answer, once), list the
  * working ones, revoke one. Registered inside a session scope.
  */
 export async function albumRoutes(app: FastifyInstance, options: AlbumRoutesOptions): Promise<void> {
-	const createSchema = { params: collectionParamsSchema, body: createAlbumLinkRequestSchema, response: { [HTTP_CREATED]: createdAlbumLinkSchema } };
+	const createSchema = {
+		params: collectionParamsSchema,
+		body: createAlbumLinkRequestSchema,
+		response: { [HTTP_STATUS.created]: createdAlbumLinkSchema },
+	};
 	const listSchema = { params: collectionParamsSchema, response: { 200: albumLinkListSchema } };
 
 	app.post<CreateRoute>(API_PATHS.collectionAlbumLinks, { schema: createSchema, config: { rateLimit: RATE_LIMITS.createAlbumLink } }, handleCreate);
@@ -46,7 +48,7 @@ export async function albumRoutes(app: FastifyInstance, options: AlbumRoutesOpti
 		const input = { ownerId, collectionId: request.params.collectionId, expiresInSeconds, password, requestId: request.id };
 		const created = await options.manageAlbumLinks.create(input);
 
-		reply.code(HTTP_CREATED);
+		reply.code(HTTP_STATUS.created);
 
 		return { link: toAlbumLinkDto(created.link), token: created.token };
 	}
@@ -63,7 +65,7 @@ export async function albumRoutes(app: FastifyInstance, options: AlbumRoutesOpti
 
 		await options.manageAlbumLinks.revoke({ ownerId, linkId: request.params.linkId, requestId: request.id });
 
-		return reply.code(HTTP_NO_CONTENT).send();
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 }
 

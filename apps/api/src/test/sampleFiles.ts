@@ -1,5 +1,7 @@
 import { crc32, deflateSync } from 'node:zlib';
 
+import { MIME_TYPE } from '@archeion/shared';
+
 type ZipEntry = {
 	readonly name: string;
 	readonly content: string;
@@ -12,7 +14,6 @@ const ZIP_VERSION = 20;
 const LOCAL_HEADER_BYTES = 30;
 const CENTRAL_HEADER_BYTES = 46;
 const END_RECORD_BYTES = 22;
-const OFFICE = 'application/vnd.openxmlformats-officedocument';
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const PNG_IHDR_BYTES = 13;
 const PNG_BIT_DEPTH = 8;
@@ -30,11 +31,11 @@ export const SAMPLE_FILES = {
 	invalidUtf8: Uint8Array.from([0x61, 0xc3, 0x28, 0x62]),
 	zip: buildZip([{ name: 'leia-me.txt', content: 'olá' }]),
 	docx: buildZip([
-		{ name: '[Content_Types].xml', content: contentTypesOf(`${OFFICE}.wordprocessingml.document.main+xml`, '/word/document.xml') },
+		{ name: '[Content_Types].xml', content: contentTypesOf(MIME_TYPE.docxMainPart, '/word/document.xml') },
 		{ name: 'word/document.xml', content: '<w:document/>' },
 	]),
 	xlsx: buildZip([
-		{ name: '[Content_Types].xml', content: contentTypesOf(`${OFFICE}.spreadsheetml.sheet.main+xml`, '/xl/workbook.xml') },
+		{ name: '[Content_Types].xml', content: contentTypesOf(MIME_TYPE.xlsxWorkbookPart, '/xl/workbook.xml') },
 		{ name: 'xl/workbook.xml', content: '<workbook/>' },
 	]),
 } as const;
@@ -146,7 +147,7 @@ export function wordDocumentWith(paragraphs: ReadonlyArray<string>): Uint8Array 
 	const body = paragraphs.map((paragraph) => `<w:p><w:r><w:t>${paragraph}</w:t></w:r></w:p>`).join('');
 
 	return buildZip([
-		{ name: '[Content_Types].xml', content: contentTypesOf(`${OFFICE}.wordprocessingml.document.main+xml`, '/word/document.xml') },
+		{ name: '[Content_Types].xml', content: contentTypesOf(MIME_TYPE.docxMainPart, '/word/document.xml') },
 		{ name: 'word/document.xml', content: `<w:document><w:body>${body}</w:body></w:document>` },
 	]);
 }

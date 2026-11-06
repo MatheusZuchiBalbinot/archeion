@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { API_PATHS } from '@archeion/shared';
 
+import { NODE_ENV } from './constants/archeion';
+
 export type Config = z.output<typeof configSchema>;
 
 export type LogLevel = Config['logLevel'];
@@ -58,7 +60,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 
 // Production refuses placeholders and plain HTTP: a copied .env.example must never go live.
 function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
-	if (env.NODE_ENV !== 'production') {
+	if (env.NODE_ENV !== NODE_ENV.production) {
 		return;
 	}
 

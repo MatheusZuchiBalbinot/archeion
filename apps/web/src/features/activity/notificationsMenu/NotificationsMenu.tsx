@@ -5,18 +5,21 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import type { LocatedNode, NodeLocation, Notification } from '@archeion/shared';
+import { NOTIFICATION_KIND, type LocatedNode, type NodeLocation, type Notification } from '@archeion/shared';
 
-import { listNotifications, markNotificationsSeen } from '@/api/notificationsApi';
+import { markNotificationsSeen, notificationsQuery } from '@/api/account/notificationsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import Menu, { type MenuItem, type MenuPlacement } from '@/components/ui/overlays/menu/Menu';
-import { collectionRoute, folderRoute, ROUTES } from '@/constants/routes';
+import Menu, { type MenuItem } from '@/components/ui/overlays/menu/Menu';
+import type { MenuPlacement } from '@/components/ui/overlays/menu/menuPlacement';
+import { collectionRoute, folderRoute, ICON_SIZE, ROUTES } from '@/constants/archeion';
+import { displayNameOf } from '@/features/items/folders';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 import { useNow } from '@/hooks/useNow';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cx } from '@/lib/cx';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
-import menuHeaderStyles from '@/styles/menuHeader.module.css';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
+import menuHeaderStyles from '@/styles/modules/menuHeader.module.css';
 
 import styles from './NotificationsMenu.module.css';
 
@@ -26,7 +29,6 @@ type NotificationsMenuProps = {
 
 // Often enough for "your link was just opened" to show up while the person works.
 const POLL_MS = 60_000;
-const ICON_SIZE = 16;
 
 /**
  * Opening it marks them read.
@@ -37,9 +39,9 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 	const navigate = useNavigate();
 	const { markItems } = useSpotlight();
 	const now = useNow();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
-	const query = useQuery({ queryKey: QUERY_KEYS.notifications, queryFn: listNotifications, refetchInterval: POLL_MS });
+	const locale = localeOf(i18n);
+	const dateFormat = dateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
+	const query = useQuery({ ...notificationsQuery, refetchInterval: POLL_MS });
 	const list = query.data?.ok === true ? query.data.data : null;
 	const unreadCount = list?.unreadCount ?? 0;
 	const label = unreadCount > 0 ? t('notifications.labelUnread', { count: unreadCount }) : t('notifications.label');
@@ -65,28 +67,28 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 		const ago = formatRelativeDate(new Date(notice.at), now, locale);
 
 		switch (notice.kind) {
-			case 'linkOpened':
+			case NOTIFICATION_KIND.linkOpened:
 				return {
 					key: `${notice.kind}:${notice.item.node.id}`,
 					label: `${t('notifications.linkOpened', { name: notice.item.node.name, count: notice.count })} · ${ago}`,
 					icon: SquareArrowOutUpRight,
 					onSelect: () => showItem(notice.item),
 				};
-			case 'filesReceived':
+			case NOTIFICATION_KIND.filesReceived:
 				return {
 					key: `${notice.kind}:${notice.folder.id}`,
 					label: `${t('notifications.filesReceived', { folder: folderNameOf(notice.folder), count: notice.count })} · ${ago}`,
 					icon: Inbox,
 					onSelect: () => void navigate(routeOf(notice.folder)),
 				};
-			case 'albumOpened':
+			case NOTIFICATION_KIND.albumOpened:
 				return {
 					key: `${notice.kind}:${notice.collection.id}`,
 					label: `${t('notifications.albumOpened', { name: notice.collection.name, count: notice.count })} · ${ago}`,
 					icon: Images,
 					onSelect: () => void navigate(collectionRoute(notice.collection.id)),
 				};
-			case 'uploadLinkEnding':
+			case NOTIFICATION_KIND.uploadLinkEnding:
 				return {
 					key: `${notice.kind}:${notice.folder.id}`,
 					label: t('notifications.uploadLinkEnding', {
@@ -97,7 +99,7 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 					icon: CalendarClock,
 					onSelect: () => void navigate(routeOf(notice.folder)),
 				};
-			case 'linkExpiring':
+			case NOTIFICATION_KIND.linkExpiring:
 				return {
 					key: `${notice.kind}:${notice.item.node.id}`,
 					label: t('notifications.linkExpiring', { name: notice.item.node.name, when: dateFormat.format(new Date(notice.at)) }),
@@ -110,7 +112,7 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 	}
 
 	function folderNameOf(folder: NodeLocation): string {
-		return folder.isRoot ? t('folders.rootName') : folder.name;
+		return displayNameOf(folder, t);
 	}
 
 	return (
@@ -123,7 +125,7 @@ export default function NotificationsMenu({ placement }: NotificationsMenuProps)
 			triggerClassName={cx('button button-quiet button-icon', styles.notificationsTrigger)}
 			trigger={
 				<>
-					<Bell size={ICON_SIZE} aria-hidden="true" />
+					<Bell size={ICON_SIZE.md} aria-hidden="true" />
 					{unreadCount > 0 && (
 						<span className={styles.notificationsBadge} aria-hidden="true">
 							{unreadCount}

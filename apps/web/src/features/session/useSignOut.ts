@@ -5,10 +5,10 @@ import { useNavigate } from 'react-router';
 
 import type { SignOutResponse } from '@archeion/shared';
 
+import { signOut, signOutEverywhere } from '@/api/account/sessionApi';
 import type { ApiResult } from '@/api/client';
-import { signOut, signOutEverywhere } from '@/api/sessionApi';
 import { useToast } from '@/components/toast/toastContext';
-import { ROUTES } from '@/constants/routes';
+import { API_ERROR_CODE, ROUTES } from '@/constants/archeion';
 import { navigateTo } from '@/lib/navigation';
 
 export type SignOutScope = 'thisDevice' | 'everywhere';
@@ -44,7 +44,7 @@ export function useSignOut(): SignOutControls {
 		isSigningOutRef.current = false;
 
 		// A session that had already ended is as good as a successful sign-out.
-		const hasSignedOut = result.ok || result.error === 'unauthorized';
+		const hasSignedOut = result.ok || result.error === API_ERROR_CODE.unauthorized;
 
 		if (!hasSignedOut) {
 			showToast({ tone: 'error', message: t('session.signOutFailed') });

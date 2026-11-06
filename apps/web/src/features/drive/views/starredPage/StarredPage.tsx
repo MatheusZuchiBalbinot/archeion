@@ -2,8 +2,8 @@ import { Star } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { listStarred } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listStarred } from '@/api/viewsApi';
 
 import LocatedView from '../../LocatedView';
 

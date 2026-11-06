@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
+import { ICON_SIZE, STATUS, TYPING_DELAY_MS } from '@/constants/archeion';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
@@ -17,9 +18,6 @@ import TrashResults from '../TrashResults';
 import { useRestore } from '../useRestore';
 import { useTrashListing } from '../useTrashListing';
 
-const ACTION_ICON_SIZE = 16;
-const TYPING_DELAY_MS = 300;
-
 export default function TrashPage(): ReactElement {
 	const { t } = useTranslation();
 	const [filterText, setFilterText] = useState('');
@@ -29,7 +27,7 @@ export default function TrashPage(): ReactElement {
 	const restoring = useRestore();
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [confirming, setConfirming] = useState<Confirming | null>(null);
-	const entries = listing.status === 'ready' ? listing.entries : [];
+	const entries = listing.status === STATUS.ready ? listing.entries : [];
 	const selectedEntries = entries.filter((entry) => selected.has(entry.batchId));
 	const selectedIds = selectedEntries.map((entry) => entry.batchId);
 	const isDialogOpen = confirming !== null || restoring.conflicts !== null;
@@ -74,7 +72,7 @@ export default function TrashPage(): ReactElement {
 					entries.length > 0 ? (
 						<>
 							<button type="button" className="button button-secondary" onClick={() => setConfirming({ type: 'empty' })}>
-								<Trash2 size={ACTION_ICON_SIZE} aria-hidden="true" />
+								<Trash2 size={ICON_SIZE.md} aria-hidden="true" />
 								{t('trash.empty.open')}
 							</button>
 						</>

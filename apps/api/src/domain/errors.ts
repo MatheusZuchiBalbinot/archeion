@@ -1,4 +1,4 @@
-import type { RestoreConflict } from './trash/restoreConflict';
+import type { RestoreConflict } from '@archeion/shared';
 
 // Expected outcomes of a use case. The HTTP layer maps each class to a status and an error
 // code in one place (interfaces/http/errorHandling.ts); nothing else picks a status.

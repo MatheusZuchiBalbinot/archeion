@@ -6,9 +6,8 @@ import { Link } from 'react-router';
 
 import { EXPIRING_SOON_DAYS } from '@archeion/shared';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
-import { getSharedSummary } from '@/api/viewsApi';
-import { activityRoute } from '@/constants/routes';
+import { sharedSummaryQuery } from '@/api/drive/viewsApi';
+import { activityRoute, ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 
 import styles from './SharedSummary.module.css';
@@ -20,15 +19,12 @@ type SummaryFigureProps = {
 	readonly label: string;
 };
 
-const ICON_SIZE = 18;
-const LINK_ICON_SIZE = 14;
-
 /**
  * Counted by the server over all of them, whatever page of the list is loaded.
  */
 export default function SharedSummary(): ReactElement | null {
 	const { t } = useTranslation();
-	const { data } = useQuery({ queryKey: QUERY_KEYS.sharedSummary, queryFn: getSharedSummary });
+	const { data } = useQuery(sharedSummaryQuery);
 
 	if (data?.ok !== true || data.data.items === 0) {
 		return null;
@@ -48,7 +44,7 @@ export default function SharedSummary(): ReactElement | null {
 				/>
 			</ul>
 			<Link className={cx('button button-secondary', styles.sharedOpened)} to={activityRoute('access')}>
-				<SquareArrowOutUpRight size={LINK_ICON_SIZE} aria-hidden="true" />
+				<SquareArrowOutUpRight size={ICON_SIZE.sm} aria-hidden="true" />
 				{t('sharedView.summary.whoOpened')}
 			</Link>
 		</div>
@@ -59,7 +55,7 @@ function SummaryFigure({ icon: Icon, tone, value, label }: SummaryFigureProps): 
 	return (
 		<li className={styles.sharedFigure} data-tone={tone}>
 			<span className={styles.sharedFigureIcon} aria-hidden="true">
-				<Icon size={ICON_SIZE} />
+				<Icon size={ICON_SIZE.lg} />
 			</span>
 			<span className={styles.sharedFigureValue}>{value}</span>
 			<span className={styles.sharedFigureLabel}>{label}</span>

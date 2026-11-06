@@ -3,16 +3,15 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillApiPath } from '@archeion/shared';
+import { API_PATHS, fillPath } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { file, okResponse, ROOT_FOLDER_ID, type MockApi, type MockRequest } from '@/test/mockApi';
 import { mockDrive } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
-const CHILDREN_PATH = fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID });
+const CHILDREN_PATH = fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID });
 const REPORT = file('01900000-0000-7000-8000-000000000031', ROOT_FOLDER_ID, 'relatorio.pdf', 2048);
 const PHOTO = file('01900000-0000-7000-8000-000000000032', ROOT_FOLDER_ID, 'praia.jpg', 4096);
 

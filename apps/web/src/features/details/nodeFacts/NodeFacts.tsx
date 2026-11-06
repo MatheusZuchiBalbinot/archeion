@@ -3,15 +3,16 @@ import type { TFunction } from 'i18next';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ContentSummary, NodeDetails, NodeDto } from '@archeion/shared';
+import { NODE_KIND, type ContentSummary, type NodeDetails, type NodeDto } from '@archeion/shared';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
+import { nodeDetailsQuery } from '@/api/drive/viewsApi';
 import { queryStateOf } from '@/api/queryState';
-import { getNodeDetails } from '@/api/viewsApi';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
+import { STATUS } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import styles from './NodeFacts.module.css';
 
@@ -32,18 +33,18 @@ type FileFactsProps = {
 export default function NodeFacts({ node }: NodeFactsProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const headingId = useId();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const query = useQuery({ queryKey: QUERY_KEYS.nodeDetails(node.id), queryFn: () => getNodeDetails(node.id) });
+	const locale = localeOf(i18n);
+	const query = useQuery(nodeDetailsQuery(node.id));
 	const state = queryStateOf(query);
 
 	return (
 		<section className={detailsStyles.detailsSharing} aria-labelledby={headingId}>
 			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
-				{t(node.kind === 'folder' ? 'details.facts.folderTitle' : 'details.facts.fileTitle')}
+				{t(node.kind === NODE_KIND.folder ? 'details.facts.folderTitle' : 'details.facts.fileTitle')}
 			</h3>
-			{state.status !== 'ready' && <InlineStatus state={state} />}
-			{state.status === 'ready' && state.data.kind === 'folder' && <FolderFacts details={state.data} locale={locale} />}
-			{state.status === 'ready' && state.data.kind === 'file' && <FileFacts details={state.data} locale={locale} />}
+			{state.status !== STATUS.ready && <InlineStatus state={state} />}
+			{state.status === STATUS.ready && state.data.kind === NODE_KIND.folder && <FolderFacts details={state.data} locale={locale} />}
+			{state.status === STATUS.ready && state.data.kind === NODE_KIND.file && <FileFacts details={state.data} locale={locale} />}
 		</section>
 	);
 }
@@ -71,9 +72,9 @@ function FolderFacts({ details, locale }: FolderFactsProps): ReactElement {
 function FileFacts({ details, locale }: FileFactsProps): ReactElement {
 	const { t } = useTranslation();
 	const { content } = details;
-	const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
-	const takenAt = content.status === 'ready' ? content.takenAt : null;
-	const excerpt = content.status === 'ready' ? content.excerpt : '';
+	const dateFormat = dateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const takenAt = content.status === STATUS.ready ? content.takenAt : null;
+	const excerpt = content.status === STATUS.ready ? content.excerpt : '';
 
 	return (
 		<>
@@ -99,11 +100,11 @@ function FileFacts({ details, locale }: FileFactsProps): ReactElement {
 }
 
 function describeContent(content: ContentSummary, t: TFunction): string {
-	if (content.status === 'unread') {
+	if (content.status === STATUS.unread) {
 		return t('details.facts.unread');
 	}
 
-	if (content.status === 'unreadable') {
+	if (content.status === STATUS.unreadable) {
 		return t('details.facts.unreadable');
 	}
 

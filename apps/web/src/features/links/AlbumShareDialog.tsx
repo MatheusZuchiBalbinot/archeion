@@ -1,63 +1,45 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactElement } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AlbumLinkDto, CreateAlbumLinkRequest } from '@archeion/shared';
+import type { AlbumLinkDto, CollectionId, CreateAlbumLinkRequest } from '@archeion/shared';
 
-import { createAlbumLink, listAlbumLinks, revokeAlbumLink } from '@/api/albumsApi';
-import { describeApiError } from '@/api/describeApiError';
+import { albumLinksQuery, createAlbumLink, revokeAlbumLink } from '@/api/links/albumsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
-import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
-import { albumRoute } from '@/constants/routes';
+import { albumRoute } from '@/constants/archeion';
 import ActiveLinkList from '@/features/links/activeLinkList/ActiveLinkList';
 import CreatedLink from '@/features/links/createdLink/CreatedLink';
 import LinkForm, { type LinkFormValues } from '@/features/links/linkForm/LinkForm';
-import dialogsStyles from '@/styles/dialogs.module.css';
+import { useLinkLifecycle, type LinkLifecycleOptions } from '@/features/links/useLinkLifecycle';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
+import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 type AlbumShareDialogProps = {
-	readonly collection: { readonly id: string; readonly name: string };
+	readonly collection: { readonly id: CollectionId; readonly name: string };
 	readonly onClose: () => void;
 };
 
 export default function AlbumShareDialog({ collection, onClose }: AlbumShareDialogProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const { showToast } = useToast();
-	const queryClient = useQueryClient();
-	const [createdUrl, setCreatedUrl] = useState<string | null>(null);
-	const [revoking, setRevoking] = useState<AlbumLinkDto | null>(null);
-	const links = useQuery({ queryKey: QUERY_KEYS.albumLinks(collection.id), queryFn: () => listAlbumLinks(collection.id) });
+	const links = useQuery(albumLinksQuery(collection.id));
+	const lifecycleOptions: LinkLifecycleOptions<AlbumLinkDto, CreateAlbumLinkRequest> = {
+		create: (request) => createAlbumLink(collection.id, request),
+		revoke: revokeAlbumLink,
+		invalidates: [QUERY_KEYS.albumLinks(collection.id)],
+		routeOf: albumRoute,
+		limitReachedText: t('albums.errors.limitReached'),
+	};
+	const lifecycle = useLinkLifecycle(lifecycleOptions);
 	const linkState = queryStateOf(links);
-	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
-
-	async function refreshLinks(): Promise<void> {
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.albumLinks(collection.id) });
-	}
+	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'short', timeStyle: 'short' });
 
 	async function create(values: LinkFormValues): Promise<void> {
 		const request: CreateAlbumLinkRequest = { expiresInSeconds: values.expiresInSeconds, password: values.password };
-		const result = await createAlbumLink(collection.id, request);
 
-		if (!result.ok) {
-			const message = result.error === 'link_limit_reached' ? t('albums.errors.limitReached') : describeApiError(result.error, t);
-
-			showToast({ tone: 'error', message });
-
-			return;
-		}
-
-		setCreatedUrl(`${window.location.origin}${albumRoute(result.data.token)}`);
-		await refreshLinks();
-	}
-
-	async function revoke(link: AlbumLinkDto): Promise<void> {
-		const result = await revokeAlbumLink(link.id);
-
-		setRevoking(null);
-		showToast(result.ok ? { tone: 'success', message: t('shares.toasts.revoked') } : { tone: 'error', message: describeApiError(result.error, t) });
-		await refreshLinks();
+		await lifecycle.create(request);
 	}
 
 	function formatExpiry(link: AlbumLinkDto): string {
@@ -69,13 +51,13 @@ export default function AlbumShareDialog({ collection, onClose }: AlbumShareDial
 			<Dialog title={t('albums.dialog.title', { name: collection.name })} onClose={onClose}>
 				<p className={dialogsStyles.dialogLead}>{t('albums.dialog.lead')}</p>
 				<LinkForm limitLabel="" limits={[]} onCreate={create} />
-				{createdUrl !== null && <CreatedLink url={createdUrl} name={collection.name} />}
+				{lifecycle.createdUrl !== null && <CreatedLink url={lifecycle.createdUrl} name={collection.name} />}
 				<ActiveLinkList
 					state={linkState}
 					emptyText={t('albums.dialog.none')}
 					expiryOf={formatExpiry}
 					usageOf={(link) => t('albums.dialog.opened', { count: link.accessCount })}
-					onRevoke={setRevoking}
+					onRevoke={lifecycle.askToRevoke}
 				/>
 				<div className="dialog-actions">
 					<button type="button" className="button button-secondary" onClick={onClose}>
@@ -83,14 +65,14 @@ export default function AlbumShareDialog({ collection, onClose }: AlbumShareDial
 					</button>
 				</div>
 			</Dialog>
-			{revoking !== null && (
+			{lifecycle.revoking !== null && (
 				<ConfirmDialog
 					title={t('shares.revokeConfirm.title')}
 					confirmLabel={t('shares.revokeConfirm.confirm')}
-					onConfirm={() => revoke(revoking)}
-					onClose={() => setRevoking(null)}
+					onConfirm={lifecycle.revoke}
+					onClose={() => lifecycle.askToRevoke(null)}
 				>
-					<p>{t('albums.revokeText', { name: collection.name, date: formatExpiry(revoking) })}</p>
+					<p>{t('albums.revokeText', { name: collection.name, date: formatExpiry(lifecycle.revoking) })}</p>
 				</ConfirmDialog>
 			)}
 		</>

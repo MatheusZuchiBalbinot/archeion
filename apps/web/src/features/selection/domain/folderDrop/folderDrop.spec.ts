@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { NodeDto } from '@archeion/shared';
+import type { NodeDto, NodeId } from '@archeion/shared';
 
 import { file, folder, ROOT_FOLDER_ID } from '@/test/mockApi';
 
@@ -11,7 +11,7 @@ const LISBON = folder('01900000-0000-7000-8000-0000000000a2', TRIPS.id, 'Lisboa'
 const PHOTOS = folder('01900000-0000-7000-8000-0000000000a3', LISBON.id, 'Fotos');
 const NOTES = file('01900000-0000-7000-8000-0000000000a4', ROOT_FOLDER_ID, 'notas.txt', 12);
 
-function target(node: NodeDto, ancestorIds: ReadonlyArray<string>): DropFolder {
+function target(node: NodeDto, ancestorIds: ReadonlyArray<NodeId>): DropFolder {
 	return { id: node.id, name: node.name, ancestorIds };
 }
 

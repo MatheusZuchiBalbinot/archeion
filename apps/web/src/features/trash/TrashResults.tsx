@@ -7,6 +7,7 @@ import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
+import { STATUS } from '@/constants/archeion';
 
 import TrashList from './TrashList';
 import type { TrashListing } from './useTrashListing';
@@ -23,11 +24,11 @@ type TrashResultsProps = {
 export default function TrashResults({ listing, filterText, selected, onToggle, onRestore }: TrashResultsProps): ReactElement {
 	const { t } = useTranslation();
 
-	if (listing.status === 'loading') {
+	if (listing.status === STATUS.loading) {
 		return <LoadingRows />;
 	}
 
-	if (listing.status === 'failed') {
+	if (listing.status === STATUS.failed) {
 		return (
 			<StateMessage
 				tone="alert"

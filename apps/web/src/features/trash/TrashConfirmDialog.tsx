@@ -5,10 +5,11 @@ import { useTranslation } from 'react-i18next';
 import type { TrashEntry } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
+import { deleteFromTrash, emptyTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { deleteFromTrash, emptyTrash } from '@/api/trashApi';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
+import { DIALOG } from '@/constants/archeion';
 
 // What waits for a confirmation: emptying the whole trash, or deleting the chosen items for good.
 export type Confirming = { readonly type: 'empty' } | { readonly type: 'delete'; readonly entries: ReadonlyArray<TrashEntry> };
@@ -64,7 +65,7 @@ export default function TrashConfirmDialog({ confirming, total, onDeleted, onClo
 		showToast({ tone: 'success', message: t('trash.toasts.deleted', { count: chosen.length }) });
 	}
 
-	if (confirming.type === 'empty') {
+	if (confirming.type === DIALOG.empty) {
 		return (
 			<ConfirmDialog title={t('trash.empty.title')} confirmLabel={t('trash.empty.confirm')} onConfirm={confirmEmpty} onClose={onClose}>
 				<p>{t('trash.empty.warning', { count: total })}</p>

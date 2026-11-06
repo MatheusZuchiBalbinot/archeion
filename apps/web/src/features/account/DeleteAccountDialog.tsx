@@ -2,11 +2,12 @@ import { TriangleAlert } from 'lucide-react';
 import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { deleteAccount } from '@/api/account/sessionApi';
 import { describeApiError } from '@/api/describeApiError';
-import { deleteAccount } from '@/api/sessionApi';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import { API_ERROR_CODE, ICON_SIZE, STATUS } from '@/constants/archeion';
 
 type DeleteAccountDialogProps = {
 	readonly email: string;
@@ -16,8 +17,6 @@ type DeleteAccountDialogProps = {
 };
 
 type FormState = { status: 'editing'; hasMismatch: boolean } | { status: 'deleting' };
-
-const ICON_SIZE = 20;
 
 /**
  * Nothing comes back from this, so the account's email is typed again first; the API checks it too.
@@ -30,7 +29,7 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 	const errorId = useId();
 	const [confirmation, setConfirmation] = useState('');
 	const [formState, setFormState] = useState<FormState>({ status: 'editing', hasMismatch: false });
-	const hasMismatch = formState.status === 'editing' && formState.hasMismatch;
+	const hasMismatch = formState.status === STATUS.editing && formState.hasMismatch;
 
 	function handleChange(event: ChangeEvent<HTMLInputElement>): void {
 		setConfirmation(event.target.value);
@@ -60,7 +59,7 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 			return;
 		}
 
-		if (result.error === 'account_confirmation_mismatch') {
+		if (result.error === API_ERROR_CODE.account_confirmation_mismatch) {
 			showMismatch();
 
 			return;
@@ -76,7 +75,7 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 				{/* The warning of every confirmation that cannot be undone, with the field under its words. */}
 				<div className="confirm-body">
 					<span className="confirm-icon" aria-hidden="true">
-						<TriangleAlert size={ICON_SIZE} />
+						<TriangleAlert size={ICON_SIZE.xl} />
 					</span>
 					<div className="confirm-text">
 						<p>{t('session.deleteAccount.text', { email })}</p>
@@ -104,7 +103,7 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 					<button type="button" className="button button-secondary" onClick={onClose}>
 						{t('session.deleteAccount.cancel')}
 					</button>
-					<BusyButton type="submit" className="button button-danger" isBusy={formState.status === 'deleting'}>
+					<BusyButton type="submit" className="button button-danger" isBusy={formState.status === STATUS.deleting}>
 						{t('session.deleteAccount.confirm')}
 					</BusyButton>
 				</div>

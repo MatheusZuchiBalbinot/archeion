@@ -22,19 +22,19 @@ export type AccountServices = Pick<
 	| 'deleteAccount'
 >;
 
-export function buildAccountServices(repositories: Repositories, adapters: Adapters): AccountServices {
-	const { accounts, accountEraser, auditLog, deletionQueue, sessions, usage } = repositories;
-	const sessionTrail = { sessions, auditLog };
+export function buildAccountServices(repositories: Repositories, adapters: Pick<Adapters, 'storage'>): AccountServices {
+	const { accounts, auditLog, deletionQueue, sessions, usage, transact, atomically } = repositories;
+	const sessionTrail = { transact, atomically };
 
 	return {
-		completeSignIn: buildCompleteSignIn({ accounts, sessions, auditLog }),
+		completeSignIn: buildCompleteSignIn({ accounts, transact }),
 		authenticateSession: buildAuthenticateSession(sessions),
 		signOut: buildSignOut(sessionTrail),
 		signOutEverywhere: buildSignOutEverywhere(sessionTrail),
 		getUsage: buildGetUsage(usage),
 		listSessions: buildListSessions(sessions),
-		endSession: buildEndSession(sessionTrail),
+		endSession: buildEndSession({ transact }),
 		listSecurityEvents: buildListSecurityEvents(auditLog),
-		deleteAccount: buildDeleteAccount({ accounts: accountEraser, deletionQueue, storage: adapters.storage, auditLog }),
+		deleteAccount: buildDeleteAccount({ transact, deletionQueue, storage: adapters.storage }),
 	};
 }

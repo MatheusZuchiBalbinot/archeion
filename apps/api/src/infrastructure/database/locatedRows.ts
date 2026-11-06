@@ -5,8 +5,8 @@ import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type { LocatedEntry, TimeSortKey } from '../../application/shared/located';
 import type { InstantText } from '../../application/shared/opaqueCursor';
 import type { Database } from './database';
-import { nodeColumns } from './drizzleNodeRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
+import { nodeColumns } from './nodeRows';
 import { toDriveNode, toNodeId, type NodeRow } from './rowMapping';
 import { nodes, shareLinks } from './schema';
 

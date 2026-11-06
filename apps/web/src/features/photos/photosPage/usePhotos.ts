@@ -3,8 +3,8 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 import type { PhotoDto, PhotoPage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { listPhotos } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listPhotos } from '@/api/viewsApi';
 
 export type Photos =
 	| { status: 'loading' }

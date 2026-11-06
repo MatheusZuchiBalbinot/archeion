@@ -3,9 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillApiPath, nodeLocationSchema, type LocatedNode, type StorageInsights, type UsageResponse } from '@archeion/shared';
+import { API_PATHS, fillPath, nodeLocationSchema, type LocatedNode, type StorageInsights, type UsageResponse } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, file, mockApi, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME } from '@/test/mockDrive';
@@ -63,7 +63,7 @@ function storageRoutes(): MockRoutes {
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 		[`GET ${API_PATHS.storageInsights}`]: () => okResponse(insights),
 		[`GET ${API_PATHS.meUsage}`]: () => okResponse(USAGE),
-		[`POST ${fillApiPath(API_PATHS.nodeTrash, { nodeId: CONTRACT_COPY.node.id })}`]: () => {
+		[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT_COPY.node.id })}`]: () => {
 			insights = { ...INSIGHTS, largest: [VIDEO, CONTRACT], duplicates: [] };
 
 			return okResponse({ batchId: '01900000-0000-7000-8000-000000000099' });
@@ -153,6 +153,6 @@ describe('StoragePage', () => {
 		await pickRowAction(user, 'Contrato.pdf', i18n.t('folders.trash'), copies);
 
 		expect(await within(copies).findByText(i18n.t('storagePage.duplicates.empty'))).toBeDefined();
-		expect(findRequest(api, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: CONTRACT_COPY.node.id }))).toBeDefined();
+		expect(findRequest(api, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT_COPY.node.id }))).toBeDefined();
 	});
 });

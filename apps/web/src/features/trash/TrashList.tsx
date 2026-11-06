@@ -2,16 +2,18 @@ import { RotateCcw } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MS_PER_DAY, TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
+import { MS_PER_DAY, NODE_KIND, TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
+import { ICON_SIZE } from '@/constants/archeion';
 import LocationLink from '@/features/items/LocationLink';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
-import nodeNameStyles from '@/styles/nodeName.module.css';
-import nodeTableStyles from '@/styles/nodeTable.module.css';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
+import nodeNameStyles from '@/styles/modules/nodeName.module.css';
+import nodeTableStyles from '@/styles/modules/nodeTable.module.css';
 
 import trashStyles from './trash.module.css';
 
@@ -32,12 +34,10 @@ type TrashRowProps = {
 	readonly fullDateFormat: Intl.DateTimeFormat;
 };
 
-const ICON_SIZE = 16;
-
 export default function TrashList({ entries, selected, onToggle, onRestore }: TrashListProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+	const locale = localeOf(i18n);
+	const fullDateFormat = dateTimeFormat(locale, { dateStyle: 'medium' });
 	const now = useNow();
 
 	return (
@@ -85,7 +85,7 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 	const { t } = useTranslation();
 	const tooltip = useDismissibleTooltip();
 	const { node } = entry;
-	const size = node.kind === 'file' ? formatBytes(node.sizeBytes, locale) : null;
+	const size = node.kind === NODE_KIND.file ? formatBytes(node.sizeBytes, locale) : null;
 	const trashedDate = new Date(entry.trashedAt);
 	const trashedAt = formatRelativeDate(trashedDate, now, locale);
 	const deletesOn = new Date(trashedDate.getTime() + TRASH_RETENTION_DAYS * MS_PER_DAY);
@@ -95,7 +95,7 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 			<th scope="row">
 				<label className={nodeNameStyles.nodeName}>
 					<input type="checkbox" checked={isSelected} onChange={() => onToggle(entry)} />
-					<NodeIcon kind={node.kind} name={node.name} color={node.kind === 'folder' ? node.color : null} />
+					<NodeIcon kind={node.kind} name={node.name} color={node.kind === NODE_KIND.folder ? node.color : null} />
 					<span className={nodeNameStyles.nodeNameText}>
 						<span className={trashStyles.nodeLabel}>{node.name}</span>
 						{/* On narrow screens the size and date columns give way to this line under the name. */}
@@ -128,7 +128,7 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 					onClick={() => onRestore(entry)}
 					{...tooltip}
 				>
-					<RotateCcw size={ICON_SIZE} aria-hidden="true" />
+					<RotateCcw size={ICON_SIZE.md} aria-hidden="true" />
 					<span className="button-text">{t('trash.restore')}</span>
 				</button>
 			</td>

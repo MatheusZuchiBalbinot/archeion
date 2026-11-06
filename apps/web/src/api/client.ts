@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 
-import { errorResponseSchema } from '@archeion/shared';
+import { errorResponseSchema, MIME_TYPE } from '@archeion/shared';
 
+import { API_ERROR_CODE } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 // `details` is what some errors carry for the client to act on, such as the conflicts of a restore.
@@ -12,11 +13,20 @@ export type ApiRequest<T> = {
 	readonly path: string;
 	readonly schema: z.ZodType<T>;
 	readonly body?: unknown;
-	readonly query?: Readonly<Record<string, string>>;
+	readonly query?: QueryParams;
+	readonly signal?: AbortSignal;
 };
 
-const ACCEPT_JSON = { accept: 'application/json' } as const;
-const SEND_JSON = { ...ACCEPT_JSON, 'content-type': 'application/json' } as const;
+// A parameter left null is left out of the address, so an unset filter needs no spread at each call.
+export type QueryParams = Readonly<Record<string, string | null>>;
+
+// Told the path of the request that found the session gone.
+type UnauthorizedListener = (path: string) => void;
+
+const ACCEPT_JSON = { accept: MIME_TYPE.json } as const;
+// Whoever needs to know that a request found the session gone (expired, or ended elsewhere).
+const unauthorizedListeners = new Set<UnauthorizedListener>();
+const SEND_JSON = { ...ACCEPT_JSON, 'content-type': MIME_TYPE.json } as const;
 
 /**
  * Calls the API and parses the answer at the boundary. Never throws: every failure is an `ApiResult`.
@@ -32,7 +42,13 @@ export async function requestJson<T>(request: ApiRequest<T>): Promise<ApiResult<
 	const body = await readJsonOrNull(response);
 
 	if (!response.ok) {
-		return readError(body);
+		const failure = readError(body);
+
+		if (failure.error === API_ERROR_CODE.unauthorized) {
+			notifyUnauthorized(request.path);
+		}
+
+		return failure;
 	}
 
 	const parsed = request.schema.safeParse(body);
@@ -44,8 +60,25 @@ export async function requestJson<T>(request: ApiRequest<T>): Promise<ApiResult<
 	return { ok: true, data: parsed.data };
 }
 
-export function getJson<T>(path: string, schema: z.ZodType<T>, query?: Readonly<Record<string, string>>): Promise<ApiResult<T>> {
+/**
+ * Tells `listener` whenever any request finds the session gone. Returns the way to stop listening.
+ */
+export function onUnauthorized(listener: UnauthorizedListener): () => void {
+	unauthorizedListeners.add(listener);
+
+	return () => {
+		unauthorizedListeners.delete(listener);
+	};
+}
+
+export function getJson<T>(path: string, schema: z.ZodType<T>, query?: QueryParams): Promise<ApiResult<T>> {
 	return requestJson({ method: 'GET', path, schema, query });
+}
+
+function notifyUnauthorized(path: string): void {
+	for (const listener of unauthorizedListeners) {
+		listener(path);
+	}
 }
 
 async function fetchOrNull<T>(request: ApiRequest<T>): Promise<Response | null> {
@@ -54,6 +87,7 @@ async function fetchOrNull<T>(request: ApiRequest<T>): Promise<Response | null> 
 		method: request.method,
 		headers: hasBody ? SEND_JSON : ACCEPT_JSON,
 		body: hasBody ? JSON.stringify(request.body) : undefined,
+		signal: request.signal,
 	};
 	const url = buildUrl(request.path, request.query);
 
@@ -65,12 +99,14 @@ async function fetchOrNull<T>(request: ApiRequest<T>): Promise<Response | null> 
 	}
 }
 
-function buildUrl(path: string, query: Readonly<Record<string, string>> | undefined): string {
-	if (query === undefined) {
+function buildUrl(path: string, query: QueryParams | undefined): string {
+	const present = Object.entries(query ?? {}).filter((entry): entry is [string, string] => entry[1] !== null);
+
+	if (present.length === 0) {
 		return path;
 	}
 
-	return `${path}?${new URLSearchParams(query).toString()}`;
+	return `${path}?${new URLSearchParams(present).toString()}`;
 }
 
 async function readJsonOrNull(response: Response): Promise<unknown> {

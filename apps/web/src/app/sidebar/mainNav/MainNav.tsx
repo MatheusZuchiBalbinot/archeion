@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES, STATUS } from '@/constants/archeion';
 import { useCurrentUser } from '@/features/session/useCurrentUser';
 import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 
@@ -21,7 +21,7 @@ export default function MainNav(): ReactElement | null {
 	const { pathname } = useLocation();
 	const sections = useCollapsedNavSections();
 
-	if (currentUser.status !== 'signedIn') {
+	if (currentUser.status !== STATUS.signedIn) {
 		return null;
 	}
 

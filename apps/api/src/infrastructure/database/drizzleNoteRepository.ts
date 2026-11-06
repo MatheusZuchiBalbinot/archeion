@@ -3,7 +3,7 @@ import { and, count, desc, eq } from 'drizzle-orm';
 import { noteIdSchema, type NodeId, type NoteId, type UserId } from '@archeion/shared';
 
 import type { AddedNote, Note, NoteRepository } from '../../application/notes/noteRepository';
-import { isVisible, reachableBy } from './access';
+import { isVisible, ownedBy, reachableBy } from './access';
 import type { Database } from './database';
 import { nodeNotes, nodes } from './schema';
 
@@ -18,7 +18,7 @@ export function createNoteRepository(database: Database): NoteRepository {
 		const rows = await database
 			.select({ id: nodeNotes.id, text: nodeNotes.text, createdAt: nodeNotes.createdAt })
 			.from(nodeNotes)
-			.where(and(eq(nodeNotes.ownerId, ownerId), eq(nodeNotes.nodeId, nodeId)))
+			.where(and(ownedBy(ownerId, nodeNotes.ownerId), eq(nodeNotes.nodeId, nodeId)))
 			.orderBy(desc(nodeNotes.createdAt), desc(nodeNotes.id));
 
 		return rows.map((row) => ({ ...row, id: noteIdSchema.parse(row.id) }));
@@ -58,7 +58,7 @@ export function createNoteRepository(database: Database): NoteRepository {
 	async function remove(ownerId: UserId, noteId: NoteId): Promise<boolean> {
 		const removed = await database
 			.delete(nodeNotes)
-			.where(and(eq(nodeNotes.id, noteId), eq(nodeNotes.ownerId, ownerId)))
+			.where(and(eq(nodeNotes.id, noteId), ownedBy(ownerId, nodeNotes.ownerId)))
 			.returning({ id: nodeNotes.id });
 
 		return removed.length > 0;

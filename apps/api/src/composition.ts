@@ -1,13 +1,15 @@
 import type pg from 'pg';
 
-import { buildStartWithSamples } from './application/account/startWithSamples';
+import { buildStartWithSamples, type StartWithSamplesDependencies } from './application/account/startWithSamples';
 import type { AssistantModel } from './application/ai/assistantModel';
+import type { AssistantUseCaseReads } from './application/assistant/toolContext';
 import type { IdentityProvider } from './application/auth/identityProvider';
 import type { DownloadUrlSigner } from './application/files/downloadUrlSigner';
 import type { FileStorage } from './application/files/fileStorage';
 import type { ProductEvents } from './application/shared/productEvents';
 import { buildAccountServices } from './composition/accountServices';
 import { buildAiServices } from './composition/aiServices';
+import { bestEffortHistory, type FailureLog } from './composition/bestEffortHistory';
 import { buildDriveServices } from './composition/driveServices';
 import { buildFileServices, buildUploadLinkServices } from './composition/fileServices';
 import { buildRepositories, type Adapters } from './composition/repositories';
@@ -25,6 +27,8 @@ export type ServiceDependencies = {
 	readonly signer: DownloadUrlSigner;
 	readonly assistantModel: AssistantModel;
 	readonly productEvents: ProductEvents;
+	// Where failures that must not fail a request are told.
+	readonly failureLog: FailureLog;
 };
 
 /**
@@ -34,7 +38,8 @@ export type ServiceDependencies = {
  */
 export function buildAppServices(dependencies: ServiceDependencies): AppServices {
 	const { pool, identityProvider, assistantModel, productEvents } = dependencies;
-	const repositories = buildRepositories(createDatabase(pool));
+	const allRepositories = buildRepositories(createDatabase(pool));
+	const repositories = { ...allRepositories, events: bestEffortHistory(allRepositories.events, dependencies.failureLog) };
 	const adapters: Adapters = { storage: dependencies.storage, signer: dependencies.signer, passwords: createArgon2PasswordHasher(), productEvents };
 	const account = buildAccountServices(repositories, adapters);
 	const drive = buildDriveServices(repositories, adapters);
@@ -44,10 +49,31 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const sharing = buildSharingServices(repositories, adapters);
 	const rewindSteps = { restoreFileVersion: files.restoreFileVersion, restoreFromTrash: trash.restoreFromTrash, moveToTrash: trash.moveToTrash };
 	const rewind = buildRewindServices(repositories, rewindSteps);
-	// Written through the browser's own use cases; a write that fails half way goes to the trash.
+	// Written through the browser's own use cases; a write that fails half way is deleted for good.
 	const sampleDrive = createSampleDrive({ createFolder: drive.createFolder, startUpload: files.startUpload, completeUpload: files.completeUpload });
-	const startWithSamples = buildStartWithSamples({ createFolder: drive.createFolder, moveToTrash: trash.moveToTrash, samples: sampleDrive });
-	const assistantSources = { ...drive, ...sharing, ...rewind, getUsage: account.getUsage, listTrash: trash.listTrash };
+	const samplesDependencies: StartWithSamplesDependencies = {
+		createFolder: drive.createFolder,
+		moveToTrash: trash.moveToTrash,
+		deleteFromTrash: trash.deleteFromTrash,
+		samples: sampleDrive,
+	};
+	const startWithSamples = buildStartWithSamples(samplesDependencies);
+	const assistantSources: AssistantUseCaseReads = {
+		searchNodes: drive.searchNodes,
+		listFolderChildren: drive.listFolderChildren,
+		getUsage: account.getUsage,
+		getStorageInsights: drive.getStorageInsights,
+		listDriveActivity: drive.listDriveActivity,
+		listTrash: trash.listTrash,
+		searchFileContents: drive.searchFileContents,
+		// The reading part only: creating, editing or deleting a collection never reaches the tools.
+		manageCollections: { list: sharing.manageCollections.list },
+		listCollectionItems: sharing.listCollectionItems,
+		listDocuments: drive.listDocuments,
+		listNotifications: drive.listNotifications,
+		// The plan only: applying a rewind is the person's to confirm.
+		rewindFolder: { plan: rewind.rewindFolder.plan },
+	};
 	const ai = buildAiServices(repositories, adapters, { model: assistantModel, sources: assistantSources });
 
 	return {

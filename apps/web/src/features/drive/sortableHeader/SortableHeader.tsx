@@ -2,8 +2,9 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { SortField } from '@archeion/shared';
+import { SORT_DIRECTION, type SortField } from '@archeion/shared';
 
+import { ICON_SIZE } from '@/constants/archeion';
 import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
 
 import styles from './SortableHeader.module.css';
@@ -25,8 +26,6 @@ type SortArrowProps = {
 	readonly isSorted: boolean;
 	readonly order: ChildrenOrder;
 };
-
-const ARROW_SIZE = 14;
 
 /**
  * `aria-sort` says which column orders the table, and which way, without extra words.
@@ -64,16 +63,16 @@ export default function SortableHeader({ field, label, sorting, className }: Sor
 // Both arrows on a column that could sort, the one direction on the column that does.
 function SortArrow({ isSorted, order }: SortArrowProps): ReactElement {
 	if (!isSorted) {
-		return <ArrowUpDown size={ARROW_SIZE} aria-hidden="true" />;
+		return <ArrowUpDown size={ICON_SIZE.sm} aria-hidden="true" />;
 	}
 
-	if (order.direction === 'asc') {
-		return <ArrowUp size={ARROW_SIZE} aria-hidden="true" />;
+	if (order.direction === SORT_DIRECTION.asc) {
+		return <ArrowUp size={ICON_SIZE.sm} aria-hidden="true" />;
 	}
 
-	return <ArrowDown size={ARROW_SIZE} aria-hidden="true" />;
+	return <ArrowDown size={ICON_SIZE.sm} aria-hidden="true" />;
 }
 
 function ariaSortOf(order: ChildrenOrder): 'ascending' | 'descending' {
-	return order.direction === 'asc' ? 'ascending' : 'descending';
+	return order.direction === SORT_DIRECTION.asc ? 'ascending' : 'descending';
 }

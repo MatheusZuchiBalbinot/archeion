@@ -10,12 +10,15 @@ import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import FilterBar from '@/components/ui/filterBar/FilterBar';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import type { SelectOption } from '@/components/ui/select/Select';
+import { STATUS } from '@/constants/archeion';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
+import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
 import { groupByDay } from '@/features/photos/dayGroups/dayGroups';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
 import { formatDay } from '@/lib/formatDay';
+import { localeOf } from '@/lib/locale';
 
 import ActivityDay from '../activityDay/ActivityDay';
 import styles from './ActivityPage.module.css';
@@ -32,8 +35,8 @@ export default function ActivityPage(): ReactElement {
 		label: t(`activityPage.filters.${option}`),
 	}));
 	const now = useNow();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const events = activity.status === 'ready' ? activity.events : [];
+	const locale = localeOf(i18n);
+	const events = activity.status === STATUS.ready ? activity.events : [];
 	// No item menu here, so nothing asks for the details panel; a name opens its file or folder.
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: () => undefined, items: uniqueNodesOf(events) });
 	const days = groupByDay(events, eventDateOf);
@@ -41,41 +44,43 @@ export default function ActivityPage(): ReactElement {
 	useDocumentTitle(t('activityPage.title'));
 
 	return (
-		<>
-			<PageHeader eyebrow={t('nav.sections.library')} title={t('activityPage.title')} description={t('activityPage.description')} />
-			<FilterBar onClear={kind !== null ? () => setKind(null) : null}>
-				<FacetSelect
-					label={t('activityPage.filters.kind')}
-					value={kind}
-					options={kindOptions}
-					anyLabel={t('activityPage.filters.anyKind')}
-					onChange={setKind}
-				/>
-			</FilterBar>
-			{activity.status === 'loading' && (
-				<p role="status" className="page-desc">
-					{t('folders.loading')}
-				</p>
-			)}
-			{activity.status === 'failed' && (
-				<StateMessage tone="alert" title={t('folders.loadFailed')} action={{ label: t('session.retry'), onClick: activity.retry }} />
-			)}
-			{activity.status === 'ready' && events.length === 0 && kind === null && (
-				<StateMessage icon={History} title={t('activityPage.empty')} text={t('activityPage.emptyHint')} />
-			)}
-			{activity.status === 'ready' && events.length === 0 && kind !== null && (
-				<StateMessage icon={History} title={t('activityPage.emptyFiltered')} text={t('activityPage.emptyFilteredHint')} />
-			)}
-			{activity.status === 'ready' && (
-				<div className={styles.activityDays}>
-					{days.map((day) => (
-						<ActivityDay key={day.key} day={day} title={formatDay(day.date, now, locale)} actions={actions} />
-					))}
-					{activity.hasMore && <LoadMoreFooter isLoading={activity.isLoadingMore} onLoadMore={activity.loadMore} />}
-				</div>
-			)}
-			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
-		</>
+		<NodeActionsContext value={actions}>
+			<>
+				<PageHeader eyebrow={t('nav.sections.library')} title={t('activityPage.title')} description={t('activityPage.description')} />
+				<FilterBar onClear={kind !== null ? () => setKind(null) : null}>
+					<FacetSelect
+						label={t('activityPage.filters.kind')}
+						value={kind}
+						options={kindOptions}
+						anyLabel={t('activityPage.filters.anyKind')}
+						onChange={setKind}
+					/>
+				</FilterBar>
+				{activity.status === STATUS.loading && (
+					<p role="status" className="page-desc">
+						{t('folders.loading')}
+					</p>
+				)}
+				{activity.status === STATUS.failed && (
+					<StateMessage tone="alert" title={t('folders.loadFailed')} action={{ label: t('session.retry'), onClick: activity.retry }} />
+				)}
+				{activity.status === STATUS.ready && events.length === 0 && kind === null && (
+					<StateMessage icon={History} title={t('activityPage.empty')} text={t('activityPage.emptyHint')} />
+				)}
+				{activity.status === STATUS.ready && events.length === 0 && kind !== null && (
+					<StateMessage icon={History} title={t('activityPage.emptyFiltered')} text={t('activityPage.emptyFilteredHint')} />
+				)}
+				{activity.status === STATUS.ready && (
+					<div className={styles.activityDays}>
+						{days.map((day) => (
+							<ActivityDay key={day.key} day={day} title={formatDay(day.date, now, locale)} />
+						))}
+						{activity.hasMore && <LoadMoreFooter isLoading={activity.isLoadingMore} onLoadMore={activity.loadMore} />}
+					</div>
+				)}
+				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+			</>
+		</NodeActionsContext>
 	);
 }
 

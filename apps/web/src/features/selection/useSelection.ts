@@ -2,6 +2,8 @@ import { useState, type ChangeEvent } from 'react';
 
 import type { NodeDto } from '@archeion/shared';
 
+import { SELECTION_STATE } from '@/constants/archeion';
+
 import { idsBetween } from './domain/listNavigation/listNavigation';
 
 export type SelectionState = 'none' | 'some' | 'all';
@@ -75,7 +77,7 @@ export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 	}
 
 	function onToggleAll(): void {
-		setSelectedIds(allState === 'all' ? new Set() : new Set(items.map((item) => item.id)));
+		setSelectedIds(allState === SELECTION_STATE.all ? new Set() : new Set(items.map((item) => item.id)));
 	}
 
 	function onSelectAll(): void {
@@ -95,7 +97,7 @@ export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 		}
 
 		function toggleScope(): void {
-			if (scopeState !== 'all') {
+			if (scopeState !== SELECTION_STATE.all) {
 				selectScope();
 
 				return;

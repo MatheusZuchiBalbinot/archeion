@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { nodeIdSchema } from './ids';
+import { literalsOf } from './literals';
 
 export type CollectionId = z.infer<typeof collectionIdSchema>;
 
@@ -54,7 +55,11 @@ export const collectionItemParamsSchema = z.object({ collectionId: collectionIdS
 export type CollectionMoveRequest = z.input<typeof collectionMoveRequestSchema>;
 
 // Moving an item one place in the person's order: the keyboard's way, and the way on a phone.
-export const collectionMoveRequestSchema = z.object({ direction: z.enum(['up', 'down']) });
+const itemMoveSchema = z.enum(['up', 'down']);
+
+export const ITEM_MOVE = literalsOf(itemMoveSchema.options);
+
+export const collectionMoveRequestSchema = z.object({ direction: itemMoveSchema });
 
 // An image of the collection as its cover, or null for none.
 export const collectionCoverRequestSchema = z.object({ nodeId: nodeIdSchema.nullable() });

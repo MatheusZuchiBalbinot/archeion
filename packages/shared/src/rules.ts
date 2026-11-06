@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
+import { namedCategorySchema } from './fileCategories';
 import { nodeIdSchema } from './ids';
+import { nodeLocationSchema } from './views';
 
 export type RuleId = z.infer<typeof ruleIdSchema>;
 
@@ -10,6 +12,8 @@ export type RuleDto = z.infer<typeof ruleSchema>;
 
 export type CreateRuleRequest = z.input<typeof createRuleRequestSchema>;
 
+export type RuleList = z.infer<typeof ruleListSchema>;
+
 // Plenty for the ways one person sorts their files; a long list would be hard to follow.
 export const MAX_RULES = 50;
 export const MAX_RULE_TEXT_LENGTH = 100;
@@ -17,7 +21,7 @@ export const MAX_RULE_TEXT_LENGTH = 100;
 export const ruleIdSchema = z.uuid().brand<'RuleId'>();
 
 // The kinds of file a rule may ask for, besides the words in the name.
-export const ruleFileTypeSchema = z.enum(['image', 'document', 'spreadsheet', 'presentation', 'archive']);
+export const ruleFileTypeSchema = namedCategorySchema;
 
 // "Files sent to My files whose name has these words (and of this kind) go to that folder."
 export const createRuleRequestSchema = z.object({
@@ -32,7 +36,7 @@ export const ruleSchema = z.object({
 	id: ruleIdSchema,
 	nameContains: z.string(),
 	fileType: ruleFileTypeSchema.nullable(),
-	destination: z.object({ id: nodeIdSchema, name: z.string(), isRoot: z.boolean() }),
+	destination: nodeLocationSchema,
 	isEnabled: z.boolean(),
 	// How many files it has moved so far.
 	appliedCount: z.number().int().nonnegative(),

@@ -1,5 +1,6 @@
 import { MAX_ALBUM_FILES, MS_PER_SECOND, type NodeId } from '@archeion/shared';
 
+import { ALBUM_ACCESS } from '../../constants/archeion';
 import { ALBUM_VISIT_QUIET_MS } from '../../domain/albums/albumRules';
 import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
@@ -56,7 +57,7 @@ export function buildOpenAlbum({ albumLinks, catalog, passwords, signer }: OpenA
 		// refused here, before any file is signed.
 		const access = await albumLinks.recordAccess(album.linkId, ALBUM_VISIT_QUIET_MS);
 
-		if (access === 'inactive') {
+		if (access === ALBUM_ACCESS.inactive) {
 			throw new NotFoundError('Album not found');
 		}
 

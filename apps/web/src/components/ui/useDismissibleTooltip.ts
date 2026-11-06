@@ -1,5 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 
+import { KEY } from '@/constants/archeion';
+
 export type DismissibleTooltip = {
 	readonly 'data-tooltip-dismissed': '' | undefined;
 	readonly onMouseLeave: () => void;
@@ -15,7 +17,7 @@ export function useDismissibleTooltip(): DismissibleTooltip {
 	const [isDismissed, setIsDismissed] = useState(false);
 
 	function handleKeyDown(event: KeyboardEvent<HTMLElement>): void {
-		if (event.key !== 'Escape') {
+		if (event.key !== KEY.escape) {
 			return;
 		}
 

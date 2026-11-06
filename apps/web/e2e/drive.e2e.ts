@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { z } from 'zod';
 
-import { API_PATHS, folderSchema, meResponseSchema } from '@archeion/shared';
+import { API_PATHS, folderSchema, meResponseSchema, MIME_TYPE } from '@archeion/shared';
 
 import { folderRoute } from '../src/constants/routes';
 
@@ -75,7 +75,7 @@ function filePicker(page: Page): ReturnType<Page['locator']> {
 }
 
 async function uploadPdf(page: Page, name: string): Promise<void> {
-	await filePicker(page).setInputFiles({ name, mimeType: 'application/pdf', buffer: PDF });
+	await filePicker(page).setInputFiles({ name, mimeType: MIME_TYPE.pdf, buffer: PDF });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 	await expect(page.getByRole('table').getByText(name, { exact: true })).toBeVisible();
 }
@@ -197,7 +197,7 @@ test('finds a file by a word inside it, once the indexer has read it', async ({ 
 	const word = unique('palavra').replace(' ', '');
 	const name = `${unique('nota')}.txt`;
 
-	await filePicker(page).setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(`Lembrete: ${word} na terça.`) });
+	await filePicker(page).setInputFiles({ name, mimeType: MIME_TYPE.plainText, buffer: Buffer.from(`Lembrete: ${word} na terça.`) });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 
 	// The API reads new files a few seconds after they arrive: search again until it has.
@@ -486,7 +486,7 @@ test('replaces a file with a new upload, keeps the old content as a version and 
 	const newer = Buffer.concat([PDF, Buffer.from('% segunda versão\n')]);
 
 	await uploadPdf(page, name);
-	await filePicker(page).setInputFiles({ name, mimeType: 'application/pdf', buffer: newer });
+	await filePicker(page).setInputFiles({ name, mimeType: MIME_TYPE.pdf, buffer: newer });
 	await page.getByRole('button', { name: `Substituir ${name}` }).click();
 	await expect(page.getByText(`“${name}” enviado.`).last()).toBeAttached();
 
@@ -541,7 +541,7 @@ test('an upload link lets someone signed out send a file into the folder', async
 	await strangerPage.goto(uploadUrl);
 	await expect(strangerPage.getByRole('heading', { level: 1, name: `Envie arquivos para “${folderName}”` })).toBeVisible();
 	expect((await new AxeBuilder({ page: strangerPage }).analyze()).violations).toEqual([]);
-	await strangerPage.locator('input[type="file"]').setInputFiles({ name: fileName, mimeType: 'application/pdf', buffer: PDF });
+	await strangerPage.locator('input[type="file"]').setInputFiles({ name: fileName, mimeType: MIME_TYPE.pdf, buffer: PDF });
 	await expect(strangerPage.getByText('Enviado', { exact: true })).toBeVisible();
 	await stranger.close();
 
@@ -588,8 +588,8 @@ test('draws a long folder a window at a time, and End still reaches its last ite
 
 test('reads a PDF in the viewer, finds a word in it, and says when a PDF is damaged', async ({ page }) => {
 	await filePicker(page).setInputFiles([
-		{ name: 'aluguel.pdf', mimeType: 'application/pdf', buffer: PDF },
-		{ name: 'quebrado.pdf', mimeType: 'application/pdf', buffer: DAMAGED_PDF },
+		{ name: 'aluguel.pdf', mimeType: MIME_TYPE.pdf, buffer: PDF },
+		{ name: 'quebrado.pdf', mimeType: MIME_TYPE.pdf, buffer: DAMAGED_PDF },
 	]);
 	await expect(page.getByRole('table').getByText('quebrado.pdf', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Abrir aluguel.pdf', exact: true }).click();
@@ -613,7 +613,7 @@ test('reads a PDF in the viewer, finds a word in it, and says when a PDF is dama
 test('edits a Markdown file in the browser and compares the version it replaced', async ({ page }) => {
 	const name = `${unique('roteiro')}.md`;
 
-	await filePicker(page).setInputFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from('# Lisboa\n\n- Belém') });
+	await filePicker(page).setInputFiles({ name, mimeType: MIME_TYPE.markdown, buffer: Buffer.from('# Lisboa\n\n- Belém') });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
 
@@ -646,7 +646,7 @@ test('edits a Markdown file in the browser and compares the version it replaced'
 test('shows images as photos, month by month, and opens them in the viewer', async ({ page }) => {
 	const name = `${unique('foto')}.png`;
 
-	await filePicker(page).setInputFiles({ name, mimeType: 'image/png', buffer: ONE_PIXEL_PNG });
+	await filePicker(page).setInputFiles({ name, mimeType: MIME_TYPE.png, buffer: ONE_PIXEL_PNG });
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Fotos' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Fotos' })).toBeVisible();
@@ -686,7 +686,7 @@ test('a rule sends a matching new file from My files to its folder', async ({ pa
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
 	await page.goto('/');
-	await filePicker(page).setInputFiles({ name: fileName, mimeType: 'application/pdf', buffer: PDF });
+	await filePicker(page).setInputFiles({ name: fileName, mimeType: MIME_TYPE.pdf, buffer: PDF });
 	await expect(page.getByText(`“${fileName}” enviado e organizado por uma regra.`)).toBeAttached();
 	await page.goto(folderRoute(folder.id));
 	await expect(page.getByRole('table').getByText(fileName, { exact: true })).toBeVisible();

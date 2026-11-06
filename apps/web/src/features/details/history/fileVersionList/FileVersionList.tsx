@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next';
 
 import type { FileDto, FileVersionDto } from '@archeion/shared';
 
-import InlineStatus from '@/components/ui/feedback/InlineStatus';
+import QueryList from '@/components/ui/feedback/QueryList';
 import IconButton from '@/components/ui/IconButton';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
+import { FILE_PREVIEW } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
 import { previewKindOf } from '@/features/preview/domain/previewKind/previewKind';
 import { formatBytes } from '@/lib/formatBytes';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import VersionDiffDialog from '../versionDiffDialog/VersionDiffDialog';
 import styles from './FileVersionList.module.css';
@@ -33,14 +35,14 @@ type VersionRowProps = {
 export default function FileVersionList({ file }: FileVersionListProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const headingId = useId();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
+	const locale = localeOf(i18n);
+	const dateFormat = dateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
 	const formatDate = (iso: string): string => dateFormat.format(new Date(iso));
 	const { versions, download, restore, remove } = useFileVersions(file, formatDate);
 	const [deleting, setDeleting] = useState<FileVersionDto | null>(null);
 	const [comparing, setComparing] = useState<FileVersionDto | null>(null);
 	const kind = previewKindOf(file.name);
-	const isText = kind === 'text' || kind === 'markdown' || kind === 'csv';
+	const isText = kind === FILE_PREVIEW.text || kind === FILE_PREVIEW.markdown || kind === FILE_PREVIEW.csv;
 
 	async function confirmDelete(): Promise<void> {
 		if (deleting === null) {
@@ -56,24 +58,24 @@ export default function FileVersionList({ file }: FileVersionListProps): ReactEl
 			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
 				{t('details.versions.title')}
 			</h3>
-			{versions.status !== 'ready' && <InlineStatus state={versions} />}
-			{versions.status === 'ready' && versions.data.items.length === 0 && <p className={detailsStyles.detailsHint}>{t('details.versions.none')}</p>}
-			{versions.status === 'ready' && versions.data.items.length > 0 && (
-				<ol className={styles.versionList}>
-					{versions.data.items.map((version) => (
-						<VersionRow
-							key={version.id}
-							version={version}
-							date={formatDate(version.createdAt)}
-							size={formatBytes(version.sizeBytes, locale)}
-							onDownload={download}
-							onRestore={restore}
-							onDelete={setDeleting}
-							onCompare={isText ? setComparing : null}
-						/>
-					))}
-				</ol>
-			)}
+			<QueryList state={versions} empty={<p className={detailsStyles.detailsHint}>{t('details.versions.none')}</p>}>
+				{(items) => (
+					<ol className={styles.versionList}>
+						{items.map((version) => (
+							<VersionRow
+								key={version.id}
+								version={version}
+								date={formatDate(version.createdAt)}
+								size={formatBytes(version.sizeBytes, locale)}
+								onDownload={download}
+								onRestore={restore}
+								onDelete={setDeleting}
+								onCompare={isText ? setComparing : null}
+							/>
+						))}
+					</ol>
+				)}
+			</QueryList>
 			{comparing !== null && (
 				<VersionDiffDialog file={file} version={comparing} versionDate={formatDate(comparing.createdAt)} onClose={() => setComparing(null)} />
 			)}

@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Menu, { type MenuItem } from '@/components/ui/overlays/menu/Menu';
+import { ICON_SIZE } from '@/constants/archeion';
 
 type FolderMoreActionsProps = {
 	readonly onRequestFiles: () => void;
@@ -10,8 +11,6 @@ type FolderMoreActionsProps = {
 	// Null at the root, which is the whole drive and not a folder to share.
 	readonly onShareAsAlbum: (() => void) | null;
 };
-
-const ICON_SIZE = 16;
 
 export default function FolderMoreActions({ onRequestFiles, onRewind, onShareAsAlbum }: FolderMoreActionsProps): ReactElement {
 	const { t } = useTranslation();
@@ -29,7 +28,7 @@ export default function FolderMoreActions({ onRequestFiles, onRewind, onShareAsA
 			label={label}
 			tooltip={label}
 			triggerClassName="button button-quiet button-icon"
-			trigger={<MoreHorizontal size={ICON_SIZE} aria-hidden="true" />}
+			trigger={<MoreHorizontal size={ICON_SIZE.md} aria-hidden="true" />}
 			placement="below-end"
 			items={items}
 		/>

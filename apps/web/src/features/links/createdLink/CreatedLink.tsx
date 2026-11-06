@@ -3,6 +3,7 @@ import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@/components/toast/toastContext';
+import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 
 import LinkQrCode from '../linkQrCode/LinkQrCode';
@@ -13,8 +14,6 @@ type CreatedLinkProps = {
 	// What the link leads to, for the QR code's file name.
 	readonly name: string;
 };
-
-const ICON_SIZE = 16;
 
 /**
  * It shows once: the API keeps only its hash.
@@ -40,7 +39,7 @@ export default function CreatedLink({ url, name }: CreatedLinkProps): ReactEleme
 			<div className="field-row">
 				<input id={fieldId} type="text" readOnly value={url} onFocus={(event) => event.target.select()} />
 				<button type="button" className="button button-secondary" onClick={() => void copy()}>
-					<Copy size={ICON_SIZE} aria-hidden="true" />
+					<Copy size={ICON_SIZE.md} aria-hidden="true" />
 					{t('shares.dialog.copy')}
 				</button>
 			</div>

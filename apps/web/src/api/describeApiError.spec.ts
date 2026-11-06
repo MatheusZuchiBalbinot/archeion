@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { MAX_ITEMS_PER_USER } from '@archeion/shared';
 
-import { describeApiError } from './describeApiError';
+import { describeApiError } from '@/api/describeApiError';
 
 describe('describeApiError', () => {
 	const t = i18n.t.bind(i18n);

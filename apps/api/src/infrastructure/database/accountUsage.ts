@@ -5,10 +5,8 @@ import type { UserId } from '@archeion/shared';
 import type { AccountCounters, ContentTypeUsage, UsageReader } from '../../application/account/getUsage';
 import { ItemLimitReachedError, QuotaExceededError } from '../../domain/errors';
 import { ownedBy } from './access';
-import type { Database } from './database';
+import type { Executor } from './database';
 import { aiUsage, fileVersions, nodes, users } from './schema';
-
-export type Executor = Pick<Database, 'select' | 'insert' | 'update' | 'delete' | 'execute'>;
 
 export type Reservation = {
 	readonly ownerId: UserId;
@@ -129,12 +127,12 @@ export function createUsageReader(executor: Executor): UsageReader {
 			const versionRows = await executor
 				.select({ contentType: fileVersions.contentType, bytes: versionBytes })
 				.from(fileVersions)
-				.where(eq(fileVersions.ownerId, ownerId))
+				.where(ownedBy(ownerId, fileVersions.ownerId))
 				.groupBy(fileVersions.contentType);
-			// Versions take space, so they count under their type; they are not files of their own.
-			const versionsByType = new Map(versionRows.map((row) => [row.contentType, row.bytes]));
 
-			return rows.map((row) => toContentTypeUsage(row, versionsByType));
+			// Versions take space, so they count under their type, even a type no current file has; they
+			// are not files of their own.
+			return withVersionBytes(rows.map(toContentTypeUsage), versionRows);
 		},
 
 		// The day is the database's, as when the request was counted.
@@ -142,18 +140,36 @@ export function createUsageReader(executor: Executor): UsageReader {
 			const [today] = await executor
 				.select({ requests: aiUsage.requests })
 				.from(aiUsage)
-				.where(and(eq(aiUsage.ownerId, ownerId), eq(aiUsage.day, sql`current_date`)));
+				.where(and(ownedBy(ownerId, aiUsage.ownerId), eq(aiUsage.day, sql`current_date`)));
 
 			return today?.requests ?? 0;
 		},
 	};
 }
 
-function toContentTypeUsage(row: ContentTypeRow, versionsByType: ReadonlyMap<string, number>): ContentTypeUsage {
+function toContentTypeUsage(row: ContentTypeRow): ContentTypeUsage {
 	// The query leaves out files without a type; one here means the query changed.
 	if (row.contentType === null) {
 		throw new Error('A ready file without a content type reached the storage page');
 	}
 
-	return { contentType: row.contentType, bytes: row.bytes + (versionsByType.get(row.contentType) ?? 0), files: row.files };
+	return { contentType: row.contentType, bytes: row.bytes, files: row.files };
+}
+
+// Largest share first, as the files alone came.
+function withVersionBytes(
+	files: ReadonlyArray<ContentTypeUsage>,
+	versions: ReadonlyArray<{ readonly contentType: string; readonly bytes: number }>,
+): ReadonlyArray<ContentTypeUsage> {
+	const byType = new Map(files.map((usage) => [usage.contentType, usage]));
+
+	for (const version of versions) {
+		const current = byType.get(version.contentType);
+		const files = current?.files ?? 0;
+		const bytes = (current?.bytes ?? 0) + version.bytes;
+
+		byType.set(version.contentType, { contentType: version.contentType, bytes, files });
+	}
+
+	return [...byType.values()].toSorted((left, right) => right.bytes - left.bytes);
 }

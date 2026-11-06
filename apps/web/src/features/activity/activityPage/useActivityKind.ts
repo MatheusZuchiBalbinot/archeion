@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router';
 
 import { activityKindSchema, type ActivityKind } from '@archeion/shared';
 
-import { ACTIVITY_KIND_PARAM } from '@/constants/routes';
+import { ACTIVITY_KIND_PARAM } from '@/constants/archeion';
 
 export type ActivityKindFilter = {
 	readonly kind: ActivityKind | null;

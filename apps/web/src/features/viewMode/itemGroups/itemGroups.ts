@@ -1,5 +1,6 @@
-import { fileCategoryOf, MS_PER_DAY, type FileCategory } from '@archeion/shared';
+import { fileCategoryOf, MS_PER_DAY, NODE_KIND, type FileCategory } from '@archeion/shared';
 
+import { GROUP_BY } from '@/constants/archeion';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 export type GroupBy = 'none' | 'kind' | 'modified';
@@ -48,11 +49,11 @@ export function isGroupBy(value: unknown): value is GroupBy {
  * order they came in (the server's). Without grouping, one group with everything.
  */
 export function groupItems<TItem>({ items, by, nodeOf, now }: GroupItemsInput<TItem>): ReadonlyArray<ItemGroup<TItem>> {
-	if (by === 'none') {
+	if (by === GROUP_BY.none) {
 		return [{ key: 'all', label: { by: 'none' }, items }];
 	}
 
-	if (by === 'kind') {
+	if (by === GROUP_BY.kind) {
 		return collect(items, KIND_ORDER, (item) => kindOf(nodeOf(item))).map(({ key, items: grouped }) => ({
 			key,
 			label: { by: 'kind', kind: key },
@@ -60,7 +61,7 @@ export function groupItems<TItem>({ items, by, nodeOf, now }: GroupItemsInput<TI
 		}));
 	}
 
-	if (by === 'modified') {
+	if (by === GROUP_BY.modified) {
 		return collect(items, BUCKET_ORDER, (item) => modifiedBucketOf(new Date(nodeOf(item).updatedAt), now)).map(({ key, items: grouped }) => ({
 			key,
 			label: { by: 'modified', bucket: key },
@@ -98,7 +99,7 @@ export function modifiedBucketOf(date: Date, now: Date): ModifiedBucket {
 }
 
 function kindOf(node: GroupedNode): ItemKind {
-	return node.kind === 'folder' ? 'folder' : fileCategoryOf(node.name);
+	return node.kind === NODE_KIND.folder ? 'folder' : fileCategoryOf(node.name);
 }
 
 function collect<TItem, TKey extends string>(

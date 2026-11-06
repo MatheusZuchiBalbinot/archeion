@@ -1,4 +1,4 @@
-import { folderColorSchema, nodeIdSchema, userIdSchema, type NodeId, type UserId } from '@archeion/shared';
+import { folderColorSchema, NODE_KIND, nodeIdSchema, userIdSchema, type NodeId, type UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema } from '../../domain/nodes/storageKey';
@@ -32,11 +32,11 @@ export function toNodeId(value: string): NodeId {
  * pending upload lacks its content type and fails here.
  */
 export function toDriveNode(row: NodeRow): DriveNode {
-	return row.kind === 'folder' ? toFolder(row) : toStoredFile(row);
+	return row.kind === NODE_KIND.folder ? toFolder(row) : toStoredFile(row);
 }
 
 export function toFolder(row: NodeRow): Folder {
-	if (row.kind !== 'folder') {
+	if (row.kind !== NODE_KIND.folder) {
 		throw new Error(`Node ${row.id} is not a folder`);
 	}
 
@@ -57,7 +57,7 @@ export function toFolder(row: NodeRow): Folder {
 
 export function toStoredFile(row: NodeRow): StoredFile {
 	const { parentId, sizeBytes, contentType, storageKey } = row;
-	const isCompleteFile = row.kind === 'file' && parentId !== null && sizeBytes !== null && contentType !== null && storageKey !== null;
+	const isCompleteFile = row.kind === NODE_KIND.file && parentId !== null && sizeBytes !== null && contentType !== null && storageKey !== null;
 
 	if (!isCompleteFile) {
 		throw new Error(`Node ${row.id} is not a ready file`);

@@ -343,7 +343,7 @@
 		"tools": {
 			"rewind": {
 				"name": "Voltar no tempo",
-				"text": "No menu de uma pasta: mostra como ela estava num momento do passado e devolve as versões e os itens daquele momento, sem apagar o que veio depois."
+				"text": "No menu de uma pasta: mostra como ela estava num momento do passado e a deixa assim, com as versões e os itens daquele momento de volta; o que veio depois vai para a lixeira."
 			},
 			"requestFiles": {
 				"name": "Pedir arquivos",
@@ -469,7 +469,6 @@
 		"title": "Acesso rápido"
 	},
 	"session": {
-		"checking": "Conferindo sua sessão…",
 		"unavailable": "Não foi possível falar com o Archeion agora.",
 		"retry": "Tentar de novo",
 		"signedInAs": "Conectado como {{email}}",
@@ -485,7 +484,7 @@
 		"deleteAccount": {
 			"menu": "Excluir a conta…",
 			"title": "Excluir a conta para sempre?",
-			"text": "Tudo o que está em {{email}} será apagado: arquivos, pastas, versões, links, coleções, regras, notas e o histórico. Isso não se desfaz.",
+			"text": "Tudo o que está em {{email}} será excluído para sempre: arquivos, pastas, versões, links, coleções, regras, notas e o histórico. Isso não se desfaz.",
 			"label": "Para confirmar, digite o seu e-mail",
 			"confirm": "Excluir para sempre",
 			"cancel": "Cancelar",
@@ -681,7 +680,7 @@
 		},
 		"columns": {
 			"trashedAt": "Movido para a lixeira",
-			"deletesOn": "Apaga em",
+			"deletesOn": "Excluído para sempre em",
 			"origin": "Estava em"
 		},
 		"restore": "Restaurar",
@@ -753,9 +752,9 @@
 			"files_other": "{{count}} arquivos",
 			"items_one": "item de {{limit}} possíveis",
 			"items_other": "itens de {{limit}} possíveis",
-			"reclaimable_zero": "nenhuma cópia provável para apagar",
-			"reclaimable_one": "dá para liberar apagando {{count}} cópia provável",
-			"reclaimable_other": "dá para liberar apagando {{count}} cópias prováveis",
+			"reclaimable_zero": "nenhuma cópia provável para mandar para a lixeira",
+			"reclaimable_one": "dá para liberar excluindo para sempre {{count}} cópia provável",
+			"reclaimable_other": "dá para liberar excluindo para sempre {{count}} cópias prováveis",
 			"stale_zero": "nenhum arquivo parado há {{days}} dias",
 			"stale_one": "em {{count}} arquivo parado há {{days}} dias",
 			"stale_other": "em {{count}} arquivos parados há {{days}} dias"
@@ -764,7 +763,7 @@
 			"title": "Auditar com IA",
 			"description": "O assistente olha o que ocupa espaço, as cópias e o que está parado, e sugere uma limpeza. Nada muda sem você confirmar cada passo.",
 			"start": "Auditar meu espaço",
-			"prompt": "Faça uma auditoria do meu armazenamento: o que mais ocupa espaço, as cópias prováveis e os arquivos parados há muito tempo. Diga o que vale apagar, mover ou organizar, e por quê."
+			"prompt": "Faça uma auditoria do meu armazenamento: o que mais ocupa espaço, as cópias prováveis e os arquivos parados há muito tempo. Diga o que vale mandar para a lixeira, mudar de pasta ou organizar, e por quê."
 		},
 		"byFolder": {
 			"title": "Por pasta",
@@ -779,7 +778,7 @@
 		},
 		"duplicates": {
 			"title": "Possíveis cópias",
-			"description": "Arquivos com o mesmo nome e o mesmo tamanho. Confira onde cada um está antes de apagar.",
+			"description": "Arquivos com o mesmo nome e o mesmo tamanho. Confira onde cada um está antes de mandar para a lixeira.",
 			"group_one": "{{name}}: {{count}} arquivo de {{size}}",
 			"group_other": "{{name}}: {{count}} arquivos de {{size}}",
 			"empty": "Nenhuma cópia encontrada.",

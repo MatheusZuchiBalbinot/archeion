@@ -2,16 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { LocatedNode } from '@archeion/shared';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
+import { folderSearchQuery } from '@/api/drive/viewsApi';
 import { queryStateOf, type QueryState } from '@/api/queryState';
-import { searchNodes, type SearchFilters } from '@/api/viewsApi';
+import { STATUS, TYPING_DELAY_MS } from '@/constants/archeion';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 // Nothing typed: the picker shows the folder it is in instead.
 export type FolderSearch = { status: 'idle' } | QueryState<ReadonlyArray<LocatedNode>>;
-
-const TYPING_DELAY_MS = 300;
-const FOLDERS_ONLY: SearchFilters = { type: 'folder', modifiedSince: null, size: null };
 
 /**
  * Folders anywhere in the drive whose name contains the text, asked for once typing pauses: a
@@ -20,11 +17,7 @@ const FOLDERS_ONLY: SearchFilters = { type: 'folder', modifiedSince: null, size:
 export function useFolderSearch(text: string): FolderSearch {
 	const settled = useDebouncedValue(text.trim(), TYPING_DELAY_MS);
 	const isSearching = settled !== '';
-	const query = useQuery({
-		queryKey: QUERY_KEYS.search(settled, { type: FOLDERS_ONLY.type, modified: null, size: null }),
-		queryFn: () => searchNodes(settled, FOLDERS_ONLY, null),
-		enabled: isSearching,
-	});
+	const query = useQuery({ ...folderSearchQuery(settled), enabled: isSearching });
 
 	if (!isSearching) {
 		return { status: 'idle' };
@@ -32,7 +25,7 @@ export function useFolderSearch(text: string): FolderSearch {
 
 	const state = queryStateOf(query);
 
-	if (state.status !== 'ready') {
+	if (state.status !== STATUS.ready) {
 		return state;
 	}
 

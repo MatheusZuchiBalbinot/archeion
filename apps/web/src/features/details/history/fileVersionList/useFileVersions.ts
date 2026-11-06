@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import type { FileDto, FileVersionDto, FileVersionList } from '@archeion/shared';
 
+import { deleteFileVersion, fileVersionsQuery, getVersionDownloadLink, restoreFileVersion } from '@/api/drive/versionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf, type QueryState } from '@/api/queryState';
-import { deleteFileVersion, getVersionDownloadLink, listFileVersions, restoreFileVersion } from '@/api/versionsApi';
 import { useToast } from '@/components/toast/toastContext';
 import { navigateTo } from '@/lib/navigation';
 
@@ -24,7 +24,7 @@ export function useFileVersions(file: FileDto, formatDate: (iso: string) => stri
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const queryClient = useQueryClient();
-	const query = useQuery({ queryKey: QUERY_KEYS.versions(file.id), queryFn: () => listFileVersions(file.id) });
+	const query = useQuery(fileVersionsQuery(file.id));
 	const versions = queryStateOf(query);
 
 	function showFailure(): void {

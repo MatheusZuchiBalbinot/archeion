@@ -1,15 +1,18 @@
-import { useQueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_COLLECTION_DESCRIPTION_LENGTH, MAX_COLLECTION_NAME_LENGTH, type CollectionDto } from '@archeion/shared';
+import { MAX_COLLECTION_DESCRIPTION_LENGTH, MAX_COLLECTION_NAME_LENGTH, type CollectionDto, type CollectionRequest } from '@archeion/shared';
 
-import { createCollection, updateCollection } from '@/api/collectionsApi';
+import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
+import { createCollection, updateCollection } from '@/api/drive/collectionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { useApiMutation, type MutationState } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import { DIALOG, STATUS } from '@/constants/archeion';
 
 // Making a collection, or editing one: the same name and description.
 export type CollectionNameMode = { type: 'create' } | { type: 'edit'; collection: Pick<CollectionDto, 'id' | 'name' | 'description'> };
@@ -25,51 +28,50 @@ type CollectionNameDialogProps = {
  */
 export default function CollectionNameDialog({ mode, onDone, onClose }: CollectionNameDialogProps): ReactElement {
 	const { t } = useTranslation();
-	const queryClient = useQueryClient();
 	const { showToast } = useToast();
 	const inputId = useId();
 	const descriptionId = useId();
 	const errorId = useId();
-	const [name, setName] = useState(mode.type === 'edit' ? mode.collection.name : '');
-	const [description, setDescription] = useState(mode.type === 'edit' ? (mode.collection.description ?? '') : '');
-	const [error, setError] = useState<string | null>(null);
-	const [isSaving, setIsSaving] = useState(false);
+	const [name, setName] = useState(mode.type === DIALOG.edit ? mode.collection.name : '');
+	const [description, setDescription] = useState(mode.type === DIALOG.edit ? (mode.collection.description ?? '') : '');
+	const [isNameMissing, setIsNameMissing] = useState(false);
+	const saving = useApiMutation({ call: save, invalidates: [QUERY_KEYS.collections], failureDisplay: 'inline' });
 	const trimmed = name.trim();
+	const error = errorOf(isNameMissing, saving.state, t);
 	const title =
-		mode.type === 'edit' ? t('collections.nameDialog.editTitle', { name: mode.collection.name }) : t('collections.nameDialog.createTitle');
+		mode.type === DIALOG.edit ? t('collections.nameDialog.editTitle', { name: mode.collection.name }) : t('collections.nameDialog.createTitle');
+
+	function save(request: CollectionRequest): Promise<ApiResult<CollectionDto>> {
+		return mode.type === DIALOG.edit ? updateCollection(mode.collection.id, request) : createCollection(request);
+	}
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
 		event.preventDefault();
 
 		if (trimmed === '') {
-			setError(t('collections.errors.emptyName'));
+			setIsNameMissing(true);
 
 			return;
 		}
 
-		setIsSaving(true);
-
-		const request = { name: trimmed, description: description.trim() === '' ? null : description.trim() };
-		const result = mode.type === 'edit' ? await updateCollection(mode.collection.id, request) : await createCollection(request);
-
-		setIsSaving(false);
+		const trimmedDescription = description.trim();
+		const request: CollectionRequest = { name: trimmed, description: trimmedDescription === '' ? null : trimmedDescription };
+		const result = await saving.run(request);
 
 		if (!result.ok) {
-			setError(describeApiError(result.error, t));
-
 			return;
 		}
 
-		const doneKey = mode.type === 'edit' ? 'collections.toasts.edited' : 'collections.toasts.created';
+		const doneKey = mode.type === DIALOG.edit ? 'collections.toasts.edited' : 'collections.toasts.created';
 
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.collections });
 		showToast({ tone: 'success', message: t(doneKey, { name: result.data.name }) });
 		onDone(result.data);
 	}
 
 	function handleChange(event: ChangeEvent<HTMLInputElement>): void {
 		setName(event.target.value);
-		setError(null);
+		setIsNameMissing(false);
+		saving.reset();
 	}
 
 	return (
@@ -107,11 +109,23 @@ export default function CollectionNameDialog({ mode, onDone, onClose }: Collecti
 					<button type="button" className="button button-secondary" onClick={onClose}>
 						{t('folders.moveDialog.cancel')}
 					</button>
-					<BusyButton type="submit" className="button" isBusy={isSaving}>
-						{mode.type === 'edit' ? t('collections.nameDialog.save') : t('collections.nameDialog.create')}
+					<BusyButton type="submit" className="button" isBusy={saving.isRunning}>
+						{mode.type === DIALOG.edit ? t('collections.nameDialog.save') : t('collections.nameDialog.create')}
 					</BusyButton>
 				</div>
 			</form>
 		</Dialog>
 	);
+}
+
+function errorOf(isNameMissing: boolean, saving: MutationState, t: TFunction): string | null {
+	if (isNameMissing) {
+		return t('collections.errors.emptyName');
+	}
+
+	if (saving.status === STATUS.failed) {
+		return describeApiError(saving.code, t);
+	}
+
+	return null;
 }

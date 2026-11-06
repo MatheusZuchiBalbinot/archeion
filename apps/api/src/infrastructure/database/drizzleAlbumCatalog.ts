@@ -2,9 +2,9 @@ import { and, asc, eq } from 'drizzle-orm';
 
 import type { AlbumCatalog, AlbumContents, AlbumContentsQuery } from '../../application/albums/albumCatalog';
 import { visibleCoverOf } from '../../domain/albums/albumRules';
-import { isVisible, reachableBy } from './access';
+import { isVisible, ownedBy, reachableBy } from './access';
 import type { Database } from './database';
-import { nodeColumns } from './drizzleNodeRepository';
+import { nodeColumns } from './nodeRows';
 import { toNodeId, toStoredFile } from './rowMapping';
 import { collectionItems, collections, nodes } from './schema';
 
@@ -13,7 +13,7 @@ export function createAlbumCatalog(database: Database): AlbumCatalog {
 
 	// Files only, before the limit: folders kept among the first items would push files out.
 	async function contentsOf(query: AlbumContentsQuery): Promise<AlbumContents | null> {
-		const isOwnCollection = and(eq(collections.id, query.collectionId), eq(collections.ownerId, query.ownerId));
+		const isOwnCollection = and(eq(collections.id, query.collectionId), ownedBy(query.ownerId, collections.ownerId));
 		const [collection] = await database
 			.select({ name: collections.name, description: collections.description, coverNodeId: collections.coverNodeId })
 			.from(collections)

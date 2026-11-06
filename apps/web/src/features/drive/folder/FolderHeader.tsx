@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
+import { STATUS } from '@/constants/archeion';
 import DetailsToggle from '@/features/details/DetailsToggle';
 import GroupSelect from '@/features/viewMode/GroupSelect';
 import ViewModeToggle from '@/features/viewMode/ViewModeToggle';
@@ -19,7 +20,7 @@ type FolderHeaderProps = {
 export default function FolderHeader({ page }: FolderHeaderProps): ReactElement {
 	const { t } = useTranslation();
 	const { path, isRoot, title, details, openDialog } = page;
-	const hasActions = path.status === 'ready' || path.status === 'loading';
+	const hasActions = path.status === STATUS.ready || path.status === STATUS.loading;
 
 	// One line kept for the path, or the section at the root (where the path would only repeat the
 	// heading), so the title stays put while the path arrives.
@@ -28,7 +29,7 @@ export default function FolderHeader({ page }: FolderHeaderProps): ReactElement 
 			kicker={
 				<>
 					{isRoot && <p className="page-eyebrow">{t('nav.sections.library')}</p>}
-					{!isRoot && path.status === 'ready' && <FolderBreadcrumbs path={path.items} />}
+					{!isRoot && path.status === STATUS.ready && <FolderBreadcrumbs path={path.items} />}
 				</>
 			}
 			title={title}
@@ -39,7 +40,7 @@ export default function FolderHeader({ page }: FolderHeaderProps): ReactElement 
 						<GroupSelect />
 						<ViewModeToggle />
 						<DetailsToggle details={details} />
-						{path.status === 'ready' && (
+						{path.status === STATUS.ready && (
 							<FolderMoreActions
 								onRequestFiles={() => openDialog({ type: 'requestFiles', folder: path.folder })}
 								onRewind={() => openDialog({ type: 'rewind', folder: path.folder })}

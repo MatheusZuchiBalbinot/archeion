@@ -1,4 +1,4 @@
-import type { ApiResult } from './client';
+import type { ApiResult } from '@/api/client';
 
 export type QueryState<TData> = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'ready'; data: TData };
 

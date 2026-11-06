@@ -1,9 +1,10 @@
 import type { CollectionId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
-import { toLocatedPage, type LocatedPage } from '../shared/locatedPage';
+import type { LocatedEntry } from '../shared/located';
+import { readPage, type LocatedPage, type PageRequest } from '../shared/locatedPage';
 import { decodeCollectionCursor, encodeCollectionCursor } from './collectionCursor';
-import type { CollectionReads } from './collectionReads';
+import type { CollectionReads, CollectionSortKey } from './collectionReads';
 import type { CollectionRepository } from './collectionRepository';
 
 export type ListCollectionItemsDependencies = {
@@ -30,10 +31,15 @@ export function buildListCollectionItems({ collections, views }: ListCollectionI
 			throw new NotFoundError('Collection not found');
 		}
 
-		const after = input.cursor === undefined ? null : decodeCollectionCursor(input.cursor);
-		const query = { ownerId: input.ownerId, collectionId: input.collectionId, after, limit: input.limit + 1 };
-		const entries = await views.listCollectionItems(query);
+		const { ownerId, collectionId } = input;
+		const request: PageRequest<LocatedEntry<CollectionSortKey>, CollectionSortKey> = {
+			cursor: input.cursor,
+			limit: input.limit,
+			decode: decodeCollectionCursor,
+			fetch: (after, limit) => views.listCollectionItems({ ownerId, collectionId, after, limit }),
+			cursorOf: (last) => encodeCollectionCursor(last.sortKey),
+		};
 
-		return toLocatedPage(entries, input.limit, encodeCollectionCursor);
+		return readPage(request);
 	};
 }

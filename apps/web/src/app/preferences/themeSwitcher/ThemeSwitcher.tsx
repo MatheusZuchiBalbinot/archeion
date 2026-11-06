@@ -2,6 +2,7 @@ import { Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ICON_SIZE } from '@/constants/archeion';
 import { applyTheme, readStoredTheme, storeTheme, THEME_CHOICES, type ThemeChoice } from '@/theme/theme';
 
 import styles from './ThemeSwitcher.module.css';
@@ -14,7 +15,6 @@ type ThemeOptionProps = {
 };
 
 const CHOICE_ICONS: Readonly<Record<ThemeChoice, LucideIcon>> = { system: Monitor, light: Sun, dark: Moon };
-const ICON_SIZE = 15;
 
 /**
  * Native radios underneath: the arrows move the pick, as in any radio group.
@@ -52,7 +52,7 @@ function ThemeOption({ choice, groupName, isPicked, onPick }: ThemeOptionProps):
 	return (
 		<label className={styles.themeSwitchOption} data-tooltip={label}>
 			<input type="radio" className={styles.themeSwitchInput} name={groupName} value={choice} checked={isPicked} onChange={() => onPick(choice)} />
-			<Icon size={ICON_SIZE} aria-hidden="true" />
+			<Icon size={ICON_SIZE.smPlus} aria-hidden="true" />
 			<span className="visually-hidden">{label}</span>
 		</label>
 	);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { STORAGE_KEYS } from '@/constants/archeion';
 import { readPreference, writePreference } from '@/lib/preferenceStorage';
 
 import { parseCollapsedSections, type NavSectionKey } from './navSections/navSections';

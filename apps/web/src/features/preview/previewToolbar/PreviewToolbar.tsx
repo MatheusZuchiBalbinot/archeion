@@ -3,8 +3,9 @@ import type { MouseEvent, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
-import dialogsStyles from '@/styles/dialogs.module.css';
-import previewStyles from '@/styles/preview.module.css';
+import { ICON_SIZE } from '@/constants/archeion';
+import dialogsStyles from '@/styles/modules/dialogs.module.css';
+import previewStyles from '@/styles/modules/preview.module.css';
 
 import styles from './PreviewToolbar.module.css';
 
@@ -33,8 +34,6 @@ type FullscreenButtonProps = {
 	readonly isFullscreen: boolean;
 	readonly onToggle: (event: MouseEvent<HTMLButtonElement>) => void;
 };
-
-const FULLSCREEN_ICON_SIZE = 16;
 
 export default function PreviewToolbar({
 	index,
@@ -100,7 +99,7 @@ function FullscreenButton({ isFullscreen, onToggle }: FullscreenButtonProps): Re
 			aria-pressed={isFullscreen}
 			onClick={onToggle}
 		>
-			<Icon size={FULLSCREEN_ICON_SIZE} aria-hidden="true" />
+			<Icon size={ICON_SIZE.md} aria-hidden="true" />
 		</button>
 	);
 }

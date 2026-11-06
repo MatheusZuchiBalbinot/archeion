@@ -1,3 +1,5 @@
+import { DIFF_LINE } from '@/constants/archeion';
+
 export type DiffLine =
 	| { readonly kind: 'same'; readonly text: string; readonly oldNumber: number; readonly newNumber: number }
 	| { readonly kind: 'removed'; readonly text: string; readonly oldNumber: number }
@@ -57,7 +59,7 @@ export function diffLines(before: string, after: string): TextDiff {
  */
 export function foldUnchanged(lines: ReadonlyArray<DiffLine>, context: number): ReadonlyArray<DiffRow> {
 	const isNearChange = lines.map((_line, index) =>
-		lines.slice(Math.max(0, index - context), index + context + 1).some((near) => near.kind !== 'same'),
+		lines.slice(Math.max(0, index - context), index + context + 1).some((near) => near.kind !== DIFF_LINE.same),
 	);
 	const rows: DiffRow[] = [];
 	let skipped = 0;
@@ -194,7 +196,7 @@ function numbered(edits: ReadonlyArray<Edit>): ReadonlyArray<DiffLine> {
 	let newNumber = 0;
 
 	return edits.map((edit): DiffLine => {
-		if (edit.kind === 'added') {
+		if (edit.kind === DIFF_LINE.added) {
 			newNumber += 1;
 
 			return { kind: 'added', text: edit.text, newNumber };
@@ -202,7 +204,7 @@ function numbered(edits: ReadonlyArray<Edit>): ReadonlyArray<DiffLine> {
 
 		oldNumber += 1;
 
-		if (edit.kind === 'removed') {
+		if (edit.kind === DIFF_LINE.removed) {
 			return { kind: 'removed', text: edit.text, oldNumber };
 		}
 

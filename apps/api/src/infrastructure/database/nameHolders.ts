@@ -3,7 +3,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { NodeId, UserId } from '@archeion/shared';
 
 import { isOutsideTrash, ownedBy } from './access';
-import type { Executor } from './accountUsage';
+import type { Executor } from './database';
 import { toNodeId } from './rowMapping';
 import { nodes } from './schema';
 

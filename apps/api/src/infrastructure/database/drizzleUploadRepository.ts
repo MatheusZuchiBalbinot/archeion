@@ -1,6 +1,6 @@
 import { and, eq, lt, sql } from 'drizzle-orm';
 
-import type { NodeId, UserId } from '@archeion/shared';
+import { NAME_CONFLICT_CHOICE, NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
 
 import type {
 	MarkReadyInput,
@@ -10,17 +10,18 @@ import type {
 	UploadRecord,
 	UploadRepository,
 } from '../../application/files/uploadRepository';
+import { STATUS } from '../../constants/archeion';
 import { NameConflictError } from '../../domain/errors';
+import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema } from '../../domain/nodes/storageKey';
-import { suffixedName } from '../../domain/nodes/suffixedName';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isOutsideTrash, ownedBy, reachableBy } from './access';
-import { lockOwner, releaseUploads, reserveUpload, type Executor } from './accountUsage';
-import type { Database } from './database';
-import { assertOwnFolder, findOwnedFile, nodeColumns, translateNameConflict } from './drizzleNodeRepository';
+import { lockOwner, releaseUploads, reserveUpload } from './accountUsage';
+import type { Database, Executor } from './database';
 import { dropVersionsBeyond } from './fileVersionRows';
 import { findNameHolder, type NameHolderRow, type NamePlace } from './nameHolders';
+import { assertOwnFolder, findOwnedFile, nodeColumns, translateNameConflict } from './nodeRows';
 import { toNodeId, toStoredFile } from './rowMapping';
 import { fileVersions, nodes, uploadLinks, users } from './schema';
 
@@ -44,10 +45,6 @@ type Replacement = {
 	readonly pending: LockedPending;
 	readonly file: StoredFile;
 };
-
-// "name (2)" is the first copy, as when restoring from the trash.
-const FIRST_SUFFIX = 2;
-const MAX_SUFFIX_ATTEMPTS = 1000;
 
 type PendingRow = {
 	readonly id: string;
@@ -128,12 +125,12 @@ export function createUploadRepository(database: Database): UploadRepository {
 			return findReplacedFile(ownerId, uploadId);
 		}
 
-		return row.status === 'ready' ? { status: 'ready', file: toStoredFile(row) } : toPendingUpload(row);
+		return row.status === STATUS.ready ? { status: 'ready', file: toStoredFile(row) } : toPendingUpload(row);
 	}
 
 	// An upload that became the new content of a file is gone; the version it pushed aside remembers it.
 	async function findReplacedFile(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null> {
-		const isReplacedBy = and(eq(fileVersions.ownerId, ownerId), eq(fileVersions.replacedByUploadId, uploadId));
+		const isReplacedBy = and(ownedBy(ownerId, fileVersions.ownerId), eq(fileVersions.replacedByUploadId, uploadId));
 		const [version] = await database.select({ fileId: fileVersions.fileId }).from(fileVersions).where(isReplacedBy);
 		const file = version === undefined ? null : await findOwnedFile(database, ownerId, toNodeId(version.fileId));
 
@@ -341,19 +338,19 @@ async function settleName(executor: Executor, upload: NewUpload): Promise<NameSe
 	}
 
 	switch (upload.onConflict) {
-		case 'fail':
+		case NAME_CONFLICT_CHOICE.fail:
 			return { name: upload.name, replacesId: null };
-		case 'replace':
+		case NAME_CONFLICT_CHOICE.replace:
 			return { name: upload.name, replacesId: replaceableIdOf(holder) };
-		case 'keepBoth':
-			return { name: await firstFreeName(executor, upload, upload.name), replacesId: null };
+		case NAME_CONFLICT_CHOICE.keepBoth:
+			return { name: await firstFreeFileName(executor, upload, upload.name), replacesId: null };
 		default:
 			return assertUnreachable(upload.onConflict);
 	}
 }
 
 function replaceableIdOf(holder: NameHolderRow): NodeId {
-	const isCheckedFile = holder.kind === 'file' && holder.status === 'ready';
+	const isCheckedFile = holder.kind === NODE_KIND.file && holder.status === STATUS.ready;
 
 	if (!isCheckedFile) {
 		throw new NameConflictError('Only a file can be replaced by an upload');
@@ -365,19 +362,13 @@ function replaceableIdOf(holder: NameHolderRow): NodeId {
 async function freeNameFor(executor: Executor, place: NamePlace, name: string): Promise<string> {
 	const holder = await findNameHolder(executor, place, name);
 
-	return holder === null ? name : firstFreeName(executor, place, name);
+	return holder === null ? name : firstFreeFileName(executor, place, name);
 }
 
-async function firstFreeName(executor: Executor, place: NamePlace, name: string): Promise<string> {
-	for (let attempt = FIRST_SUFFIX; attempt < FIRST_SUFFIX + MAX_SUFFIX_ATTEMPTS; attempt += 1) {
-		const candidate = suffixedName(name, 'file', attempt);
+function firstFreeFileName(executor: Executor, place: NamePlace, name: string): Promise<string> {
+	const isTaken = async (candidate: string): Promise<boolean> => (await findNameHolder(executor, place, candidate)) !== null;
 
-		if ((await findNameHolder(executor, place, candidate)) === null) {
-			return candidate;
-		}
-	}
-
-	throw new NameConflictError(`No free name for ${name} after ${MAX_SUFFIX_ATTEMPTS} attempts`);
+	return firstFreeName({ name, kind: 'file', isTaken });
 }
 
 function toPendingUpload(row: PendingRow): PendingUpload {

@@ -1,16 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import type { CollectionMoveRequest, NodeDto } from '@archeion/shared';
+import type { CollectionId, CollectionMoveRequest, NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { moveInCollection, removeFromCollection, setCollectionCover } from '@/api/collectionsApi';
 import { describeApiError } from '@/api/describeApiError';
+import { moveInCollection, removeFromCollection, setCollectionCover } from '@/api/drive/collectionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
 
 export type CollectionRef = {
-	readonly id: string;
+	readonly id: CollectionId;
 	readonly name: string;
 	readonly coverId: string | null;
 };

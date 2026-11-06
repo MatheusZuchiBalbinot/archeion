@@ -17,6 +17,8 @@ export type ShareAccess = z.infer<typeof shareAccessSchema>;
 
 export type SharedSummary = z.infer<typeof sharedSummarySchema>;
 
+export type ShareLinkList = z.infer<typeof shareLinkListSchema>;
+
 const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
 

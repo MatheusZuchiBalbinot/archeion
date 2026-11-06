@@ -1,0 +1,23 @@
+/* No preview, too large, or could not open: the file's card and the way to download it. */
+.preview-problem {
+	display: grid;
+	justify-items: center;
+	gap: var(--space-4);
+	max-width: 24rem;
+	padding: var(--space-8);
+	text-align: center;
+}
+
+.preview-problem :global(.node-icon) {
+	width: 4.5rem;
+	height: 4.5rem;
+	border-radius: var(--radius-xl);
+}
+
+.preview-problem-icon {
+	color: var(--faint);
+}
+
+.preview-problem-title {
+	color: var(--muted);
+}

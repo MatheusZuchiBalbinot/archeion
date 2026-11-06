@@ -17,8 +17,9 @@ import type { SearchFileContents } from '../views/searchFileContents';
 import type { SearchNodes } from '../views/searchNodes';
 import type { ProposalCollector } from './proposalCollector';
 
-// What the tools read with: the same use cases as the app's pages, so the same owner filter.
-export type AssistantReads = {
+// The pages' own use cases the tools read with, so the same owner filter applies. Each one that also
+// changes something (collections, rewind) comes as its reading part only.
+export type AssistantUseCaseReads = {
 	readonly searchNodes: SearchNodes;
 	readonly listFolderChildren: ListFolderChildren;
 	readonly getUsage: GetUsage;
@@ -31,10 +32,16 @@ export type AssistantReads = {
 	readonly listDocuments: ListDocuments;
 	readonly listNotifications: ListNotifications;
 	readonly rewindFolder: Pick<RewindFolder, 'plan'>;
+};
+
+// The lookups the proposal tools check the drive with, straight from the repositories.
+export type AssistantRepositoryReads = {
 	readonly contents: Pick<FileContentRepository, 'findContent'>;
 	readonly nodes: Pick<NodeRepository, 'findOwnedFolder' | 'findOwnedFile' | 'findOwnedNodes' | 'findTakenNames' | 'listAncestry'>;
 	readonly collectionReads: Pick<CollectionReads, 'findContained'>;
 };
+
+export type AssistantReads = AssistantUseCaseReads & AssistantRepositoryReads;
 
 // One turn of one person: every tool built from it sees only their drive.
 export type ToolContext = {

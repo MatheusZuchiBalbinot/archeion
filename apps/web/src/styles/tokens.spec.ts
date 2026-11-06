@@ -6,7 +6,7 @@ import { BREAKPOINTS } from '@/theme/breakpoints';
 // process that file (`test.css` in vite.config.ts): the check below makes sure it did.
 const SHEETS: Readonly<Record<string, string>> = import.meta.glob('../**/*.css', { query: '?raw', import: 'default', eager: true });
 // The tokens are defined here; every other sheet uses them.
-const TOKENS_FILE = './base.css';
+const TOKENS_FILE = './global/base.css';
 const RAW_Z_INDEX = /z-index:\s*-?\d/;
 const RAW_SHADOW_COLOR = /oklch\(0 0 0 \//;
 const SPACING_PROPERTY = /^(margin|padding|gap|row-gap|column-gap|scroll-padding|scroll-margin)(-[a-z-]+)?$/;

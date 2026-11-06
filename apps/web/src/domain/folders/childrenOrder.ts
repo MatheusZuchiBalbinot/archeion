@@ -1,4 +1,4 @@
-import type { SortDirection, SortField } from '@archeion/shared';
+import { SORT_DIRECTION, type SortDirection, type SortField } from '@archeion/shared';
 
 export type ChildrenOrder = {
 	readonly field: SortField;
@@ -19,5 +19,5 @@ export function nextOrder(current: ChildrenOrder, field: SortField): ChildrenOrd
 		return { field, direction: FIRST_DIRECTION[field] };
 	}
 
-	return { field, direction: current.direction === 'asc' ? 'desc' : 'asc' };
+	return { field, direction: current.direction === SORT_DIRECTION.asc ? 'desc' : 'asc' };
 }

@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, lt, sql, type SQL } from 'drizzle-orm';
 
-import { IMAGE_TYPE_PREFIX, mediaTypesOf, SIZE_RANGES, type ItemType, type SizeRange } from '@archeion/shared';
+import { FILE_CATEGORY, IMAGE_TYPE_PREFIX, ITEM_TYPE, mediaTypesOf, SIZE_RANGES, type ItemType, type SizeRange } from '@archeion/shared';
 
 import { nodes } from './schema';
 
@@ -20,13 +20,13 @@ export function nameContains(text: string): SQL {
  * Folders, or files of one kind by their checked content type.
  */
 export function itemTypeIs(type: ItemType): SQL | undefined {
-	if (type === 'folder') {
+	if (type === ITEM_TYPE.folder) {
 		return eq(nodes.kind, 'folder');
 	}
 
 	const mediaType = sql`split_part(${nodes.contentType}, ';', 1)`;
 
-	if (type === 'image') {
+	if (type === FILE_CATEGORY.image) {
 		return and(eq(nodes.kind, 'file'), sql`${mediaType} like ${`${IMAGE_TYPE_PREFIX}%`}`);
 	}
 

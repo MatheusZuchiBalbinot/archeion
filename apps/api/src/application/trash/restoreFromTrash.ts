@@ -1,13 +1,12 @@
-import type { NodeId, RestoreResolution, TrashBatchId, UserId } from '@archeion/shared';
+import { RESTORE_RESOLUTION, type NodeId, type RestoreConflict, type RestoreResolution, type TrashBatchId, type UserId } from '@archeion/shared';
 
 import { NotFoundError, RestoreConflictError } from '../../domain/errors';
+import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
-import { suffixedName } from '../../domain/nodes/suffixedName';
-import type { RestoreConflict } from '../../domain/trash/restoreConflict';
-import type { AuditLog } from '../auth/ports';
 import type { NodeEventLog } from '../shared/nodeEventLog';
+import type { Transact } from '../shared/transact';
 import { recordEndedLinks, type EndedLinks } from './endedLinks';
-import type { TrashBatch, TrashRepository, TrashTransaction } from './trashRepository';
+import type { TrashBatch, TrashTransaction, TrashWithTrail } from './trashRepository';
 
 export type RestoreItem = {
 	readonly batchId: TrashBatchId;
@@ -22,6 +21,11 @@ export type RestoreFromTrashInput = {
 
 export type RestoreFromTrash = (input: RestoreFromTrashInput) => Promise<ReadonlyArray<DriveNode>>;
 
+export type RestoreFromTrashDependencies = {
+	readonly transact: Transact<TrashWithTrail>;
+	readonly events: NodeEventLog;
+};
+
 // The item that held the name, sent to the trash to make way for the one restored.
 type Overwritten = {
 	readonly nodeId: NodeId;
@@ -35,52 +39,56 @@ type Restored = {
 
 type RestoreOutcome = { readonly restored: Restored } | { readonly conflict: RestoreConflict };
 
-// Past this many copies, renaming gives up rather than look further.
-const MAX_SUFFIX_ATTEMPTS = 1000;
-const FIRST_SUFFIX = 2;
-
-export type RestoreFromTrashDependencies = {
-	readonly trash: TrashRepository;
-	readonly events: NodeEventLog;
-	readonly auditLog: AuditLog;
-};
-
 /**
  * Brings trashed items back to where they were, or to the root when that folder is gone too.
  * All or nothing: if any item would take a name already in use and came without a resolution,
  * nothing is restored and every such conflict is reported at once.
  */
-export function buildRestoreFromTrash({ trash, events, auditLog }: RestoreFromTrashDependencies): RestoreFromTrash {
+export function buildRestoreFromTrash({ transact, events }: RestoreFromTrashDependencies): RestoreFromTrash {
 	return async function restoreFromTrash(input: RestoreFromTrashInput): Promise<ReadonlyArray<DriveNode>> {
-		const restored = await trash.runExclusive(input.ownerId, async (transaction) => {
-			const outcomes: RestoreOutcome[] = [];
+		// An item overwritten goes to the trash, and the links that ends go to the trail, in the same transaction.
+		async function restoreWithTrail({ trash, auditLog }: TrashWithTrail): Promise<ReadonlyArray<Restored>> {
+			const done = await trash.runExclusive(input.ownerId, (transaction) => restoreAll(transaction, input.items));
 
-			// One at a time: an item restored earlier in the same request may take the name of a later one.
-			for (const item of input.items) {
-				outcomes.push(await restoreOne(transaction, item));
+			for (const { overwritten } of done) {
+				if (overwritten !== null) {
+					await recordEndedLinks(auditLog, { actorId: input.ownerId, requestId: input.requestId, ended: overwritten.endedLinks });
+				}
 			}
 
-			const conflicts = outcomes.flatMap((outcome) => ('conflict' in outcome ? [outcome.conflict] : []));
+			return done;
+		}
 
-			if (conflicts.length > 0) {
-				// Thrown inside the transaction: whatever was restored before the conflict is rolled back.
-				throw new RestoreConflictError(conflicts);
-			}
-
-			return outcomes.flatMap((outcome) => ('restored' in outcome ? [outcome.restored] : []));
-		});
+		const restored = await transact(input.ownerId, restoreWithTrail);
 
 		for (const { node, overwritten } of restored) {
 			await events.record({ kind: 'restored', ownerId: input.ownerId, nodeId: node.id });
 
 			if (overwritten !== null) {
 				await events.record({ kind: 'trashed', ownerId: input.ownerId, nodeId: overwritten.nodeId });
-				await recordEndedLinks(auditLog, { actorId: input.ownerId, requestId: input.requestId, ended: overwritten.endedLinks });
 			}
 		}
 
 		return restored.map((item) => item.node);
 	};
+}
+
+async function restoreAll(transaction: TrashTransaction, items: ReadonlyArray<RestoreItem>): Promise<ReadonlyArray<Restored>> {
+	const outcomes: RestoreOutcome[] = [];
+
+	// One at a time: an item restored earlier in the same request may take the name of a later one.
+	for (const item of items) {
+		outcomes.push(await restoreOne(transaction, item));
+	}
+
+	const conflicts = outcomes.flatMap((outcome) => ('conflict' in outcome ? [outcome.conflict] : []));
+
+	if (conflicts.length > 0) {
+		// Thrown inside the transaction: whatever was restored before the conflict is rolled back.
+		throw new RestoreConflictError(conflicts);
+	}
+
+	return outcomes.flatMap((outcome) => ('restored' in outcome ? [outcome.restored] : []));
 }
 
 async function restoreOne(transaction: TrashTransaction, item: RestoreItem): Promise<RestoreOutcome> {
@@ -105,7 +113,7 @@ async function restoreOne(transaction: TrashTransaction, item: RestoreItem): Pro
 		return { conflict: { batchId: batch.id, name: batch.root.name, kind: batch.root.kind, destination: destinationSummary, existing: holder } };
 	}
 
-	if (item.resolution === 'overwrite') {
+	if (item.resolution === RESTORE_RESOLUTION.overwrite) {
 		// The item in the way goes to the trash, not away: overwriting can be undone.
 		const trashed = await transaction.trash(holder.id);
 		const node = await transaction.restore({ batchId: batch.id, parentId: destination.id, name: batch.root.name });
@@ -125,15 +133,7 @@ async function destinationOf(transaction: TrashTransaction, batch: TrashBatch): 
 }
 
 async function findFreeName(transaction: TrashTransaction, folderId: NodeId, node: DriveNode): Promise<string> {
-	for (let attempt = FIRST_SUFFIX; attempt < FIRST_SUFFIX + MAX_SUFFIX_ATTEMPTS; attempt += 1) {
-		const candidate = suffixedName(node.name, node.kind, attempt);
+	const isTaken = async (candidate: string): Promise<boolean> => (await transaction.findNameHolder(folderId, candidate)) !== null;
 
-		const holder = await transaction.findNameHolder(folderId, candidate);
-
-		if (holder === null) {
-			return candidate;
-		}
-	}
-
-	throw new Error(`No free name for ${node.name} after ${MAX_SUFFIX_ATTEMPTS} attempts`);
+	return firstFreeName({ name: node.name, kind: node.kind, isTaken });
 }

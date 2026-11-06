@@ -1,3 +1,5 @@
+import { KEY } from '@/constants/archeion';
+
 // The sidebar's width in CSS pixels: narrow enough to leave the page room, wide enough for the
 // labels and a few levels of folders.
 export const SIDEBAR_MIN_WIDTH = 208;
@@ -22,13 +24,13 @@ export function widthAfterKey(width: number, key: string, isLargeStep: boolean):
 	const step = isLargeStep ? LARGE_KEY_STEP : KEY_STEP;
 
 	switch (key) {
-		case 'ArrowLeft':
+		case KEY.arrowLeft:
 			return clampSidebarWidth(width - step);
-		case 'ArrowRight':
+		case KEY.arrowRight:
 			return clampSidebarWidth(width + step);
-		case 'Home':
+		case KEY.home:
 			return SIDEBAR_MIN_WIDTH;
-		case 'End':
+		case KEY.end:
 			return SIDEBAR_MAX_WIDTH;
 		default:
 			return null;

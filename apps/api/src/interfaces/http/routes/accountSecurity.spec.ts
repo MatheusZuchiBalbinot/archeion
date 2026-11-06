@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, securityEventPageSchema, sessionListSchema, type SessionList } from '@archeion/shared';
+import { API_PATHS, fillPath, securityEventPageSchema, sessionListSchema, type SessionList } from '@archeion/shared';
 
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
@@ -34,7 +34,7 @@ describe('account security', () => {
 		expect(listed.items.filter((session) => session.isCurrent)).toHaveLength(1);
 		expect(JSON.stringify(listed)).not.toContain('token');
 
-		const path = fillApiPath(API_PATHS.meSession, { sessionId: other?.id ?? '' });
+		const path = fillPath(API_PATHS.meSession, { sessionId: other?.id ?? '' });
 
 		// Someone else's is a 404, as is one already ended.
 		expect((await actions.send(bruno, 'DELETE', path)).statusCode).toBe(404);
@@ -49,7 +49,7 @@ describe('account security', () => {
 		const otherDevice = await actions.signInPerson('ana@example.com');
 		const other = (await sessionsOf(ana)).items.find((session) => !session.isCurrent);
 
-		await actions.send(ana, 'DELETE', fillApiPath(API_PATHS.meSession, { sessionId: other?.id ?? '' }));
+		await actions.send(ana, 'DELETE', fillPath(API_PATHS.meSession, { sessionId: other?.id ?? '' }));
 
 		const first = securityEventPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.meSecurityEvents}?limit=2`)).json());
 		const rest = securityEventPageSchema.parse(

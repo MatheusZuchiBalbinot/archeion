@@ -1,7 +1,4 @@
-export type HighlightPart = {
-	readonly text: string;
-	readonly isMatch: boolean;
-};
+import type { HighlightPart } from '@archeion/shared';
 
 // Control characters the content reader strips from every text it keeps, so a document cannot fake
 // a highlight by containing them.

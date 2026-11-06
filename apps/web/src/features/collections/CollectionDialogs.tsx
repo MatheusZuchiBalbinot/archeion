@@ -5,12 +5,12 @@ import { useNavigate } from 'react-router';
 
 import type { CollectionDto } from '@archeion/shared';
 
-import { deleteCollection } from '@/api/collectionsApi';
 import { describeApiError } from '@/api/describeApiError';
+import { deleteCollection } from '@/api/drive/collectionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
-import { ROUTES } from '@/constants/routes';
+import { DIALOG, ROUTES } from '@/constants/archeion';
 import CollectionNameDialog from '@/features/itemDialogs/CollectionNameDialog';
 import AlbumShareDialog from '@/features/links/AlbumShareDialog';
 import { assertUnreachable } from '@/lib/assertUnreachable';
@@ -45,11 +45,11 @@ export default function CollectionDialogs({ dialog, onClose }: CollectionDialogs
 	}
 
 	switch (dialog.type) {
-		case 'edit':
+		case DIALOG.edit:
 			return <CollectionNameDialog mode={{ type: 'edit', collection: dialog.collection }} onDone={onClose} onClose={onClose} />;
-		case 'album':
+		case DIALOG.album:
 			return <AlbumShareDialog collection={dialog.collection} onClose={onClose} />;
-		case 'delete':
+		case DIALOG.delete:
 			return (
 				<ConfirmDialog
 					title={t('collections.confirmDelete.title', { name: dialog.collection.name })}

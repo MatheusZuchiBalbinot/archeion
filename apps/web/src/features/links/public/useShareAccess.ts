@@ -2,7 +2,8 @@ import { useState } from 'react';
 
 import type { DownloadLink } from '@archeion/shared';
 
-import { requestShareAccess } from '@/api/sharesApi';
+import { requestShareAccess } from '@/api/links/sharesApi';
+import { API_ERROR_CODE, STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 export type ShareAccessState =
@@ -28,7 +29,7 @@ export function useShareAccess(token: string): ShareAccess {
 	const [state, setState] = useState<ShareAccessState>({ status: 'idle' });
 
 	async function open(password: string | null): Promise<DownloadLink | null> {
-		const isGrantValid = state.status === 'granted' && new Date(state.grant.expiresAt).getTime() > Date.now();
+		const isGrantValid = state.status === STATUS.granted && new Date(state.grant.expiresAt).getTime() > Date.now();
 
 		if (isGrantValid) {
 			return state.grant;
@@ -53,9 +54,9 @@ export function useShareAccess(token: string): ShareAccess {
 }
 
 function stateOfFailure(error: ApiErrorCode): ShareAccessState {
-	if (error === 'share_password_invalid') {
+	if (error === API_ERROR_CODE.share_password_invalid) {
 		return { status: 'wrongPassword' };
 	}
 
-	return error === 'not_found' ? { status: 'gone' } : { status: 'failed' };
+	return error === API_ERROR_CODE.not_found ? { status: 'gone' } : { status: 'failed' };
 }

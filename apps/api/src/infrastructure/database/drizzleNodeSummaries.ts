@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { NodeId, UserId } from '@archeion/shared';
 
 import type { ContentDigest, FileSummary, FolderSummary, NodeSummaries } from '../../application/views/nodeSummaries';
+import { STATUS } from '../../constants/archeion';
 import { isVisible, notTrashedIn, reachableBy } from './access';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
@@ -105,7 +106,7 @@ function toContentDigest(row: ContentRow): ContentDigest {
 		return { status: 'unread' };
 	}
 
-	if (row.contentStatus !== 'ready') {
+	if (row.contentStatus !== STATUS.ready) {
 		return { status: 'unreadable' };
 	}
 

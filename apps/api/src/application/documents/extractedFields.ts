@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { calendarDateSchema, documentKindSchema, MAX_COUNTERPARTY_LENGTH, type DocumentKind } from '@archeion/shared';
+import { calendarDateSchema, CENTS_PER_UNIT, documentKindSchema, MAX_COUNTERPARTY_LENGTH, type DocumentKind } from '@archeion/shared';
 
 export type ExtractedFields = {
 	readonly documentKind: DocumentKind;
@@ -11,7 +11,6 @@ export type ExtractedFields = {
 	readonly counterparty: string | null;
 };
 
-const CENTS_PER_UNIT = 100;
 // Far beyond any personal document, and well inside a safe integer once in cents.
 const MAX_AMOUNT = 1e11;
 

@@ -3,7 +3,7 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 import type { DocumentEntry, DocumentPage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { listDocuments, type DocumentFilters } from '@/api/documentsApi';
+import { listDocuments, type DocumentFilters } from '@/api/drive/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 
 export type Documents =

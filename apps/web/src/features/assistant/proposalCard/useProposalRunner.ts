@@ -1,22 +1,22 @@
 import { useQueryClient } from '@tanstack/react-query';
 
-import type { AssistantProposal } from '@archeion/shared';
+import { PROPOSAL_KIND, type AssistantProposal } from '@archeion/shared';
 
+import { createRule } from '@/api/account/rulesApi';
 import type { ApiResult } from '@/api/client';
-import { addToCollection } from '@/api/collectionsApi';
-import { applyRewind, createFolder, updateNode } from '@/api/foldersApi';
+import { addToCollection } from '@/api/drive/collectionsApi';
+import { applyRewind, createFolder, moveNodes, updateNode } from '@/api/drive/foldersApi';
+import { moveManyToTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { createRule } from '@/api/rulesApi';
-import { moveToTrash } from '@/api/trashApi';
+import { EMPTY_SUCCESS } from '@/constants/archeion';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 type Outcome = ApiResult<null>;
 
-const DONE: Outcome = { ok: true, data: null };
-
 /**
  * Carries out a proposal the person confirmed, through the same endpoints (and checks) as the
- * rest of the app. Items go one at a time and stop at the first failure, as the bulk bar does.
+ * rest of the app. A move or a trash of several items is one request, all or none, as the bulk bar
+ * does; adding to a collection goes item by item and stops at the first failure.
  */
 export function useProposalRunner(): (proposal: AssistantProposal) => Promise<Outcome> {
 	const queryClient = useQueryClient();
@@ -37,19 +37,19 @@ export function useProposalRunner(): (proposal: AssistantProposal) => Promise<Ou
 
 async function carryOut(proposal: AssistantProposal): Promise<Outcome> {
 	switch (proposal.kind) {
-		case 'createFolder':
+		case PROPOSAL_KIND.createFolder:
 			return toOutcome(await createFolder({ parentId: proposal.parent.id, name: proposal.name }));
-		case 'rename':
+		case PROPOSAL_KIND.rename:
 			return toOutcome(await updateNode(proposal.node.id, { name: proposal.newName }));
-		case 'move':
-			return eachInTurn(proposal.nodes.map((node) => () => updateNode(node.id, { parentId: proposal.destination.id })));
-		case 'trash':
-			return eachInTurn(proposal.nodes.map((node) => () => moveToTrash(node.id)));
-		case 'addToCollection':
+		case PROPOSAL_KIND.move:
+			return toOutcome(await moveNodes({ nodeIds: proposal.nodes.map((node) => node.id), parentId: proposal.destination.id }));
+		case PROPOSAL_KIND.trash:
+			return toOutcome(await moveManyToTrash(proposal.nodes.map((node) => node.id)));
+		case PROPOSAL_KIND.addToCollection:
 			return eachInTurn(proposal.nodes.map((node) => () => addToCollection(proposal.collection.id, node.id)));
-		case 'rewind':
-			return toOutcome(await applyRewind(proposal.folder.id, proposal.at));
-		case 'createRule':
+		case PROPOSAL_KIND.rewind:
+			return toOutcome(await applyRewind({ folderId: proposal.folder.id, at: proposal.at, itemIds: proposal.itemIds }));
+		case PROPOSAL_KIND.createRule:
 			return toOutcome(
 				await createRule({ nameContains: proposal.nameContains, fileType: proposal.fileType, destinationId: proposal.destination.id }),
 			);
@@ -67,9 +67,9 @@ async function eachInTurn(steps: ReadonlyArray<() => Promise<ApiResult<unknown>>
 		}
 	}
 
-	return DONE;
+	return EMPTY_SUCCESS;
 }
 
 function toOutcome(result: ApiResult<unknown>): Outcome {
-	return result.ok ? DONE : { ok: false, error: result.error };
+	return result.ok ? EMPTY_SUCCESS : { ok: false, error: result.error };
 }

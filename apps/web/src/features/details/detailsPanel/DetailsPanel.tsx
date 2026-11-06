@@ -4,20 +4,22 @@ import { Download, FolderInput, LibraryBig, PencilLine, Star, StarOff, X } from 
 import { useEffect, useId, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fileCategoryOf, fileExtensionOf, type NodeDto, type NodeLocation } from '@archeion/shared';
+import { fileCategoryOf, fileExtensionOf, NODE_KIND, type NodeDto, type NodeId, type NodeLocation } from '@archeion/shared';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
+import { shareLinksQuery } from '@/api/links/sharesApi';
 import { queryStateOf } from '@/api/queryState';
-import { listShareLinks } from '@/api/sharesApi';
-import InlineStatus from '@/components/ui/feedback/InlineStatus';
+import QueryList from '@/components/ui/feedback/QueryList';
 import IconButton from '@/components/ui/IconButton';
+import { DETAILS_SUBJECT, ICON_SIZE } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
+import { displayNameOf } from '@/features/items/folders';
 import LocationLink from '@/features/items/LocationLink';
-import type { NodeActions } from '@/features/items/nodeActions';
+import { useItemActions } from '@/features/items/nodeActionsContext';
 import NodeIcon from '@/features/items/NodeIcon';
 import Thumbnail from '@/features/items/thumbnail/Thumbnail';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { formatBytes } from '@/lib/formatBytes';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import DocumentFields from '../DocumentFields';
 import FileVersionList from '../history/fileVersionList/FileVersionList';
@@ -36,32 +38,26 @@ export type DetailsSubject =
 
 type DetailsPanelProps = {
 	readonly subject: DetailsSubject | null;
-	readonly actions: NodeActions;
 	readonly onClose: () => void;
 };
 
 type SubjectDetailsProps = {
 	readonly subject: Extract<DetailsSubject, { kind: 'item' }>;
-	readonly actions: NodeActions;
 };
 
 type PanelContentProps = {
 	readonly subject: DetailsSubject | null;
-	readonly actions: NodeActions;
 };
 
 type FileSharingProps = {
-	readonly fileId: string;
+	readonly fileId: NodeId;
 	readonly onManage: () => void;
 };
-
-const ICON_SIZE = 16;
-const PREVIEW_ICON_SIZE = 40;
 
 /**
  * Focus moves to its heading as it opens.
  */
-export default function DetailsPanel({ subject, actions, onClose }: DetailsPanelProps): ReactElement {
+export default function DetailsPanel({ subject, onClose }: DetailsPanelProps): ReactElement {
 	const { t } = useTranslation();
 	const headingId = useId();
 	const headingRef = useRef<HTMLHeadingElement>(null);
@@ -87,12 +83,12 @@ export default function DetailsPanel({ subject, actions, onClose }: DetailsPanel
 				</h2>
 				<IconButton label={t('details.close')} icon={X} onClick={onClose} />
 			</div>
-			<PanelContent subject={subject} actions={actions} />
+			<PanelContent subject={subject} />
 		</section>
 	);
 }
 
-function PanelContent({ subject, actions }: PanelContentProps): ReactElement {
+function PanelContent({ subject }: PanelContentProps): ReactElement {
 	const { t } = useTranslation();
 
 	if (subject === null) {
@@ -100,38 +96,38 @@ function PanelContent({ subject, actions }: PanelContentProps): ReactElement {
 	}
 
 	switch (subject.kind) {
-		case 'item':
-			return <SubjectDetails subject={subject} actions={actions} />;
-		case 'selection':
+		case DETAILS_SUBJECT.item:
+			return <SubjectDetails subject={subject} />;
+		case DETAILS_SUBJECT.selection:
 			return <SelectionDetails nodes={subject.nodes} />;
 		default:
 			return assertUnreachable(subject);
 	}
 }
 
-function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement {
+function SubjectDetails({ subject }: SubjectDetailsProps): ReactElement {
+	const actions = useItemActions();
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const locale = localeOf(i18n);
+	const dateFormat = dateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
 	const { node, location } = subject;
-	// The root comes from the API with an empty name: it shows under the label the rest of the app gives it.
-	const name = node.parentId === null ? t('folders.rootName') : node.name;
+	const name = displayNameOf(node, t);
 
 	return (
 		<>
-			<div className={detailsStyles.detailsPreview} data-category={node.kind === 'folder' ? 'folder' : fileCategoryOf(node.name)}>
-				{node.kind === 'file' ? (
-					<Thumbnail file={node} iconSize={PREVIEW_ICON_SIZE} />
+			<div className={detailsStyles.detailsPreview} data-category={node.kind === NODE_KIND.folder ? 'folder' : fileCategoryOf(node.name)}>
+				{node.kind === NODE_KIND.file ? (
+					<Thumbnail file={node} iconSize={ICON_SIZE.jumbo} />
 				) : (
-					<NodeIcon kind="folder" name={node.name} size={PREVIEW_ICON_SIZE} color={node.color} />
+					<NodeIcon kind="folder" name={node.name} size={ICON_SIZE.jumbo} color={node.color} />
 				)}
 			</div>
 			<h3 className={detailsStyles.detailsName}>{name}</h3>
 			<p className={detailsStyles.detailsKind}>{describeKind(node, t)}</p>
 			<div className={styles.detailsActions}>
-				{node.kind === 'file' && (
+				{node.kind === NODE_KIND.file && (
 					<button type="button" className="button button-secondary" onClick={() => actions.onDownload(node)}>
-						<Download size={ICON_SIZE} aria-hidden="true" />
+						<Download size={ICON_SIZE.md} aria-hidden="true" />
 						{t('folders.download')}
 					</button>
 				)}
@@ -145,7 +141,7 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 				<IconButton label={t('collections.addTo')} icon={LibraryBig} onClick={() => actions.onCollect([node])} />
 			</div>
 			<dl className={detailsStyles.detailsList}>
-				{node.kind === 'file' && (
+				{node.kind === NODE_KIND.file && (
 					<>
 						<dt>{t('folders.columns.size')}</dt>
 						<dd>{formatBytes(node.sizeBytes, locale)}</dd>
@@ -162,10 +158,10 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 			</dl>
 			{/* Keyed by the item and its content, so a new version starts each over; each key its own. */}
 			<NodeSummary key={`summary:${node.id}:${node.updatedAt}`} nodeId={node.id} />
-			{node.kind === 'file' && <DocumentFields key={`fields:${node.id}:${node.updatedAt}`} fileId={node.id} />}
+			{node.kind === NODE_KIND.file && <DocumentFields key={`fields:${node.id}:${node.updatedAt}`} fileId={node.id} />}
 			<NodeFacts node={node} />
-			{node.kind === 'file' && <FileSharing fileId={node.id} onManage={() => actions.onShare(node)} />}
-			{node.kind === 'file' && <FileVersionList file={node} />}
+			{node.kind === NODE_KIND.file && <FileSharing fileId={node.id} onManage={() => actions.onShare(node)} />}
+			{node.kind === NODE_KIND.file && <FileVersionList file={node} />}
 			<NodeNotes key={node.id} nodeId={node.id} />
 			<NodeActivityList nodeId={node.id} />
 		</>
@@ -176,24 +172,24 @@ function SubjectDetails({ subject, actions }: SubjectDetailsProps): ReactElement
 function FileSharing({ fileId, onManage }: FileSharingProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const headingId = useId();
-	const linksQuery = useQuery({ queryKey: QUERY_KEYS.shareLinks(fileId), queryFn: () => listShareLinks(fileId) });
+	const linksQuery = useQuery(shareLinksQuery(fileId));
 	const links = queryStateOf(linksQuery);
-	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
+	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'short', timeStyle: 'short' });
 
 	return (
 		<section className={detailsStyles.detailsSharing} aria-labelledby={headingId}>
 			<h3 id={headingId} className={detailsStyles.detailsSubtitle}>
 				{t('details.sharing')}
 			</h3>
-			{links.status !== 'ready' && <InlineStatus state={links} />}
-			{links.status === 'ready' && links.data.items.length === 0 && <p className={detailsStyles.detailsHint}>{t('shares.dialog.none')}</p>}
-			{links.status === 'ready' && links.data.items.length > 0 && (
-				<ul className={styles.detailsLinks}>
-					{links.data.items.map((link) => (
-						<li key={link.id}>{t('shares.dialog.expires', { date: dateFormat.format(new Date(link.expiresAt)) })}</li>
-					))}
-				</ul>
-			)}
+			<QueryList state={links} empty={<p className={detailsStyles.detailsHint}>{t('shares.dialog.none')}</p>}>
+				{(items) => (
+					<ul className={styles.detailsLinks}>
+						{items.map((link) => (
+							<li key={link.id}>{t('shares.dialog.expires', { date: dateFormat.format(new Date(link.expiresAt)) })}</li>
+						))}
+					</ul>
+				)}
+			</QueryList>
 			<button type="button" className="button button-secondary" onClick={onManage}>
 				{t('details.manageLinks')}
 			</button>
@@ -202,7 +198,7 @@ function FileSharing({ fileId, onManage }: FileSharingProps): ReactElement {
 }
 
 function describeKind(node: NodeDto, t: TFunction): string {
-	if (node.kind === 'folder') {
+	if (node.kind === NODE_KIND.folder) {
 		return t('details.kinds.folder');
 	}
 

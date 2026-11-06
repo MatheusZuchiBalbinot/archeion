@@ -13,12 +13,12 @@ export default function FolderPage(): ReactElement {
 	const user = useSignedInUser();
 	const { folderId: folderParam } = useParams();
 	const folderId = folderParam ?? user.rootFolderId;
-	const isValidId = nodeIdSchema.safeParse(folderId).success;
+	const parsedId = nodeIdSchema.safeParse(folderId);
 
-	if (!isValidId) {
+	if (!parsedId.success) {
 		return <NotFoundPage />;
 	}
 
 	// A new key per folder: moving to another folder starts its view, and its dialogs, from scratch.
-	return <FolderView key={folderId} folderId={folderId} />;
+	return <FolderView key={parsedId.data} folderId={parsedId.data} />;
 }

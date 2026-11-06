@@ -5,11 +5,12 @@ import { useTranslation } from 'react-i18next';
 
 import { STALE_FILE_DAYS, type StorageInsights } from '@archeion/shared';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
-import { getUsage } from '@/api/sessionApi';
+import { usageQuery } from '@/api/account/sessionApi';
+import { ICON_SIZE, MAX_PERCENT_DIGITS } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
-import storageSectionStyles from '@/styles/storageSection.module.css';
+import { localeOf } from '@/lib/locale';
+import storageSectionStyles from '@/styles/modules/storageSection.module.css';
 
 import StorageAudit from '../storageAudit/StorageAudit';
 import { sharesByCategory } from '../storageShares/storageShares';
@@ -28,9 +29,6 @@ type StatTileProps = {
 	readonly label: string;
 };
 
-const TILE_ICON_SIZE = 17;
-const MAX_PERCENT_DIGITS = 0;
-
 /**
  * Until its figures arrive, empty cards of the same size stand in for it, so the lists under it do
  * not jump down when they do.
@@ -38,8 +36,8 @@ const MAX_PERCENT_DIGITS = 0;
 export default function StorageOverview({ insights }: StorageOverviewProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const titleId = useId();
-	const { data } = useQuery({ queryKey: QUERY_KEYS.usage, queryFn: getUsage });
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const { data } = useQuery(usageQuery);
+	const locale = localeOf(i18n);
 
 	if (data?.ok !== true || insights === null) {
 		return <PendingOverview />;
@@ -124,7 +122,7 @@ function StatTile({ icon: Icon, tone, value, label }: StatTileProps): ReactEleme
 	return (
 		<li className={styles.storageStat} data-tone={tone}>
 			<span className={styles.storageStatIcon} aria-hidden="true">
-				<Icon size={TILE_ICON_SIZE} />
+				<Icon size={ICON_SIZE.mdPlus} />
 			</span>
 			<span className={styles.storageStatText}>
 				<span className={styles.storageStatValue}>{value}</span>

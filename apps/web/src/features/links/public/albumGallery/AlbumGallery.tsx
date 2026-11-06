@@ -6,11 +6,13 @@ import { IMAGE_TYPE_PREFIX, type AlbumAccess, type AlbumFile } from '@archeion/s
 
 import IconButton from '@/components/ui/IconButton';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import { ICON_SIZE } from '@/constants/archeion';
 import { isSafeLink } from '@/features/preview/domain/safeLink/safeLink';
 import { useArrowKeys } from '@/features/preview/useArrowKeys';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
-import dialogsStyles from '@/styles/dialogs.module.css';
+import { localeOf } from '@/lib/locale';
+import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import styles from './AlbumGallery.module.css';
 
@@ -25,14 +27,12 @@ type PhotoViewerProps = {
 	readonly onClose: () => void;
 };
 
-const ICON_SIZE = 16;
-
 /**
  * The links come signed from the API and are followed only when they are http(s).
  */
 export default function AlbumGallery({ album }: AlbumGalleryProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const [viewing, setViewing] = useState<number | null>(null);
 	const files = album.files.filter((file) => isSafeLink(file.url));
 	const photos = files.filter(isPhoto);
@@ -72,11 +72,11 @@ export default function AlbumGallery({ album }: AlbumGalleryProps): ReactElement
 				<ul className={cx('card', styles.albumFiles)} aria-label={t('albums.public.files')}>
 					{others.map((file) => (
 						<li key={file.id}>
-							<FileText size={ICON_SIZE} aria-hidden="true" />
+							<FileText size={ICON_SIZE.md} aria-hidden="true" />
 							<span className={styles.albumFileName}>{file.name}</span>
 							<span className={styles.albumFileSize}>{formatBytes(file.sizeBytes, locale)}</span>
 							<a className="button button-secondary" href={file.url} aria-label={t('albums.public.download', { name: file.name })}>
-								<Download size={ICON_SIZE} aria-hidden="true" />
+								<Download size={ICON_SIZE.md} aria-hidden="true" />
 								{t('shares.public.download')}
 							</a>
 						</li>
@@ -115,7 +115,7 @@ function PhotoViewer({ photos, index, onIndexChange, onClose }: PhotoViewerProps
 				<p className={dialogsStyles.viewerPosition}>{t('viewer.position', { current: index + 1, total: photos.length })}</p>
 				<IconButton label={t('viewer.next')} icon={ChevronRight} isDisabled={!hasNext} onClick={() => goTo(index + 1)} />
 				<a className="button button-secondary" href={photo.url}>
-					<Download size={ICON_SIZE} aria-hidden="true" />
+					<Download size={ICON_SIZE.md} aria-hidden="true" />
 					{t('shares.public.download')}
 				</a>
 				<IconButton label={t('viewer.close')} icon={X} onClick={onClose} />

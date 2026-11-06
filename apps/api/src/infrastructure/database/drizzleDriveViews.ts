@@ -7,9 +7,10 @@ import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type { LocatedEntry, TimeSortKey, ViewQuery } from '../../application/shared/located';
 import type { InstantText } from '../../application/shared/opaqueCursor';
 import type { ContentMatch, ContentScope, ContentSearchQuery, DriveViews, PhotoEntry, SearchViewQuery } from '../../application/views/driveViews';
+import { SEARCH_SCOPE } from '../../constants/archeion';
 import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
 import { assertUnreachable } from '../../lib/assertUnreachable';
-import { isVisible, notTrashedIn, reachableBy, reachableIn } from './access';
+import { isVisible, notTrashedIn, ownedBy, reachableBy, reachableIn } from './access';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import {
@@ -151,7 +152,7 @@ export function createDriveViews(database: Database): DriveViews {
 			.innerJoin(location, eq(location.id, nodes.parentId))
 			.where(
 				and(
-					eq(fileContents.ownerId, query.ownerId),
+					ownedBy(query.ownerId, fileContents.ownerId),
 					reachableBy(query.ownerId),
 					isVisible,
 					isCurrentText,
@@ -174,13 +175,13 @@ function scopeFilterOf(query: ContentSearchQuery): SQL | undefined {
 	const { scope } = query;
 
 	switch (scope.kind) {
-		case 'everywhere':
+		case SEARCH_SCOPE.everywhere:
 			return undefined;
-		case 'folder':
+		case SEARCH_SCOPE.folder:
 			return sql`${nodes.id} in (${subtreeOf(query.ownerId, scope)})`;
-		case 'shared':
+		case SEARCH_SCOPE.shared:
 			return sql`exists (select 1 from ${shareLinks} where ${isActiveLinkOfNode})`;
-		case 'starred':
+		case SEARCH_SCOPE.starred:
 			return isNotNull(nodes.starredAt);
 		default:
 			return assertUnreachable(scope);

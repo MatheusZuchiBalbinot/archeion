@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { KEY } from '@/constants/archeion';
 import { useLatest } from '@/hooks/useLatest';
 
 /**
@@ -17,11 +18,11 @@ export function useArrowKeys(onPrevious: () => void, onNext: () => void): void {
 				return;
 			}
 
-			if (event.key === 'ArrowLeft') {
+			if (event.key === KEY.arrowLeft) {
 				handlersRef.current.onPrevious();
 			}
 
-			if (event.key === 'ArrowRight') {
+			if (event.key === KEY.arrowRight) {
 				handlersRef.current.onNext();
 			}
 		}

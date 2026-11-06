@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import type { NodeDto } from '@archeion/shared';
+import { NODE_KIND, type NodeDto, type NodeId } from '@archeion/shared';
 
-import { createFolder, listFolderChildren } from '@/api/foldersApi';
+import { createFolder, listFolderChildren } from '@/api/drive/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
+import { API_ERROR_CODE } from '@/constants/archeion';
 import { NO_FILTER } from '@/domain/folders/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/folders/childrenOrder';
 
@@ -66,21 +67,21 @@ export function useUploadEntries(): (files: ReadonlyArray<RelativeFile<File>>, d
 }
 
 // The id of a new folder, or of the one already there with that name; null when neither works.
-async function createOrReuseFolder(parentId: string, name: string): Promise<string | null> {
+async function createOrReuseFolder(parentId: NodeId, name: string): Promise<NodeId | null> {
 	const created = await createFolder({ parentId, name });
 
 	if (created.ok) {
 		return created.data.id;
 	}
 
-	if (created.error !== 'name_conflict') {
+	if (created.error !== API_ERROR_CODE.name_conflict) {
 		return null;
 	}
 
 	return findChildFolder(parentId, name);
 }
 
-async function findChildFolder(parentId: string, name: string): Promise<string | null> {
+async function findChildFolder(parentId: NodeId, name: string): Promise<NodeId | null> {
 	let cursor: string | null = null;
 
 	do {
@@ -104,5 +105,5 @@ async function findChildFolder(parentId: string, name: string): Promise<string |
 
 // Names clash ignoring case, as the API decides.
 function isFolderNamed(node: NodeDto, name: string): boolean {
-	return node.kind === 'folder' && node.name.toLowerCase() === name.toLowerCase();
+	return node.kind === NODE_KIND.folder && node.name.toLowerCase() === name.toLowerCase();
 }

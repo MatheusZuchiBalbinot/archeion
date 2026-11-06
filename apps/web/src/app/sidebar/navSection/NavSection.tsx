@@ -2,6 +2,7 @@ import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
+import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 
 import type { NavSectionFold } from '../useCollapsedNavSections';
@@ -28,9 +29,6 @@ type NavLinkItemProps = {
 	readonly isCurrent: boolean;
 };
 
-const ICON_SIZE = 16;
-const CHEVRON_SIZE = 12;
-
 // A group of links under a small label that names it, for screen readers too; a section that
 // folds makes its label the disclosure button.
 export function NavSection({ label, children, action, fold }: NavSectionProps): ReactElement {
@@ -52,7 +50,7 @@ export function NavSection({ label, children, action, fold }: NavSectionProps): 
 				onClick={fold.onToggle}
 			>
 				{label}
-				<ChevronDown size={CHEVRON_SIZE} aria-hidden="true" />
+				<ChevronDown size={ICON_SIZE.xxs} aria-hidden="true" />
 			</button>
 		);
 
@@ -73,7 +71,7 @@ export function NavLinkItem({ entry, isCurrent }: NavLinkItemProps): ReactElemen
 	return (
 		<li>
 			<Link to={entry.to} aria-current={isCurrent ? 'page' : undefined}>
-				<entry.icon size={ICON_SIZE} aria-hidden="true" />
+				<entry.icon size={ICON_SIZE.md} aria-hidden="true" />
 				{entry.label}
 			</Link>
 		</li>

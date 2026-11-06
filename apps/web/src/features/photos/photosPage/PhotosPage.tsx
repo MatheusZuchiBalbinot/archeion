@@ -2,22 +2,25 @@ import { Images } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FileDto, PhotoDto } from '@archeion/shared';
+import { NODE_KIND, type FileDto, type PhotoDto } from '@archeion/shared';
 
 import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
+import { PHOTO_GROUPING, STATUS } from '@/constants/archeion';
 import DetailsPanel from '@/features/details/detailsPanel/DetailsPanel';
 import { pickDetailsSubject } from '@/features/details/detailsSubject/detailsSubject';
 import DetailsToggle from '@/features/details/DetailsToggle';
 import { useDetailsPanel } from '@/features/details/useDetailsPanel';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import { fromLocatedNode } from '@/features/items/driveItem';
+import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { assertUnreachable } from '@/lib/assertUnreachable';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import { groupByDay, groupByMonth, groupByYear, type DayGroup } from '../dayGroups/dayGroups';
 import PhotoGroup from '../photoGroup/PhotoGroup';
@@ -37,27 +40,27 @@ const CAPTION_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
 
 export default function PhotosPage(): ReactElement {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const view = usePhotoView();
 	const details = useDetailsPanel();
 	const photos = usePhotos();
-	const items = photos.status === 'ready' ? photos.photos : [];
+	const items = photos.status === STATUS.ready ? photos.photos : [];
 	const files = items.map((photo) => photo.item.node).filter(isFile);
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: files });
 	const detailsItems = items.map((photo) => fromLocatedNode(photo.item));
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected: [], items: detailsItems, fallback: null });
 	const groups = groupsOf(items, view.grouping);
-	const titleFormat = new Intl.DateTimeFormat(locale, TITLE_FORMATS[view.grouping]);
-	const captionFormat = new Intl.DateTimeFormat(locale, CAPTION_FORMAT);
-	const canLoadMore = photos.status === 'ready' && photos.hasMore && !photos.isLoadingMore;
+	const titleFormat = dateTimeFormat(locale, TITLE_FORMATS[view.grouping]);
+	const captionFormat = dateTimeFormat(locale, CAPTION_FORMAT);
+	const canLoadMore = photos.status === STATUS.ready && photos.hasMore && !photos.isLoadingMore;
 	const endRef = useLoadMoreOnView<HTMLDivElement>(canLoadMore, loadMore);
 
 	useDocumentTitle(t('photos.title'));
 	useEscapeKey(details.isOpen && dialog === null, details.close);
 
 	function loadMore(): void {
-		if (photos.status === 'ready') {
+		if (photos.status === STATUS.ready) {
 			photos.loadMore();
 		}
 	}
@@ -67,63 +70,66 @@ export default function PhotosPage(): ReactElement {
 	}
 
 	return (
-		<>
-			<PageHeader
-				eyebrow={t('nav.sections.library')}
-				title={t('photos.title')}
-				description={t('photos.description')}
-				actions={
-					<>
-						<PhotosToolbar view={view} />
-						<DetailsToggle details={details} />
-					</>
-				}
-			/>
-			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
-				<div>
-					{photos.status === 'loading' && <LoadingRows />}
-					{photos.status === 'failed' && (
-						<StateMessage
-							tone="alert"
-							title={t('states.loadFailed')}
-							text={t('states.loadFailedHint')}
-							action={{ label: t('session.retry'), onClick: photos.retry }}
-						/>
-					)}
-					{photos.status === 'ready' && items.length === 0 && <StateMessage icon={Images} title={t('photos.empty')} text={t('photos.emptyHint')} />}
-					{photos.status === 'ready' && (
-						<div className={styles.photoMonths}>
-							{groups.map((group) => (
-								<PhotoGroup
-									key={group.key}
-									group={group}
-									title={titleFormat.format(group.date)}
-									layout={view.layout}
-									size={view.size}
-									dateFormat={captionFormat}
-									onOpen={open}
-									actions={actions}
-								/>
-							))}
-							<div ref={endRef} />
-							{photos.hasMore && <LoadMoreFooter isLoading={photos.isLoadingMore} onLoadMore={photos.loadMore} />}
-						</div>
-					)}
+		<NodeActionsContext value={actions}>
+			<>
+				<PageHeader
+					eyebrow={t('nav.sections.library')}
+					title={t('photos.title')}
+					description={t('photos.description')}
+					actions={
+						<>
+							<PhotosToolbar view={view} />
+							<DetailsToggle details={details} />
+						</>
+					}
+				/>
+				<div className="page-body" data-details={details.isOpen ? '' : undefined}>
+					<div>
+						{photos.status === STATUS.loading && <LoadingRows />}
+						{photos.status === STATUS.failed && (
+							<StateMessage
+								tone="alert"
+								title={t('states.loadFailed')}
+								text={t('states.loadFailedHint')}
+								action={{ label: t('session.retry'), onClick: photos.retry }}
+							/>
+						)}
+						{photos.status === STATUS.ready && items.length === 0 && (
+							<StateMessage icon={Images} title={t('photos.empty')} text={t('photos.emptyHint')} />
+						)}
+						{photos.status === STATUS.ready && (
+							<div className={styles.photoMonths}>
+								{groups.map((group) => (
+									<PhotoGroup
+										key={group.key}
+										group={group}
+										title={titleFormat.format(group.date)}
+										layout={view.layout}
+										size={view.size}
+										dateFormat={captionFormat}
+										onOpen={open}
+									/>
+								))}
+								<div ref={endRef} />
+								{photos.hasMore && <LoadMoreFooter isLoading={photos.isLoadingMore} onLoadMore={photos.loadMore} />}
+							</div>
+						)}
+					</div>
+					{details.isOpen && <DetailsPanel subject={detailsSubject} onClose={details.close} />}
 				</div>
-				{details.isOpen && <DetailsPanel subject={detailsSubject} actions={actions} onClose={details.close} />}
-			</div>
-			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
-		</>
+				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+			</>
+		</NodeActionsContext>
 	);
 }
 
 function groupsOf(photos: ReadonlyArray<PhotoDto>, grouping: PhotoGrouping): ReadonlyArray<DayGroup<PhotoDto>> {
 	switch (grouping) {
-		case 'day':
+		case PHOTO_GROUPING.day:
 			return groupByDay(photos, shownDateOf);
-		case 'month':
+		case PHOTO_GROUPING.month:
 			return groupByMonth(photos, shownDateOf);
-		case 'year':
+		case PHOTO_GROUPING.year:
 			return groupByYear(photos, shownDateOf);
 		default:
 			return assertUnreachable(grouping);
@@ -135,5 +141,5 @@ function shownDateOf(photo: PhotoDto): Date {
 }
 
 function isFile(node: PhotoDto['item']['node']): node is FileDto {
-	return node.kind === 'file';
+	return node.kind === NODE_KIND.file;
 }

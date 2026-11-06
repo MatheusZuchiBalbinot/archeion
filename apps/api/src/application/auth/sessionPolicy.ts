@@ -1,4 +1,4 @@
-const SECONDS_PER_HOUR = 3600;
+import { SECONDS_PER_HOUR } from '@archeion/shared';
 
 // A session lasts 7 days at most, and ends after 24 hours without use.
 export const SESSION_MAX_AGE_SECONDS = 7 * 24 * SECONDS_PER_HOUR;

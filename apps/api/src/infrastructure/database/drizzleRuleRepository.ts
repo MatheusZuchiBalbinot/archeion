@@ -4,9 +4,9 @@ import { ruleFileTypeSchema, ruleIdSchema, type RuleId, type UserId } from '@arc
 
 import type { NewRule, RuleRepository, RuleView } from '../../application/rules/ruleRepository';
 import { RuleLimitReachedError } from '../../domain/errors';
-import { isOpenFolder, isOutsideTrash, reachableBy } from './access';
-import { lockOwner, type Executor } from './accountUsage';
-import type { Database } from './database';
+import { isOpenFolder, isOutsideTrash, ownedBy, reachableBy } from './access';
+import { lockOwner } from './accountUsage';
+import type { Database, Executor } from './database';
 import { toNodeId } from './rowMapping';
 import { nodes, uploadRules } from './schema';
 
@@ -41,7 +41,7 @@ export function createRuleRepository(database: Database): RuleRepository {
 	return { list, create, setEnabled, remove, recordApplied };
 
 	async function list(ownerId: UserId): Promise<ReadonlyArray<RuleView>> {
-		const rows = await selectRules(database).where(eq(uploadRules.ownerId, ownerId)).orderBy(asc(uploadRules.createdAt), asc(uploadRules.id));
+		const rows = await selectRules(database).where(ownedBy(ownerId, uploadRules.ownerId)).orderBy(asc(uploadRules.createdAt), asc(uploadRules.id));
 
 		return rows.map(toRuleView);
 	}
@@ -63,7 +63,7 @@ export function createRuleRepository(database: Database): RuleRepository {
 				.select({ total: count() })
 				.from(uploadRules)
 				.innerJoin(nodes, hasVisibleDestination)
-				.where(eq(uploadRules.ownerId, rule.ownerId));
+				.where(ownedBy(rule.ownerId, uploadRules.ownerId));
 			const isFull = (existing?.total ?? 0) >= maxRules;
 
 			if (isFull) {
@@ -80,7 +80,7 @@ export function createRuleRepository(database: Database): RuleRepository {
 		const updated = await database
 			.update(uploadRules)
 			.set({ isEnabled })
-			.where(and(eq(uploadRules.id, ruleId), eq(uploadRules.ownerId, ownerId)))
+			.where(and(eq(uploadRules.id, ruleId), ownedBy(ownerId, uploadRules.ownerId)))
 			.returning({ id: uploadRules.id });
 
 		return updated.length === 0 ? null : findView(database, ownerId, ruleId);
@@ -89,7 +89,7 @@ export function createRuleRepository(database: Database): RuleRepository {
 	async function remove(ownerId: UserId, ruleId: RuleId): Promise<boolean> {
 		const removed = await database
 			.delete(uploadRules)
-			.where(and(eq(uploadRules.id, ruleId), eq(uploadRules.ownerId, ownerId)))
+			.where(and(eq(uploadRules.id, ruleId), ownedBy(ownerId, uploadRules.ownerId)))
 			.returning({ id: uploadRules.id });
 
 		return removed.length > 0;
@@ -108,7 +108,7 @@ function selectRules(executor: Executor) {
 }
 
 async function findView(executor: Executor, ownerId: UserId, ruleId: RuleId): Promise<RuleView | null> {
-	const [row] = await selectRules(executor).where(and(eq(uploadRules.id, ruleId), eq(uploadRules.ownerId, ownerId)));
+	const [row] = await selectRules(executor).where(and(eq(uploadRules.id, ruleId), ownedBy(ownerId, uploadRules.ownerId)));
 
 	return row === undefined ? null : toRuleView(row);
 }

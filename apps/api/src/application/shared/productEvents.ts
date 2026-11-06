@@ -1,6 +1,7 @@
-import { fileTypeOf, type FileCategory, type UserId } from '@archeion/shared';
+import type { ErrorCode, FileCategory, UserId } from '@archeion/shared';
 
-export type AiFailureCode = 'assistant_unavailable' | 'assistant_failed' | 'ai_quota_reached';
+// The codes a request to the model can fail with, as the client sees them.
+export type AiFailureCode = Extract<ErrorCode, 'assistant_unavailable' | 'assistant_failed' | 'ai_quota_reached'>;
 
 // What people do with the product, to count how it is used: never a name, a text, nor who they are.
 export type ProductEvent =
@@ -19,8 +20,4 @@ export type ProductEvent =
 export interface ProductEvents {
 	// Never fails the work it describes: an event lost is a count off by one.
 	record(event: ProductEvent): void;
-}
-
-export function categoryOf(fileName: string): FileCategory {
-	return fileTypeOf(fileName)?.category ?? 'other';
 }

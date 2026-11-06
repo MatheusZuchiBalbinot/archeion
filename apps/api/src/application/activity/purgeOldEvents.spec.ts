@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath } from '@archeion/shared';
+import { API_PATHS, fillPath } from '@archeion/shared';
 
 import { createDatabase } from '../../infrastructure/database/database';
 import { createAlbumOpeningPurge } from '../../infrastructure/database/drizzleAlbumLinkRepository';
@@ -42,7 +42,7 @@ describe('purgeOldEvents', () => {
 	it('deletes the openings past their retention sooner than the changes', async () => {
 		const file = await actions.uploadFile(ana, ana.rootFolderId, 'relatório.pdf', SAMPLE_FILES.pdf);
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileAccess, { fileId: file.id }), { kind: 'viewed' });
+		await actions.send(ana, 'POST', fillPath(API_PATHS.fileAccess, { fileId: file.id }), { kind: 'viewed' });
 		await age('viewed', ACCESS_RETENTION_DAYS + 1);
 		await age('created', ACCESS_RETENTION_DAYS + 1);
 

@@ -2,25 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { FileDto } from '@archeion/shared';
 
-import { getDownloadLink } from '@/api/filesApi';
-import { QUERY_KEYS } from '@/api/queryKeys';
-
-// The signed link lasts five minutes; a loaded image stays on screen past that.
-const LINK_STALE_MS = 4 * 60 * 1000;
+import { imageLinkQuery } from '@/api/drive/filesApi';
 
 /**
  * Where to load an image file from: the same short-lived link a download uses (an <img> ignores
- * its "attachment"). Shared by the thumbnails and the viewer, so opening an image reuses the link
- * its card already has.
+ * its "attachment").
  */
 export function useImageUrl(file: FileDto, isEnabled: boolean): string | null {
-	const link = useQuery({
-		queryKey: QUERY_KEYS.thumbnail(file.id, file.updatedAt),
-		queryFn: () => getDownloadLink(file.id),
-		enabled: isEnabled,
-		staleTime: LINK_STALE_MS,
-		refetchOnWindowFocus: false,
-	});
+	const link = useQuery({ ...imageLinkQuery(file), enabled: isEnabled });
 
 	return link.data?.ok === true ? link.data.data.url : null;
 }

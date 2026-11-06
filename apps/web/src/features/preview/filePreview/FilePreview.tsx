@@ -6,10 +6,12 @@ import type { FileDto, PreviewKind } from '@archeion/shared';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import { FILE_PREVIEW } from '@/constants/archeion';
 import { useRecordFileAccess } from '@/features/items/data/useRecordFileAccess';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 import { formatBytes } from '@/lib/formatBytes';
-import previewStyles from '@/styles/preview.module.css';
+import { localeOf } from '@/lib/locale';
+import previewStyles from '@/styles/modules/preview.module.css';
 
 import { previewKindOf } from '../domain/previewKind/previewKind';
 import PreviewContent from '../previewContent/PreviewContent';
@@ -46,7 +48,7 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 	const fullscreen = useFullscreen();
 	const listed = files[index];
 	const file = listed === undefined ? undefined : (savedFiles.get(listed.id) ?? listed);
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const kind = file === undefined ? 'none' : previewKindOf(file.name);
 	const isEditable = file !== undefined && EDITABLE_KINDS.has(kind) && file.sizeBytes <= TEXT_PREVIEW_MAX_BYTES;
 
@@ -120,7 +122,7 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 				<PreviewToolbar
 					index={index}
 					total={files.length}
-					isImage={kind === 'image'}
+					isImage={kind === FILE_PREVIEW.image}
 					canEdit={isEditable && !editGuard.isEditing}
 					isPlaying={isPlaying}
 					isFullscreen={fullscreen.isFullscreen}
@@ -135,7 +137,7 @@ export default function FilePreview({ files, startIndex, onDownload, onClose }: 
 					<FileEditor
 						key={file.id}
 						file={file}
-						isMarkdown={kind === 'markdown'}
+						isMarkdown={kind === FILE_PREVIEW.markdown}
 						onDirtyChange={editGuard.setIsDirty}
 						onSaved={handleSaved}
 						onCancel={() => editGuard.leave(() => undefined)}

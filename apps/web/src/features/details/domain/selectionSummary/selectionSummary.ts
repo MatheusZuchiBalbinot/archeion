@@ -1,4 +1,4 @@
-import { fileCategoryOf, type FileCategory, type NodeDto } from '@archeion/shared';
+import { fileCategoryOf, NODE_KIND, type FileCategory, type NodeDto } from '@archeion/shared';
 
 export type SelectionSummary = {
 	readonly files: number;
@@ -35,7 +35,7 @@ export function summarizeSelection(nodes: ReadonlyArray<NodeDto>): SelectionSumm
 }
 
 function isFile(node: NodeDto): node is Extract<NodeDto, { kind: 'file' }> {
-	return node.kind === 'file';
+	return node.kind === NODE_KIND.file;
 }
 
 function latestOf(dates: ReadonlyArray<Date>): Date | null {

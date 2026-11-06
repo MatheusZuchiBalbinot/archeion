@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { FileDto } from '@archeion/shared';
 
 import BusyButton from '@/components/ui/BusyButton';
+import { ICON_SIZE, KEY, STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 import MarkdownView from '../markdownView/MarkdownView';
@@ -22,8 +23,6 @@ type TextEditorProps = {
 
 type SaveState = { readonly status: 'idle' } | { readonly status: 'saving' } | { readonly status: 'failed'; readonly error: ApiErrorCode };
 
-const ICON_SIZE = 16;
-
 type SaveStatusKey = 'editor.saving' | 'editor.failed' | 'editor.unsaved' | 'editor.hint';
 
 export default function TextEditor({ file, initialText, isMarkdown, onDirtyChange, onSaved, onCancel }: TextEditorProps): ReactElement {
@@ -35,7 +34,7 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	const [isPreviewShown, setIsPreviewShown] = useState(isMarkdown);
 	const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
 	const isDirty = text !== initialText;
-	const canSave = isDirty && text !== '' && saveState.status !== 'saving';
+	const canSave = isDirty && text !== '' && saveState.status !== STATUS.saving;
 
 	function handleChange(event: ChangeEvent<HTMLTextAreaElement>): void {
 		setText(event.target.value);
@@ -62,7 +61,7 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	}
 
 	function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
-		const isSaveKey = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's';
+		const isSaveKey = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === KEY.save;
 
 		if (!isSaveKey) {
 			return;
@@ -75,8 +74,8 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	return (
 		<div className={styles.textEditor}>
 			<div className={styles.textEditorBar}>
-				<BusyButton className="button" disabled={!canSave} isBusy={saveState.status === 'saving'} onClick={() => void submit()}>
-					{saveState.status !== 'saving' && <Save size={ICON_SIZE} aria-hidden="true" />}
+				<BusyButton className="button" disabled={!canSave} isBusy={saveState.status === STATUS.saving} onClick={() => void submit()}>
+					{saveState.status !== STATUS.saving && <Save size={ICON_SIZE.md} aria-hidden="true" />}
 					{t('editor.save')}
 				</BusyButton>
 				<button type="button" className="button button-secondary" onClick={onCancel}>
@@ -84,7 +83,7 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 				</button>
 				{isMarkdown && (
 					<button type="button" className="button button-secondary" aria-pressed={isPreviewShown} onClick={() => setIsPreviewShown(!isPreviewShown)}>
-						<Eye size={ICON_SIZE} aria-hidden="true" />
+						<Eye size={ICON_SIZE.md} aria-hidden="true" />
 						{t('editor.preview')}
 					</button>
 				)}
@@ -116,11 +115,11 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 }
 
 function saveStatusKey(state: SaveState, isDirty: boolean): SaveStatusKey {
-	if (state.status === 'saving') {
+	if (state.status === STATUS.saving) {
 		return 'editor.saving';
 	}
 
-	if (state.status === 'failed') {
+	if (state.status === STATUS.failed) {
 		return 'editor.failed';
 	}
 

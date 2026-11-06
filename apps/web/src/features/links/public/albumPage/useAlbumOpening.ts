@@ -3,9 +3,10 @@ import { useState } from 'react';
 
 import { shareTokenSchema, type AlbumAccess, type PublicAlbum } from '@archeion/shared';
 
-import { getPublicAlbum, openPublicAlbum } from '@/api/albumsApi';
 import type { ApiResult } from '@/api/client';
+import { openPublicAlbum, publicAlbumQuery } from '@/api/links/albumsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { API_ERROR_CODE, STATUS } from '@/constants/archeion';
 
 import { renewalDelay } from '../../domain/albumRenewal/albumRenewal';
 
@@ -41,11 +42,11 @@ type Opening = { status: 'waiting' } | { status: 'open'; password: string | null
 export function useAlbumOpening(token: string): AlbumOpening {
 	const isWellFormed = shareTokenSchema.safeParse(token).success;
 	const [opening, setOpening] = useState<Opening>({ status: 'waiting' });
-	const described = useQuery({ queryKey: QUERY_KEYS.publicAlbum(token), queryFn: () => getPublicAlbum(token), enabled: isWellFormed });
+	const described = useQuery({ ...publicAlbumQuery(token), enabled: isWellFormed });
 	const album = described.data?.ok === true ? described.data.data : null;
-	const password = opening.status === 'open' ? opening.password : null;
-	const attempt = opening.status === 'open' ? opening.attempt : 0;
-	const isOpenRequested = album !== null && (!album.requiresPassword || opening.status === 'open');
+	const password = opening.status === STATUS.open ? opening.password : null;
+	const attempt = opening.status === STATUS.open ? opening.attempt : 0;
+	const isOpenRequested = album !== null && (!album.requiresPassword || opening.status === STATUS.open);
 	// Opened once a visit, then asked again only before its signed links run out: the API counts that
 	// as the same opening.
 	const openQuery = {
@@ -69,7 +70,7 @@ export function useAlbumOpening(token: string): AlbumOpening {
 }
 
 function stateOf({ isWellFormed, described, opened, isOpening, submit }: StateInput): AlbumOpeningState {
-	const isWrongPassword = opened?.ok === false && opened.error === 'share_password_invalid';
+	const isWrongPassword = opened?.ok === false && opened.error === API_ERROR_CODE.share_password_invalid;
 	const hasFailed = !isWellFormed || described?.ok === false || (opened?.ok === false && !isWrongPassword);
 
 	if (hasFailed) {

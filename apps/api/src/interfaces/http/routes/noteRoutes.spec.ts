@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, MAX_NOTE_LENGTH, MAX_NOTES_PER_NODE, noteListSchema, noteSchema } from '@archeion/shared';
+import { API_PATHS, fillPath, MAX_NOTE_LENGTH, MAX_NOTES_PER_NODE, noteListSchema, noteSchema } from '@archeion/shared';
 
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
@@ -22,7 +22,7 @@ describe('notes', () => {
 	});
 
 	function notesPath(nodeId: string): string {
-		return fillApiPath(API_PATHS.nodeNotes, { nodeId });
+		return fillPath(API_PATHS.nodeNotes, { nodeId });
 	}
 
 	async function noteTexts(person: Person, nodeId: string): Promise<ReadonlyArray<string>> {
@@ -40,7 +40,7 @@ describe('notes', () => {
 
 		const { id } = noteSchema.parse(first.json());
 
-		expect((await actions.send(ana, 'DELETE', fillApiPath(API_PATHS.note, { noteId: id }))).statusCode).toBe(204);
+		expect((await actions.send(ana, 'DELETE', fillPath(API_PATHS.note, { noteId: id }))).statusCode).toBe(204);
 		expect(await noteTexts(ana, contract.id)).toEqual(['Renovar em setembro de 2027.']);
 	});
 
@@ -80,9 +80,9 @@ describe('notes', () => {
 
 		expect((await actions.send(bruno, 'GET', notesPath(contract.id))).statusCode).toBe(404);
 		expect((await actions.send(bruno, 'POST', notesPath(contract.id), { text: 'x' })).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'DELETE', fillApiPath(API_PATHS.note, { noteId: created.id }))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'DELETE', fillPath(API_PATHS.note, { noteId: created.id }))).statusCode).toBe(404);
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: contract.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: contract.id }));
 
 		expect((await actions.send(ana, 'GET', notesPath(contract.id))).statusCode).toBe(404);
 	});

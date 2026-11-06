@@ -1,11 +1,26 @@
 import type { NodeId, UploadLinkId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
-import type { AuditLog } from '../auth/ports';
+import { revokeLinkWithTrail, type RevokeLinkFlow } from '../links/linkLifecycle';
 import type { NodeRepository } from '../nodes/nodeRepository';
-import type { UploadLink, UploadLinkRepository } from './uploadLinkRepository';
+import type { Transact } from '../shared/transact';
+import type { UploadLink, UploadLinkRepository, UploadLinksWithTrail } from './uploadLinkRepository';
 
-export type ListUploadLinks = (input: { readonly ownerId: UserId; readonly folderId: NodeId }) => Promise<ReadonlyArray<UploadLink>>;
+export type ListUploadLinksInput = {
+	readonly ownerId: UserId;
+	readonly folderId: NodeId;
+};
+
+export type ListUploadLinks = (input: ListUploadLinksInput) => Promise<ReadonlyArray<UploadLink>>;
+
+export type ListUploadLinksDependencies = {
+	readonly nodes: NodeRepository;
+	readonly uploadLinks: UploadLinkRepository;
+};
+
+export type RevokeUploadLinkDependencies = {
+	readonly transact: Transact<UploadLinksWithTrail>;
+};
 
 export type RevokeUploadLinkInput = {
 	readonly ownerId: UserId;
@@ -16,10 +31,10 @@ export type RevokeUploadLinkInput = {
 export type RevokeUploadLink = (input: RevokeUploadLinkInput) => Promise<void>;
 
 // A folder of someone else is a 404, not an empty list.
-export function buildListUploadLinks(dependencies: { readonly nodes: NodeRepository; readonly uploadLinks: UploadLinkRepository }): ListUploadLinks {
+export function buildListUploadLinks(dependencies: ListUploadLinksDependencies): ListUploadLinks {
 	const { nodes, uploadLinks } = dependencies;
 
-	return async function listUploadLinks(input): Promise<ReadonlyArray<UploadLink>> {
+	return async function listUploadLinks(input: ListUploadLinksInput): Promise<ReadonlyArray<UploadLink>> {
 		const folder = await nodes.findOwnedFolder(input.ownerId, input.folderId);
 
 		if (folder === null) {
@@ -31,18 +46,16 @@ export function buildListUploadLinks(dependencies: { readonly nodes: NodeReposit
 }
 
 // Revoking twice is harmless: the link stays revoked.
-export function buildRevokeUploadLink(dependencies: { readonly uploadLinks: UploadLinkRepository; readonly auditLog: AuditLog }): RevokeUploadLink {
-	const { uploadLinks, auditLog } = dependencies;
-
+export function buildRevokeUploadLink({ transact }: RevokeUploadLinkDependencies): RevokeUploadLink {
 	return async function revokeUploadLink(input: RevokeUploadLinkInput): Promise<void> {
-		const outcome = await uploadLinks.revoke(input.ownerId, input.linkId);
+		const flow: RevokeLinkFlow<UploadLinksWithTrail, null> = {
+			transact,
+			ownerId: input.ownerId,
+			requestId: input.requestId,
+			revokedAction: 'upload_link_revoked',
+			revoke: ({ uploadLinks }) => uploadLinks.revoke(input.ownerId, input.linkId),
+		};
 
-		if (outcome === 'notFound') {
-			throw new NotFoundError('Upload link not found');
-		}
-
-		if (outcome === 'revoked') {
-			await auditLog.record({ actorId: input.ownerId, action: 'upload_link_revoked', requestId: input.requestId });
-		}
+		await revokeLinkWithTrail(flow);
 	};
 }

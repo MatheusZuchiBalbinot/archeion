@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, MAX_RULES, ruleListSchema, ruleSchema, type CreateRuleRequest, type RuleDto } from '@archeion/shared';
+import { API_PATHS, fillPath, MAX_RULES, ruleListSchema, ruleSchema, type CreateRuleRequest, type RuleDto } from '@archeion/shared';
 
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
@@ -59,7 +59,7 @@ describe('rules for new files', () => {
 
 		await actions.uploadFile(ana, elsewhere.id, 'nota.pdf', SAMPLE_FILES.pdf);
 		await actions.uploadFile(ana, ana.rootFolderId, 'nota.png', SAMPLE_FILES.png);
-		await actions.send(ana, 'PATCH', fillApiPath(API_PATHS.rule, { ruleId: rule.id }), { isEnabled: false });
+		await actions.send(ana, 'PATCH', fillPath(API_PATHS.rule, { ruleId: rule.id }), { isEnabled: false });
 		await actions.uploadFile(ana, ana.rootFolderId, 'nota.txt', SAMPLE_FILES.text);
 
 		expect(await actions.listNames(ana, finances.id)).toEqual([]);
@@ -87,9 +87,9 @@ describe('rules for new files', () => {
 		const rule = await createRule({ nameContains: 'nota', fileType: null, destinationId: finances.id });
 
 		expect((await actions.send(ana, 'POST', API_PATHS.rules, { nameContains: 'x', destinationId: brunos.id })).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'DELETE', fillApiPath(API_PATHS.rule, { ruleId: rule.id }))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'DELETE', fillPath(API_PATHS.rule, { ruleId: rule.id }))).statusCode).toBe(404);
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: finances.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: finances.id }));
 
 		expect(await listRules()).toEqual([]);
 		expect((await actions.uploadFile(ana, ana.rootFolderId, 'nota.pdf', SAMPLE_FILES.pdf)).parentId).toBe(ana.rootFolderId);
@@ -108,7 +108,7 @@ describe('rules for new files', () => {
 
 		expect(errorCodeOf(full)).toBe('rule_limit_reached');
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: old.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: old.id }));
 
 		expect(await listRules()).toHaveLength(MAX_RULES - 1);
 		expect((await actions.send(ana, 'POST', API_PATHS.rules, { nameContains: 'x', destinationId: finances.id })).statusCode).toBe(201);

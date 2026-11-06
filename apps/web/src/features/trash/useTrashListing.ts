@@ -3,8 +3,8 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 import type { TrashEntry, TrashPage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
+import { listTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listTrash } from '@/api/trashApi';
 
 export type TrashListing =
 	| { status: 'loading' }

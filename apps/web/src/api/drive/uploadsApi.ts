@@ -1,0 +1,76 @@
+import { API_PATHS, fileSchema, fillPath, uploadTicketSchema, type FileDto, type StartUploadRequest, type UploadTicket } from '@archeion/shared';
+
+import { requestJson, type ApiResult } from '@/api/client';
+
+export type SendToStorageInput = {
+	readonly ticket: UploadTicket;
+	readonly file: Blob;
+	// From 0 to 1, as the bytes leave the browser.
+	readonly onProgress: (fraction: number) => void;
+	readonly signal: AbortSignal;
+};
+
+const HTTP_SUCCESS_MIN = 200;
+const HTTP_SUCCESS_MAX = 299;
+
+export function startUpload(request: StartUploadRequest): Promise<ApiResult<UploadTicket>> {
+	return requestJson({ method: 'POST', path: API_PATHS.uploads, schema: uploadTicketSchema, body: request });
+}
+
+export function completeUpload(uploadId: string): Promise<ApiResult<FileDto>> {
+	const path = fillPath(API_PATHS.uploadComplete, { uploadId });
+
+	return requestJson({ method: 'POST', path, schema: fileSchema });
+}
+
+/**
+ * Posts the file straight to storage with the ticket's form fields. XMLHttpRequest, not fetch:
+ * fetch still has no dependable way to report upload progress. Never throws.
+ */
+export function sendToStorage(input: SendToStorageInput): Promise<ApiResult<null>> {
+	return new Promise((resolve) => {
+		const request = new XMLHttpRequest();
+		const form = new FormData();
+
+		for (const [name, value] of Object.entries(input.ticket.fields)) {
+			form.append(name, value);
+		}
+
+		// The file goes last: the storage ignores any form field after it.
+		form.append('file', input.file);
+
+		function handleProgress(event: ProgressEvent): void {
+			if (event.lengthComputable) {
+				input.onProgress(event.loaded / event.total);
+			}
+		}
+
+		function handleLoad(): void {
+			const isAccepted = request.status >= HTTP_SUCCESS_MIN && request.status <= HTTP_SUCCESS_MAX;
+
+			resolve(isAccepted ? { ok: true, data: null } : { ok: false, error: 'storage_rejected' });
+		}
+
+		function handleFailure(): void {
+			resolve({ ok: false, error: 'network_error' });
+		}
+
+		function abortRequest(): void {
+			request.abort();
+		}
+
+		// The signal can outlive the request (a page's, shared by every file it sends), so it lets go at the end.
+		function stopListening(): void {
+			input.signal.removeEventListener('abort', abortRequest);
+		}
+
+		request.upload.addEventListener('progress', handleProgress);
+		request.addEventListener('load', handleLoad);
+		request.addEventListener('error', handleFailure);
+		request.addEventListener('abort', handleFailure);
+		request.addEventListener('loadend', stopListening);
+		input.signal.addEventListener('abort', abortRequest, { once: true });
+		request.open('POST', input.ticket.url);
+		request.send(form);
+	});
+}

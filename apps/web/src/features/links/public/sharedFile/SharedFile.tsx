@@ -6,10 +6,12 @@ import type { DownloadLink, PublicShare } from '@archeion/shared';
 
 import BusyButton from '@/components/ui/BusyButton';
 import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
+import { FILE_PREVIEW, ICON_SIZE, SHARED_FILE_ACTION, STATUS } from '@/constants/archeion';
 import { previewKindOf } from '@/features/preview/domain/previewKind/previewKind';
 import PreviewContent from '@/features/preview/previewContent/PreviewContent';
 import type { PreviewSource } from '@/features/preview/previewSource';
 import { formatBytes } from '@/lib/formatBytes';
+import { localeOf } from '@/lib/locale';
 import { navigateTo } from '@/lib/navigation';
 
 import SharePasswordField from '../sharePasswordField/SharePasswordField';
@@ -22,22 +24,20 @@ type SharedFileProps = {
 	readonly access: ShareAccess;
 };
 
-const ACTION_ICON_SIZE = 16;
-
 export default function SharedFile({ token, share, access }: SharedFileProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const passwordRef = useRef<HTMLInputElement>(null);
 	const [password, setPassword] = useState('');
 	const [isPreviewing, setIsPreviewing] = useState(false);
 	const [hasDownloadFailed, setHasDownloadFailed] = useState(false);
 	// Which button asked for access, so only that one turns while it is granted.
 	const [requested, setRequested] = useState<'preview' | 'download'>('preview');
-	const canPreview = previewKindOf(share.name) !== 'none';
-	const isWrongPassword = access.state.status === 'wrongPassword';
-	const isOpening = access.state.status === 'opening';
-	const isOpeningPreview = isOpening && requested === 'preview';
-	const isOpeningDownload = isOpening && requested === 'download';
+	const canPreview = previewKindOf(share.name) !== FILE_PREVIEW.none;
+	const isWrongPassword = access.state.status === STATUS.wrongPassword;
+	const isOpening = access.state.status === STATUS.opening;
+	const isOpeningPreview = isOpening && requested === SHARED_FILE_ACTION.preview;
+	const isOpeningDownload = isOpening && requested === SHARED_FILE_ACTION.download;
 
 	async function grantOrFocus(): Promise<string | null> {
 		const link = await access.open(share.requiresPassword ? password : null);
@@ -74,7 +74,7 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 			{share.requiresPassword && <SharePasswordField ref={passwordRef} value={password} isWrong={isWrongPassword} onChange={setPassword} />}
 			{canPreview && (
 				<BusyButton type="submit" className="button button-large" disabled={isOpening} isBusy={isOpeningPreview}>
-					{!isOpeningPreview && <Eye size={ACTION_ICON_SIZE} aria-hidden="true" />}
+					{!isOpeningPreview && <Eye size={ICON_SIZE.md} aria-hidden="true" />}
 					{t('shares.public.open')}
 				</BusyButton>
 			)}
@@ -84,10 +84,10 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 				isBusy={isOpeningDownload}
 				onClick={() => void handleDownload()}
 			>
-				{!isOpeningDownload && <Download size={ACTION_ICON_SIZE} aria-hidden="true" />}
+				{!isOpeningDownload && <Download size={ICON_SIZE.md} aria-hidden="true" />}
 				{t('shares.public.download')}
 			</BusyButton>
-			{(hasDownloadFailed || access.state.status === 'failed') && (
+			{(hasDownloadFailed || access.state.status === STATUS.failed) && (
 				<p role="alert" className="error-text">
 					{t('shares.public.accessFailed')}
 				</p>
@@ -110,7 +110,7 @@ export default function SharedFile({ token, share, access }: SharedFileProps): R
 				}
 				footer={footer}
 			/>
-			{isPreviewing && access.state.status === 'granted' && (
+			{isPreviewing && access.state.status === STATUS.granted && (
 				<section className={styles.sharedPreview} aria-label={share.name}>
 					<PreviewContent source={sharedSourceOf(token, share, access.state.grant)} onDownload={() => void handleDownload()} />
 				</section>

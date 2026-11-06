@@ -6,7 +6,7 @@ import {
 	downloadLinkSchema,
 	errorResponseSchema,
 	fileSchema,
-	fillApiPath,
+	fillPath,
 	MAX_FILE_SIZE_BYTES,
 	MAX_ITEMS_PER_USER,
 	meResponseSchema,
@@ -73,7 +73,7 @@ describe('uploads', () => {
 	}
 
 	function completeUpload(person: Person, uploadId: string): Promise<LightMyRequestResponse> {
-		const url = fillApiPath(API_PATHS.uploadComplete, { uploadId });
+		const url = fillPath(API_PATHS.uploadComplete, { uploadId });
 
 		return testApp.app.inject({ method: 'POST', url, headers: { ...SAME_ORIGIN, cookie: person.cookie } });
 	}
@@ -96,7 +96,7 @@ describe('uploads', () => {
 	}
 
 	async function listRoot(person: Person): Promise<ReadonlyArray<string>> {
-		const url = fillApiPath(API_PATHS.folderChildren, { folderId: person.rootFolderId });
+		const url = fillPath(API_PATHS.folderChildren, { folderId: person.rootFolderId });
 		const page = nodePageSchema.parse((await testApp.app.inject({ method: 'GET', url, headers: { cookie: person.cookie } })).json());
 
 		return page.items.map((item) => `${item.kind}:${item.name}`);
@@ -326,7 +326,7 @@ describe('uploads', () => {
 		function patchNode(nodeId: string, payload: Record<string, string>): Promise<LightMyRequestResponse> {
 			const headers = { ...SAME_ORIGIN, cookie: ana.cookie };
 
-			return testApp.app.inject({ method: 'PATCH', url: fillApiPath(API_PATHS.node, { nodeId }), headers, payload });
+			return testApp.app.inject({ method: 'PATCH', url: fillPath(API_PATHS.node, { nodeId }), headers, payload });
 		}
 
 		it('renames a file to another extension of the same type', async () => {
@@ -368,7 +368,7 @@ describe('uploads', () => {
 
 	describe('download links', () => {
 		function getDownload(person: Person, fileId: string): Promise<LightMyRequestResponse> {
-			return testApp.app.inject({ method: 'GET', url: fillApiPath(API_PATHS.fileDownload, { fileId }), headers: { cookie: person.cookie } });
+			return testApp.app.inject({ method: 'GET', url: fillPath(API_PATHS.fileDownload, { fileId }), headers: { cookie: person.cookie } });
 		}
 
 		it('downloads the exact bytes, as an attachment with the original name and the checked type', async () => {

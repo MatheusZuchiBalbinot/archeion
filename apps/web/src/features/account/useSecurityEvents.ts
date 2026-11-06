@@ -2,9 +2,9 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
 import type { SecurityEventPage } from '@archeion/shared';
 
+import { listSecurityEvents } from '@/api/account/sessionApi';
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listSecurityEvents } from '@/api/sessionApi';
 
 export type SecurityEvents =
 	| { status: 'loading' }

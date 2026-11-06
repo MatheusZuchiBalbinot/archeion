@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { STORAGE_KEYS } from '@/constants/archeion';
 import { readPreference, removePreference, writePreference } from '@/lib/preferenceStorage';
 
 import ShortcutsDialog from './shortcutsDialog/ShortcutsDialog';

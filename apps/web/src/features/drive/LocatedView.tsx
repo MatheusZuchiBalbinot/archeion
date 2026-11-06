@@ -1,6 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
+import { STATUS } from '@/constants/archeion';
 import DetailsPanel from '@/features/details/detailsPanel/DetailsPanel';
 import { pickDetailsSubject } from '@/features/details/detailsSubject/detailsSubject';
 import DetailsToggle from '@/features/details/DetailsToggle';
@@ -9,6 +10,7 @@ import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import type { CollectionRef } from '@/features/items/data/useCollectionItemActions';
 import { useLocatedNodes, type LocatedNodes, type LocatedNodesSource } from '@/features/items/data/useLocatedNodes';
 import { fromLocatedNode, type ExtraColumn } from '@/features/items/driveItem';
+import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
 import BulkBar from '@/features/selection/BulkBar';
 import { useBulkSelection, type BulkSelectionInput } from '@/features/selection/useBulkSelection';
@@ -56,7 +58,7 @@ export default function LocatedView({
 	const details = useDetailsPanel();
 	const { groupBy } = useViewMode();
 	const located = useLocatedNodes(source);
-	const nodes = located.status === 'ready' ? located.items.map((item) => item.node) : [];
+	const nodes = located.status === STATUS.ready ? located.items.map((item) => item.node) : [];
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes, collection });
 	const bulkSelectionInput: BulkSelectionInput = {
 		nodes,
@@ -65,52 +67,53 @@ export default function LocatedView({
 		onCollect: (collecting) => setDialog({ type: 'collect', nodes: collecting }),
 	};
 	const { selection, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
-	const items = located.status === 'ready' ? located.items.map(fromLocatedNode) : [];
+	const items = located.status === STATUS.ready ? located.items.map(fromLocatedNode) : [];
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items, fallback: null });
 
 	useDocumentTitle(title);
 	useEscapeKey(details.isOpen && dialog === null, details.close);
 
 	return (
-		<>
-			<PageHeader
-				eyebrow={eyebrow}
-				title={title}
-				description={description}
-				actions={
-					<>
-						{headerActions}
-						<GroupSelect />
-						<ViewModeToggle />
-						<DetailsToggle details={details} />
-					</>
-				}
-			/>
-			{toolbar}
-			<div className="page-body" data-details={details.isOpen ? '' : undefined}>
-				<div>
-					{bulkBar !== null && <BulkBar {...bulkBar} />}
-					<DriveItems
-						caption={caption}
-						listing={toListing(located)}
-						actions={actions}
-						extraColumns={extraColumns}
-						sorting={null}
-						selection={selection}
-						empty={empty}
-						groupBy={groupBy}
-					/>
-					{after}
+		<NodeActionsContext value={actions}>
+			<>
+				<PageHeader
+					eyebrow={eyebrow}
+					title={title}
+					description={description}
+					actions={
+						<>
+							{headerActions}
+							<GroupSelect />
+							<ViewModeToggle />
+							<DetailsToggle details={details} />
+						</>
+					}
+				/>
+				{toolbar}
+				<div className="page-body" data-details={details.isOpen ? '' : undefined}>
+					<div>
+						{bulkBar !== null && <BulkBar {...bulkBar} />}
+						<DriveItems
+							caption={caption}
+							listing={toListing(located)}
+							extraColumns={extraColumns}
+							sorting={null}
+							selection={selection}
+							empty={empty}
+							groupBy={groupBy}
+						/>
+						{after}
+					</div>
+					{details.isOpen && <DetailsPanel subject={detailsSubject} onClose={details.close} />}
 				</div>
-				{details.isOpen && <DetailsPanel subject={detailsSubject} actions={actions} onClose={details.close} />}
-			</div>
-			<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
-		</>
+				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+			</>
+		</NodeActionsContext>
 	);
 }
 
 function toListing(located: LocatedNodes): DriveItemsListing {
-	if (located.status !== 'ready') {
+	if (located.status !== STATUS.ready) {
 		return located;
 	}
 

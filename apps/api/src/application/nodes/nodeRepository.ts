@@ -46,6 +46,9 @@ export type ChildrenFilter = {
 // Every item of the folder: the tree, the move dialog, the assistant.
 export const WHOLE_FOLDER: ChildrenFilter = { text: null, type: null };
 
+// Folders first, then by name: how a folder reads to someone going through it.
+export const BY_NAME: ChildrenOrder = { field: 'name', direction: 'asc' };
+
 export type ListChildrenQuery = {
 	readonly ownerId: UserId;
 	readonly parentId: NodeId;

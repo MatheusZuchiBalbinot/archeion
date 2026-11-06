@@ -1,8 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import type { ApiResult } from '@/api/client';
+import { SIGNED_LINK_STALE_MS } from '@/api/drive/filesApi';
+import { readFromStorage } from '@/api/drive/storageApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { readFromStorage } from '@/api/storageApi';
+import { CONTENT_FORM } from '@/constants/archeion';
 
 import type { PreviewSource } from './previewSource';
 
@@ -21,8 +23,6 @@ export const TEXT_PREVIEW_MAX_BYTES = 2_000_000;
 // A version's content never changes, but it can be large: kept while the preview is open and a
 // moment after, not for the whole session.
 const CONTENT_GC_MS = 60_000;
-// The signed link lasts five minutes; a loaded image stays on screen past that.
-const URL_STALE_MS = 4 * 60 * 1000;
 
 /**
  * Where an image loads from: the signed link itself (an <img> ignores its "attachment").
@@ -47,14 +47,7 @@ export function useFileBytes(source: PreviewSource, maxBytes: number): FileConte
 
 function useFileContent<T>(source: PreviewSource, maxBytes: number, form: ContentForm, read: () => Promise<ApiResult<T>>): FileContent<T> {
 	const isTooLarge = source.sizeBytes > maxBytes;
-	const query = useQuery({
-		queryKey: QUERY_KEYS.fileContent(source.cacheKey, form),
-		queryFn: read,
-		enabled: !isTooLarge,
-		staleTime: form === 'url' ? URL_STALE_MS : Infinity,
-		gcTime: CONTENT_GC_MS,
-		refetchOnWindowFocus: false,
-	});
+	const query = useQuery({ ...contentQuery(source, form, read), enabled: !isTooLarge });
 
 	if (isTooLarge) {
 		return { status: 'tooLarge' };
@@ -95,4 +88,14 @@ async function readText(source: PreviewSource): Promise<ApiResult<string>> {
 	}
 
 	return { ok: true, data: await blob.data.text() };
+}
+
+function contentQuery<T>(source: PreviewSource, form: ContentForm, read: () => Promise<ApiResult<T>>) {
+	return queryOptions({
+		queryKey: QUERY_KEYS.fileContent(source.cacheKey, form),
+		queryFn: read,
+		staleTime: form === CONTENT_FORM.url ? SIGNED_LINK_STALE_MS : Infinity,
+		gcTime: CONTENT_GC_MS,
+		refetchOnWindowFocus: false,
+	});
 }

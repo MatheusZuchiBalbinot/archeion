@@ -1,8 +1,8 @@
 import type { UserId } from '@archeion/shared';
 
-import { cutPage } from '../shared/locatedPage';
+import { readPage, type PageRequest } from '../shared/locatedPage';
 import { decodeTrashCursor, encodeTrashCursor } from './trashCursor';
-import type { ListedTrashBatch, TrashRepository } from './trashRepository';
+import type { ListedTrashBatch, TrashCursor, TrashRepository } from './trashRepository';
 
 export type ListTrashInput = {
 	readonly ownerId: UserId;
@@ -21,10 +21,15 @@ export type ListTrash = (input: ListTrashInput) => Promise<TrashListing>;
 
 export function buildListTrash(trash: TrashRepository): ListTrash {
 	return async function listTrash(input: ListTrashInput): Promise<TrashListing> {
-		const after = input.cursor === undefined ? null : decodeTrashCursor(input.cursor);
-		// One extra row tells whether another page exists without a count query.
-		const batches = await trash.listBatches({ ownerId: input.ownerId, text: input.text, after, limit: input.limit + 1 });
+		const { ownerId, text } = input;
+		const request: PageRequest<ListedTrashBatch, TrashCursor> = {
+			cursor: input.cursor,
+			limit: input.limit,
+			decode: decodeTrashCursor,
+			fetch: (after, limit) => trash.listBatches({ ownerId, text, after, limit }),
+			cursorOf: (last) => encodeTrashCursor({ trashedAt: last.cursorAt, id: last.id }),
+		};
 
-		return cutPage(batches, input.limit, (last) => encodeTrashCursor({ trashedAt: last.cursorAt, id: last.id }));
+		return readPage(request);
 	};
 }

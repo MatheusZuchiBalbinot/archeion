@@ -1,4 +1,4 @@
-import { fileExtensionOf, MAX_NODE_NAME_LENGTH } from '@archeion/shared';
+import { fileExtensionOf, MAX_NODE_NAME_LENGTH, NODE_KIND } from '@archeion/shared';
 
 /**
  * The name tried for the nth copy: `relatório (2).pdf` for a file, the suffix before the
@@ -6,7 +6,7 @@ import { fileExtensionOf, MAX_NODE_NAME_LENGTH } from '@archeion/shared';
  * within the length limit.
  */
 export function suffixedName(name: string, kind: 'folder' | 'file', attempt: number): string {
-	const extension = kind === 'file' ? fileExtensionOf(name) : null;
+	const extension = kind === NODE_KIND.file ? fileExtensionOf(name) : null;
 	const extensionPart = extension === null ? '' : name.slice(name.length - extension.length - 1);
 	const suffix = ` (${attempt})`;
 	let base = Array.from(name.slice(0, name.length - extensionPart.length));

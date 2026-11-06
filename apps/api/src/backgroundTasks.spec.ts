@@ -1,22 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { StartupTasks } from './composition/startupTasks';
-import { CONTENT_INDEX_BUSY_DELAY_MS, CONTENT_INDEX_IDLE_DELAY_MS, DAILY_CLEANUP_INTERVAL_MS, startBackgroundTasks } from './backgroundTasks';
+import { rewindJobIdSchema } from '@archeion/shared';
+
+import type { WorkerTasks } from './composition/workerTasks';
+import {
+	CONTENT_INDEX_BUSY_DELAY_MS,
+	CONTENT_INDEX_IDLE_DELAY_MS,
+	DAILY_CLEANUP_INTERVAL_MS,
+	REWIND_BUSY_DELAY_MS,
+	REWIND_IDLE_DELAY_MS,
+	startBackgroundTasks,
+} from './backgroundTasks';
 
 const NO_FILES = { indexed: 0, failures: [] };
 const SOME_FILES = { indexed: 3, failures: [] };
-const NOTHING_PURGED = { owners: 0, removedItems: 0 };
+const NOTHING_PURGED = { owners: 0, removedItems: 0, failures: [] };
 
 type FakeTasks = {
-	readonly [Name in keyof StartupTasks]: ReturnType<typeof vi.fn<StartupTasks[Name]>>;
+	readonly [Name in keyof WorkerTasks]: ReturnType<typeof vi.fn<WorkerTasks[Name]>>;
 };
 
 function fakeTasks(): FakeTasks {
 	return {
-		purgeObjectDeletions: vi.fn<StartupTasks['purgeObjectDeletions']>().mockResolvedValue(0),
-		purgeExpiredTrash: vi.fn<StartupTasks['purgeExpiredTrash']>().mockResolvedValue(NOTHING_PURGED),
-		purgeOldEvents: vi.fn<StartupTasks['purgeOldEvents']>().mockResolvedValue(0),
-		indexUnreadContents: vi.fn<StartupTasks['indexUnreadContents']>().mockResolvedValue(NO_FILES),
+		purgeObjectDeletions: vi.fn<WorkerTasks['purgeObjectDeletions']>().mockResolvedValue(0),
+		purgeExpiredTrash: vi.fn<WorkerTasks['purgeExpiredTrash']>().mockResolvedValue(NOTHING_PURGED),
+		purgeOldEvents: vi.fn<WorkerTasks['purgeOldEvents']>().mockResolvedValue(0),
+		indexUnreadContents: vi.fn<WorkerTasks['indexUnreadContents']>().mockResolvedValue(NO_FILES),
+		runRewindJobs: vi.fn<WorkerTasks['runRewindJobs']>().mockResolvedValue({ status: 'idle' }),
 	};
 }
 
@@ -62,6 +72,24 @@ describe('startBackgroundTasks', () => {
 		await vi.advanceTimersByTimeAsync(CONTENT_INDEX_BUSY_DELAY_MS);
 
 		expect(tasks.indexUnreadContents).toHaveBeenCalledTimes(2);
+		await stop();
+	});
+
+	it('runs a confirmed rewind once one waits, and the next right after it', async () => {
+		const tasks = fakeTasks();
+		const jobId = rewindJobIdSchema.parse('01900000-0000-7000-8000-0000000000aa');
+
+		tasks.runRewindJobs.mockResolvedValueOnce({ status: 'done', jobId });
+
+		const stop = startBackgroundTasks(tasks, silentLog);
+
+		await vi.advanceTimersByTimeAsync(REWIND_IDLE_DELAY_MS);
+
+		expect(tasks.runRewindJobs).toHaveBeenCalledOnce();
+
+		await vi.advanceTimersByTimeAsync(REWIND_BUSY_DELAY_MS);
+
+		expect(tasks.runRewindJobs).toHaveBeenCalledTimes(2);
 		await stop();
 	});
 

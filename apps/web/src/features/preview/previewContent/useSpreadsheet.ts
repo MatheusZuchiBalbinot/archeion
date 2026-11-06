@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { dateTimeFormat, localeOf } from '@/lib/locale';
+
 import { sheetTablesOf, type CellFormat, type SheetCell, type SheetTable } from '../domain/spreadsheet/spreadsheet';
 import { expandedSizeOf } from '../domain/zipSize/zipSize';
 
@@ -18,14 +20,14 @@ const MAX_EXPANDED_BYTES = 200_000_000;
  */
 export function useSpreadsheet(bytes: Uint8Array): Spreadsheet {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const [state, setState] = useState<Spreadsheet>({ status: 'loading' });
 
 	useEffect(() => {
 		let isCurrent = true;
 		const format: CellFormat = {
 			number: (value) => new Intl.NumberFormat(locale, { maximumFractionDigits: 10 }).format(value),
-			date: (value) => new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'UTC' }).format(value),
+			date: (value) => dateTimeFormat(locale, { dateStyle: 'short', timeZone: 'UTC' }).format(value),
 			boolean: (value) => t(value ? 'preview.true' : 'preview.false'),
 		};
 

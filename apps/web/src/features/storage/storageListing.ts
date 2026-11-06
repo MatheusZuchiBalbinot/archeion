@@ -1,5 +1,6 @@
 import type { LocatedNode, StorageInsights } from '@archeion/shared';
 
+import { STATUS } from '@/constants/archeion';
 import type { DriveItemsListing } from '@/features/drive/driveItems/DriveItems';
 import { fromLocatedNode, type DriveItem } from '@/features/items/driveItem';
 
@@ -12,7 +13,7 @@ export function readyListing(items: ReadonlyArray<DriveItem>): DriveItemsListing
 
 // One list of the page, loading and failing with the whole page.
 export function listingOf(state: StorageInsightsState, pick: (insights: StorageInsights) => ReadonlyArray<LocatedNode>): DriveItemsListing {
-	if (state.status !== 'ready') {
+	if (state.status !== STATUS.ready) {
 		return state;
 	}
 

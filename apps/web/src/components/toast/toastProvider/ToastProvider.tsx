@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef, useState, type ReactElement, type ReactNo
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
+import { ICON_SIZE, TONE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 
 import { ToastContext, type ToastAction, type ToastInput } from '../toastContext';
@@ -20,7 +21,6 @@ type ToastItemProps = {
 const MAX_VISIBLE_TOASTS = 3;
 // Successes fade after a while; errors stay until the person closes them.
 const SUCCESS_DURATION_MS = 6000;
-const TONE_ICON_SIZE = 18;
 // As long as the way out in toasts.css (--duration-slow).
 const TOAST_EXIT_MS = 240;
 
@@ -43,8 +43,8 @@ export default function ToastProvider({ children }: { readonly children: ReactNo
 
 	// Stable, so components can call showToast from effects without re-running them.
 	const toastApi = useMemo(() => ({ showToast }), [showToast]);
-	const successes = toasts.filter((toast) => toast.tone === 'success');
-	const errors = toasts.filter((toast) => toast.tone === 'error');
+	const successes = toasts.filter((toast) => toast.tone === TONE.success);
+	const errors = toasts.filter((toast) => toast.tone === TONE.error);
 
 	return (
 		<ToastContext value={toastApi}>
@@ -70,11 +70,11 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 	const { t } = useTranslation();
 	// A toast that offers an action stays until it is used or closed: a time limit on "Undo" would
 	// take it away from whoever reads or reaches it slowly (WCAG 2.2.1).
-	const delayMs = toast.tone === 'success' && toast.action === undefined ? SUCCESS_DURATION_MS : null;
+	const delayMs = toast.tone === TONE.success && toast.action === undefined ? SUCCESS_DURATION_MS : null;
 
 	useAutoDismiss(() => onDismiss(toast.id), delayMs);
 
-	const ToneIcon = toast.tone === 'success' ? CircleCheck : CircleAlert;
+	const ToneIcon = toast.tone === TONE.success ? CircleCheck : CircleAlert;
 
 	function runAction(action: ToastAction | undefined): void {
 		onDismiss(toast.id);
@@ -84,7 +84,7 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 	return (
 		<div className={styles.toastItem} data-leaving={toast.isLeaving ? '' : undefined}>
 			<div className={styles.toast} data-tone={toast.tone}>
-				<ToneIcon size={TONE_ICON_SIZE} aria-hidden="true" />
+				<ToneIcon size={ICON_SIZE.lg} aria-hidden="true" />
 				<p>{toast.message}</p>
 				{toast.action !== undefined && (
 					<button type="button" className={cx('button button-quiet', styles.toastAction)} onClick={() => runAction(toast.action)}>

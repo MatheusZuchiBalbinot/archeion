@@ -1,5 +1,6 @@
 import { useState, type DragEvent } from 'react';
 
+import { DROP_HOVER, DROP_RESULT } from '@/constants/archeion';
 import { readDroppedFiles } from '@/features/uploads/readDroppedFiles';
 import { useUploadEntries } from '@/features/uploads/useUploadEntries';
 
@@ -41,13 +42,13 @@ export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
 
 	// Items from the drive it can take, or files from the computer, which any folder takes.
 	function accepts(event: DragEvent<HTMLElement>): boolean {
-		return (carriesItems(event) && verdict.kind === 'accepted') || carriesFiles(event);
+		return (carriesItems(event) && verdict.kind === DROP_RESULT.accepted) || carriesFiles(event);
 	}
 
 	function handleDragOver(event: DragEvent<HTMLElement>): void {
 		if (!accepts(event)) {
 			// Not taking the event leaves the browser's "no drop" cursor; the outline says why.
-			setHover(carriesItems(event) && verdict.kind === 'refused' ? 'refused' : 'none');
+			setHover(carriesItems(event) && verdict.kind === DROP_RESULT.refused ? 'refused' : 'none');
 
 			return;
 		}
@@ -75,7 +76,7 @@ export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
 			return;
 		}
 
-		if (verdict.kind !== 'accepted') {
+		if (verdict.kind !== DROP_RESULT.accepted) {
 			return;
 		}
 
@@ -84,8 +85,8 @@ export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
 	}
 
 	return {
-		'data-drop-over': hover === 'over' ? '' : undefined,
-		'data-drop-refused': hover === 'refused' ? '' : undefined,
+		'data-drop-over': hover === DROP_HOVER.over ? '' : undefined,
+		'data-drop-refused': hover === DROP_HOVER.refused ? '' : undefined,
 		onDragOver: handleDragOver,
 		onDragLeave: () => setHover('none'),
 		onDrop: handleDrop,

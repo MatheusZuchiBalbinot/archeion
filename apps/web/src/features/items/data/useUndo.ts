@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 
 import type { NodeDto } from '@archeion/shared';
 
-import { updateNode } from '@/api/foldersApi';
+import { updateNode } from '@/api/drive/foldersApi';
+import { restoreFromTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { restoreFromTrash } from '@/api/trashApi';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
+import { STATUS } from '@/constants/archeion';
 
 export type Undo = {
 	// The toast action that brings these batches back from the trash.
@@ -37,8 +38,10 @@ export function useUndo(): Undo {
 	async function restore(batchIds: ReadonlyArray<string>): Promise<void> {
 		const result = await restoreFromTrash({ items: batchIds.map((batchId) => ({ batchId })) });
 
+		const isRestored = result.ok && result.data.status === STATUS.restored;
+
 		await refresh();
-		showToast(result.status === 'restored' ? { tone: 'success', message: t('toast.undone') } : { tone: 'error', message: t('toast.undoFailed') });
+		showToast(isRestored ? { tone: 'success', message: t('toast.undone') } : { tone: 'error', message: t('toast.undoFailed') });
 	}
 
 	async function moveBack(nodes: ReadonlyArray<NodeDto>): Promise<void> {

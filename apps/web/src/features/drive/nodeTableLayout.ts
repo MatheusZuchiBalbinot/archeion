@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ExtraColumn } from '@/features/items/driveItem';
 import type { Selection } from '@/features/selection/useSelection';
 import { useNow } from '@/hooks/useNow';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 export type RowFormat = {
 	readonly now: Date;
@@ -24,9 +25,9 @@ export function columnCountOf(extraColumns: ReadonlyArray<ExtraColumn>, selectio
 // The clock and the date formats every row of a table shares.
 export function useRowFormat(): RowFormat {
 	const { i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
-	const fullDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
-	const shortDateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
+	const locale = localeOf(i18n);
+	const fullDateFormat = dateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
+	const shortDateFormat = dateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
 	const now = useNow();
 
 	return { now, fullDateFormat, shortDateFormat };

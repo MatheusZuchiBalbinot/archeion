@@ -1,5 +1,6 @@
 import type { NodeId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import { NotFoundError } from '../../domain/errors';
 import type { CompleteUpload } from '../files/completeUpload';
 import type { UploadRepository } from '../files/uploadRepository';
@@ -31,7 +32,7 @@ export function buildCompleteLinkUpload({ uploadLinks, uploads, completeUpload }
 	return async function completeLinkUpload(input: CompleteLinkUploadInput): Promise<CompletedLinkUpload> {
 		const link = await findOpenUploadLink(uploadLinks, input.token);
 		const upload = await uploads.findOwned(link.ownerId, input.uploadId);
-		const parentId = upload?.status === 'pending' ? upload.parentId : upload?.file.parentId;
+		const parentId = upload?.status === STATUS.pending ? upload.parentId : upload?.file.parentId;
 
 		if (parentId !== link.folder.id) {
 			throw new NotFoundError('Upload not found');

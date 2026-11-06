@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { itemTypeSchema } from './fileCategories';
 import { nodeIdSchema } from './ids';
+import { MAX_BULK_ITEMS } from './limits';
+import { literalsOf } from './literals';
 import { nodeNameSchema } from './nodeName';
 import { pageQuerySchema } from './pagination';
 
@@ -25,6 +27,18 @@ export type UpdateNodeRequest = z.input<typeof updateNodeRequestSchema>;
 export type SortField = z.infer<typeof sortFieldSchema>;
 
 export type SortDirection = z.infer<typeof sortDirectionSchema>;
+
+export type NodeKind = z.infer<typeof nodeKindSchema>;
+
+// An item of the drive is a folder or a file. As a tuple too: the database's enum is built from it.
+export const NODE_KINDS = ['folder', 'file'] as const;
+
+export const nodeKindSchema = z.enum(NODE_KINDS);
+
+export const NODE_KIND = literalsOf(NODE_KINDS);
+
+// A file is `pending` from the upload ticket until its content is checked. Only the database keeps it.
+export const FILE_STATUSES = ['pending', 'ready'] as const;
 
 // As long as a search: a filter is a few words of a name.
 export const MAX_FILTER_LENGTH = 100;
@@ -56,9 +70,11 @@ export const sortFieldSchema = z.enum(['name', 'modified', 'size']);
 
 export const sortDirectionSchema = z.enum(['asc', 'desc']);
 
-// A folder's listing: folders always first, then by the field asked for (by name unless told
-// otherwise), name and id breaking ties.
+export const SORT_DIRECTION = literalsOf(sortDirectionSchema.options);
+
 // The order of a folder's listing, and what it is narrowed to: part of the name, a kind of item.
+// Folders always come first, then the field asked for (by name unless told otherwise), name and id
+// breaking ties.
 export const childrenQuerySchema = pageQuerySchema.extend({
 	sort: sortFieldSchema.default('name'),
 	direction: sortDirectionSchema.default('asc'),
@@ -81,6 +97,14 @@ export type StartWithSamplesRequest = z.input<typeof startWithSamplesRequestSche
 
 // The folder the samples go in, named in the person's language.
 export const startWithSamplesRequestSchema = z.object({ folderName: nodeNameSchema });
+
+// Several items into one folder at once, all or none.
+export const moveNodesRequestSchema = z.object({ nodeIds: z.array(nodeIdSchema).min(1).max(MAX_BULK_ITEMS), parentId: nodeIdSchema });
+
+export type MoveNodesRequest = z.input<typeof moveNodesRequestSchema>;
+
+// The items as they are after the move, in the order they were sent.
+export const movedNodesResponseSchema = z.object({ items: z.array(nodeSchema) });
 
 // Renames and/or moves a folder or a file.
 export const updateNodeRequestSchema = z

@@ -1,6 +1,7 @@
 import type { NodeId, ShareLinkId, UserId } from '@archeion/shared';
 
 import type { StoredFile } from '../../domain/nodes/node';
+import type { LinkCreation, LinkRevocation, LinkTrail } from '../links/linkLifecycle';
 
 export type ShareLink = {
 	readonly id: ShareLinkId;
@@ -29,26 +30,23 @@ export type SharedLink = {
 	readonly passwordHash: string | null;
 };
 
-export type RevokeOutcome =
-	{ readonly status: 'revoked'; readonly fileId: NodeId } | { readonly status: 'alreadyRevoked' } | { readonly status: 'notFound' };
+// What a change to a share link writes in one transaction: the link, and its line of the trail.
+export type ShareLinksWithTrail = LinkTrail & {
+	readonly shares: ShareLinkRepository;
+};
 
 export interface ShareLinkRepository {
-	// Holds the owner's lock, the one moving to the trash takes too: a link cannot be made for a
-	// file while that file goes to the trash, and so escape the revocation.
-	runExclusive<T>(ownerId: UserId, work: (transaction: ShareLinkTransaction) => Promise<T>): Promise<T>;
+	// Inside the owner's transaction (the one moving to the trash takes too, so a link cannot be made
+	// for a file on its way to the trash): finds the file, counts its active links and adds this one.
+	create(link: NewShareLink, maxActive: number): Promise<LinkCreation<ShareLink>>;
 	// Links neither revoked nor expired, newest first.
 	listActive(ownerId: UserId, fileId: NodeId): Promise<ReadonlyArray<ShareLink>>;
-	revoke(ownerId: UserId, linkId: ShareLinkId): Promise<RevokeOutcome>;
+	// What it tells of a link it ended: the file, for its history.
+	revoke(ownerId: UserId, linkId: ShareLinkId): Promise<LinkRevocation<{ readonly fileId: NodeId }>>;
 	// The link behind a token while it is active (not revoked, not expired, accesses left) and its
 	// file a ready file outside the trash.
 	findSharedLink(tokenHash: string): Promise<SharedLink | null>;
 	// Counts one access, in the same statement that checks one is left: false when the link expired,
 	// was revoked or gave its last access meanwhile.
 	recordAccess(linkId: ShareLinkId): Promise<boolean>;
-}
-
-export interface ShareLinkTransaction {
-	findOwnedFile(fileId: NodeId): Promise<StoredFile | null>;
-	countActive(fileId: NodeId): Promise<number>;
-	create(link: NewShareLink): Promise<ShareLink>;
 }

@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 
 import NotFoundPage from '@/components/ui/feedback/NotFoundPage';
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import FolderPage from '@/features/drive/folder/folderPage/FolderPage';
 import RequireSession from '@/features/session/RequireSession';
 

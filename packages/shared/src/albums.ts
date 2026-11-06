@@ -17,6 +17,8 @@ export type AlbumAccess = z.infer<typeof albumAccessSchema>;
 
 export type AlbumFile = z.infer<typeof albumFileSchema>;
 
+export type AlbumLinkList = z.infer<typeof albumLinkListSchema>;
+
 // Keeps a collection's list of links short enough to show whole.
 export const MAX_ACTIVE_ALBUM_LINKS = 10;
 // The files an album page hands out at once, each with its own signed link: a gallery, not a copy
@@ -66,7 +68,7 @@ export const albumAccessSchema = z.object({
 	name: z.string(),
 	description: z.string().nullable(),
 	// One of the files, the image the album opens with; null when it has none.
-	coverId: z.string().nullable(),
+	coverId: nodeIdSchema.nullable(),
 	files: z.array(albumFileSchema),
 	expiresAt: z.iso.datetime(),
 });

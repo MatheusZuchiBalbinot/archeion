@@ -1,10 +1,12 @@
 import { Check, ChevronDown } from 'lucide-react';
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 
+import { ICON_SIZE, KEY } from '@/constants/archeion';
 import { useOutsidePointerDown } from '@/hooks/useOutsidePointerDown';
 import { useViewportChange } from '@/hooks/useViewportChange';
 
-import { listboxPlacement } from './listboxPlacement';
+import { movedIndexOf, openingIndexOf } from './listboxKeys';
+import { placeListbox } from './listboxPlacement';
 
 export type SelectOption<Value extends string> = {
 	readonly value: Value;
@@ -27,8 +29,6 @@ type SelectProps<Value extends string> = {
 	// A filter that narrows the list right now: the facet look lights up.
 	readonly isActive?: boolean;
 };
-
-const ICON_SIZE = 16;
 
 /**
  * The select-only combobox of the WAI-ARIA practices. Escape stops here, so a menu or a dialog
@@ -115,7 +115,7 @@ export default function Select<Value extends string>({
 			return;
 		}
 
-		if (event.key === 'Enter' || event.key === ' ') {
+		if (event.key === KEY.enter || event.key === KEY.space) {
 			event.preventDefault();
 			pick(current);
 
@@ -123,13 +123,13 @@ export default function Select<Value extends string>({
 		}
 
 		// Tab picks as it leaves, as a native select does; focus moves on as usual.
-		if (event.key === 'Tab') {
+		if (event.key === KEY.tab) {
 			pick(current);
 
 			return;
 		}
 
-		if (event.key !== 'Escape') {
+		if (event.key !== KEY.escape) {
 			return;
 		}
 
@@ -168,7 +168,7 @@ export default function Select<Value extends string>({
 				<span className="select-value" lang={options[selectedIndex]?.lang}>
 					{options[selectedIndex]?.label}
 				</span>
-				<ChevronDown size={ICON_SIZE} aria-hidden="true" />
+				<ChevronDown size={ICON_SIZE.md} aria-hidden="true" />
 			</div>
 			{isOpen && (
 				<div
@@ -195,7 +195,7 @@ export default function Select<Value extends string>({
 							onClick={() => pick(index)}
 						>
 							{option.label}
-							<Check size={ICON_SIZE} aria-hidden="true" />
+							<Check size={ICON_SIZE.md} aria-hidden="true" />
 						</button>
 					))}
 				</div>
@@ -204,51 +204,6 @@ export default function Select<Value extends string>({
 	);
 }
 
-// Set on the element, not in state: it only places the list, and measuring needs it rendered.
-function placeListbox(trigger: HTMLElement | null, listbox: HTMLElement | null): void {
-	if (trigger === null || listbox === null) {
-		return;
-	}
-
-	const list = { width: listbox.offsetWidth, height: listbox.offsetHeight };
-	const viewport = { width: window.innerWidth, height: window.innerHeight };
-
-	Object.assign(listbox.style, listboxPlacement(trigger.getBoundingClientRect(), list, viewport));
-}
-
 function optionIdOf(listboxId: string, index: number): string {
 	return `${listboxId}-option-${index}`;
-}
-
-// Where a key opens the list, or null for a key that leaves it closed.
-function openingIndexOf(key: string, selected: number, count: number): number | null {
-	switch (key) {
-		case 'ArrowDown':
-		case 'ArrowUp':
-		case 'Enter':
-		case ' ':
-			return selected;
-		case 'Home':
-			return 0;
-		case 'End':
-			return count - 1;
-		default:
-			return null;
-	}
-}
-
-// Where a key moves inside the open list, without wrapping, or null for other keys.
-function movedIndexOf(key: string, current: number, count: number): number | null {
-	switch (key) {
-		case 'ArrowDown':
-			return Math.min(current + 1, count - 1);
-		case 'ArrowUp':
-			return Math.max(current - 1, 0);
-		case 'Home':
-			return 0;
-		case 'End':
-			return count - 1;
-		default:
-			return null;
-	}
 }

@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import appStyles from '@/app/app.module.css';
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import IconButton from '@/components/ui/IconButton';
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import NotificationsMenu from '@/features/activity/notificationsMenu/NotificationsMenu';
 import { cx } from '@/lib/cx';
 

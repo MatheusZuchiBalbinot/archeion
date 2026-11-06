@@ -1,4 +1,4 @@
-import type { FileDto, FolderDto, LocatedNode, NodeDto } from '@archeion/shared';
+import { NODE_KIND, type FileDto, type FolderDto, type LocatedNode, type NodeDto } from '@archeion/shared';
 
 import type { LocatedEntry } from '../../application/shared/located';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
@@ -6,7 +6,7 @@ import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 // The owner and the storage key stay out of the responses: a client only sees its own nodes,
 // and never learns where a file lives in storage.
 export function toNodeDto(node: DriveNode): NodeDto {
-	return node.kind === 'folder' ? toFolderDto(node) : toFileDto(node);
+	return node.kind === NODE_KIND.folder ? toFolderDto(node) : toFileDto(node);
 }
 
 export function toFolderDto(folder: Folder): FolderDto {

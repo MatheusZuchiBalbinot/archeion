@@ -34,7 +34,7 @@ export type UploadLinkServices = Pick<
 	'createUploadLink' | 'listUploadLinks' | 'revokeUploadLink' | 'resolveUploadLink' | 'startLinkUpload' | 'completeLinkUpload'
 >;
 
-export function buildFileServices(repositories: Repositories, adapters: Adapters): FileServices {
+export function buildFileServices(repositories: Repositories, adapters: Pick<Adapters, 'storage' | 'signer' | 'productEvents'>): FileServices {
 	const { nodes, events, rules, uploads, versions, deletionQueue } = repositories;
 	const { storage, signer, productEvents } = adapters;
 	const organize = buildOrganizeUpload({ rules, nodes, events });
@@ -56,13 +56,13 @@ export function buildUploadLinkServices(
 	adapters: Pick<Adapters, 'passwords'>,
 	files: Pick<FileServices, 'startUpload' | 'completeUpload'>,
 ): UploadLinkServices {
-	const { nodes, uploadLinks, uploads, auditLog } = repositories;
+	const { nodes, uploadLinks, uploads, transact } = repositories;
 	const { passwords } = adapters;
 
 	return {
-		createUploadLink: buildCreateUploadLink({ uploadLinks, auditLog, passwords }),
+		createUploadLink: buildCreateUploadLink({ transact, passwords }),
 		listUploadLinks: buildListUploadLinks({ nodes, uploadLinks }),
-		revokeUploadLink: buildRevokeUploadLink({ uploadLinks, auditLog }),
+		revokeUploadLink: buildRevokeUploadLink({ transact }),
 		resolveUploadLink: buildResolveUploadLink(uploadLinks),
 		startLinkUpload: buildStartLinkUpload({ uploadLinks, passwords, uploads, startUpload: files.startUpload }),
 		completeLinkUpload: buildCompleteLinkUpload({ uploadLinks, uploads, completeUpload: files.completeUpload }),

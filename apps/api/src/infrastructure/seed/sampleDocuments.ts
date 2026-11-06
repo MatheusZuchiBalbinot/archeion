@@ -1,6 +1,8 @@
 import { strToU8, zipSync } from 'fflate';
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib';
 
+import { MIME_TYPE } from '@archeion/shared';
+
 // A page of a document: a title, then paragraphs (a line starting with "- " is a list item).
 export type DocumentPage = {
 	readonly title: string;
@@ -20,10 +22,6 @@ const TITLE_SIZE = 18;
 const BODY_SIZE = 11;
 const LINE_HEIGHT = 16;
 const OFFICE = 'http://schemas.openxmlformats.org';
-const MAIN_DOCUMENT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml';
-const WORKBOOK = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml';
-const WORKSHEET = 'application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml';
-const SHARED_STRINGS = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml';
 
 type ParagraphInput = {
 	readonly page: PDFPage;
@@ -76,7 +74,7 @@ export function wordDocument(title: string, paragraphs: ReadonlyArray<string>): 
 
 	return zipSync({
 		'[Content_Types].xml': strToU8(
-			`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${OFFICE}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${MAIN_DOCUMENT}"/></Types>`,
+			`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${OFFICE}/package/2006/content-types"><Default Extension="rels" ContentType="${MIME_TYPE.officeRelationshipsPart}"/><Default Extension="xml" ContentType="${MIME_TYPE.xml}"/><Override PartName="/word/document.xml" ContentType="${MIME_TYPE.docxMainPart}"/></Types>`,
 		),
 		'_rels/.rels': strToU8(relationships([['rId1', 'officeDocument/2006/relationships/officeDocument', 'word/document.xml']])),
 		'word/document.xml': strToU8(
@@ -100,7 +98,7 @@ export function spreadsheet(sheets: ReadonlyArray<SheetData>): Uint8Array {
 
 	const worksheets = sheets.map((sheet) => worksheetXml(sheet, indexOf));
 	const sheetOverrides = sheets
-		.map((_sheet, index) => `<Override PartName="/xl/worksheets/sheet${String(index + 1)}.xml" ContentType="${WORKSHEET}"/>`)
+		.map((_sheet, index) => `<Override PartName="/xl/worksheets/sheet${String(index + 1)}.xml" ContentType="${MIME_TYPE.xlsxWorksheetPart}"/>`)
 		.join('');
 	const sheetEntries = sheets
 		.map((sheet, index) => `<sheet name="${escapeXml(sheet.name)}" sheetId="${String(index + 1)}" r:id="rId${String(index + 1)}"/>`)
@@ -112,7 +110,7 @@ export function spreadsheet(sheets: ReadonlyArray<SheetData>): Uint8Array {
 	]);
 	const files: Record<string, Uint8Array> = {
 		'[Content_Types].xml': strToU8(
-			`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${OFFICE}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${WORKBOOK}"/>${sheetOverrides}<Override PartName="/xl/sharedStrings.xml" ContentType="${SHARED_STRINGS}"/></Types>`,
+			`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${OFFICE}/package/2006/content-types"><Default Extension="rels" ContentType="${MIME_TYPE.officeRelationshipsPart}"/><Default Extension="xml" ContentType="${MIME_TYPE.xml}"/><Override PartName="/xl/workbook.xml" ContentType="${MIME_TYPE.xlsxWorkbookPart}"/>${sheetOverrides}<Override PartName="/xl/sharedStrings.xml" ContentType="${MIME_TYPE.xlsxSharedStringsPart}"/></Types>`,
 		),
 		'_rels/.rels': strToU8(relationships([['rId1', 'officeDocument/2006/relationships/officeDocument', 'xl/workbook.xml']])),
 		'xl/workbook.xml': strToU8(

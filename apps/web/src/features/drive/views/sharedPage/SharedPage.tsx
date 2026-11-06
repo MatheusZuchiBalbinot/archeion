@@ -2,8 +2,8 @@ import { Link2 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { listShared } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { listShared } from '@/api/viewsApi';
 
 import LocatedView from '../../LocatedView';
 import SharedSummary from '../sharedSummary/SharedSummary';

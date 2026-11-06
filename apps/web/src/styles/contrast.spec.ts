@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { contrastRatio, parseOklch } from '@/test/contrast';
 
 // The tokens' sheet as text (see tokens.spec.ts for why Vitest needs its config to read it).
-const TOKENS: string = Object.values(import.meta.glob('./base.css', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const TOKENS: string = Object.values(import.meta.glob('./global/base.css', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const TEXT_RATIO = 4.5;
 // Borders of controls, icons and the focus ring (WCAG 1.4.11).
 const UI_RATIO = 3;

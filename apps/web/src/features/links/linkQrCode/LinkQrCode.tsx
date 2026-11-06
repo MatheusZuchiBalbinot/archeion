@@ -2,6 +2,10 @@ import { Download } from 'lucide-react';
 import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { MIME_TYPE } from '@archeion/shared';
+
+import { ICON_SIZE } from '@/constants/archeion';
+
 import { qrCodeOf } from '../domain/qrCode/qrCode';
 import styles from './LinkQrCode.module.css';
 
@@ -10,8 +14,6 @@ type LinkQrCodeProps = {
 	// What the link opens (a file, a folder): it names the saved image.
 	readonly name: string;
 };
-
-const ICON_SIZE = 16;
 
 /**
  * Always dark on white, whatever the theme: scanners need it.
@@ -28,7 +30,7 @@ export default function LinkQrCode({ url, name }: LinkQrCodeProps): ReactElement
 			return;
 		}
 
-		const image = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
+		const image = new Blob([new XMLSerializer().serializeToString(svg)], { type: MIME_TYPE.svg });
 		const address = URL.createObjectURL(image);
 		const link = document.createElement('a');
 
@@ -54,7 +56,7 @@ export default function LinkQrCode({ url, name }: LinkQrCodeProps): ReactElement
 			<figcaption>
 				<span>{t('shares.qr.hint')}</span>
 				<button type="button" className="button button-secondary button-small" onClick={handleSave}>
-					<Download size={ICON_SIZE} aria-hidden="true" />
+					<Download size={ICON_SIZE.md} aria-hidden="true" />
 					{t('shares.qr.save')}
 				</button>
 			</figcaption>

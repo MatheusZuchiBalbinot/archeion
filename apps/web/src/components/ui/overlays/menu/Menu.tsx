@@ -1,25 +1,16 @@
 import { Check, type LucideIcon } from 'lucide-react';
-import {
-	useEffect,
-	useId,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-	type FocusEvent,
-	type KeyboardEvent,
-	type ReactElement,
-	type ReactNode,
-} from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ICON_SIZE, KEY } from '@/constants/archeion';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useOutsidePointerDown } from '@/hooks/useOutsidePointerDown';
 import { useViewportChange } from '@/hooks/useViewportChange';
 import { cx } from '@/lib/cx';
 
 import { useDismissibleTooltip } from '../../useDismissibleTooltip';
-import { menuPlacement, type MenuAlign, type MenuPlacementInput, type MenuSide } from './menuPlacement';
+import { placePanel, type MenuPlacement } from './menuPlacement';
+import { usePanelTabOut } from './usePanelTabOut';
 
 export type MenuItem = {
 	readonly key: string;
@@ -30,8 +21,6 @@ export type MenuItem = {
 	readonly isChecked?: boolean;
 	readonly onSelect: () => void;
 };
-
-export type MenuPlacement = 'below-end' | 'below-start' | 'above-start';
 
 type MenuProps = {
 	// The trigger's accessible name; it contains whatever the trigger shows.
@@ -54,15 +43,6 @@ type MenuProps = {
 
 // Closed, or open with the element its panel lives in (the page, or the open dialog).
 type MenuState = { isOpen: false } | { isOpen: true; host: HTMLElement };
-
-const ICON_SIZE = 16;
-// What Tab stops on inside the panel.
-const FOCUSABLE_SELECTOR = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"]), a[href]';
-const SIDES_OF: Readonly<Record<MenuPlacement, readonly [MenuSide, MenuAlign]>> = {
-	'below-end': ['below', 'end'],
-	'below-start': ['below', 'start'],
-	'above-start': ['above', 'start'],
-};
 
 /**
  * The disclosure pattern, with buttons inside, so Tab walks through them as usual. The panel floats
@@ -108,37 +88,7 @@ export default function Menu({
 		listRef.current?.querySelector('button')?.focus();
 	}, [isOpen, placement]);
 
-	// Tab out of the panel's last control, or Shift+Tab out of its first, closes the menu and carries
-	// on from the trigger, as if the panel sat right after it (it lives at the end of the page).
-	useEffect(() => {
-		const panel = panelRef.current;
-
-		if (!isOpen || panel === null) {
-			return;
-		}
-
-		function handleKeyDown(event: globalThis.KeyboardEvent): void {
-			const controls = Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
-			const isLeavingForward = event.key === 'Tab' && !event.shiftKey && document.activeElement === controls.at(-1);
-			const isLeavingBack = event.key === 'Tab' && event.shiftKey && document.activeElement === controls[0];
-
-			if (isLeavingBack) {
-				event.preventDefault();
-				closeAndRefocus();
-
-				return;
-			}
-
-			if (isLeavingForward) {
-				// No preventDefault: from the trigger, the browser moves on to what follows it.
-				closeAndRefocus();
-			}
-		}
-
-		panel.addEventListener('keydown', handleKeyDown);
-
-		return () => panel.removeEventListener('keydown', handleKeyDown);
-	}, [isOpen]);
+	usePanelTabOut(panelRef, isOpen, closeAndRefocus);
 
 	function toggle(): void {
 		if (isOpen) {
@@ -233,9 +183,9 @@ export default function Menu({
 										onClick={() => select(item)}
 										onKeyDown={handleItemKeyDown}
 									>
-										<item.icon size={ICON_SIZE} aria-hidden="true" />
+										<item.icon size={ICON_SIZE.md} aria-hidden="true" />
 										{item.label}
-										{item.isChecked === true && <Check className="menu-item-check" size={ICON_SIZE} aria-hidden="true" />}
+										{item.isChecked === true && <Check className="menu-item-check" size={ICON_SIZE.md} aria-hidden="true" />}
 									</button>
 								</li>
 							))}
@@ -248,37 +198,16 @@ export default function Menu({
 	);
 }
 
-// Set on the element, not in state: it only places the panel, and measuring needs it rendered.
-function placePanel(trigger: HTMLElement | null, panel: HTMLElement | null, placement: MenuPlacement): void {
-	if (trigger === null || panel === null) {
-		return;
-	}
-
-	const [side, align] = SIDES_OF[placement];
-	const input: MenuPlacementInput = {
-		anchor: trigger.getBoundingClientRect(),
-		panel: { width: panel.offsetWidth, height: panel.offsetHeight },
-		viewport: { width: window.innerWidth, height: window.innerHeight },
-		side,
-		align,
-	};
-	const position = menuPlacement(input);
-
-	panel.style.top = `${String(position.top)}px`;
-	panel.style.left = `${String(position.left)}px`;
-	panel.dataset['side'] = position.side;
-}
-
 // Where an arrow key, Home or End moves focus in a list of `count` items, or null for other keys.
 function targetOf(key: string, current: number, count: number): number | null {
 	switch (key) {
-		case 'ArrowDown':
+		case KEY.arrowDown:
 			return (current + 1) % count;
-		case 'ArrowUp':
+		case KEY.arrowUp:
 			return (current - 1 + count) % count;
-		case 'Home':
+		case KEY.home:
 			return 0;
-		case 'End':
+		case KEY.end:
 			return count - 1;
 		default:
 			return null;

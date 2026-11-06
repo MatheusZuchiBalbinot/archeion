@@ -1,11 +1,11 @@
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { DENSITY, STORAGE_KEYS } from '@/constants/archeion';
 import { readPreference, removePreference, writePreference } from '@/lib/preferenceStorage';
 
 // How much room each row of a list takes: the mock's spacing, or tighter for long lists.
 export type Density = 'comfortable' | 'compact';
 
 export function readStoredDensity(): Density {
-	return readPreference(STORAGE_KEYS.density) === 'compact' ? 'compact' : 'comfortable';
+	return readPreference(STORAGE_KEYS.density) === DENSITY.compact ? 'compact' : 'comfortable';
 }
 
 /**
@@ -13,7 +13,7 @@ export function readStoredDensity(): Density {
  * off. Called before the first render too, so the list never jumps to the other spacing.
  */
 export function applyDensity(density: Density): void {
-	if (density === 'comfortable') {
+	if (density === DENSITY.comfortable) {
 		delete document.documentElement.dataset['density'];
 
 		return;
@@ -23,7 +23,7 @@ export function applyDensity(density: Density): void {
 }
 
 export function storeDensity(density: Density): void {
-	if (density === 'comfortable') {
+	if (density === DENSITY.comfortable) {
 		removePreference(STORAGE_KEYS.density);
 
 		return;

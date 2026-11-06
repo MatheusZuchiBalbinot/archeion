@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import type { AssistantModel, AssistantTool, ConversationRequest, ConversationResult, TokenUsage } from '../../application/ai/assistantModel';
+import { MODEL_BLOCK, STOP_REASON } from '../../constants/archeion';
 import { AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
 
 export type AnthropicAssistantConfig = {
@@ -53,7 +54,7 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 			tokens = addUsage(tokens, response.usage);
 
 			// An answer, a decline ("refusal") or a cut-off reply: the turn ends with what came.
-			if (response.stop_reason !== 'tool_use' || toolUses.length === 0) {
+			if (response.stop_reason !== STOP_REASON.tool_use || toolUses.length === 0) {
 				return { text, toolCalls, tokens };
 			}
 
@@ -149,12 +150,12 @@ function addUsage(total: TokenUsage, usage: Anthropic.Beta.BetaUsage): TokenUsag
 }
 
 function isToolUse(block: Anthropic.Beta.BetaContentBlock): block is ToolUse {
-	return block.type === 'tool_use';
+	return block.type === MODEL_BLOCK.tool_use;
 }
 
 function textOf(message: Anthropic.Beta.BetaMessage): string {
 	return message.content
-		.filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === 'text')
+		.filter((block): block is Anthropic.Beta.BetaTextBlock => block.type === MODEL_BLOCK.text)
 		.map((block) => block.text)
 		.join('\n\n')
 		.trim();

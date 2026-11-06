@@ -1,6 +1,6 @@
 import { useId, type ReactElement, type ReactNode } from 'react';
 
-import storageSectionStyles from '@/styles/storageSection.module.css';
+import storageSectionStyles from '@/styles/modules/storageSection.module.css';
 
 import styles from './StorageSection.module.css';
 

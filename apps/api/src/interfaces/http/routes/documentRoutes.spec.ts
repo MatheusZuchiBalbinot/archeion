@@ -7,16 +7,16 @@ import {
 	documentsPendingSchema,
 	fileFieldsResponseSchema,
 	fileFieldsSchema,
-	fillApiPath,
+	fillPath,
 	MAX_AI_REQUESTS_PER_DAY,
 	type DocumentPage,
 } from '@archeion/shared';
 
 import type { AssistantModel } from '../../../application/ai/assistantModel';
-import { buildStartupTasks } from '../../../composition/startupTasks';
+import { buildWorkerTasks } from '../../../composition/workerTasks';
 import { AssistantFailedError } from '../../../domain/errors';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const BILL_TEXT = new TextEncoder().encode('Conta de luz\nEnel\nVencimento 20/10/2026\nTotal R$ 512,34\n');
@@ -67,7 +67,12 @@ describe('document fields', () => {
 	}
 
 	async function indexAll(): Promise<void> {
-		const tasks = buildStartupTasks({ pool: testApp.database.pool, storage: testApp.storage.storage, contentSigner: testApp.storage.signer });
+		const tasks = buildWorkerTasks({
+			pool: testApp.database.pool,
+			storage: testApp.storage.storage,
+			contentSigner: testApp.storage.signer,
+			failureLog: QUIET_FAILURE_LOG,
+		});
 
 		await tasks.indexUnreadContents();
 	}
@@ -80,7 +85,7 @@ describe('document fields', () => {
 		const ana = await start();
 		const bill = await actions.uploadFile(ana, ana.rootFolderId, 'luz.txt', BILL_TEXT);
 		const rent = await actions.uploadFile(ana, ana.rootFolderId, 'aluguel.txt', RENT_TEXT);
-		const fieldsPath = (fileId: string): string => fillApiPath(API_PATHS.fileFields, { fileId });
+		const fieldsPath = (fileId: string): string => fillPath(API_PATHS.fileFields, { fileId });
 
 		await indexAll();
 
@@ -173,11 +178,11 @@ describe('document fields', () => {
 		const bruno = await actions.signInPerson('bruno@example.com');
 		const bill = await actions.uploadFile(ana, ana.rootFolderId, 'luz.txt', BILL_TEXT);
 		const photo = await actions.uploadFile(ana, ana.rootFolderId, 'foto.png', SAMPLE_FILES.png);
-		const fieldsPath = fillApiPath(API_PATHS.fileFields, { fileId: bill.id });
+		const fieldsPath = fillPath(API_PATHS.fileFields, { fileId: bill.id });
 
 		await indexAll();
 
-		expect(errorCodeOf(await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileFields, { fileId: photo.id })))).toBe('nothing_to_read');
+		expect(errorCodeOf(await actions.send(ana, 'POST', fillPath(API_PATHS.fileFields, { fileId: photo.id })))).toBe('nothing_to_read');
 		expect((await actions.send(bruno, 'POST', fieldsPath)).statusCode).toBe(404);
 		expect((await actions.send(bruno, 'GET', fieldsPath)).statusCode).toBe(404);
 

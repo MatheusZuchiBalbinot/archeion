@@ -3,9 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { albumAccessRequestSchema, albumAccessSchema, API_PATHS, fillApiPath } from '@archeion/shared';
+import { albumAccessRequestSchema, albumAccessSchema, API_PATHS, fillPath } from '@archeion/shared';
 
-import { albumRoute } from '@/constants/routes';
+import { albumRoute } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { errorResponse, mockApi, okResponse, type MockRequest, type MockResponse } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
@@ -53,8 +53,8 @@ function openWithPassword(request: MockRequest): MockResponse {
 describe('AlbumPage', () => {
 	it('opens an album after its password, as a gallery of its photos and a list of its other files', async () => {
 		mockApi({
-			[`GET ${fillApiPath(API_PATHS.publicAlbum, { token: TOKEN })}`]: () => okResponse({ name: 'Praia 2026', requiresPassword: true }),
-			[`POST ${fillApiPath(API_PATHS.publicAlbumAccess, { token: TOKEN })}`]: openWithPassword,
+			[`GET ${fillPath(API_PATHS.publicAlbum, { token: TOKEN })}`]: () => okResponse({ name: 'Praia 2026', requiresPassword: true }),
+			[`POST ${fillPath(API_PATHS.publicAlbumAccess, { token: TOKEN })}`]: openWithPassword,
 		});
 		renderRoute(albumRoute(TOKEN));
 
@@ -94,7 +94,7 @@ describe('AlbumPage', () => {
 	});
 
 	it('says a link that does not work is unavailable', async () => {
-		mockApi({ [`GET ${fillApiPath(API_PATHS.publicAlbum, { token: TOKEN })}`]: () => errorResponse(404, 'not_found') });
+		mockApi({ [`GET ${fillPath(API_PATHS.publicAlbum, { token: TOKEN })}`]: () => errorResponse(404, 'not_found') });
 		renderRoute(albumRoute(TOKEN));
 
 		expect(await screen.findByText(i18n.t('albums.public.unavailable'))).toBeDefined();

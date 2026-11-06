@@ -3,9 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, collectionIdSchema, fillApiPath, type NotificationList } from '@archeion/shared';
+import { API_PATHS, collectionIdSchema, fillPath, type NotificationList } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { file, okResponse } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
@@ -80,7 +80,7 @@ describe('NotificationsMenu', () => {
 			[`GET ${API_PATHS.notifications}`]: () => okResponse(ALBUM_NOTICE),
 			[`POST ${API_PATHS.notificationsSeen}`]: () => ({ status: 204, body: null }),
 			[`GET ${API_PATHS.collections}`]: () => okResponse({ items: [collection] }),
-			[`GET ${fillApiPath(API_PATHS.collectionItems, { collectionId: COLLECTION_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+			[`GET ${fillPath(API_PATHS.collectionItems, { collectionId: COLLECTION_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
 		};
 
 		mockDrive({ extraRoutes: routes });

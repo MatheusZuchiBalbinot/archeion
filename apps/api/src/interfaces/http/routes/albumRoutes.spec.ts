@@ -7,7 +7,7 @@ import {
 	API_PATHS,
 	collectionSchema,
 	createdAlbumLinkSchema,
-	fillApiPath,
+	fillPath,
 	MAX_ALBUM_FILES,
 	publicAlbumSchema,
 	type CollectionDto,
@@ -40,12 +40,12 @@ describe('albums', () => {
 		const collection = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name })).json());
 		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
 
-		await actions.send(ana, 'PUT', fillApiPath(API_PATHS.collectionItem, { collectionId: collection.id, nodeId: trip.id }));
+		await actions.send(ana, 'PUT', fillPath(API_PATHS.collectionItem, { collectionId: collection.id, nodeId: trip.id }));
 
 		for (const fileName of fileNames) {
 			const photo = await actions.uploadFile(ana, trip.id, fileName, SAMPLE_FILES.png);
 
-			await actions.send(ana, 'PUT', fillApiPath(API_PATHS.collectionItem, { collectionId: collection.id, nodeId: photo.id }));
+			await actions.send(ana, 'PUT', fillPath(API_PATHS.collectionItem, { collectionId: collection.id, nodeId: photo.id }));
 		}
 
 		return collection;
@@ -53,7 +53,7 @@ describe('albums', () => {
 
 	async function shareAlbum(collectionId: string, password: string | null = null): Promise<CreatedAlbumLink> {
 		const linkRequest = { expiresInSeconds: ONE_WEEK_SECONDS, password };
-		const response = await actions.send(ana, 'POST', fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId }), linkRequest);
+		const response = await actions.send(ana, 'POST', fillPath(API_PATHS.collectionAlbumLinks, { collectionId }), linkRequest);
 
 		expect(response.statusCode).toBe(201);
 
@@ -61,13 +61,13 @@ describe('albums', () => {
 	}
 
 	function describeAlbum(token: string): Promise<LightMyRequestResponse> {
-		return testApp.app.inject({ method: 'GET', url: fillApiPath(API_PATHS.publicAlbum, { token }) });
+		return testApp.app.inject({ method: 'GET', url: fillPath(API_PATHS.publicAlbum, { token }) });
 	}
 
 	function openAlbum(token: string, password: string | null = null): Promise<LightMyRequestResponse> {
 		return testApp.app.inject({
 			method: 'POST',
-			url: fillApiPath(API_PATHS.publicAlbumAccess, { token }),
+			url: fillPath(API_PATHS.publicAlbumAccess, { token }),
 			headers: SAME_ORIGIN,
 			payload: { password },
 		});
@@ -88,7 +88,7 @@ describe('albums', () => {
 		expect(opened.files[0]?.url).toMatch(/^https?:\/\//);
 
 		const links = albumLinkListSchema.parse(
-			(await actions.send(ana, 'GET', fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId: album.id }))).json(),
+			(await actions.send(ana, 'GET', fillPath(API_PATHS.collectionAlbumLinks, { collectionId: album.id }))).json(),
 		);
 
 		expect(links.items).toMatchObject([{ hasPassword: false, accessCount: 1 }]);
@@ -118,7 +118,7 @@ describe('albums', () => {
 	it('gives fresh links when asked again within the same visit, counting the opening once', async () => {
 		const album = await albumOf('Praia', ['praia.png']);
 		const { token } = await shareAlbum(album.id);
-		const linksPath = fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId: album.id });
+		const linksPath = fillPath(API_PATHS.collectionAlbumLinks, { collectionId: album.id });
 
 		expect(albumAccessSchema.parse((await openAlbum(token)).json()).files).toHaveLength(1);
 		expect(albumAccessSchema.parse((await openAlbum(token)).json()).files).toHaveLength(1);
@@ -140,7 +140,7 @@ describe('albums', () => {
 		expect(errorCodeOf(await openAlbum(token, 'errada123'))).toBe('share_password_invalid');
 		expect((await openAlbum(token, 'segredo123')).statusCode).toBe(200);
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.albumLinkRevoke, { linkId: link.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.albumLinkRevoke, { linkId: link.id }));
 
 		expect((await describeAlbum(token)).statusCode).toBe(404);
 		expect((await openAlbum(token, 'segredo123')).statusCode).toBe(404);
@@ -151,12 +151,12 @@ describe('albums', () => {
 		const bruno = await actions.signInPerson('bruno@example.com');
 		const album = await albumOf('Praia', ['praia.png']);
 		const { token } = await shareAlbum(album.id);
-		const linksPath = fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId: album.id });
+		const linksPath = fillPath(API_PATHS.collectionAlbumLinks, { collectionId: album.id });
 
 		expect((await actions.send(bruno, 'GET', linksPath)).statusCode).toBe(404);
 		expect((await actions.send(bruno, 'POST', linksPath, { expiresInSeconds: ONE_WEEK_SECONDS })).statusCode).toBe(404);
 
-		await actions.send(ana, 'DELETE', fillApiPath(API_PATHS.collection, { collectionId: album.id }));
+		await actions.send(ana, 'DELETE', fillPath(API_PATHS.collection, { collectionId: album.id }));
 
 		const audit = await testApp.database.pool.query(`select count(*)::int as total from audit_events where action = 'album_link_revoked'`);
 

@@ -7,7 +7,7 @@ import {
 	createdAlbumLinkSchema,
 	createdShareLinkSchema,
 	createdUploadLinkSchema,
-	fillApiPath,
+	fillPath,
 	notificationListSchema,
 	uploadTicketSchema,
 	type NotificationList,
@@ -50,22 +50,22 @@ describe('notifications', () => {
 	}
 
 	async function shareFile(fileId: string, expiresInSeconds: number): Promise<string> {
-		const created = await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId }), { expiresInSeconds });
+		const created = await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId }), { expiresInSeconds });
 
 		return createdShareLinkSchema.parse(created.json()).token;
 	}
 
 	async function sendThroughUploadLink(folderId: string, names: ReadonlyArray<string>): Promise<void> {
-		const created = await actions.send(ana, 'POST', fillApiPath(API_PATHS.folderUploadLinks, { folderId }), { expiresInSeconds: ONE_WEEK_SECONDS });
+		const created = await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId }), { expiresInSeconds: ONE_WEEK_SECONDS });
 		const { token } = createdUploadLinkSchema.parse(created.json());
 
 		for (const name of names) {
 			const startPayload = { name, sizeBytes: SAMPLE_FILES.pdf.length, password: null };
-			const start = await publicPost(fillApiPath(API_PATHS.publicUploadLinkUploads, { token }), startPayload);
+			const start = await publicPost(fillPath(API_PATHS.publicUploadLinkUploads, { token }), startPayload);
 			const ticket = uploadTicketSchema.parse(start.json());
 
 			expect(await testApp.storage.postToStorage(ticket, SAMPLE_FILES.pdf)).toBe(STORAGE_ACCEPTED);
-			expect((await publicPost(fillApiPath(API_PATHS.publicUploadLinkComplete, { token, uploadId: ticket.uploadId }), {})).statusCode).toBe(200);
+			expect((await publicPost(fillPath(API_PATHS.publicUploadLinkComplete, { token, uploadId: ticket.uploadId }), {})).statusCode).toBe(200);
 		}
 	}
 
@@ -74,10 +74,10 @@ describe('notifications', () => {
 		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Recebidos');
 		const token = await shareFile(contract.id, ONE_WEEK_SECONDS);
 
-		await publicPost(fillApiPath(API_PATHS.publicShareAccess, { token }), { password: null });
+		await publicPost(fillPath(API_PATHS.publicShareAccess, { token }), { password: null });
 		// An hour later, a visit of its own: openings close together are one line of history.
 		await testApp.database.pool.query("update node_events set created_at = now() - interval '1 hour' where kind = 'link_opened'");
-		await publicPost(fillApiPath(API_PATHS.publicShareAccess, { token }), { password: null });
+		await publicPost(fillPath(API_PATHS.publicShareAccess, { token }), { password: null });
 		await sendThroughUploadLink(inbox.id, ['recibo.pdf', 'nota.pdf']);
 
 		const before = await readNotifications(ana);
@@ -97,12 +97,12 @@ describe('notifications', () => {
 
 	it('tells of a collection opened as an album, and leads to the collection', async () => {
 		const collection = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json());
-		const created = await actions.send(ana, 'POST', fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId: collection.id }), {
+		const created = await actions.send(ana, 'POST', fillPath(API_PATHS.collectionAlbumLinks, { collectionId: collection.id }), {
 			expiresInSeconds: ONE_WEEK_SECONDS,
 		});
 		const { token } = createdAlbumLinkSchema.parse(created.json());
 
-		await publicPost(fillApiPath(API_PATHS.publicAlbumAccess, { token }), { password: null });
+		await publicPost(fillPath(API_PATHS.publicAlbumAccess, { token }), { password: null });
 
 		const list = await readNotifications(ana);
 
@@ -111,11 +111,11 @@ describe('notifications', () => {
 
 	it('counts only the album’s openings of the period, not those of before', async () => {
 		const collection = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json());
-		const created = await actions.send(ana, 'POST', fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId: collection.id }), {
+		const created = await actions.send(ana, 'POST', fillPath(API_PATHS.collectionAlbumLinks, { collectionId: collection.id }), {
 			expiresInSeconds: ONE_WEEK_SECONDS,
 		});
 		const { token } = createdAlbumLinkSchema.parse(created.json());
-		const accessPath = fillApiPath(API_PATHS.publicAlbumAccess, { token });
+		const accessPath = fillPath(API_PATHS.publicAlbumAccess, { token });
 		const lastMonth = 'now() - make_interval(days => 30)';
 
 		await publicPost(accessPath, { password: null });
@@ -131,7 +131,7 @@ describe('notifications', () => {
 	it('reminds of a request for files that ends within a day, with what came so far', async () => {
 		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.folderUploadLinks, { folderId: trip.id }), { expiresInSeconds: ONE_HOUR_SECONDS });
+		await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: trip.id }), { expiresInSeconds: ONE_HOUR_SECONDS });
 
 		const list = await readNotifications(ana);
 

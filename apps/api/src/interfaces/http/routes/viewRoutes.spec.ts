@@ -4,7 +4,7 @@ import {
 	API_PATHS,
 	createdShareLinkSchema,
 	driveActivityPageSchema,
-	fillApiPath,
+	fillPath,
 	locatedNodePageSchema,
 	nodeActivitySchema,
 	nodeSchema,
@@ -50,7 +50,7 @@ describe('views across folders', () => {
 	}
 
 	function star(person: Person, nodeId: string, method: 'PUT' | 'DELETE' = 'PUT'): ReturnType<ApiActions['send']> {
-		return actions.send(person, method, fillApiPath(API_PATHS.nodeStar, { nodeId }));
+		return actions.send(person, method, fillPath(API_PATHS.nodeStar, { nodeId }));
 	}
 
 	describe('favorites', () => {
@@ -94,7 +94,7 @@ describe('views across folders', () => {
 			expect((await star(bruno, notes.id)).statusCode).toBe(404);
 
 			await star(ana, notes.id);
-			await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: notes.id }));
+			await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: notes.id }));
 
 			expect(await namesIn(ana, API_PATHS.starred)).toEqual([]);
 		});
@@ -144,7 +144,7 @@ describe('views across folders', () => {
 
 			await actions.uploadFile(ana, ana.rootFolderId, 'privado.pdf', SAMPLE_FILES.pdf);
 
-			const created = await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: contract.id }), {
+			const created = await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: contract.id }), {
 				expiresInSeconds: ONE_DAY_SECONDS,
 			});
 			const { link } = createdShareLinkSchema.parse(created.json());
@@ -153,7 +153,7 @@ describe('views across folders', () => {
 			expect(page.items.map((item) => item.node.name)).toEqual(['contrato.pdf']);
 			expect(page.items[0]?.sharedUntil).toBe(link.expiresAt);
 
-			await actions.send(ana, 'POST', fillApiPath(API_PATHS.shareLinkRevoke, { linkId: link.id }));
+			await actions.send(ana, 'POST', fillPath(API_PATHS.shareLinkRevoke, { linkId: link.id }));
 
 			expect(await namesIn(ana, API_PATHS.shared)).toEqual([]);
 		});
@@ -164,11 +164,11 @@ describe('views across folders', () => {
 			const later = await actions.uploadFile(ana, ana.rootFolderId, 'depois.pdf', SAMPLE_FILES.pdf);
 			const his = await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.pdf', SAMPLE_FILES.pdf);
 
-			await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: soon.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: soon.id }), { expiresInSeconds: ONE_DAY_SECONDS });
 			// Two links on one file count it once, by the one that lasts longer.
-			await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: later.id }), { expiresInSeconds: ONE_DAY_SECONDS });
-			await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: later.id }), { expiresInSeconds: 20 * ONE_DAY_SECONDS });
-			await actions.send(bruno, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: his.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: later.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: later.id }), { expiresInSeconds: 20 * ONE_DAY_SECONDS });
+			await actions.send(bruno, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: his.id }), { expiresInSeconds: ONE_DAY_SECONDS });
 
 			const response = await actions.send(ana, 'GET', API_PATHS.sharedSummary);
 
@@ -256,10 +256,10 @@ describe('views across folders', () => {
 			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
 			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
 
-			await actions.send(ana, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: notes.id }), { name: 'Anotações' });
-			await actions.send(ana, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: notes.id }), { parentId: home.id });
+			await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: notes.id }), { name: 'Anotações' });
+			await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: notes.id }), { parentId: home.id });
 
-			const response = await actions.send(ana, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: notes.id }));
+			const response = await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: notes.id }));
 			const activity = nodeActivitySchema.parse(response.json());
 
 			expect(activity.items.map((event) => event.kind)).toEqual(['moved', 'renamed', 'created']);
@@ -271,25 +271,25 @@ describe('views across folders', () => {
 			const bruno = await actions.signInPerson('bruno@example.com');
 			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
 
-			expect((await actions.send(bruno, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: notes.id }))).statusCode).toBe(404);
+			expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: notes.id }))).statusCode).toBe(404);
 		});
 
 		it('keeps who opened a file: the owner viewing or downloading it, and someone through its link', async () => {
 			const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
-			const accessPath = fillApiPath(API_PATHS.fileAccess, { fileId: contract.id });
+			const accessPath = fillPath(API_PATHS.fileAccess, { fileId: contract.id });
 
 			expect((await actions.send(ana, 'POST', accessPath, { kind: 'viewed' })).statusCode).toBe(204);
 			// Viewed again, and several times at once: still one line.
 			await Promise.all(Array.from({ length: 5 }, () => actions.send(ana, 'POST', accessPath, { kind: 'viewed' })));
 			await actions.send(ana, 'POST', accessPath, { kind: 'downloaded' });
 
-			const created = await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: contract.id }), {
+			const created = await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: contract.id }), {
 				expiresInSeconds: ONE_DAY_SECONDS,
 			});
 			const { link, token } = createdShareLinkSchema.parse(created.json());
 			const opened = await testApp.app.inject({
 				method: 'POST',
-				url: fillApiPath(API_PATHS.publicShareAccess, { token }),
+				url: fillPath(API_PATHS.publicShareAccess, { token }),
 				headers: SAME_ORIGIN,
 				payload: { password: null },
 			});
@@ -298,13 +298,13 @@ describe('views across folders', () => {
 			// Opened again by the link at once: one line, as for the owner's own openings.
 			await testApp.app.inject({
 				method: 'POST',
-				url: fillApiPath(API_PATHS.publicShareAccess, { token }),
+				url: fillPath(API_PATHS.publicShareAccess, { token }),
 				headers: SAME_ORIGIN,
 				payload: { password: null },
 			});
-			await actions.send(ana, 'POST', fillApiPath(API_PATHS.shareLinkRevoke, { linkId: link.id }));
+			await actions.send(ana, 'POST', fillPath(API_PATHS.shareLinkRevoke, { linkId: link.id }));
 
-			const response = await actions.send(ana, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: contract.id }));
+			const response = await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: contract.id }));
 
 			expect(nodeActivitySchema.parse(response.json()).items.map((event) => event.kind)).toEqual([
 				'unshared',
@@ -318,13 +318,13 @@ describe('views across folders', () => {
 
 		it('keeps a file sent to the trash and brought back', async () => {
 			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
-			const trashed = await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: notes.id }));
+			const trashed = await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: notes.id }));
 
 			const { batchId } = trashedNodeResponseSchema.parse(trashed.json());
 
 			await actions.send(ana, 'POST', API_PATHS.trashRestore, { items: [{ batchId }] });
 
-			const response = await actions.send(ana, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: notes.id }));
+			const response = await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: notes.id }));
 
 			expect(nodeActivitySchema.parse(response.json()).items.map((event) => event.kind)).toEqual(['restored', 'trashed', 'created']);
 		});
@@ -332,7 +332,7 @@ describe('views across folders', () => {
 		it('records a view only of the person’s own file, and only a view or a download', async () => {
 			const bruno = await actions.signInPerson('bruno@example.com');
 			const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
-			const accessPath = fillApiPath(API_PATHS.fileAccess, { fileId: contract.id });
+			const accessPath = fillPath(API_PATHS.fileAccess, { fileId: contract.id });
 
 			expect((await actions.send(bruno, 'POST', accessPath, { kind: 'viewed' })).statusCode).toBe(404);
 			expect((await actions.send(ana, 'POST', accessPath, { kind: 'shared' })).statusCode).toBe(400);
@@ -344,7 +344,7 @@ describe('views across folders', () => {
 			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
 			const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
 
-			await actions.send(ana, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: contract.id }), { parentId: home.id });
+			await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: contract.id }), { parentId: home.id });
 
 			const firstPage = driveActivityPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.activity}?limit=2`)).json());
 
@@ -368,7 +368,7 @@ describe('views across folders', () => {
 			const trashed = await actions.createFolder(ana, ana.rootFolderId, 'Lixo');
 
 			await actions.createFolder(bruno, bruno.rootFolderId, 'Dele');
-			await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: trashed.id }));
+			await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: trashed.id }));
 
 			const page = driveActivityPageSchema.parse((await actions.send(ana, 'GET', API_PATHS.activity)).json());
 
@@ -379,8 +379,8 @@ describe('views across folders', () => {
 		it('narrows to one kind of event: changes, openings or links', async () => {
 			const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
 
-			await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileAccess, { fileId: contract.id }), { kind: 'viewed' });
-			await actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: contract.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileAccess, { fileId: contract.id }), { kind: 'viewed' });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: contract.id }), { expiresInSeconds: ONE_DAY_SECONDS });
 
 			async function kindsOf(kind: string): Promise<ReadonlyArray<string>> {
 				const response = await actions.send(ana, 'GET', `${API_PATHS.activity}?kind=${kind}`);
@@ -485,7 +485,7 @@ describe('views across folders', () => {
 			const trashed = await actions.uploadFile(ana, ana.rootFolderId, 'lixo.pdf', SAMPLE_FILES.pdf);
 
 			await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.pdf', SAMPLE_FILES.pdf);
-			await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: trashed.id }));
+			await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: trashed.id }));
 
 			const storage = await readStorage(ana);
 

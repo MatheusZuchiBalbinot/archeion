@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import StatusIntro from './statusIntro/StatusIntro';

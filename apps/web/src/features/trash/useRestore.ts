@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next';
 import type { RestoreConflict, RestoreResolution } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
+import { restoreFromTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { restoreFromTrash } from '@/api/trashApi';
 import { useToast } from '@/components/toast/toastContext';
+import { STATUS } from '@/constants/archeion';
 
 export type Resolutions = ReadonlyMap<string, RestoreResolution>;
 
@@ -40,25 +41,25 @@ export function useRestore(): RestoreControls {
 		const items = batchIds.map((batchId) => ({ batchId, resolution: resolutions.get(batchId) }));
 		const result = await restoreFromTrash({ items });
 
-		if (result.status === 'conflicts') {
-			setPending({ batchIds, resolutions, conflicts: result.conflicts });
-
-			return;
-		}
-
-		setPending(null);
-
-		if (result.status === 'failed') {
+		if (!result.ok) {
+			setPending(null);
 			showToast({ tone: 'error', message: describeApiError(result.error, t) });
 
 			return;
 		}
 
+		if (result.data.status === STATUS.conflicts) {
+			setPending({ batchIds, resolutions, conflicts: result.data.conflicts });
+
+			return;
+		}
+
+		setPending(null);
 		await Promise.all([
 			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash }),
 			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders }),
 		]);
-		showToast({ tone: 'success', message: t('trash.toasts.restored', { count: result.count }) });
+		showToast({ tone: 'success', message: t('trash.toasts.restored', { count: result.data.count }) });
 	}
 
 	function resolve(resolutions: Resolutions): void {

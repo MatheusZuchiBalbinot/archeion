@@ -5,7 +5,7 @@ import {
 	API_PATHS,
 	errorResponseSchema,
 	fileSchema,
-	fillApiPath,
+	fillPath,
 	folderSchema,
 	meResponseSchema,
 	nodePageSchema,
@@ -83,7 +83,7 @@ export function createApiActions(testApp: TestApp): ApiActions {
 
 		expect(await testApp.storage.postToStorage(ticket, bytes)).toBe(STORAGE_ACCEPTED);
 
-		const complete = await send(person, 'POST', fillApiPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId }));
+		const complete = await send(person, 'POST', fillPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId }));
 
 		expect(complete.statusCode).toBe(200);
 
@@ -92,7 +92,7 @@ export function createApiActions(testApp: TestApp): ApiActions {
 
 	// "kind:name" of each child, in listing order.
 	async function listNames(person: Person, folderId: string): Promise<ReadonlyArray<string>> {
-		const response = await send(person, 'GET', fillApiPath(API_PATHS.folderChildren, { folderId }));
+		const response = await send(person, 'GET', fillPath(API_PATHS.folderChildren, { folderId }));
 		const page = nodePageSchema.parse(response.json());
 
 		return page.items.map((item) => `${item.kind}:${item.name}`);

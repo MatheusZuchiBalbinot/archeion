@@ -2,13 +2,15 @@ import { CircleCheck, FolderInput, FolderPlus, History, LibraryBig, PencilLine, 
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AssistantFolderRef, AssistantNodeRef, AssistantProposal } from '@archeion/shared';
+import { PROPOSAL_KIND, type AssistantFolderRef, type AssistantNodeRef, type AssistantProposal } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
+import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import { describeFieldError } from '@/features/itemDialogs/folderErrors';
 import NodeIcon from '@/features/items/NodeIcon';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cx } from '@/lib/cx';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import { useAssistant } from '../assistantContext';
 import type { ProposalEntry } from '../assistantConversation/assistantConversation';
@@ -33,8 +35,6 @@ const KIND_ICONS: Readonly<Record<AssistantProposal['kind'], LucideIcon>> = {
 	addToCollection: LibraryBig,
 	rewind: History,
 };
-const ICON_SIZE = 16;
-const ITEM_ICON_SIZE = 14;
 
 /**
  * Confirming calls the usual endpoint.
@@ -63,7 +63,7 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 		<article className={styles.proposalCard} aria-labelledby={titleId} data-status={state.status}>
 			<header className={styles.proposalHead}>
 				<span className={styles.proposalIcon} data-kind={proposal.kind} aria-hidden="true">
-					<Icon size={ICON_SIZE} />
+					<Icon size={ICON_SIZE.md} />
 				</span>
 				<h3 id={titleId} className={styles.proposalTitle}>
 					{useProposalTitle(proposal)}
@@ -72,7 +72,7 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 			<p className={styles.proposalReason}>{proposal.reason}</p>
 			{'nodes' in proposal && <ProposalItems nodes={proposal.nodes} />}
 			<div className={styles.proposalFoot} role="status">
-				{state.status === 'pending' && (
+				{state.status === STATUS.pending && (
 					<>
 						<button type="button" className="button" onClick={() => void confirm()}>
 							{t('assistant.proposals.confirm')}
@@ -82,14 +82,14 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 						</button>
 					</>
 				)}
-				{state.status === 'running' && <p className={styles.proposalState}>{t('assistant.proposals.running')}</p>}
-				{state.status === 'done' && (
+				{state.status === STATUS.running && <p className={styles.proposalState}>{t('assistant.proposals.running')}</p>}
+				{state.status === STATUS.done && (
 					<p className={cx(styles.proposalState, styles.proposalDone)}>
-						<CircleCheck size={ICON_SIZE} aria-hidden="true" />
+						<CircleCheck size={ICON_SIZE.md} aria-hidden="true" />
 						{t('assistant.proposals.done')}
 					</p>
 				)}
-				{state.status === 'failed' && (
+				{state.status === STATUS.failed && (
 					<>
 						<p className={cx(styles.proposalState, styles.proposalFailed)}>
 							{describeFieldError(state.error, t) ?? describeApiError(state.error, t)}
@@ -99,7 +99,7 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 						</button>
 					</>
 				)}
-				{state.status === 'dismissed' && <p className={styles.proposalState}>{t('assistant.proposals.dismissed')}</p>}
+				{state.status === STATUS.dismissed && <p className={styles.proposalState}>{t('assistant.proposals.dismissed')}</p>}
 			</div>
 		</article>
 	);
@@ -110,7 +110,7 @@ function ProposalItems({ nodes }: ProposalItemsProps): ReactElement {
 		<ul className={styles.proposalItems}>
 			{nodes.map((node) => (
 				<li key={node.id}>
-					<NodeIcon kind={node.kind} name={node.name} size={ITEM_ICON_SIZE} />
+					<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE.sm} />
 					<span>{node.name}</span>
 				</li>
 			))}
@@ -121,30 +121,30 @@ function ProposalItems({ nodes }: ProposalItemsProps): ReactElement {
 // What the card does, in a line: the names as they were when the assistant proposed it.
 function useProposalTitle(proposal: AssistantProposal): string {
 	const { t, i18n } = useTranslation();
-	const momentFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+	const momentFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'medium', timeStyle: 'short' });
 
 	function folderName(folder: AssistantFolderRef): string {
 		return folder.isRoot ? t('folders.rootName') : `“${folder.name}”`;
 	}
 
 	switch (proposal.kind) {
-		case 'createFolder':
+		case PROPOSAL_KIND.createFolder:
 			return t('assistant.proposals.createFolder', { name: proposal.name, parent: folderName(proposal.parent) });
-		case 'rename':
+		case PROPOSAL_KIND.rename:
 			return t('assistant.proposals.rename', { name: proposal.node.name, newName: proposal.newName });
-		case 'move':
+		case PROPOSAL_KIND.move:
 			return t('assistant.proposals.move', { count: proposal.nodes.length, destination: folderName(proposal.destination) });
-		case 'trash':
+		case PROPOSAL_KIND.trash:
 			return t('assistant.proposals.trash', { count: proposal.nodes.length });
-		case 'addToCollection':
+		case PROPOSAL_KIND.addToCollection:
 			return t('assistant.proposals.addToCollection', { count: proposal.nodes.length, name: proposal.collection.name });
-		case 'rewind':
+		case PROPOSAL_KIND.rewind:
 			return t('assistant.proposals.rewind', {
 				folder: folderName(proposal.folder),
 				when: momentFormat.format(new Date(proposal.at)),
-				count: proposal.changes,
+				count: proposal.itemIds.length,
 			});
-		case 'createRule':
+		case PROPOSAL_KIND.createRule:
 			return t('assistant.proposals.createRule', { words: proposal.nameContains, destination: folderName(proposal.destination) });
 		default:
 			return assertUnreachable(proposal);

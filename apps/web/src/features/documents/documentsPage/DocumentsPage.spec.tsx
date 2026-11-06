@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, documentPageSchema } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, errorResponse, file, mockApi, okResponse, type MockApi, type MockRequest, type MockResponse } from '@/test/mockApi';
 import { HOME } from '@/test/mockDrive';

@@ -5,17 +5,18 @@ import { useTranslation } from 'react-i18next';
 
 import { MAX_COLLECTION_NAME_LENGTH, type CollectionDto, type NodeDto } from '@archeion/shared';
 
-import { addToCollection, createCollection, listCollections } from '@/api/collectionsApi';
 import { describeApiError } from '@/api/describeApiError';
+import { addToCollection, collectionsQuery, createCollection } from '@/api/drive/collectionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
-import InlineStatus from '@/components/ui/feedback/InlineStatus';
+import QueryList from '@/components/ui/feedback/QueryList';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import { ICON_SIZE, NEW_COLLECTION_MARK } from '@/constants/archeion';
 import itemDialogsStyles from '@/features/itemDialogs/itemDialogs.module.css';
 import { cx } from '@/lib/cx';
-import dialogsStyles from '@/styles/dialogs.module.css';
+import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import styles from './CollectionPickerDialog.module.css';
 
@@ -23,8 +24,6 @@ type CollectionPickerDialogProps = {
 	readonly nodes: ReadonlyArray<NodeDto>;
 	readonly onClose: () => void;
 };
-
-const ICON_SIZE = 16;
 
 /**
  * One request per item, as the other actions on several items do; one toast says how it went.
@@ -36,8 +35,8 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 	const nameId = useId();
 	const [name, setName] = useState('');
 	const [busyId, setBusyId] = useState<string | null>(null);
-	const collectionsQuery = useQuery({ queryKey: QUERY_KEYS.collections, queryFn: listCollections });
-	const collections = queryStateOf(collectionsQuery);
+	const collectionsResult = useQuery(collectionsQuery);
+	const collections = queryStateOf(collectionsResult);
 	const canCreate = busyId === null && name.trim() !== '';
 	const title =
 		nodes.length === 1 ? t('collections.picker.title', { name: nodes[0]?.name ?? '' }) : t('collections.picker.titleMany', { count: nodes.length });
@@ -81,7 +80,7 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 			return;
 		}
 
-		setBusyId('new');
+		setBusyId(NEW_COLLECTION_MARK);
 
 		const created = await createCollection({ name: trimmed });
 
@@ -101,33 +100,33 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 
 	return (
 		<Dialog title={title} onClose={onClose}>
-			{collections.status !== 'ready' && <InlineStatus state={collections} />}
-			{collections.status === 'ready' && collections.data.items.length === 0 && <p className="muted">{t('collections.picker.none')}</p>}
-			{collections.status === 'ready' && collections.data.items.length > 0 && (
-				<ul className={dialogsStyles.dialogList}>
-					{collections.data.items.map((collection) => (
-						<li key={collection.id}>
-							<BusyButton
-								className={cx('button button-quiet', itemDialogsStyles.folderChoice, itemDialogsStyles.folderFound)}
-								isBusy={busyId === collection.id}
-								disabled={busyId !== null}
-								onClick={() => void addTo(collection)}
-							>
-								<LibraryBig size={ICON_SIZE} aria-hidden="true" />
-								<span className={itemDialogsStyles.folderFoundName}>{collection.name}</span>
-								<span className={itemDialogsStyles.folderFoundWhere}>{t('collections.itemCount', { count: collection.itemCount })}</span>
-							</BusyButton>
-						</li>
-					))}
-				</ul>
-			)}
+			<QueryList state={collections} empty={<p className="muted">{t('collections.picker.none')}</p>}>
+				{(items) => (
+					<ul className={dialogsStyles.dialogList}>
+						{items.map((collection) => (
+							<li key={collection.id}>
+								<BusyButton
+									className={cx('button button-quiet', itemDialogsStyles.folderChoice, itemDialogsStyles.folderFound)}
+									isBusy={busyId === collection.id}
+									disabled={busyId !== null}
+									onClick={() => void addTo(collection)}
+								>
+									<LibraryBig size={ICON_SIZE.md} aria-hidden="true" />
+									<span className={itemDialogsStyles.folderFoundName}>{collection.name}</span>
+									<span className={itemDialogsStyles.folderFoundWhere}>{t('collections.itemCount', { count: collection.itemCount })}</span>
+								</BusyButton>
+							</li>
+						))}
+					</ul>
+				)}
+			</QueryList>
 			<form className={styles.collectionNew} onSubmit={(event) => void handleCreate(event)}>
 				<div className="field">
 					<label htmlFor={nameId}>{t('collections.picker.newLabel')}</label>
 					<input id={nameId} type="text" value={name} maxLength={MAX_COLLECTION_NAME_LENGTH} autoComplete="off" onChange={handleNameChange} />
 				</div>
-				<BusyButton type="submit" className="button button-secondary" isBusy={busyId === 'new'} disabled={!canCreate}>
-					<Plus size={ICON_SIZE} aria-hidden="true" />
+				<BusyButton type="submit" className="button button-secondary" isBusy={busyId === NEW_COLLECTION_MARK} disabled={!canCreate}>
+					<Plus size={ICON_SIZE.md} aria-hidden="true" />
 					{t('collections.picker.create')}
 				</BusyButton>
 			</form>

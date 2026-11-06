@@ -5,6 +5,7 @@ import { buildListDocuments } from '../application/documents/listDocuments';
 import { buildCreateFolder } from '../application/folders/createFolder';
 import { buildGetFolderPath } from '../application/folders/getFolderPath';
 import { buildListFolderChildren } from '../application/folders/listFolderChildren';
+import { buildMoveNodes } from '../application/nodes/moveNodes';
 import { buildSetFolderColor } from '../application/nodes/setFolderColor';
 import { buildSetStarred } from '../application/nodes/setStarred';
 import { buildUpdateNode } from '../application/nodes/updateNode';
@@ -31,6 +32,7 @@ export type DriveServices = Pick<
 	| 'listFolderChildren'
 	| 'getFolderPath'
 	| 'updateNode'
+	| 'moveNodes'
 	| 'setStarred'
 	| 'setFolderColor'
 	| 'getNodeDetails'
@@ -60,6 +62,7 @@ export function buildDriveServices(repositories: Repositories, adapters: Pick<Ad
 		listFolderChildren: buildListFolderChildren(nodes),
 		getFolderPath: buildGetFolderPath(nodes),
 		updateNode: buildUpdateNode({ nodes, events }),
+		moveNodes: buildMoveNodes({ nodes, events }),
 		setStarred: buildSetStarred(nodes),
 		setFolderColor: buildSetFolderColor(nodes),
 		getNodeDetails: buildGetNodeDetails({ summaries: repositories.nodeSummaries }),

@@ -3,10 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillApiPath, type LocatedNode } from '@archeion/shared';
+import { API_PATHS, fillPath, type LocatedNode } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, file, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME } from '@/test/mockDrive';
@@ -22,7 +21,7 @@ function starredRoutes(): MockRoutes {
 	return {
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 		[`GET ${API_PATHS.starred}`]: () => okResponse({ items, nextCursor: null }),
-		[`DELETE ${fillApiPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id })}`]: () => {
+		[`DELETE ${fillPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id })}`]: () => {
 			items = [];
 
 			return okResponse({ ...CONTRACT, isStarred: false });
@@ -35,16 +34,11 @@ describe('StarredPage', () => {
 		mockApi(starredRoutes());
 		renderRoute(ROUTES.starred);
 
-		const row = (await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'contrato.pdf' }) })).closest('tr');
+		const row = await screen.findByRole('row', { name: /contrato\.pdf/ });
 
-		expect(row).not.toBeNull();
-		expect(
-			within(row as HTMLElement)
-				.getByRole('link', { name: 'Casa' })
-				.getAttribute('href'),
-		).toContain(HOME.id);
-		expect(within(row as HTMLElement).getByText(i18n.t('favorites.badge'))).toBeDefined();
-		expect(within(row as HTMLElement).getByText(i18n.t('shares.badge'))).toBeDefined();
+		expect(within(row).getByRole('link', { name: 'Casa' }).getAttribute('href')).toContain(HOME.id);
+		expect(within(row).getByText(i18n.t('favorites.badge'))).toBeDefined();
+		expect(within(row).getByText(i18n.t('shares.badge'))).toBeDefined();
 		expect(screen.getByRole('link', { name: i18n.t('nav.starred') }).getAttribute('aria-current')).toBe('page');
 	});
 
@@ -63,7 +57,7 @@ describe('StarredPage', () => {
 		await user.click(favorite);
 
 		expect(await screen.findByText(i18n.t('favorites.empty'))).toBeDefined();
-		expect(findRequest(api, 'DELETE', fillApiPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id }))).toBeDefined();
+		expect(findRequest(api, 'DELETE', fillPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id }))).toBeDefined();
 	});
 
 	it('selects favorites and takes their stars away at once', async () => {
@@ -77,7 +71,7 @@ describe('StarredPage', () => {
 		await user.click(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('bulk.unstar') }));
 
 		expect(await screen.findByText(i18n.t('bulk.toasts.unstarred', { count: 1 }))).toBeDefined();
-		expect(findRequest(api, 'DELETE', fillApiPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id }))).toBeDefined();
+		expect(findRequest(api, 'DELETE', fillPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id }))).toBeDefined();
 	});
 
 	it('switches to the grid, remembers it, and has no detectable accessibility violations there', async () => {

@@ -1,21 +1,13 @@
-import { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 
 import { uploadLinkIdSchema, type NodeId, type UploadLinkId, type UserId } from '@archeion/shared';
 
-import type {
-	NewUploadLink,
-	OpenUploadLink,
-	RevokeUploadLinkOutcome,
-	UploadLink,
-	UploadLinkRepository,
-	UploadLinkTransaction,
-} from '../../application/uploadLinks/uploadLinkRepository';
-import type { Folder } from '../../domain/nodes/node';
-import { isOpenFolder, reachableBy } from './access';
-import { lockOwner, type Executor } from './accountUsage';
+import type { LinkCreation, LinkRevocation } from '../../application/links/linkLifecycle';
+import type { NewUploadLink, OpenUploadLink, UploadLink, UploadLinkRepository } from '../../application/uploadLinks/uploadLinkRepository';
+import { isOpenFolder, ownedBy } from './access';
 import type { Database } from './database';
-import { nodeColumns } from './drizzleNodeRepository';
 import { isOpenLink } from './linkRows';
+import { findOwnedFolder, nodeColumns } from './nodeRows';
 import { toFolder, toNodeId, toUserId } from './rowMapping';
 import { nodes, uploadLinks } from './schema';
 
@@ -42,46 +34,69 @@ const linkColumns = {
 // Not revoked and not expired; whether files are left is checked on its own.
 const isOpenUploadLink = isOpenLink(uploadLinks);
 const hasFilesLeft = lt(uploadLinks.filesReceived, uploadLinks.maxFiles);
-// The folder a link sends to, outside the trash.
 
 export function createUploadLinkRepository(database: Database): UploadLinkRepository {
-	return { runExclusive, listActive, revoke, findOpen, takeFileSlot, giveFileSlotBack };
+	return { create, listActive, revoke, findOpen, takeFileSlot, giveFileSlotBack };
 
-	function runExclusive<T>(ownerId: UserId, work: (transaction: UploadLinkTransaction) => Promise<T>): Promise<T> {
-		return database.transaction(async (transaction) => {
-			await lockOwner(transaction, ownerId);
+	async function create(link: NewUploadLink, maxActive: number): Promise<LinkCreation<UploadLink>> {
+		const folder = await findOwnedFolder(database, link.ownerId, link.folderId);
 
-			return work(bindTransaction(transaction, ownerId));
-		});
+		if (folder === null) {
+			return { status: 'targetNotFound' };
+		}
+
+		const [active] = await database
+			.select({ total: count() })
+			.from(uploadLinks)
+			.where(and(eq(uploadLinks.folderId, folder.id), isOpenUploadLink, hasFilesLeft));
+
+		if ((active?.total ?? 0) >= maxActive) {
+			return { status: 'limitReached' };
+		}
+
+		const values = {
+			ownerId: link.ownerId,
+			folderId: folder.id,
+			tokenHash: link.tokenHash,
+			expiresAt: sql`now() + make_interval(secs => ${link.expiresInSeconds})`,
+			passwordHash: link.passwordHash,
+			maxFiles: link.maxFiles,
+		};
+		const [row] = await database.insert(uploadLinks).values(values).returning(linkColumns);
+
+		if (row === undefined) {
+			throw new Error('Creating the upload link returned no row');
+		}
+
+		return { status: 'created', link: toUploadLink(row) };
 	}
 
 	async function listActive(ownerId: UserId, folderId: NodeId): Promise<ReadonlyArray<UploadLink>> {
 		const rows = await database
 			.select(linkColumns)
 			.from(uploadLinks)
-			.where(and(eq(uploadLinks.folderId, folderId), eq(uploadLinks.ownerId, ownerId), isOpenUploadLink, hasFilesLeft))
+			.where(and(eq(uploadLinks.folderId, folderId), ownedBy(ownerId, uploadLinks.ownerId), isOpenUploadLink, hasFilesLeft))
 			.orderBy(desc(uploadLinks.createdAt));
 
 		return rows.map(toUploadLink);
 	}
 
-	async function revoke(ownerId: UserId, linkId: UploadLinkId): Promise<RevokeUploadLinkOutcome> {
-		const [link] = await database
-			.select({ revokedAt: uploadLinks.revokedAt })
-			.from(uploadLinks)
-			.where(and(eq(uploadLinks.id, linkId), eq(uploadLinks.ownerId, ownerId)));
-
-		if (link === undefined) {
-			return 'notFound';
-		}
-
+	// One statement revokes, scoped to the owner; the read after it only tells "already" from "never".
+	async function revoke(ownerId: UserId, linkId: UploadLinkId): Promise<LinkRevocation<null>> {
+		const isOwnLink = and(eq(uploadLinks.id, linkId), ownedBy(ownerId, uploadLinks.ownerId));
 		const revoked = await database
 			.update(uploadLinks)
 			.set({ revokedAt: sql`now()` })
-			.where(and(eq(uploadLinks.id, linkId), isNull(uploadLinks.revokedAt)))
+			.where(and(isOwnLink, isNull(uploadLinks.revokedAt)))
 			.returning({ id: uploadLinks.id });
 
-		return revoked.length > 0 ? 'revoked' : 'alreadyRevoked';
+		if (revoked.length > 0) {
+			return { status: 'revoked', revoked: null };
+		}
+
+		const [existing] = await database.select({ id: uploadLinks.id }).from(uploadLinks).where(isOwnLink);
+
+		return existing === undefined ? { status: 'notFound' } : { status: 'alreadyRevoked' };
 	}
 
 	async function findOpen(tokenHash: string): Promise<OpenUploadLink | null> {
@@ -130,46 +145,6 @@ export function createUploadLinkRepository(database: Database): UploadLinkReposi
 			.update(uploadLinks)
 			.set({ filesReceived: sql`greatest(${uploadLinks.filesReceived} - 1, 0)` })
 			.where(eq(uploadLinks.id, linkId));
-	}
-}
-
-function bindTransaction(executor: Executor, ownerId: UserId): UploadLinkTransaction {
-	return { findOwnedFolder, countActive, create };
-
-	async function findOwnedFolder(folderId: NodeId): Promise<Folder | null> {
-		const [row] = await executor
-			.select(nodeColumns)
-			.from(nodes)
-			.where(and(eq(nodes.id, folderId), reachableBy(ownerId), isOpenFolder));
-
-		return row === undefined ? null : toFolder(row);
-	}
-
-	async function countActive(folderId: NodeId): Promise<number> {
-		const rows = await executor
-			.select({ id: uploadLinks.id })
-			.from(uploadLinks)
-			.where(and(eq(uploadLinks.folderId, folderId), isOpenUploadLink, hasFilesLeft));
-
-		return rows.length;
-	}
-
-	async function create(link: NewUploadLink): Promise<UploadLink> {
-		const values = {
-			ownerId: link.ownerId,
-			folderId: link.folderId,
-			tokenHash: link.tokenHash,
-			expiresAt: sql`now() + make_interval(secs => ${link.expiresInSeconds})`,
-			passwordHash: link.passwordHash,
-			maxFiles: link.maxFiles,
-		};
-		const [row] = await executor.insert(uploadLinks).values(values).returning(linkColumns);
-
-		if (row === undefined) {
-			throw new Error('Creating the upload link returned no row');
-		}
-
-		return toUploadLink(row);
 	}
 }
 

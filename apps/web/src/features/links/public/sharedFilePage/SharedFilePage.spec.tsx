@@ -3,9 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillApiPath } from '@archeion/shared';
+import { API_PATHS, fillPath } from '@archeion/shared';
 
-import { sharedFileRoute } from '@/constants/routes';
+import { sharedFileRoute } from '@/constants/archeion';
 import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { errorResponse, mockApi, okResponse, rawResponse } from '@/test/mockApi';
@@ -18,8 +18,8 @@ const TOKEN = 'k7Qe2s9vXbN4pL0aZr8tYwk7Qe2s9vXbN4pL0aZr8tY';
 const SIGNED_URL = 'http://storage.test/archeion-files/objects/abc?X-Amz-Signature=fresh';
 const SHARE = { name: 'relatório.pdf', sizeBytes: 2048, contentType: 'application/pdf', requiresPassword: false };
 const PROTECTED_SHARE = { ...SHARE, requiresPassword: true };
-const SHARE_PATH = fillApiPath(API_PATHS.publicShare, { token: TOKEN });
-const ACCESS_PATH = fillApiPath(API_PATHS.publicShareAccess, { token: TOKEN });
+const SHARE_PATH = fillPath(API_PATHS.publicShare, { token: TOKEN });
+const ACCESS_PATH = fillPath(API_PATHS.publicShareAccess, { token: TOKEN });
 // Far in the future: the grant stays valid for the whole test.
 const ACCESS = { download: { url: SIGNED_URL, expiresAt: '2999-01-01T00:00:00.000Z' } };
 const SIGNED_OUT = { [`GET ${API_PATHS.me}`]: () => errorResponse(401, 'unauthorized') };
@@ -120,7 +120,7 @@ describe('SharedFilePage', () => {
 	});
 
 	it('says the link is unavailable, whatever the reason', async () => {
-		mockApi({ ...SIGNED_OUT, [`GET ${fillApiPath(API_PATHS.publicShare, { token: TOKEN })}`]: () => errorResponse(404, 'not_found') });
+		mockApi({ ...SIGNED_OUT, [`GET ${fillPath(API_PATHS.publicShare, { token: TOKEN })}`]: () => errorResponse(404, 'not_found') });
 		renderRoute(sharedFileRoute(TOKEN));
 
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('shares.public.unavailableHeading') })).toBeDefined();

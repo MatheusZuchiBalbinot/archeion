@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 
-import type { FolderDto, FolderPath, NodePage } from '@archeion/shared';
+import { NODE_KIND, type FolderDto, type FolderPath, type NodeId, type NodePage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { getFolderPath } from '@/api/foldersApi';
+import { folderPathQuery } from '@/api/drive/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { API_ERROR_CODE } from '@/constants/archeion';
 
 export type FolderPathState =
 	| { status: 'loading' }
@@ -15,11 +16,10 @@ export type FolderPathState =
 
 type ChildrenData = InfiniteData<ApiResult<NodePage>>;
 
-export function useFolderPath(folderId: string): FolderPathState {
+export function useFolderPath(folderId: NodeId): FolderPathState {
 	const queryClient = useQueryClient();
 	const query = useQuery({
-		queryKey: QUERY_KEYS.folderPath(folderId),
-		queryFn: () => getFolderPath(folderId),
+		...folderPathQuery(folderId),
 		// A folder opened from a list or the tree is already known, and so is its parent's path: the
 		// title and the path show at once, while the request confirms them, instead of a "Loading"
 		// title that flickers on every step down.
@@ -35,7 +35,7 @@ function toFolderPathState(result: ApiResult<FolderPath> | undefined, retry: () 
 	}
 
 	if (!result.ok) {
-		return result.error === 'not_found' ? { status: 'notFound' } : { status: 'failed', retry };
+		return result.error === API_ERROR_CODE.not_found ? { status: 'notFound' } : { status: 'failed', retry };
 	}
 
 	const folder = result.data.items.at(-1);
@@ -48,14 +48,14 @@ function toFolderPathState(result: ApiResult<FolderPath> | undefined, retry: () 
 }
 
 // The parent's cached path with the folder at its end, when both are in the cache.
-function pathFromCache(queryClient: QueryClient, folderId: string): ApiResult<FolderPath> | undefined {
+function pathFromCache(queryClient: QueryClient, folderId: NodeId): ApiResult<FolderPath> | undefined {
 	const folder = findCachedFolder(queryClient, folderId);
 
 	if (folder === undefined || folder.parentId === null) {
 		return undefined;
 	}
 
-	const parentPath = queryClient.getQueryData<ApiResult<FolderPath>>(QUERY_KEYS.folderPath(folder.parentId));
+	const parentPath = queryClient.getQueryData(folderPathQuery(folder.parentId).queryKey);
 
 	if (parentPath === undefined || !parentPath.ok) {
 		return undefined;
@@ -65,7 +65,7 @@ function pathFromCache(queryClient: QueryClient, folderId: string): ApiResult<Fo
 }
 
 // The folder as some cached listing of its parent has it (the open folder's, the tree's).
-function findCachedFolder(queryClient: QueryClient, folderId: string): FolderDto | undefined {
+function findCachedFolder(queryClient: QueryClient, folderId: NodeId): FolderDto | undefined {
 	const cached = queryClient.getQueriesData<unknown>({ queryKey: QUERY_KEYS.folders });
 
 	for (const [, data] of cached) {
@@ -74,7 +74,7 @@ function findCachedFolder(queryClient: QueryClient, folderId: string): FolderDto
 		}
 
 		const nodes = data.pages.flatMap((page) => (page.ok ? page.data.items : []));
-		const folder = nodes.find((node): node is FolderDto => node.kind === 'folder' && node.id === folderId);
+		const folder = nodes.find((node): node is FolderDto => node.kind === NODE_KIND.folder && node.id === folderId);
 
 		if (folder !== undefined) {
 			return folder;

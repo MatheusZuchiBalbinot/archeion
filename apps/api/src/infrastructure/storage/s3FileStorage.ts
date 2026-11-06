@@ -10,6 +10,8 @@ import {
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { fileTypeFromStream } from 'file-type';
 
+import { HTTP_STATUS, MIME_TYPE } from '@archeion/shared';
+
 import type { FileStorage, SampleInput, UploadForm, UploadFormInput } from '../../application/files/fileStorage';
 import type { ContentSample } from '../../domain/files/contentCheck';
 import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
@@ -26,8 +28,7 @@ export type StorageSettings = {
 const PENDING_PREFIX = 'pending/';
 const PUBLISHED_PREFIX = 'objects/';
 // What the browser sends; the real type is set on publish, from the checked content.
-const UPLOAD_CONTENT_TYPE = 'application/octet-stream';
-const HTTP_NOT_FOUND = 404;
+const UPLOAD_CONTENT_TYPE = MIME_TYPE.octetStream;
 
 /**
  * One client for the process. Credentials come from the SDK's default chain: the instance role
@@ -150,5 +151,5 @@ function toStorageKey(deleted: { readonly Key?: string }): ReadonlyArray<Storage
 }
 
 function isNotFound(error: unknown): boolean {
-	return error instanceof S3ServiceException && error.$metadata.httpStatusCode === HTTP_NOT_FOUND;
+	return error instanceof S3ServiceException && error.$metadata.httpStatusCode === HTTP_STATUS.notFound;
 }

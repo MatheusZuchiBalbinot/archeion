@@ -3,8 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { ROUTES } from '@/constants/routes';
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { mockDrive } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 

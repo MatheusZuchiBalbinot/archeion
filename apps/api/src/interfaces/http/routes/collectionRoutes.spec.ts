@@ -4,7 +4,7 @@ import {
 	API_PATHS,
 	collectionListSchema,
 	collectionSchema,
-	fillApiPath,
+	fillPath,
 	locatedNodePageSchema,
 	MAX_COLLECTION_ITEMS,
 	MAX_COLLECTIONS,
@@ -39,11 +39,11 @@ describe('collections', () => {
 	}
 
 	function itemPath(collectionId: string, nodeId: string): string {
-		return fillApiPath(API_PATHS.collectionItem, { collectionId, nodeId });
+		return fillPath(API_PATHS.collectionItem, { collectionId, nodeId });
 	}
 
 	async function itemNames(collectionId: string): Promise<ReadonlyArray<string>> {
-		const response = await actions.send(ana, 'GET', fillApiPath(API_PATHS.collectionItems, { collectionId }));
+		const response = await actions.send(ana, 'GET', fillPath(API_PATHS.collectionItems, { collectionId }));
 
 		return locatedNodePageSchema.parse(response.json()).items.map((item) => `${item.node.name} @ ${item.location.name}`);
 	}
@@ -75,11 +75,11 @@ describe('collections', () => {
 		const inside = await actions.createFolder(ana, trip.id, 'Rascunhos');
 		const beach = await actions.uploadFile(ana, trip.id, 'praia.png', SAMPLE_FILES.png);
 		const old = await actions.uploadFile(ana, trip.id, 'antigo.pdf', SAMPLE_FILES.pdf);
-		const path = fillApiPath(API_PATHS.folderCollection, { folderId: trip.id });
+		const path = fillPath(API_PATHS.folderCollection, { folderId: trip.id });
 
 		await actions.uploadFile(ana, trip.id, 'bilhetes.pdf', SAMPLE_FILES.pdf);
 		await actions.uploadFile(ana, inside.id, 'ideia.txt', SAMPLE_FILES.text);
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: old.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: old.id }));
 
 		const response = await actions.send(ana, 'POST', path);
 		const album = collectionSchema.parse(response.json());
@@ -88,7 +88,7 @@ describe('collections', () => {
 		expect(album).toMatchObject({ name: 'Viagem', itemCount: 2, coverId: beach.id });
 		expect(await itemNames(album.id)).toEqual(['bilhetes.pdf @ Viagem', 'praia.png @ Viagem']);
 		expect((await actions.send(bruno, 'POST', path)).statusCode).toBe(404);
-		expect((await actions.send(ana, 'POST', fillApiPath(API_PATHS.folderCollection, { folderId: ana.rootFolderId }))).statusCode).toBe(404);
+		expect((await actions.send(ana, 'POST', fillPath(API_PATHS.folderCollection, { folderId: ana.rootFolderId }))).statusCode).toBe(404);
 	});
 
 	it('keeps the person’s order, new items last, and moves one up or down past the hidden ones', async () => {
@@ -96,7 +96,7 @@ describe('collections', () => {
 		const second = await actions.uploadFile(ana, ana.rootFolderId, 'a.pdf', SAMPLE_FILES.pdf);
 		const third = await actions.uploadFile(ana, ana.rootFolderId, 'c.pdf', SAMPLE_FILES.pdf);
 		const trip = await createCollection(ana, 'Viagem');
-		const movePath = (nodeId: string): string => fillApiPath(API_PATHS.collectionItemMove, { collectionId: trip.id, nodeId });
+		const movePath = (nodeId: string): string => fillPath(API_PATHS.collectionItemMove, { collectionId: trip.id, nodeId });
 
 		for (const item of [first, second, third]) {
 			await actions.send(ana, 'PUT', itemPath(trip.id, item.id));
@@ -104,7 +104,7 @@ describe('collections', () => {
 
 		expect(await itemNames(trip.id)).toEqual(['b.pdf @ ', 'a.pdf @ ', 'c.pdf @ ']);
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: second.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: second.id }));
 		await actions.send(ana, 'POST', movePath(third.id), { direction: 'up' });
 
 		// Past the item in the trash, to the first place.
@@ -119,12 +119,12 @@ describe('collections', () => {
 		const notes = await actions.uploadFile(ana, ana.rootFolderId, 'notas.pdf', SAMPLE_FILES.pdf);
 		const outside = await actions.uploadFile(ana, ana.rootFolderId, 'fora.png', SAMPLE_FILES.png);
 		const trip = await createCollection(ana, 'Viagem');
-		const coverPath = fillApiPath(API_PATHS.collectionCover, { collectionId: trip.id });
+		const coverPath = fillPath(API_PATHS.collectionCover, { collectionId: trip.id });
 
 		await actions.send(ana, 'PUT', itemPath(trip.id, photo.id));
 		await actions.send(ana, 'PUT', itemPath(trip.id, notes.id));
 
-		const edited = await actions.send(ana, 'PATCH', fillApiPath(API_PATHS.collection, { collectionId: trip.id }), {
+		const edited = await actions.send(ana, 'PATCH', fillPath(API_PATHS.collection, { collectionId: trip.id }), {
 			name: 'Viagem 2026',
 			description: '  Lisboa e Porto  ',
 		});
@@ -141,17 +141,17 @@ describe('collections', () => {
 		const house = await createCollection(ana, 'Casa');
 
 		await actions.send(ana, 'PUT', itemPath(house.id, rent.id));
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: rent.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: rent.id }));
 
 		const listed = collectionListSchema.parse((await actions.send(ana, 'GET', API_PATHS.collections)).json());
 
 		expect(listed.items).toMatchObject([{ id: house.id, itemCount: 0 }]);
 		expect(await itemNames(house.id)).toEqual([]);
 
-		const renamed = await actions.send(ana, 'PATCH', fillApiPath(API_PATHS.collection, { collectionId: house.id }), { name: '  Apartamento ' });
+		const renamed = await actions.send(ana, 'PATCH', fillPath(API_PATHS.collection, { collectionId: house.id }), { name: '  Apartamento ' });
 
 		expect(collectionSchema.parse(renamed.json()).name).toBe('Apartamento');
-		expect((await actions.send(ana, 'DELETE', fillApiPath(API_PATHS.collection, { collectionId: house.id }))).statusCode).toBe(204);
+		expect((await actions.send(ana, 'DELETE', fillPath(API_PATHS.collection, { collectionId: house.id }))).statusCode).toBe(204);
 		expect(collectionListSchema.parse((await actions.send(ana, 'GET', API_PATHS.collections)).json()).items).toEqual([]);
 	});
 
@@ -161,7 +161,7 @@ describe('collections', () => {
 		const house = await createCollection(ana, 'Casa');
 		const his = await createCollection(bruno, 'Dele');
 
-		expect((await actions.send(bruno, 'GET', fillApiPath(API_PATHS.collectionItems, { collectionId: house.id }))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.collectionItems, { collectionId: house.id }))).statusCode).toBe(404);
 		expect((await actions.send(bruno, 'PUT', itemPath(house.id, rent.id))).statusCode).toBe(404);
 		// His collection, her file: still no.
 		expect((await actions.send(bruno, 'PUT', itemPath(his.id, rent.id))).statusCode).toBe(404);
@@ -202,7 +202,7 @@ describe('collections', () => {
 		expect(after.rows[0]).toEqual(before.rows[0]);
 		expect(errorCodeOf(await actions.send(ana, 'PUT', itemPath(house.id, extra.id)))).toBe('collection_full');
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: old.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: old.id }));
 
 		expect((await actions.send(ana, 'PUT', itemPath(house.id, extra.id))).statusCode).toBe(200);
 	});

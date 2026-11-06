@@ -1,4 +1,4 @@
-import type { FolderColor, NodeId, UserId } from '@archeion/shared';
+import { NODE_KIND, type FolderColor, type NodeId, type UserId } from '@archeion/shared';
 
 import type { StorageKey } from './storageKey';
 
@@ -31,5 +31,5 @@ type NodeFields = {
 };
 
 export function isRootFolder(node: DriveNode): boolean {
-	return node.kind === 'folder' && node.parentId === null;
+	return node.kind === NODE_KIND.folder && node.parentId === null;
 }

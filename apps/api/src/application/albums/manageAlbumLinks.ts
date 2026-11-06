@@ -1,16 +1,16 @@
 import { MAX_ACTIVE_ALBUM_LINKS, type AlbumLinkId, type CollectionId, type UserId } from '@archeion/shared';
 
-import { LinkLimitReachedError, NotFoundError } from '../../domain/errors';
-import { assertUnreachable } from '../../lib/assertUnreachable';
-import type { AuditLog } from '../auth/ports';
+import { NotFoundError } from '../../domain/errors';
+import { createLinkWithTrail, revokeLinkWithTrail, type CreateLinkFlow, type RevokeLinkFlow } from '../links/linkLifecycle';
 import type { PasswordHasher } from '../links/passwordHasher';
 import { createLinkSecrets } from '../links/publicLink';
-import type { AlbumLink, AlbumLinkRepository } from './albumLinkRepository';
+import type { Transact } from '../shared/transact';
+import type { AlbumLink, AlbumLinkRepository, AlbumLinksWithTrail, NewAlbumLink } from './albumLinkRepository';
 
 export type ManageAlbumLinksDependencies = {
 	readonly albumLinks: AlbumLinkRepository;
+	readonly transact: Transact<AlbumLinksWithTrail>;
 	readonly passwords: PasswordHasher;
-	readonly auditLog: AuditLog;
 };
 
 export type CreateAlbumLinkInput = {
@@ -49,30 +49,25 @@ export type ManageAlbumLinks = {
  * The links that share one of the owner's collections as an album: make one, list the working
  * ones, end one. Anything of someone else is a 404.
  */
-export function buildManageAlbumLinks({ albumLinks, passwords, auditLog }: ManageAlbumLinksDependencies): ManageAlbumLinks {
+export function buildManageAlbumLinks({ albumLinks, transact, passwords }: ManageAlbumLinksDependencies): ManageAlbumLinks {
 	async function create(input: CreateAlbumLinkInput): Promise<CreatedAlbumLink> {
 		const { token, tokenHash, passwordHash } = await createLinkSecrets(passwords, input.password);
-		const newLink = {
+		const newLink: NewAlbumLink = {
 			ownerId: input.ownerId,
 			collectionId: input.collectionId,
 			tokenHash,
 			expiresInSeconds: input.expiresInSeconds,
 			passwordHash,
 		};
-		const creation = await albumLinks.create(newLink, MAX_ACTIVE_ALBUM_LINKS);
+		const flow: CreateLinkFlow<AlbumLinksWithTrail, AlbumLink> = {
+			transact,
+			ownerId: input.ownerId,
+			requestId: input.requestId,
+			createdAction: 'album_link_created',
+			create: (ports) => ports.albumLinks.create(newLink, MAX_ACTIVE_ALBUM_LINKS),
+		};
 
-		switch (creation.status) {
-			case 'collectionNotFound':
-				throw new NotFoundError('Collection not found');
-			case 'limitReached':
-				throw new LinkLimitReachedError('This collection has as many active links as it may');
-			case 'created':
-				await auditLog.record({ actorId: input.ownerId, action: 'album_link_created', requestId: input.requestId });
-
-				return { link: creation.link, token };
-			default:
-				return assertUnreachable(creation);
-		}
+		return { link: await createLinkWithTrail(flow), token };
 	}
 
 	async function list(input: AlbumLinksTarget): Promise<ReadonlyArray<AlbumLink>> {
@@ -86,17 +81,15 @@ export function buildManageAlbumLinks({ albumLinks, passwords, auditLog }: Manag
 	}
 
 	async function revoke(input: RevokeAlbumLinkInput): Promise<void> {
-		const outcome = await albumLinks.revoke(input.ownerId, input.linkId);
+		const flow: RevokeLinkFlow<AlbumLinksWithTrail, null> = {
+			transact,
+			ownerId: input.ownerId,
+			requestId: input.requestId,
+			revokedAction: 'album_link_revoked',
+			revoke: (ports) => ports.albumLinks.revoke(input.ownerId, input.linkId),
+		};
 
-		if (outcome === 'notFound') {
-			throw new NotFoundError('Album link not found');
-		}
-
-		if (outcome === 'alreadyRevoked') {
-			return;
-		}
-
-		await auditLog.record({ actorId: input.ownerId, action: 'album_link_revoked', requestId: input.requestId });
+		await revokeLinkWithTrail(flow);
 	}
 
 	return { create, list, revoke };

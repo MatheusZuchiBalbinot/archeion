@@ -1,7 +1,9 @@
 import i18n, { type InitOptions } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { summaryLanguageSchema } from '@archeion/shared';
+
+import { DEFAULT_LANGUAGE, STORAGE_KEYS } from '@/constants/archeion';
 import { readPreference, writePreference } from '@/lib/preferenceStorage';
 
 import en from './locales/en.json';
@@ -9,11 +11,10 @@ import ptBR from './locales/pt-BR.json';
 
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
-export const SUPPORTED_LANGUAGES = ['pt-BR', 'en'] as const;
+// The languages the app speaks, the same the API writes summaries in.
+export const SUPPORTED_LANGUAGES = summaryLanguageSchema.options;
 
 export const LOCALES: Readonly<Record<Language, typeof ptBR>> = { 'pt-BR': ptBR, en };
-
-const DEFAULT_LANGUAGE: Language = 'pt-BR';
 
 // A browser tag like `en-GB` or `pt-PT` maps to the closest supported language by its first subtag.
 const LANGUAGE_BY_PRIMARY_SUBTAG: Readonly<Record<string, Language>> = { pt: 'pt-BR', en: 'en' };

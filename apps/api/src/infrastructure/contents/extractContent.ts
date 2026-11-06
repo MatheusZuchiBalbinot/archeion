@@ -2,7 +2,7 @@ import exifr from 'exifr';
 import { unzipSync, type UnzipFileInfo } from 'fflate';
 import { extractText } from 'unpdf';
 
-import type { ContentKind } from '@archeion/shared';
+import { CONTENT_KIND, type ContentKind } from '@archeion/shared';
 
 import type { ReadContent } from '../../application/contents/contentReader';
 import { assertUnreachable } from '../../lib/assertUnreachable';
@@ -33,17 +33,17 @@ const EXIF_DATE_FIELDS = ['DateTimeOriginal', 'CreateDate'];
  */
 export async function extractContent(kind: ContentKind, bytes: Uint8Array): Promise<ReadContent> {
 	switch (kind) {
-		case 'pdf':
+		case CONTENT_KIND.pdf:
 			return withText(await pdfText(bytes));
-		case 'text':
+		case CONTENT_KIND.text:
 			return withText(new TextDecoder('utf-8').decode(bytes));
-		case 'wordDocument':
+		case CONTENT_KIND.wordDocument:
 			return withText(xmlText(unpackParts(bytes, (name) => name === WORD_BODY).get(WORD_BODY) ?? ''));
-		case 'presentation':
+		case CONTENT_KIND.presentation:
 			return withText(slidesText(bytes));
-		case 'spreadsheet':
+		case CONTENT_KIND.spreadsheet:
 			return withText(xmlText(unpackParts(bytes, (name) => name === SHARED_STRINGS).get(SHARED_STRINGS) ?? ''));
-		case 'photo':
+		case CONTENT_KIND.photo:
 			return { status: 'ready', text: '', takenAt: await photoDate(bytes) };
 		default:
 			return assertUnreachable(kind);

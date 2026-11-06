@@ -2,11 +2,12 @@ import { Link2 } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MIN_SHARE_PASSWORD_LENGTH } from '@archeion/shared';
+import { MIN_SHARE_PASSWORD_LENGTH, SECONDS_PER_HOUR } from '@archeion/shared';
 
 import Select, { type SelectOption } from '@/components/ui/select/Select';
+import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
-import dialogsStyles from '@/styles/dialogs.module.css';
+import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import styles from './LinkForm.module.css';
 
@@ -33,7 +34,6 @@ type LinkFormProps = {
 
 type ExpiryKey = (typeof EXPIRY_KEYS)[number];
 
-const SECONDS_PER_HOUR = 3600;
 const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
 // Every link expires: the person picks when, from these.
 const EXPIRY_KEYS = ['hour', 'day', 'week', 'month'] as const;
@@ -44,7 +44,6 @@ const EXPIRY_SECONDS: Readonly<Record<ExpiryKey, number>> = {
 	month: 30 * SECONDS_PER_DAY,
 };
 const DEFAULT_EXPIRY: ExpiryKey = 'week';
-const ICON_SIZE = 16;
 
 /**
  * A password too short is said beside its field, before anything is sent.
@@ -122,7 +121,7 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 				</p>
 			</div>
 			<button type="submit" className={cx('button', styles.shareFormSubmit)}>
-				<Link2 size={ICON_SIZE} aria-hidden="true" />
+				<Link2 size={ICON_SIZE.md} aria-hidden="true" />
 				{t('shares.dialog.create')}
 			</button>
 		</form>

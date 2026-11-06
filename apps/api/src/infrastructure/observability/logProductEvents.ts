@@ -3,6 +3,7 @@ import { createHash, createHmac } from 'node:crypto';
 import type { UserId } from '@archeion/shared';
 
 import type { ProductEvent, ProductEvents } from '../../application/shared/productEvents';
+import { PRODUCT_EVENT } from '../../constants/archeion';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 
 // The part of a logger the events go to; pino's fits.
@@ -52,15 +53,15 @@ export function createLogProductEvents(input: LogProductEventsInput): ProductEve
 
 function fieldsOf(event: ProductEvent): EventFields {
 	switch (event.name) {
-		case 'file_uploaded':
+		case PRODUCT_EVENT.file_uploaded:
 			return { category: event.category, size_bucket: sizeBucketOf(event.sizeBytes), by_link: event.byLink };
-		case 'file_previewed':
+		case PRODUCT_EVENT.file_previewed:
 			return { category: event.category };
-		case 'search_performed':
+		case PRODUCT_EVENT.search_performed:
 			return { scope: event.scope, has_results: event.hasResults };
-		case 'share_link_created':
+		case PRODUCT_EVENT.share_link_created:
 			return { has_password: event.hasPassword, expiry_bucket: expiryBucketOf(event.expiresInSeconds) };
-		case 'ai_request_failed':
+		case PRODUCT_EVENT.ai_request_failed:
 			return { code: event.code };
 		default:
 			return assertUnreachable(event);

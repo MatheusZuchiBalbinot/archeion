@@ -1,6 +1,6 @@
+import { BYTES_PER_UNIT } from '@archeion/shared';
+
 const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const;
-// Decimal (SI), the units Intl writes: "8.4 MB" is 8,400,000 bytes, as the labels say.
-const BYTES_PER_UNIT = 1000;
 
 /**
  * A file size for people, in the given language: "87,3 MB", "1.5 kB".

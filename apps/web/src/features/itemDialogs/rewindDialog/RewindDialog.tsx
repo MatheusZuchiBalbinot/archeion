@@ -1,26 +1,27 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { History } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_REWIND_DAYS, MS_PER_DAY, type RewindPlan } from '@archeion/shared';
+import { MAX_REWIND_DAYS, MS_PER_DAY, type NodeId, type RewindPlan } from '@archeion/shared';
 
-import { describeApiError } from '@/api/describeApiError';
-import { applyRewind, getRewindPlan } from '@/api/foldersApi';
+import { applyRewind, rewindPlanQuery, type RewindRequest } from '@/api/drive/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
+import { useApiMutation } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import { useNow } from '@/hooks/useNow';
-import dialogsStyles from '@/styles/dialogs.module.css';
+import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import { fromLocalMinute, toLocalMinute } from '../rewindMoment/rewindMoment';
 import styles from './RewindDialog.module.css';
 
 type RewindDialogProps = {
-	readonly folder: { readonly id: string; readonly name: string };
+	readonly folder: { readonly id: NodeId; readonly name: string };
 	readonly onClose: () => void;
 };
 
@@ -33,7 +34,6 @@ type PlanListProps = {
 	readonly names: ReadonlyArray<string>;
 };
 
-const ICON_SIZE = 16;
 // The names shown under each kind of change; the count says the rest.
 const NAMES_SHOWN = 5;
 
@@ -43,16 +43,11 @@ const NAMES_SHOWN = 5;
 export default function RewindDialog({ folder, onClose }: RewindDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
-	const queryClient = useQueryClient();
 	const momentId = useId();
 	const [moment, setMoment] = useState(() => toLocalMinute(new Date(Date.now() - MS_PER_DAY)));
 	const [plannedAt, setPlannedAt] = useState<string | null>(null);
-	const [isApplying, setIsApplying] = useState(false);
-	const planQuery = useQuery({
-		queryKey: QUERY_KEYS.rewindPlan(folder.id, plannedAt),
-		queryFn: () => getRewindPlan(folder.id, plannedAt ?? ''),
-		enabled: plannedAt !== null,
-	});
+	const applying = useApiMutation({ call: applyRewind, invalidates: [QUERY_KEYS.folders, QUERY_KEYS.trash], failureDisplay: 'toast' });
+	const planQuery = useQuery(rewindPlanQuery(folder.id, plannedAt));
 	const plan = queryStateOf(planQuery);
 	const now = useNow();
 	const earliest = toLocalMinute(new Date(now.getTime() - MAX_REWIND_DAYS * MS_PER_DAY));
@@ -67,21 +62,15 @@ export default function RewindDialog({ folder, onClose }: RewindDialogProps): Re
 		setPlannedAt(fromLocalMinute(moment));
 	}
 
-	async function apply(at: string): Promise<void> {
-		setIsApplying(true);
-
-		const result = await applyRewind(folder.id, at);
-
-		setIsApplying(false);
+	async function apply(at: string, confirmed: RewindPlan): Promise<void> {
+		const itemIds = [...confirmed.versions, ...confirmed.restores, ...confirmed.removals].map((item) => item.id);
+		const request: RewindRequest = { folderId: folder.id, at, itemIds };
+		const result = await applying.run(request);
 
 		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-
 			return;
 		}
 
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash });
 		showToast({ tone: 'success', message: t('rewind.done', { count: result.data.versions + result.data.restores + result.data.removals }) });
 		onClose();
 	}
@@ -98,15 +87,15 @@ export default function RewindDialog({ folder, onClose }: RewindDialogProps): Re
 					{t('rewind.preview')}
 				</button>
 			</form>
-			{plannedAt !== null && plan.status !== 'ready' && <InlineStatus state={plan} />}
-			{plannedAt !== null && plan.status === 'ready' && <PlanSummary plan={plan.data} />}
+			{plannedAt !== null && plan.status !== STATUS.ready && <InlineStatus state={plan} />}
+			{plannedAt !== null && plan.status === STATUS.ready && <PlanSummary plan={plan.data} />}
 			<div className="dialog-actions">
 				<button type="button" className="button button-secondary" onClick={onClose}>
 					{t('folders.moveDialog.cancel')}
 				</button>
-				{plannedAt !== null && plan.status === 'ready' && hasChanges(plan.data) && (
-					<BusyButton className="button" isBusy={isApplying} onClick={() => void apply(plannedAt)}>
-						<History size={ICON_SIZE} aria-hidden="true" />
+				{plannedAt !== null && plan.status === STATUS.ready && hasChanges(plan.data) && (
+					<BusyButton className="button" isBusy={applying.isRunning} onClick={() => void apply(plannedAt, plan.data)}>
+						<History size={ICON_SIZE.md} aria-hidden="true" />
 						{t('rewind.apply')}
 					</BusyButton>
 				)}

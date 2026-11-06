@@ -3,9 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, assistantProposalSchema, assistantTurnRequestSchema, fillApiPath } from '@archeion/shared';
+import { API_PATHS, assistantProposalSchema, assistantTurnRequestSchema, fillPath } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, errorResponse, file, mockApi, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME } from '@/test/mockDrive';
@@ -19,13 +19,12 @@ const MOVE = assistantProposalSchema.parse({
 	destination: { id: HOME.id, name: 'Casa', isRoot: false },
 });
 const REPLY = { reply: 'Achei o **contrato.pdf** solto em Meus arquivos.', proposals: [MOVE], toolCalls: ['search_items', 'propose_move'] };
-const MOVE_PATH = fillApiPath(API_PATHS.node, { nodeId: CONTRACT.id });
 
 function assistantRoutes(): MockRoutes {
 	return {
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 		[`POST ${API_PATHS.assistantMessages}`]: () => okResponse(REPLY),
-		[`PATCH ${MOVE_PATH}`]: () => okResponse({ ...CONTRACT, parentId: HOME.id }),
+		[`POST ${API_PATHS.nodesMove}`]: () => okResponse({ items: [{ ...CONTRACT, parentId: HOME.id }] }),
 	};
 }
 
@@ -58,7 +57,7 @@ describe('AssistantPage', () => {
 		await user.click(within(card).getByRole('button', { name: i18n.t('assistant.proposals.confirm') }));
 
 		expect(await within(card).findByText(i18n.t('assistant.proposals.done'))).toBeDefined();
-		expect(findRequest(api, 'PATCH', MOVE_PATH)?.body).toEqual({ parentId: HOME.id });
+		expect(findRequest(api, 'POST', API_PATHS.nodesMove)?.body).toEqual({ nodeIds: [CONTRACT.id], parentId: HOME.id });
 		await expectNoAxeViolations();
 	});
 
@@ -76,16 +75,18 @@ describe('AssistantPage', () => {
 			reason: 'Como estava',
 			folder: { id: HOME.id, name: 'Casa', isRoot: false },
 			at,
-			changes: 3,
+			itemIds: ['01900000-0000-7000-8000-0000000000e1', '01900000-0000-7000-8000-0000000000e2', '01900000-0000-7000-8000-0000000000e3'],
 		});
-		const itemPath = fillApiPath(API_PATHS.collectionItem, { collectionId, nodeId: CONTRACT.id });
-		const rewindPath = fillApiPath(API_PATHS.folderRewind, { folderId: HOME.id });
+		const itemPath = fillPath(API_PATHS.collectionItem, { collectionId, nodeId: CONTRACT.id });
+		const rewindPath = fillPath(API_PATHS.folderRewind, { folderId: HOME.id });
 		const collection = { id: collectionId, name: 'Viagem', description: null, coverId: null, itemCount: 1, createdAt: at, updatedAt: at };
 		const api = mockApi({
 			...assistantRoutes(),
 			[`POST ${API_PATHS.assistantMessages}`]: () => okResponse({ reply: 'Pronto.', proposals: [addCard, rewindCard], toolCalls: [] }),
 			[`PUT ${itemPath}`]: () => okResponse(collection),
-			[`POST ${rewindPath}`]: () => okResponse({ versions: 1, restores: 1, removals: 1, skipped: 0 }),
+			[`POST ${rewindPath}`]: () => ({ status: 202, body: { jobId: '01900000-0000-7000-8000-0000000000f1' } }),
+			[`GET ${fillPath(API_PATHS.rewindJob, { jobId: '01900000-0000-7000-8000-0000000000f1' })}`]: () =>
+				okResponse({ status: 'done', result: { versions: 1, restores: 1, removals: 1, skipped: 0 } }),
 		});
 
 		renderRoute(ROUTES.assistant);
@@ -108,7 +109,7 @@ describe('AssistantPage', () => {
 
 		await user.click(within(rewindArticle).getByRole('button', { name: i18n.t('assistant.proposals.confirm') }));
 		expect(await within(rewindArticle).findByText(i18n.t('assistant.proposals.done'))).toBeDefined();
-		expect(findRequest(api, 'POST', rewindPath)?.body).toEqual({ at });
+		expect(findRequest(api, 'POST', rewindPath)?.body).toEqual({ at, itemIds: rewindCard.kind === 'rewind' ? rewindCard.itemIds : [] });
 	});
 
 	it('tells the model what became of its cards on the next turn, and starts over on request', async () => {
@@ -144,7 +145,9 @@ describe('AssistantPage', () => {
 
 		await user.type(await screen.findByRole('textbox', { name: i18n.t('assistant.inputLabel') }), 'Oi{Enter}');
 
-		expect((await screen.findByText(i18n.t('assistant.errors.unavailable'))).closest('[role="alert"]')).not.toBeNull();
+		const message = await screen.findByText(i18n.t('assistant.errors.unavailable'));
+
+		expect(screen.getAllByRole('alert').some((alert) => alert.contains(message))).toBe(true);
 		expect(screen.queryByRole('button', { name: i18n.t('assistant.retry') })).toBeNull();
 	});
 

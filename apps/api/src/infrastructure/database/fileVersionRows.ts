@@ -3,7 +3,8 @@ import { z } from 'zod';
 
 import type { NodeId, UserId } from '@archeion/shared';
 
-import type { Executor } from './accountUsage';
+import { ownedBy } from './access';
+import type { Executor } from './database';
 import { fileVersions, objectDeletions } from './schema';
 
 const removedBytesSchema = z.object({ bytes: z.coerce.number() });
@@ -34,15 +35,17 @@ export async function dropVersionsBeyond(executor: Executor, trim: VersionTrim):
  * Returns the bytes they took.
  */
 export function dropVersionsOf(executor: Executor, ownerId: UserId, fileIds: SQLWrapper): Promise<number> {
-	return removeVersions(executor, ownerId, and(eq(fileVersions.ownerId, ownerId), inArray(fileVersions.fileId, fileIds)));
+	return removeVersions(executor, ownerId, and(ownedBy(ownerId, fileVersions.ownerId), inArray(fileVersions.fileId, fileIds)));
 }
 
-// Deletes the versions, queues their objects for deletion after the commit, and returns their bytes,
-// in one statement: an owner with many versions never passes the parameter limit of a statement.
+// Deletes the owner's versions `where` selects, queues their objects for deletion after the commit,
+// and returns their bytes, in one statement: an owner with many versions never passes the parameter
+// limit of a statement. The owner is always part of the filter, and a missing filter removes nothing.
 export async function removeVersions(executor: Executor, ownerId: UserId, where: SQL | undefined): Promise<number> {
+	const isOwnSelected = and(ownedBy(ownerId, fileVersions.ownerId), where ?? sql`false`);
 	const result = await executor.execute(sql`
 		with removed as (
-			delete from ${fileVersions} where ${where ?? sql`true`} returning storage_key, size_bytes
+			delete from ${fileVersions} where ${isOwnSelected} returning storage_key, size_bytes
 		), queued as (
 			insert into ${objectDeletions} (storage_key, owner_id) select storage_key, ${ownerId}::uuid from removed on conflict do nothing
 		)

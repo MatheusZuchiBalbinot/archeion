@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { nodeIdSchema } from './ids';
 import { MAX_FILE_SIZE_BYTES } from './limits';
 import { nodeNameSchema } from './nodeName';
-import { MAX_SHARE_LINK_SECONDS, MIN_SHARE_LINK_SECONDS, sharePasswordSchema, shareTokenSchema } from './shares';
+import { MAX_SHARE_LINK_SECONDS, MAX_SHARE_PASSWORD_LENGTH, MIN_SHARE_LINK_SECONDS, sharePasswordSchema, shareTokenSchema } from './shares';
 
 export type CreateUploadLinkRequest = z.input<typeof createUploadLinkRequestSchema>;
 
@@ -14,6 +14,10 @@ export type CreatedUploadLink = z.infer<typeof createdUploadLinkSchema>;
 export type PublicUploadLink = z.infer<typeof publicUploadLinkSchema>;
 
 export type PublicUploadStartRequest = z.input<typeof publicUploadStartRequestSchema>;
+
+export type UploadLinkList = z.infer<typeof uploadLinkListSchema>;
+
+export type PublicUploadCompleted = z.infer<typeof publicUploadCompletedSchema>;
 
 // Enough for a semester of receipts or the photos of a party; a link is not a mailbox.
 export const MAX_UPLOAD_LINK_FILES = 500;
@@ -44,7 +48,7 @@ const uploadLinkSchema = z.object({
 export const uploadLinkListSchema = z.object({ items: z.array(uploadLinkSchema) });
 
 // The token is in the answer this once: only its hash is stored.
-export const createdUploadLinkSchema = z.object({ link: uploadLinkSchema, token: z.string() });
+export const createdUploadLinkSchema = z.object({ link: uploadLinkSchema, token: shareTokenSchema });
 
 export const uploadLinkParamsSchema = z.object({ linkId: uploadLinkIdSchema });
 
@@ -66,7 +70,7 @@ export const publicUploadStartRequestSchema = z.object({
 	name: nodeNameSchema,
 	sizeBytes: z.number().int().min(1).max(MAX_FILE_SIZE_BYTES),
 	// Asked again with every file: the page keeps no session.
-	password: z.string().max(200).nullable().default(null),
+	password: z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null),
 });
 
 // What the sender learns once a file is in: the name it got (another, when the folder had one).

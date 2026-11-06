@@ -2,6 +2,7 @@ import { LockKeyhole } from 'lucide-react';
 import { useId, type ChangeEvent, type ReactElement, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 
 import styles from './SharePasswordField.module.css';
@@ -13,8 +14,6 @@ type SharePasswordFieldProps = {
 	// For the focus to come back to it after a wrong password.
 	readonly ref: Ref<HTMLInputElement>;
 };
-
-const ICON_SIZE = 16;
 
 export default function SharePasswordField({ value, isWrong, onChange, ref }: SharePasswordFieldProps): ReactElement {
 	const { t } = useTranslation();
@@ -28,7 +27,7 @@ export default function SharePasswordField({ value, isWrong, onChange, ref }: Sh
 	return (
 		<div className={cx('field', styles.sharedPassword)}>
 			<label htmlFor={inputId}>
-				<LockKeyhole size={ICON_SIZE} aria-hidden="true" />
+				<LockKeyhole size={ICON_SIZE.md} aria-hidden="true" />
 				{t('shares.public.passwordLabel')}
 			</label>
 			<input

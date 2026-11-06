@@ -5,7 +5,7 @@ import { Link, useRouteError } from 'react-router';
 
 import { reportClientError } from '@/api/clientErrorsApi';
 import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
-import { ROUTES } from '@/constants/routes';
+import { ROUTE_ERROR_KIND, ROUTES } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
@@ -29,7 +29,7 @@ export default function AppErrorPage(): ReactElement {
 	// Only what went wrong unexpectedly: a missing page and a new version are no fault. Once per error,
 	// though React runs an effect twice in development.
 	useEffect(() => {
-		const isNew = kind === 'unexpected' && !hasBeenReported(error);
+		const isNew = kind === ROUTE_ERROR_KIND.unexpected && !hasBeenReported(error);
 
 		if (!isNew) {
 			return;
@@ -51,7 +51,7 @@ function ErrorIntro({ kind, message }: { readonly kind: ReturnType<typeof routeE
 	const { t } = useTranslation();
 	const reload = (
 		<button type="button" className="button" onClick={() => window.location.reload()}>
-			{t(kind === 'newVersion' ? 'appError.reload' : 'appError.tryAgain')}
+			{t(kind === ROUTE_ERROR_KIND.newVersion ? 'appError.reload' : 'appError.tryAgain')}
 		</button>
 	);
 	const home = (
@@ -61,7 +61,7 @@ function ErrorIntro({ kind, message }: { readonly kind: ReturnType<typeof routeE
 	);
 
 	switch (kind) {
-		case 'notFound':
+		case ROUTE_ERROR_KIND.notFound:
 			return (
 				<StatusIntro
 					tone="danger"
@@ -72,7 +72,7 @@ function ErrorIntro({ kind, message }: { readonly kind: ReturnType<typeof routeE
 					footer={home}
 				/>
 			);
-		case 'newVersion':
+		case ROUTE_ERROR_KIND.newVersion:
 			return (
 				<StatusIntro
 					tone="info"
@@ -83,7 +83,7 @@ function ErrorIntro({ kind, message }: { readonly kind: ReturnType<typeof routeE
 					footer={reload}
 				/>
 			);
-		case 'unexpected':
+		case ROUTE_ERROR_KIND.unexpected:
 			return (
 				<StatusIntro
 					tone="danger"

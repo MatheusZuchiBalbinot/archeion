@@ -71,9 +71,9 @@ describe('Menu', () => {
 		const items: ReadonlyArray<MenuItem> = [{ key: 'rename', label: 'Renomear', icon: Pencil, onSelect: vi.fn() }];
 
 		render(
-			<div data-testid="card" style={{ overflow: 'hidden', contentVisibility: 'auto' }}>
+			<section aria-label="Card" style={{ overflow: 'hidden', contentVisibility: 'auto' }}>
 				<Menu label={TRIGGER} tooltip={TRIGGER} triggerClassName="button" trigger="⋯" placement="below-end" items={items} />
-			</div>,
+			</section>,
 		);
 
 		const user = userEvent.setup();
@@ -83,7 +83,7 @@ describe('Menu', () => {
 		const panel = document.getElementById(screen.getByRole('button', { name: TRIGGER }).getAttribute('aria-controls') ?? '');
 
 		expect(panel?.parentElement).toBe(document.body);
-		expect(screen.getByTestId('card').contains(panel ?? null)).toBe(false);
+		expect(screen.getByRole('region', { name: 'Card' }).contains(panel ?? null)).toBe(false);
 		await user.click(document.body);
 		expect(screen.queryByRole('button', { name: 'Renomear' })).toBeNull();
 	});

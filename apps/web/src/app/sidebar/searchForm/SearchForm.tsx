@@ -7,11 +7,10 @@ import { MAX_SEARCH_LENGTH } from '@archeion/shared';
 
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import { useShortcut } from '@/components/shortcuts/useShortcut/useShortcut';
-import { SEARCH_PARAM, searchRoute } from '@/constants/routes';
+import { ICON_SIZE, SEARCH_PARAM, searchRoute } from '@/constants/archeion';
 
 import styles from './SearchForm.module.css';
 
-const ICON_SIZE = 16;
 const SEARCH_SHORTCUT = '/';
 
 /**
@@ -47,7 +46,7 @@ export default function SearchForm(): ReactElement {
 	return (
 		<form role="search" className={styles.searchForm} data-filled={text === '' ? undefined : ''} onSubmit={handleSubmit}>
 			<label htmlFor={inputId} className={styles.searchLabel}>
-				<Search size={ICON_SIZE} aria-hidden="true" />
+				<Search size={ICON_SIZE.md} aria-hidden="true" />
 				<span className={styles.searchLabelText}>{t('search.label')}</span>
 			</label>
 			<input

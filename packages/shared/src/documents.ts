@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { literalsOf } from './literals';
 import { pageQuerySchema } from './pagination';
 import { locatedNodeSchema } from './views';
 
@@ -46,6 +47,8 @@ export const fileFieldsResponseSchema = z.object({ fields: fileFieldsSchema.null
 
 // Newest first, by the document's own date or by its amount.
 export const documentSortSchema = z.enum(['date', 'amount']);
+
+export const DOCUMENT_SORT = literalsOf(documentSortSchema.options);
 
 // "Bills of October over 500": the kind, the month (YYYY-MM) of the document's date, a least amount.
 export const documentQuerySchema = pageQuerySchema.extend({

@@ -3,28 +3,27 @@ import { Sparkles } from 'lucide-react';
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { summaryLanguageSchema, type SummaryLanguage } from '@archeion/shared';
+import { summaryLanguageSchema, type NodeId } from '@archeion/shared';
 
-import { getKeptSummary, summarizeNode } from '@/api/assistantApi';
+import { keptSummaryQuery, summarizeNode } from '@/api/assistantApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import BusyButton from '@/components/ui/BusyButton';
+import { API_ERROR_CODE, DEFAULT_LANGUAGE, ICON_SIZE, STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import detailsStyles from '@/features/details/details.module.css';
 import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { cx } from '@/lib/cx';
+import { localeOf } from '@/lib/locale';
 
 import { aiFailureKeyOf, type AiFailureKey } from '../domain/aiFailure/aiFailure';
 
 type NodeSummaryProps = {
-	readonly nodeId: string;
+	readonly nodeId: NodeId;
 };
 
 type SummaryState = { status: 'idle' } | { status: 'loading' } | { status: 'ready'; text: string } | { status: 'failed'; error: ApiErrorCode };
 
 type FailureKey = AiFailureKey | 'details.summary.nothing' | 'details.summary.failed';
-
-const ICON_SIZE = 16;
-const DEFAULT_LANGUAGE: SummaryLanguage = 'pt-BR';
 
 /**
  * The summary kept for the content shows at once; a new one only on request, each a paid call, and
@@ -35,13 +34,13 @@ export default function NodeSummary({ nodeId }: NodeSummaryProps): ReactElement 
 	const { t, i18n } = useTranslation();
 	const headingId = useId();
 	const [state, setState] = useState<SummaryState>({ status: 'idle' });
-	const parsedLanguage = summaryLanguageSchema.safeParse(i18n.resolvedLanguage ?? i18n.language);
+	const parsedLanguage = summaryLanguageSchema.safeParse(localeOf(i18n));
 	const language = parsedLanguage.success ? parsedLanguage.data : DEFAULT_LANGUAGE;
 	const queryClient = useQueryClient();
 	const isAvailable = useIsAssistantAvailable();
-	const kept = useQuery({ queryKey: QUERY_KEYS.keptSummary(nodeId, language), queryFn: () => getKeptSummary(nodeId, language) });
+	const kept = useQuery(keptSummaryQuery(nodeId, language));
 	const keptText = kept.data?.ok === true ? kept.data.data.summary : null;
-	const shownText = state.status === 'ready' ? state.text : keptText;
+	const shownText = state.status === STATUS.ready ? state.text : keptText;
 
 	async function summarize(): Promise<void> {
 		setState({ status: 'loading' });
@@ -63,7 +62,7 @@ export default function NodeSummary({ nodeId }: NodeSummaryProps): ReactElement 
 				{t('details.summary.title')}
 			</h3>
 			{shownText !== null && <p className={detailsStyles.detailsSummary}>{shownText}</p>}
-			{state.status === 'failed' && (
+			{state.status === STATUS.failed && (
 				<p role="alert" className={detailsStyles.detailsHint}>
 					{t(failureKeyOf(state.error))}
 				</p>
@@ -71,10 +70,10 @@ export default function NodeSummary({ nodeId }: NodeSummaryProps): ReactElement 
 			{isAvailable && (
 				<BusyButton
 					className={cx('button button-secondary', detailsStyles.detailsSummaryButton)}
-					isBusy={state.status === 'loading'}
+					isBusy={state.status === STATUS.loading}
 					onClick={() => void summarize()}
 				>
-					<Sparkles size={ICON_SIZE} aria-hidden="true" />
+					<Sparkles size={ICON_SIZE.md} aria-hidden="true" />
 					{shownText === null ? t('details.summary.start') : t('details.summary.again')}
 				</BusyButton>
 			)}
@@ -83,7 +82,7 @@ export default function NodeSummary({ nodeId }: NodeSummaryProps): ReactElement 
 }
 
 function failureKeyOf(error: ApiErrorCode): FailureKey {
-	if (error === 'nothing_to_read') {
+	if (error === API_ERROR_CODE.nothing_to_read) {
 		return 'details.summary.nothing';
 	}
 

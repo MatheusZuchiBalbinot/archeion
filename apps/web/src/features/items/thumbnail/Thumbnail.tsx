@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react';
 
-import { fileCategoryOf, type FileDto } from '@archeion/shared';
+import { FILE_CATEGORY, fileCategoryOf, type FileDto } from '@archeion/shared';
 
 import NodeIcon from '../NodeIcon';
 import { useImageUrl } from './useImageUrl';
@@ -17,7 +17,7 @@ type ThumbnailProps = {
  * for. Decorative: the name next to it says what it is.
  */
 export default function Thumbnail({ file, iconSize }: ThumbnailProps): ReactElement {
-	const isImage = fileCategoryOf(file.name) === 'image';
+	const isImage = fileCategoryOf(file.name) === FILE_CATEGORY.image;
 	const [frameRef, isInView] = useInView<HTMLSpanElement>();
 	const [hasFailed, setHasFailed] = useState(false);
 	const url = useImageUrl(file, isImage && isInView);

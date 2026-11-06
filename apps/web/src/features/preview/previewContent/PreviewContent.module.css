@@ -10,27 +10,3 @@ div.preview-stage-pdf {
 	display: block;
 	min-height: 100%;
 }
-
-/* No preview, too large, or could not open: the file's card and the way to download it. */
-.preview-empty {
-	display: grid;
-	justify-items: center;
-	gap: var(--space-4);
-	max-width: 24rem;
-	padding: var(--space-8);
-	text-align: center;
-}
-
-.preview-empty :global(.node-icon) {
-	width: 4.5rem;
-	height: 4.5rem;
-	border-radius: var(--radius-xl);
-}
-
-.preview-empty-icon {
-	color: var(--faint);
-}
-
-.preview-empty-title {
-	color: var(--muted);
-}

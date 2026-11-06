@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
-import { nodeSchema } from './folders';
+import { nodeKindSchema, nodeSchema } from './folders';
 import { nodeIdSchema, trashBatchIdSchema } from './ids';
+import { MAX_BULK_ITEMS } from './limits';
+import { literalsOf } from './literals';
 import { pageQuerySchema } from './pagination';
 import { MAX_SEARCH_LENGTH, nodeLocationSchema } from './views';
 
@@ -17,7 +19,11 @@ export type RestoreConflict = z.infer<typeof restoreConflictSchema>;
 
 export type DeleteFromTrashRequest = z.input<typeof deleteFromTrashRequestSchema>;
 
-const MAX_RESTORE_ITEMS = 100;
+export type TrashedNodeResponse = z.infer<typeof trashedNodeResponseSchema>;
+
+export type TrashedNodesResponse = z.infer<typeof trashedNodesResponseSchema>;
+
+export type EmptyTrashResponse = z.infer<typeof emptyTrashResponseSchema>;
 
 // The item the person trashed; what was inside it comes back with it.
 export const trashEntrySchema = z.object({
@@ -40,11 +46,13 @@ export const trashedNodeResponseSchema = z.object({ batchId: trashBatchIdSchema 
 // the item that holds the name to the trash.
 const restoreResolutionSchema = z.enum(['rename', 'overwrite']);
 
+export const RESTORE_RESOLUTION = literalsOf(restoreResolutionSchema.options);
+
 export const restoreRequestSchema = z.object({
 	items: z
 		.array(z.object({ batchId: trashBatchIdSchema, resolution: restoreResolutionSchema.optional() }))
 		.min(1)
-		.max(MAX_RESTORE_ITEMS),
+		.max(MAX_BULK_ITEMS),
 });
 
 export const restoreResponseSchema = z.object({ items: z.array(nodeSchema) });
@@ -53,9 +61,9 @@ export const restoreResponseSchema = z.object({ items: z.array(nodeSchema) });
 export const restoreConflictSchema = z.object({
 	batchId: trashBatchIdSchema,
 	name: z.string(),
-	kind: z.enum(['folder', 'file']),
-	destination: z.object({ id: nodeIdSchema, name: z.string(), isRoot: z.boolean() }),
-	existing: z.object({ id: nodeIdSchema, kind: z.enum(['folder', 'file']) }),
+	kind: nodeKindSchema,
+	destination: nodeLocationSchema,
+	existing: z.object({ id: nodeIdSchema, kind: nodeKindSchema }),
 });
 
 export const restoreConflictDetailsSchema = z.object({ conflicts: z.array(restoreConflictSchema) });
@@ -63,4 +71,10 @@ export const restoreConflictDetailsSchema = z.object({ conflicts: z.array(restor
 export const emptyTrashResponseSchema = z.object({ removedItems: z.number().int().nonnegative() });
 
 // Some of what is in the trash, deleted for good; the rest stays. As many as one restore carries.
-export const deleteFromTrashRequestSchema = z.object({ batchIds: z.array(trashBatchIdSchema).min(1).max(MAX_RESTORE_ITEMS) });
+export const deleteFromTrashRequestSchema = z.object({ batchIds: z.array(trashBatchIdSchema).min(1).max(MAX_BULK_ITEMS) });
+
+// Several items to the trash at once, all or none: each its own batch, restored on its own.
+export const trashNodesRequestSchema = z.object({ nodeIds: z.array(nodeIdSchema).min(1).max(MAX_BULK_ITEMS) });
+
+// In the order the items were sent.
+export const trashedNodesResponseSchema = z.object({ batchIds: z.array(trashBatchIdSchema) });

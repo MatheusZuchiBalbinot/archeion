@@ -1,6 +1,7 @@
 import type { NodeId, UploadLinkId, UserId } from '@archeion/shared';
 
 import type { Folder } from '../../domain/nodes/node';
+import type { LinkCreation, LinkRevocation, LinkTrail } from '../links/linkLifecycle';
 
 export type UploadLink = {
 	readonly id: UploadLinkId;
@@ -32,20 +33,18 @@ export type OpenUploadLink = {
 	readonly expiresAt: Date;
 };
 
-export type RevokeUploadLinkOutcome = 'revoked' | 'alreadyRevoked' | 'notFound';
-
-export type UploadLinkTransaction = {
-	readonly findOwnedFolder: (folderId: NodeId) => Promise<Folder | null>;
-	readonly countActive: (folderId: NodeId) => Promise<number>;
-	readonly create: (link: NewUploadLink) => Promise<UploadLink>;
+// What a change to an upload link writes in one transaction: the link, and its line of the trail.
+export type UploadLinksWithTrail = LinkTrail & {
+	readonly uploadLinks: UploadLinkRepository;
 };
 
 export interface UploadLinkRepository {
-	// Under the owner's lock: two links made at once cannot pass the per-folder limit together.
-	runExclusive<T>(ownerId: UserId, work: (transaction: UploadLinkTransaction) => Promise<T>): Promise<T>;
+	// Inside the owner's transaction, so two links made at once cannot pass the per-folder limit
+	// together: finds the folder, counts its links that still take files and adds this one.
+	create(link: NewUploadLink, maxActive: number): Promise<LinkCreation<UploadLink>>;
 	// The links of the owner's folder that still take files, newest first.
 	listActive(ownerId: UserId, folderId: NodeId): Promise<ReadonlyArray<UploadLink>>;
-	revoke(ownerId: UserId, linkId: UploadLinkId): Promise<RevokeUploadLinkOutcome>;
+	revoke(ownerId: UserId, linkId: UploadLinkId): Promise<LinkRevocation<null>>;
 	findOpen(tokenHash: string): Promise<OpenUploadLink | null>;
 	// Counts a file against the limit in the same UPDATE that checks it; false when none is left.
 	takeFileSlot(linkId: UploadLinkId): Promise<boolean>;

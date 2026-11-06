@@ -1,6 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactElement, Ref } from 'react';
 
+import { ICON_SIZE } from '@/constants/archeion';
+
 import { useDismissibleTooltip } from './useDismissibleTooltip';
 
 // For a button that shows and hides a region next to it.
@@ -22,8 +24,6 @@ type IconButtonProps = {
 	readonly ref?: Ref<HTMLButtonElement>;
 };
 
-const ICON_SIZE = 16;
-
 export default function IconButton({ label, icon: Icon, expandedControls, isPressed, isDisabled, onClick, ref }: IconButtonProps): ReactElement {
 	const tooltip = useDismissibleTooltip();
 
@@ -41,7 +41,7 @@ export default function IconButton({ label, icon: Icon, expandedControls, isPres
 			onClick={onClick}
 			{...tooltip}
 		>
-			<Icon size={ICON_SIZE} aria-hidden="true" />
+			<Icon size={ICON_SIZE.md} aria-hidden="true" />
 		</button>
 	);
 }

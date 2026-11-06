@@ -1,12 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { nodeNameSchema } from '@archeion/shared';
 
-import { describeApiError } from '@/api/describeApiError';
+import { startWithSamples } from '@/api/account/sessionApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { startWithSamples } from '@/api/sessionApi';
+import { useApiMutation } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 
 export type SampleStart = {
@@ -21,26 +19,16 @@ export type SampleStart = {
 export function useStartWithSamples(): SampleStart {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
-	const queryClient = useQueryClient();
-	const [isBusy, setIsBusy] = useState(false);
+	const starting = useApiMutation({ call: startWithSamples, invalidates: [QUERY_KEYS.folders], failureDisplay: 'toast' });
 
 	async function start(): Promise<void> {
-		setIsBusy(true);
-
 		const folderName = nodeNameSchema.parse(t('samples.folderName'));
-		const result = await startWithSamples({ folderName });
+		const result = await starting.run({ folderName });
 
-		setIsBusy(false);
-
-		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-
-			return;
+		if (result.ok) {
+			showToast({ tone: 'success', message: t('samples.created', { name: result.data.name }) });
 		}
-
-		showToast({ tone: 'success', message: t('samples.created', { name: result.data.name }) });
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
 	}
 
-	return { isBusy, start: () => void start() };
+	return { isBusy: starting.isRunning, start: () => void start() };
 }

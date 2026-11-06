@@ -1,11 +1,12 @@
 import { FolderPlus, FolderUp, Plus, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMatch } from 'react-router';
+
+import type { NodeId } from '@archeion/shared';
 
 import { useShortcut } from '@/components/shortcuts/useShortcut/useShortcut';
 import Menu, { type MenuItem } from '@/components/ui/overlays/menu/Menu';
-import { ROUTES } from '@/constants/routes';
+import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import CreateFolderDialog from '@/features/itemDialogs/CreateFolderDialog';
 import { useFolderPath } from '@/features/items/data/useFolderPath';
 import { isRootFolder } from '@/features/items/folders';
@@ -14,15 +15,16 @@ import { useUploads } from '@/features/uploads/uploadsContext';
 import { maxFileSizeOf } from '@/features/uploads/uploadTexts';
 import { useUploadEntries } from '@/features/uploads/useUploadEntries';
 import { cx } from '@/lib/cx';
-import menuHeaderStyles from '@/styles/menuHeader.module.css';
+import { localeOf } from '@/lib/locale';
+import menuHeaderStyles from '@/styles/modules/menuHeader.module.css';
 
+import { useRouteFolderId } from '../useRouteFolderId';
 import styles from './NewMenu.module.css';
 
 type NewMenuProps = {
-	readonly rootFolderId: string;
+	readonly rootFolderId: NodeId;
 };
 
-const ICON_SIZE = 16;
 const NEW_FOLDER_SHORTCUT = 'n';
 
 export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
@@ -32,10 +34,9 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const folderInputRef = useRef<HTMLInputElement>(null);
 	const [isCreating, setIsCreating] = useState(false);
-	const folderMatch = useMatch(ROUTES.folder);
-	const targetId = folderMatch?.params.folderId ?? rootFolderId;
+	const targetId = useRouteFolderId() ?? rootFolderId;
 	const targetPath = useFolderPath(targetId);
-	const targetName = targetPath.status === 'ready' && !isRootFolder(targetPath.folder) ? targetPath.folder.name : t('folders.rootName');
+	const targetName = targetPath.status === STATUS.ready && !isRootFolder(targetPath.folder) ? targetPath.folder.name : t('folders.rootName');
 	const items: ReadonlyArray<MenuItem> = [
 		{ key: 'folder', label: t('folders.newFolder'), icon: FolderPlus, onSelect: () => setIsCreating(true) },
 		// Still inside the click, so the browser lets the hidden input open its picker.
@@ -70,13 +71,9 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 				label={t('newMenu.label')}
 				tooltip={t('newMenu.label')}
 				triggerClassName={cx('button button-icon', styles.newTrigger)}
-				trigger={<Plus size={ICON_SIZE} aria-hidden="true" />}
+				trigger={<Plus size={ICON_SIZE.md} aria-hidden="true" />}
 				placement="below-end"
-				header={
-					<p className={menuHeaderStyles.menuHeader}>
-						{t('newMenu.target', { folder: targetName, maxSize: maxFileSizeOf(i18n.resolvedLanguage ?? i18n.language) })}
-					</p>
-				}
+				header={<p className={menuHeaderStyles.menuHeader}>{t('newMenu.target', { folder: targetName, maxSize: maxFileSizeOf(localeOf(i18n)) })}</p>}
 				items={items}
 			/>
 			<input ref={fileInputRef} type="file" multiple hidden onChange={handleFilesChosen} />

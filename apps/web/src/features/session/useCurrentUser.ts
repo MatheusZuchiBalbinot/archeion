@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { MeResponse } from '@archeion/shared';
 
+import { meQuery } from '@/api/account/sessionApi';
 import type { ApiResult } from '@/api/client';
-import { QUERY_KEYS } from '@/api/queryKeys';
-import { getMe } from '@/api/sessionApi';
+import { API_ERROR_CODE } from '@/constants/archeion';
 
 export type CurrentUser =
 	| { status: 'loading' }
@@ -18,7 +18,7 @@ export type CurrentUser =
  * the only way the web knows.
  */
 export function useCurrentUser(): CurrentUser {
-	const { data } = useQuery({ queryKey: QUERY_KEYS.me, queryFn: getMe });
+	const { data } = useQuery(meQuery);
 
 	return toCurrentUser(data);
 }
@@ -32,7 +32,7 @@ function toCurrentUser(result: ApiResult<MeResponse> | undefined): CurrentUser {
 		return { status: 'signedIn', user: result.data };
 	}
 
-	if (result.error === 'unauthorized') {
+	if (result.error === API_ERROR_CODE.unauthorized) {
 		return { status: 'signedOut' };
 	}
 

@@ -1,13 +1,11 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 
-import { API_PATHS, clientErrorReportSchema } from '@archeion/shared';
+import { API_PATHS, clientErrorReportSchema, HTTP_STATUS } from '@archeion/shared';
 
 import { RATE_LIMITS } from '../rateLimits';
 
 type ReportRoute = { Body: z.output<typeof clientErrorReportSchema> };
-
-const HTTP_NO_CONTENT = 204;
 
 /**
  * A screen that broke in the browser, told to the logs with the request's id, so a failure no one
@@ -22,6 +20,6 @@ export async function clientErrorRoutes(app: FastifyInstance): Promise<void> {
 	async function handleReport(request: FastifyRequest<ReportRoute>, reply: FastifyReply): Promise<FastifyReply> {
 		request.log.warn({ clientError: request.body.message }, 'a screen failed in the browser');
 
-		return reply.code(HTTP_NO_CONTENT).send();
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 }

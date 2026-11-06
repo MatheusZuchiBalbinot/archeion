@@ -1,6 +1,8 @@
 import { CirclePlus } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 
+import { ICON_SIZE } from '@/constants/archeion';
+
 import Select, { type SelectOption } from './select/Select';
 
 type FacetSelectProps<TValue extends string> = {
@@ -14,7 +16,6 @@ type FacetSelectProps<TValue extends string> = {
 
 // The value of the "any" option: no real value is empty.
 const ANY = '';
-const ICON_SIZE = 14;
 
 /**
  * Picking the value that is on turns the filter off again, and so does "any".
@@ -31,7 +32,7 @@ export default function FacetSelect<TValue extends string>({ label, value, optio
 
 	const leading = (
 		<>
-			<CirclePlus size={ICON_SIZE} aria-hidden="true" />
+			<CirclePlus size={ICON_SIZE.sm} aria-hidden="true" />
 			<span id={labelId}>{label}</span>
 		</>
 	);

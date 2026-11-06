@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { RestoreConflict, RestoreResolution } from '@archeion/shared';
 
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
+import { displayNameOf } from '@/features/items/folders';
 
 import type { Resolutions } from '../useRestore';
 import styles from './RestoreConflictDialog.module.css';
@@ -21,7 +22,7 @@ export default function RestoreConflictDialog({ conflicts, onResolved, onCancel 
 	const [isApplyingToAll, setIsApplyingToAll] = useState(false);
 	const conflict = conflicts[index] ?? conflicts[0];
 	const remaining = conflicts.length - index;
-	const destinationName = conflict === undefined || conflict.destination.isRoot ? t('folders.rootName') : conflict.destination.name;
+	const destinationName = conflict === undefined ? t('folders.rootName') : displayNameOf(conflict.destination, t);
 
 	function choose(resolution: RestoreResolution): void {
 		const answered = isApplyingToAll ? conflicts.slice(index) : conflicts.slice(index, index + 1);

@@ -62,6 +62,12 @@ export interface SessionRepository {
 	deleteEndedForUser(userId: UserId): Promise<void>;
 }
 
+// What a change to sessions writes in one transaction: the sessions, and its line of the trail.
+export type SessionTrail = {
+	readonly sessions: SessionRepository;
+	readonly auditLog: AuditLog;
+};
+
 export interface AuditLog {
 	record(event: AuditEvent): Promise<void>;
 	// The actor's events, newest first, older than `beforeId` when given.

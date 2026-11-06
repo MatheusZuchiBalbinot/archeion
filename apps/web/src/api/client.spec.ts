@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { getJson, requestJson } from '@/api/client';
 import { mockFetchFailure, mockFetchResponse } from '@/test/mockFetch';
-
-import { getJson, requestJson } from './client';
 
 const itemSchema = z.object({ name: z.string() });
 

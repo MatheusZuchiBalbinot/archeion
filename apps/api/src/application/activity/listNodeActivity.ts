@@ -9,13 +9,18 @@ export type ListNodeActivityDependencies = {
 	readonly events: NodeEventLog;
 };
 
-export type ListNodeActivity = (input: { readonly ownerId: UserId; readonly nodeId: NodeId }) => Promise<ReadonlyArray<NodeEvent>>;
+export type ListNodeActivityInput = {
+	readonly ownerId: UserId;
+	readonly nodeId: NodeId;
+};
+
+export type ListNodeActivity = (input: ListNodeActivityInput) => Promise<ReadonlyArray<NodeEvent>>;
 
 // Enough for "what happened lately" in a side panel; the full trail is not a feature.
 const MAX_ACTIVITY_EVENTS = 20;
 
 export function buildListNodeActivity({ nodes, events }: ListNodeActivityDependencies): ListNodeActivity {
-	return async function listNodeActivity(input): Promise<ReadonlyArray<NodeEvent>> {
+	return async function listNodeActivity(input: ListNodeActivityInput): Promise<ReadonlyArray<NodeEvent>> {
 		const node = (await nodes.findOwnedFolder(input.ownerId, input.nodeId)) ?? (await nodes.findOwnedFile(input.ownerId, input.nodeId));
 
 		if (node === null) {

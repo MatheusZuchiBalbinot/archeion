@@ -5,7 +5,7 @@ import {
 	API_PATHS,
 	createdUploadLinkSchema,
 	driveActivityPageSchema,
-	fillApiPath,
+	fillPath,
 	publicUploadLinkSchema,
 	uploadLinkListSchema,
 	uploadTicketSchema,
@@ -40,7 +40,7 @@ describe('upload links', () => {
 	});
 
 	async function createLink(folderId: string, request: Partial<CreateUploadLinkRequest> = {}): Promise<CreatedUploadLink> {
-		const response = await actions.send(ana, 'POST', fillApiPath(API_PATHS.folderUploadLinks, { folderId }), {
+		const response = await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId }), {
 			expiresInSeconds: ONE_DAY_SECONDS,
 			...request,
 		});
@@ -56,7 +56,7 @@ describe('upload links', () => {
 	}
 
 	function startUpload(token: string, name: string, bytes: Uint8Array, password: string | null = null): Promise<LightMyRequestResponse> {
-		return publicRequest('POST', fillApiPath(API_PATHS.publicUploadLinkUploads, { token }), { name, sizeBytes: bytes.length, password });
+		return publicRequest('POST', fillPath(API_PATHS.publicUploadLinkUploads, { token }), { name, sizeBytes: bytes.length, password });
 	}
 
 	async function sendFile(token: string, name: string, bytes: Uint8Array, password: string | null = null): Promise<LightMyRequestResponse> {
@@ -68,7 +68,7 @@ describe('upload links', () => {
 
 		expect(await testApp.storage.postToStorage(ticket, bytes)).toBe(STORAGE_ACCEPTED);
 
-		return publicRequest('POST', fillApiPath(API_PATHS.publicUploadLinkComplete, { token, uploadId: ticket.uploadId }));
+		return publicRequest('POST', fillPath(API_PATHS.publicUploadLinkComplete, { token, uploadId: ticket.uploadId }));
 	}
 
 	it('lets someone without an account send files into the folder, never replacing one there', async () => {
@@ -76,7 +76,7 @@ describe('upload links', () => {
 
 		await actions.uploadFile(ana, inbox.id, 'recibo.pdf', SAMPLE_FILES.pdf);
 		const { token, link } = await createLink(inbox.id, { maxFiles: 5 });
-		const described = await publicRequest('GET', fillApiPath(API_PATHS.publicUploadLink, { token }));
+		const described = await publicRequest('GET', fillPath(API_PATHS.publicUploadLink, { token }));
 
 		expect(publicUploadLinkSchema.parse(described.json())).toMatchObject({
 			folderName: 'Documentos do contador',
@@ -90,9 +90,7 @@ describe('upload links', () => {
 		expect(completed.json()).toEqual({ name: 'recibo (2).pdf' });
 		expect(await actions.listNames(ana, inbox.id)).toEqual(['file:recibo (2).pdf', 'file:recibo.pdf']);
 
-		const listed = uploadLinkListSchema.parse(
-			(await actions.send(ana, 'GET', fillApiPath(API_PATHS.folderUploadLinks, { folderId: inbox.id }))).json(),
-		);
+		const listed = uploadLinkListSchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.folderUploadLinks, { folderId: inbox.id }))).json());
 
 		expect(listed.items).toEqual([{ ...link, filesReceived: 1 }]);
 
@@ -145,7 +143,7 @@ describe('upload links', () => {
 
 		expect((await sendFile(token, 'a.txt', SAMPLE_FILES.text)).statusCode).toBe(200);
 		expect((await startUpload(token, 'b.txt', SAMPLE_FILES.text)).statusCode).toBe(404);
-		expect((await publicRequest('GET', fillApiPath(API_PATHS.publicUploadLink, { token }))).statusCode).toBe(404);
+		expect((await publicRequest('GET', fillPath(API_PATHS.publicUploadLink, { token }))).statusCode).toBe(404);
 	});
 
 	it('still checks the content against the extension', async () => {
@@ -183,7 +181,7 @@ describe('upload links', () => {
 
 		await testApp.storage.postToStorage(ownTicket, SAMPLE_FILES.text);
 
-		const hijack = await publicRequest('POST', fillApiPath(API_PATHS.publicUploadLinkComplete, { token, uploadId: ownTicket.uploadId }));
+		const hijack = await publicRequest('POST', fillPath(API_PATHS.publicUploadLinkComplete, { token, uploadId: ownTicket.uploadId }));
 
 		expect(hijack.statusCode).toBe(404);
 	});
@@ -194,15 +192,15 @@ describe('upload links', () => {
 		const second = await actions.createFolder(ana, ana.rootFolderId, 'Segunda');
 		const revoked = await createLink(first.id);
 		const trashed = await createLink(second.id);
-		const revokePath = fillApiPath(API_PATHS.uploadLinkRevoke, { linkId: revoked.link.id });
+		const revokePath = fillPath(API_PATHS.uploadLinkRevoke, { linkId: revoked.link.id });
 
 		expect((await actions.send(bruno, 'POST', revokePath)).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'GET', fillApiPath(API_PATHS.folderUploadLinks, { folderId: first.id }))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.folderUploadLinks, { folderId: first.id }))).statusCode).toBe(404);
 		expect((await actions.send(ana, 'POST', revokePath)).statusCode).toBe(204);
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: second.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: second.id }));
 
 		for (const { token } of [revoked, trashed]) {
-			expect((await publicRequest('GET', fillApiPath(API_PATHS.publicUploadLink, { token }))).statusCode).toBe(404);
+			expect((await publicRequest('GET', fillPath(API_PATHS.publicUploadLink, { token }))).statusCode).toBe(404);
 			expect((await startUpload(token, 'x.txt', SAMPLE_FILES.text)).statusCode).toBe(404);
 		}
 	});

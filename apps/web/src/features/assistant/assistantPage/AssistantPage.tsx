@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
+import { API_ERROR_CODE, ICON_SIZE } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { aiFailureKeyOf, type AiFailureKey } from '@/features/details/domain/aiFailure/aiFailure';
 import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
@@ -16,8 +17,6 @@ import AssistantLog from '../assistantLog/AssistantLog';
 import styles from './AssistantPage.module.css';
 
 const SUGGESTIONS = ['largest', 'today', 'copies', 'tidy'] as const;
-const ICON_SIZE = 16;
-const WELCOME_ICON_SIZE = 22;
 
 /**
  * Nothing is saved: the conversation lasts as long as the tab and the session.
@@ -48,7 +47,7 @@ export default function AssistantPage(): ReactElement {
 				actions={
 					<>
 						<button type="button" className="button button-secondary" disabled={entries.length === 0} onClick={startOver}>
-							<MessageSquarePlus size={ICON_SIZE} aria-hidden="true" />
+							<MessageSquarePlus size={ICON_SIZE.md} aria-hidden="true" />
 							{t('assistant.startOver')}
 						</button>
 					</>
@@ -61,7 +60,7 @@ export default function AssistantPage(): ReactElement {
 				{entries.length === 0 ? (
 					<div className={styles.assistantWelcome}>
 						<span className={styles.assistantWelcomeIcon} aria-hidden="true">
-							<Sparkles size={WELCOME_ICON_SIZE} />
+							<Sparkles size={ICON_SIZE.xxl} />
 						</span>
 						<p className={styles.assistantWelcomeTitle}>{t('assistant.welcomeTitle')}</p>
 						<p className={styles.assistantWelcomeText}>{t('assistant.welcomeText')}</p>
@@ -80,9 +79,9 @@ export default function AssistantPage(): ReactElement {
 				)}
 				{error !== null && (
 					<div role="alert" className={styles.assistantError}>
-						<CircleAlert size={ICON_SIZE} aria-hidden="true" />
+						<CircleAlert size={ICON_SIZE.md} aria-hidden="true" />
 						<p>{t(errorKeyOf(error))}</p>
-						{error !== 'assistant_unavailable' && (
+						{error !== API_ERROR_CODE.assistant_unavailable && (
 							<button type="button" className="button button-secondary" onClick={retry}>
 								{t('assistant.retry')}
 							</button>
@@ -98,7 +97,7 @@ export default function AssistantPage(): ReactElement {
 }
 
 function errorKeyOf(error: ApiErrorCode): AiFailureKey | 'assistant.errors.failed' | 'assistant.errors.generic' {
-	if (error === 'assistant_failed') {
+	if (error === API_ERROR_CODE.assistant_failed) {
 		return 'assistant.errors.failed';
 	}
 

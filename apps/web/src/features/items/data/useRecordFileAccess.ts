@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import type { FileAccessKind } from '@archeion/shared';
+import type { FileAccessKind, NodeId } from '@archeion/shared';
 
-import { recordFileAccess } from '@/api/filesApi';
+import { recordFileAccess } from '@/api/drive/filesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 
 /**
@@ -11,11 +11,11 @@ import { QUERY_KEYS } from '@/api/queryKeys';
  * details panel. A failure is left unsaid: the person viewed or downloaded the file all the same,
  * and only a history line is missing.
  */
-export function useRecordFileAccess(): (fileId: string, kind: FileAccessKind) => void {
+export function useRecordFileAccess(): (fileId: NodeId, kind: FileAccessKind) => void {
 	const queryClient = useQueryClient();
 
 	return useCallback(
-		(fileId: string, kind: FileAccessKind) => {
+		(fileId: NodeId, kind: FileAccessKind) => {
 			async function record(): Promise<void> {
 				const recorded = await recordFileAccess(fileId, kind);
 

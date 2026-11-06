@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { NodeDto } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
+import { moveToTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { moveToTrash } from '@/api/trashApi';
 import { useToast } from '@/components/toast/toastContext';
 
 import { useUndo } from '../data/useUndo';

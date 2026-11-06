@@ -1,4 +1,6 @@
-const NAVIGABLE_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:']);
+import { PROTOCOL } from '@/constants/archeion';
+
+const NAVIGABLE_PROTOCOLS: ReadonlySet<string> = new Set([PROTOCOL.http, PROTOCOL.https]);
 
 /**
  * Whether the browser may be sent to `value`: an absolute http(s) URL, never `javascript:` or `data:`.

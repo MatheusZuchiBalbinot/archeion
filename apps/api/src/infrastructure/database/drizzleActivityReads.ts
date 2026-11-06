@@ -5,7 +5,7 @@ import type { NodeEventKind } from '@archeion/shared';
 
 import type { ActivityEntry, ActivityReads, ActivitySortKey, ActivityViewQuery } from '../../application/activity/activityReads';
 import type { InstantText } from '../../application/shared/opaqueCursor';
-import { isVisible, notTrashed } from './access';
+import { isVisible, notTrashed, ownedBy } from './access';
 import type { Database } from './database';
 import { instantText, locatedColumns, location, toLocatedEntry, type LocatedRow } from './locatedRows';
 import { toNodeId } from './rowMapping';
@@ -51,7 +51,7 @@ export function createActivityReads(database: Database): ActivityReads {
 			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
 			.innerJoin(location, eq(location.id, nodes.parentId))
 			.leftJoin(destination, isDestination)
-			.where(and(eq(nodeEvents.ownerId, query.ownerId), isVisible, isAfterCursor, isOfKind))
+			.where(and(ownedBy(query.ownerId, nodeEvents.ownerId), isVisible, isAfterCursor, isOfKind))
 			.orderBy(desc(nodeEvents.createdAt), desc(nodeEvents.id))
 			.limit(query.limit);
 

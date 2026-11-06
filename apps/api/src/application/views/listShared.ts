@@ -1,7 +1,9 @@
 import type { UserId } from '@archeion/shared';
 
 import { decodeNodeCursor, encodeNodeCursor } from '../nodes/nodeCursor';
-import { toLocatedPage, type LocatedPage } from '../shared/locatedPage';
+import type { NodeSortKey } from '../nodes/nodeRepository';
+import type { LocatedEntry } from '../shared/located';
+import { readPage, type LocatedPage, type PageRequest } from '../shared/locatedPage';
 import type { DriveViews } from './driveViews';
 
 export type ListSharedInput = {
@@ -14,9 +16,14 @@ export type ListShared = (input: ListSharedInput) => Promise<LocatedPage>;
 
 export function buildListShared(views: DriveViews): ListShared {
 	return async function listShared(input: ListSharedInput): Promise<LocatedPage> {
-		const after = input.cursor === undefined ? null : decodeNodeCursor(input.cursor);
-		const entries = await views.listShared({ ownerId: input.ownerId, after, limit: input.limit + 1 });
+		const request: PageRequest<LocatedEntry<NodeSortKey>, NodeSortKey> = {
+			cursor: input.cursor,
+			limit: input.limit,
+			decode: decodeNodeCursor,
+			fetch: (after, limit) => views.listShared({ ownerId: input.ownerId, after, limit }),
+			cursorOf: (last) => encodeNodeCursor(last.sortKey),
+		};
 
-		return toLocatedPage(entries, input.limit, encodeNodeCursor);
+		return readPage(request);
 	};
 }

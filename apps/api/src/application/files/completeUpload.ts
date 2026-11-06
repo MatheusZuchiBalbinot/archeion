@@ -1,11 +1,12 @@
-import { allowedFileTypeOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
+import { allowedFileTypeOf, fileCategoryOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
 
+import { STATUS, UPLOAD_OUTCOME, UPLOAD_SOURCE } from '../../constants/archeion';
 import { FileContentRejectedError, NotFoundError, UploadNotReceivedError } from '../../domain/errors';
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { OrganizeUpload } from '../rules/organizeUpload';
 import type { NodeEventLog } from '../shared/nodeEventLog';
-import { categoryOf, type ProductEvent, type ProductEvents } from '../shared/productEvents';
+import type { ProductEvent, ProductEvents } from '../shared/productEvents';
 import type { FileStorage } from './fileStorage';
 import type { PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
 
@@ -40,7 +41,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 	return async function completeUpload(input: CompleteUploadInput): Promise<StoredFile> {
 		const upload = await findUploadOrFail(input);
 
-		if (upload.status === 'ready') {
+		if (upload.status === STATUS.ready) {
 			return upload.file;
 		}
 
@@ -71,27 +72,27 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		const uploaded: ProductEvent = {
 			name: 'file_uploaded',
 			ownerId: input.ownerId,
-			category: categoryOf(published.file.name),
+			category: fileCategoryOf(published.file.name),
 			sizeBytes: published.file.sizeBytes,
-			byLink: input.source === 'uploadLink',
+			byLink: input.source === UPLOAD_SOURCE.uploadLink,
 		};
 
 		productEvents.record(uploaded);
 
 		// A new version stays where its file is; only a new file is sorted by the rules.
-		return published.kind === 'created' ? organize({ ownerId: input.ownerId, file: published.file }) : published.file;
+		return published.kind === UPLOAD_OUTCOME.created ? organize({ ownerId: input.ownerId, file: published.file }) : published.file;
 	};
 
 	async function recordPublished({ ownerId, source }: CompleteUploadInput, published: PublishedUpload): Promise<void> {
 		const { file } = published;
 
-		if (published.kind === 'updated') {
+		if (published.kind === UPLOAD_OUTCOME.updated) {
 			await events.record({ kind: 'updated', ownerId, nodeId: file.id });
 
 			return;
 		}
 
-		await events.record({ kind: source === 'uploadLink' ? 'received' : 'created', ownerId, nodeId: file.id, name: file.name });
+		await events.record({ kind: source === UPLOAD_SOURCE.uploadLink ? 'received' : 'created', ownerId, nodeId: file.id, name: file.name });
 	}
 
 	async function findUploadOrFail(input: CompleteUploadInput): Promise<UploadRecord> {
@@ -107,7 +108,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 	async function findReadyFileOrFail(input: CompleteUploadInput): Promise<StoredFile> {
 		const upload = await findUploadOrFail(input);
 
-		if (upload.status !== 'ready') {
+		if (upload.status !== STATUS.ready) {
 			throw new Error('The upload is neither pending nor ready');
 		}
 

@@ -4,10 +4,9 @@ import { strToU8, zipSync } from 'fflate';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillApiPath, startUploadRequestSchema } from '@archeion/shared';
+import { API_PATHS, fillPath, startUploadRequestSchema } from '@archeion/shared';
 
-import { folderRoute, ROUTES } from '@/constants/routes';
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { folderRoute, ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { ITEM_DRAG_TYPE } from '@/features/selection/dragContext';
 import { navigateTo } from '@/lib/navigation';
 import { chooseOption } from '@/test/chooseOption';
@@ -23,8 +22,8 @@ vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn(() => true) }));
 
 const CONTRACT = file('01900000-0000-7000-8000-000000000020', ROOT_FOLDER_ID, 'contrato.pdf', 1536);
 const STORAGE_ACCEPTED = 204;
-const COMPLETE_PATH = fillApiPath(API_PATHS.uploadComplete, { uploadId: UPLOAD_ID });
-const CONTRACT_DOWNLOAD_PATH = fillApiPath(API_PATHS.fileDownload, { fileId: CONTRACT.id });
+const COMPLETE_PATH = fillPath(API_PATHS.uploadComplete, { uploadId: UPLOAD_ID });
+const CONTRACT_DOWNLOAD_PATH = fillPath(API_PATHS.fileDownload, { fileId: CONTRACT.id });
 const SIGNED_URL = 'http://storage.test/archeion-files/objects/abc?X-Amz-Signature=xyz';
 // The Word reader loads on demand and parses the file: past waitFor's one second when the machine is busy.
 const WORD_RENDER_TIMEOUT = { timeout: 5000 };
@@ -94,9 +93,9 @@ describe('files in a folder', () => {
 		expect(findRequest(api, 'POST', COMPLETE_PATH)).toBeDefined();
 		expect(await screen.findAllByText('relatório.pdf')).toHaveLength(2);
 
-		const row = screen.getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'relatório.pdf' }) }).closest('tr');
+		const row = screen.getByRole('row', { name: /relatório\.pdf/ });
 
-		await vi.waitFor(() => expect(row?.hasAttribute('data-spotlight')).toBe(true));
+		await vi.waitFor(() => expect(row.hasAttribute('data-spotlight')).toBe(true));
 	});
 
 	it('keeps uploading after the person leaves the folder, and says where the file went', async () => {
@@ -282,7 +281,7 @@ describe('files in a folder', () => {
 	});
 
 	it('stars a file from its row, which the API is asked to keep', async () => {
-		const starPath = fillApiPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id });
+		const starPath = fillPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id });
 		const api = mockDrive({ files: [CONTRACT], extraRoutes: { [`PUT ${starPath}`]: () => okResponse({ ...CONTRACT, isStarred: true }) } });
 
 		renderRoute(ROUTES.home);
@@ -298,7 +297,7 @@ describe('files in a folder', () => {
 
 	it('shows a file’s details beside the list, and gives focus back to its menu on Escape', async () => {
 		const activity = { items: [{ kind: 'renamed', at: '2026-10-28T12:00:00.000Z', name: 'contrato.pdf', folder: null, rewoundTo: null }] };
-		const activityRoute: MockRoutes = { [`GET ${fillApiPath(API_PATHS.nodeActivity, { nodeId: CONTRACT.id })}`]: () => okResponse(activity) };
+		const activityRoute: MockRoutes = { [`GET ${fillPath(API_PATHS.nodeActivity, { nodeId: CONTRACT.id })}`]: () => okResponse(activity) };
 
 		mockDrive({ files: [CONTRACT], extraRoutes: activityRoute });
 		renderRoute(ROUTES.home);
@@ -322,8 +321,8 @@ describe('files in a folder', () => {
 	});
 
 	it('keeps notes on a file in its details: adds one, and deletes one after asking', async () => {
-		const notesPath = fillApiPath(API_PATHS.nodeNotes, { nodeId: CONTRACT.id });
-		const notePath = fillApiPath(API_PATHS.note, { noteId: '01900000-0000-7000-8000-0000000000b9' });
+		const notesPath = fillPath(API_PATHS.nodeNotes, { nodeId: CONTRACT.id });
+		const notePath = fillPath(API_PATHS.note, { noteId: '01900000-0000-7000-8000-0000000000b9' });
 		let notes = [{ id: '01900000-0000-7000-8000-0000000000b9', text: 'Assinado em outubro.', createdAt: '2026-10-28T12:00:00.000Z' }];
 		const notesRoutes: MockRoutes = {
 			[`GET ${notesPath}`]: () => okResponse({ items: notes }),
@@ -385,10 +384,10 @@ describe('files in a folder', () => {
 			contentType: 'application/pdf',
 			createdAt: '2026-09-01T12:00:00.000Z',
 		};
-		const restorePath = fillApiPath(API_PATHS.fileVersionRestore, { fileId: CONTRACT.id, versionId: older.id });
-		const deletePath = fillApiPath(API_PATHS.fileVersion, { fileId: CONTRACT.id, versionId: oldest.id });
+		const restorePath = fillPath(API_PATHS.fileVersionRestore, { fileId: CONTRACT.id, versionId: older.id });
+		const deletePath = fillPath(API_PATHS.fileVersion, { fileId: CONTRACT.id, versionId: oldest.id });
 		const versionRoutes: MockRoutes = {
-			[`GET ${fillApiPath(API_PATHS.fileVersions, { fileId: CONTRACT.id })}`]: () => okResponse({ items: [older, oldest] }),
+			[`GET ${fillPath(API_PATHS.fileVersions, { fileId: CONTRACT.id })}`]: () => okResponse({ items: [older, oldest] }),
 			[`POST ${restorePath}`]: () => okResponse({ ...CONTRACT, sizeBytes: 900 }),
 			[`DELETE ${deletePath}`]: () => new Response(null, { status: 204 }),
 		};
@@ -421,7 +420,7 @@ describe('files in a folder', () => {
 	});
 
 	it('makes a link for someone to send files into a folder, shown once', async () => {
-		const linkPath = fillApiPath(API_PATHS.folderUploadLinks, { folderId: WORK.id });
+		const linkPath = fillPath(API_PATHS.folderUploadLinks, { folderId: WORK.id });
 		const created = {
 			link: {
 				id: '01900000-0000-7000-8000-0000000000b1',
@@ -465,11 +464,10 @@ describe('files in a folder', () => {
 		};
 		const versionUrl = 'http://storage.test/archeion-files/objects/old?X-Amz-Signature=old';
 		const routes: MockRoutes = {
-			[`GET ${fillApiPath(API_PATHS.fileVersions, { fileId: notes.id })}`]: () => okResponse({ items: [version] }),
-			[`GET ${fillApiPath(API_PATHS.fileVersionDownload, { fileId: notes.id, versionId: version.id })}`]: () =>
+			[`GET ${fillPath(API_PATHS.fileVersions, { fileId: notes.id })}`]: () => okResponse({ items: [version] }),
+			[`GET ${fillPath(API_PATHS.fileVersionDownload, { fileId: notes.id, versionId: version.id })}`]: () =>
 				okResponse({ url: versionUrl, expiresAt: '2026-10-28T12:05:00.000Z' }),
-			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
-				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(versionUrl).pathname}`]: () => rawResponse('pão\nleite'),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('pão\nleite\ncafé'),
 		};
@@ -489,7 +487,7 @@ describe('files in a folder', () => {
 		const dialog = screen.getByRole('dialog', { name: i18n.t('diff.title', { name: 'lista.txt' }) });
 
 		expect(await within(dialog).findByText(i18n.t('diff.addedCount', { count: 1 }))).toBeDefined();
-		expect(within(dialog).getByText('café').closest('tr')?.getAttribute('data-change')).toBe('added');
+		expect(within(dialog).getByRole('row', { name: /café/ }).getAttribute('data-change')).toBe('added');
 	});
 
 	it('describes the folder on screen when nothing is selected', async () => {
@@ -512,8 +510,8 @@ describe('files in a folder', () => {
 
 		mockDrive({
 			extraRoutes: {
-				[`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: WORK.id })}`]: () => okResponse(workDetails),
-				[`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: HOME.id })}`]: () => okResponse(homeDetails),
+				[`GET ${fillPath(API_PATHS.nodeDetails, { nodeId: WORK.id })}`]: () => okResponse(workDetails),
+				[`GET ${fillPath(API_PATHS.nodeDetails, { nodeId: HOME.id })}`]: () => okResponse(homeDetails),
 			},
 		});
 		renderRoute(folderRoute(WORK.id));
@@ -553,7 +551,7 @@ describe('files in a folder', () => {
 
 		mockDrive({
 			files: [CONTRACT],
-			extraRoutes: { [`GET ${fillApiPath(API_PATHS.nodeDetails, { nodeId: CONTRACT.id })}`]: () => okResponse(contractDetails) },
+			extraRoutes: { [`GET ${fillPath(API_PATHS.nodeDetails, { nodeId: CONTRACT.id })}`]: () => okResponse(contractDetails) },
 		});
 		renderRoute(ROUTES.home);
 
@@ -574,13 +572,9 @@ describe('files in a folder', () => {
 
 		renderRoute(ROUTES.home);
 
-		const fileRow = (await screen.findByText('contrato.pdf')).closest('tr');
-		const folderRow = screen.getByRole('link', { name: 'Trabalho' }).closest('tr');
+		const fileRow = await screen.findByRole('row', { name: /contrato\.pdf/ });
+		const folderRow = screen.getByRole('row', { name: /Trabalho/ });
 		const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), types: [ITEM_DRAG_TYPE], effectAllowed: 'none', dropEffect: 'none' };
-
-		if (fileRow === null || folderRow === null) {
-			throw new Error('Both rows should be listed');
-		}
 
 		fireEvent.dragStart(fileRow, { dataTransfer });
 		fireEvent.dragOver(folderRow, { dataTransfer });
@@ -588,7 +582,7 @@ describe('files in a folder', () => {
 		fireEvent.drop(folderRow, { dataTransfer });
 
 		expect(await screen.findByText(i18n.t('bulk.toasts.moved', { count: 1 }))).toBeDefined();
-		expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: CONTRACT.id }))?.body).toEqual({ parentId: WORK.id });
+		expect(findRequest(api, 'POST', API_PATHS.nodesMove)?.body).toEqual({ nodeIds: [CONTRACT.id], parentId: WORK.id });
 	});
 
 	it('opens a file in the preview, which walks the folder’s files with the arrow keys', async () => {
@@ -605,9 +599,7 @@ describe('files in a folder', () => {
 
 		expect(screen.getByRole('dialog', { name: 'praia.png' })).toBeDefined();
 		// The API cannot see the bytes leave storage: the page writes the view into the file's history.
-		await vi.waitFor(() =>
-			expect(findRequest(api, 'POST', fillApiPath(API_PATHS.fileAccess, { fileId: beach.id }))?.body).toEqual({ kind: 'viewed' }),
-		);
+		await vi.waitFor(() => expect(findRequest(api, 'POST', fillPath(API_PATHS.fileAccess, { fileId: beach.id }))?.body).toEqual({ kind: 'viewed' }));
 		expect(screen.getByText(i18n.t('viewer.position', { current: 2, total: 3 }))).toBeDefined();
 		await user.keyboard('{ArrowRight}');
 		expect(screen.getByRole('dialog', { name: 'serra.png' })).toBeDefined();
@@ -616,18 +608,17 @@ describe('files in a folder', () => {
 		await user.click(screen.getByRole('button', { name: i18n.t('viewer.close') }));
 
 		// The list points out the file seen last, not the one opened.
-		const mountainRow = screen.getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'serra.png' }) }).closest('tr');
-		const beachRow = screen.getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }).closest('tr');
+		const mountainRow = screen.getByRole('row', { name: /serra\.png/ });
+		const beachRow = screen.getByRole('row', { name: /praia\.png/ });
 
-		await vi.waitFor(() => expect(mountainRow?.hasAttribute('data-spotlight')).toBe(true));
-		expect(beachRow?.hasAttribute('data-spotlight')).toBe(false);
+		await vi.waitFor(() => expect(mountainRow.hasAttribute('data-spotlight')).toBe(true));
+		expect(beachRow.hasAttribute('data-spotlight')).toBe(false);
 	});
 
 	it('zooms a photo with buttons too, for one finger and the keyboard, which only zoom in at the fit', async () => {
 		const beach = file('01900000-0000-7000-8000-000000000041', ROOT_FOLDER_ID, 'praia.png', 2048);
 		const routes = {
-			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: beach.id })}`]: () =>
-				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: beach.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 		};
 
 		mockDrive({ files: [beach], extraRoutes: routes });
@@ -660,8 +651,7 @@ describe('files in a folder', () => {
 	it('shows a Markdown file as a page, read from storage through its signed link', async () => {
 		const notes = file('01900000-0000-7000-8000-000000000043', ROOT_FOLDER_ID, 'roteiro.md', 64);
 		const routes = {
-			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
-				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('# Lisboa\n\n- **Belém** de manhã\n- [mapa](https://exemplo.com)'),
 		};
 
@@ -683,8 +673,7 @@ describe('files in a folder', () => {
 
 		const notes = file('01900000-0000-7000-8000-000000000045', ROOT_FOLDER_ID, 'roteiro.md', 64);
 		const routes = {
-			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
-				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('# Lisboa'),
 		};
 		const api = mockDrive({ files: [notes], extraRoutes: routes });
@@ -714,8 +703,7 @@ describe('files in a folder', () => {
 	it('asks before closing an editor with unsaved changes', async () => {
 		const notes = file('01900000-0000-7000-8000-000000000046', ROOT_FOLDER_ID, 'lista.txt', 16);
 		const routes = {
-			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
-				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('pão'),
 		};
 
@@ -739,8 +727,7 @@ describe('files in a folder', () => {
 	it('shows a CSV file as a numbered table, its size above and its numbers to the right', async () => {
 		const sheet = file('01900000-0000-7000-8000-000000000044', ROOT_FOLDER_ID, 'gastos.csv', 32);
 		const routes = {
-			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: sheet.id })}`]: () =>
-				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: sheet.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('mes;valor\nout;120,50'),
 		};
 
@@ -763,7 +750,7 @@ describe('files in a folder', () => {
 	it('draws a Word file as itself, with its headings announced and no way for it to run script', async () => {
 		const letter = file('01900000-0000-7000-8000-000000000045', ROOT_FOLDER_ID, 'carta.docx', 512);
 		const routes = {
-			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: letter.id })}`]: () =>
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: letter.id })}`]: () =>
 				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse(letterDocx()),
 		};
@@ -792,7 +779,7 @@ describe('files in a folder', () => {
 	it('shows a workbook one sheet at a time, its tabs moved through with the arrow keys', async () => {
 		const workbook = file('01900000-0000-7000-8000-000000000048', ROOT_FOLDER_ID, 'orcamento.xlsx', 2048);
 		const routes = {
-			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: workbook.id })}`]: () =>
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: workbook.id })}`]: () =>
 				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse(budgetXlsx()),
 		};
@@ -852,7 +839,7 @@ describe('files in a folder', () => {
 		const expiresAt = '2026-10-28T12:05:00.000Z';
 		const routes = {
 			[`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => okResponse({ url: SIGNED_URL, expiresAt }),
-			[`GET ${fillApiPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: notesUrl, expiresAt }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: notesUrl, expiresAt }),
 		};
 
 		vi.mocked(navigateTo).mockClear();
@@ -879,7 +866,7 @@ describe('files in a folder', () => {
 	});
 
 	describe('sharing', () => {
-		const LINKS_PATH = fillApiPath(API_PATHS.fileShareLinks, { fileId: CONTRACT.id });
+		const LINKS_PATH = fillPath(API_PATHS.fileShareLinks, { fileId: CONTRACT.id });
 		const TOKEN = 'k7Qe2s9vXbN4pL0aZr8tYwk7Qe2s9vXbN4pL0aZr8tY';
 		const LINK = {
 			id: '01900000-0000-7000-8000-0000000000d1',
@@ -900,7 +887,7 @@ describe('files in a folder', () => {
 
 					return { status: 201, body: { link: LINK, token: TOKEN } };
 				},
-				[`POST ${fillApiPath(API_PATHS.shareLinkRevoke, { linkId: LINK.id })}`]: () => {
+				[`POST ${fillPath(API_PATHS.shareLinkRevoke, { linkId: LINK.id })}`]: () => {
 					links = [];
 
 					return { status: 204, body: null };
@@ -1008,7 +995,7 @@ describe('files in a folder', () => {
 	it('renames a file, and explains why another type of extension is refused', async () => {
 		mockDrive({
 			files: [CONTRACT],
-			extraRoutes: { [`PATCH ${fillApiPath(API_PATHS.node, { nodeId: CONTRACT.id })}`]: () => errorResponse(400, 'file_type_not_allowed') },
+			extraRoutes: { [`PATCH ${fillPath(API_PATHS.node, { nodeId: CONTRACT.id })}`]: () => errorResponse(400, 'file_type_not_allowed') },
 		});
 		renderRoute(ROUTES.home);
 

@@ -2,20 +2,12 @@ import { and, count, desc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 
 import { shareLinkIdSchema, type NodeId, type ShareLinkId, type UserId } from '@archeion/shared';
 
-import type {
-	NewShareLink,
-	RevokeOutcome,
-	SharedLink,
-	ShareLink,
-	ShareLinkRepository,
-	ShareLinkTransaction,
-} from '../../application/shares/shareLinkRepository';
-import type { StoredFile } from '../../domain/nodes/node';
-import { isVisible, reachableBy } from './access';
-import { lockOwner, type Executor } from './accountUsage';
+import type { LinkCreation, LinkRevocation } from '../../application/links/linkLifecycle';
+import type { NewShareLink, SharedLink, ShareLink, ShareLinkRepository } from '../../application/shares/shareLinkRepository';
+import { isVisible, ownedBy, reachableBy } from './access';
 import type { Database } from './database';
-import { nodeColumns } from './drizzleNodeRepository';
 import { isOpenLink } from './linkRows';
+import { findOwnedFile, nodeColumns } from './nodeRows';
 import { toNodeId, toStoredFile } from './rowMapping';
 import { nodes, shareLinks } from './schema';
 
@@ -48,14 +40,39 @@ const linkColumns = {
 export const isActiveShareLink = and(isOpenLink(shareLinks), or(isNull(shareLinks.maxAccesses), lt(shareLinks.accessCount, shareLinks.maxAccesses)));
 
 export function createShareLinkRepository(database: Database): ShareLinkRepository {
-	return { runExclusive, listActive, revoke, findSharedLink, recordAccess };
+	return { create, listActive, revoke, findSharedLink, recordAccess };
 
-	function runExclusive<T>(ownerId: UserId, work: (transaction: ShareLinkTransaction) => Promise<T>): Promise<T> {
-		return database.transaction(async (transaction) => {
-			await lockOwner(transaction, ownerId);
+	async function create(link: NewShareLink, maxActive: number): Promise<LinkCreation<ShareLink>> {
+		const file = await findOwnedFile(database, link.ownerId, link.fileId);
 
-			return work(bindTransaction(transaction, ownerId));
-		});
+		if (file === null) {
+			return { status: 'targetNotFound' };
+		}
+
+		const [active] = await database
+			.select({ total: count() })
+			.from(shareLinks)
+			.where(and(eq(shareLinks.nodeId, file.id), isActiveShareLink));
+
+		if ((active?.total ?? 0) >= maxActive) {
+			return { status: 'limitReached' };
+		}
+
+		const values = {
+			nodeId: file.id,
+			ownerId: link.ownerId,
+			tokenHash: link.tokenHash,
+			expiresAt: sql`now() + make_interval(secs => ${link.expiresInSeconds})`,
+			passwordHash: link.passwordHash,
+			maxAccesses: link.maxAccesses,
+		};
+		const [row] = await database.insert(shareLinks).values(values).returning(linkColumns);
+
+		if (row === undefined) {
+			throw new Error('Inserting the share link returned no row');
+		}
+
+		return { status: 'created', link: toShareLink(row) };
 	}
 
 	async function listActive(ownerId: UserId, fileId: NodeId): Promise<ReadonlyArray<ShareLink>> {
@@ -69,24 +86,22 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 		return rows.map(toShareLink);
 	}
 
-	async function revoke(ownerId: UserId, linkId: ShareLinkId): Promise<RevokeOutcome> {
-		const [link] = await database
-			.select({ fileId: shareLinks.nodeId })
-			.from(shareLinks)
-			.innerJoin(nodes, eq(nodes.id, shareLinks.nodeId))
-			.where(and(eq(shareLinks.id, linkId), reachableBy(ownerId)));
-
-		if (link === undefined) {
-			return { status: 'notFound' };
-		}
-
-		const revoked = await database
+	// One statement revokes, scoped to the owner; the read after it only tells "already" from "never".
+	async function revoke(ownerId: UserId, linkId: ShareLinkId): Promise<LinkRevocation<{ readonly fileId: NodeId }>> {
+		const isOwnLink = and(eq(shareLinks.id, linkId), ownedBy(ownerId, shareLinks.ownerId));
+		const [revoked] = await database
 			.update(shareLinks)
 			.set({ revokedAt: sql`now()` })
-			.where(and(eq(shareLinks.id, linkId), isNull(shareLinks.revokedAt)))
-			.returning({ id: shareLinks.id });
+			.where(and(isOwnLink, isNull(shareLinks.revokedAt)))
+			.returning({ fileId: shareLinks.nodeId });
 
-		return revoked.length > 0 ? { status: 'revoked', fileId: toNodeId(link.fileId) } : { status: 'alreadyRevoked' };
+		if (revoked !== undefined) {
+			return { status: 'revoked', revoked: { fileId: toNodeId(revoked.fileId) } };
+		}
+
+		const [existing] = await database.select({ id: shareLinks.id }).from(shareLinks).where(isOwnLink);
+
+		return existing === undefined ? { status: 'notFound' } : { status: 'alreadyRevoked' };
 	}
 
 	async function findSharedLink(tokenHash: string): Promise<SharedLink | null> {
@@ -109,44 +124,6 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 			.returning({ id: shareLinks.id });
 
 		return counted.length > 0;
-	}
-}
-
-function bindTransaction(executor: Executor, ownerId: UserId): ShareLinkTransaction {
-	return { findOwnedFile, countActive, create };
-
-	async function findOwnedFile(fileId: NodeId): Promise<StoredFile | null> {
-		const isOwnReadyFile = and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible);
-		const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnReadyFile);
-
-		return row === undefined ? null : toStoredFile(row);
-	}
-
-	async function countActive(fileId: NodeId): Promise<number> {
-		const [row] = await executor
-			.select({ total: count() })
-			.from(shareLinks)
-			.where(and(eq(shareLinks.nodeId, fileId), isActiveShareLink));
-
-		return row?.total ?? 0;
-	}
-
-	async function create(link: NewShareLink): Promise<ShareLink> {
-		const values = {
-			nodeId: link.fileId,
-			ownerId: link.ownerId,
-			tokenHash: link.tokenHash,
-			expiresAt: sql`now() + make_interval(secs => ${link.expiresInSeconds})`,
-			passwordHash: link.passwordHash,
-			maxAccesses: link.maxAccesses,
-		};
-		const [row] = await executor.insert(shareLinks).values(values).returning(linkColumns);
-
-		if (row === undefined) {
-			throw new Error('Inserting the share link returned no row');
-		}
-
-		return toShareLink(row);
 	}
 }
 

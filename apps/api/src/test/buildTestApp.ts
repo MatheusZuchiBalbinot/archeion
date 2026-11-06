@@ -5,6 +5,7 @@ import { API_PATHS } from '@archeion/shared';
 
 import type { AssistantModel } from '../application/ai/assistantModel';
 import { buildAppServices } from '../composition';
+import type { FailureLog } from '../composition/bestEffortHistory';
 import { loadConfig } from '../config';
 import { unavailableAssistantModel } from '../infrastructure/ai/unavailableAssistantModel';
 import { createLogProductEvents } from '../infrastructure/observability/logProductEvents';
@@ -29,6 +30,9 @@ export type TestApp = {
 };
 
 export const TEST_VERSION = 'test-version';
+
+// The failures a test does not look at: a history line the worker could not write, say.
+export const QUIET_FAILURE_LOG: FailureLog = { warn: () => undefined };
 // Every request that changes state must come from the app (interfaces/http/sameOrigin.ts).
 export const SAME_ORIGIN = { origin: TEST_ORIGIN } as const;
 
@@ -65,10 +69,21 @@ export async function buildTestApp(
 	const identityProvider = createFakeIdentityProvider();
 	const storage = createTestStorage();
 	// Into the same lines as the requests', as in production.
-	const eventLogger = { info: (fields: object, msg: string) => logLines.push(JSON.stringify({ ...fields, msg })) };
+	const eventLogger = {
+		info: (fields: object, msg: string) => logLines.push(JSON.stringify({ ...fields, msg })),
+		warn: (fields: object, msg: string) => logLines.push(JSON.stringify({ ...fields, msg })),
+	};
 	const productEvents = createLogProductEvents({ logger: eventLogger, saltSecret: config.eventsSaltSecret });
 	const services = {
-		...buildAppServices({ pool: database.pool, identityProvider, storage: storage.storage, signer: storage.signer, assistantModel, productEvents }),
+		...buildAppServices({
+			pool: database.pool,
+			identityProvider,
+			storage: storage.storage,
+			signer: storage.signer,
+			assistantModel,
+			productEvents,
+			failureLog: eventLogger,
+		}),
 		...overrides,
 	};
 	const app = await buildApp({ config, services, logStream });

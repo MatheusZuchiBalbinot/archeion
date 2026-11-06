@@ -5,10 +5,10 @@ import { fileVersionIdSchema, type NodeId, type UserId } from '@archeion/shared'
 import type { FileVersion, FileVersionRepository, FileWithVersion, VersionTarget } from '../../application/versions/fileVersionRepository';
 import type { StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
-import { lockOwner, type Executor } from './accountUsage';
-import type { Database } from './database';
-import { findOwnedFile, nodeColumns } from './drizzleNodeRepository';
+import { lockOwner } from './accountUsage';
+import type { Database, Executor } from './database';
 import { removeVersions } from './fileVersionRows';
+import { findOwnedFile, nodeColumns } from './nodeRows';
 import { toStoredFile } from './rowMapping';
 import { fileVersions, nodes, users } from './schema';
 

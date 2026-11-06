@@ -2,8 +2,9 @@ import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FolderDto, NodeDto, NodeLocation, SortField } from '@archeion/shared';
+import type { FolderDto, NodeDto, NodeId, NodeLocation, SortField } from '@archeion/shared';
 
+import { STATUS } from '@/constants/archeion';
 import { isFiltered } from '@/domain/folders/childrenFilter';
 import { nextOrder } from '@/domain/folders/childrenOrder';
 import type { DetailsSubject } from '@/features/details/detailsPanel/DetailsPanel';
@@ -12,7 +13,7 @@ import { useDetailsPanel, type DetailsPanel } from '@/features/details/useDetail
 import { useFolderChildren, type FolderChildren } from '@/features/items/data/useFolderChildren';
 import { useFolderPath, type FolderPathState } from '@/features/items/data/useFolderPath';
 import { fromNode } from '@/features/items/driveItem';
-import { isRootFolder } from '@/features/items/folders';
+import { locationOfFolder } from '@/features/items/folders';
 import type { NodeActions } from '@/features/items/nodeActions';
 import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
 import type { BulkBarProps } from '@/features/selection/BulkBar';
@@ -55,7 +56,7 @@ export type FolderPage = {
  * Everything a folder's page shows and does, apart from how it is drawn: where the folder is, what
  * it holds as filtered and sorted, the item the panel describes, the selection and the dialogs.
  */
-export function useFolderPage(folderId: string): FolderPage {
+export function useFolderPage(folderId: NodeId): FolderPage {
 	const { t } = useTranslation();
 	const { rootFolderId } = useSignedInUser();
 	const path = useFolderPath(folderId);
@@ -63,7 +64,7 @@ export function useFolderPage(folderId: string): FolderPage {
 	const { order, setOrder, groupBy } = useViewMode();
 	const folderFilter = useFolderFilter();
 	const listing = useFolderChildren(folderId, order, folderFilter.filter);
-	const nodes = listing.status === 'ready' ? listing.nodes : [];
+	const nodes = listing.status === STATUS.ready ? listing.nodes : [];
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
 	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes });
@@ -79,11 +80,11 @@ export function useFolderPage(folderId: string): FolderPage {
 	const here = locationOf(path);
 	const located = nodes.map((node) => ({ ...fromNode(node), location: here }));
 	const folderSubject: DetailsSubject | null =
-		path.status === 'ready' ? { kind: 'item', node: path.folder, location: parentLocationOf(path.items) } : null;
+		path.status === STATUS.ready ? { kind: 'item', node: path.folder, location: parentLocationOf(path.items) } : null;
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items: located, fallback: folderSubject });
 
-	useMarkOnLeave(path.status === 'ready' ? path.items.map((folder) => folder.id).reverse() : [folderId]);
-	useDocumentTitle(isRoot || path.status === 'ready' ? title : null);
+	useMarkOnLeave(path.status === STATUS.ready ? path.items.map((folder) => folder.id).reverse() : [folderId]);
+	useDocumentTitle(isRoot || path.status === STATUS.ready ? title : null);
 	useEscapeKey(details.isOpen && dialog === null, details.close);
 
 	function handleSort(field: SortField): void {
@@ -112,7 +113,7 @@ export function useFolderPage(folderId: string): FolderPage {
 }
 
 function folderTitleOf(path: FolderPathState, isRoot: boolean, t: TFunction): string {
-	if (path.status === 'notFound') {
+	if (path.status === STATUS.notFound) {
 		return t('folders.notFound');
 	}
 
@@ -120,7 +121,7 @@ function folderTitleOf(path: FolderPathState, isRoot: boolean, t: TFunction): st
 		return t('folders.rootName');
 	}
 
-	if (path.status !== 'ready') {
+	if (path.status !== STATUS.ready) {
 		return t('folders.loading');
 	}
 
@@ -129,11 +130,11 @@ function folderTitleOf(path: FolderPathState, isRoot: boolean, t: TFunction): st
 
 // The folder on screen, as the location of the items in it.
 function locationOf(path: FolderPathState): NodeLocation | null {
-	if (path.status !== 'ready') {
+	if (path.status !== STATUS.ready) {
 		return null;
 	}
 
-	return { id: path.folder.id, name: path.folder.name, isRoot: isRootFolder(path.folder) };
+	return locationOfFolder(path.folder);
 }
 
 // Where the folder on screen is: its parent, or nowhere for the root.
@@ -144,11 +145,11 @@ function parentLocationOf(pathItems: ReadonlyArray<FolderDto>): NodeLocation | n
 		return null;
 	}
 
-	return { id: parent.id, name: parent.name, isRoot: isRootFolder(parent) };
+	return locationOfFolder(parent);
 }
 
 function toListing(listing: FolderChildren): DriveItemsListing {
-	if (listing.status !== 'ready') {
+	if (listing.status !== STATUS.ready) {
 		return listing;
 	}
 

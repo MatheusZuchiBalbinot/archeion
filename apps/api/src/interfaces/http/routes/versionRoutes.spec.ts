@@ -5,7 +5,7 @@ import {
 	downloadLinkSchema,
 	fileSchema,
 	fileVersionListSchema,
-	fillApiPath,
+	fillPath,
 	MAX_FILE_VERSIONS,
 	nodeActivitySchema,
 	uploadTicketSchema,
@@ -38,7 +38,7 @@ describe('versions of a file', () => {
 	});
 
 	async function listVersions(person: Person, fileId: string): Promise<FileVersionList> {
-		const response = await actions.send(person, 'GET', fillApiPath(API_PATHS.fileVersions, { fileId }));
+		const response = await actions.send(person, 'GET', fillPath(API_PATHS.fileVersions, { fileId }));
 
 		expect(response.statusCode).toBe(200);
 
@@ -46,7 +46,7 @@ describe('versions of a file', () => {
 	}
 
 	function versionPath(path: string, fileId: string, versionId: string): string {
-		return fillApiPath(path, { fileId, versionId });
+		return fillPath(path, { fileId, versionId });
 	}
 
 	it('keeps the old content as a version when an upload replaces the file, and counts its bytes', async () => {
@@ -59,7 +59,7 @@ describe('versions of a file', () => {
 		expect(await actions.storageKeyOf(file.id)).not.toBe(firstKey);
 		expect(await actions.readUsage(ana)).toEqual({ itemCount: 1, usedBytes: 35, reservedBytes: 0 });
 
-		const activity = nodeActivitySchema.parse((await actions.send(ana, 'GET', fillApiPath(API_PATHS.nodeActivity, { nodeId: file.id }))).json());
+		const activity = nodeActivitySchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: file.id }))).json());
 
 		expect(activity.items.map((event) => event.kind)).toEqual(['updated', 'created']);
 	});
@@ -76,7 +76,7 @@ describe('versions of a file', () => {
 
 		expect(await testApp.storage.postToStorage(ticket, textOf(20))).toBe(STORAGE_ACCEPTED);
 
-		const completePath = fillApiPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId });
+		const completePath = fillPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId });
 		const first = await actions.send(ana, 'POST', completePath);
 		const retry = await actions.send(ana, 'POST', completePath);
 
@@ -149,9 +149,9 @@ describe('versions of a file', () => {
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(20), 'replace');
 
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: file.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: file.id }));
 
-		expect((await actions.send(ana, 'GET', fillApiPath(API_PATHS.fileVersions, { fileId: file.id }))).statusCode).toBe(404);
+		expect((await actions.send(ana, 'GET', fillPath(API_PATHS.fileVersions, { fileId: file.id }))).statusCode).toBe(404);
 
 		await actions.send(ana, 'POST', API_PATHS.trashEmpty);
 
@@ -170,11 +170,9 @@ describe('versions of a file', () => {
 		const ticket = uploadTicketSchema.parse(start.json());
 
 		await testApp.storage.postToStorage(ticket, textOf(20));
-		await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: file.id }));
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: file.id }));
 
-		const completed = fileSchema.parse(
-			(await actions.send(ana, 'POST', fillApiPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId }))).json(),
-		);
+		const completed = fileSchema.parse((await actions.send(ana, 'POST', fillPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId }))).json());
 
 		expect(completed.id).not.toBe(file.id);
 		expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['file:notas.txt']);
@@ -189,7 +187,7 @@ describe('versions of a file', () => {
 		const [version] = (await listVersions(ana, file.id)).items;
 		const versionId = version?.id ?? '';
 
-		expect((await actions.send(bruno, 'GET', fillApiPath(API_PATHS.fileVersions, { fileId: file.id }))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.fileVersions, { fileId: file.id }))).statusCode).toBe(404);
 		expect((await actions.send(bruno, 'GET', versionPath(API_PATHS.fileVersionDownload, file.id, versionId))).statusCode).toBe(404);
 		expect((await actions.send(bruno, 'POST', versionPath(API_PATHS.fileVersionRestore, file.id, versionId))).statusCode).toBe(404);
 		expect((await actions.send(bruno, 'DELETE', versionPath(API_PATHS.fileVersion, file.id, versionId))).statusCode).toBe(404);

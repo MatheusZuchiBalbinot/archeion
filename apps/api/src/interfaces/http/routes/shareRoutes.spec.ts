@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
 	API_PATHS,
 	createdShareLinkSchema,
-	fillApiPath,
+	fillPath,
 	MAX_ACTIVE_SHARE_LINKS_PER_FILE,
 	MAX_SHARE_LINK_SECONDS,
 	MIN_SHARE_LINK_SECONDS,
@@ -44,7 +44,7 @@ describe('share links', () => {
 	});
 
 	function createLink(person: Person, fileId: string, expiresInSeconds = ONE_DAY): Promise<LightMyRequestResponse> {
-		return actions.send(person, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId }), { expiresInSeconds });
+		return actions.send(person, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId }), { expiresInSeconds });
 	}
 
 	async function createLinkOrFail(fileId: string): Promise<CreatedShareLink> {
@@ -56,41 +56,41 @@ describe('share links', () => {
 	}
 
 	function createLinkWith(options: { password?: string | null; maxAccesses?: number | null }): Promise<LightMyRequestResponse> {
-		return actions.send(ana, 'POST', fillApiPath(API_PATHS.fileShareLinks, { fileId: report.id }), { expiresInSeconds: ONE_DAY, ...options });
+		return actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: report.id }), { expiresInSeconds: ONE_DAY, ...options });
 	}
 
 	function openPublic(token: string, headers: Record<string, string> = {}): Promise<LightMyRequestResponse> {
-		return testApp.app.inject({ method: 'GET', url: fillApiPath(API_PATHS.publicShare, { token }), headers });
+		return testApp.app.inject({ method: 'GET', url: fillPath(API_PATHS.publicShare, { token }), headers });
 	}
 
 	// Opening the file from the public page: no session, the page's origin, the password if any.
 	function access(token: string, password: string | null = null): Promise<LightMyRequestResponse> {
 		return testApp.app.inject({
 			method: 'POST',
-			url: fillApiPath(API_PATHS.publicShareAccess, { token }),
+			url: fillPath(API_PATHS.publicShareAccess, { token }),
 			headers: SAME_ORIGIN,
 			payload: { password },
 		});
 	}
 
 	async function linkOf(linkId: string): Promise<ReturnType<typeof shareLinkListSchema.parse>['items'][number] | undefined> {
-		const response = await actions.send(ana, 'GET', fillApiPath(API_PATHS.fileShareLinks, { fileId: report.id }));
+		const response = await actions.send(ana, 'GET', fillPath(API_PATHS.fileShareLinks, { fileId: report.id }));
 
 		return shareLinkListSchema.parse(response.json()).items.find((link) => link.id === linkId);
 	}
 
 	async function listLinks(person: Person, fileId: string): Promise<ReadonlyArray<string>> {
-		const response = await actions.send(person, 'GET', fillApiPath(API_PATHS.fileShareLinks, { fileId }));
+		const response = await actions.send(person, 'GET', fillPath(API_PATHS.fileShareLinks, { fileId }));
 
 		return shareLinkListSchema.parse(response.json()).items.map((link) => link.id);
 	}
 
 	function revoke(person: Person, linkId: string): Promise<LightMyRequestResponse> {
-		return actions.send(person, 'POST', fillApiPath(API_PATHS.shareLinkRevoke, { linkId }));
+		return actions.send(person, 'POST', fillPath(API_PATHS.shareLinkRevoke, { linkId }));
 	}
 
 	async function trash(nodeId: string): Promise<string> {
-		const response = await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId }));
+		const response = await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId }));
 
 		return trashedNodeResponseSchema.parse(response.json()).batchId;
 	}
@@ -216,7 +216,7 @@ describe('share links', () => {
 		const created = await createLinkOrFail(report.id);
 
 		expect((await revoke(bruno, created.link.id)).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'GET', fillApiPath(API_PATHS.fileShareLinks, { fileId: report.id }))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.fileShareLinks, { fileId: report.id }))).statusCode).toBe(404);
 		expect((await openPublic(created.token)).statusCode).toBe(200);
 	});
 

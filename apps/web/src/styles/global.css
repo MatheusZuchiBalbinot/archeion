@@ -3,31 +3,31 @@
    between the dev server and production. The shared sheets of this folder hold the tokens, the
    primitives and the patterns several components use. A new sheet goes after the ones it refines
    (a rule wins over one of the same specificity only by coming later). */
-@import './base.css';
-@import './shell.css';
+@import './global/base.css';
+@import './global/shell.css';
 @import '../components/ui/brandMark/BrandMark.css';
 @import '../components/ui/pageHeader/PageHeader.css';
 @import '../components/ui/filterBar/FilterBar.css';
-@import './page.css';
+@import './global/page.css';
 @import '../components/ui/overlays/dialog/Dialog.css';
-@import './controls.css';
+@import './global/controls.css';
 @import '../components/ui/feedback/loadMoreFooter/LoadMoreFooter.css';
-@import './items.css';
+@import './global/items.css';
 @import '../features/items/itemName/ItemName.css';
 @import '../components/ui/feedback/stateMessage/StateMessage.css';
 @import '../components/ui/feedback/loadingRows/LoadingRows.css';
 @import '../components/ui/overlays/menu/Menu.css';
-@import './menus.css';
+@import './global/menus.css';
 @import '../components/ui/select/Select.css';
-@import './select.css';
-@import './dialogs.css';
+@import './global/select.css';
+@import './global/dialogs.css';
 @import '../components/ui/overlays/confirmDialog/ConfirmDialog.css';
-@import './uploads.css';
+@import './global/uploads.css';
 @import '../components/ui/feedback/statusIntro/StatusIntro.css';
-@import './public-pages.css';
-@import './grid.css';
-@import './row-actions.css';
-@import './details.css';
+@import './global/public-pages.css';
+@import './global/grid.css';
+@import './global/row-actions.css';
+@import './global/details.css';
 @import '../features/items/thumbnail/Thumbnail.css';
-@import './drag.css';
-@import './assistant.css';
+@import './global/drag.css';
+@import './global/assistant.css';

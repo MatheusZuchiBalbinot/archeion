@@ -4,7 +4,7 @@ import type { CollectionId, NodeId, UserId } from '@archeion/shared';
 
 import type { CollectionItemsQuery, CollectionReads, CollectionSortKey } from '../../application/collections/collectionReads';
 import type { LocatedEntry } from '../../application/shared/located';
-import { isVisible, reachableBy } from './access';
+import { isVisible, ownedBy, reachableBy } from './access';
 import type { Database } from './database';
 import { locatedColumns, location, toLocatedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
@@ -38,7 +38,9 @@ export function createCollectionReads(database: Database): CollectionReads {
 			.select({ nodeId: collectionItems.nodeId })
 			.from(collectionItems)
 			.innerJoin(collections, eq(collections.id, collectionItems.collectionId))
-			.where(and(eq(collectionItems.collectionId, collectionId), eq(collections.ownerId, ownerId), inArray(collectionItems.nodeId, [...nodeIds])));
+			.where(
+				and(eq(collectionItems.collectionId, collectionId), ownedBy(ownerId, collections.ownerId), inArray(collectionItems.nodeId, [...nodeIds])),
+			);
 
 		return new Set(rows.map((row) => toNodeId(row.nodeId)));
 	}

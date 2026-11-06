@@ -2,8 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import type { StorageInsights } from '@archeion/shared';
 
-import { QUERY_KEYS } from '@/api/queryKeys';
-import { getStorageInsights } from '@/api/viewsApi';
+import { storageInsightsQuery } from '@/api/drive/viewsApi';
 
 export type StorageInsightsState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'ready'; insights: StorageInsights };
 
@@ -12,7 +11,7 @@ export type StorageInsightsState = { status: 'loading' } | { status: 'failed'; r
  * it again without it.
  */
 export function useStorageInsights(): StorageInsightsState {
-	const query = useQuery({ queryKey: QUERY_KEYS.storage, queryFn: getStorageInsights });
+	const query = useQuery(storageInsightsQuery);
 
 	if (query.isPending) {
 		return { status: 'loading' };

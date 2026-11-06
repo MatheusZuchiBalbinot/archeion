@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
 	API_PATHS,
 	errorResponseSchema,
-	fillApiPath,
+	fillPath,
 	restoreConflictDetailsSchema,
 	restoreResponseSchema,
 	trashedNodeResponseSchema,
@@ -34,7 +34,7 @@ describe('trash', () => {
 	});
 
 	async function trashNode(person: Person, nodeId: string): Promise<string> {
-		const response = await actions.send(person, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId }));
+		const response = await actions.send(person, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId }));
 
 		expect(response.statusCode).toBe(200);
 
@@ -65,13 +65,13 @@ describe('trash', () => {
 
 			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual([]);
 			expect(await trashedNames(ana)).toEqual(['Trabalho']);
-			expect((await actions.send(ana, 'GET', fillApiPath(API_PATHS.folderPath, { folderId: reports.id }))).statusCode).toBe(404);
-			expect((await actions.send(ana, 'GET', fillApiPath(API_PATHS.fileDownload, { fileId: file.id }))).statusCode).toBe(404);
+			expect((await actions.send(ana, 'GET', fillPath(API_PATHS.folderPath, { folderId: reports.id }))).statusCode).toBe(404);
+			expect((await actions.send(ana, 'GET', fillPath(API_PATHS.fileDownload, { fileId: file.id }))).statusCode).toBe(404);
 			expect(await actions.readUsage(ana)).toEqual({ itemCount: 3, usedBytes: SAMPLE_FILES.pdf.length, reservedBytes: 0 });
 		});
 
 		it('refuses to trash the root folder', async () => {
-			const response = await actions.send(ana, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: ana.rootFolderId }));
+			const response = await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: ana.rootFolderId }));
 
 			expect(errorCodeOf(response)).toBe('root_folder_immutable');
 		});
@@ -200,7 +200,7 @@ describe('trash', () => {
 			const old = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
 			const batchId = await trashNode(ana, old.id);
 			const newer = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
-			const linksPath = fillApiPath(API_PATHS.fileShareLinks, { fileId: newer.id });
+			const linksPath = fillPath(API_PATHS.fileShareLinks, { fileId: newer.id });
 
 			await actions.send(ana, 'POST', linksPath, { expiresInSeconds: 86_400 });
 			await actions.send(ana, 'POST', linksPath, { expiresInSeconds: 86_400 });
@@ -329,7 +329,7 @@ describe('trash', () => {
 		it('cannot trash, see, restore or delete what is not theirs', async () => {
 			const bruno = await actions.signInPerson('bruno@example.com');
 			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
-			const brunoTrashAttempt = await actions.send(bruno, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: work.id }));
+			const brunoTrashAttempt = await actions.send(bruno, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: work.id }));
 			const batchId = await trashNode(ana, work.id);
 
 			expect(brunoTrashAttempt.statusCode).toBe(404);

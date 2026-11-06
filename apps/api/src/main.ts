@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { pino } from 'pino';
 
+import { SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS } from './constants/archeion';
 import { createAnthropicAssistantModel } from './infrastructure/ai/anthropicAssistantModel';
 import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';
 import { createPool } from './infrastructure/database/database';
@@ -17,10 +18,6 @@ type RunningApp = {
 	readonly app: FastifyInstance;
 	readonly pool: pg.Pool;
 };
-
-const SHUTDOWN_SIGNALS = ['SIGINT', 'SIGTERM'] as const;
-// In-flight requests get this long to finish before the process gives up on them.
-const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 try {
 	await start();
@@ -43,7 +40,7 @@ async function start(): Promise<void> {
 			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model });
 	const eventLogger = pino({ level: config.logLevel });
 	const productEvents = createLogProductEvents({ logger: eventLogger, saltSecret: config.eventsSaltSecret });
-	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel, productEvents });
+	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel, productEvents, failureLog: eventLogger });
 	const app = await buildApp({ config, services });
 	const runningApp = { app, pool };
 

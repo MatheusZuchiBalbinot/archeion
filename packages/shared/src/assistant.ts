@@ -1,8 +1,12 @@
 import { z } from 'zod';
 
 import { collectionIdSchema } from './collections';
+import { nodeKindSchema } from './folders';
 import { nodeIdSchema } from './ids';
+import { literalsOf, type Literals } from './literals';
+import { rewindItemIdsSchema } from './rewind';
 import { ruleFileTypeSchema } from './rules';
+import { nodeLocationSchema } from './views';
 
 export type AssistantMessage = z.infer<typeof assistantMessageSchema>;
 
@@ -22,8 +26,12 @@ export const MAX_ASSISTANT_MESSAGE_LENGTH = 4000;
 // The most items one proposal may touch: enough to tidy a folder, few enough to read in a card.
 export const MAX_ASSISTANT_PROPOSAL_ITEMS = 25;
 
+const chatRoleSchema = z.enum(['user', 'assistant']);
+
+export const CHAT_ROLE = literalsOf(chatRoleSchema.options);
+
 const assistantMessageSchema = z.object({
-	role: z.enum(['user', 'assistant']),
+	role: chatRoleSchema,
 	content: z.string().trim().min(1).max(MAX_ASSISTANT_MESSAGE_LENGTH),
 });
 
@@ -33,16 +41,16 @@ export const assistantTurnRequestSchema = z.object({
 		.array(assistantMessageSchema)
 		.min(1)
 		.max(MAX_ASSISTANT_MESSAGES)
-		.refine((messages) => messages.at(-1)?.role === 'user', { message: 'The conversation must end with a message from the person' }),
+		.refine((messages) => messages.at(-1)?.role === CHAT_ROLE.user, { message: 'The conversation must end with a message from the person' }),
 	// The person's IANA time zone, from the browser, to read "yesterday" and show times right.
 	timeZone: z.string().min(1).max(64).default('UTC'),
 });
 
 // An item a proposal acts on, as it was when proposed: the card names it without another request.
-const assistantNodeRefSchema = z.object({ id: nodeIdSchema, name: z.string(), kind: z.enum(['folder', 'file']) });
+const assistantNodeRefSchema = z.object({ id: nodeIdSchema, name: z.string(), kind: nodeKindSchema });
 
 // A folder as a destination; the root has an empty name, shown under its own label.
-const assistantFolderRefSchema = z.object({ id: nodeIdSchema, name: z.string(), isRoot: z.boolean() });
+const assistantFolderRefSchema = nodeLocationSchema;
 
 /**
  * A change the assistant prepared and never made. The web shows it as a card; confirming it calls
@@ -64,13 +72,13 @@ export const assistantProposalSchema = z.discriminatedUnion('kind', [
 		nodes: z.array(assistantNodeRefSchema).min(1).max(MAX_ASSISTANT_PROPOSAL_ITEMS),
 		collection: z.object({ id: collectionIdSchema, name: z.string() }),
 	}),
-	// The folder and below back to a moment; `changes` is how many items the plan touched when proposed.
+	// The folder and below back to a moment; `itemIds` is the plan as proposed, all a confirmation changes.
 	z.object({
 		kind: z.literal('rewind'),
 		reason: z.string(),
 		folder: assistantFolderRefSchema,
 		at: z.iso.datetime(),
-		changes: z.number().int().positive(),
+		itemIds: rewindItemIdsSchema,
 	}),
 	z.object({
 		kind: z.literal('createRule'),
@@ -80,6 +88,16 @@ export const assistantProposalSchema = z.discriminatedUnion('kind', [
 		destination: assistantFolderRefSchema,
 	}),
 ]);
+
+export const PROPOSAL_KIND = {
+	createFolder: 'createFolder',
+	rename: 'rename',
+	move: 'move',
+	trash: 'trash',
+	addToCollection: 'addToCollection',
+	rewind: 'rewind',
+	createRule: 'createRule',
+} as const satisfies Literals<AssistantProposal['kind']>;
 
 export const assistantReplySchema = z.object({
 	reply: z.string(),

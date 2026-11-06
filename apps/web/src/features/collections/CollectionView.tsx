@@ -3,20 +3,20 @@ import { Images, LibraryBig, PencilLine, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { CollectionDto } from '@archeion/shared';
+import type { CollectionDto, CollectionId } from '@archeion/shared';
 
-import { listCollectionItems, listCollections } from '@/api/collectionsApi';
+import { collectionsQuery, listCollectionItems } from '@/api/drive/collectionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import IconButton from '@/components/ui/IconButton';
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import LocatedView from '@/features/drive/LocatedView';
 import type { CollectionRef } from '@/features/items/data/useCollectionItemActions';
 
 import CollectionDialogs, { type CollectionDialog } from './CollectionDialogs';
 
 type CollectionViewProps = {
-	readonly collectionId: string;
+	readonly collectionId: CollectionId;
 };
 
 type CollectionActionsProps = {
@@ -27,8 +27,8 @@ type CollectionActionsProps = {
 export default function CollectionView({ collectionId }: CollectionViewProps): ReactElement {
 	const { t } = useTranslation();
 	const [dialog, setDialog] = useState<CollectionDialog | null>(null);
-	const collectionsQuery = useQuery({ queryKey: QUERY_KEYS.collections, queryFn: listCollections });
-	const collections = collectionsQuery.data?.ok === true ? collectionsQuery.data.data.items : null;
+	const collectionsResult = useQuery(collectionsQuery);
+	const collections = collectionsResult.data?.ok === true ? collectionsResult.data.data.items : null;
 	const collection = collections?.find((candidate) => candidate.id === collectionId) ?? null;
 	const source = {
 		queryKey: QUERY_KEYS.collectionItems(collectionId),

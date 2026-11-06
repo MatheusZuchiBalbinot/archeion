@@ -1,8 +1,9 @@
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, lt } from 'drizzle-orm';
 
 import { auditEventIdSchema, type AuditEventId, type UserId } from '@archeion/shared';
 
 import type { AuditEvent, AuditLog, RecordedAuditEvent } from '../../application/auth/ports';
+import { ownedBy } from './access';
 import type { Database } from './database';
 import { auditEvents } from './schema';
 
@@ -20,7 +21,7 @@ export function createAuditLog(database: Database): AuditLog {
 		const rows = await database
 			.select({ id: auditEvents.id, action: auditEvents.action, occurredAt: auditEvents.occurredAt })
 			.from(auditEvents)
-			.where(and(eq(auditEvents.actorId, actorId), isBefore))
+			.where(and(ownedBy(actorId, auditEvents.actorId), isBefore))
 			.orderBy(desc(auditEvents.id))
 			.limit(limit);
 

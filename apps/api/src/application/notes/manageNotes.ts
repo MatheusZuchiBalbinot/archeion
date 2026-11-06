@@ -1,5 +1,6 @@
 import { MAX_NOTES_PER_NODE, type NodeId, type NoteId, type UserId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import { NotesFullError, NotFoundError } from '../../domain/errors';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { Note, NoteRepository } from './noteRepository';
@@ -43,11 +44,11 @@ export function buildManageNotes(notes: NoteRepository): ManageNotes {
 		const added = await notes.add(input.ownerId, input.nodeId, input.text, MAX_NOTES_PER_NODE);
 
 		switch (added.status) {
-			case 'added':
+			case STATUS.added:
 				return added.note;
-			case 'nodeNotFound':
+			case STATUS.nodeNotFound:
 				throw new NotFoundError('Node not found');
-			case 'full':
+			case STATUS.full:
 				throw new NotesFullError('The item has as many notes as it may');
 			default:
 				return assertUnreachable(added);

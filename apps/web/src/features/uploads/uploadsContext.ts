@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react';
 
+import type { NodeId } from '@archeion/shared';
+
 import type { UploadFailure } from './domain/uploadFailures';
 
 export type UploadState =
@@ -15,7 +17,7 @@ export type UploadState =
 
 // The folder a file goes to, with the name it had when the person chose the file.
 export type UploadDestination = {
-	readonly folderId: string;
+	readonly folderId: NodeId;
 	readonly folderName: string;
 };
 

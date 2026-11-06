@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { PublicUploadLink } from '@archeion/shared';
 
+import { API_ERROR_CODE, ICON_SIZE, PERCENT, STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { cx } from '@/lib/cx';
 
@@ -19,10 +20,6 @@ type SendRowProps = {
 	readonly item: SendItem;
 	readonly onRetry: (id: number) => void;
 };
-
-const ICON_SIZE = 16;
-const DROP_ICON_SIZE = 28;
-const PERCENT = 100;
 
 type FailureKey =
 	| 'uploadLinks.public.errors.gone'
@@ -44,7 +41,7 @@ export default function LinkUploader({ token, link }: LinkUploaderProps): ReactE
 	const [password, setPassword] = useState('');
 	const [isDragging, setIsDragging] = useState(false);
 	const uploader = useLinkUploader(token, password);
-	const sent = uploader.items.filter((item) => item.state.status === 'done').length;
+	const sent = uploader.items.filter((item) => item.state.status === STATUS.done).length;
 	const { isPasswordRejected } = uploader;
 
 	useEffect(() => {
@@ -86,7 +83,7 @@ export default function LinkUploader({ token, link }: LinkUploaderProps): ReactE
 			{link.requiresPassword && (
 				<form className="field link-password" onSubmit={handleResume}>
 					<label htmlFor={passwordId}>
-						<LockKeyhole size={ICON_SIZE} aria-hidden="true" />
+						<LockKeyhole size={ICON_SIZE.md} aria-hidden="true" />
 						{t('uploadLinks.public.passwordLabel')}
 					</label>
 					<input
@@ -119,7 +116,7 @@ export default function LinkUploader({ token, link }: LinkUploaderProps): ReactE
 				onDrop={handleDrop}
 			>
 				<span className={styles.linkDropIcon} aria-hidden="true">
-					<FileUp size={DROP_ICON_SIZE} />
+					<FileUp size={ICON_SIZE.display} />
 				</span>
 				<p className={styles.linkDropTitle}>{t('uploadLinks.public.dropTitle')}</p>
 				<p className={styles.linkDropHint}>{t('uploadLinks.public.dropHint', { count: link.filesLeft })}</p>
@@ -151,22 +148,22 @@ function SendRow({ item, onRetry }: SendRowProps): ReactElement {
 	return (
 		<li className={styles.linkSend} data-status={state.status}>
 			<span className={styles.linkSendName}>{item.name}</span>
-			{state.status === 'waiting' && <span className={styles.linkSendState}>{t('uploadLinks.public.waiting')}</span>}
-			{state.status === 'sending' && (
+			{state.status === STATUS.waiting && <span className={styles.linkSendState}>{t('uploadLinks.public.waiting')}</span>}
+			{state.status === STATUS.sending && (
 				<span className={styles.linkSendState}>
-					<LoaderCircle className="spin" size={ICON_SIZE} aria-hidden="true" />
+					<LoaderCircle className="spin" size={ICON_SIZE.md} aria-hidden="true" />
 					{t('uploadLinks.public.sending', { percent: Math.round(state.progress * PERCENT) })}
 				</span>
 			)}
-			{state.status === 'done' && (
+			{state.status === STATUS.done && (
 				<span className={cx(styles.linkSendState, styles.linkSendDone)}>
-					<CircleCheck size={ICON_SIZE} aria-hidden="true" />
+					<CircleCheck size={ICON_SIZE.md} aria-hidden="true" />
 					{state.savedAs === item.name ? t('uploadLinks.public.done') : t('uploadLinks.public.doneAs', { name: state.savedAs })}
 				</span>
 			)}
-			{state.status === 'failed' && (
+			{state.status === STATUS.failed && (
 				<span className={cx(styles.linkSendState, styles.linkSendFailed)}>
-					<CircleAlert size={ICON_SIZE} aria-hidden="true" />
+					<CircleAlert size={ICON_SIZE.md} aria-hidden="true" />
 					{t(failureKeyOf(state.error))}
 					<button type="button" className="button button-quiet" onClick={() => onRetry(item.id)}>
 						{t('uploadLinks.public.retry')}
@@ -180,16 +177,16 @@ function SendRow({ item, onRetry }: SendRowProps): ReactElement {
 // What the sender can do about it, in words.
 function failureKeyOf(error: ApiErrorCode): FailureKey {
 	switch (error) {
-		case 'not_found':
+		case API_ERROR_CODE.not_found:
 			return 'uploadLinks.public.errors.gone';
-		case 'file_type_not_allowed':
-		case 'file_content_rejected':
-		case 'validation_failed':
+		case API_ERROR_CODE.file_type_not_allowed:
+		case API_ERROR_CODE.file_content_rejected:
+		case API_ERROR_CODE.validation_failed:
 			return 'uploadLinks.public.errors.type';
-		case 'payload_too_large':
+		case API_ERROR_CODE.payload_too_large:
 			return 'uploadLinks.public.errors.size';
-		case 'quota_exceeded':
-		case 'item_limit_reached':
+		case API_ERROR_CODE.quota_exceeded:
+		case API_ERROR_CODE.item_limit_reached:
 			return 'uploadLinks.public.errors.full';
 		default:
 			return 'uploadLinks.public.errors.generic';

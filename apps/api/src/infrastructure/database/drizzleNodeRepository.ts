@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
-import type { FolderColor, NodeId, SortField, UserId } from '@archeion/shared';
+import { SORT_DIRECTION, type FolderColor, type NodeId, type SortField, type UserId } from '@archeion/shared';
 
 import type {
 	ChildEntry,
@@ -13,32 +13,14 @@ import type {
 	NodeRepository,
 	NodeTransaction,
 } from '../../application/nodes/nodeRepository';
-import { NameConflictError, NotFoundError } from '../../domain/errors';
-import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
+import type { DriveNode, Folder } from '../../domain/nodes/node';
 import { isOpenFolder, isOutsideTrash, isVisible, notTrashedIn, reachableBy, reachableIn } from './access';
-import { lockOwner, takeItemSlot, type Executor } from './accountUsage';
-import type { Database } from './database';
+import { lockOwner, takeItemSlot } from './accountUsage';
+import type { Database, Executor } from './database';
 import { itemTypeIs, nameContains } from './nodeFilters';
-import { isUniqueViolation } from './postgresErrors';
-import { toDriveNode, toFolder, toStoredFile, type NodeRow } from './rowMapping';
+import { assertOwnFolder, findOwnedFile, findOwnedFolder, findOwnedNode, nodeColumns, translateNameConflict } from './nodeRows';
+import { toDriveNode, toFolder, type NodeRow } from './rowMapping';
 import { nodes } from './schema';
-
-const UNIQUE_NAME_CONSTRAINT = 'nodes_unique_name_in_parent';
-
-export const nodeColumns = {
-	id: nodes.id,
-	ownerId: nodes.ownerId,
-	parentId: nodes.parentId,
-	kind: nodes.kind,
-	name: nodes.name,
-	sizeBytes: nodes.sizeBytes,
-	contentType: nodes.contentType,
-	storageKey: nodes.storageKey,
-	createdAt: nodes.createdAt,
-	updatedAt: nodes.updatedAt,
-	starredAt: nodes.starredAt,
-	color: nodes.color,
-};
 
 // Rows of the recursive query, which Drizzle returns untyped and in snake_case.
 const ancestryRowSchema = z.object({
@@ -92,36 +74,6 @@ export function createNodeRepository(database: Database): NodeRepository {
 	}
 }
 
-/**
- * Turns a unique-name violation into the domain's NameConflictError; leaves any other error as is.
- */
-export function translateNameConflict(error: unknown): unknown {
-	if (isUniqueViolation(error, UNIQUE_NAME_CONSTRAINT)) {
-		return new NameConflictError('An item with this name already exists here', { cause: error });
-	}
-
-	return error;
-}
-
-/**
- * Throws NotFoundError unless the folder is the owner's and outside the trash. Called after the
- * owner's row is locked, so a folder cannot go to the trash between this check and the insert.
- */
-export async function assertOwnFolder(executor: Executor, ownerId: UserId, folderId: NodeId): Promise<void> {
-	const folder = await findOwnedFolder(executor, ownerId, folderId);
-
-	if (folder === null) {
-		throw new NotFoundError('Parent folder not found');
-	}
-}
-
-export async function findOwnedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {
-	const isOwnReadyFile = and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible);
-	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnReadyFile);
-
-	return row === undefined ? null : toStoredFile(row);
-}
-
 function bindTransaction(executor: Executor, ownerId: UserId): NodeTransaction {
 	return {
 		findOwnedNode: (nodeId) => findOwnedNode(executor, ownerId, nodeId),
@@ -160,20 +112,6 @@ async function findTakenNames(executor: Executor, ownerId: UserId, folderId: Nod
 	return new Set(names.filter((name) => taken.has(name.toLowerCase())));
 }
 
-async function findOwnedNode(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<DriveNode | null> {
-	const isOwnVisibleNode = and(eq(nodes.id, nodeId), reachableBy(ownerId), isVisible);
-	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnVisibleNode);
-
-	return row === undefined ? null : toDriveNode(row);
-}
-
-async function findOwnedFolder(executor: Executor, ownerId: UserId, folderId: NodeId): Promise<Folder | null> {
-	const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), isOpenFolder);
-	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnFolder);
-
-	return row === undefined ? null : toFolder(row);
-}
-
 async function createFolder(database: Database, folder: NewFolder): Promise<Folder> {
 	const values = { ownerId: folder.ownerId, parentId: folder.parentId, kind: 'folder' as const, name: folder.name };
 
@@ -197,7 +135,7 @@ async function createFolder(database: Database, folder: NewFolder): Promise<Fold
 
 async function listChildren(executor: Executor, query: ListChildrenQuery): Promise<ReadonlyArray<ChildEntry>> {
 	const sortValue = SORT_VALUES[query.order.field];
-	const inDirection = query.order.direction === 'asc' ? asc : desc;
+	const inDirection = query.order.direction === SORT_DIRECTION.asc ? asc : desc;
 	const isAfterCursor = query.after === null ? undefined : comesAfter(query.order, query.after);
 	const { text, type } = query.filter;
 	const isFiltered = and(text === null ? undefined : nameContains(text), type === null ? undefined : itemTypeIs(type));
@@ -284,7 +222,7 @@ async function updateNode(executor: Executor, ownerId: UserId, nodeId: NodeId, c
 // Keyset pagination: strictly after the last row of the previous page, in listing order. Folders
 // always come first, whatever the direction, so the kind is compared on its own.
 function comesAfter(order: ChildrenOrder, sortKey: ChildrenSortKey): SQL {
-	const operator = order.direction === 'asc' ? sql`>` : sql`<`;
+	const operator = order.direction === SORT_DIRECTION.asc ? sql`>` : sql`<`;
 	const value = CURSOR_VALUE_CASTS[order.field](sortKey.value);
 	const isLaterInKind = sql`(${SORT_VALUES[order.field]}, ${nodes.nameKey}, ${nodes.id}) ${operator} (${value}, ${sortKey.nameKey}, ${sortKey.id}::uuid)`;
 

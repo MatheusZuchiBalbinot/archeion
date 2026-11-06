@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import {
 	bigint,
 	boolean,
@@ -7,6 +7,7 @@ import {
 	date,
 	index,
 	integer,
+	jsonb,
 	pgEnum,
 	pgTable,
 	primaryKey,
@@ -18,10 +19,31 @@ import {
 	type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
-import { AUDIT_ACTIONS, DOCUMENT_KINDS, NODE_EVENT_KINDS } from '@archeion/shared';
+import {
+	AUDIT_ACTIONS,
+	CONTENT_STATUSES,
+	DOCUMENT_KINDS,
+	FILE_STATUSES,
+	MAX_COLLECTION_DESCRIPTION_LENGTH,
+	MAX_COLLECTION_NAME_LENGTH,
+	MAX_COUNTERPARTY_LENGTH,
+	MAX_NOTE_LENGTH,
+	MAX_RULE_TEXT_LENGTH,
+	NODE_EVENT_KINDS,
+	NODE_KINDS,
+	REWIND_JOB_STATUSES,
+	ruleFileTypeSchema,
+} from '@archeion/shared';
 
-// The contract's list, as SQL literals: constants of the code, never input, so inlining them is safe.
-const DOCUMENT_KIND_LIST = DOCUMENT_KINDS.map((kind) => `'${kind}'`).join(', ');
+// The contract's lists and limits, as SQL literals: constants of the code, never input, so inlining
+// them is safe, and the checks below hold the same values the API validates with.
+const DOCUMENT_KIND_LIST = sqlList(DOCUMENT_KINDS);
+const RULE_FILE_TYPE_LIST = sqlList(ruleFileTypeSchema.options);
+const RULE_TEXT_MAX = sqlNumber(MAX_RULE_TEXT_LENGTH);
+const COLLECTION_NAME_MAX = sqlNumber(MAX_COLLECTION_NAME_LENGTH);
+const COLLECTION_DESCRIPTION_MAX = sqlNumber(MAX_COLLECTION_DESCRIPTION_LENGTH);
+const COUNTERPARTY_MAX = sqlNumber(MAX_COUNTERPARTY_LENGTH);
+const NOTE_MAX = sqlNumber(MAX_NOTE_LENGTH);
 
 export const users = pgTable(
 	'users',
@@ -49,10 +71,10 @@ export const users = pgTable(
 	],
 );
 
-export const nodeKind = pgEnum('node_kind', ['folder', 'file']);
+export const nodeKind = pgEnum('node_kind', NODE_KINDS);
 
 // A file is `pending` from the upload ticket until its content is checked; a rejected upload is deleted.
-export const fileStatus = pgEnum('file_status', ['pending', 'ready']);
+export const fileStatus = pgEnum('file_status', FILE_STATUSES);
 
 export const nodes = pgTable(
 	'nodes',
@@ -303,7 +325,7 @@ export const fileVersions = pgTable(
 // Postgres' full-text search vector; written by the database itself (a generated column).
 const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
 
-export const contentStatus = pgEnum('content_status', ['ready', 'unreadable', 'failed']);
+export const contentStatus = pgEnum('content_status', CONTENT_STATUSES);
 
 /**
  * What was read from a file's content: its text, for the search and the assistant, and the date a
@@ -390,11 +412,8 @@ export const uploadRules = pgTable(
 	(table) => [
 		index('upload_rules_owner_idx').on(table.ownerId, table.createdAt),
 		index('upload_rules_destination_idx').on(table.destinationId),
-		check(
-			'upload_rules_file_type',
-			sql`${table.fileType} is null or ${table.fileType} in ('image', 'document', 'spreadsheet', 'presentation', 'archive')`,
-		),
-		check('upload_rules_name_contains', sql`length(${table.nameContains}) between 1 and 100`),
+		check('upload_rules_file_type', sql`${table.fileType} is null or ${table.fileType} in (${RULE_FILE_TYPE_LIST})`),
+		check('upload_rules_name_contains', sql`length(${table.nameContains}) between 1 and ${RULE_TEXT_MAX}`),
 	],
 );
 
@@ -417,8 +436,11 @@ export const collections = pgTable(
 	(table) => [
 		index('collections_owner_idx').on(table.ownerId, table.name),
 		index('collections_cover_idx').on(table.coverNodeId),
-		check('collections_name_length', sql`length(${table.name}) between 1 and 100`),
-		check('collections_description_length', sql`${table.description} is null or length(${table.description}) between 1 and 500`),
+		check('collections_name_length', sql`length(${table.name}) between 1 and ${COLLECTION_NAME_MAX}`),
+		check(
+			'collections_description_length',
+			sql`${table.description} is null or length(${table.description}) between 1 and ${COLLECTION_DESCRIPTION_MAX}`,
+		),
 	],
 );
 
@@ -514,10 +536,10 @@ export const fileFields = pgTable(
 	(table) => [
 		index('file_fields_owner_date_idx').on(table.ownerId, table.documentDate),
 		index('file_fields_owner_amount_idx').on(table.ownerId, table.amountCents),
-		check('file_fields_document_kind', sql`${table.documentKind} in (${sql.raw(DOCUMENT_KIND_LIST)})`),
+		check('file_fields_document_kind', sql`${table.documentKind} in (${DOCUMENT_KIND_LIST})`),
 		check('file_fields_amount_not_negative', sql`${table.amountCents} is null or ${table.amountCents} >= 0`),
 		check('file_fields_currency', sql`${table.currency} is null or ${table.currency} ~ '^[A-Z]{3}$'`),
-		check('file_fields_counterparty_length', sql`${table.counterparty} is null or length(${table.counterparty}) <= 200`),
+		check('file_fields_counterparty_length', sql`${table.counterparty} is null or length(${table.counterparty}) <= ${COUNTERPARTY_MAX}`),
 	],
 );
 
@@ -580,6 +602,42 @@ export const nodeNotes = pgTable(
 	},
 	(table) => [
 		index('node_notes_node_idx').on(table.nodeId, table.createdAt),
-		check('node_notes_text_length', sql`length(${table.text}) between 1 and 2000`),
+		check('node_notes_text_length', sql`length(${table.text}) between 1 and ${NOTE_MAX}`),
 	],
 );
+
+/**
+ * A rewind the person confirmed, run by the worker: its steps are many, each under the owner's lock,
+ * too many for one request. Holds the plan's ids as confirmed, so the run changes those and no more.
+ * The worker takes a pending one with `for update skip locked`, so two workers never run the same.
+ */
+export const rewindJobs = pgTable(
+	'rewind_jobs',
+	{
+		id: primaryId(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		folderId: uuid('folder_id').notNull(),
+		rewindTo: timestamp('rewind_to', { withTimezone: true }).notNull(),
+		itemIds: jsonb('item_ids').$type<ReadonlyArray<string>>().notNull(),
+		requestId: text('request_id').notNull(),
+		status: text('status', { enum: REWIND_JOB_STATUSES }).notNull().default('pending'),
+		result: jsonb('result'),
+		createdAt: timestampColumn('created_at'),
+		finishedAt: timestamp('finished_at', { withTimezone: true }),
+	},
+	(table) => [
+		index('rewind_jobs_owner_idx').on(table.ownerId),
+		index('rewind_jobs_pending_idx').on(table.status, table.createdAt),
+		check('rewind_jobs_status', sql`${table.status} in (${sqlList(REWIND_JOB_STATUSES)})`),
+	],
+);
+
+function sqlList(values: ReadonlyArray<string>): SQL {
+	return sql.raw(values.map((value) => `'${value}'`).join(', '));
+}
+
+function sqlNumber(value: number): SQL {
+	return sql.raw(String(value));
+}

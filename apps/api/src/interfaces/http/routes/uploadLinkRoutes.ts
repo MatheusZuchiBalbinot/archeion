@@ -6,6 +6,7 @@ import {
 	createdUploadLinkSchema,
 	createUploadLinkRequestSchema,
 	folderParamsSchema,
+	HTTP_STATUS,
 	uploadLinkListSchema,
 	uploadLinkParamsSchema,
 	type CreatedUploadLink,
@@ -28,16 +29,17 @@ type FolderRoute = { Params: z.output<typeof folderParamsSchema> };
 type CreateRoute = FolderRoute & { Body: z.output<typeof createUploadLinkRequestSchema> };
 type RevokeRoute = { Params: z.output<typeof uploadLinkParamsSchema> };
 
-const HTTP_CREATED = 201;
-const HTTP_NO_CONTENT = 204;
-
 /**
  * The owner's side of upload links: make one for a folder (its token shown once), list the ones
  * still taking files, revoke one. Registered inside a session scope.
  */
 export async function uploadLinkRoutes(app: FastifyInstance, options: UploadLinkRoutesOptions): Promise<void> {
 	const listSchema = { params: folderParamsSchema, response: { 200: uploadLinkListSchema } };
-	const createSchema = { params: folderParamsSchema, body: createUploadLinkRequestSchema, response: { [HTTP_CREATED]: createdUploadLinkSchema } };
+	const createSchema = {
+		params: folderParamsSchema,
+		body: createUploadLinkRequestSchema,
+		response: { [HTTP_STATUS.created]: createdUploadLinkSchema },
+	};
 
 	app.get<FolderRoute>(API_PATHS.folderUploadLinks, { schema: listSchema }, handleList);
 	app.post<CreateRoute>(API_PATHS.folderUploadLinks, { schema: createSchema, config: { rateLimit: RATE_LIMITS.createUploadLink } }, handleCreate);
@@ -56,7 +58,7 @@ export async function uploadLinkRoutes(app: FastifyInstance, options: UploadLink
 		const createInput = { ownerId, folderId: request.params.folderId, expiresInSeconds, password, maxFiles, requestId: request.id };
 		const created = await options.createUploadLink(createInput);
 
-		reply.code(HTTP_CREATED);
+		reply.code(HTTP_STATUS.created);
 
 		return { link: toUploadLinkDto(created.link), token: created.token };
 	}
@@ -66,7 +68,7 @@ export async function uploadLinkRoutes(app: FastifyInstance, options: UploadLink
 
 		await options.revokeUploadLink({ ownerId, linkId: request.params.linkId, requestId: request.id });
 
-		return reply.code(HTTP_NO_CONTENT).send();
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 }
 

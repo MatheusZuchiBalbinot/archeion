@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { SearchType, SizeRange } from '@archeion/shared';
+import { searchTypeSchema, sizeRangeSchema, type SearchType, type SizeRange } from '@archeion/shared';
 
 import FacetSelect from '@/components/ui/FacetSelect';
 import FilterBar from '@/components/ui/filterBar/FilterBar';
@@ -18,9 +18,9 @@ type SearchFiltersProps = {
 	readonly onClear: () => void;
 };
 
-const TYPES: ReadonlyArray<SearchType> = ['folder', 'image', 'document', 'spreadsheet', 'presentation', 'archive'];
+const TYPES: ReadonlyArray<SearchType> = searchTypeSchema.options;
 const PERIODS: ReadonlyArray<ModifiedPeriod> = ['week', 'month', 'year'];
-const SIZES: ReadonlyArray<SizeRange> = ['small', 'medium', 'large'];
+const SIZES: ReadonlyArray<SizeRange> = sizeRangeSchema.options;
 
 export default function SearchFilters({ type, period, size, onTypeChange, onPeriodChange, onSizeChange, onClear }: SearchFiltersProps): ReactElement {
 	const { t } = useTranslation();

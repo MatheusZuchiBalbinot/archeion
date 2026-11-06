@@ -1,10 +1,10 @@
 import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { MS_PER_SECOND, type NodeEventKind, type NodeId, type UserId } from '@archeion/shared';
+import { MS_PER_SECOND, NODE_EVENT_KIND, type NodeEventKind, type NodeId, type UserId } from '@archeion/shared';
 
 import type { NewAccessEvent, NewNodeEvent, NodeEvent, NodeEventLog } from '../../application/shared/nodeEventLog';
-import { notTrashed } from './access';
+import { notTrashed, ownedBy } from './access';
 import type { Database } from './database';
 import { toNodeId } from './rowMapping';
 import { nodeEvents, nodes } from './schema';
@@ -36,9 +36,10 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 	return { record, recordAccess, listForNode, deleteOlderThan };
 
 	async function record(event: NewNodeEvent): Promise<void> {
-		const name = event.kind === 'created' || event.kind === 'renamed' || event.kind === 'received' ? event.name : null;
-		const folderId = event.kind === 'moved' ? event.folderId : null;
-		const rewoundTo = event.kind === 'rewound' ? event.rewoundTo : null;
+		const name =
+			event.kind === NODE_EVENT_KIND.created || event.kind === NODE_EVENT_KIND.renamed || event.kind === NODE_EVENT_KIND.received ? event.name : null;
+		const folderId = event.kind === NODE_EVENT_KIND.moved ? event.folderId : null;
+		const rewoundTo = event.kind === NODE_EVENT_KIND.rewound ? event.rewoundTo : null;
 
 		await database.insert(nodeEvents).values({ ownerId: event.ownerId, nodeId: event.nodeId, kind: event.kind, name, folderId, rewoundTo });
 	}
@@ -70,7 +71,7 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 			.select(eventColumns)
 			.from(nodeEvents)
 			.leftJoin(destination, isDestination)
-			.where(and(eq(nodeEvents.ownerId, ownerId), eq(nodeEvents.nodeId, nodeId)))
+			.where(and(ownedBy(ownerId, nodeEvents.ownerId), eq(nodeEvents.nodeId, nodeId)))
 			.orderBy(desc(nodeEvents.createdAt), desc(nodeEvents.id))
 			.limit(limit);
 

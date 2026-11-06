@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MAX_RULE_TEXT_LENGTH, ruleFileTypeSchema, type CreateRuleRequest, type RuleFileType } from '@archeion/shared';
 
 import Select, { type SelectOption } from '@/components/ui/select/Select';
+import { EMPTY_SUCCESS, ICON_SIZE, TYPE_CHOICE } from '@/constants/archeion';
 import FolderPickerDialog, { type PickedFolder } from '@/features/itemDialogs/folderPickerDialog/FolderPickerDialog';
 import { useSignedInUser } from '@/features/session/signedInUser';
 import { cx } from '@/lib/cx';
@@ -16,9 +17,6 @@ type RuleFormProps = {
 };
 
 type TypeChoice = RuleFileType | 'any';
-
-const FOLDER_ICON_SIZE = 16;
-const DONE = { ok: true, data: null } as const;
 
 /**
  * My files itself is no destination: that is where the files already land.
@@ -51,7 +49,7 @@ export default function RuleForm({ onCreate }: RuleFormProps): ReactElement {
 			return;
 		}
 
-		const isCreated = await onCreate({ nameContains: words.trim(), fileType: type === 'any' ? null : type, destinationId: destination.id });
+		const isCreated = await onCreate({ nameContains: words.trim(), fileType: type === TYPE_CHOICE.any ? null : type, destinationId: destination.id });
 
 		if (isCreated) {
 			setWords('');
@@ -61,11 +59,11 @@ export default function RuleForm({ onCreate }: RuleFormProps): ReactElement {
 	}
 
 	// The picker closes on a pick; nothing is sent until the form is.
-	function pick(folder: PickedFolder): Promise<typeof DONE> {
+	function pick(folder: PickedFolder): Promise<typeof EMPTY_SUCCESS> {
 		setDestination(folder);
 		setIsPicking(false);
 
-		return Promise.resolve(DONE);
+		return Promise.resolve(EMPTY_SUCCESS);
 	}
 
 	return (
@@ -93,12 +91,12 @@ export default function RuleForm({ onCreate }: RuleFormProps): ReactElement {
 					aria-describedby={destinationLabelId}
 					onClick={() => setIsPicking(true)}
 				>
-					<Folder size={FOLDER_ICON_SIZE} aria-hidden="true" />
+					<Folder size={ICON_SIZE.md} aria-hidden="true" />
 					{destination === null ? t('rules.choose') : destination.name}
 				</button>
 			</div>
 			<button type="submit" className={cx('button', styles.ruleSubmit)} disabled={!canCreate}>
-				<Wand2 size={FOLDER_ICON_SIZE} aria-hidden="true" />
+				<Wand2 size={ICON_SIZE.md} aria-hidden="true" />
 				{t('rules.create')}
 			</button>
 			{isPicking && (

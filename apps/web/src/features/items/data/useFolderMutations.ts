@@ -1,14 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 
-import type { CreateFolderRequest, FolderDto, NodeDto, UpdateNodeRequest } from '@archeion/shared';
+import type { CreateFolderRequest, FolderDto, NodeDto, NodeId, UpdateNodeRequest } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { createFolder, updateNode } from '@/api/foldersApi';
+import { createFolder, updateNode } from '@/api/drive/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 
 export type FolderMutations = {
 	readonly create: (request: CreateFolderRequest) => Promise<ApiResult<FolderDto>>;
-	readonly update: (nodeId: string, request: UpdateNodeRequest) => Promise<ApiResult<NodeDto>>;
+	readonly update: (nodeId: NodeId, request: UpdateNodeRequest) => Promise<ApiResult<NodeDto>>;
 };
 
 /**
@@ -30,7 +30,7 @@ export function useFolderMutations(): FolderMutations {
 		return refreshAfter(await createFolder(request));
 	}
 
-	async function update(nodeId: string, request: UpdateNodeRequest): Promise<ApiResult<NodeDto>> {
+	async function update(nodeId: NodeId, request: UpdateNodeRequest): Promise<ApiResult<NodeDto>> {
 		return refreshAfter(await updateNode(nodeId, request));
 	}
 

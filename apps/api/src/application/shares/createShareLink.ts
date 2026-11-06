@@ -1,16 +1,15 @@
 import { MAX_ACTIVE_SHARE_LINKS_PER_FILE, type NodeId, type UserId } from '@archeion/shared';
 
-import { LinkLimitReachedError, NotFoundError } from '../../domain/errors';
-import type { AuditLog } from '../auth/ports';
+import { createLinkWithTrail, type CreateLinkFlow } from '../links/linkLifecycle';
 import type { PasswordHasher } from '../links/passwordHasher';
 import { createLinkSecrets } from '../links/publicLink';
 import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { ProductEvent, ProductEvents } from '../shared/productEvents';
-import type { NewShareLink, ShareLink, ShareLinkRepository } from './shareLinkRepository';
+import type { Transact } from '../shared/transact';
+import type { NewShareLink, ShareLink, ShareLinksWithTrail } from './shareLinkRepository';
 
 export type CreateShareLinkDependencies = {
-	readonly shares: ShareLinkRepository;
-	readonly auditLog: AuditLog;
+	readonly transact: Transact<ShareLinksWithTrail>;
 	readonly events: NodeEventLog;
 	readonly passwords: PasswordHasher;
 	readonly productEvents: ProductEvents;
@@ -39,37 +38,27 @@ export type CreateShareLink = (input: CreateShareLinkInput) => Promise<CreatedLi
  * A link to one file, for anyone who has it, until it expires. Folders are not shared by link.
  */
 export function buildCreateShareLink(dependencies: CreateShareLinkDependencies): CreateShareLink {
-	const { shares, auditLog, events, passwords, productEvents } = dependencies;
+	const { transact, events, passwords, productEvents } = dependencies;
 
 	return async function createShareLink(input: CreateShareLinkInput): Promise<CreatedLink> {
 		const { token, tokenHash, passwordHash } = await createLinkSecrets(passwords, input.password);
-		const link = await shares.runExclusive(input.ownerId, async (transaction) => {
-			const file = await transaction.findOwnedFile(input.fileId);
+		const newLink: NewShareLink = {
+			fileId: input.fileId,
+			ownerId: input.ownerId,
+			tokenHash,
+			expiresInSeconds: input.expiresInSeconds,
+			passwordHash,
+			maxAccesses: input.maxAccesses,
+		};
+		const flow: CreateLinkFlow<ShareLinksWithTrail, ShareLink> = {
+			transact,
+			ownerId: input.ownerId,
+			requestId: input.requestId,
+			createdAction: 'share_link_created',
+			create: ({ shares }) => shares.create(newLink, MAX_ACTIVE_SHARE_LINKS_PER_FILE),
+		};
+		const link = await createLinkWithTrail(flow);
 
-			if (file === null) {
-				throw new NotFoundError('File not found');
-			}
-
-			const activeLinks = await transaction.countActive(file.id);
-			const isAtLinkLimit = activeLinks >= MAX_ACTIVE_SHARE_LINKS_PER_FILE;
-
-			if (isAtLinkLimit) {
-				throw new LinkLimitReachedError('This file has as many active links as it may');
-			}
-
-			const newLink: NewShareLink = {
-				fileId: file.id,
-				ownerId: input.ownerId,
-				tokenHash,
-				expiresInSeconds: input.expiresInSeconds,
-				passwordHash,
-				maxAccesses: input.maxAccesses,
-			};
-
-			return transaction.create(newLink);
-		});
-
-		await auditLog.record({ actorId: input.ownerId, action: 'share_link_created', requestId: input.requestId });
 		await events.record({ kind: 'shared', ownerId: input.ownerId, nodeId: input.fileId });
 		const created: ProductEvent = {
 			name: 'share_link_created',

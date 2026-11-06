@@ -1,19 +1,19 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactElement } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { CreateUploadLinkRequest, FolderDto, UploadLinkDto } from '@archeion/shared';
 
-import { describeApiError } from '@/api/describeApiError';
+import { createUploadLink, revokeUploadLink, uploadLinksQuery } from '@/api/links/uploadLinksApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
-import { createUploadLink, listUploadLinks, revokeUploadLink } from '@/api/uploadLinksApi';
-import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
-import { uploadLinkRoute } from '@/constants/routes';
-import { isRootFolder } from '@/features/items/folders';
-import dialogsStyles from '@/styles/dialogs.module.css';
+import { uploadLinkRoute } from '@/constants/archeion';
+import { displayNameOf } from '@/features/items/folders';
+import { useLinkLifecycle, type LinkLifecycleOptions } from '@/features/links/useLinkLifecycle';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
+import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import ActiveLinkList from './activeLinkList/ActiveLinkList';
 import CreatedLink from './createdLink/CreatedLink';
@@ -35,43 +35,24 @@ const FILE_LIMITS = [
 
 export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const { showToast } = useToast();
-	const queryClient = useQueryClient();
-	const [createdUrl, setCreatedUrl] = useState<string | null>(null);
-	const [revoking, setRevoking] = useState<UploadLinkDto | null>(null);
-	const links = useQuery({ queryKey: QUERY_KEYS.uploadLinks(folder.id), queryFn: () => listUploadLinks(folder.id) });
+	const links = useQuery(uploadLinksQuery(folder.id));
+	const lifecycleOptions: LinkLifecycleOptions<UploadLinkDto, CreateUploadLinkRequest> = {
+		create: (request) => createUploadLink(folder.id, request),
+		revoke: revokeUploadLink,
+		invalidates: [QUERY_KEYS.uploadLinks(folder.id)],
+		routeOf: uploadLinkRoute,
+		limitReachedText: t('uploadLinks.errors.limitReached'),
+	};
+	const lifecycle = useLinkLifecycle(lifecycleOptions);
 	const linkState = queryStateOf(links);
-	// The root's own name is empty: it reads as "My files", as everywhere else.
-	const folderName = isRootFolder(folder) ? t('folders.rootName') : folder.name;
-	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
+	const folderName = displayNameOf(folder, t);
+	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'short', timeStyle: 'short' });
 	const limits: ReadonlyArray<LinkLimitChoice> = FILE_LIMITS.map(([key, value]) => ({ key, label: t(`uploadLinks.limit.${key}`), value }));
-
-	async function refreshLinks(): Promise<void> {
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.uploadLinks(folder.id) });
-	}
 
 	async function create(values: LinkFormValues): Promise<void> {
 		const request: CreateUploadLinkRequest = { expiresInSeconds: values.expiresInSeconds, password: values.password, maxFiles: values.limit };
-		const result = await createUploadLink(folder.id, request);
 
-		if (!result.ok) {
-			const message = result.error === 'link_limit_reached' ? t('uploadLinks.errors.limitReached') : describeApiError(result.error, t);
-
-			showToast({ tone: 'error', message });
-
-			return;
-		}
-
-		setCreatedUrl(`${window.location.origin}${uploadLinkRoute(result.data.token)}`);
-		await refreshLinks();
-	}
-
-	async function revoke(link: UploadLinkDto): Promise<void> {
-		const result = await revokeUploadLink(link.id);
-
-		setRevoking(null);
-		showToast(result.ok ? { tone: 'success', message: t('shares.toasts.revoked') } : { tone: 'error', message: describeApiError(result.error, t) });
-		await refreshLinks();
+		await lifecycle.create(request);
 	}
 
 	function formatExpiry(link: UploadLinkDto): string {
@@ -83,13 +64,13 @@ export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogPr
 			<Dialog title={t('uploadLinks.dialog.title', { name: folderName })} onClose={onClose}>
 				<p className={dialogsStyles.dialogLead}>{t('uploadLinks.dialog.lead')}</p>
 				<LinkForm limitLabel={t('uploadLinks.dialog.limitLabel')} limits={limits} onCreate={create} />
-				{createdUrl !== null && <CreatedLink url={createdUrl} name={folderName} />}
+				{lifecycle.createdUrl !== null && <CreatedLink url={lifecycle.createdUrl} name={folderName} />}
 				<ActiveLinkList
 					state={linkState}
 					emptyText={t('uploadLinks.dialog.none')}
 					expiryOf={formatExpiry}
 					usageOf={(link) => t('uploadLinks.dialog.received', { count: link.filesReceived, limit: link.maxFiles })}
-					onRevoke={setRevoking}
+					onRevoke={lifecycle.askToRevoke}
 				/>
 				<div className="dialog-actions">
 					<button type="button" className="button button-secondary" onClick={onClose}>
@@ -97,14 +78,14 @@ export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogPr
 					</button>
 				</div>
 			</Dialog>
-			{revoking !== null && (
+			{lifecycle.revoking !== null && (
 				<ConfirmDialog
 					title={t('shares.revokeConfirm.title')}
 					confirmLabel={t('shares.revokeConfirm.confirm')}
-					onConfirm={() => revoke(revoking)}
-					onClose={() => setRevoking(null)}
+					onConfirm={lifecycle.revoke}
+					onClose={() => lifecycle.askToRevoke(null)}
 				>
-					<p>{t('uploadLinks.revokeText', { name: folderName, date: formatExpiry(revoking) })}</p>
+					<p>{t('uploadLinks.revokeText', { name: folderName, date: formatExpiry(lifecycle.revoking) })}</p>
 				</ConfirmDialog>
 			)}
 		</>

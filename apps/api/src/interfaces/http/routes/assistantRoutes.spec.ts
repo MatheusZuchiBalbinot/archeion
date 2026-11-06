@@ -4,7 +4,7 @@ import {
 	API_PATHS,
 	assistantReplySchema,
 	collectionSchema,
-	fillApiPath,
+	fillPath,
 	MAX_AI_REQUESTS_PER_DAY,
 	MAX_AI_TOKENS_PER_DAY,
 	MAX_ASSISTANT_MESSAGES,
@@ -166,7 +166,7 @@ describe('assistant', () => {
 		const sameName = await actions.uploadFile(ana, child.id, 'RELATORIO.pdf', SAMPLE_FILES.pdf);
 		const trip = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json());
 
-		await actions.send(ana, 'PUT', fillApiPath(API_PATHS.collectionItem, { collectionId: trip.id, nodeId: pdf.id }));
+		await actions.send(ana, 'PUT', fillPath(API_PATHS.collectionItem, { collectionId: trip.id, nodeId: pdf.id }));
 
 		calls.push(
 			{ tool: 'propose_rename', input: { nodeId: ana.rootFolderId, newName: 'Raiz', reason: 'x' } },
@@ -226,7 +226,7 @@ describe('assistant', () => {
 				reason: 'Como estava',
 				folder: { id: photos.id, name: 'Fotos', isRoot: false },
 				at: new Date(before).toISOString(),
-				changes: 1,
+				itemIds: [beach.id],
 			},
 		]);
 		expect(await actions.listNames(ana, photos.id)).toEqual(['file:praia.png']);

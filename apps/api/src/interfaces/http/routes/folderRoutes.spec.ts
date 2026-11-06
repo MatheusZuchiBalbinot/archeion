@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
 	API_PATHS,
 	errorResponseSchema,
-	fillApiPath,
+	fillPath,
 	folderPathSchema,
 	folderSchema,
 	MAX_ITEMS_PER_USER,
@@ -62,17 +62,17 @@ describe('folders', () => {
 	function patchNode(person: Person, nodeId: string, payload: Record<string, string>): Promise<LightMyRequestResponse> {
 		const headers = { ...SAME_ORIGIN, cookie: person.cookie };
 
-		return testApp.app.inject({ method: 'PATCH', url: fillApiPath(API_PATHS.node, { nodeId }), headers, payload });
+		return testApp.app.inject({ method: 'PATCH', url: fillPath(API_PATHS.node, { nodeId }), headers, payload });
 	}
 
 	function getChildren(person: Person, folderId: string, query: Record<string, string> = {}): Promise<LightMyRequestResponse> {
-		const url = fillApiPath(API_PATHS.folderChildren, { folderId });
+		const url = fillPath(API_PATHS.folderChildren, { folderId });
 
 		return testApp.app.inject({ method: 'GET', url, query, headers: { cookie: person.cookie } });
 	}
 
 	function getPath(person: Person, folderId: string): Promise<LightMyRequestResponse> {
-		return testApp.app.inject({ method: 'GET', url: fillApiPath(API_PATHS.folderPath, { folderId }), headers: { cookie: person.cookie } });
+		return testApp.app.inject({ method: 'GET', url: fillPath(API_PATHS.folderPath, { folderId }), headers: { cookie: person.cookie } });
 	}
 
 	function errorCodeOf(response: LightMyRequestResponse): string {
@@ -222,7 +222,7 @@ describe('folders', () => {
 		const work = await createFolder(ana, ana.rootFolderId, 'Trabalho');
 		const headers = { ...SAME_ORIGIN, cookie: ana.cookie };
 		const paint = (folderId: string, color: string | null): Promise<LightMyRequestResponse> =>
-			testApp.app.inject({ method: 'PUT', url: fillApiPath(API_PATHS.folderColor, { folderId }), headers, payload: { color } });
+			testApp.app.inject({ method: 'PUT', url: fillPath(API_PATHS.folderColor, { folderId }), headers, payload: { color } });
 
 		expect(folderSchema.parse((await paint(work.id, 'teal')).json()).color).toBe('teal');
 		expect(nodePageSchema.parse((await getChildren(ana, ana.rootFolderId)).json()).items[0]).toMatchObject({ color: 'teal' });
@@ -300,7 +300,7 @@ describe('folders', () => {
 	});
 
 	it('needs a session', async () => {
-		const response = await testApp.app.inject({ method: 'GET', url: fillApiPath(API_PATHS.folderChildren, { folderId: ana.rootFolderId }) });
+		const response = await testApp.app.inject({ method: 'GET', url: fillPath(API_PATHS.folderChildren, { folderId: ana.rootFolderId }) });
 
 		expect(response.statusCode).toBe(401);
 	});

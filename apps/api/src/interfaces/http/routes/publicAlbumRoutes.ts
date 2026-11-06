@@ -15,10 +15,13 @@ import type { DescribeAlbum } from '../../../application/albums/describeAlbum';
 import type { OpenAlbum } from '../../../application/albums/openAlbum';
 import { RATE_LIMITS, type LinkPasswordGuard } from '../rateLimits';
 
-export type PublicAlbumRoutesOptions = {
-	readonly guardLinkPassword: LinkPasswordGuard;
+export type PublicAlbumServices = {
 	readonly describeAlbum: DescribeAlbum;
 	readonly openAlbum: OpenAlbum;
+};
+
+export type PublicAlbumRoutesOptions = PublicAlbumServices & {
+	readonly guardLinkPassword: LinkPasswordGuard;
 };
 
 type PublicAlbumRoute = { Params: z.output<typeof shareTokenParamsSchema> };

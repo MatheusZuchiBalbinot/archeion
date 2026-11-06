@@ -11,15 +11,9 @@ import {
 } from '@archeion/shared';
 
 import type { AlbumOpeningPurge } from '../../application/activity/purgeOldEvents';
-import type {
-	AlbumAccessOutcome,
-	AlbumLink,
-	AlbumLinkCreation,
-	AlbumLinkRepository,
-	AlbumLinkRevokeOutcome,
-	NewAlbumLink,
-	SharedAlbum,
-} from '../../application/albums/albumLinkRepository';
+import type { AlbumAccessOutcome, AlbumLink, AlbumLinkRepository, NewAlbumLink, SharedAlbum } from '../../application/albums/albumLinkRepository';
+import type { LinkCreation, LinkRevocation } from '../../application/links/linkLifecycle';
+import { ownedBy } from './access';
 import type { Database } from './database';
 import { isOpenLink } from './linkRows';
 import { albumLinks, albumOpenings, collections } from './schema';
@@ -56,13 +50,13 @@ type AlbumLinkRow = {
 export function createAlbumLinkRepository(database: Database): AlbumLinkRepository {
 	return { create, listActive, revoke, findShared, recordAccess };
 
-	function create(link: NewAlbumLink, maxActive: number): Promise<AlbumLinkCreation> {
+	function create(link: NewAlbumLink, maxActive: number): Promise<LinkCreation<AlbumLink>> {
 		return database.transaction(async (transaction) => {
-			const isOwnCollection = and(eq(collections.id, link.collectionId), eq(collections.ownerId, link.ownerId));
+			const isOwnCollection = and(eq(collections.id, link.collectionId), ownedBy(link.ownerId, collections.ownerId));
 			const [collection] = await transaction.select({ id: collections.id }).from(collections).where(isOwnCollection).for('update');
 
 			if (collection === undefined) {
-				return { status: 'collectionNotFound' };
+				return { status: 'targetNotFound' };
 			}
 
 			const [active] = await transaction
@@ -97,7 +91,7 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 		const [collection] = await database
 			.select({ id: collections.id })
 			.from(collections)
-			.where(and(eq(collections.id, collectionId), eq(collections.ownerId, ownerId)));
+			.where(and(eq(collections.id, collectionId), ownedBy(ownerId, collections.ownerId)));
 
 		if (collection === undefined) {
 			return null;
@@ -112,24 +106,22 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 		return rows.map(toAlbumLink);
 	}
 
-	async function revoke(ownerId: UserId, linkId: AlbumLinkId): Promise<AlbumLinkRevokeOutcome> {
-		const [link] = await database
-			.select({ id: albumLinks.id })
-			.from(albumLinks)
-			.innerJoin(collections, eq(collections.id, albumLinks.collectionId))
-			.where(and(eq(albumLinks.id, linkId), eq(collections.ownerId, ownerId)));
-
-		if (link === undefined) {
-			return 'notFound';
-		}
-
+	// One statement revokes, scoped to the owner; the read after it only tells "already" from "never".
+	async function revoke(ownerId: UserId, linkId: AlbumLinkId): Promise<LinkRevocation<null>> {
+		const isOwnLink = and(eq(albumLinks.id, linkId), ownedBy(ownerId, albumLinks.ownerId));
 		const revoked = await database
 			.update(albumLinks)
 			.set({ revokedAt: sql`now()` })
-			.where(and(eq(albumLinks.id, linkId), isNull(albumLinks.revokedAt)))
+			.where(and(isOwnLink, isNull(albumLinks.revokedAt)))
 			.returning({ id: albumLinks.id });
 
-		return revoked.length > 0 ? 'revoked' : 'alreadyRevoked';
+		if (revoked.length > 0) {
+			return { status: 'revoked', revoked: null };
+		}
+
+		const [existing] = await database.select({ id: albumLinks.id }).from(albumLinks).where(isOwnLink);
+
+		return existing === undefined ? { status: 'notFound' } : { status: 'alreadyRevoked' };
 	}
 
 	async function findShared(tokenHash: string): Promise<SharedAlbum | null> {

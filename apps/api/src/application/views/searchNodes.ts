@@ -1,7 +1,9 @@
 import type { SearchType, SizeRange, UserId } from '@archeion/shared';
 
 import { decodeNodeCursor, encodeNodeCursor } from '../nodes/nodeCursor';
-import { toLocatedPage, type LocatedPage } from '../shared/locatedPage';
+import type { NodeSortKey } from '../nodes/nodeRepository';
+import type { LocatedEntry } from '../shared/located';
+import { readPage, type LocatedPage, type PageRequest } from '../shared/locatedPage';
 import type { DriveViews } from './driveViews';
 
 export type SearchNodesInput = {
@@ -18,18 +20,15 @@ export type SearchNodes = (input: SearchNodesInput) => Promise<LocatedPage>;
 
 export function buildSearchNodes(views: DriveViews): SearchNodes {
 	return async function searchNodes(input: SearchNodesInput): Promise<LocatedPage> {
-		const after = input.cursor === undefined ? null : decodeNodeCursor(input.cursor);
-		const query = {
-			ownerId: input.ownerId,
-			text: input.text,
-			type: input.type,
-			modifiedSince: input.modifiedSince,
-			size: input.size,
-			after,
-			limit: input.limit + 1,
+		const { ownerId, text, type, modifiedSince, size } = input;
+		const request: PageRequest<LocatedEntry<NodeSortKey>, NodeSortKey> = {
+			cursor: input.cursor,
+			limit: input.limit,
+			decode: decodeNodeCursor,
+			fetch: (after, limit) => views.search({ ownerId, text, type, modifiedSince, size, after, limit }),
+			cursorOf: (last) => encodeNodeCursor(last.sortKey),
 		};
-		const entries = await views.search(query);
 
-		return toLocatedPage(entries, input.limit, encodeNodeCursor);
+		return readPage(request);
 	};
 }

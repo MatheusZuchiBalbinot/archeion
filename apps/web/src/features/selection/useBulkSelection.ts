@@ -1,4 +1,4 @@
-import type { FileDto, NodeDto } from '@archeion/shared';
+import { NODE_KIND, type FileDto, type NodeDto } from '@archeion/shared';
 
 import { useFileDownload } from '@/features/items/data/useFileDownload';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
@@ -45,7 +45,7 @@ export function useBulkSelection({ nodes, isDialogOpen, onMove, onCollect }: Bul
 	}
 
 	async function downloadSelected(): Promise<void> {
-		const files = selected.filter((node): node is FileDto => node.kind === 'file');
+		const files = selected.filter((node): node is FileDto => node.kind === NODE_KIND.file);
 
 		for (const [index, file] of files.entries()) {
 			if (index > 0) {

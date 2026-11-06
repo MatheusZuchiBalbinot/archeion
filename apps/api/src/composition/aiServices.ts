@@ -2,7 +2,7 @@ import type { AssistantModel } from '../application/ai/assistantModel';
 import { buildReadKeptSummary } from '../application/assistant/readKeptSummary';
 import { buildRespondToAssistant } from '../application/assistant/respondToAssistant';
 import { buildSummarizeNode } from '../application/assistant/summarizeNode';
-import type { AssistantReads } from '../application/assistant/toolContext';
+import type { AssistantReads, AssistantUseCaseReads } from '../application/assistant/toolContext';
 import { buildReadDocumentBatch } from '../application/documents/readDocumentBatch';
 import { buildReadFileFields } from '../application/documents/readFileFields';
 import type { AppServices } from '../interfaces/http/appServices';
@@ -10,26 +10,10 @@ import type { Adapters, Repositories } from './repositories';
 
 export type AiServices = Pick<AppServices, 'respondToAssistant' | 'summarizeNode' | 'readKeptSummary' | 'readFileFields' | 'readDocumentBatch'>;
 
-// The pages' own reads the assistant's tools go through, so the same owner filter applies.
-export type AssistantSources = Pick<
-	AppServices,
-	| 'searchNodes'
-	| 'listFolderChildren'
-	| 'getUsage'
-	| 'getStorageInsights'
-	| 'listDriveActivity'
-	| 'listTrash'
-	| 'searchFileContents'
-	| 'manageCollections'
-	| 'listCollectionItems'
-	| 'listDocuments'
-	| 'listNotifications'
-	| 'rewindFolder'
->;
-
 export type AiDependencies = {
 	readonly model: AssistantModel;
-	readonly sources: AssistantSources;
+	// Built field by field by the caller: nothing that changes the drive reaches the tools.
+	readonly sources: AssistantUseCaseReads;
 };
 
 export function buildAiServices(repositories: Repositories, adapters: Pick<Adapters, 'productEvents'>, dependencies: AiDependencies): AiServices {
@@ -48,12 +32,11 @@ export function buildAiServices(repositories: Repositories, adapters: Pick<Adapt
 }
 
 /**
- * Named one by one, and bound to their objects, so only these reach the tools at run time: never a
- * service that changes the drive, whatever a later tool asks for. Rewinding offers only its plan.
+ * Each method taken out on its own, so the tools hold that function and not the repository it came
+ * from: none of the repositories' writes reaches them, whatever a later tool asks for.
  */
-function assistantReadsOf(repositories: Repositories, sources: AssistantSources): AssistantReads {
+function assistantReadsOf(repositories: Repositories, sources: AssistantUseCaseReads): AssistantReads {
 	const { nodes, contents, collectionReads } = repositories;
-	const { manageCollections, rewindFolder } = sources;
 
 	return {
 		searchNodes: sources.searchNodes,
@@ -63,11 +46,11 @@ function assistantReadsOf(repositories: Repositories, sources: AssistantSources)
 		listDriveActivity: sources.listDriveActivity,
 		listTrash: sources.listTrash,
 		searchFileContents: sources.searchFileContents,
-		manageCollections: { list: manageCollections.list.bind(manageCollections) },
+		manageCollections: sources.manageCollections,
 		listCollectionItems: sources.listCollectionItems,
 		listDocuments: sources.listDocuments,
 		listNotifications: sources.listNotifications,
-		rewindFolder: { plan: rewindFolder.plan.bind(rewindFolder) },
+		rewindFolder: sources.rewindFolder,
 		contents: { findContent: contents.findContent.bind(contents) },
 		nodes: {
 			findOwnedFolder: nodes.findOwnedFolder.bind(nodes),

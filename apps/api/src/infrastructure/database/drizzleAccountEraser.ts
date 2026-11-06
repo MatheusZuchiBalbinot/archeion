@@ -5,8 +5,8 @@ import type { UserId } from '@archeion/shared';
 
 import type { AccountEraser } from '../../application/account/deleteAccount';
 import { ownedBy, ownedIn } from './access';
-import { lockOwner, type Executor } from './accountUsage';
-import type { Database } from './database';
+import { lockOwner } from './accountUsage';
+import type { Database, Executor } from './database';
 import { removeVersions } from './fileVersionRows';
 import { queuePublishedObjects } from './objectDeletionRows';
 import {
@@ -19,6 +19,7 @@ import {
 	fileVersions,
 	nodeEvents,
 	nodeNotes,
+	rewindJobs,
 	sessions,
 	shareLinks,
 	trashBatches,
@@ -48,23 +49,24 @@ export function createAccountEraser(database: Database): AccountEraser {
 		return database.transaction(async (transaction) => {
 			// The owner's row is the lock shared with moves and with every creation.
 			await lockOwner(transaction, ownerId);
-			await queuePublishedObjects(transaction, ownedBy(ownerId));
-			await removeVersions(transaction, ownerId, eq(fileVersions.ownerId, ownerId));
+			await queuePublishedObjects(transaction, ownerId, ownedBy(ownerId));
+			await removeVersions(transaction, ownerId, ownedBy(ownerId, fileVersions.ownerId));
 
 			// What points at the items first: every table here references them or the owner.
-			await transaction.delete(nodeNotes).where(eq(nodeNotes.ownerId, ownerId));
-			await transaction.delete(albumOpenings).where(eq(albumOpenings.ownerId, ownerId));
-			await transaction.delete(albumLinks).where(eq(albumLinks.ownerId, ownerId));
-			await transaction.delete(collections).where(eq(collections.ownerId, ownerId));
-			await transaction.delete(shareLinks).where(eq(shareLinks.ownerId, ownerId));
-			await transaction.delete(uploadLinks).where(eq(uploadLinks.ownerId, ownerId));
-			await transaction.delete(uploadRules).where(eq(uploadRules.ownerId, ownerId));
-			await transaction.delete(trashBatches).where(eq(trashBatches.ownerId, ownerId));
-			await transaction.delete(fileFields).where(eq(fileFields.ownerId, ownerId));
-			await transaction.delete(fileContents).where(eq(fileContents.ownerId, ownerId));
-			await transaction.delete(nodeEvents).where(eq(nodeEvents.ownerId, ownerId));
-			await transaction.delete(aiUsage).where(eq(aiUsage.ownerId, ownerId));
-			await transaction.delete(sessions).where(eq(sessions.userId, ownerId));
+			await transaction.delete(nodeNotes).where(ownedBy(ownerId, nodeNotes.ownerId));
+			await transaction.delete(albumOpenings).where(ownedBy(ownerId, albumOpenings.ownerId));
+			await transaction.delete(albumLinks).where(ownedBy(ownerId, albumLinks.ownerId));
+			await transaction.delete(collections).where(ownedBy(ownerId, collections.ownerId));
+			await transaction.delete(shareLinks).where(ownedBy(ownerId, shareLinks.ownerId));
+			await transaction.delete(uploadLinks).where(ownedBy(ownerId, uploadLinks.ownerId));
+			await transaction.delete(uploadRules).where(ownedBy(ownerId, uploadRules.ownerId));
+			await transaction.delete(trashBatches).where(ownedBy(ownerId, trashBatches.ownerId));
+			await transaction.delete(fileFields).where(ownedBy(ownerId, fileFields.ownerId));
+			await transaction.delete(fileContents).where(ownedBy(ownerId, fileContents.ownerId));
+			await transaction.delete(nodeEvents).where(ownedBy(ownerId, nodeEvents.ownerId));
+			await transaction.delete(rewindJobs).where(ownedBy(ownerId, rewindJobs.ownerId));
+			await transaction.delete(aiUsage).where(ownedBy(ownerId, aiUsage.ownerId));
+			await transaction.delete(sessions).where(ownedBy(ownerId, sessions.userId));
 			await deleteNodes(transaction, ownerId);
 			await transaction.update(users).set(ERASED_USER).where(eq(users.id, ownerId));
 		});

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { MAX_FILE_SIZE_BYTES, nodeNameSchema } from '@archeion/shared';
+import { nodeNameSchema } from '@archeion/shared';
 
-import { completeLinkUpload, startLinkUpload } from '@/api/uploadLinksApi';
-import { sendToStorage } from '@/api/uploadsApi';
+import { sendToStorage } from '@/api/drive/uploadsApi';
+import { completeLinkUpload, startLinkUpload } from '@/api/links/uploadLinksApi';
+import { API_ERROR_CODE, STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import { checkBeforeUpload, errorCodeOfLocalFailure } from '@/features/uploads/domain/uploadFailures';
 import { useLatest } from '@/hooks/useLatest';
 
 export type SendState =
@@ -64,15 +66,16 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 	}
 
 	async function send(id: number, file: File): Promise<SendState> {
+		// The same checks as the drive's own uploads: a file the API would refuse never leaves.
+		const localFailure = checkBeforeUpload(file);
 		const name = nodeNameSchema.safeParse(file.name);
-		const isSizeAllowed = file.size > 0 && file.size <= MAX_FILE_SIZE_BYTES;
+
+		if (localFailure !== null) {
+			return { status: 'failed', error: errorCodeOfLocalFailure(localFailure) };
+		}
 
 		if (!name.success) {
 			return { status: 'failed', error: 'validation_failed' };
-		}
-
-		if (!isSizeAllowed) {
-			return { status: 'failed', error: 'payload_too_large' };
 		}
 
 		const startRequest = { name: name.data, sizeBytes: file.size, password: passwordRef.current === '' ? null : passwordRef.current };
@@ -112,7 +115,7 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 			setState(id, { status: 'sending', progress: 0 });
 
 			const state = await send(id, file);
-			const isWrongPassword = state.status === 'failed' && state.error === 'share_password_invalid';
+			const isWrongPassword = state.status === STATUS.failed && state.error === API_ERROR_CODE.share_password_invalid;
 
 			if (isWrongPassword) {
 				setState(id, WAITING);

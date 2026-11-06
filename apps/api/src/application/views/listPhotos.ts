@@ -1,6 +1,7 @@
 import type { UserId } from '@archeion/shared';
 
-import { toLocatedPage, type LocatedPage } from '../shared/locatedPage';
+import type { TimeSortKey } from '../shared/located';
+import { readPage, type LocatedPage, type PageRequest } from '../shared/locatedPage';
 import type { DriveViews, PhotoEntry } from './driveViews';
 import { decodeTimeCursor, encodeTimeCursor } from './timeCursor';
 
@@ -14,9 +15,14 @@ export type ListPhotos = (input: ListPhotosInput) => Promise<LocatedPage<PhotoEn
 
 export function buildListPhotos(views: DriveViews): ListPhotos {
 	return async function listPhotos(input: ListPhotosInput): Promise<LocatedPage<PhotoEntry>> {
-		const after = input.cursor === undefined ? null : decodeTimeCursor(input.cursor);
-		const entries = await views.listPhotos({ ownerId: input.ownerId, after, limit: input.limit + 1 });
+		const request: PageRequest<PhotoEntry, TimeSortKey> = {
+			cursor: input.cursor,
+			limit: input.limit,
+			decode: decodeTimeCursor,
+			fetch: (after, limit) => views.listPhotos({ ownerId: input.ownerId, after, limit }),
+			cursorOf: (last) => encodeTimeCursor(last.sortKey),
+		};
 
-		return toLocatedPage(entries, input.limit, encodeTimeCursor);
+		return readPage(request);
 	};
 }

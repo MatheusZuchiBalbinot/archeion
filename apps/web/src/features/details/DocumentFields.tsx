@@ -1,23 +1,26 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ScanText } from 'lucide-react';
-import { useId, useState, type ReactElement } from 'react';
+import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FileFields } from '@archeion/shared';
+import type { FileFields, NodeId } from '@archeion/shared';
 
-import { extractFileFields, getFileFields } from '@/api/documentsApi';
+import { extractFileFields, fileFieldsQuery } from '@/api/drive/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { useApiMutation } from '@/api/useApiMutation';
 import BusyButton from '@/components/ui/BusyButton';
+import { API_ERROR_CODE, ICON_SIZE, STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { cx } from '@/lib/cx';
+import { localeOf } from '@/lib/locale';
 
 import { aiFailureKeyOf, type AiFailureKey } from './domain/aiFailure/aiFailure';
 import { formatAmount, formatCalendarDate } from './domain/documentFields/documentFields';
 import detailsStyles from './details.module.css';
 
 type DocumentFieldsProps = {
-	readonly fileId: string;
+	readonly fileId: NodeId;
 };
 
 type FieldsListProps = {
@@ -26,40 +29,23 @@ type FieldsListProps = {
 
 type FailureKey = AiFailureKey | 'details.summary.nothing' | 'documents.fields.failed';
 
-const ICON_SIZE = 16;
-
 /**
  * What was read from a document. Reading it again is a paid call, offered only when the server has a
  * model; without one, a file never read shows nothing.
  */
 export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactElement | null {
 	const { t } = useTranslation();
-	const queryClient = useQueryClient();
 	const headingId = useId();
-	const [isReading, setIsReading] = useState(false);
-	const [failure, setFailure] = useState<ApiErrorCode | null>(null);
-	const query = useQuery({ queryKey: QUERY_KEYS.fileFields(fileId), queryFn: () => getFileFields(fileId) });
+	const reading = useApiMutation({
+		call: extractFileFields,
+		invalidates: [QUERY_KEYS.folders],
+		invalidatesEitherWay: [QUERY_KEYS.usage],
+		failureDisplay: 'inline',
+	});
+	const failure = reading.state.status === STATUS.failed ? reading.state.code : null;
+	const query = useQuery(fileFieldsQuery(fileId));
 	const fields = query.data?.ok === true ? query.data.data.fields : null;
 	const isAvailable = useIsAssistantAvailable();
-
-	async function read(): Promise<void> {
-		setIsReading(true);
-		setFailure(null);
-
-		const result = await extractFileFields(fileId);
-
-		setIsReading(false);
-
-		if (!result.ok) {
-			// Counted on the day's allowance even when it failed.
-			void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.usage });
-			setFailure(result.error);
-
-			return;
-		}
-
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
-	}
 
 	if (!isAvailable && fields === null) {
 		return null;
@@ -78,8 +64,12 @@ export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactEl
 				</p>
 			)}
 			{isAvailable && (
-				<BusyButton className={cx('button button-secondary', detailsStyles.detailsSummaryButton)} isBusy={isReading} onClick={() => void read()}>
-					<ScanText size={ICON_SIZE} aria-hidden="true" />
+				<BusyButton
+					className={cx('button button-secondary', detailsStyles.detailsSummaryButton)}
+					isBusy={reading.isRunning}
+					onClick={() => void reading.run(fileId)}
+				>
+					<ScanText size={ICON_SIZE.md} aria-hidden="true" />
 					{fields === null ? t('documents.fields.read') : t('documents.fields.readAgain')}
 				</BusyButton>
 			)}
@@ -89,7 +79,7 @@ export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactEl
 
 function FieldsList({ fields }: FieldsListProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 
 	return (
 		<dl className={detailsStyles.detailsList}>
@@ -124,7 +114,7 @@ function FieldsList({ fields }: FieldsListProps): ReactElement {
 }
 
 function failureKeyOf(error: ApiErrorCode): FailureKey {
-	if (error === 'nothing_to_read') {
+	if (error === API_ERROR_CODE.nothing_to_read) {
 		return 'details.summary.nothing';
 	}
 

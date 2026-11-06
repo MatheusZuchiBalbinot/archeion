@@ -5,9 +5,10 @@ import { Link } from 'react-router';
 
 import type { FolderSpace } from '@archeion/shared';
 
-import { folderRoute, ROUTES } from '@/constants/routes';
+import { folderRoute, ICON_SIZE, PERCENT, ROUTES } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
+import { localeOf } from '@/lib/locale';
 
 import styles from './SpaceByFolder.module.css';
 
@@ -15,15 +16,12 @@ type SpaceByFolderProps = {
 	readonly spaces: ReadonlyArray<FolderSpace>;
 };
 
-const PERCENT = 100;
-const ICON_SIZE = 16;
-
 /**
  * The bar only draws what the figure beside it says.
  */
 export default function SpaceByFolder({ spaces }: SpaceByFolderProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const largest = spaces[0]?.bytes ?? 0;
 
 	return (
@@ -31,7 +29,7 @@ export default function SpaceByFolder({ spaces }: SpaceByFolderProps): ReactElem
 			{spaces.map((space) => (
 				<li key={space.folder?.id ?? 'root'}>
 					<Link className={styles.folderSpaceName} to={space.folder === null ? ROUTES.home : folderRoute(space.folder.id)}>
-						<FolderClosed size={ICON_SIZE} aria-hidden="true" />
+						<FolderClosed size={ICON_SIZE.md} aria-hidden="true" />
 						<span>{space.folder?.name ?? t('storagePage.byFolder.rootFiles')}</span>
 					</Link>
 					<span className={styles.folderSpaceBar} aria-hidden="true">

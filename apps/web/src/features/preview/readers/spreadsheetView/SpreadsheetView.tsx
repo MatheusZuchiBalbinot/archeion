@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import previewStyles from '@/styles/preview.module.css';
+import previewStyles from '@/styles/modules/preview.module.css';
 
 import type { SheetTable } from '../../domain/spreadsheet/spreadsheet';
 import CsvView from '../csvView/CsvView';

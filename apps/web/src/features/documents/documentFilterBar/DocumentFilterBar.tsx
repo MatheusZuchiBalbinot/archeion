@@ -7,8 +7,9 @@ import { documentKindSchema, documentSortSchema, type DocumentKind, type Documen
 import FacetSelect from '@/components/ui/FacetSelect';
 import FilterBar from '@/components/ui/filterBar/FilterBar';
 import Select, { type SelectOption } from '@/components/ui/select/Select';
+import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
-import filterFieldStyles from '@/styles/filterField.module.css';
+import filterFieldStyles from '@/styles/modules/filterField.module.css';
 
 import styles from './DocumentFilterBar.module.css';
 
@@ -24,8 +25,6 @@ type DocumentFilterBarProps = {
 	readonly input: DocumentFilterInput;
 	readonly onChange: (input: DocumentFilterInput) => void;
 };
-
-const ICON_SIZE = 16;
 
 // The kind, the month, a least amount and the order of the documents, with "Clear" while any filters.
 export default function DocumentFilterBar({ input, onChange }: DocumentFilterBarProps): ReactElement {
@@ -58,7 +57,7 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 
 	const sortLeading = (
 		<>
-			<ArrowUpDown size={ICON_SIZE} aria-hidden="true" />
+			<ArrowUpDown size={ICON_SIZE.md} aria-hidden="true" />
 			<span id={sortLabelId}>{t('documents.filters.sort')}</span>
 		</>
 	);
@@ -74,14 +73,14 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 			/>
 			<div className={cx('filter-field', styles.filterFieldSmall)}>
 				<label htmlFor={monthId} className={filterFieldStyles.filterFieldLabel}>
-					<CalendarDays size={ICON_SIZE} aria-hidden="true" />
+					<CalendarDays size={ICON_SIZE.md} aria-hidden="true" />
 					<span>{t('documents.filters.month')}</span>
 				</label>
 				<input id={monthId} type="month" value={input.month} onChange={handleMonthChange} />
 			</div>
 			<div className={cx('filter-field', styles.filterFieldSmall)}>
 				<label htmlFor={amountId} className={filterFieldStyles.filterFieldLabel}>
-					<Coins size={ICON_SIZE} aria-hidden="true" />
+					<Coins size={ICON_SIZE.md} aria-hidden="true" />
 					<span>{t('documents.filters.minAmount')}</span>
 				</label>
 				<input id={amountId} type="text" inputMode="decimal" autoComplete="off" value={input.minAmount} onChange={handleAmountChange} />

@@ -2,15 +2,14 @@ import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
 
 import { NotFoundError, RootFolderImmutableError } from '../../domain/errors';
 import { isRootFolder } from '../../domain/nodes/node';
-import type { AuditLog } from '../auth/ports';
 import type { NodeEventLog } from '../shared/nodeEventLog';
+import type { Transact } from '../shared/transact';
 import { recordEndedLinks } from './endedLinks';
-import type { TrashRepository } from './trashRepository';
+import type { TrashedSubtree, TrashTransaction, TrashWithTrail } from './trashRepository';
 
 export type MoveToTrashDependencies = {
-	readonly trash: TrashRepository;
+	readonly transact: Transact<TrashWithTrail>;
 	readonly events: NodeEventLog;
-	readonly auditLog: AuditLog;
 };
 
 export type MoveToTrashInput = {
@@ -26,26 +25,37 @@ export type MoveToTrash = (input: MoveToTrashInput) => Promise<TrashBatchId>;
  * items still count in the quota until the trash is emptied. Their links end, and each one ended
  * goes to the security trail.
  */
-export function buildMoveToTrash({ trash, events, auditLog }: MoveToTrashDependencies): MoveToTrash {
+export function buildMoveToTrash({ transact, events }: MoveToTrashDependencies): MoveToTrash {
 	return async function moveToTrash(input: MoveToTrashInput): Promise<TrashBatchId> {
-		const trashed = await trash.runExclusive(input.ownerId, async (transaction) => {
-			const node = await transaction.findVisibleNode(input.nodeId);
+		// The links it ends go to the trail in the same transaction: the trail never misses one.
+		async function trashWithTrail({ trash, auditLog }: TrashWithTrail): Promise<TrashedSubtree> {
+			const trashed = await trash.runExclusive(input.ownerId, (transaction) => trashVisible(transaction, input.nodeId));
 
-			if (node === null) {
-				throw new NotFoundError('Node not found');
-			}
+			await recordEndedLinks(auditLog, { actorId: input.ownerId, requestId: input.requestId, ended: trashed.endedLinks });
 
-			if (isRootFolder(node)) {
-				throw new RootFolderImmutableError('The root folder cannot go to the trash');
-			}
+			return trashed;
+		}
 
-			return transaction.trash(node.id);
-		});
+		const trashed = await transact(input.ownerId, trashWithTrail);
 
 		// Only the item sent: what was inside it went along, and its own history does not change.
 		await events.record({ kind: 'trashed', ownerId: input.ownerId, nodeId: input.nodeId });
-		await recordEndedLinks(auditLog, { actorId: input.ownerId, requestId: input.requestId, ended: trashed.endedLinks });
 
 		return trashed.batchId;
 	};
+}
+
+// Sends one item the person can see to the trash, under the owner's lock; never the root.
+export async function trashVisible(transaction: TrashTransaction, nodeId: NodeId): Promise<TrashedSubtree> {
+	const node = await transaction.findVisibleNode(nodeId);
+
+	if (node === null) {
+		throw new NotFoundError('Node not found');
+	}
+
+	if (isRootFolder(node)) {
+		throw new RootFolderImmutableError('The root folder cannot go to the trash');
+	}
+
+	return transaction.trash(node.id);
 }

@@ -6,7 +6,7 @@ import { Navigate, useSearchParams } from 'react-router';
 import { API_PATHS, SIGN_IN_ERROR_PARAM, signInErrorSchema, TRASH_RETENTION_DAYS, type FileCategory } from '@archeion/shared';
 
 import BrandMark from '@/components/ui/brandMark/BrandMark';
-import { ROUTES } from '@/constants/routes';
+import { ICON_SIZE, ROUTES, STATUS } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cx } from '@/lib/cx';
 
@@ -26,8 +26,6 @@ const FEATURES: ReadonlyArray<Feature> = [
 	{ key: 'trash', icon: RotateCcw, category: 'presentation' },
 	{ key: 'find', icon: Search, category: 'spreadsheet' },
 ];
-const FEATURE_ICON_SIZE = 20;
-const ACTION_ICON_SIZE = 17;
 
 /**
  * There is no sign-up form: accounts are made by invitation, so the panel says how to get one.
@@ -41,7 +39,7 @@ export default function SignInPage(): ReactElement {
 
 	useDocumentTitle(t('signIn.title'));
 
-	if (currentUser.status === 'signedIn') {
+	if (currentUser.status === STATUS.signedIn) {
 		return <Navigate to={ROUTES.home} replace />;
 	}
 
@@ -67,7 +65,7 @@ export default function SignInPage(): ReactElement {
 				)}
 				{/* A full navigation, not a router link: the API answers with a redirect to the provider. */}
 				<a className={cx('button button-large', styles.signInAction)} href={API_PATHS.signIn}>
-					<LogIn size={ACTION_ICON_SIZE} aria-hidden="true" />
+					<LogIn size={ICON_SIZE.mdPlus} aria-hidden="true" />
 					{t('signIn.action')}
 				</a>
 				<p className={styles.signInNote}>{t('signIn.hint')}</p>
@@ -80,7 +78,7 @@ export default function SignInPage(): ReactElement {
 				{FEATURES.map((feature) => (
 					<li key={feature.key}>
 						<span className="node-icon" data-category={feature.category} aria-hidden="true">
-							<feature.icon size={FEATURE_ICON_SIZE} />
+							<feature.icon size={ICON_SIZE.xl} />
 						</span>
 						<span className={styles.signInFeatureText}>
 							<strong>{t(`signIn.features.${feature.key}.title`)}</strong>

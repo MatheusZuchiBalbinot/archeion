@@ -9,11 +9,11 @@ import appStyles from '@/app/app.module.css';
 import sidebarStyles from '@/app/sidebar/sidebar.module.css';
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import IconButton from '@/components/ui/IconButton';
-import { ROUTES } from '@/constants/routes';
+import { ROUTES } from '@/constants/archeion';
 import NotificationsMenu from '@/features/activity/notificationsMenu/NotificationsMenu';
 import StorageMeter from '@/features/storage/storageMeter/StorageMeter';
 
-import CommandPaletteHost from '../../CommandPaletteHost';
+import CommandPaletteHost from '../../commandPaletteHost/CommandPaletteHost';
 import LanguageSwitcher from '../../preferences/LanguageSwitcher';
 import ThemeSwitcher from '../../preferences/themeSwitcher/ThemeSwitcher';
 import { describeApiHealth, useApiHealth } from '../../useApiHealth';

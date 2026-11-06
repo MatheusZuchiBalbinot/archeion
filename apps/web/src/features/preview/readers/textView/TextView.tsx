@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import previewStyles from '@/styles/preview.module.css';
+import previewStyles from '@/styles/modules/preview.module.css';
 
 import type { TextLines } from '../../domain/textLines/textLines';
 import styles from './TextView.module.css';

@@ -1,16 +1,15 @@
 import type { UserId } from '@archeion/shared';
 
-import type { AuditLog } from '../auth/ports';
 import type { FileStorage } from '../files/fileStorage';
+import type { Transact } from '../shared/transact';
 import { deleteQueuedObjectsOf } from './deleteQueuedObjects';
 import type { ObjectDeletionQueue } from './objectDeletionQueue';
-import type { EmptiedTrash, TrashRepository } from './trashRepository';
+import type { EmptiedTrash, TrashWithTrail } from './trashRepository';
 
 export type EmptyTrashDependencies = {
-	readonly trash: TrashRepository;
+	readonly transact: Transact<TrashWithTrail>;
 	readonly deletionQueue: ObjectDeletionQueue;
 	readonly storage: FileStorage;
-	readonly auditLog: AuditLog;
 };
 
 export type EmptyTrashInput = {
@@ -27,12 +26,23 @@ export type EmptyTrash = (input: EmptyTrashInput) => Promise<EmptiedTrash>;
  * never leaves a row pointing at a deleted object.
  */
 export function buildEmptyTrash(dependencies: EmptyTrashDependencies): EmptyTrash {
-	const { trash, auditLog } = dependencies;
+	const { transact } = dependencies;
 
 	return async function emptyTrash(input: EmptyTrashInput): Promise<EmptiedTrash> {
-		const emptied = await trash.runExclusive(input.ownerId, (transaction) => transaction.emptyAll());
+		// An empty trash emptied again deletes no item and leaves no line in the trail.
+		async function emptyWithTrail({ trash, auditLog }: TrashWithTrail): Promise<EmptiedTrash> {
+			const removed = await trash.runExclusive(input.ownerId, (transaction) => transaction.emptyAll());
 
-		await auditLog.record({ actorId: input.ownerId, action: 'trash_emptied', requestId: input.requestId });
+			if (removed.removedItems > 0) {
+				await auditLog.record({ actorId: input.ownerId, action: 'trash_emptied', requestId: input.requestId });
+			}
+
+			return removed;
+		}
+
+		const emptied = await transact(input.ownerId, emptyWithTrail);
+
+		// Even when nothing was removed now: the objects an earlier empty left queued go too.
 		await deleteQueuedObjectsOf(dependencies, input.ownerId);
 
 		return emptied;

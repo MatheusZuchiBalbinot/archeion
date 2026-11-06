@@ -3,7 +3,7 @@ import { and, desc, eq, gt, isNotNull, isNull, lte, or, sql, type SQL } from 'dr
 import { sessionIdSchema, type SessionId, type UserId } from '@archeion/shared';
 
 import type { ActiveSession, ActiveSessionQuery, NewSession, OpenSession, SessionRepository } from '../../application/auth/ports';
-import { isOwnersNode } from './access';
+import { isOwnersNode, ownedBy } from './access';
 import type { Database } from './database';
 import { toNodeId, toUserId } from './rowMapping';
 import { nodes, sessions, users } from './schema';
@@ -59,7 +59,7 @@ export function createSessionRepository(database: Database): SessionRepository {
 	}
 
 	async function revokeAllForUser(userId: UserId): Promise<void> {
-		const isActiveOfUser = and(eq(sessions.userId, userId), isNull(sessions.revokedAt));
+		const isActiveOfUser = and(ownedBy(userId, sessions.userId), isNull(sessions.revokedAt));
 
 		await database
 			.update(sessions)
@@ -71,7 +71,7 @@ export function createSessionRepository(database: Database): SessionRepository {
 		const rows = await database
 			.select({ id: sessions.id, tokenHash: sessions.tokenHash, createdAt: sessions.createdAt, lastSeenAt: sessions.lastSeenAt })
 			.from(sessions)
-			.where(and(eq(sessions.userId, userId), isOpen(idleTimeoutSeconds)))
+			.where(and(ownedBy(userId, sessions.userId), isOpen(idleTimeoutSeconds)))
 			.orderBy(desc(sessions.createdAt), desc(sessions.id));
 
 		return rows.map((row) => ({ ...row, id: sessionIdSchema.parse(row.id) }));
@@ -81,7 +81,7 @@ export function createSessionRepository(database: Database): SessionRepository {
 		const revoked = await database
 			.update(sessions)
 			.set({ revokedAt: sql`now()` })
-			.where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId), isNull(sessions.revokedAt)))
+			.where(and(eq(sessions.id, sessionId), ownedBy(userId, sessions.userId), isNull(sessions.revokedAt)))
 			.returning({ id: sessions.id });
 
 		return revoked.length > 0;
@@ -90,7 +90,7 @@ export function createSessionRepository(database: Database): SessionRepository {
 	async function deleteEndedForUser(userId: UserId): Promise<void> {
 		const hasEnded = or(isNotNull(sessions.revokedAt), lte(sessions.expiresAt, sql`now()`));
 
-		await database.delete(sessions).where(and(eq(sessions.userId, userId), hasEnded));
+		await database.delete(sessions).where(and(ownedBy(userId, sessions.userId), hasEnded));
 	}
 }
 

@@ -343,7 +343,7 @@
 		"tools": {
 			"rewind": {
 				"name": "Rewind",
-				"text": "In a folder’s menu: shows how it looked at a past moment and brings back the versions and items of that moment, without deleting what came after."
+				"text": "In a folder’s menu: shows how it looked at a past moment and takes it back there, with the versions and items of that moment back; what came after goes to the trash."
 			},
 			"requestFiles": {
 				"name": "Request files",
@@ -469,7 +469,6 @@
 		"title": "Quick access"
 	},
 	"session": {
-		"checking": "Checking your session…",
 		"unavailable": "Archeion cannot be reached right now.",
 		"retry": "Try again",
 		"signedInAs": "Signed in as {{email}}",
@@ -485,7 +484,7 @@
 		"deleteAccount": {
 			"menu": "Delete the account…",
 			"title": "Delete the account forever?",
-			"text": "Everything in {{email}} will be erased: files, folders, versions, links, collections, rules, notes and the history. This cannot be undone.",
+			"text": "Everything in {{email}} will be deleted forever: files, folders, versions, links, collections, rules, notes and the history. This cannot be undone.",
 			"label": "To confirm, type your email",
 			"confirm": "Delete forever",
 			"cancel": "Cancel",
@@ -681,7 +680,7 @@
 		},
 		"columns": {
 			"trashedAt": "Trashed",
-			"deletesOn": "Deletes on",
+			"deletesOn": "Deleted forever on",
 			"origin": "Was in"
 		},
 		"restore": "Restore",
@@ -753,9 +752,9 @@
 			"files_other": "{{count}} files",
 			"items_one": "item of {{limit}} allowed",
 			"items_other": "items of {{limit}} allowed",
-			"reclaimable_zero": "no likely copies to delete",
-			"reclaimable_one": "could be freed by deleting {{count}} likely copy",
-			"reclaimable_other": "could be freed by deleting {{count}} likely copies",
+			"reclaimable_zero": "no likely copies to move to the trash",
+			"reclaimable_one": "could be freed by deleting {{count}} likely copy forever",
+			"reclaimable_other": "could be freed by deleting {{count}} likely copies forever",
 			"stale_zero": "no files untouched for {{days}} days",
 			"stale_one": "in {{count}} file untouched for {{days}} days",
 			"stale_other": "in {{count}} files untouched for {{days}} days"
@@ -764,7 +763,7 @@
 			"title": "Audit with AI",
 			"description": "The assistant looks at what takes space, the copies and what sits untouched, and suggests a clean-up. Nothing changes until you confirm each step.",
 			"start": "Audit my space",
-			"prompt": "Audit my storage: what takes the most space, the likely copies and the files untouched for a long time. Tell me what is worth deleting, moving or organizing, and why."
+			"prompt": "Audit my storage: what takes the most space, the likely copies and the files untouched for a long time. Tell me what is worth moving to the trash, moving to another folder or organizing, and why."
 		},
 		"byFolder": {
 			"title": "By folder",
@@ -779,7 +778,7 @@
 		},
 		"duplicates": {
 			"title": "Possible copies",
-			"description": "Files with the same name and size. Check where each one is before deleting.",
+			"description": "Files with the same name and size. Check where each one is before moving it to the trash.",
 			"group_one": "{{name}}: {{count}} file of {{size}}",
 			"group_other": "{{name}}: {{count}} files of {{size}}",
 			"empty": "No copies found.",

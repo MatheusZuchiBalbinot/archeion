@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { DIFF_LINE } from '@/constants/archeion';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import type { DiffRow } from '../textDiff/textDiff';
@@ -46,13 +47,13 @@ function DiffRowView({ row }: DiffRowViewProps): ReactElement {
 	const { t } = useTranslation();
 
 	switch (row.kind) {
-		case 'skipped':
+		case DIFF_LINE.skipped:
 			return (
 				<tr className={styles.diffSkipped}>
 					<td colSpan={4}>{t('diff.skipped', { count: row.count })}</td>
 				</tr>
 			);
-		case 'same':
+		case DIFF_LINE.same:
 			return (
 				<tr>
 					<td className={styles.diffNumber}>{row.oldNumber}</td>
@@ -63,7 +64,7 @@ function DiffRowView({ row }: DiffRowViewProps): ReactElement {
 					<td className={styles.diffText}>{row.text}</td>
 				</tr>
 			);
-		case 'removed':
+		case DIFF_LINE.removed:
 			return (
 				<tr data-change="removed">
 					<td className={styles.diffNumber}>{row.oldNumber}</td>
@@ -77,7 +78,7 @@ function DiffRowView({ row }: DiffRowViewProps): ReactElement {
 					<td className={styles.diffText}>{row.text}</td>
 				</tr>
 			);
-		case 'added':
+		case DIFF_LINE.added:
 			return (
 				<tr data-change="added">
 					<td className={styles.diffNumber}>

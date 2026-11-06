@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import appStyles from '@/app/app.module.css';
 import ToastProvider from '@/components/toast/toastProvider/ToastProvider';
+import { STATUS } from '@/constants/archeion';
 import { useCurrentUser } from '@/features/session/useCurrentUser';
 
 import AppProviders from '../AppProviders';
@@ -16,7 +17,7 @@ const MAIN_CONTENT_ID = 'main-content';
 export default function AppLayout(): ReactElement {
 	const { t } = useTranslation();
 	const currentUser = useCurrentUser();
-	const user = currentUser.status === 'signedIn' ? currentUser.user : null;
+	const user = currentUser.status === STATUS.signedIn ? currentUser.user : null;
 
 	return (
 		<ToastProvider>
@@ -26,7 +27,7 @@ export default function AppLayout(): ReactElement {
 			<AppProviders sessionKey={user?.id ?? null}>
 				{/* Until the API answers, neither layout is drawn: the signed-out one would show its bar for a
 				    moment and then jump to the sidebar (the page's largest layout shift on every load). */}
-				{currentUser.status === 'loading' ? (
+				{currentUser.status === STATUS.loading ? (
 					<div className={appStyles.shell} data-layout="pending" aria-busy="true" />
 				) : (
 					<AppShell user={user} mainContentId={MAIN_CONTENT_ID} />

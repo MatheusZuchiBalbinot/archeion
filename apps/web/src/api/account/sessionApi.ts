@@ -1,0 +1,72 @@
+import { z } from 'zod';
+
+import {
+	API_PATHS,
+	fillPath,
+	folderSchema,
+	meResponseSchema,
+	securityEventPageSchema,
+	sessionListSchema,
+	signOutResponseSchema,
+	usageResponseSchema,
+	type DeleteAccountRequest,
+	type FolderDto,
+	type MeResponse,
+	type SecurityEventPage,
+	type SessionId,
+	type SessionList,
+	type SignOutResponse,
+	type StartWithSamplesRequest,
+	type UsageResponse,
+} from '@archeion/shared';
+
+import { apiQuery } from '@/api/apiQuery';
+import { getJson, requestJson, type ApiResult } from '@/api/client';
+import { QUERY_KEYS } from '@/api/queryKeys';
+
+// Who is signed in: the session guard and every page read it.
+export const meQuery = apiQuery(QUERY_KEYS.me, getMe);
+
+export const usageQuery = apiQuery(QUERY_KEYS.usage, getUsage);
+
+export const sessionsQuery = apiQuery(QUERY_KEYS.sessions, listSessions);
+
+const noContentSchema = z.null();
+
+export function getMe(): Promise<ApiResult<MeResponse>> {
+	return getJson(API_PATHS.me, meResponseSchema);
+}
+
+export function getUsage(): Promise<ApiResult<UsageResponse>> {
+	return getJson(API_PATHS.meUsage, usageResponseSchema);
+}
+
+export function signOut(): Promise<ApiResult<SignOutResponse>> {
+	return requestJson({ method: 'POST', path: API_PATHS.signOut, schema: signOutResponseSchema });
+}
+
+export function signOutEverywhere(): Promise<ApiResult<SignOutResponse>> {
+	return requestJson({ method: 'POST', path: API_PATHS.signOutEverywhere, schema: signOutResponseSchema });
+}
+
+// The account's email typed again; the answer says where to end the provider's session too.
+export function deleteAccount(request: DeleteAccountRequest): Promise<ApiResult<SignOutResponse>> {
+	return requestJson({ method: 'DELETE', path: API_PATHS.me, schema: signOutResponseSchema, body: request });
+}
+
+export function listSessions(): Promise<ApiResult<SessionList>> {
+	return getJson(API_PATHS.meSessions, sessionListSchema);
+}
+
+export function endSession(sessionId: SessionId): Promise<ApiResult<null>> {
+	return requestJson({ method: 'DELETE', path: fillPath(API_PATHS.meSession, { sessionId }), schema: noContentSchema });
+}
+
+export function listSecurityEvents(cursor: string | null): Promise<ApiResult<SecurityEventPage>> {
+	return getJson(API_PATHS.meSecurityEvents, securityEventPageSchema, cursor === null ? undefined : { cursor });
+}
+
+// The sample drive, in a folder of its own with the given name.
+export function startWithSamples(request: StartWithSamplesRequest): Promise<ApiResult<FolderDto>> {
+	return requestJson({ method: 'POST', path: API_PATHS.meSamples, schema: folderSchema, body: request });
+}

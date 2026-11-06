@@ -3,9 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, collectionIdSchema, collectionRequestSchema, fillApiPath, type CollectionDto, type LocatedNode } from '@archeion/shared';
+import { API_PATHS, collectionIdSchema, collectionRequestSchema, fillPath, type CollectionDto, type LocatedNode } from '@archeion/shared';
 
-import { collectionRoute, folderRoute } from '@/constants/routes';
+import { collectionRoute, folderRoute } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { file, okResponse, type MockRequest, type MockResponse } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive } from '@/test/mockDrive';
@@ -21,7 +21,7 @@ const NOW = '2026-10-31T12:00:00.000Z';
 function collectionRoutes(): Record<string, (request: MockRequest) => MockResponse> {
 	let collection: CollectionDto | null = null;
 	let items: ReadonlyArray<LocatedNode> = [];
-	const itemPath = fillApiPath(API_PATHS.collectionItem, { collectionId: COLLECTION_ID, nodeId: RENT.id });
+	const itemPath = fillPath(API_PATHS.collectionItem, { collectionId: COLLECTION_ID, nodeId: RENT.id });
 
 	function current(): CollectionDto {
 		if (collection === null) {
@@ -40,7 +40,7 @@ function collectionRoutes(): Record<string, (request: MockRequest) => MockRespon
 
 			return { status: 201, body: current() };
 		},
-		[`GET ${fillApiPath(API_PATHS.collectionItems, { collectionId: COLLECTION_ID })}`]: () => okResponse({ items, nextCursor: null }),
+		[`GET ${fillPath(API_PATHS.collectionItems, { collectionId: COLLECTION_ID })}`]: () => okResponse({ items, nextCursor: null }),
 		[`PUT ${itemPath}`]: () => {
 			items = [{ node: RENT, location: IN_HOME, sharedUntil: null }];
 
@@ -81,7 +81,7 @@ describe('CollectionPage', () => {
 		await pickRowAction(user, 'aluguel.pdf', i18n.t('collections.removeFrom'));
 
 		expect(await screen.findByText(i18n.t('collections.empty'))).toBeDefined();
-		expect(findRequest(api, 'DELETE', fillApiPath(API_PATHS.collectionItem, { collectionId: COLLECTION_ID, nodeId: RENT.id }))).toBeDefined();
+		expect(findRequest(api, 'DELETE', fillPath(API_PATHS.collectionItem, { collectionId: COLLECTION_ID, nodeId: RENT.id }))).toBeDefined();
 	});
 
 	it('orders its items and picks a photo as its album cover from their menus, and takes a description', async () => {
@@ -93,10 +93,10 @@ describe('CollectionPage', () => {
 		];
 		const routes: Record<string, (request: MockRequest) => MockResponse> = {
 			[`GET ${API_PATHS.collections}`]: () => okResponse({ items: [collection] }),
-			[`GET ${fillApiPath(API_PATHS.collectionItems, { collectionId: COLLECTION_ID })}`]: () => okResponse({ items, nextCursor: null }),
-			[`POST ${fillApiPath(API_PATHS.collectionItemMove, { collectionId: COLLECTION_ID, nodeId: photo.id })}`]: () => okResponse(collection),
-			[`PUT ${fillApiPath(API_PATHS.collectionCover, { collectionId: COLLECTION_ID })}`]: () => okResponse({ ...collection, coverId: photo.id }),
-			[`PATCH ${fillApiPath(API_PATHS.collection, { collectionId: COLLECTION_ID })}`]: () => okResponse({ ...collection, description: 'Lisboa' }),
+			[`GET ${fillPath(API_PATHS.collectionItems, { collectionId: COLLECTION_ID })}`]: () => okResponse({ items, nextCursor: null }),
+			[`POST ${fillPath(API_PATHS.collectionItemMove, { collectionId: COLLECTION_ID, nodeId: photo.id })}`]: () => okResponse(collection),
+			[`PUT ${fillPath(API_PATHS.collectionCover, { collectionId: COLLECTION_ID })}`]: () => okResponse({ ...collection, coverId: photo.id }),
+			[`PATCH ${fillPath(API_PATHS.collection, { collectionId: COLLECTION_ID })}`]: () => okResponse({ ...collection, description: 'Lisboa' }),
 		};
 		const api = mockDrive({ files: [RENT, photo], extraRoutes: routes });
 
@@ -106,14 +106,14 @@ describe('CollectionPage', () => {
 
 		await pickRowAction(user, 'praia.png', i18n.t('collections.moveUp'));
 		await vi.waitFor(() =>
-			expect(findRequest(api, 'POST', fillApiPath(API_PATHS.collectionItemMove, { collectionId: COLLECTION_ID, nodeId: photo.id }))?.body).toEqual({
+			expect(findRequest(api, 'POST', fillPath(API_PATHS.collectionItemMove, { collectionId: COLLECTION_ID, nodeId: photo.id }))?.body).toEqual({
 				direction: 'up',
 			}),
 		);
 
 		await pickRowAction(user, 'praia.png', i18n.t('collections.setCover'));
 		expect(await screen.findByText(i18n.t('collections.toasts.coverSet', { name: 'praia.png' }))).toBeDefined();
-		expect(findRequest(api, 'PUT', fillApiPath(API_PATHS.collectionCover, { collectionId: COLLECTION_ID }))?.body).toEqual({ nodeId: photo.id });
+		expect(findRequest(api, 'PUT', fillPath(API_PATHS.collectionCover, { collectionId: COLLECTION_ID }))?.body).toEqual({ nodeId: photo.id });
 
 		// A PDF cannot be a cover: its menu does not offer it.
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'aluguel.pdf' }) }));
@@ -128,7 +128,7 @@ describe('CollectionPage', () => {
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('collections.nameDialog.save') }));
 
 		await vi.waitFor(() =>
-			expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.collection, { collectionId: COLLECTION_ID }))?.body).toEqual({
+			expect(findRequest(api, 'PATCH', fillPath(API_PATHS.collection, { collectionId: COLLECTION_ID }))?.body).toEqual({
 				name: 'Viagem',
 				description: 'Lisboa',
 			}),

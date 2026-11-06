@@ -1,17 +1,24 @@
 import {
 	API_PATHS,
 	assistantReplySchema,
-	fillApiPath,
+	fillPath,
 	keptSummaryResponseSchema,
 	summaryResponseSchema,
 	type AssistantReply,
 	type AssistantTurnRequest,
 	type KeptSummaryResponse,
+	type NodeId,
 	type SummaryLanguage,
 	type SummaryResponse,
 } from '@archeion/shared';
 
+import { apiQuery, type ApiQuery } from '@/api/apiQuery';
 import { getJson, requestJson, type ApiResult } from '@/api/client';
+import { QUERY_KEYS } from '@/api/queryKeys';
+
+export function keptSummaryQuery(nodeId: NodeId, language: SummaryLanguage): ApiQuery<KeptSummaryResponse> {
+	return apiQuery(QUERY_KEYS.keptSummary(nodeId, language), () => getKeptSummary(nodeId, language));
+}
 
 // One turn: the whole conversation goes each time, since the API keeps none.
 export function sendAssistantTurn(request: AssistantTurnRequest): Promise<ApiResult<AssistantReply>> {
@@ -19,13 +26,13 @@ export function sendAssistantTurn(request: AssistantTurnRequest): Promise<ApiRes
 }
 
 // A few lines on one item, in the person's language: a paid call, made only when they ask.
-export function summarizeNode(nodeId: string, language: SummaryLanguage): Promise<ApiResult<SummaryResponse>> {
-	const path = fillApiPath(API_PATHS.nodeSummary, { nodeId });
+export function summarizeNode(nodeId: NodeId, language: SummaryLanguage): Promise<ApiResult<SummaryResponse>> {
+	const path = fillPath(API_PATHS.nodeSummary, { nodeId });
 
 	return requestJson({ method: 'POST', path, schema: summaryResponseSchema, body: { language } });
 }
 
 // The summary made before, read without asking the model again.
-export function getKeptSummary(nodeId: string, language: SummaryLanguage): Promise<ApiResult<KeptSummaryResponse>> {
-	return getJson(fillApiPath(API_PATHS.nodeSummary, { nodeId }), keptSummaryResponseSchema, { language });
+export function getKeptSummary(nodeId: NodeId, language: SummaryLanguage): Promise<ApiResult<KeptSummaryResponse>> {
+	return getJson(fillPath(API_PATHS.nodeSummary, { nodeId }), keptSummaryResponseSchema, { language });
 }

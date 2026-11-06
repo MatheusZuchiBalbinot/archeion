@@ -1,19 +1,19 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactElement } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { CreateShareLinkRequest, FileDto, ShareLinkDto } from '@archeion/shared';
 
-import { describeApiError } from '@/api/describeApiError';
+import { createShareLink, revokeShareLink, shareLinksQuery } from '@/api/links/sharesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
-import { createShareLink, listShareLinks, revokeShareLink } from '@/api/sharesApi';
-import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
-import { sharedFileRoute } from '@/constants/routes';
+import { sharedFileRoute } from '@/constants/archeion';
+import { useLinkLifecycle, type LinkLifecycleOptions } from '@/features/links/useLinkLifecycle';
 import { useNow } from '@/hooks/useNow';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import ActiveLinkList from './activeLinkList/ActiveLinkList';
 import CreatedLink from './createdLink/CreatedLink';
@@ -40,47 +40,24 @@ const ACCESS_LIMITS = [
 
 export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const { showToast } = useToast();
-	const queryClient = useQueryClient();
 	const now = useNow();
-	const [createdUrl, setCreatedUrl] = useState<string | null>(null);
-	// The link a person asked to revoke, until they confirm or change their mind.
-	const [revoking, setRevoking] = useState<ShareLinkDto | null>(null);
-	const links = useQuery({ queryKey: QUERY_KEYS.shareLinks(file.id), queryFn: () => listShareLinks(file.id) });
+	const links = useQuery(shareLinksQuery(file.id));
+	const lifecycleOptions: LinkLifecycleOptions<ShareLinkDto, CreateShareLinkRequest> = {
+		create: (request) => createShareLink(file.id, request),
+		revoke: revokeShareLink,
+		invalidates: [QUERY_KEYS.shareLinks(file.id), QUERY_KEYS.shared],
+		routeOf: sharedFileRoute,
+		limitReachedText: t('shares.errors.limitReached'),
+	};
+	const lifecycle = useLinkLifecycle(lifecycleOptions);
 	const linkState = queryStateOf(links);
-	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'short', timeStyle: 'short' });
+	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'short', timeStyle: 'short' });
 	const limits: ReadonlyArray<LinkLimitChoice> = ACCESS_LIMITS.map(([key, value]) => ({ key, label: t(`shares.dialog.limit.${key}`), value }));
-
-	async function refreshLinks(): Promise<void> {
-		// The Shared view lists the files with an active link, so it changes with them.
-		await Promise.all([
-			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.shareLinks(file.id) }),
-			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.shared }),
-		]);
-	}
 
 	async function create(values: LinkFormValues): Promise<void> {
 		const request: CreateShareLinkRequest = { expiresInSeconds: values.expiresInSeconds, password: values.password, maxAccesses: values.limit };
-		const result = await createShareLink(file.id, request);
 
-		if (!result.ok) {
-			const message = result.error === 'link_limit_reached' ? t('shares.errors.limitReached') : describeApiError(result.error, t);
-
-			showToast({ tone: 'error', message });
-
-			return;
-		}
-
-		setCreatedUrl(`${window.location.origin}${sharedFileRoute(result.data.token)}`);
-		await refreshLinks();
-	}
-
-	async function revoke(link: ShareLinkDto): Promise<void> {
-		const result = await revokeShareLink(link.id);
-
-		setRevoking(null);
-		showToast(result.ok ? { tone: 'success', message: t('shares.toasts.revoked') } : { tone: 'error', message: describeApiError(result.error, t) });
-		await refreshLinks();
+		await lifecycle.create(request);
 	}
 
 	function formatExpiry(link: ShareLinkDto): string {
@@ -91,13 +68,13 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 		<>
 			<Dialog title={t('shares.dialog.title', { name: file.name })} onClose={onClose}>
 				<LinkForm limitLabel={t('shares.dialog.limitLabel')} limits={limits} onCreate={create} />
-				{createdUrl !== null && <CreatedLink url={createdUrl} name={file.name} />}
+				{lifecycle.createdUrl !== null && <CreatedLink url={lifecycle.createdUrl} name={file.name} />}
 				<ActiveLinkList
 					state={linkState}
 					emptyText={t('shares.dialog.none')}
 					expiryOf={formatExpiry}
 					usageOf={(link) => <LinkStatus link={link} now={now} />}
-					onRevoke={setRevoking}
+					onRevoke={lifecycle.askToRevoke}
 				/>
 				<div className="dialog-actions">
 					<button type="button" className="button button-secondary" onClick={onClose}>
@@ -105,14 +82,14 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 					</button>
 				</div>
 			</Dialog>
-			{revoking !== null && (
+			{lifecycle.revoking !== null && (
 				<ConfirmDialog
 					title={t('shares.revokeConfirm.title')}
 					confirmLabel={t('shares.revokeConfirm.confirm')}
-					onConfirm={() => revoke(revoking)}
-					onClose={() => setRevoking(null)}
+					onConfirm={lifecycle.revoke}
+					onClose={() => lifecycle.askToRevoke(null)}
 				>
-					<p>{t('shares.revokeConfirm.text', { name: file.name, date: formatExpiry(revoking) })}</p>
+					<p>{t('shares.revokeConfirm.text', { name: file.name, date: formatExpiry(lifecycle.revoking) })}</p>
 				</ConfirmDialog>
 			)}
 		</>
@@ -122,7 +99,7 @@ export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactE
 // How a link is used: how many accesses it gave (of how many), and when the last was.
 function LinkStatus({ link, now }: LinkStatusProps): ReactElement {
 	const { t, i18n } = useTranslation();
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const accesses =
 		link.maxAccesses === null
 			? t('shares.dialog.accesses', { count: link.accessCount })

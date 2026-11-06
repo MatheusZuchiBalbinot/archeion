@@ -1,9 +1,9 @@
 import { infiniteQueryOptions, useInfiniteQuery, type InfiniteData, type Query } from '@tanstack/react-query';
 
-import type { NodeDto, NodePage } from '@archeion/shared';
+import type { NodeDto, NodeId, NodePage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { listFolderChildren } from '@/api/foldersApi';
+import { listFolderChildren } from '@/api/drive/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
 import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
@@ -28,7 +28,7 @@ type ChildrenKey = ReturnType<typeof QUERY_KEYS.folderChildren>;
 /**
  * The subfolders and files, one server page at a time: the next page is fetched only when the person asks.
  */
-export function useFolderChildren(folderId: string, order: ChildrenOrder, filter: ChildrenFilter): FolderChildren {
+export function useFolderChildren(folderId: NodeId, order: ChildrenOrder, filter: ChildrenFilter): FolderChildren {
 	const initialPageParam: string | null = null;
 	const queryKey = QUERY_KEYS.folderChildren(folderId, order, filter);
 	const options = infiniteQueryOptions({

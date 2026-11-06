@@ -39,7 +39,8 @@ export function buildManageCollectionItems(collections: CollectionRepository): M
 
 function foundOrThrow(collection: CollectionView | null): CollectionView {
 	if (collection === null) {
-		throw new NotFoundError('Collection not found');
+		// The collection, the item, or (for a cover) an image among its items: none tells which.
+		throw new NotFoundError('Collection or item not found');
 	}
 
 	return collection;

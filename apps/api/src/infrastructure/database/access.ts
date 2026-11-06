@@ -6,10 +6,11 @@ import type { UserId } from '@archeion/shared';
 import { nodes, users } from './schema';
 
 /**
- * The one place that says which items a person may reach and whose items are. Today the two are the
- * same, as only an item's owner reaches it. Sharing with other people changes `reachableBy` alone:
- * what is read or changed through the drive. What stays the owner's whoever reaches it (the root
- * folder, the quota, the storage page, the trash, pending uploads) goes by `ownedBy`.
+ * The one place that says which items a person may reach and whose rows are, for every table. Today
+ * the two are the same, as only an item's owner reaches it. Sharing with other people changes
+ * `reachableBy` alone: what is read or changed through the drive. What stays the owner's whoever
+ * reaches it (the root folder, the quota, the storage page, the trash, pending uploads, links,
+ * collections, rules, notes, sessions, the trail) goes by `ownedBy`, with the table's own column.
  */
 // The owner column is `nodes.owner_id` unless the query reads `nodes` under another name (a twin).
 export function reachableBy(viewer: UserId, ownerColumn: AnyPgColumn = nodes.ownerId): SQL {

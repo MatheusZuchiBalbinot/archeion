@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
+import { STATUS } from '@/constants/archeion';
+import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import accountStyles from './account.module.css';
 import { useSecurityEvents } from './useSecurityEvents';
@@ -13,9 +15,9 @@ import { useSecurityEvents } from './useSecurityEvents';
 export default function SecurityTrail(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const trail = useSecurityEvents();
-	const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, { dateStyle: 'medium', timeStyle: 'short' });
+	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'medium', timeStyle: 'short' });
 
-	if (trail.status !== 'ready') {
+	if (trail.status !== STATUS.ready) {
 		return <InlineStatus state={trail} />;
 	}
 

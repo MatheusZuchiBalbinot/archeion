@@ -2,19 +2,19 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { FolderDto } from '@archeion/shared';
+import type { FolderDto, NodeId } from '@archeion/shared';
 
-import { folderRoute, ROUTES } from '@/constants/routes';
+import { folderRoute, ROUTES } from '@/constants/archeion';
 import { isRootFolder } from '@/features/items/folders';
 import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
-import breadcrumbsStyles from '@/styles/breadcrumbs.module.css';
+import breadcrumbsStyles from '@/styles/modules/breadcrumbs.module.css';
 
 type CrumbLinkProps = {
 	readonly folder: FolderDto;
 	readonly to: string;
 	readonly label: string;
 	// The folders before it on the path, so a folder is never dropped into one below it.
-	readonly ancestorIds: ReadonlyArray<string>;
+	readonly ancestorIds: ReadonlyArray<NodeId>;
 };
 
 type FolderBreadcrumbsProps = {
@@ -30,7 +30,7 @@ export default function FolderBreadcrumbs({ path }: FolderBreadcrumbsProps): Rea
 		return isRootFolder(folder) ? t('folders.rootName') : folder.name;
 	}
 
-	function ancestorIdsAt(index: number): ReadonlyArray<string> {
+	function ancestorIdsAt(index: number): ReadonlyArray<NodeId> {
 		return path.slice(0, index).map((folder) => folder.id);
 	}
 

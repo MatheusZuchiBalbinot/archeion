@@ -4,6 +4,7 @@ import type { UserId } from '@archeion/shared';
 
 import type { AiUsage, DailyAiLimits } from '../../application/ai/aiUsage';
 import type { TokenUsage } from '../../application/ai/assistantModel';
+import { ownedBy } from './access';
 import type { Database } from './database';
 import { aiUsage } from './schema';
 
@@ -37,6 +38,6 @@ export function createAiUsage(database: Database): AiUsage {
 		await database
 			.update(aiUsage)
 			.set(counters)
-			.where(and(eq(aiUsage.ownerId, ownerId), eq(aiUsage.day, sql`${today}`)));
+			.where(and(ownedBy(ownerId, aiUsage.ownerId), eq(aiUsage.day, sql`${today}`)));
 	}
 }

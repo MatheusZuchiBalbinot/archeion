@@ -3,10 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillApiPath } from '@archeion/shared';
+import { API_PATHS, fillPath } from '@archeion/shared';
 
-import { folderRoute, ROUTES } from '@/constants/routes';
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { folderRoute, ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { changeLanguage } from '@/i18n/i18n';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, type MockApi, type MockRoutes } from '@/test/mockApi';
@@ -29,8 +28,8 @@ describe('FolderPage', () => {
 	it('greets an empty drive with its first steps: upload, a new folder, the samples and the shortcuts', async () => {
 		const api = mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
-			[`GET ${fillApiPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
-			[`GET ${fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+			[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
+			[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
 			[`POST ${API_PATHS.meSamples}`]: () => ({ status: 201, body: folder('01900000-0000-7000-8000-0000000000d1', ROOT_FOLDER_ID, 'Exemplos') }),
 		});
 
@@ -61,7 +60,7 @@ describe('FolderPage', () => {
 	});
 
 	it('shares a folder as an album: asks first, makes the collection, then offers its link', async () => {
-		const collectPath = fillApiPath(API_PATHS.folderCollection, { folderId: HOME.id });
+		const collectPath = fillPath(API_PATHS.folderCollection, { folderId: HOME.id });
 		const album = {
 			id: '01900000-0000-7000-8000-0000000000c1',
 			name: 'Casa',
@@ -73,7 +72,7 @@ describe('FolderPage', () => {
 		};
 		const extraRoutes: MockRoutes = {
 			[`POST ${collectPath}`]: () => ({ status: 201, body: album }),
-			[`GET ${fillApiPath(API_PATHS.collectionAlbumLinks, { collectionId: album.id })}`]: () => okResponse({ items: [] }),
+			[`GET ${fillPath(API_PATHS.collectionAlbumLinks, { collectionId: album.id })}`]: () => okResponse({ items: [] }),
 		};
 		const api = mockDrive({ extraRoutes });
 
@@ -112,10 +111,10 @@ describe('FolderPage', () => {
 
 		await user.click(within(breadcrumbs).getByRole('link', { name: i18n.t('folders.rootName') }));
 
-		const workRow = (await screen.findByRole('link', { name: 'Trabalho' })).closest('tr');
+		const workRow = await screen.findByRole('row', { name: /Trabalho/ });
 
-		await vi.waitFor(() => expect(workRow?.hasAttribute('data-spotlight')).toBe(true));
-		expect(screen.getByRole('link', { name: 'Casa' }).closest('tr')?.hasAttribute('data-spotlight')).toBe(false);
+		await vi.waitFor(() => expect(workRow.hasAttribute('data-spotlight')).toBe(true));
+		expect(screen.getByRole('row', { name: /Casa/ }).hasAttribute('data-spotlight')).toBe(false);
 	});
 
 	it('creates a folder, announces it and lists it', async () => {
@@ -219,7 +218,7 @@ describe('FolderPage', () => {
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitRename') }));
 
 		expect(await screen.findByRole('link', { name: 'Emprego' })).toBeDefined();
-		expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ name: 'Emprego' });
+		expect(findRequest(api, 'PATCH', fillPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ name: 'Emprego' });
 
 		// The toast takes it back to the name it had.
 		await user.click(screen.getByRole('button', { name: i18n.t('toast.undo') }));
@@ -255,7 +254,7 @@ describe('FolderPage', () => {
 		await user.click(moveHere);
 
 		expect(await screen.findByText(i18n.t('folders.toasts.moved.folder', { name: 'Trabalho' }))).toBeDefined();
-		expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ parentId: HOME.id });
+		expect(findRequest(api, 'PATCH', fillPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ parentId: HOME.id });
 		expect(screen.queryByRole('link', { name: 'Trabalho' })).toBeNull();
 	});
 
@@ -283,20 +282,24 @@ describe('FolderPage', () => {
 
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('folders.moveDialog.submit') }));
 
-		await vi.waitFor(() => expect(findRequest(api, 'PATCH', fillApiPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ parentId: notes.id }));
+		await vi.waitFor(() => expect(findRequest(api, 'PATCH', fillPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ parentId: notes.id }));
 	});
 
 	it('takes a folder back in time after showing what would change', async () => {
-		const rewindPath = fillApiPath(API_PATHS.folderRewind, { folderId: WORK.id });
+		const rewindPath = fillPath(API_PATHS.folderRewind, { folderId: WORK.id });
 		const plan = {
 			at: '2026-10-30T12:00:00.000Z',
 			versions: [{ id: '01900000-0000-7000-8000-0000000000e1', name: 'roteiro.txt', kind: 'file' }],
 			restores: [],
 			removals: [{ id: '01900000-0000-7000-8000-0000000000e2', name: 'novo.txt', kind: 'file' }],
 		};
+		const jobId = '01900000-0000-7000-8000-0000000000f1';
 		const routes = {
 			[`GET ${rewindPath}`]: () => okResponse(plan),
-			[`POST ${rewindPath}`]: () => okResponse({ versions: 1, restores: 0, removals: 1, skipped: 0 }),
+			// Taken at once and run in the background; the page asks how it went.
+			[`POST ${rewindPath}`]: () => ({ status: 202, body: { jobId } }),
+			[`GET ${fillPath(API_PATHS.rewindJob, { jobId })}`]: () =>
+				okResponse({ status: 'done', result: { versions: 1, restores: 0, removals: 1, skipped: 0 } }),
 		};
 		const api = mockDrive({ extraRoutes: routes });
 
@@ -318,7 +321,8 @@ describe('FolderPage', () => {
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('rewind.apply') }));
 
 		expect(await screen.findByText(i18n.t('rewind.done', { count: 2 }))).toBeDefined();
-		expect(findRequest(api, 'POST', rewindPath)).toBeDefined();
+		// The plan as shown is all it changes.
+		expect(findRequest(api, 'POST', rewindPath)?.body).toMatchObject({ itemIds: [plan.versions[0]?.id, plan.removals[0]?.id] });
 	});
 
 	it('closes a dialog on Escape and gives the focus back to the New button that opened it', async () => {
@@ -356,11 +360,13 @@ describe('FolderPage', () => {
 	});
 
 	describe('with several items selected', () => {
+		// One item from its row's menu, or several from the bulk bar in one request.
 		function trashRoutes(): MockRoutes {
-			const trashed = (nodeId: string) =>
-				[`POST ${fillApiPath(API_PATHS.nodeTrash, { nodeId })}`, () => okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa' })] as const;
+			const batchIds = ['01900000-0000-7000-8000-0000000000aa', '01900000-0000-7000-8000-0000000000ab'];
+			const trashedOne = (nodeId: string) =>
+				[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId })}`, () => okResponse({ batchId: batchIds[0] })] as const;
 
-			return Object.fromEntries([trashed(WORK.id), trashed(HOME.id)]);
+			return { ...Object.fromEntries([trashedOne(WORK.id), trashedOne(HOME.id)]), [`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds }) };
 		}
 
 		it('selects every item, sends them to the trash at once and says how many went', async () => {
@@ -378,8 +384,8 @@ describe('FolderPage', () => {
 			await user.click(within(bar).getByRole('button', { name: i18n.t('bulk.trash') }));
 
 			expect(await screen.findByText(i18n.t('bulk.toasts.trashed', { count: 2 }))).toBeDefined();
-			expect(findRequest(api, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: WORK.id }))).toBeDefined();
-			expect(findRequest(api, 'POST', fillApiPath(API_PATHS.nodeTrash, { nodeId: HOME.id }))).toBeDefined();
+			// One request for all of them: they go together, or none does.
+			expect(findRequest(api, 'POST', API_PATHS.nodesTrash)?.body).toEqual({ nodeIds: [HOME.id, WORK.id] });
 		});
 
 		it('brings them back from the trash with the toast’s Undo', async () => {
@@ -427,7 +433,7 @@ describe('FolderPage', () => {
 	});
 
 	it('paints a folder with a color picked by name', async () => {
-		const colorPath = fillApiPath(API_PATHS.folderColor, { folderId: HOME.id });
+		const colorPath = fillPath(API_PATHS.folderColor, { folderId: HOME.id });
 		const api = mockDrive({ extraRoutes: { [`PUT ${colorPath}`]: () => okResponse({ ...HOME, color: 'blue' }) } });
 
 		renderRoute(ROUTES.home);
@@ -447,7 +453,7 @@ describe('FolderPage', () => {
 	it('loads the next page only when asked', async () => {
 		const firstPage = { items: [WORK], nextCursor: 'next-page' };
 		const secondPage = { items: [HOME], nextCursor: null };
-		const childrenPath = fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID });
+		const childrenPath = fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID });
 		const api = mockDrive({
 			extraRoutes: { [`GET ${childrenPath}`]: (request) => okResponse(request.query.get('cursor') === 'next-page' ? secondPage : firstPage) },
 		});
@@ -468,7 +474,7 @@ describe('FolderPage', () => {
 	it('says so when the folder does not exist or is not the person', async () => {
 		const missingId = '01900000-0000-7000-8000-0000000000ee';
 
-		mockDrive({ extraRoutes: { [`GET ${fillApiPath(API_PATHS.folderPath, { folderId: missingId })}`]: () => errorResponse(404, 'not_found') } });
+		mockDrive({ extraRoutes: { [`GET ${fillPath(API_PATHS.folderPath, { folderId: missingId })}`]: () => errorResponse(404, 'not_found') } });
 		renderRoute(folderRoute(missingId));
 
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('folders.notFound') })).toBeDefined();
@@ -496,7 +502,7 @@ describe('FolderPage', () => {
 });
 
 function lastChildrenQuery(api: MockApi): Record<string, string | null> | undefined {
-	const childrenPath = fillApiPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID });
+	const childrenPath = fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID });
 	const request = api.requests.findLast((candidate) => candidate.path === childrenPath);
 
 	return request === undefined ? undefined : { sort: request.query.get('sort'), direction: request.query.get('direction') };

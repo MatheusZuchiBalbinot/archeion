@@ -2,11 +2,12 @@ import { Download, FolderInput, LibraryBig, Star, StarOff, Trash2, X } from 'luc
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { NodeDto } from '@archeion/shared';
+import { NODE_KIND, type NodeDto } from '@archeion/shared';
 
 import IconButton from '@/components/ui/IconButton';
+import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
-import bulkBarStyles from '@/styles/bulkBar.module.css';
+import bulkBarStyles from '@/styles/modules/bulkBar.module.css';
 
 export type BulkBarProps = {
 	readonly selected: ReadonlyArray<NodeDto>;
@@ -19,13 +20,11 @@ export type BulkBarProps = {
 	readonly onClear: () => void;
 };
 
-const ICON_SIZE = 16;
-
 export default function BulkBar({ selected, onStar, onDownload, onMove, onCollect, onTrash, onClear }: BulkBarProps): ReactElement {
 	const { t } = useTranslation();
 	const isUnstarring = selected.every((node) => node.isStarred);
-	const hasFiles = selected.some((node) => node.kind === 'file');
-	const hasFolders = selected.some((node) => node.kind === 'folder');
+	const hasFiles = selected.some((node) => node.kind === NODE_KIND.file);
+	const hasFolders = selected.some((node) => node.kind === NODE_KIND.folder);
 
 	return (
 		<section className={bulkBarStyles.bulkBar} aria-label={t('bulk.label')}>
@@ -33,25 +32,25 @@ export default function BulkBar({ selected, onStar, onDownload, onMove, onCollec
 			<p className={bulkBarStyles.bulkCount}>{t('bulk.selected', { count: selected.length })}</p>
 			<div className={bulkBarStyles.bulkActions}>
 				<button type="button" className="button button-quiet" onClick={onStar}>
-					{isUnstarring ? <StarOff size={ICON_SIZE} aria-hidden="true" /> : <Star size={ICON_SIZE} aria-hidden="true" />}
+					{isUnstarring ? <StarOff size={ICON_SIZE.md} aria-hidden="true" /> : <Star size={ICON_SIZE.md} aria-hidden="true" />}
 					{t(isUnstarring ? 'bulk.unstar' : 'bulk.star')}
 				</button>
 				{hasFiles && (
 					<button type="button" className="button button-quiet" onClick={onDownload}>
-						<Download size={ICON_SIZE} aria-hidden="true" />
+						<Download size={ICON_SIZE.md} aria-hidden="true" />
 						{t(hasFolders ? 'bulk.downloadFilesOnly' : 'bulk.download')}
 					</button>
 				)}
 				<button type="button" className="button button-quiet" onClick={onMove}>
-					<FolderInput size={ICON_SIZE} aria-hidden="true" />
+					<FolderInput size={ICON_SIZE.md} aria-hidden="true" />
 					{t('bulk.move')}
 				</button>
 				<button type="button" className="button button-quiet" onClick={onCollect}>
-					<LibraryBig size={ICON_SIZE} aria-hidden="true" />
+					<LibraryBig size={ICON_SIZE.md} aria-hidden="true" />
 					{t('bulk.collect')}
 				</button>
 				<button type="button" className={cx('button button-quiet', bulkBarStyles.bulkDanger)} onClick={onTrash}>
-					<Trash2 size={ICON_SIZE} aria-hidden="true" />
+					<Trash2 size={ICON_SIZE.md} aria-hidden="true" />
 					{t('bulk.trash')}
 				</button>
 			</div>

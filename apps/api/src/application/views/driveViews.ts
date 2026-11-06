@@ -1,6 +1,5 @@
-import type { NodeId, SearchType, SharedSummary, SizeRange, UserId } from '@archeion/shared';
+import type { HighlightPart, NodeId, SearchType, SharedSummary, SizeRange, UserId } from '@archeion/shared';
 
-import type { HighlightPart } from '../../domain/search/highlight';
 import type { NodeSortKey } from '../nodes/nodeRepository';
 import type { LocatedEntry, TimeSortKey, ViewQuery } from '../shared/located';
 

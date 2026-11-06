@@ -225,6 +225,13 @@
 			"when": 1793898292776,
 			"tag": "0031_album_openings",
 			"breakpoints": true
+		},
+		{
+			"idx": 32,
+			"version": "7",
+			"when": 1793930195799,
+			"tag": "0032_rewind_jobs",
+			"breakpoints": true
 		}
 	]
 }

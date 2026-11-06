@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, sql, type SQL } from 'drizzle-orm';
 
-import type { DocumentSort } from '@archeion/shared';
+import { DOCUMENT_SORT, type DocumentSort } from '@archeion/shared';
 
 import type { DocumentEntry, DocumentReads, DocumentViewQuery } from '../../application/documents/documentReads';
 import { isVisible, reachableBy } from './access';
@@ -39,7 +39,7 @@ export function createDocumentReads(database: Database): DocumentReads {
 // The sorted value as text that sorts as the value does: the ISO date, or the amount zero-padded.
 // A document without it gets the lowest value, so it comes last.
 function documentSortValue(sort: DocumentSort): SQL<string> {
-	if (sort === 'date') {
+	if (sort === DOCUMENT_SORT.date) {
 		return sql<string>`coalesce(${fileFields.documentDate}::text, '')`;
 	}
 

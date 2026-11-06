@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
 import Select, { type SelectOption } from '@/components/ui/select/Select';
-import viewToggleStyles from '@/styles/viewToggle.module.css';
+import { ICON_SIZE, PHOTO_LAYOUT } from '@/constants/archeion';
+import viewToggleStyles from '@/styles/modules/viewToggle.module.css';
 
 import { PHOTO_GROUPINGS, PHOTO_SIZES, type PhotoGrouping } from './photoView';
 import type { PhotoView } from './usePhotoView';
@@ -12,8 +13,6 @@ import type { PhotoView } from './usePhotoView';
 type PhotosToolbarProps = {
 	readonly view: PhotoView;
 };
-
-const ICON_SIZE = 14;
 
 export default function PhotosToolbar({ view }: PhotosToolbarProps): ReactElement {
 	const { t } = useTranslation();
@@ -27,7 +26,7 @@ export default function PhotosToolbar({ view }: PhotosToolbarProps): ReactElemen
 	const larger = PHOTO_SIZES[sizeIndex + 1];
 	const leading = (
 		<>
-			<CalendarDays size={ICON_SIZE} aria-hidden="true" />
+			<CalendarDays size={ICON_SIZE.sm} aria-hidden="true" />
 			<span id={groupingLabelId}>{t('photos.grouping.label')}</span>
 		</>
 	);
@@ -55,11 +54,16 @@ export default function PhotosToolbar({ view }: PhotosToolbarProps): ReactElemen
 				variant="toolbar"
 			/>
 			<div className={viewToggleStyles.viewToggle} role="group" aria-label={t('photos.layout.label')}>
-				<IconButton label={t('photos.layout.square')} icon={Square} isPressed={view.layout === 'square'} onClick={() => view.setLayout('square')} />
+				<IconButton
+					label={t('photos.layout.square')}
+					icon={Square}
+					isPressed={view.layout === PHOTO_LAYOUT.square}
+					onClick={() => view.setLayout('square')}
+				/>
 				<IconButton
 					label={t('photos.layout.original')}
 					icon={RectangleHorizontal}
-					isPressed={view.layout === 'original'}
+					isPressed={view.layout === PHOTO_LAYOUT.original}
 					onClick={() => view.setLayout('original')}
 				/>
 			</div>

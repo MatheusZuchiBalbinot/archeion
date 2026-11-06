@@ -1,28 +1,27 @@
-import { Link2, MoreHorizontal, Star } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { NodeDto } from '@archeion/shared';
+import { NODE_KIND, type NodeDto } from '@archeion/shared';
 
-import IconButton from '@/components/ui/IconButton';
-import Menu from '@/components/ui/overlays/menu/Menu';
 import type { DriveItem, ExtraColumn } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
 import LocationLink from '@/features/items/LocationLink';
-import { menuItemsOf, type NodeActions } from '@/features/items/nodeActions';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 import { dropFolderOf } from '@/features/selection/domain/folderDrop/folderDrop';
 import SelectAllCheckbox from '@/features/selection/SelectAllCheckbox';
+import { useListSelection } from '@/features/selection/selectionContext';
 import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
 import { useItemDragSource } from '@/features/selection/useItemDragSource';
 import { changeSelection, type Selection } from '@/features/selection/useSelection';
 import type { ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
-import nodeNameStyles from '@/styles/nodeName.module.css';
-import nodeTableStyles from '@/styles/nodeTable.module.css';
+import { localeOf } from '@/lib/locale';
+import nodeNameStyles from '@/styles/modules/nodeName.module.css';
+import nodeTableStyles from '@/styles/modules/nodeTable.module.css';
 
+import ActionsCell from '../actionsCell/ActionsCell';
 import { isExpiringSoon } from '../domain/shareExpiry/shareExpiry';
 import GroupCount from '../groupCount/GroupCount';
 import { groupTitleOf } from '../groupTitle';
@@ -32,9 +31,7 @@ import styles from './NodeTable.module.css';
 
 export type NodeRowProps = {
 	readonly item: DriveItem;
-	readonly actions: NodeActions;
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
-	readonly selection: Selection | null;
 	readonly format: RowFormat;
 	// In a long list drawn a window at a time: the row's place, for measuring it and for screen readers.
 	readonly virtualRow?: VirtualRow;
@@ -48,23 +45,18 @@ export type VirtualRow = {
 export type NodeTableHeadProps = {
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 	readonly sorting: TableSorting | null;
-	readonly selection: Selection | null;
 };
 
 type NodeTableProps = {
 	readonly caption: string;
 	// One body per group, under a heading row; an ungrouped list is one group without one.
 	readonly groups: ReadonlyArray<ItemGroup<DriveItem>>;
-	readonly actions: NodeActions;
 	// Across folders, a column says where each item is; in Shared, another says until when.
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 	// Inside a folder the headers sort it; across folders the order is the view's own.
 	readonly sorting: TableSorting | null;
 	// Inside a folder each row can be selected, for actions on several at once.
-	readonly selection: Selection | null;
 };
-
-const ICON_SIZE = 16;
 
 type SelectCellProps = {
 	readonly node: NodeDto;
@@ -74,17 +66,13 @@ type SelectCellProps = {
 
 type ExtraCellsProps = Pick<NodeRowProps, 'item' | 'extraColumns' | 'format'>;
 
-type ActionsCellProps = {
-	readonly node: NodeDto;
-	readonly actions: NodeActions;
-};
-
 type SharedUntilProps = {
 	readonly until: string;
 	readonly format: RowFormat;
 };
 
-export default function NodeTable({ caption, groups, actions, extraColumns, sorting, selection }: NodeTableProps): ReactElement {
+export default function NodeTable({ caption, groups, extraColumns, sorting }: NodeTableProps): ReactElement {
+	const selection = useListSelection();
 	const { t } = useTranslation();
 	const format = useRowFormat();
 	const columnCount = columnCountOf(extraColumns, selection);
@@ -92,7 +80,7 @@ export default function NodeTable({ caption, groups, actions, extraColumns, sort
 	return (
 		<table className={nodeTableStyles.nodeTable}>
 			<caption className="visually-hidden">{caption}</caption>
-			<NodeTableHead extraColumns={extraColumns} sorting={sorting} selection={selection} />
+			<NodeTableHead extraColumns={extraColumns} sorting={sorting} />
 			{groups.map((group) => {
 				const title = groupTitleOf(group.label, t);
 
@@ -107,7 +95,7 @@ export default function NodeTable({ caption, groups, actions, extraColumns, sort
 							</tr>
 						)}
 						{group.items.map((item) => (
-							<NodeRow key={item.node.id} item={item} actions={actions} extraColumns={extraColumns} selection={selection} format={format} />
+							<NodeRow key={item.node.id} item={item} extraColumns={extraColumns} format={format} />
 						))}
 					</tbody>
 				);
@@ -116,7 +104,8 @@ export default function NodeTable({ caption, groups, actions, extraColumns, sort
 	);
 }
 
-export function NodeTableHead({ extraColumns, sorting, selection }: NodeTableHeadProps): ReactElement {
+export function NodeTableHead({ extraColumns, sorting }: NodeTableHeadProps): ReactElement {
+	const selection = useListSelection();
 	const { t } = useTranslation();
 
 	return (
@@ -148,14 +137,15 @@ export function NodeTableHead({ extraColumns, sorting, selection }: NodeTableHea
 	);
 }
 
-export function NodeRow({ item, actions, extraColumns, selection, format, virtualRow }: NodeRowProps): ReactElement {
+export function NodeRow({ item, extraColumns, format, virtualRow }: NodeRowProps): ReactElement {
+	const selection = useListSelection();
 	const { i18n } = useTranslation();
 	const { now, fullDateFormat } = format;
-	const locale = i18n.resolvedLanguage ?? i18n.language;
+	const locale = localeOf(i18n);
 	const { node } = item;
 	const updatedAt = new Date(node.updatedAt);
 	const modified = formatRelativeDate(updatedAt, now, locale);
-	const size = node.kind === 'file' ? formatBytes(node.sizeBytes, locale) : null;
+	const size = node.kind === NODE_KIND.file ? formatBytes(node.sizeBytes, locale) : null;
 	// On narrow screens the size and date columns give way to this line under the name.
 	const meta = size === null ? modified : `${size} · ${modified}`;
 	const isSelected = selection?.isSelected(node.id) === true;
@@ -163,7 +153,7 @@ export function NodeRow({ item, actions, extraColumns, selection, format, virtua
 	const dragSource = useItemDragSource(node, selection);
 	const dropTarget = useFolderDropTarget(dropFolderOf(node));
 	// Only a folder takes dropped items.
-	const dropProps = node.kind === 'folder' ? dropTarget : {};
+	const dropProps = node.kind === NODE_KIND.folder ? dropTarget : {};
 
 	return (
 		<tr
@@ -179,9 +169,9 @@ export function NodeRow({ item, actions, extraColumns, selection, format, virtua
 			{selection !== null && <SelectCell node={node} selection={selection} isSelected={isSelected} />}
 			<th scope="row">
 				<div className={nodeNameStyles.nodeName}>
-					<NodeIcon kind={node.kind} name={node.name} color={node.kind === 'folder' ? node.color : null} />
+					<NodeIcon kind={node.kind} name={node.name} color={node.kind === NODE_KIND.folder ? node.color : null} />
 					<span className={nodeNameStyles.nodeNameText}>
-						<ItemName item={item} actions={actions} />
+						<ItemName item={item} />
 						<span className={nodeNameStyles.nodeMeta}>{meta}</span>
 					</span>
 				</div>
@@ -193,7 +183,7 @@ export function NodeRow({ item, actions, extraColumns, selection, format, virtua
 					{modified}
 				</time>
 			</td>
-			<ActionsCell node={node} actions={actions} />
+			<ActionsCell node={node} />
 		</tr>
 	);
 }
@@ -224,37 +214,6 @@ function ExtraCells({ item, extraColumns, format }: ExtraCellsProps): ReactEleme
 				<td className={nodeTableStyles.columnNumeric}>{item.sharedUntil !== null && <SharedUntil until={item.sharedUntil} format={format} />}</td>
 			)}
 		</>
-	);
-}
-
-function ActionsCell({ node, actions }: ActionsCellProps): ReactElement {
-	const { t } = useTranslation();
-	const actionsLabel = t('folders.actionsLabel', { name: node.name });
-
-	return (
-		<td className={nodeTableStyles.columnActions}>
-			<div className={styles.rowActions}>
-				<span className={styles.rowQuick} data-starred={node.isStarred ? '' : undefined}>
-					{node.kind === 'file' && (
-						<IconButton label={t('shares.shareLabel', { name: node.name })} icon={Link2} onClick={() => actions.onShare(node)} />
-					)}
-					<IconButton
-						label={t('favorites.toggle', { name: node.name })}
-						icon={Star}
-						isPressed={node.isStarred}
-						onClick={() => actions.onToggleStar(node)}
-					/>
-				</span>
-				<Menu
-					label={actionsLabel}
-					tooltip={actionsLabel}
-					triggerClassName="button button-quiet button-icon"
-					trigger={<MoreHorizontal size={ICON_SIZE} aria-hidden="true" />}
-					placement="below-end"
-					items={menuItemsOf(node, actions, t)}
-				/>
-			</div>
-		</td>
 	);
 }
 

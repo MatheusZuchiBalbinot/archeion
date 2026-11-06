@@ -10,7 +10,7 @@ import type {
 	LinkOpenings,
 	NotificationReads,
 } from '../../application/notifications/notificationReads';
-import { isVisible, reachableBy } from './access';
+import { isVisible, ownedBy, reachableBy } from './access';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { isOpenLink } from './linkRows';
@@ -37,7 +37,7 @@ export function createNotificationReads(database: Database): NotificationReads {
 			.from(nodeEvents)
 			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
 			.innerJoin(location, eq(location.id, nodes.parentId))
-			.where(and(eq(nodeEvents.ownerId, ownerId), eq(nodeEvents.kind, 'link_opened'), gt(nodeEvents.createdAt, since), isVisible))
+			.where(and(ownedBy(ownerId, nodeEvents.ownerId), eq(nodeEvents.kind, 'link_opened'), gt(nodeEvents.createdAt, since), isVisible))
 			.groupBy(nodes.id, location.id)
 			.orderBy(desc(lastAt))
 			.limit(limit);
@@ -54,7 +54,7 @@ export function createNotificationReads(database: Database): NotificationReads {
 			.from(albumOpenings)
 			.innerJoin(albumLinks, eq(albumLinks.id, albumOpenings.albumLinkId))
 			.innerJoin(collections, eq(collections.id, albumLinks.collectionId))
-			.where(and(eq(albumOpenings.ownerId, ownerId), gt(albumOpenings.openedAt, since)))
+			.where(and(ownedBy(ownerId, albumOpenings.ownerId), gt(albumOpenings.openedAt, since)))
 			.groupBy(collections.id)
 			.orderBy(desc(lastAt))
 			.limit(limit);
@@ -70,7 +70,7 @@ export function createNotificationReads(database: Database): NotificationReads {
 			.from(nodeEvents)
 			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
 			.innerJoin(location, eq(location.id, nodes.parentId))
-			.where(and(eq(nodeEvents.ownerId, ownerId), eq(nodeEvents.kind, 'received'), gt(nodeEvents.createdAt, since), isVisible))
+			.where(and(ownedBy(ownerId, nodeEvents.ownerId), eq(nodeEvents.kind, 'received'), gt(nodeEvents.createdAt, since), isVisible))
 			.groupBy(location.id)
 			.orderBy(desc(lastAt))
 			.limit(limit);

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { fileVersionIdSchema, nodeIdSchema } from './ids';
 import { MAX_FILE_SIZE_BYTES } from './limits';
+import { literalsOf } from './literals';
 import { nodeNameSchema } from './nodeName';
 
 export type StartUploadRequest = z.input<typeof startUploadRequestSchema>;
@@ -17,6 +18,8 @@ export type FileVersionDto = z.infer<typeof fileVersionSchema>;
 export type FileVersionList = z.infer<typeof fileVersionListSchema>;
 
 const nameConflictChoiceSchema = z.enum(['fail', 'keepBoth', 'replace']);
+
+export const NAME_CONFLICT_CHOICE = literalsOf(nameConflictChoiceSchema.options);
 
 export const startUploadRequestSchema = z.object({
 	parentId: nodeIdSchema,

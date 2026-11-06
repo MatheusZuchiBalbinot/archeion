@@ -14,6 +14,9 @@ export const USER_QUOTA_BYTES = 1_000_000_000;
 // What sits in the trash longer than this is deleted for good, as the known drives do.
 export const TRASH_RETENTION_DAYS = 30;
 
+// The most items one request moves, sends to the trash or brings back at once: a page of a list.
+export const MAX_BULK_ITEMS = 100;
+
 // Earlier contents kept per file; a new one past this drops the oldest. They count toward the
 // quota, as they take space in storage.
 export const MAX_FILE_VERSIONS = 10;

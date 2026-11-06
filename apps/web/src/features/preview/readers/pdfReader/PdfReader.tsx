@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEven
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
+import { ICON_SIZE, KEY } from '@/constants/archeion';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import filterFieldStyles from '@/styles/filterField.module.css';
+import filterFieldStyles from '@/styles/modules/filterField.module.css';
 
 import type { PdfViewerModule } from '../usePdfDocument/usePdfDocument';
 import styles from './PdfReader.module.css';
@@ -16,7 +17,6 @@ type PdfReaderProps = {
 	readonly module: PdfViewerModule;
 };
 
-const ICON_SIZE = 16;
 const SEARCH_DELAY_MS = 300;
 
 export default function PdfReader({ document, module }: PdfReaderProps): ReactElement {
@@ -40,7 +40,7 @@ export default function PdfReader({ document, module }: PdfReaderProps): ReactEl
 	}
 
 	function handleQueryKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
-		if (event.key !== 'Enter') {
+		if (event.key !== KEY.enter) {
 			return;
 		}
 
@@ -63,7 +63,7 @@ export default function PdfReader({ document, module }: PdfReaderProps): ReactEl
 				<div className={styles.pdfSearch} role="search">
 					<div className="filter-field">
 						<label htmlFor={searchId} className={filterFieldStyles.filterFieldLabel}>
-							<Search size={ICON_SIZE} aria-hidden="true" />
+							<Search size={ICON_SIZE.md} aria-hidden="true" />
 							<span>{t('preview.searchLabel')}</span>
 						</label>
 						<input id={searchId} type="search" value={query} autoComplete="off" onChange={handleQueryChange} onKeyDown={handleQueryKeyDown} />

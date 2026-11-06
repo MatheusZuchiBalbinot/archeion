@@ -1,4 +1,4 @@
-// Fastify route patterns; clients fill the `:params` with `fillApiPath`.
+// Fastify route patterns; clients fill the `:params` with `fillPath`.
 export const API_PATHS = {
 	health: '/api/health',
 	clientErrors: '/api/client-errors',
@@ -17,7 +17,10 @@ export const API_PATHS = {
 	folderCollection: '/api/folders/:folderId/collection',
 	folderPath: '/api/folders/:folderId/path',
 	folderRewind: '/api/folders/:folderId/rewind',
+	rewindJob: '/api/rewind-jobs/:jobId',
 	node: '/api/nodes/:nodeId',
+	nodesMove: '/api/nodes/move',
+	nodesTrash: '/api/nodes/trash',
 	nodeTrash: '/api/nodes/:nodeId/trash',
 	nodeStar: '/api/nodes/:nodeId/star',
 	nodeActivity: '/api/nodes/:nodeId/activity',
@@ -80,16 +83,23 @@ export const API_PATHS = {
 
 const PATH_PARAM = /:([A-Za-z]+)/g;
 
+// The `:params` a route pattern names, so a missing or misspelled one fails to compile.
+export type PathParams<TPattern extends string> = TPattern extends `${string}:${infer Name}/${infer Rest}`
+	? Name | PathParams<`/${Rest}`>
+	: TPattern extends `${string}:${infer Name}`
+		? Name
+		: never;
+
 /**
  * Replaces each `:param` of a route pattern with its URL-encoded value.
  */
-export function fillApiPath(pattern: string, params: Readonly<Record<string, string>>): string {
+export function fillPath<TPattern extends string>(pattern: TPattern, params: Readonly<Record<PathParams<TPattern>, string>>): string {
 	return pattern.replace(PATH_PARAM, buildParamReplacer(params));
 }
 
 function buildParamReplacer(params: Readonly<Record<string, string>>): (match: string, name: string) => string {
 	return function replaceParam(_match: string, name: string): string {
-		const value = params[name];
+		const value: string | undefined = params[name];
 
 		if (value === undefined) {
 			throw new Error(`Missing path parameter: ${name}`);

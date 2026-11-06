@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactElement, type ReactNode } fro
 
 import { sortDirectionSchema, sortFieldSchema } from '@archeion/shared';
 
-import { STORAGE_KEYS } from '@/constants/storageKeys';
+import { STORAGE_KEYS } from '@/constants/archeion';
 import { DEFAULT_ORDER, type ChildrenOrder } from '@/domain/folders/childrenOrder';
 import { readPreference, writePreference } from '@/lib/preferenceStorage';
 
@@ -55,7 +55,7 @@ function readStoredViewMode(): ViewMode {
 }
 
 function readStoredDetailsOpen(): boolean {
-	return readPreference(STORAGE_KEYS.detailsOpen) === 'true';
+	return readPreference(STORAGE_KEYS.detailsOpen) === String(true);
 }
 
 function readStoredGroupBy(): GroupBy {
