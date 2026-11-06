@@ -60,6 +60,9 @@ export default function VirtualNodeTable({ caption, groups, extraColumns, sortin
 		scrollMargin,
 		getItemKey: (index) => rows[index]?.key ?? index,
 	};
+	// The virtualizer hands back fresh functions on every scroll by design, so the compiler leaves
+	// this component unmemoized; the rows it draws read the virtualizer each render, never a stale copy.
+	// oxlint-disable-next-line react/incompatible-library
 	const virtualizer = useWindowVirtualizer(virtualizerOptions);
 	const virtualRows = virtualizer.getVirtualItems();
 	const first = virtualRows[0];
