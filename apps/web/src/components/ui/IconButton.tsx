@@ -3,8 +3,6 @@ import type { ReactElement, Ref } from 'react';
 
 import { ICON_SIZE } from '@/constants/archeion';
 
-import { useDismissibleTooltip } from './useDismissibleTooltip';
-
 // For a button that shows and hides a region next to it.
 type ExpandedControls = {
 	readonly isExpanded: boolean;
@@ -25,8 +23,6 @@ type IconButtonProps = {
 };
 
 export default function IconButton({ label, icon: Icon, expandedControls, isPressed, isDisabled, onClick, ref }: IconButtonProps): ReactElement {
-	const tooltip = useDismissibleTooltip();
-
 	return (
 		<button
 			ref={ref}
@@ -39,7 +35,6 @@ export default function IconButton({ label, icon: Icon, expandedControls, isPres
 			disabled={isDisabled}
 			data-tooltip={label}
 			onClick={onClick}
-			{...tooltip}
 		>
 			<Icon size={ICON_SIZE.md} aria-hidden="true" />
 		</button>

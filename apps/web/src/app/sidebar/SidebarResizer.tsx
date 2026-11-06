@@ -2,7 +2,6 @@ import { useRef, type KeyboardEvent, type PointerEvent, type ReactElement } from
 import { useTranslation } from 'react-i18next';
 
 import appStyles from '@/app/app.module.css';
-import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
 
 import { clampSidebarWidth, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, widthAfterKey } from './sidebarWidth/sidebarWidth';
 
@@ -27,7 +26,6 @@ type DragStart = {
 export default function SidebarResizer({ width, controls, onResize, onReset }: SidebarResizerProps): ReactElement {
 	const { t } = useTranslation();
 	const dragStartRef = useRef<DragStart | null>(null);
-	const tooltipProps = useDismissibleTooltip();
 
 	// The pointer stays with the edge while it is held, however far it goes: no listener on the document.
 	function handlePointerDown(event: PointerEvent<HTMLDivElement>): void {
@@ -60,8 +58,6 @@ export default function SidebarResizer({ width, controls, onResize, onReset }: S
 	}
 
 	function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
-		tooltipProps.onKeyDown(event);
-
 		const next = widthAfterKey(width, event.key, event.shiftKey);
 
 		if (next === null) {
@@ -84,9 +80,7 @@ export default function SidebarResizer({ width, controls, onResize, onReset }: S
 			aria-valuemax={SIDEBAR_MAX_WIDTH}
 			tabIndex={0}
 			data-tooltip={t('layout.resizeSidebarHint')}
-			data-tooltip-dismissed={tooltipProps['data-tooltip-dismissed']}
-			onMouseLeave={tooltipProps.onMouseLeave}
-			onBlur={tooltipProps.onBlur}
+			data-tooltip-placement="right"
 			onPointerDown={handlePointerDown}
 			onPointerMove={handlePointerMove}
 			onPointerUp={handlePointerEnd}

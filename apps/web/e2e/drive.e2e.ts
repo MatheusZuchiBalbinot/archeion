@@ -309,14 +309,15 @@ test('keeps a tooltip open while the pointer rests on it', async ({ page }) => {
 
 	expect(box).not.toBeNull();
 
-	const tooltipOpacity = (): Promise<string> => trigger.evaluate((element) => getComputedStyle(element, '::after').opacity);
+	// The one tooltip of the page, in the top layer: found by its words, as screen readers skip it.
+	const tooltip = page.locator('[popover]', { hasText: 'Detalhes (fica aberto ao trocar de página)' });
 
 	await trigger.hover();
-	await expect.poll(tooltipOpacity).toBe('1');
+	await expect(tooltip).toBeVisible();
 	// Up into the tooltip, which sits over the button's right edge.
 	await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) - 4, (box?.y ?? 0) - 14, { steps: 4 });
 	await page.waitForTimeout(TOOLTIP_SETTLE_MS);
-	expect(await tooltipOpacity()).toBe('1');
+	await expect(tooltip).toBeVisible();
 });
 
 test('works from the keyboard: the dialog takes focus, keeps it, closes on Escape and gives it back', async ({ page }) => {

@@ -19,6 +19,7 @@
 @import '../components/ui/overlays/menu/Menu.css';
 @import './global/menus.css';
 @import '../components/ui/select/Select.css';
+@import '../components/ui/tooltipLayer/TooltipLayer.css';
 @import './global/select.css';
 @import './global/dialogs.css';
 @import '../components/ui/overlays/confirmDialog/ConfirmDialog.css';

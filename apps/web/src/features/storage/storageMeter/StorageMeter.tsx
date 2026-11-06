@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { usageQuery } from '@/api/account/sessionApi';
-import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
 import { MAX_PERCENT_DIGITS, PERCENT, ROUTES } from '@/constants/archeion';
 import { formatBytes } from '@/lib/formatBytes';
 import { localeOf } from '@/lib/locale';
@@ -21,7 +20,6 @@ const NEARLY_FULL_RATIO = 0.9;
 export default function StorageMeter(): ReactElement | null {
 	const { t, i18n } = useTranslation();
 	const { data } = useQuery(usageQuery);
-	const tooltipProps = useDismissibleTooltip();
 	const locale = localeOf(i18n);
 
 	if (data?.ok !== true) {
@@ -37,7 +35,7 @@ export default function StorageMeter(): ReactElement | null {
 	const action = t('storage.manage');
 
 	return (
-		<Link className="storage" to={ROUTES.storage} data-tooltip={action} data-nearly-full={isNearlyFull ? '' : undefined} {...tooltipProps}>
+		<Link className="storage" to={ROUTES.storage} data-tooltip={action} data-nearly-full={isNearlyFull ? '' : undefined}>
 			<span className={styles.storageHead}>
 				<span>{t('storage.label')}</span>
 				<span className={styles.storageShare}>{usedShare}</span>

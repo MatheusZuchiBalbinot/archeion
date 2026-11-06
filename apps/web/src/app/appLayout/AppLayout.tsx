@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import appStyles from '@/app/app.module.css';
 import ToastProvider from '@/components/toast/toastProvider/ToastProvider';
+import TooltipLayer from '@/components/ui/tooltipLayer/TooltipLayer';
 import { STATUS } from '@/constants/archeion';
 import { useCurrentUser } from '@/features/session/useCurrentUser';
 
@@ -33,6 +34,7 @@ export default function AppLayout(): ReactElement {
 					<AppShell user={user} mainContentId={MAIN_CONTENT_ID} />
 				)}
 			</AppProviders>
+			<TooltipLayer />
 		</ToastProvider>
 	);
 }

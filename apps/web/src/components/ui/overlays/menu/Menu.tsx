@@ -8,7 +8,6 @@ import { useOutsidePointerDown } from '@/hooks/useOutsidePointerDown';
 import { useViewportChange } from '@/hooks/useViewportChange';
 import { cx } from '@/lib/cx';
 
-import { useDismissibleTooltip } from '../../useDismissibleTooltip';
 import { placePanel, type MenuPlacement } from './menuPlacement';
 import { usePanelTabOut } from './usePanelTabOut';
 
@@ -71,7 +70,6 @@ export default function Menu({
 	const listRef = useRef<HTMLUListElement>(null);
 	// Stable, so the outside-click listener is not set up again on every render.
 	const insideRefs = useMemo(() => [containerRef, panelRef], []);
-	const tooltipProps = useDismissibleTooltip();
 	const isOpen = state.isOpen;
 
 	useOutsidePointerDown(insideRefs, isOpen, close);
@@ -160,10 +158,6 @@ export default function Menu({
 				aria-controls={isOpen ? panelId : undefined}
 				data-tooltip={tooltip}
 				onClick={toggle}
-				data-tooltip-dismissed={tooltipProps['data-tooltip-dismissed']}
-				onMouseLeave={tooltipProps.onMouseLeave}
-				onBlur={tooltipProps.onBlur}
-				onKeyDown={tooltipProps.onKeyDown}
 			>
 				{trigger}
 			</button>

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 
 import { MS_PER_DAY, NODE_KIND, TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
-import { useDismissibleTooltip } from '@/components/ui/useDismissibleTooltip';
 import { ICON_SIZE } from '@/constants/archeion';
 import LocationLink from '@/features/items/LocationLink';
 import NodeIcon from '@/features/items/NodeIcon';
@@ -83,7 +82,6 @@ export default function TrashList({ entries, selected, onToggle, onRestore }: Tr
 
 function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDateFormat }: TrashRowProps): ReactElement {
 	const { t } = useTranslation();
-	const tooltip = useDismissibleTooltip();
 	const { node } = entry;
 	const size = node.kind === NODE_KIND.file ? formatBytes(node.sizeBytes, locale) : null;
 	const trashedDate = new Date(entry.trashedAt);
@@ -126,7 +124,6 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 					aria-label={t('trash.restoreLabel', { name: node.name })}
 					data-tooltip={t('trash.restore')}
 					onClick={() => onRestore(entry)}
-					{...tooltip}
 				>
 					<RotateCcw size={ICON_SIZE.md} aria-hidden="true" />
 					<span className="button-text">{t('trash.restore')}</span>
