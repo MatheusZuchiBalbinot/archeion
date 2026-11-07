@@ -21,9 +21,10 @@
 		background-color var(--duration-fast) var(--ease-out);
 }
 
+/* A step over its resting surface, as the storage card under the links. */
 .search-form:hover:not(:focus-within) {
 	border-color: var(--border-strong);
-	background: var(--surface-hover);
+	background: var(--surface-2);
 }
 
 .search-form:focus-within {

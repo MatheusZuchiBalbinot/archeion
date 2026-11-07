@@ -18,7 +18,7 @@
 /* The whole card leads to the storage page. */
 :global(.storage):hover {
 	border-color: var(--border-strong);
-	background: var(--surface-hover);
+	background: var(--surface-2);
 }
 
 /* Its tooltip over its left edge, inside the sidebar, rather than past its right one. */
