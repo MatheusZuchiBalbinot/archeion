@@ -129,9 +129,9 @@ export function createDriveViews(database: Database): DriveViews {
 	}
 
 	async function searchSimilarNames(ownerId: UserId, text: string, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
-		const typed = text.toLowerCase();
-		// How much of the name's closest stretch the typed text matches, by its letter triples.
-		const closeness = sql<number>`word_similarity(${typed}, ${nodes.nameKey})`;
+		// How much of the name's closest stretch the typed text matches, by its letter triples. Folded by
+		// the database, as `name_key` is.
+		const closeness = sql<number>`word_similarity(lower(${text}), ${nodes.nameKey})`;
 		const rows = await selectLocated(database)
 			.where(and(reachableBy(ownerId), isVisible, sql`${closeness} >= ${MIN_NAME_CLOSENESS}`, not(nameContains(text))))
 			.orderBy(desc(closeness), asc(nodes.nameKey), asc(nodes.id))

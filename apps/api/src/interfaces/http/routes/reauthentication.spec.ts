@@ -71,6 +71,14 @@ describe('actions that cannot be undone', () => {
 		expect((await actions.send(renewed, 'DELETE', API_PATHS.me, { confirmation: ANA_EMAIL })).statusCode).toBe(200);
 	});
 
+	// Without it the provider may have answered from its own session, asking for nothing.
+	it('refuse a sign-in again whose provider does not say when the credentials were typed', async () => {
+		const again = await signInAgain(null);
+
+		expect(again.location.startsWith(WEB_ROUTES.signIn)).toBe(true);
+		expect(again.cookie).toBeNull();
+	});
+
 	it('refuse a sign-in again whose credentials the provider says were typed long ago', async () => {
 		const again = await signInAgain(new Date(Date.now() - LONG_AGO_MS));
 

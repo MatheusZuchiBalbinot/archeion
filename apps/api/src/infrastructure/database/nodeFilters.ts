@@ -8,12 +8,13 @@ import { nodes } from './schema';
 const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
 
 /**
- * Items whose name contains the text, ignoring case: the search and a folder's filter alike.
+ * Items whose name contains the text, ignoring case: the search and a folder's filter alike. The
+ * database folds the case, as it does for `name_key`; JavaScript's lowercase differs for some letters.
  */
 export function nameContains(text: string): SQL {
-	const pattern = `%${text.toLowerCase().replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
+	const pattern = `%${text.replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
 
-	return sql`${nodes.nameKey} like ${pattern}`;
+	return sql`${nodes.nameKey} like lower(${pattern})`;
 }
 
 /**

@@ -8,7 +8,9 @@ import { ownedBy } from './access';
 import type { Database } from './database';
 import { aiUsage } from './schema';
 
-const today = sql`current_date`;
+// The day in UTC, whatever time zone the database session is in: `current_date` follows the session's,
+// and a server set to another zone would cut the day elsewhere.
+const today = sql`(now() at time zone 'utc')::date`;
 
 export function createAiUsage(database: Database): AiUsage {
 	return { take, addTokens };

@@ -14,16 +14,11 @@ import {
 } from '@archeion/shared';
 
 import type { CompleteSignIn } from '../../../application/auth/completeSignIn';
-import {
-	SignInFailedError,
-	type FinishSignInInput,
-	type IdentityProvider,
-	type PendingSignIn,
-	type VerifiedIdentity,
-} from '../../../application/auth/identityProvider';
+import { type FinishSignInInput, type IdentityProvider, type PendingSignIn, type VerifiedIdentity } from '../../../application/auth/identityProvider';
 import type { RecordFailedSignIn } from '../../../application/auth/recordFailedSignIn';
 import { RECENT_SIGN_IN_SECONDS } from '../../../application/auth/sessionPolicy';
 import type { SignOut } from '../../../application/auth/signOut';
+import { SignInFailedError } from '../../../domain/errors';
 import { networkOf, type ClientAddressOf } from '../clientAddress';
 import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE, SESSION_COOKIE_OPTIONS, SIGN_IN_COOKIE, SIGN_IN_COOKIE_OPTIONS } from '../cookies';
 import { RATE_LIMITS } from '../rateLimits';
@@ -186,10 +181,15 @@ function parseJsonOrNull(text: string): unknown {
 	}
 }
 
-// A provider that says when the credentials were typed must say it was just now; one that does not
-// say was told to ask for them again (`prompt=login`).
+// The provider must say when the credentials were typed, and it must be just now. One that leaves it
+// out may have answered `prompt=login` from its own session, without asking for anything: Cognito
+// and the local Dex both say it.
 function isRecentSignIn(identity: VerifiedIdentity | null): boolean {
 	const authenticatedAt = identity?.authenticatedAt ?? null;
 
-	return authenticatedAt === null || Date.now() - authenticatedAt.getTime() <= RECENT_SIGN_IN_SECONDS * MS_PER_SECOND;
+	if (authenticatedAt === null) {
+		return false;
+	}
+
+	return Date.now() - authenticatedAt.getTime() <= RECENT_SIGN_IN_SECONDS * MS_PER_SECOND;
 }

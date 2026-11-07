@@ -7,6 +7,8 @@ import { TEMPLATE_DATABASE } from './testConstants';
 
 export type TestDatabase = {
 	readonly pool: pg.Pool;
+	// For a test that needs a connection set up its own way (another time zone, say).
+	readonly url: string;
 	readonly drop: () => Promise<void>;
 };
 
@@ -29,7 +31,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
 		await runAdminStatement(adminUrl, `drop database "${databaseName}"`);
 	}
 
-	return { pool, drop };
+	return { pool, url: databaseUrl.href, drop };
 }
 
 async function runAdminStatement(adminUrl: string, statement: string): Promise<void> {

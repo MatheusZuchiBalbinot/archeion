@@ -35,6 +35,7 @@ const ancestryRowSchema = z.object({
 });
 
 const existsRowSchema = z.object({ found: z.boolean() });
+const takenNameSchema = z.object({ candidate: z.string() });
 
 // What each order sorts by inside its kind (a folder has no size: 0 leaves folders by name).
 const SORT_VALUES: Readonly<Record<SortField, SQL>> = {
@@ -54,6 +55,7 @@ export function createNodeRepository(database: Database): NodeRepository {
 	return {
 		findOwnedFolder: (ownerId, folderId) => findOwnedFolder(database, ownerId, folderId),
 		findOwnedFile: (ownerId, fileId) => findOwnedFile(database, ownerId, fileId),
+		findOwnedNode: (ownerId, nodeId) => findOwnedNode(database, ownerId, nodeId),
 		findOwnedNodes: (ownerId, nodeIds) => findOwnedNodes(database, ownerId, nodeIds),
 		findTakenNames: (ownerId, folderId, names) => findTakenNames(database, ownerId, folderId, names),
 		createFolder: (folder) => createFolder(database, folder),
@@ -96,20 +98,26 @@ async function findOwnedNodes(executor: Executor, ownerId: UserId, nodeIds: Read
 	return rows.map(toDriveNode);
 }
 
-// The same test as the unique index: pending uploads hold their name too, the trash does not.
+// The same test as the unique index: pending uploads hold their name too, the trash does not. Case is
+// folded by the database, as `name_key` is: JavaScript's lowercase differs for some letters ('İ', a
+// final 'Σ'), and a name it folds otherwise would look free and then hit the index.
 async function findTakenNames(executor: Executor, ownerId: UserId, folderId: NodeId, names: ReadonlyArray<string>): Promise<ReadonlySet<string>> {
 	if (names.length === 0) {
 		return new Set();
 	}
 
-	const keys = names.map((name) => name.toLowerCase());
-	const rows = await executor
-		.select({ nameKey: nodes.nameKey })
-		.from(nodes)
-		.where(and(eq(nodes.parentId, folderId), reachableBy(ownerId), isOutsideTrash, isNull(nodes.replacesId), inArray(nodes.nameKey, keys)));
-	const taken = new Set(rows.map((row) => row.nameKey));
+	const isTakenThere = and(
+		eq(nodes.parentId, folderId),
+		reachableBy(ownerId),
+		isOutsideTrash,
+		isNull(nodes.replacesId),
+		sql`${nodes.nameKey} = lower(candidate)`,
+	);
+	const result = await executor.execute(
+		sql`select candidate from unnest(${sql.param([...names])}::text[]) as candidate where exists (select 1 from ${nodes} where ${isTakenThere})`,
+	);
 
-	return new Set(names.filter((name) => taken.has(name.toLowerCase())));
+	return new Set(result.rows.map((row) => takenNameSchema.parse(row).candidate));
 }
 
 async function createFolder(database: Database, folder: NewFolder): Promise<Folder> {
