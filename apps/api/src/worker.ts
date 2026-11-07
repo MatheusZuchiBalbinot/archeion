@@ -5,6 +5,7 @@ import { SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS } from './constants/archeion';
 import { createPool } from './infrastructure/database/database';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
+import { LOG_SERIALIZERS } from './lib/logSerializers';
 import { startBackgroundTasks } from './backgroundTasks';
 import { loadConfig } from './config';
 
@@ -21,7 +22,7 @@ try {
  */
 function start(): void {
 	const config = loadConfig(process.env);
-	const log = pino({ level: config.logLevel });
+	const log = pino({ level: config.logLevel, serializers: LOG_SERIALIZERS });
 	const pool = createPool(config.databaseUrl);
 	const storageClient = createS3Client(config.storage);
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);

@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { MS_PER_SECOND } from '@archeion/shared';
 
@@ -36,7 +36,7 @@ export function registerCurrentUser(app: FastifyInstance): void {
 export function requireSession(scope: FastifyInstance, authenticateSession: AuthenticateSession): void {
 	scope.addHook('preHandler', authenticate);
 
-	async function authenticate(request: FastifyRequest): Promise<void> {
+	async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
 		const sessionToken = request.cookies[SESSION_COOKIE];
 
 		if (sessionToken === undefined) {
@@ -51,6 +51,10 @@ export function requireSession(scope: FastifyInstance, authenticateSession: Auth
 
 		request.currentUser = session.user;
 		request.sessionStartedAt = session.startedAt;
+		// Every later line of this request says whose it was: the id, which names no one, never the email.
+		// The reply's logger too, which writes the completion line.
+		request.log = request.log.child({ userId: session.user.id });
+		reply.log = request.log;
 	}
 }
 
@@ -65,6 +69,19 @@ export function requireRecentSignIn(request: FastifyRequest): void {
 	if (!isRecent) {
 		throw new ReauthenticationRequiredError('The sign-in is too old for this action');
 	}
+}
+
+/**
+ * The session cookie of a request inside a session scope, where `requireSession` already checked it.
+ */
+export function getSessionToken(request: FastifyRequest): string {
+	const sessionToken = request.cookies[SESSION_COOKIE];
+
+	if (sessionToken === undefined) {
+		throw new UnauthenticatedError('Route registered outside a session scope');
+	}
+
+	return sessionToken;
 }
 
 export function getCurrentUser(request: FastifyRequest): User {

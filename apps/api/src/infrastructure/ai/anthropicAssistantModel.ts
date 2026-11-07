@@ -9,6 +9,8 @@ export type AnthropicAssistantConfig = {
 	readonly model: string;
 	// Where the SDK sends its requests; the tests answer in the provider's place.
 	readonly fetch?: typeof fetch;
+	// How long a whole turn may take; the tests shorten it.
+	readonly turnTimeoutMs?: number;
 };
 
 type ToolUse = Anthropic.Beta.BetaToolUseBlock;
@@ -21,6 +23,8 @@ type Step = {
 	readonly messages: ReadonlyArray<Anthropic.Beta.BetaMessageParam>;
 	readonly spentTokens: TokenUsage;
 	readonly isLastRound: boolean;
+	// Fires when the turn's time is up, ending the request in flight.
+	readonly deadline: AbortSignal;
 };
 
 const MAX_OUTPUT_TOKENS = 16_000;
@@ -29,13 +33,20 @@ const MAX_OUTPUT_TOKENS = 16_000;
 const MAX_TOOL_ROUNDS = 8;
 // On a policy decline the API reruns the request on a fallback model it picks by the reason.
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
+// One request may write up to MAX_OUTPUT_TOKENS, a few minutes at worst; the SDK's own default (ten
+// minutes, retried twice) would hold the person's request far longer than anyone waits.
+const REQUEST_TIMEOUT_MS = 180_000;
+const MAX_RETRIES = 1;
+// The whole turn, every round and tool included: past it the person gets a failure, not a spinner.
+const TURN_TIMEOUT_MS = 300_000;
 
 /**
  * The assistant on Claude, through the Messages API: a loop that runs the tools the model asks for
  * and sends their results back until it answers. Only this file knows the SDK.
  */
 export function createAnthropicAssistantModel(config: AnthropicAssistantConfig): AssistantModel {
-	const client = new Anthropic({ apiKey: config.apiKey, fetch: config.fetch });
+	const client = new Anthropic({ apiKey: config.apiKey, fetch: config.fetch, timeout: REQUEST_TIMEOUT_MS, maxRetries: MAX_RETRIES });
+	const turnTimeoutMs = config.turnTimeoutMs ?? TURN_TIMEOUT_MS;
 
 	async function converse(request: ConversationRequest): Promise<ConversationResult> {
 		const tools = request.tools.map(toAnthropicTool);
@@ -43,10 +54,11 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 		const toolCalls: string[] = [];
 		let text = '';
 		let tokens: TokenUsage = { inputTokens: 0, outputTokens: 0 };
+		const deadline = AbortSignal.timeout(turnTimeoutMs);
 
 		for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
 			const isLastRound = round === MAX_TOOL_ROUNDS - 1;
-			const step: Step = { system: request.systemPrompt, tools, messages, spentTokens: tokens, isLastRound };
+			const step: Step = { system: request.systemPrompt, tools, messages, spentTokens: tokens, isLastRound, deadline };
 			const response = await createMessage(step);
 			const toolUses = response.content.filter(isToolUse);
 
@@ -63,6 +75,11 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 			toolCalls.push(...toolUses.map((toolUse) => toolUse.name));
 
 			const results = await runTools(toolUses, request.tools, tokens);
+
+			// The tools may have used up the time left: no new round starts past the deadline.
+			if (deadline.aborted) {
+				throw new AssistantFailedError('The turn ran past its time', tokens);
+			}
 
 			// All results in one message: split, the model learns to stop calling tools in parallel.
 			messages.push({ role: 'user', content: [...results] });
@@ -90,8 +107,12 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 		};
 
 		try {
-			return await client.beta.messages.create(params);
+			return await client.beta.messages.create(params, { signal: step.deadline });
 		} catch (error) {
+			if (step.deadline.aborted) {
+				throw new AssistantFailedError('The turn ran past its time', step.spentTokens, { cause: error });
+			}
+
 			throw translateProviderError(error, step.spentTokens);
 		}
 	}

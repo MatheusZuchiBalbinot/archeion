@@ -21,6 +21,7 @@ const PRODUCTION_ENV = {
 	OIDC_CLIENT_SECRET: 'a-real-secret',
 	S3_BUCKET: 'archeion-files-prod',
 	EVENTS_SALT_SECRET: 'a-real-events-salt-secret-of-32-characters',
+	ORIGIN_SECRET: 'a-real-origin-secret-of-32-characters-long',
 };
 
 describe('loadConfig', () => {
@@ -68,6 +69,14 @@ describe('loadConfig', () => {
 
 	it('accepts a production environment without placeholders, over https', () => {
 		expect(loadConfig(PRODUCTION_ENV).nodeEnv).toBe('production');
+	});
+
+	// Behind CloudFront the connection's address is the edge's: without the secret every limiter "per IP"
+	// would count all of a region's visitors together.
+	it('refuses a production environment without the origin secret', () => {
+		const { ORIGIN_SECRET: _originSecret, ...withoutSecret } = PRODUCTION_ENV;
+
+		expect(() => loadConfig(withoutSecret)).toThrow(/ORIGIN_SECRET is required/);
 	});
 
 	it.each([

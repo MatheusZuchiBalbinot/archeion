@@ -16,6 +16,7 @@ type Provider = {
 const requestBodySchema = z.record(z.string(), z.unknown());
 const ROUND_USAGE = { input_tokens: 100, output_tokens: 10, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 const ROUNDS_IN_A_TURN = 8;
+const SHORT_TURN_MS = 50;
 
 const SEARCH_TOOL: AssistantTool = {
 	name: 'search',
@@ -61,6 +62,13 @@ function createProvider(): Provider {
 	return { fetch: answer, requests };
 }
 
+// A provider that takes the request and never answers, as one stuck behind a network fault would.
+function hangingFetch(_url: string | URL | Request, init?: RequestInit): Promise<Response> {
+	return new Promise((_resolve, reject) => {
+		init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+	});
+}
+
 function conversation(tools: ReadonlyArray<AssistantTool>): ConversationRequest {
 	return { systemPrompt: 'You help.', messages: [{ role: 'user', content: 'Ache o contrato.' }], tools };
 }
@@ -85,5 +93,14 @@ describe('the assistant on the Messages API', () => {
 
 		expect(failure).toBeInstanceOf(AssistantFailedError);
 		expect(failure).toMatchObject({ spentTokens: { inputTokens: 100, outputTokens: 10 }, cause: databaseDown });
+	});
+
+	it('fails a turn whose provider never answers once the turn’s time is up', async () => {
+		const modelInput = { apiKey: 'test-key', model: 'claude-test', fetch: hangingFetch, turnTimeoutMs: SHORT_TURN_MS };
+		const model = createAnthropicAssistantModel(modelInput);
+		const failure = await model.converse(conversation([SEARCH_TOOL])).catch((error: unknown) => error);
+
+		expect(failure).toBeInstanceOf(AssistantFailedError);
+		expect(failure).toMatchObject({ message: 'The turn ran past its time', spentTokens: { inputTokens: 0, outputTokens: 0 } });
 	});
 });

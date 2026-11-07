@@ -17,7 +17,16 @@ export const MIGRATIONS_FOLDER = 'drizzle';
 const MAX_POOL_CONNECTIONS = 10;
 // A database that does not answer fails the request instead of holding it open.
 const CONNECTION_TIMEOUT_MS = 5000;
-const QUERY_TIMEOUT_MS = 10_000;
+
+// Enforced by the server, which cancels the statement and lets go of its locks: a statement stuck
+// under the owner's lock would otherwise hold every write of that owner after the request gave up.
+export const STATEMENT_TIMEOUT_MS = 10_000;
+// A transaction left open between statements (a request that died halfway) is ended, locks included.
+export const IDLE_IN_TRANSACTION_TIMEOUT_MS = 15_000;
+// Only a net for a connection that stops answering: past the server's own limit, so the server's
+// cancel is what normally ends a slow statement.
+const QUERY_TIMEOUT_MS = STATEMENT_TIMEOUT_MS + 2000;
+const SESSION_OPTIONS = `-c statement_timeout=${String(STATEMENT_TIMEOUT_MS)} -c idle_in_transaction_session_timeout=${String(IDLE_IN_TRANSACTION_TIMEOUT_MS)}`;
 
 /**
  * One pool for the whole process, closed on shutdown.
@@ -28,6 +37,7 @@ export function createPool(connectionString: string): pg.Pool {
 		max: MAX_POOL_CONNECTIONS,
 		connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
 		query_timeout: QUERY_TIMEOUT_MS,
+		options: SESSION_OPTIONS,
 	});
 }
 
@@ -49,6 +59,7 @@ export async function isDatabaseReachable(pool: pg.Pool): Promise<boolean> {
 	}
 }
 
+// Its own pool, without the request limits: a migration may take as long as it needs.
 export async function runMigrations(connectionString: string, migrationsFolder: string): Promise<void> {
 	const pool = new pg.Pool({ connectionString, max: 1 });
 

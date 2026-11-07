@@ -34,7 +34,8 @@ const rawConfigSchema = z.object({
 	// Draws each day's salt for the owner's hash in the product events.
 	EVENTS_SALT_SECRET: z.string().min(32),
 	// Set when CloudFront stands in front of the API and sends it as a custom origin header: requests
-	// that carry it are counted by the viewer's address. Unset, by the connection's.
+	// that carry it are counted by the viewer's address. Unset, by the connection's, which behind
+	// CloudFront is the edge's: production refuses to start without it.
 	ORIGIN_SECRET: z.string().min(32).optional(),
 	// The assistant's model on the Claude API. Unset, the API runs and the assistant says it is off.
 	ANTHROPIC_API_KEY: z.string().min(1).optional(),
@@ -78,6 +79,10 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 		if (value.includes(PLACEHOLDER_MARKER)) {
 			context.addIssue({ code: 'custom', path: [name], message: `${name} still has a placeholder value` });
 		}
+	}
+
+	if (env.ORIGIN_SECRET === undefined) {
+		context.addIssue({ code: 'custom', path: ['ORIGIN_SECRET'], message: 'ORIGIN_SECRET is required in production' });
 	}
 
 	for (const [name, value] of Object.entries(origins)) {

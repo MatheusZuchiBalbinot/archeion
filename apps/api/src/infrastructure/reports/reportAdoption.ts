@@ -1,6 +1,5 @@
+import pg from 'pg';
 import { z } from 'zod';
-
-import { createPool } from '../database/database';
 
 // How many owners used each feature at least once, and the AI requests per day: what decides
 // whether a feature earns its upkeep, from the tables alone, with no tracking added. Live accounts
@@ -26,9 +25,10 @@ const AI_REQUESTS_BY_DAY = `
 
 const envSchema = z.object({ DATABASE_URL: z.url() });
 
-// `pnpm adoption:report`, with the API's own role: it only reads.
+// `pnpm adoption:report`, with the API's own role: it only reads. A pool of its own, without the
+// requests' statement timeout: counting every table may take longer than a request is allowed.
 async function report(): Promise<void> {
-	const pool = createPool(envSchema.parse(process.env).DATABASE_URL);
+	const pool = new pg.Pool({ connectionString: envSchema.parse(process.env).DATABASE_URL, max: 1 });
 
 	try {
 		console.table((await pool.query(FEATURE_OWNERS)).rows);

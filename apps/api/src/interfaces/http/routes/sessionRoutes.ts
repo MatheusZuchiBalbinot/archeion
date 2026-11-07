@@ -34,7 +34,7 @@ import type { SignOutEverywhere } from '../../../application/auth/signOut';
 import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE } from '../cookies';
 import { toFolderDto } from '../nodeDto';
 import { RATE_LIMITS } from '../rateLimits';
-import { getCurrentUser, requireRecentSignIn } from '../session';
+import { getCurrentUser, getSessionToken, requireRecentSignIn } from '../session';
 
 export type SessionRoutesOptions = {
 	readonly identityProvider: IdentityProvider;
@@ -114,7 +114,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	}
 
 	async function handleSessions(request: FastifyRequest): Promise<SessionList> {
-		const currentToken = request.cookies[SESSION_COOKIE] ?? '';
+		const currentToken = getSessionToken(request);
 		const listed = await options.listSessions({ ownerId: getCurrentUser(request).id, currentToken });
 
 		return {

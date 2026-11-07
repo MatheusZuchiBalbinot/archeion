@@ -11,6 +11,7 @@ import { createOpenIdConnectProvider } from './infrastructure/oidc/openIdConnect
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { buildApp } from './interfaces/http/app';
+import { LOG_SERIALIZERS } from './lib/logSerializers';
 import { buildAppServices } from './composition';
 import { loadConfig } from './config';
 
@@ -38,7 +39,7 @@ async function start(): Promise<void> {
 		config.assistant.apiKey === null
 			? unavailableAssistantModel
 			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model });
-	const eventLogger = pino({ level: config.logLevel });
+	const eventLogger = pino({ level: config.logLevel, serializers: LOG_SERIALIZERS });
 	const productEvents = createLogProductEvents({ logger: eventLogger, saltSecret: config.eventsSaltSecret });
 	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel, productEvents, failureLog: eventLogger });
 	const app = await buildApp({ config, services });
