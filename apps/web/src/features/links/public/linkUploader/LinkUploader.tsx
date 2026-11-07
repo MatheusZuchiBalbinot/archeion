@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck, FileUp, LoaderCircle, LockKeyhole } from 'luc
 import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { PublicUploadLink } from '@archeion/shared';
+import type { UploadLinkDetails } from '@archeion/shared';
 
 import { API_ERROR_CODE, ICON_SIZE, PERCENT, STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
@@ -13,7 +13,9 @@ import { useLinkUploader, type SendItem } from './useLinkUploader';
 
 type LinkUploaderProps = {
 	readonly token: string;
-	readonly link: PublicUploadLink;
+	readonly link: UploadLinkDetails;
+	// The password the page was unlocked with, sent with every file; null when the link has none.
+	readonly unlockedWith: string | null;
 };
 
 type SendRowProps = {
@@ -29,16 +31,17 @@ type FailureKey =
 	| 'uploadLinks.public.errors.generic';
 
 /**
- * The button is there beside the drop area (WCAG 2.5.7). A wrong password is said once, at the
- * field, which takes the focus; the files wait in line meanwhile.
+ * The button is there beside the drop area (WCAG 2.5.7). The password came with the unlocking; only
+ * if the owner changes it meanwhile does its field show, with the error, taking the focus while the
+ * files wait in line.
  */
-export default function LinkUploader({ token, link }: LinkUploaderProps): ReactElement {
+export default function LinkUploader({ token, link, unlockedWith }: LinkUploaderProps): ReactElement {
 	const { t } = useTranslation();
 	const passwordId = useId();
 	const passwordErrorId = useId();
 	const passwordRef = useRef<HTMLInputElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
-	const [password, setPassword] = useState('');
+	const [password, setPassword] = useState(unlockedWith ?? '');
 	const [isDragging, setIsDragging] = useState(false);
 	const uploader = useLinkUploader(token, password);
 	const sent = uploader.items.filter((item) => item.state.status === STATUS.done).length;
@@ -80,7 +83,7 @@ export default function LinkUploader({ token, link }: LinkUploaderProps): ReactE
 
 	return (
 		<section className={styles.linkUploader}>
-			{link.requiresPassword && (
+			{isPasswordRejected && (
 				<form className="field link-password" onSubmit={handleResume}>
 					<label htmlFor={passwordId}>
 						<LockKeyhole size={ICON_SIZE.md} aria-hidden="true" />
@@ -92,20 +95,16 @@ export default function LinkUploader({ token, link }: LinkUploaderProps): ReactE
 						type="password"
 						autoComplete="current-password"
 						value={password}
-						aria-invalid={isPasswordRejected}
-						aria-describedby={isPasswordRejected ? passwordErrorId : undefined}
+						aria-invalid="true"
+						aria-describedby={passwordErrorId}
 						onChange={(event) => setPassword(event.target.value)}
 					/>
-					{isPasswordRejected && (
-						<>
-							<p id={passwordErrorId} className="error-text" role="alert">
-								{t('uploadLinks.public.errors.password')}
-							</p>
-							<button type="submit" className="button">
-								{t('uploadLinks.public.resume')}
-							</button>
-						</>
-					)}
+					<p id={passwordErrorId} className="error-text" role="alert">
+						{t('uploadLinks.public.errors.password')}
+					</p>
+					<button type="submit" className="button">
+						{t('uploadLinks.public.resume')}
+					</button>
 				</form>
 			)}
 			<div
@@ -123,7 +122,7 @@ export default function LinkUploader({ token, link }: LinkUploaderProps): ReactE
 				<button type="button" className="button" onClick={() => inputRef.current?.click()}>
 					{t('uploadLinks.public.choose')}
 				</button>
-				<input ref={inputRef} type="file" multiple hidden onChange={handlePick} />
+				<input ref={inputRef} type="file" multiple hidden aria-label={t('uploadLinks.public.choose')} onChange={handlePick} />
 			</div>
 			{uploader.items.length > 0 && (
 				<>

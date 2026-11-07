@@ -5,17 +5,26 @@ import { API_PATHS, fillPath } from '@archeion/shared';
 import { createDatabase } from '../../infrastructure/database/database';
 import { createAlbumOpeningPurge } from '../../infrastructure/database/drizzleAlbumLinkRepository';
 import { createFailedSignInPurge } from '../../infrastructure/database/drizzleAuditLog';
+import { createFailedPasswordTries, type FailedPasswordTries } from '../../infrastructure/database/drizzleFailedPasswordTries';
 import { createNodeEventLog } from '../../infrastructure/database/drizzleNodeEventLog';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
-import { ACCESS_RETENTION_DAYS, buildPurgeOldEvents, CHANGE_RETENTION_DAYS, type PurgeOldEvents } from './purgeOldEvents';
+import {
+	ACCESS_RETENTION_DAYS,
+	buildPurgeOldEvents,
+	CHANGE_RETENTION_DAYS,
+	PASSWORD_TRIES_RETENTION_DAYS,
+	type HistoryPurges,
+	type PurgeOldEvents,
+} from './purgeOldEvents';
 
 describe('purgeOldEvents', () => {
 	let testApp: TestApp;
 	let actions: ApiActions;
 	let ana: Person;
 	let purgeOldEvents: PurgeOldEvents;
+	let passwordTries: FailedPasswordTries;
 
 	beforeEach(async () => {
 		testApp = await buildTestApp();
@@ -23,11 +32,16 @@ describe('purgeOldEvents', () => {
 		ana = await actions.signInPerson('ana@example.com');
 		const database = createDatabase(testApp.database.pool);
 
-		purgeOldEvents = buildPurgeOldEvents({
+		passwordTries = createFailedPasswordTries(database);
+
+		const historyPurges: HistoryPurges = {
 			events: createNodeEventLog(database),
 			albumOpenings: createAlbumOpeningPurge(database),
 			failedSignIns: createFailedSignInPurge(database),
-		});
+			failedPasswordTries: passwordTries,
+		};
+
+		purgeOldEvents = buildPurgeOldEvents(historyPurges);
 	});
 
 	afterEach(async () => {
@@ -76,5 +90,16 @@ describe('purgeOldEvents', () => {
 
 		expect(left.rows.map((row) => row.request_id)).toEqual(['new']);
 		expect(signIns.rowCount).toBeGreaterThan(0);
+	});
+
+	it('deletes the counts of wrong link passwords once they are past any window', async () => {
+		await passwordTries.add('digest-of-an-address', 60);
+		await testApp.database.pool.query('update failed_password_tries set window_start = now() - make_interval(days => $1)', [
+			PASSWORD_TRIES_RETENTION_DAYS + 1,
+		]);
+		await passwordTries.add('digest-of-a-link', 3600);
+
+		expect(await purgeOldEvents(new Date())).toBe(1);
+		expect(await passwordTries.count('digest-of-a-link', 3600)).toBe(1);
 	});
 });

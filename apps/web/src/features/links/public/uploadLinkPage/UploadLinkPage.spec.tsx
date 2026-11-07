@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillPath, publicUploadStartRequestSchema } from '@archeion/shared';
 
@@ -14,29 +14,43 @@ import { renderRoute } from '@/test/renderRoute';
 
 const TOKEN = 'a'.repeat(43);
 const STORAGE_ACCEPTED = 204;
-const LINK = { folderName: 'Documentos do contador', requiresPassword: true, filesLeft: 10, expiresAt: '2026-11-30T12:00:00.000Z' };
+const DETAILS = { folderName: 'Documentos do contador', filesLeft: 10, expiresAt: '2026-11-30T12:00:00.000Z' };
+const OPEN_LINK = { ...DETAILS, requiresPassword: false };
+const PROTECTED_LINK = { requiresPassword: true };
+const PASSWORD = 'confete';
 const TICKET = { uploadId: UPLOAD_ID, name: 'recibo.pdf', url: STORAGE_URL, fields: { key: 'pending/x' }, expiresAt: '2026-10-31T12:00:00.000Z' };
+const LINK_PATH = fillPath(API_PATHS.publicUploadLink, { token: TOKEN });
+const UNLOCK_PATH = fillPath(API_PATHS.publicUploadLinkUnlock, { token: TOKEN });
 const START_PATH = fillPath(API_PATHS.publicUploadLinkUploads, { token: TOKEN });
+const HEADING = i18n.t('uploadLinks.public.heading', { name: 'Documentos do contador' });
 
 function linkRoutes(overrides: MockRoutes = {}): MockRoutes {
 	return {
 		[`GET ${API_PATHS.me}`]: () => errorResponse(401, 'unauthorized'),
-		[`GET ${fillPath(API_PATHS.publicUploadLink, { token: TOKEN })}`]: () => okResponse(LINK),
+		[`GET ${LINK_PATH}`]: () => okResponse(OPEN_LINK),
 		[`POST ${START_PATH}`]: () => okResponse(TICKET),
 		[`POST ${fillPath(API_PATHS.publicUploadLinkComplete, { token: TOKEN, uploadId: UPLOAD_ID })}`]: () => okResponse({ name: 'recibo (2).pdf' }),
 		...overrides,
 	};
 }
 
-// The input stays hidden behind the "Choose files" button, so it has no role or label to query by.
+// A link behind a password, unlocked by `password` only.
+function protectedLinkRoutes(overrides: MockRoutes = {}): MockRoutes {
+	const unlock: MockRoutes = {
+		[`GET ${LINK_PATH}`]: () => okResponse(PROTECTED_LINK),
+		[`POST ${UNLOCK_PATH}`]: (request) => (hasPassword(request.body, PASSWORD) ? okResponse(DETAILS) : errorResponse(401, 'share_password_invalid')),
+	};
+
+	return linkRoutes({ ...unlock, ...overrides });
+}
+
+function hasPassword(body: unknown, password: string): boolean {
+	return typeof body === 'object' && body !== null && 'password' in body && body.password === password;
+}
+
+// Hidden behind the "Choose files" button, under the same name.
 function fileInput(): HTMLInputElement {
-	const input = document.querySelector<HTMLInputElement>('input[type="file"]');
-
-	if (input === null) {
-		throw new Error('No file input on the page');
-	}
-
-	return input;
+	return screen.getByLabelText<HTMLInputElement>(i18n.t('uploadLinks.public.choose'));
 }
 
 function pdfNamed(name: string): File {
@@ -44,7 +58,7 @@ function pdfNamed(name: string): File {
 }
 
 describe('UploadLinkPage', () => {
-	it('sends a chosen file with the link’s password, says the name it got, and has no accessibility violations', async () => {
+	it('sends a chosen file, says the name it got, and has no accessibility violations', async () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 
 		const api = mockApi(linkRoutes());
@@ -53,18 +67,45 @@ describe('UploadLinkPage', () => {
 
 		const user = userEvent.setup();
 
-		expect(
-			await screen.findByRole('heading', { level: 1, name: i18n.t('uploadLinks.public.heading', { name: 'Documentos do contador' }) }),
-		).toBeDefined();
-		await user.type(screen.getByLabelText(i18n.t('uploadLinks.public.passwordLabel')), 'confete');
+		expect(await screen.findByRole('heading', { level: 1, name: HEADING })).toBeDefined();
 		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
 
 		const row = (await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).closest('li');
 
 		expect(row).not.toBeNull();
 		expect(within(row as HTMLElement).getByText('recibo.pdf')).toBeDefined();
-		expect(publicUploadStartRequestSchema.parse(findRequest(api, 'POST', START_PATH)?.body).password).toBe('confete');
+		expect(publicUploadStartRequestSchema.parse(findRequest(api, 'POST', START_PATH)?.body).password).toBeNull();
 		await expectNoAxeViolations();
+	});
+
+	it('says nothing of where a protected link sends before the right password, then sends with it', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const api = mockApi(protectedLinkRoutes());
+
+		renderRoute(uploadLinkRoute(TOKEN));
+
+		const user = userEvent.setup();
+		const field = await screen.findByLabelText(i18n.t('shares.public.passwordLabel'));
+
+		expect(screen.getByRole('heading', { level: 1, name: i18n.t('uploadLinks.public.protectedHeading') })).toBeDefined();
+		expect(screen.queryByText(/Documentos do contador/)).toBeNull();
+		await expectNoAxeViolations();
+
+		await user.type(field, 'errada');
+		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.unlock') }));
+
+		expect(await screen.findByText(i18n.t('shares.public.passwordWrong'))).toBeDefined();
+
+		await user.clear(field);
+		await user.type(field, PASSWORD);
+		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.unlock') }));
+
+		expect(await screen.findByRole('heading', { level: 1, name: HEADING })).toBeDefined();
+		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
+		await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }));
+
+		expect(publicUploadStartRequestSchema.parse(findRequest(api, 'POST', START_PATH)?.body).password).toBe(PASSWORD);
 	});
 
 	it('refuses a type the drive does not take before any request, as the drive’s own uploads do', async () => {
@@ -82,13 +123,15 @@ describe('UploadLinkPage', () => {
 		expect(findRequest(api, 'POST', START_PATH)).toBeUndefined();
 	});
 
-	it('stops at a wrong password, says so once at the field, and goes on once it is fixed', async () => {
+	// The owner changed the password after the page was unlocked: the files wait for the new one.
+	it('stops at a password changed meanwhile, says so once at the field, and goes on once it is fixed', async () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 
+		const newPassword = 'serpentina';
 		const api = mockApi(
-			linkRoutes({
+			protectedLinkRoutes({
 				[`POST ${START_PATH}`]: (request) => {
-					const isRightPassword = publicUploadStartRequestSchema.parse(request.body).password === 'confete';
+					const isRightPassword = publicUploadStartRequestSchema.parse(request.body).password === newPassword;
 
 					return isRightPassword ? okResponse(TICKET) : errorResponse(401, 'share_password_invalid');
 				},
@@ -99,25 +142,28 @@ describe('UploadLinkPage', () => {
 
 		const user = userEvent.setup();
 
-		await screen.findByRole('heading', { level: 1 });
+		await user.type(await screen.findByLabelText(i18n.t('shares.public.passwordLabel')), PASSWORD);
+		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.unlock') }));
+		await screen.findByRole('heading', { level: 1, name: HEADING });
 		await user.upload(fileInput(), [pdfNamed('recibo.pdf'), pdfNamed('nota.pdf')]);
 
-		const password = screen.getByLabelText(i18n.t('uploadLinks.public.passwordLabel'));
+		const password = await screen.findByLabelText(i18n.t('uploadLinks.public.passwordLabel'));
 
 		// Said once, at the field, and not again on every file.
 		expect(await screen.findAllByText(i18n.t('uploadLinks.public.errors.password'))).toHaveLength(1);
 		expect(password.getAttribute('aria-describedby')).toBe(screen.getByText(i18n.t('uploadLinks.public.errors.password')).id);
 		expect(password.getAttribute('aria-invalid')).toBe('true');
-		expect(document.activeElement).toBe(password);
+		await vi.waitFor(() => expect(document.activeElement).toBe(password));
 		// The second file never left: the line waits for the password.
 		expect(api.requests.filter((request) => request.path === START_PATH)).toHaveLength(1);
 
-		await user.type(password, 'confete');
+		await user.clear(password);
+		await user.type(password, newPassword);
 		await user.click(screen.getByRole('button', { name: i18n.t('uploadLinks.public.resume') }));
 
 		expect(await screen.findAllByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).toHaveLength(2);
 		expect(api.requests.filter((request) => request.path === START_PATH)).toHaveLength(3);
-		expect(password.getAttribute('aria-invalid')).toBe('false');
+		expect(screen.queryByLabelText(i18n.t('uploadLinks.public.passwordLabel'))).toBeNull();
 	});
 
 	it('says what went wrong with a file, and sends it again on request', async () => {
@@ -150,7 +196,7 @@ describe('UploadLinkPage', () => {
 	});
 
 	it('looks unavailable when the link is gone', async () => {
-		mockApi(linkRoutes({ [`GET ${fillPath(API_PATHS.publicUploadLink, { token: TOKEN })}`]: () => errorResponse(404, 'not_found') }));
+		mockApi(linkRoutes({ [`GET ${LINK_PATH}`]: () => errorResponse(404, 'not_found') }));
 		renderRoute(uploadLinkRoute(TOKEN));
 
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('uploadLinks.public.unavailableHeading') })).toBeDefined();

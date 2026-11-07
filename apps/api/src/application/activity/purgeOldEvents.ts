@@ -12,16 +12,23 @@ export type FailedSignInPurge = {
 	deleteOlderThan(before: Date, limit: number): Promise<number>;
 };
 
+export type FailedTriesPurge = {
+	deleteOlderThan(before: Date, limit: number): Promise<number>;
+};
+
 export type HistoryPurges = {
 	readonly events: NodeEventLog;
 	readonly albumOpenings: AlbumOpeningPurge;
 	readonly failedSignIns: FailedSignInPurge;
+	readonly failedPasswordTries: FailedTriesPurge;
 };
 
 // Who opened what, and where a failed sign-in came from, matter for a few months; what changed, and what was shared, for a year. Both
 // are longer than a folder can be taken back in time, which reads the changes.
 export const ACCESS_RETENTION_DAYS = 90;
 export const CHANGE_RETENTION_DAYS = 365;
+// The wrong link passwords only count within their window, an hour at most: a day is ample.
+export const PASSWORD_TRIES_RETENTION_DAYS = 1;
 const DELETE_BATCH = 5000;
 
 const ACCESS_KINDS = ACTIVITY_KIND_EVENTS.access;
@@ -29,9 +36,10 @@ const OTHER_KINDS: ReadonlyArray<NodeEventKind> = nodeEventKindSchema.options.fi
 
 /**
  * Deletes the history past its retention, the openings (of files and of albums) and the failed
- * sign-ins sooner than the changes, a batch at a time until nothing is left. Returns how many went.
+ * sign-ins sooner than the changes, and the counts of wrong link passwords soonest, a batch at a time
+ * until nothing is left. Returns how many went.
  */
-export function buildPurgeOldEvents({ events, albumOpenings, failedSignIns }: HistoryPurges): PurgeOldEvents {
+export function buildPurgeOldEvents({ events, albumOpenings, failedSignIns, failedPasswordTries }: HistoryPurges): PurgeOldEvents {
 	return async function purgeOldEvents(now: Date): Promise<number> {
 		const accessesBefore = new Date(now.getTime() - ACCESS_RETENTION_DAYS * MS_PER_DAY);
 		const changesBefore = new Date(now.getTime() - CHANGE_RETENTION_DAYS * MS_PER_DAY);
@@ -39,8 +47,10 @@ export function buildPurgeOldEvents({ events, albumOpenings, failedSignIns }: Hi
 		const changes = await deleteAll((limit) => events.deleteOlderThan(OTHER_KINDS, changesBefore, limit));
 		const albumAccesses = await deleteAll((limit) => albumOpenings.deleteOlderThan(accessesBefore, limit));
 		const signInFailures = await deleteAll((limit) => failedSignIns.deleteOlderThan(accessesBefore, limit));
+		const triesBefore = new Date(now.getTime() - PASSWORD_TRIES_RETENTION_DAYS * MS_PER_DAY);
+		const passwordTries = await deleteAll((limit) => failedPasswordTries.deleteOlderThan(triesBefore, limit));
 
-		return accesses + changes + albumAccesses + signInFailures;
+		return accesses + changes + albumAccesses + signInFailures + passwordTries;
 	};
 }
 

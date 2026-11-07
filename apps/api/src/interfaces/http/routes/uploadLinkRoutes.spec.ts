@@ -7,6 +7,7 @@ import {
 	driveActivityPageSchema,
 	fillPath,
 	publicUploadLinkSchema,
+	uploadLinkDetailsSchema,
 	uploadLinkListSchema,
 	uploadTicketSchema,
 	type CreatedUploadLink,
@@ -109,6 +110,19 @@ describe('upload links', () => {
 		expect(withoutPassword.statusCode).toBe(401);
 		expect(errorCodeOf(wrongPassword)).toBe('share_password_invalid');
 		expect((await sendFile(token, 'foto.png', SAMPLE_FILES.png, 'confete-2026')).statusCode).toBe(200);
+	});
+
+	// The folder's name says whose it is and what for: behind a password it is told only for the right one.
+	it('tells nothing of where a protected link sends before the right password', async () => {
+		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Fotos da festa');
+		const { token } = await createLink(inbox.id, { password: 'confete-2026' });
+		const unlockPath = fillPath(API_PATHS.publicUploadLinkUnlock, { token });
+
+		expect((await publicRequest('GET', fillPath(API_PATHS.publicUploadLink, { token }))).json()).toEqual({ requiresPassword: true });
+		expect(errorCodeOf(await publicRequest('POST', unlockPath, { password: 'serpentina' }))).toBe('share_password_invalid');
+		expect(uploadLinkDetailsSchema.parse((await publicRequest('POST', unlockPath, { password: 'confete-2026' })).json())).toMatchObject({
+			folderName: 'Fotos da festa',
+		});
 	});
 
 	it('counts only wrong passwords, and past ten in a minute holds back even the right one', async () => {

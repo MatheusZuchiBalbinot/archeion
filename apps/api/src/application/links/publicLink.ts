@@ -1,4 +1,4 @@
-import { SharePasswordInvalidError } from '../../domain/errors';
+import { LinkPasswordInvalidError } from '../../domain/errors';
 import { generateToken, hashToken } from '../secureTokens';
 import type { PasswordHasher } from './passwordHasher';
 
@@ -34,6 +34,6 @@ export async function checkLinkPassword(passwords: PasswordHasher, passwordHash:
 	const isRight = password !== null && (await passwords.verify(passwordHash, password));
 
 	if (!isRight) {
-		throw new SharePasswordInvalidError('The password is not right');
+		throw new LinkPasswordInvalidError('The password is not right');
 	}
 }

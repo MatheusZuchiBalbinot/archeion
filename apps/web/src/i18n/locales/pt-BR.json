@@ -665,7 +665,8 @@
 		"cancelLabel": "Cancelar o envio de {{name}}",
 		"retry": "Tentar de novo",
 		"retryLabel": "Tentar enviar {{name}} de novo",
-		"pastedImage": "Imagem colada"
+		"pastedImage": "Imagem colada",
+		"chooseInto": "Enviar arquivos para {{name}}"
 	},
 	"trash": {
 		"title": "Lixeira",
@@ -890,7 +891,8 @@
 			"photos": "Fotos",
 			"files": "Outros arquivos",
 			"view": "Ver {{name}}",
-			"download": "Baixar {{name}}"
+			"download": "Baixar {{name}}",
+			"protectedHeading": "Álbum protegido"
 		},
 		"fromFolder": {
 			"title": "Compartilhar “{{name}}” como álbum?",
@@ -1193,7 +1195,10 @@
 			"passwordLabel": "Senha do link",
 			"passwordWrong": "Senha incorreta. Confira com quem mandou o link.",
 			"open": "Abrir arquivo",
-			"accessFailed": "Não foi possível abrir o arquivo. Tente de novo."
+			"accessFailed": "Não foi possível abrir o arquivo. Tente de novo.",
+			"protectedHeading": "Arquivo protegido",
+			"unlock": "Desbloquear",
+			"unlockFailed": "Não foi possível conferir a senha. Tente de novo."
 		},
 		"badge": "compartilhado",
 		"revokeConfirm": {
@@ -1256,7 +1261,9 @@
 				"size": "O arquivo está vazio ou passa de 100 MB.",
 				"full": "Não há mais espaço no drive de quem pediu.",
 				"generic": "Não foi possível enviar."
-			}
+			},
+			"protectedHeading": "Envio protegido",
+			"protectedLead": "Quem pediu os arquivos protegeu este link com uma senha."
 		}
 	},
 	"monthPicker": {

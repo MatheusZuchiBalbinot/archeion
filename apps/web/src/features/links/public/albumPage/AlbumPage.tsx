@@ -9,7 +9,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import AlbumGallery from '../albumGallery/AlbumGallery';
-import AlbumPasswordForm from '../albumPasswordForm/AlbumPasswordForm';
+import LinkPasswordForm, { type LinkPasswordError } from '../linkPasswordForm/LinkPasswordForm';
 import { useNoReferrer } from '../useNoReferrer';
 import { useAlbumOpening } from './useAlbumOpening';
 
@@ -46,9 +46,11 @@ export default function AlbumPage(): ReactElement {
 						tone="info"
 						icon={Images}
 						eyebrow={t('albums.public.eyebrow')}
-						title={state.name}
+						title={t('albums.public.protectedHeading')}
 						description={t('albums.public.passwordLead')}
-						footer={<AlbumPasswordForm isWrong={state.isWrong} onSubmit={state.submit} />}
+						footer={
+							<LinkPasswordForm submitLabel={t('albums.public.open')} error={passwordErrorOf(state.isWrong)} isBusy={false} onSubmit={state.submit} />
+						}
 					/>
 				</div>
 			);
@@ -61,4 +63,8 @@ export default function AlbumPage(): ReactElement {
 		default:
 			return assertUnreachable(state);
 	}
+}
+
+function passwordErrorOf(isWrong: boolean): LinkPasswordError | null {
+	return isWrong ? 'wrongPassword' : null;
 }

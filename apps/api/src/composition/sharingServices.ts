@@ -10,6 +10,7 @@ import { buildGrantShareAccess } from '../application/shares/grantShareAccess';
 import { buildListShareLinks } from '../application/shares/listShareLinks';
 import { buildResolvePublicShare } from '../application/shares/resolvePublicShare';
 import { buildRevokeShareLink } from '../application/shares/revokeShareLink';
+import { buildUnlockPublicShare } from '../application/shares/unlockPublicShare';
 import type { AppServices } from '../interfaces/http/appServices';
 import type { Adapters, Repositories } from './repositories';
 
@@ -21,6 +22,7 @@ export type SharingServices = Pick<
 	| 'revokeShareLink'
 	| 'resolvePublicShare'
 	| 'grantShareAccess'
+	| 'unlockPublicShare'
 	| 'manageCollections'
 	| 'manageCollectionItems'
 	| 'collectFolder'
@@ -32,10 +34,10 @@ export type SharingServices = Pick<
 
 export function buildSharingServices(
 	repositories: Repositories,
-	adapters: Pick<Adapters, 'passwords' | 'signer' | 'productEvents'>,
+	adapters: Pick<Adapters, 'passwords' | 'signer' | 'productEvents' | 'clock'>,
 ): SharingServices {
 	const { nodes, shares, events, collections, albumLinks, transact } = repositories;
-	const { passwords, signer, productEvents } = adapters;
+	const { passwords, signer, productEvents, clock } = adapters;
 
 	return {
 		createShareLink: buildCreateShareLink({ transact, events, passwords, productEvents }),
@@ -43,12 +45,13 @@ export function buildSharingServices(
 		revokeShareLink: buildRevokeShareLink({ transact, events }),
 		resolvePublicShare: buildResolvePublicShare({ shares }),
 		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer, events }),
+		unlockPublicShare: buildUnlockPublicShare({ shares, passwords }),
 		manageCollections: buildManageCollections({ collections, transact }),
 		manageCollectionItems: buildManageCollectionItems(collections),
 		collectFolder: buildCollectFolder(collections),
 		listCollectionItems: buildListCollectionItems({ collections, views: repositories.collectionReads }),
 		manageAlbumLinks: buildManageAlbumLinks({ albumLinks, transact, passwords }),
 		describeAlbum: buildDescribeAlbum(albumLinks),
-		openAlbum: buildOpenAlbum({ albumLinks, catalog: repositories.albumCatalog, passwords, signer }),
+		openAlbum: buildOpenAlbum({ albumLinks, catalog: repositories.albumCatalog, passwords, signer, clock }),
 	};
 }

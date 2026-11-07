@@ -28,7 +28,7 @@ type PublicAlbumRoute = { Params: z.output<typeof shareTokenParamsSchema> };
 type AlbumAccessRoute = PublicAlbumRoute & { Body: z.output<typeof albumAccessRequestSchema> };
 
 /**
- * An album for anyone holding its link, without a session: `GET` says its name and whether it asks
+ * An album for anyone holding its link, without a session: `GET` says its name, or only that it asks
  * for a password, `POST .../access` opens it (the password in the body, never in the address). The
  * same limiters and the same single 404 as a shared file; the token never reaches the logs.
  */
@@ -40,7 +40,13 @@ export async function publicAlbumRoutes(app: FastifyInstance, options: PublicAlb
 	app.post<AlbumAccessRoute>(API_PATHS.publicAlbumAccess, { schema: accessSchema, config: { rateLimit: RATE_LIMITS.shareAccess } }, handleAccess);
 
 	async function handleDescribe(request: FastifyRequest<PublicAlbumRoute>): Promise<PublicAlbum> {
-		return options.describeAlbum(request.params.token);
+		const album = await options.describeAlbum(request.params.token);
+
+		if (album.requiresPassword) {
+			return { requiresPassword: true };
+		}
+
+		return { name: album.name, requiresPassword: false };
 	}
 
 	async function handleAccess(request: FastifyRequest<AlbumAccessRoute>): Promise<AlbumAccess> {

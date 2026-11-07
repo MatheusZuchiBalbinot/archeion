@@ -10,6 +10,7 @@ import {
 	MIN_SHARE_LINK_SECONDS,
 	publicShareSchema,
 	shareAccessSchema,
+	shareDetailsSchema,
 	shareLinkListSchema,
 	trashedNodeResponseSchema,
 	type CreatedShareLink,
@@ -24,6 +25,7 @@ const ONE_DAY = 86_400;
 const PUBLIC_RATE_LIMIT = 30;
 const ACCESS_RATE_LIMIT = 10;
 const WRONG_PASSWORDS_PER_LINK = 20;
+const WRONG_PASSWORDS_PER_MINUTE = 10;
 const PASSWORD = 'lisboa2026';
 const UNKNOWN_TOKEN = 'A'.repeat(43);
 
@@ -72,6 +74,10 @@ describe('share links', () => {
 			headers: { ...SAME_ORIGIN, ...headers },
 			payload: { password },
 		});
+	}
+
+	function unlock(token: string, password: string | null): Promise<LightMyRequestResponse> {
+		return testApp.app.inject({ method: 'POST', url: fillPath(API_PATHS.publicShareUnlock, { token }), headers: SAME_ORIGIN, payload: { password } });
 	}
 
 	async function linkOf(linkId: string): Promise<ReturnType<typeof shareLinkListSchema.parse>['items'][number] | undefined> {
@@ -141,6 +147,49 @@ describe('share links', () => {
 		expect((await access(created.token, PASSWORD)).statusCode).toBe(200);
 		// A wrong password costs no access.
 		expect(await linkOf(created.link.id)).toMatchObject({ accessCount: 1 });
+	});
+
+	// A name can be the secret itself: behind a password it is told only for the right one.
+	it('tells nothing of a protected file before the right password, and unlocking it costs no access', async () => {
+		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD, maxAccesses: 1 })).json());
+
+		expect((await openPublic(created.token)).json()).toEqual({ requiresPassword: true });
+		expect(errorCodeOf(await unlock(created.token, 'errada123'))).toBe('share_password_invalid');
+		expect(errorCodeOf(await unlock(created.token, null))).toBe('share_password_invalid');
+		expect(shareDetailsSchema.parse((await unlock(created.token, PASSWORD)).json())).toEqual({
+			name: 'relatório.pdf',
+			sizeBytes: SAMPLE_FILES.pdf.length,
+			contentType: 'application/pdf',
+		});
+		// The single access is still there for the download, and the download is what uses it up.
+		expect((await access(created.token, PASSWORD)).statusCode).toBe(200);
+		expect(errorCodeOf(await access(created.token, PASSWORD))).toBe('not_found');
+	});
+
+	it('counts wrong passwords at unlocking against the same limit as at opening', async () => {
+		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
+
+		for (let index = 0; index < WRONG_PASSWORDS_PER_MINUTE; index += 1) {
+			expect(errorCodeOf(await unlock(created.token, 'chute-errado'))).toBe('share_password_invalid');
+		}
+
+		expect(errorCodeOf(await access(created.token, PASSWORD))).toBe('rate_limited');
+	});
+
+	// In the database, so a second API instance reads the same count; by digest, so neither the address
+	// nor the token is kept there.
+	it('keeps the count of wrong passwords where every instance reads it, without the address or the token', async () => {
+		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
+		const address = '198.51.100.77';
+		const fromViewer = { 'x-origin-verify': TEST_ORIGIN_SECRET, 'cloudfront-viewer-address': `${address}:40000` };
+
+		await access(created.token, 'chute-errado', fromViewer);
+
+		const stored = await testApp.database.pool.query<{ key_hash: string; tries: number }>('select key_hash, tries from failed_password_tries');
+
+		expect(stored.rows.map((row) => row.tries)).toEqual([1, 1]);
+		expect(JSON.stringify(stored.rows)).not.toContain(address);
+		expect(JSON.stringify(stored.rows)).not.toContain(created.token);
 	});
 
 	it('refuses a password too short to be one', async () => {

@@ -13,6 +13,8 @@ export type CreatedShareLink = z.infer<typeof createdShareLinkSchema>;
 
 export type PublicShare = z.infer<typeof publicShareSchema>;
 
+export type ShareDetails = z.infer<typeof shareDetailsSchema>;
+
 export type ShareAccess = z.infer<typeof shareAccessSchema>;
 
 export type SharedSummary = z.infer<typeof sharedSummarySchema>;
@@ -72,9 +74,16 @@ export const shareTokenParamsSchema = z.object({ token: shareTokenSchema });
 
 // What the public page shows before anyone opens the file: what it is, and whether it asks for a
 // password. No link to the bytes: handing them out is an access, counted by POST, never by GET.
-export const publicShareSchema = z.object({ name: z.string(), sizeBytes: z.number().int(), contentType: z.string(), requiresPassword: z.boolean() });
+// What the shared file is. Behind a password, only the right password tells it: a name can be the
+// secret itself ("resignation-letter.pdf").
+export const shareDetailsSchema = z.object({ name: z.string(), sizeBytes: z.number().int(), contentType: z.string() });
 
-// Opening or downloading a shared file: the password when the link has one.
+export const publicShareSchema = z.discriminatedUnion('requiresPassword', [
+	z.object({ requiresPassword: z.literal(true) }),
+	shareDetailsSchema.extend({ requiresPassword: z.literal(false) }),
+]);
+
+// Opening or downloading a shared file, or unlocking what it is: the password when the link has one.
 export const shareAccessRequestSchema = z.object({ password: z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null) });
 
 // A download link good for a few minutes; the page previews and downloads from it.

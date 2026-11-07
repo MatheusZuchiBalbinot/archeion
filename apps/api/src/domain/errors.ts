@@ -57,9 +57,15 @@ export class LinkLimitReachedError extends Error {
 	override readonly name = 'LinkLimitReachedError';
 }
 
-// The link asks for a password and this one is not it (or none was given).
-export class SharePasswordInvalidError extends Error {
-	override readonly name = 'SharePasswordInvalidError';
+// The identity provider's answer did not check out: state, nonce, PKCE or signature, or an ID token
+// without a subject or a verified email.
+export class SignInFailedError extends Error {
+	override readonly name = 'SignInFailedError';
+}
+
+// A public link (shared file, upload or album) asks for a password and this one is not it, or none was given.
+export class LinkPasswordInvalidError extends Error {
+	override readonly name = 'LinkPasswordInvalidError';
 }
 
 // No model is configured for the assistant (no API key), or its provider refused the credentials.

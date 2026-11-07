@@ -665,7 +665,8 @@
 		"cancelLabel": "Cancel the upload of {{name}}",
 		"retry": "Try again",
 		"retryLabel": "Try uploading {{name}} again",
-		"pastedImage": "Pasted image"
+		"pastedImage": "Pasted image",
+		"chooseInto": "Upload files to {{name}}"
 	},
 	"trash": {
 		"title": "Trash",
@@ -890,7 +891,8 @@
 			"photos": "Photos",
 			"files": "Other files",
 			"view": "View {{name}}",
-			"download": "Download {{name}}"
+			"download": "Download {{name}}",
+			"protectedHeading": "Protected album"
 		},
 		"fromFolder": {
 			"title": "Share “{{name}}” as an album?",
@@ -1193,7 +1195,10 @@
 			"passwordLabel": "Link password",
 			"passwordWrong": "Wrong password. Check with whoever sent the link.",
 			"open": "Open file",
-			"accessFailed": "Could not open the file. Try again."
+			"accessFailed": "Could not open the file. Try again.",
+			"protectedHeading": "Protected file",
+			"unlock": "Unlock",
+			"unlockFailed": "The password could not be checked. Try again."
 		},
 		"badge": "shared",
 		"revokeConfirm": {
@@ -1256,7 +1261,9 @@
 				"size": "The file is empty or larger than 100 MB.",
 				"full": "The person who asked has no space left.",
 				"generic": "Could not send."
-			}
+			},
+			"protectedHeading": "Protected upload",
+			"protectedLead": "Whoever asked for the files protected this link with a password."
 		}
 	},
 	"monthPicker": {

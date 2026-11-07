@@ -50,7 +50,11 @@ export const albumLinkListSchema = z.object({ items: z.array(albumLinkSchema) })
 export const albumLinkParamsSchema = z.object({ linkId: albumLinkIdSchema });
 
 // What the public page shows before the album opens: its name, and whether it asks for a password.
-export const publicAlbumSchema = z.object({ name: z.string(), requiresPassword: z.boolean() });
+// Behind a password the album's name stays unsaid too; opening it with the password tells it.
+export const publicAlbumSchema = z.discriminatedUnion('requiresPassword', [
+	z.object({ requiresPassword: z.literal(true) }),
+	z.object({ requiresPassword: z.literal(false), name: z.string() }),
+]);
 
 export const albumAccessRequestSchema = z.object({ password: z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null) });
 

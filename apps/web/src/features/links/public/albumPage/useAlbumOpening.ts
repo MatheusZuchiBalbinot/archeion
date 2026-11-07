@@ -14,11 +14,11 @@ import { renewalDelay } from '../../domain/albumRenewal/albumRenewal';
 export type AlbumOpeningState =
 	| { status: 'loading' }
 	| { status: 'unavailable' }
-	| { status: 'password'; name: string; isWrong: boolean; submit: (password: string) => void }
+	| { status: 'password'; isWrong: boolean; submit: (password: string) => void }
 	| { status: 'open'; access: AlbumAccess };
 
 export type AlbumOpening = {
-	// Known once the link is described, for the tab's title.
+	// For the tab's title: known once the link is described, or, behind a password, once it opens.
 	readonly name: string | null;
 	readonly state: AlbumOpeningState;
 };
@@ -58,7 +58,7 @@ export function useAlbumOpening(token: string): AlbumOpening {
 		refetchIntervalInBackground: true,
 	};
 	const opened = useQuery(openQuery);
-	const name = album?.name ?? null;
+	const name = nameOf(album, opened.data);
 
 	function submit(given: string): void {
 		setOpening({ status: 'open', password: given, attempt: attempt + 1 });
@@ -87,7 +87,20 @@ function stateOf({ isWellFormed, described, opened, isOpening, submit }: StateIn
 		return { status: 'loading' };
 	}
 
-	return { status: 'password', name: described.data.name, isWrong: isWrongPassword, submit };
+	return { status: 'password', isWrong: isWrongPassword, submit };
+}
+
+// Behind a password the description leaves the name out; the opening tells it.
+function nameOf(album: PublicAlbum | null, opened: ApiResult<AlbumAccess> | undefined): string | null {
+	if (opened?.ok === true) {
+		return opened.data.name;
+	}
+
+	if (album === null || album.requiresPassword) {
+		return null;
+	}
+
+	return album.name;
 }
 
 function renewalDelayOf(query: { readonly state: { readonly data?: ApiResult<AlbumAccess> } }): number | false {

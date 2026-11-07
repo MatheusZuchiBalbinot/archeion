@@ -6,12 +6,14 @@ import {
 	fillPath,
 	publicShareSchema,
 	shareAccessSchema,
+	shareDetailsSchema,
 	shareLinkListSchema,
 	type CreatedShareLink,
 	type CreateShareLinkRequest,
 	type NodeId,
 	type PublicShare,
 	type ShareAccess,
+	type ShareDetails,
 	type ShareLinkId,
 	type ShareLinkList,
 } from '@archeion/shared';
@@ -58,6 +60,16 @@ export function requestShareAccess(token: string, password: string | null): Prom
 	const path = fillPath(API_PATHS.publicShareAccess, { token });
 
 	return requestJson({ method: 'POST', path, schema: shareAccessSchema, body: { password } });
+}
+
+/**
+ * What a link behind a password holds, for the right password. Nothing is counted: opening the file
+ * is `requestShareAccess`.
+ */
+export function unlockPublicShare(token: string, password: string): Promise<ApiResult<ShareDetails>> {
+	const path = fillPath(API_PATHS.publicShareUnlock, { token });
+
+	return requestJson({ method: 'POST', path, schema: shareDetailsSchema, body: { password } });
 }
 
 function getPublicShare(token: string): Promise<ApiResult<PublicShare>> {

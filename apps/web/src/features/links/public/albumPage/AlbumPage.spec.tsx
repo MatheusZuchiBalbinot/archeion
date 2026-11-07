@@ -53,13 +53,17 @@ function openWithPassword(request: MockRequest): MockResponse {
 describe('AlbumPage', () => {
 	it('opens an album after its password, as a gallery of its photos and a list of its other files', async () => {
 		mockApi({
-			[`GET ${fillPath(API_PATHS.publicAlbum, { token: TOKEN })}`]: () => okResponse({ name: 'Praia 2026', requiresPassword: true }),
+			[`GET ${fillPath(API_PATHS.publicAlbum, { token: TOKEN })}`]: () => okResponse({ requiresPassword: true }),
 			[`POST ${fillPath(API_PATHS.publicAlbumAccess, { token: TOKEN })}`]: openWithPassword,
 		});
 		renderRoute(albumRoute(TOKEN));
 
 		const user = userEvent.setup();
 		const field = await screen.findByLabelText(i18n.t('shares.public.passwordLabel'));
+
+		// Behind a password not even the album's name shows.
+		expect(screen.getByRole('heading', { level: 1, name: i18n.t('albums.public.protectedHeading') })).toBeDefined();
+		expect(screen.queryByText('Praia 2026')).toBeNull();
 
 		await user.type(field, 'errada123');
 		await user.click(screen.getByRole('button', { name: i18n.t('albums.public.open') }));

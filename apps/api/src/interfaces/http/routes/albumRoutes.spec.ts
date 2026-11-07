@@ -135,7 +135,8 @@ describe('albums', () => {
 		const album = await albumOf('Família', ['ceia.png']);
 		const { token, link } = await shareAlbum(album.id, 'segredo123');
 
-		expect(publicAlbumSchema.parse((await describeAlbum(token)).json()).requiresPassword).toBe(true);
+		// Not even the album's name before the right password.
+		expect((await describeAlbum(token)).json()).toEqual({ requiresPassword: true });
 		expect(errorCodeOf(await openAlbum(token))).toBe('share_password_invalid');
 		expect(errorCodeOf(await openAlbum(token, 'errada123'))).toBe('share_password_invalid');
 		expect((await openAlbum(token, 'segredo123')).statusCode).toBe(200);

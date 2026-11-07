@@ -13,6 +13,8 @@ export type CreatedUploadLink = z.infer<typeof createdUploadLinkSchema>;
 
 export type PublicUploadLink = z.infer<typeof publicUploadLinkSchema>;
 
+export type UploadLinkDetails = z.infer<typeof uploadLinkDetailsSchema>;
+
 export type PublicUploadStartRequest = z.input<typeof publicUploadStartRequestSchema>;
 
 export type UploadLinkList = z.infer<typeof uploadLinkListSchema>;
@@ -58,13 +60,21 @@ export const uploadLinkTokenParamsSchema = z.object({ token: shareTokenSchema })
 export const uploadLinkUploadParamsSchema = uploadLinkTokenParamsSchema.extend({ uploadId: nodeIdSchema });
 
 // What the sender sees: where the files go, and nothing else of the owner's drive.
-export const publicUploadLinkSchema = z.object({
+// Where the files go and how many more the link takes. Behind a password, only the right password
+// tells it: the folder's name says whose it is and what for.
+export const uploadLinkDetailsSchema = z.object({
 	folderName: z.string(),
-	requiresPassword: z.boolean(),
 	// Files the link still takes.
 	filesLeft: z.number().int().nonnegative(),
 	expiresAt: z.iso.datetime(),
 });
+
+export const publicUploadLinkSchema = z.discriminatedUnion('requiresPassword', [
+	z.object({ requiresPassword: z.literal(true) }),
+	uploadLinkDetailsSchema.extend({ requiresPassword: z.literal(false) }),
+]);
+
+export const uploadLinkUnlockRequestSchema = z.object({ password: z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null) });
 
 export const publicUploadStartRequestSchema = z.object({
 	name: nodeNameSchema,

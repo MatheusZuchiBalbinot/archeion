@@ -17,6 +17,7 @@ import {
 	InvalidRewindDateError,
 	ItemLimitReachedError,
 	LinkLimitReachedError,
+	LinkPasswordInvalidError,
 	ModelAnswerUnusableError,
 	NameConflictError,
 	NotesFullError,
@@ -27,7 +28,7 @@ import {
 	RewindInProgressError,
 	RootFolderImmutableError,
 	RuleLimitReachedError,
-	SharePasswordInvalidError,
+	SignInFailedError,
 	UploadNotReceivedError,
 } from '../../domain/errors';
 import { ReauthenticationRequiredError, TooManyPasswordTriesError, UnauthenticatedError, UntrustedOriginError } from './httpErrors';
@@ -80,6 +81,8 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		message: 'The assistant has done enough for today',
 	},
 	{ errorClass: UnauthenticatedError, status: HTTP_STATUS.unauthorized, code: 'unauthorized', message: 'Sign in to continue' },
+	// The callback turns it into a redirect; here only if a route ever let one through.
+	{ errorClass: SignInFailedError, status: HTTP_STATUS.unauthorized, code: 'unauthorized', message: 'The sign-in did not check out' },
 	{
 		errorClass: TooManyPasswordTriesError,
 		status: HTTP_STATUS.tooManyRequests,
@@ -124,7 +127,7 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 	},
 	{ errorClass: CollectionFullError, status: HTTP_STATUS.conflict, code: 'collection_full', message: 'The collection holds as many items as it may' },
 	{ errorClass: NotesFullError, status: HTTP_STATUS.conflict, code: 'notes_full', message: 'The item has as many notes as it may' },
-	{ errorClass: SharePasswordInvalidError, status: HTTP_STATUS.unauthorized, code: 'share_password_invalid', message: 'The password is not right' },
+	{ errorClass: LinkPasswordInvalidError, status: HTTP_STATUS.unauthorized, code: 'share_password_invalid', message: 'The password is not right' },
 	{ errorClass: QuotaExceededError, status: HTTP_STATUS.conflict, code: 'quota_exceeded', message: 'The file does not fit in the storage quota' },
 	{ errorClass: FileTypeNotAllowedError, status: HTTP_STATUS.badRequest, code: 'file_type_not_allowed', message: 'This file type is not allowed' },
 	{ errorClass: UploadNotReceivedError, status: HTTP_STATUS.conflict, code: 'upload_not_received', message: 'The file was not uploaded yet' },

@@ -11,6 +11,8 @@ const ORIGIN_SECRET_HEADER = 'x-origin-verify';
 const VIEWER_ADDRESS_HEADER = 'cloudfront-viewer-address';
 const IPV4_KEPT_OCTETS = 3;
 const IPV6_KEPT_GROUPS = 3;
+// A /64 is the subnet one customer line gets: every address in it is the same client to a limiter.
+const IPV6_LIMITED_GROUPS = 4;
 const IPV6_GROUPS = 8;
 const IPV4_MAPPED_PREFIX = '::ffff:';
 
@@ -41,11 +43,25 @@ export function buildClientAddressOf(originSecret: string | null): ClientAddress
 }
 
 /**
+ * What a limiter counts an address by: an IPv4 address as it is, an IPv6 one by its /64, since a single
+ * line hands out more addresses in it than any limit could count one by one.
+ */
+export function limitedAddressOf(address: string): string {
+	const plain = withoutIpv4MappedPrefix(address);
+
+	if (!isIPv6(plain)) {
+		return plain;
+	}
+
+	return `${expandedGroups(plain).slice(0, IPV6_LIMITED_GROUPS).join(':')}::/64`;
+}
+
+/**
  * The network an address belongs to, as much as a trail may keep of it: the /24 of an IPv4 address,
  * the /48 of an IPv6 one. Enough to see a run of failures from one place, not to point at a person.
  */
 export function networkOf(address: string): string {
-	const plain = address.toLowerCase().startsWith(IPV4_MAPPED_PREFIX) ? address.slice(IPV4_MAPPED_PREFIX.length) : address;
+	const plain = withoutIpv4MappedPrefix(address);
 
 	if (isIPv4(plain)) {
 		return `${plain.split('.').slice(0, IPV4_KEPT_OCTETS).join('.')}.0/24`;
@@ -56,6 +72,10 @@ export function networkOf(address: string): string {
 	}
 
 	return 'unknown';
+}
+
+function withoutIpv4MappedPrefix(address: string): string {
+	return address.toLowerCase().startsWith(IPV4_MAPPED_PREFIX) ? address.slice(IPV4_MAPPED_PREFIX.length) : address;
 }
 
 // Compared as digests, which have the same length whatever was sent.

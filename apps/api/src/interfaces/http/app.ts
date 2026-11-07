@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { Writable } from 'node:stream';
 import cookie from '@fastify/cookie';
+import swagger from '@fastify/swagger';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import { jsonSchemaTransform, serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 
 import type { Config } from '../../config';
+import { activityRoutes } from './routes/activityRoutes';
 import { albumRoutes } from './routes/albumRoutes';
 import { assistantRoutes } from './routes/assistantRoutes';
 import { authRoutes } from './routes/authRoutes';
@@ -20,8 +22,10 @@ import { publicShareRoutes, type PublicShareRoutesOptions } from './routes/publi
 import { publicUploadLinkRoutes, type PublicUploadLinkRoutesOptions } from './routes/publicUploadLinkRoutes';
 import { rewindRoutes } from './routes/rewindRoutes';
 import { ruleRoutes } from './routes/ruleRoutes';
+import { searchRoutes } from './routes/searchRoutes';
 import { sessionRoutes } from './routes/sessionRoutes';
 import { shareRoutes } from './routes/shareRoutes';
+import { starRoutes } from './routes/starRoutes';
 import { trashRoutes } from './routes/trashRoutes';
 import { uploadLinkRoutes } from './routes/uploadLinkRoutes';
 import { uploadRoutes } from './routes/uploadRoutes';
@@ -45,6 +49,9 @@ export type BuildAppInput = {
 
 // The API only exchanges small JSON: files go straight between the browser and S3.
 const BODY_LIMIT_BYTES = 64 * 1024;
+// The contract's own version, apart from the deploy's: it changes when a route's shape does, and
+// `apps/api/openapi.json` is regenerated with it (`pnpm openapi`).
+const OPENAPI_DOCUMENT = { openapi: { info: { title: 'Archeion API', version: '1.0.0' } }, transform: jsonSchemaTransform };
 
 /**
  * Builds the Fastify app with every route registered, ready to listen or to be injected in tests.
@@ -71,16 +78,20 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	registerCurrentUser(app);
 	requireSameOrigin(app, config.appOrigin);
 	await app.register(cookie);
-	const guardLinkPassword = await registerRateLimits(app, clientAddressOf);
+	// Only gathers the routes' schemas into a document; it serves nothing.
+	await app.register(swagger, OPENAPI_DOCUMENT);
+	const guardLinkPassword = await registerRateLimits(app, clientAddressOf, services.failedPasswordTries);
 	// Field by field: a route anyone can call holds only the use cases it serves.
 	const publicShareOptions: PublicShareRoutesOptions = {
 		guardLinkPassword,
 		resolvePublicShare: services.resolvePublicShare,
 		grantShareAccess: services.grantShareAccess,
+		unlockPublicShare: services.unlockPublicShare,
 	};
 	const publicUploadLinkOptions: PublicUploadLinkRoutesOptions = {
 		guardLinkPassword,
 		resolveUploadLink: services.resolveUploadLink,
+		unlockUploadLink: services.unlockUploadLink,
 		startLinkUpload: services.startLinkUpload,
 		completeLinkUpload: services.completeLinkUpload,
 	};
@@ -106,6 +117,9 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	await scope.register(trashRoutes, services);
 	await scope.register(shareRoutes, services);
 	await scope.register(viewRoutes, services);
+	await scope.register(starRoutes, services);
+	await scope.register(searchRoutes, services);
+	await scope.register(activityRoutes, services);
 	await scope.register(notificationRoutes, services);
 	await scope.register(collectionRoutes, services);
 	await scope.register(noteRoutes, services);

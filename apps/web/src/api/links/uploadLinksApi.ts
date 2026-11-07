@@ -6,6 +6,7 @@ import {
 	fillPath,
 	publicUploadCompletedSchema,
 	publicUploadLinkSchema,
+	uploadLinkDetailsSchema,
 	uploadLinkListSchema,
 	uploadTicketSchema,
 	type CreatedUploadLink,
@@ -14,6 +15,7 @@ import {
 	type PublicUploadCompleted,
 	type PublicUploadLink,
 	type PublicUploadStartRequest,
+	type UploadLinkDetails,
 	type UploadLinkId,
 	type UploadLinkList,
 	type UploadTicket,
@@ -57,6 +59,13 @@ export function completeLinkUpload(token: string, uploadId: string): Promise<Api
 	const path = fillPath(API_PATHS.publicUploadLinkComplete, { token, uploadId });
 
 	return requestJson({ method: 'POST', path, schema: publicUploadCompletedSchema });
+}
+
+// Where a link behind a password sends the files, for the right password.
+export function unlockUploadLink(token: string, password: string): Promise<ApiResult<UploadLinkDetails>> {
+	const path = fillPath(API_PATHS.publicUploadLinkUnlock, { token });
+
+	return requestJson({ method: 'POST', path, schema: uploadLinkDetailsSchema, body: { password } });
 }
 
 // The calls of the public page: no session, the token in the path.
