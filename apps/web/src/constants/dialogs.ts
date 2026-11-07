@@ -20,6 +20,7 @@ export const DIALOG = {
 	rewind: 'rewind',
 	share: 'share',
 	shareAsAlbum: 'shareAsAlbum',
+	versions: 'versions',
 } as const;
 
 export const SHARED_FILE_ACTION = { download: 'download', preview: 'preview' } as const;

@@ -1,4 +1,4 @@
-import type { NodeEventKind } from '@archeion/shared';
+import type { NodeEventKind, NodeId } from '@archeion/shared';
 
 import type { LocatedEntry, ViewQuery } from '../shared/located';
 import type { NodeEvent } from '../shared/nodeEventLog';
@@ -10,9 +10,14 @@ export type ActivitySortKey = {
 	readonly eventId: string;
 };
 
+// Whose events: every item, a folder with everything under it, or one item.
+export type ActivityScope =
+	{ readonly kind: 'all' } | { readonly kind: 'folder'; readonly folderId: NodeId } | { readonly kind: 'item'; readonly nodeId: NodeId };
+
 export type ActivityViewQuery = ViewQuery<ActivitySortKey> & {
 	// Only these kinds of events; null for all of them.
 	readonly eventKinds: ReadonlyArray<NodeEventKind> | null;
+	readonly scope: ActivityScope;
 };
 
 // What happened, with the item it happened to as it is now.

@@ -11,11 +11,13 @@ import {
 	Images,
 	Inbox,
 	Info,
+	Layers,
 	LibraryBig,
 	Link2,
 	ListX,
 	Palette,
 	PencilLine,
+	ScrollText,
 	Star,
 	Trash2,
 } from 'lucide-react';
@@ -49,6 +51,10 @@ export type NodeActions = {
 	readonly inCollection: CollectionItemActions | null;
 	// The folder the item is in, opened with the item pointed out.
 	readonly onShowInFolder: (node: NodeDto) => void;
+	// A file's earlier contents, in a dialog of their own.
+	readonly onShowVersions: (file: FileDto) => void;
+	// What happened to the item: a folder's with everything under it, on the activity page.
+	readonly onAudit: (node: NodeDto) => void;
 	// The folder the page lists, whose items are already where they live; null on any other page.
 	readonly listedFolderId: string | null;
 };
@@ -73,7 +79,8 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		icon: FolderOpen,
 		onSelect: () => actions.onShowInFolder(node),
 	};
-	const reads = isElsewhere ? [details, showInFolder] : [details];
+	const audit: MenuItem = { key: 'audit', label: t('folders.audit'), icon: ScrollText, onSelect: () => actions.onAudit(node) };
+	const reads = isElsewhere ? [details, showInFolder, audit] : [details, audit];
 	const collect: MenuItem = { key: 'collect', label: t('collections.addTo'), icon: LibraryBig, onSelect: () => actions.onCollect([node]) };
 	const uncollect = actions.inCollection === null ? [] : collectionItemsOf(node, actions.inCollection, t);
 	const changes: ReadonlyArray<MenuItem> = [
@@ -98,6 +105,7 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		...reads,
 		{ key: 'download', label: t('folders.download'), icon: Download, onSelect: () => actions.onDownload(node) },
 		{ key: 'share', label: t('shares.share'), icon: Link2, onSelect: () => actions.onShare(node) },
+		{ key: 'versions', label: t('folders.versions'), icon: Layers, onSelect: () => actions.onShowVersions(node) },
 		...changes,
 	];
 }

@@ -608,7 +608,9 @@
 			"title": "Your files start here",
 			"text": "Upload files up to {{maxSize}} or create a folder to begin. You can also drag files here or paste them with Ctrl+V.",
 			"shortcuts": "See shortcuts"
-		}
+		},
+		"versions": "Versions",
+		"audit": "Audit"
 	},
 	"uploads": {
 		"choose": "Upload files",
@@ -1006,6 +1008,13 @@
 			"all": "Everything",
 			"groupsLabel": "Group of events",
 			"eventsLabel": "Kind of event"
+		},
+		"scope": {
+			"folder": "Activity in “{{name}}”, with everything inside it.",
+			"someFolder": "Activity of a folder, with everything inside it.",
+			"item": "Activity of “{{name}}”.",
+			"someItem": "Activity of one item.",
+			"clear": "See all activity"
 		}
 	},
 	"photos": {

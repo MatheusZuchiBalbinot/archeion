@@ -608,7 +608,9 @@
 			"title": "Seus arquivos começam aqui",
 			"text": "Envie arquivos de até {{maxSize}} ou crie uma pasta para começar. Também dá para arrastar arquivos para cá ou colar com Ctrl+V.",
 			"shortcuts": "Ver atalhos"
-		}
+		},
+		"versions": "Versões",
+		"audit": "Auditoria"
 	},
 	"uploads": {
 		"choose": "Enviar arquivos",
@@ -1006,6 +1008,13 @@
 			"all": "Tudo",
 			"groupsLabel": "Grupo de eventos",
 			"eventsLabel": "Tipo de evento"
+		},
+		"scope": {
+			"folder": "Atividade em “{{name}}”, com tudo o que está dentro.",
+			"someFolder": "Atividade de uma pasta, com tudo o que está dentro.",
+			"item": "Atividade de “{{name}}”.",
+			"someItem": "Atividade de um item.",
+			"clear": "Ver toda a atividade"
 		}
 	},
 	"photos": {

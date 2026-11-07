@@ -1,4 +1,8 @@
+import { useNavigate } from 'react-router';
+
 import { NODE_KIND, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
+
+import { auditRoute } from '@/constants/archeion';
 
 import { useCollectionItemActions, type CollectionRef } from '../data/useCollectionItemActions';
 import { useFileDownload } from '../data/useFileDownload';
@@ -17,7 +21,8 @@ export type NodeDialog =
 	| { type: 'requestFiles'; folder: FolderDto }
 	| { type: 'shareAsAlbum'; folder: FolderDto }
 	| { type: 'collect'; nodes: ReadonlyArray<NodeDto> }
-	| { type: 'rewind'; folder: FolderDto };
+	| { type: 'rewind'; folder: FolderDto }
+	| { type: 'versions'; file: FileDto };
 
 export type NodeActionsInput = {
 	readonly openDialog: (dialog: NodeDialog) => void;
@@ -41,6 +46,7 @@ export function useNodeActions({ openDialog, showDetails, items, collection, lis
 	const trash = useMoveToTrash();
 	const toggleStar = useStarToggle();
 	const goTo = useGoTo();
+	const navigate = useNavigate();
 
 	// Every file opens in the preview, the page's other files a key away; what the browser cannot
 	// show offers its download there. A file the page does not list is previewed alone.
@@ -69,6 +75,8 @@ export function useNodeActions({ openDialog, showDetails, items, collection, lis
 		onToggleStar: toggleStar,
 		onShowDetails: (node) => showDetails(node.id),
 		onShowInFolder: showInFolder,
+		onShowVersions: (file) => openDialog({ type: 'versions', file }),
+		onAudit: (node) => void navigate(auditRoute(node)),
 		listedFolderId: listedFolderId ?? null,
 	};
 

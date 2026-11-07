@@ -19,15 +19,18 @@ import { localeOf } from '@/lib/locale';
 
 import ActivityDay from '../activityDay/ActivityDay';
 import ActivityFilters from '../activityFilters/ActivityFilters';
+import ActivityScopeBar from '../activityScopeBar/ActivityScopeBar';
 import styles from './ActivityPage.module.css';
 import { useActivityKind } from './useActivityKind';
+import { useActivityScope } from './useActivityScope';
 import { useDriveActivity } from './useDriveActivity';
 
 export default function ActivityPage(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const { kind, setKind } = useActivityKind();
-	const activity = useDriveActivity(kind);
+	const { scope, clear: clearScope } = useActivityScope();
+	const activity = useDriveActivity(kind, scope);
 	const now = useNow();
 	const locale = localeOf(i18n);
 	const events = activity.status === STATUS.ready ? activity.events : [];
@@ -41,6 +44,7 @@ export default function ActivityPage(): ReactElement {
 		<NodeActionsContext value={actions}>
 			<>
 				<PageHeader eyebrow={t('nav.sections.library')} title={t('activityPage.title')} description={t('activityPage.description')} />
+				{scope !== null && <ActivityScopeBar scope={scope} itemName={events[0]?.item.node.name ?? null} onClear={clearScope} />}
 				<ActivityFilters kind={kind} onChange={setKind} />
 				{activity.status === STATUS.loading && (
 					<p role="status" className="page-desc">

@@ -340,6 +340,34 @@ describe('views across folders', () => {
 	});
 
 	describe('activity of the drive', () => {
+		it('keeps to a folder with everything under it, or to one item, and finds nothing in someone else’s', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
+			const kitchen = await actions.createFolder(ana, home.id, 'Cozinha');
+			const recipe = await actions.uploadFile(ana, kitchen.id, 'receita.txt', SAMPLE_FILES.text);
+
+			await actions.uploadFile(ana, ana.rootFolderId, 'fora.pdf', SAMPLE_FILES.pdf);
+			await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: recipe.id }), { name: 'receita de bolo.txt' });
+
+			async function namesIn(query: string, person: Person = ana): Promise<ReadonlyArray<string>> {
+				const response = await actions.send(person, 'GET', `${API_PATHS.activity}?${query}`);
+
+				return driveActivityPageSchema.parse(response.json()).items.map((entry) => `${entry.event.kind}:${entry.item.node.name}`);
+			}
+
+			expect(await namesIn(`folderId=${home.id}`)).toEqual([
+				'renamed:receita de bolo.txt',
+				'created:receita de bolo.txt',
+				'created:Cozinha',
+				'created:Casa',
+			]);
+			expect(await namesIn(`nodeId=${recipe.id}`)).toEqual(['renamed:receita de bolo.txt', 'created:receita de bolo.txt']);
+			expect(await namesIn(`folderId=${home.id}&kind=renamed`)).toEqual(['renamed:receita de bolo.txt']);
+			expect(await namesIn(`folderId=${home.id}`, bruno)).toEqual([]);
+			expect(await namesIn(`nodeId=${recipe.id}`, bruno)).toEqual([]);
+			expect((await actions.send(ana, 'GET', `${API_PATHS.activity}?folderId=${home.id}&nodeId=${recipe.id}`)).statusCode).toBe(400);
+		});
+
 		it('tells what happened across folders, newest first, a page at a time, with each item as it is now', async () => {
 			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
 			const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);

@@ -60,8 +60,8 @@ export async function activityRoutes(app: FastifyInstance, options: ActivityRout
 
 	async function handleDriveActivity(request: FastifyRequest<DriveActivityRoute>): Promise<DriveActivityPage> {
 		const { id: ownerId } = getCurrentUser(request);
-		const { cursor, limit, kind } = request.query;
-		const page = await options.listDriveActivity({ ownerId, cursor, limit, kind });
+		const { cursor, limit, kind, folderId, nodeId } = request.query;
+		const page = await options.listDriveActivity({ ownerId, cursor, limit, kind, folderId, nodeId });
 
 		return { items: page.items.map(toDriveEventDto), nextCursor: page.nextCursor };
 	}

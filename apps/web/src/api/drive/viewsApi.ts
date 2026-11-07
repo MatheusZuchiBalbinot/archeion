@@ -30,6 +30,7 @@ import {
 import { apiQuery, type ApiQuery } from '@/api/apiQuery';
 import { getJson, requestJson, type ApiResult, type QueryParams } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import type { ActivityScope } from '@/domain/activity/activityScope';
 
 export function nodeActivityQuery(nodeId: NodeId): ApiQuery<NodeActivity> {
 	return apiQuery(QUERY_KEYS.activity(nodeId), () => getNodeActivity(nodeId));
@@ -116,8 +117,12 @@ export function listPhotos(cursor: string | null): Promise<ApiResult<PhotoPage>>
 	return getJson(API_PATHS.photos, photoPageSchema, { cursor });
 }
 
-export function listDriveActivity(cursor: string | null, kind: ActivityFilter | null): Promise<ApiResult<DriveActivityPage>> {
-	const query: QueryParams = { cursor, kind };
+export function listDriveActivity(
+	cursor: string | null,
+	kind: ActivityFilter | null,
+	scope: ActivityScope | null,
+): Promise<ApiResult<DriveActivityPage>> {
+	const query: QueryParams = { cursor, kind, ...scope };
 
 	return getJson(API_PATHS.activity, driveActivityPageSchema, query);
 }

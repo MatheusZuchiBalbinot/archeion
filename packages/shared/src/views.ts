@@ -98,7 +98,10 @@ export const ACTIVITY_KIND_EVENTS: Readonly<Record<ActivityKind, ReadonlyArray<N
 // The activity page shows one of the groups above or a single kind of event; their names never meet.
 export const activityFilterSchema = z.union([activityKindSchema, nodeEventKindSchema]);
 
-export const activityQuerySchema = pageQuerySchema.extend({ kind: activityFilterSchema.optional() });
+// Over the whole drive, or only inside a folder (everything under it too), or about one item.
+export const activityQuerySchema = pageQuerySchema
+	.extend({ kind: activityFilterSchema.optional(), folderId: nodeIdSchema.optional(), nodeId: nodeIdSchema.optional() })
+	.refine((query) => query.folderId === undefined || query.nodeId === undefined, { message: 'A folder or an item, not both' });
 
 export type FileAccessKind = z.infer<typeof fileAccessKindSchema>;
 

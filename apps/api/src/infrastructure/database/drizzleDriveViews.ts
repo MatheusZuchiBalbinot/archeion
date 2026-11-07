@@ -6,11 +6,11 @@ import { IMAGE_TYPE_PREFIX, type SharedSummary, type UserId } from '@archeion/sh
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type { LocatedEntry, TimeSortKey, ViewQuery } from '../../application/shared/located';
 import type { InstantText } from '../../application/shared/opaqueCursor';
-import type { ContentMatch, ContentScope, ContentSearchQuery, DriveViews, PhotoEntry, SearchViewQuery } from '../../application/views/driveViews';
+import type { ContentMatch, ContentSearchQuery, DriveViews, PhotoEntry, SearchViewQuery } from '../../application/views/driveViews';
 import { SEARCH_SCOPE } from '../../constants/archeion';
 import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
 import { assertUnreachable } from '../../lib/assertUnreachable';
-import { isVisible, notTrashedIn, ownedBy, reachableBy, reachableIn } from './access';
+import { isVisible, ownedBy, reachableBy } from './access';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import {
@@ -29,6 +29,7 @@ import {
 import { itemTypeIs, nameContains, sizeIn } from './nodeFilters';
 import { toNodeId } from './rowMapping';
 import { fileContents, nodes, shareLinks } from './schema';
+import { subtreeIdsOf } from './subtree';
 
 // From here a name is close enough to what was typed to be offered: two letters swapped or a
 // missing accent pass (about 0.45 and 0.55), an unrelated word does not (0.1 to 0.2).
@@ -178,7 +179,7 @@ function scopeFilterOf(query: ContentSearchQuery): SQL | undefined {
 		case SEARCH_SCOPE.everywhere:
 			return undefined;
 		case SEARCH_SCOPE.folder:
-			return sql`${nodes.id} in (${subtreeOf(query.ownerId, scope)})`;
+			return sql`${nodes.id} in (${subtreeIdsOf(query.ownerId, scope.folderId)})`;
 		case SEARCH_SCOPE.shared:
 			return sql`exists (select 1 from ${shareLinks} where ${isActiveLinkOfNode})`;
 		case SEARCH_SCOPE.starred:
@@ -186,18 +187,6 @@ function scopeFilterOf(query: ContentSearchQuery): SQL | undefined {
 		default:
 			return assertUnreachable(scope);
 	}
-}
-
-// The folder and everything under it, outside the trash.
-function subtreeOf(ownerId: UserId, scope: Extract<ContentScope, { kind: 'folder' }>): SQL {
-	return sql`
-		with recursive subtree as (
-			select id from nodes where id = ${scope.folderId} and ${reachableIn('nodes', ownerId)} and ${notTrashedIn('nodes')}
-			union all
-			select child.id from nodes child join subtree on child.parent_id = subtree.id where ${notTrashedIn('child')}
-		)
-		select id from subtree
-	`;
 }
 
 function toContentMatch(row: LocatedRow & { readonly snippet: string }): ContentMatch {

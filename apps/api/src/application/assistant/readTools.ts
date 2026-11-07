@@ -4,6 +4,7 @@ import { nodeIdSchema, searchTypeSchema, STALE_FILE_DAYS, TRASH_RETENTION_DAYS }
 
 import { NotFoundError } from '../../domain/errors';
 import type { ActivityEntry } from '../activity/activityReads';
+import type { ListDriveActivityInput } from '../activity/listDriveActivity';
 import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import { BY_NAME, WHOLE_FOLDER } from '../nodes/nodeRepository';
@@ -114,7 +115,16 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 	}
 
 	async function recentActivity(): Promise<string> {
-		const page = await reads.listDriveActivity({ ownerId, cursor: undefined, limit: ACTIVITY_LIMIT, kind: undefined });
+		// The whole drive, every kind of event: what the person did lately.
+		const query: ListDriveActivityInput = {
+			ownerId,
+			cursor: undefined,
+			limit: ACTIVITY_LIMIT,
+			kind: undefined,
+			folderId: undefined,
+			nodeId: undefined,
+		};
+		const page = await reads.listDriveActivity(query);
 
 		return linesOr(page.items.map(describeActivity), 'Nothing happened yet.');
 	}

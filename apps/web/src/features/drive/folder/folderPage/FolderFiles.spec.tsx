@@ -561,6 +561,28 @@ describe('files in a folder', () => {
 		expect(within(panel).getByText('Contrato de locação entre as partes.')).toBeDefined();
 	});
 
+	it('opens a file’s earlier versions straight from its menu', async () => {
+		const older = {
+			id: '01900000-0000-7000-8000-0000000000a1',
+			sizeBytes: 900,
+			contentType: 'application/pdf',
+			createdAt: '2026-10-01T12:00:00.000Z',
+		};
+		const versionRoutes: MockRoutes = { [`GET ${fillPath(API_PATHS.fileVersions, { fileId: CONTRACT.id })}`]: () => okResponse({ items: [older] }) };
+
+		mockDrive({ files: [CONTRACT], extraRoutes: versionRoutes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.versions'));
+
+		const dialog = await screen.findByRole('dialog', { name: 'contrato.pdf' });
+		const versions = await within(dialog).findByRole('region', { name: i18n.t('details.versions.title') });
+
+		expect(await within(versions).findAllByRole('time')).toHaveLength(1);
+	});
+
 	it('moves a file dragged onto a folder row, the keyboard having the Move action for the same', async () => {
 		const api = mockDrive({ files: [CONTRACT] });
 

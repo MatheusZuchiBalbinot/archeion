@@ -28,6 +28,7 @@ import FolderColorDialog from './folderColorDialog/FolderColorDialog';
 import RewindDialog from './rewindDialog/RewindDialog';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
+import VersionsDialog from './VersionsDialog';
 
 type NodeDialogsProps = {
 	readonly dialog: NodeDialog | null;
@@ -138,6 +139,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			return <RewindDialog folder={rewindTargetOf(dialog.folder, t('folders.rootName'))} onClose={onClose} />;
 		case DIALOG.collect:
 			return <CollectionPickerDialog nodes={dialog.nodes} onClose={onClose} />;
+		case DIALOG.versions:
+			return <VersionsDialog file={dialog.file} onClose={onClose} />;
 		case DIALOG.preview:
 			return <FilePreview files={dialog.files} startIndex={dialog.startIndex} onDownload={download} onClose={onClose} />;
 		default:

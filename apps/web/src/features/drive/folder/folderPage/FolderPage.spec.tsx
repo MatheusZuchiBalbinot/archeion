@@ -172,6 +172,38 @@ describe('FolderPage', () => {
 		expect(screen.getByRole('dialog')).toBeDefined();
 	});
 
+	it('opens a folder’s audit: the activity of everything inside it, with the way back to all of it', async () => {
+		const api = mockDrive({ extraRoutes: { [`GET ${API_PATHS.activity}`]: () => okResponse({ items: [], nextCursor: null }) } });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Trabalho', i18n.t('folders.audit'));
+
+		expect(await screen.findByText(i18n.t('activityPage.scope.folder', { name: 'Trabalho' }))).toBeDefined();
+		await vi.waitFor(() =>
+			expect(
+				api.requests
+					.filter((request) => request.path === API_PATHS.activity)
+					.at(-1)
+					?.query.get('folderId'),
+			).toBe(WORK.id),
+		);
+
+		await user.click(screen.getByRole('button', { name: i18n.t('activityPage.scope.clear') }));
+
+		expect(screen.queryByText(i18n.t('activityPage.scope.folder', { name: 'Trabalho' }))).toBeNull();
+		await vi.waitFor(() =>
+			expect(
+				api.requests
+					.filter((request) => request.path === API_PATHS.activity)
+					.at(-1)
+					?.query.get('folderId'),
+			).toBeNull(),
+		);
+	});
+
 	it('creates a folder, announces it and lists it', async () => {
 		const api = mockDrive();
 

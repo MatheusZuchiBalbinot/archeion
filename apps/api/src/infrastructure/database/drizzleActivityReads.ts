@@ -5,11 +5,14 @@ import type { NodeEventKind } from '@archeion/shared';
 
 import type { ActivityEntry, ActivityReads, ActivitySortKey, ActivityViewQuery } from '../../application/activity/activityReads';
 import type { InstantText } from '../../application/shared/opaqueCursor';
+import { ACTIVITY_SCOPE } from '../../constants/archeion';
+import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isVisible, notTrashed, ownedBy } from './access';
 import type { Database } from './database';
 import { instantText, locatedColumns, location, toLocatedEntry, type LocatedRow } from './locatedRows';
 import { toNodeId } from './rowMapping';
 import { nodeEvents, nodes } from './schema';
+import { subtreeIdsOf } from './subtree';
 
 type ActivityRow = LocatedRow & {
 	readonly eventId: string;
@@ -45,13 +48,14 @@ export function createActivityReads(database: Database): ActivityReads {
 	async function listActivity(query: ActivityViewQuery): Promise<ReadonlyArray<ActivityEntry>> {
 		const isAfterCursor = query.after === null ? undefined : eventComesBefore(query.after);
 		const isOfKind = query.eventKinds === null ? undefined : inArray(nodeEvents.kind, [...query.eventKinds]);
+		const isInScope = scopeFilterOf(query);
 		const rows = await database
 			.select(activityColumns)
 			.from(nodeEvents)
 			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
 			.innerJoin(location, eq(location.id, nodes.parentId))
 			.leftJoin(destination, isDestination)
-			.where(and(ownedBy(query.ownerId, nodeEvents.ownerId), isVisible, isAfterCursor, isOfKind))
+			.where(and(ownedBy(query.ownerId, nodeEvents.ownerId), isVisible, isAfterCursor, isOfKind, isInScope))
 			.orderBy(desc(nodeEvents.createdAt), desc(nodeEvents.id))
 			.limit(query.limit);
 
@@ -66,6 +70,19 @@ function toActivityEntry(row: ActivityRow): ActivityEntry {
 	const event = { kind: row.eventKind, at: row.eventAt, name: row.eventName, folder, rewoundTo: row.eventRewoundTo };
 
 	return { ...toLocatedEntry(row, { at: row.eventAtText, eventId: row.eventId }), event };
+}
+
+function scopeFilterOf({ ownerId, scope }: ActivityViewQuery): SQL | undefined {
+	switch (scope.kind) {
+		case ACTIVITY_SCOPE.all:
+			return undefined;
+		case ACTIVITY_SCOPE.folder:
+			return sql`${nodes.id} in (${subtreeIdsOf(ownerId, scope.folderId)})`;
+		case ACTIVITY_SCOPE.item:
+			return eq(nodes.id, scope.nodeId);
+		default:
+			return assertUnreachable(scope);
+	}
 }
 
 function eventComesBefore(sortKey: ActivitySortKey): SQL {

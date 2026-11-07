@@ -1,4 +1,4 @@
-import { fillPath, WEB_ROUTES, type ActivityKind } from '@archeion/shared';
+import { fillPath, NODE_KIND, WEB_ROUTES, type ActivityKind, type NodeDto } from '@archeion/shared';
 
 // Route patterns of the router. The API redirects to `home` and `signIn`, so those two come from
 // the shared package; build links to a folder with `folderRoute`.
@@ -49,6 +49,9 @@ export const SEARCH_SIZE_PARAM = 'size';
 export const FOLDER_FILTER_TEXT_PARAM = 'filter';
 export const FOLDER_FILTER_TYPE_PARAM = 'type';
 export const ACTIVITY_KIND_PARAM = 'kind';
+// The activity of a folder with everything under it, or of one item.
+export const ACTIVITY_FOLDER_PARAM = 'folder';
+export const ACTIVITY_ITEM_PARAM = 'item';
 
 export function searchRoute(text: string): string {
 	return `${ROUTES.search}?${new URLSearchParams({ [SEARCH_PARAM]: text }).toString()}`;
@@ -57,6 +60,17 @@ export function searchRoute(text: string): string {
 // The activity page showing one kind of event, such as who opened the files.
 export function activityRoute(kind: ActivityKind): string {
 	return `${ROUTES.activity}?${new URLSearchParams({ [ACTIVITY_KIND_PARAM]: kind }).toString()}`;
+}
+
+// The activity of one item: a folder with everything under it, a file alone. The root's is the whole drive's.
+export function auditRoute(node: Pick<NodeDto, 'id' | 'kind' | 'parentId'>): string {
+	if (node.parentId === null) {
+		return ROUTES.activity;
+	}
+
+	const param = node.kind === NODE_KIND.folder ? ACTIVITY_FOLDER_PARAM : ACTIVITY_ITEM_PARAM;
+
+	return `${ROUTES.activity}?${new URLSearchParams({ [param]: node.id }).toString()}`;
 }
 
 export function collectionRoute(collectionId: string): string {
