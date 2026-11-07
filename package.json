@@ -19,6 +19,7 @@
 		"format": "eslint --fix . && prettier --write .",
 		"format:check": "prettier --check .",
 		"db:generate": "pnpm --filter @archeion/api db:generate",
+		"openapi": "pnpm --filter @archeion/api openapi",
 		"db:migrate": "pnpm --filter @archeion/api db:migrate",
 		"adoption:report": "pnpm --filter @archeion/api adoption:report",
 		"storage:setup": "pnpm --filter @archeion/api storage:setup",
