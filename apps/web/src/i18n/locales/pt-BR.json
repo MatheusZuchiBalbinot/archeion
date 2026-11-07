@@ -911,7 +911,7 @@
 		"description": "Arquivos e pastas de lugares diferentes, juntos aqui. Tirar um daqui não o apaga nem o tira da pasta dele.",
 		"empty": "Junte aqui arquivos relacionados.",
 		"emptyHint": "Uma coleção reúne itens de várias pastas num só lugar, sem tirá-los de onde estão. Para adicionar, escolha “Adicionar a uma coleção” no menu “⋯” de um item ou na barra de seleção.",
-		"navEmpty": "Organize arquivos relacionados em coleções para achá-los num só lugar.",
+		"navEmpty": "Agrupe arquivos relacionados num só lugar.",
 		"notFound": "Coleção não encontrada",
 		"notFoundHint": "Ela foi excluída, ou o endereço está errado.",
 		"edit": "Editar coleção",
@@ -987,9 +987,24 @@
 		"filters": {
 			"kind": "Evento",
 			"anyKind": "Qualquer evento",
-			"changes": "Alterações",
-			"access": "Aberturas e downloads",
-			"sharing": "Links"
+			"changes": "Todas as alterações",
+			"access": "Todas as aberturas e downloads",
+			"sharing": "Todos os links",
+			"events": {
+				"created": "Criados",
+				"renamed": "Renomeados",
+				"moved": "Movidos",
+				"updated": "Editados",
+				"restored": "Restaurados",
+				"trashed": "Na lixeira",
+				"rewound": "Voltados no tempo",
+				"viewed": "Vistos",
+				"downloaded": "Baixados",
+				"link_opened": "Abertos por link",
+				"shared": "Compartilhados",
+				"unshared": "Link desfeito",
+				"received": "Recebidos por link"
+			}
 		}
 	},
 	"photos": {

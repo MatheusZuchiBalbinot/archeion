@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
-import type { ActivityKind, DriveActivityPage, DriveEvent } from '@archeion/shared';
+import type { ActivityFilter, DriveActivityPage, DriveEvent } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { listDriveActivity } from '@/api/drive/viewsApi';
@@ -15,7 +15,7 @@ export type DriveActivity =
  * What happened in the drive, a server page at a time, of one kind or of all. Under the `folders`
  * key: any change to the drive adds its line.
  */
-export function useDriveActivity(kind: ActivityKind | null): DriveActivity {
+export function useDriveActivity(kind: ActivityFilter | null): DriveActivity {
 	const initialPageParam: string | null = null;
 	const options = infiniteQueryOptions({
 		queryKey: QUERY_KEYS.driveActivity(kind),

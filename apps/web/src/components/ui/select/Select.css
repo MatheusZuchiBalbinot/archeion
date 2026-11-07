@@ -62,3 +62,12 @@
 .select-option[aria-selected='true'] svg {
 	visibility: visible;
 }
+
+/* An option of the group just above it, a step in; the groups themselves stand out in weight. */
+.select-option[data-nested] {
+	padding-left: var(--space-6);
+}
+
+.select-listbox:has(.select-option[data-nested]) .select-option:not([data-nested]) {
+	font-weight: var(--weight-medium);
+}

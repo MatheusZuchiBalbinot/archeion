@@ -376,7 +376,7 @@ describe('views across folders', () => {
 			expect((await actions.send(ana, 'GET', `${API_PATHS.activity}?cursor=abc`)).statusCode).toBe(400);
 		});
 
-		it('narrows to one kind of event: changes, openings or links', async () => {
+		it('narrows to a group of events (changes, openings, links) or to a single kind', async () => {
 			const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
 
 			await actions.send(ana, 'POST', fillPath(API_PATHS.fileAccess, { fileId: contract.id }), { kind: 'viewed' });
@@ -391,6 +391,9 @@ describe('views across folders', () => {
 			expect(await kindsOf('changes')).toEqual(['created']);
 			expect(await kindsOf('access')).toEqual(['viewed']);
 			expect(await kindsOf('sharing')).toEqual(['shared']);
+			// Or to a single kind, inside a group or alone.
+			expect(await kindsOf('viewed')).toEqual(['viewed']);
+			expect(await kindsOf('trashed')).toEqual([]);
 			expect((await actions.send(ana, 'GET', `${API_PATHS.activity}?kind=everything`)).statusCode).toBe(400);
 		});
 	});

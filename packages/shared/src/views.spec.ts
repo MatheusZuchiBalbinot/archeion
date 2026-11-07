@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest';
+
+import { ACTIVITY_KIND_EVENTS, eventKindsOf, NODE_EVENT_KINDS } from './views';
+
+describe('eventKindsOf', () => {
+	it('takes a group to its kinds of event, and a kind of event to itself', () => {
+		expect(eventKindsOf('access')).toEqual(ACTIVITY_KIND_EVENTS.access);
+		expect(eventKindsOf('trashed')).toEqual(['trashed']);
+	});
+
+	it('leaves no kind of event out of every group', () => {
+		const grouped = Object.values(ACTIVITY_KIND_EVENTS).flat();
+
+		expect([...grouped].sort()).toEqual([...NODE_EVENT_KINDS].sort());
+	});
+});

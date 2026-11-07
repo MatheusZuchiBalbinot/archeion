@@ -11,7 +11,7 @@ import {
 	sharedSummarySchema,
 	similarNamesSchema,
 	storageInsightsSchema,
-	type ActivityKind,
+	type ActivityFilter,
 	type ContentSearchResult,
 	type DriveActivityPage,
 	type LocatedNodePage,
@@ -116,7 +116,7 @@ export function listPhotos(cursor: string | null): Promise<ApiResult<PhotoPage>>
 	return getJson(API_PATHS.photos, photoPageSchema, { cursor });
 }
 
-export function listDriveActivity(cursor: string | null, kind: ActivityKind | null): Promise<ApiResult<DriveActivityPage>> {
+export function listDriveActivity(cursor: string | null, kind: ActivityFilter | null): Promise<ApiResult<DriveActivityPage>> {
 	const query: QueryParams = { cursor, kind };
 
 	return getJson(API_PATHS.activity, driveActivityPageSchema, query);

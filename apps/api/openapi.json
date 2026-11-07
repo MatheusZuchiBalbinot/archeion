@@ -6305,11 +6305,33 @@
 					},
 					{
 						"schema": {
-							"type": "string",
-							"enum": [
-								"changes",
-								"access",
-								"sharing"
+							"anyOf": [
+								{
+									"type": "string",
+									"enum": [
+										"changes",
+										"access",
+										"sharing"
+									]
+								},
+								{
+									"type": "string",
+									"enum": [
+										"created",
+										"renamed",
+										"moved",
+										"restored",
+										"shared",
+										"updated",
+										"viewed",
+										"downloaded",
+										"link_opened",
+										"unshared",
+										"received",
+										"trashed",
+										"rewound"
+									]
+								}
 							]
 						},
 						"in": "query",

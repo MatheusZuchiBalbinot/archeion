@@ -60,6 +60,8 @@ export type NodeEventKind = z.infer<typeof nodeEventKindSchema>;
 
 export type ActivityKind = z.infer<typeof activityKindSchema>;
 
+export type ActivityFilter = z.infer<typeof activityFilterSchema>;
+
 // What can happen to an item. "viewed" and "downloaded" are the owner's own opening of a file;
 // "link_opened" is someone without an account getting it through a share link, and "received" a file
 // sent through an upload link. The person behind a link is never known: links are anonymous.
@@ -93,9 +95,21 @@ export const ACTIVITY_KIND_EVENTS: Readonly<Record<ActivityKind, ReadonlyArray<N
 	sharing: ['shared', 'unshared', 'received'],
 };
 
-export const activityQuerySchema = pageQuerySchema.extend({ kind: activityKindSchema.optional() });
+// The activity page shows one of the groups above or a single kind of event; their names never meet.
+export const activityFilterSchema = z.union([activityKindSchema, nodeEventKindSchema]);
+
+export const activityQuerySchema = pageQuerySchema.extend({ kind: activityFilterSchema.optional() });
 
 export type FileAccessKind = z.infer<typeof fileAccessKindSchema>;
+
+/**
+ * The kinds of event a filter of the activity page keeps: a group's, or the one it names.
+ */
+export function eventKindsOf(filter: ActivityFilter): ReadonlyArray<NodeEventKind> {
+	const group = activityKindSchema.safeParse(filter);
+
+	return group.success ? ACTIVITY_KIND_EVENTS[group.data] : [nodeEventKindSchema.parse(filter)];
+}
 
 // What the owner tells the API about a file it cannot see being opened: the bytes go straight
 // from storage to the browser.

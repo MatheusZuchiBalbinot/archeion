@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, type DriveEvent } from '@archeion/shared';
+import { ACTIVITY_KIND_EVENTS, activityKindSchema, API_PATHS, NODE_EVENT_KINDS, type DriveEvent } from '@archeion/shared';
 
 import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
@@ -65,7 +65,7 @@ describe('ActivityPage', () => {
 		function answer(request: MockRequest): MockResponse {
 			const kind = request.query.get('kind');
 
-			if (kind === 'access') {
+			if (kind === 'access' || kind === 'viewed') {
 				return okResponse({ items: [VIEWED], nextCursor: null });
 			}
 
@@ -93,9 +93,33 @@ describe('ActivityPage', () => {
 
 		expect(await screen.findByText(i18n.t('activityPage.emptyFiltered'))).toBeDefined();
 
+		// A single kind of event, listed under its group.
+		await user.click(screen.getByRole('combobox', { name: i18n.t('activityPage.filters.kind') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('activityPage.filters.events.viewed') }));
+
+		expect(await screen.findByText(i18n.t('details.events.viewed'), { exact: false })).toBeDefined();
+
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.filter.clear') }));
 
 		expect(await screen.findByText(i18n.t('details.events.moved', { folder: 'Casa' }), { exact: false })).toBeDefined();
+	});
+
+	it('offers every kind of event in the filter, each under its group', async () => {
+		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.activity}`]: () => okResponse({ items: [], nextCursor: null }) });
+		renderRoute(ROUTES.activity);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('combobox', { name: i18n.t('activityPage.filters.kind') }));
+
+		const options = screen.getAllByRole('option').map((option) => option.textContent);
+		const expected = activityKindSchema.options.flatMap((group) => [
+			i18n.t(`activityPage.filters.${group}`),
+			...ACTIVITY_KIND_EVENTS[group].map((event) => i18n.t(`activityPage.filters.events.${event}`)),
+		]);
+
+		expect(options).toEqual([i18n.t('activityPage.filters.anyKind'), ...expected]);
+		expect(options).toHaveLength(1 + activityKindSchema.options.length + NODE_EVENT_KINDS.length);
 	});
 
 	it('says so when nothing has happened yet', async () => {

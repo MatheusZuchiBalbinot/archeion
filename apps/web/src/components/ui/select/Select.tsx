@@ -13,6 +13,8 @@ export type SelectOption<Value extends string> = {
 	readonly label: string;
 	// The label's language when it is not the page's, as a language written in its own name.
 	readonly lang?: string;
+	// One of the options of the group above it: drawn a step in, under it.
+	readonly isNested?: boolean;
 };
 
 type SelectProps<Value extends string> = {
@@ -189,6 +191,7 @@ export default function Select<Value extends string>({
 							tabIndex={-1}
 							className="select-option"
 							lang={option.lang}
+							data-nested={option.isNested === true ? '' : undefined}
 							aria-selected={index === selectedIndex}
 							data-active={index === activeIndex ? '' : undefined}
 							onMouseEnter={() => setActiveIndex(index)}

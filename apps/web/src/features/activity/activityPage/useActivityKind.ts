@@ -1,31 +1,32 @@
 import { useSearchParams } from 'react-router';
 
-import { activityKindSchema, type ActivityKind } from '@archeion/shared';
+import { activityFilterSchema, type ActivityFilter } from '@archeion/shared';
 
 import { ACTIVITY_KIND_PARAM } from '@/constants/archeion';
 
 export type ActivityKindFilter = {
-	readonly kind: ActivityKind | null;
-	readonly setKind: (kind: ActivityKind | null) => void;
+	// A group of events, or a single kind of event.
+	readonly kind: ActivityFilter | null;
+	readonly setKind: (kind: ActivityFilter | null) => void;
 };
 
 /**
- * The kind of event the activity page shows, kept in the address so a reload or a shared link
- * keeps it. Replaced, not pushed: Back leaves the page.
+ * What the activity page shows, kept in the address so a reload or a shared link keeps it.
+ * Replaced, not pushed: Back leaves the page.
  */
 export function useActivityKind(): ActivityKindFilter {
 	const [searchParams, setSearchParams] = useSearchParams();
-	const parsed = activityKindSchema.safeParse(searchParams.get(ACTIVITY_KIND_PARAM));
+	const parsed = activityFilterSchema.safeParse(searchParams.get(ACTIVITY_KIND_PARAM));
 	const kind = parsed.success ? parsed.data : null;
 
-	function setKind(next: ActivityKind | null): void {
+	function setKind(next: ActivityFilter | null): void {
 		setSearchParams(withKind(searchParams, next), { replace: true });
 	}
 
 	return { kind, setKind };
 }
 
-function withKind(current: URLSearchParams, kind: ActivityKind | null): URLSearchParams {
+function withKind(current: URLSearchParams, kind: ActivityFilter | null): URLSearchParams {
 	const params = new URLSearchParams(current);
 
 	if (kind === null) {

@@ -1,4 +1,4 @@
-import type { ActivityKind, CollectionId, NodeId, SearchType, SizeRange } from '@archeion/shared';
+import type { ActivityFilter, CollectionId, NodeId, SearchType, SizeRange } from '@archeion/shared';
 
 import type { DocumentFilters } from '@/api/drive/documentsApi';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
@@ -30,7 +30,7 @@ export const QUERY_KEYS = {
 	// Under the shared list, so whatever refreshes the list refreshes its summary too.
 	sharedSummary: ['folders', 'shared', 'summary'],
 	storage: ['folders', 'storage'],
-	driveActivity: (kind: ActivityKind | null) => ['folders', 'driveActivity', kind ?? 'all'] as const,
+	driveActivity: (kind: ActivityFilter | null) => ['folders', 'driveActivity', kind ?? 'all'] as const,
 	photos: ['folders', 'photos'],
 	// Under `folders`: an upload or a trashed file changes what the notifications point at.
 	notifications: ['folders', 'notifications'],

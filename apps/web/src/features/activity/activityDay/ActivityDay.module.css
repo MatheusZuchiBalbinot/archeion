@@ -64,9 +64,38 @@
 	flex: none;
 }
 
-/* Someone else's doing (through a link) in the brand color, the owner's own in the text's. */
-.activity-line-what:is([data-kind='link_opened'], [data-kind='received']) > svg {
-	color: var(--primary);
+/* What happened, told by color on the icon's chip before it is read: red for what went away,
+   green for what was made or came back, blue for a change, violet for sharing, grey for an opening.
+   The words stay in the text's color; the color only repeats them. */
+.activity-line-what > svg {
+	--event-color: var(--muted);
+	--event-soft: var(--surface-2);
+
+	box-sizing: content-box;
+	padding: var(--space-1);
+	border-radius: var(--radius-full);
+	background: var(--event-soft);
+	color: var(--event-color);
+}
+
+.activity-line-what[data-tone='danger'] > svg {
+	--event-color: var(--danger);
+	--event-soft: var(--danger-soft);
+}
+
+.activity-line-what[data-tone='success'] > svg {
+	--event-color: var(--success);
+	--event-soft: var(--success-soft);
+}
+
+.activity-line-what[data-tone='info'] > svg {
+	--event-color: var(--primary);
+	--event-soft: var(--primary-soft);
+}
+
+.activity-line-what[data-tone='shared'] > svg {
+	--event-color: var(--violet);
+	--event-soft: var(--violet-soft);
 }
 
 @media (max-width: 40rem) {

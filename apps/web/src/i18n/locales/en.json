@@ -911,7 +911,7 @@
 		"description": "Files and folders from different places, together here. Removing one from here neither deletes it nor takes it out of its folder.",
 		"empty": "Gather related files here.",
 		"emptyHint": "A collection brings items from several folders together in one place, leaving them where they are. To add one, choose “Add to a collection” in an item’s “⋯” menu or in the selection bar.",
-		"navEmpty": "Organize related files in collections to find them in one place.",
+		"navEmpty": "Gather related files in one place.",
 		"notFound": "Collection not found",
 		"notFoundHint": "It was deleted, or the address is wrong.",
 		"edit": "Edit collection",
@@ -987,9 +987,24 @@
 		"filters": {
 			"kind": "Event",
 			"anyKind": "Any event",
-			"changes": "Changes",
-			"access": "Views and downloads",
-			"sharing": "Links"
+			"changes": "All changes",
+			"access": "All openings and downloads",
+			"sharing": "All links",
+			"events": {
+				"created": "Created",
+				"renamed": "Renamed",
+				"moved": "Moved",
+				"updated": "Edited",
+				"restored": "Restored",
+				"trashed": "Moved to trash",
+				"rewound": "Rewound",
+				"viewed": "Viewed",
+				"downloaded": "Downloaded",
+				"link_opened": "Opened by link",
+				"shared": "Shared",
+				"unshared": "Link revoked",
+				"received": "Received by link"
+			}
 		}
 	},
 	"photos": {

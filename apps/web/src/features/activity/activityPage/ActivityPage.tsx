@@ -2,7 +2,7 @@ import { History } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { activityKindSchema, type ActivityKind, type DriveEvent } from '@archeion/shared';
+import { ACTIVITY_KIND_EVENTS, activityKindSchema, type ActivityFilter, type DriveEvent } from '@archeion/shared';
 
 import FacetSelect from '@/components/ui/FacetSelect';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
@@ -30,10 +30,11 @@ export default function ActivityPage(): ReactElement {
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const { kind, setKind } = useActivityKind();
 	const activity = useDriveActivity(kind);
-	const kindOptions: ReadonlyArray<SelectOption<ActivityKind>> = activityKindSchema.options.map((option) => ({
-		value: option,
-		label: t(`activityPage.filters.${option}`),
-	}));
+	// Each group, then its kinds of event: the whole group or one kind of it.
+	const kindOptions: ReadonlyArray<SelectOption<ActivityFilter>> = activityKindSchema.options.flatMap((group) => [
+		{ value: group, label: t(`activityPage.filters.${group}`) },
+		...ACTIVITY_KIND_EVENTS[group].map((event) => ({ value: event, label: t(`activityPage.filters.events.${event}`), isNested: true })),
+	]);
 	const now = useNow();
 	const locale = localeOf(i18n);
 	const events = activity.status === STATUS.ready ? activity.events : [];

@@ -14,6 +14,7 @@ import type { DayGroup } from '@/features/photos/dayGroups/dayGroups';
 import { cx } from '@/lib/cx';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 
+import { eventToneOf } from '../eventTone';
 import styles from './ActivityDay.module.css';
 
 type ActivityDayProps = {
@@ -56,7 +57,7 @@ function ActivityLine({ entry }: ActivityLineProps): ReactElement {
 			<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE.lg} color={node.kind === NODE_KIND.folder ? node.color : null} />
 			<div className={styles.activityLineText}>
 				<ItemName item={fromLocatedNode(entry.item)} />
-				<span className={styles.activityLineWhat} data-kind={entry.event.kind}>
+				<span className={styles.activityLineWhat} data-tone={eventToneOf(entry.event.kind)}>
 					<EventIcon kind={entry.event.kind} size={ICON_SIZE.xs} />
 					<span className={styles.activityLineWords}>
 						{describeEvent(entry.event, t)} · <LocationLink location={location} />
