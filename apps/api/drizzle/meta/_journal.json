@@ -5,239 +5,162 @@
 		{
 			"idx": 0,
 			"version": "7",
-			"when": 1793192816144,
-			"tag": "0000_init",
+			"when": 1794013719841,
+			"tag": "0000_create_users_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 1,
 			"version": "7",
-			"when": 1793195036733,
-			"tag": "0001_user_item_count",
+			"when": 1794013719842,
+			"tag": "0001_create_nodes_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 2,
 			"version": "7",
-			"when": 1793197051432,
-			"tag": "0002_files",
+			"when": 1794013719843,
+			"tag": "0002_create_sessions_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 3,
 			"version": "7",
-			"when": 1793207916495,
-			"tag": "0003_trash",
+			"when": 1794013719844,
+			"tag": "0003_create_audit_events_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 4,
 			"version": "7",
-			"when": 1793208601737,
-			"tag": "0004_share_links",
+			"when": 1794013719845,
+			"tag": "0004_create_trash_batches_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 5,
 			"version": "7",
-			"when": 1793277807310,
-			"tag": "0005_starred_and_recent",
+			"when": 1794013719846,
+			"tag": "0005_create_object_deletions_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 6,
 			"version": "7",
-			"when": 1793297340998,
-			"tag": "0006_node_events",
+			"when": 1794013719847,
+			"tag": "0006_create_share_links_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 7,
 			"version": "7",
-			"when": 1793297530011,
-			"tag": "0007_folder_color",
+			"when": 1794013719848,
+			"tag": "0007_create_node_events_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 8,
 			"version": "7",
-			"when": 1793403697256,
-			"tag": "0008_share_link_options",
+			"when": 1794013719849,
+			"tag": "0008_create_file_versions_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 9,
 			"version": "7",
-			"when": 1793405391033,
-			"tag": "0009_file_versions",
+			"when": 1794013719850,
+			"tag": "0009_create_file_contents_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 10,
 			"version": "7",
-			"when": 1793406286081,
-			"tag": "0010_activity_index",
+			"when": 1794013719851,
+			"tag": "0010_create_upload_links_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 11,
 			"version": "7",
-			"when": 1793452681177,
-			"tag": "0011_file_contents",
+			"when": 1794013719852,
+			"tag": "0011_create_upload_rules_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 12,
 			"version": "7",
-			"when": 1793453501835,
-			"tag": "0012_upload_links",
+			"when": 1794013719853,
+			"tag": "0012_create_collections_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 13,
 			"version": "7",
-			"when": 1793455680818,
-			"tag": "0013_upload_rules",
+			"when": 1794013719854,
+			"tag": "0013_create_collection_items_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 14,
 			"version": "7",
-			"when": 1793479999267,
-			"tag": "0014_access_and_link_events",
+			"when": 1794013719855,
+			"tag": "0014_create_album_links_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 15,
 			"version": "7",
-			"when": 1793491529219,
-			"tag": "0015_notifications_seen",
+			"when": 1794013719856,
+			"tag": "0015_create_album_openings_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 16,
 			"version": "7",
-			"when": 1793492689085,
-			"tag": "0016_collections",
+			"when": 1794013719857,
+			"tag": "0016_create_file_fields_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 17,
 			"version": "7",
-			"when": 1793494088664,
-			"tag": "0017_album_links",
+			"when": 1794013719858,
+			"tag": "0017_create_file_field_failures_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 18,
 			"version": "7",
-			"when": 1793495243333,
-			"tag": "0018_file_fields",
+			"when": 1794013719859,
+			"tag": "0018_create_file_summaries_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 19,
 			"version": "7",
-			"when": 1793497873507,
-			"tag": "0019_trash_delete_audit",
+			"when": 1794013719860,
+			"tag": "0019_create_ai_usage_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 20,
 			"version": "7",
-			"when": 1793533159155,
-			"tag": "0020_ai_usage_and_summaries",
+			"when": 1794013719861,
+			"tag": "0020_create_node_notes_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 21,
 			"version": "7",
-			"when": 1793533455576,
-			"tag": "0021_node_events_created_index",
+			"when": 1794013719862,
+			"tag": "0021_create_rewind_jobs_table",
 			"breakpoints": true
 		},
 		{
 			"idx": 22,
 			"version": "7",
-			"when": 1793534664183,
-			"tag": "0022_enable_trigram_search",
-			"breakpoints": true
-		},
-		{
-			"idx": 23,
-			"version": "7",
-			"when": 1793535511685,
-			"tag": "0023_rewind_events",
-			"breakpoints": true
-		},
-		{
-			"idx": 24,
-			"version": "7",
-			"when": 1793536084978,
-			"tag": "0024_collection_order_and_cover",
-			"breakpoints": true
-		},
-		{
-			"idx": 25,
-			"version": "7",
-			"when": 1793536801109,
-			"tag": "0025_node_notes",
-			"breakpoints": true
-		},
-		{
-			"idx": 26,
-			"version": "7",
-			"when": 1793829398645,
-			"tag": "0026_account_deletion",
-			"breakpoints": true
-		},
-		{
-			"idx": 27,
-			"version": "7",
-			"when": 1793842568746,
-			"tag": "0027_session_ended_audit",
-			"breakpoints": true
-		},
-		{
-			"idx": 28,
-			"version": "7",
-			"when": 1793881083163,
-			"tag": "0028_upload_link_reservation",
-			"breakpoints": true
-		},
-		{
-			"idx": 29,
-			"version": "7",
-			"when": 1793881798120,
-			"tag": "0029_file_field_failures",
-			"breakpoints": true
-		},
-		{
-			"idx": 30,
-			"version": "7",
-			"when": 1793897968933,
-			"tag": "0030_missing_indexes",
-			"breakpoints": true
-		},
-		{
-			"idx": 31,
-			"version": "7",
-			"when": 1793898292776,
-			"tag": "0031_album_openings",
-			"breakpoints": true
-		},
-		{
-			"idx": 32,
-			"version": "7",
-			"when": 1793930195799,
-			"tag": "0032_rewind_jobs",
-			"breakpoints": true
-		},
-		{
-			"idx": 33,
-			"version": "7",
-			"when": 1793996591581,
-			"tag": "0033_failed_sign_in_audit",
+			"when": 1794013719863,
+			"tag": "0022_create_failed_password_tries_table",
 			"breakpoints": true
 		}
 	]

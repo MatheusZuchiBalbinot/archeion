@@ -1,2 +1,0 @@
-ALTER TABLE "nodes" ADD COLUMN "color" text;--> statement-breakpoint
-ALTER TABLE "nodes" ADD CONSTRAINT "nodes_folder_color" CHECK ("nodes"."color" is null or ("nodes"."kind" = 'folder' and "nodes"."color" in ('red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink')));

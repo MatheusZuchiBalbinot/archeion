@@ -5,6 +5,7 @@ import {
 	check,
 	customType,
 	date,
+	foreignKey,
 	index,
 	integer,
 	jsonb,
@@ -14,6 +15,7 @@ import {
 	smallint,
 	text,
 	timestamp,
+	unique,
 	uniqueIndex,
 	uuid,
 	type AnyPgColumn,
@@ -84,15 +86,15 @@ export const nodes = pgTable(
 		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
-		parentId: uuid('parent_id').references((): AnyPgColumn => nodes.id, { onDelete: 'restrict' }),
+		parentId: uuid('parent_id'),
 		kind: nodeKind('kind').notNull(),
 		name: text('name').notNull(),
 		// What the listing sorts by and what makes a name unique in its folder: case does not count.
 		nameKey: text('name_key')
 			.notNull()
 			.generatedAlwaysAs(sql`lower(name)`),
-		// Folders before files in a listing. The checks below compare with 'folder' only: Postgres
-		// cannot use 'file' in the same transaction that adds it to the enum.
+		// Folders before files in a listing. The checks below compare with 'folder' only: a kind added
+		// to the enum later could not be used in the transaction that adds it.
 		kindOrder: smallint('kind_order')
 			.notNull()
 			.generatedAlwaysAs(sql`case when kind = 'folder' then 0 else 1 end`),
@@ -121,6 +123,12 @@ export const nodes = pgTable(
 		updatedAt: timestampColumn('updated_at'),
 	},
 	(table) => [
+		// What every owner-scoped foreign key points at: a node and its owner together.
+		unique('nodes_owner_id_id_key').on(table.ownerId, table.id),
+		// A folder holds only its owner's items, so no write can put one person's node in another's tree.
+		foreignKey({ name: 'nodes_parent_same_owner_fk', columns: [table.ownerId, table.parentId], foreignColumns: [table.ownerId, table.id] }).onDelete(
+			'restrict',
+		),
 		index('nodes_listing_idx').on(table.parentId, table.kindOrder, table.nameKey, table.id),
 		check(
 			'nodes_file_fields',
@@ -181,9 +189,7 @@ export const shareLinks = pgTable(
 	'share_links',
 	{
 		id: primaryId(),
-		nodeId: uuid('node_id')
-			.notNull()
-			.references(() => nodes.id, { onDelete: 'restrict' }),
+		nodeId: uuid('node_id').notNull(),
 		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
@@ -200,6 +206,10 @@ export const shareLinks = pgTable(
 		lastAccessedAt: timestamp('last_accessed_at', { withTimezone: true }),
 	},
 	(table) => [
+		// The item and its owner together: a row never points at another owner's item.
+		foreignKey({ name: 'share_links_node_id_owner_fk', columns: [table.ownerId, table.nodeId], foreignColumns: [nodes.ownerId, nodes.id] }).onDelete(
+			'restrict',
+		),
 		index('share_links_node_id_idx').on(table.nodeId),
 		check('share_links_max_accesses_positive', sql`${table.maxAccesses} is null or ${table.maxAccesses} > 0`),
 		check('share_links_access_count_not_negative', sql`${table.accessCount} >= 0`),
@@ -214,12 +224,16 @@ export const trashBatches = pgTable(
 		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
-		rootNodeId: uuid('root_node_id')
-			.notNull()
-			.references(() => nodes.id, { onDelete: 'restrict' }),
+		rootNodeId: uuid('root_node_id').notNull(),
 		trashedAt: timestampColumn('trashed_at'),
 	},
 	(table) => [
+		// The item and its owner together: a row never points at another owner's item.
+		foreignKey({
+			name: 'trash_batches_root_node_id_owner_fk',
+			columns: [table.ownerId, table.rootNodeId],
+			foreignColumns: [nodes.ownerId, nodes.id],
+		}).onDelete('restrict'),
 		index('trash_batches_listing_idx').on(table.ownerId, table.trashedAt, table.id),
 		// Deleting an item forever checks its batches through this foreign key.
 		index('trash_batches_root_idx').on(table.rootNodeId),
@@ -277,9 +291,7 @@ export const nodeEvents = pgTable(
 		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
-		nodeId: uuid('node_id')
-			.notNull()
-			.references(() => nodes.id, { onDelete: 'cascade' }),
+		nodeId: uuid('node_id').notNull(),
 		kind: nodeEventKind('kind').notNull(),
 		// The name it got, when it was created or renamed.
 		name: text('name'),
@@ -290,6 +302,10 @@ export const nodeEvents = pgTable(
 		createdAt: timestampColumn('created_at'),
 	},
 	(table) => [
+		// The item and its owner together: a row never points at another owner's item.
+		foreignKey({ name: 'node_events_node_id_owner_fk', columns: [table.ownerId, table.nodeId], foreignColumns: [nodes.ownerId, nodes.id] }).onDelete(
+			'cascade',
+		),
 		index('node_events_node_idx').on(table.nodeId, table.createdAt),
 		// The activity of the whole drive, newest first.
 		index('node_events_owner_idx').on(table.ownerId, table.createdAt, table.id),
@@ -309,9 +325,7 @@ export const fileVersions = pgTable(
 		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
-		fileId: uuid('file_id')
-			.notNull()
-			.references(() => nodes.id, { onDelete: 'restrict' }),
+		fileId: uuid('file_id').notNull(),
 		storageKey: uuid('storage_key').notNull().unique(),
 		sizeBytes: bigint('size_bytes', { mode: 'number' }).notNull(),
 		contentType: text('content_type').notNull(),
@@ -320,7 +334,15 @@ export const fileVersions = pgTable(
 		// The upload that took its place, gone once completed: a retried completion finds the file by it.
 		replacedByUploadId: uuid('replaced_by_upload_id').unique(),
 	},
-	(table) => [index('file_versions_file_idx').on(table.fileId, table.id)],
+	(table) => [
+		// The item and its owner together: a row never points at another owner's item.
+		foreignKey({
+			name: 'file_versions_file_id_owner_fk',
+			columns: [table.ownerId, table.fileId],
+			foreignColumns: [nodes.ownerId, nodes.id],
+		}).onDelete('restrict'),
+		index('file_versions_file_idx').on(table.fileId, table.id),
+	],
 );
 
 // Postgres' full-text search vector; written by the database itself (a generated column).
@@ -337,9 +359,7 @@ export const contentStatus = pgEnum('content_status', CONTENT_STATUSES);
 export const fileContents = pgTable(
 	'file_contents',
 	{
-		nodeId: uuid('node_id')
-			.primaryKey()
-			.references(() => nodes.id, { onDelete: 'cascade' }),
+		nodeId: uuid('node_id').primaryKey(),
 		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
@@ -353,7 +373,16 @@ export const fileContents = pgTable(
 		takenAt: timestamp('taken_at', { withTimezone: true }),
 		indexedAt: timestampColumn('indexed_at'),
 	},
-	(table) => [index('file_contents_search_idx').using('gin', table.search), index('file_contents_owner_idx').on(table.ownerId)],
+	(table) => [
+		// The item and its owner together: a row never points at another owner's item.
+		foreignKey({
+			name: 'file_contents_node_id_owner_fk',
+			columns: [table.ownerId, table.nodeId],
+			foreignColumns: [nodes.ownerId, nodes.id],
+		}).onDelete('cascade'),
+		index('file_contents_search_idx').using('gin', table.search),
+		index('file_contents_owner_idx').on(table.ownerId),
+	],
 );
 
 /**
@@ -368,9 +397,7 @@ export const uploadLinks = pgTable(
 		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
-		folderId: uuid('folder_id')
-			.notNull()
-			.references(() => nodes.id, { onDelete: 'cascade' }),
+		folderId: uuid('folder_id').notNull(),
 		tokenHash: text('token_hash').notNull().unique(),
 		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 		revokedAt: timestamp('revoked_at', { withTimezone: true }),
@@ -382,6 +409,12 @@ export const uploadLinks = pgTable(
 		createdAt: timestampColumn('created_at'),
 	},
 	(table) => [
+		// The item and its owner together: a row never points at another owner's item.
+		foreignKey({
+			name: 'upload_links_folder_id_owner_fk',
+			columns: [table.ownerId, table.folderId],
+			foreignColumns: [nodes.ownerId, nodes.id],
+		}).onDelete('cascade'),
 		index('upload_links_folder_idx').on(table.folderId),
 		check('upload_links_max_files_positive', sql`${table.maxFiles} > 0`),
 		check('upload_links_files_within_limit', sql`${table.filesReceived} >= 0 and ${table.filesReceived} <= ${table.maxFiles}`),
@@ -403,14 +436,18 @@ export const uploadRules = pgTable(
 		nameContains: text('name_contains').notNull(),
 		// One of ruleFileTypeSchema, or null for any kind of file.
 		fileType: text('file_type'),
-		destinationId: uuid('destination_id')
-			.notNull()
-			.references(() => nodes.id, { onDelete: 'cascade' }),
+		destinationId: uuid('destination_id').notNull(),
 		isEnabled: boolean('is_enabled').notNull().default(true),
 		appliedCount: integer('applied_count').notNull().default(0),
 		createdAt: timestampColumn('created_at'),
 	},
 	(table) => [
+		// The item and its owner together: a row never points at another owner's item.
+		foreignKey({
+			name: 'upload_rules_destination_id_owner_fk',
+			columns: [table.ownerId, table.destinationId],
+			foreignColumns: [nodes.ownerId, nodes.id],
+		}).onDelete('cascade'),
 		index('upload_rules_owner_idx').on(table.ownerId, table.createdAt),
 		index('upload_rules_destination_idx').on(table.destinationId),
 		check('upload_rules_file_type', sql`${table.fileType} is null or ${table.fileType} in (${RULE_FILE_TYPE_LIST})`),
@@ -519,9 +556,7 @@ export const albumOpenings = pgTable(
 export const fileFields = pgTable(
 	'file_fields',
 	{
-		nodeId: uuid('node_id')
-			.primaryKey()
-			.references(() => nodes.id, { onDelete: 'cascade' }),
+		nodeId: uuid('node_id').primaryKey(),
 		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
@@ -535,6 +570,10 @@ export const fileFields = pgTable(
 		extractedAt: timestampColumn('extracted_at'),
 	},
 	(table) => [
+		// The item and its owner together: a row never points at another owner's item.
+		foreignKey({ name: 'file_fields_node_id_owner_fk', columns: [table.ownerId, table.nodeId], foreignColumns: [nodes.ownerId, nodes.id] }).onDelete(
+			'cascade',
+		),
 		index('file_fields_owner_date_idx').on(table.ownerId, table.documentDate),
 		index('file_fields_owner_amount_idx').on(table.ownerId, table.amountCents),
 		check('file_fields_document_kind', sql`${table.documentKind} in (${DOCUMENT_KIND_LIST})`),
@@ -595,13 +634,15 @@ export const nodeNotes = pgTable(
 		ownerId: uuid('owner_id')
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
-		nodeId: uuid('node_id')
-			.notNull()
-			.references(() => nodes.id, { onDelete: 'cascade' }),
+		nodeId: uuid('node_id').notNull(),
 		text: text('text').notNull(),
 		createdAt: timestampColumn('created_at'),
 	},
 	(table) => [
+		// The item and its owner together: a row never points at another owner's item.
+		foreignKey({ name: 'node_notes_node_id_owner_fk', columns: [table.ownerId, table.nodeId], foreignColumns: [nodes.ownerId, nodes.id] }).onDelete(
+			'cascade',
+		),
 		index('node_notes_node_idx').on(table.nodeId, table.createdAt),
 		check('node_notes_text_length', sql`length(${table.text}) between 1 and ${NOTE_MAX}`),
 	],
@@ -646,3 +687,15 @@ function sqlList(values: ReadonlyArray<string>): SQL {
 function sqlNumber(value: number): SQL {
 	return sql.raw(String(value));
 }
+
+// Wrong passwords of the public links, by the digest of what is counted (an address or a link) and a
+// fixed window of time: in the database, so every API instance counts the same tries.
+export const failedPasswordTries = pgTable(
+	'failed_password_tries',
+	{
+		keyHash: text('key_hash').notNull(),
+		windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
+		tries: integer('tries').notNull(),
+	},
+	(table) => [primaryKey({ columns: [table.keyHash, table.windowStart] }), index('failed_password_tries_window_idx').on(table.windowStart)],
+);

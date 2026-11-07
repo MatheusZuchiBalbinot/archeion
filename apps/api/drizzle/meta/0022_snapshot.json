@@ -1,6 +1,6 @@
 {
-	"id": "fc0362fe-c032-471a-901d-8a3a3f0cf02e",
-	"prevId": "dca7f573-1d2c-4240-b178-1905dccd3066",
+	"id": "2edc84dd-feab-4028-be3a-ff679d3a449d",
+	"prevId": "00000000-0000-0000-0000-000000000000",
 	"version": "7",
 	"dialect": "postgresql",
 	"tables": {
@@ -47,11 +47,11 @@
 				"ai_usage_owner_id_users_id_fk": {
 					"name": "ai_usage_owner_id_users_id_fk",
 					"tableFrom": "ai_usage",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "cascade"
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {
@@ -145,39 +145,149 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"album_links_collection_id_collections_id_fk": {
 					"name": "album_links_collection_id_collections_id_fk",
 					"tableFrom": "album_links",
-					"columnsFrom": ["collection_id"],
 					"tableTo": "collections",
+					"columnsFrom": ["collection_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "cascade"
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				},
 				"album_links_owner_id_users_id_fk": {
 					"name": "album_links_owner_id_users_id_fk",
 					"tableFrom": "album_links",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {
 				"album_links_token_hash_unique": {
 					"name": "album_links_token_hash_unique",
-					"columns": ["token_hash"],
-					"nullsNotDistinct": false
+					"nullsNotDistinct": false,
+					"columns": ["token_hash"]
 				}
 			},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.album_openings": {
+			"name": "album_openings",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "uuidv7()"
+				},
+				"album_link_id": {
+					"name": "album_link_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"owner_id": {
+					"name": "owner_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"opened_at": {
+					"name": "opened_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {
+				"album_openings_owner_idx": {
+					"name": "album_openings_owner_idx",
+					"columns": [
+						{
+							"expression": "owner_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "opened_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"album_openings_link_idx": {
+					"name": "album_openings_link_idx",
+					"columns": [
+						{
+							"expression": "album_link_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"album_openings_opened_idx": {
+					"name": "album_openings_opened_idx",
+					"columns": [
+						{
+							"expression": "opened_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"album_openings_album_link_id_album_links_id_fk": {
+					"name": "album_openings_album_link_id_album_links_id_fk",
+					"tableFrom": "album_openings",
+					"tableTo": "album_links",
+					"columnsFrom": ["album_link_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"album_openings_owner_id_users_id_fk": {
+					"name": "album_openings_owner_id_users_id_fk",
+					"tableFrom": "album_openings",
+					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
+					"columnsTo": ["id"],
+					"onDelete": "restrict",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
 			"policies": {},
 			"checkConstraints": {},
 			"isRLSEnabled": false
@@ -197,7 +307,7 @@
 					"name": "actor_id",
 					"type": "uuid",
 					"primaryKey": false,
-					"notNull": true
+					"notNull": false
 				},
 				"action": {
 					"name": "action",
@@ -211,6 +321,12 @@
 					"type": "text",
 					"primaryKey": false,
 					"notNull": true
+				},
+				"client_network": {
+					"name": "client_network",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
 				},
 				"occurred_at": {
 					"name": "occurred_at",
@@ -232,20 +348,41 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
+				},
+				"audit_events_action_occurred_idx": {
+					"name": "audit_events_action_occurred_idx",
+					"columns": [
+						{
+							"expression": "action",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "occurred_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"audit_events_actor_id_users_id_fk": {
 					"name": "audit_events_actor_id_users_id_fk",
 					"tableFrom": "audit_events",
-					"columnsFrom": ["actor_id"],
 					"tableTo": "users",
+					"columnsFrom": ["actor_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
@@ -276,6 +413,13 @@
 					"primaryKey": false,
 					"notNull": true,
 					"default": "now()"
+				},
+				"position": {
+					"name": "position",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true,
+					"default": 0
 				}
 			},
 			"indexes": {
@@ -290,29 +434,50 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
+				},
+				"collection_items_order_idx": {
+					"name": "collection_items_order_idx",
+					"columns": [
+						{
+							"expression": "collection_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "position",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"collection_items_collection_id_collections_id_fk": {
 					"name": "collection_items_collection_id_collections_id_fk",
 					"tableFrom": "collection_items",
-					"columnsFrom": ["collection_id"],
 					"tableTo": "collections",
+					"columnsFrom": ["collection_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "cascade"
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				},
 				"collection_items_node_id_nodes_id_fk": {
 					"name": "collection_items_node_id_nodes_id_fk",
 					"tableFrom": "collection_items",
-					"columnsFrom": ["node_id"],
 					"tableTo": "nodes",
+					"columnsFrom": ["node_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "cascade"
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {
@@ -349,6 +514,18 @@
 					"primaryKey": false,
 					"notNull": true
 				},
+				"description": {
+					"name": "description",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"cover_node_id": {
+					"name": "cover_node_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false
+				},
 				"created_at": {
 					"name": "created_at",
 					"type": "timestamp with time zone",
@@ -382,20 +559,44 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
+				},
+				"collections_cover_idx": {
+					"name": "collections_cover_idx",
+					"columns": [
+						{
+							"expression": "cover_node_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"collections_owner_id_users_id_fk": {
 					"name": "collections_owner_id_users_id_fk",
 					"tableFrom": "collections",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
+				},
+				"collections_cover_node_id_nodes_id_fk": {
+					"name": "collections_cover_node_id_nodes_id_fk",
+					"tableFrom": "collections",
+					"tableTo": "nodes",
+					"columnsFrom": ["cover_node_id"],
+					"columnsTo": ["id"],
+					"onDelete": "set null",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
@@ -405,8 +606,64 @@
 				"collections_name_length": {
 					"name": "collections_name_length",
 					"value": "length(\"collections\".\"name\") between 1 and 100"
+				},
+				"collections_description_length": {
+					"name": "collections_description_length",
+					"value": "\"collections\".\"description\" is null or length(\"collections\".\"description\") between 1 and 500"
 				}
 			},
+			"isRLSEnabled": false
+		},
+		"public.failed_password_tries": {
+			"name": "failed_password_tries",
+			"schema": "",
+			"columns": {
+				"key_hash": {
+					"name": "key_hash",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"window_start": {
+					"name": "window_start",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"tries": {
+					"name": "tries",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true
+				}
+			},
+			"indexes": {
+				"failed_password_tries_window_idx": {
+					"name": "failed_password_tries_window_idx",
+					"columns": [
+						{
+							"expression": "window_start",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {
+				"failed_password_tries_key_hash_window_start_pk": {
+					"name": "failed_password_tries_key_hash_window_start_pk",
+					"columns": ["key_hash", "window_start"]
+				}
+			},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
 			"isRLSEnabled": false
 		},
 		"public.file_contents": {
@@ -451,8 +708,8 @@
 					"primaryKey": false,
 					"notNull": true,
 					"generated": {
-						"type": "stored",
-						"as": "to_tsvector('simple', text)"
+						"as": "to_tsvector('simple', text)",
+						"type": "stored"
 					}
 				},
 				"taken_at": {
@@ -481,9 +738,9 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "gin",
-					"concurrently": false
+					"with": {}
 				},
 				"file_contents_owner_idx": {
 					"name": "file_contents_owner_idx",
@@ -496,29 +753,71 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				}
 			},
 			"foreignKeys": {
-				"file_contents_node_id_nodes_id_fk": {
-					"name": "file_contents_node_id_nodes_id_fk",
-					"tableFrom": "file_contents",
-					"columnsFrom": ["node_id"],
-					"tableTo": "nodes",
-					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "cascade"
-				},
 				"file_contents_owner_id_users_id_fk": {
 					"name": "file_contents_owner_id_users_id_fk",
 					"tableFrom": "file_contents",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
+				},
+				"file_contents_node_id_owner_fk": {
+					"name": "file_contents_node_id_owner_fk",
+					"tableFrom": "file_contents",
+					"tableTo": "nodes",
+					"columnsFrom": ["owner_id", "node_id"],
+					"columnsTo": ["owner_id", "id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.file_field_failures": {
+			"name": "file_field_failures",
+			"schema": "",
+			"columns": {
+				"node_id": {
+					"name": "node_id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"storage_key": {
+					"name": "storage_key",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"failed_at": {
+					"name": "failed_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {
+				"file_field_failures_node_id_nodes_id_fk": {
+					"name": "file_field_failures_node_id_nodes_id_fk",
+					"tableFrom": "file_field_failures",
+					"tableTo": "nodes",
+					"columnsFrom": ["node_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
@@ -611,9 +910,9 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				},
 				"file_fields_owner_amount_idx": {
 					"name": "file_fields_owner_amount_idx",
@@ -632,29 +931,29 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				}
 			},
 			"foreignKeys": {
-				"file_fields_node_id_nodes_id_fk": {
-					"name": "file_fields_node_id_nodes_id_fk",
-					"tableFrom": "file_fields",
-					"columnsFrom": ["node_id"],
-					"tableTo": "nodes",
-					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "cascade"
-				},
 				"file_fields_owner_id_users_id_fk": {
 					"name": "file_fields_owner_id_users_id_fk",
 					"tableFrom": "file_fields",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
+				},
+				"file_fields_node_id_owner_fk": {
+					"name": "file_fields_node_id_owner_fk",
+					"tableFrom": "file_fields",
+					"tableTo": "nodes",
+					"columnsFrom": ["owner_id", "node_id"],
+					"columnsTo": ["owner_id", "id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
@@ -721,11 +1020,11 @@
 				"file_summaries_node_id_nodes_id_fk": {
 					"name": "file_summaries_node_id_nodes_id_fk",
 					"tableFrom": "file_summaries",
-					"columnsFrom": ["node_id"],
 					"tableTo": "nodes",
+					"columnsFrom": ["node_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "cascade"
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {
@@ -811,42 +1110,42 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"file_versions_owner_id_users_id_fk": {
 					"name": "file_versions_owner_id_users_id_fk",
 					"tableFrom": "file_versions",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				},
-				"file_versions_file_id_nodes_id_fk": {
-					"name": "file_versions_file_id_nodes_id_fk",
+				"file_versions_file_id_owner_fk": {
+					"name": "file_versions_file_id_owner_fk",
 					"tableFrom": "file_versions",
-					"columnsFrom": ["file_id"],
 					"tableTo": "nodes",
-					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"columnsFrom": ["owner_id", "file_id"],
+					"columnsTo": ["owner_id", "id"],
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {
 				"file_versions_storage_key_unique": {
 					"name": "file_versions_storage_key_unique",
-					"columns": ["storage_key"],
-					"nullsNotDistinct": false
+					"nullsNotDistinct": false,
+					"columns": ["storage_key"]
 				},
 				"file_versions_replaced_by_upload_id_unique": {
 					"name": "file_versions_replaced_by_upload_id_unique",
-					"columns": ["replaced_by_upload_id"],
-					"nullsNotDistinct": false
+					"nullsNotDistinct": false,
+					"columns": ["replaced_by_upload_id"]
 				}
 			},
 			"policies": {},
@@ -895,6 +1194,12 @@
 					"primaryKey": false,
 					"notNull": false
 				},
+				"rewound_to": {
+					"name": "rewound_to",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
 				"created_at": {
 					"name": "created_at",
 					"type": "timestamp with time zone",
@@ -921,9 +1226,9 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				},
 				"node_events_owner_idx": {
 					"name": "node_events_owner_idx",
@@ -948,9 +1253,9 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				},
 				"node_events_created_idx": {
 					"name": "node_events_created_idx",
@@ -963,44 +1268,150 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
+				},
+				"node_events_folder_idx": {
+					"name": "node_events_folder_idx",
+					"columns": [
+						{
+							"expression": "folder_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"node_events_owner_id_users_id_fk": {
 					"name": "node_events_owner_id_users_id_fk",
 					"tableFrom": "node_events",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
-				},
-				"node_events_node_id_nodes_id_fk": {
-					"name": "node_events_node_id_nodes_id_fk",
-					"tableFrom": "node_events",
-					"columnsFrom": ["node_id"],
-					"tableTo": "nodes",
-					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "cascade"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				},
 				"node_events_folder_id_nodes_id_fk": {
 					"name": "node_events_folder_id_nodes_id_fk",
 					"tableFrom": "node_events",
-					"columnsFrom": ["folder_id"],
 					"tableTo": "nodes",
+					"columnsFrom": ["folder_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "set null"
+					"onDelete": "set null",
+					"onUpdate": "no action"
+				},
+				"node_events_node_id_owner_fk": {
+					"name": "node_events_node_id_owner_fk",
+					"tableFrom": "node_events",
+					"tableTo": "nodes",
+					"columnsFrom": ["owner_id", "node_id"],
+					"columnsTo": ["owner_id", "id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
 			"policies": {},
 			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.node_notes": {
+			"name": "node_notes",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "uuidv7()"
+				},
+				"owner_id": {
+					"name": "owner_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"node_id": {
+					"name": "node_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"text": {
+					"name": "text",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {
+				"node_notes_node_idx": {
+					"name": "node_notes_node_idx",
+					"columns": [
+						{
+							"expression": "node_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"node_notes_owner_id_users_id_fk": {
+					"name": "node_notes_owner_id_users_id_fk",
+					"tableFrom": "node_notes",
+					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
+					"columnsTo": ["id"],
+					"onDelete": "restrict",
+					"onUpdate": "no action"
+				},
+				"node_notes_node_id_owner_fk": {
+					"name": "node_notes_node_id_owner_fk",
+					"tableFrom": "node_notes",
+					"tableTo": "nodes",
+					"columnsFrom": ["owner_id", "node_id"],
+					"columnsTo": ["owner_id", "id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {
+				"node_notes_text_length": {
+					"name": "node_notes_text_length",
+					"value": "length(\"node_notes\".\"text\") between 1 and 2000"
+				}
+			},
 			"isRLSEnabled": false
 		},
 		"public.nodes": {
@@ -1045,8 +1456,8 @@
 					"primaryKey": false,
 					"notNull": true,
 					"generated": {
-						"type": "stored",
-						"as": "lower(name)"
+						"as": "lower(name)",
+						"type": "stored"
 					}
 				},
 				"kind_order": {
@@ -1055,8 +1466,8 @@
 					"primaryKey": false,
 					"notNull": true,
 					"generated": {
-						"type": "stored",
-						"as": "case when kind = 'folder' then 0 else 1 end"
+						"as": "case when kind = 'folder' then 0 else 1 end",
+						"type": "stored"
 					}
 				},
 				"size_bytes": {
@@ -1092,6 +1503,12 @@
 				},
 				"replaces_id": {
 					"name": "replaces_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"upload_link_id": {
+					"name": "upload_link_id",
 					"type": "uuid",
 					"primaryKey": false,
 					"notNull": false
@@ -1165,9 +1582,9 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				},
 				"nodes_one_root_per_owner": {
 					"name": "nodes_one_root_per_owner",
@@ -1180,10 +1597,10 @@
 						}
 					],
 					"isUnique": true,
-					"with": {},
-					"method": "btree",
 					"where": "\"nodes\".\"parent_id\" is null",
-					"concurrently": false
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				},
 				"nodes_unique_name_in_parent": {
 					"name": "nodes_unique_name_in_parent",
@@ -1202,10 +1619,10 @@
 						}
 					],
 					"isUnique": true,
-					"with": {},
-					"method": "btree",
 					"where": "\"nodes\".\"deleted_at\" is null and \"nodes\".\"replaces_id\" is null",
-					"concurrently": false
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				},
 				"nodes_deleted_batch_idx": {
 					"name": "nodes_deleted_batch_idx",
@@ -1218,9 +1635,9 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				},
 				"nodes_owner_id_idx": {
 					"name": "nodes_owner_id_idx",
@@ -1233,9 +1650,9 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				},
 				"nodes_owner_starred_idx": {
 					"name": "nodes_owner_starred_idx",
@@ -1260,10 +1677,10 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
-					"method": "btree",
 					"where": "\"nodes\".\"starred_at\" is not null",
-					"concurrently": false
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				},
 				"nodes_owner_updated_idx": {
 					"name": "nodes_owner_updated_idx",
@@ -1288,37 +1705,73 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
+				},
+				"nodes_readable_files_idx": {
+					"name": "nodes_readable_files_idx",
+					"columns": [
+						{
+							"expression": "updated_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"where": "\"nodes\".\"kind\" = 'file' and \"nodes\".\"status\" = 'ready' and \"nodes\".\"deleted_at\" is null",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"nodes_owner_id_users_id_fk": {
 					"name": "nodes_owner_id_users_id_fk",
 					"tableFrom": "nodes",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				},
-				"nodes_parent_id_nodes_id_fk": {
-					"name": "nodes_parent_id_nodes_id_fk",
+				"nodes_upload_link_id_upload_links_id_fk": {
+					"name": "nodes_upload_link_id_upload_links_id_fk",
 					"tableFrom": "nodes",
-					"columnsFrom": ["parent_id"],
-					"tableTo": "nodes",
+					"tableTo": "upload_links",
+					"columnsFrom": ["upload_link_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "set null",
+					"onUpdate": "no action"
+				},
+				"nodes_parent_same_owner_fk": {
+					"name": "nodes_parent_same_owner_fk",
+					"tableFrom": "nodes",
+					"tableTo": "nodes",
+					"columnsFrom": ["owner_id", "parent_id"],
+					"columnsTo": ["owner_id", "id"],
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {
 				"nodes_storage_key_unique": {
 					"name": "nodes_storage_key_unique",
-					"columns": ["storage_key"],
-					"nullsNotDistinct": false
+					"nullsNotDistinct": false,
+					"columns": ["storage_key"]
+				},
+				"nodes_owner_id_id_key": {
+					"name": "nodes_owner_id_id_key",
+					"nullsNotDistinct": false,
+					"columns": ["owner_id", "id"]
 				}
 			},
 			"policies": {},
@@ -1382,26 +1835,170 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"object_deletions_owner_id_users_id_fk": {
 					"name": "object_deletions_owner_id_users_id_fk",
 					"tableFrom": "object_deletions",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {},
 			"policies": {},
 			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.rewind_jobs": {
+			"name": "rewind_jobs",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "uuidv7()"
+				},
+				"owner_id": {
+					"name": "owner_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"folder_id": {
+					"name": "folder_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"rewind_to": {
+					"name": "rewind_to",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"item_ids": {
+					"name": "item_ids",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"request_id": {
+					"name": "request_id",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"status": {
+					"name": "status",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "'pending'"
+				},
+				"result": {
+					"name": "result",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"finished_at": {
+					"name": "finished_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"rewind_jobs_owner_idx": {
+					"name": "rewind_jobs_owner_idx",
+					"columns": [
+						{
+							"expression": "owner_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"rewind_jobs_pending_idx": {
+					"name": "rewind_jobs_pending_idx",
+					"columns": [
+						{
+							"expression": "status",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "created_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"rewind_jobs_one_active_per_owner": {
+					"name": "rewind_jobs_one_active_per_owner",
+					"columns": [
+						{
+							"expression": "owner_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": true,
+					"where": "\"rewind_jobs\".\"status\" in ('pending', 'running')",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"rewind_jobs_owner_id_users_id_fk": {
+					"name": "rewind_jobs_owner_id_users_id_fk",
+					"tableFrom": "rewind_jobs",
+					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
+					"columnsTo": ["id"],
+					"onDelete": "restrict",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {
+				"rewind_jobs_status": {
+					"name": "rewind_jobs_status",
+					"value": "\"rewind_jobs\".\"status\" in ('pending', 'running', 'done', 'failed')"
+				}
+			},
 			"isRLSEnabled": false
 		},
 		"public.sessions": {
@@ -1466,28 +2063,28 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"sessions_user_id_users_id_fk": {
 					"name": "sessions_user_id_users_id_fk",
 					"tableFrom": "sessions",
-					"columnsFrom": ["user_id"],
 					"tableTo": "users",
+					"columnsFrom": ["user_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {
 				"sessions_token_hash_unique": {
 					"name": "sessions_token_hash_unique",
-					"columns": ["token_hash"],
-					"nullsNotDistinct": false
+					"nullsNotDistinct": false,
+					"columns": ["token_hash"]
 				}
 			},
 			"policies": {},
@@ -1580,37 +2177,37 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				}
 			},
 			"foreignKeys": {
-				"share_links_node_id_nodes_id_fk": {
-					"name": "share_links_node_id_nodes_id_fk",
-					"tableFrom": "share_links",
-					"columnsFrom": ["node_id"],
-					"tableTo": "nodes",
-					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
-				},
 				"share_links_owner_id_users_id_fk": {
 					"name": "share_links_owner_id_users_id_fk",
 					"tableFrom": "share_links",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
+				},
+				"share_links_node_id_owner_fk": {
+					"name": "share_links_node_id_owner_fk",
+					"tableFrom": "share_links",
+					"tableTo": "nodes",
+					"columnsFrom": ["owner_id", "node_id"],
+					"columnsTo": ["owner_id", "id"],
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {
 				"share_links_token_hash_unique": {
 					"name": "share_links_token_hash_unique",
-					"columns": ["token_hash"],
-					"nullsNotDistinct": false
+					"nullsNotDistinct": false,
+					"columns": ["token_hash"]
 				}
 			},
 			"policies": {},
@@ -1680,29 +2277,44 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
+				},
+				"trash_batches_root_idx": {
+					"name": "trash_batches_root_idx",
+					"columns": [
+						{
+							"expression": "root_node_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"trash_batches_owner_id_users_id_fk": {
 					"name": "trash_batches_owner_id_users_id_fk",
 					"tableFrom": "trash_batches",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				},
-				"trash_batches_root_node_id_nodes_id_fk": {
-					"name": "trash_batches_root_node_id_nodes_id_fk",
+				"trash_batches_root_node_id_owner_fk": {
+					"name": "trash_batches_root_node_id_owner_fk",
 					"tableFrom": "trash_batches",
-					"columnsFrom": ["root_node_id"],
 					"tableTo": "nodes",
-					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"columnsFrom": ["owner_id", "root_node_id"],
+					"columnsTo": ["owner_id", "id"],
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
@@ -1791,37 +2403,37 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"upload_links_owner_id_users_id_fk": {
 					"name": "upload_links_owner_id_users_id_fk",
 					"tableFrom": "upload_links",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				},
-				"upload_links_folder_id_nodes_id_fk": {
-					"name": "upload_links_folder_id_nodes_id_fk",
+				"upload_links_folder_id_owner_fk": {
+					"name": "upload_links_folder_id_owner_fk",
 					"tableFrom": "upload_links",
-					"columnsFrom": ["folder_id"],
 					"tableTo": "nodes",
-					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "cascade"
+					"columnsFrom": ["owner_id", "folder_id"],
+					"columnsTo": ["owner_id", "id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
 			"uniqueConstraints": {
 				"upload_links_token_hash_unique": {
 					"name": "upload_links_token_hash_unique",
-					"columns": ["token_hash"],
-					"nullsNotDistinct": false
+					"nullsNotDistinct": false,
+					"columns": ["token_hash"]
 				}
 			},
 			"policies": {},
@@ -1912,29 +2524,44 @@
 						}
 					],
 					"isUnique": false,
-					"with": {},
+					"concurrently": false,
 					"method": "btree",
-					"concurrently": false
+					"with": {}
+				},
+				"upload_rules_destination_idx": {
+					"name": "upload_rules_destination_idx",
+					"columns": [
+						{
+							"expression": "destination_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
 				"upload_rules_owner_id_users_id_fk": {
 					"name": "upload_rules_owner_id_users_id_fk",
 					"tableFrom": "upload_rules",
-					"columnsFrom": ["owner_id"],
 					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
 					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "restrict"
+					"onDelete": "restrict",
+					"onUpdate": "no action"
 				},
-				"upload_rules_destination_id_nodes_id_fk": {
-					"name": "upload_rules_destination_id_nodes_id_fk",
+				"upload_rules_destination_id_owner_fk": {
+					"name": "upload_rules_destination_id_owner_fk",
 					"tableFrom": "upload_rules",
-					"columnsFrom": ["destination_id"],
 					"tableTo": "nodes",
-					"columnsTo": ["id"],
-					"onUpdate": "no action",
-					"onDelete": "cascade"
+					"columnsFrom": ["owner_id", "destination_id"],
+					"columnsTo": ["owner_id", "id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
 				}
 			},
 			"compositePrimaryKeys": {},
@@ -1972,6 +2599,12 @@
 				"email": {
 					"name": "email",
 					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"deleted_at": {
+					"name": "deleted_at",
+					"type": "timestamp with time zone",
 					"primaryKey": false,
 					"notNull": false
 				},
@@ -2023,8 +2656,8 @@
 			"uniqueConstraints": {
 				"users_oidc_subject_unique": {
 					"name": "users_oidc_subject_unique",
-					"columns": ["oidc_subject"],
-					"nullsNotDistinct": false
+					"nullsNotDistinct": false,
+					"columns": ["oidc_subject"]
 				}
 			},
 			"policies": {},
@@ -2056,7 +2689,10 @@
 				"upload_link_created",
 				"upload_link_revoked",
 				"album_link_created",
-				"album_link_revoked"
+				"album_link_revoked",
+				"account_deleted",
+				"session_ended",
+				"sign_in_failed"
 			]
 		},
 		"public.content_status": {
@@ -2084,7 +2720,8 @@
 				"link_opened",
 				"unshared",
 				"received",
-				"trashed"
+				"trashed",
+				"rewound"
 			]
 		},
 		"public.node_kind": {
@@ -2094,10 +2731,10 @@
 		}
 	},
 	"schemas": {},
-	"views": {},
 	"sequences": {},
 	"roles": {},
 	"policies": {},
+	"views": {},
 	"_meta": {
 		"columns": {},
 		"schemas": {},
