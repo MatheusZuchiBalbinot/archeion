@@ -5,7 +5,6 @@ import { useLocation } from 'react-router';
 
 import { ROUTES, STATUS } from '@/constants/archeion';
 import { useCurrentUser } from '@/features/session/useCurrentUser';
-import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 
 import CollectionsNav from '../collectionsNav/CollectionsNav';
 import MyFilesLink from '../MyFilesLink';
@@ -17,7 +16,6 @@ import styles from './MainNav.module.css';
 export default function MainNav(): ReactElement | null {
 	const { t } = useTranslation();
 	const currentUser = useCurrentUser();
-	const isAssistantAvailable = useIsAssistantAvailable();
 	const { pathname } = useLocation();
 	const sections = useCollapsedNavSections();
 
@@ -32,9 +30,9 @@ export default function MainNav(): ReactElement | null {
 		{ to: ROUTES.shared, label: t('nav.shared'), icon: Link2 },
 		{ to: ROUTES.activity, label: t('nav.activity'), icon: History },
 	];
-	const assistantEntries: ReadonlyArray<NavEntry> = isAssistantAvailable ? [{ to: ROUTES.assistant, label: t('nav.assistant'), icon: Sparkles }] : [];
 	const tools: ReadonlyArray<NavEntry> = [
-		...assistantEntries,
+		// Always there: without a model on the server its page says so and what it would take.
+		{ to: ROUTES.assistant, label: t('nav.assistant'), icon: Sparkles },
 		{ to: ROUTES.rules, label: t('nav.rules'), icon: Wand2 },
 		{ to: ROUTES.documents, label: t('nav.documents'), icon: ReceiptText },
 	];

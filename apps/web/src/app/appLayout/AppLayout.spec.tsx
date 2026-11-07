@@ -281,13 +281,25 @@ describe('AppLayout', () => {
 		expect(screen.getByRole('heading', { level: 1, name: i18n.t('folders.rootName') })).toBeDefined();
 	});
 
-	it('leaves the assistant out of the sidebar when the server has no model', async () => {
+	it('keeps the assistant in the sidebar without a model on the server, its page saying what it needs', async () => {
 		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.me}`]: () => okResponse({ ...ANA, isAssistantAvailable: false }) });
 		renderRoute(ROUTES.home);
 
 		const navigation = await screen.findByRole('navigation', { name: i18n.t('nav.label') });
+		const user = userEvent.setup();
 
-		expect(within(navigation).getByRole('link', { name: i18n.t('nav.rules') })).toBeDefined();
-		expect(within(navigation).queryByRole('link', { name: i18n.t('nav.assistant') })).toBeNull();
+		await user.click(within(navigation).getByRole('link', { name: i18n.t('nav.assistant') }));
+
+		expect(await screen.findByText(i18n.t('assistant.unavailable.title'))).toBeDefined();
+	});
+
+	it('says what collections are for while there is none, under the button that makes one', async () => {
+		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.collections}`]: () => okResponse({ items: [] }) });
+		renderRoute(ROUTES.home);
+
+		const navigation = await screen.findByRole('navigation', { name: i18n.t('nav.label') });
+
+		expect(await within(navigation).findByText(i18n.t('collections.navEmpty'))).toBeDefined();
+		expect(within(navigation).getByRole('button', { name: i18n.t('collections.new') })).toBeDefined();
 	});
 });

@@ -34,6 +34,8 @@ export default function CollectionsNav({ pathname, fold }: CollectionsNavProps):
 	const opened = shelfOf(shelf);
 	const shown = entriesShown(opened, fold.isCollapsed, (collection) => collection.id === currentId);
 	const hasMore = !fold.isCollapsed && collections.length > NAV_COLLECTIONS_SHOWN;
+	// Only once the list arrived empty: while it loads the section stays quiet.
+	const isEmpty = data?.ok === true && collections.length === 0 && !fold.isCollapsed;
 	const newButton = <IconButton label={t('collections.new')} icon={Plus} onClick={() => setIsCreating(true)} />;
 
 	function openCreated(collection: CollectionDto): void {
@@ -44,6 +46,7 @@ export default function CollectionsNav({ pathname, fold }: CollectionsNavProps):
 	return (
 		<>
 			<NavSection label={t('collections.navSection')} action={newButton} fold={fold}>
+				{isEmpty && <li className={styles.navEmpty}>{t('collections.navEmpty')}</li>}
 				{shown.map((collection) => {
 					const entry = { to: collectionRoute(collection.id), label: collection.name, icon: LibraryBig };
 

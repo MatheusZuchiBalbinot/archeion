@@ -3,7 +3,7 @@
 	width: 100%;
 	min-height: 2rem;
 	/* In line with the links' labels: past their 18px icon and their gap. */
-	padding: 0 var(--sidebar-inset) 0 calc(var(--sidebar-inset) + var(--space-4) + var(--space-0-5) + var(--space-3));
+	padding: 0 var(--sidebar-inset) 0 calc(var(--sidebar-inset) + var(--space-4) + var(--space-0-5) + var(--space-2));
 	border: 0;
 	border-radius: var(--radius-md);
 	background: none;
@@ -16,4 +16,12 @@
 .nav-more:hover {
 	background: var(--hover-wash);
 	color: var(--fg);
+}
+
+/* No collection yet: what they are for, in line with the links' labels, under the "+" that makes one. */
+.nav-empty {
+	padding: var(--space-1) var(--sidebar-inset) var(--space-2) calc(var(--sidebar-inset) + var(--space-4) + var(--space-0-5) + var(--space-2));
+	color: var(--muted);
+	font-size: var(--text-sm);
+	line-height: var(--leading-snug);
 }
