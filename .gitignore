@@ -17,9 +17,10 @@ coverage
 test-results
 playwright-report
 
-# Notes, plans and agent instructions stay local; only the readme is published.
+# Notes, plans and agent instructions stay local; the readme and the decision records are published.
 *.md
 !README.md
+!docs/adr/*.md
 
 # Visual comparison shots: taken and compared on one machine, against the local seed.
 apps/web/e2e/visual/__screenshots__

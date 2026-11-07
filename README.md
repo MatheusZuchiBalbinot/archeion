@@ -66,11 +66,13 @@ The repository is a pnpm workspace:
 - **The API never touches the bytes.** The browser uploads straight to storage with a signed POST, into `pending/`; the API then checks the content against the extension (a PDF must start like one) before publishing it to `objects/`. Downloads use a signed URL that lasts a few minutes.
 - **A backend for the frontend.** The browser only holds an `HttpOnly`, `__Host-` session cookie; the identity provider's tokens never leave the API. Changing requests check `Origin`.
 - **One place decides access.** Who reaches an item, and what counts as out of the trash, is written once (`access.ts`), and a test refuses that rule written anywhere else. Someone else's item answers 404, never 403.
-- **Public links keep no secret.** Only the SHA-256 of a link's token is stored, and it is shown once. Passwords use Argon2id, and wrong ones are rate-limited per IP.
+- **Public links keep no secret.** Only the SHA-256 of a link's token is stored, and it is shown once. Passwords use Argon2id, and wrong ones are counted per IP and per link, in the database, so every API instance sees the same count. Behind a password, not even the file's or the folder's name shows before the right one.
 - **The database arbitrates races.** Quotas and limits are checked in the same statement that reserves them, under the owner's row lock, never read and then written.
 - **Deleting is deliberate.** "Move to trash" can be undone; "Delete forever" asks first. Storage objects go through a deletion queue after the commit, so a failure never leaves a row pointing at nothing. Deleting the account erases the person's data and keeps the security trail without anything personal.
 - **The model's words are data.** What the model reads (file names and text) never becomes instructions, and what it proposes runs only through the same confirmed routes as the pages.
 - **Measuring without watching.** Product events go to the logs without names, search terms or emails, and the owner appears as a hash with a daily salt.
+
+The reasoning behind each of these, with what was weighed against it, is in the [decision records](docs/adr/) (in Portuguese). The API's contract is [`apps/api/openapi.json`](apps/api/openapi.json), generated from the routes' own schemas and checked by a test.
 
 ## How it is checked
 
