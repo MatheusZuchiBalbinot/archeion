@@ -983,13 +983,11 @@
 		"empty": "Nada aconteceu ainda.",
 		"emptyHint": "Criar, renomear, mover, abrir, baixar, compartilhar e receber arquivos aparecem aqui.",
 		"emptyFiltered": "Nada desse tipo por aqui",
-		"emptyFilteredHint": "Escolha outro tipo de evento ou limpe o filtro.",
+		"emptyFilteredHint": "Escolha outro tipo de evento, ou veja tudo o que aconteceu.",
 		"filters": {
-			"kind": "Evento",
-			"anyKind": "Qualquer evento",
-			"changes": "Todas as alterações",
-			"access": "Todas as aberturas e downloads",
-			"sharing": "Todos os links",
+			"changes": "Alterações",
+			"access": "Aberturas e downloads",
+			"sharing": "Links",
 			"events": {
 				"created": "Criados",
 				"renamed": "Renomeados",
@@ -1004,7 +1002,10 @@
 				"shared": "Compartilhados",
 				"unshared": "Link desfeito",
 				"received": "Recebidos por link"
-			}
+			},
+			"all": "Tudo",
+			"groupsLabel": "Grupo de eventos",
+			"eventsLabel": "Tipo de evento"
 		}
 	},
 	"photos": {

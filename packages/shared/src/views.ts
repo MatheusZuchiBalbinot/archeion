@@ -103,6 +103,19 @@ export const activityQuerySchema = pageQuerySchema.extend({ kind: activityFilter
 export type FileAccessKind = z.infer<typeof fileAccessKindSchema>;
 
 /**
+ * The group a kind of event belongs to.
+ */
+export function groupOfEvent(event: NodeEventKind): ActivityKind {
+	const group = activityKindSchema.options.find((candidate) => ACTIVITY_KIND_EVENTS[candidate].includes(event));
+
+	if (group === undefined) {
+		throw new Error(`The event ${event} is in no group of the activity page`);
+	}
+
+	return group;
+}
+
+/**
  * The kinds of event a filter of the activity page keeps: a group's, or the one it names.
  */
 export function eventKindsOf(filter: ActivityFilter): ReadonlyArray<NodeEventKind> {

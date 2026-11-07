@@ -983,13 +983,11 @@
 		"empty": "Nothing has happened yet.",
 		"emptyHint": "Creating, renaming, moving, opening, downloading, sharing and receiving files show here.",
 		"emptyFiltered": "Nothing of this kind here",
-		"emptyFilteredHint": "Pick another kind of event or clear the filter.",
+		"emptyFilteredHint": "Pick another kind of event, or see everything that happened.",
 		"filters": {
-			"kind": "Event",
-			"anyKind": "Any event",
-			"changes": "All changes",
-			"access": "All openings and downloads",
-			"sharing": "All links",
+			"changes": "Changes",
+			"access": "Openings and downloads",
+			"sharing": "Links",
 			"events": {
 				"created": "Created",
 				"renamed": "Renamed",
@@ -1004,7 +1002,10 @@
 				"shared": "Shared",
 				"unshared": "Link revoked",
 				"received": "Received by link"
-			}
+			},
+			"all": "Everything",
+			"groupsLabel": "Group of events",
+			"eventsLabel": "Kind of event"
 		}
 	},
 	"photos": {

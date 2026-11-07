@@ -2,14 +2,11 @@ import { History } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ACTIVITY_KIND_EVENTS, activityKindSchema, type ActivityFilter, type DriveEvent } from '@archeion/shared';
+import type { DriveEvent } from '@archeion/shared';
 
-import FacetSelect from '@/components/ui/FacetSelect';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
-import FilterBar from '@/components/ui/filterBar/FilterBar';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
-import type { SelectOption } from '@/components/ui/select/Select';
 import { STATUS } from '@/constants/archeion';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
@@ -21,6 +18,7 @@ import { formatDay } from '@/lib/formatDay';
 import { localeOf } from '@/lib/locale';
 
 import ActivityDay from '../activityDay/ActivityDay';
+import ActivityFilters from '../activityFilters/ActivityFilters';
 import styles from './ActivityPage.module.css';
 import { useActivityKind } from './useActivityKind';
 import { useDriveActivity } from './useDriveActivity';
@@ -30,11 +28,6 @@ export default function ActivityPage(): ReactElement {
 	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const { kind, setKind } = useActivityKind();
 	const activity = useDriveActivity(kind);
-	// Each group, then its kinds of event: the whole group or one kind of it.
-	const kindOptions: ReadonlyArray<SelectOption<ActivityFilter>> = activityKindSchema.options.flatMap((group) => [
-		{ value: group, label: t(`activityPage.filters.${group}`) },
-		...ACTIVITY_KIND_EVENTS[group].map((event) => ({ value: event, label: t(`activityPage.filters.events.${event}`), isNested: true })),
-	]);
 	const now = useNow();
 	const locale = localeOf(i18n);
 	const events = activity.status === STATUS.ready ? activity.events : [];
@@ -48,15 +41,7 @@ export default function ActivityPage(): ReactElement {
 		<NodeActionsContext value={actions}>
 			<>
 				<PageHeader eyebrow={t('nav.sections.library')} title={t('activityPage.title')} description={t('activityPage.description')} />
-				<FilterBar onClear={kind !== null ? () => setKind(null) : null}>
-					<FacetSelect
-						label={t('activityPage.filters.kind')}
-						value={kind}
-						options={kindOptions}
-						anyLabel={t('activityPage.filters.anyKind')}
-						onChange={setKind}
-					/>
-				</FilterBar>
+				<ActivityFilters kind={kind} onChange={setKind} />
 				{activity.status === STATUS.loading && (
 					<p role="status" className="page-desc">
 						{t('folders.loading')}
@@ -69,7 +54,12 @@ export default function ActivityPage(): ReactElement {
 					<StateMessage icon={History} title={t('activityPage.empty')} text={t('activityPage.emptyHint')} />
 				)}
 				{activity.status === STATUS.ready && events.length === 0 && kind !== null && (
-					<StateMessage icon={History} title={t('activityPage.emptyFiltered')} text={t('activityPage.emptyFilteredHint')} />
+					<StateMessage
+						icon={History}
+						title={t('activityPage.emptyFiltered')}
+						text={t('activityPage.emptyFilteredHint')}
+						action={{ label: t('activityPage.filters.all'), onClick: () => setKind(null) }}
+					/>
 				)}
 				{activity.status === STATUS.ready && (
 					<div className={styles.activityDays}>

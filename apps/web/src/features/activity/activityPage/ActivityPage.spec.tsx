@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { ACTIVITY_KIND_EVENTS, activityKindSchema, API_PATHS, NODE_EVENT_KINDS, type DriveEvent } from '@archeion/shared';
+import { ACTIVITY_KIND_EVENTS, API_PATHS, NODE_EVENT_KINDS, type DriveEvent } from '@archeion/shared';
 
 import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
@@ -82,44 +82,55 @@ describe('ActivityPage', () => {
 		const user = userEvent.setup();
 
 		await screen.findByRole('region', { name: /hoje/i });
-		await user.click(screen.getByRole('combobox', { name: i18n.t('activityPage.filters.kind') }));
-		await user.click(screen.getByRole('option', { name: i18n.t('activityPage.filters.access') }));
+
+		const groups = screen.getByRole('group', { name: i18n.t('activityPage.filters.groupsLabel') });
+
+		await user.click(within(groups).getByRole('button', { name: i18n.t('activityPage.filters.access') }));
 
 		expect(await screen.findByText(i18n.t('details.events.viewed'), { exact: false })).toBeDefined();
 		expect(screen.queryByText(i18n.t('details.events.moved', { folder: 'Casa' }), { exact: false })).toBeNull();
 
-		await user.click(screen.getByRole('combobox', { name: i18n.t('activityPage.filters.kind') }));
-		await user.click(screen.getByRole('option', { name: i18n.t('activityPage.filters.sharing') }));
+		await user.click(within(groups).getByRole('button', { name: i18n.t('activityPage.filters.sharing') }));
 
 		expect(await screen.findByText(i18n.t('activityPage.emptyFiltered'))).toBeDefined();
 
-		// A single kind of event, listed under its group.
-		await user.click(screen.getByRole('combobox', { name: i18n.t('activityPage.filters.kind') }));
-		await user.click(screen.getByRole('option', { name: i18n.t('activityPage.filters.events.viewed') }));
+		// A single kind of event: picking it lights its group too, and picking it again goes back to the group.
+		await user.click(within(groups).getByRole('button', { name: i18n.t('activityPage.filters.all') }));
+
+		const events = screen.getByRole('group', { name: i18n.t('activityPage.filters.eventsLabel') });
+
+		await user.click(within(events).getByRole('button', { name: i18n.t('activityPage.filters.events.viewed') }));
 
 		expect(await screen.findByText(i18n.t('details.events.viewed'), { exact: false })).toBeDefined();
+		expect(
+			within(groups)
+				.getByRole('button', { name: i18n.t('activityPage.filters.access') })
+				.getAttribute('aria-pressed'),
+		).toBe('true');
 
-		await user.click(screen.getByRole('button', { name: i18n.t('folders.filter.clear') }));
+		// From the empty state, everything again.
+		await user.click(within(groups).getByRole('button', { name: i18n.t('activityPage.filters.sharing') }));
+		await user.click(await screen.findByRole('button', { name: i18n.t('activityPage.filters.all'), pressed: false }));
 
 		expect(await screen.findByText(i18n.t('details.events.moved', { folder: 'Casa' }), { exact: false })).toBeDefined();
 	});
 
-	it('offers every kind of event in the filter, each under its group', async () => {
+	it('shows every kind of event while nothing is picked, and only a group’s once it is', async () => {
 		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.activity}`]: () => okResponse({ items: [], nextCursor: null }) });
 		renderRoute(ROUTES.activity);
 
 		const user = userEvent.setup();
+		const groups = await screen.findByRole('group', { name: i18n.t('activityPage.filters.groupsLabel') });
+		const eventNames = (): ReadonlyArray<string | null> =>
+			within(screen.getByRole('group', { name: i18n.t('activityPage.filters.eventsLabel') }))
+				.getAllByRole('button')
+				.map((button) => button.textContent);
 
-		await user.click(await screen.findByRole('combobox', { name: i18n.t('activityPage.filters.kind') }));
+		expect(eventNames()).toHaveLength(NODE_EVENT_KINDS.length);
 
-		const options = screen.getAllByRole('option').map((option) => option.textContent);
-		const expected = activityKindSchema.options.flatMap((group) => [
-			i18n.t(`activityPage.filters.${group}`),
-			...ACTIVITY_KIND_EVENTS[group].map((event) => i18n.t(`activityPage.filters.events.${event}`)),
-		]);
+		await user.click(within(groups).getByRole('button', { name: i18n.t('activityPage.filters.changes') }));
 
-		expect(options).toEqual([i18n.t('activityPage.filters.anyKind'), ...expected]);
-		expect(options).toHaveLength(1 + activityKindSchema.options.length + NODE_EVENT_KINDS.length);
+		expect(eventNames()).toEqual(ACTIVITY_KIND_EVENTS.changes.map((event) => i18n.t(`activityPage.filters.events.${event}`)));
 	});
 
 	it('says so when nothing has happened yet', async () => {
