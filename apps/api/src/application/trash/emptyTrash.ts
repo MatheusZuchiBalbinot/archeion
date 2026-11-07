@@ -1,6 +1,7 @@
 import type { UserId } from '@archeion/shared';
 
 import type { FileStorage } from '../files/fileStorage';
+import type { FailureLog } from '../shared/failureLog';
 import type { Transact } from '../shared/transact';
 import { deleteQueuedObjectsOf } from './deleteQueuedObjects';
 import type { ObjectDeletionQueue } from './objectDeletionQueue';
@@ -10,6 +11,7 @@ export type EmptyTrashDependencies = {
 	readonly transact: Transact<TrashWithTrail>;
 	readonly deletionQueue: ObjectDeletionQueue;
 	readonly storage: FileStorage;
+	readonly failureLog: FailureLog;
 };
 
 export type EmptyTrashInput = {

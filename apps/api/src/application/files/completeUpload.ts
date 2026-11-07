@@ -5,6 +5,7 @@ import { FileContentRejectedError, NotFoundError, UploadNotReceivedError } from 
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { OrganizeUpload } from '../rules/organizeUpload';
+import type { FailureLog } from '../shared/failureLog';
 import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { ProductEvent, ProductEvents } from '../shared/productEvents';
 import type { FileStorage } from './fileStorage';
@@ -17,6 +18,7 @@ export type CompleteUploadDependencies = {
 	// The owner's rules, for a new file that lands in My files.
 	readonly organize: OrganizeUpload;
 	readonly productEvents: ProductEvents;
+	readonly failureLog: FailureLog;
 };
 
 // Who sent the file: the owner, or someone without an account through one of their upload links.
@@ -33,10 +35,11 @@ export type CompleteUpload = (input: CompleteUploadInput) => Promise<StoredFile>
 /**
  * Checks what the browser sent against the extension and, if it passes, publishes it: as a file of
  * its own, or as the new content of the file it replaces. Calling it again for a file already
- * published returns that file: a retried request is harmless.
+ * published returns that file, also while the first call is still running: a retried request is
+ * harmless.
  */
 export function buildCompleteUpload(dependencies: CompleteUploadDependencies): CompleteUpload {
-	const { uploads, storage, events, organize, productEvents } = dependencies;
+	const { uploads, storage, events, organize, productEvents, failureLog } = dependencies;
 
 	return async function completeUpload(input: CompleteUploadInput): Promise<StoredFile> {
 		const upload = await findUploadOrFail(input);
@@ -45,23 +48,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 			return upload.file;
 		}
 
-		const contentType = await checkReceivedContent(upload);
-
-		// The row goes first: it holds the slot and the bytes, and the pending object expires anyway.
-		if (contentType === null) {
-			await uploads.discard(input.ownerId, upload.id);
-			await deletePendingQuietly(upload);
-
-			throw new FileContentRejectedError('The content does not match the extension');
-		}
-
-		// Published before the row turns ready: if the API stops in between, a retry publishes
-		// again (a copy over the same key) and then marks it.
-		await storage.publish(upload.storageKey, contentType);
-
-		const published = await uploads.markReady({ ownerId: input.ownerId, uploadId: input.uploadId, contentType, maxVersions: MAX_FILE_VERSIONS });
-
-		await deletePendingQuietly(upload);
+		const published = await publishOnce(input, upload);
 
 		// Another request completed it first, and recorded what happened.
 		if (published === null) {
@@ -82,6 +69,46 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		// A new version stays where its file is; only a new file is sorted by the rules.
 		return published.kind === UPLOAD_OUTCOME.created ? organize({ ownerId: input.ownerId, file: published.file }) : published.file;
 	};
+
+	// The content checked and published, or null when another request published it first. Two
+	// completions of one upload at once (a retry sent while the first was still running): the first
+	// publishes and deletes the pending object, and the second then finds it gone. Only this step is
+	// read that way; a failure after it is a failure.
+	async function publishOnce(input: CompleteUploadInput, upload: PendingUpload): Promise<PublishedUpload | null> {
+		try {
+			return await publishChecked(input, upload);
+		} catch (error) {
+			const latest = await uploads.findOwned(input.ownerId, input.uploadId);
+
+			if (latest?.status !== STATUS.ready) {
+				throw error;
+			}
+
+			return null;
+		}
+	}
+
+	async function publishChecked(input: CompleteUploadInput, upload: PendingUpload): Promise<PublishedUpload | null> {
+		const contentType = await checkReceivedContent(upload);
+
+		// The row goes first: it holds the slot and the bytes, and the pending object expires anyway.
+		if (contentType === null) {
+			await uploads.discard(input.ownerId, upload.id);
+			await deletePendingQuietly(upload);
+
+			throw new FileContentRejectedError('The content does not match the extension');
+		}
+
+		// Published before the row turns ready: if the API stops in between, a retry publishes
+		// again (a copy over the same key) and then marks it.
+		await storage.publish(upload.storageKey, contentType);
+
+		const published = await uploads.markReady({ ownerId: input.ownerId, uploadId: input.uploadId, contentType, maxVersions: MAX_FILE_VERSIONS });
+
+		await deletePendingQuietly(upload);
+
+		return published;
+	}
 
 	async function recordPublished({ ownerId, source }: CompleteUploadInput, published: PublishedUpload): Promise<void> {
 		const { file } = published;
@@ -140,9 +167,10 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 	async function deletePendingQuietly(upload: PendingUpload): Promise<void> {
 		try {
 			await storage.deletePending(upload.storageKey);
-		} catch {
+		} catch (error) {
 			// Nothing reaches it any more (published, or refused): a pending object left behind is
 			// deleted by the bucket's lifecycle rule for pending/ after a day.
+			failureLog.warn({ err: error, uploadId: upload.id }, 'could not delete a pending object; the bucket rule will');
 		}
 	}
 }

@@ -8,6 +8,7 @@ import { createApiActions, type ApiActions, type Person } from '../../test/apiAc
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import type { FileStorage } from '../files/fileStorage';
+import type { FailureLog } from '../shared/failureLog';
 import { buildEmptyTrash, type EmptyTrash } from './emptyTrash';
 
 describe('emptyTrash when the storage fails', () => {
@@ -25,9 +26,13 @@ describe('emptyTrash when the storage fails', () => {
 		await testApp.close();
 	});
 
+	// What the use case told the logs, so a failure it rides over is seen not to be silent.
+	const warnings: string[] = [];
+	const failureLog: FailureLog = { warn: (_fields, message) => warnings.push(message) };
+
 	function buildWith(storage: FileStorage): EmptyTrash {
 		const repositories = buildRepositories(createDatabase(testApp.database.pool));
-		const emptyTrashDependencies = { transact: repositories.transact, deletionQueue: repositories.deletionQueue, storage };
+		const emptyTrashDependencies = { transact: repositories.transact, deletionQueue: repositories.deletionQueue, storage, failureLog };
 
 		return buildEmptyTrash(emptyTrashDependencies);
 	}
@@ -50,6 +55,7 @@ describe('emptyTrash when the storage fails', () => {
 		expect(firstEmpty).toEqual({ removedItems: 1 });
 		expect(await countQueued()).toBe(1);
 		expect(await testApp.storage.readPublished(storageKey)).not.toBeNull();
+		expect(warnings).toEqual(['could not delete queued objects; they stay queued']);
 
 		await buildWith(testApp.storage.storage)({ ownerId: userIdSchema.parse(ana.id), requestId: 'request-2' });
 

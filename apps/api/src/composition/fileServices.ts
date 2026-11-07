@@ -8,6 +8,7 @@ import { buildCreateUploadLink } from '../application/uploadLinks/createUploadLi
 import { buildListUploadLinks, buildRevokeUploadLink } from '../application/uploadLinks/manageUploadLinks';
 import { buildResolveUploadLink } from '../application/uploadLinks/resolveUploadLink';
 import { buildStartLinkUpload } from '../application/uploadLinks/startLinkUpload';
+import { buildUnlockUploadLink } from '../application/uploadLinks/unlockUploadLink';
 import { buildDeleteFileVersion } from '../application/versions/deleteFileVersion';
 import { buildGetVersionDownloadUrl } from '../application/versions/getVersionDownloadUrl';
 import { buildListFileVersions } from '../application/versions/listFileVersions';
@@ -31,23 +32,26 @@ export type FileServices = Pick<
 // Sending files without an account: through the owner's own upload, under the link's terms.
 export type UploadLinkServices = Pick<
 	AppServices,
-	'createUploadLink' | 'listUploadLinks' | 'revokeUploadLink' | 'resolveUploadLink' | 'startLinkUpload' | 'completeLinkUpload'
+	'createUploadLink' | 'listUploadLinks' | 'revokeUploadLink' | 'resolveUploadLink' | 'unlockUploadLink' | 'startLinkUpload' | 'completeLinkUpload'
 >;
 
-export function buildFileServices(repositories: Repositories, adapters: Pick<Adapters, 'storage' | 'signer' | 'productEvents'>): FileServices {
+export function buildFileServices(
+	repositories: Repositories,
+	adapters: Pick<Adapters, 'storage' | 'signer' | 'productEvents' | 'failureLog'>,
+): FileServices {
 	const { nodes, events, rules, uploads, versions, deletionQueue } = repositories;
-	const { storage, signer, productEvents } = adapters;
+	const { storage, signer, productEvents, failureLog } = adapters;
 	const organize = buildOrganizeUpload({ rules, nodes, events });
 
 	return {
 		startUpload: buildStartUpload({ uploads, storage }),
-		completeUpload: buildCompleteUpload({ uploads, storage, events, organize, productEvents }),
+		completeUpload: buildCompleteUpload({ uploads, storage, events, organize, productEvents, failureLog }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 		manageRules: buildManageRules(rules),
 		listFileVersions: buildListFileVersions(versions),
 		getVersionDownloadUrl: buildGetVersionDownloadUrl({ versions, signer }),
 		restoreFileVersion: buildRestoreFileVersion({ versions, events }),
-		deleteFileVersion: buildDeleteFileVersion({ versions, deletionQueue, storage }),
+		deleteFileVersion: buildDeleteFileVersion({ versions, deletionQueue, storage, failureLog }),
 	};
 }
 
@@ -64,6 +68,7 @@ export function buildUploadLinkServices(
 		listUploadLinks: buildListUploadLinks({ nodes, uploadLinks }),
 		revokeUploadLink: buildRevokeUploadLink({ transact }),
 		resolveUploadLink: buildResolveUploadLink(uploadLinks),
+		unlockUploadLink: buildUnlockUploadLink({ uploadLinks, passwords }),
 		startLinkUpload: buildStartLinkUpload({ uploadLinks, passwords, uploads, startUpload: files.startUpload }),
 		completeLinkUpload: buildCompleteLinkUpload({ uploadLinks, uploads, completeUpload: files.completeUpload }),
 	};

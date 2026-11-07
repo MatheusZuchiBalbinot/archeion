@@ -1,6 +1,8 @@
 import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import type { FileStorage } from '../application/files/fileStorage';
 import type { PasswordHasher } from '../application/links/passwordHasher';
+import type { Clock } from '../application/shared/clock';
+import type { FailureLog } from '../application/shared/failureLog';
 import type { ProductEvents } from '../application/shared/productEvents';
 import type { Atomically, Transact } from '../application/shared/transact';
 import { createUsageReader, lockOwner } from '../infrastructure/database/accountUsage';
@@ -16,6 +18,7 @@ import { createCollectionReads } from '../infrastructure/database/drizzleCollect
 import { createCollectionRepository } from '../infrastructure/database/drizzleCollectionRepository';
 import { createDocumentReads } from '../infrastructure/database/drizzleDocumentReads';
 import { createDriveViews } from '../infrastructure/database/drizzleDriveViews';
+import { createFailedPasswordTries } from '../infrastructure/database/drizzleFailedPasswordTries';
 import { createFileContentRepository } from '../infrastructure/database/drizzleFileContentRepository';
 import { createFileFieldsRepository } from '../infrastructure/database/drizzleFileFieldsRepository';
 import { createFileVersionRepository } from '../infrastructure/database/drizzleFileVersionRepository';
@@ -48,6 +51,7 @@ export type Repositories = {
 	readonly albumOpenings: ReturnType<typeof createAlbumOpeningPurge>;
 	readonly auditLog: ReturnType<typeof createAuditLog>;
 	readonly failedSignIns: ReturnType<typeof createFailedSignInPurge>;
+	readonly failedPasswordTries: ReturnType<typeof createFailedPasswordTries>;
 	readonly collectionReads: ReturnType<typeof createCollectionReads>;
 	readonly collections: ReturnType<typeof createCollectionRepository>;
 	readonly contents: ReturnType<typeof createFileContentRepository>;
@@ -85,6 +89,8 @@ export type Adapters = {
 	readonly signer: DownloadUrlSigner;
 	readonly passwords: PasswordHasher;
 	readonly productEvents: ProductEvents;
+	readonly clock: Clock;
+	readonly failureLog: FailureLog;
 };
 
 export function buildRepositories(database: Database): Repositories {
@@ -98,6 +104,7 @@ export function buildRepositories(database: Database): Repositories {
 		albumOpenings: createAlbumOpeningPurge(database),
 		auditLog: createAuditLog(database),
 		failedSignIns: createFailedSignInPurge(database),
+		failedPasswordTries: createFailedPasswordTries(database),
 		collectionReads: createCollectionReads(database),
 		collections: createCollectionRepository(database),
 		contents: createFileContentRepository(database),

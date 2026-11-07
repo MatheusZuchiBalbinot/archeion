@@ -27,7 +27,14 @@ function fakeTasks(): FakeTasks {
 		purgeOldEvents: vi.fn<WorkerTasks['purgeOldEvents']>().mockResolvedValue(0),
 		indexUnreadContents: vi.fn<WorkerTasks['indexUnreadContents']>().mockResolvedValue(NO_FILES),
 		runRewindJobs: vi.fn<WorkerTasks['runRewindJobs']>().mockResolvedValue({ status: 'idle' }),
+		runCleanupAlone: vi.fn<WorkerTasks['runCleanupAlone']>().mockImplementation(runNow),
 	};
+}
+
+async function runNow(work: () => Promise<void>): Promise<boolean> {
+	await work();
+
+	return true;
 }
 
 const silentLog = { info: vi.fn(), warn: vi.fn() };
@@ -55,6 +62,20 @@ describe('startBackgroundTasks', () => {
 
 		expect(tasks.purgeObjectDeletions).toHaveBeenCalledTimes(2);
 		expect(tasks.purgeExpiredTrash).toHaveBeenCalledTimes(2);
+		await stop();
+	});
+
+	it('leaves the daily cleanup to the worker already running it', async () => {
+		const tasks = fakeTasks();
+
+		tasks.runCleanupAlone.mockResolvedValueOnce(false);
+
+		const stop = startBackgroundTasks(tasks, silentLog);
+
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(tasks.purgeExpiredTrash).not.toHaveBeenCalled();
+		expect(tasks.purgeObjectDeletions).not.toHaveBeenCalled();
 		await stop();
 	});
 

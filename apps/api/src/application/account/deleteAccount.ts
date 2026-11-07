@@ -4,6 +4,7 @@ import { AccountConfirmationMismatchError } from '../../domain/errors';
 import type { User } from '../../domain/users/user';
 import type { AuditLog } from '../auth/ports';
 import type { FileStorage } from '../files/fileStorage';
+import type { FailureLog } from '../shared/failureLog';
 import type { Transact } from '../shared/transact';
 import { deleteQueuedObjectsOf } from '../trash/deleteQueuedObjects';
 import type { ObjectDeletionQueue } from '../trash/objectDeletionQueue';
@@ -27,6 +28,7 @@ export type DeleteAccountDependencies = {
 	readonly transact: Transact<ErasureWithTrail>;
 	readonly deletionQueue: ObjectDeletionQueue;
 	readonly storage: FileStorage;
+	readonly failureLog: FailureLog;
 };
 
 export type DeleteAccountInput = {

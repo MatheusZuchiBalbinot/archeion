@@ -4,8 +4,8 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { API_PATHS } from '@archeion/shared';
 
 import type { AssistantModel } from '../application/ai/assistantModel';
+import type { FailureLog } from '../application/shared/failureLog';
 import { buildAppServices } from '../composition';
-import type { FailureLog } from '../composition/bestEffortHistory';
 import { loadConfig } from '../config';
 import { unavailableAssistantModel } from '../infrastructure/ai/unavailableAssistantModel';
 import { createLogProductEvents } from '../infrastructure/observability/logProductEvents';

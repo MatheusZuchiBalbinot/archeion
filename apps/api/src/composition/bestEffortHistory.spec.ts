@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { nodeIdSchema, userIdSchema } from '@archeion/shared';
 
+import type { FailureLog } from '../application/shared/failureLog';
 import type { NodeEventLog } from '../application/shared/nodeEventLog';
-import { bestEffortHistory, type FailureLog } from './bestEffortHistory';
+import { bestEffortHistory } from './bestEffortHistory';
 
 const EVENT = {
 	kind: 'created',

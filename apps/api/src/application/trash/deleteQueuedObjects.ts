@@ -2,11 +2,13 @@ import type { UserId } from '@archeion/shared';
 
 import type { StorageKey } from '../../domain/nodes/storageKey';
 import type { FileStorage } from '../files/fileStorage';
+import type { FailureLog } from '../shared/failureLog';
 import type { ObjectDeletionQueue } from './objectDeletionQueue';
 
 export type DeleteQueuedObjectsDependencies = {
 	readonly deletionQueue: ObjectDeletionQueue;
 	readonly storage: FileStorage;
+	readonly failureLog: FailureLog;
 };
 
 // The most keys one DeleteObjects call takes.
@@ -47,8 +49,10 @@ export async function deleteQueuedObjectsOf(dependencies: DeleteQueuedObjectsDep
 async function deleteBatchQuietly(dependencies: DeleteQueuedObjectsDependencies, storageKeys: ReadonlyArray<StorageKey>): Promise<number> {
 	try {
 		return await deleteQueuedBatch(dependencies, storageKeys);
-	} catch {
-		// Left queued on purpose: see deleteQueuedObjectsOf.
+	} catch (error) {
+		// Left queued on purpose: see deleteQueuedObjectsOf. Told, so a storage that keeps refusing shows.
+		dependencies.failureLog.warn({ err: error, keys: storageKeys.length }, 'could not delete queued objects; they stay queued');
+
 		return 0;
 	}
 }

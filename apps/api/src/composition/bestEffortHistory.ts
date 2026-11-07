@@ -1,9 +1,5 @@
+import type { FailureLog } from '../application/shared/failureLog';
 import type { NewAccessEvent, NewNodeEvent, NodeEventLog } from '../application/shared/nodeEventLog';
-
-// Where a failure that must not fail the request is told; pino's fits.
-export type FailureLog = {
-	warn(fields: object, message: string): void;
-};
 
 /**
  * The history written after a change has been committed: a line that fails to be written goes to the

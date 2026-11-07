@@ -1,19 +1,22 @@
 import type pg from 'pg';
 
-import { buildPurgeOldEvents, type PurgeOldEvents } from '../application/activity/purgeOldEvents';
+import { buildPurgeOldEvents, type HistoryPurges, type PurgeOldEvents } from '../application/activity/purgeOldEvents';
 import { buildIndexUnreadContents, type IndexUnreadContents } from '../application/contents/indexUnreadContents';
 import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import type { FileStorage } from '../application/files/fileStorage';
 import { buildRewindFolder } from '../application/rewind/rewindFolder';
 import { buildRunRewindJobs, type RunRewindJobs } from '../application/rewind/runRewindJobs';
+import { systemClock } from '../application/shared/clock';
+import type { FailureLog } from '../application/shared/failureLog';
 import { buildMoveToTrash } from '../application/trash/moveToTrash';
 import { buildPurgeExpiredTrash, type PurgeExpiredTrash } from '../application/trash/purgeExpiredTrash';
 import { buildPurgeObjectDeletions, type PurgeObjectDeletions } from '../application/trash/purgeObjectDeletions';
 import { buildRestoreFromTrash } from '../application/trash/restoreFromTrash';
 import { buildRestoreFileVersion } from '../application/versions/restoreFileVersion';
 import { createFetchingContentReader } from '../infrastructure/contents/fetchingContentReader';
+import { createRunAlone, type RunAlone } from '../infrastructure/database/advisoryLock';
 import { createDatabase } from '../infrastructure/database/database';
-import { bestEffortHistory, type FailureLog } from './bestEffortHistory';
+import { bestEffortHistory } from './bestEffortHistory';
 import { buildRepositories } from './repositories';
 
 export type WorkerTaskDependencies = {
@@ -36,7 +39,13 @@ export type WorkerTasks = {
 	readonly indexUnreadContents: IndexUnreadContents;
 	// Run on a timer: the oldest confirmed rewind, if one waits.
 	readonly runRewindJobs: RunRewindJobs;
+	// The daily cleanup in one worker at a time: every start and every day would otherwise run it in
+	// each of them.
+	readonly runCleanupAlone: RunAlone;
 };
+
+// Any number the app uses for no other advisory lock.
+const DAILY_CLEANUP_LOCK_KEY = 7_202_611;
 
 export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTasks {
 	const repositories = buildRepositories(createDatabase(dependencies.pool));
@@ -48,15 +57,18 @@ export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTa
 		restoreFromTrash: buildRestoreFromTrash({ transact, events }),
 		restoreFileVersion: buildRestoreFileVersion({ versions, events }),
 	};
-	const rewindFolder = buildRewindFolder({ nodes, reader: rewindReader, events, ...rewindSteps });
-	const purgeDependencies = { deletionQueue, storage: dependencies.storage };
+	const rewindFolder = buildRewindFolder({ nodes, reader: rewindReader, events, clock: systemClock, ...rewindSteps });
+	const purgeDependencies = { deletionQueue, storage: dependencies.storage, failureLog: dependencies.failureLog };
 	const reader = createFetchingContentReader(dependencies.contentSigner);
+	const { failedSignIns, failedPasswordTries } = repositories;
+	const historyPurges: HistoryPurges = { events: repositories.events, albumOpenings, failedSignIns, failedPasswordTries };
 
 	return {
 		purgeObjectDeletions: buildPurgeObjectDeletions(purgeDependencies),
 		purgeExpiredTrash: buildPurgeExpiredTrash({ trash }),
-		purgeOldEvents: buildPurgeOldEvents({ events: repositories.events, albumOpenings, failedSignIns: repositories.failedSignIns }),
+		purgeOldEvents: buildPurgeOldEvents(historyPurges),
 		indexUnreadContents: buildIndexUnreadContents({ contents, reader }),
 		runRewindJobs: buildRunRewindJobs({ jobs: rewindJobs, rewindFolder }),
+		runCleanupAlone: createRunAlone(dependencies.pool, DAILY_CLEANUP_LOCK_KEY),
 	};
 }

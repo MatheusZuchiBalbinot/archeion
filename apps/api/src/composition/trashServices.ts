@@ -20,9 +20,9 @@ export type RewindSteps = Pick<AppServices, 'restoreFileVersion' | 'restoreFromT
 
 export type RewindServices = Pick<AppServices, 'requestRewind' | 'getRewindJob'> & { readonly rewindFolder: RewindFolder };
 
-export function buildTrashServices(repositories: Repositories, adapters: Pick<Adapters, 'storage'>): TrashServices {
+export function buildTrashServices(repositories: Repositories, adapters: Pick<Adapters, 'storage' | 'failureLog'>): TrashServices {
 	const { trash, events, deletionQueue, transact } = repositories;
-	const deletion = { transact, deletionQueue, storage: adapters.storage };
+	const deletion = { transact, deletionQueue, storage: adapters.storage, failureLog: adapters.failureLog };
 
 	return {
 		moveToTrash: buildMoveToTrash({ transact, events }),
@@ -34,10 +34,18 @@ export function buildTrashServices(repositories: Repositories, adapters: Pick<Ad
 	};
 }
 
-export function buildRewindServices(repositories: Repositories, steps: RewindSteps): RewindServices {
+export function buildRewindServices(repositories: Repositories, adapters: Pick<Adapters, 'clock'>, steps: RewindSteps): RewindServices {
 	const { nodes, events, rewindReader, rewindJobs } = repositories;
 	const { restoreFileVersion, restoreFromTrash, moveToTrash } = steps;
-	const rewindFolder = buildRewindFolder({ nodes, reader: rewindReader, events, restoreFileVersion, restoreFromTrash, moveToTrash });
+	const rewindFolder = buildRewindFolder({
+		nodes,
+		reader: rewindReader,
+		events,
+		restoreFileVersion,
+		restoreFromTrash,
+		moveToTrash,
+		clock: adapters.clock,
+	});
 
 	return {
 		rewindFolder,

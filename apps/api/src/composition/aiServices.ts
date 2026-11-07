@@ -16,14 +16,18 @@ export type AiDependencies = {
 	readonly sources: AssistantUseCaseReads;
 };
 
-export function buildAiServices(repositories: Repositories, adapters: Pick<Adapters, 'productEvents'>, dependencies: AiDependencies): AiServices {
+export function buildAiServices(
+	repositories: Repositories,
+	adapters: Pick<Adapters, 'productEvents' | 'clock' | 'failureLog'>,
+	dependencies: AiDependencies,
+): AiServices {
 	const { nodes, contents, fileFields, summaries } = repositories;
-	const metered = { model: dependencies.model, usage: repositories.aiUsage, productEvents: adapters.productEvents };
+	const metered = { model: dependencies.model, usage: repositories.aiUsage, productEvents: adapters.productEvents, failureLog: adapters.failureLog };
 	const readFileFields = buildReadFileFields({ nodes, contents, fields: fileFields, metered });
 	const reads = assistantReadsOf(repositories, dependencies.sources);
 
 	return {
-		respondToAssistant: buildRespondToAssistant({ metered, reads }),
+		respondToAssistant: buildRespondToAssistant({ metered, reads, clock: adapters.clock }),
 		summarizeNode: buildSummarizeNode({ nodes, contents, metered, summaries }),
 		readKeptSummary: buildReadKeptSummary({ nodes, contents, summaries }),
 		readFileFields,

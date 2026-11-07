@@ -1,6 +1,7 @@
 import { MAX_AI_REQUESTS_PER_DAY, MAX_AI_TOKENS_PER_DAY, type UserId } from '@archeion/shared';
 
 import { AiQuotaReachedError, AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
+import type { FailureLog } from '../shared/failureLog';
 import type { AiFailureCode, ProductEvents } from '../shared/productEvents';
 import type { AssistantModel, ConversationRequest, ConversationResult, TokenUsage } from './assistantModel';
 
@@ -22,6 +23,7 @@ export type MeteredModel = {
 	readonly model: AssistantModel;
 	readonly usage: AiUsage;
 	readonly productEvents: ProductEvents;
+	readonly failureLog: FailureLog;
 };
 
 /**
@@ -74,8 +76,9 @@ async function converseOnAllowance(metered: MeteredModel, ownerId: UserId, reque
 async function keepTokens(metered: MeteredModel, ownerId: UserId, tokens: TokenUsage): Promise<void> {
 	try {
 		await metered.usage.addTokens(ownerId, tokens);
-	} catch {
+	} catch (error) {
 		// Only the day's token count runs short; the request itself was counted before the call.
+		metered.failureLog.warn({ err: error, ownerId }, 'could not add the tokens of a model request to the day');
 	}
 }
 

@@ -2,8 +2,8 @@ import { summaryLanguageSchema, type NodeId } from '@archeion/shared';
 
 import type { IdentityProvider } from './application/auth/identityProvider';
 import { WHOLE_FOLDER } from './application/nodes/nodeRepository';
+import type { FailureLog } from './application/shared/failureLog';
 import type { ProductEvents } from './application/shared/productEvents';
-import type { FailureLog } from './composition/bestEffortHistory';
 import { buildWorkerTasks } from './composition/workerTasks';
 import type { StoredFile } from './domain/nodes/node';
 import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';

@@ -6,7 +6,7 @@ import { buildRepositories } from '../../composition/repositories';
 import { createDatabase } from '../../infrastructure/database/database';
 import { createObjectDeletionQueue } from '../../infrastructure/database/drizzleObjectDeletionQueue';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
-import { buildTestApp, type TestApp } from '../../test/buildTestApp';
+import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import type { FileStorage } from '../files/fileStorage';
 import { buildEmptyTrash } from './emptyTrash';
@@ -34,7 +34,7 @@ describe('purgeObjectDeletions', () => {
 	function buildWith(storage: FileStorage): PurgeObjectDeletions {
 		const deletionQueue = createObjectDeletionQueue(createDatabase(testApp.database.pool));
 
-		return buildPurgeObjectDeletions({ deletionQueue, storage });
+		return buildPurgeObjectDeletions({ deletionQueue, storage, failureLog: QUIET_FAILURE_LOG });
 	}
 
 	// Uploads a file, trashes it and empties the trash while the storage is down, so its object stays queued.
@@ -42,7 +42,12 @@ describe('purgeObjectDeletions', () => {
 		const file = await actions.uploadFile(person, person.rootFolderId, 'relatório.pdf', SAMPLE_FILES.pdf);
 		const repositories = buildRepositories(createDatabase(testApp.database.pool));
 		const failingStorage: FileStorage = { ...testApp.storage.storage, deletePublished: () => Promise.reject(new Error('storage is down')) };
-		const emptyTrashDependencies = { transact: repositories.transact, deletionQueue: repositories.deletionQueue, storage: failingStorage };
+		const emptyTrashDependencies = {
+			transact: repositories.transact,
+			deletionQueue: repositories.deletionQueue,
+			storage: failingStorage,
+			failureLog: QUIET_FAILURE_LOG,
+		};
 
 		await actions.send(person, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: file.id }));
 		await buildEmptyTrash(emptyTrashDependencies)({ ownerId: userIdSchema.parse(person.id), requestId: 'request-1' });

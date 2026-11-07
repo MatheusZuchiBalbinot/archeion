@@ -117,9 +117,23 @@ async function indexContents(tasks: WorkerTasks, log: TaskLogger): Promise<numbe
 	}
 }
 
-// What is past its time goes once a day: the trash beyond its retention, then the old history.
+// What is past its time goes once a day, in one worker at a time.
 async function runDailyCleanup(tasks: WorkerTasks, log: TaskLogger): Promise<void> {
-	// The trash first: the objects of what it deletes join the queue that comes right after.
+	try {
+		const hasRun = await tasks.runCleanupAlone(() => cleanUp(tasks, log));
+
+		if (!hasRun) {
+			log.info({}, 'another worker is running the daily cleanup');
+		}
+	} catch (error) {
+		// Safe to leave: nothing was claimed, and the next start or day tries again.
+		log.warn({ err: error }, 'could not claim the daily cleanup');
+	}
+}
+
+// The trash beyond its retention first: the objects of what it deletes join the queue that comes
+// right after. Then the old history.
+async function cleanUp(tasks: WorkerTasks, log: TaskLogger): Promise<void> {
 	await purgeExpiredTrash(tasks, log);
 	await purgeObjectDeletions(tasks, log);
 	await purgeOldEvents(tasks, log);
