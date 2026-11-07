@@ -71,7 +71,7 @@ export function NavLinkItem({ entry, isCurrent }: NavLinkItemProps): ReactElemen
 	return (
 		<li>
 			<Link to={entry.to} aria-current={isCurrent ? 'page' : undefined}>
-				<entry.icon size={ICON_SIZE.md} aria-hidden="true" />
+				<entry.icon size={ICON_SIZE.lg} aria-hidden="true" />
 				{entry.label}
 			</Link>
 		</li>

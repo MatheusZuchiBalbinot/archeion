@@ -34,7 +34,7 @@
 .search-label {
 	display: flex;
 	align-items: center;
-	font-size: var(--text-sm);
+	font-size: var(--text-md);
 	white-space: nowrap;
 	cursor: text;
 }
@@ -82,7 +82,7 @@
 	border: 0;
 	background: transparent;
 	color: var(--fg);
-	font-size: var(--text-sm);
+	font-size: var(--text-md);
 }
 
 /* The form's edge shows focus for the whole field. */

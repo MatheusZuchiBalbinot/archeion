@@ -27,7 +27,7 @@ export default function MyFilesLink({ rootFolderId }: MyFilesLinkProps): ReactEl
 	return (
 		<li>
 			<Link to={ROUTES.home} aria-current={isCurrent ? 'page' : undefined} {...dropTarget}>
-				<FolderClosed size={ICON_SIZE.md} aria-hidden="true" />
+				<FolderClosed size={ICON_SIZE.lg} aria-hidden="true" />
 				{t('folders.rootName')}
 			</Link>
 		</li>
