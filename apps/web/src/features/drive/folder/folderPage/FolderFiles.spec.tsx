@@ -32,21 +32,15 @@ function pdfNamed(name: string): File {
 	return new File(['%PDF-1.7 conteúdo'], name, { type: 'application/pdf' });
 }
 
-// The input stays hidden behind the "Upload files" button, so it has no role or label to query by.
+// The hidden input of New, under the name of its "Upload files" item: it sends to the folder open.
 function fileInput(): HTMLInputElement {
-	const input = document.querySelector<HTMLInputElement>('input[type="file"]');
-
-	if (input === null) {
-		throw new Error('No file input on the page');
-	}
-
-	return input;
+	return screen.getByLabelText<HTMLInputElement>(i18n.t('uploads.choose'));
 }
 
 async function chooseFiles(...files: File[]): Promise<void> {
 	const user = userEvent.setup();
 
-	// The hidden input of New; its button only opens the browser's file picker.
+	// Its button only opens the browser's file picker.
 	await screen.findByRole('button', { name: i18n.t('newMenu.label') });
 	await user.upload(fileInput(), files);
 }

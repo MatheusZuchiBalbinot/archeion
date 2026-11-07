@@ -110,7 +110,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 				)}
 				<NodeDialogs dialog={page.dialog} onClose={page.closeDialog} />
 				{isCreatingFolder && <CreateFolderDialog parentId={folderId} onClose={() => setIsCreatingFolder(false)} />}
-				<input ref={pickerRef} type="file" multiple hidden onChange={onPicked} />
+				<input ref={pickerRef} type="file" multiple hidden aria-label={t('uploads.chooseInto', { name: page.title })} onChange={onPicked} />
 			</>
 		</NodeActionsContext>
 	);

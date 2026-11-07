@@ -76,8 +76,8 @@ export default function NewMenu({ rootFolderId }: NewMenuProps): ReactElement {
 				header={<p className={menuHeaderStyles.menuHeader}>{t('newMenu.target', { folder: targetName, maxSize: maxFileSizeOf(localeOf(i18n)) })}</p>}
 				items={items}
 			/>
-			<input ref={fileInputRef} type="file" multiple hidden onChange={handleFilesChosen} />
-			<input ref={folderInputRef} type="file" multiple hidden onChange={handleFolderChosen} />
+			<input ref={fileInputRef} type="file" multiple hidden aria-label={t('uploads.choose')} onChange={handleFilesChosen} />
+			<input ref={folderInputRef} type="file" multiple hidden aria-label={t('uploads.chooseFolder')} onChange={handleFolderChosen} />
 			{isCreating && <CreateFolderDialog parentId={targetId} onClose={() => setIsCreating(false)} />}
 		</div>
 	);
