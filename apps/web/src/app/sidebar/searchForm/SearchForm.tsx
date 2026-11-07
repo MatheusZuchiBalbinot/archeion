@@ -59,11 +59,6 @@ export default function SearchForm(): ReactElement {
 				aria-keyshortcuts={areShortcutsEnabled ? SEARCH_SHORTCUT : undefined}
 				onChange={handleChange}
 			/>
-			{areShortcutsEnabled && (
-				<kbd className={styles.searchKey} aria-hidden="true">
-					{SEARCH_SHORTCUT}
-				</kbd>
-			)}
 		</form>
 	);
 }

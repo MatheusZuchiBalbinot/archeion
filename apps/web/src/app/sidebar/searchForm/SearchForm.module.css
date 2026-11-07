@@ -8,8 +8,9 @@
 	gap: var(--space-2);
 	min-width: 0;
 	min-height: 2.25rem;
-	/* The magnifier on the left line: the inset, less the field's own border. */
-	padding: 0 var(--space-1-5) 0 calc(var(--sidebar-inset) - 1px);
+	/* The magnifier on the left line, and the text clear of the right edge by as much: the inset,
+	   less the field's own border. */
+	padding: 0 calc(var(--sidebar-inset) - 1px);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
 	background: var(--surface);
@@ -63,11 +64,6 @@
 	color: var(--primary);
 }
 
-/* The reminder of the "/" key is no use once the field has focus. */
-.search-form:focus-within .search-key {
-	display: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
 	.search-label-text {
 		transition: none;
@@ -93,25 +89,4 @@
 /* The browser's own clear button, drawn in its colors, clashes with the dark field. */
 .search-form input::-webkit-search-cancel-button {
 	appearance: none;
-}
-
-.search-key {
-	display: inline-grid;
-	place-items: center;
-	min-width: 1.25rem;
-	height: 1.25rem;
-	padding: 0 var(--space-1);
-	border: 1px solid var(--border-strong);
-	border-radius: var(--radius-sm);
-	color: var(--faint);
-	font-family: var(--font-mono);
-	font-size: var(--text-xs);
-	line-height: var(--leading-none);
-}
-
-@media (pointer: coarse) {
-	/* A touch screen usually has no keys to press: the shortcut reminders would only take room. */
-	.search-key {
-		display: none;
-	}
 }
