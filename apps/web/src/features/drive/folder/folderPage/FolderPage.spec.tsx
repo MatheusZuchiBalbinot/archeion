@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillPath } from '@archeion/shared';
 
-import { folderRoute, ROUTES, STORAGE_KEYS } from '@/constants/archeion';
+import { FLOATING_GAP_PX, folderRoute, ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { changeLanguage } from '@/i18n/i18n';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, type MockApi, type MockRoutes } from '@/test/mockApi';
@@ -147,6 +147,29 @@ describe('FolderPage', () => {
 		await user.click(await screen.findByRole('link', { name: 'Trabalho' }));
 		await screen.findByRole('navigation', { name: i18n.t('folders.breadcrumbLabel') });
 		expect(myFiles.getAttribute('aria-current')).toBe('page');
+	});
+
+	it('opens an item’s menu with a right click on its row, and leaves the browser’s own with Shift', async () => {
+		mockDrive();
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const workRow = await screen.findByRole('row', { name: /Trabalho/ });
+		const actionsLabel = i18n.t('folders.actionsLabel', { name: 'Trabalho' });
+
+		const withShift = fireEvent.contextMenu(workRow, { button: 2, clientX: 40, clientY: 60, shiftKey: true });
+
+		expect(withShift).toBe(true);
+		expect(screen.queryByRole('region', { name: actionsLabel })).toBeNull();
+
+		const plain = fireEvent.contextMenu(workRow, { button: 2, clientX: 40, clientY: 60 });
+		const menu = await screen.findByRole('region', { name: actionsLabel });
+
+		// The browser's menu is kept away: the event was taken.
+		expect(plain).toBe(false);
+		expect(menu.style.top).toBe(`${String(60 + FLOATING_GAP_PX)}px`);
+		await user.click(within(menu).getByRole('button', { name: i18n.t('folders.rename') }));
+		expect(screen.getByRole('dialog')).toBeDefined();
 	});
 
 	it('creates a folder, announces it and lists it', async () => {

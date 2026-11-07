@@ -15,6 +15,7 @@ import { useItemActions } from '@/features/items/nodeActionsContext';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 import Thumbnail from '@/features/items/thumbnail/Thumbnail';
+import { useItemContextMenu } from '@/features/items/useItemContextMenu';
 import { dropFolderOf } from '@/features/selection/domain/folderDrop/folderDrop';
 import { useListSelection } from '@/features/selection/selectionContext';
 import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
@@ -146,6 +147,7 @@ function Tile({ item, now }: TileProps): ReactElement {
 	const isSelected = selection?.isSelected(node.id) === true;
 	const isLit = useSpotlight().litId === node.id;
 	const dragSource = useItemDragSource(node, selection);
+	const { menuRef, opener } = useItemContextMenu();
 	const dropTarget = useFolderDropTarget(dropFolderOf(node));
 	// Only a folder takes dropped items.
 	const dropProps = node.kind === NODE_KIND.folder ? dropTarget : {};
@@ -159,6 +161,7 @@ function Tile({ item, now }: TileProps): ReactElement {
 			data-selected={isSelected ? '' : undefined}
 			data-spotlight={isLit ? '' : undefined}
 			{...dragSource}
+			{...opener}
 			{...dropProps}
 		>
 			{selection !== null && (
@@ -182,6 +185,7 @@ function Tile({ item, now }: TileProps): ReactElement {
 					<span className={styles.tileMeta}>{item.location === null ? details : <LocationLink location={item.location} />}</span>
 				</div>
 				<Menu
+					ref={menuRef}
 					label={t('folders.actionsLabel', { name: node.name })}
 					tooltip={t('folders.actionsLabel', { name: node.name })}
 					triggerClassName="button button-quiet button-icon"

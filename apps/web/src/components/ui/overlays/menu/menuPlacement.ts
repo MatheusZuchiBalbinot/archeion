@@ -19,6 +19,12 @@ export type PanelSize = {
 	readonly height: number;
 };
 
+// A point of the window, in pixels from its top left corner.
+export type MenuPoint = {
+	readonly x: number;
+	readonly y: number;
+};
+
 export type MenuPosition = {
 	readonly top: number;
 	readonly left: number;
@@ -75,6 +81,29 @@ export function placePanel(trigger: HTMLElement | null, panel: HTMLElement | nul
 		viewport: { width: window.innerWidth, height: window.innerHeight },
 		side,
 		align,
+	};
+	const position = menuPlacement(input);
+
+	panel.style.top = `${String(position.top)}px`;
+	panel.style.left = `${String(position.left)}px`;
+	panel.dataset['side'] = position.side;
+}
+
+/**
+ * Places the panel at a point, as a context menu opens where the pointer was: below and to the right
+ * of it, or wherever the window has room.
+ */
+export function placePanelAt(point: MenuPoint, panel: HTMLElement | null): void {
+	if (panel === null) {
+		return;
+	}
+
+	const input: MenuPlacementInput = {
+		anchor: { top: point.y, bottom: point.y, left: point.x, right: point.x },
+		panel: { width: panel.offsetWidth, height: panel.offsetHeight },
+		viewport: { width: window.innerWidth, height: window.innerHeight },
+		side: VERTICAL_SIDE.below,
+		align: ALIGN.start,
 	};
 	const position = menuPlacement(input);
 

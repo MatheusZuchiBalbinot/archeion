@@ -8,6 +8,7 @@ import ItemName from '@/features/items/itemName/ItemName';
 import LocationLink from '@/features/items/LocationLink';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
+import { useItemContextMenu } from '@/features/items/useItemContextMenu';
 import { dropFolderOf } from '@/features/selection/domain/folderDrop/folderDrop';
 import SelectAllCheckbox from '@/features/selection/SelectAllCheckbox';
 import { useListSelection } from '@/features/selection/selectionContext';
@@ -151,6 +152,7 @@ export function NodeRow({ item, extraColumns, format, virtualRow }: NodeRowProps
 	const isSelected = selection?.isSelected(node.id) === true;
 	const isLit = useSpotlight().litId === node.id;
 	const dragSource = useItemDragSource(node, selection);
+	const { menuRef, opener } = useItemContextMenu();
 	const dropTarget = useFolderDropTarget(dropFolderOf(node));
 	// Only a folder takes dropped items.
 	const dropProps = node.kind === NODE_KIND.folder ? dropTarget : {};
@@ -164,6 +166,7 @@ export function NodeRow({ item, extraColumns, format, virtualRow }: NodeRowProps
 			data-selected={isSelected ? '' : undefined}
 			data-spotlight={isLit ? '' : undefined}
 			{...dragSource}
+			{...opener}
 			{...dropProps}
 		>
 			{selection !== null && <SelectCell node={node} selection={selection} isSelected={isSelected} />}
@@ -183,7 +186,7 @@ export function NodeRow({ item, extraColumns, format, virtualRow }: NodeRowProps
 					{modified}
 				</time>
 			</td>
-			<ActionsCell node={node} />
+			<ActionsCell node={node} menuRef={menuRef} />
 		</tr>
 	);
 }

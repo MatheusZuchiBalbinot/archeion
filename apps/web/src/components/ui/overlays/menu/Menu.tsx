@@ -1,5 +1,17 @@
 import { Check, type LucideIcon } from 'lucide-react';
-import { useId, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import {
+	useId,
+	useImperativeHandle,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	type FocusEvent,
+	type KeyboardEvent,
+	type ReactElement,
+	type ReactNode,
+	type Ref,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import { ICON_SIZE, KEY } from '@/constants/archeion';
@@ -8,7 +20,7 @@ import { useOutsidePointerDown } from '@/hooks/useOutsidePointerDown';
 import { useViewportChange } from '@/hooks/useViewportChange';
 import { cx } from '@/lib/cx';
 
-import { placePanel, type MenuPlacement } from './menuPlacement';
+import { placePanel, placePanelAt, type MenuPlacement, type MenuPoint } from './menuPlacement';
 import { usePanelTabOut } from './usePanelTabOut';
 
 export type MenuItem = {
@@ -19,6 +31,12 @@ export type MenuItem = {
 	// A toggle (favorite): pressed while on, with a check, its name the same either way.
 	readonly isChecked?: boolean;
 	readonly onSelect: () => void;
+};
+
+// For a list's row or card, whose right click opens the item's menu where the pointer is.
+export type MenuHandle = {
+	// At the point, or beside the trigger when there is none (the keyboard's context menu key).
+	readonly openAt: (point: MenuPoint | null) => void;
 };
 
 type MenuProps = {
@@ -38,10 +56,19 @@ type MenuProps = {
 	readonly panelClassName?: string;
 	// Told each time the panel opens, as a list of notifications is then read.
 	readonly onOpen?: () => void;
+	readonly ref?: Ref<MenuHandle>;
 };
 
-// Closed, or open with the element its panel lives in (the page, or the open dialog).
-type MenuState = { isOpen: false } | { isOpen: true; host: HTMLElement };
+type OpenPanel = {
+	readonly trigger: HTMLElement | null;
+	readonly panel: HTMLElement | null;
+	readonly at: MenuPoint | null;
+	readonly placement: MenuPlacement;
+};
+
+// Closed, or open with the element its panel lives in (the page, or the open dialog) and the point it
+// opened at, null beside its trigger.
+type MenuState = { isOpen: false } | { isOpen: true; host: HTMLElement; at: MenuPoint | null };
 
 /**
  * The disclosure pattern, with buttons inside, so Tab walks through them as usual. The panel floats
@@ -60,6 +87,7 @@ export default function Menu({
 	className,
 	panelClassName,
 	onOpen,
+	ref,
 }: MenuProps): ReactElement {
 	const [state, setState] = useState<MenuState>({ isOpen: false });
 	const panelId = useId();
@@ -71,6 +99,7 @@ export default function Menu({
 	// Stable, so the outside-click listener is not set up again on every render.
 	const insideRefs = useMemo(() => [containerRef, panelRef], []);
 	const isOpen = state.isOpen;
+	const openedAt = state.isOpen ? state.at : null;
 
 	useOutsidePointerDown(insideRefs, isOpen, close);
 	useEscapeKey(isOpen, closeAndRefocus);
@@ -82,9 +111,9 @@ export default function Menu({
 			return;
 		}
 
-		placePanel(triggerRef.current, panelRef.current, placement);
+		placeOpenPanel({ trigger: triggerRef.current, panel: panelRef.current, at: openedAt, placement });
 		listRef.current?.querySelector('button')?.focus();
-	}, [isOpen, placement]);
+	}, [isOpen, openedAt, placement]);
 
 	usePanelTabOut(panelRef, isOpen, closeAndRefocus);
 
@@ -95,12 +124,18 @@ export default function Menu({
 			return;
 		}
 
+		open(null);
+	}
+
+	function open(at: MenuPoint | null): void {
 		// Inside a modal dialog the panel must live in the dialog: the page outside it is behind it.
 		const host = triggerRef.current?.closest('dialog') ?? document.body;
 
-		setState({ isOpen: true, host });
+		setState({ isOpen: true, host, at });
 		onOpen?.();
 	}
+
+	useImperativeHandle(ref, () => ({ openAt: open }));
 
 	function close(): void {
 		setState({ isOpen: false });
@@ -117,7 +152,7 @@ export default function Menu({
 	}
 
 	function place(): void {
-		placePanel(triggerRef.current, panelRef.current, placement);
+		placeOpenPanel({ trigger: triggerRef.current, panel: panelRef.current, at: openedAt, placement });
 	}
 
 	function handleItemKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
@@ -190,6 +225,17 @@ export default function Menu({
 				)}
 		</div>
 	);
+}
+
+// Where an open panel goes: at the point it opened at, or beside its trigger.
+function placeOpenPanel({ trigger, panel, at, placement }: OpenPanel): void {
+	if (at !== null) {
+		placePanelAt(at, panel);
+
+		return;
+	}
+
+	placePanel(trigger, panel, placement);
 }
 
 // Where an arrow key, Home or End moves focus in a list of `count` items, or null for other keys.
