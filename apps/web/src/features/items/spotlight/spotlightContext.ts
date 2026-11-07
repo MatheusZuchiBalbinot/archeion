@@ -9,6 +9,10 @@ export type SpotlightApi = {
 	readonly litId: string | null;
 	// Nearest first: a folder, then the folders above it.
 	readonly markItems: (candidateIds: ReadonlyArray<string>) => void;
+	// The folder page being left, and the folders above it.
+	readonly markLeftBehind: (candidateIds: ReadonlyArray<string>) => void;
+	// The page the person arrived at was not the way back up: what was left behind does not count.
+	readonly forgetLeftBehind: () => void;
 	readonly light: (id: string) => void;
 };
 

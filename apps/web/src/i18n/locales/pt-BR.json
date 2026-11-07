@@ -42,10 +42,6 @@
 		"rules": "Regras",
 		"documents": "Documentos"
 	},
-	"folderTree": {
-		"toggle": "Subpastas de {{name}}",
-		"more": "Mostrar mais pastas"
-	},
 	"folderColor": {
 		"action": "Cor da pasta",
 		"title": "Cor de “{{name}}”",

@@ -4,6 +4,9 @@
 export type SpotlightMark = {
 	readonly candidateIds: ReadonlyArray<string>;
 	readonly markedAt: number;
+	// Left behind by a folder page as the person went away from it, rather than pointed at on
+	// purpose: it only counts if they went back up its path.
+	readonly isLeftBehind: boolean;
 };
 
 // Long enough for a list to load or refresh after the mark; short enough that an unrelated page

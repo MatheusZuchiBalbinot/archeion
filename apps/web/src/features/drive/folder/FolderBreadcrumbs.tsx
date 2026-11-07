@@ -9,6 +9,8 @@ import { isRootFolder } from '@/features/items/folders';
 import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
 import breadcrumbsStyles from '@/styles/modules/breadcrumbs.module.css';
 
+import { GOING_UP_STATE } from './goingUp';
+
 type CrumbLinkProps = {
 	readonly folder: FolderDto;
 	readonly to: string;
@@ -60,7 +62,7 @@ function CrumbLink({ folder, to, label, ancestorIds }: CrumbLinkProps): ReactEle
 	const dropTarget = useFolderDropTarget({ id: folder.id, name: label, ancestorIds });
 
 	return (
-		<Link to={to} {...dropTarget}>
+		<Link to={to} state={GOING_UP_STATE} {...dropTarget}>
 			{label}
 		</Link>
 	);

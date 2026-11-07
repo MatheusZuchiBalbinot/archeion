@@ -8,7 +8,7 @@ import { useCurrentUser } from '@/features/session/useCurrentUser';
 import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 
 import CollectionsNav from '../collectionsNav/CollectionsNav';
-import FolderTree from '../folderTree/FolderTree';
+import MyFilesLink from '../MyFilesLink';
 import { NavLinkItem, NavSection, type NavEntry } from '../navSection/NavSection';
 import { entriesShown } from '../navSections/navSections';
 import { useCollapsedNavSections } from '../useCollapsedNavSections';
@@ -49,7 +49,7 @@ export default function MainNav(): ReactElement | null {
 	return (
 		<nav aria-label={t('nav.label')} className={styles.mainNav}>
 			<NavSection label={t('nav.sections.library')}>
-				<FolderTree rootFolderId={currentUser.user.rootFolderId} />
+				<MyFilesLink rootFolderId={currentUser.user.rootFolderId} />
 				{library.map((entry) => (
 					<NavLinkItem key={entry.to} entry={entry} isCurrent={entry.to === pathname} />
 				))}

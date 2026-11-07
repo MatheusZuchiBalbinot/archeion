@@ -5,7 +5,7 @@ import { SPOTLIGHT_MARK_TTL_MS, spotlightTargetOf, type SpotlightMark } from './
 const MARKED_AT = 1_000;
 
 describe('spotlightTargetOf', () => {
-	const mark: SpotlightMark = { candidateIds: ['child', 'parent', 'root'], markedAt: MARKED_AT };
+	const mark: SpotlightMark = { candidateIds: ['child', 'parent', 'root'], markedAt: MARKED_AT, isLeftBehind: false };
 
 	it('points out the nearest candidate the list holds', () => {
 		expect(spotlightTargetOf(mark, new Set(['parent', 'child', 'other']), MARKED_AT)).toBe('child');

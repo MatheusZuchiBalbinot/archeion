@@ -117,6 +117,38 @@ describe('FolderPage', () => {
 		expect(screen.getByRole('row', { name: /Casa/ }).hasAttribute('data-spotlight')).toBe(false);
 	});
 
+	it('points out nothing when My files is opened from the sidebar, a fresh start rather than a way back', async () => {
+		mockDrive();
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('link', { name: 'Trabalho' }));
+		await screen.findByRole('navigation', { name: i18n.t('folders.breadcrumbLabel') });
+
+		const sidebar = screen.getByRole('navigation', { name: i18n.t('nav.label') });
+
+		await user.click(within(sidebar).getByRole('link', { name: i18n.t('folders.rootName') }));
+
+		const workRow = await screen.findByRole('row', { name: /Trabalho/ });
+
+		expect(workRow.hasAttribute('data-spotlight')).toBe(false);
+	});
+
+	it('marks My files as the current page inside any folder, as the folders are part of it', async () => {
+		mockDrive();
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const sidebar = await screen.findByRole('navigation', { name: i18n.t('nav.label') });
+		const myFiles = within(sidebar).getByRole('link', { name: i18n.t('folders.rootName') });
+
+		expect(myFiles.getAttribute('aria-current')).toBe('page');
+		await user.click(await screen.findByRole('link', { name: 'Trabalho' }));
+		await screen.findByRole('navigation', { name: i18n.t('folders.breadcrumbLabel') });
+		expect(myFiles.getAttribute('aria-current')).toBe('page');
+	});
+
 	it('creates a folder, announces it and lists it', async () => {
 		const api = mockDrive();
 

@@ -8,12 +8,12 @@ import { useLatest } from '@/hooks/useLatest';
  * folder they came back from or, from a deeper folder, the one above it that the list holds.
  */
 export function useMarkOnLeave(candidateIds: ReadonlyArray<string>): void {
-	const { markItems } = useSpotlight();
+	const { markLeftBehind } = useSpotlight();
 	const candidatesRef = useLatest(candidateIds);
 
 	useEffect(() => {
 		const candidates = candidatesRef;
 
-		return () => markItems(candidates.current);
-	}, [markItems, candidatesRef]);
+		return () => markLeftBehind(candidates.current);
+	}, [markLeftBehind, candidatesRef]);
 }

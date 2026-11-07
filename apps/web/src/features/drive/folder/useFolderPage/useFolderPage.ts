@@ -28,6 +28,7 @@ import { useEscapeKey } from '@/hooks/useEscapeKey';
 import type { DriveItemsListing } from '../../driveItems/DriveItems';
 import type { TableSorting } from '../../sortableHeader/SortableHeader';
 import { useFolderFilter, type FolderFilter } from '../useFolderFilter';
+import { useForgetUnlessGoingUp } from './useForgetUnlessGoingUp';
 import { useMarkOnLeave } from './useMarkOnLeave';
 
 export type FolderPage = {
@@ -84,6 +85,7 @@ export function useFolderPage(folderId: NodeId): FolderPage {
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items: located, fallback: folderSubject });
 
 	useMarkOnLeave(path.status === STATUS.ready ? path.items.map((folder) => folder.id).reverse() : [folderId]);
+	useForgetUnlessGoingUp();
 	useDocumentTitle(isRoot || path.status === STATUS.ready ? title : null);
 	useEscapeKey(details.isOpen && dialog === null, details.close);
 

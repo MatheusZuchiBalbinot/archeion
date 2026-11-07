@@ -42,10 +42,6 @@
 		"rules": "Rules",
 		"documents": "Documents"
 	},
-	"folderTree": {
-		"toggle": "Subfolders of {{name}}",
-		"more": "Show more folders"
-	},
 	"folderColor": {
 		"action": "Folder color",
 		"title": "Color of “{{name}}”",
