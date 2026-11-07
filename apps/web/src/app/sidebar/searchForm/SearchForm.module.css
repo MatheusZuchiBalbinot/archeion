@@ -12,7 +12,7 @@
 	padding: 0 var(--space-1-5) 0 calc(var(--sidebar-inset) - 1px);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
-	background: var(--surface-2);
+	background: var(--surface);
 	color: var(--muted);
 	cursor: text;
 	transition:
