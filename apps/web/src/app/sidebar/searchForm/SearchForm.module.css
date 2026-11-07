@@ -1,5 +1,5 @@
 /* Search across the whole drive, in the sidebar under the brand: a slim filled field, as tall as a
-   link. The magnifier and the "Search" label, both at full text contrast, are what identify it
+   link. The magnifier and the "Search" placeholder, both at full text contrast, are what identify it
    (WCAG 1.4.11), so its edge can stay as quiet as the sidebar's other lines until it takes focus. */
 .search-form {
 	display: flex;
@@ -41,34 +41,8 @@
 	cursor: text;
 }
 
-/* The word slides away while typing (or once there is text), leaving the magnifier and giving the
-   field its room; it is still the input's label for screen readers, only folded to no width. */
-.search-label-text {
-	display: inline-block;
-	max-width: 6rem;
-	margin-left: var(--space-2);
-	overflow: hidden;
-	transition:
-		max-width var(--duration-base) var(--ease-out),
-		margin var(--duration-base) var(--ease-out),
-		opacity var(--duration-fast) var(--ease-out);
-}
-
-.search-form:focus-within .search-label-text,
-.search-form[data-filled] .search-label-text {
-	max-width: 0;
-	margin-left: 0;
-	opacity: 0;
-}
-
 .search-form:focus-within .search-label {
 	color: var(--primary);
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.search-label-text {
-		transition: none;
-	}
 }
 
 .search-form input {
@@ -80,6 +54,12 @@
 	background: transparent;
 	color: var(--fg);
 	font-size: var(--text-md);
+}
+
+/* The word stays put until the first letter, so the caret starts where the text will be. */
+.search-form input::placeholder {
+	color: var(--muted);
+	opacity: 1;
 }
 
 /* The form's edge shows focus for the whole field. */

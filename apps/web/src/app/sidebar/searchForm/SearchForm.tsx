@@ -44,10 +44,10 @@ export default function SearchForm(): ReactElement {
 	}
 
 	return (
-		<form role="search" className={styles.searchForm} data-filled={text === '' ? undefined : ''} onSubmit={handleSubmit}>
+		<form role="search" className={styles.searchForm} onSubmit={handleSubmit}>
 			<label htmlFor={inputId} className={styles.searchLabel}>
 				<Search size={ICON_SIZE.md} aria-hidden="true" />
-				<span className={styles.searchLabelText}>{t('search.label')}</span>
+				<span className="visually-hidden">{t('search.label')}</span>
 			</label>
 			<input
 				ref={inputRef}
@@ -55,6 +55,7 @@ export default function SearchForm(): ReactElement {
 				type="search"
 				value={text}
 				maxLength={MAX_SEARCH_LENGTH}
+				placeholder={t('search.label')}
 				autoComplete="off"
 				aria-keyshortcuts={areShortcutsEnabled ? SEARCH_SHORTCUT : undefined}
 				onChange={handleChange}
