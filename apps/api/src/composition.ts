@@ -6,10 +6,12 @@ import type { AssistantUseCaseReads } from './application/assistant/toolContext'
 import type { IdentityProvider } from './application/auth/identityProvider';
 import type { DownloadUrlSigner } from './application/files/downloadUrlSigner';
 import type { FileStorage } from './application/files/fileStorage';
+import { systemClock } from './application/shared/clock';
+import type { FailureLog } from './application/shared/failureLog';
 import type { ProductEvents } from './application/shared/productEvents';
 import { buildAccountServices } from './composition/accountServices';
 import { buildAiServices } from './composition/aiServices';
-import { bestEffortHistory, type FailureLog } from './composition/bestEffortHistory';
+import { bestEffortHistory } from './composition/bestEffortHistory';
 import { buildDriveServices } from './composition/driveServices';
 import { buildFileServices, buildUploadLinkServices } from './composition/fileServices';
 import { buildRepositories, type Adapters } from './composition/repositories';
@@ -40,7 +42,14 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const { pool, identityProvider, assistantModel, productEvents } = dependencies;
 	const allRepositories = buildRepositories(createDatabase(pool));
 	const repositories = { ...allRepositories, events: bestEffortHistory(allRepositories.events, dependencies.failureLog) };
-	const adapters: Adapters = { storage: dependencies.storage, signer: dependencies.signer, passwords: createArgon2PasswordHasher(), productEvents };
+	const adapters: Adapters = {
+		storage: dependencies.storage,
+		signer: dependencies.signer,
+		passwords: createArgon2PasswordHasher(),
+		productEvents,
+		clock: systemClock,
+		failureLog: dependencies.failureLog,
+	};
 	const account = buildAccountServices(repositories, adapters);
 	const drive = buildDriveServices(repositories, adapters);
 	const files = buildFileServices(repositories, adapters);
@@ -48,7 +57,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const trash = buildTrashServices(repositories, adapters);
 	const sharing = buildSharingServices(repositories, adapters);
 	const rewindSteps = { restoreFileVersion: files.restoreFileVersion, restoreFromTrash: trash.restoreFromTrash, moveToTrash: trash.moveToTrash };
-	const rewind = buildRewindServices(repositories, rewindSteps);
+	const rewind = buildRewindServices(repositories, adapters, rewindSteps);
 	// Written through the browser's own use cases; a write that fails half way is deleted for good.
 	const sampleDrive = createSampleDrive({ createFolder: drive.createFolder, startUpload: files.startUpload, completeUpload: files.completeUpload });
 	const samplesDependencies: StartWithSamplesDependencies = {
@@ -78,9 +87,9 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 
 	return {
 		checkDatabase: () => isDatabaseReachable(pool),
+		failedPasswordTries: repositories.failedPasswordTries,
 		identityProvider,
 		isAssistantAvailable: assistantModel.isAvailable,
-		productEvents,
 		...account,
 		...drive,
 		...files,

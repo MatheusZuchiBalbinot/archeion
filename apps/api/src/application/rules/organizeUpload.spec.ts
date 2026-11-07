@@ -80,6 +80,7 @@ function organizeIn(drive: Drive): {
 	const nodes: NodeRepository = {
 		findOwnedFolder: (_ownerId, folderId) => Promise.resolve(folderId === ROOT_ID ? ROOT : null),
 		findOwnedFile: notUsed,
+		findOwnedNode: notUsed,
 		findOwnedNodes: notUsed,
 		findTakenNames: notUsed,
 		createFolder: notUsed,

@@ -9,6 +9,7 @@ import {
 	RestoreConflictError,
 } from '../../domain/errors';
 import type { NodeRepository } from '../nodes/nodeRepository';
+import type { Clock } from '../shared/clock';
 import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { MoveToTrash } from '../trash/moveToTrash';
 import type { RestoreFromTrash } from '../trash/restoreFromTrash';
@@ -22,6 +23,7 @@ export type RewindFolderDependencies = {
 	readonly restoreFromTrash: RestoreFromTrash;
 	readonly moveToTrash: MoveToTrash;
 	readonly events: NodeEventLog;
+	readonly clock: Clock;
 };
 
 export type RewindInput = {
@@ -75,11 +77,12 @@ const SKIPPABLE_ERRORS = [RestoreConflictError, NotFoundError, NameConflictError
  * not undone. What made since goes first, so a name it took is free for what comes back.
  */
 export function buildRewindFolder(dependencies: RewindFolderDependencies): RewindFolder {
-	const { nodes, reader } = dependencies;
+	const { nodes, reader, clock } = dependencies;
 
 	async function plan(input: RewindInput): Promise<RewindPlan> {
-		const isTooOld = input.at.getTime() < Date.now() - MAX_REWIND_DAYS * MS_PER_DAY;
-		const isFuture = input.at.getTime() > Date.now();
+		const now = clock().getTime();
+		const isTooOld = input.at.getTime() < now - MAX_REWIND_DAYS * MS_PER_DAY;
+		const isFuture = input.at.getTime() > now;
 
 		if (isTooOld || isFuture) {
 			throw new InvalidRewindDateError('The moment is in the future, or older than the trash keeps');

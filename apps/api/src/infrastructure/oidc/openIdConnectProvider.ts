@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { MS_PER_SECOND } from '@archeion/shared';
 
 import {
-	SignInFailedError,
 	type FinishSignInInput,
 	type IdentityProvider,
 	type SignInRequest,
@@ -12,6 +11,7 @@ import {
 	type VerifiedIdentity,
 } from '../../application/auth/identityProvider';
 import { PROTOCOL } from '../../constants/archeion';
+import { SignInFailedError } from '../../domain/errors';
 
 export type OpenIdConnectSettings = {
 	readonly issuerUrl: URL;

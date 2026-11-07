@@ -8,6 +8,7 @@ import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner } from '../files/downl
 import type { PasswordHasher } from '../links/passwordHasher';
 import { checkLinkPassword } from '../links/publicLink';
 import { hashToken } from '../secureTokens';
+import type { Clock } from '../shared/clock';
 import type { AlbumCatalog } from './albumCatalog';
 import type { AlbumLinkRepository } from './albumLinkRepository';
 
@@ -16,6 +17,7 @@ export type OpenAlbumDependencies = {
 	readonly catalog: AlbumCatalog;
 	readonly passwords: PasswordHasher;
 	readonly signer: DownloadUrlSigner;
+	readonly clock: Clock;
 };
 
 export type SignedAlbumFile = {
@@ -43,7 +45,7 @@ export type OpenAlbum = (input: AlbumAccessInput) => Promise<OpenedAlbum>;
  * An album as whoever holds its link sees it: the password checked, the visit counted, a short
  * link signed for each file. A wrong password says so; anything else is the same 404.
  */
-export function buildOpenAlbum({ albumLinks, catalog, passwords, signer }: OpenAlbumDependencies): OpenAlbum {
+export function buildOpenAlbum({ albumLinks, catalog, passwords, signer, clock }: OpenAlbumDependencies): OpenAlbum {
 	return async function openAlbum(input: AlbumAccessInput): Promise<OpenedAlbum> {
 		const album = await albumLinks.findShared(hashToken(input.token));
 
@@ -69,7 +71,7 @@ export function buildOpenAlbum({ albumLinks, catalog, passwords, signer }: OpenA
 
 		const files = await Promise.all(contents.files.map((file) => signFile(signer, file)));
 
-		return { name: contents.name, description: contents.description, coverId: contents.coverId, files, expiresAt: earliestExpiry(files) };
+		return { name: contents.name, description: contents.description, coverId: contents.coverId, files, expiresAt: earliestExpiry(files, clock()) };
 	};
 }
 
@@ -80,8 +82,8 @@ async function signFile(signer: DownloadUrlSigner, file: StoredFile): Promise<Si
 }
 
 // An empty album still says when to ask again.
-function earliestExpiry(files: ReadonlyArray<{ readonly expiresAt: Date }>): Date {
-	const fallback = new Date(Date.now() + DOWNLOAD_URL_TTL_SECONDS * MS_PER_SECOND);
+function earliestExpiry(files: ReadonlyArray<{ readonly expiresAt: Date }>, now: Date): Date {
+	const fallback = new Date(now.getTime() + DOWNLOAD_URL_TTL_SECONDS * MS_PER_SECOND);
 
 	return files.reduce((earliest, file) => (file.expiresAt < earliest ? file.expiresAt : earliest), fallback);
 }

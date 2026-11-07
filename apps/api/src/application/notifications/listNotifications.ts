@@ -1,5 +1,6 @@
 import { MS_PER_DAY, type UserId } from '@archeion/shared';
 
+import type { Clock } from '../shared/clock';
 import type { NotificationReads } from './notificationReads';
 import { buildNotifications, EXPIRING_NOTICE_MS, type Notification } from './notifications';
 import type { NotificationState } from './notificationState';
@@ -7,6 +8,7 @@ import type { NotificationState } from './notificationState';
 export type ListNotificationsDependencies = {
 	readonly views: NotificationReads;
 	readonly state: NotificationState;
+	readonly clock: Clock;
 };
 
 export type NotificationList = {
@@ -25,9 +27,9 @@ const RECENT_MS = 7 * MS_PER_DAY;
 // Each kind of notice keeps a short list: a panel, not a log.
 const NOTICES_PER_KIND = 10;
 
-export function buildListNotifications({ views, state }: ListNotificationsDependencies): ListNotifications {
+export function buildListNotifications({ views, state, clock }: ListNotificationsDependencies): ListNotifications {
 	return async function listNotifications({ ownerId }: ListNotificationsInput): Promise<NotificationList> {
-		const now = Date.now();
+		const now = clock().getTime();
 		const since = new Date(now - RECENT_MS);
 		const endsBefore = new Date(now + EXPIRING_NOTICE_MS);
 		const [openings, received, albums, expiring, endingUploads, seenAt] = await Promise.all([

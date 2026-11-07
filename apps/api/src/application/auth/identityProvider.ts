@@ -39,12 +39,8 @@ export type VerifiedIdentity = {
  */
 export interface IdentityProvider {
 	startSignIn(request: SignInRequest): Promise<SignInStart>;
-	// Throws SignInFailedError when the provider's answer does not check out.
+	// Throws SignInFailedError (domain/errors) when the provider's answer does not check out.
 	finishSignIn(input: FinishSignInInput): Promise<VerifiedIdentity>;
 	// Where to end the provider's own session after signing out, when it supports that.
 	buildLogoutUrl(): URL | null;
-}
-
-export class SignInFailedError extends Error {
-	override readonly name = 'SignInFailedError';
 }

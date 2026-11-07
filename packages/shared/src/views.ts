@@ -174,7 +174,13 @@ export type ContentSearchResult = z.infer<typeof contentSearchResultSchema>;
 // A piece of a snippet: what matched, or the words around it. Drawn as elements, never as HTML.
 const highlightPartSchema = z.object({ text: z.string(), isMatch: z.boolean() });
 
-export const contentSearchQuerySchema = z.object({ q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH) });
+// What a person types into a search box.
+const searchTextSchema = z.string().trim().min(1).max(MAX_SEARCH_LENGTH);
+
+export const contentSearchQuerySchema = z.object({ q: searchTextSchema });
+
+// Names close to what was typed, for "did you mean": its own contract, though it reads the same text.
+export const similarNamesQuerySchema = z.object({ q: searchTextSchema });
 
 // A file whose text matches the search, with a few words around where it does.
 const contentMatchSchema = z.object({ item: locatedNodeSchema, snippet: z.array(highlightPartSchema) });

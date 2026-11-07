@@ -108,7 +108,7 @@ async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId)
 
 function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction {
 	return {
-		findVisibleNode: (nodeId) => findOwnedNode(executor, ownerId, nodeId),
+		findOwnedNode: (nodeId) => findOwnedNode(executor, ownerId, nodeId),
 		findVisibleFolder: (folderId) => findOwnedFolder(executor, ownerId, folderId),
 		findRootFolder: () => findRootFolder(executor, ownerId),
 		findBatch: (batchId) => findBatch(executor, ownerId, batchId),

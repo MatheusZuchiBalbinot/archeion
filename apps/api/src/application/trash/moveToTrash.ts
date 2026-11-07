@@ -47,7 +47,7 @@ export function buildMoveToTrash({ transact, events }: MoveToTrashDependencies):
 
 // Sends one item the person can see to the trash, under the owner's lock; never the root.
 export async function trashVisible(transaction: TrashTransaction, nodeId: NodeId): Promise<TrashedSubtree> {
-	const node = await transaction.findVisibleNode(nodeId);
+	const node = await transaction.findOwnedNode(nodeId);
 
 	if (node === null) {
 		throw new NotFoundError('Node not found');

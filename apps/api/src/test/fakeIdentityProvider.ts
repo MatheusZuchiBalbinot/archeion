@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
 import {
-	SignInFailedError,
 	type AccountIdentity,
 	type FinishSignInInput,
 	type IdentityProvider,
@@ -9,6 +8,7 @@ import {
 	type SignInStart,
 	type VerifiedIdentity,
 } from '../application/auth/identityProvider';
+import { SignInFailedError } from '../domain/errors';
 
 export type FakeIdentityProvider = IdentityProvider & {
 	// What the provider would hand back for a person who typed their password: a one-time code. The

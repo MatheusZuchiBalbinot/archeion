@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SignInFailedError } from '../../application/auth/identityProvider';
+import { SignInFailedError } from '../../domain/errors';
 import { identityOf } from './openIdConnectProvider';
 
 const SUBJECT = 'CiQwOGE4Njg0Yi1kYjg4LTRiNzMtOTBhOS0zY2QxNjYxZjU0NjYSBWxvY2Fs';

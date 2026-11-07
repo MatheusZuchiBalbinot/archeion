@@ -70,6 +70,8 @@ export type NodeChanges = {
 export interface NodeRepository {
 	findOwnedFolder(ownerId: UserId, folderId: NodeId): Promise<Folder | null>;
 	findOwnedFile(ownerId: UserId, fileId: NodeId): Promise<StoredFile | null>;
+	// A folder or a checked file, whichever it is.
+	findOwnedNode(ownerId: UserId, nodeId: NodeId): Promise<DriveNode | null>;
 	// The ones of these the owner has outside the trash, in one read; the others are left out.
 	findOwnedNodes(ownerId: UserId, nodeIds: ReadonlyArray<NodeId>): Promise<ReadonlyArray<DriveNode>>;
 	// Which of these names the folder already holds, case aside: they would conflict there.

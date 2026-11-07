@@ -70,7 +70,7 @@ export type TrashedSubtree = {
 };
 
 export interface TrashTransaction {
-	findVisibleNode(nodeId: NodeId): Promise<DriveNode | null>;
+	findOwnedNode(nodeId: NodeId): Promise<DriveNode | null>;
 	findVisibleFolder(folderId: NodeId): Promise<Folder | null>;
 	findRootFolder(): Promise<Folder>;
 	findBatch(batchId: TrashBatchId): Promise<TrashBatch | null>;
