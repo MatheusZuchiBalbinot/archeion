@@ -15,3 +15,10 @@
 tr[draggable='true'] {
 	cursor: grab;
 }
+
+/* While items are dragged, what cannot take them (a file, an item that is not a folder) fades, so
+   the folders stand out as the only places to drop and nothing reads as a slot to reorder into. */
+:root[data-dragging-items] [draggable='true']:not([data-drop-target]) {
+	opacity: var(--opacity-dimmed);
+	transition: opacity var(--duration-fast) var(--ease-out);
+}

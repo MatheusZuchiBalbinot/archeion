@@ -576,12 +576,19 @@ describe('files in a folder', () => {
 		const folderRow = screen.getByRole('row', { name: /Trabalho/ });
 		const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), types: [ITEM_DRAG_TYPE], effectAllowed: 'none', dropEffect: 'none' };
 
+		const subject = i18n.t('drag.named', { name: 'contrato.pdf' });
+
 		fireEvent.dragStart(fileRow, { dataTransfer });
+
+		// Dragging says what a drop does: it moves into a folder, never to another place in the list.
+		expect(screen.getByText(i18n.t('drag.status.hint', { subject }))).toBeDefined();
 		fireEvent.dragOver(folderRow, { dataTransfer });
 		expect(folderRow.hasAttribute('data-drop-over')).toBe(true);
+		expect(screen.getByText(i18n.t('drag.status.into', { subject, folder: 'Trabalho' }))).toBeDefined();
 		fireEvent.drop(folderRow, { dataTransfer });
 
 		expect(await screen.findByText(i18n.t('bulk.toasts.moved', { count: 1 }))).toBeDefined();
+		expect(screen.queryByText(i18n.t('drag.status.into', { subject, folder: 'Trabalho' }))).toBeNull();
 		expect(findRequest(api, 'POST', API_PATHS.nodesMove)?.body).toEqual({ nodeIds: [CONTRACT.id], parentId: WORK.id });
 	});
 

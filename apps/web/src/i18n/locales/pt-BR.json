@@ -1305,8 +1305,15 @@
 		"cancel": "Cancelar"
 	},
 	"drag": {
+		"named": "“{{name}}”",
 		"items_one": "{{count}} item",
-		"items_other": "{{count}} itens"
+		"items_other": "{{count}} itens",
+		"status": {
+			"hint": "Solte numa pasta para mover {{subject}} para dentro dela.",
+			"into": "Soltar move {{subject}} para dentro de “{{folder}}”.",
+			"already": "Já está em “{{folder}}”.",
+			"refused": "Uma pasta não pode ir para dentro dela mesma."
+		}
 	},
 	"preview": {
 		"noPreview": "Arquivos {{extension}} não têm pré-visualização no navegador.",

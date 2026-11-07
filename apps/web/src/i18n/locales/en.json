@@ -1305,8 +1305,15 @@
 		"cancel": "Cancel"
 	},
 	"drag": {
+		"named": "“{{name}}”",
 		"items_one": "{{count}} item",
-		"items_other": "{{count}} items"
+		"items_other": "{{count}} items",
+		"status": {
+			"hint": "Drop on a folder to move {{subject}} into it.",
+			"into": "Dropping moves {{subject}} into “{{folder}}”.",
+			"already": "Already in “{{folder}}”.",
+			"refused": "A folder cannot go inside itself."
+		}
 	},
 	"preview": {
 		"noPreview": "{{extension}} files have no preview in the browser.",

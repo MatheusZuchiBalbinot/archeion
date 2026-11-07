@@ -9,6 +9,8 @@ import { ITEM_DRAG_TYPE, useItemDrag } from './dragContext';
 import { useBulkActions } from './useBulkActions';
 
 export type FolderDropTarget = {
+	// Always there: while items are dragged, what does not take them fades.
+	readonly 'data-drop-target': '';
 	// Under the pointer and able to take what is dragged.
 	readonly 'data-drop-over': '' | undefined;
 	// Under the pointer, but the drop would put a folder inside itself.
@@ -46,8 +48,12 @@ export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
 	}
 
 	function handleDragOver(event: DragEvent<HTMLElement>): void {
+		if (carriesItems(event)) {
+			drag.point({ folderId: target.id, folderName: target.name, verdict: verdict.kind });
+		}
+
 		if (!accepts(event)) {
-			// Not taking the event leaves the browser's "no drop" cursor; the outline says why.
+			// Not taking the event leaves the browser's "no drop" cursor; the outline and the status say why.
 			setHover(carriesItems(event) && verdict.kind === DROP_RESULT.refused ? 'refused' : 'none');
 
 			return;
@@ -84,11 +90,17 @@ export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
 		void bulkActions.moveAll(verdict.nodes, target.id);
 	}
 
+	function handleDragLeave(): void {
+		setHover('none');
+		drag.leave(target.id);
+	}
+
 	return {
+		'data-drop-target': '',
 		'data-drop-over': hover === DROP_HOVER.over ? '' : undefined,
 		'data-drop-refused': hover === DROP_HOVER.refused ? '' : undefined,
 		onDragOver: handleDragOver,
-		onDragLeave: () => setHover('none'),
+		onDragLeave: handleDragLeave,
 		onDrop: handleDrop,
 	};
 }

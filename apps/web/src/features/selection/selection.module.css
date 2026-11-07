@@ -17,3 +17,40 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+
+/* While items are dragged: what a drop would do, in words, at the foot of the window over the
+   page. The verdict tints it as the folder under the pointer is tinted. */
+.drag-status {
+	position: fixed;
+	bottom: calc(1.25rem + var(--upload-dock-space, 0px));
+	left: 50%;
+	z-index: var(--z-toast);
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	max-width: min(32rem, calc(100vw - 2rem));
+	padding: var(--space-2) var(--space-3-5);
+	border: 1px solid var(--primary-line);
+	border-radius: var(--radius-md);
+	background: var(--elevated);
+	box-shadow: var(--shadow-drag);
+	color: var(--fg);
+	font-size: var(--text-sm);
+	font-weight: var(--weight-medium);
+	transform: translateX(-50%);
+	pointer-events: none;
+	animation: global(enter-rise) var(--duration-base) var(--ease-out);
+}
+
+.drag-status > svg {
+	flex: none;
+	color: var(--primary);
+}
+
+.drag-status[data-verdict='refused'] {
+	border-color: var(--danger);
+}
+
+.drag-status[data-verdict='refused'] > svg {
+	color: var(--danger);
+}
