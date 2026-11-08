@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { API_PATHS, fillPath, MAX_AI_REQUESTS_PER_DAY, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
 
 import { ROUTES, STORAGE_KEYS } from '@/constants/archeion';
-import { LOCALES } from '@/i18n/i18n';
+import en from '@/i18n/locales/en.json';
 import { chooseOption } from '@/test/chooseOption';
 import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, TEST_API_VERSION, type MockRoutes } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
@@ -202,7 +202,7 @@ describe('AppLayout', () => {
 
 		await chooseOption(user, await screen.findByRole('combobox', { name: i18n.t('layout.languageLabel') }), i18n.t('layout.languages.en'));
 
-		expect(await screen.findByRole('heading', { level: 1, name: LOCALES.en.notFound.heading })).toBeDefined();
+		expect(await screen.findByRole('heading', { level: 1, name: en.notFound.heading })).toBeDefined();
 		expect(document.documentElement.lang).toBe('en');
 		expect(localStorage.getItem(STORAGE_KEYS.language)).toBe('en');
 	});

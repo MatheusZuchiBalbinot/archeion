@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { LOCALES, SUPPORTED_LANGUAGES } from './i18n';
+import en from './locales/en.json';
+import ptBR from './locales/pt-BR.json';
+import { SUPPORTED_LANGUAGES } from './i18n';
+
+const LOCALES = { 'pt-BR': ptBR, en };
 
 describe('locale files', () => {
 	const referenceKeys = collectKeys(LOCALES['pt-BR']);

@@ -6,15 +6,21 @@ import { summaryLanguageSchema } from '@archeion/shared';
 import { DEFAULT_LANGUAGE, STORAGE_KEYS } from '@/constants/archeion';
 import { readPreference, writePreference } from '@/lib/preferenceStorage';
 
-import en from './locales/en.json';
-import ptBR from './locales/pt-BR.json';
+import type ptBR from './locales/pt-BR.json';
 
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
+
+type Messages = typeof ptBR;
 
 // The languages the app speaks, the same the API writes summaries in.
 export const SUPPORTED_LANGUAGES = summaryLanguageSchema.options;
 
-export const LOCALES: Readonly<Record<Language, typeof ptBR>> = { 'pt-BR': ptBR, en };
+// Each language is a chunk of its own, fetched when used: together they were a sixth of the JavaScript
+// every page downloaded before it drew, and a page shows one.
+const MESSAGES: Readonly<Record<Language, () => Promise<{ readonly default: Messages }>>> = {
+	'pt-BR': () => import('./locales/pt-BR.json'),
+	en: () => import('./locales/en.json'),
+};
 
 // A browser tag like `en-GB` or `pt-PT` maps to the closest supported language by its first subtag.
 const LANGUAGE_BY_PRIMARY_SUBTAG: Readonly<Record<string, Language>> = { pt: 'pt-BR', en: 'en' };
@@ -24,8 +30,10 @@ const LANGUAGE_BY_PRIMARY_SUBTAG: Readonly<Record<string, Language>> = { pt: 'pt
  */
 export async function initI18n(): Promise<void> {
 	const language = detectLanguage();
-	const resources = { 'pt-BR': { translation: LOCALES['pt-BR'] }, en: { translation: LOCALES.en } };
-	const options: InitOptions = { resources, lng: language, fallbackLng: DEFAULT_LANGUAGE, interpolation: { escapeValue: false } };
+	const { default: messages } = await MESSAGES[language]();
+	const resources = { [language]: { translation: messages } };
+	// Every locale file has every key (locales.spec.ts), so there is nothing to fall back to.
+	const options: InitOptions = { resources, lng: language, fallbackLng: false, interpolation: { escapeValue: false } };
 
 	i18n.on('languageChanged', syncDocumentLanguage);
 	await i18n.use(initReactI18next).init(options);
@@ -36,6 +44,13 @@ export async function initI18n(): Promise<void> {
  */
 export async function changeLanguage(language: Language): Promise<void> {
 	storeLanguage(language);
+
+	if (!i18n.hasResourceBundle(language, 'translation')) {
+		const { default: messages } = await MESSAGES[language]();
+
+		i18n.addResourceBundle(language, 'translation', messages);
+	}
+
 	await i18n.changeLanguage(language);
 }
 
