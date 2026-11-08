@@ -1,6 +1,6 @@
 import { allowedFileTypeOf, fileCategoryOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
 
-import { STATUS, UPLOAD_OUTCOME, UPLOAD_SOURCE } from '../../constants/archeion';
+import { SETTLED, STATUS, UPLOAD_OUTCOME, UPLOAD_SOURCE } from '../../constants/archeion';
 import { FileContentRejectedError, NotFoundError, UploadNotReceivedError } from '../../domain/errors';
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import type { StoredFile } from '../../domain/nodes/node';
@@ -144,22 +144,32 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 
 	// The content type to publish with, or null when the bytes are not what the name promised.
 	async function checkReceivedContent(upload: PendingUpload): Promise<string | null> {
-		const receivedSize = await storage.getPendingSize(upload.storageKey);
+		const sampleInput = { storageKey: upload.storageKey, sizeBytes: upload.sizeBytes, headBytes: TEXT_SAMPLE_BYTES };
+		// Both at once, one round trip to storage instead of two: reading the sample of an object that
+		// never arrived fails, and then only the missing object counts.
+		const [size, sample] = await Promise.allSettled([storage.getPendingSize(upload.storageKey), storage.samplePendingContent(sampleInput)]);
 
-		if (receivedSize === null) {
+		if (size.status === SETTLED.rejected) {
+			throw size.reason;
+		}
+
+		if (size.value === null) {
 			throw new UploadNotReceivedError('Nothing was uploaded yet');
 		}
 
 		const expected = allowedFileTypeOf(upload.name);
 		// The storage policy pins the size, so a different one means the bytes are not to be trusted.
-		const isSizeAsDeclared = receivedSize === upload.sizeBytes;
+		const isSizeAsDeclared = size.value === upload.sizeBytes;
 
 		if (expected === null || !isSizeAsDeclared) {
 			return null;
 		}
 
-		const sample = await storage.samplePendingContent({ storageKey: upload.storageKey, sizeBytes: upload.sizeBytes, headBytes: TEXT_SAMPLE_BYTES });
-		const verdict = checkContent(expected, sample);
+		if (sample.status === SETTLED.rejected) {
+			throw sample.reason;
+		}
+
+		const verdict = checkContent(expected, sample.value);
 
 		return verdict.isAccepted ? verdict.contentType : null;
 	}
