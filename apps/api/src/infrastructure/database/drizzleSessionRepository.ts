@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
 
 import { sessionIdSchema, type SessionId, type UserId } from '@archeion/shared';
 
@@ -10,7 +10,7 @@ import { nodes, sessions, users } from './schema';
 
 // Every time comparison uses the database clock, so the API's clock never matters.
 export function createSessionRepository(database: Database): SessionRepository {
-	return { create, findActive, touch, revoke, revokeAllForUser, listOpenForUser, revokeForUser, deleteEndedForUser };
+	return { create, findActive, touch, revoke, revokeAllForUser, listOpenForUser, revokeForUser, revokeOthersForUser, deleteEndedForUser };
 
 	async function create(session: NewSession): Promise<void> {
 		const expiresAt = sql`now() + make_interval(secs => ${session.maxAgeSeconds})`;
@@ -92,6 +92,16 @@ export function createSessionRepository(database: Database): SessionRepository {
 			.returning({ id: sessions.id });
 
 		return revoked.length > 0;
+	}
+
+	async function revokeOthersForUser(userId: UserId, keptTokenHash: string): Promise<number> {
+		const revoked = await database
+			.update(sessions)
+			.set({ revokedAt: sql`now()` })
+			.where(and(ownedBy(userId, sessions.userId), isNull(sessions.revokedAt), ne(sessions.tokenHash, keptTokenHash)))
+			.returning({ id: sessions.id });
+
+		return revoked.length;
 	}
 
 	async function deleteEndedForUser(userId: UserId): Promise<void> {

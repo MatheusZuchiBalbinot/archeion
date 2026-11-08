@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { STALE_FILE_DAYS, type LocatedNode, type NodeDto } from '@archeion/shared';
 
-import { STATUS } from '@/constants/archeion';
+import { STATUS, STORAGE_ANCHOR } from '@/constants/archeion';
 import DriveItems, { type DriveItemsListing, type EmptyState } from '@/features/drive/driveItems/DriveItems';
 import type { BulkSelection } from '@/features/selection/useBulkSelection';
 import type { Selection } from '@/features/selection/useSelection';
@@ -27,6 +27,7 @@ type FileListSectionProps = {
 	readonly listing: DriveItemsListing;
 	readonly selection: Selection;
 	readonly empty: EmptyState;
+	readonly anchorId: string | null;
 };
 
 export default function StorageSections({ storage, within }: StorageSectionsProps): ReactElement {
@@ -43,7 +44,7 @@ export default function StorageSections({ storage, within }: StorageSectionsProp
 		<>
 			{storage.status !== STATUS.failed && <StorageOverview insights={insights} />}
 			{hasFolders && (
-				<StorageSection title={t('storagePage.byFolder.title')} description={t('storagePage.byFolder.description')}>
+				<StorageSection title={t('storagePage.byFolder.title')} description={t('storagePage.byFolder.description')} anchorId={null}>
 					<SpaceByFolder spaces={insights.byFolder} />
 				</StorageSection>
 			)}
@@ -55,10 +56,15 @@ export default function StorageSections({ storage, within }: StorageSectionsProp
 					listing={listingOf(storage, (ready) => ready.largest)}
 					selection={within(nodesOf(insights?.largest))}
 					empty={largestEmpty}
+					anchorId={null}
 				/>
 			)}
 			{insights !== null && (
-				<StorageSection title={t('storagePage.duplicates.title')} description={t('storagePage.duplicates.description')}>
+				<StorageSection
+					title={t('storagePage.duplicates.title')}
+					description={t('storagePage.duplicates.description')}
+					anchorId={STORAGE_ANCHOR.copies}
+				>
 					<DuplicateGroups groups={insights.duplicates} selectionOf={(group) => within(nodesOf(group.items))} />
 				</StorageSection>
 			)}
@@ -69,6 +75,7 @@ export default function StorageSections({ storage, within }: StorageSectionsProp
 					listing={listingOf(storage, (ready) => ready.stale)}
 					selection={within(nodesOf(insights.stale))}
 					empty={staleEmpty}
+					anchorId={STORAGE_ANCHOR.stale}
 				/>
 			)}
 			{hasUnreadable && (
@@ -78,15 +85,16 @@ export default function StorageSections({ storage, within }: StorageSectionsProp
 					listing={listingOf(storage, (ready) => ready.unreadable)}
 					selection={within(nodesOf(insights.unreadable))}
 					empty={unreadableEmpty}
+					anchorId={null}
 				/>
 			)}
 		</>
 	);
 }
 
-function FileListSection({ title, description, listing, selection, empty }: FileListSectionProps): ReactElement {
+function FileListSection({ title, description, listing, selection, empty, anchorId }: FileListSectionProps): ReactElement {
 	return (
-		<StorageSection title={title} description={description}>
+		<StorageSection title={title} description={description} anchorId={anchorId}>
 			<DriveItems caption={title} listing={listing} extraColumns={['location']} sorting={null} selection={selection} empty={empty} groupBy="none" />
 		</StorageSection>
 	);

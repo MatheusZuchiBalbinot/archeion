@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
 	API_PATHS,
+	fillPath,
 	MAX_AI_REQUESTS_PER_DAY,
 	MAX_ITEMS_PER_USER,
 	meResponseSchema,
@@ -47,6 +48,9 @@ describe('usage', () => {
 			itemCount: 0,
 			itemLimit: MAX_ITEMS_PER_USER,
 			byContentType: [],
+			trashBytes: 0,
+			trashFiles: 0,
+			versionBytes: 0,
 			aiRequestsToday: 0,
 			aiRequestsPerDay: MAX_AI_REQUESTS_PER_DAY,
 		});
@@ -71,6 +75,21 @@ describe('usage', () => {
 			byContentType: [{ contentType: 'application/pdf', bytes: SAMPLE_FILES.pdf.byteLength, files: 1 }],
 		});
 		expect(await readUsage(bruno)).toMatchObject({ usedBytes: 0, itemCount: 0 });
+	});
+
+	it('counts the trash and the earlier versions apart from the files in the drive', async () => {
+		await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
+		const gone = await actions.uploadFile(ana, ana.rootFolderId, 'nota.txt', SAMPLE_FILES.text);
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf, 'replace');
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: gone.id }));
+
+		expect(await readUsage(ana)).toMatchObject({
+			byContentType: [{ contentType: 'application/pdf', bytes: SAMPLE_FILES.pdf.byteLength, files: 1 }],
+			trashBytes: SAMPLE_FILES.text.byteLength,
+			trashFiles: 1,
+			versionBytes: SAMPLE_FILES.pdf.byteLength,
+		});
 	});
 
 	it('counts each request to the model, for the person who asked', async () => {

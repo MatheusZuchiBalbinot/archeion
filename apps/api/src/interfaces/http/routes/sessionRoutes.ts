@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import {
 	API_PATHS,
 	deleteAccountRequestSchema,
+	endedSessionsSchema,
 	folderSchema,
 	HTTP_STATUS,
 	meResponseSchema,
@@ -15,6 +16,7 @@ import {
 	startWithSamplesRequestSchema,
 	usageResponseSchema,
 	type DeleteAccountRequest,
+	type EndedSessions,
 	type FolderDto,
 	type MeResponse,
 	type SecurityEventPage,
@@ -24,6 +26,7 @@ import {
 } from '@archeion/shared';
 
 import type { DeleteAccount } from '../../../application/account/deleteAccount';
+import type { EndOtherSessions } from '../../../application/account/endOtherSessions';
 import type { EndSession } from '../../../application/account/endSession';
 import type { GetUsage } from '../../../application/account/getUsage';
 import type { ListSecurityEvents } from '../../../application/account/listSecurityEvents';
@@ -44,6 +47,7 @@ export type SessionRoutesOptions = {
 	readonly deleteAccount: DeleteAccount;
 	readonly listSessions: ListSessions;
 	readonly endSession: EndSession;
+	readonly endOtherSessions: EndOtherSessions;
 	readonly listSecurityEvents: ListSecurityEvents;
 	readonly startWithSamples: StartWithSamples;
 };
@@ -62,6 +66,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	app.post(API_PATHS.signOutEverywhere, { schema: { response: { 200: signOutResponseSchema } } }, handleSignOutEverywhere);
 	app.get(API_PATHS.meSessions, { schema: { response: { 200: sessionListSchema } } }, handleSessions);
 	app.delete<SessionRoute>(API_PATHS.meSession, { schema: { params: sessionParamsSchema } }, handleEndSession);
+	app.delete(API_PATHS.meOtherSessions, { schema: { response: { 200: endedSessionsSchema } } }, handleEndOtherSessions);
 	app.get<SecurityEventsRoute>(
 		API_PATHS.meSecurityEvents,
 		{ schema: { querystring: pageQuerySchema, response: { 200: securityEventPageSchema } } },
@@ -130,6 +135,12 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	async function handleEndSession(request: FastifyRequest<SessionRoute>, reply: FastifyReply): Promise<void> {
 		await options.endSession({ ownerId: getCurrentUser(request).id, sessionId: request.params.sessionId, requestId: request.id });
 		reply.code(HTTP_STATUS.noContent);
+	}
+
+	async function handleEndOtherSessions(request: FastifyRequest): Promise<EndedSessions> {
+		const input = { ownerId: getCurrentUser(request).id, currentToken: getSessionToken(request), requestId: request.id };
+
+		return { ended: await options.endOtherSessions(input) };
 	}
 
 	async function handleSecurityEvents(request: FastifyRequest<SecurityEventsRoute>): Promise<SecurityEventPage> {

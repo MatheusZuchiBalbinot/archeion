@@ -13,6 +13,9 @@ describe('sharesByCategory', () => {
 			itemLimit: 100,
 			aiRequestsToday: 0,
 			aiRequestsPerDay: 100,
+			trashBytes: 0,
+			trashFiles: 0,
+			versionBytes: 0,
 			byContentType: [
 				{ contentType: 'image/png', bytes: 100, files: 1 },
 				{ contentType: 'application/pdf', bytes: 200, files: 2 },

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillPath, securityEventPageSchema, sessionListSchema, type SessionList } from '@archeion/shared';
+import { API_PATHS, endedSessionsSchema, fillPath, securityEventPageSchema, sessionListSchema, type SessionList } from '@archeion/shared';
 
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
@@ -41,6 +41,20 @@ describe('account security', () => {
 		expect((await actions.send(ana, 'DELETE', path)).statusCode).toBe(204);
 		expect((await actions.send(ana, 'DELETE', path)).statusCode).toBe(404);
 		expect((await actions.send(otherDevice, 'GET', API_PATHS.me)).statusCode).toBe(401);
+		expect((await sessionsOf(ana)).items).toHaveLength(1);
+	});
+
+	it('ends every other session at once, keeping this one and nobody else’s', async () => {
+		const laptop = await actions.signInPerson('ana@example.com');
+		const phone = await actions.signInPerson('ana@example.com');
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const response = await actions.send(ana, 'DELETE', API_PATHS.meOtherSessions);
+
+		expect(endedSessionsSchema.parse(response.json())).toEqual({ ended: 2 });
+		expect((await actions.send(ana, 'GET', API_PATHS.me)).statusCode).toBe(200);
+		expect((await actions.send(laptop, 'GET', API_PATHS.me)).statusCode).toBe(401);
+		expect((await actions.send(phone, 'GET', API_PATHS.me)).statusCode).toBe(401);
+		expect((await actions.send(bruno, 'GET', API_PATHS.me)).statusCode).toBe(200);
 		expect((await sessionsOf(ana)).items).toHaveLength(1);
 	});
 

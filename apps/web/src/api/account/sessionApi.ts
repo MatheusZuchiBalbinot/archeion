@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
 	API_PATHS,
+	endedSessionsSchema,
 	fillPath,
 	folderSchema,
 	meResponseSchema,
@@ -10,6 +11,7 @@ import {
 	signOutResponseSchema,
 	usageResponseSchema,
 	type DeleteAccountRequest,
+	type EndedSessions,
 	type FolderDto,
 	type MeResponse,
 	type SecurityEventPage,
@@ -60,6 +62,11 @@ export function listSessions(): Promise<ApiResult<SessionList>> {
 
 export function endSession(sessionId: SessionId): Promise<ApiResult<null>> {
 	return requestJson({ method: 'DELETE', path: fillPath(API_PATHS.meSession, { sessionId }), schema: noContentSchema });
+}
+
+// Every other session of the person; this one stays.
+export function endOtherSessions(): Promise<ApiResult<EndedSessions>> {
+	return requestJson({ method: 'DELETE', path: API_PATHS.meOtherSessions, schema: endedSessionsSchema });
 }
 
 export function listSecurityEvents(cursor: string | null): Promise<ApiResult<SecurityEventPage>> {

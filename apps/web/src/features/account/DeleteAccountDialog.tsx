@@ -29,6 +29,8 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 	const inputId = useId();
 	const errorId = useId();
 	const [confirmation, setConfirmation] = useState('');
+	// The button waits for the email typed again: until then there is nothing to confirm.
+	const isConfirmed = confirmation.trim().toLowerCase() === email.toLowerCase();
 	const [formState, setFormState] = useState<FormState>({ status: 'editing', hasMismatch: false });
 	const hasMismatch = formState.status === STATUS.editing && formState.hasMismatch;
 
@@ -44,9 +46,7 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 	async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
 		event.preventDefault();
 
-		if (confirmation.trim().toLowerCase() !== email.toLowerCase()) {
-			showMismatch();
-
+		if (!isConfirmed) {
 			return;
 		}
 
@@ -111,7 +111,7 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 					<button type="button" className="button button-secondary" onClick={onClose}>
 						{t('session.deleteAccount.cancel')}
 					</button>
-					<BusyButton type="submit" className="button button-danger" isBusy={formState.status === STATUS.deleting}>
+					<BusyButton type="submit" className="button button-danger" disabled={!isConfirmed} isBusy={formState.status === STATUS.deleting}>
 						{t('session.deleteAccount.confirm')}
 					</BusyButton>
 				</div>

@@ -2,9 +2,9 @@ import { and, count, desc, eq, isNotNull, lt, sql } from 'drizzle-orm';
 
 import type { UserId } from '@archeion/shared';
 
-import type { AccountCounters, ContentTypeUsage, UsageReader } from '../../application/account/getUsage';
+import type { AccountCounters, ContentTypeUsage, SpaceApart, UsageReader } from '../../application/account/getUsage';
 import { ItemLimitReachedError, QuotaExceededError } from '../../domain/errors';
-import { ownedBy } from './access';
+import { inTrash, isOutsideTrash, ownedBy } from './access';
 import type { Executor } from './database';
 import { aiUsage, fileVersions, nodes, users } from './schema';
 
@@ -56,15 +56,22 @@ export async function takeItemSlot(executor: Executor, ownerId: UserId, itemLimi
  * Takes one item slot and reserves the bytes of a new upload.
  */
 export async function reserveUpload(executor: Executor, reservation: Reservation): Promise<void> {
-	const { ownerId, itemLimit, quotaBytes, sizeBytes } = reservation;
+	await reserveItems(executor, { ...reservation, items: 1 });
+}
+
+/**
+ * Takes several item slots and reserves their bytes at once: a folder's copy, all or nothing.
+ */
+export async function reserveItems(executor: Executor, reservation: Reservation & { readonly items: number }): Promise<void> {
+	const { ownerId, itemLimit, quotaBytes, sizeBytes, items } = reservation;
 	const fitsLimits = and(
 		eq(users.id, ownerId),
-		lt(users.itemCount, itemLimit),
+		sql`${users.itemCount} + ${items} <= ${itemLimit}`,
 		sql`${users.usedBytes} + ${users.reservedBytes} + ${sizeBytes} <= ${quotaBytes}`,
 	);
 	const [owner] = await executor
 		.update(users)
-		.set({ itemCount: sql`${users.itemCount} + 1`, reservedBytes: sql`${users.reservedBytes} + ${sizeBytes}` })
+		.set({ itemCount: sql`${users.itemCount} + ${items}`, reservedBytes: sql`${users.reservedBytes} + ${sizeBytes}` })
 		.where(fitsLimits)
 		.returning({ id: users.id });
 
@@ -75,11 +82,11 @@ export async function reserveUpload(executor: Executor, reservation: Reservation
 	// Refused: read the counters only to tell which limit it was.
 	const [current] = await executor.select({ itemCount: users.itemCount }).from(users).where(eq(users.id, ownerId));
 
-	if (current !== undefined && current.itemCount >= itemLimit) {
-		throw new ItemLimitReachedError(`The owner already has ${itemLimit} items`);
+	if (current !== undefined && current.itemCount + items > itemLimit) {
+		throw new ItemLimitReachedError(`The owner would pass ${itemLimit} items`);
 	}
 
-	throw new QuotaExceededError('The upload does not fit in the quota');
+	throw new QuotaExceededError('The bytes do not fit in the quota');
 }
 
 /**
@@ -116,23 +123,29 @@ export function createUsageReader(executor: Executor): UsageReader {
 
 		async readContentTypes(ownerId: UserId): Promise<ReadonlyArray<ContentTypeUsage>> {
 			const bytes = sql<number>`sum(${nodes.sizeBytes})`.mapWith(Number);
-			const isOwnReadyFile = and(ownedBy(ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isNotNull(nodes.contentType));
+			const isOwnReadyFile = and(ownedBy(ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isNotNull(nodes.contentType), isOutsideTrash);
 			const rows = await executor
 				.select({ contentType: nodes.contentType, bytes, files: count() })
 				.from(nodes)
 				.where(isOwnReadyFile)
 				.groupBy(nodes.contentType)
 				.orderBy(desc(bytes));
-			const versionBytes = sql<number>`sum(${fileVersions.sizeBytes})`.mapWith(Number);
-			const versionRows = await executor
-				.select({ contentType: fileVersions.contentType, bytes: versionBytes })
-				.from(fileVersions)
-				.where(ownedBy(ownerId, fileVersions.ownerId))
-				.groupBy(fileVersions.contentType);
 
-			// Versions take space, so they count under their type, even a type no current file has; they
-			// are not files of their own.
-			return withVersionBytes(rows.map(toContentTypeUsage), versionRows);
+			return rows.map(toContentTypeUsage);
+		},
+
+		async readSpaceApart(ownerId: UserId): Promise<SpaceApart> {
+			const isTrashedFile = and(ownedBy(ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), inTrash());
+			const [trash] = await executor
+				.select({ bytes: sql<number>`coalesce(sum(${nodes.sizeBytes}), 0)`.mapWith(Number), files: count() })
+				.from(nodes)
+				.where(isTrashedFile);
+			const [versions] = await executor
+				.select({ bytes: sql<number>`coalesce(sum(${fileVersions.sizeBytes}), 0)`.mapWith(Number) })
+				.from(fileVersions)
+				.where(ownedBy(ownerId, fileVersions.ownerId));
+
+			return { trashBytes: trash?.bytes ?? 0, trashFiles: trash?.files ?? 0, versionBytes: versions?.bytes ?? 0 };
 		},
 
 		// The day is the database's, as when the request was counted.
@@ -154,22 +167,4 @@ function toContentTypeUsage(row: ContentTypeRow): ContentTypeUsage {
 	}
 
 	return { contentType: row.contentType, bytes: row.bytes, files: row.files };
-}
-
-// Largest share first, as the files alone came.
-function withVersionBytes(
-	files: ReadonlyArray<ContentTypeUsage>,
-	versions: ReadonlyArray<{ readonly contentType: string; readonly bytes: number }>,
-): ReadonlyArray<ContentTypeUsage> {
-	const byType = new Map(files.map((usage) => [usage.contentType, usage]));
-
-	for (const version of versions) {
-		const current = byType.get(version.contentType);
-		const files = current?.files ?? 0;
-		const bytes = (current?.bytes ?? 0) + version.bytes;
-
-		byType.set(version.contentType, { contentType: version.contentType, bytes, files });
-	}
-
-	return [...byType.values()].toSorted((left, right) => right.bytes - left.bytes);
 }

@@ -3,7 +3,15 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillPath, nodeLocationSchema, type LocatedNode, type StorageInsights, type UsageResponse } from '@archeion/shared';
+import {
+	API_PATHS,
+	fillPath,
+	nodeLocationSchema,
+	STALE_FILE_DAYS,
+	type LocatedNode,
+	type StorageInsights,
+	type UsageResponse,
+} from '@archeion/shared';
 
 import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
@@ -48,6 +56,9 @@ const USAGE: UsageResponse = {
 	itemLimit: 10_000,
 	aiRequestsToday: 0,
 	aiRequestsPerDay: 100,
+	trashBytes: 0,
+	trashFiles: 0,
+	versionBytes: 0,
 	byContentType: [
 		{ contentType: 'video/mp4', bytes: 9_000_000, files: 1 },
 		{ contentType: 'application/pdf', bytes: 3072, files: 2 },
@@ -154,5 +165,47 @@ describe('StoragePage', () => {
 
 		expect(await within(copies).findByText(i18n.t('storagePage.duplicates.empty'))).toBeDefined();
 		expect(findRequest(api, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT_COPY.node.id }))).toBeDefined();
+	});
+
+	it('keeps only the newest of a group of copies, and leads from a figure to its list', async () => {
+		const routes: MockRoutes = {
+			...storageRoutes(),
+			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-000000000098'] }),
+		};
+		const api = mockApi(routes);
+
+		renderRoute(ROUTES.storage);
+
+		const user = userEvent.setup();
+		const copies = await screen.findByRole('region', { name: i18n.t('storagePage.duplicates.title') });
+
+		await user.click(within(copies).getByRole('button', { name: i18n.t('storagePage.duplicates.keepNewestLabel', { name: 'contrato.pdf' }) }));
+
+		await vi.waitFor(() => expect(findRequest(api, 'POST', API_PATHS.nodesTrash)?.body).toEqual({ nodeIds: [CONTRACT_COPY.node.id] }));
+
+		const staleLink = screen.getByRole('link', { name: new RegExp(i18n.t('storagePage.overview.stale', { count: 1, days: STALE_FILE_DAYS })) });
+
+		await user.click(staleLink);
+		expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: i18n.t('storagePage.stale.title') }));
+	});
+
+	it('counts the trash and the earlier versions apart, with the way to free them', async () => {
+		const routes = {
+			...storageRoutes(),
+			[`GET ${API_PATHS.meUsage}`]: () => okResponse({ ...USAGE, trashBytes: 1536, trashFiles: 1, versionBytes: 3072 }),
+		};
+
+		mockApi(routes);
+		renderRoute(ROUTES.storage);
+
+		const apart = await screen.findByRole('list', { name: i18n.t('storagePage.overview.apart') });
+
+		expect(within(apart).getByText(i18n.t('storagePage.overview.trash', { count: 1 }))).toBeDefined();
+		expect(
+			within(apart)
+				.getByRole('link', { name: i18n.t('storagePage.overview.toTrash') })
+				.getAttribute('href'),
+		).toBe('/trash?sort=largest');
+		expect(within(apart).getByText(i18n.t('storagePage.overview.versions'))).toBeDefined();
 	});
 });

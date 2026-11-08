@@ -21,9 +21,14 @@ export const usageResponseSchema = z.object({
 	quotaBytes: z.number().int().positive(),
 	itemCount: z.number().int().nonnegative(),
 	itemLimit: z.number().int().positive(),
-	// The bytes by type, the trash and earlier versions included, largest first; a type only versions
-	// still have counts no files.
+	// The bytes of the files in the drive by type, largest first: the trash and the earlier versions
+	// are counted apart, below, as what can be freed.
 	byContentType: z.array(z.object({ contentType: z.string(), bytes: z.number().int().nonnegative(), files: z.number().int().nonnegative() })),
+	// What the trash holds until it is emptied (or its 30 days pass), and what the earlier versions of
+	// the files take: both count in the quota.
+	trashBytes: z.number().int().nonnegative(),
+	trashFiles: z.number().int().nonnegative(),
+	versionBytes: z.number().int().nonnegative(),
 	// Requests to the model today, failed ones included, against the daily allowance.
 	aiRequestsToday: z.number().int().nonnegative(),
 	aiRequestsPerDay: z.number().int().positive(),
@@ -34,3 +39,8 @@ export const signOutResponseSchema = z.object({ logoutUrl: z.url().nullable() })
 
 // The account's email typed again: deleting it cannot be undone.
 export const deleteAccountRequestSchema = z.object({ confirmation: z.string().max(MAX_EMAIL_LENGTH) });
+
+// How many sessions ending the others closed.
+export const endedSessionsSchema = z.object({ ended: z.number().int().nonnegative() });
+
+export type EndedSessions = z.infer<typeof endedSessionsSchema>;

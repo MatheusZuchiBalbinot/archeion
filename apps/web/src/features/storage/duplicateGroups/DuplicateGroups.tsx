@@ -1,11 +1,13 @@
-import { Copy } from 'lucide-react';
+import { Copy, CopyMinus } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { NODE_KIND, type StorageInsights } from '@archeion/shared';
+import { NODE_KIND, type NodeDto, type StorageInsights } from '@archeion/shared';
 
+import { ICON_SIZE } from '@/constants/archeion';
 import DriveItems, { type EmptyState } from '@/features/drive/driveItems/DriveItems';
 import { fromLocatedNode } from '@/features/items/driveItem';
+import { useBulkActions } from '@/features/selection/useBulkActions';
 import type { Selection } from '@/features/selection/useSelection';
 import { formatBytes } from '@/lib/formatBytes';
 import { localeOf } from '@/lib/locale';
@@ -52,11 +54,32 @@ function DuplicateGroupItems({ group, selection, empty }: DuplicateGroupItemsPro
 	const captionValues = { name: first?.name ?? '', count: group.items.length, size: formatBytes(sizeBytes, locale) };
 	const caption = t('storagePage.duplicates.group', captionValues);
 	const listing = readyListing(group.items.map(fromLocatedNode));
+	const bulkActions = useBulkActions();
+	const extras = olderCopiesOf(group.items.map((item) => item.node));
 
 	return (
 		<div className={styles.duplicateGroup}>
-			<h3 className={styles.duplicateGroupTitle}>{caption}</h3>
+			<div className={styles.duplicateGroupHead}>
+				<h3 className={styles.duplicateGroupTitle}>{caption}</h3>
+				{/* To the trash, with "Undo" in the toast: nothing here deletes for good. */}
+				<button
+					type="button"
+					className="button button-quiet"
+					aria-label={t('storagePage.duplicates.keepNewestLabel', { name: first?.name ?? '' })}
+					onClick={() => void bulkActions.trashAll(extras)}
+				>
+					<CopyMinus size={ICON_SIZE.md} aria-hidden="true" />
+					{t('storagePage.duplicates.keepNewest')}
+				</button>
+			</div>
 			<DriveItems caption={caption} listing={listing} extraColumns={['location']} sorting={null} selection={selection} empty={empty} groupBy="none" />
 		</div>
 	);
+}
+
+// Every copy but the one changed last, which is the one most likely kept up to date.
+function olderCopiesOf(nodes: ReadonlyArray<NodeDto>): ReadonlyArray<NodeDto> {
+	const newest = nodes.reduce<NodeDto | null>((kept, node) => (kept === null || node.updatedAt > kept.updatedAt ? node : kept), null);
+
+	return nodes.filter((node) => node !== newest);
 }

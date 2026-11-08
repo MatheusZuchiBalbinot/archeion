@@ -61,10 +61,17 @@
 	font-size: var(--text-xs);
 }
 
+/* Beside the donut: the kinds, and under them what can be freed. */
+.storage-legend {
+	display: grid;
+	flex: 1;
+	gap: var(--space-3);
+	min-width: 0;
+}
+
 /* One line a kind: its color, its name, how many files, how many bytes. */
 .storage-kinds {
 	display: grid;
-	flex: 1;
 	gap: var(--space-1-5);
 	min-width: 0;
 	margin: 0;
@@ -124,6 +131,23 @@
 	align-items: center;
 	gap: var(--space-3);
 	padding: var(--space-2-5) 0;
+}
+
+/* A figure that has its list further down leads there: the whole row is the link. */
+.storage-stat-link {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: var(--space-3);
+	margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+	padding: var(--space-1) var(--space-2);
+	border-radius: var(--radius-md);
+	color: inherit;
+	text-decoration: none;
+}
+
+.storage-stat-link:hover {
+	background: var(--hover-wash);
 }
 
 .storage-stat + .storage-stat {
@@ -191,7 +215,57 @@
 	.storage-stat {
 		align-items: flex-start;
 	}
+	/* A figure that has its list further down leads there: the whole row is the link. */
+	.storage-stat-link {
+		display: flex;
+		flex: 1;
+		align-items: center;
+		gap: var(--space-3);
+		margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
+		padding: var(--space-1) var(--space-2);
+		border-radius: var(--radius-md);
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.storage-stat-link:hover {
+		background: var(--hover-wash);
+	}
+
 	.storage-stat + .storage-stat {
 		border-top: 0;
 	}
+}
+
+/* What can be freed, under the kinds: the same row, with where to free it. */
+.storage-apart {
+	display: grid;
+	gap: var(--space-1-5);
+	margin: 0;
+	padding: var(--space-2) 0 0;
+	border-top: 1px solid var(--border);
+	list-style: none;
+}
+
+/* The name and the bytes in the kinds' columns; where to free it on the line under them. */
+.storage-apart li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: var(--space-0-5) var(--space-2-5);
+	font-size: var(--text-sm);
+}
+
+.storage-apart-action,
+.storage-apart-hint {
+	grid-column: 1 / -1;
+	font-size: var(--text-xs);
+}
+
+.storage-apart-action {
+	justify-self: start;
+}
+
+.storage-apart-hint {
+	color: var(--muted);
 }

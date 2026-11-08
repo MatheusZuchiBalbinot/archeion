@@ -60,6 +60,8 @@ export interface SessionRepository {
 	listOpenForUser(userId: UserId, idleTimeoutSeconds: number): Promise<ReadonlyArray<OpenSession>>;
 	// False when no open session of the user had that id.
 	revokeForUser(userId: UserId, sessionId: SessionId): Promise<boolean>;
+	// Every open session of the user but the one with this token hash; how many it ended.
+	revokeOthersForUser(userId: UserId, keptTokenHash: string): Promise<number>;
 	// Keeps the table bounded: a user's revoked and expired sessions go away at their next sign-in.
 	deleteEndedForUser(userId: UserId): Promise<void>;
 }

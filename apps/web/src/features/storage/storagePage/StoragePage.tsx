@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LocatedNode, StorageInsights } from '@archeion/shared';
@@ -12,7 +12,8 @@ import { useDetailsPanel } from '@/features/details/useDetailsPanel';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
-import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
+import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import BulkBar from '@/features/selection/BulkBar';
 import { useBulkSelection, type BulkSelectionInput } from '@/features/selection/useBulkSelection';
 import ViewModeToggle from '@/features/viewMode/ViewModeToggle';
@@ -25,19 +26,20 @@ import styles from './StoragePage.module.css';
 
 export default function StoragePage(): ReactElement {
 	const { t } = useTranslation();
-	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
 	const storage = useStorageInsights();
 	const located = storage.status === STATUS.ready ? uniqueItemsOf(storage.insights) : [];
 	const nodes = located.map((item) => item.node);
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes });
+	const { dialog, openDialog, closeDialog } = usePageDialog({ items: nodes, claimsUnowned: true });
+	const actions = useNodeActions({ openDialog, showDetails: details.show, items: nodes });
 	// One selection for the page, so the bar acts on files picked in any list; each list's "select
 	// all" stays inside it.
 	const bulkSelectionInput: BulkSelectionInput = {
 		nodes,
 		isDialogOpen: dialog !== null || details.isOpen,
-		onMove: (moving) => setDialog({ type: 'move', nodes: moving }),
-		onCollect: (collecting) => setDialog({ type: 'collect', nodes: collecting }),
+		onMove: (moving) => openDialog({ type: 'move', nodes: moving }),
+		onCollect: (collecting) => openDialog({ type: 'collect', nodes: collecting }),
+		loadAll: null,
 	};
 	const { within, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items: located.map(fromLocatedNode), fallback: null });
@@ -66,7 +68,7 @@ export default function StoragePage(): ReactElement {
 					</div>
 					{details.isOpen && <DetailsPanel subject={detailsSubject} onClose={details.close} />}
 				</div>
-				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+				<NodeDialogs dialog={dialog} onClose={closeDialog} />
 			</>
 		</NodeActionsContext>
 	);

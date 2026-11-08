@@ -74,6 +74,29 @@ describe('AccountPage', () => {
 		expect(within(sessions).queryByRole('button', { name: i18n.t('account.sessions.end') })).toBeNull();
 	});
 
+	it('ends every other session at once, after asking', async () => {
+		const laptop = { ...PHONE, id: '01900000-0000-7000-8000-0000000000e3' };
+		const api = mockApi({
+			...accountRoutes(),
+			[`GET ${API_PATHS.meSessions}`]: () => okResponse({ items: [THIS_SESSION, PHONE, laptop] }),
+			[`DELETE ${API_PATHS.meOtherSessions}`]: () => okResponse({ ended: 2 }),
+		});
+
+		renderRoute(ROUTES.account);
+
+		const user = userEvent.setup();
+		const sessions = await screen.findByRole('region', { name: i18n.t('account.sessions.title') });
+
+		await user.click(await within(sessions).findByRole('button', { name: i18n.t('account.sessions.endOthers', { count: 2 }) }));
+
+		const confirm = screen.getByRole('dialog', { name: i18n.t('account.sessions.endOthersTitle', { count: 2 }) });
+
+		await user.click(within(confirm).getByRole('button', { name: i18n.t('account.sessions.endOthers', { count: 2 }) }));
+
+		expect(await screen.findByText(i18n.t('account.sessions.othersEnded', { count: 2 }))).toBeDefined();
+		expect(findRequest(api, 'DELETE', API_PATHS.meOtherSessions)).toBeDefined();
+	});
+
 	it('deletes the account only with its email typed again, then leaves for the sign-in page', async () => {
 		const api = mockApi(accountRoutes());
 
@@ -87,11 +110,10 @@ describe('AccountPage', () => {
 		const input = within(dialog).getByLabelText(i18n.t('session.deleteAccount.label'));
 		const confirm = within(dialog).getByRole('button', { name: i18n.t('session.deleteAccount.confirm') });
 
+		// Another address leaves nothing to confirm: the button waits.
 		await user.type(input, 'bruno@example.com');
-		await user.click(confirm);
 
-		expect(input.getAttribute('aria-invalid')).toBe('true');
-		expect(within(dialog).getByText(i18n.t('session.deleteAccount.mismatch'))).toBeDefined();
+		expect(confirm.hasAttribute('disabled')).toBe(true);
 		expect(findRequest(api, 'DELETE', API_PATHS.me)).toBeUndefined();
 
 		await user.clear(input);
