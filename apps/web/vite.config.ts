@@ -11,6 +11,16 @@ const TEST_TIMEOUT_MS = 15_000;
 const BASE_CHUNK = /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]|[\\/]src[\\/]styles[\\/]global\.css/;
 // Above the bundler's default groups, so these modules land in this chunk and no other.
 const BASE_CHUNK_PRIORITY = 10;
+// The libraries the first screen of every page runs, in one chunk: left to the bundler, each module
+// they share becomes a chunk of its own (62 of the 72 the first page asked were under 1 KB).
+const VENDOR_CHUNK =
+	/[\\/]node_modules[\\/](react-router|zod|i18next|react-i18next|@tanstack|lucide-react|html-parse-stringify|void-elements|cookie|set-cookie-parser)[\\/]/;
+const VENDOR_CHUNK_PRIORITY = 5;
+// The app's own shared building blocks, when two chunks or more use them. The features stay apart,
+// so a page loaded on demand never brings another page's code to the first one.
+const APP_CHUNK = /[\\/]src[\\/](components|hooks|lib|api|constants|theme|app|domain)[\\/]/;
+const APP_CHUNK_PRIORITY = 4;
+const APP_CHUNK_MIN_SHARE = 2;
 // The pages go out with the app's security headers in development too, so the browser tests run under them.
 const DEV_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: true, isHttps: false });
 const PREVIEW_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: false, isHttps: false });
@@ -23,7 +33,13 @@ export default defineConfig({
 				// The shared sheets travel with React, in a chunk every other chunk depends on: the build
 				// loads a chunk's sheets after those of the chunks it depends on, so the shared sheets
 				// always come before a component's own module, as the cascade needs.
-				codeSplitting: { groups: [{ name: 'base', test: BASE_CHUNK, priority: BASE_CHUNK_PRIORITY }] },
+				codeSplitting: {
+					groups: [
+						{ name: 'base', test: BASE_CHUNK, priority: BASE_CHUNK_PRIORITY },
+						{ name: 'vendor', test: VENDOR_CHUNK, priority: VENDOR_CHUNK_PRIORITY },
+						{ name: 'app', test: APP_CHUNK, priority: APP_CHUNK_PRIORITY, minShareCount: APP_CHUNK_MIN_SHARE },
+					],
+				},
 			},
 		},
 	},
