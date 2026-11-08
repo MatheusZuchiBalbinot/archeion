@@ -8,3 +8,6 @@ export const VERTICAL_SIDE = { above: 'above', below: 'below' } as const;
 // the window's edges.
 export const FLOATING_GAP_PX = 4;
 export const VIEWPORT_EDGE_PX = 8;
+
+// The storage page's sections its overview's cards lead to.
+export const STORAGE_ANCHOR = { copies: 'storage-copies', stale: 'storage-stale' } as const;

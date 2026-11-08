@@ -91,6 +91,7 @@
 			"spreadsheet": "Planilhas",
 			"presentation": "Apresentações",
 			"image": "Imagens",
+			"video": "Vídeos",
 			"archive": "Compactados",
 			"other": "Outros"
 		},
@@ -129,7 +130,10 @@
 			"failed_other": "{{count}} itens não puderam ser alterados: o nome pode já existir no destino."
 		},
 		"download": "Baixar",
-		"downloadFilesOnly": "Baixar os arquivos"
+		"downloadFilesOnly": "Baixar os arquivos",
+		"onlyLoaded_one": "Só o {{count}} carregado está selecionado; a lista tem mais.",
+		"onlyLoaded_other": "Só os {{count}} carregados estão selecionados; a lista tem mais.",
+		"selectWholeList": "Selecionar a lista inteira"
 	},
 	"details": {
 		"title": "Detalhes",
@@ -144,6 +148,7 @@
 		"kinds": {
 			"folder": "Pasta",
 			"image": "Imagem",
+			"video": "Vídeo",
 			"document": "Documento",
 			"spreadsheet": "Planilha",
 			"presentation": "Apresentação",
@@ -241,7 +246,8 @@
 			"delete": "Excluir nota",
 			"deleteTitle": "Excluir esta nota?",
 			"deleteConfirm": "Excluir nota"
-		}
+		},
+		"open": "Abrir"
 	},
 	"states": {
 		"failed": "Não foi possível carregar.",
@@ -257,7 +263,8 @@
 		"play": "Apresentação",
 		"pause": "Pausar a apresentação",
 		"fullscreen": "Tela cheia",
-		"exitFullscreen": "Sair da tela cheia"
+		"exitFullscreen": "Sair da tela cheia",
+		"moreActions": "Mais ações do arquivo"
 	},
 	"editor": {
 		"edit": "Editar",
@@ -323,8 +330,8 @@
 				"label": "Renomear"
 			},
 			"trash": {
-				"key": "Delete",
-				"label": "Mover para a lixeira (o aviso pode desfazer)"
+				"key": "Delete ou Backspace",
+				"label": "Mover para a lixeira os selecionados, ou o item quando nada está selecionado (o aviso pode desfazer)"
 			},
 			"select": {
 				"key": "X",
@@ -369,11 +376,21 @@
 	},
 	"palette": {
 		"title": "Ir para…",
-		"label": "Vista, ação ou nome de pasta",
+		"label": "Página, ação ou nome",
 		"openFolder": "Abrir a pasta {{name}}",
 		"count_one": "{{count}} opção",
 		"count_other": "{{count}} opções",
-		"empty": "Nada com esse nome."
+		"empty": "Nada com esse nome.",
+		"openFile": "Abrir o arquivo {{name}}",
+		"actions": {
+			"newFolder": "Criar uma pasta",
+			"upload": "Enviar arquivos",
+			"uploadFolder": "Enviar uma pasta",
+			"newText": "Criar um arquivo de texto",
+			"newNote": "Criar uma nota em Markdown",
+			"up": "Ir para a pasta de cima",
+			"theme": "Usar o tema: {{choice}}"
+		}
 	},
 	"theme": {
 		"label": "Tema",
@@ -382,9 +399,6 @@
 			"light": "Claro",
 			"dark": "Escuro"
 		}
-	},
-	"density": {
-		"compact": "Lista compacta"
 	},
 	"newMenu": {
 		"label": "Novo",
@@ -405,6 +419,7 @@
 			"types": {
 				"folder": "Pastas",
 				"image": "Imagens",
+				"video": "Vídeos",
 				"document": "Documentos",
 				"spreadsheet": "Planilhas",
 				"presentation": "Apresentações",
@@ -422,7 +437,14 @@
 			},
 			"anyType": "Qualquer tipo",
 			"anyTime": "Qualquer data",
-			"anySize": "Qualquer tamanho"
+			"anySize": "Qualquer tamanho",
+			"place": "Onde",
+			"everywhere": "Em tudo",
+			"places": {
+				"folder": "Em {{name}} e subpastas",
+				"shared": "Nos compartilhados",
+				"starred": "Nos favoritos"
+			}
 		},
 		"contentTitle_one": "Encontrado dentro de {{count}} arquivo",
 		"contentTitle_other": "Encontrado dentro de {{count}} arquivos",
@@ -447,7 +469,7 @@
 	},
 	"sharedView": {
 		"title": "Compartilhados",
-		"description": "Os arquivos com um link ativo. Os links ficam no menu “⋯” de cada um.",
+		"description": "Os arquivos com um link ativo e, abaixo, tudo o que está público agora.",
 		"empty": "Nenhum arquivo compartilhado.",
 		"emptyHint": "Abra o menu “⋯” de um arquivo e escolha “Compartilhar” para criar um link.",
 		"until": "Link vale até",
@@ -459,7 +481,20 @@
 			"expiringSoon_other": "links vencem em até {{days}} dias",
 			"whoOpened": "Ver quem abriu"
 		},
-		"expiresSoon": "Vence em breve"
+		"expiresSoon": "Vence em breve",
+		"links": {
+			"heading": "Links ativos",
+			"intro": "Tudo o que está público agora: links de arquivos, pedidos de arquivos e álbuns.",
+			"groups": {
+				"shares": "Arquivos",
+				"uploadLinks": "Pedidos de arquivos",
+				"albums": "Álbuns"
+			},
+			"extend": "Estender 7 dias",
+			"extendLabel": "Estender por 7 dias o link de “{{name}}”",
+			"extended": "O link de “{{name}}” vale até {{date}}, no mesmo endereço.",
+			"revokeLabel": "Revogar o link de “{{name}}”"
+		}
 	},
 	"quickAccess": {
 		"title": "Acesso rápido"
@@ -570,7 +605,8 @@
 			"noMatches": "Nenhuma pasta com esse nome.",
 			"openFound": "Abrir {{name}}, em {{location}}",
 			"submit": "Mover para cá",
-			"cancel": "Cancelar"
+			"cancel": "Cancelar",
+			"newFolder": "Nova pasta aqui"
 		},
 		"errors": {
 			"invalidName": "Use de 1 a 255 caracteres, sem / nem \\, e um nome diferente de . e ..",
@@ -598,7 +634,8 @@
 			"label": "Filtrar por nome",
 			"empty": "Nada nesta pasta com esse filtro.",
 			"emptyHint": "Tente outro trecho do nome ou outro tipo.",
-			"clear": "Limpar filtro"
+			"clear": "Limpar filtro",
+			"searchBelow": "Buscar em {{name}} e subpastas"
 		},
 		"notFoundTitle": "Esta pasta não existe",
 		"notFoundHint": "Ela pode ter ido para a lixeira, ou o endereço está errado.",
@@ -610,7 +647,9 @@
 			"shortcuts": "Ver atalhos"
 		},
 		"versions": "Versões",
-		"audit": "Auditoria"
+		"audit": "Auditoria",
+		"itemCount_one": "{{count}} item",
+		"itemCount_other": "{{count}} itens"
 	},
 	"uploads": {
 		"choose": "Enviar arquivos",
@@ -660,6 +699,8 @@
 		"keepBothLabel": "Manter os dois: {{name}}",
 		"replace": "Substituir",
 		"replaceLabel": "Substituir {{name}}",
+		"keepBothAll": "Manter os dois em todos ({{count}})",
+		"replaceAll": "Substituir todos ({{count}})",
 		"folderFailed_one": "{{count}} arquivo não foi enviado: a pasta dele não pôde ser criada.",
 		"folderFailed_other": "{{count}} arquivos não foram enviados: a pasta deles não pôde ser criada.",
 		"chooseFolder": "Enviar pasta",
@@ -727,20 +768,31 @@
 		},
 		"isEmptyHint": "O que você mover para a lixeira fica aqui por {{days}} dias antes de sumir.",
 		"originGone": "Pasta na lixeira",
-		"noMatch": "Nada na lixeira com “{{text}}” no nome."
+		"noMatch": "Nada na lixeira com “{{text}}” no nome.",
+		"sortLabel": "Ordenar",
+		"sorts": {
+			"recent": "Mais recentes",
+			"expiring": "Excluídos para sempre primeiro",
+			"largest": "Maiores primeiro"
+		},
+		"held_one": "{{count}} arquivo na lixeira, ocupando {{size}}",
+		"held_other": "{{count}} arquivos na lixeira, ocupando {{size}}",
+		"previewLabel": "Ver {{name}}"
 	},
 	"storage": {
 		"label": "Espaço usado",
 		"bytes": "{{used}} de {{quota}} usados",
 		"categories": {
 			"image": "Imagens",
+			"video": "Vídeos",
 			"document": "Documentos",
 			"spreadsheet": "Planilhas",
 			"presentation": "Apresentações",
 			"archive": "Compactados",
 			"other": "Outros"
 		},
-		"manage": "Ver o que ocupa espaço"
+		"manage": "Ver o que ocupa espaço",
+		"underShare": "< {{share}}"
 	},
 	"storagePage": {
 		"title": "Armazenamento",
@@ -758,7 +810,13 @@
 			"reclaimable_other": "dá para liberar excluindo para sempre {{count}} cópias prováveis",
 			"stale_zero": "nenhum arquivo parado há {{days}} dias",
 			"stale_one": "em {{count}} arquivo parado há {{days}} dias",
-			"stale_other": "em {{count}} arquivos parados há {{days}} dias"
+			"stale_other": "em {{count}} arquivos parados há {{days}} dias",
+			"apart": "O que pode ser liberado",
+			"trash_one": "Na lixeira: {{count}} arquivo",
+			"trash_other": "Na lixeira: {{count}} arquivos",
+			"toTrash": "Ver a lixeira, maiores primeiro",
+			"versions": "Versões anteriores",
+			"versionsHint": "Cada arquivo guarda até {{count}} versões; apague as antigas em “Versões”, no menu do arquivo."
 		},
 		"audit": {
 			"title": "Auditar com IA",
@@ -783,7 +841,9 @@
 			"group_one": "{{name}}: {{count}} arquivo de {{size}}",
 			"group_other": "{{name}}: {{count}} arquivos de {{size}}",
 			"empty": "Nenhuma cópia encontrada.",
-			"emptyHint": "Arquivos com o mesmo nome e tamanho aparecem aqui."
+			"emptyHint": "Arquivos com o mesmo nome e tamanho aparecem aqui.",
+			"keepNewest": "Manter só o mais novo",
+			"keepNewestLabel": "Manter só o mais novo: {{name}}"
 		},
 		"stale": {
 			"title": "Parados há tempo",
@@ -833,7 +893,8 @@
 		},
 		"sorts": {
 			"date": "Data mais recente",
-			"amount": "Maior valor"
+			"amount": "Maior valor",
+			"due": "Vencimento mais próximo"
 		},
 		"columns": {
 			"name": "Nome",
@@ -842,14 +903,19 @@
 			"due": "Vencimento",
 			"amount": "Valor",
 			"counterparty": "De ou para",
-			"location": "Local"
+			"location": "Local",
+			"currency": "Moeda"
 		},
 		"filters": {
 			"kind": "Tipo",
 			"anyKind": "Qualquer tipo",
 			"month": "Mês",
 			"minAmount": "Valor mínimo",
-			"sort": "Ordenar"
+			"sort": "Ordenar",
+			"dueSoon": "A vencer em {{days}} dias",
+			"counterparty": "De ou para: {{name}}",
+			"counterpartyClear": "Tirar o filtro de {{name}}",
+			"byCounterparty": "{{name}}: ver só os documentos dele"
 		},
 		"fields": {
 			"title": "Dados do documento",
@@ -866,6 +932,27 @@
 			"done_one": "{{count}} documento lido.",
 			"done_other": "{{count}} documentos lidos.",
 			"failed": "Não deu para ler os documentos agora."
+		},
+		"export": "Exportar CSV",
+		"exportFileName": "documentos",
+		"summary": {
+			"monthBar": "{{month}}: {{amount}}",
+			"total_one": "Total · {{count}} documento",
+			"total_other": "Total · {{count}} documentos"
+		},
+		"spending": {
+			"title": "Gastos por mês",
+			"subtitle": "Notas, recibos e contas em {{currency}}, com os filtros acima. Escolha um mês para filtrar a lista.",
+			"total": "No período",
+			"average": "Média por mês",
+			"peak": "Maior mês",
+			"averageLine": "média",
+			"share": "{{share}} do período",
+			"more": "{{change}} a mais que {{month}}",
+			"less": "{{change}} a menos que {{month}}",
+			"same": "O mesmo que {{month}}",
+			"pick": "Clique para filtrar a lista por este mês",
+			"unpick": "Clique para voltar a todos os meses"
 		}
 	},
 	"albums": {
@@ -951,33 +1038,12 @@
 			"coverCleared": "O álbum ficou sem capa.",
 			"edited": "Coleção “{{name}}” salva."
 		},
-		"errors": {
-			"emptyName": "Dê um nome à coleção."
-		},
 		"moveUp": "Mover para cima",
 		"moveDown": "Mover para baixo",
 		"setCover": "Usar como capa do álbum",
 		"clearCover": "Tirar da capa do álbum",
 		"showAll": "Mostrar todas ({{count}})",
 		"showFewer": "Mostrar menos"
-	},
-	"notifications": {
-		"label": "Notificações",
-		"labelUnread_one": "Notificações, {{count}} nova",
-		"labelUnread_other": "Notificações, {{count}} novas",
-		"title": "Notificações",
-		"empty": "Nada novo por aqui.",
-		"failed": "Não deu para carregar as notificações.",
-		"linkOpened_one": "“{{name}}” foi aberto pelo link",
-		"linkOpened_other": "“{{name}}” foi aberto {{count}} vezes pelo link",
-		"filesReceived_one": "{{count}} arquivo chegou em {{folder}}",
-		"filesReceived_other": "{{count}} arquivos chegaram em {{folder}}",
-		"albumOpened_one": "O álbum “{{name}}” foi aberto",
-		"albumOpened_other": "O álbum “{{name}}” foi aberto {{count}} vezes",
-		"linkExpiring": "O link de “{{name}}” vence em {{when}}",
-		"uploadLinkEnding_zero": "O pedido de arquivos de {{folder}} vence em {{when}}, sem nada recebido ainda",
-		"uploadLinkEnding_one": "O pedido de arquivos de {{folder}} vence em {{when}}, com {{count}} arquivo recebido",
-		"uploadLinkEnding_other": "O pedido de arquivos de {{folder}} vence em {{when}}, com {{count}} arquivos recebidos"
 	},
 	"activityPage": {
 		"title": "Atividade",
@@ -1152,11 +1218,23 @@
 		"types": {
 			"any": "De qualquer tipo",
 			"image": "Imagem",
+			"video": "Vídeo",
 			"document": "Documento",
 			"spreadsheet": "Planilha",
 			"presentation": "Apresentação",
 			"archive": "Compactado"
-		}
+		},
+		"matchesNow_one": "{{count}} arquivo em Meus arquivos combina agora.",
+		"matchesNow_other": "{{count}} arquivos em Meus arquivos combinam agora.",
+		"cancelEdit": "Cancelar",
+		"save": "Salvar a regra",
+		"saved": "Regra salva.",
+		"moveUp": "Subir a regra “{{words}}”",
+		"moveDown": "Descer a regra “{{words}}”",
+		"edit": "Editar a regra “{{words}}”",
+		"apply": "Aplicar agora a regra “{{words}}” aos arquivos de Meus arquivos",
+		"appliedNow_one": "{{count}} arquivo movido; {{skipped}} ficaram (o nome já existe na pasta).",
+		"appliedNow_other": "{{count}} arquivos movidos; {{skipped}} ficaram (o nome já existe na pasta)."
 	},
 	"shares": {
 		"share": "Compartilhar",
@@ -1199,7 +1277,8 @@
 			"accesses_other": "{{count}} acessos",
 			"accessesOf_one": "{{count}} de {{limit}} acesso",
 			"accessesOf_other": "{{count}} de {{limit}} acessos",
-			"lastAccess": "último {{when}}"
+			"lastAccess": "último {{when}}",
+			"copiedOnCreate": "Já está na área de transferência: é só colar."
 		},
 		"toasts": {
 			"copied": "Link copiado.",
@@ -1378,7 +1457,8 @@
 		"emptyWorkbook": "Este arquivo não tem planilhas.",
 		"imageWithoutText": "[imagem]",
 		"taskDone": "Feito",
-		"taskOpen": "A fazer"
+		"taskOpen": "A fazer",
+		"videoLabel": "Vídeo {{name}}"
 	},
 	"apiErrors": {
 		"bad_request": "O servidor não aceitou o pedido. Recarregue a página e tente de novo.",
@@ -1416,7 +1496,8 @@
 		"internal_error": "Algo deu errado do nosso lado. Tente de novo em instantes.",
 		"network_error": "Sem conexão com o servidor. Confira a internet e tente de novo.",
 		"invalid_response": "O servidor respondeu algo inesperado. Recarregue a página.",
-		"storage_rejected": "O armazenamento recusou o arquivo. Envie de novo."
+		"storage_rejected": "O armazenamento recusou o arquivo. Envie de novo.",
+		"copy_too_large": "Esta pasta tem itens demais para uma cópia só. Copie as subpastas uma de cada vez."
 	},
 	"account": {
 		"eyebrow": "Sua conta",
@@ -1429,7 +1510,14 @@
 			"other": "Outra sessão",
 			"when": "Começou em {{started}} · usada por último em {{lastSeen}}",
 			"end": "Encerrar",
-			"ended": "Sessão encerrada."
+			"ended": "Sessão encerrada.",
+			"endOthers_one": "Encerrar a outra sessão",
+			"endOthers_other": "Encerrar as outras {{count}}",
+			"endOthersTitle_one": "Encerrar a outra sessão?",
+			"endOthersTitle_other": "Encerrar as outras {{count}} sessões?",
+			"endOthersText": "Os outros navegadores precisarão entrar de novo. Esta sessão continua aberta.",
+			"othersEnded_one": "{{count}} sessão encerrada.",
+			"othersEnded_other": "{{count}} sessões encerradas."
 		},
 		"trail": {
 			"title": "Trilha de segurança",
@@ -1448,7 +1536,8 @@
 				"album_link_revoked": "Link de álbum revogado",
 				"account_deleted": "Conta excluída",
 				"session_ended": "Sessão encerrada",
-				"sign_in_failed": "Entrada que não deu certo"
+				"sign_in_failed": "Entrada que não deu certo",
+				"share_link_extended": "Link de arquivo estendido"
 			}
 		},
 		"delete": {
@@ -1460,5 +1549,22 @@
 		"start": "Começar com arquivos de exemplo",
 		"folderName": "Exemplos",
 		"created": "Os arquivos de exemplo estão em “{{name}}”. Quando não precisar mais deles, mova a pasta para a lixeira."
+	},
+	"newText": {
+		"defaultName": "Sem título",
+		"title": {
+			"txt": "Novo arquivo de texto",
+			"md": "Nova nota em Markdown"
+		}
+	},
+	"copies": {
+		"action": "Fazer uma cópia",
+		"toasts": {
+			"fileCopied": "Cópia criada: “{{name}}”.",
+			"folderStarted": "Copiando para “{{name}}”: os arquivos aparecem à medida que ficam prontos.",
+			"folderCopied": "Cópia pronta: “{{name}}”.",
+			"folderPartly_one": "Cópia pronta: “{{name}}”, sem {{count}} arquivo que não existia mais.",
+			"folderPartly_other": "Cópia pronta: “{{name}}”, sem {{count}} arquivos que não existiam mais."
+		}
 	}
 }

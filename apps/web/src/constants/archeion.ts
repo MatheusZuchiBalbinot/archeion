@@ -5,6 +5,7 @@ export * from './feedback';
 export * from './icons';
 export * from './keys';
 export * from './language';
+export * from './links';
 export * from './layout';
 export * from './numbers';
 export * from './preview';

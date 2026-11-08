@@ -91,6 +91,7 @@
 			"spreadsheet": "Spreadsheets",
 			"presentation": "Presentations",
 			"image": "Images",
+			"video": "Videos",
 			"archive": "Archives",
 			"other": "Other"
 		},
@@ -129,7 +130,10 @@
 			"failed_other": "{{count}} items could not be changed: the name may already exist there."
 		},
 		"download": "Download",
-		"downloadFilesOnly": "Download the files"
+		"downloadFilesOnly": "Download the files",
+		"onlyLoaded_one": "Only the {{count}} loaded item is selected; the list has more.",
+		"onlyLoaded_other": "Only the {{count}} loaded items are selected; the list has more.",
+		"selectWholeList": "Select the whole list"
 	},
 	"details": {
 		"title": "Details",
@@ -144,6 +148,7 @@
 		"kinds": {
 			"folder": "Folder",
 			"image": "Image",
+			"video": "Video",
 			"document": "Document",
 			"spreadsheet": "Spreadsheet",
 			"presentation": "Presentation",
@@ -241,7 +246,8 @@
 			"delete": "Delete note",
 			"deleteTitle": "Delete this note?",
 			"deleteConfirm": "Delete note"
-		}
+		},
+		"open": "Open"
 	},
 	"states": {
 		"failed": "Could not load.",
@@ -257,7 +263,8 @@
 		"play": "Slideshow",
 		"pause": "Pause the slideshow",
 		"fullscreen": "Full screen",
-		"exitFullscreen": "Leave full screen"
+		"exitFullscreen": "Leave full screen",
+		"moreActions": "More file actions"
 	},
 	"editor": {
 		"edit": "Edit",
@@ -323,8 +330,8 @@
 				"label": "Rename"
 			},
 			"trash": {
-				"key": "Delete",
-				"label": "Move to the trash (the toast can undo it)"
+				"key": "Delete or Backspace",
+				"label": "Move the selected items to the trash, or the item when nothing is selected (the toast can undo it)"
 			},
 			"select": {
 				"key": "X",
@@ -369,11 +376,21 @@
 	},
 	"palette": {
 		"title": "Go to…",
-		"label": "View, action or folder name",
+		"label": "Page, action or name",
 		"openFolder": "Open the folder {{name}}",
 		"count_one": "{{count}} option",
 		"count_other": "{{count}} options",
-		"empty": "Nothing by that name."
+		"empty": "Nothing by that name.",
+		"openFile": "Open the file {{name}}",
+		"actions": {
+			"newFolder": "Create a folder",
+			"upload": "Upload files",
+			"uploadFolder": "Upload a folder",
+			"newText": "Create a text file",
+			"newNote": "Create a Markdown note",
+			"up": "Go to the folder above",
+			"theme": "Use the theme: {{choice}}"
+		}
 	},
 	"theme": {
 		"label": "Theme",
@@ -382,9 +399,6 @@
 			"light": "Light",
 			"dark": "Dark"
 		}
-	},
-	"density": {
-		"compact": "Compact list"
 	},
 	"newMenu": {
 		"label": "New",
@@ -405,6 +419,7 @@
 			"types": {
 				"folder": "Folders",
 				"image": "Images",
+				"video": "Videos",
 				"document": "Documents",
 				"spreadsheet": "Spreadsheets",
 				"presentation": "Presentations",
@@ -422,7 +437,14 @@
 			},
 			"anyType": "Any kind",
 			"anyTime": "Any time",
-			"anySize": "Any size"
+			"anySize": "Any size",
+			"place": "Where",
+			"everywhere": "Everywhere",
+			"places": {
+				"folder": "In {{name}} and its subfolders",
+				"shared": "In shared files",
+				"starred": "In starred"
+			}
 		},
 		"contentTitle_one": "Found inside {{count}} file",
 		"contentTitle_other": "Found inside {{count}} files",
@@ -447,7 +469,7 @@
 	},
 	"sharedView": {
 		"title": "Shared",
-		"description": "The files with an active link. The links are in each one’s “⋯” menu.",
+		"description": "Files with an active link and, below, everything public right now.",
 		"empty": "No shared files.",
 		"emptyHint": "Open the “⋯” menu of a file and choose “Share” to make a link.",
 		"until": "Link valid until",
@@ -459,7 +481,20 @@
 			"expiringSoon_other": "links end within {{days}} days",
 			"whoOpened": "See who opened them"
 		},
-		"expiresSoon": "Ends soon"
+		"expiresSoon": "Ends soon",
+		"links": {
+			"heading": "Active links",
+			"intro": "Everything public right now: file links, file requests and albums.",
+			"groups": {
+				"shares": "Files",
+				"uploadLinks": "File requests",
+				"albums": "Albums"
+			},
+			"extend": "Extend 7 days",
+			"extendLabel": "Extend the link of “{{name}}” by 7 days",
+			"extended": "The link of “{{name}}” works until {{date}}, at the same address.",
+			"revokeLabel": "Revoke the link of “{{name}}”"
+		}
 	},
 	"quickAccess": {
 		"title": "Quick access"
@@ -570,7 +605,8 @@
 			"noMatches": "No folder with that name.",
 			"openFound": "Open {{name}}, in {{location}}",
 			"submit": "Move here",
-			"cancel": "Cancel"
+			"cancel": "Cancel",
+			"newFolder": "New folder here"
 		},
 		"errors": {
 			"invalidName": "Use 1 to 255 characters, no / or \\, and a name other than . and ..",
@@ -598,7 +634,8 @@
 			"label": "Filter by name",
 			"empty": "Nothing in this folder matches the filter.",
 			"emptyHint": "Try another part of the name or another kind.",
-			"clear": "Clear filter"
+			"clear": "Clear filter",
+			"searchBelow": "Search {{name}} and its subfolders"
 		},
 		"notFoundTitle": "This folder does not exist",
 		"notFoundHint": "It may have gone to the trash, or the address is wrong.",
@@ -610,7 +647,9 @@
 			"shortcuts": "See shortcuts"
 		},
 		"versions": "Versions",
-		"audit": "Audit"
+		"audit": "Audit",
+		"itemCount_one": "{{count}} item",
+		"itemCount_other": "{{count}} items"
 	},
 	"uploads": {
 		"choose": "Upload files",
@@ -660,6 +699,8 @@
 		"keepBothLabel": "Keep both: {{name}}",
 		"replace": "Replace",
 		"replaceLabel": "Replace {{name}}",
+		"keepBothAll": "Keep both for all ({{count}})",
+		"replaceAll": "Replace all ({{count}})",
 		"folderFailed_one": "{{count}} file was not uploaded: its folder could not be created.",
 		"folderFailed_other": "{{count}} files were not uploaded: their folder could not be created.",
 		"chooseFolder": "Upload folder",
@@ -727,20 +768,31 @@
 		},
 		"isEmptyHint": "What you move to the trash stays here for {{days}} days before it goes.",
 		"originGone": "Folder in the trash",
-		"noMatch": "Nothing in the trash with “{{text}}” in its name."
+		"noMatch": "Nothing in the trash with “{{text}}” in its name.",
+		"sortLabel": "Sort",
+		"sorts": {
+			"recent": "Most recent",
+			"expiring": "Deleted for good first",
+			"largest": "Largest first"
+		},
+		"held_one": "{{count}} file in the trash, taking {{size}}",
+		"held_other": "{{count}} files in the trash, taking {{size}}",
+		"previewLabel": "View {{name}}"
 	},
 	"storage": {
 		"label": "Storage used",
 		"bytes": "{{used}} of {{quota}} used",
 		"categories": {
 			"image": "Images",
+			"video": "Videos",
 			"document": "Documents",
 			"spreadsheet": "Spreadsheets",
 			"presentation": "Presentations",
 			"archive": "Archives",
 			"other": "Other"
 		},
-		"manage": "See what takes space"
+		"manage": "See what takes space",
+		"underShare": "< {{share}}"
 	},
 	"storagePage": {
 		"title": "Storage",
@@ -758,7 +810,13 @@
 			"reclaimable_other": "could be freed by deleting {{count}} likely copies forever",
 			"stale_zero": "no files untouched for {{days}} days",
 			"stale_one": "in {{count}} file untouched for {{days}} days",
-			"stale_other": "in {{count}} files untouched for {{days}} days"
+			"stale_other": "in {{count}} files untouched for {{days}} days",
+			"apart": "What can be freed",
+			"trash_one": "In the trash: {{count}} file",
+			"trash_other": "In the trash: {{count}} files",
+			"toTrash": "See the trash, largest first",
+			"versions": "Earlier versions",
+			"versionsHint": "Each file keeps up to {{count}} versions; delete old ones in “Versions”, in the file's menu."
 		},
 		"audit": {
 			"title": "Audit with AI",
@@ -783,7 +841,9 @@
 			"group_one": "{{name}}: {{count}} file of {{size}}",
 			"group_other": "{{name}}: {{count}} files of {{size}}",
 			"empty": "No copies found.",
-			"emptyHint": "Files with the same name and size show here."
+			"emptyHint": "Files with the same name and size show here.",
+			"keepNewest": "Keep only the newest",
+			"keepNewestLabel": "Keep only the newest: {{name}}"
 		},
 		"stale": {
 			"title": "Untouched for a while",
@@ -833,7 +893,8 @@
 		},
 		"sorts": {
 			"date": "Newest date",
-			"amount": "Largest amount"
+			"amount": "Largest amount",
+			"due": "Nearest due date"
 		},
 		"columns": {
 			"name": "Name",
@@ -842,14 +903,19 @@
 			"due": "Due",
 			"amount": "Amount",
 			"counterparty": "From or to",
-			"location": "Location"
+			"location": "Location",
+			"currency": "Currency"
 		},
 		"filters": {
 			"kind": "Kind",
 			"anyKind": "Any kind",
 			"month": "Month",
 			"minAmount": "Least amount",
-			"sort": "Sort"
+			"sort": "Sort",
+			"dueSoon": "Due in {{days}} days",
+			"counterparty": "From or to: {{name}}",
+			"counterpartyClear": "Remove the {{name}} filter",
+			"byCounterparty": "{{name}}: see only their documents"
 		},
 		"fields": {
 			"title": "Document data",
@@ -866,6 +932,27 @@
 			"done_one": "{{count}} document read.",
 			"done_other": "{{count}} documents read.",
 			"failed": "The documents could not be read right now."
+		},
+		"export": "Export CSV",
+		"exportFileName": "documents",
+		"summary": {
+			"monthBar": "{{month}}: {{amount}}",
+			"total_one": "Total · {{count}} document",
+			"total_other": "Total · {{count}} documents"
+		},
+		"spending": {
+			"title": "Spending by month",
+			"subtitle": "Invoices, receipts and bills in {{currency}}, with the filters above. Pick a month to filter the list.",
+			"total": "In the period",
+			"average": "Monthly average",
+			"peak": "Largest month",
+			"averageLine": "average",
+			"share": "{{share}} of the period",
+			"more": "{{change}} more than {{month}}",
+			"less": "{{change}} less than {{month}}",
+			"same": "The same as {{month}}",
+			"pick": "Click to filter the list by this month",
+			"unpick": "Click to go back to every month"
 		}
 	},
 	"albums": {
@@ -951,33 +1038,12 @@
 			"coverCleared": "The album has no cover now.",
 			"edited": "Collection “{{name}}” saved."
 		},
-		"errors": {
-			"emptyName": "Give the collection a name."
-		},
 		"moveUp": "Move up",
 		"moveDown": "Move down",
 		"setCover": "Use as the album cover",
 		"clearCover": "Remove as the album cover",
 		"showAll": "Show all ({{count}})",
 		"showFewer": "Show fewer"
-	},
-	"notifications": {
-		"label": "Notifications",
-		"labelUnread_one": "Notifications, {{count}} new",
-		"labelUnread_other": "Notifications, {{count}} new",
-		"title": "Notifications",
-		"empty": "Nothing new here.",
-		"failed": "The notifications could not be loaded.",
-		"linkOpened_one": "“{{name}}” was opened through its link",
-		"linkOpened_other": "“{{name}}” was opened {{count}} times through its link",
-		"filesReceived_one": "{{count}} file arrived in {{folder}}",
-		"filesReceived_other": "{{count}} files arrived in {{folder}}",
-		"albumOpened_one": "The album “{{name}}” was opened",
-		"albumOpened_other": "The album “{{name}}” was opened {{count}} times",
-		"linkExpiring": "The link to “{{name}}” ends on {{when}}",
-		"uploadLinkEnding_zero": "The request for files of {{folder}} ends on {{when}}, nothing received yet",
-		"uploadLinkEnding_one": "The request for files of {{folder}} ends on {{when}}, with {{count}} file received",
-		"uploadLinkEnding_other": "The request for files of {{folder}} ends on {{when}}, with {{count}} files received"
 	},
 	"activityPage": {
 		"title": "Activity",
@@ -1152,11 +1218,23 @@
 		"types": {
 			"any": "Of any kind",
 			"image": "Image",
+			"video": "Video",
 			"document": "Document",
 			"spreadsheet": "Spreadsheet",
 			"presentation": "Presentation",
 			"archive": "Archive"
-		}
+		},
+		"matchesNow_one": "{{count}} file in My files matches now.",
+		"matchesNow_other": "{{count}} files in My files match now.",
+		"cancelEdit": "Cancel",
+		"save": "Save the rule",
+		"saved": "Rule saved.",
+		"moveUp": "Move the rule “{{words}}” up",
+		"moveDown": "Move the rule “{{words}}” down",
+		"edit": "Edit the rule “{{words}}”",
+		"apply": "Apply the rule “{{words}}” to the files in My files now",
+		"appliedNow_one": "{{count}} file moved; {{skipped}} stayed (the name is taken in the folder).",
+		"appliedNow_other": "{{count}} files moved; {{skipped}} stayed (the name is taken in the folder)."
 	},
 	"shares": {
 		"share": "Share",
@@ -1199,7 +1277,8 @@
 			"accesses_other": "{{count}} accesses",
 			"accessesOf_one": "{{count}} of {{limit}} access",
 			"accessesOf_other": "{{count}} of {{limit}} accesses",
-			"lastAccess": "last {{when}}"
+			"lastAccess": "last {{when}}",
+			"copiedOnCreate": "It is already on the clipboard: just paste it."
 		},
 		"toasts": {
 			"copied": "Link copied.",
@@ -1378,7 +1457,8 @@
 		"emptyWorkbook": "This file has no sheets.",
 		"imageWithoutText": "[image]",
 		"taskDone": "Done",
-		"taskOpen": "To do"
+		"taskOpen": "To do",
+		"videoLabel": "Video {{name}}"
 	},
 	"apiErrors": {
 		"bad_request": "The server did not accept the request. Reload the page and try again.",
@@ -1416,7 +1496,8 @@
 		"internal_error": "Something went wrong on our side. Try again in a moment.",
 		"network_error": "Could not reach the server. Check your connection and try again.",
 		"invalid_response": "The server answered something unexpected. Reload the page.",
-		"storage_rejected": "The storage refused the file. Send it again."
+		"storage_rejected": "The storage refused the file. Send it again.",
+		"copy_too_large": "This folder holds too many items for one copy. Copy its subfolders one at a time."
 	},
 	"account": {
 		"eyebrow": "Your account",
@@ -1429,7 +1510,14 @@
 			"other": "Another session",
 			"when": "Began {{started}} · last used {{lastSeen}}",
 			"end": "End",
-			"ended": "Session ended."
+			"ended": "Session ended.",
+			"endOthers_one": "End the other session",
+			"endOthers_other": "End the other {{count}}",
+			"endOthersTitle_one": "End the other session?",
+			"endOthersTitle_other": "End the other {{count}} sessions?",
+			"endOthersText": "The other browsers will have to sign in again. This session stays open.",
+			"othersEnded_one": "{{count}} session ended.",
+			"othersEnded_other": "{{count}} sessions ended."
 		},
 		"trail": {
 			"title": "Security trail",
@@ -1448,7 +1536,8 @@
 				"album_link_revoked": "Album link revoked",
 				"account_deleted": "Account deleted",
 				"session_ended": "Session ended",
-				"sign_in_failed": "Sign-in that failed"
+				"sign_in_failed": "Sign-in that failed",
+				"share_link_extended": "File link extended"
 			}
 		},
 		"delete": {
@@ -1460,5 +1549,22 @@
 		"start": "Start with sample files",
 		"folderName": "Samples",
 		"created": "The sample files are in “{{name}}”. When you no longer need them, move the folder to the trash."
+	},
+	"newText": {
+		"defaultName": "Untitled",
+		"title": {
+			"txt": "New text file",
+			"md": "New Markdown note"
+		}
+	},
+	"copies": {
+		"action": "Make a copy",
+		"toasts": {
+			"fileCopied": "Copy made: “{{name}}”.",
+			"folderStarted": "Copying into “{{name}}”: the files appear as they are ready.",
+			"folderCopied": "Copy ready: “{{name}}”.",
+			"folderPartly_one": "Copy ready: “{{name}}”, without {{count}} file that no longer existed.",
+			"folderPartly_other": "Copy ready: “{{name}}”, without {{count}} files that no longer existed."
+		}
 	}
 }

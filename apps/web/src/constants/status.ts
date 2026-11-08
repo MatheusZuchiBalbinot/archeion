@@ -3,6 +3,7 @@
 
 export const STATUS = {
 	asking: 'asking',
+	blocked: 'blocked',
 	browsing: 'browsing',
 	canceled: 'canceled',
 	checking: 'checking',
