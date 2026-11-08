@@ -237,6 +237,18 @@
 	}
 }
 
+/* On a phone the legend beside the donut had room for a letter of each kind ("I…", "D…"): the donut
+   goes above it, and the legend takes the card's whole width. */
+@container (max-width: 30rem) {
+	.storage-usage-body {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.storage-donut {
+		align-self: center;
+	}
+}
+
 /* What can be freed, under the kinds: the same row, with where to free it. */
 .storage-apart {
 	display: grid;
