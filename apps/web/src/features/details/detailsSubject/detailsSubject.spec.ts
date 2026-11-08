@@ -8,7 +8,7 @@ const ROOT = folder(ROOT_FOLDER_ID, null, '');
 const HERE = { id: ROOT.id, name: '', isRoot: true };
 const CASA = folder('01900000-0000-7000-8000-000000000003', ROOT_FOLDER_ID, 'Casa');
 const NOTES = file('01900000-0000-7000-8000-000000000030', ROOT_FOLDER_ID, 'notas.txt', 10);
-const ITEMS = [CASA, NOTES].map((node) => ({ node, location: HERE, sharedUntil: null }));
+const ITEMS = [CASA, NOTES].map((node) => ({ node, location: HERE, sharedUntil: null, childCount: null }));
 const FALLBACK = { kind: 'item', node: ROOT, location: null } as const;
 
 describe('pickDetailsSubject', () => {

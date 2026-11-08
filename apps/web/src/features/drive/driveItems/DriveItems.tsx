@@ -10,6 +10,7 @@ import type { DriveItem, ExtraColumn } from '@/features/items/driveItem';
 import { useItemActions } from '@/features/items/nodeActionsContext';
 import { useSpotlightReveal } from '@/features/items/spotlight/useSpotlightReveal';
 import { SelectionContext } from '@/features/selection/selectionContext';
+import { useBulkActions } from '@/features/selection/useBulkActions';
 import type { Selection } from '@/features/selection/useSelection';
 import { groupItems, type GroupBy, type GroupItemsInput, type ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
 import { useViewMode, type ViewMode } from '@/features/viewMode/viewMode';
@@ -95,12 +96,20 @@ export default function DriveItems({ caption, listing, extraColumns, sorting, se
 // The items in the picked layout, with the keyboard that moves through them and acts on them.
 function ItemsView({ caption, groups, extraColumns, sorting, selection, layout, onNearEnd }: ItemsViewProps): ReactElement {
 	const actions = useItemActions();
+	const bulkActions = useBulkActions();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const revealRef = useRef<((nodeId: string) => void) | null>(null);
 	// In the order on screen, group after group.
 	const items = groups.flatMap((group) => group.items);
 	const isLong = items.length >= VIRTUAL_FROM_ITEMS;
-	const keyboard: ListKeyboardInput = { items, actions, selection, layout, reveal: (nodeId) => revealRef.current?.(nodeId) };
+	const keyboard: ListKeyboardInput = {
+		items,
+		actions,
+		selection,
+		layout,
+		reveal: (nodeId) => revealRef.current?.(nodeId),
+		trashMany: (nodes) => void bulkActions.trashAll(nodes),
+	};
 	const tableProps = { caption, groups, extraColumns, sorting, selection };
 
 	useListKeyboard(containerRef, keyboard);

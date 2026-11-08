@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -140,13 +141,13 @@ export function NodeTableHead({ extraColumns, sorting }: NodeTableHeadProps): Re
 
 export function NodeRow({ item, extraColumns, format, virtualRow }: NodeRowProps): ReactElement {
 	const selection = useListSelection();
-	const { i18n } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { now, fullDateFormat } = format;
 	const locale = localeOf(i18n);
 	const { node } = item;
 	const updatedAt = new Date(node.updatedAt);
 	const modified = formatRelativeDate(updatedAt, now, locale);
-	const size = node.kind === NODE_KIND.file ? formatBytes(node.sizeBytes, locale) : null;
+	const size = sizeLabelOf(item, locale, t);
 	// On narrow screens the size and date columns give way to this line under the name.
 	const meta = size === null ? modified : `${size} · ${modified}`;
 	const isSelected = selection?.isSelected(node.id) === true;
@@ -234,4 +235,13 @@ function SharedUntil({ until, format }: SharedUntilProps): ReactElement {
 			{isSoon && <span className={styles.sharedUntilSoon}>{t('sharedView.expiresSoon')}</span>}
 		</span>
 	);
+}
+
+// A file's size; a folder's count of its own items where the listing gives it ("12 items").
+function sizeLabelOf(item: DriveItem, locale: string, t: TFunction): string | null {
+	if (item.node.kind === NODE_KIND.file) {
+		return formatBytes(item.node.sizeBytes, locale);
+	}
+
+	return item.childCount === null ? null : t('folders.itemCount', { count: item.childCount });
 }

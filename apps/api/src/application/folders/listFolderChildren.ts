@@ -19,6 +19,8 @@ export type ListFolderChildrenInput = {
 export type FolderChildrenPage = {
 	readonly items: ReadonlyArray<DriveNode>;
 	readonly nextCursor: string | null;
+	// By folder id: how many items each folder of the page holds itself.
+	readonly childCounts: ReadonlyMap<NodeId, number>;
 };
 
 export type ListFolderChildren = (input: ListFolderChildrenInput) => Promise<FolderChildrenPage>;
@@ -41,6 +43,8 @@ export function buildListFolderChildren(nodes: NodeRepository): ListFolderChildr
 		};
 		const page = await readPage(request);
 
-		return { items: page.items.map((entry) => entry.node), nextCursor: page.nextCursor };
+		const childCounts = new Map(page.items.flatMap((entry) => (entry.childCount === null ? [] : [[entry.node.id, entry.childCount] as const])));
+
+		return { items: page.items.map((entry) => entry.node), nextCursor: page.nextCursor, childCounts };
 	};
 }

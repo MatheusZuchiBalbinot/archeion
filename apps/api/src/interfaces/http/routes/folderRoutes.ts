@@ -94,7 +94,7 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 		const listInput = { ownerId, folderId: request.params.folderId, order: { field: sort, direction }, filter, cursor, limit };
 		const page = await options.listFolderChildren(listInput);
 
-		return { items: page.items.map(toNodeDto), nextCursor: page.nextCursor };
+		return { items: page.items.map(toNodeDto), nextCursor: page.nextCursor, childCounts: Object.fromEntries(page.childCounts) };
 	}
 
 	async function handlePath(request: FastifyRequest<FolderPathRoute>): Promise<FolderPath> {

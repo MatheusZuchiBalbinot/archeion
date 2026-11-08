@@ -132,6 +132,20 @@ describe('folders', () => {
 		expect(listed).toEqual(['Alfa', 'bravo', 'Charlie', 'delta', 'eco', 'Foxtrot', 'golf']);
 	});
 
+	it('tells how many items each listed folder holds itself, the trashed ones not counted', async () => {
+		const work = await createFolder(ana, ana.rootFolderId, 'Trabalho');
+		const empty = await createFolder(ana, ana.rootFolderId, 'Vazia');
+		const bills = await createFolder(ana, work.id, 'Contas');
+		const old = await createFolder(ana, work.id, 'Antigo');
+
+		await createFolder(ana, bills.id, 'Dentro de Contas');
+		await createApiActions(testApp).send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: old.id }));
+
+		const page = nodePageSchema.parse((await getChildren(ana, ana.rootFolderId, {})).json());
+
+		expect(page.childCounts).toEqual({ [work.id]: 1, [empty.id]: 0 });
+	});
+
 	describe('in another order', () => {
 		let actions: ApiActions;
 

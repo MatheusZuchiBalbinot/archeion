@@ -80,7 +80,13 @@ export const childrenQuerySchema = pageQuerySchema.extend({
 	type: itemTypeSchema.optional(),
 });
 
-export const nodePageSchema = z.object({ items: z.array(nodeSchema), nextCursor: z.string().nullable() });
+// A folder's items, a page at a time, with how many items each folder of the page holds itself
+// (its subfolders' not counted): an empty folder shows as such without opening it.
+export const nodePageSchema = z.object({
+	items: z.array(nodeSchema),
+	nextCursor: z.string().nullable(),
+	childCounts: z.record(z.string(), z.number().int().nonnegative()),
+});
 
 // From the root down to the folder itself.
 export const folderPathSchema = z.object({ items: z.array(folderSchema) });

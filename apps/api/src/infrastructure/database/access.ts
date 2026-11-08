@@ -51,6 +51,13 @@ export function ownedIn(name: string, ownerId: UserId): SQL {
 	return sql`${sql.identifier(name)}.owner_id = ${ownerId}`;
 }
 
+// What the drive shows, as `isVisible` says it, of `nodes` read under another name.
+export function visibleIn(name: string): SQL {
+	const table = sql.identifier(name);
+
+	return sql`${table}.deleted_at is null and (${table}.kind = 'folder' or ${table}.status = 'ready')`;
+}
+
 export function notTrashedIn(name: string): SQL {
 	return sql`${sql.identifier(name)}.deleted_at is null`;
 }

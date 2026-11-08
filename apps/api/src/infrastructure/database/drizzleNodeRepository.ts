@@ -14,11 +14,11 @@ import type {
 	NodeTransaction,
 } from '../../application/nodes/nodeRepository';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
-import { isOpenFolder, isOutsideTrash, isVisible, notTrashedIn, reachableBy, reachableIn } from './access';
+import { isOpenFolder, isOutsideTrash, isVisible, notTrashedIn, reachableBy, reachableIn, visibleIn } from './access';
 import { lockOwner, takeItemSlot } from './accountUsage';
 import type { Database, Executor } from './database';
 import { itemTypeIs, nameContains } from './nodeFilters';
-import { assertOwnFolder, findOwnedFile, findOwnedFolder, findOwnedNode, nodeColumns, translateNameConflict } from './nodeRows';
+import { assertOwnFolder, findOwnedFile, findOwnedFolder, findOwnedNode, findOwnedTrashedFile, nodeColumns, translateNameConflict } from './nodeRows';
 import { toDriveNode, toFolder, type NodeRow } from './rowMapping';
 import { nodes } from './schema';
 
@@ -51,10 +51,13 @@ const CURSOR_VALUE_CASTS: Readonly<Record<SortField, (value: string) => SQL>> = 
 	size: (value) => sql`${value}::bigint`,
 };
 
+type ChildRow = NodeRow & { readonly kindOrder: number; readonly nameKey: string; readonly sortValue: string; readonly childCount: number | null };
+
 export function createNodeRepository(database: Database): NodeRepository {
 	return {
 		findOwnedFolder: (ownerId, folderId) => findOwnedFolder(database, ownerId, folderId),
 		findOwnedFile: (ownerId, fileId) => findOwnedFile(database, ownerId, fileId),
+		findOwnedTrashedFile: (ownerId, fileId) => findOwnedTrashedFile(database, ownerId, fileId),
 		findOwnedNode: (ownerId, nodeId) => findOwnedNode(database, ownerId, nodeId),
 		findOwnedNodes: (ownerId, nodeIds) => findOwnedNodes(database, ownerId, nodeIds),
 		findTakenNames: (ownerId, folderId, names) => findTakenNames(database, ownerId, folderId, names),
@@ -149,7 +152,13 @@ async function listChildren(executor: Executor, query: ListChildrenQuery): Promi
 	const isFiltered = and(text === null ? undefined : nameContains(text), type === null ? undefined : itemTypeIs(type));
 	const isListedChild = and(reachableBy(query.ownerId), eq(nodes.parentId, query.parentId), isVisible, isFiltered, isAfterCursor);
 	const rows = await executor
-		.select({ ...nodeColumns, kindOrder: nodes.kindOrder, nameKey: nodes.nameKey, sortValue: sql<string>`(${sortValue})::text` })
+		.select({
+			...nodeColumns,
+			kindOrder: nodes.kindOrder,
+			nameKey: nodes.nameKey,
+			sortValue: sql<string>`(${sortValue})::text`,
+			childCount: childCountOf(),
+		})
 		.from(nodes)
 		.where(isListedChild)
 		.orderBy(asc(nodes.kindOrder), inDirection(sortValue), inDirection(nodes.nameKey), inDirection(nodes.id))
@@ -237,10 +246,20 @@ function comesAfter(order: ChildrenOrder, sortKey: ChildrenSortKey): SQL {
 	return sql`(${nodes.kindOrder} > ${sortKey.kindOrder} or (${nodes.kindOrder} = ${sortKey.kindOrder} and ${isLaterInKind}))`;
 }
 
-function toChildEntry(row: NodeRow & { readonly kindOrder: number; readonly nameKey: string; readonly sortValue: string }): ChildEntry {
+// A folder's own items, counted for the page's rows only (a page at most), by the parent index. The
+// outer row is named in full: inside the subquery a bare "id" would be the child's.
+function childCountOf(): SQL<number | null> {
+	const listed = sql.identifier('nodes');
+
+	return sql<
+		number | null
+	>`case when ${listed}.kind = 'folder' then (select count(*)::int from nodes child where child.parent_id = ${listed}.id and ${visibleIn('child')}) end`;
+}
+
+function toChildEntry(row: ChildRow): ChildEntry {
 	const node = toDriveNode(row);
 
-	return { node, sortKey: { kindOrder: row.kindOrder, value: row.sortValue, nameKey: row.nameKey, id: node.id } };
+	return { node, sortKey: { kindOrder: row.kindOrder, value: row.sortValue, nameKey: row.nameKey, id: node.id }, childCount: row.childCount };
 }
 
 function parseAncestryRow(row: unknown): Folder {

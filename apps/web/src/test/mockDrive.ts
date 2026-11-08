@@ -55,9 +55,17 @@ export function mockDrive(options: MockDriveOptions = {}): MockApi {
 	};
 
 	for (const id of [...byId.keys(), UPLOAD_ID, CREATED_FOLDER_ID]) {
-		routes[`GET ${fillPath(API_PATHS.folderChildren, { folderId: id })}`] = () => okResponse({ items: childrenOf(id), nextCursor: null });
+		routes[`GET ${fillPath(API_PATHS.folderChildren, { folderId: id })}`] = () =>
+			okResponse({ items: childrenOf(id), nextCursor: null, childCounts: countsOf(id) });
 		routes[`GET ${fillPath(API_PATHS.folderPath, { folderId: id })}`] = () => okResponse({ items: pathOf(id) });
 		routes[`PATCH ${fillPath(API_PATHS.node, { nodeId: id })}`] = (request) => update(id, request);
+	}
+
+	// Each folder listed in the parent, with how many items it holds itself.
+	function countsOf(parentId: string): Record<string, number> {
+		const folders = childrenOf(parentId).filter((node) => node.kind === 'folder');
+
+		return Object.fromEntries(folders.map((folder) => [folder.id, childrenOf(folder.id).length]));
 	}
 
 	function childrenOf(parentId: string): NodeDto[] {
