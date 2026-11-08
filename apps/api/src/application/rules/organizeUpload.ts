@@ -66,7 +66,7 @@ export function buildOrganizeUpload({ rules, nodes, events }: OrganizeUploadDepe
 // The rules were read before the lock: the destination, or the file itself, may have gone to the
 // trash since. A file moved into a trashed folder would stay visible inside it, and the folder
 // could then never be emptied from the trash.
-async function moveUnderLock(transaction: NodeTransaction, fileId: NodeId, destinationId: NodeId): Promise<DriveNode | null> {
+export async function moveUnderLock(transaction: NodeTransaction, fileId: NodeId, destinationId: NodeId): Promise<DriveNode | null> {
 	const [destination, file] = await Promise.all([transaction.findOwnedFolder(destinationId), transaction.findOwnedNode(fileId)]);
 	const isStillPossible = destination !== null && file !== null;
 

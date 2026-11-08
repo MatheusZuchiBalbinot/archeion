@@ -3,9 +3,9 @@ import { Wand2 } from 'lucide-react';
 import { useId, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { CreateRuleRequest, RuleDto } from '@archeion/shared';
+import { type CreateRuleRequest, type NodeDto, type RuleDto, type RuleMove } from '@archeion/shared';
 
-import { createRule, deleteRule, rulesQuery, setRuleEnabled } from '@/api/account/rulesApi';
+import { applyRule, createRule, deleteRule, moveRule, rulesQuery, updateRule } from '@/api/account/rulesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { useApiMutation } from '@/api/useApiMutation';
@@ -15,6 +15,8 @@ import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import { STATUS } from '@/constants/archeion';
+import { useUndo } from '@/features/items/data/useUndo';
+import { useSignedInUser } from '@/features/session/signedInUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cx } from '@/lib/cx';
 import storageSectionStyles from '@/styles/modules/storageSection.module.css';
@@ -31,12 +33,19 @@ export default function RulesPage(): ReactElement {
 	const { showToast } = useToast();
 	const listTitleId = useId();
 	const [deleting, setDeleting] = useState<RuleDto | null>(null);
+	const [editing, setEditing] = useState<RuleDto | null>(null);
+	const { rootFolderId } = useSignedInUser();
+	const undo = useUndo();
 	const query = useQuery(rulesQuery);
 	const rules = queryStateOf(query);
 	// Turning a rule on or off and deleting it fetch the list again even when they fail: it may be stale.
 	const refetched = [QUERY_KEYS.rules];
 	const creating = useApiMutation({ call: createRule, invalidates: refetched, failureDisplay: 'toast' });
 	const toggling = useApiMutation({ call: toggledRule, invalidates: [], invalidatesEitherWay: refetched, failureDisplay: 'toast' });
+	const saving = useApiMutation({ call: savedRule, invalidates: refetched, failureDisplay: 'toast' });
+	const moving = useApiMutation({ call: movedRule, invalidates: [], invalidatesEitherWay: refetched, failureDisplay: 'toast' });
+	// Applying moves files: the drive under `folders` refreshes with the rules.
+	const applying = useApiMutation({ call: (rule: RuleDto) => applyRule(rule.id), invalidates: [QUERY_KEYS.folders], failureDisplay: 'toast' });
 	const removing = useApiMutation({
 		call: (rule: RuleDto) => deleteRule(rule.id),
 		invalidates: [],
@@ -56,6 +65,35 @@ export default function RulesPage(): ReactElement {
 		return result.ok;
 	}
 
+	async function save(request: CreateRuleRequest): Promise<boolean> {
+		if (editing === null) {
+			return create(request);
+		}
+
+		const result = await saving.run({ rule: editing, request });
+
+		if (result.ok) {
+			setEditing(null);
+			showToast({ tone: 'success', message: t('rules.saved') });
+		}
+
+		return result.ok;
+	}
+
+	async function apply(rule: RuleDto): Promise<void> {
+		const result = await applying.run(rule);
+
+		if (!result.ok) {
+			return;
+		}
+
+		// They all came from My files: "Undo" sends them back there.
+		const before = result.data.items.map((item): NodeDto => ({ ...item, parentId: rootFolderId }));
+		const actions = before.length > 0 ? [undo.undoMove(before)] : [];
+
+		showToast({ tone: 'success', message: t('rules.appliedNow', { count: before.length, skipped: result.data.skipped }), actions });
+	}
+
 	async function toggle(rule: RuleDto): Promise<void> {
 		await toggling.run(rule);
 	}
@@ -70,7 +108,8 @@ export default function RulesPage(): ReactElement {
 			<PageHeader eyebrow={t('nav.sections.tools')} title={t('rules.title')} description={t('rules.description')} />
 			<div className={styles.rulesPage}>
 				<section className={styles.rulesSection} aria-label={t('rules.formTitle')}>
-					<RuleForm onCreate={create} />
+					{/* Keyed by the rule edited: picking another starts the form over with its fields. */}
+					<RuleForm key={editing?.id ?? 'new'} editing={editing} onSubmit={save} onCancel={() => setEditing(null)} />
 				</section>
 				<section className={styles.rulesSection} aria-labelledby={listTitleId}>
 					<h2 id={listTitleId} className={storageSectionStyles.storageSectionTitle}>
@@ -91,8 +130,18 @@ export default function RulesPage(): ReactElement {
 					)}
 					{rules.status === STATUS.ready && rules.data.items.length > 0 && (
 						<ol className={cx('card', styles.ruleList)}>
-							{rules.data.items.map((rule) => (
-								<RuleRow key={rule.id} rule={rule} onToggle={(target) => void toggle(target)} onDelete={setDeleting} />
+							{rules.data.items.map((rule, index) => (
+								<RuleRow
+									key={rule.id}
+									rule={rule}
+									isFirst={index === 0}
+									isLast={index === rules.data.items.length - 1}
+									onToggle={(target) => void toggle(target)}
+									onMove={(target, direction) => void moving.run({ rule: target, direction })}
+									onEdit={setEditing}
+									onApply={(target) => void apply(target)}
+									onDelete={setDeleting}
+								/>
 							))}
 						</ol>
 					)}
@@ -112,6 +161,14 @@ export default function RulesPage(): ReactElement {
 	);
 }
 
-function toggledRule(rule: RuleDto): ReturnType<typeof setRuleEnabled> {
-	return setRuleEnabled(rule.id, !rule.isEnabled);
+function toggledRule(rule: RuleDto): ReturnType<typeof updateRule> {
+	return updateRule(rule.id, { isEnabled: !rule.isEnabled });
+}
+
+function savedRule({ rule, request }: { readonly rule: RuleDto; readonly request: CreateRuleRequest }): ReturnType<typeof updateRule> {
+	return updateRule(rule.id, { nameContains: request.nameContains, fileType: request.fileType ?? null, destinationId: request.destinationId });
+}
+
+function movedRule({ rule, direction }: { readonly rule: RuleDto; readonly direction: RuleMove }): ReturnType<typeof moveRule> {
+	return moveRule(rule.id, direction);
 }

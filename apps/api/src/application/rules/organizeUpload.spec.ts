@@ -80,6 +80,7 @@ function organizeIn(drive: Drive): {
 	const nodes: NodeRepository = {
 		findOwnedFolder: (_ownerId, folderId) => Promise.resolve(folderId === ROOT_ID ? ROOT : null),
 		findOwnedFile: notUsed,
+		findOwnedTrashedFile: notUsed,
 		findOwnedNode: notUsed,
 		findOwnedNodes: notUsed,
 		findTakenNames: notUsed,
@@ -93,7 +94,9 @@ function organizeIn(drive: Drive): {
 	const rules: RuleRepository = {
 		list: () => Promise.resolve([RULE]),
 		create: notUsed,
-		setEnabled: notUsed,
+		update: notUsed,
+		move: notUsed,
+		listRootFiles: notUsed,
 		remove: notUsed,
 		recordApplied: () => Promise.resolve(),
 	};

@@ -1,10 +1,11 @@
-import { and, asc, count, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
-import { ruleFileTypeSchema, ruleIdSchema, type RuleId, type UserId } from '@archeion/shared';
+import { RULE_MOVE, ruleFileTypeSchema, ruleIdSchema, type RuleId, type RuleMove, type UserId } from '@archeion/shared';
 
-import type { NewRule, RuleRepository, RuleView } from '../../application/rules/ruleRepository';
+import type { NewRule, RootFile, RuleChanges, RuleRepository, RuleView } from '../../application/rules/ruleRepository';
 import { RuleLimitReachedError } from '../../domain/errors';
-import { isOpenFolder, isOutsideTrash, ownedBy, reachableBy } from './access';
+import { isOpenFolder, isOutsideTrash, isVisible, ownedBy, reachableBy } from './access';
 import { lockOwner } from './accountUsage';
 import type { Database, Executor } from './database';
 import { toNodeId } from './rowMapping';
@@ -38,10 +39,10 @@ const ruleColumns = {
 const hasVisibleDestination = and(eq(nodes.id, uploadRules.destinationId), isOutsideTrash);
 
 export function createRuleRepository(database: Database): RuleRepository {
-	return { list, create, setEnabled, remove, recordApplied };
+	return { list, create, update, move, listRootFiles, remove, recordApplied };
 
 	async function list(ownerId: UserId): Promise<ReadonlyArray<RuleView>> {
-		const rows = await selectRules(database).where(ownedBy(ownerId, uploadRules.ownerId)).orderBy(asc(uploadRules.createdAt), asc(uploadRules.id));
+		const rows = await selectRules(database).where(ownedBy(ownerId, uploadRules.ownerId)).orderBy(asc(uploadRules.position), asc(uploadRules.id));
 
 		return rows.map(toRuleView);
 	}
@@ -70,20 +71,69 @@ export function createRuleRepository(database: Database): RuleRepository {
 				throw new RuleLimitReachedError('There are as many rules as there may be');
 			}
 
-			const [inserted] = await transaction.insert(uploadRules).values(rule).returning({ id: uploadRules.id });
+			// Last in the order: a new rule never takes the place of one already working.
+			const [last] = await transaction
+				.select({ position: sql<number>`coalesce(max(${uploadRules.position}), 0)` })
+				.from(uploadRules)
+				.where(ownedBy(rule.ownerId, uploadRules.ownerId));
+			const position = (last?.position ?? 0) + 1;
+			const [inserted] = await transaction
+				.insert(uploadRules)
+				.values({ ...rule, position })
+				.returning({ id: uploadRules.id });
 
 			return inserted === undefined ? null : findView(transaction, rule.ownerId, ruleIdSchema.parse(inserted.id));
 		});
 	}
 
-	async function setEnabled(ownerId: UserId, ruleId: RuleId, isEnabled: boolean): Promise<RuleView | null> {
-		const updated = await database
-			.update(uploadRules)
-			.set({ isEnabled })
-			.where(and(eq(uploadRules.id, ruleId), ownedBy(ownerId, uploadRules.ownerId)))
-			.returning({ id: uploadRules.id });
+	// A new folder is checked in the same statement that sets it: the owner's, outside the trash.
+	async function update(ownerId: UserId, ruleId: RuleId, changes: RuleChanges): Promise<RuleView | null> {
+		const isOwnRule = and(eq(uploadRules.id, ruleId), ownedBy(ownerId, uploadRules.ownerId));
+		const isOwnFolder =
+			changes.destinationId === undefined
+				? undefined
+				: sql`exists (select 1 from ${nodes} where ${and(eq(nodes.id, changes.destinationId), reachableBy(ownerId), isOpenFolder)})`;
+		const updated = await database.update(uploadRules).set(changes).where(and(isOwnRule, isOwnFolder)).returning({ id: uploadRules.id });
 
 		return updated.length === 0 ? null : findView(database, ownerId, ruleId);
+	}
+
+	// Under the owner's lock, so two moves at once cannot leave two rules in one place.
+	function move(ownerId: UserId, ruleId: RuleId, direction: RuleMove): Promise<RuleView | null> {
+		return database.transaction(async (transaction) => {
+			await lockOwner(transaction, ownerId);
+
+			const ordered = await transaction
+				.select({ id: uploadRules.id, position: uploadRules.position })
+				.from(uploadRules)
+				.where(ownedBy(ownerId, uploadRules.ownerId))
+				.orderBy(asc(uploadRules.position), asc(uploadRules.id));
+			const index = ordered.findIndex((rule) => rule.id === ruleId);
+			const current = ordered[index];
+			const neighbour = ordered[direction === RULE_MOVE.up ? index - 1 : index + 1];
+
+			if (current === undefined) {
+				return null;
+			}
+
+			if (neighbour !== undefined) {
+				await transaction.update(uploadRules).set({ position: neighbour.position }).where(eq(uploadRules.id, current.id));
+				await transaction.update(uploadRules).set({ position: current.position }).where(eq(uploadRules.id, neighbour.id));
+			}
+
+			return findView(transaction, ownerId, ruleId);
+		});
+	}
+
+	async function listRootFiles(ownerId: UserId): Promise<ReadonlyArray<RootFile>> {
+		const root = alias(nodes, 'root');
+		const rows = await database
+			.select({ id: nodes.id, name: nodes.name, contentType: nodes.contentType })
+			.from(nodes)
+			.innerJoin(root, and(eq(root.id, nodes.parentId), isNull(root.parentId)))
+			.where(and(reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible));
+
+		return rows.flatMap((row) => (row.contentType === null ? [] : [{ id: toNodeId(row.id), name: row.name, contentType: row.contentType }]));
 	}
 
 	async function remove(ownerId: UserId, ruleId: RuleId): Promise<boolean> {

@@ -38,3 +38,9 @@
 	color: var(--faint);
 	font-size: var(--text-xs);
 }
+
+.rule-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-0-5);
+}
