@@ -70,8 +70,9 @@ async function openWorkspace(page: Page): Promise<void> {
 }
 
 // The picker behind "New" → "Upload files": an empty folder has another, behind its own button.
+// The app's own file input, behind "New" wherever the page is; found by its label, as a person would.
 function filePicker(page: Page): ReturnType<Page['locator']> {
-	return page.getByRole('banner').locator('input[type="file"]:not([webkitdirectory])');
+	return page.getByLabel('Enviar arquivos', { exact: true });
 }
 
 async function uploadPdf(page: Page, name: string): Promise<void> {
@@ -178,8 +179,8 @@ test('can be installed: the page links a manifest whose icons load', async ({ pa
 
 test('leaves the assistant out when the server has no model, and says so on its page, with no accessibility violations', async ({ page }) => {
 	await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Regras' })).toBeVisible();
-	await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Assistente' })).toHaveCount(0);
-	await page.goto('/assistant');
+	// The link stays, and the page says what is missing.
+	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Assistente' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Assistente' })).toBeVisible();
 	await expect(page.getByText('O assistente está desligado neste servidor')).toBeVisible();
 	await expect(page.getByRole('textbox', { name: 'Pergunte ou peça uma mudança' })).toHaveCount(0);
@@ -375,13 +376,14 @@ test('opens the actions of an item from the keyboard and gives focus back to the
 
 	await expect(menu.getByRole('button', { name: 'Detalhes', exact: true })).toBeFocused();
 	await page.keyboard.press('ArrowDown');
-	await expect(menu.getByRole('button', { name: 'Pedir arquivos', exact: true })).toBeFocused();
+	await expect(menu.getByRole('button', { name: 'Auditoria', exact: true })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 	await expect(trigger).toBeFocused();
 
-	// Details, request files, share as album, color, star, add to a collection, then Rename: the seventh action.
+	// Details, audit, request files, share as album, color, star, add to a collection, then Rename: the eighth action.
 	await page.keyboard.press('Enter');
+	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
