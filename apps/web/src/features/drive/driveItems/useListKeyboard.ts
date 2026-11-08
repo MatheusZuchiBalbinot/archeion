@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from 'react';
 
-import { NODE_KIND } from '@archeion/shared';
+import { NODE_KIND, type NodeDto } from '@archeion/shared';
 
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import { KEY, VIEW_MODE } from '@/constants/archeion';
@@ -20,14 +20,17 @@ export type ListKeyboardInput = {
 	readonly layout: ViewMode;
 	// Brings an item that is not drawn (a long list draws only what is near the screen) into view.
 	readonly reveal: (nodeId: string) => void;
+	// Sends several items to the trash at once, with one toast: Delete on a list with a selection.
+	readonly trashMany: (nodes: ReadonlyArray<NodeDto>) => void;
 };
 
 // The item under focus and what a key may do to it.
 type KeyContext = {
 	readonly event: KeyboardEvent;
 	readonly item: DriveItem;
-	// Where focus goes when the item leaves the list (Delete).
-	readonly neighbour: HTMLElement | undefined;
+	// The items' elements in the order on screen, and where the focused one sits among them.
+	readonly elements: ReadonlyArray<HTMLElement>;
+	readonly index: number;
 	readonly input: ListKeyboardInput;
 };
 
@@ -40,11 +43,13 @@ const OWN_KEYS_SELECTOR = 'input:not([type="checkbox"]), textarea, [data-menu-pa
 const REVEAL_FRAMES = 10;
 // A key that types a letter (j, k, x): a single-key shortcut, off when the person turned them off.
 const LETTER_KEY = /^[a-z]$/i;
+// Delete, and Backspace for keyboards without a separate Delete key, as file managers take both.
+const TRASH_KEYS: ReadonlySet<string> = new Set([KEY.delete, KEY.backspace]);
 
 /**
  * The keyboard on a list or grid of items, while focus is inside it: the arrows (or j and k) move
- * from item to item, Home and End to the ends; Space previews a file, Delete sends the item to the
- * trash (the toast can undo it), F2 renames it, x selects it, Ctrl+A selects them all. The keys only
+ * from item to item, Home and End to the ends; Space previews a file, Delete (or Backspace) sends
+ * the selection to the trash, or the item when nothing is selected (the toast can undo it), F2 renames it, x selects it, Ctrl+A selects them all. The keys only
  * act inside the list, so they never take over the rest of the page, and the letters follow the
  * setting that turns single-key shortcuts off (WCAG 2.1.4).
  */
@@ -97,7 +102,7 @@ export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, inp
 				return;
 			}
 
-			const context: KeyContext = { event, item, neighbour: elements[index + 1] ?? elements[index - 1], input: current };
+			const context: KeyContext = { event, item, elements, index, input: current };
 
 			act(context);
 		}
@@ -185,7 +190,8 @@ function focusName(element: HTMLElement): void {
 }
 
 // The keys that act on the item under focus.
-function act({ event, item, neighbour, input }: KeyContext): void {
+function act(context: KeyContext): void {
+	const { event, item, input } = context;
 	const { node } = item;
 	const isSelectAll = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === KEY.selectAll;
 
@@ -223,16 +229,38 @@ function act({ event, item, neighbour, input }: KeyContext): void {
 		return;
 	}
 
-	if (event.key !== KEY.delete) {
+	if (!TRASH_KEYS.has(event.key)) {
 		return;
 	}
 
 	event.preventDefault();
+	trash(context);
+}
 
-	// Focus goes to the neighbour first, so it is not lost with the row that leaves.
-	if (neighbour !== undefined) {
-		focusName(neighbour);
+// The selection goes when there is one, as in file managers; otherwise the item under focus. When
+// the focused item leaves too, focus goes first to the nearest one that stays, so it is not lost.
+function trash({ item, elements, index, input }: KeyContext): void {
+	const selected = input.selection?.selected ?? [];
+	const leaving = selected.length > 0 ? selected : [item.node];
+	const leavingIds = new Set(leaving.map((node) => node.id));
+	const staying = leavingIds.has(item.node.id) ? nearestStaying(elements, index, leavingIds) : undefined;
+
+	if (staying !== undefined) {
+		focusName(staying);
 	}
 
-	input.actions.onTrash(node);
+	if (selected.length > 0) {
+		input.trashMany(selected);
+
+		return;
+	}
+
+	input.actions.onTrash(item.node);
+}
+
+function nearestStaying(elements: ReadonlyArray<HTMLElement>, index: number, leavingIds: ReadonlySet<string>): HTMLElement | undefined {
+	const isStaying = (element: HTMLElement): boolean => !leavingIds.has(element.dataset['nodeId'] ?? '');
+	const after = elements.slice(index + 1).find(isStaying);
+
+	return after ?? elements.slice(0, index).findLast(isStaying);
 }

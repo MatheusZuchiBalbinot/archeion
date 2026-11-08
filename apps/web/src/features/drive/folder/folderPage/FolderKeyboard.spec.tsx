@@ -1,12 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillPath } from '@archeion/shared';
+import { API_PATHS, fillPath, MAX_BULK_ITEMS, trashNodesRequestSchema } from '@archeion/shared';
 
-import { ROUTES } from '@/constants/archeion';
-import { file, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
+import { ROUTES, STORAGE_KEYS, VIEW_MODE } from '@/constants/archeion';
+import { file, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
@@ -19,6 +19,7 @@ async function renderRoot(): Promise<ReturnType<typeof mockDrive>> {
 		files: [CONTRACT, NOTES],
 		extraRoutes: {
 			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id })}`]: () => okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa' }),
+			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'] }),
 		},
 	});
 
@@ -99,5 +100,65 @@ describe('the keyboard in a folder’s list', () => {
 		expect(document.activeElement).toBe(nameOf('notas.txt'));
 		expect(await screen.findByText(i18n.t('trash.toasts.trashed', { name: 'contrato.pdf' }))).toBeDefined();
 		expect(findRequest(api, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id }))).toBeDefined();
+	});
+
+	it('sends the item to the trash with Backspace too', async () => {
+		const api = await renderRoot();
+		const user = userEvent.setup();
+
+		nameOf('contrato.pdf').focus();
+		await user.keyboard('{Backspace}');
+
+		expect(await screen.findByText(i18n.t('trash.toasts.trashed', { name: 'contrato.pdf' }))).toBeDefined();
+		expect(findRequest(api, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id }))).toBeDefined();
+	});
+
+	it('sends the selection to the trash with Delete, not the item under focus', async () => {
+		const api = await renderRoot();
+		const user = userEvent.setup();
+
+		nameOf(HOME.name).focus();
+		await user.keyboard('x');
+		await user.keyboard('{ArrowDown}');
+		await user.keyboard('x');
+		await user.keyboard('{End}');
+		await user.keyboard('{Delete}');
+
+		const request = findRequest(api, 'POST', API_PATHS.nodesTrash);
+
+		expect(request?.body).toEqual({ nodeIds: [HOME.id, WORK.id] });
+		expect(findRequest(api, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: NOTES.id }))).toBeUndefined();
+		expect(await screen.findByText(i18n.t('bulk.toasts.trashed', { count: 2 }))).toBeDefined();
+		// The focused item was not selected: it stays, and keeps the focus.
+		expect(document.activeElement).toBe(nameOf('notas.txt'));
+	});
+
+	it('sends a selection longer than one request takes in runs, with one toast for all', async () => {
+		const many = Array.from({ length: MAX_BULK_ITEMS + 30 }, (_, index) =>
+			file(`01900000-0000-7000-8000-9${String(index).padStart(11, '0')}`, ROOT_FOLDER_ID, `n${String(index).padStart(3, '0')}.txt`, 1),
+		);
+		const trashed: MockRoutes = { [`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'] }) };
+		const api = mockDrive({ files: many, extraRoutes: trashed });
+
+		// The grid: a list this long draws only the rows on screen, and jsdom has no screen.
+		localStorage.setItem(STORAGE_KEYS.viewMode, VIEW_MODE.grid);
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		(await screen.findByRole('link', { name: HOME.name })).focus();
+		await user.keyboard('{Control>}a{/Control}');
+		await user.keyboard('{Delete}');
+
+		const sizes = await vi.waitFor(() => {
+			const runs = api.requests.filter((request) => request.method === 'POST' && request.path === API_PATHS.nodesTrash);
+
+			expect(runs).toHaveLength(2);
+
+			return runs.map((request) => trashNodesRequestSchema.parse(request.body).nodeIds.length);
+		});
+
+		expect(sizes).toEqual([MAX_BULK_ITEMS, many.length + 2 - MAX_BULK_ITEMS]);
+		expect(await screen.findByText(i18n.t('bulk.toasts.trashed', { count: many.length + 2 }))).toBeDefined();
 	});
 });

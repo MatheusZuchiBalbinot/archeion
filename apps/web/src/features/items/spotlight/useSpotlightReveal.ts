@@ -14,7 +14,8 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /**
  * When the list holds the item to point out, lights it up and scrolls it to the middle of the
- * screen if it is not already in sight.
+ * screen if it is not already in sight. Arriving on the page (Back, the way up, "Show in folder"),
+ * the focus goes to it too, so the keyboard carries on from the item instead of the page's top.
  */
 export function useSpotlightReveal({ containerRef, listedIds, revealRef }: SpotlightRevealInput): void {
 	const { mark, light } = useSpotlight();
@@ -28,6 +29,7 @@ export function useSpotlightReveal({ containerRef, listedIds, revealRef }: Spotl
 
 		light(target);
 		bringIntoView(containerRef.current, target, revealRef.current);
+		focusIfJustArrived(containerRef.current, target);
 	}, [mark, listedIds, light, containerRef, revealRef]);
 }
 
@@ -54,4 +56,17 @@ function isInSight(element: Element): boolean {
 	const { top, bottom } = element.getBoundingClientRect();
 
 	return top >= 0 && bottom <= window.innerHeight;
+}
+
+// Only while the focus is where a navigation leaves it (the new page's heading, or nowhere): an item
+// lit later, such as a file just uploaded, never takes the focus from what the person is doing.
+function focusIfJustArrived(container: HTMLElement | null, id: string): void {
+	const active = document.activeElement;
+	const hasJustArrived = active === null || active === document.body || active instanceof HTMLHeadingElement;
+
+	if (!hasJustArrived) {
+		return;
+	}
+
+	container?.querySelector<HTMLElement>(`[data-node-id="${id}"] [data-item-name]`)?.focus({ preventScroll: true });
 }

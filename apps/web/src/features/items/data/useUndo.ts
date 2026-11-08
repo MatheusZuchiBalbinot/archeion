@@ -1,13 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import type { NodeDto } from '@archeion/shared';
+import { MAX_BULK_ITEMS, type NodeDto } from '@archeion/shared';
 
 import { updateNode } from '@/api/drive/foldersApi';
 import { restoreFromTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
 import { STATUS } from '@/constants/archeion';
+import { chunksOf } from '@/lib/chunksOf';
 
 export type Undo = {
 	// The toast action that brings these batches back from the trash.
@@ -35,10 +36,15 @@ export function useUndo(): Undo {
 		]);
 	}
 
+	// In runs the API takes at once, as a long selection went to the trash.
 	async function restore(batchIds: ReadonlyArray<string>): Promise<void> {
-		const result = await restoreFromTrash({ items: batchIds.map((batchId) => ({ batchId })) });
+		let isRestored = true;
 
-		const isRestored = result.ok && result.data.status === STATUS.restored;
+		for (const chunk of chunksOf(batchIds, MAX_BULK_ITEMS)) {
+			const result = await restoreFromTrash({ items: chunk.map((batchId) => ({ batchId })) });
+
+			isRestored &&= result.ok && result.data.status === STATUS.restored;
+		}
 
 		await refresh();
 		showToast(isRestored ? { tone: 'success', message: t('toast.undone') } : { tone: 'error', message: t('toast.undoFailed') });

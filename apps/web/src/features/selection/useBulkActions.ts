@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import type { NodeDto } from '@archeion/shared';
+import { MAX_BULK_ITEMS, type NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
@@ -10,8 +10,10 @@ import { moveManyToTrash } from '@/api/drive/trashApi';
 import { setStarred } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
+import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { useGoTo } from '@/features/items/data/useGoTo';
 import { useUndo } from '@/features/items/data/useUndo';
+import { chunksOf } from '@/lib/chunksOf';
 
 export type BulkActions = {
 	readonly starAll: (nodes: ReadonlyArray<NodeDto>) => Promise<void>;
@@ -24,12 +26,17 @@ type BulkOutcome<TData> = {
 	readonly failed: number;
 };
 
+type ChunkedOutcome<TData> = {
+	readonly done: ReadonlyArray<NodeDto>;
+	readonly results: ReadonlyArray<TData>;
+};
+
 type SuccessKey = 'bulk.toasts.starred' | 'bulk.toasts.unstarred' | 'bulk.toasts.trashed' | 'bulk.toasts.moved';
 
 /**
  * Actions on several selected items, then one refresh and one toast that says how many worked and
- * how many did not, with "Undo" where there is a way back. Moving and trashing are one request each,
- * all or none; starring goes item by item.
+ * how many did not, with "Undo" where there is a way back. Moving and trashing go a request per run
+ * of as many items as the API takes at once, each all or none; starring goes item by item.
  */
 export function useBulkActions(): BulkActions {
 	const { t } = useTranslation();
@@ -75,44 +82,61 @@ export function useBulkActions(): BulkActions {
 		report(outcome, isUnstarring ? 'bulk.toasts.unstarred' : 'bulk.toasts.starred');
 	}
 
-	async function runAll<TData>(request: Promise<ApiResult<TData>>): Promise<ApiResult<TData>> {
-		const result = await request;
+	// Each run is all or none: the first error says why some did not go (a name taken there, an item gone).
+	async function runInChunks<TData>(
+		nodes: ReadonlyArray<NodeDto>,
+		request: (chunk: ReadonlyArray<NodeDto>) => Promise<ApiResult<TData>>,
+	): Promise<ChunkedOutcome<TData>> {
+		const done: Array<NodeDto> = [];
+		const results: Array<TData> = [];
+		let firstError: ApiErrorCode | null = null;
+
+		for (const chunk of chunksOf(nodes, MAX_BULK_ITEMS)) {
+			const result = await request(chunk);
+
+			if (!result.ok) {
+				firstError ??= result.error;
+
+				continue;
+			}
+
+			done.push(...chunk);
+			results.push(result.data);
+		}
 
 		await Promise.all([
 			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders }),
 			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash }),
 		]);
 
-		// All or none: the error says why none went (a name taken there, an item gone).
-		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
+		if (firstError !== null) {
+			showToast({ tone: 'error', message: describeApiError(firstError, t) });
 		}
 
-		return result;
+		return { done, results };
 	}
 
 	async function trashAll(nodes: ReadonlyArray<NodeDto>): Promise<void> {
-		const nodeIds = nodes.map((node) => node.id);
-		const result = await runAll(moveManyToTrash(nodeIds));
+		const { done, results } = await runInChunks(nodes, (chunk) => moveManyToTrash(chunk.map((node) => node.id)));
+		const batchIds = results.flatMap((result) => result.batchIds);
 
-		if (result.ok) {
-			const outcome = { done: nodes.map((node) => ({ node, data: null })), failed: 0 };
-
-			report(outcome, 'bulk.toasts.trashed', [undo.undoTrash(result.data.batchIds)]);
+		if (done.length > 0) {
+			report(outcomeOf(done), 'bulk.toasts.trashed', [undo.undoTrash(batchIds)]);
 		}
 	}
 
 	async function moveAll(nodes: ReadonlyArray<NodeDto>, destinationId: string): Promise<void> {
-		const nodeIds = nodes.map((node) => node.id);
-		const result = await runAll(moveNodes({ nodeIds, parentId: destinationId }));
+		const { done } = await runInChunks(nodes, (chunk) => moveNodes({ nodeIds: chunk.map((node) => node.id), parentId: destinationId }));
 
-		if (result.ok) {
-			const outcome = { done: nodes.map((node) => ({ node, data: null })), failed: 0 };
-
+		if (done.length > 0) {
 			// The items as they were before the move: their old folder is where "Undo" sends them.
-			report(outcome, 'bulk.toasts.moved', [undo.undoMove(nodes), goTo.toLocation(destinationId)]);
+			report(outcomeOf(done), 'bulk.toasts.moved', [undo.undoMove(done), goTo.toLocation(destinationId)]);
 		}
 	}
 
 	return { starAll, trashAll, moveAll };
+}
+
+function outcomeOf(done: ReadonlyArray<NodeDto>): BulkOutcome<null> {
+	return { done: done.map((node) => ({ node, data: null })), failed: 0 };
 }
