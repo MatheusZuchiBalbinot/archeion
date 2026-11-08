@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 
+import { prefetchPage } from '../../../routes/pageLoaders';
 import type { NavSectionFold } from '../useCollapsedNavSections';
 import styles from './NavSection.module.css';
 
@@ -68,9 +69,13 @@ export function NavSection({ label, children, action, fold }: NavSectionProps): 
 }
 
 export function NavLinkItem({ entry, isCurrent }: NavLinkItemProps): ReactElement {
+	function handleIntent(): void {
+		prefetchPage(entry.to);
+	}
+
 	return (
 		<li>
-			<Link to={entry.to} aria-current={isCurrent ? 'page' : undefined}>
+			<Link to={entry.to} aria-current={isCurrent ? 'page' : undefined} onPointerEnter={handleIntent} onFocus={handleIntent}>
 				<entry.icon size={ICON_SIZE.lg} aria-hidden="true" />
 				{entry.label}
 			</Link>

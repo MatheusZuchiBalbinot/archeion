@@ -3,7 +3,7 @@ import { render, type RenderResult } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
-import { ROUTE_TREE } from '@/app/routeTree';
+import { ROUTE_TREE } from '@/app/routes/routeTree';
 
 type RenderedRoute = RenderResult & {
 	// For what a test does as the browser would: Back, a reload's address.
