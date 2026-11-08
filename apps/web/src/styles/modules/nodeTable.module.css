@@ -113,13 +113,6 @@
 	min-width: 12rem;
 }
 
-/* Compact density (`data-density` on <html>): the same rows with less air, for long lists. */
-[data-density='compact'] .node-table tbody th,
-[data-density='compact'] .node-table tbody td {
-	padding-top: var(--space-1);
-	padding-bottom: var(--space-1);
-}
-
 .node-table tbody tr:has(:global(.menu) > button[aria-expanded='true']) > * {
 	background: var(--surface-hover);
 }

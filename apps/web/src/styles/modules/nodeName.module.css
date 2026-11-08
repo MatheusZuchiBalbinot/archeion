@@ -23,7 +23,3 @@
 		display: block;
 	}
 }
-
-[data-density='compact'] .node-name {
-	min-height: 2rem;
-}

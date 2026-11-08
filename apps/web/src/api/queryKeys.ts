@@ -1,4 +1,4 @@
-import type { ActivityFilter, CollectionId, NodeId, SearchType, SizeRange } from '@archeion/shared';
+import type { ActivityFilter, CollectionId, NodeId, RuleFileType, SearchType, SizeRange, TrashSort } from '@archeion/shared';
 
 import type { DocumentFilters } from '@/api/drive/documentsApi';
 import type { ActivityScope } from '@/domain/activity/activityScope';
@@ -10,6 +10,8 @@ export type SearchKeyFilters = {
 	// The period picked ("week"), not its date: the key stays the same while the page is open.
 	readonly modified: string | null;
 	readonly size: SizeRange | null;
+	// Where it looks, written as the address does ("folder:<id>"), or null for everywhere.
+	readonly place: string | null;
 };
 
 // Every TanStack Query key in one place; `folders` prefixes all folder queries so a change can
@@ -21,38 +23,46 @@ export const QUERY_KEYS = {
 	securityEvents: ['me', 'securityEvents'],
 	folders: ['folders'],
 	trash: ['trash'],
-	trashList: (text: string | null) => ['trash', text] as const,
+	trashList: (text: string | null, sort: TrashSort) => ['trash', text, sort] as const,
 	// Under `folders`: whatever changes the drive refreshes it as well.
 	usage: ['folders', 'usage'],
 	// The views across folders are under `folders` too, for the same reason.
 	starred: ['folders', 'starred'],
+	// The first starred items, for the sidebar's starred folders: apart from the page's own list.
 	recent: (limit: number) => ['folders', 'recent', limit] as const,
 	shared: ['folders', 'shared'],
 	// Under the shared list, so whatever refreshes the list refreshes its summary too.
 	sharedSummary: ['folders', 'shared', 'summary'],
+	// Under the shared list too: a link made or revoked in any dialog refreshes it.
+	activeLinks: ['folders', 'shared', 'links'],
 	storage: ['folders', 'storage'],
 	driveActivity: (kind: ActivityFilter | null, scope: ActivityScope | null) => ['folders', 'driveActivity', kind ?? 'all', scope] as const,
 	photos: ['folders', 'photos'],
-	// Under `folders`: an upload or a trashed file changes what the notifications point at.
-	notifications: ['folders', 'notifications'],
 	// Under `folders`: a trashed or restored item changes what a collection counts and lists.
 	collections: ['folders', 'collections'],
 	// Under `folders`: a new version leaves a file's fields stale, a trashed file leaves the list.
 	fileFields: (fileId: NodeId) => ['folders', 'fileFields', fileId] as const,
 	// Under the documents, so reading them refreshes the count too.
 	documentsPending: ['folders', 'documents', 'pending'],
-	documents: (filters: DocumentFilters) => ['folders', 'documents', filters.sort, filters.kind, filters.month, filters.minAmountCents] as const,
+	documents: (filters: DocumentFilters) =>
+		['folders', 'documents', filters.sort, filters.kind, filters.month, filters.minAmountCents, filters.counterparty, filters.dueWithinDays] as const,
+	// Under the documents: the same changes refresh the list and its totals.
+	documentSummary: (filters: DocumentFilters) =>
+		['folders', 'documents', 'summary', filters.kind, filters.month, filters.minAmountCents, filters.counterparty, filters.dueWithinDays] as const,
 	collectionItems: (collectionId: CollectionId) => ['folders', 'collections', collectionId, 'items'] as const,
 	// Under `folders`: a folder sent to the trash takes its rules off the list.
 	rules: ['folders', 'rules'],
+	// Under the rules: an upload or a move changes what a rule would move now.
+	ruleMatches: (nameContains: string, fileType: RuleFileType | null) => ['folders', 'rules', 'matches', nameContains, fileType] as const,
 	activity: (nodeId: NodeId) => ['folders', 'activity', nodeId] as const,
 	// Under `folders`: what a folder holds changes with every upload, move or trash.
 	nodeDetails: (nodeId: NodeId) => ['folders', 'nodeDetails', nodeId] as const,
 	nodeNotes: (nodeId: NodeId) => ['folders', 'nodeNotes', nodeId] as const,
 	keptSummary: (nodeId: NodeId, language: string) => ['folders', 'keptSummary', nodeId, language] as const,
 	versions: (fileId: NodeId) => ['folders', 'versions', fileId] as const,
-	search: (text: string, filters: SearchKeyFilters) => ['folders', 'search', text, filters.type, filters.modified, filters.size] as const,
-	contentSearch: (text: string) => ['folders', 'contentSearch', text] as const,
+	search: (text: string, filters: SearchKeyFilters) =>
+		['folders', 'search', text, filters.type, filters.modified, filters.size, filters.place] as const,
+	contentSearch: (text: string, place: string | null) => ['folders', 'contentSearch', text, place] as const,
 	similarNames: (text: string) => ['folders', 'similarNames', text] as const,
 	folderChildren: (folderId: NodeId, order: ChildrenOrder, filter: ChildrenFilter) =>
 		['folders', folderId, 'children', order.field, order.direction, filter.text, filter.type] as const,

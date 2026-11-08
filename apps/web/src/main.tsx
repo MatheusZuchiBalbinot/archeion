@@ -6,7 +6,6 @@ import { createRoot } from 'react-dom/client';
 
 import App from '@/app/App';
 import { initI18n } from '@/i18n/i18n';
-import { applyDensity, readStoredDensity } from '@/theme/density';
 import { applyTheme, readStoredTheme } from '@/theme/theme';
 
 import '@fontsource-variable/plus-jakarta-sans';
@@ -25,7 +24,6 @@ const FONT_WAIT_MS = 400;
 const TEXT_FONT = "1rem 'Plus Jakarta Sans Variable'";
 
 applyTheme(readStoredTheme());
-applyDensity(readStoredDensity());
 await Promise.all([initI18n(), waitForTextFont()]);
 
 createRoot(rootElement).render(

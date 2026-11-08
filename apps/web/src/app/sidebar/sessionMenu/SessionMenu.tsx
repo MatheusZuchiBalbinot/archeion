@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
 import appStyles from '@/app/app.module.css';
-import sidebarStyles from '@/app/sidebar/sidebar.module.css';
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Menu, { type MenuItem } from '@/components/ui/overlays/menu/Menu';
@@ -13,10 +12,8 @@ import { useCurrentUser } from '@/features/session/useCurrentUser';
 import { useSignOut } from '@/features/session/useSignOut';
 import menuHeaderStyles from '@/styles/modules/menuHeader.module.css';
 
-import DensitySwitch from '../../preferences/DensitySwitch';
 import LanguageSwitcher from '../../preferences/LanguageSwitcher';
 import ThemeSwitcher from '../../preferences/themeSwitcher/ThemeSwitcher';
-import { describeApiHealth, useApiHealth } from '../../useApiHealth';
 import styles from './SessionMenu.module.css';
 
 export default function SessionMenu(): ReactElement | null {
@@ -24,7 +21,6 @@ export default function SessionMenu(): ReactElement | null {
 	const currentUser = useCurrentUser();
 	const { signOutFrom } = useSignOut();
 	const navigate = useNavigate();
-	const apiHealth = useApiHealth();
 	const { openHelp } = useShortcutsSettings();
 	// Ending every session, this one too, is asked first; signing out here is not.
 	const [isConfirmingEverywhere, setIsConfirmingEverywhere] = useState(false);
@@ -70,10 +66,6 @@ export default function SessionMenu(): ReactElement | null {
 					<>
 						<LanguageSwitcher />
 						<ThemeSwitcher />
-						<DensitySwitch />
-						<p className={sidebarStyles.apiStatus} data-state={apiHealth.status}>
-							{describeApiHealth(apiHealth, t)}
-						</p>
 					</>
 				}
 				items={items}

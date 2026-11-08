@@ -10,7 +10,6 @@ export const STORAGE_KEYS = {
 	photoSize: 'archeion.photoSize',
 	shortcuts: 'archeion.shortcuts',
 	theme: 'archeion.theme',
-	density: 'archeion.density',
 	sidebarWidth: 'archeion.sidebarWidth',
 	navCollapsed: 'archeion.navCollapsed',
 } as const;

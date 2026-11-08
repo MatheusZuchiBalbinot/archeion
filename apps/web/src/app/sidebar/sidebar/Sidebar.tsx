@@ -10,14 +10,13 @@ import sidebarStyles from '@/app/sidebar/sidebar.module.css';
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import IconButton from '@/components/ui/IconButton';
 import { ROUTES } from '@/constants/archeion';
-import NotificationsMenu from '@/features/activity/notificationsMenu/NotificationsMenu';
 import StorageMeter from '@/features/storage/storageMeter/StorageMeter';
 
 import CommandPaletteHost from '../../commandPaletteHost/CommandPaletteHost';
 import LanguageSwitcher from '../../preferences/LanguageSwitcher';
 import ThemeSwitcher from '../../preferences/themeSwitcher/ThemeSwitcher';
 import { describeApiHealth, useApiHealth } from '../../useApiHealth';
-import MainNav from '../mainNav/MainNav';
+import MainNav from '../nav/mainNav/MainNav';
 import NewMenu from '../newMenu/NewMenu';
 import SearchForm from '../searchForm/SearchForm';
 import SessionMenu from '../sessionMenu/SessionMenu';
@@ -29,15 +28,17 @@ type SidebarProps = {
 	// Null for someone signed out: the same bar, with the language, the theme and the API's status.
 	readonly user: MeResponse | null;
 	readonly id: string;
-	// On a narrow screen the sidebar is a drawer, with its own close button and no bell of its own.
+	// On a narrow screen the sidebar is a drawer, with its own close button and no "New" of its own.
 	readonly isDrawer: boolean;
 	readonly closeRef: RefObject<HTMLButtonElement | null>;
 	readonly onClose: () => void;
 	// Null where the width is not the person's to set: signed out, or in the drawer.
 	readonly resizable: SidebarWidth | null;
+	// The search field, which the narrow screen's search button opens the drawer onto.
+	readonly searchRef: RefObject<HTMLInputElement | null>;
 };
 
-export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizable }: SidebarProps): ReactElement {
+export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizable, searchRef }: SidebarProps): ReactElement {
 	const { t } = useTranslation();
 	const apiHealth = useApiHealth();
 	// Leaving the results empties the search field; arriving there fills it from the address.
@@ -49,12 +50,6 @@ export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizab
 				<BrandMark />
 				<span className={appStyles.brandName}>{t('app.name')}</span>
 			</Link>
-			{/* One bell at a time, the sidebar's or the narrow screen's bar's: two would poll and read twice. */}
-			{user !== null && !isDrawer && (
-				<span className={styles.sidebarNotifications}>
-					<NotificationsMenu placement="below-start" />
-				</span>
-			)}
 			{user !== null && (
 				<span className={styles.navClose}>
 					<IconButton ref={closeRef} label={t('layout.closeMenu')} icon={X} onClick={onClose} />
@@ -63,9 +58,10 @@ export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizab
 			{/* Under the brand, near the top however long the folders get: one click, "/" or "N" away. */}
 			{user !== null && (
 				<div className={styles.sidebarActions}>
-					<SearchForm key={searchFormKey} />
+					<SearchForm key={searchFormKey} inputRef={searchRef} />
 					<CommandPaletteHost />
-					<NewMenu rootFolderId={user.rootFolderId} />
+					{/* One "New" at a time: the narrow screen's bar has its own. */}
+					{!isDrawer && <NewMenu />}
 				</div>
 			)}
 			<div className={appStyles.sidebarNav}>
