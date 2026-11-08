@@ -36,6 +36,9 @@ export const FAILED_READ_RETRY_SECONDS = 60 * 60;
 export function buildIndexUnreadContents({ contents, reader }: IndexUnreadContentsDependencies): IndexUnreadContents {
 	return async function indexUnreadContents(): Promise<IndexRound> {
 		const query = { contentTypes: READABLE_CONTENT_TYPES, retryFailedAfterSeconds: FAILED_READ_RETRY_SECONDS, limit: FILES_PER_ROUND };
+
+		await contents.markUnreadableRead(READABLE_CONTENT_TYPES);
+
 		const files = await contents.listUnread(query);
 		const failures: IndexFailure[] = [];
 

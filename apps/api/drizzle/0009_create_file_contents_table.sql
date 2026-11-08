@@ -17,4 +17,5 @@ CREATE TABLE "file_contents" (
 ALTER TABLE "file_contents" ADD CONSTRAINT "file_contents_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "file_contents" ADD CONSTRAINT "file_contents_node_id_owner_fk" FOREIGN KEY ("owner_id","node_id") REFERENCES "public"."nodes"("owner_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "file_contents_search_idx" ON "file_contents" USING gin ("search");--> statement-breakpoint
-CREATE INDEX "file_contents_owner_idx" ON "file_contents" USING btree ("owner_id");
+CREATE INDEX "file_contents_owner_idx" ON "file_contents" USING btree ("owner_id");--> statement-breakpoint
+CREATE INDEX "file_contents_failed_idx" ON "file_contents" USING btree ("indexed_at") WHERE "file_contents"."status" = 'failed';

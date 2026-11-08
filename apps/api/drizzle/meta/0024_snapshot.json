@@ -950,6 +950,22 @@
 					"concurrently": false,
 					"method": "btree",
 					"with": {}
+				},
+				"file_contents_failed_idx": {
+					"name": "file_contents_failed_idx",
+					"columns": [
+						{
+							"expression": "indexed_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"where": "\"file_contents\".\"status\" = 'failed'",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
 				}
 			},
 			"foreignKeys": {
@@ -1692,6 +1708,12 @@
 					"primaryKey": false,
 					"notNull": false
 				},
+				"content_read_key": {
+					"name": "content_read_key",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false
+				},
 				"status": {
 					"name": "status",
 					"type": "file_status",
@@ -1929,8 +1951,42 @@
 					"method": "btree",
 					"with": {}
 				},
-				"nodes_readable_files_idx": {
-					"name": "nodes_readable_files_idx",
+				"nodes_owner_size_idx": {
+					"name": "nodes_owner_size_idx",
+					"columns": [
+						{
+							"expression": "owner_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "size_bytes",
+							"isExpression": false,
+							"asc": false,
+							"nulls": "first"
+						},
+						{
+							"expression": "name_key",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"where": "\"nodes\".\"kind\" = 'file' and \"nodes\".\"deleted_at\" is null",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"nodes_unread_files_idx": {
+					"name": "nodes_unread_files_idx",
 					"columns": [
 						{
 							"expression": "updated_at",
@@ -1946,7 +2002,7 @@
 						}
 					],
 					"isUnique": false,
-					"where": "\"nodes\".\"kind\" = 'file' and \"nodes\".\"status\" = 'ready' and \"nodes\".\"deleted_at\" is null",
+					"where": "\"nodes\".\"kind\" = 'file' and \"nodes\".\"status\" = 'ready' and \"nodes\".\"deleted_at\" is null and \"nodes\".\"content_read_key\" is distinct from \"nodes\".\"storage_key\"",
 					"concurrently": false,
 					"method": "btree",
 					"with": {}

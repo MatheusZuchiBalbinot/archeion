@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, notInArray, sql } from 'drizzle-orm';
 
 import type { NodeId, UserId } from '@archeion/shared';
 
@@ -11,36 +11,66 @@ import { findOwnedFile, nodeColumns } from './nodeRows';
 import { toStoredFile } from './rowMapping';
 import { fileContents, nodes } from './schema';
 
-export function createFileContentRepository(database: Database): FileContentRepository {
-	return { listUnread, save, findContent };
+// A ready file outside the trash: what the indexer reads.
+const isReadyFile = and(eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isOutsideTrash);
+// Written as the partial index `nodes_unread_files_idx` says it, so the planner reads that index.
+const isWaitingToBeRead = and(isReadyFile, sql`${nodes.contentReadKey} is distinct from ${nodes.storageKey}`);
 
+export function createFileContentRepository(database: Database): FileContentRepository {
+	return { listUnread, markUnreadableRead, save, findContent };
+
+	// Two short reads instead of one join over every file: the files waiting to be read come from the
+	// partial index that holds only them, the failures due from the one that holds only failures.
 	async function listUnread(query: UnreadContentQuery): Promise<ReadonlyArray<StoredFile>> {
 		const { contentTypes, retryFailedAfterSeconds, limit } = query;
-		const isFailureDue = and(
-			eq(fileContents.status, 'failed'),
-			lt(fileContents.indexedAt, sql`now() - make_interval(secs => ${retryFailedAfterSeconds})`),
-		);
-		// Never read, read from content the file no longer has, or failed long enough ago.
-		const isUnread = or(isNull(fileContents.nodeId), ne(fileContents.storageKey, nodes.storageKey), isFailureDue);
-		const rows = await database
+		const waiting = await database
 			.select(nodeColumns)
 			.from(nodes)
-			.leftJoin(fileContents, eq(fileContents.nodeId, nodes.id))
-			.where(and(eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isOutsideTrash, inArray(nodes.contentType, [...contentTypes]), isUnread))
+			.where(and(isWaitingToBeRead, inArray(nodes.contentType, [...contentTypes])))
 			// Newest first: a file just uploaded is searched for now, the backlog can wait.
 			.orderBy(desc(nodes.updatedAt), desc(nodes.id))
 			.limit(limit);
 
-		return rows.map(toStoredFile);
+		if (waiting.length >= limit) {
+			return waiting.map(toStoredFile);
+		}
+
+		const isFailureDue = and(
+			eq(fileContents.status, 'failed'),
+			lt(fileContents.indexedAt, sql`now() - make_interval(secs => ${retryFailedAfterSeconds})`),
+		);
+		const isCurrentContent = and(eq(nodes.id, fileContents.nodeId), eq(nodes.storageKey, fileContents.storageKey));
+		const failed = await database
+			.select(nodeColumns)
+			.from(fileContents)
+			.innerJoin(nodes, isCurrentContent)
+			.where(and(isFailureDue, isReadyFile))
+			.orderBy(desc(nodes.updatedAt), desc(nodes.id))
+			.limit(limit - waiting.length);
+
+		return [...waiting, ...failed].map(toStoredFile);
 	}
 
+	// A file of a type nothing reads (a zip, a GIF) would otherwise wait in the queue for ever.
+	async function markUnreadableRead(contentTypes: ReadonlyArray<string>): Promise<void> {
+		await database
+			.update(nodes)
+			.set({ contentReadKey: sql`${nodes.storageKey}` })
+			.where(and(isWaitingToBeRead, notInArray(nodes.contentType, [...contentTypes])));
+	}
+
+	// The reading and the mark of which content it came from, together: the key read, not the file's
+	// current one, so content that changed during the read is read again.
 	async function save({ file, result }: ContentRecord): Promise<void> {
 		const text = result.status === STATUS.ready ? result.text : '';
 		const takenAt = result.status === STATUS.ready ? result.takenAt : null;
 		const values = { nodeId: file.id, ownerId: file.ownerId, storageKey: file.storageKey, status: result.status, text, takenAt };
 		const changes = { storageKey: values.storageKey, status: values.status, text, takenAt, indexedAt: sql`now()` };
 
-		await database.insert(fileContents).values(values).onConflictDoUpdate({ target: fileContents.nodeId, set: changes });
+		await database.transaction(async (transaction) => {
+			await transaction.insert(fileContents).values(values).onConflictDoUpdate({ target: fileContents.nodeId, set: changes });
+			await transaction.update(nodes).set({ contentReadKey: file.storageKey }).where(eq(nodes.id, file.id));
+		});
 	}
 
 	async function findContent(ownerId: UserId, fileId: NodeId): Promise<{ readonly file: StoredFile; readonly content: FileContentState } | null> {

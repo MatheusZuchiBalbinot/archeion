@@ -4,11 +4,16 @@ import { API_PATHS, contentSearchResultSchema, createdShareLinkSchema, fillPath,
 
 import { FAILED_READ_RETRY_SECONDS } from '../../../application/contents/indexUnreadContents';
 import { buildWorkerTasks, type WorkerTasks } from '../../../composition/workerTasks';
+import { READABLE_CONTENT_TYPES } from '../../../domain/files/readableContent';
+import { createDatabase } from '../../../infrastructure/database/database';
+import { createFileContentRepository } from '../../../infrastructure/database/drizzleFileContentRepository';
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
 import { jpegTakenAt, pdfWithPages, SAMPLE_FILES, wordDocumentWith } from '../../../test/sampleFiles';
 import { createScriptedAssistant, type ScriptedToolCall } from '../../../test/scriptedAssistantModel';
 
+// The files the indexer still has to read, as its queue says it.
+const WAITING_FILES_SQL = `select count(*)::int as waiting from nodes where kind = 'file' and status = 'ready' and deleted_at is null and content_read_key is distinct from storage_key`;
 const RESIGNATION = 'Venho por meio desta comunicar meu pedido de demissão a partir de 30 de novembro.';
 
 describe('looking inside files', () => {
@@ -223,6 +228,39 @@ describe('looking inside files', () => {
 		const retryAfter = `${String(FAILED_READ_RETRY_SECONDS + 1)} seconds`;
 
 		await testApp.database.pool.query(`update file_contents set indexed_at = now() - $1::interval`, [retryAfter]);
+		await indexAll();
+
+		expect((await searchContent(ana, 'demissão')).items.map((match) => match.item.node.name)).toEqual(['carta.txt']);
+	});
+
+	// A type with no reader would otherwise stay in the queue, and every round would look at it again.
+	it('takes a file of a type nothing reads out of the queue, so an idle round finds nothing', async () => {
+		const { ana } = await start();
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'arquivo.zip', SAMPLE_FILES.zip);
+		await indexAll();
+
+		const result = await testApp.database.pool.query<{ waiting: number }>(WAITING_FILES_SQL);
+
+		expect(result.rows[0]?.waiting).toBe(0);
+	});
+
+	it('reads a file again when its content changed while the old one was being read', async () => {
+		const { ana } = await start();
+		const contents = createFileContentRepository(createDatabase(testApp.database.pool));
+		const query = { contentTypes: READABLE_CONTENT_TYPES, retryFailedAfterSeconds: FAILED_READ_RETRY_SECONDS, limit: 1 };
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'carta.txt', new TextEncoder().encode('Primeira versão da carta.'));
+
+		const [beingRead] = await contents.listUnread(query);
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'carta.txt', new TextEncoder().encode(RESIGNATION), 'replace');
+
+		if (beingRead === undefined) {
+			throw new Error('The file was not waiting to be read');
+		}
+
+		await contents.save({ file: beingRead, result: { status: 'ready', text: 'Primeira versão da carta.', takenAt: null } });
 		await indexAll();
 
 		expect((await searchContent(ana, 'demissão')).items.map((match) => match.item.node.name)).toEqual(['carta.txt']);

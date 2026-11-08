@@ -20,6 +20,7 @@ CREATE TABLE "nodes" (
 	"size_bytes" bigint,
 	"content_type" text,
 	"storage_key" uuid,
+	"content_read_key" uuid,
 	"status" "file_status",
 	"upload_expires_at" timestamp with time zone,
 	"replaces_id" uuid,
@@ -48,4 +49,5 @@ CREATE INDEX "nodes_deleted_batch_idx" ON "nodes" USING btree ("deleted_batch_id
 CREATE INDEX "nodes_owner_id_idx" ON "nodes" USING btree ("owner_id");--> statement-breakpoint
 CREATE INDEX "nodes_owner_starred_idx" ON "nodes" USING btree ("owner_id","starred_at","id") WHERE "nodes"."starred_at" is not null;--> statement-breakpoint
 CREATE INDEX "nodes_owner_updated_idx" ON "nodes" USING btree ("owner_id","updated_at","id");--> statement-breakpoint
-CREATE INDEX "nodes_readable_files_idx" ON "nodes" USING btree ("updated_at","id") WHERE "nodes"."kind" = 'file' and "nodes"."status" = 'ready' and "nodes"."deleted_at" is null;
+CREATE INDEX "nodes_owner_size_idx" ON "nodes" USING btree ("owner_id","size_bytes" DESC NULLS FIRST,"name_key","id") WHERE "nodes"."kind" = 'file' and "nodes"."deleted_at" is null;--> statement-breakpoint
+CREATE INDEX "nodes_unread_files_idx" ON "nodes" USING btree ("updated_at","id") WHERE "nodes"."kind" = 'file' and "nodes"."status" = 'ready' and "nodes"."deleted_at" is null and "nodes"."content_read_key" is distinct from "nodes"."storage_key";

@@ -27,6 +27,8 @@ export interface FileContentRepository {
 	// Ready files of these types whose current content was never read, or whose last read failed long
 	// enough ago, newest change first, any owner.
 	listUnread(query: UnreadContentQuery): Promise<ReadonlyArray<StoredFile>>;
+	// Marks the ready files of any other type as read, so they stop waiting for a reader there is not.
+	markUnreadableRead(contentTypes: ReadonlyArray<string>): Promise<void>;
 	// Replaces what was read from the file before.
 	save(record: ContentRecord): Promise<void>;
 	// Null when the file is not the owner's or is in the trash.
