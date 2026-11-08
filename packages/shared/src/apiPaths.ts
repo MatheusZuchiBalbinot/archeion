@@ -47,6 +47,8 @@ export const API_PATHS = {
 	uploads: '/api/uploads',
 	uploadComplete: '/api/uploads/:uploadId/complete',
 	fileDownload: '/api/files/:fileId/download',
+	// The link an image is drawn from (a thumbnail, the viewer), under a limit of its own.
+	fileImage: '/api/files/:fileId/image',
 	fileAccess: '/api/files/:fileId/access',
 	fileFields: '/api/files/:fileId/fields',
 	fileShareLinks: '/api/files/:fileId/share-links',

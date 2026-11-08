@@ -38,6 +38,8 @@ const TITLE_FORMATS: Readonly<Record<PhotoGrouping, Intl.DateTimeFormatOptions>>
 	year: { year: 'numeric' },
 };
 const CAPTION_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
+// What the first screen shows of the newest group on a phone (two rows of four on a tablet).
+const ABOVE_THE_FOLD_PHOTOS = 8;
 
 export default function PhotosPage(): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -100,9 +102,10 @@ export default function PhotosPage(): ReactElement {
 						)}
 						{photos.status === STATUS.ready && (
 							<div className={styles.photoMonths}>
-								{groups.map((group) => (
+								{groups.map((group, groupIndex) => (
 									<PhotoGroup
 										key={group.key}
+										priorityCount={groupIndex === 0 ? ABOVE_THE_FOLD_PHOTOS : 0}
 										group={group}
 										title={titleFormat.format(group.date)}
 										layout={view.layout}

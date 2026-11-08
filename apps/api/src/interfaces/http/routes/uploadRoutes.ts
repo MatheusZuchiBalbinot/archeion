@@ -19,6 +19,7 @@ import {
 import type { RecordFileAccess } from '../../../application/activity/recordFileAccess';
 import type { CompleteUpload } from '../../../application/files/completeUpload';
 import type { GetDownloadUrl } from '../../../application/files/getDownloadUrl';
+import type { GetImageUrl } from '../../../application/files/getImageUrl';
 import type { StartUpload } from '../../../application/files/startUpload';
 import type { GetTrashedFileUrl } from '../../../application/trash/getTrashedFileUrl';
 import { toFileDto } from '../nodeDto';
@@ -29,6 +30,7 @@ export type UploadRoutesOptions = {
 	readonly startUpload: StartUpload;
 	readonly completeUpload: CompleteUpload;
 	readonly getDownloadUrl: GetDownloadUrl;
+	readonly getImageUrl: GetImageUrl;
 	readonly getTrashedFileUrl: GetTrashedFileUrl;
 	readonly recordFileAccess: RecordFileAccess;
 };
@@ -52,6 +54,7 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 	app.post<StartUploadRoute>(API_PATHS.uploads, { schema: startSchema, config: { rateLimit: RATE_LIMITS.startUpload } }, handleStart);
 	app.post<CompleteUploadRoute>(API_PATHS.uploadComplete, { schema: completeSchema }, handleComplete);
 	app.get<DownloadRoute>(API_PATHS.fileDownload, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.download } }, handleDownload);
+	app.get<DownloadRoute>(API_PATHS.fileImage, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.imageLink } }, handleImage);
 	app.get<DownloadRoute>(
 		API_PATHS.trashFileDownload,
 		{ schema: downloadSchema, config: { rateLimit: RATE_LIMITS.trashDownload } },
@@ -88,6 +91,13 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 		const download = await options.getDownloadUrl({ ownerId, fileId: request.params.fileId });
 
 		return { url: download.url, expiresAt: download.expiresAt.toISOString() };
+	}
+
+	async function handleImage(request: FastifyRequest<DownloadRoute>): Promise<DownloadLink> {
+		const { id: ownerId } = getCurrentUser(request);
+		const image = await options.getImageUrl({ ownerId, fileId: request.params.fileId });
+
+		return { url: image.url, expiresAt: image.expiresAt.toISOString() };
 	}
 
 	async function handleAccess(request: FastifyRequest<FileAccessRoute>, reply: FastifyReply): Promise<void> {

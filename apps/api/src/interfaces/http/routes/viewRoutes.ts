@@ -15,9 +15,8 @@ import {
 	type StorageInsights,
 } from '@archeion/shared';
 
-import type { PhotoEntry } from '../../../application/views/driveViews';
 import type { GetStorageInsights } from '../../../application/views/getStorageInsights';
-import type { ListPhotos } from '../../../application/views/listPhotos';
+import type { ListPhotos, SignedPhoto } from '../../../application/views/listPhotos';
 import type { ListRecent } from '../../../application/views/listRecent';
 import type { ListShared } from '../../../application/views/listShared';
 import type { ListStarred } from '../../../application/views/listStarred';
@@ -88,6 +87,8 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 	}
 }
 
-function toPhotoDto(entry: PhotoEntry): PhotoDto {
-	return { item: toLocatedNodeDto(entry), takenAt: entry.takenAt?.toISOString() ?? null };
+function toPhotoDto(entry: SignedPhoto): PhotoDto {
+	const image = entry.image === null ? null : { url: entry.image.url, expiresAt: entry.image.expiresAt.toISOString() };
+
+	return { item: toLocatedNodeDto(entry), takenAt: entry.takenAt?.toISOString() ?? null, image };
 }

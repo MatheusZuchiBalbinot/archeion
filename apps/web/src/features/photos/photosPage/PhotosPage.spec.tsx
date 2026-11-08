@@ -12,8 +12,15 @@ import { renderRoute } from '@/test/renderRoute';
 
 const AT_ROOT = { id: ROOT_FOLDER_ID, name: '', isRoot: true };
 
+const SIGNED_URL_BASE = 'https://files.example.test/objects/';
+// Signed just now: fresh for the whole test.
+const SIGNED_LIFETIME_MS = 5 * 60 * 1000;
+
 function photoOf(id: string, name: string, takenAt: string | null): PhotoDto {
-	return { item: locatedNodeSchema.parse({ node: file(id, ROOT_FOLDER_ID, name, 2048), location: AT_ROOT, sharedUntil: null }), takenAt };
+	const item = locatedNodeSchema.parse({ node: file(id, ROOT_FOLDER_ID, name, 2048), location: AT_ROOT, sharedUntil: null });
+	const image = { url: `${SIGNED_URL_BASE}${id}`, expiresAt: new Date(Date.now() + SIGNED_LIFETIME_MS).toISOString() };
+
+	return { item, takenAt, image };
 }
 
 const BEACH = photoOf('01900000-0000-7000-8000-0000000000c1', 'praia.jpg', '2019-07-14T10:30:00.000Z');
@@ -67,6 +74,26 @@ describe('PhotosPage', () => {
 				.getByRole('button', { name: i18n.t('viewer.play') })
 				.hasAttribute('disabled'),
 		).toBe(true);
+	});
+
+	// A grid scrolled through would otherwise ask once per photo and run into the limit of image links.
+	it('draws each thumbnail from the link the listing signed, asking the API for none', async () => {
+		const api = mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.photos}`]: () => okResponse({ items: [BEACH, MOUNTAIN], nextCursor: null }),
+		});
+
+		renderRoute(ROUTES.photos);
+
+		const tile = await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.jpg' }) });
+		const image = within(tile).getByRole('presentation');
+		const imagePath = fillPath(API_PATHS.fileImage, { fileId: BEACH.item.node.id });
+
+		expect(image.getAttribute('src')).toBe(BEACH.image?.url);
+		// The first ones are likely the page's largest paint: never left for later.
+		expect(image.getAttribute('loading')).toBe('eager');
+		expect(image.getAttribute('fetchpriority')).toBe('high');
+		expect(api.requests.some((request) => request.path === imagePath)).toBe(false);
 	});
 
 	it('says so when there are no photos yet', async () => {

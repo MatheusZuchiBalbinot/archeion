@@ -5,6 +5,7 @@ import { nodeSchema } from './folders';
 import { nodeIdSchema } from './ids';
 import { literalsOf } from './literals';
 import { pageQuerySchema } from './pagination';
+import { downloadLinkSchema } from './uploads';
 
 export type NodeLocation = z.infer<typeof nodeLocationSchema>;
 
@@ -248,8 +249,9 @@ export type PhotoDto = z.infer<typeof photoSchema>;
 
 export type PhotoPage = z.infer<typeof photoPageSchema>;
 
-// An image of the drive, with the date it was taken when its EXIF says so.
-const photoSchema = z.object({ item: locatedNodeSchema, takenAt: z.iso.datetime().nullable() });
+// An image of the drive, with the date it was taken when its EXIF says so and the short-lived link
+// its thumbnail is drawn from.
+const photoSchema = z.object({ item: locatedNodeSchema, takenAt: z.iso.datetime().nullable(), image: downloadLinkSchema.nullable() });
 
 // Newest first by the date taken (or, without one, the date it was uploaded), a page at a time.
 export const photoPageSchema = z.object({ items: z.array(photoSchema), nextCursor: z.string().nullable() });

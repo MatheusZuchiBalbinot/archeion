@@ -28,6 +28,10 @@ export const RATE_LIMITS = {
 	startUpload: { max: 60, timeWindow: '1 minute' },
 	// Each download link costs transfer out of the account.
 	download: { max: 120, timeWindow: '1 minute' },
+	// A grid of photos asks one link per thumbnail as it scrolls: a library skimmed, not a script
+	// copying the drive out. Each one still costs the transfer of the original, until there are
+	// resized copies.
+	imageLink: { max: 600, timeWindow: '1 minute' },
 	// The same cost, for looking at a file in the trash before restoring it.
 	trashDownload: { max: 120, timeWindow: '1 minute' },
 	createShareLink: { max: 30, timeWindow: '1 minute' },

@@ -400,6 +400,32 @@ describe('uploads', () => {
 		});
 	});
 
+	describe('image links', () => {
+		function getImage(person: Person, fileId: string): Promise<LightMyRequestResponse> {
+			return testApp.app.inject({ method: 'GET', url: fillPath(API_PATHS.fileImage, { fileId }), headers: { cookie: person.cookie } });
+		}
+
+		it('gives the link a thumbnail or the viewer draws an image from', async () => {
+			const photo = await uploadFileOrFail(ana, 'praia.png', SAMPLE_FILES.png);
+			const link = downloadLinkSchema.parse((await getImage(ana, photo.id)).json());
+			const image = await fetch(link.url);
+
+			expect(image.status).toBe(200);
+			expect(new Uint8Array(await image.arrayBuffer())).toEqual(SAMPLE_FILES.png);
+		});
+
+		// Its limit is looser than the downloads': it must never be a way around them for other files.
+		it('answers 404 for a file that is not an image, a folder and someone else image', async () => {
+			const bruno = await signInPerson('bruno@example.com');
+			const photo = await uploadFileOrFail(ana, 'praia.png', SAMPLE_FILES.png);
+			const report = await uploadFileOrFail(ana, 'relatório.pdf', SAMPLE_FILES.pdf);
+
+			expect((await getImage(ana, report.id)).statusCode).toBe(404);
+			expect((await getImage(ana, ana.rootFolderId)).statusCode).toBe(404);
+			expect((await getImage(bruno, photo.id)).statusCode).toBe(404);
+		});
+	});
+
 	describe('for another person', () => {
 		it('cannot upload into, or complete an upload of, someone else', async () => {
 			const bruno = await signInPerson('bruno@example.com');

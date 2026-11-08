@@ -194,6 +194,25 @@ describe('looking inside files', () => {
 		expect(second.nextCursor).toBeNull();
 	});
 
+	// The grid draws each thumbnail from the link in the page, without asking the API per photo.
+	it('signs, with each photo of the page, the link its thumbnail is drawn from', async () => {
+		const { ana } = await start();
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'print.png', SAMPLE_FILES.png);
+
+		const page = photoPageSchema.parse((await actions.send(ana, 'GET', API_PATHS.photos)).json());
+		const link = page.items[0]?.image;
+
+		if (link === undefined || link === null) {
+			throw new Error('The photo came without a link');
+		}
+
+		const image = await fetch(link.url);
+
+		expect(image.status).toBe(200);
+		expect(new Uint8Array(await image.arrayBuffer())).toEqual(SAMPLE_FILES.png);
+	});
+
 	it('marks what it cannot read, so the round does not try it again', async () => {
 		const { ana } = await start();
 

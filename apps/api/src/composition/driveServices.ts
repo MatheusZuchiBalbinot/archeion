@@ -66,9 +66,9 @@ export type DriveServices = DriveSearches &
 		| 'getStorageInsights'
 	>;
 
-export function buildDriveServices(repositories: Repositories, adapters: Pick<Adapters, 'productEvents' | 'clock'>): DriveServices {
+export function buildDriveServices(repositories: Repositories, adapters: Pick<Adapters, 'productEvents' | 'clock' | 'signer'>): DriveServices {
 	const { nodes, events, views, notificationState } = repositories;
-	const { productEvents, clock } = adapters;
+	const { productEvents, clock, signer } = adapters;
 	const searchNodes = buildSearchNodes(views);
 	const searchFileContents = buildSearchFileContents(views);
 
@@ -91,7 +91,7 @@ export function buildDriveServices(repositories: Repositories, adapters: Pick<Ad
 		listRecent: buildListRecent(views),
 		listShared: buildListShared(views),
 		summarizeShared: buildSummarizeShared({ views, clock }),
-		listPhotos: buildListPhotos(views),
+		listPhotos: buildListPhotos({ views, signer }),
 		listDocuments: buildListDocuments({ views: repositories.documentReads, clock }),
 		summarizeDocuments: buildSummarizeDocuments({ views: repositories.documentReads, clock }),
 		searchNodes,

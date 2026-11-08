@@ -2,6 +2,7 @@ import { buildCopyNode } from '../application/copies/copyNode';
 import { buildGetCopyJob } from '../application/copies/getCopyJob';
 import { buildCompleteUpload } from '../application/files/completeUpload';
 import { buildGetDownloadUrl } from '../application/files/getDownloadUrl';
+import { buildGetImageUrl } from '../application/files/getImageUrl';
 import { buildStartUpload } from '../application/files/startUpload';
 import { buildApplyRule } from '../application/rules/applyRule';
 import { buildManageRules } from '../application/rules/manageRules';
@@ -26,6 +27,7 @@ export type FileServices = Pick<
 	| 'startUpload'
 	| 'completeUpload'
 	| 'getDownloadUrl'
+	| 'getImageUrl'
 	| 'getTrashedFileUrl'
 	| 'manageRules'
 	| 'applyRule'
@@ -55,6 +57,7 @@ export function buildFileServices(
 		startUpload: buildStartUpload({ uploads, storage }),
 		completeUpload: buildCompleteUpload({ uploads, storage, events, organize, productEvents, failureLog }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
+		getImageUrl: buildGetImageUrl({ nodes, signer }),
 		getTrashedFileUrl: buildGetTrashedFileUrl({ nodes, signer }),
 		manageRules: buildManageRules(rules),
 		applyRule: buildApplyRule({ rules, nodes, events }),
