@@ -12,6 +12,7 @@ import { renderRoute } from '@/test/renderRoute';
 const RENT = file('01900000-0000-7000-8000-000000000091', HOME.id, 'aluguel.pdf', 1536);
 const IN_HOME = { id: HOME.id, name: 'Casa', isRoot: false };
 const UNTIL = '2026-11-02T12:00:00.000Z';
+const NO_LINKS = { shares: [], uploadLinks: [], albums: [] };
 
 describe('SharedPage', () => {
 	it('sums up every shared file from the server, more than the page of the list it loaded', async () => {
@@ -19,6 +20,7 @@ describe('SharedPage', () => {
 			extraRoutes: {
 				[`GET ${API_PATHS.shared}`]: () => okResponse({ items: [{ node: RENT, location: IN_HOME, sharedUntil: UNTIL }], nextCursor: 'more' }),
 				[`GET ${API_PATHS.sharedSummary}`]: () => okResponse({ items: 42, expiringSoon: 3 }),
+				[`GET ${API_PATHS.activeLinks}`]: () => okResponse(NO_LINKS),
 			},
 		});
 		renderRoute(ROUTES.shared);
@@ -36,6 +38,7 @@ describe('SharedPage', () => {
 			extraRoutes: {
 				[`GET ${API_PATHS.shared}`]: () => okResponse({ items: [], nextCursor: null }),
 				[`GET ${API_PATHS.sharedSummary}`]: () => okResponse({ items: 0, expiringSoon: 0 }),
+				[`GET ${API_PATHS.activeLinks}`]: () => okResponse(NO_LINKS),
 			},
 		});
 		renderRoute(ROUTES.shared);

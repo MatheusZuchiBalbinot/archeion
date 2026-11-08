@@ -5,7 +5,9 @@ import { buildCollectFolder } from '../application/collections/collectFolder';
 import { buildListCollectionItems } from '../application/collections/listCollectionItems';
 import { buildManageCollectionItems } from '../application/collections/manageCollectionItems';
 import { buildManageCollections } from '../application/collections/manageCollections';
+import { buildListActiveLinks } from '../application/links/listActiveLinks';
 import { buildCreateShareLink } from '../application/shares/createShareLink';
+import { buildExtendShareLink } from '../application/shares/extendShareLink';
 import { buildGrantShareAccess } from '../application/shares/grantShareAccess';
 import { buildListShareLinks } from '../application/shares/listShareLinks';
 import { buildResolvePublicShare } from '../application/shares/resolvePublicShare';
@@ -20,6 +22,8 @@ export type SharingServices = Pick<
 	| 'createShareLink'
 	| 'listShareLinks'
 	| 'revokeShareLink'
+	| 'extendShareLink'
+	| 'listActiveLinks'
 	| 'resolvePublicShare'
 	| 'grantShareAccess'
 	| 'unlockPublicShare'
@@ -43,6 +47,8 @@ export function buildSharingServices(
 		createShareLink: buildCreateShareLink({ transact, events, passwords, productEvents }),
 		listShareLinks: buildListShareLinks({ nodes, shares }),
 		revokeShareLink: buildRevokeShareLink({ transact, events }),
+		extendShareLink: buildExtendShareLink({ transact }),
+		listActiveLinks: buildListActiveLinks(repositories.activeLinkReads),
 		resolvePublicShare: buildResolvePublicShare({ shares }),
 		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer, events }),
 		unlockPublicShare: buildUnlockPublicShare({ shares, passwords }),

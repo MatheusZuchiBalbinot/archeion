@@ -2,18 +2,24 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 
 import {
+	activeLinksSchema,
 	API_PATHS,
 	createdShareLinkSchema,
 	createShareLinkRequestSchema,
+	extendShareLinkRequestSchema,
 	fileParamsSchema,
 	HTTP_STATUS,
 	shareLinkListSchema,
 	shareLinkParamsSchema,
+	shareLinkSchema,
+	type ActiveLinks,
 	type CreatedShareLink,
 	type ShareLinkDto,
 } from '@archeion/shared';
 
+import type { ListActiveLinks } from '../../../application/links/listActiveLinks';
 import type { CreateShareLink, CreateShareLinkInput } from '../../../application/shares/createShareLink';
+import type { ExtendShareLink, ExtendShareLinkInput } from '../../../application/shares/extendShareLink';
 import type { ListShareLinks } from '../../../application/shares/listShareLinks';
 import type { RevokeShareLink } from '../../../application/shares/revokeShareLink';
 import type { ShareLink } from '../../../application/shares/shareLinkRepository';
@@ -24,11 +30,14 @@ export type ShareRoutesOptions = {
 	readonly createShareLink: CreateShareLink;
 	readonly listShareLinks: ListShareLinks;
 	readonly revokeShareLink: RevokeShareLink;
+	readonly extendShareLink: ExtendShareLink;
+	readonly listActiveLinks: ListActiveLinks;
 };
 
 type CreateRoute = { Params: z.output<typeof fileParamsSchema>; Body: z.output<typeof createShareLinkRequestSchema> };
 type ListRoute = { Params: z.output<typeof fileParamsSchema> };
 type RevokeRoute = { Params: z.output<typeof shareLinkParamsSchema> };
+type ExtendRoute = { Params: z.output<typeof shareLinkParamsSchema>; Body: z.output<typeof extendShareLinkRequestSchema> };
 
 /**
  * The share links of the signed-in person's files. Registered inside a session scope.
@@ -40,6 +49,34 @@ export async function shareRoutes(app: FastifyInstance, options: ShareRoutesOpti
 	app.post<CreateRoute>(API_PATHS.fileShareLinks, { schema: createSchema, config: { rateLimit: RATE_LIMITS.createShareLink } }, handleCreate);
 	app.get<ListRoute>(API_PATHS.fileShareLinks, { schema: listSchema }, handleList);
 	app.post<RevokeRoute>(API_PATHS.shareLinkRevoke, { schema: { params: shareLinkParamsSchema } }, handleRevoke);
+	app.post<ExtendRoute>(
+		API_PATHS.shareLinkExtend,
+		{ schema: { params: shareLinkParamsSchema, body: extendShareLinkRequestSchema, response: { 200: shareLinkSchema } } },
+		handleExtend,
+	);
+	app.get(API_PATHS.activeLinks, { schema: { response: { 200: activeLinksSchema } } }, handleActiveLinks);
+
+	async function handleExtend(request: FastifyRequest<ExtendRoute>): Promise<ShareLinkDto> {
+		const { id: ownerId } = getCurrentUser(request);
+		const extendInput: ExtendShareLinkInput = {
+			ownerId,
+			linkId: request.params.linkId,
+			expiresInSeconds: request.body.expiresInSeconds,
+			requestId: request.id,
+		};
+
+		return toShareLinkDto(await options.extendShareLink(extendInput));
+	}
+
+	async function handleActiveLinks(request: FastifyRequest): Promise<ActiveLinks> {
+		const links = await options.listActiveLinks(getCurrentUser(request).id);
+
+		return {
+			shares: links.shares.map((share) => ({ ...share, expiresAt: share.expiresAt.toISOString() })),
+			uploadLinks: links.uploadLinks.map((link) => ({ ...link, expiresAt: link.expiresAt.toISOString() })),
+			albums: links.albums.map((album) => ({ ...album, expiresAt: album.expiresAt.toISOString() })),
+		};
+	}
 
 	async function handleCreate(request: FastifyRequest<CreateRoute>, reply: FastifyReply): Promise<CreatedShareLink> {
 		const { id: ownerId } = getCurrentUser(request);

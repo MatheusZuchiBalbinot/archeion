@@ -8,12 +8,14 @@ import {
 	shareAccessSchema,
 	shareDetailsSchema,
 	shareLinkListSchema,
+	shareLinkSchema,
 	type CreatedShareLink,
 	type CreateShareLinkRequest,
 	type NodeId,
 	type PublicShare,
 	type ShareAccess,
 	type ShareDetails,
+	type ShareLinkDto,
 	type ShareLinkId,
 	type ShareLinkList,
 } from '@archeion/shared';
@@ -50,6 +52,13 @@ export function revokeShareLink(linkId: ShareLinkId): Promise<ApiResult<null>> {
 	const path = fillPath(API_PATHS.shareLinkRevoke, { linkId });
 
 	return requestJson({ method: 'POST', path, schema: noContentSchema });
+}
+
+// More time for a working link, at the same address.
+export function extendShareLink(linkId: ShareLinkId, expiresInSeconds: number): Promise<ApiResult<ShareLinkDto>> {
+	const path = fillPath(API_PATHS.shareLinkExtend, { linkId });
+
+	return requestJson({ method: 'POST', path, schema: shareLinkSchema, body: { expiresInSeconds } });
 }
 
 /**

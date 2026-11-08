@@ -53,7 +53,7 @@ export const createShareLinkRequestSchema = z.object({
 });
 
 // The password itself never leaves the API, only whether there is one.
-const shareLinkSchema = z.object({
+export const shareLinkSchema = z.object({
 	id: shareLinkIdSchema,
 	expiresAt: z.iso.datetime(),
 	createdAt: z.iso.datetime(),
@@ -95,3 +95,6 @@ export const EXPIRING_SOON_DAYS = 7;
 // Over every shared file, not only the page loaded: how many have a working link, and how many of
 // those stop working within EXPIRING_SOON_DAYS.
 export const sharedSummarySchema = z.object({ items: z.number().int().nonnegative(), expiringSoon: z.number().int().nonnegative() });
+
+// More time for a link, counted from now: its address stays, so whoever has it keeps it.
+export const extendShareLinkRequestSchema = z.object({ expiresInSeconds: z.number().int().min(MIN_SHARE_LINK_SECONDS).max(MAX_SHARE_LINK_SECONDS) });

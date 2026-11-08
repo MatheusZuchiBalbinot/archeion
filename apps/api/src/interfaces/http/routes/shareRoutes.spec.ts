@@ -2,6 +2,7 @@ import type { LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
+	activeLinksSchema,
 	API_PATHS,
 	createdShareLinkSchema,
 	fillPath,
@@ -12,6 +13,7 @@ import {
 	shareAccessSchema,
 	shareDetailsSchema,
 	shareLinkListSchema,
+	shareLinkSchema,
 	trashedNodeResponseSchema,
 	type CreatedShareLink,
 	type FileDto,
@@ -22,6 +24,7 @@ import { buildTestApp, SAME_ORIGIN, TEST_ORIGIN_SECRET, type TestApp } from '../
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const ONE_DAY = 86_400;
+const ONE_WEEK = 7 * ONE_DAY;
 const PUBLIC_RATE_LIMIT = 30;
 const ACCESS_RATE_LIMIT = 10;
 const WRONG_PASSWORDS_PER_LINK = 20;
@@ -94,6 +97,10 @@ describe('share links', () => {
 
 	function revoke(person: Person, linkId: string): Promise<LightMyRequestResponse> {
 		return actions.send(person, 'POST', fillPath(API_PATHS.shareLinkRevoke, { linkId }));
+	}
+
+	function extend(person: Person, linkId: string): Promise<LightMyRequestResponse> {
+		return actions.send(person, 'POST', fillPath(API_PATHS.shareLinkExtend, { linkId }), { expiresInSeconds: ONE_WEEK });
 	}
 
 	async function trash(nodeId: string): Promise<string> {
@@ -336,6 +343,52 @@ describe('share links', () => {
 		const audit = await testApp.database.pool.query(`select action from audit_events where action::text like 'share_link_%' order by occurred_at`);
 
 		expect(audit.rows.map((row) => row.action)).toEqual(['share_link_created', 'share_link_revoked']);
+	});
+
+	it('gives a working link more time, keeping its address, and records it', async () => {
+		const created = await createLinkOrFail(report.id);
+
+		await testApp.database.pool.query(`update share_links set expires_at = now() + interval '1 hour' where id = $1`, [created.link.id]);
+
+		const response = await extend(ana, created.link.id);
+		const extended = shareLinkSchema.parse(response.json());
+		const audit = await testApp.database.pool.query(`select count(*)::int as total from audit_events where action = 'share_link_extended'`);
+
+		expect(response.statusCode).toBe(200);
+		expect(Date.parse(extended.expiresAt) - Date.now()).toBeGreaterThan(ONE_WEEK * 1000 - ONE_DAY * 1000);
+		expect((await openPublic(created.token)).statusCode).toBe(200);
+		expect(audit.rows[0]?.total).toBe(1);
+	});
+
+	it('extends neither a revoked link nor another person link', async () => {
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const revoked = await createLinkOrFail(report.id);
+		const kept = await createLinkOrFail(report.id);
+
+		await revoke(ana, revoked.link.id);
+
+		expect((await extend(ana, revoked.link.id)).statusCode).toBe(404);
+		expect((await extend(bruno, kept.link.id)).statusCode).toBe(404);
+		expect((await openPublic(revoked.token)).statusCode).toBe(404);
+	});
+
+	it('lists every working link of the owner in one place, and none of another person', async () => {
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Recebidos');
+		const share = await createLinkOrFail(report.id);
+		const revoked = await createLinkOrFail(report.id);
+
+		await revoke(ana, revoked.link.id);
+		await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: inbox.id }), { expiresInSeconds: ONE_DAY });
+		await access(share.token);
+
+		const listed = activeLinksSchema.parse((await actions.send(ana, 'GET', API_PATHS.activeLinks)).json());
+		const othersListed = activeLinksSchema.parse((await actions.send(bruno, 'GET', API_PATHS.activeLinks)).json());
+
+		expect(listed.shares.map((link) => [link.id, link.file.name, link.accessCount])).toEqual([[share.link.id, 'relatório.pdf', 1]]);
+		expect(listed.uploadLinks.map((link) => link.folder.name)).toEqual(['Recebidos']);
+		expect(listed.albums).toEqual([]);
+		expect(othersListed).toEqual({ shares: [], uploadLinks: [], albums: [] });
 	});
 
 	it('limits how many tokens one address tries per minute', async () => {

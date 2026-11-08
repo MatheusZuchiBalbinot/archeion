@@ -39,7 +39,7 @@ export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogPr
 	const lifecycleOptions: LinkLifecycleOptions<UploadLinkDto, CreateUploadLinkRequest> = {
 		create: (request) => createUploadLink(folder.id, request),
 		revoke: revokeUploadLink,
-		invalidates: [QUERY_KEYS.uploadLinks(folder.id)],
+		invalidates: [QUERY_KEYS.uploadLinks(folder.id), QUERY_KEYS.activeLinks],
 		routeOf: uploadLinkRoute,
 		limitReachedText: t('uploadLinks.errors.limitReached'),
 	};

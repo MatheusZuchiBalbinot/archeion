@@ -1,0 +1,78 @@
+/* Below the shared files: every working public link, by kind, each with what it did and its actions. */
+.public-links {
+	display: grid;
+	gap: var(--space-3);
+	margin-top: var(--space-8);
+}
+
+.public-links h2,
+.public-links p {
+	margin: 0;
+}
+
+.public-links-group {
+	display: grid;
+	gap: var(--space-2);
+}
+
+.public-links-group h3 {
+	margin: 0;
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
+.public-links-list {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	list-style: none;
+}
+
+.public-link {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-2) var(--space-4);
+	padding: var(--space-2-5) var(--space-4);
+}
+
+.public-link + .public-link {
+	border-top: 1px solid var(--border);
+}
+
+.public-link-text {
+	display: grid;
+	gap: var(--space-0-5);
+	min-width: 0;
+}
+
+.public-link-name {
+	overflow-wrap: anywhere;
+}
+
+.public-link-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-1) var(--space-2-5);
+	color: var(--muted);
+	font-size: var(--text-xs);
+}
+
+.public-link-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	color: var(--primary);
+	font-weight: var(--weight-semibold);
+}
+
+.public-link-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+}

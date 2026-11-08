@@ -43,6 +43,9 @@ export interface ShareLinkRepository {
 	listActive(ownerId: UserId, fileId: NodeId): Promise<ReadonlyArray<ShareLink>>;
 	// What it tells of a link it ended: the file, for its history.
 	revoke(ownerId: UserId, linkId: ShareLinkId): Promise<LinkRevocation<{ readonly fileId: NodeId }>>;
+	// A new end for a link still active (its token unchanged); null when there is no such active
+	// link of the owner.
+	extend(ownerId: UserId, linkId: ShareLinkId, expiresInSeconds: number): Promise<ShareLink | null>;
 	// The link behind a token while it is active (not revoked, not expired, accesses left) and its
 	// file a ready file outside the trash.
 	findSharedLink(tokenHash: string): Promise<SharedLink | null>;

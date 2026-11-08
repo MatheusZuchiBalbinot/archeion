@@ -40,7 +40,7 @@ const linkColumns = {
 export const isActiveShareLink = and(isOpenLink(shareLinks), or(isNull(shareLinks.maxAccesses), lt(shareLinks.accessCount, shareLinks.maxAccesses)));
 
 export function createShareLinkRepository(database: Database): ShareLinkRepository {
-	return { create, listActive, revoke, findSharedLink, recordAccess };
+	return { create, listActive, revoke, extend, findSharedLink, recordAccess };
 
 	async function create(link: NewShareLink, maxActive: number): Promise<LinkCreation<ShareLink>> {
 		const file = await findOwnedFile(database, link.ownerId, link.fileId);
@@ -102,6 +102,17 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 		const [existing] = await database.select({ id: shareLinks.id }).from(shareLinks).where(isOwnLink);
 
 		return existing === undefined ? { status: 'notFound' } : { status: 'alreadyRevoked' };
+	}
+
+	// The end is counted by the database from now, as when the link was made.
+	async function extend(ownerId: UserId, linkId: ShareLinkId, expiresInSeconds: number): Promise<ShareLink | null> {
+		const [extended] = await database
+			.update(shareLinks)
+			.set({ expiresAt: sql`now() + make_interval(secs => ${expiresInSeconds})` })
+			.where(and(eq(shareLinks.id, linkId), ownedBy(ownerId, shareLinks.ownerId), isActiveShareLink))
+			.returning();
+
+		return extended === undefined ? null : toShareLink(extended);
 	}
 
 	async function findSharedLink(tokenHash: string): Promise<SharedLink | null> {

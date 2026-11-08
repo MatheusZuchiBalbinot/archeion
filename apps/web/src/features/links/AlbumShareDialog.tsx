@@ -28,7 +28,7 @@ export default function AlbumShareDialog({ collection, onClose }: AlbumShareDial
 	const lifecycleOptions: LinkLifecycleOptions<AlbumLinkDto, CreateAlbumLinkRequest> = {
 		create: (request) => createAlbumLink(collection.id, request),
 		revoke: revokeAlbumLink,
-		invalidates: [QUERY_KEYS.albumLinks(collection.id)],
+		invalidates: [QUERY_KEYS.albumLinks(collection.id), QUERY_KEYS.activeLinks],
 		routeOf: albumRoute,
 		limitReachedText: t('albums.errors.limitReached'),
 	};

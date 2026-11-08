@@ -15,6 +15,8 @@ export const AUDIT_ACTIONS = [
 	'trash_items_deleted',
 	'share_link_created',
 	'share_link_revoked',
+	// A share link given more time, its address unchanged.
+	'share_link_extended',
 	'upload_link_created',
 	'upload_link_revoked',
 	'album_link_created',
