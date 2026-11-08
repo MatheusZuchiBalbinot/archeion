@@ -19,9 +19,10 @@ type TrashResultsProps = {
 	readonly selected: ReadonlySet<string>;
 	readonly onToggle: (entry: TrashEntry) => void;
 	readonly onRestore: (entry: TrashEntry) => void;
+	readonly onPreview: (entry: TrashEntry) => void;
 };
 
-export default function TrashResults({ listing, filterText, selected, onToggle, onRestore }: TrashResultsProps): ReactElement {
+export default function TrashResults({ listing, filterText, selected, onToggle, onRestore, onPreview }: TrashResultsProps): ReactElement {
 	const { t } = useTranslation();
 
 	if (listing.status === STATUS.loading) {
@@ -49,7 +50,7 @@ export default function TrashResults({ listing, filterText, selected, onToggle, 
 
 	return (
 		<>
-			<TrashList entries={listing.entries} selected={selected} onToggle={onToggle} onRestore={onRestore} />
+			<TrashList entries={listing.entries} selected={selected} onToggle={onToggle} onRestore={onRestore} onPreview={onPreview} />
 			{listing.hasMore && <LoadMoreFooter isLoading={listing.isLoadingMore} onLoadMore={listing.loadMore} />}
 		</>
 	);

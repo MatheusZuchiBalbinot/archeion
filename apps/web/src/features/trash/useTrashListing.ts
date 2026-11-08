@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
-import type { TrashEntry, TrashPage } from '@archeion/shared';
+import type { TrashEntry, TrashPage, TrashSort } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { listTrash } from '@/api/drive/trashApi';
@@ -12,15 +12,15 @@ export type TrashListing =
 	| { status: 'ready'; entries: ReadonlyArray<TrashEntry>; hasMore: boolean; isLoadingMore: boolean; loadMore: () => void };
 
 // `text`, part of a name, narrows the trash on the server; null lists it all.
-export function useTrashListing(text: string | null): TrashListing {
+export function useTrashListing(text: string | null, sort: TrashSort): TrashListing {
 	const initialPageParam: string | null = null;
 
 	function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<TrashPage>> {
-		return listTrash(pageParam, text);
+		return listTrash(pageParam, text, sort);
 	}
 
 	const options = infiniteQueryOptions({
-		queryKey: QUERY_KEYS.trashList(text),
+		queryKey: QUERY_KEYS.trashList(text, sort),
 		queryFn: fetchPage,
 		initialPageParam,
 		getNextPageParam: readNextCursor,

@@ -1,5 +1,6 @@
 import {
 	API_PATHS,
+	downloadLinkSchema,
 	emptyTrashResponseSchema,
 	fillPath,
 	restoreConflictDetailsSchema,
@@ -8,6 +9,7 @@ import {
 	trashedNodesResponseSchema,
 	trashPageSchema,
 	type DeleteFromTrashRequest,
+	type DownloadLink,
 	type EmptyTrashResponse,
 	type NodeDto,
 	type NodeId,
@@ -16,6 +18,7 @@ import {
 	type TrashedNodeResponse,
 	type TrashedNodesResponse,
 	type TrashPage,
+	type TrashSort,
 } from '@archeion/shared';
 
 import { getJson, requestJson, type ApiResult } from '@/api/client';
@@ -38,8 +41,8 @@ export function moveToTrash(nodeId: NodeId): Promise<ApiResult<TrashedNodeRespon
 }
 
 // Part of the name filters the trash on the server, so every page holds to it.
-export function listTrash(cursor: string | null, text: string | null): Promise<ApiResult<TrashPage>> {
-	return getJson(API_PATHS.trash, trashPageSchema, { cursor, q: text });
+export function listTrash(cursor: string | null, text: string | null, sort: TrashSort): Promise<ApiResult<TrashPage>> {
+	return getJson(API_PATHS.trash, trashPageSchema, { cursor, q: text, sort });
 }
 
 export async function restoreFromTrash(request: RestoreRequest): Promise<ApiResult<RestoreOutcome>> {
@@ -61,4 +64,9 @@ export function emptyTrash(): Promise<ApiResult<EmptyTrashResponse>> {
 
 export function deleteFromTrash(request: DeleteFromTrashRequest): Promise<ApiResult<EmptyTrashResponse>> {
 	return requestJson({ method: 'POST', path: API_PATHS.trashDelete, schema: emptyTrashResponseSchema, body: request });
+}
+
+// A short link to a file in the trash, for looking at it before restoring it.
+export function getTrashedFileLink(fileId: NodeId): Promise<ApiResult<DownloadLink>> {
+	return getJson(fillPath(API_PATHS.trashFileDownload, { fileId }), downloadLinkSchema);
 }

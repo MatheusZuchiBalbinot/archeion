@@ -11,6 +11,8 @@ export type TrashEntry = z.infer<typeof trashEntrySchema>;
 
 export type TrashPage = z.infer<typeof trashPageSchema>;
 
+export type TrashSort = z.infer<typeof trashSortSchema>;
+
 export type RestoreResolution = z.infer<typeof restoreResolutionSchema>;
 
 export type RestoreRequest = z.input<typeof restoreRequestSchema>;
@@ -30,12 +32,22 @@ export const trashEntrySchema = z.object({
 	batchId: trashBatchIdSchema,
 	node: nodeSchema,
 	trashedAt: z.iso.datetime(),
+	// What it holds in the trash: a file's size, a folder's with everything trashed with it.
+	sizeBytes: z.number().int().nonnegative(),
 	// The folder it was in, where it goes back to; null when that folder is gone or in the trash too.
 	origin: nodeLocationSchema.nullable(),
 });
 
-// The trash's own filter: part of the name of what was trashed.
-export const trashQuerySchema = pageQuerySchema.extend({ q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH).optional() });
+// Most recently trashed first; the next to be deleted for good first; the largest first.
+export const trashSortSchema = z.enum(['recent', 'expiring', 'largest']);
+
+export const TRASH_SORT = literalsOf(trashSortSchema.options);
+
+// The trash's own filter, part of the name of what was trashed, and its order.
+export const trashQuerySchema = pageQuerySchema.extend({
+	q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH).optional(),
+	sort: trashSortSchema.default('recent'),
+});
 
 // Most recently trashed first.
 export const trashPageSchema = z.object({ items: z.array(trashEntrySchema), nextCursor: z.string().nullable() });

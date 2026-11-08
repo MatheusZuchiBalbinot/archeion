@@ -20,6 +20,7 @@ import type { RecordFileAccess } from '../../../application/activity/recordFileA
 import type { CompleteUpload } from '../../../application/files/completeUpload';
 import type { GetDownloadUrl } from '../../../application/files/getDownloadUrl';
 import type { StartUpload } from '../../../application/files/startUpload';
+import type { GetTrashedFileUrl } from '../../../application/trash/getTrashedFileUrl';
 import { toFileDto } from '../nodeDto';
 import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser } from '../session';
@@ -28,6 +29,7 @@ export type UploadRoutesOptions = {
 	readonly startUpload: StartUpload;
 	readonly completeUpload: CompleteUpload;
 	readonly getDownloadUrl: GetDownloadUrl;
+	readonly getTrashedFileUrl: GetTrashedFileUrl;
 	readonly recordFileAccess: RecordFileAccess;
 };
 
@@ -50,6 +52,11 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 	app.post<StartUploadRoute>(API_PATHS.uploads, { schema: startSchema, config: { rateLimit: RATE_LIMITS.startUpload } }, handleStart);
 	app.post<CompleteUploadRoute>(API_PATHS.uploadComplete, { schema: completeSchema }, handleComplete);
 	app.get<DownloadRoute>(API_PATHS.fileDownload, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.download } }, handleDownload);
+	app.get<DownloadRoute>(
+		API_PATHS.trashFileDownload,
+		{ schema: downloadSchema, config: { rateLimit: RATE_LIMITS.trashDownload } },
+		handleTrashDownload,
+	);
 	app.post<FileAccessRoute>(API_PATHS.fileAccess, { schema: accessSchema, config: { rateLimit: RATE_LIMITS.download } }, handleAccess);
 
 	async function handleStart(request: FastifyRequest<StartUploadRoute>, reply: FastifyReply): Promise<UploadTicket> {
@@ -67,6 +74,13 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 		const file = await options.completeUpload({ ownerId, uploadId: request.params.uploadId, source: 'owner' });
 
 		return toFileDto(file);
+	}
+
+	async function handleTrashDownload(request: FastifyRequest<DownloadRoute>): Promise<DownloadLink> {
+		const { id: ownerId } = getCurrentUser(request);
+		const download = await options.getTrashedFileUrl({ ownerId, fileId: request.params.fileId });
+
+		return { url: download.url, expiresAt: download.expiresAt.toISOString() };
 	}
 
 	async function handleDownload(request: FastifyRequest<DownloadRoute>): Promise<DownloadLink> {

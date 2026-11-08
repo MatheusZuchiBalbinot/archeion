@@ -75,11 +75,13 @@ export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOpti
 
 	async function handleList(request: FastifyRequest<ListTrashRoute>): Promise<TrashPage> {
 		const { id: ownerId } = getCurrentUser(request);
-		const listing = await options.listTrash({ ownerId, text: request.query.q ?? null, cursor: request.query.cursor, limit: request.query.limit });
+		const { q, sort, cursor, limit } = request.query;
+		const listing = await options.listTrash({ ownerId, text: q ?? null, sort, cursor, limit });
 		const items = listing.items.map((batch) => ({
 			batchId: batch.id,
 			node: toNodeDto(batch.root),
 			trashedAt: batch.trashedAt.toISOString(),
+			sizeBytes: batch.sizeBytes,
 			origin: batch.origin,
 		}));
 

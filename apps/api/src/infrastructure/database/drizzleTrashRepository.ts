@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { and, count, desc, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
-import { trashBatchIdSchema, type NodeId, type TrashBatchId, type UserId } from '@archeion/shared';
+import { TRASH_SORT, trashBatchIdSchema, type NodeId, type TrashBatchId, type TrashSort, type UserId } from '@archeion/shared';
 
 import type { NodeLocation } from '../../application/shared/located';
 import type {
@@ -12,6 +12,7 @@ import type {
 	ListTrashQuery,
 	RestoreTarget,
 	TrashBatch,
+	TrashCursor,
 	TrashedSubtree,
 	TrashRepository,
 	TrashTransaction,
@@ -36,6 +37,33 @@ type TrashScope = { readonly kind: 'all' } | { readonly kind: 'batches'; readonl
 // The folder a trashed item was in.
 const origin = alias(nodes, 'origin');
 const batchColumns = { batchId: trashBatches.id, trashedAt: trashBatches.trashedAt, ...nodeColumns };
+// The ready files trashed with the batch, its root included; read through the batch index.
+const batchBytes =
+	sql<number>`(select coalesce(sum(held.size_bytes), 0) from nodes held where held.deleted_batch_id = ${trashBatches.id} and held.status = 'ready')`.mapWith(
+		Number,
+	);
+const SORT_TEXT_WIDTH = 20;
+
+// The sorted value as text that sorts as the value does: when trashed (at the database's precision),
+// or the bytes zero-padded.
+function trashSortValue(sort: TrashSort): SQL<string> {
+	if (sort === TRASH_SORT.largest) {
+		return sql<string>`lpad((${batchBytes})::text, ${SORT_TEXT_WIDTH}, '0')`;
+	}
+
+	return sql<string>`${instantText(trashBatches.trashedAt)}`;
+}
+
+function cursorCondition(sortValue: SQL<string>, after: TrashCursor | null, isAscending: boolean): SQL | undefined {
+	if (after === null) {
+		return undefined;
+	}
+
+	return isAscending
+		? sql`(${sortValue}, ${trashBatches.id}) > (${after.value}, ${after.id}::uuid)`
+		: sql`(${sortValue}, ${trashBatches.id}) < (${after.value}, ${after.id}::uuid)`;
+}
+
 const countRowSchema = z.object({ removed: z.coerce.number() });
 
 export function createTrashRepository(database: Database): TrashRepository {
@@ -57,14 +85,16 @@ export function createTrashRepository(database: Database): TrashRepository {
 	}
 
 	async function listBatches(query: ListTrashQuery): Promise<ReadonlyArray<ListedTrashBatch>> {
-		const after = query.after;
-		const isBeforeCursor =
-			after === null ? undefined : sql`(${trashBatches.trashedAt}, ${trashBatches.id}) < (${after.trashedAt}::timestamptz, ${after.id}::uuid)`;
+		const sortValue = trashSortValue(query.sort);
+		const isAscending = query.sort === TRASH_SORT.expiring;
+		const isPastCursor = cursorCondition(sortValue, query.after, isAscending);
 		const isNamed = query.text === null ? undefined : nameContains(query.text);
+		const inOrder = isAscending ? asc : desc;
 		const rows = await database
 			.select({
 				...batchColumns,
-				cursorAt: instantText(trashBatches.trashedAt),
+				sizeBytes: batchBytes,
+				sortValue,
 				originId: origin.id,
 				originName: origin.name,
 				originParentId: origin.parentId,
@@ -72,11 +102,11 @@ export function createTrashRepository(database: Database): TrashRepository {
 			.from(trashBatches)
 			.innerJoin(nodes, eq(nodes.id, trashBatches.rootNodeId))
 			.leftJoin(origin, and(eq(origin.id, nodes.parentId), notTrashed(origin.deletedAt)))
-			.where(and(ownedBy(query.ownerId, trashBatches.ownerId), isBeforeCursor, isNamed))
-			.orderBy(desc(trashBatches.trashedAt), desc(trashBatches.id))
+			.where(and(ownedBy(query.ownerId, trashBatches.ownerId), isPastCursor, isNamed))
+			.orderBy(inOrder(sortValue), inOrder(trashBatches.id))
 			.limit(query.limit);
 
-		return rows.map((row) => ({ ...toTrashBatch(row), origin: originOf(row), cursorAt: row.cursorAt }));
+		return rows.map((row) => ({ ...toTrashBatch(row), origin: originOf(row), sizeBytes: row.sizeBytes, sortValue: row.sortValue }));
 	}
 }
 

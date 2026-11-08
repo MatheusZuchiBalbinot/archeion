@@ -26,8 +26,9 @@ import {
 	type MockApi,
 	type MockRequest,
 	type MockResponse,
+	type MockRoutes,
 } from '@/test/mockApi';
-import { mockDrive, WORK } from '@/test/mockDrive';
+import { findRequest, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { pickRowAction } from '@/test/rowActions';
 
@@ -37,8 +38,14 @@ const NOTES = folder('01900000-0000-7000-8000-0000000000c1', ROOT_FOLDER_ID, 'No
 const REPORT = file('01900000-0000-7000-8000-0000000000c2', ROOT_FOLDER_ID, 'relatório.pdf', 2048);
 const TRASHED_AT = '2026-10-28T12:00:00.000Z';
 const ENTRIES: ReadonlyArray<TrashEntry> = [
-	trashEntrySchema.parse({ batchId: NOTES_BATCH, node: NOTES, trashedAt: TRASHED_AT, origin: { id: ROOT_FOLDER_ID, name: '', isRoot: true } }),
-	trashEntrySchema.parse({ batchId: REPORT_BATCH, node: REPORT, trashedAt: TRASHED_AT, origin: null }),
+	trashEntrySchema.parse({
+		batchId: NOTES_BATCH,
+		node: NOTES,
+		trashedAt: TRASHED_AT,
+		sizeBytes: 0,
+		origin: { id: ROOT_FOLDER_ID, name: '', isRoot: true },
+	}),
+	trashEntrySchema.parse({ batchId: REPORT_BATCH, node: REPORT, trashedAt: TRASHED_AT, sizeBytes: 2048, origin: null }),
 ];
 
 function conflictOf(batchId: string, name: string): RestoreConflict {
@@ -50,7 +57,20 @@ function conflictOf(batchId: string, name: string): RestoreConflict {
 const BOTH_CONFLICTS = [conflictOf(NOTES_BATCH, 'Notas'), conflictOf(REPORT_BATCH, 'relatório.pdf')];
 
 // The restore answers with the conflicts while some item has no resolution, then restores everything.
-function mockTrash(conflicts: ReadonlyArray<RestoreConflict> = []): MockApi {
+const USAGE = {
+	usedBytes: 2048,
+	quotaBytes: 1_000_000_000,
+	itemCount: 2,
+	itemLimit: 10_000,
+	byContentType: [],
+	trashBytes: 2048,
+	trashFiles: 1,
+	versionBytes: 0,
+	aiRequestsToday: 0,
+	aiRequestsPerDay: 100,
+};
+
+function mockTrash(conflicts: ReadonlyArray<RestoreConflict> = [], extraRoutes: MockRoutes = {}): MockApi {
 	function restore(request: MockRequest): MockResponse {
 		const body = restoreRequestSchema.parse(request.body);
 		const unresolved = conflicts.filter((conflict) => body.items.find((item) => item.batchId === conflict.batchId)?.resolution === undefined);
@@ -65,9 +85,11 @@ function mockTrash(conflicts: ReadonlyArray<RestoreConflict> = []): MockApi {
 	return mockApi({
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 		[`GET ${API_PATHS.trash}`]: () => okResponse({ items: ENTRIES, nextCursor: null }),
+		[`GET ${API_PATHS.meUsage}`]: () => okResponse(USAGE),
 		[`POST ${API_PATHS.trashRestore}`]: restore,
 		[`POST ${API_PATHS.trashEmpty}`]: () => okResponse({ removedItems: 3 }),
 		[`POST ${API_PATHS.trashDelete}`]: () => okResponse({ removedItems: 1 }),
+		...extraRoutes,
 	});
 }
 
@@ -109,6 +131,67 @@ describe('TrashPage', () => {
 					?.query.get('q'),
 			).toBe('rel'),
 		);
+	});
+
+	it('opens filtered from the address, which follows the field', async () => {
+		const api = mockTrash();
+		const { router } = renderRoute(`${ROUTES.trash}?filter=rel`);
+
+		expect(await screen.findByRole('searchbox', { name: i18n.t('folders.filter.label') })).toHaveProperty('value', 'rel');
+		await vi.waitFor(() =>
+			expect(
+				api.requests
+					.filter((request) => request.path === API_PATHS.trash)
+					.at(-1)
+					?.query.get('q'),
+			).toBe('rel'),
+		);
+
+		await userEvent.setup().type(screen.getByRole('searchbox', { name: i18n.t('folders.filter.label') }), 'at');
+
+		await vi.waitFor(() => expect(router.state.location.search).toBe('?filter=relat'));
+	});
+
+	it('says what the trash holds, and lists it by size when asked, the order kept in the address', async () => {
+		const api = mockTrash();
+		const { router } = renderRoute(ROUTES.trash);
+		const user = userEvent.setup();
+
+		expect(await screen.findByText(i18n.t('trash.held', { count: 1, size: '2 kB' }))).toBeDefined();
+
+		await user.click(screen.getByRole('combobox', { name: i18n.t('trash.sortLabel') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('trash.sorts.largest') }));
+
+		await vi.waitFor(() =>
+			expect(
+				api.requests
+					.filter((request) => request.path === API_PATHS.trash)
+					.at(-1)
+					?.query.get('sort'),
+			).toBe('largest'),
+		);
+		await vi.waitFor(() => expect(router.state.location.search).toBe('?sort=largest'));
+	});
+
+	it('shows a trashed file before deciding, through its own short link, and restores it from there', async () => {
+		const routes = {
+			[`GET ${fillPath(API_PATHS.trashFileDownload, { fileId: REPORT.id })}`]: () =>
+				okResponse({ url: 'http://storage.test/x.pdf', expiresAt: '2026-10-28T12:05:00.000Z' }),
+		};
+		const api = mockTrash([], routes);
+
+		renderRoute(ROUTES.trash);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('trash.previewLabel', { name: 'relatório.pdf' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'relatório.pdf' });
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('trash.restore') }));
+
+		expect(screen.queryByRole('dialog', { name: 'relatório.pdf' })).toBeNull();
+		await vi.waitFor(() => expect(findRequest(api, 'POST', API_PATHS.trashRestore)?.body).toEqual({ items: [{ batchId: REPORT_BATCH }] }));
 	});
 
 	it('restores one item from its own button', async () => {

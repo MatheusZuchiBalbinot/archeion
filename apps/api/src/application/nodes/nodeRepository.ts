@@ -27,6 +27,8 @@ export type ChildrenSortKey = {
 export type ChildEntry = {
 	readonly node: DriveNode;
 	readonly sortKey: ChildrenSortKey;
+	// For a folder, how many items it holds itself (shown ones only); null for a file.
+	readonly childCount: number | null;
 };
 
 export type NewFolder = {
@@ -70,6 +72,8 @@ export type NodeChanges = {
 export interface NodeRepository {
 	findOwnedFolder(ownerId: UserId, folderId: NodeId): Promise<Folder | null>;
 	findOwnedFile(ownerId: UserId, fileId: NodeId): Promise<StoredFile | null>;
+	// The same, for a file in the trash: what its owner may preview before restoring it.
+	findOwnedTrashedFile(ownerId: UserId, fileId: NodeId): Promise<StoredFile | null>;
 	// A folder or a checked file, whichever it is.
 	findOwnedNode(ownerId: UserId, nodeId: NodeId): Promise<DriveNode | null>;
 	// The ones of these the owner has outside the trash, in one read; the others are left out.

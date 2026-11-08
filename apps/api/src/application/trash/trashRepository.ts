@@ -1,9 +1,8 @@
-import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
+import type { NodeId, TrashBatchId, TrashSort, UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import type { AuditLog } from '../auth/ports';
 import type { NodeLocation } from '../shared/located';
-import type { InstantText } from '../shared/opaqueCursor';
 import type { EndedLinks } from './endedLinks';
 
 export type TrashBatch = {
@@ -16,12 +15,14 @@ export type TrashBatch = {
 // As the trash lists it: with the folder it goes back to, when that folder is still in the drive.
 export type ListedTrashBatch = TrashBatch & {
 	readonly origin: NodeLocation | null;
-	// When it was trashed, at the database's precision, for the next page's cursor.
-	readonly cursorAt: InstantText;
+	// The bytes of the ready files the batch holds.
+	readonly sizeBytes: number;
+	// The sorted value as text, at the database's precision, for the next page's cursor.
+	readonly sortValue: string;
 };
 
 export type TrashCursor = {
-	readonly trashedAt: InstantText;
+	readonly value: string;
 	readonly id: TrashBatchId;
 };
 
@@ -29,6 +30,7 @@ export type ListTrashQuery = {
 	readonly ownerId: UserId;
 	// Part of the name of what was trashed, or null for all.
 	readonly text: string | null;
+	readonly sort: TrashSort;
 	readonly after: TrashCursor | null;
 	readonly limit: number;
 };

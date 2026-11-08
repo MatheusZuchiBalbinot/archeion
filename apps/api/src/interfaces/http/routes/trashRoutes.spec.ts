@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
 	API_PATHS,
+	downloadLinkSchema,
 	errorResponseSchema,
 	fillPath,
 	restoreConflictDetailsSchema,
@@ -108,6 +109,53 @@ describe('trash', () => {
 			expect(firstPage.items.map((entry) => entry.node.name)).toEqual(['Terceira', 'Segunda']);
 			expect(secondPage.items.map((entry) => entry.node.name)).toEqual(['Primeira']);
 			expect(secondPage.nextCursor).toBeNull();
+		});
+
+		it('tells what each entry holds, and lists by size or by what goes for good first', async () => {
+			const box = await actions.createFolder(ana, ana.rootFolderId, 'Caixa');
+
+			await actions.uploadFile(ana, box.id, 'dentro.zip', SAMPLE_FILES.zip);
+			await trashNode(ana, box.id);
+			await trashNode(ana, (await actions.uploadFile(ana, ana.rootFolderId, 'nota.txt', SAMPLE_FILES.text)).id);
+			await trashNode(ana, (await actions.createFolder(ana, ana.rootFolderId, 'Vazia')).id);
+
+			const recent = await listTrash(ana);
+
+			expect(recent.items.map((entry) => [entry.node.name, entry.sizeBytes])).toEqual([
+				['Vazia', 0],
+				['nota.txt', SAMPLE_FILES.text.length],
+				['Caixa', SAMPLE_FILES.zip.length],
+			]);
+			expect((await listTrash(ana, '?sort=expiring')).items.map((entry) => entry.node.name)).toEqual(['Caixa', 'nota.txt', 'Vazia']);
+
+			const firstLargest = await listTrash(ana, '?sort=largest&limit=1');
+			const nextLargest = await listTrash(ana, `?sort=largest&limit=2&cursor=${firstLargest.nextCursor ?? ''}`);
+			const largest = [...firstLargest.items, ...nextLargest.items].map((entry) => entry.node.name);
+
+			expect(largest[2]).toBe('Vazia');
+			expect(largest.slice(0, 2).toSorted()).toEqual(['Caixa', 'nota.txt']);
+			// A cursor of one order is no good for another.
+			expect((await actions.send(ana, 'GET', `${API_PATHS.trash}?sort=recent&cursor=${firstLargest.nextCursor ?? ''}`)).statusCode).toBe(400);
+		});
+	});
+
+	describe('looking at a trashed file', () => {
+		it('gives its owner a short link, and nobody else, and nothing outside the trash', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const trashed = await actions.uploadFile(ana, ana.rootFolderId, 'antigo.pdf', SAMPLE_FILES.pdf);
+			const kept = await actions.uploadFile(ana, ana.rootFolderId, 'atual.pdf', SAMPLE_FILES.pdf);
+			const pathOf = (fileId: string): string => fillPath(API_PATHS.trashFileDownload, { fileId });
+
+			await trashNode(ana, trashed.id);
+
+			const link = await actions.send(ana, 'GET', pathOf(trashed.id));
+
+			expect(link.statusCode).toBe(200);
+			expect(downloadLinkSchema.parse(link.json()).url).toContain('http');
+			expect((await actions.send(bruno, 'GET', pathOf(trashed.id))).statusCode).toBe(404);
+			expect((await actions.send(ana, 'GET', pathOf(kept.id))).statusCode).toBe(404);
+			// And the drive's own link still refuses it.
+			expect((await actions.send(ana, 'GET', fillPath(API_PATHS.fileDownload, { fileId: trashed.id }))).statusCode).toBe(404);
 		});
 	});
 

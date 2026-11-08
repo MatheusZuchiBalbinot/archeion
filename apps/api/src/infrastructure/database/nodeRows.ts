@@ -4,7 +4,7 @@ import type { NodeId, UserId } from '@archeion/shared';
 
 import { NameConflictError, NotFoundError } from '../../domain/errors';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
-import { isOpenFolder, isVisible, reachableBy } from './access';
+import { inTrash, isOpenFolder, isVisible, ownedBy, reachableBy } from './access';
 import type { Executor } from './database';
 import { isUniqueViolation } from './postgresErrors';
 import { toDriveNode, toFolder, toStoredFile } from './rowMapping';
@@ -55,6 +55,14 @@ export async function assertOwnFolder(executor: Executor, ownerId: UserId, folde
 export async function findOwnedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {
 	const isOwnReadyFile = and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible);
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnReadyFile);
+
+	return row === undefined ? null : toStoredFile(row);
+}
+
+// A file in the trash, for its owner's preview before restoring or deleting it for good.
+export async function findOwnedTrashedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {
+	const isOwnTrashedFile = and(eq(nodes.id, fileId), ownedBy(ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), inTrash());
+	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnTrashedFile);
 
 	return row === undefined ? null : toStoredFile(row);
 }

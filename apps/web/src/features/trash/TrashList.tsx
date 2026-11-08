@@ -1,9 +1,10 @@
-import { RotateCcw } from 'lucide-react';
+import { Eye, RotateCcw } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MS_PER_DAY, NODE_KIND, TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
+import IconButton from '@/components/ui/IconButton';
 import { ICON_SIZE } from '@/constants/archeion';
 import LocationLink from '@/features/items/LocationLink';
 import NodeIcon from '@/features/items/NodeIcon';
@@ -21,6 +22,8 @@ type TrashListProps = {
 	readonly selected: ReadonlySet<string>;
 	readonly onToggle: (entry: TrashEntry) => void;
 	readonly onRestore: (entry: TrashEntry) => void;
+	// A file's look before restoring it or deleting it for good.
+	readonly onPreview: (entry: TrashEntry) => void;
 };
 
 type TrashRowProps = {
@@ -28,12 +31,13 @@ type TrashRowProps = {
 	readonly isSelected: boolean;
 	readonly onToggle: (entry: TrashEntry) => void;
 	readonly onRestore: (entry: TrashEntry) => void;
+	readonly onPreview: (entry: TrashEntry) => void;
 	readonly locale: string;
 	readonly now: Date;
 	readonly fullDateFormat: Intl.DateTimeFormat;
 };
 
-export default function TrashList({ entries, selected, onToggle, onRestore }: TrashListProps): ReactElement {
+export default function TrashList({ entries, selected, onToggle, onRestore, onPreview }: TrashListProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = localeOf(i18n);
 	const fullDateFormat = dateTimeFormat(locale, { dateStyle: 'medium' });
@@ -70,6 +74,7 @@ export default function TrashList({ entries, selected, onToggle, onRestore }: Tr
 						isSelected={selected.has(entry.batchId)}
 						onToggle={onToggle}
 						onRestore={onRestore}
+						onPreview={onPreview}
 						locale={locale}
 						now={now}
 						fullDateFormat={fullDateFormat}
@@ -80,10 +85,11 @@ export default function TrashList({ entries, selected, onToggle, onRestore }: Tr
 	);
 }
 
-function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDateFormat }: TrashRowProps): ReactElement {
+function TrashRow({ entry, isSelected, onToggle, onRestore, onPreview, locale, now, fullDateFormat }: TrashRowProps): ReactElement {
 	const { t } = useTranslation();
 	const { node } = entry;
-	const size = node.kind === NODE_KIND.file ? formatBytes(node.sizeBytes, locale) : null;
+	// A folder's too: what it holds in the trash, everything inside counted.
+	const size = formatBytes(entry.sizeBytes, locale);
 	const trashedDate = new Date(entry.trashedAt);
 	const trashedAt = formatRelativeDate(trashedDate, now, locale);
 	const deletesOn = new Date(trashedDate.getTime() + TRASH_RETENTION_DAYS * MS_PER_DAY);
@@ -118,6 +124,9 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, locale, now, fullDat
 				<time dateTime={deletesOn.toISOString()}>{fullDateFormat.format(deletesOn)}</time>
 			</td>
 			<td className={nodeTableStyles.columnActions}>
+				{node.kind === NODE_KIND.file && (
+					<IconButton label={t('trash.previewLabel', { name: node.name })} icon={Eye} onClick={() => onPreview(entry)} />
+				)}
 				<button
 					type="button"
 					className="button button-quiet button-collapsible"
