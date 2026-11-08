@@ -50,6 +50,8 @@ const errorCodeSchema = z.enum([
 	'account_confirmation_mismatch',
 	'payload_too_large',
 	'unsupported_media_type',
+	// The server has as much work at once as it takes: the client waits the response's Retry-After and tries again.
+	'server_busy',
 	'internal_error',
 ]);
 

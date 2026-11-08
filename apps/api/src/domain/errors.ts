@@ -68,6 +68,12 @@ export class LinkPasswordInvalidError extends Error {
 	override readonly name = 'LinkPasswordInvalidError';
 }
 
+// The server, or the database behind it, has as much work at once as it takes: refused fast instead
+// of queued, so a burst never holds every other request behind it.
+export class ServerBusyError extends Error {
+	override readonly name = 'ServerBusyError';
+}
+
 // No model is configured for the assistant (no API key), or its provider refused the credentials.
 export class AssistantUnavailableError extends Error {
 	override readonly name = 'AssistantUnavailableError';

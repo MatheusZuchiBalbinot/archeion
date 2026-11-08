@@ -29,6 +29,7 @@ import {
 	RewindInProgressError,
 	RootFolderImmutableError,
 	RuleLimitReachedError,
+	ServerBusyError,
 	SignInFailedError,
 	UploadNotReceivedError,
 } from '../../domain/errors';
@@ -39,10 +40,22 @@ type ErrorMapping = {
 	readonly status: number;
 	readonly code: ErrorCode;
 	readonly message: string;
+	// Sent as Retry-After: how long a client waits before trying again.
+	readonly retryAfterSeconds?: number;
 };
+
+// A busy server frees up within a moment: the excess of a burst, not an outage.
+const BUSY_RETRY_AFTER_SECONDS = 1;
 
 // Every expected error, in one table. The message is fixed here so that nothing internal leaks.
 const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
+	{
+		errorClass: ServerBusyError,
+		status: HTTP_STATUS.serviceUnavailable,
+		code: 'server_busy',
+		message: 'The server is busy; try again in a moment',
+		retryAfterSeconds: BUSY_RETRY_AFTER_SECONDS,
+	},
 	{
 		errorClass: AssistantUnavailableError,
 		status: HTTP_STATUS.serviceUnavailable,
@@ -174,13 +187,18 @@ function handleError(error: FastifyError, request: FastifyRequest, reply: Fastif
 		return reply.code(HTTP_STATUS.conflict).send(body);
 	}
 
-	const mapping = ERROR_MAPPINGS.find((candidate) => error instanceof candidate.errorClass);
+	// A driver error comes wrapped by Drizzle, with what happened as its cause (a full pool).
+	const mapping = mappingOf(error) ?? mappingOf(error.cause);
 
 	if (mapping !== undefined) {
 		// A dependency that failed (the assistant's provider): the client gets the fixed message, the
 		// log keeps what happened.
 		if (mapping.status >= HTTP_STATUS.internalServerError) {
 			request.log.warn({ err: error }, 'dependency failed');
+		}
+
+		if (mapping.retryAfterSeconds !== undefined) {
+			reply.header('retry-after', String(mapping.retryAfterSeconds));
 		}
 
 		return reply.code(mapping.status).send(buildErrorResponse(mapping.code, mapping.message));
@@ -199,6 +217,10 @@ function handleError(error: FastifyError, request: FastifyRequest, reply: Fastif
 	request.log.error({ err: error }, 'unhandled error');
 
 	return reply.code(HTTP_STATUS.internalServerError).send(buildErrorResponse('internal_error', 'Internal server error'));
+}
+
+function mappingOf(error: unknown): ErrorMapping | undefined {
+	return ERROR_MAPPINGS.find((candidate) => error instanceof candidate.errorClass);
 }
 
 function buildErrorResponse(code: ErrorCode, message: string): ErrorResponse {

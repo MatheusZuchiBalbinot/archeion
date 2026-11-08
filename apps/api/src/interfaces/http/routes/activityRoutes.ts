@@ -21,6 +21,7 @@ import type { ListNodeActivity } from '../../../application/activity/listNodeAct
 import type { NodeEvent } from '../../../application/shared/nodeEventLog';
 import type { GetNodeDetails } from '../../../application/views/getNodeDetails';
 import { toLocatedNodeDto } from '../nodeDto';
+import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser } from '../session';
 
 export type ActivityRoutesOptions = {
@@ -38,10 +39,11 @@ type DriveActivityRoute = { Querystring: z.output<typeof activityQuerySchema> };
  */
 export async function activityRoutes(app: FastifyInstance, options: ActivityRoutesOptions): Promise<void> {
 	const detailsSchema = { params: nodeParamsSchema, response: { 200: nodeDetailsSchema } };
+	const detailsConfig = { rateLimit: RATE_LIMITS.nodeDetails, isDriveWide: true };
 	const nodeActivitySchemas = { params: nodeParamsSchema, response: { 200: nodeActivitySchema } };
 	const driveActivitySchema = { querystring: activityQuerySchema, response: { 200: driveActivityPageSchema } };
 
-	app.get<NodeRoute>(API_PATHS.nodeDetails, { schema: detailsSchema }, handleDetails);
+	app.get<NodeRoute>(API_PATHS.nodeDetails, { schema: detailsSchema, config: detailsConfig }, handleDetails);
 	app.get<NodeRoute>(API_PATHS.nodeActivity, { schema: nodeActivitySchemas }, handleNodeActivity);
 	app.get<DriveActivityRoute>(API_PATHS.activity, { schema: driveActivitySchema }, handleDriveActivity);
 

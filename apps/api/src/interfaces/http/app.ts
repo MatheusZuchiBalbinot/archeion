@@ -35,6 +35,7 @@ import { viewRoutes } from './routes/viewRoutes';
 import type { AppServices } from './appServices';
 import { buildClientAddressOf } from './clientAddress';
 import { registerErrorHandling } from './errorHandling';
+import { registerLoadShedding } from './loadShedding';
 import { buildLoggerOptions } from './logging';
 import { registerRateLimits } from './rateLimits';
 import { requireSameOrigin } from './sameOrigin';
@@ -82,6 +83,9 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	// Only gathers the routes' schemas into a document; it serves nothing.
 	await app.register(swagger, OPENAPI_DOCUMENT);
 	const guardLinkPassword = await registerRateLimits(app, clientAddressOf, services.failedPasswordTries);
+
+	// After the rate limits and before any route, so every route has its hooks.
+	registerLoadShedding(app);
 	// Field by field: a route anyone can call holds only the use cases it serves.
 	const publicShareOptions: PublicShareRoutesOptions = {
 		guardLinkPassword,

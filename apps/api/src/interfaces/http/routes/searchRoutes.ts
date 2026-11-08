@@ -22,6 +22,7 @@ import type { SearchDrive } from '../../../application/views/searchDrive';
 import type { SearchDriveContents } from '../../../application/views/searchDriveContents';
 import type { SearchSimilarNames } from '../../../application/views/searchSimilarNames';
 import { toLocatedNodeDto } from '../nodeDto';
+import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser } from '../session';
 import { toPageDto } from './pageDto';
 
@@ -46,10 +47,12 @@ export async function searchRoutes(app: FastifyInstance, options: SearchRoutesOp
 	const searchSchema = { querystring: searchQuerySchema, response: { 200: locatedNodePageSchema } };
 	const contentSchema = { querystring: contentSearchQuerySchema, response: { 200: contentSearchResultSchema } };
 	const similarSchema = { querystring: similarNamesQuerySchema, response: { 200: similarNamesSchema } };
+	const contentConfig = { rateLimit: RATE_LIMITS.contentSearch, isDriveWide: true };
+	const similarConfig = { rateLimit: RATE_LIMITS.similarSearch, isDriveWide: true };
 
 	app.get<SearchRoute>(API_PATHS.search, { schema: searchSchema }, handleSearch);
-	app.get<ContentSearchRoute>(API_PATHS.searchContent, { schema: contentSchema }, handleContentSearch);
-	app.get<SimilarNamesRoute>(API_PATHS.searchSimilar, { schema: similarSchema }, handleSimilarNames);
+	app.get<ContentSearchRoute>(API_PATHS.searchContent, { schema: contentSchema, config: contentConfig }, handleContentSearch);
+	app.get<SimilarNamesRoute>(API_PATHS.searchSimilar, { schema: similarSchema, config: similarConfig }, handleSimilarNames);
 
 	async function handleSearch(request: FastifyRequest<SearchRoute>): Promise<LocatedNodePage> {
 		const { id: ownerId } = getCurrentUser(request);

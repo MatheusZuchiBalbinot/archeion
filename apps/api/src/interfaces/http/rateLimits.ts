@@ -59,6 +59,15 @@ export const RATE_LIMITS = {
 	rewind: { max: 6, timeWindow: '1 minute' },
 	// Each copy takes space and storage work; a person copies a few things at a time.
 	copy: { max: 30, timeWindow: '1 minute' },
+	// The storage page goes through the whole drive at each opening: a person looks now and then,
+	// a tab left refreshing or a script would take the database from everyone else.
+	storageInsights: { max: 30, timeWindow: '1 minute' },
+	// The details panel follows the selection, and a folder's details walk everything under it.
+	nodeDetails: { max: 120, timeWindow: '1 minute' },
+	// Each search inside the files' text ranks every match of the owner: a person typing, not a script.
+	contentSearch: { max: 60, timeWindow: '1 minute' },
+	// The names close to what was typed compare against every name of the owner.
+	similarSearch: { max: 60, timeWindow: '1 minute' },
 	// A broken screen reports once; a loop or a script cannot fill the logs.
 	clientErrors: { max: 10, timeWindow: '1 minute' },
 } as const;

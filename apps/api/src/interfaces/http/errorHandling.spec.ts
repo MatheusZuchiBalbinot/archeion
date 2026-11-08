@@ -11,6 +11,7 @@ import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../test/buildTestApp
 const ECHO_PATH = '/test/echo';
 const FAILURE_PATH = '/test/failure';
 const DOMAIN_ERROR_PATH = '/test/domain-error/:name';
+const WRAPPED_BUSY_PATH = '/test/wrapped-busy';
 const INTERNAL_DETAIL = 'connection to 10.0.0.5 refused';
 const PINO_ERROR_LEVEL = 50;
 // Over the 64 KiB body limit.
@@ -72,6 +73,15 @@ describe('error handling', () => {
 		expect(readErrorCode(response.json())).not.toBe('internal_error');
 	});
 
+	// Drizzle wraps what the pool throws: the busy server is the cause of a failed statement.
+	it('answers a busy server, wrapped as the cause of a failed statement, with server_busy and Retry-After', async () => {
+		const response = await testApp.app.inject({ method: 'GET', url: WRAPPED_BUSY_PATH });
+
+		expect(response.statusCode).toBe(503);
+		expect(readErrorCode(response.json())).toBe('server_busy');
+		expect(response.headers['retry-after']).toBe('1');
+	});
+
 	it('hides the detail of an unexpected error from the client and logs it', async () => {
 		const response = await testApp.app.inject({ method: 'GET', url: FAILURE_PATH });
 		const loggedErrors = testApp.readLogs().filter(isErrorLog);
@@ -89,6 +99,9 @@ function registerTestRoutes(app: FastifyInstance): void {
 	app.withTypeProvider<ZodTypeProvider>().post(ECHO_PATH, { schema: echoSchema }, (request) => request.body);
 	app.get(FAILURE_PATH, () => {
 		throw new Error(INTERNAL_DETAIL);
+	});
+	app.get(WRAPPED_BUSY_PATH, () => {
+		throw new Error('A database statement failed', { cause: new domainErrors.ServerBusyError('No connection came free') });
 	});
 	app.get<{ Params: { name: string } }>(DOMAIN_ERROR_PATH, (request) => {
 		throw domainErrorNamed(request.params.name);

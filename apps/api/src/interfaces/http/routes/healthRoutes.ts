@@ -17,7 +17,7 @@ export type HealthRoutesOptions = HealthServices & {
 export async function healthRoutes(app: FastifyInstance, options: HealthRoutesOptions): Promise<void> {
 	const schema = { response: { [HTTP_STATUS.ok]: healthResponseSchema, [HTTP_STATUS.serviceUnavailable]: healthResponseSchema } };
 
-	app.get(API_PATHS.health, { schema }, handleHealth);
+	app.get(API_PATHS.health, { schema, config: { isNeverShed: true } }, handleHealth);
 
 	async function handleHealth(_request: unknown, reply: FastifyReply): Promise<HealthResponse> {
 		const isDatabaseUp = await options.checkDatabase();

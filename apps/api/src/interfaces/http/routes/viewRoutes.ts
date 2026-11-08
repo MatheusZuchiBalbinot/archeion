@@ -23,6 +23,7 @@ import type { ListShared } from '../../../application/views/listShared';
 import type { ListStarred } from '../../../application/views/listStarred';
 import type { SummarizeShared } from '../../../application/views/summarizeShared';
 import { toLocatedNodeDto } from '../nodeDto';
+import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser } from '../session';
 import { toPageDto } from './pageDto';
 
@@ -44,13 +45,15 @@ type PageRoute = { Querystring: z.output<typeof pageQuerySchema> };
 export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOptions): Promise<void> {
 	const pageSchema = { querystring: pageQuerySchema, response: { 200: locatedNodePageSchema } };
 	const photosSchema = { querystring: pageQuerySchema, response: { 200: photoPageSchema } };
+	const storageSchema = { response: { 200: storageInsightsSchema } };
+	const storageConfig = { rateLimit: RATE_LIMITS.storageInsights, isDriveWide: true };
 
 	app.get<PageRoute>(API_PATHS.starred, { schema: pageSchema }, (request) => handlePage(request, options.listStarred));
 	app.get<PageRoute>(API_PATHS.recent, { schema: pageSchema }, (request) => handlePage(request, options.listRecent));
 	app.get<PageRoute>(API_PATHS.shared, { schema: pageSchema }, (request) => handlePage(request, options.listShared));
 	app.get(API_PATHS.sharedSummary, { schema: { response: { 200: sharedSummarySchema } } }, handleSharedSummary);
 	app.get<PageRoute>(API_PATHS.photos, { schema: photosSchema }, handlePhotos);
-	app.get(API_PATHS.storageInsights, { schema: { response: { 200: storageInsightsSchema } } }, handleStorage);
+	app.get(API_PATHS.storageInsights, { schema: storageSchema, config: storageConfig }, handleStorage);
 
 	async function handlePage(request: FastifyRequest<PageRoute>, listPage: ListStarred | ListRecent | ListShared): Promise<LocatedNodePage> {
 		const { id: ownerId } = getCurrentUser(request);

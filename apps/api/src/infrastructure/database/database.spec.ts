@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { ServerBusyError } from '../../domain/errors';
 import { createTestDatabase, type TestDatabase } from '../../test/testDatabase';
 import { createPool, IDLE_IN_TRANSACTION_TIMEOUT_MS, isDatabaseReachable, STATEMENT_TIMEOUT_MS } from './database';
 
@@ -49,4 +50,22 @@ describe('createPool', () => {
 			idle: `${String(IDLE_IN_TRANSACTION_TIMEOUT_MS / 1000)}s`,
 		});
 	});
+
+	// A full pool must tell the client to come back, not look like a failure of the server.
+	it('fails the wait for a connection, when none comes free in time, as the server being busy', async () => {
+		testDatabase = await createTestDatabase();
+
+		const { pool } = testDatabase;
+		const held = await Promise.all(Array.from({ length: pool.options.max }, () => pool.connect()));
+
+		try {
+			await Promise.all([
+				expect(pool.query('select 1')).rejects.toBeInstanceOf(ServerBusyError),
+				expect(pool.connect()).rejects.toBeInstanceOf(ServerBusyError),
+			]);
+		} finally {
+			held.forEach((client) => client.release());
+		}
+	});
+
 });

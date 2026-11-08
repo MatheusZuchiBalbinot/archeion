@@ -1493,6 +1493,7 @@
 		"account_confirmation_mismatch": "The email typed is not this account’s.",
 		"payload_too_large": "The file is larger than the largest accepted.",
 		"unsupported_media_type": "The server did not accept the request’s format. Reload the page.",
+		"server_busy": "The server is busy right now. Try again in a moment.",
 		"internal_error": "Something went wrong on our side. Try again in a moment.",
 		"network_error": "Could not reach the server. Check your connection and try again.",
 		"invalid_response": "The server answered something unexpected. Reload the page.",

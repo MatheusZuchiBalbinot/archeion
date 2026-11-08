@@ -1493,6 +1493,7 @@
 		"account_confirmation_mismatch": "O e-mail digitado não é o desta conta.",
 		"payload_too_large": "O arquivo passa do tamanho máximo aceito.",
 		"unsupported_media_type": "O servidor não aceitou o formato do pedido. Recarregue a página.",
+		"server_busy": "O servidor está ocupado agora. Tente de novo em instantes.",
 		"internal_error": "Algo deu errado do nosso lado. Tente de novo em instantes.",
 		"network_error": "Sem conexão com o servidor. Confira a internet e tente de novo.",
 		"invalid_response": "O servidor respondeu algo inesperado. Recarregue a página.",
