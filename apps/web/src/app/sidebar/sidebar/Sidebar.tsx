@@ -69,7 +69,7 @@ export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizab
 			</div>
 			{user !== null && <StorageMeter />}
 			<div className={appStyles.sidebarFoot}>
-				{/* Signed in, the API status and the language picker live in the account menu instead. */}
+				{/* Signed in, the language and the theme live in the account menu, and the API's status is left out. */}
 				{user === null && (
 					<>
 						<p role="status" className={sidebarStyles.apiStatus} data-state={apiHealth.status}>
