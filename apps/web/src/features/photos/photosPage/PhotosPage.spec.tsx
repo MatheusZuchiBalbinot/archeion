@@ -43,7 +43,7 @@ describe('PhotosPage', () => {
 
 		await user.click(within(july).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.jpg' }) }));
 
-		const viewer = screen.getByRole('dialog', { name: 'praia.jpg' });
+		const viewer = await screen.findByRole('dialog', { name: 'praia.jpg' });
 		const play = within(viewer).getByRole('button', { name: i18n.t('viewer.play') });
 
 		expect(within(viewer).getByText(i18n.t('viewer.position', { current: 1, total: 2 }))).toBeDefined();
@@ -67,7 +67,7 @@ describe('PhotosPage', () => {
 
 		await user.click(within(june).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'serra.jpg' }) }));
 
-		const viewer = screen.getByRole('dialog', { name: 'serra.jpg' });
+		const viewer = await screen.findByRole('dialog', { name: 'serra.jpg' });
 
 		expect(
 			within(viewer)

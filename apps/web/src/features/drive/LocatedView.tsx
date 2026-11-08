@@ -6,7 +6,7 @@ import DetailsPanel from '@/features/details/detailsPanel/DetailsPanel';
 import { pickDetailsSubject } from '@/features/details/detailsSubject/detailsSubject';
 import DetailsToggle from '@/features/details/DetailsToggle';
 import { useDetailsPanel } from '@/features/details/useDetailsPanel';
-import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
+import NodeDialogs from '@/features/itemDialogs/nodeDialogs/NodeDialogs';
 import type { CollectionRef } from '@/features/items/data/useCollectionItemActions';
 import { useLocatedNodes, type LocatedNodes, type LocatedNodesSource } from '@/features/items/data/useLocatedNodes';
 import { fromLocatedNode, type ExtraColumn } from '@/features/items/driveItem';

@@ -660,7 +660,7 @@ describe('files in a folder', () => {
 
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
 
-		const dialog = screen.getByRole('dialog', { name: 'praia.png' });
+		const dialog = await screen.findByRole('dialog', { name: 'praia.png' });
 
 		expect(within(dialog).getByRole('button', { name: i18n.t('favorites.toggle', { name: 'praia.png' }) })).toBeDefined();
 		// The modal takes the focus in a browser; jsdom's stand-in for it does not.
@@ -702,7 +702,7 @@ describe('files in a folder', () => {
 
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
 
-		expect(screen.getByRole('dialog', { name: 'praia.png' })).toBeDefined();
+		expect(await screen.findByRole('dialog', { name: 'praia.png' })).toBeDefined();
 		expect(router.state.location.search).toBe(`?${PREVIEW_PARAM}=${beach.id}`);
 
 		await act(() => router.navigate(-1));
@@ -759,7 +759,7 @@ describe('files in a folder', () => {
 
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
 
-		const dialog = screen.getByRole('dialog', { name: 'praia.png' });
+		const dialog = await screen.findByRole('dialog', { name: 'praia.png' });
 
 		expect(await within(dialog).findByRole('img', { name: 'praia.png' })).toBeDefined();
 		expect(

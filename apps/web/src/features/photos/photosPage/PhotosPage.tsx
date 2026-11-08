@@ -13,7 +13,7 @@ import DetailsPanel from '@/features/details/detailsPanel/DetailsPanel';
 import { pickDetailsSubject } from '@/features/details/detailsSubject/detailsSubject';
 import DetailsToggle from '@/features/details/DetailsToggle';
 import { useDetailsPanel } from '@/features/details/useDetailsPanel';
-import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
+import NodeDialogs from '@/features/itemDialogs/nodeDialogs/NodeDialogs';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';

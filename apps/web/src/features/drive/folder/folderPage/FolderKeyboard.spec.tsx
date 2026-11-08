@@ -62,7 +62,7 @@ describe('the keyboard in a folder’s list', () => {
 		nameOf('contrato.pdf').focus();
 		await user.keyboard(' ');
 
-		expect(screen.getByRole('dialog', { name: 'contrato.pdf' })).toBeDefined();
+		expect(await screen.findByRole('dialog', { name: 'contrato.pdf' })).toBeDefined();
 	});
 
 	it('selects with x, and all of them with Ctrl+A', async () => {

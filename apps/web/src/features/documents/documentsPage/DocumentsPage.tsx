@@ -9,7 +9,7 @@ import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import { DUE_SOON_DAYS, ICON_SIZE, STATUS } from '@/constants/archeion';
 import AiAllowance from '@/features/assistant/aiAllowance/AiAllowance';
 import { centsOf } from '@/features/details/domain/documentFields/documentFields';
-import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
+import NodeDialogs from '@/features/itemDialogs/nodeDialogs/NodeDialogs';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
 import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';

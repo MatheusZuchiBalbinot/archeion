@@ -7,7 +7,7 @@ import type { LocatedNode } from '@archeion/shared';
 
 import { similarNamesQuery } from '@/api/drive/viewsApi';
 import { ICON_SIZE } from '@/constants/archeion';
-import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
+import NodeDialogs from '@/features/itemDialogs/nodeDialogs/NodeDialogs';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
 import LocationLink from '@/features/items/LocationLink';

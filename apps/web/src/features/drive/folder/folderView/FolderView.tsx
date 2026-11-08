@@ -11,7 +11,7 @@ import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import { ROUTES, searchRoute, STATUS } from '@/constants/archeion';
 import DetailsPanel from '@/features/details/detailsPanel/DetailsPanel';
 import CreateFolderDialog from '@/features/itemDialogs/CreateFolderDialog';
-import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
+import NodeDialogs from '@/features/itemDialogs/nodeDialogs/NodeDialogs';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import BulkBar from '@/features/selection/BulkBar';
 import { maxFileSizeOf } from '@/features/uploads/uploadTexts';

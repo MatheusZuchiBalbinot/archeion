@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import type { ReactElement } from 'react';
+import { lazy, Suspense, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FolderColor, FolderDto, NodeDto, NodeId, NodeName } from '@archeion/shared';
@@ -19,17 +19,22 @@ import type { NodeDialog } from '@/features/items/useNodeActions/useNodeActions'
 import FolderAlbumDialog from '@/features/links/FolderAlbumDialog';
 import ShareDialog from '@/features/links/ShareDialog';
 import UploadLinkDialog from '@/features/links/UploadLinkDialog';
-import FilePreview from '@/features/preview/filePreview/FilePreview';
+import type FilePreviewComponent from '@/features/preview/filePreview/FilePreview';
 import { useBulkActions } from '@/features/selection/useBulkActions';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
-import CollectionPickerDialog from './collectionPickerDialog/CollectionPickerDialog';
-import FolderColorDialog from './folderColorDialog/FolderColorDialog';
-import { renameSelectionEnd } from './renameSelection/renameSelection';
-import RewindDialog from './rewindDialog/RewindDialog';
-import MoveNodeDialog from './MoveNodeDialog';
-import NameDialog from './NameDialog';
-import VersionsDialog from './VersionsDialog';
+import CollectionPickerDialog from '../collectionPickerDialog/CollectionPickerDialog';
+import FolderColorDialog from '../folderColorDialog/FolderColorDialog';
+import MoveNodeDialog from '../MoveNodeDialog';
+import NameDialog from '../NameDialog';
+import { renameSelectionEnd } from '../renameSelection/renameSelection';
+import RewindDialog from '../rewindDialog/RewindDialog';
+import VersionsDialog from '../VersionsDialog';
+import { usePreloadWhenIdle } from './usePreloadWhenIdle';
+
+// The preview brings the readers of Markdown, images and text with it: loaded apart from the page,
+// and fetched once the page is idle so opening a file does not wait for it.
+const FilePreview = lazy(loadFilePreview);
 
 type NodeDialogsProps = {
 	readonly dialog: NodeDialog | null;
@@ -45,6 +50,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	const goTo = useGoTo();
 	const download = useFileDownload();
 	const queryClient = useQueryClient();
+
+	usePreloadWhenIdle(loadFilePreview);
 
 	async function handleRename(node: NodeDto, name: NodeName): Promise<ApiResult<NodeDto>> {
 		const result = await folderMutations.update(node.id, { name });
@@ -145,7 +152,11 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		case DIALOG.versions:
 			return <VersionsDialog file={dialog.file} onClose={onClose} />;
 		case DIALOG.preview:
-			return <FilePreview dialog={dialog} onDownload={download} onClose={onClose} />;
+			return (
+				<Suspense fallback={null}>
+					<FilePreview dialog={dialog} onDownload={download} onClose={onClose} />
+				</Suspense>
+			);
 		default:
 			return assertUnreachable(dialog);
 	}
@@ -166,4 +177,8 @@ function startOfMove(nodes: ReadonlyArray<NodeDto>): NodeId {
 	}
 
 	return parentId;
+}
+
+function loadFilePreview(): Promise<{ readonly default: typeof FilePreviewComponent }> {
+	return import('@/features/preview/filePreview/FilePreview');
 }

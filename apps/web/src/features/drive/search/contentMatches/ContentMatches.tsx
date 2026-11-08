@@ -10,7 +10,7 @@ import { queryStateOf } from '@/api/queryState';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import searchStyles from '@/features/drive/search/search.module.css';
-import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
+import NodeDialogs from '@/features/itemDialogs/nodeDialogs/NodeDialogs';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import ItemName from '@/features/items/itemName/ItemName';
 import LocationLink from '@/features/items/LocationLink';
