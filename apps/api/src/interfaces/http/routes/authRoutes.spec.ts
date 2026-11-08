@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, errorResponseSchema, meResponseSchema } from '@archeion/shared';
+import { API_PATHS, errorResponseSchema, meResponseSchema, RETURN_TO_PARAM } from '@archeion/shared';
 
 import { buildTestApp, readCookie, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
 import { FAKE_AUTHORIZATION_URL } from '../../../test/fakeIdentityProvider';
@@ -21,8 +21,8 @@ describe('sign-in and sessions', () => {
 		await testApp.close();
 	});
 
-	async function startSignIn(): Promise<{ state: string; signInCookie: string }> {
-		const response = await testApp.app.inject({ method: 'GET', url: API_PATHS.signIn });
+	async function startSignIn(query: Record<string, string> = {}): Promise<{ state: string; signInCookie: string }> {
+		const response = await testApp.app.inject({ method: 'GET', url: API_PATHS.signIn, query });
 		const state = new URL(response.headers.location ?? '').searchParams.get('state') ?? '';
 
 		return { state, signInCookie: `${SIGN_IN_COOKIE}=${readCookie(response, SIGN_IN_COOKIE)}` };
@@ -62,6 +62,23 @@ describe('sign-in and sessions', () => {
 		expect(sessionCookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict', path: '/', maxAge: SEVEN_DAYS_IN_SECONDS });
 		expect(me.statusCode).toBe(200);
 		expect(meResponseSchema.parse(me.body).email).toBe(ANA.email);
+	});
+
+	it('comes back to the page that sent the person to sign in, and only to a page of the app', async () => {
+		async function landingAfter(next: string): Promise<string | undefined> {
+			const { state, signInCookie } = await startSignIn({ [RETURN_TO_PARAM]: next });
+			const query = { code: testApp.identityProvider.issueCode(ANA), state };
+			const callback = await testApp.app.inject({ method: 'GET', url: API_PATHS.signInCallback, query, headers: { cookie: signInCookie } });
+
+			return callback.headers.location;
+		}
+
+		expect(await landingAfter('/folders/01900000-0000-7000-8000-000000000002?preview=x')).toBe(
+			'/folders/01900000-0000-7000-8000-000000000002?preview=x',
+		);
+		expect(await landingAfter('//evil.example/x')).toBe('/');
+		expect(await landingAfter('https://evil.example')).toBe('/');
+		expect(await landingAfter('/\\evil.example')).toBe('/');
 	});
 
 	it('gives the new account a root folder', async () => {

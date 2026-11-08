@@ -6,6 +6,8 @@ import {
 	MS_PER_SECOND,
 	REAUTHENTICATE_PARAM,
 	REAUTHENTICATE_VALUE,
+	RETURN_TO_PARAM,
+	safeReturnPath,
 	SIGN_IN_ERROR_PARAM,
 	signOutResponseSchema,
 	WEB_ROUTES,
@@ -37,15 +39,24 @@ export type AuthRoutesOptions = AuthServices & {
 
 const MAX_CALLBACK_PARAM_LENGTH = 2048;
 
-const pendingSignInSchema = z.object({
+// What the sign-in cookie keeps across the round trip: the provider's pending sign-in, and the page
+// of the app to come back to.
+const signInCookieSchema = z.object({
 	state: z.string().min(1),
 	nonce: z.string().min(1),
 	codeVerifier: z.string().min(1),
 	isReauthentication: z.boolean(),
+	returnTo: z.string().nullable().default(null),
 });
 
-// `?reauthenticate=true`: signing in again to confirm who one is, before an action that cannot be undone.
-const signInQuerySchema = z.object({ [REAUTHENTICATE_PARAM]: z.literal(REAUTHENTICATE_VALUE).optional() });
+type SignInCookie = PendingSignIn & { readonly returnTo: string | null };
+
+// `?reauthenticate=true`: signing in again to confirm who one is, before an action that cannot be
+// undone. `?next=/folders/…`: the page that sent the person to sign in, checked before it is kept.
+const signInQuerySchema = z.object({
+	[REAUTHENTICATE_PARAM]: z.literal(REAUTHENTICATE_VALUE).optional(),
+	[RETURN_TO_PARAM]: z.string().max(MAX_CALLBACK_PARAM_LENGTH).optional(),
+});
 
 type SignInRoute = { Querystring: z.output<typeof signInQuerySchema> };
 
@@ -72,8 +83,10 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 	async function handleSignIn(request: FastifyRequest<SignInRoute>, reply: FastifyReply): Promise<FastifyReply> {
 		const isReauthentication = request.query[REAUTHENTICATE_PARAM] === REAUTHENTICATE_VALUE;
 		const { authorizationUrl, pendingSignIn } = await identityProvider.startSignIn({ isReauthentication });
+		// Only a page of this app: anything else is dropped, never followed (an open redirect).
+		const signInCookie: SignInCookie = { ...pendingSignIn, returnTo: safeReturnPath(request.query[RETURN_TO_PARAM]) };
 
-		reply.setCookie(SIGN_IN_COOKIE, encodePendingSignIn(pendingSignIn), SIGN_IN_COOKIE_OPTIONS);
+		reply.setCookie(SIGN_IN_COOKIE, encodeSignInCookie(signInCookie), SIGN_IN_COOKIE_OPTIONS);
 
 		return reply.redirect(authorizationUrl.href);
 	}
@@ -81,7 +94,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 	// The only GET that changes state: that is how the OAuth callback works. The `state` from the
 	// sign-in cookie, matched by openid-client, is what ties the answer to this browser.
 	async function handleCallback(request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
-		const pendingSignIn = decodePendingSignIn(request.cookies[SIGN_IN_COOKIE]);
+		const pendingSignIn = decodeSignInCookie(request.cookies[SIGN_IN_COOKIE]);
 
 		reply.clearCookie(SIGN_IN_COOKIE, CLEAR_COOKIE_OPTIONS);
 
@@ -108,8 +121,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 
 		reply.setCookie(SESSION_COOKIE, sessionToken, SESSION_COOKIE_OPTIONS);
 
-		// Back where the action that asked for it waits, to be asked again.
-		return reply.redirect(pendingSignIn.isReauthentication ? WEB_ROUTES.account : WEB_ROUTES.home);
+		return reply.redirect(landingOf(pendingSignIn));
 	}
 
 	async function handleSignOut(request: FastifyRequest, reply: FastifyReply): Promise<SignOutResponse> {
@@ -157,17 +169,27 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 	}
 }
 
-function encodePendingSignIn(pendingSignIn: PendingSignIn): string {
-	return Buffer.from(JSON.stringify(pendingSignIn), 'utf8').toString('base64url');
+// Signing in again comes back where the action that asked for it waits, to be asked again; a first
+// sign-in, to the page that sent the person (checked again: the cookie came back from the browser).
+function landingOf(signInCookie: SignInCookie): string {
+	if (signInCookie.isReauthentication) {
+		return WEB_ROUTES.account;
+	}
+
+	return safeReturnPath(signInCookie.returnTo) ?? WEB_ROUTES.home;
 }
 
-function decodePendingSignIn(cookieValue: string | undefined): PendingSignIn | null {
+function encodeSignInCookie(signInCookie: SignInCookie): string {
+	return Buffer.from(JSON.stringify(signInCookie), 'utf8').toString('base64url');
+}
+
+function decodeSignInCookie(cookieValue: string | undefined): SignInCookie | null {
 	if (cookieValue === undefined) {
 		return null;
 	}
 
 	const json = Buffer.from(cookieValue, 'base64url').toString('utf8');
-	const parsed = pendingSignInSchema.safeParse(parseJsonOrNull(json));
+	const parsed = signInCookieSchema.safeParse(parseJsonOrNull(json));
 
 	return parsed.success ? parsed.data : null;
 }

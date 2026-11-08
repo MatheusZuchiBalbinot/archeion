@@ -3,7 +3,15 @@ import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router';
 
-import { API_PATHS, SIGN_IN_ERROR_PARAM, signInErrorSchema, TRASH_RETENTION_DAYS, type FileCategory } from '@archeion/shared';
+import {
+	API_PATHS,
+	RETURN_TO_PARAM,
+	safeReturnPath,
+	SIGN_IN_ERROR_PARAM,
+	signInErrorSchema,
+	TRASH_RETENTION_DAYS,
+	type FileCategory,
+} from '@archeion/shared';
 
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import { ICON_SIZE, ROUTES, STATUS } from '@/constants/archeion';
@@ -36,6 +44,9 @@ export default function SignInPage(): ReactElement {
 	const currentUser = useCurrentUser();
 	const panelTitleId = useId();
 	const hasFailed = signInErrorSchema.safeParse(searchParams.get(SIGN_IN_ERROR_PARAM)).success;
+	// The page that sent the person here, which the API comes back to after the provider.
+	const returnTo = safeReturnPath(searchParams.get(RETURN_TO_PARAM));
+	const signInHref = returnTo === null ? API_PATHS.signIn : `${API_PATHS.signIn}?${new URLSearchParams({ [RETURN_TO_PARAM]: returnTo }).toString()}`;
 
 	useDocumentTitle(t('signIn.title'));
 
@@ -64,7 +75,7 @@ export default function SignInPage(): ReactElement {
 					</p>
 				)}
 				{/* A full navigation, not a router link: the API answers with a redirect to the provider. */}
-				<a className={cx('button button-large', styles.signInAction)} href={API_PATHS.signIn}>
+				<a className={cx('button button-large', styles.signInAction)} href={signInHref}>
 					<LogIn size={ICON_SIZE.mdPlus} aria-hidden="true" />
 					{t('signIn.action')}
 				</a>

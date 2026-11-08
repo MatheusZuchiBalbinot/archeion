@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillPath } from '@archeion/shared';
+import { API_PATHS, fillPath, RETURN_TO_PARAM } from '@archeion/shared';
 
 import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
@@ -20,6 +20,22 @@ describe('SignInPage', () => {
 
 		expect(link.getAttribute('href')).toBe(API_PATHS.signIn);
 		expect(screen.queryByText(i18n.t('signIn.failed'))).toBeNull();
+	});
+
+	it('comes back to the page the person was opening, and never to another site', async () => {
+		const folderPath = `/folders/${ROOT_FOLDER_ID}?preview=x`;
+
+		mockApi(SIGNED_OUT);
+
+		const { unmount } = renderRoute(folderPath);
+		const link = await screen.findByRole('link', { name: i18n.t('signIn.action') });
+
+		expect(link.getAttribute('href')).toBe(`${API_PATHS.signIn}?${new URLSearchParams({ [RETURN_TO_PARAM]: folderPath }).toString()}`);
+
+		unmount();
+		renderRoute(`${ROUTES.signIn}?${RETURN_TO_PARAM}=${encodeURIComponent('//evil.example')}`);
+
+		expect((await screen.findByRole('link', { name: i18n.t('signIn.action') })).getAttribute('href')).toBe(API_PATHS.signIn);
 	});
 
 	it('explains that the last attempt failed', async () => {
@@ -44,7 +60,7 @@ describe('SignInPage', () => {
 		mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 			[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
-			[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+			[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null, childCounts: {} }),
 		});
 		renderRoute(ROUTES.signIn);
 
