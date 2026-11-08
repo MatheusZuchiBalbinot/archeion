@@ -46,6 +46,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Bundle budget
+        run: pnpm --filter @archeion/web budget
+
   e2e:
     name: Browser tests
     runs-on: ubuntu-latest
