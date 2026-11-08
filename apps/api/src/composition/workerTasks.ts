@@ -2,6 +2,7 @@ import type pg from 'pg';
 
 import { buildPurgeOldEvents, type HistoryPurges, type PurgeOldEvents } from '../application/activity/purgeOldEvents';
 import { buildIndexUnreadContents, type IndexUnreadContents } from '../application/contents/indexUnreadContents';
+import { buildRunCopyJobs, type RunCopyJobs } from '../application/copies/runCopyJobs';
 import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import type { FileStorage } from '../application/files/fileStorage';
 import { buildRewindFolder } from '../application/rewind/rewindFolder';
@@ -39,6 +40,8 @@ export type WorkerTasks = {
 	readonly indexUnreadContents: IndexUnreadContents;
 	// Run on a timer: the oldest confirmed rewind, if one waits.
 	readonly runRewindJobs: RunRewindJobs;
+	// Run on a timer: the next file of a folder's copy, if one waits.
+	readonly runCopyJobs: RunCopyJobs;
 	// The daily cleanup in one worker at a time: every start and every day would otherwise run it in
 	// each of them.
 	readonly runCleanupAlone: RunAlone;
@@ -49,7 +52,7 @@ const DAILY_CLEANUP_LOCK_KEY = 7_202_611;
 
 export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTasks {
 	const repositories = buildRepositories(createDatabase(dependencies.pool));
-	const { deletionQueue, trash, albumOpenings, contents, transact, versions, nodes, rewindReader, rewindJobs } = repositories;
+	const { deletionQueue, trash, albumOpenings, contents, transact, versions, nodes, rewindReader, rewindJobs, copies, uploads } = repositories;
 	const events = bestEffortHistory(repositories.events, dependencies.failureLog);
 	// A rewind takes the steps a person can undo, the same use cases the API runs.
 	const rewindSteps = {
@@ -69,6 +72,7 @@ export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTa
 		purgeOldEvents: buildPurgeOldEvents(historyPurges),
 		indexUnreadContents: buildIndexUnreadContents({ contents, reader }),
 		runRewindJobs: buildRunRewindJobs({ jobs: rewindJobs, rewindFolder }),
+		runCopyJobs: buildRunCopyJobs({ copies, uploads, storage: dependencies.storage }),
 		runCleanupAlone: createRunAlone(dependencies.pool, DAILY_CLEANUP_LOCK_KEY),
 	};
 }

@@ -1,8 +1,12 @@
+import { buildCopyNode } from '../application/copies/copyNode';
+import { buildGetCopyJob } from '../application/copies/getCopyJob';
 import { buildCompleteUpload } from '../application/files/completeUpload';
 import { buildGetDownloadUrl } from '../application/files/getDownloadUrl';
 import { buildStartUpload } from '../application/files/startUpload';
+import { buildApplyRule } from '../application/rules/applyRule';
 import { buildManageRules } from '../application/rules/manageRules';
 import { buildOrganizeUpload } from '../application/rules/organizeUpload';
+import { buildGetTrashedFileUrl } from '../application/trash/getTrashedFileUrl';
 import { buildCompleteLinkUpload } from '../application/uploadLinks/completeLinkUpload';
 import { buildCreateUploadLink } from '../application/uploadLinks/createUploadLink';
 import { buildListUploadLinks, buildRevokeUploadLink } from '../application/uploadLinks/manageUploadLinks';
@@ -22,11 +26,15 @@ export type FileServices = Pick<
 	| 'startUpload'
 	| 'completeUpload'
 	| 'getDownloadUrl'
+	| 'getTrashedFileUrl'
 	| 'manageRules'
+	| 'applyRule'
 	| 'listFileVersions'
 	| 'getVersionDownloadUrl'
 	| 'restoreFileVersion'
 	| 'deleteFileVersion'
+	| 'copyNode'
+	| 'getCopyJob'
 >;
 
 // Sending files without an account: through the owner's own upload, under the link's terms.
@@ -39,7 +47,7 @@ export function buildFileServices(
 	repositories: Repositories,
 	adapters: Pick<Adapters, 'storage' | 'signer' | 'productEvents' | 'failureLog'>,
 ): FileServices {
-	const { nodes, events, rules, uploads, versions, deletionQueue } = repositories;
+	const { nodes, events, rules, uploads, versions, deletionQueue, copies } = repositories;
 	const { storage, signer, productEvents, failureLog } = adapters;
 	const organize = buildOrganizeUpload({ rules, nodes, events });
 
@@ -47,11 +55,15 @@ export function buildFileServices(
 		startUpload: buildStartUpload({ uploads, storage }),
 		completeUpload: buildCompleteUpload({ uploads, storage, events, organize, productEvents, failureLog }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
+		getTrashedFileUrl: buildGetTrashedFileUrl({ nodes, signer }),
 		manageRules: buildManageRules(rules),
+		applyRule: buildApplyRule({ rules, nodes, events }),
 		listFileVersions: buildListFileVersions(versions),
 		getVersionDownloadUrl: buildGetVersionDownloadUrl({ versions, signer }),
 		restoreFileVersion: buildRestoreFileVersion({ versions, events }),
 		deleteFileVersion: buildDeleteFileVersion({ versions, deletionQueue, storage, failureLog }),
+		copyNode: buildCopyNode({ copies, nodes, uploads, storage, events }),
+		getCopyJob: buildGetCopyJob(copies),
 	};
 }
 

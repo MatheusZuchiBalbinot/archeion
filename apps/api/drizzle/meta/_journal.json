@@ -162,6 +162,20 @@
 			"when": 1794013719863,
 			"tag": "0022_create_failed_password_tries_table",
 			"breakpoints": true
+		},
+		{
+			"idx": 23,
+			"version": "7",
+			"when": 1794101353056,
+			"tag": "0023_create_copy_jobs_table",
+			"breakpoints": true
+		},
+		{
+			"idx": 24,
+			"version": "7",
+			"when": 1794101354053,
+			"tag": "0024_create_copy_job_items_table",
+			"breakpoints": true
 		}
 	]
 }

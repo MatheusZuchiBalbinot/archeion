@@ -9,6 +9,7 @@ import { createUsageReader, lockOwner } from '../infrastructure/database/account
 import type { Database } from '../infrastructure/database/database';
 import { createAccountEraser } from '../infrastructure/database/drizzleAccountEraser';
 import { createAccountRepository } from '../infrastructure/database/drizzleAccountRepository';
+import { createActiveLinkReads } from '../infrastructure/database/drizzleActiveLinkReads';
 import { createActivityReads } from '../infrastructure/database/drizzleActivityReads';
 import { createAiUsage } from '../infrastructure/database/drizzleAiUsage';
 import { createAlbumCatalog } from '../infrastructure/database/drizzleAlbumCatalog';
@@ -16,6 +17,7 @@ import { createAlbumLinkRepository, createAlbumOpeningPurge } from '../infrastru
 import { createAuditLog, createFailedSignInPurge } from '../infrastructure/database/drizzleAuditLog';
 import { createCollectionReads } from '../infrastructure/database/drizzleCollectionReads';
 import { createCollectionRepository } from '../infrastructure/database/drizzleCollectionRepository';
+import { createCopyRepository } from '../infrastructure/database/drizzleCopyRepository';
 import { createDocumentReads } from '../infrastructure/database/drizzleDocumentReads';
 import { createDriveViews } from '../infrastructure/database/drizzleDriveViews';
 import { createFailedPasswordTries } from '../infrastructure/database/drizzleFailedPasswordTries';
@@ -69,11 +71,13 @@ export type Repositories = {
 	readonly rules: ReturnType<typeof createRuleRepository>;
 	readonly sessions: ReturnType<typeof createSessionRepository>;
 	readonly shares: ReturnType<typeof createShareLinkRepository>;
+	readonly activeLinkReads: ReturnType<typeof createActiveLinkReads>;
 	readonly storageReads: ReturnType<typeof createStorageReads>;
 	readonly summaries: ReturnType<typeof createSummaryCache>;
 	readonly trash: ReturnType<typeof createTrashRepository>;
 	readonly uploadLinks: ReturnType<typeof createUploadLinkRepository>;
 	readonly uploads: ReturnType<typeof createUploadRepository>;
+	readonly copies: ReturnType<typeof createCopyRepository>;
 	readonly usage: ReturnType<typeof createUsageReader>;
 	readonly versions: ReturnType<typeof createFileVersionRepository>;
 	readonly views: ReturnType<typeof createDriveViews>;
@@ -122,11 +126,13 @@ export function buildRepositories(database: Database): Repositories {
 		rules: createRuleRepository(database),
 		sessions: createSessionRepository(database),
 		shares: createShareLinkRepository(database),
+		activeLinkReads: createActiveLinkReads(database),
 		storageReads: createStorageReads(database),
 		summaries: createSummaryCache(database),
 		trash: createTrashRepository(database),
 		uploadLinks: createUploadLinkRepository(database),
 		uploads: createUploadRepository(database),
+		copies: createCopyRepository(database),
 		usage: createUsageReader(database),
 		versions: createFileVersionRepository(database),
 		views: createDriveViews(database),

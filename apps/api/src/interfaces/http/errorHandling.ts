@@ -10,6 +10,7 @@ import {
 	AssistantUnavailableError,
 	CollectionFullError,
 	CollectionLimitReachedError,
+	CopyTooLargeError,
 	FileContentRejectedError,
 	FileTypeNotAllowedError,
 	InvalidCursorError,
@@ -117,6 +118,7 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		code: 'link_limit_reached',
 		message: 'This item has as many active links as it may',
 	},
+	{ errorClass: CopyTooLargeError, status: HTTP_STATUS.conflict, code: 'copy_too_large', message: 'The folder holds more than one copy takes' },
 	{ errorClass: RewindInProgressError, status: HTTP_STATUS.conflict, code: 'rewind_in_progress', message: 'A rewind is already waiting or running' },
 	{ errorClass: RuleLimitReachedError, status: HTTP_STATUS.conflict, code: 'rule_limit_reached', message: 'There are as many rules as there may be' },
 	{

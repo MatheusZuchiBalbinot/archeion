@@ -1,6 +1,6 @@
 {
-	"id": "2edc84dd-feab-4028-be3a-ff679d3a449d",
-	"prevId": "00000000-0000-0000-0000-000000000000",
+	"id": "dbb16225-ec3b-424f-bbae-e4f07bdd4654",
+	"prevId": "b8061650-5a4e-47a3-84d7-d8fa609197c0",
 	"version": "7",
 	"dialect": "postgresql",
 	"tables": {
@@ -614,6 +614,200 @@
 			},
 			"isRLSEnabled": false
 		},
+		"public.copy_job_items": {
+			"name": "copy_job_items",
+			"schema": "",
+			"columns": {
+				"node_id": {
+					"name": "node_id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"job_id": {
+					"name": "job_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"source_storage_key": {
+					"name": "source_storage_key",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"content_type": {
+					"name": "content_type",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"claimed_at": {
+					"name": "claimed_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"copy_job_items_job_idx": {
+					"name": "copy_job_items_job_idx",
+					"columns": [
+						{
+							"expression": "job_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"copy_job_items_claimed_idx": {
+					"name": "copy_job_items_claimed_idx",
+					"columns": [
+						{
+							"expression": "claimed_at",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"copy_job_items_node_id_nodes_id_fk": {
+					"name": "copy_job_items_node_id_nodes_id_fk",
+					"tableFrom": "copy_job_items",
+					"tableTo": "nodes",
+					"columnsFrom": ["node_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"copy_job_items_job_id_copy_jobs_id_fk": {
+					"name": "copy_job_items_job_id_copy_jobs_id_fk",
+					"tableFrom": "copy_job_items",
+					"tableTo": "copy_jobs",
+					"columnsFrom": ["job_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.copy_jobs": {
+			"name": "copy_jobs",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true,
+					"default": "uuidv7()"
+				},
+				"owner_id": {
+					"name": "owner_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"status": {
+					"name": "status",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "'copying'"
+				},
+				"total_files": {
+					"name": "total_files",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"copied_files": {
+					"name": "copied_files",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true,
+					"default": 0
+				},
+				"failed_files": {
+					"name": "failed_files",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true,
+					"default": 0
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"finished_at": {
+					"name": "finished_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {
+				"copy_jobs_owner_idx": {
+					"name": "copy_jobs_owner_idx",
+					"columns": [
+						{
+							"expression": "owner_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				}
+			},
+			"foreignKeys": {
+				"copy_jobs_owner_id_users_id_fk": {
+					"name": "copy_jobs_owner_id_users_id_fk",
+					"tableFrom": "copy_jobs",
+					"tableTo": "users",
+					"columnsFrom": ["owner_id"],
+					"columnsTo": ["id"],
+					"onDelete": "restrict",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {
+				"copy_jobs_status": {
+					"name": "copy_jobs_status",
+					"value": "\"copy_jobs\".\"status\" in ('copying', 'done')"
+				},
+				"copy_jobs_counts": {
+					"name": "copy_jobs_counts",
+					"value": "\"copy_jobs\".\"copied_files\" + \"copy_jobs\".\"failed_files\" <= \"copy_jobs\".\"total_files\""
+				}
+			},
+			"isRLSEnabled": false
+		},
 		"public.failed_password_tries": {
 			"name": "failed_password_tries",
 			"schema": "",
@@ -708,7 +902,7 @@
 					"primaryKey": false,
 					"notNull": true,
 					"generated": {
-						"as": "to_tsvector('simple', text)",
+						"as": "to_tsvector('archeion_search', text)",
 						"type": "stored"
 					}
 				},
@@ -1460,6 +1654,16 @@
 						"type": "stored"
 					}
 				},
+				"search_key": {
+					"name": "search_key",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"generated": {
+						"as": "archeion_unaccent(lower(name))",
+						"type": "stored"
+					}
+				},
 				"kind_order": {
 					"name": "kind_order",
 					"type": "smallint",
@@ -1584,6 +1788,22 @@
 					"isUnique": false,
 					"concurrently": false,
 					"method": "btree",
+					"with": {}
+				},
+				"nodes_search_key_trgm_idx": {
+					"name": "nodes_search_key_trgm_idx",
+					"columns": [
+						{
+							"expression": "search_key",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last",
+							"opclass": "gin_trgm_ops"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "gin",
 					"with": {}
 				},
 				"nodes_one_root_per_owner": {
@@ -2491,6 +2711,12 @@
 					"notNull": true,
 					"default": true
 				},
+				"position": {
+					"name": "position",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true
+				},
 				"applied_count": {
 					"name": "applied_count",
 					"type": "integer",
@@ -2517,7 +2743,7 @@
 							"nulls": "last"
 						},
 						{
-							"expression": "created_at",
+							"expression": "position",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
@@ -2570,7 +2796,7 @@
 			"checkConstraints": {
 				"upload_rules_file_type": {
 					"name": "upload_rules_file_type",
-					"value": "\"upload_rules\".\"file_type\" is null or \"upload_rules\".\"file_type\" in ('image', 'document', 'spreadsheet', 'presentation', 'archive')"
+					"value": "\"upload_rules\".\"file_type\" is null or \"upload_rules\".\"file_type\" in ('image', 'video', 'document', 'spreadsheet', 'presentation', 'archive')"
 				},
 				"upload_rules_name_contains": {
 					"name": "upload_rules_name_contains",
@@ -2686,6 +2912,7 @@
 				"trash_items_deleted",
 				"share_link_created",
 				"share_link_revoked",
+				"share_link_extended",
 				"upload_link_created",
 				"upload_link_revoked",
 				"album_link_created",

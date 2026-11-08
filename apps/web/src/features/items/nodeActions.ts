@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import {
 	ArrowDown,
 	ArrowUp,
+	Copy,
 	Download,
 	FolderInput,
 	FolderOpen,
@@ -22,17 +23,33 @@ import {
 	Trash2,
 } from 'lucide-react';
 
-import { FILE_CATEGORY, fileCategoryOf, NODE_KIND, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
+import {
+	FILE_CATEGORY,
+	fileCategoryOf,
+	ITEM_MOVE,
+	NODE_KIND,
+	type CollectionMoveRequest,
+	type FileDto,
+	type FolderDto,
+	type NodeDto,
+} from '@archeion/shared';
 
 import type { MenuItem } from '@/components/ui/overlays/menu/Menu';
 
 import type { CollectionItemActions } from './data/useCollectionItemActions';
+
+// A collection's item actions with where the item stands: the first goes no higher, the last no lower.
+export type OrderedCollectionActions = CollectionItemActions & {
+	readonly canMove: (node: NodeDto, direction: CollectionMoveRequest['direction']) => boolean;
+};
 
 export type NodeActions = {
 	readonly onRename: (node: NodeDto) => void;
 	readonly onMove: (node: NodeDto) => void;
 	readonly onDownload: (file: FileDto) => void;
 	readonly onTrash: (node: NodeDto) => void;
+	// A copy beside it, as "name (2)"; a folder's with everything under it.
+	readonly onCopy: (node: NodeDto) => void;
 	readonly onShare: (file: FileDto) => void;
 	readonly onToggleStar: (node: NodeDto) => void;
 	readonly onShowDetails: (node: NodeDto) => void;
@@ -48,7 +65,7 @@ export type NodeActions = {
 	// The folder and everything below it back to a moment.
 	readonly onRewind: (folder: FolderDto) => void;
 	// Only on a collection's page: out of it, up or down in its order, as its cover.
-	readonly inCollection: CollectionItemActions | null;
+	readonly inCollection: OrderedCollectionActions | null;
 	// The folder the item is in, opened with the item pointed out.
 	readonly onShowInFolder: (node: NodeDto) => void;
 	// A file's earlier contents, in a dialog of their own.
@@ -89,6 +106,7 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		...uncollect,
 		{ key: 'rename', label: t('folders.rename'), icon: PencilLine, onSelect: () => actions.onRename(node) },
 		{ key: 'move', label: t('folders.move'), icon: FolderInput, onSelect: () => actions.onMove(node) },
+		{ key: 'copy', label: t('copies.action'), icon: Copy, onSelect: () => actions.onCopy(node) },
 		{ key: 'trash', label: t('folders.trash'), icon: Trash2, tone: 'danger', onSelect: () => actions.onTrash(node) },
 	];
 
@@ -112,13 +130,17 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 
 // On a collection's page: the keyboard's way to order it (no dragging needed), the cover for an
 // image, and taking it out.
-function collectionItemsOf(node: NodeDto, inCollection: CollectionItemActions, t: TFunction): ReadonlyArray<MenuItem> {
+function collectionItemsOf(node: NodeDto, inCollection: OrderedCollectionActions, t: TFunction): ReadonlyArray<MenuItem> {
 	const isImage = node.kind === NODE_KIND.file && fileCategoryOf(node.name) === FILE_CATEGORY.image;
 	const isCover = inCollection.coverId === node.id;
-	const order: ReadonlyArray<MenuItem> = [
-		{ key: 'moveUp', label: t('collections.moveUp'), icon: ArrowUp, onSelect: () => inCollection.move(node, 'up') },
-		{ key: 'moveDown', label: t('collections.moveDown'), icon: ArrowDown, onSelect: () => inCollection.move(node, 'down') },
-	];
+	const moveUp: MenuItem = { key: 'moveUp', label: t('collections.moveUp'), icon: ArrowUp, onSelect: () => inCollection.move(node, ITEM_MOVE.up) };
+	const moveDown: MenuItem = {
+		key: 'moveDown',
+		label: t('collections.moveDown'),
+		icon: ArrowDown,
+		onSelect: () => inCollection.move(node, ITEM_MOVE.down),
+	};
+	const order = [...(inCollection.canMove(node, ITEM_MOVE.up) ? [moveUp] : []), ...(inCollection.canMove(node, ITEM_MOVE.down) ? [moveDown] : [])];
 	const coverItem: MenuItem = isCover
 		? { key: 'cover', label: t('collections.clearCover'), icon: ImageOff, onSelect: () => inCollection.setCover(null) }
 		: { key: 'cover', label: t('collections.setCover'), icon: Image, onSelect: () => inCollection.setCover(node) };

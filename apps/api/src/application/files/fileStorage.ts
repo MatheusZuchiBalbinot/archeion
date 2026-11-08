@@ -34,4 +34,7 @@ export interface FileStorage {
 	// Deletes published objects, at most 1000 per call. Returns the keys that are gone, those
 	// that were already missing included; a key not returned may still be in storage.
 	deletePublished(storageKeys: ReadonlyArray<StorageKey>): Promise<ReadonlyArray<StorageKey>>;
+	// A published object copied, inside storage, to a key of its own, published as well: a copy of a
+	// file never goes through the API. Throws when the source is gone.
+	copyPublished(source: StorageKey, target: StorageKey): Promise<void>;
 }

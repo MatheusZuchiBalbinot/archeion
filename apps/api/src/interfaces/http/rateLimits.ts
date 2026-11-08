@@ -28,6 +28,8 @@ export const RATE_LIMITS = {
 	startUpload: { max: 60, timeWindow: '1 minute' },
 	// Each download link costs transfer out of the account.
 	download: { max: 120, timeWindow: '1 minute' },
+	// The same cost, for looking at a file in the trash before restoring it.
+	trashDownload: { max: 120, timeWindow: '1 minute' },
 	createShareLink: { max: 30, timeWindow: '1 minute' },
 	createUploadLink: { max: 30, timeWindow: '1 minute' },
 	createAlbumLink: { max: 30, timeWindow: '1 minute' },
@@ -55,6 +57,8 @@ export const RATE_LIMITS = {
 	rewindPlan: { max: 30, timeWindow: '1 minute' },
 	// Applying one queues work for the worker, one at a time per owner.
 	rewind: { max: 6, timeWindow: '1 minute' },
+	// Each copy takes space and storage work; a person copies a few things at a time.
+	copy: { max: 30, timeWindow: '1 minute' },
 	// A broken screen reports once; a loop or a script cannot fill the logs.
 	clientErrors: { max: 10, timeWindow: '1 minute' },
 } as const;

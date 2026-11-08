@@ -1,0 +1,90 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+
+import { COPY_JOB_STATUS, NODE_KIND, type CopyJob, type CopyJobId, type NodeDto } from '@archeion/shared';
+
+import { describeApiError } from '@/api/describeApiError';
+import { copyNode, getCopyJob } from '@/api/drive/copiesApi';
+import { QUERY_KEYS } from '@/api/queryKeys';
+import { useToast } from '@/components/toast/toastContext';
+
+// A folder's copy is asked about every second while its files arrive, ten minutes at most: by then
+// the worker is stuck, and the files keep arriving without a word.
+const COPY_POLL_INTERVAL_MS = 1000;
+const MAX_COPY_POLLS = 600;
+
+/**
+ * A copy beside the item, as "name (2)". A file's is there at once; a folder's is there at once with
+ * its subfolders, its files arriving as they are copied, and a last toast says when all are.
+ */
+export function useCopyNode(): (node: NodeDto) => void {
+	const { t } = useTranslation();
+	const queryClient = useQueryClient();
+	const { showToast } = useToast();
+
+	function refreshDrive(): Promise<void> {
+		return queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
+	}
+
+	async function copy(node: NodeDto): Promise<void> {
+		const result = await copyNode(node.id);
+
+		if (!result.ok) {
+			showToast({ tone: 'error', message: describeApiError(result.error, t) });
+
+			return;
+		}
+
+		await refreshDrive();
+
+		if (result.data.kind === NODE_KIND.file) {
+			showToast({ tone: 'success', message: t('copies.toasts.fileCopied', { name: result.data.file.name }) });
+
+			return;
+		}
+
+		const { folder, job } = result.data;
+
+		if (job.status === COPY_JOB_STATUS.done) {
+			announceDone(folder.name, job);
+
+			return;
+		}
+
+		showToast({ tone: 'success', message: t('copies.toasts.folderStarted', { name: folder.name }) });
+		await follow(job.id, folder.name);
+	}
+
+	// Until the job is done; each answer brings the files copied since onto the page.
+	async function follow(jobId: CopyJobId, name: string): Promise<void> {
+		for (let poll = 0; poll < MAX_COPY_POLLS; poll += 1) {
+			await new Promise((resolve) => setTimeout(resolve, COPY_POLL_INTERVAL_MS));
+
+			const result = await getCopyJob(jobId);
+
+			if (!result.ok) {
+				return;
+			}
+
+			await refreshDrive();
+
+			if (result.data.status === COPY_JOB_STATUS.done) {
+				announceDone(name, result.data);
+
+				return;
+			}
+		}
+	}
+
+	function announceDone(name: string, job: CopyJob): void {
+		if (job.failedFiles > 0) {
+			showToast({ tone: 'error', message: t('copies.toasts.folderPartly', { name, count: job.failedFiles }) });
+
+			return;
+		}
+
+		showToast({ tone: 'success', message: t('copies.toasts.folderCopied', { name }) });
+	}
+
+	return (node) => void copy(node);
+}

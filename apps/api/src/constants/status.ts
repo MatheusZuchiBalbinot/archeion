@@ -5,6 +5,7 @@ export const STATUS = {
 	added: 'added',
 	alreadyActive: 'alreadyActive',
 	alreadyRevoked: 'alreadyRevoked',
+	copied: 'copied',
 	created: 'created',
 	done: 'done',
 	failed: 'failed',

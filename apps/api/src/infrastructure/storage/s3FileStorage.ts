@@ -41,7 +41,7 @@ export function createS3Client(settings: StorageSettings): S3Client {
 }
 
 export function createS3FileStorage(client: S3Client, bucket: string): FileStorage {
-	return { createUploadForm, getPendingSize, samplePendingContent, publish, deletePending, deletePublished };
+	return { createUploadForm, getPendingSize, samplePendingContent, publish, deletePending, deletePublished, copyPublished };
 
 	async function createUploadForm(input: UploadFormInput): Promise<UploadForm> {
 		// A POST, not a PUT: its policy makes the storage itself refuse any other size.
@@ -113,6 +113,19 @@ export function createS3FileStorage(client: S3Client, bucket: string): FileStora
 			CopySource: `${bucket}/${pendingKey(storageKey)}`,
 			MetadataDirective: 'REPLACE' as const,
 			ContentType: contentType,
+		};
+
+		await client.send(new CopyObjectCommand(copyInput));
+	}
+
+	// Within the bucket, from objects/ to objects/: the copy keeps the original's content type, already
+	// checked when it was published. Up to 5 GB in one call, far above the largest file accepted.
+	async function copyPublished(source: StorageKey, target: StorageKey): Promise<void> {
+		const copyInput = {
+			Bucket: bucket,
+			Key: publishedKey(target),
+			CopySource: `${bucket}/${publishedKey(source)}`,
+			MetadataDirective: 'COPY' as const,
 		};
 
 		await client.send(new CopyObjectCommand(copyInput));

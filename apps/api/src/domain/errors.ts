@@ -90,6 +90,11 @@ export class InvalidRewindDateError extends Error {
 	override readonly name = 'InvalidRewindDateError';
 }
 
+// A folder with more inside than one copy takes (MAX_FOLDER_COPY_ITEMS).
+export class CopyTooLargeError extends Error {
+	override readonly name = 'CopyTooLargeError';
+}
+
 // The owner asked for a rewind while another of theirs is still waiting or running.
 export class RewindInProgressError extends Error {
 	override readonly name = 'RewindInProgressError';

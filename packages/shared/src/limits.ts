@@ -17,6 +17,10 @@ export const TRASH_RETENTION_DAYS = 30;
 // The most items one request moves, sends to the trash or brings back at once: a page of a list.
 export const MAX_BULK_ITEMS = 100;
 
+// The most items, subfolders and files together, one folder's copy takes: a copy is made in one
+// transaction and its files copied one by one in storage.
+export const MAX_FOLDER_COPY_ITEMS = 1000;
+
 // Earlier contents kept per file; a new one past this drops the oldest. They count toward the
 // quota, as they take space in storage.
 export const MAX_FILE_VERSIONS = 10;

@@ -17,6 +17,10 @@ export const CONTENT_INDEX_BUSY_DELAY_MS = 200;
 // A confirmed rewind waits a moment at most; once one ran, the next goes soon after.
 export const REWIND_IDLE_DELAY_MS = 2000;
 export const REWIND_BUSY_DELAY_MS = 200;
+// A folder's copy: its files one after the other while any wait (with a breath between them, so a
+// file that keeps failing never spins the worker), then a short look now and then.
+export const COPY_IDLE_DELAY_MS = 1000;
+export const COPY_BUSY_DELAY_MS = 50;
 
 // Stops starting new work, and resolves once the work already running has finished.
 export type StopBackgroundTasks = () => Promise<void>;
@@ -24,7 +28,7 @@ export type StopBackgroundTasks = () => Promise<void>;
 /**
  * Starts the work that runs besides the requests: the daily cleanup (the object deletions left
  * queued, the expired trash, the old history) right away and then once a day, and the content
- * indexer and the confirmed rewinds in rounds. Locally the worker process runs this; in production a schedule and a storage
+ * indexer, the confirmed rewinds and the folders' copies in rounds. Locally the worker process runs this; in production a schedule and a storage
  * event will call the same tasks.
  */
 export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopBackgroundTasks {
@@ -38,6 +42,7 @@ export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopB
 	const cleanupTimer = setInterval(() => track(runDailyCleanup(tasks, log)), DAILY_CLEANUP_INTERVAL_MS);
 	const stopIndexing = startRounds(() => indexContents(tasks, log), CONTENT_INDEX_IDLE_DELAY_MS, track);
 	const stopRewinds = startRounds(() => runRewinds(tasks, log), REWIND_IDLE_DELAY_MS, track);
+	const stopCopies = startRounds(() => runCopies(tasks, log), COPY_IDLE_DELAY_MS, track);
 
 	track(runDailyCleanup(tasks, log));
 
@@ -45,6 +50,7 @@ export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopB
 		clearInterval(cleanupTimer);
 		stopIndexing();
 		stopRewinds();
+		stopCopies();
 		await Promise.all(running);
 	};
 }
@@ -96,6 +102,28 @@ async function runRewinds(tasks: WorkerTasks, log: TaskLogger): Promise<number> 
 		log.warn({ err: error }, 'could not run a rewind round');
 
 		return REWIND_IDLE_DELAY_MS;
+	}
+}
+
+// The delay before the next round: none while files of a copy wait, a moment when none does.
+async function runCopies(tasks: WorkerTasks, log: TaskLogger): Promise<number> {
+	try {
+		const run = await tasks.runCopyJobs();
+
+		if (run.status === STATUS.idle) {
+			return COPY_IDLE_DELAY_MS;
+		}
+
+		if (run.status === STATUS.failed) {
+			log.warn({ err: run.error, nodeId: run.nodeId }, 'a file of a folder copy could not be copied');
+		}
+
+		return COPY_BUSY_DELAY_MS;
+	} catch (error) {
+		// Safe to leave: a file claimed and not finished is taken again after a few minutes.
+		log.warn({ err: error }, 'could not run a copy round');
+
+		return COPY_IDLE_DELAY_MS;
 	}
 }
 

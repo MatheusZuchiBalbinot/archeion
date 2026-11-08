@@ -14,6 +14,7 @@ import {
 	albumLinks,
 	albumOpenings,
 	collections,
+	copyJobs,
 	fileContents,
 	fileFields,
 	fileVersions,
@@ -65,6 +66,8 @@ export function createAccountEraser(database: Database): AccountEraser {
 			await transaction.delete(fileContents).where(ownedBy(ownerId, fileContents.ownerId));
 			await transaction.delete(nodeEvents).where(ownedBy(ownerId, nodeEvents.ownerId));
 			await transaction.delete(rewindJobs).where(ownedBy(ownerId, rewindJobs.ownerId));
+			// Their items go with them.
+			await transaction.delete(copyJobs).where(ownedBy(ownerId, copyJobs.ownerId));
 			await transaction.delete(aiUsage).where(ownedBy(ownerId, aiUsage.ownerId));
 			await transaction.delete(sessions).where(ownedBy(ownerId, sessions.userId));
 			await deleteNodes(transaction, ownerId);

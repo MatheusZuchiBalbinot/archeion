@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { rewindJobIdSchema } from '@archeion/shared';
+import { nodeIdSchema, rewindJobIdSchema } from '@archeion/shared';
 
 import type { WorkerTasks } from './composition/workerTasks';
 import {
 	CONTENT_INDEX_BUSY_DELAY_MS,
 	CONTENT_INDEX_IDLE_DELAY_MS,
+	COPY_BUSY_DELAY_MS,
+	COPY_IDLE_DELAY_MS,
 	DAILY_CLEANUP_INTERVAL_MS,
 	REWIND_BUSY_DELAY_MS,
 	REWIND_IDLE_DELAY_MS,
@@ -27,6 +29,7 @@ function fakeTasks(): FakeTasks {
 		purgeOldEvents: vi.fn<WorkerTasks['purgeOldEvents']>().mockResolvedValue(0),
 		indexUnreadContents: vi.fn<WorkerTasks['indexUnreadContents']>().mockResolvedValue(NO_FILES),
 		runRewindJobs: vi.fn<WorkerTasks['runRewindJobs']>().mockResolvedValue({ status: 'idle' }),
+		runCopyJobs: vi.fn<WorkerTasks['runCopyJobs']>().mockResolvedValue({ status: 'idle' }),
 		runCleanupAlone: vi.fn<WorkerTasks['runCleanupAlone']>().mockImplementation(runNow),
 	};
 }
@@ -111,6 +114,29 @@ describe('startBackgroundTasks', () => {
 		await vi.advanceTimersByTimeAsync(REWIND_BUSY_DELAY_MS);
 
 		expect(tasks.runRewindJobs).toHaveBeenCalledTimes(2);
+		await stop();
+	});
+
+	it('copies the files of a folder copy one after the other, and looks again a moment later once none waits', async () => {
+		const tasks = fakeTasks();
+		const nodeId = nodeIdSchema.parse('01900000-0000-7000-8000-0000000000ab');
+
+		tasks.runCopyJobs.mockResolvedValueOnce({ status: 'done', nodeId }).mockResolvedValueOnce({ status: 'done', nodeId });
+
+		const stop = startBackgroundTasks(tasks, silentLog);
+
+		await vi.advanceTimersByTimeAsync(COPY_IDLE_DELAY_MS);
+
+		expect(tasks.runCopyJobs).toHaveBeenCalledOnce();
+
+		await vi.advanceTimersByTimeAsync(COPY_BUSY_DELAY_MS);
+		await vi.advanceTimersByTimeAsync(COPY_BUSY_DELAY_MS);
+
+		expect(tasks.runCopyJobs).toHaveBeenCalledTimes(3);
+
+		await vi.advanceTimersByTimeAsync(COPY_IDLE_DELAY_MS);
+
+		expect(tasks.runCopyJobs).toHaveBeenCalledTimes(4);
 		await stop();
 	});
 

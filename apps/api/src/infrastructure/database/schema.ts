@@ -24,6 +24,7 @@ import {
 import {
 	AUDIT_ACTIONS,
 	CONTENT_STATUSES,
+	COPY_JOB_STATUSES,
 	DOCUMENT_KINDS,
 	FILE_STATUSES,
 	MAX_COLLECTION_DESCRIPTION_LENGTH,
@@ -93,6 +94,11 @@ export const nodes = pgTable(
 		nameKey: text('name_key')
 			.notNull()
 			.generatedAlwaysAs(sql`lower(name)`),
+		// What the search compares with what was typed: accents do not count either ("financas" finds
+		// "Finanças"). Apart from `name_key`, which keeps "Financas" and "Finanças" two names.
+		searchKey: text('search_key')
+			.notNull()
+			.generatedAlwaysAs(sql`archeion_unaccent(lower(name))`),
 		// Folders before files in a listing. The checks below compare with 'folder' only: a kind added
 		// to the enum later could not be used in the transaction that adds it.
 		kindOrder: smallint('kind_order')
@@ -130,6 +136,8 @@ export const nodes = pgTable(
 			'restrict',
 		),
 		index('nodes_listing_idx').on(table.parentId, table.kindOrder, table.nameKey, table.id),
+		// Letter triples, for "contains" and "close to" in the search, without reading every name.
+		index('nodes_search_key_trgm_idx').using('gin', table.searchKey.op('gin_trgm_ops')),
 		check(
 			'nodes_file_fields',
 			sql`(${table.kind} = 'folder') = (${table.storageKey} is null) and (${table.storageKey} is null) = (${table.sizeBytes} is null) and (${table.storageKey} is null) = (${table.status} is null)`,
@@ -366,10 +374,11 @@ export const fileContents = pgTable(
 		storageKey: uuid('storage_key').notNull(),
 		status: contentStatus('status').notNull(),
 		text: text('text').notNull().default(''),
-		// 'simple': files come in any language, so no stemming; words match as written.
+		// 'archeion_search': accents do not count, and words match by their Portuguese stem ("contratos"
+		// finds "contrato"). Files in other languages get the same stemming, which errs little.
 		search: tsvector('search')
 			.notNull()
-			.generatedAlwaysAs(sql`to_tsvector('simple', text)`),
+			.generatedAlwaysAs(sql`to_tsvector('archeion_search', text)`),
 		takenAt: timestamp('taken_at', { withTimezone: true }),
 		indexedAt: timestampColumn('indexed_at'),
 	},
@@ -438,6 +447,8 @@ export const uploadRules = pgTable(
 		fileType: text('file_type'),
 		destinationId: uuid('destination_id').notNull(),
 		isEnabled: boolean('is_enabled').notNull().default(true),
+		// The order the rules apply in, lowest first: the first that matches a file moves it.
+		position: integer('position').notNull(),
 		appliedCount: integer('applied_count').notNull().default(0),
 		createdAt: timestampColumn('created_at'),
 	},
@@ -448,7 +459,7 @@ export const uploadRules = pgTable(
 			columns: [table.ownerId, table.destinationId],
 			foreignColumns: [nodes.ownerId, nodes.id],
 		}).onDelete('cascade'),
-		index('upload_rules_owner_idx').on(table.ownerId, table.createdAt),
+		index('upload_rules_owner_idx').on(table.ownerId, table.position),
 		index('upload_rules_destination_idx').on(table.destinationId),
 		check('upload_rules_file_type', sql`${table.fileType} is null or ${table.fileType} in (${RULE_FILE_TYPE_LIST})`),
 		check('upload_rules_name_contains', sql`length(${table.nameContains}) between 1 and ${RULE_TEXT_MAX}`),
@@ -678,6 +689,56 @@ export const rewindJobs = pgTable(
 			.where(sql`${table.status} in ('pending', 'running')`),
 		check('rewind_jobs_status', sql`${table.status} in (${sqlList(REWIND_JOB_STATUSES)})`),
 	],
+);
+
+/**
+ * A folder's copy: the new folder and everything under it are made at once, the files pending; the
+ * worker then copies each file's object in storage and makes it ready. The counters say how far it
+ * got for the page that waits on it.
+ */
+export const copyJobs = pgTable(
+	'copy_jobs',
+	{
+		id: primaryId(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		status: text('status', { enum: COPY_JOB_STATUSES }).notNull().default('copying'),
+		totalFiles: integer('total_files').notNull(),
+		copiedFiles: integer('copied_files').notNull().default(0),
+		failedFiles: integer('failed_files').notNull().default(0),
+		createdAt: timestampColumn('created_at'),
+		finishedAt: timestamp('finished_at', { withTimezone: true }),
+	},
+	(table) => [
+		index('copy_jobs_owner_idx').on(table.ownerId),
+		check('copy_jobs_status', sql`${table.status} in (${sqlList(COPY_JOB_STATUSES)})`),
+		check('copy_jobs_counts', sql`${table.copiedFiles} + ${table.failedFiles} <= ${table.totalFiles}`),
+	],
+);
+
+/**
+ * The files of a copy still to be copied in storage, one row each until the worker is done with it.
+ * The worker claims one by stamping `claimed_at`, so a copy in storage never holds a transaction
+ * open; a claim older than a few minutes (a worker that stopped) is taken again.
+ */
+export const copyJobItems = pgTable(
+	'copy_job_items',
+	{
+		// The pending copy. It goes with its row: a copy given up (its original gone) or released as
+		// stale has nothing left to copy.
+		nodeId: uuid('node_id')
+			.primaryKey()
+			.references(() => nodes.id, { onDelete: 'cascade' }),
+		jobId: uuid('job_id')
+			.notNull()
+			.references(() => copyJobs.id, { onDelete: 'cascade' }),
+		// The original's object, read when the item is copied.
+		sourceStorageKey: uuid('source_storage_key').notNull(),
+		contentType: text('content_type').notNull(),
+		claimedAt: timestamp('claimed_at', { withTimezone: true }),
+	},
+	(table) => [index('copy_job_items_job_idx').on(table.jobId), index('copy_job_items_claimed_idx').on(table.claimedAt)],
 );
 
 function sqlList(values: ReadonlyArray<string>): SQL {

@@ -1,22 +1,33 @@
 import { useNavigate } from 'react-router';
 
-import { NODE_KIND, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
+import { ITEM_MOVE, NODE_KIND, type CollectionMoveRequest, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
 
 import { auditRoute } from '@/constants/archeion';
 
 import { useCollectionItemActions, type CollectionRef } from '../data/useCollectionItemActions';
 import { useFileDownload } from '../data/useFileDownload';
 import { useGoTo } from '../data/useGoTo';
-import type { NodeActions } from '../nodeActions';
+import type { NodeActions, OrderedCollectionActions } from '../nodeActions';
+import { useCopyNode } from './useCopyNode';
 import { useMoveToTrash } from './useMoveToTrash';
 import { useStarToggle } from './useStarToggle';
+
+// A preview as a page shows it: `onShow` tells the page which file is on screen, for its address.
+export type PreviewDialog = {
+	type: 'preview';
+	files: ReadonlyArray<FileDto>;
+	startIndex: number;
+	// It opens straight in the editor (a text file just created).
+	isEditing: boolean;
+	onShow: (fileId: string) => void;
+};
 
 // The actions that need a dialog before they run.
 export type NodeDialog =
 	| { type: 'rename'; node: NodeDto }
 	| { type: 'move'; nodes: ReadonlyArray<NodeDto> }
 	| { type: 'share'; file: FileDto }
-	| { type: 'preview'; files: ReadonlyArray<FileDto>; startIndex: number }
+	| PreviewDialog
 	| { type: 'color'; folder: FolderDto }
 	| { type: 'requestFiles'; folder: FolderDto }
 	| { type: 'shareAsAlbum'; folder: FolderDto }
@@ -24,8 +35,11 @@ export type NodeDialog =
 	| { type: 'rewind'; folder: FolderDto }
 	| { type: 'versions'; file: FileDto };
 
+// What asks for a dialog: a preview is asked for without `onShow`, which the page adds.
+export type NodeDialogRequest = Exclude<NodeDialog, PreviewDialog> | Omit<PreviewDialog, 'onShow'>;
+
 export type NodeActionsInput = {
-	readonly openDialog: (dialog: NodeDialog) => void;
+	readonly openDialog: (dialog: NodeDialogRequest) => void;
 	readonly showDetails: (nodeId: string) => void;
 	// The items on the page: the preview goes through their files.
 	readonly items: ReadonlyArray<NodeDto>;
@@ -34,16 +48,20 @@ export type NodeActionsInput = {
 	readonly collection?: CollectionRef;
 	// On a folder's page, that folder: its items need no way to their own folder.
 	readonly listedFolderId?: string;
+	// The list goes on past `items`: its last loaded item is not the last one.
+	readonly hasMoreItems?: boolean;
 };
 
 /**
  * Every action on an item, for any page that lists items: the ones that ask first open a dialog
  * through `openDialog`, which the page renders with `NodeDialogs`; details open the page's panel.
  */
-export function useNodeActions({ openDialog, showDetails, items, collection, listedFolderId }: NodeActionsInput): NodeActions {
-	const inCollection = useCollectionItemActions(collection ?? null);
+export function useNodeActions({ openDialog, showDetails, items, collection, listedFolderId, hasMoreItems = false }: NodeActionsInput): NodeActions {
+	const collectionActions = useCollectionItemActions(collection ?? null);
+	const inCollection: OrderedCollectionActions | null = collectionActions === null ? null : { ...collectionActions, canMove };
 	const download = useFileDownload();
 	const trash = useMoveToTrash();
+	const copy = useCopyNode();
 	const toggleStar = useStarToggle();
 	const goTo = useGoTo();
 	const navigate = useNavigate();
@@ -54,7 +72,9 @@ export function useNodeActions({ openDialog, showDetails, items, collection, lis
 		const pageFiles = items.filter(isFile);
 		const startIndex = pageFiles.findIndex((candidate) => candidate.id === file.id);
 		const isListed = startIndex !== -1;
-		const dialog: NodeDialog = isListed ? { type: 'preview', files: pageFiles, startIndex } : { type: 'preview', files: [file], startIndex: 0 };
+		const dialog: NodeDialogRequest = isListed
+			? { type: 'preview', files: pageFiles, startIndex, isEditing: false }
+			: { type: 'preview', files: [file], startIndex: 0, isEditing: false };
 
 		openDialog(dialog);
 	}
@@ -72,6 +92,7 @@ export function useNodeActions({ openDialog, showDetails, items, collection, lis
 		inCollection,
 		onDownload: download,
 		onTrash: trash,
+		onCopy: copy,
 		onToggleStar: toggleStar,
 		onShowDetails: (node) => showDetails(node.id),
 		onShowInFolder: showInFolder,
@@ -79,6 +100,17 @@ export function useNodeActions({ openDialog, showDetails, items, collection, lis
 		onAudit: (node) => void navigate(auditRoute(node)),
 		listedFolderId: listedFolderId ?? null,
 	};
+
+	// Up from anywhere but the top, down from anywhere but the bottom of the whole collection.
+	function canMove(node: NodeDto, direction: CollectionMoveRequest['direction']): boolean {
+		const position = items.findIndex((item) => item.id === node.id);
+
+		if (direction === ITEM_MOVE.up) {
+			return position > 0;
+		}
+
+		return hasMoreItems || position < items.length - 1;
+	}
 
 	// The root has no folder of its own to open.
 	function showInFolder(node: NodeDto): void {

@@ -3,6 +3,7 @@ import type { AlbumRoutesOptions } from './routes/albumRoutes';
 import type { AssistantRoutesOptions } from './routes/assistantRoutes';
 import type { AuthServices } from './routes/authRoutes';
 import type { CollectionRoutesOptions } from './routes/collectionRoutes';
+import type { CopyRoutesOptions } from './routes/copyRoutes';
 import type { DocumentRoutesOptions } from './routes/documentRoutes';
 import type { FolderRoutesOptions } from './routes/folderRoutes';
 import type { HealthServices } from './routes/healthRoutes';
@@ -37,6 +38,7 @@ export type AppServices = HealthServices &
 	SessionRoutesOptions &
 	FolderRoutesOptions &
 	UploadRoutesOptions &
+	CopyRoutesOptions &
 	TrashRoutesOptions &
 	ShareRoutesOptions &
 	ViewRoutesOptions &
