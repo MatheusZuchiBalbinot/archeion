@@ -491,7 +491,7 @@
 				"albums": "Albums"
 			},
 			"extend": "Extend 7 days",
-			"extendLabel": "Extend the link of “{{name}}” by 7 days",
+			"extendLabel": "Extend 7 days: the link of “{{name}}”",
 			"extended": "The link of “{{name}}” works until {{date}}, at the same address.",
 			"revokeLabel": "Revoke the link of “{{name}}”"
 		}

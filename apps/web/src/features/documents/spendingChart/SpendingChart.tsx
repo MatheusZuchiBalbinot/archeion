@@ -145,9 +145,19 @@ export default function SpendingChart({ filters, onPickMonth }: SpendingChartPro
 										onKeyDown={handleKeyDown}
 										onClick={() => pick(entry.month)}
 									>
-										{entry === series.peak && <span className={styles.spendingPeakLabel}>{formats.compact(entry.amountCents)}</span>}
 										<span className={styles.spendingFill} style={{ height: `${String((entry.amountCents / scale) * PERCENT)}%` }} />
 									</button>
+									{/* Beside the button, not in it: the button is named by the month and its exact amount, and a
+									    rounded figure inside it would not be part of that name (WCAG 2.5.3). */}
+									{entry === series.peak && (
+										<span
+											className={styles.spendingPeakLabel}
+											style={{ bottom: `${String((entry.amountCents / scale) * PERCENT)}%` }}
+											aria-hidden="true"
+										>
+											{formats.compact(entry.amountCents)}
+										</span>
+									)}
 								</li>
 							);
 						})}
