@@ -8,6 +8,8 @@ export const MIME_TYPE = {
 	jpeg: 'image/jpeg',
 	gif: 'image/gif',
 	webp: 'image/webp',
+	mp4: 'video/mp4',
+	webm: 'video/webm',
 	svg: 'image/svg+xml',
 	zip: 'application/zip',
 	json: 'application/json',

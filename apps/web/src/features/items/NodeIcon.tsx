@@ -1,4 +1,4 @@
-import { File, FileArchive, FileImage, FileSpreadsheet, FileText, Folder, Presentation, type LucideIcon } from 'lucide-react';
+import { File, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, Folder, Presentation, type LucideIcon } from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import { fileCategoryOf, NODE_KIND, type FileCategory, type FolderColor } from '@archeion/shared';
@@ -15,6 +15,7 @@ type NodeIconProps = {
 
 const FILE_ICONS: Readonly<Record<FileCategory, LucideIcon>> = {
 	image: FileImage,
+	video: FileVideo,
 	document: FileText,
 	spreadsheet: FileSpreadsheet,
 	presentation: Presentation,

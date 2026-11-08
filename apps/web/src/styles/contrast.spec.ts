@@ -44,6 +44,8 @@ const UI_PAIRS: ReadonlyArray<Pair> = [
 	['--border-control', ['--bg', '--surface', '--surface-2', '--input-fill']],
 	['--focus', ['--bg', '--surface', '--surface-2', '--elevated']],
 	['--primary', ['--primary-soft']],
+	// A file's category on its icon's chip: an icon, so the UI contrast.
+	['--video', ['--video-soft']],
 ];
 
 function tokensOf(opening: string): ReadonlyMap<string, string> {

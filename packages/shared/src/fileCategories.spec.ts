@@ -10,11 +10,12 @@ describe('fileCategoryOf', () => {
 		['contas.csv', 'spreadsheet'],
 		['aula.pptx', 'presentation'],
 		['backup.zip', 'archive'],
+		['viagem.mp4', 'video'],
 	])('reads %s as %s', (name, category) => {
 		expect(fileCategoryOf(name)).toBe(category);
 	});
 
-	it.each(['sem-extensao', '.bashrc', 'x.constructor', 'video.mp4'])('falls back to other for %s', (name) => {
+	it.each(['sem-extensao', '.bashrc', 'x.constructor', 'filme.mov'])('falls back to other for %s', (name) => {
 		expect(fileCategoryOf(name)).toBe('other');
 	});
 });

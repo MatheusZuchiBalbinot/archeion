@@ -35,7 +35,7 @@ export type GroupItemsInput<TItem> = {
 export const GROUP_BY_OPTIONS: ReadonlyArray<GroupBy> = ['none', 'kind', 'modified'];
 
 // Folders first, as in every listing, then the kinds of file as the filters list them.
-const KIND_ORDER: ReadonlyArray<ItemKind> = ['folder', 'document', 'spreadsheet', 'presentation', 'image', 'archive', 'other'];
+const KIND_ORDER: ReadonlyArray<ItemKind> = ['folder', 'document', 'spreadsheet', 'presentation', 'image', 'video', 'archive', 'other'];
 const BUCKET_ORDER: ReadonlyArray<ModifiedBucket> = ['today', 'yesterday', 'week', 'month', 'older'];
 const WEEK_DAYS = 7;
 const MONTH_DAYS = 30;

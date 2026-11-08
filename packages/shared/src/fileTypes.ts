@@ -10,13 +10,13 @@ export type ExpectedContent = { readonly kind: 'binary'; readonly mime: string }
 export type FileCategory = z.infer<typeof fileCategorySchema>;
 
 // How the web shows a file in place.
-export type PreviewKind = 'image' | 'pdf' | 'docx' | 'spreadsheet' | 'text' | 'markdown' | 'csv';
+export type PreviewKind = 'image' | 'video' | 'pdf' | 'docx' | 'spreadsheet' | 'text' | 'markdown' | 'csv';
 
 // How the indexer reads a file: its text, or (for a photo) the date it was taken.
 export type ContentKind = 'pdf' | 'text' | 'wordDocument' | 'presentation' | 'spreadsheet' | 'photo';
 
 // The kinds of file people tell apart: by icon, in the space used, and as a search filter.
-export const fileCategorySchema = z.enum(['image', 'document', 'spreadsheet', 'presentation', 'archive', 'other']);
+export const fileCategorySchema = z.enum(['image', 'video', 'document', 'spreadsheet', 'presentation', 'archive', 'other']);
 
 export const FILE_CATEGORY = literalsOf(fileCategorySchema.options);
 
@@ -24,6 +24,7 @@ export const EXPECTED_CONTENT_KIND = { binary: 'binary', text: 'text' } as const
 
 export const PREVIEW_KIND = {
 	image: 'image',
+	video: 'video',
 	pdf: 'pdf',
 	docx: 'docx',
 	spreadsheet: 'spreadsheet',
@@ -61,6 +62,9 @@ const FILE_TYPES: ReadonlyMap<string, FileType> = new Map<string, FileType>([
 	['jpeg', { content: binary(MIME_TYPE.jpeg), category: 'image', preview: 'image', reading: 'photo' }],
 	['gif', { content: binary(MIME_TYPE.gif), category: 'image', preview: 'image', reading: null }],
 	['webp', { content: binary(MIME_TYPE.webp), category: 'image', preview: 'image', reading: 'photo' }],
+	// Played by the browser from its signed link; nothing is read from them.
+	['mp4', { content: binary(MIME_TYPE.mp4), category: 'video', preview: 'video', reading: null }],
+	['webm', { content: binary(MIME_TYPE.webm), category: 'video', preview: 'video', reading: null }],
 	['docx', { content: binary(MIME_TYPE.docx), category: 'document', preview: 'docx', reading: 'wordDocument' }],
 	['xlsx', { content: binary(MIME_TYPE.xlsx), category: 'spreadsheet', preview: 'spreadsheet', reading: 'spreadsheet' }],
 	['pptx', { content: binary(MIME_TYPE.pptx), category: 'presentation', preview: null, reading: 'presentation' }],

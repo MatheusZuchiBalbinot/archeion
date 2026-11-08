@@ -51,6 +51,8 @@
 	--pink-soft: oklch(0.31 0.06 350);
 	--document: oklch(0.785 0.117 244.4);
 	--document-soft: oklch(0.31 0.068 249.3);
+	--video: oklch(0.76 0.13 45);
+	--video-soft: oklch(0.32 0.06 45);
 	--danger-hover: oklch(0.76 0.16 25);
 	--danger-active: oklch(0.64 0.18 25);
 
@@ -302,6 +304,8 @@
 		--pink-soft: oklch(0.94 0.04 350);
 		--document: oklch(0.5 0.13 255);
 		--document-soft: oklch(0.93 0.04 255);
+		--video: oklch(0.52 0.15 45);
+		--video-soft: oklch(0.94 0.04 55);
 		--danger-hover: oklch(0.47 0.19 25);
 		--danger-active: oklch(0.42 0.18 25);
 
@@ -379,6 +383,8 @@
 	--pink-soft: oklch(0.94 0.04 350);
 	--document: oklch(0.5 0.13 255);
 	--document-soft: oklch(0.93 0.04 255);
+	--video: oklch(0.52 0.15 45);
+	--video-soft: oklch(0.94 0.04 55);
 	--danger-hover: oklch(0.47 0.19 25);
 	--danger-active: oklch(0.42 0.18 25);
 

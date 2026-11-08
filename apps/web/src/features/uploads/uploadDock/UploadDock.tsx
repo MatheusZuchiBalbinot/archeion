@@ -9,7 +9,7 @@ import NodeIcon from '@/features/items/NodeIcon';
 import { localeOf } from '@/lib/locale';
 
 import { isRetryable } from '../domain/uploadFailures';
-import { isFinished, useUploads, type Upload } from '../uploadsContext';
+import { isFinished, useUploads, type ConflictChoice, type Upload } from '../uploadsContext';
 import { describeUploadState } from '../uploadTexts';
 import styles from './UploadDock.module.css';
 import { useDockSpace } from './useDockSpace';
@@ -37,6 +37,15 @@ export default function UploadDock(): ReactElement | null {
 
 	const finishedCount = uploads.filter(isFinished).length;
 	const isActive = finishedCount < uploads.length;
+	const conflictIds = uploads.filter((upload) => upload.state.status === STATUS.conflict).map((upload) => upload.id);
+	// Sending a folder again can stop on many names: one choice for all of them.
+	const hasManyConflicts = conflictIds.length > 1;
+
+	function resolveAll(choice: ConflictChoice): void {
+		for (const id of conflictIds) {
+			resolveConflict(id, choice);
+		}
+	}
 
 	return (
 		<section ref={dockRef} className={styles.uploadDock} aria-label={t('uploads.heading')}>
@@ -54,6 +63,16 @@ export default function UploadDock(): ReactElement | null {
 			<div className={styles.uploadDockProgress} aria-hidden="true">
 				<span style={{ width: `${(finishedCount / uploads.length) * PERCENT}%` }} />
 			</div>
+			{hasManyConflicts && (
+				<div className={styles.uploadChoices}>
+					<button type="button" className="button button-secondary" onClick={() => resolveAll('keepBoth')}>
+						{t('uploads.keepBothAll', { count: conflictIds.length })}
+					</button>
+					<button type="button" className="button button-quiet" onClick={() => resolveAll('replace')}>
+						{t('uploads.replaceAll', { count: conflictIds.length })}
+					</button>
+				</div>
+			)}
 			<ul id={listId} className={styles.uploadList} hidden={!isExpanded}>
 				{uploads.map((upload) => (
 					<li key={upload.id} className={styles.uploadRow}>

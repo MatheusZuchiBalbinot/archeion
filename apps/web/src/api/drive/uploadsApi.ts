@@ -1,4 +1,14 @@
-import { API_PATHS, fileSchema, fillPath, uploadTicketSchema, type FileDto, type StartUploadRequest, type UploadTicket } from '@archeion/shared';
+import {
+	API_PATHS,
+	fileSchema,
+	fillPath,
+	MIME_TYPE,
+	uploadTicketSchema,
+	type FileDto,
+	type NameConflictChoice,
+	type StartUploadRequest,
+	type UploadTicket,
+} from '@archeion/shared';
 
 import { requestJson, type ApiResult } from '@/api/client';
 
@@ -8,6 +18,13 @@ export type SendToStorageInput = {
 	// From 0 to 1, as the bytes leave the browser.
 	readonly onProgress: (fraction: number) => void;
 	readonly signal: AbortSignal;
+};
+
+export type UploadTextInput = {
+	readonly parentId: string;
+	readonly name: string;
+	readonly text: string;
+	readonly onConflict: NameConflictChoice;
 };
 
 const HTTP_SUCCESS_MIN = 200;
@@ -21,6 +38,27 @@ export function completeUpload(uploadId: string): Promise<ApiResult<FileDto>> {
 	const path = fillPath(API_PATHS.uploadComplete, { uploadId });
 
 	return requestJson({ method: 'POST', path, schema: fileSchema });
+}
+
+/**
+ * Text written in the app, sent as any upload is: a ticket, the bytes straight to storage, then the
+ * API's check. Nothing cancels it once started: the one who writes waits for it.
+ */
+export async function uploadText({ parentId, name, text, onConflict }: UploadTextInput): Promise<ApiResult<FileDto>> {
+	const blob = new Blob([text], { type: MIME_TYPE.plainText });
+	const ticket = await startUpload({ parentId, name, sizeBytes: blob.size, onConflict });
+
+	if (!ticket.ok) {
+		return ticket;
+	}
+
+	const sent = await sendToStorage({ ticket: ticket.data, file: blob, onProgress: () => undefined, signal: new AbortController().signal });
+
+	if (!sent.ok) {
+		return sent;
+	}
+
+	return completeUpload(ticket.data.uploadId);
 }
 
 /**

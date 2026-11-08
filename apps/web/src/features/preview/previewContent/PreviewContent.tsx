@@ -73,6 +73,8 @@ export default function PreviewContent({ source, onDownload }: PreviewProps): Re
 	switch (kind) {
 		case FILE_PREVIEW.image:
 			return <ImagePreview source={source} onDownload={onDownload} />;
+		case FILE_PREVIEW.video:
+			return <VideoPreview source={source} onDownload={onDownload} />;
 		case FILE_PREVIEW.pdf:
 			return <BytesPreview source={source} onDownload={onDownload} maxBytes={PDF_PREVIEW_MAX_BYTES} Reader={PdfDocumentPreview} />;
 		case FILE_PREVIEW.docx:
@@ -102,6 +104,30 @@ function ImagePreview({ source, onDownload }: PreviewProps): ReactElement {
 	return (
 		<div data-preview-stage className={previewStyles.previewStage}>
 			<ZoomableImage src={url.content} alt={source.name} />
+		</div>
+	);
+}
+
+// Played from its signed link by the browser's own player, keyboard and captions included: the page
+// never holds the file. No autoplay, and so no sound nobody asked for.
+function VideoPreview({ source, onDownload }: PreviewProps): ReactElement {
+	const { t } = useTranslation();
+	const url = useFileUrl(source);
+
+	if (url.status !== STATUS.ready) {
+		return <ContentState source={source} onDownload={onDownload} content={url} maxBytes={Infinity} />;
+	}
+
+	return (
+		<div data-preview-stage className={previewStyles.previewStage}>
+			{/* oxlint-disable-next-line jsx-a11y/media-has-caption -- a person's own video comes without a caption file, and the app has none to give it. */}
+			<video
+				className={styles.previewVideo}
+				src={url.content}
+				controls
+				preload="metadata"
+				aria-label={t('preview.videoLabel', { name: source.name })}
+			/>
 		</div>
 	);
 }

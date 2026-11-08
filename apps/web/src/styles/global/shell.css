@@ -14,8 +14,16 @@
 	--category-color: var(--warning);
 }
 
+[data-category='video'] {
+	--category-color: var(--video);
+}
+
 [data-category='archive'] {
 	--category-color: var(--violet);
+}
+
+[data-category='apart'] {
+	--category-color: var(--faint);
 }
 
 [data-category='folder'] {

@@ -136,6 +136,7 @@ describe('uploads', () => {
 			['contas.xlsx', SAMPLE_FILES.xlsx, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
 			['pacote.zip', SAMPLE_FILES.zip, 'application/zip'],
 			['contas.csv', SAMPLE_FILES.text, 'text/csv; charset=utf-8'],
+			['viagem.mp4', SAMPLE_FILES.mp4, 'video/mp4'],
 		])('publishes %s with its checked content type', async (name, bytes, contentType) => {
 			const file = await uploadFileOrFail(ana, name, bytes);
 			const published = await testApp.storage.readPublished(await storageKeyOf(file.id));
@@ -192,6 +193,7 @@ describe('uploads', () => {
 			['text with a NUL byte', 'binario.txt', SAMPLE_FILES.textWithNul],
 			['invalid UTF-8', 'quebrado.csv', SAMPLE_FILES.invalidUtf8],
 			['a Word file named .zip', 'contrato.zip', SAMPLE_FILES.docx],
+			['a PDF named .mp4', 'filme.mp4', SAMPLE_FILES.pdf],
 		])('refuses %s and gives everything back', async (_case, name, bytes) => {
 			const response = await uploadFile(ana, name, bytes);
 
