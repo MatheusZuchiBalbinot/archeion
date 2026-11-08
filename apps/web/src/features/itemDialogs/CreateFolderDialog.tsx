@@ -37,6 +37,8 @@ export default function CreateFolderDialog({ parentId, onClose }: CreateFolderDi
 			title={t('folders.nameDialog.createTitle')}
 			submitLabel={t('folders.nameDialog.submitCreate')}
 			initialName=""
+			currentName={null}
+			selectionEnd={0}
 			onSubmit={handleCreate}
 			onClose={onClose}
 		/>

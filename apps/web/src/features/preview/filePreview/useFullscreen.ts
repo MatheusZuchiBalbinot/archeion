@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 
 export type Fullscreen = {
 	readonly isFullscreen: boolean;
+	// False where the browser has no full screen for a page element (Safari on the iPhone).
+	readonly isSupported: boolean;
 	// Fills the screen with the element around `trigger` that matches `selector`, or leaves it.
 	readonly toggle: (trigger: Element, selector: string) => void;
 };
@@ -37,5 +39,5 @@ export function useFullscreen(): Fullscreen {
 			.catch(() => undefined);
 	}
 
-	return { isFullscreen, toggle };
+	return { isFullscreen, isSupported: document.fullscreenEnabled, toggle };
 }

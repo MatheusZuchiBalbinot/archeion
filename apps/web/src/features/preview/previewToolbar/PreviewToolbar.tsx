@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Download, Maximize, Minimize, Pause, PencilLine, Play, X } from 'lucide-react';
-import type { MouseEvent, ReactElement } from 'react';
+import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
@@ -7,6 +7,7 @@ import { ICON_SIZE } from '@/constants/archeion';
 import dialogsStyles from '@/styles/modules/dialogs.module.css';
 import previewStyles from '@/styles/modules/preview.module.css';
 
+import type { Fullscreen } from '../filePreview/useFullscreen';
 import styles from './PreviewToolbar.module.css';
 
 type PreviewToolbarProps = {
@@ -15,13 +16,17 @@ type PreviewToolbarProps = {
 	readonly isImage: boolean;
 	readonly canEdit: boolean;
 	readonly isPlaying: boolean;
-	readonly isFullscreen: boolean;
+	// Whether the slideshow has an image to go to: none after the last one.
+	readonly hasNextImage: boolean;
+	readonly fullscreen: Pick<Fullscreen, 'isFullscreen' | 'isSupported'>;
 	readonly onGoTo: (index: number) => void;
 	readonly onTogglePlaying: () => void;
 	readonly onToggleFullscreen: (event: MouseEvent<HTMLButtonElement>) => void;
 	readonly onEdit: () => void;
 	readonly onDownload: () => void;
 	readonly onClose: () => void;
+	// The file's own actions (star, share, its menu), where the page gives them; null elsewhere.
+	readonly itemActions: ReactNode;
 };
 
 type PositionControlsProps = {
@@ -41,13 +46,15 @@ export default function PreviewToolbar({
 	isImage,
 	canEdit,
 	isPlaying,
-	isFullscreen,
+	hasNextImage,
+	fullscreen,
 	onGoTo,
 	onTogglePlaying,
 	onToggleFullscreen,
 	onEdit,
 	onDownload,
 	onClose,
+	itemActions,
 }: PreviewToolbarProps): ReactElement {
 	const { t } = useTranslation();
 	const hasSeveral = total > 1;
@@ -60,11 +67,13 @@ export default function PreviewToolbar({
 					label={t(isPlaying ? 'viewer.pause' : 'viewer.play')}
 					icon={isPlaying ? Pause : Play}
 					isPressed={isPlaying}
+					isDisabled={!isPlaying && !hasNextImage}
 					onClick={onTogglePlaying}
 				/>
 			)}
-			{isImage && <FullscreenButton isFullscreen={isFullscreen} onToggle={onToggleFullscreen} />}
+			{isImage && fullscreen.isSupported && <FullscreenButton isFullscreen={fullscreen.isFullscreen} onToggle={onToggleFullscreen} />}
 			{canEdit && <IconButton label={t('editor.edit')} icon={PencilLine} onClick={onEdit} />}
+			{itemActions}
 			<IconButton label={t('folders.download')} icon={Download} onClick={onDownload} />
 			<IconButton label={t('viewer.close')} icon={X} onClick={onClose} />
 		</div>

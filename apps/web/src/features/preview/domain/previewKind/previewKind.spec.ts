@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { previewKindOf } from './previewKind';
+import { nextImageIndexOf, previewKindOf } from './previewKind';
 
 describe('previewKindOf', () => {
 	it.each([
@@ -15,5 +15,14 @@ describe('previewKindOf', () => {
 		['sem-extensao', 'none'],
 	])('shows %s as %s', (name, kind) => {
 		expect(previewKindOf(name)).toBe(kind);
+	});
+});
+
+describe('nextImageIndexOf', () => {
+	it('skips what is not an image, and says when no image comes after', () => {
+		const names = ['a.png', 'b.pdf', 'c.txt', 'd.jpg', 'e.docx'];
+
+		expect(nextImageIndexOf(names, 0)).toBe(3);
+		expect(nextImageIndexOf(names, 3)).toBeNull();
 	});
 });

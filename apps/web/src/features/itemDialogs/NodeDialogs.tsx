@@ -25,6 +25,7 @@ import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import CollectionPickerDialog from './collectionPickerDialog/CollectionPickerDialog';
 import FolderColorDialog from './folderColorDialog/FolderColorDialog';
+import { renameSelectionEnd } from './renameSelection/renameSelection';
 import RewindDialog from './rewindDialog/RewindDialog';
 import MoveNodeDialog from './MoveNodeDialog';
 import NameDialog from './NameDialog';
@@ -114,6 +115,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 					title={t(`folders.nameDialog.renameTitle.${dialog.node.kind}`)}
 					submitLabel={t('folders.nameDialog.submitRename')}
 					initialName={dialog.node.name}
+					currentName={dialog.node.name}
+					selectionEnd={renameSelectionEnd(dialog.node)}
 					onSubmit={(name) => handleRename(dialog.node, name)}
 					onClose={onClose}
 				/>
@@ -142,7 +145,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		case DIALOG.versions:
 			return <VersionsDialog file={dialog.file} onClose={onClose} />;
 		case DIALOG.preview:
-			return <FilePreview files={dialog.files} startIndex={dialog.startIndex} onDownload={download} onClose={onClose} />;
+			return <FilePreview dialog={dialog} onDownload={download} onClose={onClose} />;
 		default:
 			return assertUnreachable(dialog);
 	}

@@ -34,10 +34,12 @@ export default function CollectionNameDialog({ mode, onDone, onClose }: Collecti
 	const errorId = useId();
 	const [name, setName] = useState(mode.type === DIALOG.edit ? mode.collection.name : '');
 	const [description, setDescription] = useState(mode.type === DIALOG.edit ? (mode.collection.description ?? '') : '');
-	const [isNameMissing, setIsNameMissing] = useState(false);
 	const saving = useApiMutation({ call: save, invalidates: [QUERY_KEYS.collections], failureDisplay: 'inline' });
 	const trimmed = name.trim();
-	const error = errorOf(isNameMissing, saving.state, t);
+	const error = errorOf(saving.state, t);
+	// Nothing to send: no name yet, or, editing, the name and the description it already has.
+	const isUnchanged = mode.type === DIALOG.edit && trimmed === mode.collection.name && description.trim() === (mode.collection.description ?? '');
+	const isPointless = trimmed === '' || isUnchanged;
 	const title =
 		mode.type === DIALOG.edit ? t('collections.nameDialog.editTitle', { name: mode.collection.name }) : t('collections.nameDialog.createTitle');
 
@@ -48,9 +50,7 @@ export default function CollectionNameDialog({ mode, onDone, onClose }: Collecti
 	async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
 		event.preventDefault();
 
-		if (trimmed === '') {
-			setIsNameMissing(true);
-
+		if (isPointless) {
 			return;
 		}
 
@@ -70,7 +70,6 @@ export default function CollectionNameDialog({ mode, onDone, onClose }: Collecti
 
 	function handleChange(event: ChangeEvent<HTMLInputElement>): void {
 		setName(event.target.value);
-		setIsNameMissing(false);
 		saving.reset();
 	}
 
@@ -109,7 +108,7 @@ export default function CollectionNameDialog({ mode, onDone, onClose }: Collecti
 					<button type="button" className="button button-secondary" onClick={onClose}>
 						{t('folders.moveDialog.cancel')}
 					</button>
-					<BusyButton type="submit" className="button" isBusy={saving.isRunning}>
+					<BusyButton type="submit" className="button" disabled={isPointless} isBusy={saving.isRunning}>
 						{mode.type === DIALOG.edit ? t('collections.nameDialog.save') : t('collections.nameDialog.create')}
 					</BusyButton>
 				</div>
@@ -118,11 +117,7 @@ export default function CollectionNameDialog({ mode, onDone, onClose }: Collecti
 	);
 }
 
-function errorOf(isNameMissing: boolean, saving: MutationState, t: TFunction): string | null {
-	if (isNameMissing) {
-		return t('collections.errors.emptyName');
-	}
-
+function errorOf(saving: MutationState, t: TFunction): string | null {
 	if (saving.status === STATUS.failed) {
 		return describeApiError(saving.code, t);
 	}

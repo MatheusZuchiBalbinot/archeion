@@ -660,6 +660,17 @@ test('shows images as photos, month by month, and opens them in the viewer', asy
 	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
 	await expect(page.getByRole('dialog', { name })).toBeVisible();
 	await expect(page.getByRole('dialog', { name }).getByRole('button', { name: 'Tela cheia' })).toBeVisible();
+
+	// One notch of the wheel zooms a step, not all the way in at once.
+	const photo = page.getByRole('dialog', { name }).getByRole('img').first();
+	const photoBox = await photo.boundingBox();
+
+	await page.mouse.move((photoBox?.x ?? 0) + (photoBox?.width ?? 0) / 2, (photoBox?.y ?? 0) + (photoBox?.height ?? 0) / 2);
+	await page.mouse.wheel(0, -100);
+	await expect
+		.poll(() => photo.evaluate((element) => new DOMMatrix(getComputedStyle(element.parentElement ?? element).transform).a))
+		.toBeGreaterThan(1.1);
+	expect(await photo.evaluate((element) => new DOMMatrix(getComputedStyle(element.parentElement ?? element).transform).a)).toBeLessThan(1.5);
 });
 
 test('a rule sends a matching new file from My files to its folder', async ({ page }) => {

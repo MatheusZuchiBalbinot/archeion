@@ -48,6 +48,27 @@ describe('PhotosPage', () => {
 		).toBe('true');
 	});
 
+	it('offers no slideshow from the last photo, with nothing to go to', async () => {
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.photos}`]: () => okResponse({ items: [BEACH, MOUNTAIN], nextCursor: null }),
+		});
+		renderRoute(ROUTES.photos);
+
+		const user = userEvent.setup();
+		const june = await screen.findByRole('region', { name: /junho de 2019/i });
+
+		await user.click(within(june).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'serra.jpg' }) }));
+
+		const viewer = screen.getByRole('dialog', { name: 'serra.jpg' });
+
+		expect(
+			within(viewer)
+				.getByRole('button', { name: i18n.t('viewer.play') })
+				.hasAttribute('disabled'),
+		).toBe(true);
+	});
+
 	it('says so when there are no photos yet', async () => {
 		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.photos}`]: () => okResponse({ items: [], nextCursor: null }) });
 		renderRoute(ROUTES.photos);
