@@ -10,6 +10,7 @@ import type { ContentMatch, ContentSearchQuery, DriveViews, PhotoEntry, SearchAr
 import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isVisible, ownedBy, reachableBy } from './access';
+import { withoutPageMarkers } from './contentText';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import {
@@ -145,7 +146,8 @@ export function createDriveViews(database: Database): DriveViews {
 		const terms = sql`websearch_to_tsquery('archeion_search', ${query.text})`;
 		const isCurrentText = and(eq(fileContents.storageKey, nodes.storageKey), eq(fileContents.status, 'ready'));
 		// Only the start of a long text is scanned for the snippet: the match itself is found in full.
-		const snippet = sql<string>`ts_headline('archeion_search', left(${fileContents.text}, ${SNIPPET_SCAN_CHARACTERS}), ${terms}, ${HEADLINE_OPTIONS})`;
+		const scanned = withoutPageMarkers(sql`left(${fileContents.text}, ${SNIPPET_SCAN_CHARACTERS})`);
+		const snippet = sql<string>`ts_headline('archeion_search', ${scanned}, ${terms}, ${HEADLINE_OPTIONS})`;
 		const rows = await database
 			.select({ ...locatedColumns, snippet })
 			.from(fileContents)

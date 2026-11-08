@@ -96,6 +96,12 @@ describe('looking inside files', () => {
 
 		expect((await searchContent(ana, 'rescisao')).items.map((match) => match.item.node.name)).toEqual(['contrato.pdf']);
 
+		// The page lines are for the assistant to cite, never words shown around a match.
+		const snippet = (await searchContent(ana, 'aluguel')).items[0]?.snippet.map((part) => part.text).join('') ?? '';
+
+		expect(snippet).toContain('Contrato de aluguel');
+		expect(snippet).not.toContain('[page');
+
 		await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: [{ role: 'user', content: 'Qual a multa?' }] });
 
 		expect(toolResults()[0]).toMatch(/\[page 2\]\s+Multa por rescisao/);

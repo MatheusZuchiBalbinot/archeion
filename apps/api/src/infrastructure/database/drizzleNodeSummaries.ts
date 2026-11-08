@@ -6,14 +6,14 @@ import type { NodeId, UserId } from '@archeion/shared';
 import type { ContentDigest, FileSummary, FolderSummary, NodeSummaries } from '../../application/views/nodeSummaries';
 import { STATUS } from '../../constants/archeion';
 import { isVisible, notTrashedIn, reachableBy } from './access';
+import { withoutPageMarkers } from './contentText';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { fileContents, fileVersions, nodes, shareLinks } from './schema';
 
 // Enough of the text for an excerpt, without carrying a whole book out of the database.
 const TEXT_START_LENGTH = 2000;
-// The "[page N]" and "[slide N]" lines the reader adds are not words of the file.
-const withoutMarkers = sql`regexp_replace(${fileContents.text}, '^\\[(?:page|slide) \\d+\\]$', '', 'gn')`;
+const withoutMarkers = withoutPageMarkers(fileContents.text);
 
 // The recursive query comes back untyped, in snake_case, with sums and counts as strings.
 const folderSummaryRowSchema = z.object({
