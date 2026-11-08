@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNotNull, isNull, lte, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, isNull, lte, ne, or, sql, type Placeholder, type SQL } from 'drizzle-orm';
 
 import { sessionIdSchema, type SessionId, type UserId } from '@archeion/shared';
 
@@ -10,6 +10,10 @@ import { nodes, sessions, users } from './schema';
 
 // Every time comparison uses the database clock, so the API's clock never matters.
 export function createSessionRepository(database: Database): SessionRepository {
+	// Built once and prepared on each connection: every signed-in request looks its session up, and
+	// building the statement again each time was a good part of the API's CPU.
+	const activeSession = prepareActiveSessionQuery(database);
+
 	return { create, findActive, touch, revoke, revokeAllForUser, listOpenForUser, revokeForUser, revokeOthersForUser, deleteEndedForUser };
 
 	async function create(session: NewSession): Promise<void> {
@@ -19,23 +23,7 @@ export function createSessionRepository(database: Database): SessionRepository {
 	}
 
 	async function findActive(query: ActiveSessionQuery): Promise<ActiveSession | null> {
-		const isActive = and(eq(sessions.tokenHash, query.tokenHash), isOpen(query.idleTimeoutSeconds));
-		const isTouchDue = sql<boolean>`${sessions.lastSeenAt} < now() - make_interval(secs => ${query.touchIntervalSeconds})`;
-		const isOwnRoot = and(isOwnersNode, isNull(nodes.parentId));
-		const columns = {
-			sessionId: sessions.id,
-			startedAt: sessions.createdAt,
-			userId: users.id,
-			email: users.email,
-			rootFolderId: nodes.id,
-			isTouchDue,
-		};
-		const [row] = await database
-			.select(columns)
-			.from(sessions)
-			.innerJoin(users, eq(users.id, sessions.userId))
-			.innerJoin(nodes, isOwnRoot)
-			.where(isActive);
+		const [row] = await activeSession.execute(query);
 
 		// A deleted account keeps its row without an email, and opens nothing.
 		if (row === undefined || row.email === null) {
@@ -111,7 +99,30 @@ export function createSessionRepository(database: Database): SessionRepository {
 	}
 }
 
-function isOpen(idleTimeoutSeconds: number): SQL | undefined {
+function prepareActiveSessionQuery(database: Database) {
+	const idleTimeoutSeconds = sql.placeholder('idleTimeoutSeconds');
+	const isActive = and(eq(sessions.tokenHash, sql.placeholder('tokenHash')), isOpen(idleTimeoutSeconds));
+	const isTouchDue = sql<boolean>`${sessions.lastSeenAt} < now() - make_interval(secs => ${sql.placeholder('touchIntervalSeconds')})`;
+	const isOwnRoot = and(isOwnersNode, isNull(nodes.parentId));
+	const columns = {
+		sessionId: sessions.id,
+		startedAt: sessions.createdAt,
+		userId: users.id,
+		email: users.email,
+		rootFolderId: nodes.id,
+		isTouchDue,
+	};
+
+	return database
+		.select(columns)
+		.from(sessions)
+		.innerJoin(users, eq(users.id, sessions.userId))
+		.innerJoin(nodes, isOwnRoot)
+		.where(isActive)
+		.prepare('find_active_session');
+}
+
+function isOpen(idleTimeoutSeconds: number | Placeholder): SQL | undefined {
 	return and(
 		isNull(sessions.revokedAt),
 		gt(sessions.expiresAt, sql`now()`),
