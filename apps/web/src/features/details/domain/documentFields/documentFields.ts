@@ -1,16 +1,16 @@
 import { CENTS_PER_UNIT } from '@archeion/shared';
 
-import { dateTimeFormat } from '@/lib/locale';
+import { dateTimeFormat, numberFormat } from '@/lib/locale';
 
 // An amount in cents as people read it: in its currency when the document says which, else as a number.
 export function formatAmount(amountCents: number, currency: string | null, locale: string): string {
 	const units = amountCents / CENTS_PER_UNIT;
 
 	if (currency === null) {
-		return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(units);
+		return numberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(units);
 	}
 
-	return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(units);
+	return numberFormat(locale, { style: 'currency', currency }).format(units);
 }
 
 // A calendar day ("2026-10-05") in the person's way, without moving it across time zones.

@@ -7,7 +7,7 @@ import { Link } from 'react-router';
 import { usageQuery } from '@/api/account/sessionApi';
 import { MAX_PERCENT_DIGITS, PERCENT, ROUTES } from '@/constants/archeion';
 import { formatBytes } from '@/lib/formatBytes';
-import { localeOf } from '@/lib/locale';
+import { localeOf, numberFormat } from '@/lib/locale';
 
 import { sharesByCategory } from '../storageShares/storageShares';
 import styles from './StorageMeter.module.css';
@@ -32,7 +32,7 @@ export default function StorageMeter(): ReactElement | null {
 	const shares = sharesByCategory(usage);
 	const isNearlyFull = usage.usedBytes / usage.quotaBytes >= NEARLY_FULL_RATIO;
 	const bytes = t('storage.bytes', { used: formatBytes(usage.usedBytes, locale), quota: formatBytes(usage.quotaBytes, locale) });
-	const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: MAX_PERCENT_DIGITS });
+	const percentFormat = numberFormat(locale, { style: 'percent', maximumFractionDigits: MAX_PERCENT_DIGITS });
 	const usedShare = shareLabelOf(usage.usedBytes / usage.quotaBytes, percentFormat, t);
 	const action = t('storage.manage');
 

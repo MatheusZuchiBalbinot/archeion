@@ -1,9 +1,13 @@
-import { dateTimeFormat } from '@/lib/locale';
+import { dateTimeFormat, relativeTimeFormat } from '@/lib/locale';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 const DAYS_SHOWN_AS_AGO = 7;
+// "Yesterday" rather than "1 day ago".
+const NUMERIC_AUTO: Intl.RelativeTimeFormatOptions = { numeric: 'auto' };
+const THIS_YEAR_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+const OTHER_YEAR_DATE: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
 
 /**
  * When something happened, the way people say it: "2 minutes ago", "yesterday", "12 Oct", and the
@@ -11,7 +15,7 @@ const DAYS_SHOWN_AS_AGO = 7;
  */
 export function formatRelativeDate(date: Date, now: Date, locale: string): string {
 	const elapsedMs = now.getTime() - date.getTime();
-	const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+	const relative = relativeTimeFormat(locale, NUMERIC_AUTO);
 
 	// A clock a little ahead of the server's never makes it "in the future".
 	if (elapsedMs < MINUTE_MS) {
@@ -33,7 +37,7 @@ export function formatRelativeDate(date: Date, now: Date, locale: string): strin
 	}
 
 	const isThisYear = date.getFullYear() === now.getFullYear();
-	const options: Intl.DateTimeFormatOptions = isThisYear ? { day: 'numeric', month: 'short' } : { dateStyle: 'medium' };
+	const options = isThisYear ? THIS_YEAR_DATE : OTHER_YEAR_DATE;
 
 	return dateTimeFormat(locale, options).format(date);
 }

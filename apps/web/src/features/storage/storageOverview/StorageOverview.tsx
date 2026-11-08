@@ -10,7 +10,7 @@ import { usageQuery } from '@/api/account/sessionApi';
 import { ICON_SIZE, MAX_PERCENT_DIGITS, ROUTES, STORAGE_ANCHOR, TRASH_SORT_PARAM } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
-import { localeOf } from '@/lib/locale';
+import { localeOf, numberFormat } from '@/lib/locale';
 import storageSectionStyles from '@/styles/modules/storageSection.module.css';
 
 import StorageAudit from '../storageAudit/StorageAudit';
@@ -55,8 +55,8 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 	const usage = data.data;
 	const shares = sharesByCategory(usage);
 	const filesBytes = shares.reduce((total, share) => total + share.bytes, 0);
-	const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: MAX_PERCENT_DIGITS });
-	const countFormat = new Intl.NumberFormat(locale);
+	const percentFormat = numberFormat(locale, { style: 'percent', maximumFractionDigits: MAX_PERCENT_DIGITS });
+	const countFormat = numberFormat(locale, {});
 	const { totals } = insights;
 
 	return (

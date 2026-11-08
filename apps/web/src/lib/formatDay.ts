@@ -1,9 +1,11 @@
 import { MS_PER_DAY } from '@archeion/shared';
 
-import { dateTimeFormat } from '@/lib/locale';
+import { dateTimeFormat, relativeTimeFormat } from '@/lib/locale';
 
 // "Today" and "yesterday" read better than a date; further back, the weekday and the date.
 const DAYS_SAID_IN_WORDS = 2;
+// "Yesterday" rather than "1 day ago".
+const NUMERIC_AUTO: Intl.RelativeTimeFormatOptions = { numeric: 'auto' };
 
 /**
  * A calendar day as a heading: "today", "yesterday", "Wednesday, 28 October", with the year once
@@ -13,7 +15,7 @@ export function formatDay(date: Date, now: Date, locale: string): string {
 	const days = Math.round((startOfDay(now) - startOfDay(date)) / MS_PER_DAY);
 
 	if (days >= 0 && days < DAYS_SAID_IN_WORDS) {
-		return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-days, 'day');
+		return relativeTimeFormat(locale, NUMERIC_AUTO).format(-days, 'day');
 	}
 
 	const isThisYear = date.getFullYear() === now.getFullYear();
