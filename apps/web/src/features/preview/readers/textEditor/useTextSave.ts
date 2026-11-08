@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 
-import { MIME_TYPE, type FileDto } from '@archeion/shared';
+import type { FileDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { completeUpload, sendToStorage, startUpload } from '@/api/drive/uploadsApi';
+import { uploadText } from '@/api/drive/uploadsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 
 /**
@@ -19,21 +19,7 @@ export function useTextSave(): (file: FileDto, text: string) => Promise<ApiResul
 			return { ok: false, error: 'not_found' };
 		}
 
-		const blob = new Blob([text], { type: MIME_TYPE.plainText });
-		const ticket = await startUpload({ parentId: file.parentId, name: file.name, sizeBytes: blob.size, onConflict: 'replace' });
-
-		if (!ticket.ok) {
-			return ticket;
-		}
-
-		// Nothing cancels a save once started: the editor waits for it.
-		const sent = await sendToStorage({ ticket: ticket.data, file: blob, onProgress: () => undefined, signal: new AbortController().signal });
-
-		if (!sent.ok) {
-			return sent;
-		}
-
-		const completed = await completeUpload(ticket.data.uploadId);
+		const completed = await uploadText({ parentId: file.parentId, name: file.name, text, onConflict: 'replace' });
 
 		if (completed.ok) {
 			await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });

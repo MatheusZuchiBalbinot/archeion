@@ -1,13 +1,13 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useWarnBeforeUnload } from '@/hooks/useWarnBeforeUnload';
 import { localeOf } from '@/lib/locale';
 
 import UploadDock from '../uploadDock/UploadDock';
 import { isFinished, UploadsContext } from '../uploadsContext';
 import { announceFinished } from '../uploadTexts';
 import { useUploadQueue } from './useUploadQueue';
-import { useWarnBeforeUnload } from './useWarnBeforeUnload';
 
 type UploadsProviderProps = {
 	// The signed-in person, or null: a change cancels and clears the uploads.

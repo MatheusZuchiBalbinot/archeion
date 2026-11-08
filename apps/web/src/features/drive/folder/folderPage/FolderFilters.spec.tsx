@@ -23,7 +23,7 @@ function lastChildrenRequest(api: MockApi): MockRequest | undefined {
 function filteredRoute(request: MockRequest): ReturnType<typeof okResponse> {
 	const isFiltered = request.query.has('q') || request.query.has('type');
 
-	return okResponse({ items: isFiltered ? [] : [REPORT, PHOTO], nextCursor: null });
+	return okResponse({ items: isFiltered ? [] : [REPORT, PHOTO], nextCursor: null, childCounts: {} });
 }
 
 describe('Folder filters and groups', () => {

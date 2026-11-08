@@ -5,16 +5,22 @@ import { RouterProvider } from 'react-router/dom';
 
 import { ROUTE_TREE } from '@/app/routeTree';
 
+type RenderedRoute = RenderResult & {
+	// For what a test does as the browser would: Back, a reload's address.
+	readonly router: ReturnType<typeof createMemoryRouter>;
+};
+
 /**
  * Renders the real route tree at `path`, with a fresh query cache per test.
  */
-export function renderRoute(path: string): RenderResult {
+export function renderRoute(path: string): RenderedRoute {
 	const router = createMemoryRouter(ROUTE_TREE, { initialEntries: [path] });
 	const queryClient = new QueryClient();
-
-	return render(
+	const rendered = render(
 		<QueryClientProvider client={queryClient}>
 			<RouterProvider router={router} />
 		</QueryClientProvider>,
 	);
+
+	return { ...rendered, router };
 }

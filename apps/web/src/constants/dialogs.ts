@@ -20,7 +20,11 @@ export const DIALOG = {
 	rewind: 'rewind',
 	share: 'share',
 	shareAsAlbum: 'shareAsAlbum',
+	textFile: 'textFile',
 	versions: 'versions',
 } as const;
 
 export const SHARED_FILE_ACTION = { download: 'download', preview: 'preview' } as const;
+
+// The text files "New" creates, by their extension.
+export const TEXT_FILE_FORMAT = { markdown: 'md', text: 'txt' } as const;

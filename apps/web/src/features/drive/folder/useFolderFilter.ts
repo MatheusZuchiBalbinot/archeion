@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { itemTypeSchema, MAX_FILTER_LENGTH, type ItemType } from '@archeion/shared';
 
 import { FOLDER_FILTER_TEXT_PARAM, FOLDER_FILTER_TYPE_PARAM, TYPING_DELAY_MS } from '@/constants/archeion';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
+import { useAddressMirror } from '@/hooks/useAddressMirror';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 export type FolderFilter = {
@@ -24,7 +25,7 @@ export type FolderFilter = {
  * once typing pauses, so each key redraws the field alone; emptying the field applies at once.
  */
 export function useFolderFilter(): FolderFilter {
-	const [searchParams, setSearchParams] = useSearchParams();
+	const [searchParams] = useSearchParams();
 	// The page owns the filter, read from the address once (each folder mounts anew): the address
 	// only reflects it, so a write that lands late can never bring back an older value.
 	const [text, setText] = useState(() => searchParams.get(FOLDER_FILTER_TEXT_PARAM) ?? '');
@@ -34,17 +35,7 @@ export function useFolderFilter(): FolderFilter {
 	const appliedText = trimmed === '' ? '' : settledText.slice(0, MAX_FILTER_LENGTH);
 	const filter: ChildrenFilter = { text: appliedText === '' ? null : appliedText, type };
 
-	// The address follows the filter, replaced and not pushed: Back leaves the folder instead of
-	// undoing one word at a time.
-	useEffect(() => {
-		const next = withParam(withParam(searchParams, FOLDER_FILTER_TEXT_PARAM, appliedText), FOLDER_FILTER_TYPE_PARAM, type);
-
-		if (next.toString() === searchParams.toString()) {
-			return;
-		}
-
-		setSearchParams(next, { replace: true });
-	}, [appliedText, type, searchParams, setSearchParams]);
+	useAddressMirror({ [FOLDER_FILTER_TEXT_PARAM]: appliedText, [FOLDER_FILTER_TYPE_PARAM]: type });
 
 	function clear(): void {
 		setText('');
@@ -52,18 +43,6 @@ export function useFolderFilter(): FolderFilter {
 	}
 
 	return { filter, text, type, setText, setType, clear };
-}
-
-function withParam(searchParams: URLSearchParams, name: string, value: string | null): URLSearchParams {
-	const next = new URLSearchParams(searchParams);
-
-	next.delete(name);
-
-	if (value !== null && value !== '') {
-		next.set(name, value);
-	}
-
-	return next;
 }
 
 // The address is the person's to edit: anything that is not a known kind means no kind.
