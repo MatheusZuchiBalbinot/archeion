@@ -10,15 +10,19 @@ export type NavDrawer = {
 	// The narrow layout, where the sidebar is a drawer; elsewhere it is always on screen.
 	readonly isDrawer: boolean;
 	readonly open: () => void;
+	// Opens it with the focus in the search field: the narrow screen's search button.
+	readonly openToSearch: () => void;
 	readonly close: () => void;
 	readonly toggleRef: RefObject<HTMLButtonElement | null>;
 	readonly closeRef: RefObject<HTMLButtonElement | null>;
+	readonly searchRef: RefObject<HTMLInputElement | null>;
 };
 
 const DRAWER_QUERY = narrowerThan('drawer');
 
 /**
- * The sidebar as a drawer on a narrow screen: the menu button opens it with the focus inside, and
+ * The sidebar as a drawer on a narrow screen: the menu button opens it with the focus inside (the
+ * search button, in its search field), and
  * Escape, the backdrop or its close button shut it with the focus back on the menu button. Opening
  * a page from it shuts it too, as does the window growing past the narrow layout.
  */
@@ -29,6 +33,8 @@ export function useNavDrawer(): NavDrawer {
 	const [openedOn, setOpenedOn] = useState(pathname);
 	const toggleRef = useRef<HTMLButtonElement>(null);
 	const closeRef = useRef<HTMLButtonElement>(null);
+	const searchRef = useRef<HTMLInputElement>(null);
+	const [isOpeningToSearch, setIsOpeningToSearch] = useState(false);
 
 	// Reset while rendering, React's way to drop state the new page or the wider window makes stale;
 	// the new page moves the focus to its own heading.
@@ -38,6 +44,13 @@ export function useNavDrawer(): NavDrawer {
 
 	function open(): void {
 		setOpenedOn(pathname);
+		setIsOpeningToSearch(false);
+		setIsOpen(true);
+	}
+
+	function openToSearch(): void {
+		setOpenedOn(pathname);
+		setIsOpeningToSearch(true);
 		setIsOpen(true);
 	}
 
@@ -51,10 +64,12 @@ export function useNavDrawer(): NavDrawer {
 			return;
 		}
 
-		closeRef.current?.focus();
-	}, [isOpen]);
+		const target = isOpeningToSearch ? searchRef.current : closeRef.current;
+
+		target?.focus();
+	}, [isOpen, isOpeningToSearch]);
 
 	useEscapeKey(isOpen, close);
 
-	return { isOpen, isDrawer, open, close, toggleRef, closeRef };
+	return { isOpen, isDrawer, open, openToSearch, close, toggleRef, closeRef, searchRef };
 }

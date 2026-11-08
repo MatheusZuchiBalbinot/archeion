@@ -34,7 +34,7 @@ function signedInRoutes(session: { signedIn: boolean }): MockRoutes {
 	return {
 		[`GET ${API_PATHS.me}`]: () => (session.signedIn ? okResponse(ANA) : errorResponse(401, 'unauthorized')),
 		[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
-		[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+		[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null, childCounts: {} }),
 		[`POST ${API_PATHS.signOut}`]: () => {
 			session.signedIn = false;
 
@@ -137,6 +137,24 @@ describe('AppLayout', () => {
 		expect(within(nav).queryByRole('link', { name: i18n.t('nav.assistant') })).toBeNull();
 	});
 
+	it('on a narrow screen, keeps searching and New a tap away in the bar', async () => {
+		vi.stubGlobal('matchMedia', narrowScreen);
+		mockApi(signedInRoutes({ signedIn: true }));
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const bar = await screen.findByRole('navigation', { name: i18n.t('layout.menuBar') });
+
+		await user.click(within(bar).getByRole('button', { name: i18n.t('search.label') }));
+		expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: i18n.t('search.label') }));
+		await user.keyboard('{Escape}');
+
+		// One "New" on the screen: the bar's, the drawer has none of its own.
+		expect(screen.getAllByRole('button', { name: i18n.t('newMenu.label') })).toHaveLength(1);
+		await user.click(within(bar).getByRole('button', { name: i18n.t('newMenu.label') }));
+		expect(screen.getByRole('button', { name: i18n.t('newText.title.txt') })).toBeDefined();
+	});
+
 	it('on a narrow screen, opens the sidebar as a drawer and closes it with Escape or by opening a page', async () => {
 		vi.stubGlobal('matchMedia', narrowScreen);
 		mockApi(signedInRoutes({ signedIn: true }));
@@ -155,12 +173,12 @@ describe('AppLayout', () => {
 		expect(screen.getByRole('main').closest('[inert]')).not.toBeNull();
 
 		// A menu opened inside the drawer takes the first Escape; the drawer, the next one.
-		const newButton = screen.getByRole('button', { name: i18n.t('newMenu.label') });
+		const accountButton = screen.getByRole('button', { name: i18n.t('session.accountLabel', { email: ANA.email }) });
 
-		await user.click(newButton);
-		expect(newButton.getAttribute('aria-expanded')).toBe('true');
+		await user.click(accountButton);
+		expect(accountButton.getAttribute('aria-expanded')).toBe('true');
 		await user.keyboard('{Escape}');
-		expect(newButton.getAttribute('aria-expanded')).toBe('false');
+		expect(accountButton.getAttribute('aria-expanded')).toBe('false');
 		expect(menuButton.getAttribute('aria-expanded')).toBe('true');
 
 		await user.keyboard('{Escape}');
@@ -216,7 +234,7 @@ describe('AppLayout', () => {
 
 	it('shows how much of the account is taken, the whole card leading to the storage page', async () => {
 		const byContentType = [{ contentType: 'application/pdf', bytes: 1536, files: 1 }];
-		const aiRequests = { aiRequestsToday: 0, aiRequestsPerDay: MAX_AI_REQUESTS_PER_DAY };
+		const aiRequests = { aiRequestsToday: 0, aiRequestsPerDay: MAX_AI_REQUESTS_PER_DAY, trashBytes: 0, trashFiles: 0, versionBytes: 0 };
 		const usage = { usedBytes: 1536, quotaBytes: USER_QUOTA_BYTES, itemCount: 3, itemLimit: MAX_ITEMS_PER_USER, byContentType, ...aiRequests };
 
 		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
@@ -226,6 +244,8 @@ describe('AppLayout', () => {
 		const card = await screen.findByRole('link', { name: new RegExp(i18n.t('storage.manage')) });
 
 		expect(within(card).getByText(bytes)).toBeDefined();
+		// Some space taken never reads as nothing.
+		expect(within(card).getByText(i18n.t('storage.underShare', { share: '1%' }))).toBeDefined();
 		expect(card.getAttribute('data-tooltip')).toBe(i18n.t('storage.manage'));
 		expect(card.getAttribute('href')).toBe(ROUTES.storage);
 	});
@@ -244,28 +264,6 @@ describe('AppLayout', () => {
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('signIn.heading') })).toBeDefined();
 		expect(api.requests.some((request) => request.method === 'POST' && request.path === API_PATHS.signOut)).toBe(true);
 		expect(screen.queryByRole('button', { name: i18n.t('session.accountLabel', { email: ANA.email }) })).toBeNull();
-	});
-
-	it('tightens the lists with the compact switch in the account menu, and remembers it', async () => {
-		mockApi(signedInRoutes({ signedIn: true }));
-		renderRoute(ROUTES.home);
-
-		const user = userEvent.setup();
-
-		await user.click(await screen.findByRole('button', { name: i18n.t('session.accountLabel', { email: ANA.email }) }));
-
-		const compact = screen.getByRole('switch', { name: i18n.t('density.compact') });
-
-		await user.click(compact);
-
-		expect(compact.getAttribute('aria-checked')).toBe('true');
-		expect(document.documentElement.dataset['density']).toBe('compact');
-		expect(localStorage.getItem(STORAGE_KEYS.density)).toBe('compact');
-
-		await user.click(compact);
-
-		expect(document.documentElement.dataset['density']).toBeUndefined();
-		expect(localStorage.getItem(STORAGE_KEYS.density)).toBeNull();
 	});
 
 	it('stays signed in and says so when signing out fails', async () => {

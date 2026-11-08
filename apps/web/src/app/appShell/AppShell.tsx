@@ -7,6 +7,7 @@ import appStyles from '@/app/app.module.css';
 import AssistantProvider from '@/features/assistant/AssistantProvider';
 
 import MobileBar from '../mobileBar/MobileBar';
+import NewActionsProvider from '../newActions/NewActionsProvider';
 import Sidebar from '../sidebar/sidebar/Sidebar';
 import { useSidebarWidth } from '../sidebar/useSidebarWidth';
 import styles from './AppShell.module.css';
@@ -22,7 +23,7 @@ type AppShellProps = {
 export default function AppShell({ user, mainContentId }: AppShellProps): ReactElement {
 	const mainRef = useRef<HTMLElement>(null);
 	const navId = useId();
-	const { toggleRef, closeRef, ...drawer } = useNavDrawer();
+	const { toggleRef, closeRef, searchRef, ...drawer } = useNavDrawer();
 	const sidebarWidth = useSidebarWidth();
 	const isResizable = user !== null && !drawer.isDrawer;
 	// The chosen width only where the sidebar sits beside the page; the drawer keeps its own.
@@ -34,7 +35,7 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 
 	useFocusHeadingOnNavigation(mainRef);
 
-	return (
+	const shell = (
 		<div className={appStyles.shell} data-layout={user === null ? 'public' : 'app'} data-nav={drawer.isOpen ? 'open' : undefined} style={shellStyle}>
 			<Sidebar
 				user={user}
@@ -43,6 +44,7 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 				closeRef={closeRef}
 				onClose={drawer.close}
 				resizable={isResizable ? sidebarWidth : null}
+				searchRef={searchRef}
 			/>
 			{drawer.isOpen && (
 				// A mouse and touch shortcut only: Escape and the drawer's close button do the same for the keyboard.
@@ -52,7 +54,14 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 			<AssistantProvider key={user?.id ?? 'signed-out'}>
 				<div className={styles.mainColumn} inert={isPageInert}>
 					{user !== null && (
-						<MobileBar toggleRef={toggleRef} isOpen={drawer.isOpen} navId={navId} hasNotifications={drawer.isDrawer} onOpen={drawer.open} />
+						<MobileBar
+							toggleRef={toggleRef}
+							isOpen={drawer.isOpen}
+							navId={navId}
+							isNarrow={drawer.isDrawer}
+							onOpen={drawer.open}
+							onSearch={drawer.openToSearch}
+						/>
 					)}
 					{/* tabIndex -1: the skip link moves focus here without adding a Tab stop. */}
 					<main id={mainContentId} ref={mainRef} tabIndex={-1} className={styles.appMain}>
@@ -62,4 +71,7 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 			</AssistantProvider>
 		</div>
 	);
+
+	// "New" signed in only: its pickers and dialogs once for the sidebar, the narrow bar and the palette.
+	return user === null ? shell : <NewActionsProvider rootFolderId={user.rootFolderId}>{shell}</NewActionsProvider>;
 }

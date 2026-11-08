@@ -74,12 +74,6 @@
 	color: var(--primary);
 }
 
-/* The compact list (`data-density` on <html>) tightens the sidebar's links too: one preference for
-   how much air the drive has. Still well above the 24px a target needs. */
-[data-density='compact'] .main-nav a {
-	min-height: 2.125rem;
-}
-
 /* The trash apart from the views that lead back to the files. */
 .nav-apart {
 	margin-top: var(--space-2) !important;

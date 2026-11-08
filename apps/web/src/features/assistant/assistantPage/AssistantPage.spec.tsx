@@ -163,7 +163,18 @@ describe('AssistantPage', () => {
 	});
 
 	it('says how much of today’s AI allowance is spent', async () => {
-		const usage = { usedBytes: 0, quotaBytes: 1000, itemCount: 0, itemLimit: 10, byContentType: [], aiRequestsToday: 7, aiRequestsPerDay: 100 };
+		const usage = {
+			trashBytes: 0,
+			trashFiles: 0,
+			versionBytes: 0,
+			usedBytes: 0,
+			quotaBytes: 1000,
+			itemCount: 0,
+			itemLimit: 10,
+			byContentType: [],
+			aiRequestsToday: 7,
+			aiRequestsPerDay: 100,
+		};
 
 		mockApi({ ...assistantRoutes(), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
 		renderRoute(ROUTES.assistant);
@@ -172,7 +183,18 @@ describe('AssistantPage', () => {
 	});
 
 	it('warns near the end of the day’s AI requests, in words and not only in color', async () => {
-		const usage = { usedBytes: 0, quotaBytes: 1000, itemCount: 0, itemLimit: 10, byContentType: [], aiRequestsToday: 85, aiRequestsPerDay: 100 };
+		const usage = {
+			trashBytes: 0,
+			trashFiles: 0,
+			versionBytes: 0,
+			usedBytes: 0,
+			quotaBytes: 1000,
+			itemCount: 0,
+			itemLimit: 10,
+			byContentType: [],
+			aiRequestsToday: 85,
+			aiRequestsPerDay: 100,
+		};
 
 		mockApi({ ...assistantRoutes(), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
 		renderRoute(ROUTES.assistant);

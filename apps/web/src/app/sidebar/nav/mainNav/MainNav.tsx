@@ -1,14 +1,14 @@
-import { Clock, HardDrive, History, Images, Link2, ReceiptText, Sparkles, Star, Trash2, Wand2 } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
-import { ROUTES, STATUS } from '@/constants/archeion';
+import { STATUS } from '@/constants/archeion';
 import { useCurrentUser } from '@/features/session/useCurrentUser';
 
 import CollectionsNav from '../collectionsNav/CollectionsNav';
 import MyFilesLink from '../MyFilesLink';
-import { NavLinkItem, NavSection, type NavEntry } from '../navSection/NavSection';
+import { useNavDestinations } from '../navDestinations';
+import { NavLinkItem, NavSection } from '../navSection/NavSection';
 import { entriesShown } from '../navSections/navSections';
 import { useCollapsedNavSections } from '../useCollapsedNavSections';
 import styles from './MainNav.module.css';
@@ -18,29 +18,13 @@ export default function MainNav(): ReactElement | null {
 	const currentUser = useCurrentUser();
 	const { pathname } = useLocation();
 	const sections = useCollapsedNavSections();
+	const destinations = useNavDestinations();
 
 	if (currentUser.status !== STATUS.signedIn) {
 		return null;
 	}
 
-	const library: ReadonlyArray<NavEntry> = [
-		{ to: ROUTES.recent, label: t('nav.recent'), icon: Clock },
-		{ to: ROUTES.photos, label: t('nav.photos'), icon: Images },
-		{ to: ROUTES.starred, label: t('nav.starred'), icon: Star },
-		{ to: ROUTES.shared, label: t('nav.shared'), icon: Link2 },
-		{ to: ROUTES.activity, label: t('nav.activity'), icon: History },
-	];
-	const tools: ReadonlyArray<NavEntry> = [
-		// Always there: without a model on the server its page says so and what it would take.
-		{ to: ROUTES.assistant, label: t('nav.assistant'), icon: Sparkles },
-		{ to: ROUTES.rules, label: t('nav.rules'), icon: Wand2 },
-		{ to: ROUTES.documents, label: t('nav.documents'), icon: ReceiptText },
-	];
-	// Apart from the views of the files: what is gone, and what the files take.
-	const apart: ReadonlyArray<NavEntry> = [
-		{ to: ROUTES.trash, label: t('nav.trash'), icon: Trash2 },
-		{ to: ROUTES.storage, label: t('nav.storage'), icon: HardDrive },
-	];
+	const { library, tools, apart } = destinations;
 	const toolsFold = sections.foldOf('tools');
 	const toolsShown = entriesShown(tools, toolsFold.isCollapsed, (entry) => entry.to === pathname);
 
