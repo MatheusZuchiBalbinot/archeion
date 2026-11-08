@@ -2,12 +2,13 @@ import type { TFunction } from 'i18next';
 import { FolderOpen, FolderX, ListFilter } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 
 import type { NodeId } from '@archeion/shared';
 
 import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
-import { ROUTES, STATUS } from '@/constants/archeion';
+import { ROUTES, searchRoute, STATUS } from '@/constants/archeion';
 import DetailsPanel from '@/features/details/detailsPanel/DetailsPanel';
 import CreateFolderDialog from '@/features/itemDialogs/CreateFolderDialog';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
@@ -20,6 +21,7 @@ import DriveItems, { type EmptyState } from '../../driveItems/DriveItems';
 import FolderFilterBar from '../FolderFilterBar';
 import FolderHeader from '../FolderHeader';
 import QuickAccess from '../QuickAccess';
+import { useFolderContextMenu } from '../useFolderContextMenu';
 import { useFolderPage, type FolderPage } from '../useFolderPage/useFolderPage';
 import styles from './FolderView.module.css';
 import { useFolderUploads } from './useFolderUploads';
@@ -31,6 +33,8 @@ type FolderViewProps = {
 
 type EmptyInput = {
 	readonly page: FolderPage;
+	// The filter's text searched in this folder and everything under it, or null with no text.
+	readonly searchBelow: (() => void) | null;
 	readonly pickFiles: () => void;
 	readonly createFolder: () => void;
 	readonly openHelp: () => void;
@@ -42,14 +46,20 @@ type EmptyInput = {
 export default function FolderView({ folderId }: FolderViewProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const page = useFolderPage(folderId);
+	const contextMenu = useFolderContextMenu();
 	const { fileDrop, pickFiles, pickerRef, onPicked } = useFolderUploads(folderId, page.title);
 	const { path, listing, details } = page;
 	const isStale = listing.status === STATUS.ready && listing.isStale;
 	const { openHelp } = useShortcutsSettings();
 	const [isCreatingFolder, setIsCreatingFolder] = useState(false);
 	const samples = useStartWithSamples();
+	const navigate = useNavigate();
+	const filterText = page.folderFilter.text.trim();
+	// A filter looks at this folder's own items; the search, at everything under it too.
+	const searchBelow = filterText === '' ? null : () => void navigate(searchRoute(filterText, folderId));
 	const emptyInput: EmptyInput = {
 		page,
+		searchBelow,
 		pickFiles,
 		createFolder: () => setIsCreatingFolder(true),
 		openHelp,
@@ -61,7 +71,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 	return (
 		<NodeActionsContext value={page.actions}>
 			<>
-				<FolderHeader page={page} />
+				<FolderHeader page={page} menuRef={contextMenu.menuRef} />
 				{path.status === STATUS.notFound && (
 					<StateMessage
 						icon={FolderX}
@@ -90,6 +100,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 							onDragOver={fileDrop.onDragOver}
 							onDragLeave={fileDrop.onDragLeave}
 							onDrop={fileDrop.onDrop}
+							onContextMenu={contextMenu.onContextMenu}
 						>
 							{page.bulkBar !== null && <BulkBar {...page.bulkBar} />}
 							<FolderFilterBar folderFilter={page.folderFilter} />
@@ -118,11 +129,12 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 
 // An empty folder offers the first upload; an empty drive, its first steps; one emptied by the
 // filter, a way out of it.
-function describeEmpty({ page, pickFiles, createFolder, openHelp, samples, maxSize, t }: EmptyInput): EmptyState {
+function describeEmpty({ page, searchBelow, pickFiles, createFolder, openHelp, samples, maxSize, t }: EmptyInput): EmptyState {
 	if (page.isFiltering) {
 		const action = { label: t('folders.filter.clear'), onClick: page.folderFilter.clear };
+		const moreActions = searchBelow === null ? [] : [{ label: t('folders.filter.searchBelow', { name: page.title }), onClick: searchBelow }];
 
-		return { icon: ListFilter, title: t('folders.filter.empty'), text: t('folders.filter.emptyHint'), action };
+		return { icon: ListFilter, title: t('folders.filter.empty'), text: t('folders.filter.emptyHint'), action, moreActions };
 	}
 
 	if (page.isRoot) {

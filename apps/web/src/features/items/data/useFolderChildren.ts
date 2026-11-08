@@ -8,15 +8,21 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
 import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
 
+import { fetchEveryPage } from './fetchEveryPage';
+
 export type FolderChildren =
 	| { status: 'loading' }
 	| { status: 'failed'; retry: () => void }
 	| {
 			status: 'ready';
 			nodes: ReadonlyArray<NodeDto>;
+			// By folder id, over every page loaded.
+			childCounts: ReadonlyMap<string, number>;
 			hasMore: boolean;
 			isLoadingMore: boolean;
 			loadMore: () => void;
+			// Every page to the end, for selecting the whole folder: the ids of all its items.
+			loadAll: () => Promise<ReadonlyArray<string>>;
 			// The previous order's or filter's items, shown until the new ones arrive.
 			isStale: boolean;
 	  };
@@ -53,6 +59,12 @@ export function useFolderChildren(folderId: NodeId, order: ChildrenOrder, filter
 		return listFolderChildren(folderId, order, filter, pageParam);
 	}
 
+	async function loadAll(): Promise<ReadonlyArray<string>> {
+		const pages = await fetchEveryPage(query);
+
+		return pages.flatMap((page) => (page.ok ? page.data.items.map((item) => item.id) : []));
+	}
+
 	if (query.data === undefined) {
 		return { status: 'loading' };
 	}
@@ -65,13 +77,16 @@ export function useFolderChildren(folderId: NodeId, order: ChildrenOrder, filter
 	}
 
 	const nodes = pages.flatMap((page) => (page.ok ? page.data.items : []));
+	const childCounts = new Map(pages.flatMap((page) => (page.ok ? Object.entries(page.data.childCounts) : [])));
 
 	return {
 		status: 'ready',
 		nodes,
+		childCounts,
 		hasMore: query.hasNextPage,
 		isLoadingMore: query.isFetchingNextPage,
 		loadMore: () => void query.fetchNextPage(),
+		loadAll,
 		isStale: query.isPlaceholderData,
 	};
 }

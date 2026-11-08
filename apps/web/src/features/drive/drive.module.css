@@ -14,7 +14,7 @@
 }
 
 .quick-access {
-	margin-bottom: var(--space-12);
+	margin-bottom: var(--space-6);
 }
 
 /* A card off screen is skipped by the browser's layout and paint until it comes near: a folder of

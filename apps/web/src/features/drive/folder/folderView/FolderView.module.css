@@ -1,6 +1,8 @@
-/* Drop zone: the folder page takes files dragged onto it. */
+/* Drop zone: the folder page takes files dragged onto it. Tall enough that the free space under a
+   short list also takes a drop and the folder's right click. */
 .drop-target {
 	position: relative;
+	min-height: 60svh;
 }
 
 .drop-target[data-dragging]::after {

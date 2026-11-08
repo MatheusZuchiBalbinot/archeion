@@ -1,8 +1,8 @@
-import { Folder } from 'lucide-react';
+import { Folder, FolderPlus } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { NODE_KIND, type FolderDto, type NodeDto, type NodeId } from '@archeion/shared';
+import { NODE_KIND, type FolderDto, type NodeDto, type NodeId, type NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
@@ -15,6 +15,7 @@ import { NO_FILTER } from '@/domain/folders/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/folders/childrenOrder';
 import itemDialogsStyles from '@/features/itemDialogs/itemDialogs.module.css';
 import { useFolderChildren } from '@/features/items/data/useFolderChildren';
+import { useFolderMutations } from '@/features/items/data/useFolderMutations';
 import { useFolderPath } from '@/features/items/data/useFolderPath';
 import { isRootFolder } from '@/features/items/folders';
 import { cx } from '@/lib/cx';
@@ -23,6 +24,7 @@ import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import { describeFieldError } from '../folderErrors';
 import FolderSearchResults from '../FolderSearchResults';
+import NameDialog from '../NameDialog';
 import styles from './FolderPickerDialog.module.css';
 import { useFolderSearch } from './useFolderSearch';
 
@@ -61,6 +63,8 @@ export default function FolderPickerDialog({
 	const [destinationId, setDestinationId] = useState(startAt);
 	const [pickState, setPickState] = useState<PickState>({ status: 'browsing', error: null });
 	const [searchText, setSearchText] = useState('');
+	const [isCreating, setIsCreating] = useState(false);
+	const folderMutations = useFolderMutations();
 	const searchId = useId();
 	const locationRef = useRef<HTMLParagraphElement>(null);
 	const search = useFolderSearch(searchText);
@@ -97,6 +101,18 @@ export default function FolderPickerDialog({
 
 	function isDestination(candidate: NodeDto): candidate is FolderDto {
 		return candidate.kind === NODE_KIND.folder && !hiddenIds.has(candidate.id);
+	}
+
+	// A new folder inside the one shown, opened at once: "move these into a new folder" in one go.
+	async function createHere(name: NodeName): Promise<ApiResult<FolderDto>> {
+		const result = await folderMutations.create({ parentId: destinationId, name });
+
+		if (result.ok) {
+			setIsCreating(false);
+			openFolder(result.data.id);
+		}
+
+		return result;
 	}
 
 	async function handlePick(): Promise<void> {
@@ -177,6 +193,10 @@ export default function FolderPickerDialog({
 				</p>
 			)}
 			<div className="dialog-actions">
+				<button type="button" className={cx('button button-quiet', styles.newFolderHere)} onClick={() => setIsCreating(true)}>
+					<FolderPlus size={ICON_SIZE.md} aria-hidden="true" />
+					{t('folders.moveDialog.newFolder')}
+				</button>
 				<button type="button" className="button button-secondary" onClick={onClose}>
 					{t('folders.moveDialog.cancel')}
 				</button>
@@ -189,6 +209,17 @@ export default function FolderPickerDialog({
 					{confirmLabel}
 				</BusyButton>
 			</div>
+			{isCreating && (
+				<NameDialog
+					title={t('folders.nameDialog.createTitle')}
+					submitLabel={t('folders.nameDialog.submitCreate')}
+					initialName=""
+					currentName={null}
+					selectionEnd={0}
+					onSubmit={createHere}
+					onClose={() => setIsCreating(false)}
+				/>
+			)}
 		</Dialog>
 	);
 }

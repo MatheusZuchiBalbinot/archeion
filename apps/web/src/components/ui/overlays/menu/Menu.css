@@ -14,6 +14,9 @@
 	width: max-content;
 	min-width: 13.5rem;
 	max-width: min(20rem, calc(100vw - 2rem));
+	/* A long menu, as the open folder's, scrolls inside a short window instead of running off it. */
+	max-height: calc(100svh - var(--space-4));
+	overflow-y: auto;
 	padding: var(--space-1);
 	border: 1px solid var(--border-strong);
 	border-radius: var(--radius-md);

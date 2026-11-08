@@ -54,8 +54,6 @@ type MenuProps = {
 	readonly className?: string;
 	// The floating panel lives in a portal, away from the menu: its own class reaches it there.
 	readonly panelClassName?: string;
-	// Told each time the panel opens, as a list of notifications is then read.
-	readonly onOpen?: () => void;
 	readonly ref?: Ref<MenuHandle>;
 };
 
@@ -86,7 +84,6 @@ export default function Menu({
 	items,
 	className,
 	panelClassName,
-	onOpen,
 	ref,
 }: MenuProps): ReactElement {
 	const [state, setState] = useState<MenuState>({ isOpen: false });
@@ -132,7 +129,6 @@ export default function Menu({
 		const host = triggerRef.current?.closest('dialog') ?? document.body;
 
 		setState({ isOpen: true, host, at });
-		onOpen?.();
 	}
 
 	useImperativeHandle(ref, () => ({ openAt: open }));

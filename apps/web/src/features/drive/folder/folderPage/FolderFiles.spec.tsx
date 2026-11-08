@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { strToU8, zipSync } from 'fflate';
 import i18n from 'i18next';
@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillPath, startUploadRequestSchema } from '@archeion/shared';
 
-import { folderRoute, ROUTES, STORAGE_KEYS } from '@/constants/archeion';
+import { folderRoute, PREVIEW_PARAM, ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { ITEM_DRAG_TYPE } from '@/features/selection/dragContext';
 import { navigateTo } from '@/lib/navigation';
 import { chooseOption } from '@/test/chooseOption';
@@ -184,6 +184,26 @@ describe('files in a folder', () => {
 		);
 	});
 
+	it('resolves every name conflict with one choice', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const nameTaken: MockRoutes = { [`POST ${API_PATHS.uploads}`]: () => errorResponse(409, 'name_conflict') };
+		const api = mockDrive({ extraRoutes: nameTaken });
+
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('a.pdf'), pdfNamed('b.pdf'));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('uploads.replaceAll', { count: 2 }) }));
+
+		await vi.waitFor(() => {
+			const replaced = api.requests.filter((request) => request.path === API_PATHS.uploads && JSON.stringify(request.body).includes('"replace"'));
+
+			expect(replaced).toHaveLength(2);
+		});
+	});
+
 	it('uploads a picked folder: creates it, then sends its files into it', async () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 
@@ -274,6 +294,21 @@ describe('files in a folder', () => {
 		expect(screen.queryByRole('region', { name: i18n.t('uploads.heading') })).toBeNull();
 	});
 
+	it('offers renaming and sharing in the bar when one item is selected, and opens a file from its details', async () => {
+		mockDrive({ files: [CONTRACT] });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.select', { name: 'contrato.pdf' }) }));
+
+		const bar = screen.getByRole('region', { name: i18n.t('bulk.label') });
+
+		expect(within(bar).getByRole('button', { name: i18n.t('folders.rename') })).toBeDefined();
+		await user.click(within(bar).getByRole('button', { name: i18n.t('shares.share') }));
+		expect(screen.getByRole('dialog', { name: i18n.t('shares.dialog.title', { name: 'contrato.pdf' }) })).toBeDefined();
+	});
+
 	it('stars a file from its row, which the API is asked to keep', async () => {
 		const starPath = fillPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id });
 		const api = mockDrive({ files: [CONTRACT], extraRoutes: { [`PUT ${starPath}`]: () => okResponse({ ...CONTRACT, isStarred: true }) } });
@@ -307,6 +342,8 @@ describe('files in a folder', () => {
 		expect(within(panel).getByText('1,5 kB')).toBeDefined();
 		expect(await within(panel).findByText(i18n.t('details.events.renamed', { name: 'contrato.pdf' }))).toBeDefined();
 		expect(document.activeElement).toBe(within(panel).getByRole('heading', { level: 2 }));
+		expect(within(panel).getByRole('button', { name: i18n.t('shares.share') })).toBeDefined();
+		expect(within(panel).getByRole('link', { name: i18n.t('folders.rootName') })).toBeDefined();
 
 		await user.keyboard('{Escape}');
 
@@ -446,6 +483,9 @@ describe('files in a folder', () => {
 		expect(findRequest(api, 'POST', linkPath)?.body).toMatchObject({ maxFiles: null, password: null });
 		expect(within(dialog).getByRole('img', { name: i18n.t('shares.qr.label') })).toBeDefined();
 		expect(within(dialog).getByRole('button', { name: i18n.t('shares.qr.save') })).toBeDefined();
+		// Copied as it appears: closing the dialog first does not lose the link.
+		expect(await within(dialog).findByText(i18n.t('shares.dialog.copiedOnCreate'))).toBeDefined();
+		expect(await navigator.clipboard.readText()).toContain(`/u/${created.token}`);
 	});
 
 	it('compares an earlier version of a text file with the current one, line by line', async () => {
@@ -608,6 +648,74 @@ describe('files in a folder', () => {
 		expect(findRequest(api, 'POST', API_PATHS.nodesMove)?.body).toEqual({ nodeIds: [CONTRACT.id], parentId: WORK.id });
 	});
 
+	it('acts on the file from the preview: Delete sends it to the trash and shows the next one', async () => {
+		const beach = file('01900000-0000-7000-8000-000000000049', ROOT_FOLDER_ID, 'praia.png', 2048);
+		const mountain = file('01900000-0000-7000-8000-00000000004a', ROOT_FOLDER_ID, 'serra.png', 2048);
+		const trashed: MockRoutes = {
+			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: beach.id })}`]: () => okResponse({ batchId: '01900000-0000-7000-8000-0000000000ac' }),
+		};
+		const api = mockDrive({ files: [beach, mountain], extraRoutes: trashed });
+		const { router } = renderRoute(ROUTES.home);
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
+
+		const dialog = screen.getByRole('dialog', { name: 'praia.png' });
+
+		expect(within(dialog).getByRole('button', { name: i18n.t('favorites.toggle', { name: 'praia.png' }) })).toBeDefined();
+		// The modal takes the focus in a browser; jsdom's stand-in for it does not.
+		within(dialog)
+			.getByRole('button', { name: i18n.t('shares.share') })
+			.focus();
+		await user.keyboard('{Delete}');
+
+		expect(await screen.findByRole('dialog', { name: 'serra.png' })).toBeDefined();
+		expect(router.state.location.search).toBe(`?${PREVIEW_PARAM}=${mountain.id}`);
+		expect(api.requests.filter((request) => request.path === fillPath(API_PATHS.nodeTrash, { nodeId: beach.id }))).toHaveLength(1);
+	});
+
+	it('plays a video in the preview from its signed link, never autoplaying', async () => {
+		const trip = file('01900000-0000-7000-8000-00000000004b', ROOT_FOLDER_ID, 'viagem.mp4', 4096);
+		const routes = {
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: trip.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+		};
+
+		mockDrive({ files: [trip], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		await userEvent.setup().click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'viagem.mp4' }) }));
+
+		const video = await screen.findByLabelText<HTMLVideoElement>(i18n.t('preview.videoLabel', { name: 'viagem.mp4' }));
+
+		expect(video.getAttribute('src')).toBe(SIGNED_URL);
+		expect(video.controls).toBe(true);
+		expect(video.autoplay).toBe(false);
+	});
+
+	it('keeps the open preview in the address: Back closes it, and the address opens it again', async () => {
+		const beach = file('01900000-0000-7000-8000-000000000048', ROOT_FOLDER_ID, 'praia.png', 2048);
+
+		mockDrive({ files: [beach] });
+
+		const { router, unmount } = renderRoute(ROUTES.home);
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
+
+		expect(screen.getByRole('dialog', { name: 'praia.png' })).toBeDefined();
+		expect(router.state.location.search).toBe(`?${PREVIEW_PARAM}=${beach.id}`);
+
+		await act(() => router.navigate(-1));
+
+		expect(screen.queryByRole('dialog', { name: 'praia.png' })).toBeNull();
+		expect(screen.getByRole('heading', { level: 1, name: i18n.t('folders.rootName') })).toBeDefined();
+
+		unmount();
+		renderRoute(`${ROUTES.home}?${PREVIEW_PARAM}=${beach.id}`);
+
+		expect(await screen.findByRole('dialog', { name: 'praia.png' })).toBeDefined();
+	});
+
 	it('opens a file in the preview, which walks the folder’s files with the arrow keys', async () => {
 		const beach = file('01900000-0000-7000-8000-000000000041', ROOT_FOLDER_ID, 'praia.png', 2048);
 		const mountain = file('01900000-0000-7000-8000-000000000042', ROOT_FOLDER_ID, 'serra.png', 2048);
@@ -745,6 +853,66 @@ describe('files in a folder', () => {
 		await user.click(within(confirm).getByRole('button', { name: i18n.t('editor.discard') }));
 
 		expect(screen.queryByRole('dialog', { name: 'lista.txt' })).toBeNull();
+	});
+
+	it('creates a text file from New and opens it in the editor', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const routes = {
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: UPLOAD_ID })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('\n'),
+		};
+		const api = mockDrive({ extraRoutes: routes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('newMenu.label') }));
+		await user.click(screen.getByRole('button', { name: i18n.t('newText.title.txt') }));
+
+		const name = screen.getByRole<HTMLInputElement>('textbox', { name: i18n.t('folders.nameDialog.nameLabel') });
+		const stemLength = i18n.t('newText.defaultName').length;
+
+		// The name is ready to be typed over, the extension kept.
+		expect(name.value).toBe(`${i18n.t('newText.defaultName')}.txt`);
+		expect([name.selectionStart, name.selectionEnd]).toEqual([0, stemLength]);
+		await user.type(name, 'compras', { initialSelectionStart: 0, initialSelectionEnd: stemLength });
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitCreate') }));
+
+		expect(await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'compras.txt' }) })).toBeDefined();
+		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({ parentId: ROOT_FOLDER_ID, name: 'compras.txt', onConflict: 'fail' });
+	});
+
+	it('guards unsaved changes from a reload and from leaving the page', async () => {
+		const notes = file('01900000-0000-7000-8000-000000000047', ROOT_FOLDER_ID, 'mercado.txt', 16);
+		const routes = {
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('pão'),
+		};
+
+		mockDrive({ files: [notes], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'mercado.txt' }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
+		await user.type(await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'mercado.txt' }) }), ', leite');
+
+		const reload = new Event('beforeunload', { cancelable: true });
+
+		window.dispatchEvent(reload);
+		expect(reload.defaultPrevented).toBe(true);
+
+		await user.click(screen.getByRole('link', { name: i18n.t('nav.recent') }));
+
+		const confirm = await screen.findByRole('dialog', { name: i18n.t('editor.discardTitle') });
+
+		await user.click(within(confirm).getByRole('button', { name: i18n.t('editor.discard') }));
+
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('nav.recent') })).toBeDefined();
 	});
 
 	it('shows a CSV file as a numbered table, its size above and its numbers to the right', async () => {

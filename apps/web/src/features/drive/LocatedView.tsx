@@ -1,4 +1,4 @@
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import { STATUS } from '@/constants/archeion';
@@ -11,7 +11,8 @@ import type { CollectionRef } from '@/features/items/data/useCollectionItemActio
 import { useLocatedNodes, type LocatedNodes, type LocatedNodesSource } from '@/features/items/data/useLocatedNodes';
 import { fromLocatedNode, type ExtraColumn } from '@/features/items/driveItem';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
-import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
+import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import BulkBar from '@/features/selection/BulkBar';
 import { useBulkSelection, type BulkSelectionInput } from '@/features/selection/useBulkSelection';
 import GroupSelect from '@/features/viewMode/GroupSelect';
@@ -54,17 +55,19 @@ export default function LocatedView({
 	headerActions,
 	collection,
 }: LocatedViewProps): ReactElement {
-	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
 	const { groupBy } = useViewMode();
 	const located = useLocatedNodes(source);
 	const nodes = located.status === STATUS.ready ? located.items.map((item) => item.node) : [];
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes, collection });
+	const { dialog, openDialog, closeDialog } = usePageDialog({ items: nodes, claimsUnowned: true });
+	const hasMorePages = located.status === STATUS.ready && located.hasMore;
+	const actions = useNodeActions({ openDialog, showDetails: details.show, items: nodes, collection, hasMoreItems: hasMorePages });
 	const bulkSelectionInput: BulkSelectionInput = {
 		nodes,
 		isDialogOpen: dialog !== null || details.isOpen,
-		onMove: (moving) => setDialog({ type: 'move', nodes: moving }),
-		onCollect: (collecting) => setDialog({ type: 'collect', nodes: collecting }),
+		onMove: (moving) => openDialog({ type: 'move', nodes: moving }),
+		onCollect: (collecting) => openDialog({ type: 'collect', nodes: collecting }),
+		loadAll: hasMorePages ? located.loadAll : null,
 	};
 	const { selection, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
 	const items = located.status === STATUS.ready ? located.items.map(fromLocatedNode) : [];
@@ -106,7 +109,7 @@ export default function LocatedView({
 					</div>
 					{details.isOpen && <DetailsPanel subject={detailsSubject} onClose={details.close} />}
 				</div>
-				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+				<NodeDialogs dialog={dialog} onClose={closeDialog} />
 			</>
 		</NodeActionsContext>
 	);

@@ -1,5 +1,5 @@
 import { Images } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { NODE_KIND, type FileDto, type PhotoDto } from '@archeion/shared';
@@ -16,7 +16,8 @@ import { useDetailsPanel } from '@/features/details/useDetailsPanel';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import { fromLocatedNode } from '@/features/items/driveItem';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
-import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
+import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { assertUnreachable } from '@/lib/assertUnreachable';
@@ -41,13 +42,13 @@ const CAPTION_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
 export default function PhotosPage(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = localeOf(i18n);
-	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const view = usePhotoView();
 	const details = useDetailsPanel();
 	const photos = usePhotos();
 	const items = photos.status === STATUS.ready ? photos.photos : [];
 	const files = items.map((photo) => photo.item.node).filter(isFile);
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: files });
+	const { dialog, openDialog, closeDialog } = usePageDialog({ items: files, claimsUnowned: true });
+	const actions = useNodeActions({ openDialog, showDetails: details.show, items: files });
 	const detailsItems = items.map((photo) => fromLocatedNode(photo.item));
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected: [], items: detailsItems, fallback: null });
 	const groups = groupsOf(items, view.grouping);
@@ -66,7 +67,7 @@ export default function PhotosPage(): ReactElement {
 	}
 
 	function open(file: FileDto): void {
-		setDialog({ type: 'preview', files, startIndex: Math.max(0, files.indexOf(file)) });
+		openDialog({ type: 'preview', files, startIndex: Math.max(0, files.indexOf(file)), isEditing: false });
 	}
 
 	return (
@@ -117,7 +118,7 @@ export default function PhotosPage(): ReactElement {
 					</div>
 					{details.isOpen && <DetailsPanel subject={detailsSubject} onClose={details.close} />}
 				</div>
-				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+				<NodeDialogs dialog={dialog} onClose={closeDialog} />
 			</>
 		</NodeActionsContext>
 	);

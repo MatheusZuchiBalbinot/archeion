@@ -19,3 +19,8 @@
 	padding: var(--space-0-5) var(--space-1-5);
 	font-size: var(--text-sm);
 }
+
+/* Apart from the choice that ends the dialog: at the start of its row. */
+.new-folder-here {
+	margin-right: auto;
+}

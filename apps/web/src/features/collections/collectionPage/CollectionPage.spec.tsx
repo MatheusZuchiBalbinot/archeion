@@ -104,6 +104,12 @@ describe('CollectionPage', () => {
 
 		const user = userEvent.setup();
 
+		// The first item goes no higher, the last no lower.
+		await user.click(await screen.findByRole('button', { name: i18n.t('folders.actionsLabel', { name: RENT.name }) }));
+		expect(screen.queryByRole('button', { name: i18n.t('collections.moveUp') })).toBeNull();
+		expect(screen.getByRole('button', { name: i18n.t('collections.moveDown') })).toBeDefined();
+		await user.keyboard('{Escape}');
+
 		await pickRowAction(user, 'praia.png', i18n.t('collections.moveUp'));
 		await vi.waitFor(() =>
 			expect(findRequest(api, 'POST', fillPath(API_PATHS.collectionItemMove, { collectionId: COLLECTION_ID, nodeId: photo.id }))?.body).toEqual({

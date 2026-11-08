@@ -9,7 +9,7 @@ import { FLOATING_GAP_PX, folderRoute, ROUTES, STORAGE_KEYS } from '@/constants/
 import { changeLanguage } from '@/i18n/i18n';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, type MockApi, type MockRoutes } from '@/test/mockApi';
-import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
+import { CREATED_FOLDER_ID, findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { openNewFolderDialog, pickRowAction } from '@/test/rowActions';
 
@@ -29,7 +29,7 @@ describe('FolderPage', () => {
 		const api = mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
 			[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
-			[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null }),
+			[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null, childCounts: {} }),
 			[`POST ${API_PATHS.meSamples}`]: () => ({ status: 201, body: folder('01900000-0000-7000-8000-0000000000d1', ROOT_FOLDER_ID, 'Exemplos') }),
 		});
 
@@ -99,6 +99,18 @@ describe('FolderPage', () => {
 		expect(screen.getByText(i18n.t('folders.empty'))).toBeDefined();
 	});
 
+	it('tells how many items each folder holds, in place of a size', async () => {
+		const notes = folder('01900000-0000-7000-8000-000000000032', WORK.id, 'Notas');
+
+		mockDrive({ folders: [notes] });
+		renderRoute(ROUTES.home);
+
+		const workRow = await screen.findByRole('row', { name: /Trabalho/ });
+
+		expect(within(workRow).getAllByText(i18n.t('folders.itemCount', { count: 1 })).length).toBeGreaterThan(0);
+		expect(within(screen.getByRole('row', { name: /Casa/ })).getAllByText(i18n.t('folders.itemCount', { count: 0 })).length).toBeGreaterThan(0);
+	});
+
 	it('points out the folder the person comes back from', async () => {
 		mockDrive();
 		renderRoute(ROUTES.home);
@@ -115,6 +127,8 @@ describe('FolderPage', () => {
 
 		await vi.waitFor(() => expect(workRow.hasAttribute('data-spotlight')).toBe(true));
 		expect(screen.getByRole('row', { name: /Casa/ }).hasAttribute('data-spotlight')).toBe(false);
+		// The keyboard carries on from the folder it left, not from the page's top.
+		expect(document.activeElement).toBe(within(workRow).getByRole('link', { name: 'Trabalho' }));
 	});
 
 	it('points out nothing when My files is opened from the sidebar, a fresh start rather than a way back', async () => {
@@ -170,6 +184,51 @@ describe('FolderPage', () => {
 		expect(menu.style.top).toBe(`${String(60 + FLOATING_GAP_PX)}px`);
 		await user.click(within(menu).getByRole('button', { name: i18n.t('folders.rename') }));
 		expect(screen.getByRole('dialog')).toBeDefined();
+	});
+
+	it('opens the folder’s own menu on a right click on its free space, with New, details and its audit', async () => {
+		mockDrive();
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+		const table = await screen.findByRole('table');
+		const taken = fireEvent.contextMenu(table, { button: 2, clientX: 200, clientY: 300 });
+		const menu = await screen.findByRole('region', { name: i18n.t('folders.moreActions') });
+
+		expect(taken).toBe(false);
+		expect(menu.style.top).toBe(`${String(300 + FLOATING_GAP_PX)}px`);
+
+		for (const label of [
+			i18n.t('folders.newFolder'),
+			i18n.t('uploads.choose'),
+			i18n.t('bulk.selectAll'),
+			i18n.t('details.title'),
+			i18n.t('folders.audit'),
+		]) {
+			expect(within(menu).getByRole('button', { name: label })).toBeDefined();
+		}
+
+		await user.click(within(menu).getByRole('button', { name: i18n.t('bulk.selectAll') }));
+		expect(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByText(i18n.t('bulk.selected', { count: 2 }))).toBeDefined();
+
+		// All of it selected, the menu has nothing more to select.
+		fireEvent.contextMenu(table, { button: 2, clientX: 200, clientY: 300 });
+		expect(
+			within(await screen.findByRole('region', { name: i18n.t('folders.moreActions') })).queryByRole('button', { name: i18n.t('bulk.selectAll') }),
+		).toBeNull();
+	});
+
+	it('keeps the browser’s menu on the filter field, and the item’s own menu on a row', async () => {
+		mockDrive();
+		renderRoute(ROUTES.home);
+
+		const workRow = await screen.findByRole('row', { name: /Trabalho/ });
+
+		expect(fireEvent.contextMenu(screen.getByRole('searchbox', { name: i18n.t('folders.filter.label') }), { button: 2 })).toBe(true);
+		fireEvent.contextMenu(workRow, { button: 2, clientX: 40, clientY: 60 });
+
+		expect(await screen.findByRole('region', { name: i18n.t('folders.actionsLabel', { name: 'Trabalho' }) })).toBeDefined();
+		expect(screen.queryByRole('region', { name: i18n.t('folders.moreActions') })).toBeNull();
 	});
 
 	it('opens a folder’s audit: the activity of everything inside it, with the way back to all of it', async () => {
@@ -299,10 +358,15 @@ describe('FolderPage', () => {
 
 		const input = screen.getByLabelText(i18n.t('folders.nameDialog.nameLabel'));
 
+		const submit = screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitRename') });
+
+		// The same name, or none, leaves nothing to rename.
 		expect(input).toHaveProperty('value', 'Trabalho');
+		expect(submit.hasAttribute('disabled')).toBe(true);
 		await user.clear(input);
+		expect(submit.hasAttribute('disabled')).toBe(true);
 		await user.type(input, 'Emprego');
-		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitRename') }));
+		await user.click(submit);
 
 		expect(await screen.findByRole('link', { name: 'Emprego' })).toBeDefined();
 		expect(findRequest(api, 'PATCH', fillPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ name: 'Emprego' });
@@ -348,6 +412,29 @@ describe('FolderPage', () => {
 		await user.click(screen.getByRole('button', { name: i18n.t('toast.goToFolder') }));
 
 		expect(await screen.findByRole('heading', { level: 1, name: 'Casa' })).toBeDefined();
+	});
+
+	it('makes a new folder from the move dialog and moves into it', async () => {
+		const api = mockDrive();
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Trabalho', i18n.t('folders.move'));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.title', { name: 'Trabalho' }) });
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('folders.moveDialog.newFolder') }));
+		await user.type(screen.getByRole('textbox', { name: i18n.t('folders.nameDialog.nameLabel') }), 'Arquivo morto');
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitCreate') }));
+
+		expect(await within(dialog).findByText(i18n.t('folders.moveDialog.location', { name: 'Arquivo morto' }))).toBeDefined();
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('folders.moveDialog.submit') }));
+
+		await vi.waitFor(() =>
+			expect(findRequest(api, 'PATCH', fillPath(API_PATHS.node, { nodeId: WORK.id }))?.body).toEqual({ parentId: CREATED_FOLDER_ID }),
+		);
 	});
 
 	it('finds a folder deep in the tree from the move dialog, without opening the ones above it', async () => {
@@ -415,6 +502,24 @@ describe('FolderPage', () => {
 		expect(await screen.findByText(i18n.t('rewind.done', { count: 2 }))).toBeDefined();
 		// The plan as shown is all it changes.
 		expect(findRequest(api, 'POST', rewindPath)?.body).toMatchObject({ itemIds: [plan.versions[0]?.id, plan.removals[0]?.id] });
+	});
+
+	it('renames the folder open from its own menu, without going up', async () => {
+		mockDrive();
+		renderRoute(folderRoute(WORK.id));
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('folders.moreActions') }));
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.rename') }));
+
+		const field = screen.getByRole('textbox', { name: i18n.t('folders.nameDialog.nameLabel') });
+
+		await user.clear(field);
+		await user.type(field, 'Emprego');
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitRename') }));
+
+		expect(await screen.findByRole('heading', { level: 1, name: 'Emprego' })).toBeDefined();
 	});
 
 	it('closes a dialog on Escape and gives the focus back to the New button that opened it', async () => {
@@ -543,8 +648,8 @@ describe('FolderPage', () => {
 	});
 
 	it('loads the next page only when asked', async () => {
-		const firstPage = { items: [WORK], nextCursor: 'next-page' };
-		const secondPage = { items: [HOME], nextCursor: null };
+		const firstPage = { items: [WORK], nextCursor: 'next-page', childCounts: {} };
+		const secondPage = { items: [HOME], nextCursor: null, childCounts: {} };
 		const childrenPath = fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID });
 		const api = mockDrive({
 			extraRoutes: { [`GET ${childrenPath}`]: (request) => okResponse(request.query.get('cursor') === 'next-page' ? secondPage : firstPage) },
@@ -561,6 +666,57 @@ describe('FolderPage', () => {
 		expect(await screen.findByRole('link', { name: 'Casa' })).toBeDefined();
 		expect(screen.queryByRole('button', { name: i18n.t('folders.loadMore') })).toBeNull();
 		expect(api.requests.filter((request) => request.path === childrenPath)).toHaveLength(2);
+	});
+
+	it('offers the whole folder after selecting all of its loaded items, and takes every page', async () => {
+		const firstPage = { items: [WORK], nextCursor: 'next-page', childCounts: {} };
+		const secondPage = { items: [HOME], nextCursor: null, childCounts: {} };
+		const childrenPath = fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID });
+
+		mockDrive({
+			extraRoutes: { [`GET ${childrenPath}`]: (request) => okResponse(request.query.get('cursor') === 'next-page' ? secondPage : firstPage) },
+		});
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await screen.findByRole('link', { name: 'Trabalho' });
+		await user.click(screen.getByRole('checkbox', { name: i18n.t('bulk.selectAll') }));
+
+		const bar = screen.getByRole('region', { name: i18n.t('bulk.label') });
+
+		expect(within(bar).getByText(i18n.t('bulk.onlyLoaded', { count: 1 }))).toBeDefined();
+		await user.click(within(bar).getByRole('button', { name: i18n.t('bulk.selectWholeList') }));
+
+		expect(await within(bar).findByText(i18n.t('bulk.selected', { count: 2 }))).toBeDefined();
+		expect(screen.getByRole('link', { name: 'Casa' })).toBeDefined();
+		expect(within(bar).queryByRole('button', { name: i18n.t('bulk.selectWholeList') })).toBeNull();
+	});
+
+	it('makes a copy of a folder from its menu and says when all its files are there', async () => {
+		const jobId = '01900000-0000-7000-8000-0000000000c7';
+		const copyOfWork = { ...WORK, id: '01900000-0000-7000-8000-0000000000c8', name: 'Trabalho (2)' };
+		const copying = { id: jobId, status: 'copying', totalFiles: 2, copiedFiles: 0, failedFiles: 0 };
+		const done = { ...copying, status: 'done', copiedFiles: 2 };
+		const api = mockDrive({
+			extraRoutes: {
+				[`POST ${fillPath(API_PATHS.nodeCopy, { nodeId: WORK.id })}`]: () => ({
+					status: 202,
+					body: { kind: 'folder', folder: copyOfWork, job: copying },
+				}),
+				[`GET ${fillPath(API_PATHS.copyJob, { jobId })}`]: () => okResponse(done),
+			},
+		});
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Trabalho', i18n.t('copies.action'));
+
+		expect(await screen.findByText(i18n.t('copies.toasts.folderStarted', { name: 'Trabalho (2)' }))).toBeDefined();
+		expect(await screen.findByText(i18n.t('copies.toasts.folderCopied', { name: 'Trabalho (2)' }), {}, { timeout: 3000 })).toBeDefined();
+		expect(findRequest(api, 'POST', fillPath(API_PATHS.nodeCopy, { nodeId: WORK.id }))).toBeDefined();
 	});
 
 	it('says so when the folder does not exist or is not the person', async () => {

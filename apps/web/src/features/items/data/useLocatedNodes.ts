@@ -4,10 +4,20 @@ import type { LocatedNode, LocatedNodePage } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 
+import { fetchEveryPage } from './fetchEveryPage';
+
 export type LocatedNodes =
 	| { status: 'loading' }
 	| { status: 'failed'; retry: () => void }
-	| { status: 'ready'; items: ReadonlyArray<LocatedNode>; hasMore: boolean; isLoadingMore: boolean; loadMore: () => void };
+	| {
+			status: 'ready';
+			items: ReadonlyArray<LocatedNode>;
+			hasMore: boolean;
+			isLoadingMore: boolean;
+			loadMore: () => void;
+			// Every page to the end, for selecting the whole list: the ids of all its items.
+			loadAll: () => Promise<ReadonlyArray<string>>;
+	  };
 
 export type LocatedNodesSource = {
 	readonly queryKey: QueryKey;
@@ -24,6 +34,12 @@ export function useLocatedNodes(source: LocatedNodesSource): LocatedNodes {
 
 	function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<LocatedNodePage>> {
 		return source.fetchPage(pageParam);
+	}
+
+	async function loadAll(): Promise<ReadonlyArray<string>> {
+		const pages = await fetchEveryPage(query);
+
+		return pages.flatMap((page) => (page.ok ? page.data.items.map((item) => item.node.id) : []));
 	}
 
 	if (query.data === undefined) {
@@ -43,6 +59,7 @@ export function useLocatedNodes(source: LocatedNodesSource): LocatedNodes {
 		hasMore: query.hasNextPage,
 		isLoadingMore: query.isFetchingNextPage,
 		loadMore: () => void query.fetchNextPage(),
+		loadAll,
 	};
 }
 

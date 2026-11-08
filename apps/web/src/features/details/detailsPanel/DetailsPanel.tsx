@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
-import { Download, FolderInput, LibraryBig, PencilLine, Star, StarOff, X } from 'lucide-react';
+import { Download, Eye, FolderInput, LibraryBig, Link2, PencilLine, Star, StarOff, X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import { fileCategoryOf, fileExtensionOf, NODE_KIND, type NodeDto, type NodeId, type NodeLocation } from '@archeion/shared';
 
@@ -10,7 +11,7 @@ import { shareLinksQuery } from '@/api/links/sharesApi';
 import { queryStateOf } from '@/api/queryState';
 import QueryList from '@/components/ui/feedback/QueryList';
 import IconButton from '@/components/ui/IconButton';
-import { DETAILS_SUBJECT, ICON_SIZE } from '@/constants/archeion';
+import { DETAILS_SUBJECT, ICON_SIZE, ROUTES } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
 import { displayNameOf } from '@/features/items/folders';
 import LocationLink from '@/features/items/LocationLink';
@@ -126,10 +127,17 @@ function SubjectDetails({ subject }: SubjectDetailsProps): ReactElement {
 			<p className={detailsStyles.detailsKind}>{describeKind(node, t)}</p>
 			<div className={styles.detailsActions}>
 				{node.kind === NODE_KIND.file && (
-					<button type="button" className="button button-secondary" onClick={() => actions.onDownload(node)}>
-						<Download size={ICON_SIZE.md} aria-hidden="true" />
-						{t('folders.download')}
-					</button>
+					<>
+						<button type="button" className="button" onClick={() => actions.onOpen(node)}>
+							<Eye size={ICON_SIZE.md} aria-hidden="true" />
+							{t('details.open')}
+						</button>
+						<button type="button" className="button button-secondary" onClick={() => actions.onDownload(node)}>
+							<Download size={ICON_SIZE.md} aria-hidden="true" />
+							{t('folders.download')}
+						</button>
+						<IconButton label={t('shares.share')} icon={Link2} onClick={() => actions.onShare(node)} />
+					</>
 				)}
 				<IconButton
 					label={t(node.isStarred ? 'favorites.remove' : 'favorites.add')}
@@ -148,7 +156,7 @@ function SubjectDetails({ subject }: SubjectDetailsProps): ReactElement {
 					</>
 				)}
 				<dt>{t('folders.columns.location')}</dt>
-				<dd>{location === null ? t('folders.rootName') : <LocationLink location={location} />}</dd>
+				<dd>{location === null ? <Link to={ROUTES.home}>{t('folders.rootName')}</Link> : <LocationLink location={location} />}</dd>
 				<dt>{t('folders.columns.modified')}</dt>
 				<dd>{dateFormat.format(new Date(node.updatedAt))}</dd>
 				<dt>{t('details.created')}</dt>

@@ -1,5 +1,4 @@
 import type { TFunction } from 'i18next';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FolderDto, NodeDto, NodeId, NodeLocation, SortField } from '@archeion/shared';
@@ -12,10 +11,11 @@ import { pickDetailsSubject } from '@/features/details/detailsSubject/detailsSub
 import { useDetailsPanel, type DetailsPanel } from '@/features/details/useDetailsPanel';
 import { useFolderChildren, type FolderChildren } from '@/features/items/data/useFolderChildren';
 import { useFolderPath, type FolderPathState } from '@/features/items/data/useFolderPath';
-import { fromNode } from '@/features/items/driveItem';
+import { fromListedNode, fromNode } from '@/features/items/driveItem';
 import { locationOfFolder } from '@/features/items/folders';
 import type { NodeActions } from '@/features/items/nodeActions';
-import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import { useNodeActions, type NodeDialog, type NodeDialogRequest } from '@/features/items/useNodeActions/useNodeActions';
+import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import type { BulkBarProps } from '@/features/selection/BulkBar';
 import { useBulkSelection, type BulkSelectionInput } from '@/features/selection/useBulkSelection';
 import type { Selection } from '@/features/selection/useSelection';
@@ -44,7 +44,7 @@ export type FolderPage = {
 	readonly sorting: TableSorting;
 	readonly groupBy: GroupBy;
 	readonly dialog: NodeDialog | null;
-	readonly openDialog: (dialog: NodeDialog) => void;
+	readonly openDialog: (dialog: NodeDialogRequest) => void;
 	readonly closeDialog: () => void;
 	readonly details: DetailsPanel;
 	readonly detailsSubject: DetailsSubject | null;
@@ -66,16 +66,18 @@ export function useFolderPage(folderId: NodeId): FolderPage {
 	const folderFilter = useFolderFilter();
 	const listing = useFolderChildren(folderId, order, folderFilter.filter);
 	const nodes = listing.status === STATUS.ready ? listing.nodes : [];
-	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const details = useDetailsPanel();
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: details.show, items: nodes, listedFolderId: folderId });
+	const { dialog, openDialog, closeDialog } = usePageDialog({ items: nodes, claimsUnowned: true });
+	const actions = useNodeActions({ openDialog, showDetails: details.show, items: nodes, listedFolderId: folderId });
 	const title = folderTitleOf(path, isRoot, t);
+	const hasMorePages = listing.status === STATUS.ready && listing.hasMore;
 	const bulkSelectionInput: BulkSelectionInput = {
 		nodes,
 		// The panel and the dialogs take Escape before the selection.
 		isDialogOpen: dialog !== null || details.isOpen,
-		onMove: (moving: ReadonlyArray<NodeDto>) => setDialog({ type: 'move', nodes: moving }),
-		onCollect: (collecting) => setDialog({ type: 'collect', nodes: collecting }),
+		onMove: (moving: ReadonlyArray<NodeDto>) => openDialog({ type: 'move', nodes: moving }),
+		onCollect: (collecting) => openDialog({ type: 'collect', nodes: collecting }),
+		loadAll: hasMorePages ? listing.loadAll : null,
 	};
 	const { selection, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
 	const here = locationOf(path);
@@ -104,8 +106,8 @@ export function useFolderPage(folderId: NodeId): FolderPage {
 		sorting: { order, onSort: handleSort },
 		groupBy,
 		dialog,
-		openDialog: setDialog,
-		closeDialog: () => setDialog(null),
+		openDialog,
+		closeDialog: () => closeDialog(),
 		details,
 		detailsSubject,
 		actions,
@@ -157,5 +159,5 @@ function toListing(listing: FolderChildren): DriveItemsListing {
 
 	const { hasMore, isLoadingMore, loadMore } = listing;
 
-	return { status: 'ready', items: listing.nodes.map(fromNode), hasMore, isLoadingMore, loadMore };
+	return { status: 'ready', items: listing.nodes.map((node) => fromListedNode(node, listing.childCounts)), hasMore, isLoadingMore, loadMore };
 }

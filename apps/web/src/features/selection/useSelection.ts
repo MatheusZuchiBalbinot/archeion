@@ -27,6 +27,9 @@ export type SelectionControls = {
 	readonly within: (scope: ReadonlyArray<NodeDto>) => Selection;
 	// Only items still listed: one that moved away or went to the trash leaves the selection on its own.
 	readonly selected: ReadonlyArray<NodeDto>;
+	// Selects exactly these, listed or about to be: the items of pages still on their way count once
+	// they arrive.
+	readonly selectIds: (ids: ReadonlyArray<string>) => void;
 	readonly clear: () => void;
 };
 
@@ -121,6 +124,7 @@ export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 		selection: { isSelected, selected, onToggle, onSelectRange, allState, onToggleAll, onSelectAll },
 		within,
 		selected,
+		selectIds: (ids) => setSelectedIds(new Set(ids)),
 		clear: () => setSelectedIds(new Set()),
 	};
 }

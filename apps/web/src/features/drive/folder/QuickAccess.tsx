@@ -40,7 +40,7 @@ export default function QuickAccess(_props: QuickAccessProps): ReactElement | nu
 // Without the folder: the same one would often repeat on every card, and the size and the age say
 // more about which file is which. The folder is a click away, in the details panel.
 function toQuickAccessItem(located: LocatedNode): DriveItem {
-	return { node: located.node, location: null, sharedUntil: located.sharedUntil };
+	return { node: located.node, location: null, sharedUntil: located.sharedUntil, childCount: null };
 }
 
 // The row the cards will fill, held while they load so the list below does not jump when they come.

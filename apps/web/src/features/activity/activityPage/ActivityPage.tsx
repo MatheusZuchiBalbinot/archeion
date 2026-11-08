@@ -1,5 +1,5 @@
 import { History } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DriveEvent } from '@archeion/shared';
@@ -10,7 +10,8 @@ import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import { STATUS } from '@/constants/archeion';
 import NodeDialogs from '@/features/itemDialogs/NodeDialogs';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
-import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
+import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import { groupByDay } from '@/features/photos/dayGroups/dayGroups';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
@@ -27,7 +28,6 @@ import { useDriveActivity } from './useDriveActivity';
 
 export default function ActivityPage(): ReactElement {
 	const { t, i18n } = useTranslation();
-	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const { kind, setKind } = useActivityKind();
 	const { scope, clear: clearScope } = useActivityScope();
 	const activity = useDriveActivity(kind, scope);
@@ -35,7 +35,9 @@ export default function ActivityPage(): ReactElement {
 	const locale = localeOf(i18n);
 	const events = activity.status === STATUS.ready ? activity.events : [];
 	// No item menu here, so nothing asks for the details panel; a name opens its file or folder.
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: () => undefined, items: uniqueNodesOf(events) });
+	const pageItems = uniqueNodesOf(events);
+	const { dialog, openDialog, closeDialog } = usePageDialog({ items: pageItems, claimsUnowned: true });
+	const actions = useNodeActions({ openDialog, showDetails: () => undefined, items: pageItems });
 	const days = groupByDay(events, eventDateOf);
 
 	useDocumentTitle(t('activityPage.title'));
@@ -73,7 +75,7 @@ export default function ActivityPage(): ReactElement {
 						{activity.hasMore && <LoadMoreFooter isLoading={activity.isLoadingMore} onLoadMore={activity.loadMore} />}
 					</div>
 				)}
-				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+				<NodeDialogs dialog={dialog} onClose={closeDialog} />
 			</>
 		</NodeActionsContext>
 	);
