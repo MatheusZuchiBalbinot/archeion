@@ -45,23 +45,30 @@ export function createNodeSummaries(database: Database): NodeSummaries {
 			return null;
 		}
 
+		// The walk goes down through folders only, and each folder's files are then read by their parent:
+		// walking through files too would look up the children of every file, which has none.
 		const result = await database.execute(sql`
-			with recursive under as (
-				select child.id, child.kind, child.size_bytes, child.status, 1 as depth
+			with recursive folder as (
+				select child.id, 1 as depth
 				from nodes child
-				where child.parent_id = ${folderId} and ${notTrashedIn('child')}
+				where child.parent_id = ${folderId} and child.kind = 'folder' and ${notTrashedIn('child')}
 				union all
-				select child.id, child.kind, child.size_bytes, child.status, under.depth + 1
+				select child.id, folder.depth + 1
 				from nodes child
-				join under on child.parent_id = under.id
-				where ${notTrashedIn('child')}
+				join folder on child.parent_id = folder.id
+				where child.kind = 'folder' and ${notTrashedIn('child')}
+			),
+			file as (
+				select child.parent_id, child.size_bytes
+				from nodes child
+				join (select id from folder union all select ${folderId}::uuid) holder on child.parent_id = holder.id
+				where child.kind = 'file' and child.status = 'ready' and ${notTrashedIn('child')}
 			)
 			select
-				count(*) filter (where depth = 1 and (kind = 'folder' or status = 'ready')) as child_count,
-				count(*) filter (where kind = 'folder') as folder_count,
-				count(*) filter (where kind = 'file' and status = 'ready') as file_count,
-				coalesce(sum(size_bytes) filter (where kind = 'file' and status = 'ready'), 0) as total_bytes
-			from under
+				(select count(*) from folder where depth = 1) + (select count(*) from file where parent_id = ${folderId}) as child_count,
+				(select count(*) from folder) as folder_count,
+				(select count(*) from file) as file_count,
+				(select coalesce(sum(size_bytes), 0) from file) as total_bytes
 		`);
 		const row = folderSummaryRowSchema.parse(result.rows[0]);
 

@@ -86,23 +86,31 @@ export function createStorageReads(database: Database): StorageReads {
 	}
 
 	async function spaceByTopFolder(ownerId: UserId, limit: number): Promise<ReadonlyArray<FolderSpace>> {
-		// Each folder at the root with everything under it, then the root's own files on their own.
+		// Each folder at the root with everything under it, then the root's own files on their own. The
+		// walk goes down through folders only and adds each folder's files by their parent: walking
+		// through files too would look up the children of every file, which has none.
 		const result = await database.execute(sql`
 			with recursive under_top as (
-				select top.id as top_id, top.id as node_id
+				select top.id as top_id, top.id as folder_id
 				from nodes top
 				join nodes root on root.id = top.parent_id and root.parent_id is null
 				where ${ownedIn('top', ownerId)} and top.kind = 'folder' and ${notTrashedIn('top')}
 				union all
 				select under_top.top_id, child.id
 				from nodes child
-				join under_top on child.parent_id = under_top.node_id
-				where ${notTrashedIn('child')}
+				join under_top on child.parent_id = under_top.folder_id
+				where child.kind = 'folder' and ${notTrashedIn('child')}
+			),
+			bytes_by_parent as (
+				select file.parent_id, sum(file.size_bytes) as bytes
+				from nodes file
+				where ${ownedIn('file', ownerId)} and file.kind = 'file' and file.status = 'ready' and ${notTrashedIn('file')}
+				group by file.parent_id
 			)
-			select top.id as folder_id, top.name as folder_name, coalesce(sum(item.size_bytes) filter (where item.kind = 'file' and item.status = 'ready'), 0) as bytes
+			select top.id as folder_id, top.name as folder_name, coalesce(sum(bytes_by_parent.bytes), 0) as bytes
 			from under_top
-			join nodes item on item.id = under_top.node_id
 			join nodes top on top.id = under_top.top_id
+			left join bytes_by_parent on bytes_by_parent.parent_id = under_top.folder_id
 			group by top.id, top.name
 			union all
 			select null, null, coalesce(sum(file.size_bytes), 0)
