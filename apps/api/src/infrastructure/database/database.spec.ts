@@ -68,4 +68,23 @@ describe('createPool', () => {
 		}
 	});
 
+	// The database restarting, or failing over, ends the idle connections: the process goes on.
+	it('keeps working after the server ends its idle connections', async () => {
+		testDatabase = await createTestDatabase();
+
+		const { pool } = testDatabase;
+		const idle = await pool.connect();
+		const other = await pool.connect();
+		const ended = new Promise<void>((resolve) => {
+			idle.once('error', () => resolve());
+		});
+		const { rows } = await idle.query<{ pid: number }>('select pg_backend_pid() as pid');
+
+		idle.release();
+		await other.query('select pg_terminate_backend($1)', [rows[0]?.pid]);
+		other.release();
+		await ended;
+
+		expect(await isDatabaseReachable(pool)).toBe(true);
+	});
 });

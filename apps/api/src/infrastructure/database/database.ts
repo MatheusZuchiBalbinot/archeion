@@ -66,6 +66,11 @@ export function createPool(connectionString: string): pg.Pool {
 		options: SESSION_OPTIONS,
 	});
 
+	// An idle connection the server ended (a restart, a failover) is already out of the pool, and the
+	// next query opens a new one. Without a listener, Node treats the event as fatal and the process
+	// dies with every request in flight.
+	pool.on('error', () => undefined);
+
 	return pool;
 }
 
