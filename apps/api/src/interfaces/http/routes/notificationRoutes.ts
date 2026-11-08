@@ -58,6 +58,8 @@ function toNotificationDto(notice: Notification): NotificationDto {
 			return { kind: notice.kind, collection: notice.collection, count: notice.count, at, isUnread: notice.isUnread };
 		case NOTIFICATION_KIND.linkExpiring:
 			return { kind: notice.kind, item: toLocatedNodeDto(notice.item), at, isUnread: notice.isUnread };
+		case NOTIFICATION_KIND.documentDue:
+			return { kind: notice.kind, item: toLocatedNodeDto(notice.item), dueDate: notice.dueDate, at, isUnread: notice.isUnread };
 		default:
 			return assertUnreachable(notice);
 	}

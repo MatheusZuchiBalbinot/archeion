@@ -2,6 +2,7 @@ import { buildListDriveActivity } from '../application/activity/listDriveActivit
 import { buildListNodeActivity } from '../application/activity/listNodeActivity';
 import { buildRecordFileAccess } from '../application/activity/recordFileAccess';
 import { buildListDocuments } from '../application/documents/listDocuments';
+import { buildSummarizeDocuments } from '../application/documents/summarizeDocuments';
 import { buildCreateFolder } from '../application/folders/createFolder';
 import { buildGetFolderPath } from '../application/folders/getFolderPath';
 import { buildListFolderChildren } from '../application/folders/listFolderChildren';
@@ -58,6 +59,7 @@ export type DriveServices = DriveSearches &
 		| 'summarizeShared'
 		| 'listPhotos'
 		| 'listDocuments'
+		| 'summarizeDocuments'
 		| 'searchDrive'
 		| 'searchSimilarNames'
 		| 'searchDriveContents'
@@ -90,7 +92,8 @@ export function buildDriveServices(repositories: Repositories, adapters: Pick<Ad
 		listShared: buildListShared(views),
 		summarizeShared: buildSummarizeShared({ views, clock }),
 		listPhotos: buildListPhotos(views),
-		listDocuments: buildListDocuments(repositories.documentReads),
+		listDocuments: buildListDocuments({ views: repositories.documentReads, clock }),
+		summarizeDocuments: buildSummarizeDocuments({ views: repositories.documentReads, clock }),
 		searchNodes,
 		searchDrive: buildSearchDrive({ searchNodes, productEvents }),
 		searchSimilarNames: buildSearchSimilarNames(views),

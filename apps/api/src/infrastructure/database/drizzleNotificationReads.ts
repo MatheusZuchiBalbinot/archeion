@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
+import { and, asc, between, desc, eq, gt, lt, sql } from 'drizzle-orm';
 
 import { collectionIdSchema, type UserId } from '@archeion/shared';
 
 import type {
 	AlbumOpenings,
+	DueDocument,
 	EndingUploadLink,
 	ExpiringLink,
 	FilesReceived,
@@ -12,11 +13,12 @@ import type {
 } from '../../application/notifications/notificationReads';
 import { isVisible, ownedBy, reachableBy } from './access';
 import type { Database } from './database';
+import { isCurrentFields } from './drizzleFileFieldsRepository';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { isOpenLink } from './linkRows';
 import { locatedColumns, location, toUnsortedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
-import { albumLinks, albumOpenings, collections, nodeEvents, nodes, shareLinks, uploadLinks } from './schema';
+import { albumLinks, albumOpenings, collections, fileFields, nodeEvents, nodes, shareLinks, uploadLinks } from './schema';
 
 type FilesReceivedRow = {
 	readonly folderId: string;
@@ -27,7 +29,7 @@ type FilesReceivedRow = {
 };
 
 export function createNotificationReads(database: Database): NotificationReads {
-	return { listLinkOpenings, listFilesReceived, listAlbumOpenings, listExpiringLinks, listEndingUploadLinks };
+	return { listLinkOpenings, listFilesReceived, listAlbumOpenings, listExpiringLinks, listEndingUploadLinks, listDueDocuments };
 
 	async function listLinkOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<LinkOpenings>> {
 		const openings = sql<number>`count(${nodeEvents.id})::int`;
@@ -92,6 +94,20 @@ export function createNotificationReads(database: Database): NotificationReads {
 			.limit(limit);
 
 		return rows.map((row) => ({ ...toUnsortedEntry(row), expiresAt: row.expiresAt }));
+	}
+
+	// Only fields read from the file's current content: a new version may say otherwise.
+	async function listDueDocuments(ownerId: UserId, from: string, to: string, limit: number): Promise<ReadonlyArray<DueDocument>> {
+		const rows = await database
+			.select({ ...locatedColumns, dueDate: fileFields.dueDate })
+			.from(nodes)
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.innerJoin(fileFields, isCurrentFields)
+			.where(and(reachableBy(ownerId), isVisible, between(fileFields.dueDate, from, to)))
+			.orderBy(asc(fileFields.dueDate), asc(nodes.id))
+			.limit(limit);
+
+		return rows.flatMap((row) => (row.dueDate === null ? [] : [{ ...toUnsortedEntry(row), dueDate: row.dueDate }]));
 	}
 
 	// A request for files still open, its folder outside the trash, ending before the date.

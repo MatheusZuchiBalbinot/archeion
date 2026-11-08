@@ -117,6 +117,8 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 			kind: kind === ANY ? null : kind,
 			month: month === ANY ? null : month,
 			minAmountCents: minAmount === 0 ? null : minAmount * CENTS_PER_UNIT,
+			counterparty: null,
+			dueWithinDays: null,
 			cursor: undefined,
 			limit: DOCUMENTS_LIMIT,
 		} as const;
@@ -157,6 +159,8 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 				return `- request for files ends ${at}: ${describeLocation(notice.folder)}, ${String(notice.filesReceived)} files received so far`;
 			case NOTIFICATION_KIND.linkExpiring:
 				return `- link ends ${at}: ${describeLocated(notice.item)}`;
+			case NOTIFICATION_KIND.documentDue:
+				return `- falls due ${notice.dueDate}: ${describeLocated(notice.item)}`;
 			default:
 				return assertUnreachable(notice);
 		}

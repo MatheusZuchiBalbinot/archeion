@@ -40,6 +40,7 @@ describe('buildNotifications', () => {
 			albums: [{ collection: { id: COLLECTION_ID, name: 'Viagem' }, count: 4, lastAt: SEEN_AT }],
 			expiring: [{ ...located(2), expiresAt: new Date(SEEN_AT.getTime() + EXPIRING_NOTICE_MS + HOUR_MS) }],
 			endingUploads: [],
+			dueDocuments: [],
 			seenAt: SEEN_AT,
 		};
 		const notifications = buildNotifications(sources);
@@ -59,6 +60,7 @@ describe('buildNotifications', () => {
 			albums: [],
 			expiring: [{ ...located(2), expiresAt: new Date(SEEN_AT.getTime() + HOUR_MS) }],
 			endingUploads: [],
+			dueDocuments: [],
 			seenAt: SEEN_AT,
 		};
 		const notifications = buildNotifications(sources);
@@ -73,10 +75,26 @@ describe('buildNotifications', () => {
 			albums: [],
 			expiring: [],
 			endingUploads: [],
+			dueDocuments: [],
 			seenAt: null,
 		};
 		const notifications = buildNotifications(sources);
 
 		expect(notifications[0]?.isUnread).toBe(true);
+	});
+
+	it('puts a document falling due among what asks for something, new once it came within the notice', () => {
+		const item = located(9);
+		const notices = buildNotifications({
+			openings: [],
+			received: [],
+			albums: [],
+			expiring: [],
+			endingUploads: [],
+			dueDocuments: [{ ...item, dueDate: '2026-11-10' }],
+			seenAt: new Date('2026-11-06T12:00:00.000Z'),
+		});
+
+		expect(notices).toEqual([{ kind: 'documentDue', item, dueDate: '2026-11-10', at: new Date('2026-11-10T00:00:00.000Z'), isUnread: true }]);
 	});
 });

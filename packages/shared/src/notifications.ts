@@ -43,6 +43,8 @@ const notificationSchema = z.discriminatedUnion('kind', [
 		isUnread: z.boolean(),
 	}),
 	z.object({ kind: z.literal('linkExpiring'), item: locatedNodeSchema, at: z.iso.datetime(), isUnread: z.boolean() }),
+	// A bill or another document that falls due within a few days; `at` is that day.
+	z.object({ kind: z.literal('documentDue'), item: locatedNodeSchema, dueDate: z.iso.date(), at: z.iso.datetime(), isUnread: z.boolean() }),
 ]);
 
 export const NOTIFICATION_KIND = {
@@ -51,6 +53,7 @@ export const NOTIFICATION_KIND = {
 	albumOpened: 'albumOpened',
 	uploadLinkEnding: 'uploadLinkEnding',
 	linkExpiring: 'linkExpiring',
+	documentDue: 'documentDue',
 } as const satisfies Literals<Notification['kind']>;
 
 export const notificationListSchema = z.object({ items: z.array(notificationSchema), unreadCount: z.number().int().nonnegative() });

@@ -35,6 +35,11 @@ export type ExpiringLink = LocatedEntry<null> & {
 	readonly expiresAt: Date;
 };
 
+// a document whose due date falls between two days (a bill to pay soon).
+export type DueDocument = LocatedEntry<null> & {
+	readonly dueDate: string;
+};
+
 // Short lists without pagination, of items outside the trash.
 export interface NotificationReads {
 	listLinkOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<LinkOpenings>>;
@@ -42,4 +47,6 @@ export interface NotificationReads {
 	listAlbumOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<AlbumOpenings>>;
 	listExpiringLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<ExpiringLink>>;
 	listEndingUploadLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<EndingUploadLink>>;
+	// From and to are calendar days ("YYYY-MM-DD"), both included; soonest first.
+	listDueDocuments(ownerId: UserId, from: string, to: string, limit: number): Promise<ReadonlyArray<DueDocument>>;
 }

@@ -1,8 +1,9 @@
 import { MS_PER_DAY, type UserId } from '@archeion/shared';
 
+import { dueWindowOf } from '../documents/dueWindow';
 import type { Clock } from '../shared/clock';
 import type { NotificationReads } from './notificationReads';
-import { buildNotifications, EXPIRING_NOTICE_MS, type Notification } from './notifications';
+import { buildNotifications, DUE_NOTICE_DAYS, EXPIRING_NOTICE_MS, type Notification } from './notifications';
 import type { NotificationState } from './notificationState';
 
 export type ListNotificationsDependencies = {
@@ -32,15 +33,17 @@ export function buildListNotifications({ views, state, clock }: ListNotification
 		const now = clock().getTime();
 		const since = new Date(now - RECENT_MS);
 		const endsBefore = new Date(now + EXPIRING_NOTICE_MS);
-		const [openings, received, albums, expiring, endingUploads, seenAt] = await Promise.all([
+		const dueWindow = dueWindowOf(new Date(now), DUE_NOTICE_DAYS);
+		const [openings, received, albums, expiring, endingUploads, dueDocuments, seenAt] = await Promise.all([
 			views.listLinkOpenings(ownerId, since, NOTICES_PER_KIND),
 			views.listFilesReceived(ownerId, since, NOTICES_PER_KIND),
 			views.listAlbumOpenings(ownerId, since, NOTICES_PER_KIND),
 			views.listExpiringLinks(ownerId, endsBefore, NOTICES_PER_KIND),
 			views.listEndingUploadLinks(ownerId, endsBefore, NOTICES_PER_KIND),
+			views.listDueDocuments(ownerId, dueWindow.from, dueWindow.to, NOTICES_PER_KIND),
 			state.seenAt(ownerId),
 		]);
-		const items = buildNotifications({ openings, received, albums, expiring, endingUploads, seenAt });
+		const items = buildNotifications({ openings, received, albums, expiring, endingUploads, dueDocuments, seenAt });
 
 		return { items, unreadCount: items.filter((item) => item.isUnread).length };
 	};

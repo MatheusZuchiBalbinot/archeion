@@ -11,6 +11,46 @@
 	white-space: nowrap;
 }
 
+/* The total under the amounts: the table's own last line, set apart by a firmer rule and weight. */
+.documents-total th,
+.documents-total td {
+	padding-top: var(--space-3-5);
+	padding-bottom: var(--space-3-5);
+	border-top: 2px solid var(--border-strong);
+	background: var(--surface-2);
+	font-weight: var(--weight-semibold);
+}
+
+.documents-total th {
+	text-align: start;
+}
+
+.documents-total .column-amount {
+	color: var(--fg);
+	font-family: var(--font-mono);
+	font-size: var(--text-md);
+	font-variant-numeric: tabular-nums;
+}
+
+.documents-total .column-amount span {
+	display: block;
+}
+
 .documents-table-card {
 	overflow-x: auto;
+}
+
+/* The party reads as text in the row and acts as a filter: underlined on hover, as a link would. */
+.counterparty-button {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.counterparty-button:hover {
+	text-decoration: underline;
 }

@@ -5,6 +5,7 @@ import {
 	documentBatchSchema,
 	documentPageSchema,
 	documentsPendingSchema,
+	documentSummarySchema,
 	fileFieldsResponseSchema,
 	fileFieldsSchema,
 	fillPath,
@@ -110,6 +111,27 @@ describe('document fields', () => {
 		expect(secondPage.items.map((entry) => entry.item.node.name)).toEqual(['luz.txt']);
 		// A cursor of one order is no good for the other.
 		expect((await actions.send(ana, 'GET', `${API_PATHS.documents}?sort=date&cursor=${firstPage.nextCursor ?? ''}`)).statusCode).toBe(400);
+
+		// The nearest due date first, the ones without one last; a party matched without accents or case.
+		expect((await listDocuments(ana, '?sort=due')).items.map((entry) => entry.item.node.name)).toEqual(['luz.txt', 'aluguel.txt']);
+		expect((await listDocuments(ana, `?counterparty=${encodeURIComponent('IMOBILIARIA lar')}`)).items.map((entry) => entry.item.node.name)).toEqual([
+			'aluguel.txt',
+		]);
+		// Its due date is in the past: nothing falls due in the next days.
+		expect((await listDocuments(ana, '?dueWithinDays=30')).items).toEqual([]);
+
+		const summary = documentSummarySchema.parse((await actions.send(ana, 'GET', API_PATHS.documentsSummary)).json());
+		const firstMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 11, 1)).toISOString().slice(0, 7);
+		const spent = [
+			{ month: '2026-09', currency: 'BRL', amountCents: 210_000 },
+			{ month: '2026-10', currency: 'BRL', amountCents: 51_234 },
+		].filter((entry) => entry.month >= firstMonth);
+
+		expect(summary).toEqual({ count: 2, totals: [{ currency: 'BRL', amountCents: 261_234 }], spentByMonth: spent });
+
+		const receipts = documentSummarySchema.parse((await actions.send(ana, 'GET', `${API_PATHS.documentsSummary}?kind=receipt`)).json());
+
+		expect(receipts.totals).toEqual([{ currency: 'BRL', amountCents: 210_000 }]);
 	});
 
 	it('reads the files that look like documents a batch at a time, leaving the others and the ones the model could not read', async () => {

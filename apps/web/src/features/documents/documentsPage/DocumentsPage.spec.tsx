@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
@@ -84,6 +84,129 @@ describe('DocumentsPage', () => {
 
 		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('minAmountCents')).toBe('500000'));
 		expect(await screen.findByText(i18n.t('documents.emptyFiltered'))).toBeDefined();
+		// Nothing listed, nothing to export.
+		expect(screen.getByRole('button', { name: i18n.t('documents.export') }).hasAttribute('disabled')).toBe(true);
+	});
+
+	it('keeps the filters in the address: leaving and coming back keeps them', async () => {
+		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.documents}`]: answer });
+
+		const { router } = renderRoute(ROUTES.documents);
+		const user = userEvent.setup();
+
+		await screen.findByRole('table', { name: i18n.t('documents.title') });
+		await user.click(screen.getByRole('combobox', { name: i18n.t('documents.filters.kind') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('documents.kinds.receipt') }));
+
+		await vi.waitFor(() => expect(router.state.location.search).toBe('?kind=receipt'));
+
+		await act(() => router.navigate(ROUTES.recent));
+		await act(() => router.navigate(-1));
+
+		expect(await screen.findByRole('combobox', { name: i18n.t('documents.filters.kind') })).toHaveProperty(
+			'textContent',
+			expect.stringContaining(i18n.t('documents.kinds.receipt')),
+		);
+	});
+
+	it('exports the filtered documents as a CSV file, and selects them to act on several', async () => {
+		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.documents}`]: answer });
+
+		const saved: Array<Blob> = [];
+
+		// jsdom has no object URLs: a stand-in that keeps what would be saved, undone after the test.
+		class SavingUrl extends URL {
+			static override createObjectURL(blob: Blob): string {
+				saved.push(blob);
+
+				return 'blob:csv';
+			}
+
+			static override revokeObjectURL(): void {}
+		}
+
+		vi.stubGlobal('URL', SavingUrl);
+		vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+		renderRoute(ROUTES.documents);
+
+		const user = userEvent.setup();
+		const table = await screen.findByRole('table', { name: i18n.t('documents.title') });
+
+		await user.click(screen.getByRole('button', { name: i18n.t('documents.export') }));
+		await vi.waitFor(() => expect(saved).toHaveLength(1));
+		expect(await saved[0]?.text()).toContain('"luz.pdf","Conta","2026-10-05","2026-10-20","512.34","BRL","Enel","Casa"');
+
+		await user.click(within(table).getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'luz.pdf' }) }));
+		expect(screen.getByRole('region', { name: i18n.t('bulk.label') })).toBeDefined();
+		expect(within(table).getByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'luz.pdf' }) })).toBeDefined();
+	});
+
+	it('adds up what the filters keep, charts the months, and filters by a party or a month picked there', async () => {
+		const summary = {
+			count: 2,
+			totals: [{ currency: 'BRL', amountCents: 261_234 }],
+			spentByMonth: [
+				{ month: '2026-09', currency: 'BRL', amountCents: 210_000 },
+				{ month: '2026-10', currency: 'BRL', amountCents: 51_234 },
+			],
+		};
+		const api = mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.documents}`]: answer,
+			[`GET ${API_PATHS.documentsSummary}`]: () => okResponse(summary),
+		});
+
+		renderRoute(ROUTES.documents);
+
+		const user = userEvent.setup();
+		// The table's last line: every document the filters keep, under the amounts.
+		const totalRow = (await screen.findByRole('rowheader', { name: i18n.t('documents.summary.total', { count: 2 }) })).closest('tr');
+
+		expect(totalRow?.parentElement?.tagName).toBe('TFOOT');
+		expect(totalRow === null ? null : within(totalRow).getByText('R$ 2.612,34')).toBeDefined();
+
+		await user.click(screen.getByRole('button', { name: i18n.t('documents.filters.byCounterparty', { name: 'Enel' }) }));
+		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('counterparty')).toBe('Enel'));
+
+		await user.click(screen.getByRole('button', { name: i18n.t('documents.filters.dueSoon', { days: 30 }) }));
+		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('dueWithinDays')).toBe('30'));
+
+		await user.click(screen.getByRole('button', { name: /^outubro de 2026/ }));
+		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('month')).toBe('2026-10'));
+	});
+
+	it('charts every month the other filters keep, tells more of one on hover, and lets go of a month picked again', async () => {
+		const summary = {
+			count: 3,
+			totals: [{ currency: 'BRL', amountCents: 400_000 }],
+			spentByMonth: [
+				{ month: '2026-08', currency: 'BRL', amountCents: 100_000 },
+				{ month: '2026-10', currency: 'BRL', amountCents: 300_000 },
+			],
+		};
+		const api = mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.documents}`]: answer,
+			[`GET ${API_PATHS.documentsSummary}`]: () => okResponse(summary),
+		});
+
+		renderRoute(ROUTES.documents);
+
+		const user = userEvent.setup();
+		const chart = await screen.findByRole('figure', { name: i18n.t('documents.spending.title') });
+		const october = within(chart).getByRole('button', { name: /^outubro de 2026/ });
+
+		// The month with nothing spent is there, at zero.
+		expect(within(chart).getByRole('button', { name: /^setembro de 2026/ })).toBeDefined();
+		await user.hover(october);
+		expect(within(chart).getByRole('tooltip').textContent).toContain(i18n.t('documents.spending.share', { share: '75%' }));
+
+		await user.click(october);
+		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('month')).toBe('2026-10'));
+		expect(october.getAttribute('aria-pressed')).toBe('true');
+
+		await user.click(october);
+		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('month')).toBeNull());
 	});
 
 	it('filters by the month picked in its picker, which passes axe while open', async () => {
