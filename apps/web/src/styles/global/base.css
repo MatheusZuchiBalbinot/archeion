@@ -1,3 +1,15 @@
+/* Arial shaped to Plus Jakarta's measures (5% wider, its ascent and descent), for the moment before
+   the font arrives: the text first drawn in it takes the same room, so nothing moves when Plus Jakarta
+   replaces it, and the first paint need not wait for the font. Measured in Chromium against Arial. */
+@font-face {
+	font-family: 'Plus Jakarta Fallback';
+	src: local('Arial');
+	size-adjust: 105.02%;
+	ascent-override: 99.03%;
+	descent-override: 20.95%;
+	line-gap-override: 0%;
+}
+
 /* Dark first, in the palette of the Archeion mock (Plus Jakarta Sans, near-black panels, one cyan),
    with a light theme that follows the system or the person's pick (data-theme on <html>). Colours
    are oklch() in both. Text keeps 4.5:1 or more over every background it is set on, and borders of
@@ -248,7 +260,7 @@
 	--dialog-width: 30rem;
 	--control-height: 2.25rem;
 
-	--font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Fallback', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', monospace;
 }
 

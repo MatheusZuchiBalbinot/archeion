@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
+import type { HtmlTagDescriptor, Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 import { LOCAL_STORAGE_ORIGIN, securityHeaders } from './src/securityHeaders';
@@ -23,10 +24,16 @@ const APP_CHUNK_PRIORITY = 4;
 const APP_CHUNK_MIN_SHARE = 2;
 // The pages go out with the app's security headers in development too, so the browser tests run under them.
 const DEV_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: true, isHttps: false });
+// The text font, in the only subset the app's own words use. The stylesheet that names it comes with
+// the JavaScript, so the browser would find it late; the page asks for it up front instead.
+const TEXT_FONT_FILE = 'plus-jakarta-sans-latin-wght-normal';
+// Where the files' signed links point: the storage locally, the files' CloudFront in production (the
+// deploy builds with ARCHEION_FILES_ORIGIN set). Connecting early spares the first image a round trip.
+const FILES_ORIGIN = process.env['ARCHEION_FILES_ORIGIN'] ?? LOCAL_STORAGE_ORIGIN;
 const PREVIEW_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: false, isHttps: false });
 
 export default defineConfig({
-	plugins: [react()],
+	plugins: [react(), preloadCriticalOrigins()],
 	build: {
 		rolldownOptions: {
 			output: {
@@ -62,3 +69,31 @@ export default defineConfig({
 		css: { include: [/\.css\?.*raw/] },
 	},
 });
+
+// Adds to the built page the preload of the text font, under the name the build gave it, and the
+// connection to the files' origin.
+function preloadCriticalOrigins(): Plugin {
+	return {
+		name: 'archeion-preload-critical',
+		apply: 'build',
+		transformIndexHtml: {
+			order: 'post',
+			handler(_html, context) {
+				const font = Object.keys(context.bundle ?? {}).find((fileName) => fileName.includes(TEXT_FONT_FILE));
+				const filesOrigin: HtmlTagDescriptor = { tag: 'link', attrs: { rel: 'preconnect', href: FILES_ORIGIN }, injectTo: 'head' };
+
+				if (font === undefined) {
+					return [filesOrigin];
+				}
+
+				const textFont: HtmlTagDescriptor = {
+					tag: 'link',
+					attrs: { rel: 'preload', href: `/${font}`, as: 'font', type: 'font/woff2', crossorigin: '' },
+					injectTo: 'head',
+				};
+
+				return [textFont, filesOrigin];
+			},
+		},
+	};
+}
