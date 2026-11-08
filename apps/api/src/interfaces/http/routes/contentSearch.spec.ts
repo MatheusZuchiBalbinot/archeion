@@ -71,6 +71,9 @@ describe('looking inside files', () => {
 		expect(found.items[0]?.item.location).toEqual({ id: work.id, name: 'Trabalho', isRoot: false });
 		expect(found.items[0]?.snippet.filter((part) => part.isMatch).map((part) => part.text)).toEqual(['demissão']);
 		expect((await searchContent(ana, 'café')).items.map((match) => match.item.node.name)).toEqual(['notas.md']);
+		// Accents and the word's form do not count: what is typed in a hurry still finds the file.
+		expect((await searchContent(ana, 'demissao')).items.map((match) => match.item.node.name)).toEqual(['carta.docx']);
+		expect((await searchContent(ana, 'pedidos')).items.map((match) => match.item.node.name)).toEqual(['carta.docx']);
 	});
 
 	it('reads a PDF page by page, so a passage can be traced to its page', async () => {

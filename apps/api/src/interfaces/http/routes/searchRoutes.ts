@@ -6,14 +6,18 @@ import {
 	contentSearchQuerySchema,
 	contentSearchResultSchema,
 	locatedNodePageSchema,
+	SEARCH_SCOPE,
 	searchQuerySchema,
 	similarNamesQuerySchema,
 	similarNamesSchema,
 	type ContentSearchResult,
 	type LocatedNodePage,
+	type NodeId,
+	type SearchScope,
 	type SimilarNames,
 } from '@archeion/shared';
 
+import type { SearchArea } from '../../../application/views/driveViews';
 import type { SearchDrive } from '../../../application/views/searchDrive';
 import type { SearchDriveContents } from '../../../application/views/searchDriveContents';
 import type { SearchSimilarNames } from '../../../application/views/searchSimilarNames';
@@ -49,10 +53,11 @@ export async function searchRoutes(app: FastifyInstance, options: SearchRoutesOp
 
 	async function handleSearch(request: FastifyRequest<SearchRoute>): Promise<LocatedNodePage> {
 		const { id: ownerId } = getCurrentUser(request);
-		const { q, type, modifiedSince, size, cursor, limit } = request.query;
+		const { q, type, modifiedSince, size, cursor, limit, scope, folderId } = request.query;
 		const searchInput = {
 			ownerId,
 			text: q,
+			scope: areaOf(scope, folderId),
 			type: type ?? null,
 			modifiedSince: modifiedSince === undefined ? null : new Date(modifiedSince),
 			size: size ?? null,
@@ -65,7 +70,8 @@ export async function searchRoutes(app: FastifyInstance, options: SearchRoutesOp
 
 	async function handleContentSearch(request: FastifyRequest<ContentSearchRoute>): Promise<ContentSearchResult> {
 		const { id: ownerId } = getCurrentUser(request);
-		const query = { ownerId, text: request.query.q, scope: { kind: 'everywhere' as const }, limit: CONTENT_SEARCH_LIMIT };
+		const { q, scope, folderId } = request.query;
+		const query = { ownerId, text: q, scope: areaOf(scope, folderId), limit: CONTENT_SEARCH_LIMIT };
 		const matches = await options.searchDriveContents(query);
 
 		return { items: matches.map((match) => ({ item: toLocatedNodeDto(match), snippet: [...match.snippet] })) };
@@ -77,4 +83,20 @@ export async function searchRoutes(app: FastifyInstance, options: SearchRoutesOp
 
 		return { items: entries.map(toLocatedNodeDto) };
 	}
+}
+
+// The schema already refused a folder search without its folder. Someone else's folder finds
+// nothing: the subtree is read from the owner's items only.
+function areaOf(scope: SearchScope | undefined, folderId: NodeId | undefined): SearchArea {
+	if (scope === SEARCH_SCOPE.folder && folderId !== undefined) {
+		return { kind: SEARCH_SCOPE.folder, folderId };
+	}
+
+	const isViewScope = scope === SEARCH_SCOPE.shared || scope === SEARCH_SCOPE.starred;
+
+	if (isViewScope) {
+		return { kind: scope };
+	}
+
+	return { kind: SEARCH_SCOPE.everywhere };
 }

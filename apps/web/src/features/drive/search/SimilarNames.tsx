@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { SpellCheck } from 'lucide-react';
-import { useId, useState, type ReactElement } from 'react';
+import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { LocatedNode } from '@archeion/shared';
@@ -13,7 +13,8 @@ import ItemName from '@/features/items/itemName/ItemName';
 import LocationLink from '@/features/items/LocationLink';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import NodeIcon from '@/features/items/NodeIcon';
-import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
+import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import { cx } from '@/lib/cx';
 import locationLinkStyles from '@/styles/modules/locationLink.module.css';
 
@@ -33,11 +34,12 @@ type SimilarRowProps = {
 export default function SimilarNames({ text }: SimilarNamesProps): ReactElement | null {
 	const { t } = useTranslation();
 	const titleId = useId();
-	const [dialog, setDialog] = useState<NodeDialog | null>(null);
 	const { data } = useQuery(similarNamesQuery(text));
 	const items = data?.ok === true ? data.data.items : [];
 	// No menu here, so nothing asks for the details panel; a name opens its file or folder.
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: () => undefined, items: items.map((item) => item.node) });
+	const pageItems = items.map((item) => item.node);
+	const { dialog, openDialog, closeDialog } = usePageDialog({ items: pageItems, claimsUnowned: false });
+	const actions = useNodeActions({ openDialog, showDetails: () => undefined, items: pageItems });
 
 	if (items.length === 0) {
 		return null;
@@ -55,7 +57,7 @@ export default function SimilarNames({ text }: SimilarNamesProps): ReactElement 
 						<SimilarRow key={item.node.id} item={item} />
 					))}
 				</ul>
-				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+				<NodeDialogs dialog={dialog} onClose={closeDialog} />
 			</section>
 		</NodeActionsContext>
 	);

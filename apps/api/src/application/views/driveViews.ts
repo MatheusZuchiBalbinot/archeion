@@ -5,7 +5,7 @@ import type { LocatedEntry, TimeSortKey, ViewQuery } from '../shared/located';
 
 // Where to look inside files: the whole drive, one folder with everything under it, the files
 // shared by link, or the favorites.
-export type ContentScope =
+export type SearchArea =
 	| { readonly kind: 'everywhere' }
 	| { readonly kind: 'folder'; readonly folderId: NodeId }
 	| { readonly kind: 'shared' }
@@ -15,7 +15,7 @@ export type ContentSearchQuery = {
 	readonly ownerId: UserId;
 	// Words as a person types them: quotes for a phrase, "or", a minus to leave a word out.
 	readonly text: string;
-	readonly scope: ContentScope;
+	readonly scope: SearchArea;
 	readonly limit: number;
 };
 
@@ -32,6 +32,7 @@ export type PhotoEntry = LocatedEntry<TimeSortKey> & {
 
 export type SearchViewQuery = ViewQuery<NodeSortKey> & {
 	readonly text: string;
+	readonly scope: SearchArea;
 	readonly type: SearchType | null;
 	readonly modifiedSince: Date | null;
 	readonly size: SizeRange | null;

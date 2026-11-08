@@ -1,13 +1,12 @@
 import { and, asc, desc, eq, exists, gte, isNotNull, not, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { IMAGE_TYPE_PREFIX, type SharedSummary, type UserId } from '@archeion/shared';
+import { IMAGE_TYPE_PREFIX, SEARCH_SCOPE, type SharedSummary, type UserId } from '@archeion/shared';
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type { LocatedEntry, TimeSortKey, ViewQuery } from '../../application/shared/located';
 import type { InstantText } from '../../application/shared/opaqueCursor';
-import type { ContentMatch, ContentSearchQuery, DriveViews, PhotoEntry, SearchViewQuery } from '../../application/views/driveViews';
-import { SEARCH_SCOPE } from '../../constants/archeion';
+import type { ContentMatch, ContentSearchQuery, DriveViews, PhotoEntry, SearchArea, SearchViewQuery } from '../../application/views/driveViews';
 import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isVisible, ownedBy, reachableBy } from './access';
@@ -121,8 +120,9 @@ export function createDriveViews(database: Database): DriveViews {
 		const isOfType = query.type === null ? undefined : itemTypeIs(query.type);
 		const isRecentEnough = query.modifiedSince === null ? undefined : gte(nodes.updatedAt, query.modifiedSince);
 		const isOfSize = query.size === null ? undefined : sizeIn(query.size);
+		const isInScope = scopeFilterOf(query.ownerId, query.scope);
 		const rows = await selectLocated(database)
-			.where(and(reachableBy(query.ownerId), isVisible, isMatch, isOfType, isRecentEnough, isOfSize, isAfterCursor))
+			.where(and(reachableBy(query.ownerId), isVisible, isMatch, isOfType, isRecentEnough, isOfSize, isInScope, isAfterCursor))
 			.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
 			.limit(query.limit);
 
@@ -131,8 +131,8 @@ export function createDriveViews(database: Database): DriveViews {
 
 	async function searchSimilarNames(ownerId: UserId, text: string, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
 		// How much of the name's closest stretch the typed text matches, by its letter triples. Folded by
-		// the database, as `name_key` is.
-		const closeness = sql<number>`word_similarity(lower(${text}), ${nodes.nameKey})`;
+		// the database, as `search_key` is.
+		const closeness = sql<number>`word_similarity(archeion_unaccent(lower(${text})), ${nodes.searchKey})`;
 		const rows = await selectLocated(database)
 			.where(and(reachableBy(ownerId), isVisible, sql`${closeness} >= ${MIN_NAME_CLOSENESS}`, not(nameContains(text))))
 			.orderBy(desc(closeness), asc(nodes.nameKey), asc(nodes.id))
@@ -142,10 +142,10 @@ export function createDriveViews(database: Database): DriveViews {
 	}
 
 	async function searchContent(query: ContentSearchQuery): Promise<ReadonlyArray<ContentMatch>> {
-		const terms = sql`websearch_to_tsquery('simple', ${query.text})`;
+		const terms = sql`websearch_to_tsquery('archeion_search', ${query.text})`;
 		const isCurrentText = and(eq(fileContents.storageKey, nodes.storageKey), eq(fileContents.status, 'ready'));
 		// Only the start of a long text is scanned for the snippet: the match itself is found in full.
-		const snippet = sql<string>`ts_headline('simple', left(${fileContents.text}, ${SNIPPET_SCAN_CHARACTERS}), ${terms}, ${HEADLINE_OPTIONS})`;
+		const snippet = sql<string>`ts_headline('archeion_search', left(${fileContents.text}, ${SNIPPET_SCAN_CHARACTERS}), ${terms}, ${HEADLINE_OPTIONS})`;
 		const rows = await database
 			.select({ ...locatedColumns, snippet })
 			.from(fileContents)
@@ -158,7 +158,7 @@ export function createDriveViews(database: Database): DriveViews {
 					isVisible,
 					isCurrentText,
 					sql`${fileContents.search} @@ ${terms}`,
-					scopeFilterOf(query),
+					scopeFilterOf(query.ownerId, query.scope),
 				),
 			)
 			.orderBy(desc(sql`ts_rank(${fileContents.search}, ${terms})`), asc(nodes.nameKey), asc(nodes.id))
@@ -172,14 +172,12 @@ function toStarredEntry(row: LocatedRow & { readonly sortAt: InstantText }): Loc
 	return toLocatedEntry(row, { at: row.sortAt, id: toNodeId(row.id) });
 }
 
-function scopeFilterOf(query: ContentSearchQuery): SQL | undefined {
-	const { scope } = query;
-
+function scopeFilterOf(ownerId: UserId, scope: SearchArea): SQL | undefined {
 	switch (scope.kind) {
 		case SEARCH_SCOPE.everywhere:
 			return undefined;
 		case SEARCH_SCOPE.folder:
-			return sql`${nodes.id} in (${subtreeIdsOf(query.ownerId, scope.folderId)})`;
+			return sql`${nodes.id} in (${subtreeIdsOf(ownerId, scope.folderId)})`;
 		case SEARCH_SCOPE.shared:
 			return sql`exists (select 1 from ${shareLinks} where ${isActiveLinkOfNode})`;
 		case SEARCH_SCOPE.starred:

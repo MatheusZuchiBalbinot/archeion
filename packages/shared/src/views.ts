@@ -14,6 +14,8 @@ export type LocatedNodePage = z.infer<typeof locatedNodePageSchema>;
 
 export type SearchType = z.infer<typeof searchTypeSchema>;
 
+export type SearchScope = z.infer<typeof searchScopeSchema>;
+
 export const MAX_SEARCH_LENGTH = 100;
 
 // The folder an item sits in, so a view that mixes folders (favorites, recent, search) can say where.
@@ -43,14 +45,32 @@ export const SIZE_RANGES: Readonly<Record<SizeRange, { readonly from: number; re
 // What a search can be narrowed to: folders, or files of one kind.
 export const searchTypeSchema = itemTypeSchema;
 
-export const searchQuerySchema = pageQuerySchema.extend({
-	q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH),
-	type: searchTypeSchema.optional(),
-	// Only what changed since then.
-	modifiedSince: z.iso.datetime().optional(),
-	// Only files of this size (SIZE_RANGES); folders have none.
-	size: sizeRangeSchema.optional(),
-});
+// Where a search looks: the whole drive, a folder with everything under it, the files shared by
+// link, or the favorites.
+export const searchScopeSchema = z.enum(['everywhere', 'folder', 'shared', 'starred']);
+
+export const SEARCH_SCOPE = literalsOf(searchScopeSchema.options);
+
+const scopeFields = { scope: searchScopeSchema.optional(), folderId: nodeIdSchema.optional() };
+
+// A search in a folder names it; no other scope takes one.
+function isScopeComplete(query: { readonly scope?: SearchScope | undefined; readonly folderId?: string | undefined }): boolean {
+	return (query.scope === SEARCH_SCOPE.folder) === (query.folderId !== undefined);
+}
+
+const SCOPE_MESSAGE = { message: 'A folder search names its folder, and only it' };
+
+export const searchQuerySchema = pageQuerySchema
+	.extend({
+		q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH),
+		type: searchTypeSchema.optional(),
+		// Only what changed since then.
+		modifiedSince: z.iso.datetime().optional(),
+		// Only files of this size (SIZE_RANGES); folders have none.
+		size: sizeRangeSchema.optional(),
+		...scopeFields,
+	})
+	.refine(isScopeComplete, SCOPE_MESSAGE);
 
 export type NodeActivity = z.infer<typeof nodeActivitySchema>;
 
@@ -207,7 +227,7 @@ const highlightPartSchema = z.object({ text: z.string(), isMatch: z.boolean() })
 // What a person types into a search box.
 const searchTextSchema = z.string().trim().min(1).max(MAX_SEARCH_LENGTH);
 
-export const contentSearchQuerySchema = z.object({ q: searchTextSchema });
+export const contentSearchQuerySchema = z.object({ q: searchTextSchema, ...scopeFields }).refine(isScopeComplete, SCOPE_MESSAGE);
 
 // Names close to what was typed, for "did you mean": its own contract, though it reads the same text.
 export const similarNamesQuerySchema = z.object({ q: searchTextSchema });

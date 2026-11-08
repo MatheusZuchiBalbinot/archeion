@@ -1,14 +1,24 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { searchTypeSchema, sizeRangeSchema, type SearchType, type SizeRange } from '@archeion/shared';
+import { SEARCH_SCOPE, searchTypeSchema, sizeRangeSchema, type NodeId, type SearchType, type SizeRange } from '@archeion/shared';
 
+import type { SearchPlace } from '@/api/drive/viewsApi';
 import FacetSelect from '@/components/ui/FacetSelect';
 import FilterBar from '@/components/ui/filterBar/FilterBar';
+import type { SelectOption } from '@/components/ui/select/Select';
+import { STATUS } from '@/constants/archeion';
+import { useFolderPath } from '@/features/items/data/useFolderPath';
+import { displayNameOf } from '@/features/items/folders';
+import { useSignedInUser } from '@/features/session/signedInUser';
 
-import type { ModifiedPeriod } from './searchFilters';
+import type { ModifiedPeriod, SearchPlaceChoice } from './searchFilters';
 
 type SearchFiltersProps = {
+	readonly place: SearchPlace;
+	// The folder the search began in, offered as a place while it is in the address.
+	readonly folderId: NodeId | null;
+	readonly onPlaceChange: (place: SearchPlaceChoice | null) => void;
 	readonly type: SearchType | null;
 	readonly period: ModifiedPeriod | null;
 	readonly onTypeChange: (type: SearchType | null) => void;
@@ -22,12 +32,39 @@ const TYPES: ReadonlyArray<SearchType> = searchTypeSchema.options;
 const PERIODS: ReadonlyArray<ModifiedPeriod> = ['week', 'month', 'year'];
 const SIZES: ReadonlyArray<SizeRange> = sizeRangeSchema.options;
 
-export default function SearchFilters({ type, period, size, onTypeChange, onPeriodChange, onSizeChange, onClear }: SearchFiltersProps): ReactElement {
+export default function SearchFilters({
+	place,
+	folderId,
+	onPlaceChange,
+	type,
+	period,
+	size,
+	onTypeChange,
+	onPeriodChange,
+	onSizeChange,
+	onClear,
+}: SearchFiltersProps): ReactElement {
 	const { t } = useTranslation();
 	const isFiltering = type !== null || period !== null || size !== null;
+	const folderName = useFolderName(folderId);
+	const folderOptions: ReadonlyArray<SelectOption<SearchPlaceChoice>> =
+		folderId === null ? [] : [{ value: SEARCH_SCOPE.folder, label: t('search.filters.places.folder', { name: folderName }) }];
+	const placeOptions: ReadonlyArray<SelectOption<SearchPlaceChoice>> = [
+		...folderOptions,
+		{ value: SEARCH_SCOPE.shared, label: t('search.filters.places.shared') },
+		{ value: SEARCH_SCOPE.starred, label: t('search.filters.places.starred') },
+	];
+	const placeValue = place.scope === SEARCH_SCOPE.everywhere ? null : place.scope;
 
 	return (
 		<FilterBar onClear={isFiltering ? onClear : null} className="search-filters">
+			<FacetSelect
+				label={t('search.filters.place')}
+				value={placeValue}
+				options={placeOptions}
+				anyLabel={t('search.filters.everywhere')}
+				onChange={onPlaceChange}
+			/>
 			<FacetSelect
 				label={t('search.filters.type')}
 				value={type}
@@ -51,4 +88,13 @@ export default function SearchFilters({ type, period, size, onTypeChange, onPeri
 			/>
 		</FilterBar>
 	);
+}
+
+// The folder's name for its option; the root stands in while there is none, as a hook cannot wait.
+function useFolderName(folderId: NodeId | null): string {
+	const { t } = useTranslation();
+	const { rootFolderId } = useSignedInUser();
+	const path = useFolderPath(folderId ?? rootFolderId);
+
+	return path.status === STATUS.ready ? displayNameOf(path.folder, t) : '';
 }

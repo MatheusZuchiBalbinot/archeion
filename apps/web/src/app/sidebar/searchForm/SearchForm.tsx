@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react';
-import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
+import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
 
@@ -9,21 +9,27 @@ import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import { useShortcut } from '@/components/shortcuts/useShortcut/useShortcut';
 import { ICON_SIZE, SEARCH_PARAM, searchRoute } from '@/constants/archeion';
 
+import { useRouteFolderId } from '../useRouteFolderId';
 import styles from './SearchForm.module.css';
 
 const SEARCH_SHORTCUT = '/';
 
+type SearchFormProps = {
+	// Given by the shell: "/" and the narrow screen's search button both put the focus here.
+	readonly inputRef: RefObject<HTMLInputElement | null>;
+};
+
 /**
  * The results page keeps the text in its address, so a search can be reloaded or reached with Back.
  */
-export default function SearchForm(): ReactElement {
+export default function SearchForm({ inputRef }: SearchFormProps): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
 	const inputId = useId();
 	const [text, setText] = useState(searchParams.get(SEARCH_PARAM) ?? '');
-	const inputRef = useRef<HTMLInputElement>(null);
 	const { isEnabled: areShortcutsEnabled } = useShortcutsSettings();
+	const routeFolderId = useRouteFolderId();
 
 	useShortcut(SEARCH_SHORTCUT, () => inputRef.current?.focus());
 
@@ -40,7 +46,8 @@ export default function SearchForm(): ReactElement {
 			return;
 		}
 
-		void navigate(searchRoute(trimmed));
+		// Started inside a folder, it looks there first (and below); the results page widens it.
+		void navigate(searchRoute(trimmed, routeFolderId));
 	}
 
 	return (

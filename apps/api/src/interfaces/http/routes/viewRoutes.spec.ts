@@ -177,7 +177,7 @@ describe('views across folders', () => {
 	});
 
 	describe('search', () => {
-		it('offers the names close to a search that missed them, a typo or an accent away, and only those', async () => {
+		it('offers the names close to a search that missed them, a typo away, and only those', async () => {
 			const bruno = await actions.signInPerson('bruno@example.com');
 
 			await actions.uploadFile(ana, ana.rootFolderId, 'relatório anual.pdf', SAMPLE_FILES.pdf);
@@ -188,8 +188,8 @@ describe('views across folders', () => {
 			const response = await actions.send(ana, 'GET', `${API_PATHS.searchSimilar}?q=${encodeURIComponent('relatorio')}`);
 			const similar = similarNamesSchema.parse(response.json());
 
-			// The name with the text itself is already among the results: it is not offered again.
-			expect(similar.items.map((item) => item.node.name)).toEqual(['relatório anual.pdf']);
+			// Both names hold the text, the accent not counting: they are among the results, not offered again.
+			expect(similar.items.map((item) => item.node.name)).toEqual([]);
 
 			const typo = await actions.send(ana, 'GET', `${API_PATHS.searchSimilar}?q=${encodeURIComponent('contarto')}`);
 
@@ -206,6 +206,30 @@ describe('views across folders', () => {
 
 			expect(page.items.map((item) => item.node.name)).toEqual(['Contratos', 'CONTRATO aluguel.pdf']);
 			expect(page.items[1]?.location.name).toBe('Contratos');
+		});
+
+		it('finds a name typed without its accents, and one typed with accents it does not have', async () => {
+			await actions.createFolder(ana, ana.rootFolderId, 'Finanças');
+			await actions.createFolder(ana, ana.rootFolderId, 'Cafe');
+
+			expect(await namesIn(ana, `${API_PATHS.search}?q=financas`)).toEqual(['Finanças']);
+			expect(await namesIn(ana, `${API_PATHS.search}?q=${encodeURIComponent('café')}`)).toEqual(['Cafe']);
+		});
+
+		it('looks inside a folder with everything under it, or among the favorites, when asked', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
+			const bills = await actions.createFolder(ana, home.id, 'Contas');
+			const inside = await actions.uploadFile(ana, bills.id, 'conta de luz.pdf', SAMPLE_FILES.pdf);
+
+			await actions.uploadFile(ana, ana.rootFolderId, 'conta antiga.pdf', SAMPLE_FILES.pdf);
+			await actions.send(ana, 'PUT', fillPath(API_PATHS.nodeStar, { nodeId: inside.id }));
+
+			expect(await namesIn(ana, `${API_PATHS.search}?q=conta&scope=folder&folderId=${home.id}`)).toEqual(['Contas', 'conta de luz.pdf']);
+			expect(await namesIn(ana, `${API_PATHS.search}?q=conta&scope=starred`)).toEqual(['conta de luz.pdf']);
+			// Someone else's folder finds nothing, and a folder search names its folder.
+			expect(await namesIn(bruno, `${API_PATHS.search}?q=conta&scope=folder&folderId=${home.id}`)).toEqual([]);
+			expect((await actions.send(ana, 'GET', `${API_PATHS.search}?q=conta&scope=folder`)).statusCode).toBe(400);
 		});
 
 		it('narrows to a kind of item and to what changed since a date', async () => {

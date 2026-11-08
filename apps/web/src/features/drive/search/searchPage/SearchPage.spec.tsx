@@ -5,9 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, locatedNodeSchema, type LocatedNode } from '@archeion/shared';
 
-import { ROUTES, searchRoute } from '@/constants/archeion';
+import { folderRoute, ROUTES, searchRoute } from '@/constants/archeion';
 import { ANA, file, mockApi, okResponse, ROOT_FOLDER_ID } from '@/test/mockApi';
-import { findRequest } from '@/test/mockDrive';
+import { findRequest, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
 const NOTES: LocatedNode = locatedNodeSchema.parse({
@@ -35,6 +35,41 @@ describe('SearchPage', () => {
 		expect(findRequest(api, 'GET', API_PATHS.search)?.query.get('q')).toBe('notas');
 	});
 
+	it('looks inside the folder it started in, and everywhere once asked', async () => {
+		const api = mockDrive({
+			extraRoutes: {
+				[`GET ${API_PATHS.search}`]: () => okResponse({ items: [NOTES], nextCursor: null }),
+				[`GET ${API_PATHS.searchContent}`]: () => okResponse({ items: [] }),
+			},
+		});
+
+		renderRoute(folderRoute(WORK.id));
+
+		const user = userEvent.setup();
+
+		await user.type(await screen.findByRole('searchbox', { name: i18n.t('search.label') }), 'notas{Enter}');
+		await screen.findByText('notas da reunião.txt');
+
+		const placed = api.requests.filter((request) => request.path === API_PATHS.search).at(-1)?.query;
+
+		expect([placed?.get('scope'), placed?.get('folderId')]).toEqual(['folder', WORK.id]);
+
+		const where = screen.getByRole('combobox', { name: i18n.t('search.filters.place') });
+
+		expect(where.textContent).toContain(i18n.t('search.filters.places.folder', { name: 'Trabalho' }));
+		await user.click(where);
+		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.everywhere') }));
+
+		await vi.waitFor(() =>
+			expect(
+				api.requests
+					.filter((request) => request.path === API_PATHS.search)
+					.at(-1)
+					?.query.has('scope'),
+			).toBe(false),
+		);
+	});
+
 	it('shows the files whose text mentions the search, with the words marked', async () => {
 		const snippet = [
 			{ text: '… comunicar meu pedido de ', isMatch: false },
@@ -48,7 +83,7 @@ describe('SearchPage', () => {
 			[`GET ${API_PATHS.searchContent}`]: () => okResponse({ items: [{ item: NOTES, snippet }] }),
 		});
 
-		renderRoute(searchRoute('demissão'));
+		renderRoute(searchRoute('demissão', null));
 
 		const section = await screen.findByRole('region', { name: i18n.t('search.contentTitle', { count: 1 }) });
 
@@ -64,7 +99,7 @@ describe('SearchPage', () => {
 			[`GET ${API_PATHS.searchSimilar}`]: () => okResponse({ items: [NOTES] }),
 		});
 
-		renderRoute(searchRoute('ntoas'));
+		renderRoute(searchRoute('ntoas', null));
 
 		const section = await screen.findByRole('region', { name: i18n.t('search.similarTitle') });
 
@@ -77,7 +112,7 @@ describe('SearchPage', () => {
 			[`GET ${API_PATHS.search}`]: () => okResponse({ items: [NOTES], nextCursor: null }),
 		});
 
-		renderRoute(searchRoute('notas'));
+		renderRoute(searchRoute('notas', null));
 
 		const user = userEvent.setup();
 
@@ -103,7 +138,7 @@ describe('SearchPage', () => {
 
 	it('says when nothing matched', async () => {
 		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.search}`]: () => okResponse({ items: [], nextCursor: null }) });
-		renderRoute(searchRoute('xyz'));
+		renderRoute(searchRoute('xyz', null));
 
 		expect(await screen.findByText(i18n.t('search.empty', { text: 'xyz' }))).toBeDefined();
 	});

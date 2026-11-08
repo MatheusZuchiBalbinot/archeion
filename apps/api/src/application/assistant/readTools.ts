@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { nodeIdSchema, searchTypeSchema, STALE_FILE_DAYS, TRASH_RETENTION_DAYS } from '@archeion/shared';
+import { nodeIdSchema, SEARCH_SCOPE, searchTypeSchema, STALE_FILE_DAYS, TRASH_RETENTION_DAYS, TRASH_SORT } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { ActivityEntry } from '../activity/activityReads';
@@ -9,6 +9,7 @@ import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import { BY_NAME, WHOLE_FOLDER } from '../nodes/nodeRepository';
 import type { LocatedEntry } from '../shared/located';
+import type { SearchArea } from '../views/driveViews';
 import { formatInstant } from './formatInstant';
 import type { ToolContext } from './toolContext';
 import { describeLocatedEntry, describeLocation, describeNode, formatSize, linesOr } from './toolText';
@@ -19,6 +20,8 @@ const FOLDER_LIMIT = 60;
 const ACTIVITY_LIMIT = 25;
 const TRASH_LIMIT = 25;
 const ANY_TYPE = 'any';
+// The assistant's search by name looks everywhere; its search inside files takes a scope.
+const EVERYWHERE: SearchArea = { kind: SEARCH_SCOPE.everywhere };
 
 const searchInputSchema = z.object({ query: z.string().trim().min(1).max(100), type: z.enum([ANY_TYPE, ...searchTypeSchema.options]) });
 const folderInputSchema = z.object({ folderId: nodeIdSchema });
@@ -53,6 +56,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 		const searchInput = {
 			ownerId,
 			text: query,
+			scope: EVERYWHERE,
 			type: type === ANY_TYPE ? null : type,
 			modifiedSince: null,
 			size: null,
@@ -130,7 +134,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 	}
 
 	async function listTrash(): Promise<string> {
-		const page = await reads.listTrash({ ownerId, text: null, cursor: undefined, limit: TRASH_LIMIT });
+		const page = await reads.listTrash({ ownerId, text: null, sort: TRASH_SORT.recent, cursor: undefined, limit: TRASH_LIMIT });
 
 		return linesOr(
 			page.items.map((batch) => `- ${describeNode(batch.root, timeZone)}, trashed ${formatInstant(batch.trashedAt, timeZone)}`),

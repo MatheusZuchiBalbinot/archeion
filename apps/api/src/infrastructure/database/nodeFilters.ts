@@ -14,7 +14,8 @@ const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
 export function nameContains(text: string): SQL {
 	const pattern = `%${text.replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
 
-	return sql`${nodes.nameKey} like lower(${pattern})`;
+	// Folded as `search_key` is: neither case nor accents count.
+	return sql`${nodes.searchKey} like archeion_unaccent(lower(${pattern}))`;
 }
 
 /**

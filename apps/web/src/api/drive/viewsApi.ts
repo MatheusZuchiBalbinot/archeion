@@ -8,6 +8,7 @@ import {
 	nodeDetailsSchema,
 	nodeSchema,
 	photoPageSchema,
+	SEARCH_SCOPE,
 	sharedSummarySchema,
 	similarNamesSchema,
 	storageInsightsSchema,
@@ -49,18 +50,35 @@ export function similarNamesQuery(text: string): ApiQuery<SimilarNames> {
 	return apiQuery(QUERY_KEYS.similarNames(text), () => searchSimilarNames(text));
 }
 
-export function contentSearchQuery(text: string): ApiQuery<ContentSearchResult> {
-	return apiQuery(QUERY_KEYS.contentSearch(text), () => searchContent(text));
+export function contentSearchQuery(text: string, place: SearchPlace): ApiQuery<ContentSearchResult> {
+	return apiQuery(QUERY_KEYS.contentSearch(text, placeKeyOf(place)), () => searchContent(text, place));
+}
+
+// The place as a query key and an address keep it: null for everywhere.
+export function placeKeyOf(place: SearchPlace): string | null {
+	if (place.scope === SEARCH_SCOPE.folder) {
+		return `${place.scope}:${place.folderId}`;
+	}
+
+	return place.scope === SEARCH_SCOPE.everywhere ? null : place.scope;
 }
 
 export const sharedSummaryQuery = apiQuery(QUERY_KEYS.sharedSummary, getSharedSummary);
 
 export const storageInsightsQuery = apiQuery(QUERY_KEYS.storage, getStorageInsights);
 
+// Where a search looks: everywhere, a folder with everything under it, the shared files, the favorites.
+export type SearchPlace =
+	| { readonly scope: 'everywhere' }
+	| { readonly scope: 'folder'; readonly folderId: NodeId }
+	| { readonly scope: 'shared' }
+	| { readonly scope: 'starred' };
+
 export type SearchFilters = {
 	readonly type: SearchType | null;
 	readonly modifiedSince: string | null;
 	readonly size: SizeRange | null;
+	readonly place: SearchPlace;
 };
 
 export function listStarred(cursor: string | null): Promise<ApiResult<LocatedNodePage>> {
@@ -83,17 +101,34 @@ function getSharedSummary(): Promise<ApiResult<SharedSummaryDto>> {
 	return getJson(API_PATHS.sharedSummary, sharedSummarySchema);
 }
 
-const FOLDERS_ONLY: SearchFilters = { type: 'folder', modifiedSince: null, size: null };
+const EVERYWHERE: SearchPlace = { scope: 'everywhere' };
+const FOLDERS_ONLY: SearchFilters = { type: 'folder', modifiedSince: null, size: null, place: EVERYWHERE };
 
 // The folders whose name matches, for the pickers that only lead to a folder.
 export function folderSearchQuery(text: string): ApiQuery<LocatedNodePage> {
-	const key = QUERY_KEYS.search(text, { type: FOLDERS_ONLY.type, modified: null, size: null });
+	const key = QUERY_KEYS.search(text, { type: FOLDERS_ONLY.type, modified: null, size: null, place: null });
 
 	return apiQuery(key, () => searchNodes(text, FOLDERS_ONLY, null));
 }
 
+const ANY_TYPE: SearchFilters = { type: null, modifiedSince: null, size: null, place: EVERYWHERE };
+
+// Folders and files whose name matches, for the palette.
+export function nameSearchQuery(text: string): ApiQuery<LocatedNodePage> {
+	const key = QUERY_KEYS.search(text, { type: null, modified: null, size: null, place: null });
+
+	return apiQuery(key, () => searchNodes(text, ANY_TYPE, null));
+}
+
 export function searchNodes(text: string, filters: SearchFilters, cursor: string | null): Promise<ApiResult<LocatedNodePage>> {
-	const query: QueryParams = { cursor, type: filters.type, modifiedSince: filters.modifiedSince, size: filters.size, q: text };
+	const query: QueryParams = {
+		cursor,
+		type: filters.type,
+		modifiedSince: filters.modifiedSince,
+		size: filters.size,
+		q: text,
+		...placeParamsOf(filters.place),
+	};
 
 	return getJson(API_PATHS.search, locatedNodePageSchema, query);
 }
@@ -109,8 +144,8 @@ export function getNodeDetails(nodeId: NodeId): Promise<ApiResult<NodeDetails>> 
 	return getJson(fillPath(API_PATHS.nodeDetails, { nodeId }), nodeDetailsSchema);
 }
 
-export function searchContent(text: string): Promise<ApiResult<ContentSearchResult>> {
-	return getJson(API_PATHS.searchContent, contentSearchResultSchema, { q: text });
+export function searchContent(text: string, place: SearchPlace): Promise<ApiResult<ContentSearchResult>> {
+	return getJson(API_PATHS.searchContent, contentSearchResultSchema, { q: text, ...placeParamsOf(place) });
 }
 
 export function listPhotos(cursor: string | null): Promise<ApiResult<PhotoPage>> {
@@ -129,6 +164,15 @@ export function listDriveActivity(
 
 export function getStorageInsights(): Promise<ApiResult<StorageInsights>> {
 	return getJson(API_PATHS.storageInsights, storageInsightsSchema);
+}
+
+// Everywhere is the API's default, left out of the address.
+function placeParamsOf(place: SearchPlace): QueryParams {
+	if (place.scope === SEARCH_SCOPE.folder) {
+		return { scope: place.scope, folderId: place.folderId };
+	}
+
+	return place.scope === SEARCH_SCOPE.everywhere ? {} : { scope: place.scope };
 }
 
 function getNodeActivity(nodeId: NodeId): Promise<ApiResult<NodeActivity>> {

@@ -1,16 +1,16 @@
 import { z } from 'zod';
 
-import { nodeIdSchema, type HighlightPart } from '@archeion/shared';
+import { nodeIdSchema, SEARCH_SCOPE, type HighlightPart } from '@archeion/shared';
 
-import { SEARCH_SCOPE, STATUS } from '../../constants/archeion';
+import { STATUS } from '../../constants/archeion';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
-import type { ContentMatch, ContentScope } from '../views/driveViews';
+import type { ContentMatch, SearchArea } from '../views/driveViews';
 import type { ToolContext } from './toolContext';
 import { describeLocation, describeNode, linesOr } from './toolText';
 
-type ScopeLookup = { readonly ok: true; readonly scope: ContentScope } | { readonly ok: false; readonly reason: string };
+type ScopeLookup = { readonly ok: true; readonly scope: SearchArea } | { readonly ok: false; readonly reason: string };
 
 const CONTENT_SEARCH_LIMIT = 15;
 // About ten pages of a document per call: enough to answer, small enough to keep the turn cheap.

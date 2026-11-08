@@ -1,3 +1,8 @@
+-- The search's language: Portuguese stems ("contratos" finds "contrato"), with accents dropped first
+-- ("caucao" finds "caução"), by the unaccent dictionary of create_nodes_table. Written by hand: the
+-- schema in TypeScript has no word for a text search configuration.
+CREATE TEXT SEARCH CONFIGURATION archeion_search (COPY = portuguese);--> statement-breakpoint
+ALTER TEXT SEARCH CONFIGURATION archeion_search ALTER MAPPING FOR hword, hword_part, word WITH unaccent, portuguese_stem;--> statement-breakpoint
 CREATE TYPE "public"."content_status" AS ENUM('ready', 'unreadable', 'failed');--> statement-breakpoint
 CREATE TABLE "file_contents" (
 	"node_id" uuid PRIMARY KEY NOT NULL,
@@ -5,7 +10,7 @@ CREATE TABLE "file_contents" (
 	"storage_key" uuid NOT NULL,
 	"status" "content_status" NOT NULL,
 	"text" text DEFAULT '' NOT NULL,
-	"search" "tsvector" GENERATED ALWAYS AS (to_tsvector('simple', text)) STORED NOT NULL,
+	"search" "tsvector" GENERATED ALWAYS AS (to_tsvector('archeion_search', text)) STORED NOT NULL,
 	"taken_at" timestamp with time zone,
 	"indexed_at" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint

@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { FileSearch } from 'lucide-react';
-import { useId, useState, type ReactElement } from 'react';
+import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { ContentMatchDto } from '@archeion/shared';
 
-import { contentSearchQuery } from '@/api/drive/viewsApi';
+import { contentSearchQuery, type SearchPlace } from '@/api/drive/viewsApi';
 import { queryStateOf } from '@/api/queryState';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import { ICON_SIZE, STATUS } from '@/constants/archeion';
@@ -16,7 +16,8 @@ import ItemName from '@/features/items/itemName/ItemName';
 import LocationLink from '@/features/items/LocationLink';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import NodeIcon from '@/features/items/NodeIcon';
-import { useNodeActions, type NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
+import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
+import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import { cx } from '@/lib/cx';
 import locationLinkStyles from '@/styles/modules/locationLink.module.css';
 
@@ -25,6 +26,7 @@ import styles from './ContentMatches.module.css';
 
 type ContentMatchesProps = {
 	readonly text: string;
+	readonly place: SearchPlace;
 };
 
 type MatchRowProps = {
@@ -34,15 +36,16 @@ type MatchRowProps = {
 /**
  * Files are read a few seconds after they arrive, so a new one may not show yet.
  */
-export default function ContentMatches({ text }: ContentMatchesProps): ReactElement | null {
+export default function ContentMatches({ text, place }: ContentMatchesProps): ReactElement | null {
 	const { t } = useTranslation();
 	const titleId = useId();
-	const [dialog, setDialog] = useState<NodeDialog | null>(null);
-	const query = useQuery(contentSearchQuery(text));
+	const query = useQuery(contentSearchQuery(text, place));
 	const state = queryStateOf(query);
 	const matches = state.status === STATUS.ready ? state.data.items : [];
 	// No menu here, so nothing asks for the details panel; a name opens its file.
-	const actions = useNodeActions({ openDialog: setDialog, showDetails: () => undefined, items: matches.map((match) => match.item.node) });
+	const pageItems = matches.map((match) => match.item.node);
+	const { dialog, openDialog, closeDialog } = usePageDialog({ items: pageItems, claimsUnowned: false });
+	const actions = useNodeActions({ openDialog, showDetails: () => undefined, items: pageItems });
 
 	// Looking inside files takes a moment longer than the names: say so, and say when it failed.
 	if (state.status !== STATUS.ready) {
@@ -69,7 +72,7 @@ export default function ContentMatches({ text }: ContentMatchesProps): ReactElem
 						<MatchRow key={match.item.node.id} match={match} />
 					))}
 				</ul>
-				<NodeDialogs dialog={dialog} onClose={() => setDialog(null)} />
+				<NodeDialogs dialog={dialog} onClose={closeDialog} />
 			</section>
 		</NodeActionsContext>
 	);
