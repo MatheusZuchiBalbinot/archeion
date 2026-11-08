@@ -24,6 +24,12 @@
 	contain-intrinsic-size: auto 13rem;
 }
 
+/* Quick access holds four cards: nothing to skip, and on a phone the first frame would size them by
+   the guess above (13rem) before their real 8rem, and the list under them would jump up. */
+.quick-access .tile-list > .tile {
+	content-visibility: visible;
+}
+
 .tile-list {
 	display: grid;
 	gap: var(--space-3);
