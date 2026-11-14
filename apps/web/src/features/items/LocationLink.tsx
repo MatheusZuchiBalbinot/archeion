@@ -1,5 +1,5 @@
+import type { TFunction } from 'i18next';
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import type { NodeLocation } from '@archeion/shared';
@@ -11,11 +11,12 @@ import { displayNameOf } from './folders';
 
 type LocationLinkProps = {
 	readonly location: NodeLocation;
+	// From the list: one subscription to the language per list, not one per row.
+	readonly t: TFunction;
 };
 
 // The folder an item is in, as a link there; the root shows under its own label.
-export default function LocationLink({ location }: LocationLinkProps): ReactElement {
-	const { t } = useTranslation();
+export default function LocationLink({ location, t }: LocationLinkProps): ReactElement {
 	const target = location.isRoot ? ROUTES.home : folderRoute(location.id);
 
 	return (

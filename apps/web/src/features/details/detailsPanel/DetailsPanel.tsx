@@ -156,7 +156,7 @@ function SubjectDetails({ subject }: SubjectDetailsProps): ReactElement {
 					</>
 				)}
 				<dt>{t('folders.columns.location')}</dt>
-				<dd>{location === null ? <Link to={ROUTES.home}>{t('folders.rootName')}</Link> : <LocationLink location={location} />}</dd>
+				<dd>{location === null ? <Link to={ROUTES.home}>{t('folders.rootName')}</Link> : <LocationLink location={location} t={t} />}</dd>
 				<dt>{t('folders.columns.modified')}</dt>
 				<dd>{dateFormat.format(new Date(node.updatedAt))}</dd>
 				<dt>{t('details.created')}</dt>

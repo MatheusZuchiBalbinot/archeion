@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { Eye, RotateCcw } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,6 +34,8 @@ type TrashRowProps = {
 	readonly onToggle: (entry: TrashEntry) => void;
 	readonly onRestore: (entry: TrashEntry) => void;
 	readonly onPreview: (entry: TrashEntry) => void;
+	// From the list: one subscription to the language per list, not one per row.
+	readonly t: TFunction;
 	readonly locale: string;
 	readonly now: Date;
 	readonly fullDateFormat: Intl.DateTimeFormat;
@@ -76,6 +79,7 @@ export default function TrashList({ entries, selected, onToggle, onRestore, onPr
 						onToggle={onToggle}
 						onRestore={onRestore}
 						onPreview={onPreview}
+						t={t}
 						locale={locale}
 						now={now}
 						fullDateFormat={fullDateFormat}
@@ -86,8 +90,7 @@ export default function TrashList({ entries, selected, onToggle, onRestore, onPr
 	);
 }
 
-function TrashRow({ entry, isSelected, onToggle, onRestore, onPreview, locale, now, fullDateFormat }: TrashRowProps): ReactElement {
-	const { t } = useTranslation();
+function TrashRow({ entry, isSelected, onToggle, onRestore, onPreview, t, locale, now, fullDateFormat }: TrashRowProps): ReactElement {
 	const { node } = entry;
 	// A folder's too: what it holds in the trash, everything inside counted.
 	const size = formatBytes(entry.sizeBytes, locale);
@@ -113,7 +116,7 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, onPreview, locale, n
 				</label>
 			</th>
 			<td className={nodeTableStyles.columnLocation}>
-				{entry.origin === null ? <span className="muted">{t('trash.originGone')}</span> : <LocationLink location={entry.origin} />}
+				{entry.origin === null ? <span className="muted">{t('trash.originGone')}</span> : <LocationLink location={entry.origin} t={t} />}
 			</td>
 			<td className={nodeTableStyles.columnNumeric}>{size ?? <span aria-hidden="true">—</span>}</td>
 			<td className={nodeTableStyles.columnNumeric}>

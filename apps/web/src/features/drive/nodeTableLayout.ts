@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import type { ExtraColumn } from '@/features/items/driveItem';
@@ -6,6 +7,9 @@ import { useNow } from '@/hooks/useNow';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 export type RowFormat = {
+	// The list asks for the language once and its rows share it: a hook per row costs the first render of a long list.
+	readonly t: TFunction;
+	readonly locale: string;
 	readonly now: Date;
 	readonly fullDateFormat: Intl.DateTimeFormat;
 	// For a cell that would otherwise squeeze the name column: the full date goes in its title.
@@ -22,13 +26,13 @@ export function columnCountOf(extraColumns: ReadonlyArray<ExtraColumn>, selectio
 	return FIXED_COLUMNS + extraColumns.length + (selection === null ? 0 : 1);
 }
 
-// The clock and the date formats every row of a table shares.
+// The words, the clock and the date formats every row of a list shares.
 export function useRowFormat(): RowFormat {
-	const { i18n } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const locale = localeOf(i18n);
 	const fullDateFormat = dateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' });
 	const shortDateFormat = dateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
 	const now = useNow();
 
-	return { now, fullDateFormat, shortDateFormat };
+	return { t, locale, now, fullDateFormat, shortDateFormat };
 }

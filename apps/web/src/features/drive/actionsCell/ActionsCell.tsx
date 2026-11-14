@@ -1,6 +1,6 @@
+import type { TFunction } from 'i18next';
 import { Link2, MoreHorizontal, Star } from 'lucide-react';
 import type { ReactElement, RefObject } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { NODE_KIND, type NodeDto } from '@archeion/shared';
 
@@ -17,14 +17,15 @@ type ActionsCellProps = {
 	readonly node: NodeDto;
 	// The row's right click opens this menu.
 	readonly menuRef: RefObject<MenuHandle | null>;
+	// From the list: one subscription to the language per list, not one per row.
+	readonly t: TFunction;
 };
 
 /**
  * A row's actions: share and star at hand, everything else in the menu.
  */
-export default function ActionsCell({ node, menuRef }: ActionsCellProps): ReactElement {
+export default function ActionsCell({ node, menuRef, t }: ActionsCellProps): ReactElement {
 	const actions = useItemActions();
-	const { t } = useTranslation();
 	const actionsLabel = t('folders.actionsLabel', { name: node.name });
 
 	return (

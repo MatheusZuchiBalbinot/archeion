@@ -22,13 +22,12 @@ import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
 import { useItemDragSource } from '@/features/selection/useItemDragSource';
 import { changeSelection } from '@/features/selection/useSelection';
 import type { ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
-import { useNow } from '@/hooks/useNow';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
-import { localeOf } from '@/lib/locale';
 
 import GroupCount from '../groupCount/GroupCount';
 import { groupTitleOf } from '../groupTitle';
+import { useRowFormat, type RowFormat } from '../nodeTableLayout';
 import styles from './NodeGrid.module.css';
 
 type NodeGridProps = {
@@ -57,7 +56,7 @@ type TileListProps = {
 
 type TileProps = {
 	readonly item: DriveItem;
-	readonly now: Date;
+	readonly format: RowFormat;
 };
 
 export default function NodeGrid({ groups }: NodeGridProps): ReactElement {
@@ -80,12 +79,12 @@ export default function NodeGrid({ groups }: NodeGridProps): ReactElement {
 
 // Folders as compact tiles, files as cards; also the quick access strip of My files.
 export function TileList({ kind, items }: TileListProps): ReactElement {
-	const now = useNow();
+	const format = useRowFormat();
 
 	return (
 		<ul className={driveStyles.tileList} data-kind={kind}>
 			{items.map((item) => (
-				<Tile key={item.node.id} item={item} now={now} />
+				<Tile key={item.node.id} item={item} format={format} />
 			))}
 		</ul>
 	);
@@ -137,11 +136,10 @@ function GridSection({ title, kind, items }: GridSectionProps): ReactElement {
 	);
 }
 
-function Tile({ item, now }: TileProps): ReactElement {
+function Tile({ item, format }: TileProps): ReactElement {
 	const selection = useListSelection();
 	const actions = useItemActions();
-	const { t, i18n } = useTranslation();
-	const locale = localeOf(i18n);
+	const { t, locale, now } = format;
 	const { node } = item;
 	const modified = formatRelativeDate(new Date(node.updatedAt), now, locale);
 	const isSelected = selection?.isSelected(node.id) === true;
@@ -181,8 +179,8 @@ function Tile({ item, now }: TileProps): ReactElement {
 			<div className={driveStyles.tileBody}>
 				{node.kind === NODE_KIND.folder && <NodeIcon kind="folder" name={node.name} size={ICON_SIZE.lg} color={node.color} />}
 				<div className={driveStyles.tileText}>
-					<ItemName item={item} />
-					<span className={styles.tileMeta}>{item.location === null ? details : <LocationLink location={item.location} />}</span>
+					<ItemName item={item} t={t} />
+					<span className={styles.tileMeta}>{item.location === null ? details : <LocationLink location={item.location} t={t} />}</span>
 				</div>
 				<Menu
 					ref={menuRef}

@@ -19,7 +19,6 @@ import { changeSelection, type Selection } from '@/features/selection/useSelecti
 import type { ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
-import { localeOf } from '@/lib/locale';
 import nodeNameStyles from '@/styles/modules/nodeName.module.css';
 import nodeTableStyles from '@/styles/modules/nodeTable.module.css';
 
@@ -64,6 +63,7 @@ type SelectCellProps = {
 	readonly node: NodeDto;
 	readonly selection: Selection;
 	readonly isSelected: boolean;
+	readonly t: TFunction;
 };
 
 type ExtraCellsProps = Pick<NodeRowProps, 'item' | 'extraColumns' | 'format'>;
@@ -75,8 +75,8 @@ type SharedUntilProps = {
 
 export default function NodeTable({ caption, groups, extraColumns, sorting }: NodeTableProps): ReactElement {
 	const selection = useListSelection();
-	const { t } = useTranslation();
 	const format = useRowFormat();
+	const { t } = format;
 	const columnCount = columnCountOf(extraColumns, selection);
 
 	return (
@@ -141,9 +141,7 @@ export function NodeTableHead({ extraColumns, sorting }: NodeTableHeadProps): Re
 
 export function NodeRow({ item, extraColumns, format, virtualRow }: NodeRowProps): ReactElement {
 	const selection = useListSelection();
-	const { t, i18n } = useTranslation();
-	const { now, fullDateFormat } = format;
-	const locale = localeOf(i18n);
+	const { t, locale, now, fullDateFormat } = format;
 	const { node } = item;
 	const updatedAt = new Date(node.updatedAt);
 	const modified = formatRelativeDate(updatedAt, now, locale);
@@ -170,12 +168,12 @@ export function NodeRow({ item, extraColumns, format, virtualRow }: NodeRowProps
 			{...opener}
 			{...dropProps}
 		>
-			{selection !== null && <SelectCell node={node} selection={selection} isSelected={isSelected} />}
+			{selection !== null && <SelectCell node={node} selection={selection} isSelected={isSelected} t={t} />}
 			<th scope="row">
 				<div className={nodeNameStyles.nodeName}>
 					<NodeIcon kind={node.kind} name={node.name} color={node.kind === NODE_KIND.folder ? node.color : null} />
 					<span className={nodeNameStyles.nodeNameText}>
-						<ItemName item={item} />
+						<ItemName item={item} t={t} />
 						<span className={nodeNameStyles.nodeMeta}>{meta}</span>
 					</span>
 				</div>
@@ -187,14 +185,12 @@ export function NodeRow({ item, extraColumns, format, virtualRow }: NodeRowProps
 					{modified}
 				</time>
 			</td>
-			<ActionsCell node={node} menuRef={menuRef} />
+			<ActionsCell node={node} menuRef={menuRef} t={t} />
 		</tr>
 	);
 }
 
-function SelectCell({ node, selection, isSelected }: SelectCellProps): ReactElement {
-	const { t } = useTranslation();
-
+function SelectCell({ node, selection, isSelected, t }: SelectCellProps): ReactElement {
 	return (
 		<td className={nodeTableStyles.columnSelect}>
 			<input
@@ -212,7 +208,7 @@ function ExtraCells({ item, extraColumns, format }: ExtraCellsProps): ReactEleme
 	return (
 		<>
 			{extraColumns.includes('location') && (
-				<td className={nodeTableStyles.columnLocation}>{item.location !== null && <LocationLink location={item.location} />}</td>
+				<td className={nodeTableStyles.columnLocation}>{item.location !== null && <LocationLink location={item.location} t={format.t} />}</td>
 			)}
 			{extraColumns.includes('sharedUntil') && (
 				<td className={nodeTableStyles.columnNumeric}>{item.sharedUntil !== null && <SharedUntil until={item.sharedUntil} format={format} />}</td>
@@ -223,7 +219,7 @@ function ExtraCells({ item, extraColumns, format }: ExtraCellsProps): ReactEleme
 
 // A link about to stop working is marked in words, not by color alone.
 function SharedUntil({ until, format }: SharedUntilProps): ReactElement {
-	const { t } = useTranslation();
+	const { t } = format;
 	const date = new Date(until);
 	const isSoon = isExpiringSoon(date, format.now);
 

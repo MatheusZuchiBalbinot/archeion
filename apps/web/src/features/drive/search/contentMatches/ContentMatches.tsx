@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { FileSearch } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +32,8 @@ type ContentMatchesProps = {
 
 type MatchRowProps = {
 	readonly match: ContentMatchDto;
+	// From the list: one subscription to the language per list, not one per row.
+	readonly t: TFunction;
 };
 
 /**
@@ -69,7 +72,7 @@ export default function ContentMatches({ text, place }: ContentMatchesProps): Re
 				</h2>
 				<ul className={cx('card', searchStyles.contentMatchList)}>
 					{matches.map((match) => (
-						<MatchRow key={match.item.node.id} match={match} />
+						<MatchRow key={match.item.node.id} match={match} t={t} />
 					))}
 				</ul>
 				<NodeDialogs dialog={dialog} onClose={closeDialog} />
@@ -78,7 +81,7 @@ export default function ContentMatches({ text, place }: ContentMatchesProps): Re
 	);
 }
 
-function MatchRow({ match }: MatchRowProps): ReactElement {
+function MatchRow({ match, t }: MatchRowProps): ReactElement {
 	const { node, location } = match.item;
 
 	return (
@@ -86,8 +89,8 @@ function MatchRow({ match }: MatchRowProps): ReactElement {
 			<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE.lg} />
 			<div className={searchStyles.contentMatchText}>
 				<span className={locationLinkStyles.contentMatchName}>
-					<ItemName item={fromLocatedNode(match.item)} />
-					<LocationLink location={location} />
+					<ItemName item={fromLocatedNode(match.item)} t={t} />
+					<LocationLink location={location} t={t} />
 				</span>
 				<p className={styles.contentMatchSnippet}>
 					<HighlightedText parts={match.snippet} />

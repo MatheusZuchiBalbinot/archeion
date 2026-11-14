@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -33,10 +34,20 @@ type TotalRowProps = {
 
 type DocumentRowProps = Omit<DocumentTableProps, 'entries' | 'summary'> & {
 	readonly entry: DocumentEntry;
+	// From the table: one subscription to the language per list, not one per row.
+	readonly t: TFunction;
+	readonly locale: string;
+};
+
+type CounterpartyButtonProps = {
+	readonly counterparty: string;
+	readonly onPick: (counterparty: string) => void;
+	readonly t: TFunction;
 };
 
 export default function DocumentTable({ entries, summary, selection, onPickCounterparty }: DocumentTableProps): ReactElement {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
+	const locale = localeOf(i18n);
 
 	return (
 		<div className={cx('card', styles.documentsTableCard)}>
@@ -63,7 +74,7 @@ export default function DocumentTable({ entries, summary, selection, onPickCount
 				</thead>
 				<tbody>
 					{entries.map((entry) => (
-						<DocumentRow key={entry.item.node.id} entry={entry} selection={selection} onPickCounterparty={onPickCounterparty} />
+						<DocumentRow key={entry.item.node.id} entry={entry} selection={selection} onPickCounterparty={onPickCounterparty} t={t} locale={locale} />
 					))}
 				</tbody>
 				{summary !== null && <TotalRow summary={summary} />}
@@ -72,9 +83,7 @@ export default function DocumentTable({ entries, summary, selection, onPickCount
 	);
 }
 
-function DocumentRow({ entry, selection, onPickCounterparty }: DocumentRowProps): ReactElement {
-	const { t, i18n } = useTranslation();
-	const locale = localeOf(i18n);
+function DocumentRow({ entry, selection, onPickCounterparty, t, locale }: DocumentRowProps): ReactElement {
 	const { fields } = entry;
 	const { node } = entry.item;
 	const isSelected = selection.isSelected(node.id);
@@ -94,7 +103,7 @@ function DocumentRow({ entry, selection, onPickCounterparty }: DocumentRowProps)
 				<div className={nodeNameStyles.nodeName}>
 					<NodeIcon kind={node.kind} name={node.name} color={null} />
 					<span className={nodeNameStyles.nodeNameText}>
-						<ItemName item={fromLocatedNode(entry.item)} />
+						<ItemName item={fromLocatedNode(entry.item)} t={t} />
 					</span>
 				</div>
 			</th>
@@ -105,12 +114,12 @@ function DocumentRow({ entry, selection, onPickCounterparty }: DocumentRowProps)
 				{fields.amountCents === null ? '—' : formatAmount(fields.amountCents, fields.currency, locale)}
 			</td>
 			<td className={styles.documentsCounterparty}>
-				{fields.counterparty === null ? '—' : <CounterpartyButton counterparty={fields.counterparty} onPick={onPickCounterparty} />}
+				{fields.counterparty === null ? '—' : <CounterpartyButton counterparty={fields.counterparty} onPick={onPickCounterparty} t={t} />}
 			</td>
 			<td className={nodeTableStyles.columnLocation}>
-				<LocationLink location={entry.item.location} />
+				<LocationLink location={entry.item.location} t={t} />
 			</td>
-			<ActionsCell node={node} menuRef={menuRef} />
+			<ActionsCell node={node} menuRef={menuRef} t={t} />
 		</tr>
 	);
 }
@@ -138,15 +147,7 @@ function TotalRow({ summary }: TotalRowProps): ReactElement {
 }
 
 // The party's other documents a click away: it filters the page by it.
-function CounterpartyButton({
-	counterparty,
-	onPick,
-}: {
-	readonly counterparty: string;
-	readonly onPick: (counterparty: string) => void;
-}): ReactElement {
-	const { t } = useTranslation();
-
+function CounterpartyButton({ counterparty, onPick, t }: CounterpartyButtonProps): ReactElement {
 	return (
 		<button
 			type="button"

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { SpellCheck } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +27,8 @@ type SimilarNamesProps = {
 
 type SimilarRowProps = {
 	readonly item: LocatedNode;
+	// From the list: one subscription to the language per list, not one per row.
+	readonly t: TFunction;
 };
 
 /**
@@ -54,7 +57,7 @@ export default function SimilarNames({ text }: SimilarNamesProps): ReactElement 
 				</h2>
 				<ul className={cx('card', searchStyles.contentMatchList)}>
 					{items.map((item) => (
-						<SimilarRow key={item.node.id} item={item} />
+						<SimilarRow key={item.node.id} item={item} t={t} />
 					))}
 				</ul>
 				<NodeDialogs dialog={dialog} onClose={closeDialog} />
@@ -63,7 +66,7 @@ export default function SimilarNames({ text }: SimilarNamesProps): ReactElement 
 	);
 }
 
-function SimilarRow({ item }: SimilarRowProps): ReactElement {
+function SimilarRow({ item, t }: SimilarRowProps): ReactElement {
 	const { node, location } = item;
 
 	return (
@@ -71,8 +74,8 @@ function SimilarRow({ item }: SimilarRowProps): ReactElement {
 			<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE.lg} />
 			<div className={searchStyles.contentMatchText}>
 				<span className={locationLinkStyles.contentMatchName}>
-					<ItemName item={fromLocatedNode(item)} />
-					<LocationLink location={location} />
+					<ItemName item={fromLocatedNode(item)} t={t} />
+					<LocationLink location={location} t={t} />
 				</span>
 			</div>
 		</li>

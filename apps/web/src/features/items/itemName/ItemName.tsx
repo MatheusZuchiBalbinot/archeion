@@ -1,6 +1,6 @@
+import type { TFunction } from 'i18next';
 import { Link2, Star } from 'lucide-react';
 import type { ReactElement } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { NODE_KIND } from '@archeion/shared';
@@ -12,11 +12,12 @@ import type { DriveItem } from '../driveItem';
 
 type ItemNameProps = {
 	readonly item: DriveItem;
+	// From the list: one subscription to the language per list, not one per row.
+	readonly t: TFunction;
 };
 
-export default function ItemName({ item }: ItemNameProps): ReactElement {
+export default function ItemName({ item, t }: ItemNameProps): ReactElement {
 	const actions = useItemActions();
-	const { t } = useTranslation();
 	const { node } = item;
 
 	return (
