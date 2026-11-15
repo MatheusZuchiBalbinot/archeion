@@ -12,27 +12,20 @@ import { createAccountRepository } from './infrastructure/database/drizzleAccoun
 import { createFileContentRepository } from './infrastructure/database/drizzleFileContentRepository';
 import { createFileFieldsRepository } from './infrastructure/database/drizzleFileFieldsRepository';
 import { createSummaryCache } from './infrastructure/database/drizzleSummaryCache';
-import { BRUNO_FILES, RULED_INVOICE, SAMPLE_DRIVE, SAMPLE_ROOT_FILES, SAMPLE_TRASHED } from './infrastructure/seed/driveContent';
+import { BRUNO_FILES, SAMPLE_DRIVE, SAMPLE_ROOT_FILES } from './infrastructure/seed/driveContent';
+import { writeDriveExtras, type ExtrasWriter } from './infrastructure/seed/driveExtras';
 import { SAMPLE_FIELDS, SAMPLE_SUMMARIES } from './infrastructure/seed/modelReadings';
-import { uploadSample, writeFiles, writeFolders, type DriveWriter } from './infrastructure/seed/sampleDrive';
+import { writeFiles, writeFolders } from './infrastructure/seed/sampleDrive';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { buildAppServices } from './composition';
 import { loadConfig } from './config';
-
-type Services = ReturnType<typeof buildAppServices>;
-
-type Seeder = DriveWriter & {
-	readonly services: Services;
-	readonly rootFolderId: NodeId;
-};
 
 // The local Dex users (deploy/local/dex.yaml), and the subject Dex gives them: its local connector
 // encodes the user's id and the connector's name, as base64 of a small protobuf message.
 const ANA = { email: 'ana@example.com', userId: '3f0c2a9e-6b1d-4c8e-9a57-2d4e8b1f6c03' };
 const BRUNO = { email: 'bruno@example.com', userId: '9b7e4d21-0c3a-4f6b-8e15-7a2c9d3b5e48' };
 const LOCAL_CONNECTOR = 'local';
-const ONE_WEEK_SECONDS = 7 * 24 * 3600;
 const NAME_ORDER = { field: 'name', direction: 'asc' } as const;
 
 // What the seed does is not anyone using the product: it counts nothing.
@@ -55,8 +48,8 @@ const offlineIdentityProvider: IdentityProvider = {
 /**
  * `pnpm local:seed`: a drive with real files for the local users (PDFs, Word and Excel files,
  * Markdown, CSV, photos with their dates), made through the app's own use cases, so every check
- * runs on them; then versions, favorites, links, a rule and the trash, and the content index read
- * through. Only on an empty drive: `pnpm local:reset` starts over.
+ * runs on them; then versions, favorites, links, a rule, the trash, a note and an album, and the
+ * content index read through. Only on an empty drive: `pnpm local:reset` starts over.
  */
 async function seed(): Promise<void> {
 	const config = loadConfig(process.env);
@@ -88,13 +81,13 @@ async function seed(): Promise<void> {
 			return;
 		}
 
-		const anaSeeder: Seeder = { services, ownerId: ana.id, rootFolderId: ana.rootFolderId, made: new Map(), ages: new Map() };
-		const brunoSeeder: Seeder = { services, ownerId: bruno.id, rootFolderId: bruno.rootFolderId, made: new Map(), ages: new Map() };
+		const anaSeeder: ExtrasWriter = { services, ownerId: ana.id, rootFolderId: ana.rootFolderId, made: new Map(), ages: new Map() };
+		const brunoSeeder: ExtrasWriter = { services, ownerId: bruno.id, rootFolderId: bruno.rootFolderId, made: new Map(), ages: new Map() };
 
 		log('Criando o drive da Ana…');
 		await writeFolders(anaSeeder, ana.rootFolderId, SAMPLE_DRIVE);
 		await writeFiles(anaSeeder, ana.rootFolderId, SAMPLE_ROOT_FILES);
-		await seedExtras(anaSeeder);
+		await writeDriveExtras(anaSeeder);
 		await writeFiles(brunoSeeder, bruno.rootFolderId, BRUNO_FILES);
 		await setAges(pool, [...anaSeeder.ages, ...brunoSeeder.ages]);
 
@@ -107,55 +100,6 @@ async function seed(): Promise<void> {
 		log('Pronto. Entre como ana@example.com (senha "password") e explore; bruno@example.com tem um drive pequeno à parte.');
 	} finally {
 		await pool.end();
-	}
-}
-
-// What makes a drive look lived in: favorites, links, a rule at work, the trash.
-async function seedExtras(seeder: Seeder): Promise<void> {
-	const { services, ownerId } = seeder;
-
-	function idOf(name: string): NodeId {
-		const id = seeder.made.get(name);
-
-		if (id === undefined) {
-			throw new Error(`The seed made no item named ${name}`);
-		}
-
-		return id;
-	}
-
-	for (const name of ['Contrato de aluguel.pdf', 'Roteiro Lisboa 2025.md', 'Fotos']) {
-		await services.setStarred({ ownerId, nodeId: idOf(name), isStarred: true });
-	}
-
-	const curriculum = {
-		ownerId,
-		fileId: idOf('Currículo - Ana Souza.pdf'),
-		expiresInSeconds: ONE_WEEK_SECONDS,
-		password: 'curriculo',
-		maxAccesses: 20,
-		requestId: 'seed',
-	};
-	const itinerary = {
-		ownerId,
-		fileId: idOf('Roteiro Lisboa 2025.md'),
-		expiresInSeconds: ONE_WEEK_SECONDS,
-		password: null,
-		maxAccesses: null,
-		requestId: 'seed',
-	};
-	const accountantInbox = { ownerId, folderId: idOf('2026'), expiresInSeconds: ONE_WEEK_SECONDS, password: null, maxFiles: 50, requestId: 'seed' };
-
-	await services.createShareLink(curriculum);
-	await services.createShareLink(itinerary);
-	await services.createUploadLink(accountantInbox);
-	await services.manageRules.create({ ownerId, nameContains: 'nota fiscal', fileType: 'document', destinationId: idOf('2026') });
-	await writeFiles(seeder, seeder.rootFolderId, [RULED_INVOICE]);
-
-	for (const file of SAMPLE_TRASHED) {
-		const trashedId = await uploadSample(seeder, idOf('Trabalho'), file);
-
-		await services.moveToTrash({ ownerId, nodeId: trashedId, requestId: 'seed' });
 	}
 }
 
@@ -186,7 +130,7 @@ async function readAllContents(tasks: ReturnType<typeof buildWorkerTasks>): Prom
 }
 
 // After the content is read: the fields and the summaries are kept for the content they came from.
-async function keepModelReadings(database: ReturnType<typeof createDatabase>, seeder: Seeder): Promise<void> {
+async function keepModelReadings(database: ReturnType<typeof createDatabase>, seeder: ExtrasWriter): Promise<void> {
 	const contents = createFileContentRepository(database);
 	const fields = createFileFieldsRepository(database);
 	const summaries = createSummaryCache(database);
