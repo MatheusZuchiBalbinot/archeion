@@ -34,6 +34,7 @@ import { versionRoutes } from './routes/versionRoutes';
 import { viewRoutes } from './routes/viewRoutes';
 import type { AppServices } from './appServices';
 import { buildClientAddressOf } from './clientAddress';
+import { registerCompression } from './compression';
 import { registerErrorHandling } from './errorHandling';
 import { registerLoadShedding } from './loadShedding';
 import { buildLoggerOptions } from './logging';
@@ -92,6 +93,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	registerCurrentUser(app);
 	requireSameOrigin(app, config.appOrigin);
 	await app.register(cookie);
+	await registerCompression(app);
 	// Only gathers the routes' schemas into a document; it serves nothing.
 	await app.register(swagger, OPENAPI_DOCUMENT);
 	const guardLinkPassword = await registerRateLimits(app, clientAddressOf, services.failedPasswordTries);
