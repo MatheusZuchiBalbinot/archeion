@@ -45,7 +45,7 @@ type MovedNodes = { readonly items: ReadonlyArray<NodeDto> };
 type SuccessKey = 'bulk.toasts.starred' | 'bulk.toasts.unstarred' | 'bulk.toasts.trashed' | 'bulk.toasts.moved';
 
 // Whatever part of a run went, the drive and the trash are listed again.
-const REFRESHED = [QUERY_KEYS.folders, QUERY_KEYS.trash];
+const REFRESHED = [QUERY_KEYS.folders, QUERY_KEYS.driveWide, QUERY_KEYS.trash];
 
 /**
  * Actions on several selected items, then one refresh and one toast that says how many worked and

@@ -3,11 +3,12 @@ import { ReceiptText } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { documentSummaryQuery, type DocumentFilters } from '@/api/drive/documentsApi';
+import { documentSummaryQuery } from '@/api/drive/documentsApi';
 import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import { STATUS } from '@/constants/archeion';
+import type { DocumentFilters } from '@/domain/documents/documentFilters';
 import type { Selection } from '@/features/selection/useSelection';
 
 import DocumentTable from './documentTable/DocumentTable';

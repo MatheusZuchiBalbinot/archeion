@@ -4,8 +4,9 @@ import type { DocumentEntry, DocumentPage } from '@archeion/shared';
 
 import { shouldRetryQuery, throwingTransient } from '@/api/apiQuery';
 import type { ApiResult } from '@/api/client';
-import { listDocuments, type DocumentFilters } from '@/api/drive/documentsApi';
+import { listDocuments } from '@/api/drive/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import type { DocumentFilters } from '@/domain/documents/documentFilters';
 
 export type Documents =
 	| { status: 'loading' }

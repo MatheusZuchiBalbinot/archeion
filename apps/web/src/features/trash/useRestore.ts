@@ -45,7 +45,7 @@ export function useRestore(): RestoreControls {
 	const [pending, setPending] = useState<PendingRestore | null>(null);
 	const restoreOptions: ApiMutationOptions<RestoreInput, RestoreOutcome> = {
 		call: sendRestore,
-		invalidates: [QUERY_KEYS.trash, QUERY_KEYS.folders],
+		invalidates: [QUERY_KEYS.trash, QUERY_KEYS.folders, QUERY_KEYS.driveWide],
 		failureDisplay: FAILURE_DISPLAY.toast,
 		onResult: settle,
 	};

@@ -21,7 +21,7 @@ export type Undo = {
 };
 
 // Whatever went back, the drive and the trash are listed again: part of a run may have gone.
-const REFRESHED_EITHER_WAY = [QUERY_KEYS.folders, QUERY_KEYS.trash];
+const REFRESHED_EITHER_WAY = [QUERY_KEYS.folders, QUERY_KEYS.driveWide, QUERY_KEYS.trash];
 
 /**
  * "Undo" for the toasts of trashing, moving and renaming. Undoing goes through the same endpoints as doing

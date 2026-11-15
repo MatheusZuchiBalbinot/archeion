@@ -8,9 +8,7 @@ import {
 	fileFieldsSchema,
 	fillPath,
 	type DocumentBatch,
-	type DocumentKind,
 	type DocumentPage,
-	type DocumentSort,
 	type DocumentsPending,
 	type DocumentSummary,
 	type FileFields,
@@ -21,23 +19,13 @@ import {
 import { apiQuery, type ApiQuery } from '@/api/apiQuery';
 import { getJson, requestJson, type ApiResult, type QueryParams } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import type { DocumentFilters } from '@/domain/documents/documentFilters';
 
 export function fileFieldsQuery(fileId: NodeId): ApiQuery<FileFieldsResponse> {
 	return apiQuery(QUERY_KEYS.fileFields(fileId), () => getFileFields(fileId));
 }
 
 export const documentsPendingQuery = apiQuery(QUERY_KEYS.documentsPending, getPendingDocuments);
-
-export type DocumentFilters = {
-	readonly sort: DocumentSort;
-	readonly kind: DocumentKind | null;
-	// "YYYY-MM".
-	readonly month: string | null;
-	readonly minAmountCents: number | null;
-	readonly counterparty: string | null;
-	// Only what falls due from today to so many days ahead.
-	readonly dueWithinDays: number | null;
-};
 
 // The model reads the fields now: a paid call, made only when the person asks.
 export function extractFileFields(fileId: NodeId): Promise<ApiResult<FileFields>> {

@@ -1,7 +1,7 @@
 import type { ActivityFilter, CollectionId, NodeId, RuleFileType, SearchType, SizeRange, TrashSort } from '@archeion/shared';
 
-import type { DocumentFilters } from '@/api/drive/documentsApi';
 import type { ActivityScope } from '@/domain/activity/activityScope';
+import type { DocumentFilters } from '@/domain/documents/documentFilters';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
 import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
 
@@ -15,13 +15,16 @@ export type SearchKeyFilters = {
 };
 
 // Every TanStack Query key in one place; `folders` prefixes all folder queries so a change can
-// invalidate them together.
+// invalidate them together. The reads of the whole drive (a scan of every file on the server) live
+// under `driveWide` instead: only what moves what they count (trash, restore, move, a copy that
+// ended) refreshes them, and time does the rest (`DRIVE_WIDE_STALE_MS`).
 export const QUERY_KEYS = {
 	health: ['health'],
 	me: ['me'],
 	sessions: ['me', 'sessions'],
 	securityEvents: ['me', 'securityEvents'],
 	folders: ['folders'],
+	driveWide: ['driveWide'],
 	trash: ['trash'],
 	trashList: (text: string | null, sort: TrashSort) => ['trash', text, sort] as const,
 	// Under `folders`: whatever changes the drive refreshes it as well.
@@ -35,7 +38,7 @@ export const QUERY_KEYS = {
 	sharedSummary: ['folders', 'shared', 'summary'],
 	// Under the shared list too: a link made or revoked in any dialog refreshes it.
 	activeLinks: ['folders', 'shared', 'links'],
-	storage: ['folders', 'storage'],
+	storage: ['driveWide', 'storage'],
 	driveActivity: (kind: ActivityFilter | null, scope: ActivityScope | null) => ['folders', 'driveActivity', kind ?? 'all', scope] as const,
 	photos: ['folders', 'photos'],
 	// Under `folders`: a trashed or restored item changes what a collection counts and lists.
@@ -55,8 +58,8 @@ export const QUERY_KEYS = {
 	// Under the rules: an upload or a move changes what a rule would move now.
 	ruleMatches: (nameContains: string, fileType: RuleFileType | null) => ['folders', 'rules', 'matches', nameContains, fileType] as const,
 	activity: (nodeId: NodeId) => ['folders', 'activity', nodeId] as const,
-	// Under `folders`: what a folder holds changes with every upload, move or trash.
-	nodeDetails: (nodeId: NodeId) => ['folders', 'nodeDetails', nodeId] as const,
+	// What a folder holds, over everything under it: a read of the whole drive.
+	nodeDetails: (nodeId: NodeId) => ['driveWide', 'nodeDetails', nodeId] as const,
 	nodeNotes: (nodeId: NodeId) => ['folders', 'nodeNotes', nodeId] as const,
 	keptSummary: (nodeId: NodeId, language: string) => ['folders', 'keptSummary', nodeId, language] as const,
 	versions: (fileId: NodeId) => ['folders', 'versions', fileId] as const,
@@ -64,6 +67,8 @@ export const QUERY_KEYS = {
 		['folders', 'search', text, filters.type, filters.modified, filters.size, filters.place] as const,
 	contentSearch: (text: string, place: string | null) => ['folders', 'contentSearch', text, place] as const,
 	similarNames: (text: string) => ['folders', 'similarNames', text] as const,
+	// Every order and filter of one folder's listing: what a copy arriving there refreshes.
+	folderListings: (folderId: NodeId) => ['folders', folderId, 'children'] as const,
 	folderChildren: (folderId: NodeId, order: ChildrenOrder, filter: ChildrenFilter) =>
 		['folders', folderId, 'children', order.field, order.direction, filter.text, filter.type] as const,
 	folderPath: (folderId: NodeId) => ['folders', folderId, 'path'] as const,

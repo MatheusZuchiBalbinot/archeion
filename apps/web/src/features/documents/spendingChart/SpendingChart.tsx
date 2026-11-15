@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next';
 
 import { CENTS_PER_UNIT } from '@archeion/shared';
 
-import { documentSummaryQuery, type DocumentFilters } from '@/api/drive/documentsApi';
+import { documentSummaryQuery } from '@/api/drive/documentsApi';
 import { ICON_SIZE, KEY, PERCENT } from '@/constants/archeion';
+import type { DocumentFilters } from '@/domain/documents/documentFilters';
 import { formatAmount } from '@/features/details/domain/documentFields/documentFields';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 

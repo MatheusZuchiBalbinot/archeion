@@ -3,10 +3,10 @@ import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
-import type { DocumentFilters } from '@/api/drive/documentsApi';
 import BusyButton from '@/components/ui/BusyButton';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import { DUE_SOON_DAYS, ICON_SIZE, STATUS } from '@/constants/archeion';
+import type { DocumentFilters } from '@/domain/documents/documentFilters';
 import AiAllowance from '@/features/assistant/aiAllowance/AiAllowance';
 import { centsOf } from '@/features/details/domain/documentFields/documentFields';
 import NodeDialogs from '@/features/itemDialogs/nodeDialogs/NodeDialogs';

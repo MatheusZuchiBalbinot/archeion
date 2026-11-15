@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { MIME_TYPE, type DocumentEntry } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
-import { listDocuments, type DocumentFilters } from '@/api/drive/documentsApi';
+import { listDocuments } from '@/api/drive/documentsApi';
 import { useToast } from '@/components/toast/toastContext';
+import type { DocumentFilters } from '@/domain/documents/documentFilters';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 import { documentsCsv, type CsvHeaders } from './documentsCsv/documentsCsv';

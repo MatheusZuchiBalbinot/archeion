@@ -31,7 +31,9 @@ export default function TrashConfirmDialog({ confirming, total, onDeleted, onClo
 	const queryClient = useQueryClient();
 
 	async function refreshAfterDeleting(): Promise<void> {
-		await Promise.all([queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash }), queryClient.invalidateQueries({ queryKey: QUERY_KEYS.usage })]);
+		const refreshed = [QUERY_KEYS.trash, QUERY_KEYS.usage, QUERY_KEYS.driveWide];
+
+		await Promise.all(refreshed.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 	}
 
 	async function confirmEmpty(): Promise<void> {

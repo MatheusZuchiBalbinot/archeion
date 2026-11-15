@@ -4,6 +4,7 @@ import {
 	driveActivityPageSchema,
 	fillPath,
 	locatedNodePageSchema,
+	MS_PER_SECOND,
 	nodeActivitySchema,
 	nodeDetailsSchema,
 	nodeSchema,
@@ -33,12 +34,16 @@ import { getJson, requestJson, type ApiResult, type QueryParams } from '@/api/cl
 import { QUERY_KEYS } from '@/api/queryKeys';
 import type { ActivityScope } from '@/domain/activity/activityScope';
 
+// The reads of the whole drive refresh when trash, restore, move or a copy changes what they count;
+// any other change (an upload, a save) shows in them within this long.
+const DRIVE_WIDE_STALE_MS = 120 * MS_PER_SECOND;
+
 export function nodeActivityQuery(nodeId: NodeId): ApiQuery<NodeActivity> {
 	return apiQuery(QUERY_KEYS.activity(nodeId), () => getNodeActivity(nodeId));
 }
 
 export function nodeDetailsQuery(nodeId: NodeId): ApiQuery<NodeDetails> {
-	return apiQuery(QUERY_KEYS.nodeDetails(nodeId), () => getNodeDetails(nodeId));
+	return { ...apiQuery(QUERY_KEYS.nodeDetails(nodeId), () => getNodeDetails(nodeId)), staleTime: DRIVE_WIDE_STALE_MS };
 }
 
 // The first page of the recent files, as many as asked.
@@ -65,7 +70,7 @@ export function placeKeyOf(place: SearchPlace): string | null {
 
 export const sharedSummaryQuery = apiQuery(QUERY_KEYS.sharedSummary, getSharedSummary);
 
-export const storageInsightsQuery = apiQuery(QUERY_KEYS.storage, getStorageInsights);
+export const storageInsightsQuery = { ...apiQuery(QUERY_KEYS.storage, getStorageInsights), staleTime: DRIVE_WIDE_STALE_MS };
 
 // Where a search looks: everywhere, a folder with everything under it, the shared files, the favorites.
 export type SearchPlace =

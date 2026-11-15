@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { COPY_JOB_STATUS, NODE_KIND, type CopyJob, type CopyJobId, type NodeCopy, type NodeDto } from '@archeion/shared';
+import { COPY_JOB_STATUS, NODE_KIND, type CopyJob, type CopyJobId, type FolderDto, type NodeCopy, type NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { copyNode, getCopyJob } from '@/api/drive/copiesApi';
@@ -33,8 +33,12 @@ export function useCopyNode(): (node: NodeDto) => void {
 	};
 	const copy = useApiMutation(copyOptions);
 
-	function refreshDrive(): Promise<void> {
-		return queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
+	// The rest of the drive (usage, details, views) once the copy is done, not at every poll.
+	async function refreshDrive(): Promise<void> {
+		await Promise.all([
+			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders }),
+			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.driveWide }),
+		]);
 	}
 
 	async function announce(result: ApiResult<NodeCopy>): Promise<void> {
@@ -57,11 +61,12 @@ export function useCopyNode(): (node: NodeDto) => void {
 		}
 
 		showToast({ tone: 'success', message: t('copies.toasts.folderStarted', { name: folder.name }) });
-		await follow(job.id, folder.name);
+		await follow(job.id, folder);
 	}
 
-	// Until the job is done; each answer brings the files copied since onto the page.
-	async function follow(jobId: CopyJobId, name: string): Promise<void> {
+	// Until the job is done; each answer brings the files copied since into the copy's listing, and
+	// the end refreshes the rest.
+	async function follow(jobId: CopyJobId, folder: FolderDto): Promise<void> {
 		for (let poll = 0; poll < MAX_COPY_POLLS; poll += 1) {
 			await new Promise((resolve) => setTimeout(resolve, COPY_POLL_INTERVAL_MS));
 
@@ -71,13 +76,14 @@ export function useCopyNode(): (node: NodeDto) => void {
 				return;
 			}
 
-			await refreshDrive();
-
 			if (result.data.status === COPY_JOB_STATUS.done) {
-				announceDone(name, result.data);
+				await refreshDrive();
+				announceDone(folder.name, result.data);
 
 				return;
 			}
+
+			await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folderListings(folder.id) });
 		}
 	}
 

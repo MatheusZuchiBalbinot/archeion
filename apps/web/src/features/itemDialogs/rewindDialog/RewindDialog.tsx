@@ -46,7 +46,11 @@ export default function RewindDialog({ folder, onClose }: RewindDialogProps): Re
 	const momentId = useId();
 	const [moment, setMoment] = useState(() => toLocalMinute(new Date(Date.now() - MS_PER_DAY)));
 	const [plannedAt, setPlannedAt] = useState<string | null>(null);
-	const applying = useApiMutation({ call: applyRewind, invalidates: [QUERY_KEYS.folders, QUERY_KEYS.trash], failureDisplay: 'toast' });
+	const applying = useApiMutation({
+		call: applyRewind,
+		invalidates: [QUERY_KEYS.folders, QUERY_KEYS.driveWide, QUERY_KEYS.trash],
+		failureDisplay: 'toast',
+	});
 	const planQuery = useQuery(rewindPlanQuery(folder.id, plannedAt));
 	const plan = queryStateOf(planQuery);
 	const now = useNow();

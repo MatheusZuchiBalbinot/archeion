@@ -21,7 +21,7 @@ export function useMoveToTrash(): (node: NodeDto) => void {
 	const undo = useUndo();
 	const trashOptions: ApiMutationOptions<NodeDto, TrashedNodeResponse> = {
 		call: trashNode,
-		invalidates: [QUERY_KEYS.folders, QUERY_KEYS.trash],
+		invalidates: [QUERY_KEYS.folders, QUERY_KEYS.driveWide, QUERY_KEYS.trash],
 		failureDisplay: FAILURE_DISPLAY.toast,
 		onResult: announce,
 	};
