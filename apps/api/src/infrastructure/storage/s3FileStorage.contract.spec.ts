@@ -75,6 +75,22 @@ describe('the S3 file storage', () => {
 			expect(await storage.getPendingSize(storageKey)).toBeNull();
 		});
 
+		// Skipped until publish copies only the object that was checked: that code goes with the rest of
+		// the AWS code, and the ETag read with the size will then be passed along here.
+		it.skip('is not published when its bytes change after the check', async () => {
+			const storageKey = newStorageKey();
+			const sizeBytes = SAMPLE_FILES.png.length;
+			const form = await storage.createUploadForm({ storageKey, sizeBytes, expiresInSeconds: FORM_VALIDITY_SECONDS });
+
+			expect(await postToStorage(form, SAMPLE_FILES.png)).toBe(STORAGE_ACCEPTED);
+			await storage.samplePendingContent({ storageKey, sizeBytes, headBytes: HEAD_BYTES });
+			// The same form posted again, within its validity, with other bytes of the same size.
+			expect(await postToStorage(form, new TextEncoder().encode('x'.repeat(sizeBytes)))).toBe(STORAGE_ACCEPTED);
+
+			await expect(storage.publish(storageKey, MIME_TYPE.png)).rejects.toThrow();
+			expect(await readPublished(storageKey)).toBeNull();
+		});
+
 		it('takes the deletion of one that is already gone', async () => {
 			await expect(storage.deletePending(newStorageKey())).resolves.toBeUndefined();
 		});
