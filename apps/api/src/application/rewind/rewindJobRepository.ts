@@ -22,8 +22,10 @@ export interface RewindJobRepository {
 	create(job: NewRewindJob): Promise<RewindJobCreation>;
 	// Null when it is not the owner's.
 	find(ownerId: UserId, jobId: RewindJobId): Promise<RewindJob | null>;
-	// The oldest pending job, now running; one another worker took is skipped. Null when none waits.
-	claimNext(): Promise<ClaimedRewindJob | null>;
+	// The oldest pending job, or a running one claimed longer ago than `reclaimAfterSeconds` (its
+	// worker stopped), now running; one another worker holds is skipped. Null when none waits.
+	claimNext(reclaimAfterSeconds: number): Promise<ClaimedRewindJob | null>;
+	// Both leave a job that is no longer running as it is.
 	finish(jobId: RewindJobId, result: RewindResult): Promise<void>;
 	fail(jobId: RewindJobId): Promise<void>;
 }

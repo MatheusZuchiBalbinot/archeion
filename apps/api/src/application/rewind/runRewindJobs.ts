@@ -2,6 +2,7 @@ import type { RewindJobId } from '@archeion/shared';
 
 import type { RewindFolder } from './rewindFolder';
 import type { RewindJobRepository } from './rewindJobRepository';
+import { REWIND_RECLAIM_AFTER_SECONDS } from './rewindPolicy';
 
 export type RunRewindJobsDependencies = {
 	readonly jobs: RewindJobRepository;
@@ -23,7 +24,7 @@ export type RunRewindJobs = () => Promise<RewindJobRun>;
  */
 export function buildRunRewindJobs({ jobs, rewindFolder }: RunRewindJobsDependencies): RunRewindJobs {
 	return async function runRewindJobs(): Promise<RewindJobRun> {
-		const job = await jobs.claimNext();
+		const job = await jobs.claimNext(REWIND_RECLAIM_AFTER_SECONDS);
 
 		if (job === null) {
 			return { status: 'idle' };

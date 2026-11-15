@@ -8,6 +8,7 @@ CREATE TABLE "rewind_jobs" (
 	"status" text DEFAULT 'pending' NOT NULL,
 	"result" jsonb,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"claimed_at" timestamp with time zone,
 	"finished_at" timestamp with time zone,
 	CONSTRAINT "rewind_jobs_status" CHECK ("rewind_jobs"."status" in ('pending', 'running', 'done', 'failed'))
 );--> statement-breakpoint

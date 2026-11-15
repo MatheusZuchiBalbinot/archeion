@@ -696,6 +696,8 @@ export const rewindJobs = pgTable(
 		status: text('status', { enum: REWIND_JOB_STATUSES }).notNull().default('pending'),
 		result: jsonb('result'),
 		createdAt: timestampColumn('created_at'),
+		// When a worker took it to run; a running job claimed long ago lost its worker.
+		claimedAt: timestamp('claimed_at', { withTimezone: true }),
 		finishedAt: timestamp('finished_at', { withTimezone: true }),
 	},
 	(table) => [

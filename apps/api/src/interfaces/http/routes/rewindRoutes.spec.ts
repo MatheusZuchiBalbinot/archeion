@@ -13,7 +13,10 @@ import {
 	type RewindPlan,
 } from '@archeion/shared';
 
+import { REWIND_RECLAIM_AFTER_SECONDS } from '../../../application/rewind/rewindPolicy';
 import { buildWorkerTasks } from '../../../composition/workerTasks';
+import { createDatabase } from '../../../infrastructure/database/database';
+import { createRewindJobRepository } from '../../../infrastructure/database/drizzleRewindJobRepository';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
 
@@ -144,6 +147,32 @@ describe('rewind', () => {
 
 		await buildWorkerTasks(workerInput).runRewindJobs();
 
+		expect((await actions.send(ana, 'POST', rewindPath(trip.id), request)).statusCode).toBe(202);
+	});
+
+	// A worker that stopped during a rewind (a deploy, a crash) left it running: once its claim is old,
+	// the next round takes it again, and the owner is not stuck on it.
+	it('takes again a rewind left running by a worker that stopped, once its claim is old', async () => {
+		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+		const notes = await actions.uploadFile(ana, trip.id, 'notas.txt', NOTES);
+		const request = { at: new Date(Date.now() - 60_000).toISOString(), itemIds: [notes.id] };
+		const started = await actions.send(ana, 'POST', rewindPath(trip.id), request);
+		const { jobId } = rewindJobStartedSchema.parse(started.json());
+		const workerInput = {
+			pool: testApp.database.pool,
+			storage: testApp.storage.storage,
+			contentSigner: testApp.storage.signer,
+			failureLog: QUIET_FAILURE_LOG,
+		};
+		const tasks = buildWorkerTasks(workerInput);
+
+		await createRewindJobRepository(createDatabase(testApp.database.pool)).claimNext(REWIND_RECLAIM_AFTER_SECONDS);
+
+		expect(await tasks.runRewindJobs()).toEqual({ status: 'idle' });
+
+		await testApp.database.pool.query(`update rewind_jobs set claimed_at = now() - make_interval(secs => $1)`, [REWIND_RECLAIM_AFTER_SECONDS * 2]);
+
+		expect(await tasks.runRewindJobs()).toEqual({ status: 'done', jobId });
 		expect((await actions.send(ana, 'POST', rewindPath(trip.id), request)).statusCode).toBe(202);
 	});
 

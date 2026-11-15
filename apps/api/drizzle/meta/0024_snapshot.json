@@ -2194,6 +2194,12 @@
 					"notNull": true,
 					"default": "now()"
 				},
+				"claimed_at": {
+					"name": "claimed_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
 				"finished_at": {
 					"name": "finished_at",
 					"type": "timestamp with time zone",

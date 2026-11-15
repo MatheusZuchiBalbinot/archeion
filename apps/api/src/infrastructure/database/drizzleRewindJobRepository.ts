@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, lt, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { nodeIdSchema, rewindJobIdSchema, rewindResultSchema, type RewindJob, type RewindJobId, type UserId } from '@archeion/shared';
@@ -53,18 +53,19 @@ export function createRewindJobRepository(database: Database): RewindJobReposito
 	}
 
 	// One statement takes it: a second worker skips the row the first has locked.
-	async function claimNext(): Promise<ClaimedRewindJob | null> {
-		const oldestPending = database
+	async function claimNext(reclaimAfterSeconds: number): Promise<ClaimedRewindJob | null> {
+		const isAbandoned = and(eq(rewindJobs.status, 'running'), lt(rewindJobs.claimedAt, sql`now() - make_interval(secs => ${reclaimAfterSeconds})`));
+		const oldestClaimable = database
 			.select({ id: rewindJobs.id })
 			.from(rewindJobs)
-			.where(eq(rewindJobs.status, 'pending'))
+			.where(or(eq(rewindJobs.status, 'pending'), isAbandoned))
 			.orderBy(asc(rewindJobs.createdAt))
 			.limit(1)
 			.for('update', { skipLocked: true });
 		const [row] = await database
 			.update(rewindJobs)
-			.set({ status: 'running' })
-			.where(eq(rewindJobs.id, sql`(${oldestPending})`))
+			.set({ status: 'running', claimedAt: sql`now()` })
+			.where(eq(rewindJobs.id, sql`(${oldestClaimable})`))
 			.returning();
 
 		if (row === undefined) {
@@ -85,13 +86,18 @@ export function createRewindJobRepository(database: Database): RewindJobReposito
 		await database
 			.update(rewindJobs)
 			.set({ status: 'done', result, finishedAt: sql`now()` })
-			.where(eq(rewindJobs.id, jobId));
+			.where(isRunning(jobId));
 	}
 
 	async function fail(jobId: RewindJobId): Promise<void> {
 		await database
 			.update(rewindJobs)
 			.set({ status: 'failed', finishedAt: sql`now()` })
-			.where(eq(rewindJobs.id, jobId));
+			.where(isRunning(jobId));
+	}
+
+	// A job taken again by another round may have ended there first: it is never sent back.
+	function isRunning(jobId: RewindJobId): SQL | undefined {
+		return and(eq(rewindJobs.id, jobId), eq(rewindJobs.status, 'running'));
 	}
 }
