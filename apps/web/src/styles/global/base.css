@@ -227,7 +227,6 @@
 	--duration-spin: 0.9s;
 	--duration-typing: 1.2s;
 	--duration-pulse: 1.4s;
-	--duration-beacon: 2s;
 	/* Items that come in one after the other, each this much after the one before. */
 	--stagger: 30ms;
 	/* A tooltip waits before showing under the pointer, so sweeping across a row of icons does not
