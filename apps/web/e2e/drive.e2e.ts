@@ -333,6 +333,44 @@ test('shows the name of the open file in the viewer on a phone, above its contro
 	await expect(page.getByRole('button', { name: 'Fechar', exact: true })).toBeInViewport();
 });
 
+test('fits the bar of the PDF reader, search and buttons, in a 320 px wide phone', async ({ browser }) => {
+	const name = `${unique('leitor estreito')}.pdf`;
+	// A finger's pointer: the buttons are at their largest.
+	const touch = await browser.newContext({ locale: 'pt-BR', hasTouch: true, isMobile: true, viewport: { width: 320, height: 640 } });
+	const page = await touch.newPage();
+
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await signIn(page);
+	await openWorkspace(page);
+	await uploadPdf(page, name);
+	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
+
+	const viewer = page.getByRole('dialog', { name });
+
+	// With a search typed, its count takes room too.
+	await viewer.getByRole('searchbox', { name: 'Buscar' }).fill('aluguel');
+	await expect(viewer.getByRole('status').filter({ hasText: '1 de 1' })).toBeVisible();
+
+	const controls = viewer
+		.getByRole('search')
+		.getByRole('button')
+		.or(viewer.getByRole('searchbox'))
+		.or(viewer.getByRole('button', { name: /zoom|largura/ }));
+	const outside = await controls.evaluateAll((elements) =>
+		elements
+			.filter((element) => {
+				const rect = element.getBoundingClientRect();
+
+				return rect.left < 0 || rect.right > document.documentElement.clientWidth;
+			})
+			.map((element) => element.getAttribute('aria-label') ?? element.tagName),
+	);
+
+	expect(await controls.count()).toBe(6);
+	expect(outside).toEqual([]);
+	await touch.close();
+});
+
 test('keeps the headings of the trash on one line in a laptop window', async ({ page }) => {
 	const name = `${unique('cabeçalho')}.pdf`;
 

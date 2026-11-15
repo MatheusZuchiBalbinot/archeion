@@ -1,12 +1,16 @@
+/* The column is the preview's width, not the bar's: an auto one grew to the search's own width and
+   pushed the bar past a phone's edge. */
 .pdf-reader {
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr);
 	min-height: 0;
 }
 
+/* The field gives way, never the buttons beside it: on a phone the search fills a row of its own. */
 .pdf-search :global(.filter-field) {
-	flex-basis: 14rem;
-	min-width: 10rem;
+	flex: 0 1 14rem;
+	min-width: 0;
 }
 
 .pdf-stage {
@@ -60,6 +64,9 @@
 }
 
 .pdf-search {
+	flex: 1 1 18rem;
+	justify-content: flex-end;
+	min-width: 0;
 	margin-left: auto;
 }
 
