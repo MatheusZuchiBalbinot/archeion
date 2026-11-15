@@ -2,8 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, t
 
 import type { NodeDto, NodeId } from '@archeion/shared';
 
+import type { RelativeFile } from '@/features/uploads/domain/folderUploadPlan/folderUploadPlan';
+import type { UploadDestination } from '@/features/uploads/uploadsContext';
+import { useUploadEntries } from '@/features/uploads/useUploadEntries';
+import { useLatest } from '@/hooks/useLatest';
+
 import { ItemDragContext, type DragTarget, type ItemDrag } from './dragContext';
 import DragStatus from './DragStatus';
+import { useBulkActions } from './useBulkActions';
 
 type ItemDragProviderProps = {
 	readonly children: ReactNode;
@@ -19,6 +25,10 @@ export default function ItemDragProvider({ children }: ItemDragProviderProps): R
 	const [target, setTarget] = useState<DragTarget | null>(null);
 	const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 	const isDragging = dragged.length > 0;
+	const actions = useBulkActions();
+	const upload = useUploadEntries();
+	const bulkActions = useLatest(actions);
+	const uploadEntries = useLatest(upload);
 
 	const start = useCallback((nodes: ReadonlyArray<NodeDto>) => setDragged(nodes), []);
 	const end = useCallback(() => {
@@ -35,7 +45,16 @@ export default function ItemDragProvider({ children }: ItemDragProviderProps): R
 		clearTimeout(leaveTimerRef.current);
 		leaveTimerRef.current = setTimeout(() => setTarget((current) => (current?.folderId === folderId ? null : current)), LEAVE_GRACE_MS);
 	}, []);
-	const drag = useMemo<ItemDrag>(() => ({ dragged, target, start, end, point, leave }), [dragged, target, start, end, point, leave]);
+	// Stable, reading the latest actions: a drop is rare, the rows that read the context are many.
+	const moveInto = useCallback((nodes: ReadonlyArray<NodeDto>, folderId: NodeId) => bulkActions.current.moveAll(nodes, folderId), [bulkActions]);
+	const uploadInto = useCallback(
+		(files: ReadonlyArray<RelativeFile<File>>, destination: UploadDestination) => uploadEntries.current(files, destination),
+		[uploadEntries],
+	);
+	const drag = useMemo<ItemDrag>(
+		() => ({ dragged, target, start, end, point, leave, moveInto, uploadInto }),
+		[dragged, target, start, end, point, leave, moveInto, uploadInto],
+	);
 
 	// On the page's root, so the lists can fade what does not take the items while they move.
 	useEffect(() => {

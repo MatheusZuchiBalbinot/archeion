@@ -2,11 +2,9 @@ import { useState, type DragEvent } from 'react';
 
 import { DROP_HOVER, DROP_RESULT } from '@/constants/archeion';
 import { readDroppedFiles } from '@/features/uploads/readDroppedFiles';
-import { useUploadEntries } from '@/features/uploads/useUploadEntries';
 
 import { dropInto, type DropFolder } from './domain/folderDrop/folderDrop';
 import { ITEM_DRAG_TYPE, useItemDrag } from './dragContext';
-import { useBulkActions } from './useBulkActions';
 
 export type FolderDropTarget = {
 	// Always there: while items are dragged, what does not take them fades.
@@ -29,8 +27,6 @@ type Hover = 'none' | 'over' | 'refused';
  */
 export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
 	const drag = useItemDrag();
-	const bulkActions = useBulkActions();
-	const uploadEntries = useUploadEntries();
 	const [hover, setHover] = useState<Hover>('none');
 	const verdict = dropInto(drag.dragged, target);
 
@@ -77,7 +73,7 @@ export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
 		event.stopPropagation();
 
 		if (carriesFiles(event)) {
-			void readDroppedFiles(event.dataTransfer).then((files) => uploadEntries(files, { folderId: target.id, folderName: target.name }));
+			void readDroppedFiles(event.dataTransfer).then((files) => drag.uploadInto(files, { folderId: target.id, folderName: target.name }));
 
 			return;
 		}
@@ -87,7 +83,7 @@ export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
 		}
 
 		drag.end();
-		void bulkActions.moveAll(verdict.nodes, target.id);
+		void drag.moveInto(verdict.nodes, target.id);
 	}
 
 	function handleDragLeave(): void {
