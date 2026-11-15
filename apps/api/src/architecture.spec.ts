@@ -100,6 +100,14 @@ function cyclesOf(graph: ReadonlyMap<Module, ReadonlySet<Module>>): ReadonlyArra
 	return cycles;
 }
 
+// Sign-in and sessions: only the account area, which ends sessions, uses them among the use cases.
+const AUTH_MODULE = 'application/auth';
+const AUTH_USERS: ReadonlySet<Module> = new Set(['application/account']);
+
+function isUseCaseReachingAuth(module: Module, targets: ReadonlySet<Module>): boolean {
+	return module.startsWith('application/') && !AUTH_USERS.has(module) && targets.has(AUTH_MODULE);
+}
+
 function byFirstModule(left: ReadonlyArray<Module>, right: ReadonlyArray<Module>): number {
 	return left.join().localeCompare(right.join());
 }
@@ -109,5 +117,11 @@ describe('the API modules', () => {
 		const cycles = cyclesOf(moduleGraph());
 
 		expect(cycles.toSorted(byFirstModule)).toEqual(ACCEPTED_CYCLES);
+	});
+
+	it('keep sign-in to its own area: the security trail is shared, not a part of it', () => {
+		const reachingAuth = [...moduleGraph()].filter(([module, targets]) => isUseCaseReachingAuth(module, targets)).map(([module]) => module);
+
+		expect(reachingAuth.toSorted()).toEqual([]);
 	});
 });

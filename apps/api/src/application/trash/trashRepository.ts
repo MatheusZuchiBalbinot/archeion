@@ -1,7 +1,7 @@
 import type { NodeId, TrashBatchId, TrashSort, UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder } from '../../domain/nodes/node';
-import type { AuditLog } from '../auth/ports';
+import type { AuditLog } from '../shared/auditLog';
 import type { NodeLocation } from '../shared/located';
 import type { EndedLinks } from './endedLinks';
 

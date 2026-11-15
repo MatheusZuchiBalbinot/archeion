@@ -2,7 +2,7 @@ import type { AuditAction, UserId } from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
 import { LinkLimitReachedError, NotFoundError } from '../../domain/errors';
-import type { AuditLog } from '../auth/ports';
+import type { AuditLog } from '../shared/auditLog';
 import type { Transact } from '../shared/transact';
 
 // What making a link of any kind comes to: the link, or why there is none.

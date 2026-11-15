@@ -2,8 +2,8 @@ import type { UserId } from '@archeion/shared';
 
 import { AccountConfirmationMismatchError } from '../../domain/errors';
 import type { User } from '../../domain/users/user';
-import type { AuditLog } from '../auth/ports';
 import type { FileStorage } from '../files/fileStorage';
+import type { AuditLog } from '../shared/auditLog';
 import type { FailureLog } from '../shared/failureLog';
 import type { Transact } from '../shared/transact';
 import { deleteQueuedObjectsOf } from '../trash/deleteQueuedObjects';

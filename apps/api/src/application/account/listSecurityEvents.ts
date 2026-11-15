@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { auditEventIdSchema, type AuditEventId, type UserId } from '@archeion/shared';
 
-import type { AuditLog, RecordedAuditEvent } from '../auth/ports';
+import type { AuditLog, RecordedAuditEvent } from '../shared/auditLog';
 import { readPage, type Page, type PageRequest } from '../shared/locatedPage';
 import { decodeCursor, encodeCursor } from '../shared/opaqueCursor';
 

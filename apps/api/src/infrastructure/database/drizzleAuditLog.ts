@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, lt } from 'drizzle-orm';
 import { auditEventIdSchema, type AuditEventId, type UserId } from '@archeion/shared';
 
 import type { FailedSignInPurge } from '../../application/activity/purgeOldEvents';
-import type { AuditEvent, AuditLog, FailedSignIn, RecordedAuditEvent } from '../../application/auth/ports';
+import type { AuditEvent, AuditLog, FailedSignIn, RecordedAuditEvent } from '../../application/shared/auditLog';
 import { ownedBy } from './access';
 import type { Database } from './database';
 import { auditEvents } from './schema';

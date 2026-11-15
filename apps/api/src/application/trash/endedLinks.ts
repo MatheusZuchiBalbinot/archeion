@@ -1,6 +1,6 @@
 import type { UserId } from '@archeion/shared';
 
-import type { AuditLog } from '../auth/ports';
+import type { AuditLog } from '../shared/auditLog';
 
 // What sending items to the trash cut: their links stop working at once.
 export type EndedLinks = {

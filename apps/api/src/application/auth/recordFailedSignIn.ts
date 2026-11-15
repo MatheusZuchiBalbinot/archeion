@@ -1,4 +1,4 @@
-import type { AuditLog, FailedSignIn } from './ports';
+import type { AuditLog, FailedSignIn } from '../shared/auditLog';
 
 export type RecordFailedSignIn = (failure: FailedSignIn) => Promise<void>;
 

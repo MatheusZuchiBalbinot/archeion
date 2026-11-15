@@ -1,7 +1,7 @@
 import { MAX_COLLECTIONS, type CollectionId, type UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
-import type { AuditLog } from '../auth/ports';
+import type { AuditLog } from '../shared/auditLog';
 import type { Transact } from '../shared/transact';
 import type { CollectionDetails, CollectionRepository, CollectionView, RemovedCollection } from './collectionRepository';
 
