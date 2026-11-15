@@ -1,7 +1,7 @@
 import { allowedFileTypeOf, fileCategoryOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
 
 import { SETTLED, STATUS, UPLOAD_OUTCOME, UPLOAD_SOURCE } from '../../constants/archeion';
-import { FileContentRejectedError, NotFoundError, UploadNotReceivedError } from '../../domain/errors';
+import { FileContentRejectedError, NotFoundError, UploadNotReceivedError, VersionConflictError } from '../../domain/errors';
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { OrganizeUpload } from '../rules/organizeUpload';
@@ -103,11 +103,29 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		// again (a copy over the same key) and then marks it.
 		await storage.publish(upload.storageKey, contentType);
 
-		const published = await uploads.markReady({ ownerId: input.ownerId, uploadId: input.uploadId, contentType, maxVersions: MAX_FILE_VERSIONS });
+		const published = await markReadyOrDiscard(input, upload, contentType);
 
 		await deletePendingQuietly(upload);
 
 		return published;
+	}
+
+	// A replacement the file outran is given up whole, as refused content is: the person chooses
+	// again, against the file as it is now.
+	async function markReadyOrDiscard(input: CompleteUploadInput, upload: PendingUpload, contentType: string): Promise<PublishedUpload | null> {
+		try {
+			return await uploads.markReady({ ownerId: input.ownerId, uploadId: input.uploadId, contentType, maxVersions: MAX_FILE_VERSIONS });
+		} catch (error) {
+			if (!(error instanceof VersionConflictError)) {
+				throw error;
+			}
+
+			await uploads.discard(input.ownerId, upload.id);
+			await deletePendingQuietly(upload);
+			await deletePublishedQuietly(upload);
+
+			throw error;
+		}
 	}
 
 	async function recordPublished({ ownerId, source }: CompleteUploadInput, published: PublishedUpload): Promise<void> {
@@ -172,6 +190,15 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		const verdict = checkContent(expected, sample.value);
 
 		return verdict.isAccepted ? verdict.contentType : null;
+	}
+
+	async function deletePublishedQuietly(upload: PendingUpload): Promise<void> {
+		try {
+			await storage.deletePublished([upload.storageKey]);
+		} catch (error) {
+			// Nothing points at it any more; the object stays behind, out of every quota.
+			failureLog.warn({ err: error, uploadId: upload.id }, 'could not delete the object of a discarded upload');
+		}
 	}
 
 	async function deletePendingQuietly(upload: PendingUpload): Promise<void> {

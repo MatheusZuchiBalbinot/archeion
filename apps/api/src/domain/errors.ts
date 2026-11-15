@@ -42,6 +42,11 @@ export class FileContentRejectedError extends Error {
 	override readonly name = 'FileContentRejectedError';
 }
 
+// The file an upload replaces changed after the upload started: replacing it would drop that change unseen.
+export class VersionConflictError extends Error {
+	override readonly name = 'VersionConflictError';
+}
+
 export class RestoreConflictError extends Error {
 	override readonly name = 'RestoreConflictError';
 	readonly conflicts: ReadonlyArray<RestoreConflict>;

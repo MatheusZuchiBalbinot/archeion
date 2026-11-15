@@ -499,6 +499,27 @@ describe('uploads', () => {
 			expect(trash.items).toEqual([]);
 		});
 
+		it('refuses a replacement when the file changed after it started, and gives everything back', async () => {
+			const lateBytes = new TextEncoder().encode('versão de outra aba\n');
+			const old = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text);
+			const payload = { parentId: ana.rootFolderId, name: 'notas.txt', sizeBytes: lateBytes.length, onConflict: 'replace' };
+			const late = uploadTicketSchema.parse((await actions.send(ana, 'POST', API_PATHS.uploads, payload)).json());
+			const lateKey = await storageKeyOf(late.uploadId);
+
+			await testApp.storage.postToStorage(late, lateBytes);
+
+			const meanwhile = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text, 'replace');
+			const usageBefore = await readUsage(ana);
+			const response = await completeUpload(ana, late.uploadId);
+
+			expect(response.statusCode).toBe(409);
+			expect(errorCodeOf(response)).toBe('version_conflict');
+			expect(meanwhile.id).toBe(old.id);
+			expect(await storageKeyOf(old.id)).toBe(await storageKeyOf(meanwhile.id));
+			expect(await testApp.storage.readPublished(lateKey)).toBeNull();
+			expect(await readUsage(ana)).toEqual({ ...usageBefore, itemCount: usageBefore.itemCount - 1, reservedBytes: 0 });
+		});
+
 		it('never replaces a folder, and still refuses by default', async () => {
 			await actions.createFolder(ana, ana.rootFolderId, 'relatorio.pdf');
 

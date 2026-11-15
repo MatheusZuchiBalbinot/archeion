@@ -202,6 +202,13 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 			return settleAbortedCheck(id, uploadId, folderId, signal);
 		}
 
+		// The API gave the upload up: the person chooses again, against the file as it is now.
+		if (!completed.ok && completed.error === API_ERROR_CODE.version_conflict) {
+			startedRef.current.delete(id);
+
+			return updateState(id, { status: 'conflict' });
+		}
+
 		if (!completed.ok) {
 			forgetGoneUpload(id, completed.error);
 

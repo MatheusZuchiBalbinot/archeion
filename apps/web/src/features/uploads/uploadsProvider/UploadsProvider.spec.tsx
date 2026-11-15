@@ -177,6 +177,17 @@ describe('uploads', () => {
 		expect(await within(panel).findByText(i18n.t('uploads.status.done'))).toBeDefined();
 	});
 
+	it('asks again what to do when the file it replaces changed meanwhile', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive({ extraRoutes: { [`POST ${COMPLETE_PATH}`]: () => errorResponse(409, 'version_conflict') } });
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('relatório.pdf'));
+
+		const panel = await findPanel();
+
+		expect(await within(panel).findByRole('button', { name: i18n.t('uploads.replaceLabel', { name: 'relatório.pdf' }) })).toBeDefined();
+	});
+
 	it('gives back the upload a failed send started before starting another', async () => {
 		installFakeStorage(STORAGE_REFUSED);
 

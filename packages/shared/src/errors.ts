@@ -19,6 +19,8 @@ const errorCodeSchema = z.enum([
 	'root_folder_immutable',
 	'item_limit_reached',
 	'restore_conflict',
+	// The file changed (a new version, a rename, a move) after the upload that replaces it started.
+	'version_conflict',
 	'link_limit_reached',
 	'rule_limit_reached',
 	'collection_limit_reached',

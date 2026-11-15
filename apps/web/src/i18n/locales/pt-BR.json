@@ -1479,6 +1479,7 @@
 		"root_folder_immutable": "Meus arquivos não pode ser renomeado, movido nem ir para a lixeira.",
 		"item_limit_reached": "Esta conta chegou ao limite de {{limit, number}} itens.",
 		"restore_conflict": "Já existe um item com esse nome no lugar de onde ele veio.",
+		"version_conflict": "O arquivo mudou enquanto você enviava. Escolha de novo o que fazer.",
 		"link_limit_reached": "Este item chegou ao limite de links ativos. Revogue um para criar outro.",
 		"rule_limit_reached": "Você chegou ao limite de regras. Exclua uma para criar outra.",
 		"collection_limit_reached": "Você chegou ao limite de coleções. Exclua uma para criar outra.",

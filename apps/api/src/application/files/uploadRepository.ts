@@ -53,7 +53,8 @@ export interface UploadRepository {
 	// content instead, the old one kept as a version (its slot is given back); if the file is gone
 	// meanwhile, the upload becomes a file of its own, under a free name. Versions dropped past
 	// `maxVersions` are queued in object_deletions. Null when the upload was no longer pending
-	// (another request completed it first).
+	// (another request completed it first). Throws VersionConflictError, changing nothing, when the
+	// file it replaces changed after the upload started.
 	markReady(input: MarkReadyInput): Promise<PublishedUpload | null>;
 	// Deletes a pending upload and gives its slot and bytes back, and its link's slot when it came
 	// through one. False when it was no longer pending: made ready, or already gone.

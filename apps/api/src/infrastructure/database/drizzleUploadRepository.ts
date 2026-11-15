@@ -11,7 +11,7 @@ import type {
 	UploadRepository,
 } from '../../application/files/uploadRepository';
 import { STATUS } from '../../constants/archeion';
-import { NameConflictError } from '../../domain/errors';
+import { NameConflictError, VersionConflictError } from '../../domain/errors';
 import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema } from '../../domain/nodes/storageKey';
@@ -38,6 +38,7 @@ type LockedPending = {
 	readonly sizeBytes: number;
 	readonly storageKey: string;
 	readonly replacesId: NodeId | null;
+	readonly startedAt: Date;
 };
 
 type Replacement = {
@@ -165,6 +166,12 @@ export function createUploadRepository(database: Database): UploadRepository {
 
 			const file = await findReplaceable(transaction, input, pending.replacesId);
 
+			// Both times come from the database, and a change to the file waits for the owner's row as
+			// the start of the upload did: a later change has a later time.
+			if (file !== null && file.updatedAt > pending.startedAt) {
+				throw new VersionConflictError('The file changed after the upload started');
+			}
+
 			if (file === null) {
 				const name = await freeNameFor(transaction, { ownerId: input.ownerId, parentId: pending.parentId }, pending.name);
 
@@ -201,7 +208,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 async function lockPending(executor: Executor, input: MarkReadyInput): Promise<LockedPending | null> {
 	const isOwnPending = and(eq(nodes.id, input.uploadId), ownedBy(input.ownerId), eq(nodes.status, 'pending'), isOutsideTrash);
 	const [row] = await executor
-		.select({ ...pendingColumns, replacesId: nodes.replacesId })
+		.select({ ...pendingColumns, replacesId: nodes.replacesId, startedAt: nodes.createdAt })
 		.from(nodes)
 		.where(isOwnPending)
 		.for('update');
@@ -219,7 +226,7 @@ async function lockPending(executor: Executor, input: MarkReadyInput): Promise<L
 
 	const replacesId = row.replacesId === null ? null : toNodeId(row.replacesId);
 
-	return { id: toNodeId(row.id), parentId: toNodeId(parentId), name: row.name, sizeBytes, storageKey, replacesId };
+	return { id: toNodeId(row.id), parentId: toNodeId(parentId), name: row.name, sizeBytes, storageKey, replacesId, startedAt: row.startedAt };
 }
 
 async function publishAsFile(executor: Executor, input: MarkReadyInput, name: string): Promise<StoredFile> {

@@ -32,6 +32,7 @@ import {
 	ServerBusyError,
 	SignInFailedError,
 	UploadNotReceivedError,
+	VersionConflictError,
 } from '../../domain/errors';
 import { ReauthenticationRequiredError, TooManyPasswordTriesError, UnauthenticatedError, UntrustedOriginError } from './httpErrors';
 
@@ -146,6 +147,7 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 	{ errorClass: QuotaExceededError, status: HTTP_STATUS.conflict, code: 'quota_exceeded', message: 'The file does not fit in the storage quota' },
 	{ errorClass: FileTypeNotAllowedError, status: HTTP_STATUS.badRequest, code: 'file_type_not_allowed', message: 'This file type is not allowed' },
 	{ errorClass: UploadNotReceivedError, status: HTTP_STATUS.conflict, code: 'upload_not_received', message: 'The file was not uploaded yet' },
+	{ errorClass: VersionConflictError, status: HTTP_STATUS.conflict, code: 'version_conflict', message: 'The file changed after the upload started' },
 	{
 		errorClass: FileContentRejectedError,
 		status: HTTP_STATUS.unprocessableContent,
