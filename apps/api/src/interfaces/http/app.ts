@@ -116,7 +116,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	};
 	const publicAlbumOptions: PublicAlbumRoutesOptions = { guardLinkPassword, describeAlbum: services.describeAlbum, openAlbum: services.openAlbum };
 
-	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase });
+	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase, isWorkerAlive: services.isWorkerAlive });
 	await app.register(clientErrorRoutes);
 	await app.register(authRoutes, authOptions);
 	await app.register(publicShareRoutes, publicShareOptions);

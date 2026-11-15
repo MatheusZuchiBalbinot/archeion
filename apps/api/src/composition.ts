@@ -6,6 +6,7 @@ import type { AssistantUseCaseReads } from './application/assistant/toolContext'
 import type { IdentityProvider } from './application/auth/identityProvider';
 import type { DownloadUrlSigner } from './application/files/downloadUrlSigner';
 import type { FileStorage } from './application/files/fileStorage';
+import { buildIsWorkerAlive, type WorkerBeats } from './application/operations/workerLiveness';
 import { systemClock } from './application/shared/clock';
 import type { FailureLog } from './application/shared/failureLog';
 import type { ProductEvents } from './application/shared/productEvents';
@@ -21,6 +22,10 @@ import { createDatabase, isDatabaseReachable } from './infrastructure/database/d
 import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { createSampleDrive } from './infrastructure/seed/sampleDrive';
 import type { AppServices } from './interfaces/http/appServices';
+
+// TODO: read the beats the worker records in `worker_heartbeats`, once it records them. Until then
+// none is known, and the health tells the worker as silent.
+const noWorkerBeats: WorkerBeats = { lastBeatAt: () => Promise.resolve(null) };
 
 export type ServiceDependencies = {
 	readonly pool: pg.Pool;
@@ -87,6 +92,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 
 	return {
 		checkDatabase: () => isDatabaseReachable(pool),
+		isWorkerAlive: buildIsWorkerAlive(noWorkerBeats, systemClock),
 		failedPasswordTries: repositories.failedPasswordTries,
 		identityProvider,
 		isAssistantAvailable: assistantModel.isAvailable,

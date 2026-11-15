@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 
-// `degraded` when a dependency the API needs (the database) does not answer.
+// `degraded` when the database does not answer (a 503) or the worker has gone silent (a 200).
 export const healthResponseSchema = z.object({ status: z.enum(['ok', 'degraded']), version: z.string() });
 
 // What the browser tells of a screen that broke: the error's name and message, cut short. Never the
