@@ -14,7 +14,7 @@
 		"dev": "pnpm --parallel --filter @archeion/api --filter @archeion/web run \"/^dev/\"",
 		"build": "pnpm --recursive build",
 		"typecheck": "pnpm --recursive typecheck",
-		"test": "pnpm --recursive test",
+		"test": "pnpm --recursive --no-bail --no-sort test",
 		"lint": "oxlint --type-aware && eslint .",
 		"format": "eslint --fix . && prettier --write .",
 		"format:check": "prettier --check .",
