@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { FileDto } from '@archeion/shared';
 
 import BusyButton from '@/components/ui/BusyButton';
-import { ICON_SIZE, KEY, STATUS } from '@/constants/archeion';
+import { API_ERROR_CODE, ICON_SIZE, KEY, STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 import MarkdownView from '../markdownView/MarkdownView';
@@ -23,7 +23,7 @@ type TextEditorProps = {
 
 type SaveState = { readonly status: 'idle' } | { readonly status: 'saving' } | { readonly status: 'failed'; readonly error: ApiErrorCode };
 
-type SaveStatusKey = 'editor.saving' | 'editor.failed' | 'editor.unsaved' | 'editor.hint';
+type SaveStatusKey = 'editor.saving' | 'editor.failed' | 'editor.conflict' | 'editor.unsaved' | 'editor.hint';
 
 export default function TextEditor({ file, initialText, isMarkdown, onDirtyChange, onSaved, onCancel }: TextEditorProps): ReactElement {
 	const { t } = useTranslation();
@@ -31,6 +31,9 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	const statusId = useId();
 	const save = useTextSave();
 	const [text, setText] = useState(initialText);
+	// The version the text was read from, kept while the file prop follows the page's list: a change
+	// from elsewhere must make the save fail, not become its base.
+	const [baseUpdatedAt] = useState(file.updatedAt);
 	const [isPreviewShown, setIsPreviewShown] = useState(isMarkdown);
 	const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
 	const isDirty = text !== initialText;
@@ -48,7 +51,7 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 
 		setSaveState({ status: 'saving' });
 
-		const result = await save(file, text);
+		const result = await save({ fileId: file.id, baseUpdatedAt, text });
 
 		if (!result.ok) {
 			setSaveState({ status: 'failed', error: result.error });
@@ -120,7 +123,7 @@ function saveStatusKey(state: SaveState, isDirty: boolean): SaveStatusKey {
 	}
 
 	if (state.status === STATUS.failed) {
-		return 'editor.failed';
+		return state.error === API_ERROR_CODE.version_conflict ? 'editor.conflict' : 'editor.failed';
 	}
 
 	return isDirty ? 'editor.unsaved' : 'editor.hint';

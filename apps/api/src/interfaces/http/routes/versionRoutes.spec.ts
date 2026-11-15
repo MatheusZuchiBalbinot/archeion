@@ -10,6 +10,7 @@ import {
 	MAX_FILE_VERSIONS,
 	nodeActivitySchema,
 	uploadTicketSchema,
+	type FileDto,
 	type FileVersionList,
 } from '@archeion/shared';
 
@@ -50,9 +51,10 @@ describe('versions of a file', () => {
 		return fillPath(path, { fileId, versionId });
 	}
 
-	// A new content for the file by its id, as the editor saves: the ticket, the bytes, the completion.
-	async function sendNewContent(person: Person, fileId: string, bytes: Uint8Array): Promise<LightMyRequestResponse> {
-		const start = await actions.send(person, 'POST', fillPath(API_PATHS.fileUploads, { fileId }), { sizeBytes: bytes.length });
+	// A new content for the file by its id, over the version the editor read: the ticket, the bytes, the completion.
+	async function sendNewContent(person: Person, file: FileDto, bytes: Uint8Array): Promise<LightMyRequestResponse> {
+		const payload = { sizeBytes: bytes.length, baseUpdatedAt: file.updatedAt };
+		const start = await actions.send(person, 'POST', fillPath(API_PATHS.fileUploads, { fileId: file.id }), payload);
 
 		if (start.statusCode !== 201) {
 			return start;
@@ -214,11 +216,11 @@ describe('versions of a file', () => {
 		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
 		const archive = await actions.createFolder(ana, ana.rootFolderId, 'Arquivo');
 
-		await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: file.id }), { name: 'ideias.txt', parentId: archive.id });
+		const moved = await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: file.id }), { name: 'ideias.txt', parentId: archive.id });
 		// What now holds the old name and folder must not take the text.
 		const newcomer = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(5));
 
-		const response = await sendNewContent(ana, file.id, textOf(20));
+		const response = await sendNewContent(ana, fileSchema.parse(moved.json()), textOf(20));
 
 		expect(response.statusCode).toBe(200);
 		expect(fileSchema.parse(response.json())).toMatchObject({ id: file.id, name: 'ideias.txt', parentId: archive.id, sizeBytes: 20 });
@@ -235,11 +237,24 @@ describe('versions of a file', () => {
 
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: trashed.id }));
 
-		const fromBruno = await sendNewContent(bruno, file.id, textOf(20));
-		const intoTrash = await sendNewContent(ana, trashed.id, textOf(20));
+		const fromBruno = await sendNewContent(bruno, file, textOf(20));
+		const intoTrash = await sendNewContent(ana, trashed, textOf(20));
 
 		expect(fromBruno.statusCode).toBe(404);
 		expect(errorCodeOf(intoTrash)).toBe('not_found');
 		expect(await actions.readUsage(ana)).toEqual({ itemCount: 2, usedBytes: 20, reservedBytes: 0 });
+	});
+
+	it('refuses a new content over a version the file no longer has, holding nothing', async () => {
+		const read = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+		const meanwhile = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(15), 'replace');
+
+		const response = await sendNewContent(ana, read, textOf(20));
+
+		expect(response.statusCode).toBe(409);
+		expect(errorCodeOf(response)).toBe('version_conflict');
+		expect(await actions.storageKeyOf(read.id)).toBe(await actions.storageKeyOf(meanwhile.id));
+		expect((await listVersions(ana, read.id)).items.map((version) => version.sizeBytes)).toEqual([10]);
+		expect(await actions.readUsage(ana)).toEqual({ itemCount: 1, usedBytes: 25, reservedBytes: 0 });
 	});
 });

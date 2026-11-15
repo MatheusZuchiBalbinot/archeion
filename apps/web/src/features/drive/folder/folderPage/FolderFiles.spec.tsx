@@ -832,9 +832,37 @@ describe('files in a folder', () => {
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('editor.save') }));
 
 		expect(await screen.findByText(i18n.t('editor.saved', { name: 'roteiro.md' }))).toBeDefined();
-		expect(findRequest(api, 'POST', fillPath(API_PATHS.fileUploads, { fileId: notes.id }))?.body).toEqual({ sizeBytes: 17 });
+		expect(findRequest(api, 'POST', fillPath(API_PATHS.fileUploads, { fileId: notes.id }))?.body).toEqual({
+			sizeBytes: 17,
+			baseUpdatedAt: notes.updatedAt,
+		});
 		// Never by the folder and name it had when the editor opened: those may hold another file by now.
 		expect(findRequest(api, 'POST', API_PATHS.uploads)).toBeUndefined();
+	});
+
+	it('keeps the text and says so when the file changed since the editor read it', async () => {
+		const notes = file('01900000-0000-7000-8000-000000000048', ROOT_FOLDER_ID, 'diario.txt', 16);
+		const routes = {
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('segunda'),
+			[`POST ${fillPath(API_PATHS.fileUploads, { fileId: notes.id })}`]: () => errorResponse(409, 'version_conflict'),
+		};
+
+		mockDrive({ files: [notes], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'diario.txt' }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
+
+		const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: i18n.t('editor.label', { name: 'diario.txt' }) });
+
+		await user.type(editor, ', terça');
+		await user.click(screen.getByRole('button', { name: i18n.t('editor.save') }));
+
+		expect(await screen.findByText(i18n.t('editor.conflict'))).toBeDefined();
+		expect(editor.value).toBe('segunda, terça');
 	});
 
 	it('asks before closing an editor with unsaved changes', async () => {

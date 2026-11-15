@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 
 import type { FileUploadRepository, NewFileContent } from '../../application/files/startFileUpload';
 import type { PendingUpload } from '../../application/files/uploadRepository';
-import { NotFoundError } from '../../domain/errors';
+import { NotFoundError, VersionConflictError } from '../../domain/errors';
 import { lockOwner, reserveUpload } from './accountUsage';
 import type { Database } from './database';
 import { findOwnedFile } from './nodeRows';
@@ -24,6 +24,11 @@ export function createFileUploadRepository(database: Database): FileUploadReposi
 
 			if (file === null) {
 				throw new NotFoundError('File not found');
+			}
+
+			// The client holds the time as the API sent it, in milliseconds, and so does the row read here.
+			if (file.updatedAt.getTime() !== content.baseUpdatedAt.getTime()) {
+				throw new VersionConflictError('The file changed after its content was read');
 			}
 
 			await reserveUpload(transaction, reservation);

@@ -38,6 +38,9 @@ export const startUploadRequestSchema = z.object({
 // upload replaces that file wherever it is now and whatever it is called, never another one.
 export const startFileUploadRequestSchema = z.object({
 	sizeBytes: z.number().int().min(1).max(MAX_FILE_SIZE_BYTES),
+	// The file's `updatedAt` when its content was read: a file changed since then (a new version, a
+	// rename, a move) answers version_conflict instead of losing that change unseen.
+	baseUpdatedAt: z.iso.datetime(),
 });
 
 // The browser sends the file straight to storage: a form POST to `url` with `fields` first and

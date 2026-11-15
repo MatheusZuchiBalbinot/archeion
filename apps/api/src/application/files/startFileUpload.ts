@@ -9,6 +9,8 @@ import type { PendingUpload, UploadRepository } from './uploadRepository';
 export type NewFileContent = {
 	readonly ownerId: UserId;
 	readonly fileId: NodeId;
+	// The file's `updatedAt` when the client read the content it changed.
+	readonly baseUpdatedAt: Date;
 	readonly sizeBytes: number;
 	readonly storageKey: StorageKey;
 	readonly expiresInSeconds: number;
@@ -19,8 +21,8 @@ export type NewFileContent = {
 export interface FileUploadRepository {
 	// In one transaction, under the owner's row: takes an item slot, reserves the bytes and inserts
 	// a pending upload that replaces the file when it completes. Throws NotFoundError (the file is
-	// not the owner's, or is in the trash), ItemLimitReachedError or QuotaExceededError, and then
-	// changes nothing.
+	// not the owner's, or is in the trash), VersionConflictError (the file changed after
+	// `baseUpdatedAt`), ItemLimitReachedError or QuotaExceededError, and then changes nothing.
 	createPendingContent(content: NewFileContent): Promise<PendingUpload>;
 }
 
@@ -33,15 +35,16 @@ export type StartFileUploadDependencies = {
 export type StartFileUploadInput = {
 	readonly ownerId: UserId;
 	readonly fileId: NodeId;
+	readonly baseUpdatedAt: Date;
 	readonly sizeBytes: number;
 };
 
 export type StartFileUpload = (input: StartFileUploadInput) => Promise<UploadTicket>;
 
 /**
- * A new content for a file named by its id, as the editor saves it: the file keeps its id, and
- * its place and name are whatever they are when the upload completes. The upload itself completes
- * as any other.
+ * A new content for a file named by its id, as the editor saves it, over the version the client
+ * read: the file keeps its id, and its place and name are whatever they are when the upload
+ * completes. The upload itself completes as any other.
  */
 export function buildStartFileUpload(dependencies: StartFileUploadDependencies): StartFileUpload {
 	const { uploads, fileUploads, storage } = dependencies;

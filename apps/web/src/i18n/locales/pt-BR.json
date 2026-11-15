@@ -275,6 +275,7 @@
 		"label": "Texto de {{name}}",
 		"saving": "Salvando…",
 		"failed": "Não foi possível salvar. Tente de novo.",
+		"conflict": "O arquivo mudou desde que você abriu o editor, e nada foi salvo. Copie o seu texto, feche e abra o arquivo de novo.",
 		"unsaved": "Alterações não salvas",
 		"hint": "Ctrl+S salva. A versão atual fica no histórico.",
 		"saved": "“{{name}}” salvo. A versão anterior ficou no histórico.",

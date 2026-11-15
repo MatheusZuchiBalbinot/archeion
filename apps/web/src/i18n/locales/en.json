@@ -275,6 +275,7 @@
 		"label": "Text of {{name}}",
 		"saving": "Saving…",
 		"failed": "Could not save. Try again.",
+		"conflict": "The file changed since you opened the editor, and nothing was saved. Copy your text, then close and open the file again.",
 		"unsaved": "Unsaved changes",
 		"hint": "Ctrl+S saves. The current version is kept in the history.",
 		"saved": "“{{name}}” saved. The previous version is kept in the history.",

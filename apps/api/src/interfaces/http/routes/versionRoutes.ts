@@ -59,7 +59,9 @@ export async function versionRoutes(app: FastifyInstance, options: VersionRoutes
 
 	async function handleUpload(request: FastifyRequest<FileUploadRoute>, reply: FastifyReply): Promise<UploadTicket> {
 		const { id: ownerId } = getCurrentUser(request);
-		const ticket = await options.startFileUpload({ ownerId, fileId: request.params.fileId, sizeBytes: request.body.sizeBytes });
+		const { sizeBytes, baseUpdatedAt } = request.body;
+		const input = { ownerId, fileId: request.params.fileId, baseUpdatedAt: new Date(baseUpdatedAt), sizeBytes };
+		const ticket = await options.startFileUpload(input);
 
 		reply.code(HTTP_STATUS.created);
 
