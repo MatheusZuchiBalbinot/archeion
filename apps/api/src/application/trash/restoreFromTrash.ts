@@ -19,7 +19,13 @@ export type RestoreFromTrashInput = {
 	readonly requestId: string;
 };
 
-export type RestoreFromTrash = (input: RestoreFromTrashInput) => Promise<ReadonlyArray<DriveNode>>;
+export type RestoredItems = {
+	readonly items: ReadonlyArray<DriveNode>;
+	// The links that going to the trash ended in what came back: they stay ended.
+	readonly revokedLinkCount: number;
+};
+
+export type RestoreFromTrash = (input: RestoreFromTrashInput) => Promise<RestoredItems>;
 
 export type RestoreFromTrashDependencies = {
 	readonly transact: Transact<TrashWithTrail>;
@@ -35,6 +41,7 @@ type Overwritten = {
 type Restored = {
 	readonly node: DriveNode;
 	readonly overwritten: Overwritten | null;
+	readonly revokedLinkCount: number;
 };
 
 type RestoreOutcome = { readonly restored: Restored } | { readonly conflict: RestoreConflict };
@@ -45,7 +52,7 @@ type RestoreOutcome = { readonly restored: Restored } | { readonly conflict: Res
  * nothing is restored and every such conflict is reported at once.
  */
 export function buildRestoreFromTrash({ transact, events }: RestoreFromTrashDependencies): RestoreFromTrash {
-	return async function restoreFromTrash(input: RestoreFromTrashInput): Promise<ReadonlyArray<DriveNode>> {
+	return async function restoreFromTrash(input: RestoreFromTrashInput): Promise<RestoredItems> {
 		// An item overwritten goes to the trash, and the links that ends go to the trail, in the same transaction.
 		async function restoreWithTrail({ trash, auditLog }: TrashWithTrail): Promise<ReadonlyArray<Restored>> {
 			const done = await trash.runExclusive(input.ownerId, (transaction) => restoreAll(transaction, input.items));
@@ -69,7 +76,9 @@ export function buildRestoreFromTrash({ transact, events }: RestoreFromTrashDepe
 			}
 		}
 
-		return restored.map((item) => item.node);
+		const revokedLinkCount = restored.reduce((sum, item) => sum + item.revokedLinkCount, 0);
+
+		return { items: restored.map((item) => item.node), revokedLinkCount };
 	};
 }
 
@@ -100,11 +109,13 @@ async function restoreOne(transaction: TrashTransaction, item: RestoreItem): Pro
 
 	const destination = await destinationOf(transaction, batch);
 	const holder = await transaction.findNameHolder(destination.id, batch.root.name);
+	// Counted while the batch is still in the trash: a restore takes its items out of it.
+	const revokedLinkCount = await transaction.countLinksEndedBy(batch.id);
 
 	if (holder === null) {
-		return {
-			restored: { node: await transaction.restore({ batchId: batch.id, parentId: destination.id, name: batch.root.name }), overwritten: null },
-		};
+		const node = await transaction.restore({ batchId: batch.id, parentId: destination.id, name: batch.root.name });
+
+		return { restored: { node, overwritten: null, revokedLinkCount } };
 	}
 
 	if (item.resolution === undefined) {
@@ -118,12 +129,14 @@ async function restoreOne(transaction: TrashTransaction, item: RestoreItem): Pro
 		const trashed = await transaction.trash(holder.id);
 		const node = await transaction.restore({ batchId: batch.id, parentId: destination.id, name: batch.root.name });
 
-		return { restored: { node, overwritten: { nodeId: holder.id, endedLinks: trashed.endedLinks } } };
+		return { restored: { node, overwritten: { nodeId: holder.id, endedLinks: trashed.endedLinks }, revokedLinkCount } };
 	}
 
 	const freeName = await findFreeName(transaction, destination.id, batch.root);
 
-	return { restored: { node: await transaction.restore({ batchId: batch.id, parentId: destination.id, name: freeName }), overwritten: null } };
+	const node = await transaction.restore({ batchId: batch.id, parentId: destination.id, name: freeName });
+
+	return { restored: { node, overwritten: null, revokedLinkCount } };
 }
 
 async function destinationOf(transaction: TrashTransaction, batch: TrashBatch): Promise<Folder> {

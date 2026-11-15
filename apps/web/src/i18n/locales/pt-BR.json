@@ -762,7 +762,11 @@
 			"emptied_one": "Lixeira esvaziada: {{count}} item excluído.",
 			"emptied_other": "Lixeira esvaziada: {{count}} itens excluídos.",
 			"deleted_one": "{{count}} item excluído para sempre.",
-			"deleted_other": "{{count}} itens excluídos para sempre."
+			"deleted_other": "{{count}} itens excluídos para sempre.",
+			"linksEnded_one": "{{count}} link deixou de funcionar.",
+			"linksEnded_other": "{{count}} links deixaram de funcionar.",
+			"linksStayEnded_one": "O link revogado não volta; crie outro se precisar.",
+			"linksStayEnded_other": "Os {{count}} links revogados não voltam; crie outros se precisar."
 		},
 		"isEmptyHint": "O que você mover para a lixeira fica aqui por {{days}} dias antes de sumir.",
 		"originGone": "Pasta na lixeira",

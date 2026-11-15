@@ -26,7 +26,7 @@ import { API_ERROR_CODE } from '@/constants/archeion';
 
 // A restore that went through either worked or stopped on name conflicts the person has to settle.
 export type RestoreOutcome =
-	| { readonly status: 'restored'; readonly items: ReadonlyArray<NodeDto> }
+	| { readonly status: 'restored'; readonly items: ReadonlyArray<NodeDto>; readonly revokedLinkCount: number }
 	| { readonly status: 'conflicts'; readonly conflicts: ReadonlyArray<RestoreConflict> };
 
 // Several items to the trash at once, each in a batch of its own: all of them, or none.
@@ -49,7 +49,7 @@ export async function restoreFromTrash(request: RestoreRequest): Promise<ApiResu
 	const result = await requestJson({ method: 'POST', path: API_PATHS.trashRestore, schema: restoreResponseSchema, body: request });
 
 	if (result.ok) {
-		return { ok: true, data: { status: 'restored', items: result.data.items } };
+		return { ok: true, data: { status: 'restored', items: result.data.items, revokedLinkCount: result.data.revokedLinkCount } };
 	}
 
 	const details = restoreConflictDetailsSchema.safeParse(result.details);

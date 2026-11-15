@@ -3,12 +3,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
 	API_PATHS,
+	createdShareLinkSchema,
 	downloadLinkSchema,
 	errorResponseSchema,
 	fillPath,
 	restoreConflictDetailsSchema,
 	restoreResponseSchema,
 	trashedNodeResponseSchema,
+	trashedNodesResponseSchema,
 	trashPageSchema,
 	type RestoreResolution,
 } from '@archeion/shared';
@@ -18,6 +20,8 @@ import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
 type RestoreItem = { readonly batchId: string; readonly resolution?: RestoreResolution };
+
+const ONE_DAY_SECONDS = 86_400;
 
 describe('trash', () => {
 	let testApp: TestApp;
@@ -260,6 +264,42 @@ describe('trash', () => {
 
 			expect(revoked.rows[0]?.count).toBe(2);
 			expect(history.rows.map((row: { kind: string }) => row.kind)).toContain('trashed');
+		});
+
+		it('says how many links the trash ended, leaving out one revoked by hand, and restoring says they stay ended', async () => {
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+			const file = await actions.uploadFile(ana, work.id, 'contrato.pdf', SAMPLE_FILES.pdf);
+			const linksPath = fillPath(API_PATHS.fileShareLinks, { fileId: file.id });
+
+			await actions.send(ana, 'POST', linksPath, { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: work.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+
+			const revokedByHand = createdShareLinkSchema.parse((await actions.send(ana, 'POST', linksPath, { expiresInSeconds: ONE_DAY_SECONDS })).json());
+
+			await actions.send(ana, 'POST', fillPath(API_PATHS.shareLinkRevoke, { linkId: revokedByHand.link.id }));
+
+			const trashed = trashedNodeResponseSchema.parse((await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: work.id }))).json());
+			const restored = restoreResponseSchema.parse((await restore(ana, [{ batchId: trashed.batchId }])).json());
+
+			expect(trashed.revokedLinkCount).toBe(2);
+			expect(restored.revokedLinkCount).toBe(2);
+		});
+
+		it('says no link ended for an item that had none, and counts them across items sent together', async () => {
+			const bare = await actions.createFolder(ana, ana.rootFolderId, 'Vazia');
+			const shared = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
+
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: shared.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+
+			const bareBatch = trashedNodeResponseSchema.parse((await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: bare.id }))).json());
+			const restored = restoreResponseSchema.parse((await restore(ana, [{ batchId: bareBatch.batchId }])).json());
+			const together = trashedNodesResponseSchema.parse(
+				(await actions.send(ana, 'POST', API_PATHS.nodesTrash, { nodeIds: [bare.id, shared.id] })).json(),
+			);
+
+			expect(bareBatch.revokedLinkCount).toBe(0);
+			expect(restored.revokedLinkCount).toBe(0);
+			expect(together.revokedLinkCount).toBe(1);
 		});
 
 		it('sees a conflict between two items restored together, and resolves both when asked', async () => {

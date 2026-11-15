@@ -19,8 +19,9 @@ async function renderRoot(): Promise<ReturnType<typeof mockDrive>> {
 	const api = mockDrive({
 		files: [CONTRACT, NOTES],
 		extraRoutes: {
-			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id })}`]: () => okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa' }),
-			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'] }),
+			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id })}`]: () =>
+				okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa', revokedLinkCount: 0 }),
+			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'], revokedLinkCount: 0 }),
 		},
 	});
 
@@ -109,7 +110,7 @@ describe('the keyboard in a folder’s list', () => {
 			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: node.id })}`]: () => {
 				trashed.add(node.id);
 
-				return okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa' });
+				return okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa', revokedLinkCount: 0 });
 			},
 		});
 		const listing: MockRoutes = {
@@ -142,7 +143,7 @@ describe('the keyboard in a folder’s list', () => {
 			[`POST ${API_PATHS.nodesTrash}`]: (request) => {
 				trashNodesRequestSchema.parse(request.body).nodeIds.forEach((id) => trashed.add(id));
 
-				return okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'] });
+				return okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'], revokedLinkCount: 0 });
 			},
 			[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => {
 				const items = [HOME, WORK, CONTRACT, NOTES].filter((node) => !trashed.has(node.id));
@@ -217,7 +218,9 @@ describe('the keyboard in a folder’s list', () => {
 		const many = Array.from({ length: MAX_BULK_ITEMS + 30 }, (_, index) =>
 			file(`01900000-0000-7000-8000-9${String(index).padStart(11, '0')}`, ROOT_FOLDER_ID, `n${String(index).padStart(3, '0')}.txt`, 1),
 		);
-		const trashed: MockRoutes = { [`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'] }) };
+		const trashed: MockRoutes = {
+			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'], revokedLinkCount: 0 }),
+		};
 		const api = mockDrive({ files: many, extraRoutes: trashed });
 
 		// The grid: a list this long draws only the rows on screen, and jsdom has no screen.

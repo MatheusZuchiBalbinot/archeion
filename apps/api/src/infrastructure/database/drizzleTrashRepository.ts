@@ -66,6 +66,7 @@ function cursorCondition(sortValue: SQL<string>, after: TrashCursor | null, isAs
 
 const countRowSchema = z.object({ removed: z.coerce.number() });
 const batchRowSchema = z.object({ id: trashBatchIdSchema });
+const endedLinksRowSchema = z.object({ ended: z.coerce.number() });
 
 export function createTrashRepository(database: Database): TrashRepository {
 	return { runExclusive, listBatches, listOwnersWithBatchesBefore };
@@ -145,6 +146,7 @@ function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction 
 		findBatch: (batchId) => findBatch(executor, ownerId, batchId),
 		findNameHolder: (parentId, name) => findNameHolder(executor, { ownerId, parentId }, name),
 		trash: (nodeId) => trashSubtree(executor, ownerId, nodeId),
+		countLinksEndedBy: (batchId) => countLinksEndedBy(executor, ownerId, batchId),
 		restore: (target) => restoreBatch(executor, ownerId, target),
 		emptyAll: () => emptyAll(executor, ownerId),
 		emptyBefore: (cutoff) => emptyBefore(executor, ownerId, cutoff),
@@ -173,6 +175,23 @@ async function findBatch(executor: Executor, ownerId: UserId, batchId: TrashBatc
 		.where(and(eq(trashBatches.id, batchId), ownedBy(ownerId, trashBatches.ownerId)));
 
 	return row === undefined ? null : toTrashBatch(row);
+}
+
+// The trash ends the links at the batch's own instant, `now()` of its transaction: a link revoked at
+// that very instant went with the batch, one revoked by hand before did not.
+async function countLinksEndedBy(executor: Executor, ownerId: UserId, batchId: TrashBatchId): Promise<number> {
+	const result = await executor.execute(sql`
+		select
+			(select count(*) from share_links link join nodes node on node.id = link.node_id
+				where node.deleted_batch_id = batch.id and ${ownedIn('node', ownerId)} and link.revoked_at = batch.trashed_at)
+			+ (select count(*) from upload_links link join nodes node on node.id = link.folder_id
+				where node.deleted_batch_id = batch.id and ${ownedIn('node', ownerId)} and link.revoked_at = batch.trashed_at) as ended
+		from trash_batches batch
+		where batch.id = ${batchId} and ${ownedIn('batch', ownerId)}
+	`);
+	const [row] = result.rows;
+
+	return row === undefined ? 0 : endedLinksRowSchema.parse(row).ended;
 }
 
 async function restoreBatch(executor: Executor, ownerId: UserId, target: RestoreTarget): Promise<DriveNode> {

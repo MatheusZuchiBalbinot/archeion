@@ -653,7 +653,8 @@ describe('files in a folder', () => {
 		const beach = file('01900000-0000-7000-8000-000000000049', ROOT_FOLDER_ID, 'praia.png', 2048);
 		const mountain = file('01900000-0000-7000-8000-00000000004a', ROOT_FOLDER_ID, 'serra.png', 2048);
 		const trashed: MockRoutes = {
-			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: beach.id })}`]: () => okResponse({ batchId: '01900000-0000-7000-8000-0000000000ac' }),
+			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: beach.id })}`]: () =>
+				okResponse({ batchId: '01900000-0000-7000-8000-0000000000ac', revokedLinkCount: 0 }),
 		};
 		const api = mockDrive({ files: [beach, mountain], extraRoutes: trashed });
 		const { router } = renderRoute(ROUTES.home);

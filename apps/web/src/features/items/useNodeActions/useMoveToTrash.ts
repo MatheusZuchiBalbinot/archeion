@@ -9,6 +9,7 @@ import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import { FAILURE_DISPLAY } from '@/constants/archeion';
 
+import { withLinksEnded } from '../data/endedLinks';
 import { useUndo } from '../data/useUndo';
 
 /**
@@ -32,7 +33,9 @@ export function useMoveToTrash(): (node: NodeDto) => void {
 			return;
 		}
 
-		showToast({ tone: 'success', message: t('trash.toasts.trashed', { name: node.name }), actions: [undo.undoTrash([result.data.batchId])] });
+		const message = withLinksEnded(t('trash.toasts.trashed', { name: node.name }), result.data.revokedLinkCount, t);
+
+		showToast({ tone: 'success', message, actions: [undo.undoTrash([result.data.batchId])] });
 	}
 
 	return (node) => void trash.run(node);

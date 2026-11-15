@@ -15,8 +15,8 @@ const BATCH_IDS = ['01900000-0000-7000-8000-0000000000ab'];
 describe('the selection, after its items go to the trash', () => {
 	it('is let go when Delete sends them, so Undo brings them back unselected', async () => {
 		const routes: MockRoutes = {
-			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: BATCH_IDS }),
-			[`POST ${API_PATHS.trashRestore}`]: () => okResponse({ items: [] }),
+			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: BATCH_IDS, revokedLinkCount: 0 }),
+			[`POST ${API_PATHS.trashRestore}`]: () => okResponse({ items: [], revokedLinkCount: 0 }),
 		};
 
 		mockDrive({ extraRoutes: routes });

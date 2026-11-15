@@ -9,6 +9,7 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
 import { FAILURE_DISPLAY, STATUS } from '@/constants/archeion';
+import { withLinksStayingEnded } from '@/features/items/data/endedLinks';
 import { useGoTo } from '@/features/items/data/useGoTo';
 
 export type Resolutions = ReadonlyMap<string, RestoreResolution>;
@@ -72,7 +73,7 @@ export function useRestore(): RestoreControls {
 
 		setPending(null);
 
-		const message = t('trash.toasts.restored', { count: result.data.items.length });
+		const message = withLinksStayingEnded(t('trash.toasts.restored', { count: result.data.items.length }), result.data.revokedLinkCount, t);
 
 		showToast({ tone: 'success', message, actions: locationActionsOf(result.data.items) });
 	}

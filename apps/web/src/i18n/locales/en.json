@@ -762,7 +762,11 @@
 			"emptied_one": "Trash emptied: {{count}} item deleted.",
 			"emptied_other": "Trash emptied: {{count}} items deleted.",
 			"deleted_one": "{{count}} item deleted forever.",
-			"deleted_other": "{{count}} items deleted forever."
+			"deleted_other": "{{count}} items deleted forever.",
+			"linksEnded_one": "{{count}} link stopped working.",
+			"linksEnded_other": "{{count}} links stopped working.",
+			"linksStayEnded_one": "The revoked link does not come back; create another if you need it.",
+			"linksStayEnded_other": "The {{count}} revoked links do not come back; create others if you need them."
 		},
 		"isEmptyHint": "What you move to the trash stays here for {{days}} days before it goes.",
 		"originGone": "Folder in the trash",

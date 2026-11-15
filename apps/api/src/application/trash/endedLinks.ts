@@ -14,6 +14,10 @@ export type EndedLinksRecord = {
 	readonly ended: EndedLinks;
 };
 
+export function endedLinkCount(ended: EndedLinks): number {
+	return ended.shareLinks + ended.uploadLinks;
+}
+
 /**
  * Ending a link is a security event wherever it happens, the same as revoking it by hand: one line
  * of the trail for each link the trash ended.

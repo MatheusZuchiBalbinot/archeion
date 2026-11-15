@@ -14,7 +14,7 @@ const BATCH_IDS = ['01900000-0000-7000-8000-0000000000aa', '01900000-0000-7000-8
 
 describe('acting on several items at once', () => {
 	it('sends the selection to the trash once when the button is clicked twice', async () => {
-		const api = mockDrive({ extraRoutes: { [`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: BATCH_IDS }) } });
+		const api = mockDrive({ extraRoutes: { [`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: BATCH_IDS, revokedLinkCount: 0 }) } });
 
 		renderRoute(ROUTES.home);
 
@@ -29,5 +29,19 @@ describe('acting on several items at once', () => {
 		expect(await screen.findByText(i18n.t('bulk.toasts.trashed', { count: 2 }))).toBeDefined();
 		expect(api.requests.filter((request) => request.path === API_PATHS.nodesTrash)).toHaveLength(1);
 		expect(screen.getAllByText(i18n.t('bulk.toasts.trashed', { count: 2 }))).toHaveLength(1);
+	});
+
+	it('says how many links the selection sent to the trash ended', async () => {
+		mockDrive({ extraRoutes: { [`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: BATCH_IDS, revokedLinkCount: 3 }) } });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.selectAll') }));
+		await user.click(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('bulk.trash') }));
+
+		expect(
+			await screen.findByText(`${i18n.t('bulk.toasts.trashed', { count: 2 })} ${i18n.t('trash.toasts.linksEnded', { count: 3 })}`),
+		).toBeDefined();
 	});
 });

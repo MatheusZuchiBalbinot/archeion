@@ -12,6 +12,7 @@ import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
 import { FAILURE_DISPLAY } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import { withLinksEnded } from '@/features/items/data/endedLinks';
 import { useGoTo } from '@/features/items/data/useGoTo';
 import { useUndo } from '@/features/items/data/useUndo';
 import { chunksOf } from '@/lib/chunksOf';
@@ -42,7 +43,7 @@ type MoveInput = {
 
 type MovedNodes = { readonly items: ReadonlyArray<NodeDto> };
 
-type SuccessKey = 'bulk.toasts.starred' | 'bulk.toasts.unstarred' | 'bulk.toasts.trashed' | 'bulk.toasts.moved';
+type SuccessKey = 'bulk.toasts.starred' | 'bulk.toasts.unstarred' | 'bulk.toasts.moved';
 
 // Whatever part of a run went, the drive and the trash are listed again.
 const REFRESHED = [QUERY_KEYS.folders, QUERY_KEYS.driveWide, QUERY_KEYS.trash];
@@ -111,11 +112,14 @@ export function useBulkActions(): BulkActions {
 
 		const { done, results, firstError } = result.data;
 		const batchIds = results.flatMap((trashed) => trashed.batchIds);
+		const revokedLinkCount = results.reduce((sum, trashed) => sum + trashed.revokedLinkCount, 0);
 
 		reportFirstError(firstError);
 
 		if (done.length > 0) {
-			report(done.length, 0, 'bulk.toasts.trashed', [undo.undoTrash(batchIds)]);
+			const message = withLinksEnded(t('bulk.toasts.trashed', { count: done.length }), revokedLinkCount, t);
+
+			showToast({ tone: 'success', message, actions: [undo.undoTrash(batchIds)] });
 		}
 	}
 

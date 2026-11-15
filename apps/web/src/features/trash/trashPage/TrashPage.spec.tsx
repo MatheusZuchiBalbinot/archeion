@@ -79,7 +79,7 @@ function mockTrash(conflicts: ReadonlyArray<RestoreConflict> = [], extraRoutes: 
 			return { status: 409, body: { error: { code: 'restore_conflict', message: 'conflict', details: { conflicts: unresolved } } } };
 		}
 
-		return okResponse({ items: body.items.map((item) => (item.batchId === NOTES_BATCH ? NOTES : REPORT)) });
+		return okResponse({ items: body.items.map((item) => (item.batchId === NOTES_BATCH ? NOTES : REPORT)), revokedLinkCount: 0 });
 	}
 
 	return mockApi({
@@ -214,6 +214,21 @@ describe('TrashPage', () => {
 		expect(restoreBodies(api)).toEqual([{ items: [{ batchId: NOTES_BATCH }] }]);
 		// Back in one folder: the toast leads there.
 		expect(screen.getByRole('button', { name: i18n.t('toast.goToFolder') })).toBeDefined();
+	});
+
+	it('says, once restored, that the links the trash ended do not come back', async () => {
+		const restored: MockRoutes = { [`POST ${API_PATHS.trashRestore}`]: () => okResponse({ items: [NOTES], revokedLinkCount: 1 }) };
+
+		mockTrash([], restored);
+		renderRoute(ROUTES.trash);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('trash.restoreLabel', { name: 'Notas' }) }));
+
+		expect(
+			await screen.findByText(`${i18n.t('trash.toasts.restored', { count: 1 })} ${i18n.t('trash.toasts.linksStayEnded', { count: 1 })}`),
+		).toBeDefined();
 	});
 
 	it('deletes the selected items for good once confirmed, from the bar at the foot', async () => {
@@ -399,7 +414,9 @@ describe('TrashPage', () => {
 describe('moving to the trash from a folder', () => {
 	it('sends the item to the trash and says so', async () => {
 		const api = mockDrive({
-			extraRoutes: { [`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => okResponse({ batchId: NOTES_BATCH }) },
+			extraRoutes: {
+				[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => okResponse({ batchId: NOTES_BATCH, revokedLinkCount: 0 }),
+			},
 		});
 
 		renderRoute(ROUTES.home);

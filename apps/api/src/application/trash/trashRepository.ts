@@ -79,6 +79,8 @@ export interface TrashTransaction {
 	findNameHolder(parentId: NodeId, name: string): Promise<NameHolder | null>;
 	// Marks the node and its subtree as trashed, in a new batch, and ends the links inside it.
 	trash(nodeId: NodeId): Promise<TrashedSubtree>;
+	// How many links the batch's trashing ended: not those revoked by hand before it.
+	countLinksEndedBy(batchId: TrashBatchId): Promise<number>;
 	// Brings the whole batch back, its top item under `parentId` with `name`.
 	restore(target: RestoreTarget): Promise<DriveNode>;
 	// Deletes every trashed row, queues their objects for deletion and gives the slots and bytes back.

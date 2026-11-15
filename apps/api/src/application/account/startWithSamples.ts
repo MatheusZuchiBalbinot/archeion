@@ -41,7 +41,7 @@ export function buildStartWithSamples({ createFolder, moveToTrash, deleteFromTra
 		try {
 			await samples.write(ownerId, folder.id);
 		} catch (error) {
-			const batchId = await moveToTrash({ ownerId, nodeId: folder.id, requestId });
+			const { batchId } = await moveToTrash({ ownerId, nodeId: folder.id, requestId });
 
 			await deleteFromTrash({ ownerId, batchIds: [batchId], requestId });
 

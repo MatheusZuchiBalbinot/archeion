@@ -561,9 +561,12 @@ describe('FolderPage', () => {
 		function trashRoutes(): MockRoutes {
 			const batchIds = ['01900000-0000-7000-8000-0000000000aa', '01900000-0000-7000-8000-0000000000ab'];
 			const trashedOne = (nodeId: string) =>
-				[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId })}`, () => okResponse({ batchId: batchIds[0] })] as const;
+				[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId })}`, () => okResponse({ batchId: batchIds[0], revokedLinkCount: 0 })] as const;
 
-			return { ...Object.fromEntries([trashedOne(WORK.id), trashedOne(HOME.id)]), [`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds }) };
+			return {
+				...Object.fromEntries([trashedOne(WORK.id), trashedOne(HOME.id)]),
+				[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds, revokedLinkCount: 0 }),
+			};
 		}
 
 		it('selects every item, sends them to the trash at once and says how many went', async () => {
@@ -586,7 +589,7 @@ describe('FolderPage', () => {
 		});
 
 		it('brings them back from the trash with the toast’s Undo', async () => {
-			const restore: MockRoutes = { [`POST ${API_PATHS.trashRestore}`]: () => okResponse({ items: [] }) };
+			const restore: MockRoutes = { [`POST ${API_PATHS.trashRestore}`]: () => okResponse({ items: [], revokedLinkCount: 0 }) };
 			const api = mockDrive({ extraRoutes: { ...trashRoutes(), ...restore } });
 
 			renderRoute(ROUTES.home);

@@ -81,7 +81,7 @@ function storageRoutes(): MockRoutes {
 		[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT_COPY.node.id })}`]: () => {
 			insights = { ...INSIGHTS, largest: [VIDEO, CONTRACT], duplicates: [] };
 
-			return okResponse({ batchId: '01900000-0000-7000-8000-000000000099' });
+			return okResponse({ batchId: '01900000-0000-7000-8000-000000000099', revokedLinkCount: 0 });
 		},
 	};
 }
@@ -174,7 +174,7 @@ describe('StoragePage', () => {
 	it('keeps only the newest of a group of copies, and leads from a figure to its list', async () => {
 		const routes: MockRoutes = {
 			...storageRoutes(),
-			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-000000000098'] }),
+			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-000000000098'], revokedLinkCount: 0 }),
 		};
 		const api = mockApi(routes);
 

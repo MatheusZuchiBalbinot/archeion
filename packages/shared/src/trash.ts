@@ -52,7 +52,10 @@ export const trashQuerySchema = pageQuerySchema.extend({
 // Most recently trashed first.
 export const trashPageSchema = z.object({ items: z.array(trashEntrySchema), nextCursor: z.string().nullable() });
 
-export const trashedNodeResponseSchema = z.object({ batchId: trashBatchIdSchema });
+// The links that going to the trash ended, and that a restore does not bring back.
+const revokedLinkCountSchema = z.number().int().nonnegative();
+
+export const trashedNodeResponseSchema = z.object({ batchId: trashBatchIdSchema, revokedLinkCount: revokedLinkCountSchema });
 
 // What to do when the name is taken in the destination: take the first free "name (2)", or send
 // the item that holds the name to the trash.
@@ -67,7 +70,7 @@ export const restoreRequestSchema = z.object({
 		.max(MAX_BULK_ITEMS),
 });
 
-export const restoreResponseSchema = z.object({ items: z.array(nodeSchema) });
+export const restoreResponseSchema = z.object({ items: z.array(nodeSchema), revokedLinkCount: revokedLinkCountSchema });
 
 // Sent as the `details` of a `restore_conflict` error: nothing was restored.
 export const restoreConflictSchema = z.object({
@@ -89,4 +92,4 @@ export const deleteFromTrashRequestSchema = z.object({ batchIds: z.array(trashBa
 export const trashNodesRequestSchema = z.object({ nodeIds: z.array(nodeIdSchema).min(1).max(MAX_BULK_ITEMS) });
 
 // In the order the items were sent.
-export const trashedNodesResponseSchema = z.object({ batchIds: z.array(trashBatchIdSchema) });
+export const trashedNodesResponseSchema = z.object({ batchIds: z.array(trashBatchIdSchema), revokedLinkCount: revokedLinkCountSchema });

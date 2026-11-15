@@ -2,7 +2,7 @@ import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
 
 import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { Transact } from '../shared/transact';
-import { recordEndedLinks } from './endedLinks';
+import { endedLinkCount, recordEndedLinks } from './endedLinks';
 import { trashVisible } from './moveToTrash';
 import type { TrashedSubtree, TrashTransaction, TrashWithTrail } from './trashRepository';
 
@@ -17,15 +17,20 @@ export type MoveManyToTrashInput = {
 	readonly requestId: string;
 };
 
-// In the order the items were sent.
-export type MoveManyToTrash = (input: MoveManyToTrashInput) => Promise<ReadonlyArray<TrashBatchId>>;
+export type TrashedItems = {
+	// In the order the items were sent.
+	readonly batchIds: ReadonlyArray<TrashBatchId>;
+	readonly revokedLinkCount: number;
+};
+
+export type MoveManyToTrash = (input: MoveManyToTrashInput) => Promise<TrashedItems>;
 
 /**
  * Sends several items to the trash in one transaction, each in a batch of its own (each comes back
  * on its own), and the links they end to the trail with them: all of them, or none.
  */
 export function buildMoveManyToTrash({ transact, events }: MoveManyToTrashDependencies): MoveManyToTrash {
-	return async function moveManyToTrash(input: MoveManyToTrashInput): Promise<ReadonlyArray<TrashBatchId>> {
+	return async function moveManyToTrash(input: MoveManyToTrashInput): Promise<TrashedItems> {
 		const nodeIds = [...new Set(input.nodeIds)];
 
 		async function trashAll(transaction: TrashTransaction): Promise<ReadonlyArray<TrashedSubtree>> {
@@ -54,6 +59,8 @@ export function buildMoveManyToTrash({ transact, events }: MoveManyToTrashDepend
 			await events.record({ kind: 'trashed', ownerId: input.ownerId, nodeId });
 		}
 
-		return trashed.map((subtree) => subtree.batchId);
+		const revokedLinkCount = trashed.reduce((sum, subtree) => sum + endedLinkCount(subtree.endedLinks), 0);
+
+		return { batchIds: trashed.map((subtree) => subtree.batchId), revokedLinkCount };
 	};
 }

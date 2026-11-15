@@ -29,7 +29,7 @@ describe('startWithSamples', () => {
 	it('deletes a half-written samples folder for good, so it neither holds its name nor counts on the quota', async () => {
 		const failure = new Error('an upload failed');
 		const samples: SampleDrive = { write: () => Promise.reject(failure) };
-		const moveToTrash = vi.fn<MoveToTrash>().mockResolvedValue(BATCH_ID);
+		const moveToTrash = vi.fn<MoveToTrash>().mockResolvedValue({ batchId: BATCH_ID, revokedLinkCount: 0 });
 		const deleteFromTrash = vi.fn<DeleteFromTrash>().mockResolvedValue({ removedItems: 3 });
 		const createFolder = vi.fn().mockResolvedValue(SAMPLES_FOLDER);
 		const startWithSamples = buildStartWithSamples({ createFolder, moveToTrash, deleteFromTrash, samples });
