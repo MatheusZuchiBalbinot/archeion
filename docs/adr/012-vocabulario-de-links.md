@@ -1,0 +1,6 @@
+# 012. "Compartilhar" quer dizer link público
+
+- **Situação:** aceita (15/11/2026).
+- **Contexto:** no código e na interface, "share" e "Compartilhados" já são o link público de um arquivo: a tabela `share_links`, `listShared`/`summarizeShared`, `/api/shared`, `QUERY_KEYS.shared`, o `ShareDialog` e os textos "Compartilhados" e "Compartilhado por link". O roadmap traz dar acesso a outras pessoas com login, que também se chamaria compartilhar. Com o mesmo nome para os dois, "Compartilhados" passaria a querer dizer duas listas, e renomear a tabela e as rotas públicas depois do deploy pediria migração em dois passos e uma versão nova do contrato.
+- **Decisão:** "share", no código, e "compartilhar"/"Compartilhados", na interface, continuam sendo só o link público, de arquivo ou de pasta. O recurso de dar acesso a pessoas com login usa outro termo, escolhido quando ele entrar no roadmap (por exemplo "pessoas", "convidados", `members`), e nunca reaproveita `share`, `shared` nem a chave "shared" do i18n.
+- **Consequências:** nada muda no código agora. Quem escrever o recurso de pessoas começa pelo nome, e o modelo de acesso dele (ADR 003) recebe um vocabulário próprio. Se o recurso vier antes do primeiro deploy e for melhor que "compartilhar" seja dele, renomear o link para "link" (`file_links`, "Com link") ainda é editar as migrações; depois do deploy, não.
