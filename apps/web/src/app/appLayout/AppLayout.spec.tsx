@@ -122,6 +122,15 @@ describe('AppLayout', () => {
 		expect(localStorage.getItem(STORAGE_KEYS.navCollapsed)).toBe('["tools"]');
 	});
 
+	it('lists the trash with the views of the files, above the sections a short window can hide', async () => {
+		mockApi(signedInRoutes({ signedIn: true }));
+		renderRoute(ROUTES.home);
+
+		const library = await screen.findByRole('list', { name: i18n.t('nav.sections.library') });
+
+		expect(within(library).getByRole('link', { name: i18n.t('nav.trash') })).toBeDefined();
+	});
+
 	it('keeps the current page in sight in a folded section', async () => {
 		localStorage.setItem(STORAGE_KEYS.navCollapsed, '["tools"]');
 		mockApi(signedInRoutes({ signedIn: true }));

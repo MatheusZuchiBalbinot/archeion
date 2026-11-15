@@ -254,6 +254,7 @@ test('keeps the top and the foot of the sidebar in a laptop window, only the vie
 
 	for (const size of [
 		{ width: 1366, height: 768 },
+		{ width: 1280, height: 800 },
 		{ width: 1280, height: 720 },
 	]) {
 		await page.setViewportSize(size);
@@ -265,6 +266,8 @@ test('keeps the top and the foot of the sidebar in a laptop window, only the vie
 		await expect(page.getByRole('button', { name: 'Novo', exact: true })).toBeInViewport();
 		await expect(page.getByRole('link', { name: 'Ver o que ocupa espaço' })).toBeInViewport();
 		await expect(page.getByRole('button', { name: /^Conta de / })).toBeInViewport();
+		// The way back for what was deleted by mistake, in sight without scrolling the sidebar.
+		await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Lixeira' })).toBeInViewport({ ratio: 1 });
 	}
 });
 

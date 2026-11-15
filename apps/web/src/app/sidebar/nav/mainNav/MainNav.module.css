@@ -74,7 +74,7 @@
 	color: var(--primary);
 }
 
-/* The trash apart from the views that lead back to the files. */
+/* The storage apart from the views that lead back to the files. */
 .nav-apart {
 	margin-top: var(--space-2) !important;
 	padding-top: var(--space-2) !important;

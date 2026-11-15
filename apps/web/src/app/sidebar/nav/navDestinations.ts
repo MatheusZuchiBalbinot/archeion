@@ -8,7 +8,7 @@ import type { NavEntry } from './navSection/NavSection';
 export type NavDestinations = {
 	readonly library: ReadonlyArray<NavEntry>;
 	readonly tools: ReadonlyArray<NavEntry>;
-	// Apart from the views of the files: what is gone, and what the files take.
+	// Apart from the views of the files: what the files take.
 	readonly apart: ReadonlyArray<NavEntry>;
 };
 
@@ -26,6 +26,8 @@ export function useNavDestinations(): NavDestinations {
 			{ to: ROUTES.starred, label: t('nav.starred'), icon: Star },
 			{ to: ROUTES.shared, label: t('nav.shared'), icon: Link2 },
 			{ to: ROUTES.activity, label: t('nav.activity'), icon: History },
+			// With the views, near the top: below the sections, a laptop's window left it out of sight.
+			{ to: ROUTES.trash, label: t('nav.trash'), icon: Trash2 },
 		],
 		tools: [
 			// Always there: without a model on the server its page says so and what it would take.
@@ -33,9 +35,6 @@ export function useNavDestinations(): NavDestinations {
 			{ to: ROUTES.rules, label: t('nav.rules'), icon: Wand2 },
 			{ to: ROUTES.documents, label: t('nav.documents'), icon: ReceiptText },
 		],
-		apart: [
-			{ to: ROUTES.trash, label: t('nav.trash'), icon: Trash2 },
-			{ to: ROUTES.storage, label: t('nav.storage'), icon: HardDrive },
-		],
+		apart: [{ to: ROUTES.storage, label: t('nav.storage'), icon: HardDrive }],
 	};
 }
