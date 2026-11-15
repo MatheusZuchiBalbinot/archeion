@@ -29,6 +29,7 @@ import { groupTitleOf } from '../groupTitle';
 import { columnCountOf, HEADER_ROWS, useRowFormat, type RowFormat } from '../nodeTableLayout';
 import SortableHeader, { type TableSorting } from '../sortableHeader/SortableHeader';
 import styles from './NodeTable.module.css';
+import { useRowsInStages } from './useRowsInStages';
 
 export type NodeRowProps = {
 	readonly item: DriveItem;
@@ -59,6 +60,12 @@ type NodeTableProps = {
 	// Inside a folder each row can be selected, for actions on several at once.
 };
 
+// A group as far as the rows drawn so far reach into it.
+type VisibleGroup = {
+	readonly group: ItemGroup<DriveItem>;
+	readonly items: ReadonlyArray<DriveItem>;
+};
+
 type SelectCellProps = {
 	readonly node: NodeDto;
 	readonly selection: Selection;
@@ -78,12 +85,15 @@ export default function NodeTable({ caption, groups, extraColumns, sorting }: No
 	const format = useRowFormat();
 	const { t } = format;
 	const columnCount = columnCountOf(extraColumns, selection);
+	const itemCount = groups.reduce((count, group) => count + group.items.length, 0);
+	const visibleCount = useRowsInStages(itemCount);
+	const visibleGroups = firstItemsOf(groups, visibleCount);
 
 	return (
 		<table className={nodeTableStyles.nodeTable}>
 			<caption className="visually-hidden">{caption}</caption>
 			<NodeTableHead extraColumns={extraColumns} sorting={sorting} />
-			{groups.map((group) => {
+			{visibleGroups.map(({ group, items }) => {
 				const title = groupTitleOf(group.label, t);
 
 				return (
@@ -96,7 +106,7 @@ export default function NodeTable({ caption, groups, extraColumns, sorting }: No
 								</th>
 							</tr>
 						)}
-						{group.items.map((item) => (
+						{items.map((item) => (
 							<NodeRow key={item.node.id} item={item} extraColumns={extraColumns} format={format} />
 						))}
 					</tbody>
@@ -231,6 +241,25 @@ function SharedUntil({ until, format }: SharedUntilProps): ReactElement {
 			{isSoon && <span className={styles.sharedUntilSoon}>{t('sharedView.expiresSoon')}</span>}
 		</span>
 	);
+}
+
+// The groups cut after the first `count` items: the groups past them wait with their headings.
+function firstItemsOf(groups: ReadonlyArray<ItemGroup<DriveItem>>, count: number): ReadonlyArray<VisibleGroup> {
+	const visible: Array<VisibleGroup> = [];
+	let left = count;
+
+	for (const group of groups) {
+		if (left <= 0) {
+			break;
+		}
+
+		const items = group.items.slice(0, left);
+
+		visible.push({ group, items });
+		left -= items.length;
+	}
+
+	return visible;
 }
 
 // A file's size; a folder's count of its own items where the listing gives it ("12 items").

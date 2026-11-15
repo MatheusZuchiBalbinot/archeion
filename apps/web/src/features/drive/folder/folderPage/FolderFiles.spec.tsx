@@ -85,7 +85,8 @@ describe('files in a folder', () => {
 		expect(storage.sent[0]?.url).toBe(STORAGE_URL);
 		expect(sentFields.map(([name]) => name)).toEqual(['key', 'policy', 'Content-Type', 'file']);
 		expect(findRequest(api, 'POST', COMPLETE_PATH)).toBeDefined();
-		expect(await screen.findAllByText('relatório.pdf')).toHaveLength(2);
+		// In the uploads dock and, a moment later (the list draws its new rows at a lower priority), in the list.
+		await vi.waitFor(() => expect(screen.getAllByText('relatório.pdf')).toHaveLength(2));
 
 		const row = screen.getByRole('row', { name: /relatório\.pdf/ });
 
