@@ -7,7 +7,7 @@
 	align-items: center;
 	gap: var(--space-2);
 	min-width: 0;
-	min-height: 2.25rem;
+	min-height: var(--control-height);
 	/* The magnifier on the left line, and the text clear of the right edge by as much: the inset,
 	   less the field's own border. */
 	padding: 0 calc(var(--sidebar-inset) - 1px);
@@ -48,7 +48,7 @@
 .search-form input {
 	flex: 1;
 	min-width: 0;
-	height: 2.125rem;
+	height: calc(var(--control-height) - 2px);
 	padding: 0;
 	border: 0;
 	background: transparent;

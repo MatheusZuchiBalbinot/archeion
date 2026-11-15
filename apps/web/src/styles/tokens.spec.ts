@@ -21,6 +21,24 @@ const RAW_COLOR = /#[\da-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(|\b(?:
 const MIX_PERCENT = /color-mix\([^()]*\d+%/;
 const DURATION = /\d*\.?\d+m?s\b/g;
 const MEDIA_WIDTH = /@media[^{]*\(max-width:\s*([\d.]+rem)\)/g;
+// What a person presses or taps: its height grows under a coarse pointer only through the size tokens.
+const CONTROL_SELECTOR =
+	/\.button|menu-item|select-trigger|select-option|\.field\b|filter-field|filter-clear|filter-event|search-form|view-toggle|new-trigger|theme-switch-option|month-picker-month|nav-more|color-option|toast/;
+const CONTROL_HEIGHT = /^(min-)?height$/;
+// The hairline of a border taken out of a token's height (a field inside its framed box).
+const HAIRLINES = /\b[12]px\b/g;
+const HAS_LENGTH = /\d*\.?\d+(?:rem|em|px)\b/;
+// Their owners move them to the tokens: the toasts and the upload panel are being changed elsewhere.
+const CONTROL_HEIGHTS_PENDING: ReadonlyArray<string> = [
+	'../components/toast/toastProvider/ToastProvider.module.css',
+	'../features/uploads/uploadDock/UploadDock.module.css',
+];
+
+type Rule = {
+	readonly at: string;
+	readonly selector: string;
+	readonly body: string;
+};
 
 type Declaration = {
 	readonly at: string;
@@ -42,6 +60,21 @@ function declarationsOf(sheets: Readonly<Record<string, string>>): ReadonlyArray
 			});
 		})
 		.filter((declaration) => !declaration.property.startsWith('--'));
+}
+
+// The rules of every sheet but the tokens', comments left out, each with the selector it styles.
+function rulesOf(sheets: Readonly<Record<string, string>>): ReadonlyArray<Rule> {
+	return Object.entries(sheets)
+		.filter(([path]) => path !== TOKENS_FILE)
+		.flatMap(([path, text]) => {
+			const code = text.replace(/\/\*[\s\S]*?\*\//g, '');
+
+			return Array.from(code.matchAll(/([^{}@]+)\{([^{}]*)\}/g), (match) => ({
+				at: path,
+				selector: (match[1] ?? '').trim(),
+				body: match[2] ?? '',
+			}));
+		});
 }
 
 // The value with its var() references taken out, nested ones included.
@@ -120,6 +153,17 @@ describe('the stylesheets', () => {
 		});
 
 		expect(offenders.map(({ at, property, value }) => `${at} ${property}: ${value}`)).toEqual([]);
+	});
+
+	it('size the height of controls by the --size-control-* tokens, which grow for a finger', () => {
+		const offenders = rulesOf(SHEETS)
+			.filter(({ at, selector }) => CONTROL_SELECTOR.test(selector) && !CONTROL_HEIGHTS_PENDING.includes(at))
+			.flatMap(({ at, selector, body }) =>
+				Array.from(body.matchAll(/([a-z-]+)\s*:\s*([^;]+);/g), (match) => ({ at, selector, property: match[1] ?? '', value: match[2] ?? '' })),
+			)
+			.filter(({ property, value }) => CONTROL_HEIGHT.test(property) && HAS_LENGTH.test(withoutVars(value).replace(HAIRLINES, '')));
+
+		expect(offenders.map(({ at, selector, property, value }) => `${at} ${selector} ${property}: ${value}`)).toEqual([]);
 	});
 
 	it('change the layout only at the named breakpoints', () => {

@@ -17,7 +17,7 @@
 }
 
 .dialog-actions .button {
-	min-height: 2.125rem;
+	min-height: var(--control-height);
 }
 
 kbd {

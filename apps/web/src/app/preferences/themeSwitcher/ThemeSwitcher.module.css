@@ -26,7 +26,7 @@
 	position: relative;
 	display: grid;
 	place-items: center;
-	height: 1.75rem;
+	height: var(--size-control-xs);
 	border-radius: var(--radius-full);
 	color: var(--faint);
 	cursor: pointer;

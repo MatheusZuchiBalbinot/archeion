@@ -49,7 +49,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-1-5);
-	min-height: 2rem;
+	min-height: var(--size-control-sm);
 	padding: 0 var(--space-3) 0 var(--space-1);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-full);

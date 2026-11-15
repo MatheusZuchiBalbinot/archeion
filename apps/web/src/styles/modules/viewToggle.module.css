@@ -4,7 +4,7 @@
 	display: inline-flex;
 	gap: var(--space-0-5);
 	padding: var(--space-1);
-	min-height: 2.25rem;
+	min-height: var(--control-height);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
 	background: var(--surface);
@@ -12,7 +12,7 @@
 
 .view-toggle :global(.button-icon) {
 	width: 1.875rem;
-	min-height: 1.75rem;
+	min-height: var(--size-control-xs);
 	border-color: transparent;
 	border-radius: var(--radius-sm);
 	background: transparent;

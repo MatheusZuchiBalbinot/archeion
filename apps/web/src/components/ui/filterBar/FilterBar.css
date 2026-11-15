@@ -9,7 +9,7 @@
 
 .filter-clear {
 	gap: var(--space-1-5);
-	min-height: 2.25rem;
+	min-height: var(--control-height);
 }
 
 @media (max-width: 40rem) {

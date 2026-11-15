@@ -12,8 +12,8 @@
 }
 
 .nav-section-head :global(.button-icon) {
-	width: 1.5rem;
-	min-height: 1.5rem;
+	width: var(--size-control-2xs);
+	min-height: var(--size-control-2xs);
 	/* Its icon on the right line, under the arrow of My files. */
 	margin-right: calc(var(--sidebar-inset) - var(--space-1));
 	margin-bottom: var(--space-1);
@@ -35,7 +35,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--space-1-5);
-	min-height: 1.5rem;
+	min-height: var(--size-control-2xs);
 	padding: 0;
 	border: 0;
 	background: none;

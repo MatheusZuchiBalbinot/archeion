@@ -17,7 +17,7 @@
 	align-items: center;
 	gap: var(--space-2);
 	min-width: 12rem;
-	min-height: 2.25rem;
+	min-height: var(--control-height);
 	padding: 0 var(--space-2-5);
 	border: 1px solid var(--border-control);
 	border-radius: var(--radius-md);
@@ -35,7 +35,7 @@
 .filter-field input {
 	flex: 1;
 	min-width: 0;
-	height: 1.875rem;
+	height: calc(var(--control-height) - var(--space-1-5));
 	padding: 0;
 	border: 0;
 	background: transparent;

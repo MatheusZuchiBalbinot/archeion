@@ -45,7 +45,7 @@
 }
 
 .language-switcher .select-trigger {
-	min-height: 2rem;
+	min-height: var(--size-control-sm);
 	padding-left: var(--space-2);
 	border-radius: var(--radius-md);
 }

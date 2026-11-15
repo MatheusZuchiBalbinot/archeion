@@ -21,6 +21,8 @@ const PDF = Buffer.from(
 const DIALOG_TAB_PRESSES = 8;
 // Longer than a tooltip's grace after the pointer leaves its button.
 const TOOLTIP_SETTLE_MS = 500;
+// What a finger needs (WCAG's enhanced target size, the platforms' own guides).
+const TOUCH_TARGET_PX = 44;
 // Past the 100 items from which a list is drawn a window at a time.
 const LONG_FOLDER_ITEMS = 130;
 // A real one-pixel PNG: the upload check reads its signature.
@@ -344,6 +346,29 @@ test('keeps the headings of the trash on one line in a laptop window', async ({ 
 
 		expect(box?.height).toBe(nameHeading?.height);
 	}
+});
+
+test('gives a finger targets of its size in menus and dialogs', async ({ browser }) => {
+	const touch = await browser.newContext({ locale: 'pt-BR', hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+	const page = await touch.newPage();
+
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	await signIn(page);
+	await openWorkspace(page);
+	await page.getByRole('button', { name: 'Novo', exact: true }).first().click();
+
+	const newMenuHeights = await page.getByRole('button', { name: 'Nova pasta' }).evaluate((element) => element.getBoundingClientRect().height);
+
+	await page.getByRole('button', { name: 'Nova pasta' }).click();
+
+	const dialogHeights = await page
+		.getByRole('dialog')
+		.getByRole('button')
+		.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
+
+	expect(newMenuHeights).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
+	expect(Math.min(...dialogHeights)).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
+	await touch.close();
 });
 
 test('keeps a tooltip open while the pointer rests on it', async ({ page }) => {

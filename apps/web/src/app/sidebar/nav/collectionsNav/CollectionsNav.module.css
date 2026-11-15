@@ -1,7 +1,7 @@
 /* "Show all" under the first collections: quiet, as wide as a link, in line with their labels. */
 .nav-more {
 	width: 100%;
-	min-height: 2rem;
+	min-height: var(--size-control-sm);
 	/* In line with the links' labels: past their 18px icon and their gap. */
 	padding: 0 var(--sidebar-inset) 0 calc(var(--sidebar-inset) + var(--space-4) + var(--space-0-5) + var(--space-2));
 	border: 0;

@@ -12,7 +12,7 @@
 	display: flex;
 	align-items: center;
 	gap: var(--space-2);
-	min-height: 2.5rem;
+	min-height: var(--size-control-field);
 	padding: var(--space-1) var(--space-2-5);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);

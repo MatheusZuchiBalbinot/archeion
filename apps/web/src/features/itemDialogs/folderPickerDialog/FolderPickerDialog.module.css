@@ -15,7 +15,7 @@
 }
 
 .move-path :global(.button-quiet) {
-	min-height: 1.75rem;
+	min-height: var(--size-control-xs);
 	padding: var(--space-0-5) var(--space-1-5);
 	font-size: var(--text-sm);
 }
