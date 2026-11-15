@@ -719,8 +719,8 @@
 			"file": "Arquivo"
 		},
 		"columns": {
-			"trashedAt": "Movido para a lixeira",
-			"deletesOn": "Excluído para sempre em",
+			"trashedAt": "Na lixeira",
+			"deletesOn": "Exclusão em",
 			"origin": "Estava em"
 		},
 		"restore": "Restaurar",

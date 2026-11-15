@@ -326,6 +326,23 @@ test('shows the name of the open file in the viewer on a phone, above its contro
 	await expect(page.getByRole('button', { name: 'Fechar', exact: true })).toBeInViewport();
 });
 
+test('keeps the headings of the trash on one line in a laptop window', async ({ page }) => {
+	const name = `${unique('cabeçalho')}.pdf`;
+
+	await uploadPdf(page, name);
+	await pickRowAction(page, name, 'Mover para a lixeira');
+	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Lixeira' }).click();
+	await page.setViewportSize({ width: 1280, height: 800 });
+
+	const nameHeading = await page.getByRole('columnheader', { name: 'Nome', exact: true }).boundingBox();
+
+	for (const heading of ['Na lixeira', 'Exclusão em']) {
+		const box = await page.getByRole('columnheader', { name: heading, exact: true }).boundingBox();
+
+		expect(box?.height).toBe(nameHeading?.height);
+	}
+});
+
 test('keeps a tooltip open while the pointer rests on it', async ({ page }) => {
 	const trigger = page.getByRole('button', { name: 'Detalhes (fica aberto ao trocar de página)' });
 	const box = await trigger.boundingBox();

@@ -10,7 +10,6 @@ import { ICON_SIZE } from '@/constants/archeion';
 import LocationLink from '@/features/items/LocationLink';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useNow } from '@/hooks/useNow';
-import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
@@ -59,10 +58,10 @@ export default function TrashList({ entries, selected, onToggle, onRestore, onPr
 					<th scope="col" className={nodeTableStyles.columnNumeric}>
 						{t('folders.columns.size')}
 					</th>
-					<th scope="col" className={cx(nodeTableStyles.columnNumeric, trashStyles.dateHeading)}>
+					<th scope="col" className={nodeTableStyles.columnNumeric}>
 						{t('trash.columns.trashedAt')}
 					</th>
-					<th scope="col" className={cx(nodeTableStyles.columnNumeric, trashStyles.dateHeading)}>
+					<th scope="col" className={nodeTableStyles.columnNumeric}>
 						{t('trash.columns.deletesOn')}
 					</th>
 					<th scope="col" className={nodeTableStyles.columnActions}>

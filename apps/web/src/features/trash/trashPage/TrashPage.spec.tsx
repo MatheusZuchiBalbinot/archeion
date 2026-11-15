@@ -107,7 +107,7 @@ describe('TrashPage', () => {
 		expect(screen.getByText(/Arquivo · 2 kB/)).toBeDefined();
 		// The bar for the selected items shows only once something is selected.
 		expect(screen.queryByRole('region', { name: i18n.t('bulk.label') })).toBeNull();
-		expect(screen.getByRole('columnheader', { name: 'Excluído para sempre em' })).toBeDefined();
+		expect(screen.getByRole('columnheader', { name: 'Exclusão em' })).toBeDefined();
 		expect(screen.getByRole('link', { name: i18n.t('nav.trash') }).getAttribute('aria-current')).toBe('page');
 	});
 

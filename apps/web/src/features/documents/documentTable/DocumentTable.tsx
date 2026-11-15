@@ -59,14 +59,24 @@ export default function DocumentTable({ entries, summary, selection, onPickCount
 							<SelectAllCheckbox selection={selection} />
 						</td>
 						<th scope="col">{t('documents.columns.name')}</th>
-						<th scope="col">{t('documents.columns.kind')}</th>
-						<th scope="col">{t('documents.columns.date')}</th>
-						<th scope="col">{t('documents.columns.due')}</th>
+						<th scope="col" className={styles.columnKind}>
+							{t('documents.columns.kind')}
+						</th>
+						<th scope="col" className={styles.columnDate}>
+							{t('documents.columns.date')}
+						</th>
+						<th scope="col" className={styles.columnDue}>
+							{t('documents.columns.due')}
+						</th>
 						<th scope="col" className={styles.columnAmount}>
 							{t('documents.columns.amount')}
 						</th>
-						<th scope="col">{t('documents.columns.counterparty')}</th>
-						<th scope="col">{t('documents.columns.location')}</th>
+						<th scope="col" className={styles.documentsCounterparty}>
+							{t('documents.columns.counterparty')}
+						</th>
+						<th scope="col" className={styles.columnLocation}>
+							{t('documents.columns.location')}
+						</th>
 						<th scope="col" className={nodeTableStyles.columnActions}>
 							<span className="visually-hidden">{t('folders.columns.actions')}</span>
 						</th>
@@ -88,6 +98,8 @@ function DocumentRow({ entry, selection, onPickCounterparty, t, locale }: Docume
 	const { node } = entry.item;
 	const isSelected = selection.isSelected(node.id);
 	const { menuRef, opener } = useItemContextMenu();
+	const kind = t(`documents.kinds.${fields.documentKind}`);
+	const date = fields.documentDate === null ? null : formatCalendarDate(fields.documentDate, locale);
 
 	return (
 		<tr data-node-id={node.id} data-selected={isSelected ? '' : undefined} {...opener}>
@@ -104,19 +116,23 @@ function DocumentRow({ entry, selection, onPickCounterparty, t, locale }: Docume
 					<NodeIcon kind={node.kind} name={node.name} color={null} />
 					<span className={nodeNameStyles.nodeNameText}>
 						<ItemName item={fromLocatedNode(entry.item)} t={t} />
+						{/* On narrow screens the kind and date columns give way to this line under the name. */}
+						<span className={cx(nodeNameStyles.nodeMeta, styles.documentsMeta)}>{date === null ? kind : `${kind} · ${date}`}</span>
 					</span>
 				</div>
 			</th>
-			<td>{t(`documents.kinds.${fields.documentKind}`)}</td>
-			<td className={nodeTableStyles.columnNumeric}>{fields.documentDate === null ? '—' : formatCalendarDate(fields.documentDate, locale)}</td>
-			<td className={nodeTableStyles.columnNumeric}>{fields.dueDate === null ? '—' : formatCalendarDate(fields.dueDate, locale)}</td>
+			<td className={styles.columnKind}>{kind}</td>
+			<td className={cx(nodeTableStyles.columnNumeric, styles.columnDate)}>{date ?? '—'}</td>
+			<td className={cx(nodeTableStyles.columnNumeric, styles.columnDue)}>
+				{fields.dueDate === null ? '—' : formatCalendarDate(fields.dueDate, locale)}
+			</td>
 			<td className={cx(nodeTableStyles.columnNumeric, styles.columnAmount)}>
 				{fields.amountCents === null ? '—' : formatAmount(fields.amountCents, fields.currency, locale)}
 			</td>
 			<td className={styles.documentsCounterparty}>
 				{fields.counterparty === null ? '—' : <CounterpartyButton counterparty={fields.counterparty} onPick={onPickCounterparty} t={t} />}
 			</td>
-			<td className={nodeTableStyles.columnLocation}>
+			<td className={cx(nodeTableStyles.columnLocation, styles.columnLocation)}>
 				<LocationLink location={entry.item.location} t={t} />
 			</td>
 			<ActionsCell node={node} menuRef={menuRef} t={t} />
@@ -133,14 +149,22 @@ function TotalRow({ summary }: TotalRowProps): ReactElement {
 	return (
 		<tfoot className={styles.documentsTotal}>
 			<tr>
-				<th scope="row" colSpan={5}>
+				{/* Over the select box and the name; every other column keeps a cell, so the total stays
+				    under the amounts whichever of them a narrow card hides, and the band spans the table. */}
+				<th scope="row" colSpan={2}>
 					{t('documents.summary.total', { count: summary.count })}
 				</th>
+				<td className={styles.columnKind} />
+				<td className={styles.columnDate} />
+				<td className={styles.columnDue} />
 				<td className={cx(nodeTableStyles.columnNumeric, styles.columnAmount)}>
 					{summary.totals.length === 0
 						? '—'
 						: summary.totals.map((total) => <span key={total.currency}>{formatAmount(total.amountCents, total.currency, locale)}</span>)}
 				</td>
+				<td className={styles.documentsCounterparty} />
+				<td className={styles.columnLocation} />
+				<td />
 			</tr>
 		</tfoot>
 	);

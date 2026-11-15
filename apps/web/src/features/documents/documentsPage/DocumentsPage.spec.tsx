@@ -88,6 +88,18 @@ describe('DocumentsPage', () => {
 		expect(screen.getByRole('button', { name: i18n.t('documents.export') }).hasAttribute('disabled')).toBe(true);
 	});
 
+	it('says the kind and the date under the name too, for the narrow screens that hide their columns', async () => {
+		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.documents}`]: answer });
+
+		renderRoute(ROUTES.documents);
+
+		const billRow = await screen.findByRole('rowheader', { name: /luz\.pdf/ });
+		const rentRow = screen.getByRole('rowheader', { name: /aluguel\.pdf/ });
+
+		expect(billRow.textContent).toContain(`${i18n.t('documents.kinds.bill')} · 5 de out. de 2026`);
+		expect(rentRow.textContent).toContain(`${i18n.t('documents.kinds.receipt')} · 30 de set. de 2026`);
+	});
+
 	it('keeps the filters in the address: leaving and coming back keeps them', async () => {
 		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.documents}`]: answer });
 

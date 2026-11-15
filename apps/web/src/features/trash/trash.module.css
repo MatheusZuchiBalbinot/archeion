@@ -4,9 +4,3 @@
 	overflow-wrap: break-word;
 	text-decoration: none;
 }
-
-/* "Moved to the trash" and "deleted for good on" are long headings: on one line they widened their
-   date columns past the dates and left the name a third of the row, wrapped on three lines. */
-th.date-heading[scope='col'] {
-	white-space: normal;
-}

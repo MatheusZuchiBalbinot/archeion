@@ -720,7 +720,7 @@
 		},
 		"columns": {
 			"trashedAt": "Trashed",
-			"deletesOn": "Deleted forever on",
+			"deletesOn": "Deletes on",
 			"origin": "Was in"
 		},
 		"restore": "Restore",

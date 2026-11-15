@@ -14,8 +14,7 @@
 /* The total under the amounts: the table's own last line, set apart by a firmer rule and weight. */
 .documents-total th,
 .documents-total td {
-	padding-top: var(--space-3-5);
-	padding-bottom: var(--space-3-5);
+	padding: var(--space-3-5) var(--space-4);
 	border-top: 2px solid var(--border-strong);
 	background: var(--surface-2);
 	font-weight: var(--weight-semibold);
@@ -53,4 +52,46 @@
 
 .counterparty-button:hover {
 	text-decoration: underline;
+}
+
+/* The table fits its card instead of scrolling sideways. The card's own width decides, not the
+   screen's (the sidebar and the details panel take their share): the columns the details panel also
+   shows give way first, then the party, and in a card as narrow as a phone the kind and the date go
+   under the name, as in the drive, leaving the amount beside it. The widths are the breakpoints'. */
+.documents-table-card {
+	container-type: inline-size;
+}
+
+@container (max-width: 75rem) {
+	.documents-table .column-due,
+	.documents-table .column-location {
+		display: none;
+	}
+}
+
+@container (max-width: 64rem) {
+	.documents-table .documents-counterparty {
+		display: none;
+	}
+}
+
+@container (max-width: 40rem) {
+	.documents-table .column-kind,
+	.documents-table .column-date {
+		display: none;
+	}
+
+	/* The drive's narrow rule hides every numeric column; the amount is what this page is for. */
+	table.documents-table tr > .column-amount {
+		display: table-cell;
+	}
+
+	table.documents-table tbody th[scope='row'] {
+		min-width: 0;
+	}
+
+	/* The drive shows this line by the screen's width; here the card's decides. */
+	.documents-table .documents-meta {
+		display: block;
+	}
 }
