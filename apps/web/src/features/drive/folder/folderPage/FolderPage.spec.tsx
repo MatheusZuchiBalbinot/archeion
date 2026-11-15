@@ -689,7 +689,8 @@ describe('FolderPage', () => {
 		await user.click(within(bar).getByRole('button', { name: i18n.t('bulk.selectWholeList') }));
 
 		expect(await within(bar).findByText(i18n.t('bulk.selected', { count: 2 }))).toBeDefined();
-		expect(screen.getByRole('link', { name: 'Casa' })).toBeDefined();
+		// The rows past the first ones are drawn in the background, a moment after the count.
+		expect(await screen.findByRole('link', { name: 'Casa' })).toBeDefined();
 		expect(within(bar).queryByRole('button', { name: i18n.t('bulk.selectWholeList') })).toBeNull();
 	});
 
