@@ -31,7 +31,7 @@ function located(tag: number): LocatedEntry<null> {
 }
 
 describe('buildNotifications', () => {
-	it('puts the links about to end first, then what happened, newest first, new after the last look', () => {
+	it('puts the links about to end first, then what happened, newest first', () => {
 		const older = new Date(SEEN_AT.getTime() - HOUR_MS);
 		const newer = new Date(SEEN_AT.getTime() + HOUR_MS);
 		const sources: NotificationSources = {
@@ -41,49 +41,13 @@ describe('buildNotifications', () => {
 			expiring: [{ ...located(2), expiresAt: new Date(SEEN_AT.getTime() + EXPIRING_NOTICE_MS + HOUR_MS) }],
 			endingUploads: [],
 			dueDocuments: [],
-			seenAt: SEEN_AT,
 		};
 		const notifications = buildNotifications(sources);
 
-		expect(notifications.map((notice) => [notice.kind, notice.isUnread])).toEqual([
-			['linkExpiring', true],
-			['filesReceived', true],
-			['albumOpened', false],
-			['linkOpened', false],
-		]);
+		expect(notifications.map((notice) => notice.kind)).toEqual(['linkExpiring', 'filesReceived', 'albumOpened', 'linkOpened']);
 	});
 
-	it('counts a link’s end as old news once it came within the notice before the last look', () => {
-		const sources: NotificationSources = {
-			openings: [],
-			received: [],
-			albums: [],
-			expiring: [{ ...located(2), expiresAt: new Date(SEEN_AT.getTime() + HOUR_MS) }],
-			endingUploads: [],
-			dueDocuments: [],
-			seenAt: SEEN_AT,
-		};
-		const notifications = buildNotifications(sources);
-
-		expect(notifications[0]?.isUnread).toBe(false);
-	});
-
-	it('takes everything as new before the first look', () => {
-		const sources: NotificationSources = {
-			openings: [{ ...located(1), count: 1, lastAt: SEEN_AT }],
-			received: [],
-			albums: [],
-			expiring: [],
-			endingUploads: [],
-			dueDocuments: [],
-			seenAt: null,
-		};
-		const notifications = buildNotifications(sources);
-
-		expect(notifications[0]?.isUnread).toBe(true);
-	});
-
-	it('puts a document falling due among what asks for something, new once it came within the notice', () => {
+	it('puts a document falling due among what asks for something, on the day it falls due', () => {
 		const item = located(9);
 		const notices = buildNotifications({
 			openings: [],
@@ -92,9 +56,8 @@ describe('buildNotifications', () => {
 			expiring: [],
 			endingUploads: [],
 			dueDocuments: [{ ...item, dueDate: '2026-11-10' }],
-			seenAt: new Date('2026-11-06T12:00:00.000Z'),
 		});
 
-		expect(notices).toEqual([{ kind: 'documentDue', item, dueDate: '2026-11-10', at: new Date('2026-11-10T00:00:00.000Z'), isUnread: true }]);
+		expect(notices).toEqual([{ kind: 'documentDue', item, dueDate: '2026-11-10', at: new Date('2026-11-10T00:00:00.000Z') }]);
 	});
 });

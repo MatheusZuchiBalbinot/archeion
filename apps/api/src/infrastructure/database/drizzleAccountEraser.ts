@@ -37,7 +37,6 @@ const ERASED_USER = {
 	itemCount: 0,
 	usedBytes: 0,
 	reservedBytes: 0,
-	notificationsSeenAt: null,
 	updatedAt: sql`now()`,
 };
 

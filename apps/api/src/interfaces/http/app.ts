@@ -17,7 +17,6 @@ import { documentRoutes } from './routes/documentRoutes';
 import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { noteRoutes } from './routes/noteRoutes';
-import { notificationRoutes } from './routes/notificationRoutes';
 import { publicAlbumRoutes, type PublicAlbumRoutesOptions } from './routes/publicAlbumRoutes';
 import { publicShareRoutes, type PublicShareRoutesOptions } from './routes/publicShareRoutes';
 import { publicUploadLinkRoutes, type PublicUploadLinkRoutesOptions } from './routes/publicUploadLinkRoutes';
@@ -139,7 +138,6 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	await scope.register(starRoutes, services);
 	await scope.register(searchRoutes, services);
 	await scope.register(activityRoutes, services);
-	await scope.register(notificationRoutes, services);
 	await scope.register(collectionRoutes, services);
 	await scope.register(noteRoutes, services);
 	await scope.register(albumRoutes, services);

@@ -13,7 +13,7 @@ export type Executor = Pick<Database, 'select' | 'insert' | 'update' | 'delete' 
 
 type ConnectCallback = Parameters<pg.Pool['connect']>[0];
 
-// Room for a drive-wide read and the notifications, which each ask their queries at once, beside
+// Room for a drive-wide read and the assistant's notices, which each ask their queries at once, beside
 // the plain reads. Two processes (API and worker) stay far below Postgres's 100 connections.
 export const MAX_POOL_CONNECTIONS = 15;
 // A database that does not answer fails the request instead of holding it open.

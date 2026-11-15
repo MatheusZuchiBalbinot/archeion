@@ -30,7 +30,6 @@ import { createNodeRepository } from '../infrastructure/database/drizzleNodeRepo
 import { createNodeSummaries } from '../infrastructure/database/drizzleNodeSummaries';
 import { createNoteRepository } from '../infrastructure/database/drizzleNoteRepository';
 import { createNotificationReads } from '../infrastructure/database/drizzleNotificationReads';
-import { createNotificationState } from '../infrastructure/database/drizzleNotificationState';
 import { createObjectDeletionQueue } from '../infrastructure/database/drizzleObjectDeletionQueue';
 import { createRewindJobRepository } from '../infrastructure/database/drizzleRewindJobRepository';
 import { createRewindReader } from '../infrastructure/database/drizzleRewindReader';
@@ -67,7 +66,6 @@ export type Repositories = {
 	readonly nodes: ReturnType<typeof createNodeRepository>;
 	readonly notes: ReturnType<typeof createNoteRepository>;
 	readonly notificationReads: ReturnType<typeof createNotificationReads>;
-	readonly notificationState: ReturnType<typeof createNotificationState>;
 	readonly rewindJobs: ReturnType<typeof createRewindJobRepository>;
 	readonly rewindReader: ReturnType<typeof createRewindReader>;
 	readonly rules: ReturnType<typeof createRuleRepository>;
@@ -124,7 +122,6 @@ export function buildRepositories(database: Database): Repositories {
 		nodes: createNodeRepository(database),
 		notes: createNoteRepository(database),
 		notificationReads: createNotificationReads(database),
-		notificationState: createNotificationState(database),
 		rewindJobs: createRewindJobRepository(database),
 		rewindReader: createRewindReader(database),
 		rules: createRuleRepository(database),

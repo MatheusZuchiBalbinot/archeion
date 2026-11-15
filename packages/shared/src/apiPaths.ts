@@ -78,8 +78,6 @@ export const API_PATHS = {
 	documentsPending: '/api/documents/pending',
 	documentsSummary: '/api/documents/summary',
 	documentsRead: '/api/documents/read',
-	notifications: '/api/notifications',
-	notificationsSeen: '/api/notifications/seen',
 	photos: '/api/photos',
 	assistantMessages: '/api/assistant/messages',
 	collections: '/api/collections',

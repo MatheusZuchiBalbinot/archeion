@@ -8,7 +8,6 @@ import type { DocumentRoutesOptions } from './routes/documentRoutes';
 import type { FolderRoutesOptions } from './routes/folderRoutes';
 import type { HealthServices } from './routes/healthRoutes';
 import type { NoteRoutesOptions } from './routes/noteRoutes';
-import type { NotificationRoutesOptions } from './routes/notificationRoutes';
 import type { PublicAlbumServices } from './routes/publicAlbumRoutes';
 import type { PublicShareServices } from './routes/publicShareRoutes';
 import type { PublicUploadLinkServices } from './routes/publicUploadLinkRoutes';
@@ -45,7 +44,6 @@ export type AppServices = HealthServices &
 	StarRoutesOptions &
 	SearchRoutesOptions &
 	ActivityRoutesOptions &
-	NotificationRoutesOptions &
 	CollectionRoutesOptions &
 	NoteRoutesOptions &
 	AlbumRoutesOptions &

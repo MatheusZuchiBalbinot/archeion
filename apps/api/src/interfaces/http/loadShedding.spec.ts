@@ -4,9 +4,12 @@ import { connect, type AddressInfo, type Socket } from 'node:net';
 import type { FastifyRequest, LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, errorResponseSchema, MS_PER_SECOND, nodeIdSchema, userIdSchema } from '@archeion/shared';
+import { API_PATHS, errorResponseSchema, meResponseSchema, MS_PER_SECOND, nodeIdSchema, userIdSchema } from '@archeion/shared';
 
-import { MAX_POOL_CONNECTIONS } from '../../infrastructure/database/database';
+import { buildListNotifications } from '../../application/notifications/listNotifications';
+import { systemClock } from '../../application/shared/clock';
+import { createDatabase, MAX_POOL_CONNECTIONS } from '../../infrastructure/database/database';
+import { createNotificationReads } from '../../infrastructure/database/drizzleNotificationReads';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { TEST_ORIGIN } from '../../test/testConstants';
 import { REQUEST_TIMEOUT_MS } from './app';
@@ -106,17 +109,19 @@ describe('load shedding', () => {
 		expect(statuses.filter((status) => status === 200)).toHaveLength(OWNER_DRIVE_WIDE_TAKEN);
 	});
 
-	// The storage page and the notifications ask their queries all at once. With every drive-wide
-	// slot running and the notifications open beside them, a plain read still finds a connection
+	// The storage page and the assistant's notices ask their queries all at once. With every
+	// drive-wide slot running and the notices read beside them, a plain read still finds a connection
 	// instead of waiting for the pool and failing as busy.
-	it('fits the drive-wide reads at their limit, the notifications and one more read in the pool', async () => {
+	it('fits the drive-wide reads at their limit, the notices and one more read in the pool', async () => {
 		const cookie = await testApp.signIn('ana@example.com');
+		const me = await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie } });
+		const ownerId = meResponseSchema.parse(me.json()).id;
+		const views = createNotificationReads(createDatabase(testApp.database.pool));
+		const listNotifications = buildListNotifications({ views, clock: systemClock });
 		const storagePeak = await peakConnectionsOf(testApp, () =>
 			testApp.app.inject({ method: 'GET', url: API_PATHS.storageInsights, headers: { cookie } }),
 		);
-		const notificationsPeak = await peakConnectionsOf(testApp, () =>
-			testApp.app.inject({ method: 'GET', url: API_PATHS.notifications, headers: { cookie } }),
-		);
+		const { peak: notificationsPeak } = await peakConnectionsDuring(testApp, () => listNotifications({ ownerId }));
 		const plainRead = 1;
 
 		expect(DRIVE_WIDE_READS.running * storagePeak + notificationsPeak + plainRead).toBeLessThanOrEqual(MAX_POOL_CONNECTIONS);
@@ -176,6 +181,14 @@ type Arrivals = { readonly until: (count: number) => Promise<void> };
 
 // The most connections the request held from the pool at once.
 async function peakConnectionsOf(testApp: TestApp, send: () => Promise<LightMyRequestResponse>): Promise<number> {
+	const { peak, result } = await peakConnectionsDuring(testApp, send);
+
+	expect(result.statusCode).toBe(200);
+
+	return peak;
+}
+
+async function peakConnectionsDuring<T>(testApp: TestApp, work: () => Promise<T>): Promise<{ readonly peak: number; readonly result: T }> {
 	const { pool } = testApp.database;
 	let held = 0;
 	let peak = 0;
@@ -192,13 +205,12 @@ async function peakConnectionsOf(testApp: TestApp, send: () => Promise<LightMyRe
 	pool.on('acquire', onAcquire);
 	pool.on('release', onRelease);
 
-	const response = await send();
+	const result = await work();
 
 	pool.off('acquire', onAcquire);
 	pool.off('release', onRelease);
-	expect(response.statusCode).toBe(200);
 
-	return peak;
+	return { peak, result };
 }
 
 // Fills the request's person from a header, as the session scope would from the cookie.

@@ -11,8 +11,7 @@ import { buildSetFolderColor } from '../application/nodes/setFolderColor';
 import { buildSetStarred } from '../application/nodes/setStarred';
 import { buildUpdateNode } from '../application/nodes/updateNode';
 import { buildManageNotes } from '../application/notes/manageNotes';
-import { buildListNotifications } from '../application/notifications/listNotifications';
-import { buildMarkNotificationsSeen } from '../application/notifications/markNotificationsSeen';
+import { buildListNotifications, type ListNotifications } from '../application/notifications/listNotifications';
 import { buildGetNodeDetails } from '../application/views/getNodeDetails';
 import { buildGetStorageInsights } from '../application/views/getStorageInsights';
 import { buildListPhotos } from '../application/views/listPhotos';
@@ -29,10 +28,11 @@ import type { AppServices } from '../interfaces/http/appServices';
 import type { Adapters, Repositories } from './repositories';
 
 // The searches themselves, for the assistant's tools: the pages search through `searchDrive` and
-// `searchDriveContents`, which also count the search.
+// `searchDriveContents`, which also count the search. The notices too: only the assistant reads them.
 export type DriveSearches = {
 	readonly searchNodes: SearchNodes;
 	readonly searchFileContents: SearchFileContents;
+	readonly listNotifications: ListNotifications;
 };
 
 // Folders and items, what is said about them (notes, activity, notices), and the views over the drive.
@@ -51,8 +51,6 @@ export type DriveServices = DriveSearches &
 		| 'listNodeActivity'
 		| 'recordFileAccess'
 		| 'listDriveActivity'
-		| 'listNotifications'
-		| 'markNotificationsSeen'
 		| 'listStarred'
 		| 'listRecent'
 		| 'listShared'
@@ -67,7 +65,7 @@ export type DriveServices = DriveSearches &
 	>;
 
 export function buildDriveServices(repositories: Repositories, adapters: Pick<Adapters, 'productEvents' | 'clock' | 'signer'>): DriveServices {
-	const { nodes, events, views, notificationState } = repositories;
+	const { nodes, events, views } = repositories;
 	const { productEvents, clock, signer } = adapters;
 	const searchNodes = buildSearchNodes(views);
 	const searchFileContents = buildSearchFileContents(views);
@@ -85,8 +83,7 @@ export function buildDriveServices(repositories: Repositories, adapters: Pick<Ad
 		listNodeActivity: buildListNodeActivity({ nodes, events }),
 		recordFileAccess: buildRecordFileAccess({ nodes, events, productEvents }),
 		listDriveActivity: buildListDriveActivity(repositories.activityReads),
-		listNotifications: buildListNotifications({ views: repositories.notificationReads, state: notificationState, clock }),
-		markNotificationsSeen: buildMarkNotificationsSeen(notificationState),
+		listNotifications: buildListNotifications({ views: repositories.notificationReads, clock }),
 		listStarred: buildListStarred(views),
 		listRecent: buildListRecent(views),
 		listShared: buildListShared(views),

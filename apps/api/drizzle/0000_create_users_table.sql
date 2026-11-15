@@ -6,7 +6,6 @@ CREATE TABLE "users" (
 	"item_count" integer DEFAULT 0 NOT NULL,
 	"used_bytes" bigint DEFAULT 0 NOT NULL,
 	"reserved_bytes" bigint DEFAULT 0 NOT NULL,
-	"notifications_seen_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "users_oidc_subject_unique" UNIQUE("oidc_subject"),

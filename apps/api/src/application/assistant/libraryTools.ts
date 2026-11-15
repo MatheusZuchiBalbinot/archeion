@@ -152,15 +152,14 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 
 	function describeNotification(notice: Notification): string {
 		const at = formatInstant(notice.at, timeZone);
-		const isNew = notice.isUnread ? ' (new)' : '';
 
 		switch (notice.kind) {
 			case NOTIFICATION_KIND.linkOpened:
-				return `- ${at}${isNew}: opened ${String(notice.count)} times through its link: ${describeLocated(notice.item)}`;
+				return `- ${at}: opened ${String(notice.count)} times through its link: ${describeLocated(notice.item)}`;
 			case NOTIFICATION_KIND.filesReceived:
-				return `- ${at}${isNew}: ${String(notice.count)} files received through an upload link in ${describeLocation(notice.folder)}`;
+				return `- ${at}: ${String(notice.count)} files received through an upload link in ${describeLocation(notice.folder)}`;
 			case NOTIFICATION_KIND.albumOpened:
-				return `- ${at}${isNew}: the collection ${quoted(notice.collection.name)} opened ${String(notice.count)} times as an album`;
+				return `- ${at}: the collection ${quoted(notice.collection.name)} opened ${String(notice.count)} times as an album`;
 			case NOTIFICATION_KIND.uploadLinkEnding:
 				return `- request for files ends ${at}: ${describeLocation(notice.folder)}, ${String(notice.filesReceived)} files received so far`;
 			case NOTIFICATION_KIND.linkExpiring:
