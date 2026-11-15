@@ -10,6 +10,9 @@
 		<!-- Installable as an app; the PNGs are renders of brand-mark.svg, made again when the mark changes. -->
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="apple-touch-icon" href="/icons/icon-192.png" />
+		<!-- Who is signed in, asked with the page: nothing is drawn before the answer, and asked by the
+		     script it waited for the whole bundle. The same request the app makes (sessionApi.spec.ts). -->
+		<link rel="preload" href="/api/me" as="fetch" crossorigin="anonymous" />
 		<title>Archeion</title>
 	</head>
 	<body>
