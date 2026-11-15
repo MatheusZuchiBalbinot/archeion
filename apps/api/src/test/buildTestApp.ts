@@ -24,8 +24,9 @@ export type TestApp = {
 	readonly storage: TestStorage;
 	// The JSON log lines the app wrote so far, parsed.
 	readonly readLogs: () => ReadonlyArray<Record<string, unknown>>;
-	// Signs a person in through the real routes and returns their `cookie` header.
-	readonly signIn: (email: string) => Promise<string>;
+	// Signs a person in through the real routes and returns their `cookie` header. They typed their
+	// password just now, unless `typedAt` says when (or null: the provider does not say).
+	readonly signIn: (email: string, typedAt?: Date | null) => Promise<string>;
 	readonly close: () => Promise<void>;
 };
 
@@ -97,10 +98,10 @@ export async function buildTestApp(
 		return logLines.map(parseLogLine);
 	}
 
-	async function signIn(email: string): Promise<string> {
+	async function signIn(email: string, typedAt: Date | null = new Date()): Promise<string> {
 		const start = await app.inject({ method: 'GET', url: API_PATHS.signIn });
 		const state = new URL(start.headers.location ?? '').searchParams.get('state') ?? '';
-		const code = identityProvider.issueCode({ subject: `subject-of-${email}`, email });
+		const code = identityProvider.issueCode({ subject: `subject-of-${email}`, email, authenticatedAt: typedAt });
 		const signInCookie = `${SIGN_IN_COOKIE}=${readCookie(start, SIGN_IN_COOKIE)}`;
 		const query = { code, state };
 		const callback = await app.inject({ method: 'GET', url: API_PATHS.signInCallback, query, headers: { cookie: signInCookie } });

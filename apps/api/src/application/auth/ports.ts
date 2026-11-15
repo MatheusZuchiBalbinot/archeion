@@ -7,6 +7,7 @@ export type NewSession = {
 	readonly userId: UserId;
 	readonly tokenHash: string;
 	readonly maxAgeSeconds: number;
+	readonly authenticatedAt: Date | null;
 };
 
 export type ActiveSessionQuery = {
@@ -18,8 +19,9 @@ export type ActiveSessionQuery = {
 export type ActiveSession = {
 	readonly sessionId: string;
 	readonly user: User;
-	// When the sign-in that opened it happened: every sign-in opens a session of its own.
-	readonly startedAt: Date;
+	// When the person typed their credentials for the sign-in that opened it, null when the provider
+	// did not say. Not when the session opened: a provider can open one without asking for anything.
+	readonly authenticatedAt: Date | null;
 	// The last use is older than the touch interval and should be recorded.
 	readonly isTouchDue: boolean;
 };

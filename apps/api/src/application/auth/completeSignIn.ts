@@ -29,7 +29,12 @@ export function buildCompleteSignIn(dependencies: CompleteSignInDependencies): C
 	return async function completeSignIn(input: CompleteSignInInput): Promise<SignedIn> {
 		const user = await accounts.findOrCreateBySubject(input.identity);
 		const sessionToken = generateToken();
-		const newSession = { userId: user.id, tokenHash: hashToken(sessionToken), maxAgeSeconds: SESSION_MAX_AGE_SECONDS };
+		const newSession = {
+			userId: user.id,
+			tokenHash: hashToken(sessionToken),
+			maxAgeSeconds: SESSION_MAX_AGE_SECONDS,
+			authenticatedAt: input.identity.authenticatedAt,
+		};
 
 		// The account comes first, on its own: making it is safe to repeat. The session and its line of
 		// the trail go together.

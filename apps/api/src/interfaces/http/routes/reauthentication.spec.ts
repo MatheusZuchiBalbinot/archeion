@@ -27,7 +27,9 @@ describe('actions that cannot be undone', () => {
 
 	// As if the session had been opened a while ago and left open.
 	async function ageSessions(): Promise<void> {
-		await testApp.database.pool.query(`update sessions set created_at = now() - make_interval(secs => $1)`, [LONG_AGO_MS / 1000]);
+		const longAgo = 'now() - make_interval(secs => $1)';
+
+		await testApp.database.pool.query(`update sessions set created_at = ${longAgo}, authenticated_at = ${longAgo}`, [LONG_AGO_MS / 1000]);
 	}
 
 	// Signs in again through `?reauthenticate=true`; answers where the callback sent the browser and its new session.
@@ -69,6 +71,27 @@ describe('actions that cannot be undone', () => {
 		const renewed: Person = { ...ana, cookie: again.cookie ?? '' };
 
 		expect((await actions.send(renewed, 'DELETE', API_PATHS.me, { confirmation: ANA_EMAIL })).statusCode).toBe(200);
+	});
+
+	// A plain sign-in answered by the provider's own session, as after signing out on a shared
+	// computer: the session is new, but nobody typed a password for it.
+	it('are refused to a new session whose credentials the provider says were typed long ago', async () => {
+		const cookie = await testApp.signIn(ANA_EMAIL, new Date(Date.now() - LONG_AGO_MS));
+		const silent: Person = { ...ana, cookie };
+
+		const deletion = await actions.send(silent, 'DELETE', API_PATHS.me, { confirmation: ANA_EMAIL });
+		const everywhere = await actions.send(silent, 'POST', API_PATHS.signOutEverywhere);
+
+		expect(deletion.statusCode).toBe(401);
+		expect(errorCodeOf(deletion)).toBe('reauthentication_required');
+		expect(errorCodeOf(everywhere)).toBe('reauthentication_required');
+	});
+
+	it('are refused to a new session whose provider does not say when the credentials were typed', async () => {
+		const cookie = await testApp.signIn(ANA_EMAIL, null);
+		const deletion = await actions.send({ ...ana, cookie }, 'DELETE', API_PATHS.me, { confirmation: ANA_EMAIL });
+
+		expect(errorCodeOf(deletion)).toBe('reauthentication_required');
 	});
 
 	// Without it the provider may have answered from its own session, asking for nothing.

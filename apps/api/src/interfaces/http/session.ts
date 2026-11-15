@@ -11,8 +11,9 @@ import { ReauthenticationRequiredError, UnauthenticatedError } from './httpError
 declare module 'fastify' {
 	interface FastifyRequest {
 		currentUser: User | null;
-		// When the person signed in to open the session; null outside a session scope.
-		sessionStartedAt: Date | null;
+		// When the person typed their credentials for this session; null outside a session scope, or
+		// when the provider did not say.
+		sessionAuthenticatedAt: Date | null;
 	}
 }
 
@@ -27,7 +28,7 @@ export type SessionScopeServices = {
  */
 export function registerCurrentUser(app: FastifyInstance): void {
 	app.decorateRequest('currentUser', null);
-	app.decorateRequest('sessionStartedAt', null);
+	app.decorateRequest('sessionAuthenticatedAt', null);
 }
 
 /**
@@ -50,7 +51,7 @@ export function requireSession(scope: FastifyInstance, authenticateSession: Auth
 		}
 
 		request.currentUser = session.user;
-		request.sessionStartedAt = session.startedAt;
+		request.sessionAuthenticatedAt = session.authenticatedAt;
 		// Every later line of this request says whose it was: the id, which names no one, never the email.
 		// The reply's logger too, which writes the completion line.
 		request.log = request.log.child({ userId: session.user.id });
@@ -59,12 +60,14 @@ export function requireSession(scope: FastifyInstance, authenticateSession: Auth
 }
 
 /**
- * For actions that cannot be undone: the session must come from a sign-in of the last few minutes,
- * or the person signs in again first.
+ * For actions that cannot be undone: the credentials must have been typed in the last few minutes,
+ * or the person signs in again first. Measured from the provider's `auth_time`, not from when the
+ * session opened: after signing out on a shared computer, the provider's own session can open a new
+ * one for the next person without asking for a password.
  */
 export function requireRecentSignIn(request: FastifyRequest): void {
-	const startedAt = request.sessionStartedAt;
-	const isRecent = startedAt !== null && Date.now() - startedAt.getTime() <= RECENT_SIGN_IN_SECONDS * MS_PER_SECOND;
+	const authenticatedAt = request.sessionAuthenticatedAt;
+	const isRecent = authenticatedAt !== null && Date.now() - authenticatedAt.getTime() <= RECENT_SIGN_IN_SECONDS * MS_PER_SECOND;
 
 	if (!isRecent) {
 		throw new ReauthenticationRequiredError('The sign-in is too old for this action');

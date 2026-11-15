@@ -2314,6 +2314,12 @@
 					"notNull": true,
 					"default": "now()"
 				},
+				"authenticated_at": {
+					"name": "authenticated_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
 				"expires_at": {
 					"name": "expires_at",
 					"type": "timestamp with time zone",

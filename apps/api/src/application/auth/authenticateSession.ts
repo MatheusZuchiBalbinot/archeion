@@ -3,10 +3,10 @@ import { hashToken } from '../secureTokens';
 import type { SessionRepository } from './ports';
 import { SESSION_IDLE_TIMEOUT_SECONDS, SESSION_TOUCH_INTERVAL_SECONDS } from './sessionPolicy';
 
-// The person behind a session, and when they signed in to open it.
+// The person behind a session, and when they typed their credentials to open it.
 export type AuthenticatedSession = {
 	readonly user: User;
-	readonly startedAt: Date;
+	readonly authenticatedAt: Date | null;
 };
 
 export type AuthenticateSession = (sessionToken: string) => Promise<AuthenticatedSession | null>;
@@ -31,6 +31,6 @@ export function buildAuthenticateSession(sessions: SessionRepository): Authentic
 			await sessions.touch(session.sessionId);
 		}
 
-		return { user: session.user, startedAt: session.startedAt };
+		return { user: session.user, authenticatedAt: session.authenticatedAt };
 	};
 }

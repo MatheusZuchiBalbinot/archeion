@@ -19,7 +19,9 @@ export function createSessionRepository(database: Database): SessionRepository {
 	async function create(session: NewSession): Promise<void> {
 		const expiresAt = sql`now() + make_interval(secs => ${session.maxAgeSeconds})`;
 
-		await database.insert(sessions).values({ userId: session.userId, tokenHash: session.tokenHash, expiresAt });
+		const row = { userId: session.userId, tokenHash: session.tokenHash, authenticatedAt: session.authenticatedAt, expiresAt };
+
+		await database.insert(sessions).values(row);
 	}
 
 	async function findActive(query: ActiveSessionQuery): Promise<ActiveSession | null> {
@@ -32,7 +34,7 @@ export function createSessionRepository(database: Database): SessionRepository {
 
 		const user = { id: toUserId(row.userId), email: row.email, rootFolderId: toNodeId(row.rootFolderId) };
 
-		return { sessionId: row.sessionId, user, startedAt: row.startedAt, isTouchDue: row.isTouchDue };
+		return { sessionId: row.sessionId, user, authenticatedAt: row.authenticatedAt, isTouchDue: row.isTouchDue };
 	}
 
 	async function touch(sessionId: string): Promise<void> {
@@ -106,7 +108,7 @@ function prepareActiveSessionQuery(database: Database) {
 	const isOwnRoot = and(isOwnersNode, isNull(nodes.parentId));
 	const columns = {
 		sessionId: sessions.id,
-		startedAt: sessions.createdAt,
+		authenticatedAt: sessions.authenticatedAt,
 		userId: users.id,
 		email: users.email,
 		rootFolderId: nodes.id,
