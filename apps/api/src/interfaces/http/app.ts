@@ -3,7 +3,7 @@ import type { Writable } from 'node:stream';
 import cookie from '@fastify/cookie';
 import swagger from '@fastify/swagger';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { jsonSchemaTransform, serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 
 import type { Config } from '../../config';
 import { activityRoutes } from './routes/activityRoutes';
@@ -38,6 +38,7 @@ import { registerCompression } from './compression';
 import { registerErrorHandling } from './errorHandling';
 import { registerLoadShedding } from './loadShedding';
 import { buildLoggerOptions } from './logging';
+import { OPENAPI_DOCUMENT } from './openApiDocument';
 import { registerRateLimits } from './rateLimits';
 import { requireSameOrigin } from './sameOrigin';
 import { registerSecurityHeaders } from './securityHeaders';
@@ -64,9 +65,6 @@ const SERVER_TIMEOUTS = {
 	requestTimeout: REQUEST_TIMEOUT_MS,
 	http: { headersTimeout: REQUEST_TIMEOUT_MS, connectionsCheckingInterval: TIMEOUT_CHECK_INTERVAL_MS },
 };
-// The contract's own version, apart from the deploy's: it changes when a route's shape does, and
-// `apps/api/openapi.json` is regenerated with it (`pnpm openapi`).
-const OPENAPI_DOCUMENT = { openapi: { info: { title: 'Archeion API', version: '1.0.0' } }, transform: jsonSchemaTransform };
 
 /**
  * Builds the Fastify app with every route registered, ready to listen or to be injected in tests.

@@ -5,7 +5,132 @@
 		"version": "1.0.0"
 	},
 	"components": {
-		"schemas": {}
+		"schemas": {
+			"ErrorResponseInput": {
+				"type": "object",
+				"properties": {
+					"error": {
+						"type": "object",
+						"properties": {
+							"code": {
+								"type": "string",
+								"enum": [
+									"bad_request",
+									"validation_failed",
+									"invalid_cursor",
+									"unauthorized",
+									"forbidden",
+									"not_found",
+									"name_conflict",
+									"invalid_move",
+									"root_folder_immutable",
+									"item_limit_reached",
+									"restore_conflict",
+									"link_limit_reached",
+									"rule_limit_reached",
+									"collection_limit_reached",
+									"collection_full",
+									"notes_full",
+									"share_password_invalid",
+									"quota_exceeded",
+									"file_type_not_allowed",
+									"upload_not_received",
+									"file_content_rejected",
+									"rate_limited",
+									"assistant_unavailable",
+									"assistant_failed",
+									"nothing_to_read",
+									"ai_quota_reached",
+									"invalid_rewind_date",
+									"reauthentication_required",
+									"copy_too_large",
+									"rewind_in_progress",
+									"account_confirmation_mismatch",
+									"payload_too_large",
+									"unsupported_media_type",
+									"server_busy",
+									"internal_error"
+								]
+							},
+							"message": {
+								"type": "string"
+							},
+							"details": {}
+						},
+						"required": [
+							"code",
+							"message"
+						]
+					}
+				},
+				"required": [
+					"error"
+				]
+			},
+			"ErrorResponse": {
+				"type": "object",
+				"properties": {
+					"error": {
+						"type": "object",
+						"properties": {
+							"code": {
+								"type": "string",
+								"enum": [
+									"bad_request",
+									"validation_failed",
+									"invalid_cursor",
+									"unauthorized",
+									"forbidden",
+									"not_found",
+									"name_conflict",
+									"invalid_move",
+									"root_folder_immutable",
+									"item_limit_reached",
+									"restore_conflict",
+									"link_limit_reached",
+									"rule_limit_reached",
+									"collection_limit_reached",
+									"collection_full",
+									"notes_full",
+									"share_password_invalid",
+									"quota_exceeded",
+									"file_type_not_allowed",
+									"upload_not_received",
+									"file_content_rejected",
+									"rate_limited",
+									"assistant_unavailable",
+									"assistant_failed",
+									"nothing_to_read",
+									"ai_quota_reached",
+									"invalid_rewind_date",
+									"reauthentication_required",
+									"copy_too_large",
+									"rewind_in_progress",
+									"account_confirmation_mismatch",
+									"payload_too_large",
+									"unsupported_media_type",
+									"server_busy",
+									"internal_error"
+								]
+							},
+							"message": {
+								"type": "string"
+							},
+							"details": {}
+						},
+						"required": [
+							"code",
+							"message"
+						],
+						"additionalProperties": false
+					}
+				},
+				"required": [
+					"error"
+				],
+				"additionalProperties": false
+			}
+		}
 	},
 	"paths": {
 		"/api/health": {
@@ -64,6 +189,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -91,8 +226,15 @@
 					}
 				},
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -122,8 +264,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -169,8 +318,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -195,6 +351,16 @@
 										"logoutUrl"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -270,6 +436,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -340,6 +516,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -401,6 +587,16 @@
 										"contentType"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -478,6 +674,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -541,6 +747,16 @@
 										"expiresAt"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -634,6 +850,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -677,6 +903,16 @@
 										"name"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -739,6 +975,16 @@
 											"additionalProperties": false
 										}
 									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -851,6 +1097,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -889,6 +1145,16 @@
 										"isAssistantAvailable"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -933,6 +1199,16 @@
 										"logoutUrl"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -1042,6 +1318,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -1066,6 +1352,16 @@
 										"logoutUrl"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -1124,6 +1420,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -1143,8 +1449,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -1169,6 +1482,16 @@
 										"ended"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -1266,6 +1589,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -1357,6 +1690,16 @@
 										"color"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -1457,6 +1800,16 @@
 										"color"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -1711,6 +2064,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -1808,6 +2171,16 @@
 										"items"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -1978,6 +2351,16 @@
 											"additionalProperties": false
 										}
 									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -2162,6 +2545,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -2279,6 +2672,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -2367,6 +2770,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -2450,6 +2863,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -2491,6 +2914,16 @@
 										"expiresAt"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -2538,6 +2971,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -2582,6 +3025,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -2623,8 +3076,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -3053,6 +3513,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -3118,6 +3588,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -3173,6 +3653,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -3209,6 +3699,16 @@
 										"batchId"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -3465,6 +3965,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -3655,6 +4165,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -3679,6 +4199,16 @@
 										"removedItems"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -3731,6 +4261,16 @@
 										"removedItems"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -3857,6 +4397,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			},
@@ -3942,6 +4492,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -3961,8 +4521,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -4055,6 +4622,16 @@
 										"lastAccessedAt"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -4252,6 +4829,16 @@
 										"albums"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -4472,6 +5059,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -4686,6 +5283,16 @@
 										"nextCursor"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -4906,6 +5513,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -4936,6 +5553,16 @@
 										"expiringSoon"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -5190,6 +5817,16 @@
 										"nextCursor"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -5973,6 +6610,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -6123,6 +6770,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			},
@@ -6268,6 +6925,16 @@
 											"additionalProperties": false
 										}
 									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -6562,6 +7229,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -6816,6 +7493,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -7017,6 +7704,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -7197,6 +7894,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -7300,6 +8007,16 @@
 										"items"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -7657,6 +8374,16 @@
 										"nextCursor"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -8438,6 +9165,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -8445,8 +9182,15 @@
 		"/api/notifications/seen": {
 			"post": {
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -8517,6 +9261,16 @@
 										"items"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -8605,6 +9359,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -8675,6 +9439,16 @@
 										"updatedAt"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -8777,6 +9551,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			},
@@ -8794,8 +9578,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -9023,6 +9814,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -9106,6 +9907,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			},
@@ -9184,6 +9995,16 @@
 										"updatedAt"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -9292,6 +10113,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -9386,6 +10217,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -9444,6 +10285,16 @@
 										"items"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -9514,6 +10365,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -9533,8 +10394,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -9644,6 +10512,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			},
@@ -9722,6 +10600,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -9741,8 +10629,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -9837,6 +10732,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			},
@@ -9916,6 +10821,16 @@
 										"extractedAt"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -10274,6 +11189,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -10406,6 +11331,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -10430,6 +11365,16 @@
 										"count"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -10469,6 +11414,16 @@
 										"remaining"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -10617,6 +11572,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			},
@@ -10682,6 +11647,16 @@
 										"jobId"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -10807,6 +11782,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -10874,6 +11859,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -10925,6 +11920,16 @@
 										"expiresAt"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -11021,6 +12026,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -11050,8 +12065,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -11548,6 +12570,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -11607,6 +12639,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			},
@@ -11652,6 +12694,16 @@
 										"summary"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -11738,6 +12790,16 @@
 										"items"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -11861,6 +12923,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -11880,8 +12952,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -11974,6 +13053,16 @@
 										"items"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -12094,6 +13183,16 @@
 										"createdAt"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -12229,6 +13328,16 @@
 								}
 							}
 						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			},
@@ -12246,8 +13355,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -12300,6 +13416,16 @@
 										"count"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -12417,6 +13543,16 @@
 										"createdAt"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
@@ -12585,6 +13721,16 @@
 										"skipped"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
