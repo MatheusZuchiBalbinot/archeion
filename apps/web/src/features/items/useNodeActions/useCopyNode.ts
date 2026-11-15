@@ -1,12 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { COPY_JOB_STATUS, NODE_KIND, type CopyJob, type CopyJobId, type NodeDto } from '@archeion/shared';
+import { COPY_JOB_STATUS, NODE_KIND, type CopyJob, type CopyJobId, type NodeCopy, type NodeDto } from '@archeion/shared';
 
-import { describeApiError } from '@/api/describeApiError';
+import type { ApiResult } from '@/api/client';
 import { copyNode, getCopyJob } from '@/api/drive/copiesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
+import { FAILURE_DISPLAY } from '@/constants/archeion';
 
 // A folder's copy is asked about every second while its files arrive, ten minutes at most: by then
 // the worker is stuck, and the files keep arriving without a word.
@@ -15,27 +17,30 @@ const MAX_COPY_POLLS = 600;
 
 /**
  * A copy beside the item, as "name (2)". A file's is there at once; a folder's is there at once with
- * its subfolders, its files arriving as they are copied, and a last toast says when all are.
+ * its subfolders, its files arriving as they are copied, and a last toast says when all are. A
+ * second click while the copy is asked for makes no second copy.
  */
 export function useCopyNode(): (node: NodeDto) => void {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const { showToast } = useToast();
 
+	const copyOptions: ApiMutationOptions<NodeDto, NodeCopy> = {
+		call: copyOf,
+		invalidates: [QUERY_KEYS.folders],
+		failureDisplay: FAILURE_DISPLAY.toast,
+		onResult: (result) => void announce(result),
+	};
+	const copy = useApiMutation(copyOptions);
+
 	function refreshDrive(): Promise<void> {
 		return queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
 	}
 
-	async function copy(node: NodeDto): Promise<void> {
-		const result = await copyNode(node.id);
-
+	async function announce(result: ApiResult<NodeCopy>): Promise<void> {
 		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-
 			return;
 		}
-
-		await refreshDrive();
 
 		if (result.data.kind === NODE_KIND.file) {
 			showToast({ tone: 'success', message: t('copies.toasts.fileCopied', { name: result.data.file.name }) });
@@ -86,5 +91,9 @@ export function useCopyNode(): (node: NodeDto) => void {
 		showToast({ tone: 'success', message: t('copies.toasts.folderCopied', { name }) });
 	}
 
-	return (node) => void copy(node);
+	return (node) => void copy.run(node);
+}
+
+function copyOf(node: NodeDto): Promise<ApiResult<NodeCopy>> {
+	return copyNode(node.id);
 }

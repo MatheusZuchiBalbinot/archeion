@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ApiResult } from '@/api/client';
-import { useApiMutation, type FailureDisplay } from '@/api/useApiMutation';
+import { useApiMutation, type ApiMutationOptions, type FailureDisplay } from '@/api/useApiMutation';
 import { ToastContext, type ToastApi } from '@/components/toast/toastContext';
 
 const WATCHED_KEY = ['watched'];
@@ -73,5 +73,30 @@ describe('useApiMutation', () => {
 		act(() => result.current.reset());
 
 		expect(result.current.state).toEqual({ status: 'idle' });
+	});
+
+	it('refuses a second run while the first is on its way: one request, one outcome', async () => {
+		const setup = harness();
+		let finish: (result: ApiResult<string>) => void = () => undefined;
+		const call = vi.fn(() => new Promise<ApiResult<string>>((resolve) => (finish = resolve)));
+		const onResult = vi.fn();
+		const options: ApiMutationOptions<undefined, string> = { call, invalidates: [WATCHED_KEY], failureDisplay: 'toast', onResult };
+		const { result } = renderHook(() => useApiMutation(options), { wrapper: setup.wrapper });
+
+		let first: Promise<ApiResult<string>> = Promise.resolve({ ok: true, data: '' });
+		let second: Promise<ApiResult<string>> = Promise.resolve({ ok: true, data: '' });
+
+		act(() => {
+			first = result.current.run(undefined);
+			second = result.current.run(undefined);
+		});
+		await act(async () => {
+			finish({ ok: true, data: 'done' });
+			await Promise.all([first, second]);
+		});
+
+		expect(call).toHaveBeenCalledTimes(1);
+		expect(await second).toEqual({ ok: true, data: 'done' });
+		expect(onResult).toHaveBeenCalledTimes(1);
 	});
 });

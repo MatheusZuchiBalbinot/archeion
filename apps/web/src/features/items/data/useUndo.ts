@@ -1,13 +1,14 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { MAX_BULK_ITEMS, type NodeDto } from '@archeion/shared';
 
+import type { ApiResult } from '@/api/client';
 import { updateNode } from '@/api/drive/foldersApi';
 import { restoreFromTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
-import { STATUS } from '@/constants/archeion';
+import { API_ERROR_CODE, FAILURE_DISPLAY, STATUS } from '@/constants/archeion';
 import { chunksOf } from '@/lib/chunksOf';
 
 export type Undo = {
@@ -19,60 +20,96 @@ export type Undo = {
 	readonly undoRename: (node: NodeDto) => ToastAction;
 };
 
+// Whatever went back, the drive and the trash are listed again: part of a run may have gone.
+const REFRESHED_EITHER_WAY = [QUERY_KEYS.folders, QUERY_KEYS.trash];
+
 /**
  * "Undo" for the toasts of trashing, moving and renaming. Undoing goes through the same endpoints as doing
- * (restore, move), so it follows the same rules; if something took the name meanwhile, it says so.
+ * (restore, move), so it follows the same rules; if something took the name meanwhile, it says so. A
+ * second click while the first is on its way sends nothing more.
  */
 export function useUndo(): Undo {
 	const { t } = useTranslation();
-	const queryClient = useQueryClient();
 	const { showToast } = useToast();
 	const label = t('toast.undo');
 
-	async function refresh(): Promise<void> {
-		await Promise.all([
-			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders }),
-			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash }),
-		]);
-	}
-
-	// In runs the API takes at once, as a long selection went to the trash.
-	async function restore(batchIds: ReadonlyArray<string>): Promise<void> {
-		let isRestored = true;
-
-		for (const chunk of chunksOf(batchIds, MAX_BULK_ITEMS)) {
-			const result = await restoreFromTrash({ items: chunk.map((batchId) => ({ batchId })) });
-
-			isRestored &&= result.ok && result.data.status === STATUS.restored;
-		}
-
-		await refresh();
-		showToast(isRestored ? { tone: 'success', message: t('toast.undone') } : { tone: 'error', message: t('toast.undoFailed') });
-	}
-
-	async function moveBack(nodes: ReadonlyArray<NodeDto>): Promise<void> {
-		let failed = 0;
-
-		for (const node of nodes) {
-			const result = node.parentId === null ? null : await updateNode(node.id, { parentId: node.parentId });
-
-			failed += result?.ok === true ? 0 : 1;
-		}
-
-		await refresh();
-		showToast(failed === 0 ? { tone: 'success', message: t('toast.undone') } : { tone: 'error', message: t('toast.undoFailed') });
-	}
-
-	async function renameBack(node: NodeDto): Promise<void> {
-		const result = await updateNode(node.id, { name: node.name });
-
-		await refresh();
+	function announce(result: ApiResult<null>): void {
 		showToast(result.ok ? { tone: 'success', message: t('toast.undone') } : { tone: 'error', message: t('toast.undoFailed') });
 	}
 
+	function undoOptions<TInput>(call: (input: TInput) => Promise<ApiResult<null>>): ApiMutationOptions<TInput, null> {
+		return { call, invalidates: [], invalidatesEitherWay: REFRESHED_EITHER_WAY, failureDisplay: FAILURE_DISPLAY.custom, onResult: announce };
+	}
+
+	const restore = useApiMutation(undoOptions(restoreBatches));
+	const moveBack = useApiMutation(undoOptions(moveNodesBack));
+	const renameBack = useApiMutation(undoOptions(renameNodeBack));
+
 	return {
-		undoTrash: (batchIds) => ({ label, onAction: () => void restore(batchIds) }),
-		undoMove: (nodes) => ({ label, onAction: () => void moveBack(nodes) }),
-		undoRename: (node) => ({ label, onAction: () => void renameBack(node) }),
+		undoTrash: (batchIds) => ({ label, onAction: once(() => void restore.run(batchIds)) }),
+		undoMove: (nodes) => ({ label, onAction: once(() => void moveBack.run(nodes)) }),
+		undoRename: (node) => ({ label, onAction: once(() => void renameBack.run(node)) }),
 	};
+}
+
+// A toast's Undo undoes once: its button stays clickable while the toast leaves, and a quick answer
+// frees the mutation before a double click's second click lands.
+function once(action: () => void): () => void {
+	let hasRun = false;
+
+	return () => {
+		if (hasRun) {
+			return;
+		}
+
+		hasRun = true;
+		action();
+	};
+}
+
+// In runs the API takes at once, as a long selection went to the trash.
+async function restoreBatches(batchIds: ReadonlyArray<string>): Promise<ApiResult<null>> {
+	let failure: ApiResult<null> | null = null;
+
+	for (const chunk of chunksOf(batchIds, MAX_BULK_ITEMS)) {
+		const result = await restoreFromTrash({ items: chunk.map((batchId) => ({ batchId })) });
+
+		failure ??= restoreFailureOf(result);
+	}
+
+	return failure ?? { ok: true, data: null };
+}
+
+// A restore that met conflicts restored nothing: for an undo, that is a failure too.
+function restoreFailureOf(result: Awaited<ReturnType<typeof restoreFromTrash>>): ApiResult<null> | null {
+	if (!result.ok) {
+		return result;
+	}
+
+	return result.data.status === STATUS.restored ? null : { ok: false, error: API_ERROR_CODE.restore_conflict };
+}
+
+async function moveNodesBack(nodes: ReadonlyArray<NodeDto>): Promise<ApiResult<null>> {
+	let failure: ApiResult<null> | null = null;
+
+	for (const node of nodes) {
+		// The root has nowhere to go back to; it never moves, so it never comes here.
+		if (node.parentId === null) {
+			failure ??= { ok: false, error: API_ERROR_CODE.root_folder_immutable };
+
+			continue;
+		}
+
+		const result = await updateNode(node.id, { parentId: node.parentId });
+
+		failure ??= result.ok ? null : result;
+	}
+
+	return failure ?? { ok: true, data: null };
+}
+
+async function renameNodeBack(node: NodeDto): Promise<ApiResult<null>> {
+	const result = await updateNode(node.id, { name: node.name });
+
+	return result.ok ? { ok: true, data: null } : result;
 }

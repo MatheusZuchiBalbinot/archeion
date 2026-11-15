@@ -1,12 +1,13 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import type { NodeDto } from '@archeion/shared';
+import type { NodeDto, TrashedNodeResponse } from '@archeion/shared';
 
-import { describeApiError } from '@/api/describeApiError';
+import type { ApiResult } from '@/api/client';
 import { moveToTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
+import { FAILURE_DISPLAY } from '@/constants/archeion';
 
 import { useUndo } from '../data/useUndo';
 
@@ -16,25 +17,27 @@ import { useUndo } from '../data/useUndo';
  */
 export function useMoveToTrash(): (node: NodeDto) => void {
 	const { t } = useTranslation();
-	const queryClient = useQueryClient();
 	const { showToast } = useToast();
 	const undo = useUndo();
+	const trashOptions: ApiMutationOptions<NodeDto, TrashedNodeResponse> = {
+		call: trashNode,
+		invalidates: [QUERY_KEYS.folders, QUERY_KEYS.trash],
+		failureDisplay: FAILURE_DISPLAY.toast,
+		onResult: announce,
+	};
+	const trash = useApiMutation(trashOptions);
 
-	async function trash(node: NodeDto): Promise<void> {
-		const result = await moveToTrash(node.id);
-
+	function announce(result: ApiResult<TrashedNodeResponse>, node: NodeDto): void {
 		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-
 			return;
 		}
 
-		await Promise.all([
-			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders }),
-			queryClient.invalidateQueries({ queryKey: QUERY_KEYS.trash }),
-		]);
 		showToast({ tone: 'success', message: t('trash.toasts.trashed', { name: node.name }), actions: [undo.undoTrash([result.data.batchId])] });
 	}
 
-	return (node) => void trash(node);
+	return (node) => void trash.run(node);
+}
+
+function trashNode(node: NodeDto): Promise<ApiResult<TrashedNodeResponse>> {
+	return moveToTrash(node.id);
 }

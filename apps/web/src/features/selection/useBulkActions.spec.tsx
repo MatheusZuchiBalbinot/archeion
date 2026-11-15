@@ -1,0 +1,33 @@
+import { screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import i18n from 'i18next';
+import { describe, expect, it } from 'vitest';
+
+import { API_PATHS } from '@archeion/shared';
+
+import { ROUTES } from '@/constants/archeion';
+import { okResponse } from '@/test/mockApi';
+import { mockDrive } from '@/test/mockDrive';
+import { renderRoute } from '@/test/renderRoute';
+
+const BATCH_IDS = ['01900000-0000-7000-8000-0000000000aa', '01900000-0000-7000-8000-0000000000ab'];
+
+describe('acting on several items at once', () => {
+	it('sends the selection to the trash once when the button is clicked twice', async () => {
+		const api = mockDrive({ extraRoutes: { [`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: BATCH_IDS }) } });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.selectAll') }));
+		// Both clicks land before the first answer, as a real double click does on a real network.
+		await userEvent
+			.setup({ delay: null })
+			.dblClick(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('bulk.trash') }));
+
+		expect(await screen.findByText(i18n.t('bulk.toasts.trashed', { count: 2 }))).toBeDefined();
+		expect(api.requests.filter((request) => request.path === API_PATHS.nodesTrash)).toHaveLength(1);
+		expect(screen.getAllByText(i18n.t('bulk.toasts.trashed', { count: 2 }))).toHaveLength(1);
+	});
+});
