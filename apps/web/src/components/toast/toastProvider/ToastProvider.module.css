@@ -55,7 +55,7 @@
 }
 
 .toast-action {
-	min-height: 1.75rem;
+	min-height: var(--size-control-xs);
 	padding: var(--space-0-5) var(--space-2);
 	color: var(--primary);
 	font-weight: var(--weight-semibold);
@@ -130,8 +130,8 @@
 }
 
 .toast :global(.button-icon) {
-	width: 1.75rem;
-	min-height: 1.75rem;
+	width: var(--size-control-xs);
+	min-height: var(--size-control-xs);
 }
 
 @keyframes toast-out {

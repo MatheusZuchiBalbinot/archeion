@@ -28,8 +28,6 @@ const CONTROL_HEIGHT = /^(min-)?height$/;
 // The hairline of a border taken out of a token's height (a field inside its framed box).
 const HAIRLINES = /\b[12]px\b/g;
 const HAS_LENGTH = /\d*\.?\d+(?:rem|em|px)\b/;
-// Their owner moves them to the tokens: the toasts are being changed elsewhere.
-const CONTROL_HEIGHTS_PENDING: ReadonlyArray<string> = ['../components/toast/toastProvider/ToastProvider.module.css'];
 
 type Rule = {
 	readonly at: string;
@@ -154,7 +152,7 @@ describe('the stylesheets', () => {
 
 	it('size the height of controls by the --size-control-* tokens, which grow for a finger', () => {
 		const offenders = rulesOf(SHEETS)
-			.filter(({ at, selector }) => CONTROL_SELECTOR.test(selector) && !CONTROL_HEIGHTS_PENDING.includes(at))
+			.filter(({ selector }) => CONTROL_SELECTOR.test(selector))
 			.flatMap(({ at, selector, body }) =>
 				Array.from(body.matchAll(/([a-z-]+)\s*:\s*([^;]+);/g), (match) => ({ at, selector, property: match[1] ?? '', value: match[2] ?? '' })),
 			)
