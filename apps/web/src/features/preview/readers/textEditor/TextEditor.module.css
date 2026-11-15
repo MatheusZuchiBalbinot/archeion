@@ -41,6 +41,9 @@
 	font-family: var(--font-mono);
 	font-size: var(--text-sm);
 	line-height: var(--leading-relaxed);
+	/* The page widens its spaces for the sans; in the monospace each space must keep the width of a
+	   letter, or text set in columns comes out of line. */
+	word-spacing: normal;
 	resize: none;
 	tab-size: 4;
 }
