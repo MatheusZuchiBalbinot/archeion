@@ -4,6 +4,7 @@ import { NODE_KIND, type FileDto, type NodeDto } from '@archeion/shared';
 
 import { SELECTION_STATE } from '@/constants/archeion';
 import { useFileDownload } from '@/features/items/data/useFileDownload';
+import { keepFocusThroughRemovalOf } from '@/features/items/focusAfterRemoval';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 
 import type { BulkBarProps, WholeListChoice } from './BulkBar';
@@ -74,6 +75,7 @@ export function useBulkSelection({ nodes, isDialogOpen, onMove, onCollect, loadA
 	}
 
 	async function trashSelected(): Promise<void> {
+		keepFocusThroughRemovalOf(selected.map((node) => node.id));
 		await bulkActions.trashAll(selected);
 		clear();
 	}

@@ -14,6 +14,7 @@ import { useFileDownload } from '@/features/items/data/useFileDownload';
 import { useFolderMutations } from '@/features/items/data/useFolderMutations';
 import { useGoTo } from '@/features/items/data/useGoTo';
 import { useUndo } from '@/features/items/data/useUndo';
+import { keepFocusThroughRemovalOf } from '@/features/items/focusAfterRemoval';
 import { isRootFolder } from '@/features/items/folders';
 import type { NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
 import FolderAlbumDialog from '@/features/links/FolderAlbumDialog';
@@ -72,6 +73,9 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 
 	async function handleMove(nodes: ReadonlyArray<NodeDto>, destinationId: string): Promise<ApiResult<unknown>> {
 		const [node] = nodes;
+
+		// Moved out of the folder on screen, they take with them the control the dialog gives the focus back to.
+		keepFocusThroughRemovalOf(nodes.map((moving) => moving.id));
 
 		// Several at once: the toast says how many moved; a single one shows its error in the dialog.
 		if (nodes.length > 1 || node === undefined) {

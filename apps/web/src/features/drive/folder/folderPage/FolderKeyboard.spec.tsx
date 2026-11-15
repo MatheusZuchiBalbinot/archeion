@@ -136,6 +136,52 @@ describe('the keyboard in a folder’s list', () => {
 		await vi.waitFor(() => expect(document.activeElement).toBe(nameOf(WORK.name)));
 	});
 
+	it('keeps the focus in the list when the selection bar sends the selected items to the trash', async () => {
+		const trashed = new Set<string>();
+		const routes: MockRoutes = {
+			[`POST ${API_PATHS.nodesTrash}`]: (request) => {
+				trashNodesRequestSchema.parse(request.body).nodeIds.forEach((id) => trashed.add(id));
+
+				return okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'] });
+			},
+			[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => {
+				const items = [HOME, WORK, CONTRACT, NOTES].filter((node) => !trashed.has(node.id));
+
+				return okResponse({ items, nextCursor: null, childCounts: { [HOME.id]: 0, [WORK.id]: 0 } });
+			},
+		};
+
+		mockDrive({ files: [CONTRACT, NOTES], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.select', { name: WORK.name }) }));
+		await user.click(screen.getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'contrato.pdf' }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('bulk.trash') }));
+		await screen.findByText(i18n.t('bulk.toasts.trashed', { count: 2 }));
+
+		await vi.waitFor(() => expect(document.activeElement).toBe(nameOf('notas.txt')));
+	});
+
+	it('keeps the focus in the list when the move dialog takes the item out of the folder', async () => {
+		mockDrive({ files: [CONTRACT, NOTES] });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.move'));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.title', { name: 'contrato.pdf' }) });
+
+		await user.click(await within(dialog).findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: HOME.name }) }));
+		await within(dialog).findByText(i18n.t('folders.moveDialog.location', { name: HOME.name }));
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('folders.moveDialog.submit') }));
+		await screen.findByText(i18n.t('folders.toasts.moved.file', { name: 'contrato.pdf' }));
+
+		await vi.waitFor(() => expect(document.activeElement).toBe(nameOf('notas.txt')));
+	});
+
 	it('sends the item to the trash with Backspace too', async () => {
 		const api = await renderRoot();
 		const user = userEvent.setup();
