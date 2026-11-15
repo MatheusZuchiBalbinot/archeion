@@ -24,7 +24,7 @@ export default function SharedPage(): ReactElement {
 			description={t('sharedView.description')}
 			caption={t('sharedView.title')}
 			source={SOURCE}
-			empty={{ icon: Link2, title: t('sharedView.empty'), text: t('sharedView.emptyHint') }}
+			empty={() => ({ icon: Link2, title: t('sharedView.empty'), text: t('sharedView.emptyHint') })}
 			toolbar={<SharedSummary />}
 			after={<PublicLinks />}
 		/>

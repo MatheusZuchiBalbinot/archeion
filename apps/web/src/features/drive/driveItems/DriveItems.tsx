@@ -52,7 +52,9 @@ type DriveItemsProps = {
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 	readonly sorting: TableSorting | null;
 	readonly selection: Selection | null;
-	readonly empty: EmptyState;
+	// Asked for only when the list is empty: a folder's says the largest file it takes, and that size
+	// is a page's first number (see `loadLocaleData`).
+	readonly empty: () => EmptyState;
 	// The pages that offer grouping pass the person's choice; short lists pass 'none'.
 	readonly groupBy: GroupBy;
 };
@@ -76,7 +78,9 @@ export default function DriveItems({ caption, listing, extraColumns, sorting, se
 	}
 
 	if (listing.items.length === 0) {
-		return <StateMessage icon={empty.icon} title={empty.title} text={empty.text} action={empty.action} moreActions={empty.moreActions} />;
+		const state = empty();
+
+		return <StateMessage icon={state.icon} title={state.title} text={state.text} action={state.action} moreActions={state.moreActions} />;
 	}
 
 	const groupInput: GroupItemsInput<DriveItem> = { items: listing.items, by: groupBy, nodeOf: (item) => item.node, now };

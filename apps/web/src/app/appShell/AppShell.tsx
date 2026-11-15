@@ -12,6 +12,7 @@ import Sidebar from '../sidebar/sidebar/Sidebar';
 import { useSidebarWidth } from '../sidebar/useSidebarWidth';
 import styles from './AppShell.module.css';
 import { useFocusHeadingOnNavigation } from './useFocusHeadingOnNavigation';
+import { useLoadLocaleData } from './useLoadLocaleData';
 import { useNavDrawer } from './useNavDrawer';
 
 type AppShellProps = {
@@ -34,6 +35,7 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 	const isPageInert = drawer.isOpen && drawer.isDrawer;
 
 	useFocusHeadingOnNavigation(mainRef);
+	useLoadLocaleData();
 
 	const shell = (
 		<div className={appStyles.shell} data-layout={user === null ? 'public' : 'app'} data-nav={drawer.isOpen ? 'open' : undefined} style={shellStyle}>

@@ -26,12 +26,13 @@ type DuplicateGroupsProps = {
 type DuplicateGroupItemsProps = {
 	readonly group: DuplicateGroup;
 	readonly selection: Selection;
-	readonly empty: EmptyState;
+	readonly empty: () => EmptyState;
 };
 
 export default function DuplicateGroups({ groups, selectionOf }: DuplicateGroupsProps): ReactElement {
 	const { t } = useTranslation();
-	const empty: EmptyState = { icon: Copy, title: t('storagePage.duplicates.empty'), text: t('storagePage.duplicates.emptyHint') };
+	const emptyState: EmptyState = { icon: Copy, title: t('storagePage.duplicates.empty'), text: t('storagePage.duplicates.emptyHint') };
+	const empty = (): EmptyState => emptyState;
 
 	if (groups.length === 0) {
 		return <DriveItems caption="" listing={readyListing([])} extraColumns={[]} sorting={null} selection={null} empty={empty} groupBy="none" />;

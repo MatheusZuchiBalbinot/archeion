@@ -22,6 +22,15 @@ export function localeOf(i18n: Pick<I18n, 'resolvedLanguage' | 'language'>): str
 }
 
 /**
+ * Loads the locale's number and date data into the browser's Intl. Whichever number, date or
+ * relative time format a page builds first pays for that load (~40 ms of a slow phone); every later
+ * one, of any kind and style, takes a few milliseconds.
+ */
+export function loadLocaleData(locale: string): void {
+	numberFormat(locale, {});
+}
+
+/**
  * A date and time format for the locale, built once per locale and style.
  */
 export function dateTimeFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {

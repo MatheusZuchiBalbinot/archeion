@@ -98,7 +98,7 @@ export default function SearchPage(): ReactElement {
 					onClear={clearFilters}
 				/>
 			}
-			empty={{ icon: SearchX, title: t('search.empty', { text }), text: t('search.emptyHint') }}
+			empty={() => ({ icon: SearchX, title: t('search.empty', { text }), text: t('search.emptyHint') })}
 			// The text inside files and the close names have no type, date or size to filter by: they show
 			// for the plain search.
 			after={isUnfiltered ? <SearchExtras text={text} place={place} /> : null}

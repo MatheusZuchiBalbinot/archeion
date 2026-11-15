@@ -30,7 +30,7 @@ type LocatedViewProps = {
 	readonly description: string;
 	readonly caption: string;
 	readonly source: LocatedNodesSource;
-	readonly empty: EmptyState;
+	readonly empty: () => EmptyState;
 	readonly extraColumns: ReadonlyArray<ExtraColumn>;
 	// Controls between the heading and the items, such as the filters of a search.
 	readonly toolbar?: ReactNode;

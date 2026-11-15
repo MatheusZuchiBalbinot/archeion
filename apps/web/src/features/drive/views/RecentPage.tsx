@@ -22,7 +22,7 @@ export default function RecentPage(): ReactElement {
 			description={t('recent.description')}
 			caption={t('recent.title')}
 			source={SOURCE}
-			empty={{ icon: Clock, title: t('recent.empty'), text: t('recent.emptyHint') }}
+			empty={() => ({ icon: Clock, title: t('recent.empty'), text: t('recent.emptyHint') })}
 		/>
 	);
 }

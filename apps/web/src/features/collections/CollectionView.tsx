@@ -58,7 +58,7 @@ export default function CollectionView({ collectionId }: CollectionViewProps): R
 				caption={collection?.name ?? t('collections.navSection')}
 				source={source}
 				extraColumns={['location']}
-				empty={{ icon: LibraryBig, title: t('collections.empty'), text: t('collections.emptyHint') }}
+				empty={() => ({ icon: LibraryBig, title: t('collections.empty'), text: t('collections.emptyHint') })}
 				headerActions={headerActions}
 				collection={refOf(collection)}
 			/>

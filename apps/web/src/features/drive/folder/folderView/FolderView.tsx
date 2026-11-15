@@ -39,7 +39,7 @@ type EmptyInput = {
 	readonly createFolder: () => void;
 	readonly openHelp: () => void;
 	readonly samples: SampleStart;
-	readonly maxSize: string;
+	readonly locale: string;
 	readonly t: TFunction;
 };
 
@@ -64,7 +64,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 		createFolder: () => setIsCreatingFolder(true),
 		openHelp,
 		samples,
-		maxSize: maxFileSizeOf(localeOf(i18n)),
+		locale: localeOf(i18n),
 		t,
 	};
 
@@ -112,7 +112,7 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 								extraColumns={[]}
 								sorting={page.sorting}
 								selection={page.selection}
-								empty={describeEmpty(emptyInput)}
+								empty={() => describeEmpty(emptyInput)}
 								groupBy={page.groupBy}
 							/>
 						</div>
@@ -129,13 +129,15 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 
 // An empty folder offers the first upload; an empty drive, its first steps; one emptied by the
 // filter, a way out of it.
-function describeEmpty({ page, searchBelow, pickFiles, createFolder, openHelp, samples, maxSize, t }: EmptyInput): EmptyState {
+function describeEmpty({ page, searchBelow, pickFiles, createFolder, openHelp, samples, locale, t }: EmptyInput): EmptyState {
 	if (page.isFiltering) {
 		const action = { label: t('folders.filter.clear'), onClick: page.folderFilter.clear };
 		const moreActions = searchBelow === null ? [] : [{ label: t('folders.filter.searchBelow', { name: page.title }), onClick: searchBelow }];
 
 		return { icon: ListFilter, title: t('folders.filter.empty'), text: t('folders.filter.emptyHint'), action, moreActions };
 	}
+
+	const maxSize = maxFileSizeOf(locale);
 
 	if (page.isRoot) {
 		const moreActions = [

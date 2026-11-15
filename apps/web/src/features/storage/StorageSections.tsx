@@ -26,7 +26,7 @@ type FileListSectionProps = {
 	readonly description: string;
 	readonly listing: DriveItemsListing;
 	readonly selection: Selection;
-	readonly empty: EmptyState;
+	readonly empty: () => EmptyState;
 	readonly anchorId: string | null;
 };
 
@@ -55,7 +55,7 @@ export default function StorageSections({ storage, within }: StorageSectionsProp
 					description={t('storagePage.largest.description')}
 					listing={listingOf(storage, (ready) => ready.largest)}
 					selection={within(nodesOf(insights?.largest))}
-					empty={largestEmpty}
+					empty={() => largestEmpty}
 					anchorId={null}
 				/>
 			)}
@@ -74,7 +74,7 @@ export default function StorageSections({ storage, within }: StorageSectionsProp
 					description={t('storagePage.stale.description', { days: STALE_FILE_DAYS })}
 					listing={listingOf(storage, (ready) => ready.stale)}
 					selection={within(nodesOf(insights.stale))}
-					empty={staleEmpty}
+					empty={() => staleEmpty}
 					anchorId={STORAGE_ANCHOR.stale}
 				/>
 			)}
@@ -84,7 +84,7 @@ export default function StorageSections({ storage, within }: StorageSectionsProp
 					description={t('storagePage.unreadable.description')}
 					listing={listingOf(storage, (ready) => ready.unreadable)}
 					selection={within(nodesOf(insights.unreadable))}
-					empty={unreadableEmpty}
+					empty={() => unreadableEmpty}
 					anchorId={null}
 				/>
 			)}

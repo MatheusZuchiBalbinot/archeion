@@ -20,7 +20,7 @@ export default function StarredPage(): ReactElement {
 			description={t('favorites.description')}
 			caption={t('favorites.title')}
 			source={SOURCE}
-			empty={{ icon: Star, title: t('favorites.empty'), text: t('favorites.emptyHint') }}
+			empty={() => ({ icon: Star, title: t('favorites.empty'), text: t('favorites.emptyHint') })}
 		/>
 	);
 }
