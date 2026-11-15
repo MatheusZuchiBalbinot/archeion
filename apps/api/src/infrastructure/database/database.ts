@@ -1,5 +1,4 @@
 import { drizzle, type NodePgQueryResultHKT } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import pg from 'pg';
 
@@ -13,9 +12,6 @@ export type Database = PgDatabase<NodePgQueryResultHKT, typeof schema>;
 export type Executor = Pick<Database, 'select' | 'insert' | 'update' | 'delete' | 'execute'>;
 
 type ConnectCallback = Parameters<pg.Pool['connect']>[0];
-
-// Relative to the working directory: apps/api in development, /app in the container image.
-export const MIGRATIONS_FOLDER = 'drizzle';
 
 // Room for a drive-wide read and the notifications, which each ask their queries at once, beside
 // the plain reads. Two processes (API and worker) stay far below Postgres's 100 connections.
@@ -91,17 +87,6 @@ export async function isDatabaseReachable(pool: pg.Pool): Promise<boolean> {
 	} catch {
 		// The health endpoint reports the outage as `degraded`; the cause shows in the database's own logs.
 		return false;
-	}
-}
-
-// Its own pool, without the request limits: a migration may take as long as it needs.
-export async function runMigrations(connectionString: string, migrationsFolder: string): Promise<void> {
-	const pool = new pg.Pool({ connectionString, max: 1 });
-
-	try {
-		await migrate(drizzle(pool), { migrationsFolder });
-	} finally {
-		await pool.end();
 	}
 }
 

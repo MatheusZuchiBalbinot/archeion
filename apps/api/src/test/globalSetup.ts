@@ -3,7 +3,7 @@ import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { GenericContainer, Wait } from 'testcontainers';
 import type { TestProject } from 'vitest/node';
 
-import { MIGRATIONS_FOLDER, runMigrations } from '../infrastructure/database/database';
+import { MIGRATIONS_FOLDER, runMigrations } from '../infrastructure/database/migrator';
 import { prepareBucket } from '../infrastructure/storage/prepareBucket';
 import { TEMPLATE_DATABASE, TEST_BUCKET, TEST_ORIGIN, TEST_STORAGE_CREDENTIALS } from './testConstants';
 
