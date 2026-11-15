@@ -18,6 +18,17 @@ export type OpenIdConnectSettings = {
 	readonly clientId: string;
 	readonly clientSecret: string;
 	readonly redirectUri: URL;
+	// The provider's own logout address, for one that leaves `end_session_endpoint` out of its
+	// discovery (Cognito's /logout); null when it has none or publishes the standard one.
+	readonly logoutUrl: URL | null;
+	// Where the provider sends the browser back after its logout.
+	readonly postLogoutUri: URL;
+};
+
+export type ProviderLogout = {
+	readonly logoutUrl: URL;
+	readonly clientId: string;
+	readonly postLogoutUri: URL;
 };
 
 const SCOPES = 'openid email';
@@ -90,13 +101,34 @@ export async function createOpenIdConnectProvider(settings: OpenIdConnectSetting
 		}
 	}
 
+	// Signing out of the app alone would leave the provider's session open, and the next "Sign in" on
+	// that browser would get in without a password. Dex keeps no session, so it needs neither.
 	function buildLogoutUrl(): URL | null {
-		// Dex has no end-session endpoint. Cognito's /logout is not the standard one either, so
-		// it needs an adapter of its own.
 		const hasEndSession = configuration.serverMetadata().end_session_endpoint !== undefined;
 
-		return hasEndSession ? oidc.buildEndSessionUrl(configuration, { client_id: settings.clientId }) : null;
+		if (hasEndSession) {
+			return oidc.buildEndSessionUrl(configuration, { client_id: settings.clientId });
+		}
+
+		if (settings.logoutUrl === null) {
+			return null;
+		}
+
+		return logoutUrlOf({ logoutUrl: settings.logoutUrl, clientId: settings.clientId, postLogoutUri: settings.postLogoutUri });
 	}
+}
+
+/**
+ * The address that ends the provider's session in Cognito's own form, which is not the standard
+ * RP-initiated logout: `client_id` and `logout_uri`, the latter registered in the app client.
+ */
+export function logoutUrlOf(logout: ProviderLogout): URL {
+	const url = new URL(logout.logoutUrl);
+
+	url.searchParams.set('client_id', logout.clientId);
+	url.searchParams.set('logout_uri', logout.postLogoutUri.href);
+
+	return url;
 }
 
 /**

@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
 import { SignInFailedError } from '../../domain/errors';
-import { identityOf } from './openIdConnectProvider';
+import { identityOf, logoutUrlOf } from './openIdConnectProvider';
 
 const SUBJECT = 'CiQwOGE4Njg0Yi1kYjg4LTRiNzMtOTBhOS0zY2QxNjYxZjU0NjYSBWxvY2Fs';
 const EMAIL = 'ana@example.com';
+
+describe('logoutUrlOf', () => {
+	// Cognito keeps a session of its own and leaves `end_session_endpoint` out of its discovery: without
+	// its /logout, the next person to press "Sign in" on the same browser enters without a password.
+	it("ends the provider's session through its own logout address, coming back to the sign-in page", () => {
+		const logoutUrl = new URL('https://archeion.auth.us-east-1.amazoncognito.com/logout');
+		const postLogoutUri = new URL('https://archeion.example/sign-in');
+
+		const url = logoutUrlOf({ logoutUrl, clientId: 'client-1', postLogoutUri });
+
+		expect(url.origin + url.pathname).toBe(logoutUrl.href);
+		expect(url.searchParams.get('client_id')).toBe('client-1');
+		expect(url.searchParams.get('logout_uri')).toBe(postLogoutUri.href);
+	});
+});
 
 describe('identityOf', () => {
 	it('names the person by the subject and the verified email', () => {

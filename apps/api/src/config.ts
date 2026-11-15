@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { API_PATHS } from '@archeion/shared';
+import { API_PATHS, WEB_ROUTES } from '@archeion/shared';
 
 import { NODE_ENV } from './constants/archeion';
 
@@ -25,6 +25,9 @@ const rawConfigSchema = z.object({
 	OIDC_ISSUER_URL: z.url({ protocol: /^https?$/ }),
 	OIDC_CLIENT_ID: z.string().min(1),
 	OIDC_CLIENT_SECRET: z.string().min(1),
+	// The provider's own logout address when its discovery has no `end_session_endpoint`: Cognito's
+	// `https://<domain>.auth.<region>.amazoncognito.com/logout`. Unset, signing out ends only the app's session.
+	OIDC_LOGOUT_URL: z.url({ protocol: /^https$/ }).optional(),
 	S3_BUCKET: z.string().min(3),
 	// Only for an S3-compatible server (RustFS locally); unset, the SDK talks to AWS itself.
 	S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
@@ -99,6 +102,8 @@ function toConfig(env: RawConfig) {
 		clientId: env.OIDC_CLIENT_ID,
 		clientSecret: env.OIDC_CLIENT_SECRET,
 		redirectUri: new URL(API_PATHS.signInCallback, appOrigin),
+		logoutUrl: env.OIDC_LOGOUT_URL === undefined ? null : new URL(env.OIDC_LOGOUT_URL),
+		postLogoutUri: new URL(WEB_ROUTES.signIn, appOrigin),
 	};
 	const storage = { bucket: env.S3_BUCKET, endpoint: env.S3_ENDPOINT === undefined ? null : new URL(env.S3_ENDPOINT), region: env.AWS_REGION };
 

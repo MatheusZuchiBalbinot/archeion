@@ -38,6 +38,16 @@ describe('loadConfig', () => {
 		expect(config.oidc.redirectUri.href).toBe('http://localhost:5173/api/auth/callback');
 	});
 
+	it("ends the provider's session only with its logout address, which must be https, coming back to the sign-in page", () => {
+		const logoutUrl = 'https://archeion.auth.us-east-1.amazoncognito.com/logout';
+		const config = loadConfig({ ...REQUIRED_ENV, OIDC_LOGOUT_URL: logoutUrl });
+
+		expect(loadConfig(REQUIRED_ENV).oidc.logoutUrl).toBeNull();
+		expect(config.oidc.logoutUrl?.href).toBe(logoutUrl);
+		expect(config.oidc.postLogoutUri.href).toBe('http://localhost:5173/sign-in');
+		expect(() => loadConfig({ ...REQUIRED_ENV, OIDC_LOGOUT_URL: 'http://archeion.example/logout' })).toThrow(/OIDC_LOGOUT_URL/);
+	});
+
 	it.each(Object.keys(REQUIRED_ENV))('fails without %s', (name) => {
 		const env: Record<string, string> = { ...REQUIRED_ENV };
 
