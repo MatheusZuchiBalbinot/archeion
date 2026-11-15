@@ -28,11 +28,8 @@ const CONTROL_HEIGHT = /^(min-)?height$/;
 // The hairline of a border taken out of a token's height (a field inside its framed box).
 const HAIRLINES = /\b[12]px\b/g;
 const HAS_LENGTH = /\d*\.?\d+(?:rem|em|px)\b/;
-// Their owners move them to the tokens: the toasts and the upload panel are being changed elsewhere.
-const CONTROL_HEIGHTS_PENDING: ReadonlyArray<string> = [
-	'../components/toast/toastProvider/ToastProvider.module.css',
-	'../features/uploads/uploadDock/UploadDock.module.css',
-];
+// Their owner moves them to the tokens: the toasts are being changed elsewhere.
+const CONTROL_HEIGHTS_PENDING: ReadonlyArray<string> = ['../components/toast/toastProvider/ToastProvider.module.css'];
 
 type Rule = {
 	readonly at: string;

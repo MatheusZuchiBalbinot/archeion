@@ -21,6 +21,19 @@
 	transition: width var(--duration-base) var(--ease-out);
 }
 
+@media (forced-colors: active) {
+	/* High contrast drops the fill the bar is drawn with: the track gets a line and what is done the
+	   text's own colour. */
+	.upload-dock-progress {
+		border-block: 1px solid CanvasText;
+	}
+
+	.upload-dock-progress span {
+		background: CanvasText;
+		forced-color-adjust: none;
+	}
+}
+
 @media (max-width: 54rem) {
 	.upload-dock {
 		right: 1rem;
@@ -103,12 +116,13 @@
 }
 
 .upload-choices :global(.button) {
-	min-height: 2rem;
+	min-height: var(--size-control-sm);
 	font-size: var(--text-xs);
 }
 
 .upload-control {
 	justify-self: start;
+	min-height: var(--size-control-2xs);
 	padding: 0;
 	border: 0;
 	background: none;
