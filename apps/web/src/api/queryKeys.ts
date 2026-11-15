@@ -19,7 +19,6 @@ export type SearchKeyFilters = {
 // under `driveWide` instead: only what moves what they count (trash, restore, move, a copy that
 // ended) refreshes them, and time does the rest (`DRIVE_WIDE_STALE_MS`).
 export const QUERY_KEYS = {
-	health: ['health'],
 	me: ['me'],
 	sessions: ['me', 'sessions'],
 	securityEvents: ['me', 'securityEvents'],
