@@ -176,6 +176,13 @@
 			"when": 1794101354053,
 			"tag": "0024_create_copy_job_items_table",
 			"breakpoints": true
+		},
+		{
+			"idx": 25,
+			"version": "7",
+			"when": 1794745326268,
+			"tag": "0025_create_worker_heartbeats_table",
+			"breakpoints": true
 		}
 	]
 }

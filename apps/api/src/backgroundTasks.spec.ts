@@ -9,6 +9,7 @@ import {
 	COPY_BUSY_DELAY_MS,
 	COPY_IDLE_DELAY_MS,
 	DAILY_CLEANUP_INTERVAL_MS,
+	HEARTBEAT_INTERVAL_MS,
 	REWIND_BUSY_DELAY_MS,
 	REWIND_IDLE_DELAY_MS,
 	startBackgroundTasks,
@@ -31,6 +32,7 @@ function fakeTasks(): FakeTasks {
 		runRewindJobs: vi.fn<WorkerTasks['runRewindJobs']>().mockResolvedValue({ status: 'idle' }),
 		runCopyJobs: vi.fn<WorkerTasks['runCopyJobs']>().mockResolvedValue({ status: 'idle' }),
 		runCleanupAlone: vi.fn<WorkerTasks['runCleanupAlone']>().mockImplementation(runNow),
+		recordHeartbeat: vi.fn<WorkerTasks['recordHeartbeat']>().mockResolvedValue(undefined),
 	};
 }
 
@@ -150,6 +152,24 @@ describe('startBackgroundTasks', () => {
 		await vi.advanceTimersByTimeAsync(CONTENT_INDEX_IDLE_DELAY_MS * 2);
 
 		expect(tasks.indexUnreadContents).toHaveBeenCalledTimes(2);
+		await stop();
+	});
+
+	// The health reads it: a worker stopped or stuck shows up as a beat grown old.
+	it('says it is alive as it starts and then every minute, also after a beat fails', async () => {
+		const tasks = fakeTasks();
+
+		tasks.recordHeartbeat.mockRejectedValueOnce(new Error('database down'));
+
+		const stop = startBackgroundTasks(tasks, silentLog);
+
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(tasks.recordHeartbeat).toHaveBeenCalledOnce();
+
+		await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS);
+
+		expect(tasks.recordHeartbeat).toHaveBeenCalledTimes(2);
 		await stop();
 	});
 

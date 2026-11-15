@@ -21,6 +21,8 @@ export const REWIND_BUSY_DELAY_MS = 200;
 // file that keeps failing never spins the worker), then a short look now and then.
 export const COPY_IDLE_DELAY_MS = 1000;
 export const COPY_BUSY_DELAY_MS = 50;
+// Often enough that the health, which calls a worker stopped after a few minutes, never misses one.
+export const HEARTBEAT_INTERVAL_MS = 60_000;
 
 // Stops starting new work, and resolves once the work already running has finished.
 export type StopBackgroundTasks = () => Promise<void>;
@@ -43,6 +45,7 @@ export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopB
 	const stopIndexing = startRounds(() => indexContents(tasks, log), CONTENT_INDEX_IDLE_DELAY_MS, track);
 	const stopRewinds = startRounds(() => runRewinds(tasks, log), REWIND_IDLE_DELAY_MS, track);
 	const stopCopies = startRounds(() => runCopies(tasks, log), COPY_IDLE_DELAY_MS, track);
+	const stopHeartbeat = startRounds(() => beat(tasks, log), 0, track);
 
 	track(runDailyCleanup(tasks, log));
 
@@ -51,6 +54,7 @@ export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopB
 		stopIndexing();
 		stopRewinds();
 		stopCopies();
+		stopHeartbeat();
 		await Promise.all(running);
 	};
 }
@@ -143,6 +147,18 @@ async function indexContents(tasks: WorkerTasks, log: TaskLogger): Promise<numbe
 
 		return CONTENT_INDEX_IDLE_DELAY_MS;
 	}
+}
+
+async function beat(tasks: WorkerTasks, log: TaskLogger): Promise<number> {
+	try {
+		await tasks.recordHeartbeat();
+	} catch (error) {
+		// Safe to leave: the next beat writes it again, and a beat missed for long is what the health
+		// is meant to show.
+		log.warn({ err: error }, 'could not record the worker heartbeat');
+	}
+
+	return HEARTBEAT_INTERVAL_MS;
 }
 
 // What is past its time goes once a day, in one worker at a time.

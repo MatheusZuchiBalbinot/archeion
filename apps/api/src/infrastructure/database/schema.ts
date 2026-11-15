@@ -782,3 +782,10 @@ export const failedPasswordTries = pgTable(
 	},
 	(table) => [primaryKey({ columns: [table.keyHash, table.windowStart] }), index('failed_password_tries_window_idx').on(table.windowStart)],
 );
+
+// When each background process last said it was alive: the health reads its age, so a worker that
+// stopped or got stuck shows up.
+export const workerHeartbeats = pgTable('worker_heartbeats', {
+	name: text('name').primaryKey(),
+	beatAt: timestampColumn('beat_at'),
+});

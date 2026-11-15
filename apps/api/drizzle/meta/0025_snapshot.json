@@ -1,6 +1,6 @@
 {
-	"id": "dbb16225-ec3b-424f-bbae-e4f07bdd4654",
-	"prevId": "b8061650-5a4e-47a3-84d7-d8fa609197c0",
+	"id": "9db47db4-2dd6-43bf-9e23-4dc85ca503c3",
+	"prevId": "dbb16225-ec3b-424f-bbae-e4f07bdd4654",
 	"version": "7",
 	"dialect": "postgresql",
 	"tables": {
@@ -2972,6 +2972,32 @@
 					"value": "\"users\".\"used_bytes\" >= 0 and \"users\".\"reserved_bytes\" >= 0"
 				}
 			},
+			"isRLSEnabled": false
+		},
+		"public.worker_heartbeats": {
+			"name": "worker_heartbeats",
+			"schema": "",
+			"columns": {
+				"name": {
+					"name": "name",
+					"type": "text",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"beat_at": {
+					"name": "beat_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
 			"isRLSEnabled": false
 		}
 	},
