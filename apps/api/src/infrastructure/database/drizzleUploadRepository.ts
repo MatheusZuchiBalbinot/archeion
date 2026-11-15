@@ -173,8 +173,8 @@ export function createUploadRepository(database: Database): UploadRepository {
 		});
 	}
 
-	async function discard(ownerId: UserId, uploadId: NodeId): Promise<void> {
-		await database.transaction(async (transaction) => {
+	async function discard(ownerId: UserId, uploadId: NodeId): Promise<boolean> {
+		return database.transaction(async (transaction) => {
 			await lockOwner(transaction, ownerId);
 
 			const isOwnPending = and(eq(nodes.id, uploadId), ownedBy(ownerId), eq(nodes.status, 'pending'));
@@ -182,6 +182,8 @@ export function createUploadRepository(database: Database): UploadRepository {
 
 			await releaseUploads(transaction, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });
 			await giveLinkSlotsBack(transaction, removed);
+
+			return removed.length > 0;
 		});
 	}
 }

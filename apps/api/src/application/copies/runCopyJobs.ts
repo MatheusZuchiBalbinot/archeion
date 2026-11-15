@@ -34,14 +34,17 @@ export function buildRunCopyJobs({ copies, uploads, storage }: RunCopyJobsDepend
 
 		try {
 			await copyItem(item);
-			await copies.finishItem(item, 'copied');
-
-			return { status: 'done', nodeId: item.nodeId };
 		} catch (error) {
 			await giveUp(item, 'failed');
 
 			return { status: 'failed', nodeId: item.nodeId, error };
 		}
+
+		// Outside the copy's catch: the file is ready by now, so a failure here leaves the item claimed
+		// to be taken again, never to undo a copy that worked.
+		await copies.finishItem(item, 'copied');
+
+		return { status: 'done', nodeId: item.nodeId };
 	};
 
 	async function copyItem(item: ClaimedCopyItem): Promise<void> {
@@ -59,10 +62,15 @@ export function buildRunCopyJobs({ copies, uploads, storage }: RunCopyJobsDepend
 		}
 	}
 
-	// The item is counted before its row goes: discarding the pending copy deletes it with the row.
+	// The item is counted before its row goes: discarding the pending copy deletes it with the row. The
+	// object goes only with a pending row: a file another claim already made ready keeps its bytes.
 	async function giveUp(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<void> {
 		await copies.finishItem(item, outcome);
-		await uploads.discard(item.ownerId, item.nodeId);
-		await storage.deletePublished([item.storageKey]);
+
+		const hasDiscarded = await uploads.discard(item.ownerId, item.nodeId);
+
+		if (hasDiscarded) {
+			await storage.deletePublished([item.storageKey]);
+		}
 	}
 }

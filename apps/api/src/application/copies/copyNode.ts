@@ -82,9 +82,13 @@ export function buildCopyNode(dependencies: CopyNodeDependencies): CopyNode {
 
 			return published.file;
 		} catch (error) {
-			// Gives the slot and the bytes back, and the object if it was copied: no row holds its key.
-			await uploads.discard(ownerId, pending.id);
-			await storage.deletePublished([pending.storageKey]);
+			// Gives the slot and the bytes back, and the object if it was copied: no row holds its key. A
+			// copy made ready before the failure keeps its object.
+			const hasDiscarded = await uploads.discard(ownerId, pending.id);
+
+			if (hasDiscarded) {
+				await storage.deletePublished([pending.storageKey]);
+			}
 
 			throw error;
 		}

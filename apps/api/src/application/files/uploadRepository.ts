@@ -56,8 +56,8 @@ export interface UploadRepository {
 	// (another request completed it first).
 	markReady(input: MarkReadyInput): Promise<PublishedUpload | null>;
 	// Deletes a pending upload and gives its slot and bytes back, and its link's slot when it came
-	// through one.
-	discard(ownerId: UserId, uploadId: NodeId): Promise<void>;
+	// through one. False when it was no longer pending: made ready, or already gone.
+	discard(ownerId: UserId, uploadId: NodeId): Promise<boolean>;
 	// Frees what the owner's pending uploads this long past their expiry hold, their links' slots
 	// included.
 	releaseStale(ownerId: UserId, staleAfterSeconds: number): Promise<void>;
