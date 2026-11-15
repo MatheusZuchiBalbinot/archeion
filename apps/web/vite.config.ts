@@ -29,12 +29,13 @@ const DEV_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDev
 // the JavaScript, so the browser would find it late; the page asks for it up front instead.
 const TEXT_FONT_FILE = 'plus-jakarta-sans-latin-wght-normal';
 // Where the files' signed links point: the storage locally, the files' CloudFront in production (the
-// deploy builds with ARCHEION_FILES_ORIGIN set). Connecting early spares the first image a round trip.
+// deploy builds with ARCHEION_FILES_ORIGIN set). The thumbnails connect to it as they appear.
 const FILES_ORIGIN = process.env['ARCHEION_FILES_ORIGIN'] ?? LOCAL_STORAGE_ORIGIN;
 const PREVIEW_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: false, isHttps: false });
 
 export default defineConfig({
-	plugins: [react(), preloadCriticalOrigins(), missingFilesNotFound()],
+	plugins: [react(), preloadTextFont(), missingFilesNotFound()],
+	define: { 'import.meta.env.VITE_FILES_ORIGIN': JSON.stringify(FILES_ORIGIN) },
 	build: {
 		rolldownOptions: {
 			output: {
@@ -71,20 +72,18 @@ export default defineConfig({
 	},
 });
 
-// Adds to the built page the preload of the text font, under the name the build gave it, and the
-// connection to the files' origin.
-function preloadCriticalOrigins(): Plugin {
+// Adds to the built page the preload of the text font, under the name the build gave it.
+function preloadTextFont(): Plugin {
 	return {
-		name: 'archeion-preload-critical',
+		name: 'archeion-preload-text-font',
 		apply: 'build',
 		transformIndexHtml: {
 			order: 'post',
 			handler(_html, context) {
 				const font = Object.keys(context.bundle ?? {}).find((fileName) => fileName.includes(TEXT_FONT_FILE));
-				const filesOrigin: HtmlTagDescriptor = { tag: 'link', attrs: { rel: 'preconnect', href: FILES_ORIGIN }, injectTo: 'head' };
 
 				if (font === undefined) {
-					return [filesOrigin];
+					return [];
 				}
 
 				const textFont: HtmlTagDescriptor = {
@@ -93,7 +92,7 @@ function preloadCriticalOrigins(): Plugin {
 					injectTo: 'head',
 				};
 
-				return [textFont, filesOrigin];
+				return [textFont];
 			},
 		},
 	};

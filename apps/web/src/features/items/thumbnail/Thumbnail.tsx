@@ -1,6 +1,9 @@
 import { useState, type ReactElement } from 'react';
+import { preconnect } from 'react-dom';
 
 import { FILE_CATEGORY, fileCategoryOf, type DownloadLink, type FileDto } from '@archeion/shared';
+
+import { FILES_ORIGIN } from '@/constants/archeion';
 
 import NodeIcon from '../NodeIcon';
 import { useImageUrl } from './useImageUrl';
@@ -28,6 +31,11 @@ export default function Thumbnail({ file, iconSize, signed = null, isPriority = 
 	const isWanted = isPriority || isInView;
 	const url = useImageUrl(file, isImage && isWanted, signed);
 	const canShowImage = url !== null && !hasFailed;
+
+	// Opened while the link is signed, and only where an image will show: on every page it went unused.
+	if (isImage && isWanted) {
+		preconnect(FILES_ORIGIN);
+	}
 
 	return (
 		<span ref={frameRef} className="thumbnail" data-loaded={canShowImage ? '' : undefined}>
