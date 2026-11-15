@@ -64,8 +64,10 @@ export function useSignOut(): SignOutControls {
 	}
 
 	async function leave(logoutUrl: string | null): Promise<void> {
-		// Nothing of the person who left may stay in the cache for the next one.
+		// Nothing of the person who left may stay in the cache for the next one, nor in the tab: its
+		// session storage holds only the editor's text kept when a session ended.
 		queryClient.clear();
+		forgetTabStorage();
 
 		if (logoutUrl !== null && navigateTo(logoutUrl)) {
 			return;
@@ -75,4 +77,12 @@ export function useSignOut(): SignOutControls {
 	}
 
 	return { signOutFrom: (scope) => void signOutAndLeave(scope), leave };
+}
+
+function forgetTabStorage(): void {
+	try {
+		sessionStorage.clear();
+	} catch {
+		// Nothing to do: with blocked storage nothing was kept.
+	}
 }

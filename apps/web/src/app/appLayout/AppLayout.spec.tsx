@@ -264,6 +264,8 @@ describe('AppLayout', () => {
 	it('shows who is signed in and signs them out to the sign-in page', async () => {
 		const api = mockApi(signedInRoutes({ signedIn: true }));
 
+		// The editor's text kept when an earlier session ended: it must not wait for the next person.
+		sessionStorage.setItem(STORAGE_KEYS.textDraft, '{}');
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
@@ -275,6 +277,7 @@ describe('AppLayout', () => {
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('signIn.heading') })).toBeDefined();
 		expect(api.requests.some((request) => request.method === 'POST' && request.path === API_PATHS.signOut)).toBe(true);
 		expect(screen.queryByRole('button', { name: i18n.t('session.accountLabel', { email: ANA.email }) })).toBeNull();
+		expect(sessionStorage.getItem(STORAGE_KEYS.textDraft)).toBeNull();
 	});
 
 	it('stays signed in and says so when signing out fails', async () => {
