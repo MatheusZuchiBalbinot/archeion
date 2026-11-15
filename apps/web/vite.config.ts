@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
+import { refuseMissingFile } from './src/missingFiles';
 import { LOCAL_STORAGE_ORIGIN, securityHeaders } from './src/securityHeaders';
 
 // `pnpm dev` at the root starts the API here; the proxy keeps app and API on one origin, as in production.
@@ -33,7 +34,7 @@ const FILES_ORIGIN = process.env['ARCHEION_FILES_ORIGIN'] ?? LOCAL_STORAGE_ORIGI
 const PREVIEW_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: false, isHttps: false });
 
 export default defineConfig({
-	plugins: [react(), preloadCriticalOrigins()],
+	plugins: [react(), preloadCriticalOrigins(), missingFilesNotFound()],
 	build: {
 		rolldownOptions: {
 			output: {
@@ -95,5 +96,16 @@ function preloadCriticalOrigins(): Plugin {
 				return [textFont, filesOrigin];
 			},
 		},
+	};
+}
+
+// A file the server does not have is a 404, not the app's page: answered with index.html, a missing
+// robots.txt, llms.txt or /.well-known manifest reads to crawlers and agents as a file full of HTML.
+// Runs after the files the server does have, before its fallback to the page.
+function missingFilesNotFound(): Plugin {
+	return {
+		name: 'archeion-missing-files-not-found',
+		configureServer: (server) => () => void server.middlewares.use(refuseMissingFile),
+		configurePreviewServer: (server) => () => void server.middlewares.use(refuseMissingFile),
 	};
 }
