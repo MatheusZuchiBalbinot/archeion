@@ -11,6 +11,7 @@ import type { Selection } from '@/features/selection/useSelection';
 import type { ViewMode } from '@/features/viewMode/viewMode';
 import { useLatest } from '@/hooks/useLatest';
 
+import { focusItem, focusName, ITEM_SELECTOR } from './focusItem/focusItem';
 import { gridTarget } from './gridNavigation';
 
 export type ListKeyboardInput = {
@@ -35,12 +36,8 @@ type KeyContext = {
 };
 
 // What the keys reach: each item's element carries its id, and its name is the place focus goes.
-const ITEM_SELECTOR = '[data-node-id]';
-const NAME_SELECTOR = '[data-item-name]';
 // Where keys belong to something else: typing, a menu, a select.
 const OWN_KEYS_SELECTOR = 'input:not([type="checkbox"]), textarea, [data-menu-panel], [role="combobox"]';
-// Frames to wait for a revealed item to be drawn before giving up on focusing it.
-const REVEAL_FRAMES = 10;
 // A key that types a letter (j, k, x): a single-key shortcut, off when the person turned them off.
 const LETTER_KEY = /^[a-z]$/i;
 // Delete, and Backspace for keyboards without a separate Delete key, as file managers take both.
@@ -146,47 +143,6 @@ function listMoveTarget(event: KeyboardEvent, items: ReadonlyArray<DriveItem>, i
 
 function hasModifier(event: KeyboardEvent): boolean {
 	return event.ctrlKey || event.metaKey || event.altKey;
-}
-
-// Focuses the item's name, revealing it first when the list has not drawn it; it is drawn within a
-// few frames of scrolling to it.
-function focusItem(container: HTMLElement, nodeId: string, reveal: (nodeId: string) => void): void {
-	const element = itemElementOf(container, nodeId);
-
-	if (element !== null) {
-		focusName(element);
-
-		return;
-	}
-
-	reveal(nodeId);
-	focusWhenDrawn(container, nodeId, REVEAL_FRAMES);
-}
-
-function focusWhenDrawn(container: HTMLElement, nodeId: string, framesLeft: number): void {
-	requestAnimationFrame(() => {
-		const element = itemElementOf(container, nodeId);
-
-		if (element !== null) {
-			focusName(element);
-
-			return;
-		}
-
-		if (framesLeft > 1) {
-			focusWhenDrawn(container, nodeId, framesLeft - 1);
-		}
-	});
-}
-
-function itemElementOf(container: HTMLElement, nodeId: string): HTMLElement | null {
-	const elements = Array.from(container.querySelectorAll<HTMLElement>(ITEM_SELECTOR));
-
-	return elements.find((element) => element.dataset['nodeId'] === nodeId) ?? null;
-}
-
-function focusName(element: HTMLElement): void {
-	element.querySelector<HTMLElement>(NAME_SELECTOR)?.focus();
 }
 
 // The keys that act on the item under focus.
