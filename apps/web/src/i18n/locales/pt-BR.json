@@ -666,7 +666,7 @@
 			"organized": "Enviado e organizado por uma regra"
 		},
 		"failures": {
-			"typeNotAllowed": "Este tipo de arquivo não é aceito.",
+			"typeNotAllowed": "Este tipo de arquivo não é aceito. Aceitos: {{types}}.",
 			"empty": "O arquivo está vazio.",
 			"tooLarge": "O arquivo passa de {{maxSize}}.",
 			"invalidName": "O nome do arquivo não é aceito.",

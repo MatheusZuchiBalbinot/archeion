@@ -109,6 +109,13 @@ export function allowedFileTypeOf(name: string): ExpectedContent | null {
 }
 
 /**
+ * Every accepted extension, lowercase, in the registry's order: for telling the person what to send.
+ */
+export function acceptedExtensions(): ReadonlyArray<string> {
+	return [...FILE_TYPES.keys()];
+}
+
+/**
  * The Content-Type a file of this type is stored and served with.
  */
 export function contentTypeOf(expected: ExpectedContent): string {

@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 
-import { MAX_FILE_SIZE_BYTES, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
+import { acceptedExtensions, MAX_FILE_SIZE_BYTES, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
 
 import { STATUS } from '@/constants/archeion';
 import { assertUnreachable } from '@/lib/assertUnreachable';
@@ -54,5 +54,12 @@ export function maxFileSizeOf(locale: string): string {
 function describeFailure(failure: UploadFailure, t: TFunction, locale: string): string {
 	const limits = { maxSize: maxFileSizeOf(locale), quota: formatBytes(USER_QUOTA_BYTES, locale), limit: MAX_ITEMS_PER_USER };
 
-	return t(`uploads.failures.${failure}`, limits);
+	return t(`uploads.failures.${failure}`, { ...limits, types: acceptedTypesOf(locale) });
+}
+
+// "PDF, PNG, … and CSV", from the same registry the API checks against.
+function acceptedTypesOf(locale: string): string {
+	const extensions = acceptedExtensions().map((extension) => extension.toUpperCase());
+
+	return new Intl.ListFormat(locale, { type: 'conjunction' }).format(extensions);
 }

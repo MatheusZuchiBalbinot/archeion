@@ -666,7 +666,7 @@
 			"organized": "Sent and sorted by a rule"
 		},
 		"failures": {
-			"typeNotAllowed": "This file type is not accepted.",
+			"typeNotAllowed": "This file type is not accepted. Accepted: {{types}}.",
 			"empty": "The file is empty.",
 			"tooLarge": "The file is larger than {{maxSize}}.",
 			"invalidName": "The file name is not accepted.",

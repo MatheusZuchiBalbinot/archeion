@@ -188,6 +188,17 @@ describe('uploads', () => {
 		expect(await within(panel).findByRole('button', { name: i18n.t('uploads.replaceLabel', { name: 'relatório.pdf' }) })).toBeDefined();
 	});
 
+	it('says which types are accepted when it refuses one', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive();
+		renderRoute(ROUTES.home);
+		await chooseFiles(new File(['<html></html>'], 'pagina.html', { type: 'text/html' }));
+
+		const panel = await findPanel();
+
+		expect(await within(panel).findByText(/^Este tipo de arquivo não é aceito\. Aceitos: PDF, PNG, .+ e CSV\.$/u)).toBeDefined();
+	});
+
 	it('gives back the upload a failed send started before starting another', async () => {
 		installFakeStorage(STORAGE_REFUSED);
 

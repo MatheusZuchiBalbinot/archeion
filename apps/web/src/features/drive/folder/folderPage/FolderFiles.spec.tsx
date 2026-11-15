@@ -257,7 +257,7 @@ describe('files in a folder', () => {
 		renderRoute(ROUTES.home);
 		await chooseFiles(new File(['<html></html>'], 'pagina.html', { type: 'text/html' }));
 
-		expect(await screen.findByText(i18n.t('uploads.failures.typeNotAllowed'))).toBeDefined();
+		expect(await screen.findByText(/^Este tipo de arquivo não é aceito\./u)).toBeDefined();
 		expect(findRequest(api, 'POST', API_PATHS.uploads)).toBeUndefined();
 	});
 
@@ -1226,7 +1226,7 @@ describe('files in a folder', () => {
 		mockDrive({ files: [CONTRACT] });
 		renderRoute(ROUTES.home);
 		await chooseFiles(new File(['x'], 'pagina.html'));
-		await screen.findByText(i18n.t('uploads.failures.typeNotAllowed'));
+		await screen.findByText(/^Este tipo de arquivo não é aceito\./u);
 
 		await expectNoAxeViolations();
 	});
