@@ -2,6 +2,7 @@ import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
 import { hashToken } from '../secureTokens';
 import type { ShareLinkRepository } from './shareLinkRepository';
+import { recentVisitOf } from './shareVisit';
 
 export type ResolvePublicShareDependencies = {
 	readonly shares: ShareLinkRepository;
@@ -12,7 +13,13 @@ export type ResolvedShare = {
 	readonly requiresPassword: boolean;
 };
 
-export type ResolvePublicShare = (token: string) => Promise<ResolvedShare>;
+export type ResolvePublicShareInput = {
+	readonly token: string;
+	// The browser's visit cookie, when it has one.
+	readonly visitId: string | null;
+};
+
+export type ResolvePublicShare = (input: ResolvePublicShareInput) => Promise<ResolvedShare>;
 
 /**
  * What anyone holding a token sees before opening the file: what it is, and whether it asks for a
@@ -23,8 +30,9 @@ export type ResolvePublicShare = (token: string) => Promise<ResolvedShare>;
 export function buildResolvePublicShare(dependencies: ResolvePublicShareDependencies): ResolvePublicShare {
 	const { shares } = dependencies;
 
-	return async function resolvePublicShare(token: string): Promise<ResolvedShare> {
-		const link = await shares.findSharedLink(hashToken(token));
+	return async function resolvePublicShare(input: ResolvePublicShareInput): Promise<ResolvedShare> {
+		const visit = input.visitId === null ? null : recentVisitOf(input.visitId);
+		const link = await shares.findSharedLink(hashToken(input.token), visit);
 
 		if (link === null) {
 			throw new NotFoundError('Share link not found');

@@ -183,6 +183,13 @@
 			"when": 1794745326268,
 			"tag": "0025_create_worker_heartbeats_table",
 			"breakpoints": true
+		},
+		{
+			"idx": 26,
+			"version": "7",
+			"when": 1794748199587,
+			"tag": "0026_create_share_link_visits_table",
+			"breakpoints": true
 		}
 	]
 }

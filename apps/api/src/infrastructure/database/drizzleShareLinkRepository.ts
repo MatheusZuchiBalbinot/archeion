@@ -1,15 +1,15 @@
-import { and, count, desc, eq, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 
-import { shareLinkIdSchema, type NodeId, type ShareLinkId, type UserId } from '@archeion/shared';
+import { MS_PER_SECOND, shareLinkIdSchema, type NodeId, type ShareLinkId, type UserId } from '@archeion/shared';
 
 import type { LinkCreation, LinkRevocation } from '../../application/links/linkLifecycle';
-import type { NewShareLink, SharedLink, ShareLink, ShareLinkRepository } from '../../application/shares/shareLinkRepository';
+import type { NewShareLink, RecentVisit, SharedLink, ShareLink, ShareLinkRepository } from '../../application/shares/shareLinkRepository';
 import { isVisible, ownedBy, reachableBy } from './access';
-import type { Database } from './database';
+import type { Database, Executor } from './database';
 import { isOpenLink } from './linkRows';
 import { findOwnedFile, nodeColumns } from './nodeRows';
 import { toNodeId, toStoredFile } from './rowMapping';
-import { nodes, shareLinks } from './schema';
+import { nodes, shareLinks, shareLinkVisits } from './schema';
 
 type ShareLinkRow = {
 	readonly id: string;
@@ -38,6 +38,9 @@ const linkColumns = {
  * The one definition, for the links of a file, the public route and the Shared view alike.
  */
 export const isActiveShareLink = and(isOpenLink(shareLinks), or(isNull(shareLinks.maxAccesses), lt(shareLinks.accessCount, shareLinks.maxAccesses)));
+
+// Thrown inside the transaction only to undo the visit's row; never leaves this file.
+class NoAccessLeft extends Error {}
 
 export function createShareLinkRepository(database: Database): ShareLinkRepository {
 	return { create, listActive, revoke, extend, findSharedLink, recordAccess };
@@ -115,8 +118,9 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 		return extended === undefined ? null : toShareLink(extended);
 	}
 
-	async function findSharedLink(tokenHash: string): Promise<SharedLink | null> {
-		const isSharedReadyFile = and(eq(shareLinks.tokenHash, tokenHash), isActiveShareLink, eq(nodes.kind, 'file'), isVisible);
+	async function findSharedLink(tokenHash: string, visit: RecentVisit | null): Promise<SharedLink | null> {
+		const isWorking = visit === null ? isActiveShareLink : or(isActiveShareLink, and(isOpenLink(shareLinks), hasRecentVisit(visit)));
+		const isSharedReadyFile = and(eq(shareLinks.tokenHash, tokenHash), isWorking, eq(nodes.kind, 'file'), isVisible);
 		const columns = { ...nodeColumns, linkId: shareLinks.id, passwordHash: shareLinks.passwordHash };
 		const [row] = await database.select(columns).from(shareLinks).innerJoin(nodes, eq(nodes.id, shareLinks.nodeId)).where(isSharedReadyFile);
 
@@ -127,15 +131,72 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 		return { id: shareLinkIdSchema.parse(row.linkId), file: toStoredFile(row), passwordHash: row.passwordHash };
 	}
 
-	async function recordAccess(linkId: ShareLinkId): Promise<boolean> {
-		const counted = await database
-			.update(shareLinks)
-			.set({ accessCount: sql`${shareLinks.accessCount} + 1`, lastAccessedAt: sql`now()` })
-			.where(and(eq(shareLinks.id, linkId), isActiveShareLink))
-			.returning({ id: shareLinks.id });
+	// The visit's row is the turn: taking it (new, or past the while) locks it, so a second request of
+	// the same browser waits and then finds it recent. An access the link has no more of undoes it.
+	async function recordAccess(linkId: ShareLinkId, visit: RecentVisit): Promise<boolean> {
+		try {
+			return await database.transaction(async (transaction) => {
+				const isNewVisit = await takeVisit(transaction, linkId, visit);
 
-		return counted.length > 0;
+				if (!isNewVisit) {
+					return isLinkOpen(transaction, linkId);
+				}
+
+				const counted = await transaction
+					.update(shareLinks)
+					.set({ accessCount: sql`${shareLinks.accessCount} + 1`, lastAccessedAt: sql`now()` })
+					.where(and(eq(shareLinks.id, linkId), isActiveShareLink))
+					.returning({ id: shareLinks.id });
+
+				if (counted.length === 0) {
+					throw new NoAccessLeft();
+				}
+
+				await transaction.delete(shareLinkVisits).where(and(eq(shareLinkVisits.shareLinkId, linkId), isPastTheWhile(visit)));
+
+				return true;
+			});
+		} catch (error) {
+			if (error instanceof NoAccessLeft) {
+				return false;
+			}
+
+			throw error;
+		}
 	}
+}
+
+function isPastTheWhile(visit: RecentVisit): SQL {
+	return sql`${shareLinkVisits.countedAt} <= now() - make_interval(secs => ${visit.quietMs / MS_PER_SECOND})`;
+}
+
+function hasRecentVisit(visit: RecentVisit): SQL {
+	return sql`exists (select 1 from ${shareLinkVisits} where ${shareLinkVisits.shareLinkId} = ${shareLinks.id} and ${shareLinkVisits.visitHash} = ${visit.visitHash} and not ${isPastTheWhile(visit)})`;
+}
+
+// True when the row is new or was past the while: this visit takes an access.
+async function takeVisit(executor: Executor, linkId: ShareLinkId, visit: RecentVisit): Promise<boolean> {
+	const taken = await executor
+		.insert(shareLinkVisits)
+		.values({ shareLinkId: linkId, visitHash: visit.visitHash })
+		.onConflictDoUpdate({
+			target: [shareLinkVisits.shareLinkId, shareLinkVisits.visitHash],
+			set: { countedAt: sql`now()` },
+			setWhere: isPastTheWhile(visit),
+		})
+		.returning({ shareLinkId: shareLinkVisits.shareLinkId });
+
+	return taken.length > 0;
+}
+
+// A browser within its while opens the link even after the access it took was the last one.
+async function isLinkOpen(executor: Executor, linkId: ShareLinkId): Promise<boolean> {
+	const [open] = await executor
+		.select({ id: shareLinks.id })
+		.from(shareLinks)
+		.where(and(eq(shareLinks.id, linkId), isOpenLink(shareLinks)));
+
+	return open !== undefined;
 }
 
 function toShareLink(row: ShareLinkRow): ShareLink {

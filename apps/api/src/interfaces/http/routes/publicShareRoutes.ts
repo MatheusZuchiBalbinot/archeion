@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 
 import {
@@ -13,10 +13,12 @@ import {
 	type ShareDetails,
 } from '@archeion/shared';
 
+import { generateToken } from '../../../application/secureTokens';
 import type { GrantShareAccess } from '../../../application/shares/grantShareAccess';
 import type { ResolvePublicShare } from '../../../application/shares/resolvePublicShare';
 import type { UnlockPublicShare } from '../../../application/shares/unlockPublicShare';
 import type { StoredFile } from '../../../domain/nodes/node';
+import { VISIT_COOKIE, VISIT_COOKIE_OPTIONS } from '../cookies';
 import { RATE_LIMITS, type LinkPasswordGuard } from '../rateLimits';
 
 export type PublicShareServices = {
@@ -51,7 +53,7 @@ export async function publicShareRoutes(app: FastifyInstance, options: PublicSha
 	app.post<ShareAccessRoute>(API_PATHS.publicShareUnlock, { schema: unlockSchema, config: { rateLimit: RATE_LIMITS.linkUnlock } }, handleUnlock);
 
 	async function handleResolve(request: FastifyRequest<PublicShareRoute>): Promise<PublicShare> {
-		const { file, requiresPassword } = await options.resolvePublicShare(request.params.token);
+		const { file, requiresPassword } = await options.resolvePublicShare({ token: request.params.token, visitId: visitIdOf(request) });
 
 		if (requiresPassword) {
 			return { requiresPassword: true };
@@ -61,18 +63,26 @@ export async function publicShareRoutes(app: FastifyInstance, options: PublicSha
 	}
 
 	async function handleUnlock(request: FastifyRequest<ShareAccessRoute>): Promise<ShareDetails> {
-		const unlockInput = { token: request.params.token, password: request.body.password };
+		const unlockInput = { token: request.params.token, password: request.body.password, visitId: visitIdOf(request) };
 		const file = await options.guardLinkPassword(request, request.params.token, () => options.unlockPublicShare(unlockInput));
 
 		return detailsOf(file);
 	}
 
-	async function handleAccess(request: FastifyRequest<ShareAccessRoute>): Promise<ShareAccess> {
-		const accessInput = { token: request.params.token, password: request.body.password };
+	// A browser without a visit gets one with the file; it was already counted under it.
+	async function handleAccess(request: FastifyRequest<ShareAccessRoute>, reply: FastifyReply): Promise<ShareAccess> {
+		const visitId = visitIdOf(request) ?? generateToken();
+		const accessInput = { token: request.params.token, password: request.body.password, visitId };
 		const { download } = await options.guardLinkPassword(request, request.params.token, () => options.grantShareAccess(accessInput));
+
+		reply.setCookie(VISIT_COOKIE, visitId, VISIT_COOKIE_OPTIONS);
 
 		return { download: { url: download.url, expiresAt: download.expiresAt.toISOString() } };
 	}
+}
+
+function visitIdOf(request: FastifyRequest): string | null {
+	return request.cookies[VISIT_COOKIE] ?? null;
 }
 
 function detailsOf(file: StoredFile): ShareDetails {

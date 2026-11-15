@@ -22,6 +22,7 @@ import {
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, SAME_ORIGIN, TEST_ORIGIN_SECRET, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
+import { VISIT_COOKIE } from '../cookies';
 
 const ONE_DAY = 86_400;
 const ONE_WEEK = 7 * ONE_DAY;
@@ -211,6 +212,40 @@ describe('share links', () => {
 		expect(errorCodeOf(await access(created.token))).toBe('not_found');
 		expect(errorCodeOf(await openPublic(created.token))).toBe('not_found');
 		expect(await linkOf(created.link.id)).toBeUndefined();
+	});
+
+	// A reload, a lost answer or a download link that ran out would otherwise spend another access.
+	it('counts one access per visitor for a while: the same browser opens a one-access link again, someone else does not', async () => {
+		const created = createdShareLinkSchema.parse((await createLinkWith({ maxAccesses: 1 })).json());
+		const first = await access(created.token);
+		const visit = first.cookies.find((cookie) => cookie.name === VISIT_COOKIE);
+		const sameBrowser = { cookie: `${VISIT_COOKIE}=${visit?.value ?? ''}` };
+
+		expect(first.statusCode).toBe(200);
+		expect(visit).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict', path: '/' });
+		expect((await openPublic(created.token, sameBrowser)).statusCode).toBe(200);
+		expect((await access(created.token, null, sameBrowser)).statusCode).toBe(200);
+		expect(errorCodeOf(await access(created.token))).toBe('not_found');
+		expect(errorCodeOf(await openPublic(created.token))).toBe('not_found');
+
+		const counted = await testApp.database.pool.query('select access_count as "accessCount" from share_links where id = $1', [created.link.id]);
+
+		expect(counted.rows).toEqual([{ accessCount: 1 }]);
+	});
+
+	it('counts the same browser again once the while has passed', async () => {
+		const created = createdShareLinkSchema.parse((await createLinkWith({ maxAccesses: 2 })).json());
+		const first = await access(created.token);
+		const sameBrowser = { cookie: `${VISIT_COOKIE}=${first.cookies.find((cookie) => cookie.name === VISIT_COOKIE)?.value ?? ''}` };
+
+		await testApp.database.pool.query("update share_link_visits set counted_at = now() - interval '1 day'");
+
+		expect((await access(created.token, null, sameBrowser)).statusCode).toBe(200);
+		expect(errorCodeOf(await access(created.token))).toBe('not_found');
+
+		const counted = await testApp.database.pool.query('select access_count as "accessCount" from share_links where id = $1', [created.link.id]);
+
+		expect(counted.rows).toEqual([{ accessCount: 2 }]);
 	});
 
 	it('gives a link with one access left to only one of two people opening it at once', async () => {

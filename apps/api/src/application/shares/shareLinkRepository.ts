@@ -35,6 +35,12 @@ export type ShareLinksWithTrail = LinkTrail & {
 	readonly shares: ShareLinkRepository;
 };
 
+// A browser opening a link, by the digest of its visit cookie, and how long one access lasts it.
+export type RecentVisit = {
+	readonly visitHash: string;
+	readonly quietMs: number;
+};
+
 export interface ShareLinkRepository {
 	// Inside the owner's transaction (the one moving to the trash takes too, so a link cannot be made
 	// for a file on its way to the trash): finds the file, counts its active links and adds this one.
@@ -47,9 +53,11 @@ export interface ShareLinkRepository {
 	// link of the owner.
 	extend(ownerId: UserId, linkId: ShareLinkId, expiresInSeconds: number): Promise<ShareLink | null>;
 	// The link behind a token while it is active (not revoked, not expired, accesses left) and its
-	// file a ready file outside the trash.
-	findSharedLink(tokenHash: string): Promise<SharedLink | null>;
-	// Counts one access, in the same statement that checks one is left: false when the link expired,
-	// was revoked or gave its last access meanwhile.
-	recordAccess(linkId: ShareLinkId): Promise<boolean>;
+	// file a ready file outside the trash. A browser that took an access within the while still finds
+	// a link it used up.
+	findSharedLink(tokenHash: string, visit: RecentVisit | null): Promise<SharedLink | null>;
+	// Counts one access, in the statement that checks one is left, unless this browser took one
+	// within the while; one visit at a time, so a double click counts once. False when the link
+	// expired, was revoked or gave its last access meanwhile.
+	recordAccess(linkId: ShareLinkId, visit: RecentVisit): Promise<boolean>;
 }

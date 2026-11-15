@@ -244,6 +244,21 @@ export const shareLinks = pgTable(
 	],
 );
 
+// The browsers that took an access of a link lately, by the digest of their visit cookie: one
+// opening again within the while (a reload, a download link that ran out) takes no new access.
+// Goes with the link (CASCADE); a row past the while is replaced on the next access.
+export const shareLinkVisits = pgTable(
+	'share_link_visits',
+	{
+		shareLinkId: uuid('share_link_id')
+			.notNull()
+			.references(() => shareLinks.id, { onDelete: 'cascade' }),
+		visitHash: text('visit_hash').notNull(),
+		countedAt: timestampColumn('counted_at'),
+	},
+	(table) => [primaryKey({ columns: [table.shareLinkId, table.visitHash] })],
+);
+
 // One row per "move to trash": the item the person trashed. Its subtree shares the batch id.
 export const trashBatches = pgTable(
 	'trash_batches',
