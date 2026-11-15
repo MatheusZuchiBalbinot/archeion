@@ -393,6 +393,8 @@ export const fileContents = pgTable(
 		search: tsvector('search')
 			.notNull()
 			.generatedAlwaysAs(sql`to_tsvector('archeion_search', text)`),
+		// Reads of this content that failed in a row; back to zero once a read works or the content changes.
+		failedReads: smallint('failed_reads').notNull().default(0),
 		takenAt: timestamp('taken_at', { withTimezone: true }),
 		indexedAt: timestampColumn('indexed_at'),
 	},

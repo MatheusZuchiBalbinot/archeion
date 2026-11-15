@@ -29,13 +29,22 @@ const FILES_PER_ROUND = 4;
 // only keep a broken file ahead of the new ones.
 export const FAILED_READ_RETRY_SECONDS = 60 * 60;
 
+// A file whose bytes are gone fails on every try: past a few, it waits for new content instead of
+// filling the log each hour for ever.
+export const MAX_FAILED_READS = 5;
+
 /**
  * Reads the content of files nobody read yet (new uploads, new versions, files from before the
  * index existed), so the search and the assistant can look inside them.
  */
 export function buildIndexUnreadContents({ contents, reader }: IndexUnreadContentsDependencies): IndexUnreadContents {
 	return async function indexUnreadContents(): Promise<IndexRound> {
-		const query = { contentTypes: READABLE_CONTENT_TYPES, retryFailedAfterSeconds: FAILED_READ_RETRY_SECONDS, limit: FILES_PER_ROUND };
+		const query = {
+			contentTypes: READABLE_CONTENT_TYPES,
+			retryFailedAfterSeconds: FAILED_READ_RETRY_SECONDS,
+			maxFailedReads: MAX_FAILED_READS,
+			limit: FILES_PER_ROUND,
+		};
 
 		await contents.markUnreadableRead(READABLE_CONTENT_TYPES);
 

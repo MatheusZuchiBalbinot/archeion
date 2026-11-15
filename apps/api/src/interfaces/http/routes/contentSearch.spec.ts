@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS, contentSearchResultSchema, createdShareLinkSchema, fillPath, photoPageSchema, type ContentSearchResult } from '@archeion/shared';
 
-import { FAILED_READ_RETRY_SECONDS } from '../../../application/contents/indexUnreadContents';
+import { FAILED_READ_RETRY_SECONDS, MAX_FAILED_READS } from '../../../application/contents/indexUnreadContents';
 import { buildWorkerTasks, type WorkerTasks } from '../../../composition/workerTasks';
 import { READABLE_CONTENT_TYPES } from '../../../domain/files/readableContent';
 import { createDatabase } from '../../../infrastructure/database/database';
@@ -258,6 +258,33 @@ describe('looking inside files', () => {
 		expect((await searchContent(ana, 'demissão')).items.map((match) => match.item.node.name)).toEqual(['carta.txt']);
 	});
 
+	// A file whose bytes are gone fails every time: tried for ever, it would fill the log each hour.
+	it('stops trying a file that failed to be read too many times, until its content changes', async () => {
+		const { ana } = await start();
+		const storageDown = { sign: (): Promise<never> => Promise.reject(new Error('storage down')) };
+		const failingTasks = buildWorkerTasks({
+			pool: testApp.database.pool,
+			storage: testApp.storage.storage,
+			contentSigner: storageDown,
+			failureLog: QUIET_FAILURE_LOG,
+		});
+		const retryAfter = `${String(FAILED_READ_RETRY_SECONDS + 1)} seconds`;
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'carta.txt', new TextEncoder().encode(RESIGNATION));
+
+		for (let attempt = 0; attempt < MAX_FAILED_READS; attempt += 1) {
+			expect((await failingTasks.indexUnreadContents()).failures).toHaveLength(1);
+			await testApp.database.pool.query(`update file_contents set indexed_at = now() - $1::interval`, [retryAfter]);
+		}
+
+		expect((await failingTasks.indexUnreadContents()).indexed).toBe(0);
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'carta.txt', new TextEncoder().encode(RESIGNATION), 'replace');
+		await indexAll();
+
+		expect((await searchContent(ana, 'demissão')).items.map((match) => match.item.node.name)).toEqual(['carta.txt']);
+	});
+
 	// A type with no reader would otherwise stay in the queue, and every round would look at it again.
 	it('takes a file of a type nothing reads out of the queue, so an idle round finds nothing', async () => {
 		const { ana } = await start();
@@ -273,7 +300,12 @@ describe('looking inside files', () => {
 	it('reads a file again when its content changed while the old one was being read', async () => {
 		const { ana } = await start();
 		const contents = createFileContentRepository(createDatabase(testApp.database.pool));
-		const query = { contentTypes: READABLE_CONTENT_TYPES, retryFailedAfterSeconds: FAILED_READ_RETRY_SECONDS, limit: 1 };
+		const query = {
+			contentTypes: READABLE_CONTENT_TYPES,
+			retryFailedAfterSeconds: FAILED_READ_RETRY_SECONDS,
+			maxFailedReads: MAX_FAILED_READS,
+			limit: 1,
+		};
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'carta.txt', new TextEncoder().encode('Primeira versão da carta.'));
 

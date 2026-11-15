@@ -20,12 +20,14 @@ export type UnreadContentQuery = {
 	readonly contentTypes: ReadonlyArray<string>;
 	// A failed read is listed again once it is this old.
 	readonly retryFailedAfterSeconds: number;
+	// Past this many failures in a row, the content is not listed again until it changes.
+	readonly maxFailedReads: number;
 	readonly limit: number;
 };
 
 export interface FileContentRepository {
 	// Ready files of these types whose current content was never read, or whose last read failed long
-	// enough ago, newest change first, any owner.
+	// enough ago and not too many times, newest change first, any owner.
 	listUnread(query: UnreadContentQuery): Promise<ReadonlyArray<StoredFile>>;
 	// Marks the ready files of any other type as read, so they stop waiting for a reader there is not.
 	markUnreadableRead(contentTypes: ReadonlyArray<string>): Promise<void>;

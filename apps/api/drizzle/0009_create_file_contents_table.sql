@@ -11,6 +11,7 @@ CREATE TABLE "file_contents" (
 	"status" "content_status" NOT NULL,
 	"text" text DEFAULT '' NOT NULL,
 	"search" "tsvector" GENERATED ALWAYS AS (to_tsvector('archeion_search', text)) STORED NOT NULL,
+	"failed_reads" smallint DEFAULT 0 NOT NULL,
 	"taken_at" timestamp with time zone,
 	"indexed_at" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint

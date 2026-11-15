@@ -906,6 +906,13 @@
 						"type": "stored"
 					}
 				},
+				"failed_reads": {
+					"name": "failed_reads",
+					"type": "smallint",
+					"primaryKey": false,
+					"notNull": true,
+					"default": 0
+				},
 				"taken_at": {
 					"name": "taken_at",
 					"type": "timestamp with time zone",

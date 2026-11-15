@@ -22,7 +22,7 @@ export function createFileContentRepository(database: Database): FileContentRepo
 	// Two short reads instead of one join over every file: the files waiting to be read come from the
 	// partial index that holds only them, the failures due from the one that holds only failures.
 	async function listUnread(query: UnreadContentQuery): Promise<ReadonlyArray<StoredFile>> {
-		const { contentTypes, retryFailedAfterSeconds, limit } = query;
+		const { contentTypes, retryFailedAfterSeconds, maxFailedReads, limit } = query;
 		const waiting = await database
 			.select(nodeColumns)
 			.from(nodes)
@@ -38,6 +38,7 @@ export function createFileContentRepository(database: Database): FileContentRepo
 		const isFailureDue = and(
 			eq(fileContents.status, 'failed'),
 			lt(fileContents.indexedAt, sql`now() - make_interval(secs => ${retryFailedAfterSeconds})`),
+			lt(fileContents.failedReads, maxFailedReads),
 		);
 		const isCurrentContent = and(eq(nodes.id, fileContents.nodeId), eq(nodes.storageKey, fileContents.storageKey));
 		const failed = await database
@@ -64,8 +65,19 @@ export function createFileContentRepository(database: Database): FileContentRepo
 	async function save({ file, result }: ContentRecord): Promise<void> {
 		const text = result.status === STATUS.ready ? result.text : '';
 		const takenAt = result.status === STATUS.ready ? result.takenAt : null;
-		const values = { nodeId: file.id, ownerId: file.ownerId, storageKey: file.storageKey, status: result.status, text, takenAt };
-		const changes = { storageKey: values.storageKey, status: values.status, text, takenAt, indexedAt: sql`now()` };
+		const isFailure = result.status === STATUS.failed;
+		const failedReads = isFailure ? 1 : 0;
+		// Another failure of the same content adds to the count; a new content starts it over.
+		const sameContentFailedReads = sql`case when ${fileContents.storageKey} = excluded.storage_key then ${fileContents.failedReads} + 1 else 1 end`;
+		const values = { nodeId: file.id, ownerId: file.ownerId, storageKey: file.storageKey, status: result.status, text, takenAt, failedReads };
+		const changes = {
+			storageKey: values.storageKey,
+			status: values.status,
+			text,
+			takenAt,
+			failedReads: isFailure ? sameContentFailedReads : 0,
+			indexedAt: sql`now()`,
+		};
 
 		await database.transaction(async (transaction) => {
 			await transaction.insert(fileContents).values(values).onConflictDoUpdate({ target: fileContents.nodeId, set: changes });
