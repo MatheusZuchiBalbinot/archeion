@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { strToU8, zipSync } from 'fflate';
 import i18n from 'i18next';
@@ -12,7 +12,7 @@ import { navigateTo } from '@/lib/navigation';
 import { chooseOption } from '@/test/chooseOption';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
-import { errorResponse, file, okResponse, rawResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
+import { ANA, errorResponse, file, okResponse, rawResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { CREATED_FOLDER_ID, findRequest, HOME, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { pickRowAction } from '@/test/rowActions';
@@ -895,6 +895,47 @@ describe('files in a folder', () => {
 
 		expect(await screen.findByText(i18n.t('editor.saved', { name: 'pauta.txt' }))).toBeDefined();
 		expect(api.requests.filter((request) => request.path === uploadPath)).toHaveLength(1);
+	});
+
+	it('keeps the text of a session that ended in the editor, and gives it back after signing in again', async () => {
+		let isSessionOpen = true;
+		const notes = file('01900000-0000-7000-8000-00000000004a', ROOT_FOLDER_ID, 'carta.txt', 16);
+		const uploadPath = fillPath(API_PATHS.fileUploads, { fileId: notes.id });
+		const routes = {
+			[`GET ${API_PATHS.me}`]: () => (isSessionOpen ? okResponse(ANA) : errorResponse(401, 'unauthorized')),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('Querida Ana'),
+			[`POST ${uploadPath}`]: () => {
+				// Expired while the person wrote.
+				isSessionOpen = false;
+
+				return errorResponse(401, 'unauthorized');
+			},
+		};
+		const user = userEvent.setup();
+
+		mockDrive({ files: [notes], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'carta.txt' }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
+		await user.type(await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'carta.txt' }) }), ', tudo bem?');
+		await user.click(screen.getByRole('button', { name: i18n.t('editor.save') }));
+
+		expect(await screen.findByRole('link', { name: i18n.t('signIn.action') })).toBeDefined();
+
+		// Signed in again: the app starts over, as after the identity provider sends the person back.
+		cleanup();
+		isSessionOpen = true;
+		renderRoute(ROUTES.home);
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'carta.txt' }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
+
+		const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: i18n.t('editor.label', { name: 'carta.txt' }) });
+
+		expect(editor.value).toBe('Querida Ana, tudo bem?');
+		expect(screen.getByText(i18n.t('editor.restored'))).toBeDefined();
+		// Given back once: from here the editor holds it, as any unsaved change.
+		expect(sessionStorage.length).toBe(0);
 	});
 
 	it('asks before closing an editor with unsaved changes', async () => {

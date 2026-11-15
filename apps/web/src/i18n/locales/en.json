@@ -277,6 +277,7 @@
 		"failed": "Could not save. Try again.",
 		"conflict": "The file changed since you opened the editor, and nothing was saved. Copy your text, then close and open the file again.",
 		"unsaved": "Unsaved changes",
+		"restored": "This is the text left unsaved when the session ended. Save to keep it.",
 		"hint": "Ctrl+S saves. The current version is kept in the history.",
 		"saved": "“{{name}}” saved. The previous version is kept in the history.",
 		"cannotOpen": "The text could not be opened for editing.",

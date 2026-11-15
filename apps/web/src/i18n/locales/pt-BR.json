@@ -277,6 +277,7 @@
 		"failed": "Não foi possível salvar. Tente de novo.",
 		"conflict": "O arquivo mudou desde que você abriu o editor, e nada foi salvo. Copie o seu texto, feche e abra o arquivo de novo.",
 		"unsaved": "Alterações não salvas",
+		"restored": "Este é o texto que ficou sem salvar quando a sessão terminou. Salve para guardá-lo.",
 		"hint": "Ctrl+S salva. A versão atual fica no histórico.",
 		"saved": "“{{name}}” salvo. A versão anterior ficou no histórico.",
 		"cannotOpen": "Não foi possível abrir o texto para editar.",

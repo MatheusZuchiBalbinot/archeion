@@ -1,5 +1,5 @@
 import { Eye, Save } from 'lucide-react';
-import { useId, useState, type ChangeEvent, type KeyboardEvent, type ReactElement } from 'react';
+import { useEffect, useId, useState, type ChangeEvent, type KeyboardEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
@@ -9,7 +9,9 @@ import BusyButton from '@/components/ui/BusyButton';
 import { API_ERROR_CODE, ICON_SIZE, KEY, STATUS } from '@/constants/archeion';
 
 import MarkdownView from '../markdownView/MarkdownView';
+import { forgetTextDraft, readTextDraft } from './textDraft';
 import styles from './TextEditor.module.css';
+import { useDraftOnSessionEnd } from './useDraftOnSessionEnd';
 import { useTextSave } from './useTextSave';
 
 type TextEditorProps = {
@@ -21,20 +23,41 @@ type TextEditorProps = {
 	readonly onCancel: () => void;
 };
 
-type SaveStatusKey = 'editor.saving' | 'editor.failed' | 'editor.conflict' | 'editor.unsaved' | 'editor.hint';
+type SaveStatusKey = 'editor.saving' | 'editor.failed' | 'editor.conflict' | 'editor.restored' | 'editor.unsaved' | 'editor.hint';
+
+type SaveStatusInput = {
+	readonly state: MutationState;
+	readonly isDirty: boolean;
+	readonly isRestored: boolean;
+};
 
 export default function TextEditor({ file, initialText, isMarkdown, onDirtyChange, onSaved, onCancel }: TextEditorProps): ReactElement {
 	const { t } = useTranslation();
 	const editorId = useId();
 	const statusId = useId();
 	const save = useTextSave();
-	const [text, setText] = useState(initialText);
+	// What a session that ended here left unsaved, read once: it comes back with the version it was
+	// written over, so a change made meanwhile still makes the save fail.
+	const [draft] = useState(() => readTextDraft(file.id));
+	const [text, setText] = useState(draft?.text ?? initialText);
 	// The version the text was read from, kept while the file prop follows the page's list: a change
 	// from elsewhere must make the save fail, not become its base.
-	const [baseUpdatedAt] = useState(file.updatedAt);
+	const [baseUpdatedAt] = useState(draft?.baseUpdatedAt ?? file.updatedAt);
 	const [isPreviewShown, setIsPreviewShown] = useState(isMarkdown);
 	const isDirty = text !== initialText;
 	const canSave = isDirty && text !== '' && !save.isRunning;
+
+	useDraftOnSessionEnd({ fileId: file.id, baseUpdatedAt, text }, isDirty);
+
+	// Given back once: from here the editor holds the text, and the guard asks before it is lost.
+	useEffect(() => {
+		if (draft === null) {
+			return;
+		}
+
+		forgetTextDraft();
+		onDirtyChange(draft.text !== initialText);
+	}, [draft, initialText, onDirtyChange]);
 
 	function handleChange(event: ChangeEvent<HTMLTextAreaElement>): void {
 		setText(event.target.value);
@@ -84,7 +107,7 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 					</button>
 				)}
 				<p id={statusId} className={styles.textEditorStatus} role="status">
-					{t(saveStatusKey(save.state, isDirty))}
+					{t(saveStatusKey({ state: save.state, isDirty, isRestored: draft !== null }))}
 				</p>
 			</div>
 			<div className={styles.textEditorPanes} data-split={isPreviewShown ? '' : undefined}>
@@ -110,7 +133,7 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	);
 }
 
-function saveStatusKey(state: MutationState, isDirty: boolean): SaveStatusKey {
+function saveStatusKey({ state, isDirty, isRestored }: SaveStatusInput): SaveStatusKey {
 	if (state.status === STATUS.running) {
 		return 'editor.saving';
 	}
@@ -119,5 +142,9 @@ function saveStatusKey(state: MutationState, isDirty: boolean): SaveStatusKey {
 		return state.code === API_ERROR_CODE.version_conflict ? 'editor.conflict' : 'editor.failed';
 	}
 
-	return isDirty ? 'editor.unsaved' : 'editor.hint';
+	if (!isDirty) {
+		return 'editor.hint';
+	}
+
+	return isRestored ? 'editor.restored' : 'editor.unsaved';
 }

@@ -28,6 +28,7 @@ afterEach(async () => {
 	delete document.documentElement.dataset['theme'];
 	await changeLanguage('pt-BR');
 	localStorage.clear();
+	sessionStorage.clear();
 });
 
 // jsdom (checked on version 30) has no showModal or close. The shim only toggles `open`, so
