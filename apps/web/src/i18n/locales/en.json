@@ -645,7 +645,7 @@
 			"shortcuts": "See shortcuts"
 		},
 		"versions": "Versions",
-		"audit": "Audit",
+		"audit": "View activity",
 		"itemCount_one": "{{count}} item",
 		"itemCount_other": "{{count}} items"
 	},
@@ -1107,7 +1107,7 @@
 	},
 	"assistant": {
 		"title": "Assistant",
-		"description": "Ask about your files or ask for some tidying: the assistant looks through your drive and prepares the changes for you to confirm.",
+		"description": "Ask about your files or ask for some tidying: the assistant looks through what you keep here and prepares the changes for you to confirm.",
 		"startOver": "New conversation",
 		"logTitle": "Conversation",
 		"welcomeTitle": "How can I help?",

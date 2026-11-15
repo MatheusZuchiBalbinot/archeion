@@ -645,7 +645,7 @@
 			"shortcuts": "Ver atalhos"
 		},
 		"versions": "Versões",
-		"audit": "Auditoria",
+		"audit": "Ver atividade",
 		"itemCount_one": "{{count}} item",
 		"itemCount_other": "{{count}} itens"
 	},
@@ -1107,7 +1107,7 @@
 	},
 	"assistant": {
 		"title": "Assistente",
-		"description": "Pergunte sobre seus arquivos ou peça uma arrumação: o assistente consulta o seu drive e prepara as mudanças para você confirmar.",
+		"description": "Pergunte sobre seus arquivos ou peça uma arrumação: o assistente consulta o que você guarda aqui e prepara as mudanças para você confirmar.",
 		"startOver": "Nova conversa",
 		"logTitle": "Conversa",
 		"welcomeTitle": "Como posso ajudar?",
@@ -1363,7 +1363,7 @@
 				"gone": "O link deixou de aceitar arquivos.",
 				"type": "Este tipo de arquivo não é aceito, ou o conteúdo não corresponde à extensão.",
 				"size": "O arquivo está vazio ou passa de 100 MB.",
-				"full": "Não há mais espaço no drive de quem pediu.",
+				"full": "Quem pediu os arquivos não tem mais espaço.",
 				"generic": "Não foi possível enviar."
 			},
 			"protectedHeading": "Envio protegido",

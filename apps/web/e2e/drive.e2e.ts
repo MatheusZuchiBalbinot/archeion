@@ -458,12 +458,12 @@ test('opens the actions of an item from the keyboard and gives focus back to the
 
 	await expect(menu.getByRole('button', { name: 'Detalhes', exact: true })).toBeFocused();
 	await page.keyboard.press('ArrowDown');
-	await expect(menu.getByRole('button', { name: 'Auditoria', exact: true })).toBeFocused();
+	await expect(menu.getByRole('button', { name: 'Ver atividade', exact: true })).toBeFocused();
 	await page.keyboard.press('Escape');
 	await expect(menu).toBeHidden();
 	await expect(trigger).toBeFocused();
 
-	// Details, audit, request files, share as album, color, star, add to a collection, then Rename: the eighth action.
+	// Details, activity, request files, share as album, color, star, add to a collection, then Rename: the eighth action.
 	await page.keyboard.press('Enter');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
