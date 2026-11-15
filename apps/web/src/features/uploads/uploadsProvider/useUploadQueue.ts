@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
-import { NAME_CONFLICT_CHOICE, type NameConflictChoice } from '@archeion/shared';
+import { NAME_CONFLICT_CHOICE, type FileDto, type NameConflictChoice } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { discardUpload, sendToStorage, startUpload } from '@/api/drive/uploadsApi';
+import { completeUpload, discardUpload, sendToStorage, startUpload } from '@/api/drive/uploadsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { API_ERROR_CODE } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
@@ -66,9 +66,14 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 	useEffect(() => {
 		const controllers = controllersRef.current;
 		const pending = pendingRef.current;
+		const files = filesRef.current;
+		const started = startedRef.current;
 
 		return () => {
 			pending.length = 0;
+			// The files of a session that ended are never sent again: let them go.
+			files.clear();
+			started.clear();
 
 			for (const controller of controllers.values()) {
 				controller.abort();
@@ -193,16 +198,49 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 
 		const completed = await checkUpload(uploadId, signal);
 
+		if (signal.aborted) {
+			return settleAbortedCheck(id, uploadId, folderId, signal);
+		}
+
 		if (!completed.ok) {
 			forgetGoneUpload(id, completed.error);
 
 			return fail(id, completed);
 		}
 
+		await finish(id, completed.data, folderId);
+	}
+
+	async function finish(id: number, file: FileDto, folderId: string): Promise<void> {
 		startedRef.current.delete(id);
-		updateState(id, { status: 'done', isOrganized: completed.data.parentId !== folderId });
-		markItems([completed.data.id]);
+		updateState(id, { status: 'done', isOrganized: file.parentId !== folderId });
+		markItems([file.id]);
 		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
+	}
+
+	// Aborting only stops waiting: the server may have published the file already. Then the
+	// discard finds no upload, and the file the API keeps for a repeated check shows as sent.
+	async function settleAbortedCheck(id: number, uploadId: string, folderId: string, signal: AbortSignal): Promise<void> {
+		if (signal.reason !== CANCELED_BY_PERSON) {
+			return;
+		}
+
+		startedRef.current.delete(id);
+
+		const discarded = await discardUpload(uploadId);
+		const isPublished = !discarded.ok && discarded.error === API_ERROR_CODE.not_found;
+
+		if (!isPublished) {
+			return updateState(id, { status: 'canceled' });
+		}
+
+		const published = await completeUpload(uploadId);
+
+		if (!published.ok) {
+			return updateState(id, { status: 'canceled' });
+		}
+
+		await finish(id, published.data, folderId);
 	}
 
 	// Refused content is deleted, and an upload left too long is freed: another try starts over.
@@ -268,7 +306,7 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 		schedule({ id, onConflict: 'fail' });
 	}
 
-	// Waiting: it leaves the queue. Sending: its request is aborted, and the run marks it canceled.
+	// Waiting: it leaves the queue. Sending or checking: its request is aborted, and the run marks it canceled.
 	function cancel(id: number): void {
 		const waitingIndex = pendingRef.current.findIndex((task) => task.id === id);
 

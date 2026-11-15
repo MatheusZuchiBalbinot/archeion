@@ -50,6 +50,40 @@ function answersInTurn(...responses: ReadonlyArray<MockResponse>): () => MockRes
 	};
 }
 
+/**
+ * Requests to `path` wait until aborted, as a slow answer would, while the rest go to the mocked
+ * API. Returns the way to let the later ones through.
+ */
+function holdRequestsTo(path: string): () => void {
+	// Spying again returns the same spy: its current answer is what the rest goes to.
+	const mocked = vi.mocked(globalThis.fetch).getMockImplementation();
+	let isHolding = true;
+
+	if (mocked === undefined) {
+		throw new Error('holdRequestsTo needs the mocked API first');
+	}
+
+	const answer = mocked;
+
+	function hold(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+		const isHeld = isHolding && typeof input === 'string' && input.startsWith(path);
+
+		if (!isHeld) {
+			return answer(input, init);
+		}
+
+		return new Promise((_resolve, reject) => {
+			init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+		});
+	}
+
+	vi.spyOn(globalThis, 'fetch').mockImplementation(hold);
+
+	return () => {
+		isHolding = false;
+	};
+}
+
 async function findPanel(): Promise<HTMLElement> {
 	return screen.findByRole('region', { name: i18n.t('uploads.heading') });
 }
@@ -105,6 +139,42 @@ describe('uploads', () => {
 
 		await vi.waitFor(() => expect(countRequests(api, 'DELETE', DISCARD_PATH)).toBe(1));
 		expect(within(panel).getByText(i18n.t('uploads.status.canceled'))).toBeDefined();
+	});
+
+	it('cancels while the content is checked, giving the upload back', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const api = mockDrive({ extraRoutes: { [`DELETE ${DISCARD_PATH}`]: () => ({ status: NO_CONTENT, body: null }) } });
+
+		holdRequestsTo(COMPLETE_PATH);
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('relatório.pdf'));
+
+		const panel = await findPanel();
+
+		await within(panel).findByText(i18n.t('uploads.status.checking'));
+		await userEvent.setup().click(within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'relatório.pdf' }) }));
+
+		expect(await within(panel).findByText(i18n.t('uploads.status.canceled'))).toBeDefined();
+		expect(countRequests(api, 'DELETE', DISCARD_PATH)).toBe(1);
+	});
+
+	it('shows as sent a file the check published before the cancel arrived', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive({ extraRoutes: { [`DELETE ${DISCARD_PATH}`]: () => errorResponse(404, 'not_found') } });
+
+		const release = holdRequestsTo(COMPLETE_PATH);
+
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('relatório.pdf'));
+
+		const panel = await findPanel();
+
+		await within(panel).findByText(i18n.t('uploads.status.checking'));
+		release();
+		await userEvent.setup().click(within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'relatório.pdf' }) }));
+
+		expect(await within(panel).findByText(i18n.t('uploads.status.done'))).toBeDefined();
 	});
 
 	it('gives back the upload a failed send started before starting another', async () => {

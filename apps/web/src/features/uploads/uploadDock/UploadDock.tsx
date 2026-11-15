@@ -138,11 +138,11 @@ function summarize(uploads: ReadonlyArray<Upload>, t: TFunction): string {
 	return t('uploads.summary.done', { count: uploads.length });
 }
 
-// Cancel while it waits or sends; try again after a cancel, or a failure another try can fix.
+// Cancel until it is done; try again after a cancel, or a failure another try can fix.
 function RowControls({ upload, onCancel, onRetry }: RowControlsProps): ReactElement | null {
 	const { t } = useTranslation();
 	const { state } = upload;
-	const canCancel = state.status === STATUS.waiting || state.status === STATUS.sending;
+	const canCancel = state.status === STATUS.waiting || state.status === STATUS.sending || state.status === STATUS.checking;
 	const canRetry = state.status === STATUS.canceled || (state.status === STATUS.failed && isRetryable(state.failure));
 
 	if (canCancel) {
