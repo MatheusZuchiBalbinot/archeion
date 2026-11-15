@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { nodeNameSchema } from '@archeion/shared';
 
 import { sendToStorage } from '@/api/drive/uploadsApi';
-import { completeLinkUpload, startLinkUpload } from '@/api/links/uploadLinksApi';
+import { discardLinkUpload, startLinkUpload } from '@/api/links/uploadLinksApi';
 import { API_ERROR_CODE, STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { checkBeforeUpload, errorCodeOfLocalFailure } from '@/features/uploads/domain/uploadFailures';
 import { useLatest } from '@/hooks/useLatest';
+
+import { checkLinkUpload, isTransientCheckFailure } from './checkLinkUpload';
 
 export type SendState =
 	| { readonly status: 'waiting' }
@@ -37,7 +39,9 @@ const WAITING: SendState = { status: 'waiting' };
  * The files someone sends through an upload link, one after the other: each asks the API for a
  * form (with the password, when the link has one), goes straight to storage, and is checked. The
  * page keeps no session, so everything rides on the link's token. A wrong password stops the line
- * at the first file, instead of failing every file in turn for the same reason.
+ * at the first file, instead of failing every file in turn for the same reason. A file that never
+ * reached the storage gives its upload back; one whose check failed for a moment is only checked
+ * again on retry, without sending it twice.
  */
 export function useLinkUploader(token: string, password: string): LinkUploader {
 	const [items, setItems] = useState<ReadonlyArray<SendItem>>([]);
@@ -45,6 +49,8 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 	const isPasswordRejectedRef = useRef(false);
 	// Every file chosen, kept for a retry; the line holds the ids still to send, in order.
 	const filesRef = useRef(new Map<number, File>());
+	// The uploads whose bytes arrived and whose check may yet pass, by file.
+	const sentUploadsRef = useRef(new Map<number, string>());
 	const lineRef = useRef<number[]>([]);
 	const nextIdRef = useRef(0);
 	const isSendingRef = useRef(false);
@@ -66,6 +72,16 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 	}
 
 	async function send(id: number, file: File): Promise<SendState> {
+		const sentUploadId = sentUploadsRef.current.get(id);
+
+		if (sentUploadId !== undefined) {
+			return check(id, sentUploadId);
+		}
+
+		return startAndSend(id, file);
+	}
+
+	async function startAndSend(id: number, file: File): Promise<SendState> {
 		// The same checks as the drive's own uploads: a file the API would refuse never leaves.
 		const localFailure = checkBeforeUpload(file);
 		const name = nodeNameSchema.safeParse(file.name);
@@ -89,12 +105,34 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 		const sent = await sendToStorage({ ticket: ticket.data, file, onProgress, signal: abortRef.current.signal });
 
 		if (!sent.ok) {
+			// Best effort: an upload left behind is released anyway once its form expires.
+			void discardLinkUpload(token, ticket.data.uploadId);
+
 			return { status: 'failed', error: sent.error };
 		}
 
-		const completed = await completeLinkUpload(token, ticket.data.uploadId);
+		return check(id, ticket.data.uploadId);
+	}
 
-		return completed.ok ? { status: 'done', savedAs: completed.data.name } : { status: 'failed', error: completed.error };
+	async function check(id: number, uploadId: string): Promise<SendState> {
+		const completed = await checkLinkUpload({ token, uploadId }, abortRef.current.signal);
+
+		if (completed.ok) {
+			sentUploadsRef.current.delete(id);
+
+			return { status: 'done', savedAs: completed.data.name };
+		}
+
+		// A refused file is gone on the server: a retry sends it afresh.
+		if (!isTransientCheckFailure(completed.error)) {
+			sentUploadsRef.current.delete(id);
+
+			return { status: 'failed', error: completed.error };
+		}
+
+		sentUploadsRef.current.set(id, uploadId);
+
+		return { status: 'failed', error: completed.error };
 	}
 
 	// One at a time, in the order chosen; a file added meanwhile joins the end of the line.

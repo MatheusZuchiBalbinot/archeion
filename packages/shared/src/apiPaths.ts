@@ -67,6 +67,7 @@ export const API_PATHS = {
 	publicUploadLink: '/api/public/upload-links/:token',
 	publicUploadLinkUnlock: '/api/public/upload-links/:token/unlock',
 	publicUploadLinkUploads: '/api/public/upload-links/:token/uploads',
+	publicUploadLinkUpload: '/api/public/upload-links/:token/uploads/:uploadId',
 	publicUploadLinkComplete: '/api/public/upload-links/:token/uploads/:uploadId/complete',
 	publicShare: '/api/public/shares/:token',
 	publicShareAccess: '/api/public/shares/:token/access',

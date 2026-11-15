@@ -76,7 +76,7 @@ describe('upload links', () => {
 	}
 
 	// Someone without a session, from the app's page.
-	function publicRequest(method: 'GET' | 'POST', url: string, payload?: object): Promise<LightMyRequestResponse> {
+	function publicRequest(method: 'GET' | 'POST' | 'DELETE', url: string, payload?: object): Promise<LightMyRequestResponse> {
 		return testApp.app.inject({ method, url, headers: method === 'GET' ? {} : SAME_ORIGIN, payload });
 	}
 
@@ -210,6 +210,39 @@ describe('upload links', () => {
 
 		expect((await sendFile(token, 'certo.txt', SAMPLE_FILES.text)).statusCode).toBe(200);
 		expect(await actions.listNames(ana, inbox.id)).toEqual(['file:certo.txt']);
+	});
+
+	it('gives the name and the slot back at once when the sender cancels an upload', async () => {
+		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Um só');
+		const { token } = await createLink(inbox.id, { maxFiles: 1 });
+		const canceled = uploadTicketSchema.parse((await startUpload(token, 'recibo.txt', SAMPLE_FILES.text)).json());
+		const discard = await publicRequest('DELETE', fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId: canceled.uploadId }));
+
+		expect(discard.statusCode).toBe(204);
+
+		const again = await startUpload(token, 'recibo.txt', SAMPLE_FILES.text);
+
+		expect(again.statusCode).toBe(201);
+		expect(uploadTicketSchema.parse(again.json()).name).toBe('recibo.txt');
+	});
+
+	it('cancels only pending uploads of its own folder', async () => {
+		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Caixa');
+		const { token } = await createLink(inbox.id);
+		const ownStart = await actions.send(ana, 'POST', API_PATHS.uploads, {
+			parentId: ana.rootFolderId,
+			name: 'meu.txt',
+			sizeBytes: SAMPLE_FILES.text.length,
+		});
+		const ownTicket = uploadTicketSchema.parse(ownStart.json());
+		const sent = await sendFile(token, 'enviado.txt', SAMPLE_FILES.text);
+		const sentFile = await testApp.database.pool.query<{ id: string }>("select id from nodes where name = 'enviado.txt'");
+		const sentId = sentFile.rows[0]?.id ?? '';
+
+		expect(sent.statusCode).toBe(200);
+		expect((await publicRequest('DELETE', fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId: ownTicket.uploadId }))).statusCode).toBe(404);
+		expect((await publicRequest('DELETE', fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId: sentId }))).statusCode).toBe(404);
+		expect(await actions.listNames(ana, inbox.id)).toEqual(['file:enviado.txt']);
 	});
 
 	it('completes only uploads of its own folder', async () => {

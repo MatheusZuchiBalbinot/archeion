@@ -61,6 +61,11 @@ export function completeLinkUpload(token: string, uploadId: string): Promise<Api
 	return requestJson({ method: 'POST', path, schema: publicUploadCompletedSchema });
 }
 
+// A canceled upload, or one whose file never reached the storage, gives its name and slot back at once.
+export function discardLinkUpload(token: string, uploadId: string): Promise<ApiResult<null>> {
+	return requestJson({ method: 'DELETE', path: fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId }), schema: noContentSchema });
+}
+
 // Where a link behind a password sends the files, for the right password.
 export function unlockUploadLink(token: string, password: string): Promise<ApiResult<UploadLinkDetails>> {
 	const path = fillPath(API_PATHS.publicUploadLinkUnlock, { token });

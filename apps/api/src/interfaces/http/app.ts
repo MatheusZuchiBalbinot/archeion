@@ -111,6 +111,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 		unlockUploadLink: services.unlockUploadLink,
 		startLinkUpload: services.startLinkUpload,
 		completeLinkUpload: services.completeLinkUpload,
+		discardLinkUpload: services.discardLinkUpload,
 	};
 	const publicAlbumOptions: PublicAlbumRoutesOptions = { guardLinkPassword, describeAlbum: services.describeAlbum, openAlbum: services.openAlbum };
 

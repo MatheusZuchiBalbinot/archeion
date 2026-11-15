@@ -920,6 +920,36 @@
 				}
 			}
 		},
+		"/api/public/upload-links/{token}/uploads/{uploadId}": {
+			"delete": {
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Za-z0-9_-]{43}$"
+						},
+						"in": "path",
+						"name": "token",
+						"required": true
+					},
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						},
+						"in": "path",
+						"name": "uploadId",
+						"required": true
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Default Response"
+					}
+				}
+			}
+		},
 		"/api/public/albums/{token}": {
 			"get": {
 				"parameters": [

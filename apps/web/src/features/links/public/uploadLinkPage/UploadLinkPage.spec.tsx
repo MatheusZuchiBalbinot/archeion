@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillPath, publicUploadStartRequestSchema } from '@archeion/shared';
 
@@ -22,6 +22,11 @@ const TICKET = { uploadId: UPLOAD_ID, name: 'recibo.pdf', url: STORAGE_URL, fiel
 const LINK_PATH = fillPath(API_PATHS.publicUploadLink, { token: TOKEN });
 const UNLOCK_PATH = fillPath(API_PATHS.publicUploadLinkUnlock, { token: TOKEN });
 const START_PATH = fillPath(API_PATHS.publicUploadLinkUploads, { token: TOKEN });
+const COMPLETE_PATH = fillPath(API_PATHS.publicUploadLinkComplete, { token: TOKEN, uploadId: UPLOAD_ID });
+const UPLOAD_PATH = fillPath(API_PATHS.publicUploadLinkUpload, { token: TOKEN, uploadId: UPLOAD_ID });
+const STORAGE_FAILED = 500;
+// Past the automatic tries of a check that failed for a moment.
+const AUTOMATIC_TRIES_MS = 5_000;
 const HEADING = i18n.t('uploadLinks.public.heading', { name: 'Documentos do contador' });
 
 function linkRoutes(overrides: MockRoutes = {}): MockRoutes {
@@ -29,7 +34,8 @@ function linkRoutes(overrides: MockRoutes = {}): MockRoutes {
 		[`GET ${API_PATHS.me}`]: () => errorResponse(401, 'unauthorized'),
 		[`GET ${LINK_PATH}`]: () => okResponse(OPEN_LINK),
 		[`POST ${START_PATH}`]: () => okResponse(TICKET),
-		[`POST ${fillPath(API_PATHS.publicUploadLinkComplete, { token: TOKEN, uploadId: UPLOAD_ID })}`]: () => okResponse({ name: 'recibo (2).pdf' }),
+		[`POST ${COMPLETE_PATH}`]: () => okResponse({ name: 'recibo (2).pdf' }),
+		[`DELETE ${UPLOAD_PATH}`]: () => ({ status: 204, body: null }),
 		...overrides,
 	};
 }
@@ -58,6 +64,10 @@ function pdfNamed(name: string): File {
 }
 
 describe('UploadLinkPage', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
 	it('sends a chosen file, says the name it got, and has no accessibility violations', async () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 
@@ -195,6 +205,55 @@ describe('UploadLinkPage', () => {
 
 		expect(await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).toBeDefined();
 		expect(api.requests.filter((request) => request.path === START_PATH)).toHaveLength(2);
+	});
+
+	it('checks the same upload again when the check fails for a moment, without sending the file again', async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+
+		const storage = installFakeStorage(STORAGE_ACCEPTED);
+		let checks = 0;
+		const api = mockApi(
+			linkRoutes({
+				[`POST ${COMPLETE_PATH}`]: () => {
+					checks += 1;
+
+					return checks <= 3 ? errorResponse(503, 'server_busy') : okResponse({ name: 'recibo (2).pdf' });
+				},
+			}),
+		);
+
+		renderRoute(uploadLinkRoute(TOKEN));
+
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+		await screen.findByRole('heading', { level: 1 });
+		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
+		await vi.advanceTimersByTimeAsync(AUTOMATIC_TRIES_MS);
+		await user.click(await screen.findByRole('button', { name: i18n.t('uploadLinks.public.retry') }));
+
+		expect(await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).toBeDefined();
+		expect(checks).toBe(4);
+		expect(api.requests.filter((request) => request.path === START_PATH)).toHaveLength(1);
+		expect(storage.sent).toHaveLength(1);
+	});
+
+	it('gives the upload back when the file does not reach the storage, and starts afresh on retry', async () => {
+		installFakeStorage(STORAGE_FAILED);
+
+		const api = mockApi(linkRoutes());
+
+		renderRoute(uploadLinkRoute(TOKEN));
+
+		const user = userEvent.setup();
+
+		await screen.findByRole('heading', { level: 1 });
+		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
+		await user.click(await screen.findByRole('button', { name: i18n.t('uploadLinks.public.retry') }));
+
+		await vi.waitFor(() => {
+			expect(api.requests.filter((request) => request.path === START_PATH)).toHaveLength(2);
+		});
+		expect(findRequest(api, 'DELETE', UPLOAD_PATH)).toBeDefined();
 	});
 
 	it('looks unavailable when the link is gone', async () => {

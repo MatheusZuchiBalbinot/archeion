@@ -12,6 +12,7 @@ import { buildOrganizeUpload } from '../application/rules/organizeUpload';
 import { buildGetTrashedFileUrl } from '../application/trash/getTrashedFileUrl';
 import { buildCompleteLinkUpload } from '../application/uploadLinks/completeLinkUpload';
 import { buildCreateUploadLink } from '../application/uploadLinks/createUploadLink';
+import { buildDiscardLinkUpload } from '../application/uploadLinks/discardLinkUpload';
 import { buildListUploadLinks, buildRevokeUploadLink } from '../application/uploadLinks/manageUploadLinks';
 import { buildResolveUploadLink } from '../application/uploadLinks/resolveUploadLink';
 import { buildStartLinkUpload } from '../application/uploadLinks/startLinkUpload';
@@ -46,7 +47,14 @@ export type FileServices = Pick<
 // Sending files without an account: through the owner's own upload, under the link's terms.
 export type UploadLinkServices = Pick<
 	AppServices,
-	'createUploadLink' | 'listUploadLinks' | 'revokeUploadLink' | 'resolveUploadLink' | 'unlockUploadLink' | 'startLinkUpload' | 'completeLinkUpload'
+	| 'createUploadLink'
+	| 'listUploadLinks'
+	| 'revokeUploadLink'
+	| 'resolveUploadLink'
+	| 'unlockUploadLink'
+	| 'startLinkUpload'
+	| 'completeLinkUpload'
+	| 'discardLinkUpload'
 >;
 
 export function buildFileServices(
@@ -78,11 +86,11 @@ export function buildFileServices(
 
 export function buildUploadLinkServices(
 	repositories: Repositories,
-	adapters: Pick<Adapters, 'passwords'>,
+	adapters: Pick<Adapters, 'passwords' | 'storage' | 'failureLog'>,
 	files: Pick<FileServices, 'startUpload' | 'completeUpload'>,
 ): UploadLinkServices {
 	const { nodes, uploadLinks, uploads, transact } = repositories;
-	const { passwords } = adapters;
+	const { passwords, storage, failureLog } = adapters;
 
 	return {
 		createUploadLink: buildCreateUploadLink({ transact, passwords }),
@@ -92,5 +100,6 @@ export function buildUploadLinkServices(
 		unlockUploadLink: buildUnlockUploadLink({ uploadLinks, passwords }),
 		startLinkUpload: buildStartLinkUpload({ uploadLinks, passwords, uploads, startUpload: files.startUpload }),
 		completeLinkUpload: buildCompleteLinkUpload({ uploadLinks, uploads, completeUpload: files.completeUpload }),
+		discardLinkUpload: buildDiscardLinkUpload({ uploadLinks, uploads, storage, failureLog }),
 	};
 }
