@@ -42,5 +42,5 @@ export interface IdentityProvider {
 	// Throws SignInFailedError (domain/errors) when the provider's answer does not check out.
 	finishSignIn(input: FinishSignInInput): Promise<VerifiedIdentity>;
 	// Where to end the provider's own session after signing out, when it supports that.
-	buildLogoutUrl(): URL | null;
+	buildLogoutUrl(): Promise<URL | null>;
 }

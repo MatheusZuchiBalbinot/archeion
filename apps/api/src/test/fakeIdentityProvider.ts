@@ -25,7 +25,7 @@ export const FAKE_AUTHORIZATION_URL = 'https://idp.test/authorize';
 export function createFakeIdentityProvider(): FakeIdentityProvider {
 	const identitiesByCode = new Map<string, VerifiedIdentity>();
 
-	return { startSignIn, finishSignIn, buildLogoutUrl: () => null, issueCode };
+	return { startSignIn, finishSignIn, buildLogoutUrl: () => Promise.resolve(null), issueCode };
 
 	async function startSignIn(request: SignInRequest): Promise<SignInStart> {
 		const pendingSignIn = { state: randomUUID(), nonce: randomUUID(), codeVerifier: randomUUID(), isReauthentication: request.isReauthentication };

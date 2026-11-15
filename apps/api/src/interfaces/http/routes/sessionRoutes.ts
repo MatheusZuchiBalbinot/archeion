@@ -105,7 +105,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 		await options.signOutEverywhere({ userId: user.id, requestId: request.id });
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
-		return { logoutUrl: options.identityProvider.buildLogoutUrl()?.href ?? null };
+		return { logoutUrl: (await options.identityProvider.buildLogoutUrl())?.href ?? null };
 	}
 
 	// The provider's own session ends too, or the next visit would sign the same person straight into
@@ -115,7 +115,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 		await options.deleteAccount({ user: getCurrentUser(request), confirmation: request.body.confirmation, requestId: request.id });
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
-		return { logoutUrl: options.identityProvider.buildLogoutUrl()?.href ?? null };
+		return { logoutUrl: (await options.identityProvider.buildLogoutUrl())?.href ?? null };
 	}
 
 	async function handleSessions(request: FastifyRequest): Promise<SessionList> {

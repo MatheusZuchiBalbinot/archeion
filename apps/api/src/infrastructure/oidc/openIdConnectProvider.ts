@@ -45,17 +45,36 @@ const identityClaimsSchema = z.object({
 const PROMPT_LOGIN = 'login';
 
 /**
- * Discovers the provider and returns an IdentityProvider for the authorization code flow with PKCE.
+ * An IdentityProvider for the authorization code flow with PKCE. The provider is discovered on the
+ * first sign-in, not at start: one down during a deploy would otherwise keep the whole API down,
+ * public links included, when only signing in needs it. A failed discovery is tried again next time.
  */
-export async function createOpenIdConnectProvider(settings: OpenIdConnectSettings): Promise<IdentityProvider> {
+export function createOpenIdConnectProvider(settings: OpenIdConnectSettings): IdentityProvider {
 	// Plain HTTP is only reachable here for the local Dex: the config refuses it in production.
 	const isLocalIssuer = settings.issuerUrl.protocol === PROTOCOL.http;
 	const discoveryOptions = isLocalIssuer ? { execute: [oidc.allowInsecureRequests] } : undefined;
-	const configuration = await oidc.discovery(settings.issuerUrl, settings.clientId, settings.clientSecret, undefined, discoveryOptions);
+	let discovered: Promise<oidc.Configuration> | null = null;
 
 	return { startSignIn, finishSignIn, buildLogoutUrl };
 
+	function discover(): Promise<oidc.Configuration> {
+		if (discovered !== null) {
+			return discovered;
+		}
+
+		const attempt = oidc.discovery(settings.issuerUrl, settings.clientId, settings.clientSecret, undefined, discoveryOptions);
+
+		discovered = attempt;
+		attempt.catch(() => {
+			// The error goes to the sign-in that asked; the next one discovers again.
+			discovered = null;
+		});
+
+		return attempt;
+	}
+
 	async function startSignIn(request: SignInRequest): Promise<SignInStart> {
+		const configuration = await discover();
 		const pendingSignIn = {
 			state: oidc.randomState(),
 			nonce: oidc.randomNonce(),
@@ -93,6 +112,8 @@ export async function createOpenIdConnectProvider(settings: OpenIdConnectSetting
 		callbackUrl: URL,
 		checks: oidc.AuthorizationCodeGrantChecks,
 	): Promise<oidc.TokenEndpointResponseHelpers & oidc.TokenEndpointResponse> {
+		const configuration = await discover();
+
 		try {
 			return await oidc.authorizationCodeGrant(configuration, callbackUrl, checks);
 		} catch (error) {
@@ -102,19 +123,22 @@ export async function createOpenIdConnectProvider(settings: OpenIdConnectSetting
 	}
 
 	// Signing out of the app alone would leave the provider's session open, and the next "Sign in" on
-	// that browser would get in without a password. Dex keeps no session, so it needs neither.
-	function buildLogoutUrl(): URL | null {
-		const hasEndSession = configuration.serverMetadata().end_session_endpoint !== undefined;
-
-		if (hasEndSession) {
-			return oidc.buildEndSessionUrl(configuration, { client_id: settings.clientId });
+	// that browser would get in without a password. Dex keeps no session, so it needs neither. Signing
+	// out works with the provider down too: Cognito's address is configured, and the standard one is
+	// left out when the provider cannot be discovered.
+	async function buildLogoutUrl(): Promise<URL | null> {
+		if (settings.logoutUrl !== null) {
+			return logoutUrlOf({ logoutUrl: settings.logoutUrl, clientId: settings.clientId, postLogoutUri: settings.postLogoutUri });
 		}
 
-		if (settings.logoutUrl === null) {
+		const configuration = await discover().catch(() => null);
+		const hasEndSession = configuration?.serverMetadata().end_session_endpoint !== undefined;
+
+		if (configuration === null || !hasEndSession) {
 			return null;
 		}
 
-		return logoutUrlOf({ logoutUrl: settings.logoutUrl, clientId: settings.clientId, postLogoutUri: settings.postLogoutUri });
+		return oidc.buildEndSessionUrl(configuration, { client_id: settings.clientId });
 	}
 }
 

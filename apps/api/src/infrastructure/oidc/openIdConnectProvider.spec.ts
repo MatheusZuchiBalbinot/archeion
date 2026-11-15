@@ -1,10 +1,79 @@
-import { describe, expect, it } from 'vitest';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { SignInFailedError } from '../../domain/errors';
-import { identityOf, logoutUrlOf } from './openIdConnectProvider';
+import { createOpenIdConnectProvider, identityOf, logoutUrlOf } from './openIdConnectProvider';
 
 const SUBJECT = 'CiQwOGE4Njg0Yi1kYjg4LTRiNzMtOTBhOS0zY2QxNjYxZjU0NjYSBWxvY2Fs';
 const EMAIL = 'ana@example.com';
+
+describe('createOpenIdConnectProvider', () => {
+	let server: Server | null = null;
+
+	afterEach(async () => {
+		await new Promise((resolve) => server?.close(resolve) ?? resolve(undefined));
+		server = null;
+	});
+
+	// What a provider publishes at its discovery address, enough to start a sign-in.
+	function serveDiscovery(port: number): Promise<void> {
+		const issuer = `http://127.0.0.1:${String(port)}`;
+		const metadata = {
+			issuer,
+			authorization_endpoint: `${issuer}/auth`,
+			token_endpoint: `${issuer}/token`,
+			jwks_uri: `${issuer}/keys`,
+			response_types_supported: ['code'],
+		};
+
+		server = createServer((_request, response) => {
+			response.setHeader('content-type', 'application/json');
+			response.end(JSON.stringify(metadata));
+		});
+
+		return new Promise((resolve) => server?.listen(port, '127.0.0.1', () => resolve()));
+	}
+
+	async function freePort(): Promise<number> {
+		const probe = createServer();
+
+		await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', () => resolve()));
+
+		const { port } = probe.address() as AddressInfo;
+
+		await new Promise((resolve) => probe.close(resolve));
+
+		return port;
+	}
+
+	// A provider down during a deploy would otherwise keep the whole API down, public links included.
+	it('starts with the provider down, fails only the sign-in, and signs in once the provider is back', async () => {
+		const port = await freePort();
+		const settings = {
+			issuerUrl: new URL(`http://127.0.0.1:${String(port)}`),
+			clientId: 'archeion',
+			clientSecret: 'secret',
+			redirectUri: new URL('http://localhost:5173/api/auth/callback'),
+			logoutUrl: null,
+			postLogoutUri: new URL('http://localhost:5173/sign-in'),
+		};
+		const provider = createOpenIdConnectProvider(settings);
+		const request = { isReauthentication: false };
+		const cognitoLogout = new URL('https://archeion.auth.us-east-1.amazoncognito.com/logout');
+
+		await expect(provider.startSignIn(request)).rejects.toThrow();
+		// Signing out never waits on the provider: with its own logout address or without one.
+		expect(await provider.buildLogoutUrl()).toBeNull();
+		expect((await createOpenIdConnectProvider({ ...settings, logoutUrl: cognitoLogout }).buildLogoutUrl())?.pathname).toBe('/logout');
+
+		await serveDiscovery(port);
+
+		const { authorizationUrl } = await provider.startSignIn(request);
+
+		expect(authorizationUrl.pathname).toBe('/auth');
+	});
+});
 
 describe('logoutUrlOf', () => {
 	// Cognito keeps a session of its own and leaves `end_session_endpoint` out of its discovery: without

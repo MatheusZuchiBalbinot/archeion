@@ -30,8 +30,7 @@ try {
 async function start(): Promise<void> {
 	const config = loadConfig(process.env);
 	const pool = createPool(config.databaseUrl);
-	// Discovery fails fast when the provider is down: run `docker compose up -d` first locally.
-	const identityProvider = await createOpenIdConnectProvider(config.oidc);
+	const identityProvider = createOpenIdConnectProvider(config.oidc);
 	const storageClient = createS3Client(config.storage);
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
 	const signer = createS3DownloadUrlSigner(storageClient, config.storage.bucket);

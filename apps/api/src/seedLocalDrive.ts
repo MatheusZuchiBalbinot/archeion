@@ -49,7 +49,7 @@ const seedFailureLog: FailureLog = {
 const offlineIdentityProvider: IdentityProvider = {
 	startSignIn: () => Promise.reject(new Error('The seed does not sign in')),
 	finishSignIn: () => Promise.reject(new Error('The seed does not sign in')),
-	buildLogoutUrl: () => null,
+	buildLogoutUrl: () => Promise.resolve(null),
 };
 
 /**

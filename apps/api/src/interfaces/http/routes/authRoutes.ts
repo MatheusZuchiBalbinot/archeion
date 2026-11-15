@@ -128,7 +128,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 		await endPreviousSession(request);
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
-		return { logoutUrl: identityProvider.buildLogoutUrl()?.href ?? null };
+		return { logoutUrl: (await identityProvider.buildLogoutUrl())?.href ?? null };
 	}
 
 	async function finishSignInOrNull(input: FinishSignInInput, log: FastifyBaseLogger): Promise<VerifiedIdentity | null> {
