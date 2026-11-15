@@ -53,4 +53,5 @@ CREATE INDEX "nodes_owner_id_idx" ON "nodes" USING btree ("owner_id");--> statem
 CREATE INDEX "nodes_owner_starred_idx" ON "nodes" USING btree ("owner_id","starred_at","id") WHERE "nodes"."starred_at" is not null;--> statement-breakpoint
 CREATE INDEX "nodes_owner_updated_idx" ON "nodes" USING btree ("owner_id","updated_at","id");--> statement-breakpoint
 CREATE INDEX "nodes_owner_size_idx" ON "nodes" USING btree ("owner_id","size_bytes" DESC NULLS FIRST,"name_key","id") WHERE "nodes"."kind" = 'file' and "nodes"."deleted_at" is null;--> statement-breakpoint
+CREATE INDEX "nodes_owner_type_size_idx" ON "nodes" USING btree ("owner_id","content_type","size_bytes") WHERE "nodes"."kind" = 'file' and "nodes"."status" = 'ready' and "nodes"."deleted_at" is null;--> statement-breakpoint
 CREATE INDEX "nodes_unread_files_idx" ON "nodes" USING btree ("updated_at","id") WHERE "nodes"."kind" = 'file' and "nodes"."status" = 'ready' and "nodes"."deleted_at" is null and "nodes"."content_read_key" is distinct from "nodes"."storage_key";

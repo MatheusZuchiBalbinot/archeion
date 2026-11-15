@@ -1998,6 +1998,34 @@
 					"method": "btree",
 					"with": {}
 				},
+				"nodes_owner_type_size_idx": {
+					"name": "nodes_owner_type_size_idx",
+					"columns": [
+						{
+							"expression": "owner_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "content_type",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "size_bytes",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"where": "\"nodes\".\"kind\" = 'file' and \"nodes\".\"status\" = 'ready' and \"nodes\".\"deleted_at\" is null",
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
 				"nodes_unread_files_idx": {
 					"name": "nodes_unread_files_idx",
 					"columns": [

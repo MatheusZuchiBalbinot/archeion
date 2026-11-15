@@ -173,6 +173,11 @@ export const nodes = pgTable(
 		index('nodes_owner_size_idx')
 			.on(table.ownerId, table.sizeBytes.desc().nullsFirst(), table.nameKey, table.id)
 			.where(sql`${table.kind} = 'file' and ${table.deletedAt} is null`),
+		// The space by content type, shown on every page, summed from the index alone. The size is a key
+		// column because Drizzle has no word for INCLUDE.
+		index('nodes_owner_type_size_idx')
+			.on(table.ownerId, table.contentType, table.sizeBytes)
+			.where(sql`${table.kind} = 'file' and ${table.status} = 'ready' and ${table.deletedAt} is null`),
 		// The content indexer's queue: only the ready files waiting to be read, newest first, so a
 		// round reads as many rows as there are files to read, never every file of every owner.
 		index('nodes_unread_files_idx')
