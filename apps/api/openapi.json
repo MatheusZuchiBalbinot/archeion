@@ -26,6 +26,7 @@
 									"root_folder_immutable",
 									"item_limit_reached",
 									"restore_conflict",
+									"version_conflict",
 									"link_limit_reached",
 									"rule_limit_reached",
 									"collection_limit_reached",
@@ -87,6 +88,7 @@
 									"root_folder_immutable",
 									"item_limit_reached",
 									"restore_conflict",
+									"version_conflict",
 									"link_limit_reached",
 									"rule_limit_reached",
 									"collection_limit_reached",
@@ -944,8 +946,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -2922,8 +2931,15 @@
 					}
 				],
 				"responses": {
-					"200": {
-						"description": "Default Response"
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
 					}
 				}
 			}
@@ -12209,6 +12225,16 @@
 										"expiresAt"
 									],
 									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
 								}
 							}
 						}
