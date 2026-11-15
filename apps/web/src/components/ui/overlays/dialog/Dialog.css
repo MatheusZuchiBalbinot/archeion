@@ -95,6 +95,24 @@
 	white-space: nowrap;
 }
 
+/* On a phone the controls take the whole width: beside them, the name would get none. It goes on top,
+   in up to two lines, and the controls under it. */
+@media (max-width: 40rem) {
+	.app-dialog[data-size='wide'][open] {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto auto auto minmax(0, 1fr);
+	}
+
+	.app-dialog[data-size='wide'] h2 {
+		display: -webkit-box;
+		padding-right: var(--space-4);
+		white-space: normal;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+}
+
 @keyframes dialog-in {
 	from {
 		opacity: 0;

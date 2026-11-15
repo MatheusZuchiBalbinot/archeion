@@ -17,6 +17,20 @@
 	padding: 0 var(--space-2-5) 0 var(--space-4);
 }
 
+@media (max-width: 40rem) {
+	.preview-meta {
+		padding-bottom: var(--space-2);
+	}
+
+	/* Under the name, wrapping to a second line rather than hiding a button past the phone's edge. */
+	.preview-toolbar {
+		flex-wrap: wrap;
+		grid-column: 1;
+		grid-row: 3;
+		padding: 0 var(--space-2-5) var(--space-2);
+	}
+}
+
 .preview-stage {
 	display: grid;
 	grid-column: 1 / -1;

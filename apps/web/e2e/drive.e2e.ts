@@ -304,6 +304,28 @@ test('fits the trash in a 320 px wide screen, its restore button down to its ico
 	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
+test('shows the name of the open file in the viewer on a phone, above its controls', async ({ page }) => {
+	const name = `${unique('Currículo - Ana Souza')}.pdf`;
+
+	await uploadPdf(page, name);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
+
+	const title = page.getByRole('dialog', { name }).getByRole('heading', { level: 2, name });
+	const box = await title.boundingBox();
+	// What the person sees at the title's middle is the title, not a button laid over it.
+	const isTitleOnTop = await title.evaluate((element) => {
+		const rect = element.getBoundingClientRect();
+		const topmost = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+		return topmost !== null && element.contains(topmost);
+	});
+
+	expect(box?.width ?? 0).toBeGreaterThan(200);
+	expect(isTitleOnTop).toBe(true);
+	await expect(page.getByRole('button', { name: 'Fechar', exact: true })).toBeInViewport();
+});
+
 test('keeps a tooltip open while the pointer rests on it', async ({ page }) => {
 	const trigger = page.getByRole('button', { name: 'Detalhes (fica aberto ao trocar de página)' });
 	const box = await trigger.boundingBox();
