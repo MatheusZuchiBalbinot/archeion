@@ -1,18 +1,11 @@
-import type { PublicUploadCompleted } from '@archeion/shared';
-
 import type { ApiResult } from '@/api/client';
-import { completeLinkUpload } from '@/api/links/uploadLinksApi';
 import { API_ERROR_CODE } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
-export type LinkUploadRef = {
-	readonly token: string;
-	readonly uploadId: string;
-};
-
 // What a moment later may fix: a hiccup on the way or on the server, the server asking to wait, or
 // the storage not showing the bytes yet. The bytes are already sent, so the same upload is checked
-// again instead of starting over, which would find its own name taken and spend another slot.
+// again instead of starting over, which would find its own name taken (and, through a link, spend
+// another of its files).
 const TRANSIENT_FAILURES: ReadonlySet<ApiErrorCode> = new Set<ApiErrorCode>([
 	API_ERROR_CODE.server_busy,
 	API_ERROR_CODE.rate_limited,
@@ -30,16 +23,20 @@ export function isTransientCheckFailure(error: ApiErrorCode): boolean {
 }
 
 /**
- * Asks the API to check and publish what was sent through the link, trying again a couple of times
- * when the failure may pass. The API answers a repeated check of a published upload with its name.
- * Never throws.
+ * Asks the API to check and publish what was sent, the owner's own upload or a link's, trying again
+ * a couple of times when the failure may pass. The API answers a repeated check of a published
+ * upload as it did the first. Never throws.
  */
-export function checkLinkUpload(upload: LinkUploadRef, signal: AbortSignal): Promise<ApiResult<PublicUploadCompleted>> {
-	return checkWithDelays(upload, signal, RETRY_DELAYS_MS);
+export function checkSentUpload<T>(check: (signal: AbortSignal) => Promise<ApiResult<T>>, signal: AbortSignal): Promise<ApiResult<T>> {
+	return checkWithDelays(check, signal, RETRY_DELAYS_MS);
 }
 
-async function checkWithDelays(upload: LinkUploadRef, signal: AbortSignal, delays: ReadonlyArray<number>): Promise<ApiResult<PublicUploadCompleted>> {
-	const result = await completeLinkUpload(upload.token, upload.uploadId);
+async function checkWithDelays<T>(
+	check: (signal: AbortSignal) => Promise<ApiResult<T>>,
+	signal: AbortSignal,
+	delays: ReadonlyArray<number>,
+): Promise<ApiResult<T>> {
+	const result = await check(signal);
 	const [delay, ...laterDelays] = delays;
 	const isWorthAnotherTry = !result.ok && isTransientCheckFailure(result.error) && !signal.aborted;
 
@@ -53,7 +50,7 @@ async function checkWithDelays(upload: LinkUploadRef, signal: AbortSignal, delay
 		return result;
 	}
 
-	return checkWithDelays(upload, signal, laterDelays);
+	return checkWithDelays(check, signal, laterDelays);
 }
 
 function waitUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {

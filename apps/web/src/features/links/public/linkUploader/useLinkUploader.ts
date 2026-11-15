@@ -3,13 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { nodeNameSchema } from '@archeion/shared';
 
 import { sendToStorage } from '@/api/drive/uploadsApi';
-import { discardLinkUpload, startLinkUpload } from '@/api/links/uploadLinksApi';
+import { completeLinkUpload, discardLinkUpload, startLinkUpload } from '@/api/links/uploadLinksApi';
 import { API_ERROR_CODE, STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import { checkSentUpload, isTransientCheckFailure } from '@/features/uploads/checkSentUpload';
 import { checkBeforeUpload, errorCodeOfLocalFailure } from '@/features/uploads/domain/uploadFailures';
 import { useLatest } from '@/hooks/useLatest';
-
-import { checkLinkUpload, isTransientCheckFailure } from './checkLinkUpload';
 
 export type SendState =
 	| { readonly status: 'waiting' }
@@ -115,7 +114,7 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 	}
 
 	async function check(id: number, uploadId: string): Promise<SendState> {
-		const completed = await checkLinkUpload({ token, uploadId }, abortRef.current.signal);
+		const completed = await checkSentUpload(() => completeLinkUpload(token, uploadId), abortRef.current.signal);
 
 		if (completed.ok) {
 			sentUploadsRef.current.delete(id);

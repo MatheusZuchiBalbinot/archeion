@@ -10,9 +10,9 @@ import { API_ERROR_CODE } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 
+import { checkSentUpload } from '../checkSentUpload';
 import { checkBeforeUpload, uploadFailureOf } from '../domain/uploadFailures';
 import { isFinished, type ConflictChoice, type Upload, type UploadDestination, type Uploads, type UploadState } from '../uploadsContext';
-import { checkUpload } from './checkUpload';
 
 type QueuedFile = {
 	readonly file: File;
@@ -196,7 +196,7 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 	async function check(id: number, uploadId: string, folderId: string, signal: AbortSignal): Promise<void> {
 		updateState(id, { status: 'checking' });
 
-		const completed = await checkUpload(uploadId, signal);
+		const completed = await checkSentUpload((checkSignal) => completeUpload(uploadId, checkSignal), signal);
 
 		if (signal.aborted) {
 			return settleAbortedCheck(id, uploadId, folderId, signal);

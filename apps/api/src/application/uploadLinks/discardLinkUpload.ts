@@ -2,17 +2,12 @@ import type { NodeId } from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
 import { NotFoundError } from '../../domain/errors';
-import type { FileStorage } from '../files/fileStorage';
-import type { UploadRepository } from '../files/uploadRepository';
-import type { FailureLog } from '../shared/failureLog';
+import { discardPendingUpload, type DiscardUploadDependencies } from '../files/discardUpload';
 import { findOpenUploadLink } from './openUploadLink';
 import type { UploadLinkRepository } from './uploadLinkRepository';
 
-export type DiscardLinkUploadDependencies = {
+export type DiscardLinkUploadDependencies = DiscardUploadDependencies & {
 	readonly uploadLinks: UploadLinkRepository;
-	readonly uploads: UploadRepository;
-	readonly storage: FileStorage;
-	readonly failureLog: FailureLog;
 };
 
 export type DiscardLinkUploadInput = {
@@ -28,23 +23,16 @@ export type DiscardLinkUpload = (input: DiscardLinkUploadInput) => Promise<void>
  * again finds no invisible item holding them. Only a pending upload into this link's folder; one
  * that became a file stays one.
  */
-export function buildDiscardLinkUpload({ uploadLinks, uploads, storage, failureLog }: DiscardLinkUploadDependencies): DiscardLinkUpload {
+export function buildDiscardLinkUpload(dependencies: DiscardLinkUploadDependencies): DiscardLinkUpload {
 	return async function discardLinkUpload(input: DiscardLinkUploadInput): Promise<void> {
-		const link = await findOpenUploadLink(uploadLinks, input.token);
-		const upload = await uploads.findOwned(link.ownerId, input.uploadId);
+		const link = await findOpenUploadLink(dependencies.uploadLinks, input.token);
+		const upload = await dependencies.uploads.findOwned(link.ownerId, input.uploadId);
 		const isPendingHere = upload?.status === STATUS.pending && upload.parentId === link.folder.id;
 
 		if (!isPendingHere) {
 			throw new NotFoundError('Upload not found');
 		}
 
-		await uploads.discard(link.ownerId, upload.id);
-
-		try {
-			await storage.deletePending(upload.storageKey);
-		} catch (error) {
-			// The row is gone, so nothing reaches the object: the bucket's rule for pending/ deletes it after a day.
-			failureLog.warn({ err: error, uploadId: upload.id }, 'could not delete a pending object; the bucket rule will');
-		}
+		await discardPendingUpload(dependencies, link.ownerId, upload);
 	};
 }
