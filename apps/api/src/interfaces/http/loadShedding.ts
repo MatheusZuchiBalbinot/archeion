@@ -21,9 +21,10 @@ type Slots = {
 };
 
 // Past this many requests at once the process is behind: refusing the next ones at once keeps the
-// ones it took fast, instead of every request waiting behind a queue that only grows. Far above
-// what the measured mix needs at its peak (a few at a time) and below where the latency climbs.
-export const MAX_REQUESTS_IN_FLIGHT = 256;
+// ones it took fast, instead of every request waiting behind a queue that only grows. One process
+// clears ~420 requests a second at its limit, so the last one taken waits ~150 ms for its turn;
+// the measured mix needs a few at a time at its peak.
+export const MAX_REQUESTS_IN_FLIGHT = 60;
 // One opening of the storage page takes 7 of the pool's 10 connections and most of a database CPU
 // for ~100 ms: a few at a time leave the pool to every other route, and a short queue absorbs a burst.
 const DRIVE_WIDE_READS: SlotLimit = { running: 2, waiting: 8 };

@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { connect, type AddressInfo, type Socket } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, errorResponseSchema } from '@archeion/shared';
+import { API_PATHS, errorResponseSchema, MS_PER_SECOND } from '@archeion/shared';
 
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { TEST_ORIGIN } from '../../test/testConstants';
@@ -19,6 +19,10 @@ const PROMISED_BODY_BYTES = 1000;
 // How late past its deadline the server may close a slow request: it looks at its connections once
 // a second.
 const CLOSE_MARGIN_MS = 3000;
+// What one API process answers per second at its limit, measured with the production mix on one
+// CPU, and how long the last request it takes may wait behind the others before its turn.
+const MEASURED_REQUESTS_PER_SECOND = 420;
+const MAX_QUEUE_WAIT_MS = 150;
 
 describe('load shedding', () => {
 	let testApp: TestApp;
@@ -84,6 +88,14 @@ describe('load shedding', () => {
 
 		openGate();
 		await Promise.all([...held, extra]);
+	});
+
+	// Past what the process clears in a short wait, a request is better refused at once (the client
+	// tries again) than taken and answered in half a second, like every other one behind it.
+	it('takes no more requests in flight than the process clears in a short wait', () => {
+		const queueWaitMs = (MAX_REQUESTS_IN_FLIGHT / MEASURED_REQUESTS_PER_SECOND) * MS_PER_SECOND;
+
+		expect(queueWaitMs).toBeLessThanOrEqual(MAX_QUEUE_WAIT_MS);
 	});
 
 	// A client that sends the headers and then the body a byte at a time is not working the server:
