@@ -1,19 +1,24 @@
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { connect, type AddressInfo, type Socket } from 'node:net';
+import type { FastifyRequest, LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, errorResponseSchema, MS_PER_SECOND } from '@archeion/shared';
+import { API_PATHS, errorResponseSchema, MS_PER_SECOND, nodeIdSchema, userIdSchema } from '@archeion/shared';
 
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { TEST_ORIGIN } from '../../test/testConstants';
 import { REQUEST_TIMEOUT_MS } from './app';
-import { MAX_REQUESTS_IN_FLIGHT } from './loadShedding';
+import { DRIVE_WIDE_READS, DRIVE_WIDE_READS_PER_OWNER, MAX_REQUESTS_IN_FLIGHT } from './loadShedding';
 
 const DRIVE_WIDE_PATH = '/test/drive-wide';
+const QUICK_DRIVE_WIDE_PATH = '/test/drive-wide-quick';
 const SLOW_PATH = '/test/slow';
 const QUICK_PATH = '/test/quick';
-// What the slots take: 2 running and 8 waiting.
-const DRIVE_WIDE_TAKEN = 10;
+const DRIVE_WIDE_TAKEN = DRIVE_WIDE_READS.running + DRIVE_WIDE_READS.waiting;
+const OWNER_DRIVE_WIDE_TAKEN = DRIVE_WIDE_READS_PER_OWNER.running + DRIVE_WIDE_READS_PER_OWNER.waiting;
+// Who a test request reads as: the routes below stand in for the session scope.
+const OWNER_HEADER = 'x-test-owner';
 // The body each slow client promises and never finishes sending.
 const PROMISED_BODY_BYTES = 1000;
 // How late past its deadline the server may close a slow request: it looks at its connections once
@@ -32,7 +37,10 @@ describe('load shedding', () => {
 	beforeEach(async () => {
 		testApp = await buildTestApp();
 		({ promise: gate, resolve: openGate } = Promise.withResolvers<void>());
-		testApp.app.get(DRIVE_WIDE_PATH, { config: { isDriveWide: true } }, waitForGate);
+		const driveWideOptions = { config: { isDriveWide: true }, preHandler: actAsOwner };
+
+		testApp.app.get(DRIVE_WIDE_PATH, driveWideOptions, waitForGate);
+		testApp.app.get(QUICK_DRIVE_WIDE_PATH, driveWideOptions, async () => ({ ok: true }));
 		testApp.app.get(SLOW_PATH, waitForGate);
 		testApp.app.get(QUICK_PATH, async () => ({ ok: true }));
 
@@ -48,10 +56,14 @@ describe('load shedding', () => {
 		await testApp.close();
 	});
 
+	function readDriveWide(ownerId: string = randomUUID(), url: string = DRIVE_WIDE_PATH): Promise<LightMyRequestResponse> {
+		return testApp.app.inject({ method: 'GET', url, headers: { [OWNER_HEADER]: ownerId } });
+	}
+
 	// A burst of drive-wide reads waits its turn up to a point; past it, the server says it is busy
 	// at once instead of holding the pool from every other route.
 	it('refuses a drive-wide read past the running and waiting slots with server_busy', async () => {
-		const burst = Array.from({ length: DRIVE_WIDE_TAKEN + 1 }, () => testApp.app.inject({ method: 'GET', url: DRIVE_WIDE_PATH }));
+		const burst = Array.from({ length: DRIVE_WIDE_TAKEN + 1 }, () => readDriveWide());
 		// Every read that took a slot waits at the gate, so the first answer is the one refused.
 		const first = await Promise.race(burst);
 
@@ -68,11 +80,29 @@ describe('load shedding', () => {
 
 	it('gives the slots back, so reads after a burst run again', async () => {
 		openGate();
-		await Promise.all(Array.from({ length: DRIVE_WIDE_TAKEN }, () => testApp.app.inject({ method: 'GET', url: DRIVE_WIDE_PATH })));
+		await Promise.all(Array.from({ length: DRIVE_WIDE_TAKEN }, () => readDriveWide()));
 
-		const later = await testApp.app.inject({ method: 'GET', url: DRIVE_WIDE_PATH });
+		const later = await readDriveWide();
 
 		expect(later.statusCode).toBe(200);
+	});
+
+	// One person's burst of searches and details cannot take the slots every other person reads by.
+	it('holds one owner to a slot of their own, so another owner still reads during their burst', async () => {
+		const owner = randomUUID();
+		const burst = Array.from({ length: DRIVE_WIDE_TAKEN + 1 }, () => readDriveWide(owner));
+		const first = await Promise.race(burst);
+
+		expect(first.statusCode).toBe(503);
+
+		const other = readDriveWide(randomUUID(), QUICK_DRIVE_WIDE_PATH);
+
+		openGate();
+
+		const statuses = (await Promise.all(burst)).map((response) => response.statusCode);
+
+		expect((await other).statusCode).toBe(200);
+		expect(statuses.filter((status) => status === 200)).toHaveLength(OWNER_DRIVE_WIDE_TAKEN);
 	});
 
 	// Past the limit the process answers at once, and the health check still tells the truth.
@@ -126,6 +156,13 @@ describe('load shedding', () => {
 });
 
 type Arrivals = { readonly until: (count: number) => Promise<void> };
+
+// Fills the request's person from a header, as the session scope would from the cookie.
+async function actAsOwner(request: FastifyRequest): Promise<void> {
+	const id = userIdSchema.parse(request.headers[OWNER_HEADER]);
+
+	request.currentUser = { id, email: `${id}@example.com`, rootFolderId: nodeIdSchema.parse(randomUUID()) };
+}
 
 // Resolves once the server has read the headers of that many requests to the path.
 function countArrivals(testApp: TestApp, path: string): Arrivals {
