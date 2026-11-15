@@ -20,6 +20,10 @@ import { findRequest, HOME } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { pickRowAction } from '@/test/rowActions';
 
+// The assistant's page loads on demand: on a cold run beside the API's suites its import alone has
+// taken more than the 5 s a query waits by default.
+const ASSISTANT_PAGE_TIMEOUT = { timeout: 10_000 };
+
 const IN_HOME = { id: HOME.id, name: 'Casa', isRoot: false };
 const AT_ROOT = nodeLocationSchema.parse({ id: ROOT_FOLDER_ID, name: '', isRoot: true });
 const VIDEO: LocatedNode = {
@@ -121,7 +125,7 @@ describe('StoragePage', () => {
 
 		await user.click(screen.getByRole('button', { name: i18n.t('storagePage.audit.start') }));
 
-		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('assistant.title') })).toBeDefined();
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('assistant.title') }, ASSISTANT_PAGE_TIMEOUT)).toBeDefined();
 		await vi.waitFor(() =>
 			expect(JSON.stringify(findRequest(api, 'POST', API_PATHS.assistantMessages)?.body)).toContain(i18n.t('storagePage.audit.prompt')),
 		);
