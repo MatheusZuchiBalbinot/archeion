@@ -2,6 +2,8 @@ import type { LucideIcon } from 'lucide-react';
 import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { NodeDto } from '@archeion/shared';
+
 import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
 import StateMessage, { type StateAction } from '@/components/ui/feedback/stateMessage/StateMessage';
@@ -112,9 +114,15 @@ function ItemsView({ caption, groups, extraColumns, sorting, selection, layout, 
 		selection,
 		layout,
 		reveal: (nodeId) => revealRef.current?.(nodeId),
-		trashMany: (nodes) => void bulkActions.trashAll(nodes),
+		trashMany: (nodes) => void trashAndLetGo(nodes),
 	};
 	const tableProps = { caption, groups, extraColumns, sorting, selection };
+
+	// As the bar's button does: the trashed items leave the selection, so an Undo brings them back unselected.
+	async function trashAndLetGo(nodes: ReadonlyArray<NodeDto>): Promise<void> {
+		await bulkActions.trashAll(nodes);
+		selection?.clear();
+	}
 
 	useListKeyboard(containerRef, keyboard);
 	useSpotlightReveal({ containerRef, listedIds: items.map((item) => item.node.id), revealRef });

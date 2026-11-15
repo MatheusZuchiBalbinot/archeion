@@ -18,6 +18,7 @@ export type Selection = {
 	readonly allState: SelectionState;
 	readonly onToggleAll: () => void;
 	readonly onSelectAll: () => void;
+	readonly clear: () => void;
 };
 
 export type SelectionControls = {
@@ -87,6 +88,10 @@ export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 		setSelectedIds(new Set(items.map((item) => item.id)));
 	}
 
+	function clear(): void {
+		setSelectedIds(new Set());
+	}
+
 	function isSelected(nodeId: string): boolean {
 		return selectedIds.has(nodeId);
 	}
@@ -117,15 +122,16 @@ export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 			allState: scopeState,
 			onToggleAll: toggleScope,
 			onSelectAll: selectScope,
+			clear,
 		};
 	}
 
 	return {
-		selection: { isSelected, selected, onToggle, onSelectRange, allState, onToggleAll, onSelectAll },
+		selection: { isSelected, selected, onToggle, onSelectRange, allState, onToggleAll, onSelectAll, clear },
 		within,
 		selected,
 		selectIds: (ids) => setSelectedIds(new Set(ids)),
-		clear: () => setSelectedIds(new Set()),
+		clear,
 	};
 }
 
