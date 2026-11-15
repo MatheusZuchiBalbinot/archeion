@@ -729,10 +729,13 @@ describe('files in a folder', () => {
 
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) }));
 
-		expect(screen.getByRole('dialog', { name: 'praia.png' })).toBeDefined();
+		const preview = screen.getByRole('dialog', { name: 'praia.png' });
+
+		// It opens on the file's name, not on a button an Enter or a Space would press.
+		await vi.waitFor(() => expect(document.activeElement).toBe(within(preview).getByRole('heading', { level: 2, name: 'praia.png' })));
 		// The API cannot see the bytes leave storage: the page writes the view into the file's history.
 		await vi.waitFor(() => expect(findRequest(api, 'POST', fillPath(API_PATHS.fileAccess, { fileId: beach.id }))?.body).toEqual({ kind: 'viewed' }));
-		expect(screen.getByText(i18n.t('viewer.position', { current: 2, total: 3 }))).toBeDefined();
+		expect(screen.getByText(i18n.t('viewer.filePosition', { current: 2, total: 3 }))).toBeDefined();
 		await user.keyboard('{ArrowRight}');
 		expect(screen.getByRole('dialog', { name: 'serra.png' })).toBeDefined();
 		expect(screen.getByRole('button', { name: i18n.t('viewer.next') }).hasAttribute('disabled')).toBe(true);

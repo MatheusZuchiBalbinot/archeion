@@ -173,7 +173,7 @@ export default function FilePreview({ dialog, onDownload, onClose }: FilePreview
 
 	return (
 		<>
-			<Dialog title={file.name} size="wide" onClose={() => editGuard.leave(close)}>
+			<Dialog title={file.name} size="wide" shouldStartOnTitle onClose={() => editGuard.leave(close)}>
 				<p className={previewStyles.previewMeta}>{formatBytes(file.sizeBytes, locale)}</p>
 				<PreviewToolbar
 					index={index}

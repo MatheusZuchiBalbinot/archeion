@@ -46,7 +46,7 @@ describe('PhotosPage', () => {
 		const viewer = await screen.findByRole('dialog', { name: 'praia.jpg' });
 		const play = within(viewer).getByRole('button', { name: i18n.t('viewer.play') });
 
-		expect(within(viewer).getByText(i18n.t('viewer.position', { current: 1, total: 2 }))).toBeDefined();
+		expect(within(viewer).getByText(i18n.t('viewer.filePosition', { current: 1, total: 2 }))).toBeDefined();
 		await user.click(play);
 		expect(
 			within(viewer)

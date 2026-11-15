@@ -259,6 +259,7 @@
 		"previous": "Anterior",
 		"next": "Próxima",
 		"position": "{{current}} de {{total}}",
+		"filePosition": "Arquivo {{current}} de {{total}}",
 		"close": "Fechar",
 		"play": "Apresentação",
 		"pause": "Pausar a apresentação",

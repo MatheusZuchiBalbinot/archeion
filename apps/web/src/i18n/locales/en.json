@@ -259,6 +259,7 @@
 		"previous": "Previous",
 		"next": "Next",
 		"position": "{{current}} of {{total}}",
+		"filePosition": "File {{current}} of {{total}}",
 		"close": "Close",
 		"play": "Slideshow",
 		"pause": "Pause the slideshow",
