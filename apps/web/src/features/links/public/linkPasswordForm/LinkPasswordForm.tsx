@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import BusyButton from '@/components/ui/BusyButton';
 import { STATUS } from '@/constants/archeion';
 
+import PasswordInput from '../../PasswordInput';
 import styles from './LinkPasswordForm.module.css';
 
 // What went wrong with the last try: the password, or anything else (the network, the server).
@@ -49,15 +50,14 @@ export default function LinkPasswordForm({ submitLabel, error, isBusy, onSubmit 
 		<form className={styles.linkPasswordForm} onSubmit={handleSubmit}>
 			<div className="field">
 				<label htmlFor={fieldId}>{t('shares.public.passwordLabel')}</label>
-				<input
+				<PasswordInput
 					ref={inputRef}
 					id={fieldId}
-					type="password"
 					autoComplete="current-password"
-					required
+					isRequired
 					value={password}
-					aria-invalid={isWrong || undefined}
-					aria-describedby={isWrong ? errorId : undefined}
+					isInvalid={isWrong}
+					describedBy={isWrong ? errorId : undefined}
 					onChange={handleChange}
 				/>
 				{isWrong && (

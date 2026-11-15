@@ -1240,6 +1240,7 @@
 		"appliedNow_other": "{{count}} arquivos movidos; {{skipped}} ficaram (o nome já existe na pasta)."
 	},
 	"shares": {
+		"passwordShow": "Mostrar senha",
 		"share": "Compartilhar",
 		"shareLabel": "Compartilhar {{name}}",
 		"dialog": {

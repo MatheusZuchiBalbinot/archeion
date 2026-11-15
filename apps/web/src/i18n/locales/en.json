@@ -1240,6 +1240,7 @@
 		"appliedNow_other": "{{count}} files moved; {{skipped}} stayed (the name is taken in the folder)."
 	},
 	"shares": {
+		"passwordShow": "Show password",
 		"share": "Share",
 		"shareLabel": "Share {{name}}",
 		"dialog": {

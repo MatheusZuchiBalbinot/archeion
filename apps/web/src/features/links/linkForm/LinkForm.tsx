@@ -1,5 +1,5 @@
 import { Link2 } from 'lucide-react';
-import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
+import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MIN_SHARE_PASSWORD_LENGTH, SECONDS_PER_HOUR } from '@archeion/shared';
@@ -9,6 +9,7 @@ import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
+import PasswordInput from '../PasswordInput';
 import styles from './LinkForm.module.css';
 
 // One choice of the link's limit: how many times it may be opened, or how many files it takes.
@@ -46,7 +47,7 @@ const EXPIRY_SECONDS: Readonly<Record<ExpiryKey, number>> = {
 const DEFAULT_EXPIRY: ExpiryKey = 'week';
 
 /**
- * A password too short is said beside its field, before anything is sent.
+ * A password too short is said beside its field, which takes the focus, before anything is sent.
  */
 export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps): ReactElement {
 	const { t } = useTranslation();
@@ -58,6 +59,7 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 	const [limitKey, setLimitKey] = useState(limits[0]?.key ?? '');
 	const [password, setPassword] = useState('');
 	const [isPasswordShort, setIsPasswordShort] = useState(false);
+	const passwordRef = useRef<HTMLInputElement>(null);
 	const expiryOptions: ReadonlyArray<SelectOption<ExpiryKey>> = EXPIRY_KEYS.map((key) => ({ value: key, label: t(`shares.dialog.expiry.${key}`) }));
 	const limitOptions: ReadonlyArray<SelectOption<string>> = limits.map((choice) => ({ value: choice.key, label: choice.label }));
 
@@ -73,6 +75,8 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 
 		if (isShort) {
 			setIsPasswordShort(true);
+			// To the field, whose error a screen reader then reads: the button pressed changes nothing.
+			passwordRef.current?.focus();
 
 			return;
 		}
@@ -107,13 +111,13 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 			</div>
 			<div className="field">
 				<label htmlFor={passwordId}>{t('shares.dialog.passwordLabel')}</label>
-				<input
+				<PasswordInput
+					ref={passwordRef}
 					id={passwordId}
-					type="password"
 					autoComplete="new-password"
 					value={password}
-					aria-invalid={isPasswordShort}
-					aria-describedby={passwordHintId}
+					isInvalid={isPasswordShort}
+					describedBy={passwordHintId}
 					onChange={handlePasswordChange}
 				/>
 				<p id={passwordHintId} className={isPasswordShort ? 'error-text' : 'field-hint'}>

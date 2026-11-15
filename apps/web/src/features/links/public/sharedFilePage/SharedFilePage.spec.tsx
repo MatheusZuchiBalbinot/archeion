@@ -87,6 +87,9 @@ describe('SharedFilePage', () => {
 		expect(screen.queryByText('relatório.pdf')).toBeNull();
 
 		await user.type(field, 'errada');
+		// What was typed can be checked before it is sent.
+		await user.click(screen.getByRole('button', { name: i18n.t('shares.passwordShow') }));
+		expect(field.getAttribute('type')).toBe('text');
 		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.unlock') }));
 
 		expect(await screen.findByText(i18n.t('shares.public.passwordWrong'))).toBeDefined();

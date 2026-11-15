@@ -1251,8 +1251,17 @@ describe('files in a folder', () => {
 			await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
 
 			expect(passwordField.getAttribute('aria-invalid')).toBe('true');
+			// The field takes the focus, so a screen reader reads the error tied to it.
+			expect(document.activeElement).toBe(passwordField);
 			expect(within(dialog).getByText(i18n.t('shares.dialog.passwordShort', { count: 8 }))).toBeDefined();
 			expect(findRequest(api, 'POST', LINKS_PATH)).toBeUndefined();
+
+			const show = within(dialog).getByRole('button', { name: i18n.t('shares.passwordShow') });
+
+			expect(passwordField.getAttribute('type')).toBe('password');
+			await user.click(show);
+			expect(passwordField.getAttribute('type')).toBe('text');
+			expect(show.getAttribute('aria-pressed')).toBe('true');
 		});
 
 		it('revokes an active link', async () => {
