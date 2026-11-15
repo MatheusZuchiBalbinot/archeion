@@ -33,12 +33,21 @@ describe('MarkdownView', () => {
 	it('opens web links in a new tab and leaves any other link as text', () => {
 		renderMarkdown('[mapa](https://exemplo.com) e [mau](javascript:alert(1)) e <https://auto.link>');
 
-		const map = screen.getByRole('link', { name: 'mapa' });
+		const map = screen.getByRole('link', { name: 'mapa (exemplo.com)' });
 
 		expect(map.getAttribute('rel')).toBe('noopener noreferrer');
 		expect(map.getAttribute('target')).toBe('_blank');
 		expect(screen.queryByRole('link', { name: 'mau' })).toBeNull();
 		expect(screen.getByText('mau')).toBeDefined();
+		expect(screen.getByRole('link', { name: 'https://auto.link' })).toBeDefined();
+	});
+
+	// A link written by the text (or by a model that read it) can say one thing and go elsewhere.
+	it('shows where a web link goes next to its words, once', () => {
+		renderMarkdown('[o contrato](https://evil.example/?d=resumo) e [e-mail](mailto:ana@example.com) e <https://auto.link>');
+
+		expect(screen.getByRole('link', { name: 'o contrato (evil.example)' }).getAttribute('href')).toBe('https://evil.example/?d=resumo');
+		expect(screen.getByRole('link', { name: 'e-mail' })).toBeDefined();
 		expect(screen.getByRole('link', { name: 'https://auto.link' })).toBeDefined();
 	});
 

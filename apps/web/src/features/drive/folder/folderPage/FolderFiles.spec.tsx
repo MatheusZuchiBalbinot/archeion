@@ -800,7 +800,7 @@ describe('files in a folder', () => {
 		const dialog = screen.getByRole('dialog', { name: 'roteiro.md' });
 
 		expect(await within(dialog).findByRole('heading', { level: 3, name: 'Lisboa' })).toBeDefined();
-		expect(within(dialog).getByRole('link', { name: 'mapa' }).getAttribute('rel')).toBe('noopener noreferrer');
+		expect(within(dialog).getByRole('link', { name: 'mapa (exemplo.com)' }).getAttribute('rel')).toBe('noopener noreferrer');
 	});
 
 	it('edits a text file in place and saves it by its id as a new version of the same file', async () => {

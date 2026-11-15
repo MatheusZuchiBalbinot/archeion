@@ -28,3 +28,8 @@
 	color: var(--muted);
 	font-size: var(--text-sm);
 }
+
+.preview-markdown-link-host {
+	color: var(--muted);
+	font-size: var(--text-sm);
+}

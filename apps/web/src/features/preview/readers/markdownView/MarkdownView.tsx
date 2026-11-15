@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm';
 
 import markdownStyles from '@/styles/modules/markdown.module.css';
 
-import { isSafeLink } from '../../domain/safeLink/safeLink';
+import { isSafeLink, webHostOf } from '../../domain/safeLink/safeLink';
 import styles from './MarkdownView.module.css';
 
 type MarkdownViewProps = {
@@ -32,7 +32,7 @@ const COMPONENTS: Components = {
 
 /**
  * No HTML from the text reaches the page: raw HTML is dropped, links follow http, https and mailto
- * only, and images show their description instead of loading (a remote image would tell its owner
+ * only and show the host they go to, and images show their description instead of loading (a remote image would tell its owner
  * who opened the file). Headings start at h3, under the dialog's own title.
  */
 export default function MarkdownView({ text }: MarkdownViewProps): ReactElement {
@@ -50,14 +50,26 @@ function safeUrl(url: string): string {
 	return isSafeLink(url) ? url : '';
 }
 
+// The host follows the words of a web link, inside it so a screen reader hears it too: the words come
+// from the text, or from a model that read it, and can promise one place and lead to another.
 function MarkdownLink({ href, children }: ElementProps<'a'>): ReactElement {
 	if (href === undefined || href === '') {
 		return <span>{children}</span>;
 	}
 
+	const host = webHostOf(href);
+	const isAddressShown = children === href;
+	const shownHost = host === null || isAddressShown ? null : host;
+
 	return (
 		<a href={href} target="_blank" rel="noopener noreferrer">
 			{children}
+			{shownHost !== null && (
+				<>
+					{' '}
+					<span className={styles.previewMarkdownLinkHost}>({shownHost})</span>
+				</>
+			)}
 		</a>
 	);
 }
