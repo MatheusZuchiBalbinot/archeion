@@ -111,6 +111,13 @@ describe('TrashPage', () => {
 		expect(screen.getByRole('link', { name: i18n.t('nav.trash') }).getAttribute('aria-current')).toBe('page');
 	});
 
+	it('says up front that the links of what is here stopped working, and that restoring does not bring them back', async () => {
+		mockTrash();
+		renderRoute(ROUTES.trash);
+
+		expect(await screen.findByText(/os links .* deixaram de funcionar e não voltam com a restauração/i)).toBeDefined();
+	});
+
 	it('says where each item was, and filters the trash by part of a name on the server', async () => {
 		const api = mockTrash();
 

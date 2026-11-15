@@ -712,7 +712,7 @@
 	"trash": {
 		"title": "Lixeira",
 		"heading": "Lixeira",
-		"intro": "Os itens ficam aqui por {{days}} dias e depois são excluídos para sempre. Até lá, ainda contam no seu espaço.",
+		"intro": "Os itens ficam aqui por {{days}} dias e depois são excluídos para sempre. Até lá, ainda contam no seu espaço. Os links de compartilhamento deles deixaram de funcionar e não voltam com a restauração: para compartilhar de novo, crie outro.",
 		"isEmpty": "A lixeira está vazia.",
 		"kind": {
 			"folder": "Pasta",
