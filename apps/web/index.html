@@ -14,9 +14,30 @@
 		     script it waited for the whole bundle. The same request the app makes (sessionApi.spec.ts). -->
 		<link rel="preload" href="/api/me" as="fetch" crossorigin="anonymous" />
 		<title>Archeion</title>
+		<!-- The first frame, before the sheets arrive: the system theme's background (the theme-color
+		     values above) and the mark in the middle, instead of a white page on a slow network. Only
+		     while no theme is chosen: a chosen one sets data-theme, and the app's sheets paint it. -->
+		<style>
+			html:not([data-theme]) {
+				background: #0b0d0f;
+			}
+
+			@media (prefers-color-scheme: light) {
+				html:not([data-theme]) {
+					background: #f6f8fa;
+				}
+			}
+
+			.first-frame-mark {
+				position: fixed;
+				inset: 0;
+				margin: auto;
+			}
+		</style>
 	</head>
 	<body>
-		<div id="root"></div>
+		<!-- React replaces the mark when it draws the app. -->
+		<div id="root"><img class="first-frame-mark" src="/src/assets/brand-mark.svg" alt="" width="48" height="48" /></div>
 		<script type="module" src="/src/main.tsx"></script>
 	</body>
 </html>
