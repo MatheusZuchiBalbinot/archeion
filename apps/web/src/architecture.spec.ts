@@ -9,6 +9,15 @@ const SOURCES: Readonly<Record<string, string>> = import.meta.glob(['./**/*.{ts,
 	import: 'default',
 	eager: true,
 });
+// The specs as text, for the checks that also cover them.
+const SPEC_SOURCES: Readonly<Record<string, string>> = import.meta.glob(['./**/*.spec.{ts,tsx}'], {
+	query: '?raw',
+	import: 'default',
+	eager: true,
+});
+// A comment that turns a lint rule off, up to the end of its line; the reason follows ` -- `.
+const LINT_DIRECTIVE = /(?:oxlint|eslint)-(?:disable|enable)[^\n]*/g;
+const DIRECTIVE_REASON = / -- \S/;
 // Every file under the features, the shared components and the app's frame, by path from `src/`:
 // only the names are read.
 const UNIT_FILES: ReadonlyArray<string> = Object.keys(import.meta.glob(['./components/**/*', './features/**/*', './app/**/*']));
@@ -152,6 +161,12 @@ function entriesByFolder(): ReadonlyMap<string, ReadonlySet<string>> {
 	return entries;
 }
 
+function unexplainedDirectivesOf([path, text]: readonly [string, string]): ReadonlyArray<string> {
+	const directives = text.match(LINT_DIRECTIVE) ?? [];
+
+	return directives.filter((directive) => !DIRECTIVE_REASON.test(directive)).map((directive) => `${path}: ${directive}`);
+}
+
 describe('the web modules', () => {
 	it('are all read', () => {
 		expect(Object.keys(SOURCES).length).toBeGreaterThan(0);
@@ -229,5 +244,11 @@ describe('the web modules', () => {
 		});
 
 		expect(oneFeature).toEqual([]);
+	});
+
+	it('say why each lint rule they turn off is off', () => {
+		const files = [...Object.entries(SOURCES), ...Object.entries(SPEC_SOURCES)];
+
+		expect(files.flatMap(unexplainedDirectivesOf)).toEqual([]);
 	});
 });

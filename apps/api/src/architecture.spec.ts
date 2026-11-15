@@ -7,6 +7,9 @@ type Module = string;
 
 const SOURCE_DIR = import.meta.dirname;
 const IMPORT = /^\s*(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"](\.[^'"]+)['"]/gm;
+// A comment that turns a lint rule off, up to the end of its line; the reason follows ` -- `.
+const LINT_DIRECTIVE = /(?:oxlint|eslint)-(?:disable|enable)[^\n]*/g;
+const DIRECTIVE_REASON = / -- \S/;
 // The one cycle that remains on purpose: the HTTP layer registers its routes, and they use its helpers.
 const ACCEPTED_CYCLES: ReadonlyArray<ReadonlyArray<Module>> = [['interfaces/http', 'interfaces/http/routes']];
 
@@ -20,6 +23,21 @@ function sourceFiles(dir: string): ReadonlyArray<string> {
 
 		return name.endsWith('.ts') && !name.endsWith('.spec.ts') ? [path] : [];
 	});
+}
+
+// Every file of the API, the specs among them.
+function allFiles(dir: string): ReadonlyArray<string> {
+	return readdirSync(dir).flatMap((name) => {
+		const path = join(dir, name);
+
+		return statSync(path).isDirectory() ? allFiles(path) : [path];
+	});
+}
+
+function unexplainedDirectivesOf(path: string): ReadonlyArray<string> {
+	const directives = readFileSync(path, 'utf8').match(LINT_DIRECTIVE) ?? [];
+
+	return directives.filter((directive) => !DIRECTIVE_REASON.test(directive)).map((directive) => `${relative(SOURCE_DIR, path)}: ${directive}`);
 }
 
 // A file's module: the folder under its layer (`application/trash`), or the layer for a file at its top.
@@ -123,5 +141,13 @@ describe('the API modules', () => {
 		const reachingAuth = [...moduleGraph()].filter(([module, targets]) => isUseCaseReachingAuth(module, targets)).map(([module]) => module);
 
 		expect(reachingAuth.toSorted()).toEqual([]);
+	});
+
+	it('say why each lint rule they turn off is off', () => {
+		const unexplained = allFiles(SOURCE_DIR)
+			.filter((path) => path.endsWith('.ts'))
+			.flatMap(unexplainedDirectivesOf);
+
+		expect(unexplained).toEqual([]);
 	});
 });

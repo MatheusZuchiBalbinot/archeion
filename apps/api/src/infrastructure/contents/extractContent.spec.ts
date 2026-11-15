@@ -9,8 +9,7 @@ import { extractContent } from './extractContent';
 const SLIDE = '<p:sld><a:p><a:r><a:t>Slide</a:t></a:r></a:p></p:sld>';
 // One byte past the largest part a document may unpack to; zeros pack to almost nothing.
 const OVERSIZED_PART_BYTES = 20_000_001;
-// Characters with no place in a document's text, which the reader drops on purpose.
-// oxlint-disable-next-line no-control-regex
+// oxlint-disable-next-line no-control-regex -- the characters the reader drops from a document's text are what the test looks for.
 const CONTROL_CHARACTER = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 
 function wordDocument(paragraph: string): Uint8Array {

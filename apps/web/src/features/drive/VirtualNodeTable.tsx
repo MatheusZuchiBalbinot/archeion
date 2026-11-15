@@ -52,7 +52,6 @@ export default function VirtualNodeTable({ caption, groups, extraColumns, sortin
 	const rows = rowsOf(groups, t);
 	const columnCount = columnCountOf(extraColumns, selection);
 	const scrollMargin = useDocumentOffset(bodyRef);
-	// oxlint-disable-next-line react/incompatible-library -- the virtualizer hands out new functions on each render; it stays in this component, never passed to a memoized one.
 	const virtualizerOptions: VirtualizerOptions = {
 		count: rows.length,
 		estimateSize: () => ESTIMATED_ROW_PX,
@@ -60,9 +59,7 @@ export default function VirtualNodeTable({ caption, groups, extraColumns, sortin
 		scrollMargin,
 		getItemKey: (index) => rows[index]?.key ?? index,
 	};
-	// The virtualizer hands back fresh functions on every scroll by design, so the compiler leaves
-	// this component unmemoized; the rows it draws read the virtualizer each render, never a stale copy.
-	// oxlint-disable-next-line react/incompatible-library
+	// oxlint-disable-next-line react/incompatible-library -- the virtualizer hands back fresh functions on every scroll, so the compiler leaves this component unmemoized; the rows read it each render, never a stale copy.
 	const virtualizer = useWindowVirtualizer(virtualizerOptions);
 	const virtualRows = virtualizer.getVirtualItems();
 	const first = virtualRows[0];

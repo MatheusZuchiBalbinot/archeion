@@ -15,7 +15,7 @@
 		"build": "pnpm --recursive build",
 		"typecheck": "pnpm --recursive typecheck",
 		"test": "pnpm --recursive --no-bail --no-sort test",
-		"lint": "oxlint --type-aware && eslint .",
+		"lint": "oxlint --type-aware --report-unused-disable-directives-severity=error && eslint .",
 		"format": "eslint --fix . && prettier --write .",
 		"format:check": "prettier --check .",
 		"db:generate": "pnpm --filter @archeion/api db:generate",
