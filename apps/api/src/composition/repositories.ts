@@ -23,6 +23,7 @@ import { createDriveViews } from '../infrastructure/database/drizzleDriveViews';
 import { createFailedPasswordTries } from '../infrastructure/database/drizzleFailedPasswordTries';
 import { createFileContentRepository } from '../infrastructure/database/drizzleFileContentRepository';
 import { createFileFieldsRepository } from '../infrastructure/database/drizzleFileFieldsRepository';
+import { createFileUploadRepository } from '../infrastructure/database/drizzleFileUploadRepository';
 import { createFileVersionRepository } from '../infrastructure/database/drizzleFileVersionRepository';
 import { createNodeEventLog } from '../infrastructure/database/drizzleNodeEventLog';
 import { createNodeRepository } from '../infrastructure/database/drizzleNodeRepository';
@@ -78,6 +79,7 @@ export type Repositories = {
 	readonly trash: ReturnType<typeof createTrashRepository>;
 	readonly uploadLinks: ReturnType<typeof createUploadLinkRepository>;
 	readonly uploads: ReturnType<typeof createUploadRepository>;
+	readonly fileUploads: ReturnType<typeof createFileUploadRepository>;
 	readonly copies: ReturnType<typeof createCopyRepository>;
 	readonly usage: ReturnType<typeof createUsageReader>;
 	readonly versions: ReturnType<typeof createFileVersionRepository>;
@@ -134,6 +136,7 @@ export function buildRepositories(database: Database): Repositories {
 		trash: createTrashRepository(database),
 		uploadLinks: createUploadLinkRepository(database),
 		uploads: createUploadRepository(database),
+		fileUploads: createFileUploadRepository(database),
 		copies: createCopyRepository(database),
 		usage: createUsageReader(database),
 		versions: createFileVersionRepository(database),

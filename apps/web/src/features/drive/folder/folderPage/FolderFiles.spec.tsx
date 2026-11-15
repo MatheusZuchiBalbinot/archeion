@@ -800,13 +800,16 @@ describe('files in a folder', () => {
 		expect(within(dialog).getByRole('link', { name: 'mapa' }).getAttribute('rel')).toBe('noopener noreferrer');
 	});
 
-	it('edits a text file in place and saves it as a new version of the same file', async () => {
+	it('edits a text file in place and saves it by its id as a new version of the same file', async () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 
 		const notes = file('01900000-0000-7000-8000-000000000045', ROOT_FOLDER_ID, 'roteiro.md', 64);
+		const ticket = { uploadId: UPLOAD_ID, name: 'roteiro.md', url: STORAGE_URL, fields: {}, expiresAt: '2026-10-28T12:10:00.000Z' };
 		const routes = {
 			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('# Lisboa'),
+			[`POST ${fillPath(API_PATHS.fileUploads, { fileId: notes.id })}`]: () => ({ status: 201, body: ticket }),
+			[`POST ${COMPLETE_PATH}`]: () => okResponse({ ...notes, sizeBytes: 17 }),
 		};
 		const api = mockDrive({ files: [notes], extraRoutes: routes });
 
@@ -829,7 +832,9 @@ describe('files in a folder', () => {
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('editor.save') }));
 
 		expect(await screen.findByText(i18n.t('editor.saved', { name: 'roteiro.md' }))).toBeDefined();
-		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({ parentId: ROOT_FOLDER_ID, name: 'roteiro.md', onConflict: 'replace' });
+		expect(findRequest(api, 'POST', fillPath(API_PATHS.fileUploads, { fileId: notes.id }))?.body).toEqual({ sizeBytes: 17 });
+		// Never by the folder and name it had when the editor opened: those may hold another file by now.
+		expect(findRequest(api, 'POST', API_PATHS.uploads)).toBeUndefined();
 	});
 
 	it('asks before closing an editor with unsaved changes', async () => {

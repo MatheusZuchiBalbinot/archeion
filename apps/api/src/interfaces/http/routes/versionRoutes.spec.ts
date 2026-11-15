@@ -1,3 +1,4 @@
+import type { LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -12,7 +13,7 @@ import {
 	type FileVersionList,
 } from '@archeion/shared';
 
-import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
+import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 
 const STORAGE_ACCEPTED = 204;
@@ -47,6 +48,21 @@ describe('versions of a file', () => {
 
 	function versionPath(path: string, fileId: string, versionId: string): string {
 		return fillPath(path, { fileId, versionId });
+	}
+
+	// A new content for the file by its id, as the editor saves: the ticket, the bytes, the completion.
+	async function sendNewContent(person: Person, fileId: string, bytes: Uint8Array): Promise<LightMyRequestResponse> {
+		const start = await actions.send(person, 'POST', fillPath(API_PATHS.fileUploads, { fileId }), { sizeBytes: bytes.length });
+
+		if (start.statusCode !== 201) {
+			return start;
+		}
+
+		const ticket = uploadTicketSchema.parse(start.json());
+
+		expect(await testApp.storage.postToStorage(ticket, bytes)).toBe(STORAGE_ACCEPTED);
+
+		return actions.send(person, 'POST', fillPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId }));
 	}
 
 	it('keeps the old content as a version when an upload replaces the file, and counts its bytes', async () => {
@@ -192,5 +208,38 @@ describe('versions of a file', () => {
 		expect((await actions.send(bruno, 'POST', versionPath(API_PATHS.fileVersionRestore, file.id, versionId))).statusCode).toBe(404);
 		expect((await actions.send(bruno, 'DELETE', versionPath(API_PATHS.fileVersion, file.id, versionId))).statusCode).toBe(404);
 		expect((await listVersions(ana, file.id)).items).toHaveLength(1);
+	});
+
+	it('saves a new content by the file id, wherever the file went and whatever it is called now', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+		const archive = await actions.createFolder(ana, ana.rootFolderId, 'Arquivo');
+
+		await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: file.id }), { name: 'ideias.txt', parentId: archive.id });
+		// What now holds the old name and folder must not take the text.
+		const newcomer = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(5));
+
+		const response = await sendNewContent(ana, file.id, textOf(20));
+
+		expect(response.statusCode).toBe(200);
+		expect(fileSchema.parse(response.json())).toMatchObject({ id: file.id, name: 'ideias.txt', parentId: archive.id, sizeBytes: 20 });
+		expect((await listVersions(ana, file.id)).items.map((version) => version.sizeBytes)).toEqual([10]);
+		expect((await listVersions(ana, newcomer.id)).items).toEqual([]);
+		expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['folder:Arquivo', 'file:notas.txt']);
+		expect(await actions.readUsage(ana)).toEqual({ itemCount: 3, usedBytes: 35, reservedBytes: 0 });
+	});
+
+	it('answers 404 for a new content of a file in the trash or of someone else, holding nothing', async () => {
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+		const trashed = await actions.uploadFile(ana, ana.rootFolderId, 'velho.txt', textOf(10));
+
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: trashed.id }));
+
+		const fromBruno = await sendNewContent(bruno, file.id, textOf(20));
+		const intoTrash = await sendNewContent(ana, trashed.id, textOf(20));
+
+		expect(fromBruno.statusCode).toBe(404);
+		expect(errorCodeOf(intoTrash)).toBe('not_found');
+		expect(await actions.readUsage(ana)).toEqual({ itemCount: 2, usedBytes: 20, reservedBytes: 0 });
 	});
 });

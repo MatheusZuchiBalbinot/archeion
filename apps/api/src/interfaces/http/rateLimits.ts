@@ -26,6 +26,8 @@ export type LinkPasswordGuard = <T>(request: FastifyRequest, linkToken: string, 
 export const RATE_LIMITS = {
 	// Generous for a person dropping a folder of files, tight for a script.
 	startUpload: { max: 60, timeWindow: '1 minute' },
+	// Saving from the editor: a person pressing save now and then, never a folder at once.
+	startFileUpload: { max: 30, timeWindow: '1 minute' },
 	// Each download link costs transfer out of the account.
 	download: { max: 120, timeWindow: '1 minute' },
 	// A grid of photos asks one link per thumbnail as it scrolls: a library skimmed, not a script

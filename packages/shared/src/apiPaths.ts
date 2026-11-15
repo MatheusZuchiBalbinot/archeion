@@ -54,6 +54,8 @@ export const API_PATHS = {
 	fileFields: '/api/files/:fileId/fields',
 	fileShareLinks: '/api/files/:fileId/share-links',
 	fileVersions: '/api/files/:fileId/versions',
+	// A new content for a file, sent as any upload is but aimed at the file by its id.
+	fileUploads: '/api/files/:fileId/uploads',
 	fileVersion: '/api/files/:fileId/versions/:versionId',
 	fileVersionDownload: '/api/files/:fileId/versions/:versionId/download',
 	fileVersionRestore: '/api/files/:fileId/versions/:versionId/restore',

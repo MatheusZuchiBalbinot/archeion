@@ -7,6 +7,8 @@ import { nodeNameSchema } from './nodeName';
 
 export type StartUploadRequest = z.input<typeof startUploadRequestSchema>;
 
+export type StartFileUploadRequest = z.input<typeof startFileUploadRequestSchema>;
+
 export type UploadTicket = z.infer<typeof uploadTicketSchema>;
 
 export type NameConflictChoice = z.infer<typeof nameConflictChoiceSchema>;
@@ -30,6 +32,12 @@ export const startUploadRequestSchema = z.object({
 	// "name (2)"), or make it the new content of the file that is there, which keeps the old one
 	// among its versions.
 	onConflict: nameConflictChoiceSchema.default('fail'),
+});
+
+// A new content for a file the client already holds, such as the text written in the editor: the
+// upload replaces that file wherever it is now and whatever it is called, never another one.
+export const startFileUploadRequestSchema = z.object({
+	sizeBytes: z.number().int().min(1).max(MAX_FILE_SIZE_BYTES),
 });
 
 // The browser sends the file straight to storage: a form POST to `url` with `fields` first and

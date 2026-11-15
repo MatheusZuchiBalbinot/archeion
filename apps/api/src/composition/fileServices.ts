@@ -4,6 +4,7 @@ import { buildCompleteUpload } from '../application/files/completeUpload';
 import { buildDiscardUpload } from '../application/files/discardUpload';
 import { buildGetDownloadUrl } from '../application/files/getDownloadUrl';
 import { buildGetImageUrl } from '../application/files/getImageUrl';
+import { buildStartFileUpload } from '../application/files/startFileUpload';
 import { buildStartUpload } from '../application/files/startUpload';
 import { buildApplyRule } from '../application/rules/applyRule';
 import { buildManageRules } from '../application/rules/manageRules';
@@ -37,6 +38,7 @@ export type FileServices = Pick<
 	| 'getVersionDownloadUrl'
 	| 'restoreFileVersion'
 	| 'deleteFileVersion'
+	| 'startFileUpload'
 	| 'copyNode'
 	| 'getCopyJob'
 >;
@@ -51,7 +53,7 @@ export function buildFileServices(
 	repositories: Repositories,
 	adapters: Pick<Adapters, 'storage' | 'signer' | 'productEvents' | 'failureLog'>,
 ): FileServices {
-	const { nodes, events, rules, uploads, versions, deletionQueue, copies } = repositories;
+	const { nodes, events, rules, uploads, fileUploads, versions, deletionQueue, copies } = repositories;
 	const { storage, signer, productEvents, failureLog } = adapters;
 	const organize = buildOrganizeUpload({ rules, nodes, events });
 
@@ -68,6 +70,7 @@ export function buildFileServices(
 		getVersionDownloadUrl: buildGetVersionDownloadUrl({ versions, signer }),
 		restoreFileVersion: buildRestoreFileVersion({ versions, events }),
 		deleteFileVersion: buildDeleteFileVersion({ versions, deletionQueue, storage, failureLog }),
+		startFileUpload: buildStartFileUpload({ uploads, fileUploads, storage }),
 		copyNode: buildCopyNode({ copies, nodes, uploads, storage, events }),
 		getCopyJob: buildGetCopyJob(copies),
 	};

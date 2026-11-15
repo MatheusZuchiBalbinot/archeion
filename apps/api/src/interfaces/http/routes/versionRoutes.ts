@@ -9,12 +9,16 @@ import {
 	fileVersionListSchema,
 	fileVersionParamsSchema,
 	HTTP_STATUS,
+	startFileUploadRequestSchema,
+	uploadTicketSchema,
 	type DownloadLink,
 	type FileDto,
 	type FileVersionDto,
 	type FileVersionList,
+	type UploadTicket,
 } from '@archeion/shared';
 
+import type { StartFileUpload } from '../../../application/files/startFileUpload';
 import type { DeleteFileVersion } from '../../../application/versions/deleteFileVersion';
 import type { FileVersion } from '../../../application/versions/fileVersionRepository';
 import type { GetVersionDownloadUrl } from '../../../application/versions/getVersionDownloadUrl';
@@ -29,24 +33,38 @@ export type VersionRoutesOptions = {
 	readonly getVersionDownloadUrl: GetVersionDownloadUrl;
 	readonly restoreFileVersion: RestoreFileVersion;
 	readonly deleteFileVersion: DeleteFileVersion;
+	readonly startFileUpload: StartFileUpload;
 };
 
 type FileRoute = { Params: z.output<typeof fileParamsSchema> };
 type VersionRoute = { Params: z.output<typeof fileVersionParamsSchema> };
+type FileUploadRoute = { Params: z.output<typeof fileParamsSchema>; Body: z.output<typeof startFileUploadRequestSchema> };
 
 /**
- * The earlier contents of a file: list them, download one, make one the current content again, or
- * delete one for good. Registered inside a session scope.
+ * The contents of a file: start an upload of a new one (completed as any upload), and the earlier
+ * ones: list them, download one, make one the current content again, or delete one for good.
+ * Registered inside a session scope.
  */
 export async function versionRoutes(app: FastifyInstance, options: VersionRoutesOptions): Promise<void> {
 	const listSchema = { params: fileParamsSchema, response: { 200: fileVersionListSchema } };
 	const downloadSchema = { params: fileVersionParamsSchema, response: { 200: downloadLinkSchema } };
 	const restoreSchema = { params: fileVersionParamsSchema, response: { 200: fileSchema } };
+	const uploadSchema = { params: fileParamsSchema, body: startFileUploadRequestSchema, response: { [HTTP_STATUS.created]: uploadTicketSchema } };
 
 	app.get<FileRoute>(API_PATHS.fileVersions, { schema: listSchema }, handleList);
 	app.get<VersionRoute>(API_PATHS.fileVersionDownload, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.download } }, handleDownload);
 	app.post<VersionRoute>(API_PATHS.fileVersionRestore, { schema: restoreSchema }, handleRestore);
 	app.delete<VersionRoute>(API_PATHS.fileVersion, { schema: { params: fileVersionParamsSchema } }, handleDelete);
+	app.post<FileUploadRoute>(API_PATHS.fileUploads, { schema: uploadSchema, config: { rateLimit: RATE_LIMITS.startFileUpload } }, handleUpload);
+
+	async function handleUpload(request: FastifyRequest<FileUploadRoute>, reply: FastifyReply): Promise<UploadTicket> {
+		const { id: ownerId } = getCurrentUser(request);
+		const ticket = await options.startFileUpload({ ownerId, fileId: request.params.fileId, sizeBytes: request.body.sizeBytes });
+
+		reply.code(HTTP_STATUS.created);
+
+		return { uploadId: ticket.uploadId, name: ticket.name, url: ticket.url, fields: ticket.fields, expiresAt: ticket.expiresAt.toISOString() };
+	}
 
 	async function handleList(request: FastifyRequest<FileRoute>): Promise<FileVersionList> {
 		const { id: ownerId } = getCurrentUser(request);

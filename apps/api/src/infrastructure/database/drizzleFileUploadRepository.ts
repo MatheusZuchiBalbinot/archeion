@@ -1,0 +1,63 @@
+import { sql } from 'drizzle-orm';
+
+import type { FileUploadRepository, NewFileContent } from '../../application/files/startFileUpload';
+import type { PendingUpload } from '../../application/files/uploadRepository';
+import { NotFoundError } from '../../domain/errors';
+import { lockOwner, reserveUpload } from './accountUsage';
+import type { Database } from './database';
+import { findOwnedFile } from './nodeRows';
+import { toNodeId } from './rowMapping';
+import { nodes } from './schema';
+
+export function createFileUploadRepository(database: Database): FileUploadRepository {
+	return { createPendingContent };
+
+	function createPendingContent(content: NewFileContent): Promise<PendingUpload> {
+		const reservation = { ownerId: content.ownerId, itemLimit: content.itemLimit, quotaBytes: content.quotaBytes, sizeBytes: content.sizeBytes };
+
+		return database.transaction(async (transaction) => {
+			// The owner's row first, as every change to the drive takes it: the file cannot go to the
+			// trash between the lookup and the insert.
+			await lockOwner(transaction, content.ownerId);
+
+			const file = await findOwnedFile(transaction, content.ownerId, content.fileId);
+
+			if (file === null) {
+				throw new NotFoundError('File not found');
+			}
+
+			await reserveUpload(transaction, reservation);
+
+			// Pointing at the file, the upload holds no name of its own (the unique index leaves it out):
+			// the folder and name only say where it lands if the file is gone when it completes.
+			const values = {
+				ownerId: content.ownerId,
+				parentId: file.parentId,
+				kind: 'file' as const,
+				name: file.name,
+				sizeBytes: content.sizeBytes,
+				storageKey: content.storageKey,
+				status: 'pending' as const,
+				uploadExpiresAt: sql`now() + make_interval(secs => ${content.expiresInSeconds})`,
+				replacesId: file.id,
+			};
+			const [row] = await transaction.insert(nodes).values(values).returning({ id: nodes.id, uploadExpiresAt: nodes.uploadExpiresAt });
+
+			const expiresAt = row?.uploadExpiresAt ?? null;
+
+			if (row === undefined || expiresAt === null) {
+				throw new Error('Inserting the upload returned no row');
+			}
+
+			return {
+				status: 'pending',
+				id: toNodeId(row.id),
+				parentId: file.parentId,
+				name: file.name,
+				sizeBytes: content.sizeBytes,
+				storageKey: content.storageKey,
+				expiresAt,
+			};
+		});
+	}
+}
