@@ -1,8 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 
 // The API answers JSON and redirects, never a page: nothing in a response may run, be framed or
-// be read as another type. The web's own policy (CSP for the app, HSTS) belongs where it is served.
+// be read as another type, and nothing is kept by a cache: an answer is one person's, or a link's
+// that may be revoked the next moment. The web's own policy (CSP for the app, HSTS) belongs where it
+// is served.
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+	'cache-control': 'no-store',
 	'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
 	'x-content-type-options': 'nosniff',
 	'referrer-policy': 'strict-origin-when-cross-origin',

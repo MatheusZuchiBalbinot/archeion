@@ -28,4 +28,19 @@ describe('security headers', () => {
 
 		expect(refused.statusCode).toBe(401);
 	});
+
+	// A shared cache (the edge, a proxy) keyed without the cookie would hand one person's answer to
+	// another, or keep answering for a link already revoked.
+	it('tell every cache to keep nothing: a session route, a public one and an error', async () => {
+		const cookie = await testApp.signIn('ana@example.com');
+		const me = await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie } });
+		const health = await testApp.app.inject({ method: 'GET', url: API_PATHS.health });
+		const refused = await testApp.app.inject({ method: 'GET', url: API_PATHS.me });
+
+		expect(me.statusCode).toBe(200);
+
+		for (const response of [me, health, refused]) {
+			expect(response.headers['cache-control']).toBe('no-store');
+		}
+	});
 });
