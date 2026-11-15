@@ -1,5 +1,5 @@
 import { NotFoundError } from '../../domain/errors';
-import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner, type SignedDownload } from '../files/downloadUrlSigner';
+import { DOWNLOAD_URL_TTL_SECONDS, type DownloadObject, type DownloadUrlSigner, type SignedDownload } from '../files/downloadUrlSigner';
 import type { FileVersionRepository, VersionTarget } from './fileVersionRepository';
 
 export type GetVersionDownloadUrlDependencies = {
@@ -21,8 +21,8 @@ export function buildGetVersionDownloadUrl(dependencies: GetVersionDownloadUrlDe
 		}
 
 		const { file, version } = found;
-		const versionAsFile = { ...file, storageKey: version.storageKey, sizeBytes: version.sizeBytes, contentType: version.contentType };
+		const versionObject: DownloadObject = { storageKey: version.storageKey, name: file.name, contentType: version.contentType };
 
-		return signer.sign(versionAsFile, DOWNLOAD_URL_TTL_SECONDS);
+		return signer.sign(versionObject, DOWNLOAD_URL_TTL_SECONDS);
 	};
 }
