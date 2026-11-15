@@ -37,7 +37,9 @@ export function registerLoadShedding(app: FastifyInstance): void {
 	let inFlight = 0;
 	const driveWideSlots = createSlots(DRIVE_WIDE_READS);
 
-	app.addHook('onRequest', shedPastLimit);
+	// Once the body arrived: a client sending it slowly is not work the process is doing, and must
+	// not hold the slots of the requests it is.
+	app.addHook('preValidation', shedPastLimit);
 	// After the rate limits, which also run as a preHandler: a request they refuse takes no slot.
 	app.addHook('preHandler', holdDriveWideSlot);
 

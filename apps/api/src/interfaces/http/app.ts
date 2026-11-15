@@ -51,6 +51,18 @@ export type BuildAppInput = {
 
 // The API only exchanges small JSON: files go straight between the browser and S3.
 const BODY_LIMIT_BYTES = 64 * 1024;
+
+// A request has this long to arrive whole, head and body: 64 KB of JSON take far less. Without it
+// a client sending a byte now and then holds its connection, and its slot, for as long as it likes.
+export const REQUEST_TIMEOUT_MS = 10_000;
+// No idle timeout on the socket (`connectionTimeout`): an assistant turn writes nothing for minutes
+// before it answers. Between requests, the keep-alive timeout closes the connection.
+// Node looks for requests past their deadline only this often (30 s by default).
+const TIMEOUT_CHECK_INTERVAL_MS = 1000;
+const SERVER_TIMEOUTS = {
+	requestTimeout: REQUEST_TIMEOUT_MS,
+	http: { headersTimeout: REQUEST_TIMEOUT_MS, connectionsCheckingInterval: TIMEOUT_CHECK_INTERVAL_MS },
+};
 // The contract's own version, apart from the deploy's: it changes when a route's shape does, and
 // `apps/api/openapi.json` is regenerated with it (`pnpm openapi`).
 const OPENAPI_DOCUMENT = { openapi: { info: { title: 'Archeion API', version: '1.0.0' } }, transform: jsonSchemaTransform };
@@ -62,7 +74,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	const { config, services, logStream } = input;
 	const loggerInput = { level: config.logLevel, stream: logStream };
 	const logger = buildLoggerOptions(loggerInput);
-	const app = Fastify({ logger, bodyLimit: BODY_LIMIT_BYTES, genReqId: () => randomUUID() });
+	const app = Fastify({ logger, bodyLimit: BODY_LIMIT_BYTES, genReqId: () => randomUUID(), ...SERVER_TIMEOUTS });
 	const clientAddressOf = buildClientAddressOf(config.originSecret);
 	const authOptions = {
 		appOrigin: config.appOrigin,

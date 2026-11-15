@@ -1,14 +1,24 @@
+import { once } from 'node:events';
+import { connect, type AddressInfo, type Socket } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS, errorResponseSchema } from '@archeion/shared';
 
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
+import { TEST_ORIGIN } from '../../test/testConstants';
+import { REQUEST_TIMEOUT_MS } from './app';
 import { MAX_REQUESTS_IN_FLIGHT } from './loadShedding';
 
 const DRIVE_WIDE_PATH = '/test/drive-wide';
 const SLOW_PATH = '/test/slow';
+const QUICK_PATH = '/test/quick';
 // What the slots take: 2 running and 8 waiting.
 const DRIVE_WIDE_TAKEN = 10;
+// The body each slow client promises and never finishes sending.
+const PROMISED_BODY_BYTES = 1000;
+// How late past its deadline the server may close a slow request: it looks at its connections once
+// a second.
+const CLOSE_MARGIN_MS = 3000;
 
 describe('load shedding', () => {
 	let testApp: TestApp;
@@ -20,6 +30,7 @@ describe('load shedding', () => {
 		({ promise: gate, resolve: openGate } = Promise.withResolvers<void>());
 		testApp.app.get(DRIVE_WIDE_PATH, { config: { isDriveWide: true } }, waitForGate);
 		testApp.app.get(SLOW_PATH, waitForGate);
+		testApp.app.get(QUICK_PATH, async () => ({ ok: true }));
 
 		async function waitForGate(): Promise<{ ok: boolean }> {
 			await gate;
@@ -74,4 +85,98 @@ describe('load shedding', () => {
 		openGate();
 		await Promise.all([...held, extra]);
 	});
+
+	// A client that sends the headers and then the body a byte at a time is not working the server:
+	// it holds no slot meant for the requests the process is running.
+	it('counts a request in flight only once its body arrived', async () => {
+		const arrived = countArrivals(testApp, API_PATHS.clientErrors);
+		const port = await listenOnFreePort(testApp);
+		const slowClients = await Promise.all(Array.from({ length: MAX_REQUESTS_IN_FLIGHT }, () => openSlowBody(port)));
+
+		await arrived.until(MAX_REQUESTS_IN_FLIGHT);
+
+		const response = await testApp.app.inject({ method: 'GET', url: QUICK_PATH });
+
+		slowClients.forEach((socket) => socket.destroy());
+
+		expect(response.statusCode).toBe(200);
+	});
+
+	it('closes a request whose body does not arrive in time', { timeout: REQUEST_TIMEOUT_MS + CLOSE_MARGIN_MS * 2 }, async () => {
+		const port = await listenOnFreePort(testApp);
+		const startedAt = Date.now();
+		const socket = await openSlowBody(port);
+
+		await once(socket, 'close');
+
+		expect(Date.now() - startedAt).toBeLessThan(REQUEST_TIMEOUT_MS + CLOSE_MARGIN_MS);
+	});
 });
+
+type Arrivals = { readonly until: (count: number) => Promise<void> };
+
+// Resolves once the server has read the headers of that many requests to the path.
+function countArrivals(testApp: TestApp, path: string): Arrivals {
+	let count = 0;
+	let waiting: { readonly count: number; readonly resolve: () => void } | null = null;
+
+	testApp.app.addHook('onRequest', async (request) => {
+		if (request.url !== path) {
+			return;
+		}
+
+		count++;
+
+		if (waiting !== null && count >= waiting.count) {
+			waiting.resolve();
+		}
+	});
+
+	async function until(target: number): Promise<void> {
+		if (count >= target) {
+			return;
+		}
+
+		const { promise, resolve } = Promise.withResolvers<void>();
+
+		waiting = { count: target, resolve };
+		await promise;
+	}
+
+	return { until };
+}
+
+async function listenOnFreePort(testApp: TestApp): Promise<number> {
+	await testApp.app.listen({ port: 0, host: '127.0.0.1' });
+
+	const address: AddressInfo | string | null = testApp.app.server.address();
+
+	if (address === null || typeof address === 'string') {
+		throw new Error('The test server listens on no TCP port');
+	}
+
+	return address.port;
+}
+
+// Sends the whole head of a request and one byte of the body it promised, then nothing more.
+async function openSlowBody(port: number): Promise<Socket> {
+	const socket = connect(port, '127.0.0.1');
+
+	// The server ending the connection is what the tests wait for, not a failure.
+	socket.on('error', () => undefined);
+	// Reads what the server answers, or the socket never gets to `close`.
+	socket.resume();
+
+	const head = [
+		`POST ${API_PATHS.clientErrors} HTTP/1.1`,
+		'host: 127.0.0.1',
+		`origin: ${TEST_ORIGIN}`,
+		'content-type: application/json',
+		`content-length: ${String(PROMISED_BODY_BYTES)}`,
+	].join('\r\n');
+
+	await once(socket, 'connect');
+	socket.write(`${head}\r\n\r\n{`);
+
+	return socket;
+}
