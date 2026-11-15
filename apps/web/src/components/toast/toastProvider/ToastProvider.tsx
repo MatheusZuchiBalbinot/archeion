@@ -68,10 +68,15 @@ export default function ToastProvider({ children }: { readonly children: ReactNo
 
 function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 	const { t } = useTranslation();
-	// A toast that offers an action stays until it is used or closed: a time limit on "Undo" would
-	// take it away from whoever reads or reaches it slowly (WCAG 2.2.1).
+	const [isHovered, setIsHovered] = useState(false);
+	const [isFocused, setIsFocused] = useState(false);
+	// A toast that offers a recovery stays until it is used or closed: a time limit on "Undo" would
+	// take it away from whoever reads or reaches it slowly (WCAG 2.2.1). One of shortcuts alone goes,
+	// though never under the pointer or the focus.
 	const actions = toast.actions ?? [];
-	const delayMs = toast.tone === TONE.success && actions.length === 0 ? SUCCESS_DURATION_MS : null;
+	const isShortLived = toast.tone === TONE.success && actions.every((action) => action.isShortcut === true);
+	const isHeld = isHovered || isFocused;
+	const delayMs = isShortLived && !isHeld ? SUCCESS_DURATION_MS : null;
 
 	useAutoDismiss(() => onDismiss(toast.id), delayMs);
 
@@ -83,7 +88,14 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 	}
 
 	return (
-		<div className={styles.toastItem} data-leaving={toast.isLeaving ? '' : undefined}>
+		<div
+			className={styles.toastItem}
+			data-leaving={toast.isLeaving ? '' : undefined}
+			onMouseEnter={() => setIsHovered(true)}
+			onMouseLeave={() => setIsHovered(false)}
+			onFocus={() => setIsFocused(true)}
+			onBlur={() => setIsFocused(false)}
+		>
 			<div className={styles.toast} data-tone={toast.tone}>
 				<ToneIcon size={ICON_SIZE.lg} aria-hidden="true" />
 				<div className={styles.toastBody}>

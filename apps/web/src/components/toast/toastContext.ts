@@ -6,6 +6,9 @@ export type ToastTone = 'success' | 'error';
 export type ToastAction = {
 	readonly label: string;
 	readonly onAction: () => void;
+	// A way to somewhere ("Open folder"), not a recovery like "Undo": a toast of shortcuts alone
+	// goes after a while, since nothing is lost when it does.
+	readonly isShortcut?: boolean;
 };
 
 export type ToastInput = {

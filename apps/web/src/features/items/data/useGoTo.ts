@@ -45,8 +45,12 @@ export function useGoTo(): GoTo {
 
 	return {
 		showInFolder,
-		toLocation: (folderId) => ({ label: t('toast.goToFolder'), onAction: () => void navigate(folderAddress(folderId)) }),
-		intoFolder: (folderId) => ({ label: t('toast.openFolder'), onAction: () => void navigate(folderAddress(folderId)) }),
-		intoCollection: (collectionId) => ({ label: t('toast.openCollection'), onAction: () => void navigate(collectionRoute(collectionId)) }),
+		toLocation: (folderId) => ({ label: t('toast.goToFolder'), onAction: () => void navigate(folderAddress(folderId)), isShortcut: true }),
+		intoFolder: (folderId) => ({ label: t('toast.openFolder'), onAction: () => void navigate(folderAddress(folderId)), isShortcut: true }),
+		intoCollection: (collectionId) => ({
+			label: t('toast.openCollection'),
+			onAction: () => void navigate(collectionRoute(collectionId)),
+			isShortcut: true,
+		}),
 	};
 }

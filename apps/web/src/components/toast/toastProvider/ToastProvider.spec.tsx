@@ -78,6 +78,25 @@ describe('ToastProvider', () => {
 		expect(screen.queryByText('Movido.')).toBeNull();
 	});
 
+	it('lets a toast that only offers a way to a place go after a while, but not while the pointer or the focus is on it', async () => {
+		renderWithToast({ tone: 'success', message: 'Pasta criada.', actions: [{ label: 'Abrir pasta', onAction: vi.fn(), isShortcut: true }] });
+
+		const openFolder = screen.getByRole('button', { name: 'Abrir pasta' });
+
+		fireEvent.focus(openFolder);
+		await act(() => vi.advanceTimersByTimeAsync(SUCCESS_DURATION_MS * 2));
+		expect(screen.getByText('Pasta criada.')).toBeDefined();
+
+		fireEvent.blur(openFolder);
+		fireEvent.mouseEnter(openFolder);
+		await act(() => vi.advanceTimersByTimeAsync(SUCCESS_DURATION_MS * 2));
+		expect(screen.getByText('Pasta criada.')).toBeDefined();
+
+		fireEvent.mouseLeave(openFolder);
+		await act(() => vi.advanceTimersByTimeAsync(SUCCESS_DURATION_MS + TOAST_EXIT_MS));
+		expect(screen.queryByText('Pasta criada.')).toBeNull();
+	});
+
 	it('keeps at most three toasts on screen, the newest ones', () => {
 		renderWithToast({ tone: 'error', message: 'Falha' });
 
