@@ -15,7 +15,7 @@ describe('fileCategoryOf', () => {
 		expect(fileCategoryOf(name)).toBe(category);
 	});
 
-	it.each(['sem-extensao', '.bashrc', 'x.constructor', 'filme.mov'])('falls back to other for %s', (name) => {
+	it.each(['sem-extensao', '.bashrc', 'x.constructor', 'livro.epub'])('falls back to other for %s', (name) => {
 		expect(fileCategoryOf(name)).toBe('other');
 	});
 });
@@ -34,7 +34,11 @@ describe('fileCategoryOfContentType', () => {
 
 describe('mediaTypesOf', () => {
 	it('lists the media types of a category, which read back as it', () => {
-		expect(mediaTypesOf('spreadsheet')).toEqual(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv']);
+		expect(mediaTypesOf('spreadsheet')).toEqual([
+			'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+			'application/vnd.oasis.opendocument.spreadsheet',
+			'text/csv',
+		]);
 
 		for (const mediaType of mediaTypesOf('document')) {
 			expect(fileCategoryOfContentType(mediaType)).toBe('document');

@@ -10,6 +10,8 @@ describe('readable content', () => {
 		expect(contentKindOf('image/jpeg')).toBe('photo');
 		expect(contentKindOf('application/zip')).toBeNull();
 		expect(contentKindOf('image/gif')).toBeNull();
-		expect(READABLE_CONTENT_TYPES).toHaveLength(10);
+		expect(contentKindOf('application/json; charset=utf-8')).toBe('text');
+		expect(contentKindOf('audio/mpeg')).toBeNull();
+		expect(READABLE_CONTENT_TYPES).toHaveLength(11);
 	});
 });

@@ -137,6 +137,12 @@ describe('uploads', () => {
 			['pacote.zip', SAMPLE_FILES.zip, 'application/zip'],
 			['contas.csv', SAMPLE_FILES.text, 'text/csv; charset=utf-8'],
 			['viagem.mp4', SAMPLE_FILES.mp4, 'video/mp4'],
+			['audio.mp3', SAMPLE_FILES.mp3, 'audio/mpeg'],
+			['gravação.m4a', SAMPLE_FILES.m4a, 'audio/x-m4a'],
+			['video.mov', SAMPLE_FILES.mov, 'video/quicktime'],
+			['texto.odt', SAMPLE_FILES.odt, 'application/vnd.oasis.opendocument.text'],
+			['contas.ods', SAMPLE_FILES.ods, 'application/vnd.oasis.opendocument.spreadsheet'],
+			['dados.json', SAMPLE_FILES.json, 'application/json; charset=utf-8'],
 		])('publishes %s with its checked content type', async (name, bytes, contentType) => {
 			const file = await uploadFileOrFail(ana, name, bytes);
 			const published = await testApp.storage.readPublished(await storageKeyOf(file.id));

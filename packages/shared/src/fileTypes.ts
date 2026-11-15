@@ -65,13 +65,21 @@ const FILE_TYPES: ReadonlyMap<string, FileType> = new Map<string, FileType>([
 	// Played by the browser from its signed link; nothing is read from them.
 	['mp4', { content: binary(MIME_TYPE.mp4), category: 'video', preview: 'video', reading: null }],
 	['webm', { content: binary(MIME_TYPE.webm), category: 'video', preview: 'video', reading: null }],
+	// Played where the browser can (Safari always; Chrome when the codec inside is one it knows).
+	['mov', { content: binary(MIME_TYPE.quickTime), category: 'video', preview: 'video', reading: null }],
+	// Kept and downloaded only: there is no audio player yet.
+	['mp3', { content: binary(MIME_TYPE.mp3), category: 'other', preview: null, reading: null }],
+	['m4a', { content: binary(MIME_TYPE.m4a), category: 'other', preview: null, reading: null }],
 	['docx', { content: binary(MIME_TYPE.docx), category: 'document', preview: 'docx', reading: 'wordDocument' }],
 	['xlsx', { content: binary(MIME_TYPE.xlsx), category: 'spreadsheet', preview: 'spreadsheet', reading: 'spreadsheet' }],
 	['pptx', { content: binary(MIME_TYPE.pptx), category: 'presentation', preview: null, reading: 'presentation' }],
+	['odt', { content: binary(MIME_TYPE.odt), category: 'document', preview: null, reading: null }],
+	['ods', { content: binary(MIME_TYPE.ods), category: 'spreadsheet', preview: null, reading: null }],
 	['zip', { content: binary(MIME_TYPE.zip), category: 'archive', preview: null, reading: null }],
 	['txt', { content: text(utf8ContentType(MIME_TYPE.plainText)), category: 'document', preview: 'text', reading: 'text' }],
 	['md', { content: text(utf8ContentType(MIME_TYPE.markdown)), category: 'document', preview: 'markdown', reading: 'text' }],
 	['csv', { content: text(utf8ContentType(MIME_TYPE.csv)), category: 'spreadsheet', preview: 'csv', reading: 'text' }],
+	['json', { content: text(utf8ContentType(MIME_TYPE.json)), category: 'document', preview: 'text', reading: 'text' }],
 ]);
 
 /**

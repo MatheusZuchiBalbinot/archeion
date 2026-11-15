@@ -196,7 +196,7 @@ describe('uploads', () => {
 
 		const panel = await findPanel();
 
-		expect(await within(panel).findByText(/^Este tipo de arquivo não é aceito\. Aceitos: PDF, PNG, .+ e CSV\.$/u)).toBeDefined();
+		expect(await within(panel).findByText(/^Este tipo de arquivo não é aceito\. Aceitos: PDF, PNG, .+ e JSON\.$/u)).toBeDefined();
 	});
 
 	it('gives back the upload a failed send started before starting another', async () => {

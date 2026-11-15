@@ -18,6 +18,7 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const PNG_IHDR_BYTES = 13;
 const PNG_BIT_DEPTH = 8;
 const PNG_RGB = 2;
+const FTYP_BOX_BYTES = 24;
 
 // Real bytes for each allowed format, as small as the magic-byte detection accepts them, and
 // impostors: the same bytes under the wrong name.
@@ -28,6 +29,15 @@ export const SAMPLE_FILES = {
 	executable: Uint8Array.from([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0, 4, 0, 0, 0, 0xff, 0xff, 0, 0]),
 	// An MP4's first box, `ftyp` with the `mp42` brand: what the content check reads.
 	mp4: Uint8Array.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0, 0, 0, 0, 0x6d, 0x70, 0x34, 0x32, 0x69, 0x73, 0x6f, 0x6d]),
+	// The same first box with the brand of each: what the content check reads.
+	m4a: ftypBox('M4A '),
+	mov: ftypBox('qt  '),
+	// One MPEG audio frame header (MPEG-1 layer III, 128 kbit/s), as a file without an ID3 tag starts.
+	mp3: Uint8Array.from([0xff, 0xfb, 0x90, 0x64, ...Array.from({ length: 60 }, () => 0)]),
+	// OpenDocument says what it is in a `mimetype` entry stored first.
+	odt: buildZip([{ name: 'mimetype', content: 'application/vnd.oasis.opendocument.text' }]),
+	ods: buildZip([{ name: 'mimetype', content: 'application/vnd.oasis.opendocument.spreadsheet' }]),
+	json: bytesOf('{"contas": ["luz", "água"]}\n'),
 	text: bytesOf('Contas de outubro\nluz;água;internet\n'),
 	textWithNul: Uint8Array.from([0x61, 0x62, 0x00, 0x63]),
 	invalidUtf8: Uint8Array.from([0x61, 0xc3, 0x28, 0x62]),
@@ -152,6 +162,17 @@ export function wordDocumentWith(paragraphs: ReadonlyArray<string>): Uint8Array 
 		{ name: '[Content_Types].xml', content: contentTypesOf(MIME_TYPE.docxMainPart, '/word/document.xml') },
 		{ name: 'word/document.xml', content: `<w:document><w:body>${body}</w:body></w:document>` },
 	]);
+}
+
+// A file's first box: its size, `ftyp`, the brand twice (major and the one compatible).
+function ftypBox(brand: string): Uint8Array {
+	const box = Buffer.alloc(FTYP_BOX_BYTES);
+
+	box.writeUInt32BE(FTYP_BOX_BYTES, 0);
+	box.write(`ftyp${brand}`, 4, 'latin1');
+	box.write(brand, 16, 'latin1');
+
+	return new Uint8Array(box);
 }
 
 // A complete 1×1 RGB image: detection by stream reads the chunks after the header, so a
