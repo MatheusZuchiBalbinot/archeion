@@ -9,6 +9,8 @@ const LAST_C0_CONTROL = 0x1f;
 const DELETE_CONTROL = 0x7f;
 const LAST_C1_CONTROL = 0x9f;
 const PATH_SEPARATORS: ReadonlySet<string> = new Set(['/', '\\']);
+// Bidirectional controls reorder what follows them on screen, so "b\u202Egnp.txt" shows as "btxt.png".
+const BIDI_CONTROL = /\p{Bidi_Control}/u;
 const RESERVED_NAMES: ReadonlySet<string> = new Set(['.', '..']);
 
 // The single rule set for names: the API validates with it and the web checks forms with it.
@@ -38,7 +40,7 @@ function hasOnlyAllowedCharacters(name: string): boolean {
 		const codePoint = character.codePointAt(0) ?? 0;
 		const isControl = codePoint <= LAST_C0_CONTROL || (codePoint >= DELETE_CONTROL && codePoint <= LAST_C1_CONTROL);
 
-		if (isControl || PATH_SEPARATORS.has(character)) {
+		if (isControl || PATH_SEPARATORS.has(character) || BIDI_CONTROL.test(character)) {
 			return false;
 		}
 	}
