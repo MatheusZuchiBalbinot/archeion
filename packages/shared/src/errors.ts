@@ -29,6 +29,8 @@ const errorCodeSchema = z.enum([
 	'notes_full',
 	'share_password_invalid',
 	'quota_exceeded',
+	// The whole service holds as much as it may: no new bytes come in, for anyone, for now.
+	'storage_budget_spent',
 	'file_type_not_allowed',
 	'upload_not_received',
 	'file_content_rejected',

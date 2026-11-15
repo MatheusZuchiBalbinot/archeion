@@ -10,6 +10,8 @@ export type UploadFailure =
 	| 'invalidName'
 	| 'nameConflict'
 	| 'quotaExceeded'
+	// The whole service holds all it may, whatever this account has left.
+	| 'serviceFull'
 	| 'itemLimitReached'
 	| 'contentRejected'
 	| 'tooManyUploads'
@@ -31,6 +33,7 @@ const FAILURE_BY_ERROR_CODE: ReadonlyMap<ApiErrorCode, UploadFailure> = new Map<
 	['validation_failed', 'invalidName'],
 	['name_conflict', 'nameConflict'],
 	['quota_exceeded', 'quotaExceeded'],
+	['storage_budget_spent', 'serviceFull'],
 	['item_limit_reached', 'itemLimitReached'],
 	['file_content_rejected', 'contentRejected'],
 	['rate_limited', 'tooManyUploads'],

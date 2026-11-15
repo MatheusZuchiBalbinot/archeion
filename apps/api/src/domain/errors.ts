@@ -30,6 +30,11 @@ export class QuotaExceededError extends Error {
 	override readonly name = 'QuotaExceededError';
 }
 
+// The whole service holds as many bytes as it may: no account takes more until some are freed.
+export class StorageBudgetSpentError extends Error {
+	override readonly name = 'StorageBudgetSpentError';
+}
+
 export class FileTypeNotAllowedError extends Error {
 	override readonly name = 'FileTypeNotAllowedError';
 }

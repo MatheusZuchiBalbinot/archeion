@@ -282,6 +282,15 @@ describe('files in a folder', () => {
 		expect(await screen.findByText('Não cabe no seu espaço de 1 GB.')).toBeDefined();
 	});
 
+	it('says the service takes no new files when it holds all it may', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+		mockDrive({ extraRoutes: { [`POST ${API_PATHS.uploads}`]: () => errorResponse(503, 'storage_budget_spent') } });
+		renderRoute(ROUTES.home);
+		await chooseFiles(pdfNamed('grande.pdf'));
+
+		expect(await screen.findByText(i18n.t('uploads.failures.serviceFull'))).toBeDefined();
+	});
+
 	it('clears the finished uploads from the panel', async () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 		mockDrive();

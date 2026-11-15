@@ -670,6 +670,7 @@
 			"invalidName": "The file name is not accepted.",
 			"nameConflict": "An item with this name already exists here.",
 			"quotaExceeded": "It does not fit in your {{quota}} of space.",
+			"serviceFull": "The service is not taking new files right now. Try again later.",
 			"itemLimitReached": "This account has reached its limit of {{limit, number}} items.",
 			"contentRejected": "The content does not match the file extension.",
 			"tooManyUploads": "Too many uploads in a row. Wait a minute and try again.",
@@ -1368,6 +1369,7 @@
 				"type": "This file type is not accepted, or the content does not match its extension.",
 				"size": "The file is empty or larger than 100 MB.",
 				"full": "The person who asked has no space left.",
+				"serviceFull": "The service is not taking new files right now. Try again later.",
 				"generic": "Could not send."
 			},
 			"protectedHeading": "Protected upload",
@@ -1490,6 +1492,7 @@
 		"notes_full": "This item has as many notes as it may.",
 		"share_password_invalid": "Wrong password.",
 		"quota_exceeded": "Your space is full. Empty the trash or delete files to free some.",
+		"storage_budget_spent": "The service is not taking new files right now. Try again later.",
 		"file_type_not_allowed": "This type of file is not accepted.",
 		"upload_not_received": "The file did not reach the storage. Send it again.",
 		"file_content_rejected": "The file’s content does not match its extension.",

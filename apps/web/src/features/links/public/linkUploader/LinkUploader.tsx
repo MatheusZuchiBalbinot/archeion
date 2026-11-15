@@ -27,6 +27,7 @@ type FailureKey =
 	| 'uploadLinks.public.errors.gone'
 	| 'uploadLinks.public.errors.type'
 	| 'uploadLinks.public.errors.size'
+	| 'uploadLinks.public.errors.serviceFull'
 	| 'uploadLinks.public.errors.full'
 	| 'uploadLinks.public.errors.generic';
 
@@ -187,6 +188,8 @@ function failureKeyOf(error: ApiErrorCode): FailureKey {
 		case API_ERROR_CODE.quota_exceeded:
 		case API_ERROR_CODE.item_limit_reached:
 			return 'uploadLinks.public.errors.full';
+		case API_ERROR_CODE.storage_budget_spent:
+			return 'uploadLinks.public.errors.serviceFull';
 		default:
 			return 'uploadLinks.public.errors.generic';
 	}

@@ -670,6 +670,7 @@
 			"invalidName": "O nome do arquivo não é aceito.",
 			"nameConflict": "Já existe um item com esse nome aqui.",
 			"quotaExceeded": "Não cabe no seu espaço de {{quota}}.",
+			"serviceFull": "O serviço não está aceitando arquivos novos agora. Tente de novo mais tarde.",
 			"itemLimitReached": "Esta conta chegou ao limite de {{limit, number}} itens.",
 			"contentRejected": "O conteúdo não corresponde à extensão do arquivo.",
 			"tooManyUploads": "Muitos envios seguidos. Espere um minuto e tente de novo.",
@@ -1368,6 +1369,7 @@
 				"type": "Este tipo de arquivo não é aceito, ou o conteúdo não corresponde à extensão.",
 				"size": "O arquivo está vazio ou passa de 100 MB.",
 				"full": "Quem pediu os arquivos não tem mais espaço.",
+				"serviceFull": "O serviço não está aceitando arquivos novos agora. Tente de novo mais tarde.",
 				"generic": "Não foi possível enviar."
 			},
 			"protectedHeading": "Envio protegido",
@@ -1490,6 +1492,7 @@
 		"notes_full": "Este item chegou ao limite de notas.",
 		"share_password_invalid": "Senha incorreta.",
 		"quota_exceeded": "O seu espaço acabou. Esvazie a lixeira ou exclua arquivos para liberar espaço.",
+		"storage_budget_spent": "O serviço não está aceitando arquivos novos agora. Tente de novo mais tarde.",
 		"file_type_not_allowed": "Este tipo de arquivo não é aceito.",
 		"upload_not_received": "O arquivo não chegou ao armazenamento. Envie de novo.",
 		"file_content_rejected": "O conteúdo do arquivo não bate com a extensão dele.",

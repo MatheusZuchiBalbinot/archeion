@@ -3,7 +3,8 @@ import { and, count, desc, eq, isNotNull, lt, sql } from 'drizzle-orm';
 import type { UserId } from '@archeion/shared';
 
 import type { AccountCounters, ContentTypeUsage, SpaceApart, UsageReader } from '../../application/account/getUsage';
-import { ItemLimitReachedError, QuotaExceededError } from '../../domain/errors';
+import { STORAGE_BUDGET_BYTES } from '../../constants/archeion';
+import { ItemLimitReachedError, QuotaExceededError, StorageBudgetSpentError } from '../../domain/errors';
 import { inTrash, isOutsideTrash, ownedBy } from './access';
 import type { Executor } from './database';
 import { utcToday } from './drizzleAiUsage';
@@ -21,6 +22,13 @@ export type Release = {
 	readonly items: number;
 	readonly reservedBytes: number;
 };
+
+// Any number the app uses for no other advisory lock.
+const SERVICE_BYTES_LOCK_KEY = 7_302_118_604;
+
+// Every account's bytes, pending ones included. Only a reservation adds to them (completing an
+// upload moves its bytes from reserved to used), so reservations taking turns see each other's.
+const SERVICE_BYTES = sql`(select coalesce(sum(${users.usedBytes} + ${users.reservedBytes}), 0) from ${users})`;
 
 type ContentTypeRow = {
 	readonly contentType: string | null;
@@ -65,10 +73,14 @@ export async function reserveUpload(executor: Executor, reservation: Reservation
  */
 export async function reserveItems(executor: Executor, reservation: Reservation & { readonly items: number }): Promise<void> {
 	const { ownerId, itemLimit, quotaBytes, sizeBytes, items } = reservation;
+
+	await lockServiceBytes(executor);
+
 	const fitsLimits = and(
 		eq(users.id, ownerId),
 		sql`${users.itemCount} + ${items} <= ${itemLimit}`,
 		sql`${users.usedBytes} + ${users.reservedBytes} + ${sizeBytes} <= ${quotaBytes}`,
+		sql`${SERVICE_BYTES} + ${sizeBytes} <= ${STORAGE_BUDGET_BYTES}`,
 	);
 	const [owner] = await executor
 		.update(users)
@@ -80,14 +92,7 @@ export async function reserveItems(executor: Executor, reservation: Reservation 
 		return;
 	}
 
-	// Refused: read the counters only to tell which limit it was.
-	const [current] = await executor.select({ itemCount: users.itemCount }).from(users).where(eq(users.id, ownerId));
-
-	if (current !== undefined && current.itemCount + items > itemLimit) {
-		throw new ItemLimitReachedError(`The owner would pass ${itemLimit} items`);
-	}
-
-	throw new QuotaExceededError('The bytes do not fit in the quota');
+	throw await refusalOf(executor, reservation);
 }
 
 /**
@@ -158,6 +163,32 @@ export function createUsageReader(executor: Executor): UsageReader {
 			return today?.requests ?? 0;
 		},
 	};
+}
+
+// Refused: read the counters only to tell which limit it was.
+async function refusalOf(executor: Executor, reservation: Reservation & { readonly items: number }): Promise<Error> {
+	const { ownerId, itemLimit, quotaBytes, sizeBytes, items } = reservation;
+	const ownerBytes = sql<number>`${users.usedBytes} + ${users.reservedBytes}`.mapWith(Number);
+	const [current] = await executor.select({ itemCount: users.itemCount, bytes: ownerBytes }).from(users).where(eq(users.id, ownerId));
+
+	if (current !== undefined && current.itemCount + items > itemLimit) {
+		return new ItemLimitReachedError(`The owner would pass ${itemLimit} items`);
+	}
+
+	if (current !== undefined && current.bytes + sizeBytes > quotaBytes) {
+		return new QuotaExceededError('The bytes do not fit in the quota');
+	}
+
+	return new StorageBudgetSpentError('The bytes do not fit in what the service may hold');
+}
+
+/**
+ * Makes reservations take turns until the transaction ends, after the owner's row: two owners at
+ * the service's last bytes cannot both pass the sum they each read. Freeing bytes needs no turn,
+ * since it only leaves the sum smaller than a reservation read it.
+ */
+async function lockServiceBytes(executor: Executor): Promise<void> {
+	await executor.execute(sql`select pg_advisory_xact_lock(${SERVICE_BYTES_LOCK_KEY})`);
 }
 
 function toContentTypeUsage(row: ContentTypeRow): ContentTypeUsage {

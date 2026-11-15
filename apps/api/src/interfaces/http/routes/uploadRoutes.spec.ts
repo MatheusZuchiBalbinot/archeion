@@ -18,6 +18,7 @@ import {
 	type UploadTicket,
 } from '@archeion/shared';
 
+import { STORAGE_BUDGET_BYTES } from '../../../constants/archeion';
 import { createApiActions, type ApiActions } from '../../../test/apiActions';
 import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
@@ -314,6 +315,31 @@ describe('uploads', () => {
 			expect(tooBig.statusCode).toBe(409);
 			expect(errorCodeOf(tooBig)).toBe('quota_exceeded');
 			expect(fits.statusCode).toBe(201);
+		});
+
+		it('refuses an upload past what the whole service may hold, and accepts one that fits', async () => {
+			const carla = await signInPerson('carla@example.com');
+
+			await setUsage(carla, { usedBytes: STORAGE_BUDGET_BYTES - 10 });
+
+			const tooBig = await startUpload(ana, 'a.txt', 11);
+			const fits = await startUpload(ana, 'b.txt', 10);
+
+			expect(tooBig.statusCode).toBe(503);
+			expect(errorCodeOf(tooBig)).toBe('storage_budget_spent');
+			expect(fits.statusCode).toBe(201);
+		});
+
+		it('lets only one of two owners take the last bytes of the service at once', async () => {
+			const bruno = await signInPerson('bruno@example.com');
+			const carla = await signInPerson('carla@example.com');
+
+			await setUsage(carla, { usedBytes: STORAGE_BUDGET_BYTES - 10 });
+
+			const responses = await Promise.all([startUpload(ana, 'a.txt', 10), startUpload(bruno, 'b.txt', 10)]);
+			const statusCodes = responses.map((response) => response.statusCode).toSorted((first, second) => first - second);
+
+			expect(statusCodes).toEqual([201, 503]);
 		});
 
 		it('counts pending uploads in the quota, so two parallel ones cannot both take the last bytes', async () => {

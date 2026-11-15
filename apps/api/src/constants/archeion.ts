@@ -6,3 +6,4 @@ export * from './http';
 export * from './runtime';
 export * from './seed';
 export * from './status';
+export * from './storage';

@@ -135,6 +135,18 @@ describe('UploadLinkPage', () => {
 		expect(findRequest(api, 'POST', START_PATH)).toBeUndefined();
 	});
 
+	it('says the service takes no new files when it holds all it may', async () => {
+		mockApi(linkRoutes({ [`POST ${START_PATH}`]: () => errorResponse(503, 'storage_budget_spent') }));
+		renderRoute(uploadLinkRoute(TOKEN));
+
+		const user = userEvent.setup();
+
+		await screen.findByRole('heading', { level: 1 });
+		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
+
+		expect(await screen.findByText(i18n.t('uploadLinks.public.errors.serviceFull'))).toBeDefined();
+	});
+
 	// The owner changed the password after the page was unlocked: the files wait for the new one.
 	it('stops at a password changed meanwhile, says so once at the field, and goes on once it is fixed', async () => {
 		installFakeStorage(STORAGE_ACCEPTED);

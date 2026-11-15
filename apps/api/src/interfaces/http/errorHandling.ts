@@ -31,6 +31,7 @@ import {
 	RuleLimitReachedError,
 	ServerBusyError,
 	SignInFailedError,
+	StorageBudgetSpentError,
 	UploadNotReceivedError,
 	VersionConflictError,
 } from '../../domain/errors';
@@ -145,6 +146,14 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 	{ errorClass: NotesFullError, status: HTTP_STATUS.conflict, code: 'notes_full', message: 'The item has as many notes as it may' },
 	{ errorClass: LinkPasswordInvalidError, status: HTTP_STATUS.unauthorized, code: 'share_password_invalid', message: 'The password is not right' },
 	{ errorClass: QuotaExceededError, status: HTTP_STATUS.conflict, code: 'quota_exceeded', message: 'The file does not fit in the storage quota' },
+	// Answered as unavailable, as the assistant past the service's budget: the log line it leaves is
+	// what an alarm picks up.
+	{
+		errorClass: StorageBudgetSpentError,
+		status: HTTP_STATUS.serviceUnavailable,
+		code: 'storage_budget_spent',
+		message: 'The service takes no new files for now',
+	},
 	{ errorClass: FileTypeNotAllowedError, status: HTTP_STATUS.badRequest, code: 'file_type_not_allowed', message: 'This file type is not allowed' },
 	{ errorClass: UploadNotReceivedError, status: HTTP_STATUS.conflict, code: 'upload_not_received', message: 'The file was not uploaded yet' },
 	{ errorClass: VersionConflictError, status: HTTP_STATUS.conflict, code: 'version_conflict', message: 'The file changed after the upload started' },
@@ -193,8 +202,8 @@ function handleError(error: FastifyError, request: FastifyRequest, reply: Fastif
 	const mapping = mappingOf(error) ?? mappingOf(error.cause);
 
 	if (mapping !== undefined) {
-		// A dependency that failed (the assistant's provider): the client gets the fixed message, the
-		// log keeps what happened.
+		// A dependency that failed (the assistant's provider) or a budget of the service spent: the
+		// client gets the fixed message, the log keeps what happened.
 		if (mapping.status >= HTTP_STATUS.internalServerError) {
 			request.log.warn({ err: error }, 'dependency failed');
 		}
