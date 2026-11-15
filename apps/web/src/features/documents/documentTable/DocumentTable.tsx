@@ -154,17 +154,17 @@ function TotalRow({ summary }: TotalRowProps): ReactElement {
 				<th scope="row" colSpan={2}>
 					{t('documents.summary.total', { count: summary.count })}
 				</th>
-				<td className={styles.columnKind} />
-				<td className={styles.columnDate} />
-				<td className={styles.columnDue} />
+				<td className={styles.columnKind} aria-hidden="true" />
+				<td className={styles.columnDate} aria-hidden="true" />
+				<td className={styles.columnDue} aria-hidden="true" />
 				<td className={cx(nodeTableStyles.columnNumeric, styles.columnAmount)}>
 					{summary.totals.length === 0
 						? '—'
 						: summary.totals.map((total) => <span key={total.currency}>{formatAmount(total.amountCents, total.currency, locale)}</span>)}
 				</td>
-				<td className={styles.documentsCounterparty} />
-				<td className={styles.columnLocation} />
-				<td />
+				<td className={styles.documentsCounterparty} aria-hidden="true" />
+				<td className={styles.columnLocation} aria-hidden="true" />
+				<td aria-hidden="true" />
 			</tr>
 		</tfoot>
 	);
