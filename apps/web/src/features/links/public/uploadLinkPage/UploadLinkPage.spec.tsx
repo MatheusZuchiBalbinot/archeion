@@ -101,7 +101,9 @@ describe('UploadLinkPage', () => {
 		await user.type(field, PASSWORD);
 		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.unlock') }));
 
-		expect(await screen.findByRole('heading', { level: 1, name: HEADING })).toBeDefined();
+		const heading = await screen.findByRole('heading', { level: 1, name: HEADING });
+
+		await vi.waitFor(() => expect(document.activeElement).toBe(heading));
 		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
 		await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }));
 

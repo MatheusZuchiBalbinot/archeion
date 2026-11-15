@@ -3,12 +3,13 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillPath, MAX_BULK_ITEMS, trashNodesRequestSchema } from '@archeion/shared';
+import { API_PATHS, fillPath, MAX_BULK_ITEMS, trashNodesRequestSchema, type FileDto } from '@archeion/shared';
 
 import { ROUTES, STORAGE_KEYS, VIEW_MODE } from '@/constants/archeion';
 import { file, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
+import { pickRowAction } from '@/test/rowActions';
 
 const CONTRACT = file('01900000-0000-7000-8000-000000000020', ROOT_FOLDER_ID, 'contrato.pdf', 1536);
 const NOTES = file('01900000-0000-7000-8000-000000000021', ROOT_FOLDER_ID, 'notas.txt', 12);
@@ -100,6 +101,39 @@ describe('the keyboard in a folder’s list', () => {
 		expect(document.activeElement).toBe(nameOf('notas.txt'));
 		expect(await screen.findByText(i18n.t('trash.toasts.trashed', { name: 'contrato.pdf' }))).toBeDefined();
 		expect(findRequest(api, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id }))).toBeDefined();
+	});
+
+	it('keeps the focus in the list when its menu sends an item to the trash, on the next item or the one before', async () => {
+		const trashed = new Set<string>();
+		const trashRoute = (node: FileDto): MockRoutes => ({
+			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: node.id })}`]: () => {
+				trashed.add(node.id);
+
+				return okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa' });
+			},
+		});
+		const listing: MockRoutes = {
+			[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => {
+				const items = [HOME, WORK, CONTRACT, NOTES].filter((node) => !trashed.has(node.id));
+
+				return okResponse({ items, nextCursor: null, childCounts: { [HOME.id]: 0, [WORK.id]: 0 } });
+			},
+		};
+
+		mockDrive({ files: [CONTRACT, NOTES], extraRoutes: { ...listing, ...trashRoute(CONTRACT), ...trashRoute(NOTES) } });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'contrato.pdf', i18n.t('folders.trash'));
+		await screen.findByText(i18n.t('trash.toasts.trashed', { name: 'contrato.pdf' }));
+
+		await vi.waitFor(() => expect(document.activeElement).toBe(nameOf('notas.txt')));
+
+		await pickRowAction(user, 'notas.txt', i18n.t('folders.trash'));
+		await screen.findByText(i18n.t('trash.toasts.trashed', { name: 'notas.txt' }));
+
+		await vi.waitFor(() => expect(document.activeElement).toBe(nameOf(WORK.name)));
 	});
 
 	it('sends the item to the trash with Backspace too', async () => {

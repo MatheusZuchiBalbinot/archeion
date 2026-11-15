@@ -398,6 +398,35 @@ test('opens the actions of an item from the keyboard and gives focus back to the
 	await expect(trigger).toBeFocused();
 });
 
+test('keeps the focus in the list when an item leaves for the trash from its menu, on the heading once it is empty', async ({ page }) => {
+	const first = unique('Foco 1');
+	const second = unique('Foco 2');
+
+	await createFolder(page, first);
+	await createFolder(page, second);
+	await pickRowAction(page, first, 'Mover para a lixeira');
+	await expect(page.getByText(`“${first}” foi para a lixeira.`)).toBeVisible();
+	await expect(page.getByRole('link', { name: second, exact: true })).toBeFocused();
+
+	await pickRowAction(page, second, 'Mover para a lixeira');
+	await expect(page.getByText(`“${second}” foi para a lixeira.`)).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+});
+
+test('gives the focus back to the menu button when Escape closes the drawer from one of its links', async ({ page }) => {
+	// Narrower than 54rem: the sidebar is a drawer.
+	await page.setViewportSize({ width: 600, height: 900 });
+
+	const menuButton = page.getByRole('button', { name: 'Abrir o menu' });
+
+	await menuButton.click();
+	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Lixeira' }).focus();
+	await page.keyboard.press('Escape');
+
+	await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+	await expect(menuButton).toBeFocused();
+});
+
 test('stars an item, which then shows in Favorites, and finds it by search', async ({ page }) => {
 	const name = unique('Favorita');
 

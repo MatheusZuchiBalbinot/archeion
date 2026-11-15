@@ -37,6 +37,7 @@ import {
 import type { MenuItem } from '@/components/ui/overlays/menu/Menu';
 
 import type { CollectionItemActions } from './data/useCollectionItemActions';
+import { keepFocusThroughRemoval } from './focusAfterRemoval';
 
 // A collection's item actions with where the item stands: the first goes no higher, the last no lower.
 export type OrderedCollectionActions = CollectionItemActions & {
@@ -107,7 +108,7 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		{ key: 'rename', label: t('folders.rename'), icon: PencilLine, onSelect: () => actions.onRename(node) },
 		{ key: 'move', label: t('folders.move'), icon: FolderInput, onSelect: () => actions.onMove(node) },
 		{ key: 'copy', label: t('copies.action'), icon: Copy, onSelect: () => actions.onCopy(node) },
-		{ key: 'trash', label: t('folders.trash'), icon: Trash2, tone: 'danger', onSelect: () => actions.onTrash(node) },
+		{ key: 'trash', label: t('folders.trash'), icon: Trash2, tone: 'danger', onSelect: () => leaving(() => actions.onTrash(node)) },
 	];
 
 	if (node.kind === NODE_KIND.folder) {
@@ -145,7 +146,18 @@ function collectionItemsOf(node: NodeDto, inCollection: OrderedCollectionActions
 		? { key: 'cover', label: t('collections.clearCover'), icon: ImageOff, onSelect: () => inCollection.setCover(null) }
 		: { key: 'cover', label: t('collections.setCover'), icon: Image, onSelect: () => inCollection.setCover(node) };
 	const cover = isImage ? [coverItem] : [];
-	const remove: MenuItem = { key: 'uncollect', label: t('collections.removeFrom'), icon: ListX, onSelect: () => inCollection.remove(node) };
+	const remove: MenuItem = {
+		key: 'uncollect',
+		label: t('collections.removeFrom'),
+		icon: ListX,
+		onSelect: () => leaving(() => inCollection.remove(node)),
+	};
 
 	return [...order, ...cover, remove];
+}
+
+// An action that takes the item out of the list, and its menu's trigger with it: the focus stays in the list.
+function leaving(action: () => void): void {
+	keepFocusThroughRemoval();
+	action();
 }

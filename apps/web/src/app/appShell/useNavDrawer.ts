@@ -35,6 +35,8 @@ export function useNavDrawer(): NavDrawer {
 	const closeRef = useRef<HTMLButtonElement>(null);
 	const searchRef = useRef<HTMLInputElement>(null);
 	const [isOpeningToSearch, setIsOpeningToSearch] = useState(false);
+	// Closed by the person, not by a new page: the menu button takes the focus back.
+	const isReturningFocusRef = useRef(false);
 
 	// Reset while rendering, React's way to drop state the new page or the wider window makes stale;
 	// the new page moves the focus to its own heading.
@@ -55,9 +57,22 @@ export function useNavDrawer(): NavDrawer {
 	}
 
 	function close(): void {
+		isReturningFocusRef.current = true;
 		setIsOpen(false);
-		toggleRef.current?.focus();
 	}
+
+	// After the render that closes it: until then the menu button sits in the inert page, where it
+	// cannot take the focus.
+	useEffect(() => {
+		const shouldReturnFocus = !isOpen && isReturningFocusRef.current;
+
+		if (!shouldReturnFocus) {
+			return;
+		}
+
+		isReturningFocusRef.current = false;
+		toggleRef.current?.focus();
+	}, [isOpen]);
 
 	useEffect(() => {
 		if (!isOpen) {

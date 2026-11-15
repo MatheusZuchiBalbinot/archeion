@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { ApiResult } from '@/api/client';
-import { API_ERROR_CODE } from '@/constants/archeion';
+import { API_ERROR_CODE, STATUS } from '@/constants/archeion';
 
 import type { LinkPasswordError } from './linkPasswordForm/LinkPasswordForm';
 
@@ -19,10 +19,21 @@ export type LinkUnlock<T> = {
 
 /**
  * A public link behind a password, from locked to unlocked: what it holds comes back only for the
- * right password.
+ * right password, and its heading takes the focus.
  */
 export function useLinkUnlock<T>(unlock: (password: string) => Promise<ApiResult<T>>): LinkUnlock<T> {
 	const [state, setState] = useState<LinkUnlockState<T>>({ status: 'locked', error: null, isUnlocking: false });
+	const isUnlocked = state.status === STATUS.unlocked;
+
+	// The form that had the focus is gone with the right password: the heading of what the link
+	// holds takes it, so the keyboard and a screen reader start from there instead of the page's top.
+	useEffect(() => {
+		if (!isUnlocked) {
+			return;
+		}
+
+		document.querySelector<HTMLElement>('main h1')?.focus();
+	}, [isUnlocked]);
 
 	async function tryPassword(password: string): Promise<void> {
 		setState({ status: 'locked', error: null, isUnlocking: true });

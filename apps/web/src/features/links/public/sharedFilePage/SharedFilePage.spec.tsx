@@ -95,7 +95,10 @@ describe('SharedFilePage', () => {
 		await user.clear(field);
 		await user.type(field, PASSWORD);
 		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.unlock') }));
-		await user.click(await screen.findByRole('button', { name: i18n.t('shares.public.download') }));
+
+		// The form that had the focus is gone: the file's heading takes it.
+		await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'relatório.pdf' })));
+		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.download') }));
 
 		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));
 		expect(screen.getByRole('heading', { level: 1, name: 'relatório.pdf' })).toBeDefined();
