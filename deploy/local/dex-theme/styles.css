@@ -63,7 +63,7 @@
 		--border-control: oklch(0.6 0.012 264);
 		--input-fill: oklch(0.985 0.003 264);
 		--primary-glow: oklch(0.6 0.14 230 / 20%);
-		--primary: oklch(0.52 0.13 235);
+		--primary: oklch(0.51 0.13 235);
 		--primary-fg: oklch(1 0 0);
 		--primary-hover: oklch(0.47 0.13 235);
 		--danger: oklch(0.52 0.19 25);
