@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillPath, locatedNodeSchema, type PhotoDto } from '@archeion/shared';
 
@@ -154,5 +154,30 @@ describe('PhotosPage', () => {
 		expect(within(panel).getByRole('heading', { level: 3, name: 'praia.jpg' })).toBeDefined();
 		expect(await within(panel).findByText(i18n.t('details.facts.takenAt'))).toBeDefined();
 		await expectNoAxeViolations();
+	});
+
+	describe('in a browser west of UTC', () => {
+		afterEach(() => {
+			vi.unstubAllEnvs();
+		});
+
+		// The API sends the camera's clock as UTC: read in São Paulo, a photo of 1 a.m. would show the
+		// night before, in the day before's group.
+		it('puts a photo taken at 1 a.m. on its own day, as the camera saw it', async () => {
+			vi.stubEnv('TZ', 'America/Sao_Paulo');
+			localStorage.setItem(STORAGE_KEYS.photoGrouping, 'day');
+
+			const night = photoOf('01900000-0000-7000-8000-0000000000c3', 'festa.jpg', '2025-07-16T01:00:00.000Z');
+
+			mockApi({
+				[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+				[`GET ${API_PATHS.photos}`]: () => okResponse({ items: [night], nextCursor: null }),
+			});
+			renderRoute(ROUTES.photos);
+
+			const day = await screen.findByRole('region', { name: /16 de julho de 2025/i });
+
+			expect(within(day).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'festa.jpg' }) })).toBeDefined();
+		});
 	});
 });

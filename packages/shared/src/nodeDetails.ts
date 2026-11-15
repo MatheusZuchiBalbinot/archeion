@@ -20,7 +20,7 @@ const contentSummarySchema = z.discriminatedUnion('status', [
 		// Null when the file has no pages or slides (plain text, a spreadsheet, a photo).
 		pageCount: z.number().int().nonnegative().nullable(),
 		slideCount: z.number().int().nonnegative().nullable(),
-		// When a photo was taken, from its EXIF.
+		// When a photo was taken, from its EXIF: the camera's clock written as UTC, read as such.
 		takenAt: z.iso.datetime().nullable(),
 	}),
 ]);

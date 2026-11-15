@@ -9,6 +9,7 @@ import { ICON_SIZE } from '@/constants/archeion';
 import { menuItemsOf } from '@/features/items/nodeActions';
 import { useItemActions } from '@/features/items/nodeActionsContext';
 import Thumbnail from '@/features/items/thumbnail/Thumbnail';
+import { cameraClockOf } from '@/lib/cameraClock';
 
 import type { DayGroup } from '../dayGroups/dayGroups';
 import type { PhotoLayout, PhotoSize } from '../photoView';
@@ -71,7 +72,7 @@ function PhotoTile({ photo, isPriority, dateFormat, onOpen }: PhotoTileProps): R
 		return null;
 	}
 
-	const shownAt = new Date(photo.takenAt ?? node.createdAt);
+	const shownAt = photo.takenAt === null ? new Date(node.createdAt) : cameraClockOf(photo.takenAt);
 
 	return (
 		<li className={styles.photoItem}>

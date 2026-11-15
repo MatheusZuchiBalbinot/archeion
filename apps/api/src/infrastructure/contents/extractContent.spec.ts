@@ -1,8 +1,9 @@
 import fc from 'fast-check';
 import { zipSync } from 'fflate';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { buildZip } from '../../test/sampleFiles';
+import { landscapePng } from '../seed/samplePhotos';
 import { extractContent } from './extractContent';
 
 const SLIDE = '<p:sld><a:p><a:r><a:t>Slide</a:t></a:r></a:p></p:sld>';
@@ -21,6 +22,15 @@ function wordDocument(paragraph: string): Uint8Array {
 function escapeXml(text: string): string {
 	return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
+
+const PALETTE = {
+	skyTop: [52, 64, 140],
+	skyHorizon: [250, 160, 90],
+	sun: [255, 236, 190],
+	farHills: [110, 70, 110],
+	nearHills: [40, 30, 50],
+	water: [30, 50, 90],
+} as const;
 
 async function textOf(kind: 'wordDocument', bytes: Uint8Array): Promise<string> {
 	const content = await extractContent(kind, bytes);
@@ -71,5 +81,31 @@ describe('extractContent', () => {
 				expect(await textOf('wordDocument', wordDocument(escapeXml(text)))).toBe(text.trim());
 			}),
 		);
+	});
+
+	describe('the date of a photo', () => {
+		const processZone = process.env.TZ;
+
+		afterEach(() => {
+			process.env.TZ = processZone;
+		});
+
+		// EXIF keeps the camera's clock with no zone: read in the process's own zone, a server in UTC
+		// and one in São Paulo would store hours apart, and a photo of 1 a.m. would fall on the day before.
+		it.each(['UTC', 'America/Sao_Paulo', 'Asia/Tokyo'])('keeps the clock of the camera as UTC, with the process in %s', async (zone) => {
+			process.env.TZ = zone;
+
+			const png = landscapePng({ palette: PALETTE, sunAt: [0.5, 0.5], seed: 1, takenAt: '2025:07:16 01:00:00' });
+			const content = await extractContent('photo', png);
+
+			expect(content.status === 'ready' ? content.takenAt?.toISOString() : null).toBe('2025-07-16T01:00:00.000Z');
+		});
+
+		it('has no date when the EXIF one is not a date', async () => {
+			const png = landscapePng({ palette: PALETTE, sunAt: [0.5, 0.5], seed: 1, takenAt: '0000:00:00 00:00:00' });
+			const content = await extractContent('photo', png);
+
+			expect(content.status === 'ready' ? content.takenAt : undefined).toBeNull();
+		});
 	});
 });

@@ -21,6 +21,7 @@ import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { assertUnreachable } from '@/lib/assertUnreachable';
+import { cameraClockOf } from '@/lib/cameraClock';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import { groupByDay, groupByMonth, groupByYear, type DayGroup } from '../dayGroups/dayGroups';
@@ -140,8 +141,9 @@ function groupsOf(photos: ReadonlyArray<PhotoDto>, grouping: PhotoGrouping): Rea
 	}
 }
 
+// The camera's clock when the photo has one; else when it arrived, an instant shown in the browser's zone.
 function shownDateOf(photo: PhotoDto): Date {
-	return new Date(photo.takenAt ?? photo.item.node.createdAt);
+	return photo.takenAt === null ? new Date(photo.item.node.createdAt) : cameraClockOf(photo.takenAt);
 }
 
 function isFile(node: PhotoDto['item']['node']): node is FileDto {

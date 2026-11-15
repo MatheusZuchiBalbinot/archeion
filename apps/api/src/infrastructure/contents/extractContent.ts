@@ -26,6 +26,8 @@ const XML_ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: 
 const NUMERIC_ENTITY = /&#(x?)([0-9a-f]+);/gi;
 const NAMED_ENTITY = /&(amp|lt|gt|quot|apos);/g;
 const EXIF_DATE_FIELDS = ['DateTimeOriginal', 'CreateDate'];
+// "2025:07:16 22:30:00", as EXIF writes it: the camera's clock, with no zone.
+const EXIF_DATE = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/;
 
 /**
  * The text of a file (or the date of a photo), from its bytes and what kind of content it is.
@@ -67,20 +69,36 @@ function slidesText(bytes: Uint8Array): string {
 	return inOrder.map((slide) => `[slide ${String(slide.number)}]\n${xmlText(slide.xml)}`).join('\n\n');
 }
 
+/**
+ * The camera's clock as if it were UTC: the photo's own time of day, the same whatever the zone of
+ * the process that reads it. Clients show it in UTC, so 1 a.m. stays 1 a.m. of that day. The text
+ * is read here because exifr would build the date in the process's zone.
+ */
 async function photoDate(bytes: Uint8Array): Promise<Date | null> {
-	const tags: unknown = await exifr.parse(bytes, EXIF_DATE_FIELDS);
+	const tags: unknown = await exifr.parse(bytes, { pick: EXIF_DATE_FIELDS, reviveValues: false });
 
-	return firstDateOf(tags);
-}
-
-function firstDateOf(tags: unknown): Date | null {
 	if (typeof tags !== 'object' || tags === null) {
 		return null;
 	}
 
-	const dates = Object.values(tags).filter((value): value is Date => value instanceof Date && !Number.isNaN(value.getTime()));
+	const dates = Object.values(tags).map(wallClockOf);
 
-	return dates[0] ?? null;
+	return dates.find((date) => date !== null) ?? null;
+}
+
+function wallClockOf(value: unknown): Date | null {
+	const parts = typeof value === 'string' ? EXIF_DATE.exec(value.trim()) : null;
+
+	if (parts === null) {
+		return null;
+	}
+
+	const [year, month, day, hour, minute, second] = parts.slice(1).map(Number);
+	const date = new Date(Date.UTC(year ?? 0, (month ?? 0) - 1, day, hour, minute, second));
+	// A field the camera left as zeros, or a day past the month's end, is no date.
+	const isRealDate = date.getUTCMonth() === (month ?? 0) - 1 && date.getUTCDate() === day;
+
+	return isRealDate ? date : null;
 }
 
 // Only the parts asked for are unpacked, and only when they are sane one by one and together; past

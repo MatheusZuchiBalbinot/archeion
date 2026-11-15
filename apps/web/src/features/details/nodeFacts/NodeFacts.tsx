@@ -10,6 +10,7 @@ import { queryStateOf } from '@/api/queryState';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import { STATUS } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
+import { cameraClockOf } from '@/lib/cameraClock';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
@@ -86,7 +87,7 @@ function FileFacts({ details, locale }: FileFactsProps): ReactElement {
 				{takenAt !== null && (
 					<>
 						<dt>{t('details.facts.takenAt')}</dt>
-						<dd>{dateFormat.format(new Date(takenAt))}</dd>
+						<dd>{dateFormat.format(cameraClockOf(takenAt))}</dd>
 					</>
 				)}
 			</dl>
