@@ -32,8 +32,9 @@ const TEXT_PAIRS: ReadonlyArray<Pair> = [
 	['--muted', ['--bg', '--surface', '--surface-2', '--surface-hover', '--elevated', '--chrome', '--input-fill']],
 	['--faint', ['--bg', '--surface', '--surface-2', '--surface-hover', '--elevated', '--chrome']],
 	['--muted-on-tint', ['--primary-soft', '--nav-current-from', '--nav-current-to']],
-	['--primary', ['--bg', '--surface', '--surface-2', '--elevated']],
-	['--primary-fg', ['--primary']],
+	['--primary', ['--bg', '--surface', '--surface-2', '--surface-hover', '--elevated']],
+	// A filled button's label, in every state it is drawn in: pointed at and pressed too.
+	['--primary-fg', ['--primary', '--primary-hover', '--primary-active', '--danger', '--danger-hover', '--danger-active']],
 	['--primary-on-soft', ['--primary-soft']],
 	['--nav-current-fg', ['--nav-current-from', '--nav-current-to']],
 	['--success', ['--surface', '--success-soft']],
@@ -41,7 +42,8 @@ const TEXT_PAIRS: ReadonlyArray<Pair> = [
 	['--danger', ['--surface', '--danger-soft']],
 ];
 const UI_PAIRS: ReadonlyArray<Pair> = [
-	['--border-control', ['--bg', '--surface', '--surface-2', '--input-fill']],
+	// A field inside a menu or a popover sits on --elevated.
+	['--border-control', ['--bg', '--surface', '--surface-2', '--elevated', '--input-fill']],
 	['--focus', ['--bg', '--surface', '--surface-2', '--elevated']],
 	['--primary', ['--primary-soft']],
 	// A file's category on its icon's chip: an icon, so the UI contrast.

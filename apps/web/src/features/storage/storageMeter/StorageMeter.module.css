@@ -70,3 +70,16 @@
 :global(.storage)[data-nearly-full] .storage-bytes {
 	color: var(--warning);
 }
+
+@media (forced-colors: active) {
+	/* High contrast drops the fills the bar is drawn with: the track gets a line and what is taken
+	   the text's own colour, so the share still shows beside the words. */
+	.storage-bar {
+		border: 1px solid CanvasText;
+	}
+
+	.storage-bar span {
+		background: CanvasText;
+		forced-color-adjust: none;
+	}
+}

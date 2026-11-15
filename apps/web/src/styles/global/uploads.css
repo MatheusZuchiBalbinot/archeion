@@ -21,3 +21,20 @@ progress::-moz-progress-bar {
 	border-radius: var(--radius-full);
 	background: var(--primary);
 }
+
+@media (forced-colors: active) {
+	/* High contrast drops the fills: a line around the track, the progress in the highlight colour. */
+	progress {
+		border: 1px solid CanvasText;
+	}
+
+	progress::-webkit-progress-value {
+		background: Highlight;
+		forced-color-adjust: none;
+	}
+
+	progress::-moz-progress-bar {
+		background: Highlight;
+		forced-color-adjust: none;
+	}
+}

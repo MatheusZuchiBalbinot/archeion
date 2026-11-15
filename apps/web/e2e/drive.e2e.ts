@@ -371,6 +371,21 @@ test('gives a finger targets of its size in menus and dialogs', async ({ browser
 	await touch.close();
 });
 
+test('keeps the storage bar in high contrast, which drops the colours it is drawn with', async ({ page }) => {
+	await uploadPdf(page, `${unique('contraste')}.pdf`);
+	await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
+
+	const card = page.getByRole('link', { name: /Ver o que ocupa espaço/ });
+	const colours = await card.evaluate((element) => {
+		const segment = element.querySelector('[aria-hidden="true"] > span');
+
+		return { card: getComputedStyle(element).backgroundColor, segment: segment === null ? null : getComputedStyle(segment).backgroundColor };
+	});
+
+	expect(colours.segment).not.toBeNull();
+	expect(colours.segment).not.toBe(colours.card);
+});
+
 test('keeps a tooltip open while the pointer rests on it', async ({ page }) => {
 	const trigger = page.getByRole('button', { name: 'Detalhes (fica aberto ao trocar de página)' });
 	const box = await trigger.boundingBox();

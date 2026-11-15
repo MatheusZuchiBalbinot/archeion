@@ -38,7 +38,7 @@
 	--tile-tint: 14%;
 	--border-strong: oklch(0.377 0.021 243);
 	/* Inputs and checkboxes are controls: their edge needs 3:1, which the card border does not reach. */
-	--border-control: oklch(0.512 0.024 237.2);
+	--border-control: oklch(0.53 0.024 237.2);
 	--input-fill: oklch(0.171 0.008 248.3);
 	--scrollbar-thumb: oklch(0.385 0.024 248.4);
 	--scrollbar-thumb-hover: oklch(0.512 0.024 237.2);
@@ -66,7 +66,7 @@
 	--video: oklch(0.76 0.13 45);
 	--video-soft: oklch(0.32 0.06 45);
 	--danger-hover: oklch(0.76 0.16 25);
-	--danger-active: oklch(0.64 0.18 25);
+	--danger-active: oklch(0.66 0.18 25);
 
 	--shell-glow: oklch(0.258 0.018 234.7);
 	--hover-wash: oklch(1 0 0 / 3%);
@@ -297,7 +297,7 @@
 		--scrollbar-thumb: oklch(0.8 0.01 264);
 		--scrollbar-thumb-hover: oklch(0.6 0.012 264);
 
-		--primary: oklch(0.52 0.13 235);
+		--primary: oklch(0.51 0.13 235);
 		--primary-fg: oklch(1 0 0);
 		--primary-soft: oklch(0.93 0.035 230);
 		--primary-hover: oklch(0.47 0.13 235);
@@ -376,7 +376,7 @@
 	--scrollbar-thumb: oklch(0.8 0.01 264);
 	--scrollbar-thumb-hover: oklch(0.6 0.012 264);
 
-	--primary: oklch(0.52 0.13 235);
+	--primary: oklch(0.51 0.13 235);
 	--primary-fg: oklch(1 0 0);
 	--primary-soft: oklch(0.93 0.035 230);
 	--primary-hover: oklch(0.47 0.13 235);
