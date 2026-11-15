@@ -1,5 +1,6 @@
 import { MAX_AI_REQUESTS_PER_DAY, MAX_AI_TOKENS_PER_DAY, type UserId } from '@archeion/shared';
 
+import { AI_BUDGET_PER_DAY, STATUS } from '../../constants/archeion';
 import { AiQuotaReachedError, AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
 import type { FailureLog } from '../shared/failureLog';
 import type { AiFailureCode, ProductEvents } from '../shared/productEvents';
@@ -10,14 +11,26 @@ export type DailyAiLimits = {
 	readonly maxTokens: number;
 };
 
+// The owner's limits for a day, and the service's budget for everyone together.
+export type AiAllowance = {
+	readonly owner: DailyAiLimits;
+	readonly everyone: DailyAiLimits;
+};
+
+// A request taken counts on the owner's day and on everyone's; one refused counts on neither.
+export type AiTake = typeof STATUS.taken | typeof STATUS.limitReached | typeof STATUS.budgetSpent;
+
 export interface AiUsage {
-	// Counts one of the owner's requests today, in the statement that checks both limits: false past
-	// either.
-	take(ownerId: UserId, limits: DailyAiLimits): Promise<boolean>;
+	// Counts one of the owner's requests today, in the statements that check the limits, which
+	// either all count it or none does.
+	take(ownerId: UserId, allowance: AiAllowance): Promise<AiTake>;
 	addTokens(ownerId: UserId, tokens: TokenUsage): Promise<void>;
 }
 
-const DAILY_LIMITS: DailyAiLimits = { maxRequests: MAX_AI_REQUESTS_PER_DAY, maxTokens: MAX_AI_TOKENS_PER_DAY };
+const ALLOWANCE: AiAllowance = {
+	owner: { maxRequests: MAX_AI_REQUESTS_PER_DAY, maxTokens: MAX_AI_TOKENS_PER_DAY },
+	everyone: AI_BUDGET_PER_DAY,
+};
 
 export type MeteredModel = {
 	readonly model: AssistantModel;
@@ -29,7 +42,8 @@ export type MeteredModel = {
 /**
  * One request to the model on the owner's daily allowance: refused past it, and its tokens kept. A
  * request that fails still counts, since the provider may have charged for it; without a provider
- * nothing was asked, so nothing counts.
+ * nothing was asked, so nothing counts. Past the service's budget for the day the assistant is off
+ * for everyone, as if there were no model, and the log says so for an alarm to pick up.
  */
 export async function converseFor(metered: MeteredModel, ownerId: UserId, request: ConversationRequest): Promise<ConversationResult> {
 	try {
@@ -50,9 +64,15 @@ async function converseOnAllowance(metered: MeteredModel, ownerId: UserId, reque
 		throw new AssistantUnavailableError('No model is configured');
 	}
 
-	const isTaken = await metered.usage.take(ownerId, DAILY_LIMITS);
+	const taken = await metered.usage.take(ownerId, ALLOWANCE);
 
-	if (!isTaken) {
+	if (taken === STATUS.budgetSpent) {
+		metered.failureLog.warn({ ownerId }, 'the model budget of the day is spent: the assistant is off for everyone');
+
+		throw new AssistantUnavailableError('The service spent what a day allows of the model');
+	}
+
+	if (taken === STATUS.limitReached) {
 		throw new AiQuotaReachedError('The owner reached what a day allows of the model');
 	}
 

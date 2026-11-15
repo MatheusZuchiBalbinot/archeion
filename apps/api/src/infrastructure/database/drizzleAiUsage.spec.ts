@@ -10,6 +10,7 @@ import { createDatabase } from './database';
 import { createAiUsage } from './drizzleAiUsage';
 
 const LIMITS = { maxRequests: 10, maxTokens: 1000 };
+const ALLOWANCE = { owner: LIMITS, everyone: LIMITS };
 // The two ends of the clock: at any moment of a UTC day, the date in at least one of them differs.
 const FAR_TIME_ZONES = ['Etc/GMT-14', 'Etc/GMT+12'];
 
@@ -30,7 +31,7 @@ describe('the day an AI request counts on', () => {
 		const pool = new pg.Pool({ connectionString: testApp.database.url, options: `-c TimeZone=${timeZone}`, max: 1 });
 
 		try {
-			await createAiUsage(createDatabase(pool)).take(userIdSchema.parse(ana.id), LIMITS);
+			await createAiUsage(createDatabase(pool)).take(userIdSchema.parse(ana.id), ALLOWANCE);
 
 			const stored = await pool.query<{ isUtcDay: boolean }>(`select day = (now() at time zone 'utc')::date as "isUtcDay" from ai_usage`);
 
@@ -47,7 +48,7 @@ describe('the day an AI request counts on', () => {
 		try {
 			const database = createDatabase(pool);
 
-			await createAiUsage(database).take(ownerId, LIMITS);
+			await createAiUsage(database).take(ownerId, ALLOWANCE);
 
 			await expect(createUsageReader(database).readAiRequestsToday(ownerId)).resolves.toBe(1);
 		} finally {

@@ -646,6 +646,16 @@ export const aiUsage = pgTable(
 	(table) => [primaryKey({ columns: [table.ownerId, table.day] })],
 );
 
+// What everyone asked of the model each day (UTC), in one row per day: the budget of the whole
+// service, so many accounts together cannot spend what no one would allow. Erasing an account
+// leaves its share here, since the provider charged for it.
+export const aiDailyTotals = pgTable('ai_daily_totals', {
+	day: date('day', { mode: 'string' }).primaryKey(),
+	requests: integer('requests').notNull().default(0),
+	inputTokens: bigint('input_tokens', { mode: 'number' }).notNull().default(0),
+	outputTokens: bigint('output_tokens', { mode: 'number' }).notNull().default(0),
+});
+
 // A file's summary, kept with the content it was read from: a new version leaves it out, and asking
 // again for the same content costs no request to the model.
 export const fileSummaries = pgTable(

@@ -10,3 +10,7 @@ export const STOP_REASON = {
 	stop_sequence: 'stop_sequence',
 	tool_use: 'tool_use',
 } as const;
+
+// What the whole service may ask of the model in a UTC day, all accounts together: past it the
+// assistant is off for everyone until the next day. About twenty people at their daily limit.
+export const AI_BUDGET_PER_DAY = { maxRequests: 2_000, maxTokens: 60_000_000 } as const;

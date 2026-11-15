@@ -11,6 +11,7 @@ import {
 	type AssistantReply,
 } from '@archeion/shared';
 
+import { AI_BUDGET_PER_DAY } from '../../../constants/archeion';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
@@ -85,6 +86,32 @@ describe('assistant', () => {
 
 		expect(errorCodeOf(response)).toBe('ai_quota_reached');
 		expect(assistant?.callCount()).toBe(0);
+	});
+
+	it('turns off for everyone once the service spent what a day allows, without counting on anyone', async () => {
+		const { ana, assistant } = await startWith([]);
+		const spentBudget = "insert into ai_daily_totals (day, requests) values ((now() at time zone 'utc')::date, $1)";
+
+		await testApp.database.pool.query(spentBudget, [AI_BUDGET_PER_DAY.maxRequests]);
+
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'UTC' });
+		const usage = await testApp.database.pool.query('select requests from ai_usage');
+
+		expect(response.statusCode).toBe(503);
+		expect(errorCodeOf(response)).toBe('assistant_unavailable');
+		expect(assistant?.callCount()).toBe(0);
+		expect(usage.rows).toEqual([]);
+		expect(testApp.readLogs().some((line) => String(line['msg']).includes('model budget'))).toBe(true);
+	});
+
+	it("counts each request on the service's day too", async () => {
+		const { ana } = await startWith([]);
+
+		await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'UTC' });
+
+		const totals = await testApp.database.pool.query('select requests from ai_daily_totals');
+
+		expect(totals.rows).toEqual([{ requests: 1 }]);
 	});
 
 	it('stops at the requests a day allows', async () => {
