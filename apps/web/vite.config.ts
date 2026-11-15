@@ -23,6 +23,13 @@ const VENDOR_CHUNK_PRIORITY = 5;
 const APP_CHUNK = /[\\/]src[\\/](components|hooks|lib|api|constants|theme|app|domain)[\\/]/;
 const APP_CHUNK_PRIORITY = 4;
 const APP_CHUNK_MIN_SHARE = 2;
+// The rest of what the first page runs, in one chunk: the modules of the features its own code
+// imports, which the bundler cut into a chunk each (22 preloads before the page could draw) because
+// a page loaded on demand also imports them. Every page loads them anyway, so they cost one request.
+const FIRST_SCREEN_CHUNK = 'first-screen';
+const FIRST_SCREEN_CANDIDATE = /[\\/]src[\\/]/;
+const FIRST_SCREEN_CHUNK_PRIORITY = 3;
+const APP_ENTRY = fileURLToPath(new URL('./index.html', import.meta.url));
 // The pages go out with the app's security headers in development too, so the browser tests run under them.
 const DEV_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: true, isHttps: false });
 // The text font, in the only subset the app's own words use. The stylesheet that names it comes with
@@ -32,6 +39,12 @@ const TEXT_FONT_FILE = 'plus-jakarta-sans-latin-wght-normal';
 // deploy builds with ARCHEION_FILES_ORIGIN set). The thumbnails connect to it as they appear.
 const FILES_ORIGIN = process.env['ARCHEION_FILES_ORIGIN'] ?? LOCAL_STORAGE_ORIGIN;
 const PREVIEW_HEADERS = securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: false, isHttps: false });
+
+type GraphModule = { readonly id: string; readonly importedIds: ReadonlyArray<string> };
+type ChunkingGraph = { getModuleInfo(moduleId: string): GraphModule | null };
+
+// Computed once per chunking pass, which hands out the same module objects throughout.
+const firstScreenModules = new WeakMap<GraphModule, ReadonlySet<string>>();
 
 export default defineConfig({
 	plugins: [react(), preloadTextFont(), missingFilesNotFound()],
@@ -47,6 +60,7 @@ export default defineConfig({
 						{ name: 'base', test: BASE_CHUNK, priority: BASE_CHUNK_PRIORITY },
 						{ name: 'vendor', test: VENDOR_CHUNK, priority: VENDOR_CHUNK_PRIORITY },
 						{ name: 'app', test: APP_CHUNK, priority: APP_CHUNK_PRIORITY, minShareCount: APP_CHUNK_MIN_SHARE },
+						{ name: firstScreenChunkOf, test: FIRST_SCREEN_CANDIDATE, priority: FIRST_SCREEN_CHUNK_PRIORITY },
 					],
 				},
 			},
@@ -71,6 +85,35 @@ export default defineConfig({
 		css: { include: [/\.css\?.*raw/] },
 	},
 });
+
+// The first-screen chunk takes a module only if the page's entry reaches it through static imports.
+function firstScreenChunkOf(moduleId: string, graph: ChunkingGraph): string | null {
+	const entry = graph.getModuleInfo(APP_ENTRY);
+
+	if (entry === null) {
+		return null;
+	}
+
+	const modules = firstScreenModules.get(entry) ?? staticImportsOf(entry, graph);
+
+	firstScreenModules.set(entry, modules);
+
+	return modules.has(moduleId) ? FIRST_SCREEN_CHUNK : null;
+}
+
+function staticImportsOf(entry: GraphModule, graph: ChunkingGraph): ReadonlySet<string> {
+	const reached = new Set<string>();
+	const pending = [entry.id];
+
+	for (let moduleId = pending.pop(); moduleId !== undefined; moduleId = pending.pop()) {
+		if (!reached.has(moduleId)) {
+			reached.add(moduleId);
+			pending.push(...(graph.getModuleInfo(moduleId)?.importedIds ?? []));
+		}
+	}
+
+	return reached;
+}
 
 // Adds to the built page the preload of the text font, under the name the build gave it.
 function preloadTextFont(): Plugin {
