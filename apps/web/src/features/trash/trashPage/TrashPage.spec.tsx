@@ -340,6 +340,43 @@ describe('TrashPage', () => {
 		expect(await screen.findByText(i18n.t('trash.toasts.emptied', { count: 3 }))).toBeDefined();
 	});
 
+	it('deletes for good once when the confirmation is clicked twice', async () => {
+		const api = mockTrash();
+
+		renderRoute(ROUTES.trash);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('checkbox', { name: /Notas/ }));
+		await user.click(
+			within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('trash.deleteForever.open') }),
+		);
+
+		const dialog = await screen.findByRole('dialog', { name: i18n.t('trash.deleteForever.title', { count: 1 }) });
+
+		// Both clicks land before the first answer, as a real double click does on a real network.
+		await userEvent.setup({ delay: null }).dblClick(within(dialog).getByRole('button', { name: i18n.t('trash.deleteForever.confirm') }));
+
+		expect(await screen.findByText(i18n.t('trash.toasts.deleted', { count: 1 }))).toBeDefined();
+		expect(api.requests.filter((request) => request.path === API_PATHS.trashDelete)).toHaveLength(1);
+		expect(screen.getAllByText(i18n.t('trash.toasts.deleted', { count: 1 }))).toHaveLength(1);
+	});
+
+	it('empties the trash once when the confirmation is clicked twice', async () => {
+		const api = mockTrash();
+
+		renderRoute(ROUTES.trash);
+
+		await userEvent.setup().click(await screen.findByRole('button', { name: i18n.t('trash.empty.open') }));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('trash.empty.title') });
+
+		await userEvent.setup({ delay: null }).dblClick(within(dialog).getByRole('button', { name: i18n.t('trash.empty.confirm') }));
+
+		expect(await screen.findByText(i18n.t('trash.toasts.emptied', { count: 3 }))).toBeDefined();
+		expect(api.requests.filter((request) => request.path === API_PATHS.trashEmpty)).toHaveLength(1);
+	});
+
 	it('says when the trash is empty', async () => {
 		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.trash}`]: () => okResponse({ items: [], nextCursor: null }) });
 		renderRoute(ROUTES.trash);

@@ -1,15 +1,15 @@
-import { useQueryClient } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { TrashEntry } from '@archeion/shared';
+import type { EmptyTrashResponse, TrashEntry } from '@archeion/shared';
 
-import { describeApiError } from '@/api/describeApiError';
+import type { ApiResult } from '@/api/client';
 import { deleteFromTrash, emptyTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
-import { DIALOG } from '@/constants/archeion';
+import { DIALOG, FAILURE_DISPLAY } from '@/constants/archeion';
 
 // What waits for a confirmation: emptying the whole trash, or deleting the chosen items for good.
 export type Confirming = { readonly type: 'empty' } | { readonly type: 'delete'; readonly entries: ReadonlyArray<TrashEntry> };
@@ -22,49 +22,53 @@ type TrashConfirmDialogProps = {
 	readonly onClose: () => void;
 };
 
+const REFRESHED = [QUERY_KEYS.trash, QUERY_KEYS.usage, QUERY_KEYS.driveWide];
+
 /**
  * The dialog stays open, its button waiting, until the request answers.
  */
 export default function TrashConfirmDialog({ confirming, total, onDeleted, onClose }: TrashConfirmDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
-	const queryClient = useQueryClient();
+	const emptyOptions: ApiMutationOptions<null, EmptyTrashResponse> = {
+		call: emptyTrash,
+		invalidates: REFRESHED,
+		failureDisplay: FAILURE_DISPLAY.toast,
+		onResult: announceEmptied,
+	};
+	const deleteOptions: ApiMutationOptions<ReadonlyArray<TrashEntry>, EmptyTrashResponse> = {
+		call: deleteEntries,
+		invalidates: REFRESHED,
+		failureDisplay: FAILURE_DISPLAY.toast,
+		onResult: announceDeleted,
+	};
+	const emptying = useApiMutation(emptyOptions);
+	const deleting = useApiMutation(deleteOptions);
 
-	async function refreshAfterDeleting(): Promise<void> {
-		const refreshed = [QUERY_KEYS.trash, QUERY_KEYS.usage, QUERY_KEYS.driveWide];
-
-		await Promise.all(refreshed.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
-	}
-
-	async function confirmEmpty(): Promise<void> {
-		const result = await emptyTrash();
-
+	function announceEmptied(result: ApiResult<EmptyTrashResponse>): void {
 		onClose();
 
-		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-
-			return;
+		if (result.ok) {
+			showToast({ tone: 'success', message: t('trash.toasts.emptied', { count: result.data.removedItems }) });
 		}
+	}
 
-		await refreshAfterDeleting();
-		showToast({ tone: 'success', message: t('trash.toasts.emptied', { count: result.data.removedItems }) });
+	function announceDeleted(result: ApiResult<EmptyTrashResponse>, chosen: ReadonlyArray<TrashEntry>): void {
+		onClose();
+
+		if (result.ok) {
+			onDeleted();
+			showToast({ tone: 'success', message: t('trash.toasts.deleted', { count: chosen.length }) });
+		}
+	}
+
+	// The dialog only waits for the answer: the toasts say how it went.
+	async function confirmEmpty(): Promise<void> {
+		await emptying.run(null);
 	}
 
 	async function confirmDelete(chosen: ReadonlyArray<TrashEntry>): Promise<void> {
-		const result = await deleteFromTrash({ batchIds: chosen.map((entry) => entry.batchId) });
-
-		onClose();
-
-		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-
-			return;
-		}
-
-		onDeleted();
-		await refreshAfterDeleting();
-		showToast({ tone: 'success', message: t('trash.toasts.deleted', { count: chosen.length }) });
+		await deleting.run(chosen);
 	}
 
 	if (confirming.type === DIALOG.empty) {
@@ -87,4 +91,8 @@ export default function TrashConfirmDialog({ confirming, total, onDeleted, onClo
 			<p>{t('trash.deleteForever.warning', { count: entries.length, name: entries[0]?.node.name })}</p>
 		</ConfirmDialog>
 	);
+}
+
+function deleteEntries(chosen: ReadonlyArray<TrashEntry>): Promise<ApiResult<EmptyTrashResponse>> {
+	return deleteFromTrash({ batchIds: chosen.map((entry) => entry.batchId) });
 }
