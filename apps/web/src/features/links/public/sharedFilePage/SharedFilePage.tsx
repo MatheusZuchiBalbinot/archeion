@@ -38,7 +38,7 @@ export default function SharedFilePage(): ReactElement {
 	const opened = share === null ? null : openedShareOf(share, unlock.state);
 	// Used up or revoked while the page was open counts as unavailable too.
 	const isGone = access.state.status === STATUS.gone || unlock.state.status === STATUS.gone;
-	const isUnavailable = !isWellFormed || query.data?.ok === false || isGone;
+	const isUnavailable = !isWellFormed || query.data?.ok === false || query.isError || isGone;
 
 	useNoReferrer();
 	useDocumentTitle(opened?.details.name ?? t('shares.public.title'));

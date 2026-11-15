@@ -31,6 +31,16 @@ describe('getJson', () => {
 		expect(result).toEqual({ ok: false, error: 'not_found' });
 	});
 
+	it('tells how long a busy server asked to wait', async () => {
+		const body = JSON.stringify({ error: { code: 'server_busy', message: 'Busy' } });
+
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body, { status: 503, headers: { 'retry-after': '2' } }));
+
+		const result = await getJson('/api/item', itemSchema);
+
+		expect(result).toEqual({ ok: false, error: 'server_busy', retryAfterMs: 2000 });
+	});
+
 	it('returns invalid_response when an error body is not the API shape', async () => {
 		mockFetchResponse(502, '<html>Bad gateway</html>');
 

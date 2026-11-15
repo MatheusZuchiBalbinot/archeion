@@ -1,12 +1,13 @@
 import type { z } from 'zod';
 
-import { errorResponseSchema, MIME_TYPE } from '@archeion/shared';
+import { errorResponseSchema, MIME_TYPE, MS_PER_SECOND } from '@archeion/shared';
 
 import { API_ERROR_CODE } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
-// `details` is what some errors carry for the client to act on, such as the conflicts of a restore.
-export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiErrorCode; details?: unknown };
+// `details` is what some errors carry for the client to act on, such as the conflicts of a restore;
+// `retryAfterMs`, how long a busy server asked to wait (its Retry-After).
+export type ApiResult<T> = { ok: true; data: T } | ApiFailure;
 
 export type ApiRequest<T> = {
 	readonly method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
@@ -19,6 +20,8 @@ export type ApiRequest<T> = {
 
 // A parameter left null is left out of the address, so an unset filter needs no spread at each call.
 export type QueryParams = Readonly<Record<string, string | null>>;
+
+type ApiFailure = { ok: false; error: ApiErrorCode; details?: unknown; retryAfterMs?: number };
 
 // Told the path of the request that found the session gone.
 type UnauthorizedListener = (path: string) => void;
@@ -42,7 +45,7 @@ export async function requestJson<T>(request: ApiRequest<T>): Promise<ApiResult<
 	const body = await readJsonOrNull(response);
 
 	if (!response.ok) {
-		const failure = readError(body);
+		const failure = readError(body, response.headers);
 
 		if (failure.error === API_ERROR_CODE.unauthorized) {
 			notifyUnauthorized(request.path);
@@ -118,12 +121,28 @@ async function readJsonOrNull(response: Response): Promise<unknown> {
 	}
 }
 
-function readError(body: unknown): { ok: false; error: ApiErrorCode; details?: unknown } {
+function readError(body: unknown, headers: Headers): ApiFailure {
 	const parsed = errorResponseSchema.safeParse(body);
 
 	if (!parsed.success) {
 		return { ok: false, error: 'invalid_response' };
 	}
 
-	return { ok: false, error: parsed.data.error.code, details: parsed.data.error.details };
+	const failure: ApiFailure = { ok: false, error: parsed.data.error.code, details: parsed.data.error.details };
+	const retryAfterMs = readRetryAfterMs(headers);
+
+	return retryAfterMs === undefined ? failure : { ...failure, retryAfterMs };
+}
+
+// Only the seconds form: the API never sends a date.
+function readRetryAfterMs(headers: Headers): number | undefined {
+	const header = headers.get('retry-after');
+	const seconds = Number(header);
+	const isSeconds = header !== null && header.trim() !== '' && Number.isFinite(seconds) && seconds >= 0;
+
+	if (!isSeconds) {
+		return undefined;
+	}
+
+	return seconds * MS_PER_SECOND;
 }

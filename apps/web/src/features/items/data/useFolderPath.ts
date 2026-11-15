@@ -26,7 +26,13 @@ export function useFolderPath(folderId: NodeId): FolderPathState {
 		placeholderData: () => pathFromCache(queryClient, folderId),
 	});
 
-	return toFolderPathState(query.data, () => void query.refetch());
+	const retry = (): void => void query.refetch();
+
+	if (query.data === undefined && query.isError) {
+		return { status: 'failed', retry };
+	}
+
+	return toFolderPathState(query.data, retry);
 }
 
 function toFolderPathState(result: ApiResult<FolderPath> | undefined, retry: () => void): FolderPathState {

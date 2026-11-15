@@ -24,7 +24,8 @@ export type AlbumOpening = {
 };
 
 type StateInput = {
-	readonly isWellFormed: boolean;
+	// A well-formed token whose description did not fail to arrive, after its tries.
+	readonly isDescribable: boolean;
 	readonly described: ApiResult<PublicAlbum> | undefined;
 	readonly opened: ApiResult<AlbumAccess> | undefined;
 	readonly isOpening: boolean;
@@ -64,14 +65,20 @@ export function useAlbumOpening(token: string): AlbumOpening {
 		setOpening({ status: 'open', password: given, attempt: attempt + 1 });
 	}
 
-	const stateInput: StateInput = { isWellFormed, described: described.data, opened: opened.data, isOpening: opened.isFetching, submit };
+	const stateInput: StateInput = {
+		isDescribable: isWellFormed && !described.isError,
+		described: described.data,
+		opened: opened.data,
+		isOpening: opened.isFetching,
+		submit,
+	};
 
 	return { name, state: stateOf(stateInput) };
 }
 
-function stateOf({ isWellFormed, described, opened, isOpening, submit }: StateInput): AlbumOpeningState {
+function stateOf({ isDescribable, described, opened, isOpening, submit }: StateInput): AlbumOpeningState {
 	const isWrongPassword = opened?.ok === false && opened.error === API_ERROR_CODE.share_password_invalid;
-	const hasFailed = !isWellFormed || described?.ok === false || (opened?.ok === false && !isWrongPassword);
+	const hasFailed = !isDescribable || described?.ok === false || (opened?.ok === false && !isWrongPassword);
 
 	if (hasFailed) {
 		return { status: 'unavailable' };

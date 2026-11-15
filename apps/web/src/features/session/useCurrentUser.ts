@@ -15,17 +15,18 @@ export type CurrentUser =
 
 /**
  * Who is signed in, from `GET /api/me`. The session cookie is HttpOnly, so asking the API is
- * the only way the web knows.
+ * the only way the web knows. Only the API saying so ends a known session: asking again and finding
+ * no network keeps the person signed in, and the page they had.
  */
 export function useCurrentUser(): CurrentUser {
-	const { data } = useQuery(meQuery);
+	const { data, isError } = useQuery(meQuery);
 
-	return toCurrentUser(data);
+	return toCurrentUser(data, isError);
 }
 
-function toCurrentUser(result: ApiResult<MeResponse> | undefined): CurrentUser {
+function toCurrentUser(result: ApiResult<MeResponse> | undefined, isError: boolean): CurrentUser {
 	if (result === undefined) {
-		return { status: 'loading' };
+		return isError ? { status: 'unavailable' } : { status: 'loading' };
 	}
 
 	if (result.ok) {

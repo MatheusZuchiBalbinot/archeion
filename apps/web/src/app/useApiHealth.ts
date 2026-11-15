@@ -11,7 +11,12 @@ import { assertUnreachable } from '@/lib/assertUnreachable';
 export type ApiHealth = { status: 'loading' } | { status: 'ready'; version: string } | { status: 'unavailable' };
 
 export function useApiHealth(): ApiHealth {
-	const { data } = useQuery({ ...healthQuery });
+	const { data, isError } = useQuery({ ...healthQuery });
+
+	// The health says how the API is now: a failed check wins over the last good one.
+	if (isError) {
+		return { status: 'unavailable' };
+	}
 
 	return toApiHealth(data);
 }

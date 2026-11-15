@@ -10,12 +10,15 @@ type RenderedRoute = RenderResult & {
 	readonly router: ReturnType<typeof createMemoryRouter>;
 };
 
+// A failed query tries again at once: the app's waits would outlast a test.
+const TEST_QUERY_DEFAULTS = { queries: { retryDelay: 0 } };
+
 /**
  * Renders the real route tree at `path`, with a fresh query cache per test.
  */
 export function renderRoute(path: string): RenderedRoute {
 	const router = createMemoryRouter(ROUTE_TREE, { initialEntries: [path] });
-	const queryClient = new QueryClient();
+	const queryClient = new QueryClient({ defaultOptions: TEST_QUERY_DEFAULTS });
 	const rendered = render(
 		<QueryClientProvider client={queryClient}>
 			<RouterProvider router={router} />

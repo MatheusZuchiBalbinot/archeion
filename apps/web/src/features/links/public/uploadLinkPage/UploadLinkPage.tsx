@@ -37,7 +37,7 @@ export default function UploadLinkPage(): ReactElement {
 	const unlock = useLinkUnlock((password) => unlockUploadLink(token, password));
 	const link = query.data?.ok === true ? query.data.data : null;
 	const opened = link === null ? null : openedLinkOf(link, unlock.state);
-	const isUnavailable = !isWellFormed || query.data?.ok === false || unlock.state.status === STATUS.gone;
+	const isUnavailable = !isWellFormed || query.data?.ok === false || query.isError || unlock.state.status === STATUS.gone;
 
 	useNoReferrer();
 	useDocumentTitle(t('uploadLinks.public.title'));

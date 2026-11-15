@@ -26,8 +26,10 @@ import { apiQuery } from '@/api/apiQuery';
 import { getJson, requestJson, type ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
 
-// Who is signed in: the session guard and every page read it.
-export const meQuery = apiQuery(QUERY_KEYS.me, getMe);
+// Who is signed in: the session guard and every page read it. Once its tries run out, the guard's
+// "Try again" asks again, not each part of the page that mounts with the failure: those parts mount
+// only when the question is settled, so asking on mount would loop.
+export const meQuery = { ...apiQuery(QUERY_KEYS.me, getMe), retryOnMount: false };
 
 export const usageQuery = apiQuery(QUERY_KEYS.usage, getUsage);
 
