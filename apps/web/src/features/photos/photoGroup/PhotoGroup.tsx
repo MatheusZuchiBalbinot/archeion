@@ -89,7 +89,7 @@ function PhotoTile({ photo, isPriority, dateFormat, onOpen }: PhotoTileProps): R
 					triggerClassName="button button-quiet button-icon"
 					trigger={<MoreHorizontal size={ICON_SIZE.md} aria-hidden="true" />}
 					placement="below-end"
-					items={menuItemsOf(node, actions, t)}
+					items={() => menuItemsOf(node, actions, t)}
 				/>
 			</span>
 		</li>

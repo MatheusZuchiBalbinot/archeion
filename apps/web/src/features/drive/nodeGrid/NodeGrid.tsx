@@ -189,7 +189,7 @@ function Tile({ item, format }: TileProps): ReactElement {
 					triggerClassName="button button-quiet button-icon"
 					trigger={<MoreHorizontal size={ICON_SIZE.md} aria-hidden="true" />}
 					placement="below-end"
-					items={menuItemsOf(node, actions, t)}
+					items={() => menuItemsOf(node, actions, t)}
 				/>
 			</div>
 		</li>

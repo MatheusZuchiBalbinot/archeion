@@ -15,13 +15,26 @@ function renderMenu(onRename: () => void = vi.fn()): void {
 
 	render(
 		<>
-			<Menu label={TRIGGER} tooltip={TRIGGER} triggerClassName="button" trigger="⋯" placement="below-end" items={items} />
+			<Menu label={TRIGGER} tooltip={TRIGGER} triggerClassName="button" trigger="⋯" placement="below-end" items={() => items} />
 			<button type="button">Fora</button>
 		</>,
 	);
 }
 
 describe('Menu', () => {
+	it('asks for its items only once it opens', async () => {
+		const items = vi.fn((): ReadonlyArray<MenuItem> => [{ key: 'rename', label: 'Renomear', icon: Pencil, onSelect: vi.fn() }]);
+
+		render(<Menu label={TRIGGER} tooltip={TRIGGER} triggerClassName="button" trigger="⋯" placement="below-end" items={items} />);
+
+		expect(items).not.toHaveBeenCalled();
+
+		await userEvent.setup().click(screen.getByRole('button', { name: TRIGGER }));
+
+		expect(items).toHaveBeenCalled();
+		expect(screen.getByRole('button', { name: 'Renomear' })).toBeDefined();
+	});
+
 	it('opens on the first action, says it is expanded and moves with the arrows', async () => {
 		renderMenu();
 
@@ -72,7 +85,7 @@ describe('Menu', () => {
 
 		render(
 			<section aria-label="Card" style={{ overflow: 'hidden', contentVisibility: 'auto' }}>
-				<Menu label={TRIGGER} tooltip={TRIGGER} triggerClassName="button" trigger="⋯" placement="below-end" items={items} />
+				<Menu label={TRIGGER} tooltip={TRIGGER} triggerClassName="button" trigger="⋯" placement="below-end" items={() => items} />
 			</section>,
 		);
 

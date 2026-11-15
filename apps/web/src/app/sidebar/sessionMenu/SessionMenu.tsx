@@ -68,7 +68,7 @@ export default function SessionMenu(): ReactElement | null {
 						<ThemeSwitcher />
 					</>
 				}
-				items={items}
+				items={() => items}
 			/>
 			{isConfirmingEverywhere && (
 				<ConfirmDialog

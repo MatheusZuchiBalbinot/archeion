@@ -31,7 +31,7 @@ export default function NewMenu(): ReactElement | null {
 				header={
 					<p className={menuHeaderStyles.menuHeader}>{t('newMenu.target', { folder: actions.targetName, maxSize: maxFileSizeOf(localeOf(i18n)) })}</p>
 				}
-				items={newActionItems(actions, t)}
+				items={() => newActionItems(actions, t)}
 			/>
 		</div>
 	);

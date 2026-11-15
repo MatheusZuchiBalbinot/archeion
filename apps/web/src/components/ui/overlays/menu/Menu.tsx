@@ -50,7 +50,8 @@ type MenuProps = {
 	readonly header?: ReactNode;
 	// Below the actions, for a control that is not an action, like a language picker.
 	readonly footer?: ReactNode;
-	readonly items: ReadonlyArray<MenuItem>;
+	// Asked for when the menu opens: a list draws a closed menu on every row, and most never open.
+	readonly items: () => ReadonlyArray<MenuItem>;
 	readonly className?: string;
 	// The floating panel lives in a portal, away from the menu: its own class reaches it there.
 	readonly panelClassName?: string;
@@ -198,7 +199,7 @@ export default function Menu({
 					<div ref={panelRef} id={panelId} role="region" aria-labelledby={triggerId} data-menu-panel className={cx('menu-panel', panelClassName)}>
 						{header}
 						<ul ref={listRef}>
-							{items.map((item) => (
+							{items().map((item) => (
 								<li key={item.key}>
 									<button
 										type="button"

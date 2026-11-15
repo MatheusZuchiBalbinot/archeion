@@ -53,7 +53,7 @@ export default function PreviewItemActions({ file, actions, onTrash, onLeave }: 
 				triggerClassName="button button-quiet button-icon"
 				trigger={<MoreHorizontal size={ICON_SIZE.md} aria-hidden="true" />}
 				placement="below-end"
-				items={items}
+				items={() => items}
 			/>
 		</>
 	);

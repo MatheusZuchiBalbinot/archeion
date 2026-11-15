@@ -146,7 +146,7 @@ describe('Select', () => {
 				trigger="Conta"
 				triggerClassName="button"
 				placement="below-end"
-				items={[{ key: 'rename', label: 'Renomear', icon: Pencil, onSelect: vi.fn() }]}
+				items={() => [{ key: 'rename', label: 'Renomear', icon: Pencil, onSelect: vi.fn() }]}
 				footer={<FruitPicker onChange={vi.fn()} />}
 			/>,
 		);

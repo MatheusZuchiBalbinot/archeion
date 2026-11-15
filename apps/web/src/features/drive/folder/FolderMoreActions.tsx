@@ -62,7 +62,7 @@ export default function FolderMoreActions({ folder, isRoot, onSelectAll, ref }: 
 			triggerClassName="button button-quiet button-icon"
 			trigger={<MoreHorizontal size={ICON_SIZE.md} aria-hidden="true" />}
 			placement="below-end"
-			items={[...createItems, ...selectAll, ...folderItems]}
+			items={() => [...createItems, ...selectAll, ...folderItems]}
 		/>
 	);
 }
