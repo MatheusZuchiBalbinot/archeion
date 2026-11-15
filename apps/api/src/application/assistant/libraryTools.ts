@@ -4,7 +4,6 @@ import {
 	CENTS_PER_UNIT,
 	collectionIdSchema,
 	documentKindSchema,
-	MAX_ASSISTANT_PROPOSAL_ITEMS,
 	MAX_COLLECTION_ITEMS,
 	MAX_REWIND_DAYS,
 	nodeIdSchema,
@@ -24,29 +23,36 @@ import type { Notification } from '../notifications/notifications';
 import { planItemIds } from '../rewind/rewindFolder';
 import type { LocatedEntry } from '../shared/located';
 import { formatInstant } from './formatInstant';
-import { nodeRefOf, notProposed, REASON_PROPERTY, reasonSchema } from './proposalParts';
+import { nodeIdsSchema, nodeRefOf, notProposed, reasonSchema } from './proposalParts';
 import type { ToolContext } from './toolContext';
+import { NO_INPUT, toolInputSchemaOf } from './toolInput';
 import { describeLocatedEntry, describeLocation, linesOr } from './toolText';
 
 // Enough to answer with; a longer list is narrowed by its filters instead of paged.
 const COLLECTION_ITEMS_LIMIT = 60;
 const DOCUMENTS_LIMIT = 40;
 const ANY = 'any';
-const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+// A month as "YYYY-MM", or "any".
+const MONTH_PATTERN = /^(any|\d{4}-(0[1-9]|1[0-2]))$/;
 
-const collectionInputSchema = z.object({ collectionId: collectionIdSchema });
+const COLLECTION_ID_DESCRIPTION = 'The id of the collection, from list_collections.';
+
+const collectionInputSchema = z.object({ collectionId: collectionIdSchema.describe(COLLECTION_ID_DESCRIPTION) });
 const documentsInputSchema = z.object({
-	kind: z.enum([ANY, ...documentKindSchema.options]),
-	month: z.union([z.literal(ANY), z.string().regex(MONTH_PATTERN)]),
-	minAmount: z.number().int().min(0),
+	kind: z.enum([ANY, ...documentKindSchema.options]).describe('Only this kind of document, or "any".'),
+	month: z.string().regex(MONTH_PATTERN).describe('Only documents dated in this month, as "YYYY-MM", or "any".'),
+	minAmount: z.number().int().min(0).describe('Only documents of at least this amount, in whole units; 0 for any.'),
 });
 const addToCollectionInputSchema = z.object({
-	nodeIds: z.array(nodeIdSchema).min(1).max(MAX_ASSISTANT_PROPOSAL_ITEMS),
-	collectionId: collectionIdSchema,
+	nodeIds: nodeIdsSchema,
+	collectionId: collectionIdSchema.describe(COLLECTION_ID_DESCRIPTION),
 	reason: reasonSchema,
 });
-const rewindInputSchema = z.object({ folderId: nodeIdSchema, at: z.iso.datetime({ offset: true }), reason: reasonSchema });
-const NO_INPUT = { type: 'object', properties: {}, required: [], additionalProperties: false } as const;
+const rewindInputSchema = z.object({
+	folderId: nodeIdSchema.describe('The id of the folder.'),
+	at: z.iso.datetime({ offset: true }).describe('The moment, as an ISO 8601 date and time with its offset, such as "2026-10-20T18:00:00-03:00".'),
+	reason: reasonSchema,
+});
 
 /**
  * The tools over what gathers the drive across folders: collections, the documents whose fields were
@@ -258,28 +264,14 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 		{
 			name: 'list_collection_items',
 			description: 'What one collection holds, each item with the folder it is in.',
-			inputSchema: {
-				type: 'object',
-				properties: { collectionId: { type: 'string', description: 'The id of the collection, from list_collections.' } },
-				required: ['collectionId'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(collectionInputSchema),
 			run: listCollectionItems,
 		},
 		{
 			name: 'list_documents',
 			description:
 				'The documents whose fields were read (invoices, receipts, bills, contracts, statements), newest by their own date first, with kind, amount, currency, dates and the other party. Use it for questions such as "how much did I spend on electricity this year".',
-			inputSchema: {
-				type: 'object',
-				properties: {
-					kind: { type: 'string', description: 'Only this kind of document, or "any".', enum: [ANY, ...documentKindSchema.options] },
-					month: { type: 'string', description: 'Only documents dated in this month, as "YYYY-MM", or "any".' },
-					minAmount: { type: 'integer', description: 'Only documents of at least this amount, in whole units; 0 for any.', minimum: 0 },
-				},
-				required: ['kind', 'month', 'minAmount'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(documentsInputSchema),
 			run: listDocuments,
 		},
 		{
@@ -292,36 +284,13 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 		{
 			name: 'propose_add_to_collection',
 			description: 'Prepares adding folders and files to one of the person’s collections, for the person to confirm. Nothing is moved.',
-			inputSchema: {
-				type: 'object',
-				properties: {
-					nodeIds: {
-						type: 'array',
-						description: `The ids of the items, from a read tool (at most ${String(MAX_ASSISTANT_PROPOSAL_ITEMS)}).`,
-						items: { type: 'string' },
-						maxItems: MAX_ASSISTANT_PROPOSAL_ITEMS,
-					},
-					collectionId: { type: 'string', description: 'The id of the collection, from list_collections.' },
-					reason: REASON_PROPERTY,
-				},
-				required: ['nodeIds', 'collectionId', 'reason'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(addToCollectionInputSchema),
 			run: proposeAddToCollection,
 		},
 		{
 			name: 'propose_rewind',
 			description: `Prepares taking a folder and everything below it back to how it was at a moment of the last ${String(MAX_REWIND_DAYS)} days, for the person to confirm: the content of each file, what was deleted since and what was made since. Renames and moves are not undone, and every step can be undone itself.`,
-			inputSchema: {
-				type: 'object',
-				properties: {
-					folderId: { type: 'string', description: 'The id of the folder.' },
-					at: { type: 'string', description: 'The moment, as an ISO 8601 date and time with its offset, such as "2026-10-20T18:00:00-03:00".' },
-					reason: REASON_PROPERTY,
-				},
-				required: ['folderId', 'at', 'reason'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(rewindInputSchema),
 			run: proposeRewind,
 		},
 	];

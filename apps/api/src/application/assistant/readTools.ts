@@ -12,6 +12,7 @@ import type { LocatedEntry } from '../shared/located';
 import type { SearchArea } from '../views/driveViews';
 import { formatInstant } from './formatInstant';
 import type { ToolContext } from './toolContext';
+import { NO_INPUT, toolInputSchemaOf } from './toolInput';
 import { describeLocatedEntry, describeLocation, describeNode, formatSize, linesOr } from './toolText';
 
 // Enough to answer and to act on; the model can narrow a search instead of paging.
@@ -23,8 +24,11 @@ const ANY_TYPE = 'any';
 // The assistant's search by name looks everywhere; its search inside files takes a scope.
 const EVERYWHERE: SearchArea = { kind: SEARCH_SCOPE.everywhere };
 
-const searchInputSchema = z.object({ query: z.string().trim().min(1).max(100), type: z.enum([ANY_TYPE, ...searchTypeSchema.options]) });
-const folderInputSchema = z.object({ folderId: nodeIdSchema });
+const searchInputSchema = z.object({
+	query: z.string().trim().min(1).max(100).describe('Part of the name to look for, such as "contrato" or ".pdf".'),
+	type: z.enum([ANY_TYPE, ...searchTypeSchema.options]).describe('Only this kind of item, or "any".'),
+});
+const folderInputSchema = z.object({ folderId: nodeIdSchema.describe('The id of the folder.') });
 
 /**
  * The tools that only read the person's drive. They answer in short lines of text, with each
@@ -147,44 +151,31 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 			name: 'search_items',
 			description:
 				'Finds folders and files whose name contains the text, ignoring case, anywhere in the drive (not the trash). Returns each one with its id, size, type, last change and the folder it is in.',
-			inputSchema: {
-				type: 'object',
-				properties: {
-					query: { type: 'string', description: 'Part of the name to look for, such as "contrato" or ".pdf".' },
-					type: { type: 'string', description: 'Only this kind of item, or "any".', enum: [ANY_TYPE, ...searchTypeSchema.options] },
-				},
-				required: ['query', 'type'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(searchInputSchema),
 			run: searchItems,
 		},
 		{
 			name: 'list_folder',
 			description: 'Lists what a folder holds, folders first and by name. Use the root id from the instructions for "My files".',
-			inputSchema: {
-				type: 'object',
-				properties: { folderId: { type: 'string', description: 'The id of the folder.' } },
-				required: ['folderId'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(folderInputSchema),
 			run: listFolder,
 		},
 		{
 			name: 'get_storage_overview',
 			description: `How much space and how many items are used, the space under each folder at the root, the largest files, possible copies and files unchanged for ${String(STALE_FILE_DAYS)} days.`,
-			inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+			inputSchema: NO_INPUT,
 			run: storageOverview,
 		},
 		{
 			name: 'list_recent_activity',
 			description: 'What happened lately across the drive, newest first: items created, renamed, moved, restored, shared or given new content.',
-			inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+			inputSchema: NO_INPUT,
 			run: recentActivity,
 		},
 		{
 			name: 'list_trash',
 			description: `What is in the trash, newest first. Items there are deleted for good after ${String(TRASH_RETENTION_DAYS)} days.`,
-			inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
+			inputSchema: NO_INPUT,
 			run: listTrash,
 		},
 	];

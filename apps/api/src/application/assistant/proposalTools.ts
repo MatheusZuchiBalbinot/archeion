@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import {
-	MAX_ASSISTANT_PROPOSAL_ITEMS,
 	MAX_RULE_TEXT_LENGTH,
 	NODE_KIND,
 	nodeIdSchema,
@@ -16,30 +15,36 @@ import { keepsContentType } from '../../domain/files/contentCheck';
 import { isRootFolder, type DriveNode, type Folder } from '../../domain/nodes/node';
 import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
-import { nodeRefOf, notProposed, REASON_PROPERTY, reasonSchema } from './proposalParts';
+import { nodeIdsSchema, nodeRefOf, notProposed, reasonSchema } from './proposalParts';
 import type { ToolContext } from './toolContext';
+import { toolInputSchemaOf } from './toolInput';
 
 // Either what was found, or why the proposal is not made, in words for the model.
 type Lookup<TValue> = { readonly ok: true; readonly value: TValue } | { readonly ok: false; readonly reason: string };
 
-const nodeIdsSchema = z.array(nodeIdSchema).min(1).max(MAX_ASSISTANT_PROPOSAL_ITEMS);
-const createFolderInputSchema = z.object({ parentId: nodeIdSchema, name: z.string(), reason: reasonSchema });
-const renameInputSchema = z.object({ nodeId: nodeIdSchema, newName: z.string(), reason: reasonSchema });
-const moveInputSchema = z.object({ nodeIds: nodeIdsSchema, destinationId: nodeIdSchema, reason: reasonSchema });
+const createFolderInputSchema = z.object({
+	parentId: nodeIdSchema.describe('The id of the folder to create it in (the root id for "My files").'),
+	name: z.string().describe('The new folder’s name.'),
+	reason: reasonSchema,
+});
+const renameInputSchema = z.object({
+	nodeId: nodeIdSchema.describe('The id of the item.'),
+	newName: z.string().describe('The new name, with the extension for a file.'),
+	reason: reasonSchema,
+});
+const moveInputSchema = z.object({
+	nodeIds: nodeIdsSchema,
+	destinationId: nodeIdSchema.describe('The id of the folder to move them into.'),
+	reason: reasonSchema,
+});
 const trashInputSchema = z.object({ nodeIds: nodeIdsSchema, reason: reasonSchema });
 const ANY_FILE_TYPE = 'any';
 const ruleInputSchema = z.object({
-	nameContains: z.string().trim().min(1).max(MAX_RULE_TEXT_LENGTH),
-	fileType: z.enum([ANY_FILE_TYPE, ...ruleFileTypeSchema.options]),
-	destinationId: nodeIdSchema,
+	nameContains: z.string().trim().min(1).max(MAX_RULE_TEXT_LENGTH).describe('Words the file name must contain; case and accents do not count.'),
+	fileType: z.enum([ANY_FILE_TYPE, ...ruleFileTypeSchema.options]).describe('The kind of file, or "any".'),
+	destinationId: nodeIdSchema.describe('The id of the folder the files go to.'),
 	reason: reasonSchema,
 });
-const NODE_IDS_PROPERTY = {
-	type: 'array',
-	description: `The ids of the items, from a read tool (at most ${String(MAX_ASSISTANT_PROPOSAL_ITEMS)}).`,
-	items: { type: 'string' },
-	maxItems: MAX_ASSISTANT_PROPOSAL_ITEMS,
-} as const;
 
 /**
  * The tools that prepare a change. Each checks the drive as it is now and records a proposal only
@@ -260,75 +265,33 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 		{
 			name: 'propose_create_folder',
 			description: 'Prepares creating a folder, for the person to confirm. Checks that the parent folder exists and the name is valid.',
-			inputSchema: {
-				type: 'object',
-				properties: {
-					parentId: { type: 'string', description: 'The id of the folder to create it in (the root id for "My files").' },
-					name: { type: 'string', description: 'The new folder’s name.' },
-					reason: REASON_PROPERTY,
-				},
-				required: ['parentId', 'name', 'reason'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(createFolderInputSchema),
 			run: proposeCreateFolder,
 		},
 		{
 			name: 'propose_rename',
 			description: 'Prepares renaming a folder or file, for the person to confirm. A file keeps an extension of its own type.',
-			inputSchema: {
-				type: 'object',
-				properties: {
-					nodeId: { type: 'string', description: 'The id of the item.' },
-					newName: { type: 'string', description: 'The new name, with the extension for a file.' },
-					reason: REASON_PROPERTY,
-				},
-				required: ['nodeId', 'newName', 'reason'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(renameInputSchema),
 			run: proposeRename,
 		},
 		{
 			name: 'propose_move',
 			description:
 				'Prepares moving folders and files into an existing folder, for the person to confirm. A folder cannot go into itself or its subfolders.',
-			inputSchema: {
-				type: 'object',
-				properties: {
-					nodeIds: NODE_IDS_PROPERTY,
-					destinationId: { type: 'string', description: 'The id of the folder to move them into.' },
-					reason: REASON_PROPERTY,
-				},
-				required: ['nodeIds', 'destinationId', 'reason'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(moveInputSchema),
 			run: proposeMove,
 		},
 		{
 			name: 'propose_rule',
 			description:
 				'Prepares a rule for files to come, for the person to confirm: a new file that lands in "My files" with these words in its name (and of this kind) goes to a folder on its own. Use it for "from now on, put X in Y". Existing files are not moved: propose a move for those.',
-			inputSchema: {
-				type: 'object',
-				properties: {
-					nameContains: { type: 'string', description: 'Words the file name must contain; case and accents do not count.' },
-					fileType: { type: 'string', description: 'The kind of file, or "any".', enum: [ANY_FILE_TYPE, ...ruleFileTypeSchema.options] },
-					destinationId: { type: 'string', description: 'The id of the folder the files go to.' },
-					reason: REASON_PROPERTY,
-				},
-				required: ['nameContains', 'fileType', 'destinationId', 'reason'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(ruleInputSchema),
 			run: proposeRule,
 		},
 		{
 			name: 'propose_trash',
 			description: `Prepares sending folders and files to the trash, for the person to confirm. The trash keeps them ${String(TRASH_RETENTION_DAYS)} days and the move can be undone.`,
-			inputSchema: {
-				type: 'object',
-				properties: { nodeIds: NODE_IDS_PROPERTY, reason: REASON_PROPERTY },
-				required: ['nodeIds', 'reason'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(trashInputSchema),
 			run: proposeTrash,
 		},
 	];

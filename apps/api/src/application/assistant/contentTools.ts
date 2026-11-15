@@ -8,6 +8,7 @@ import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import type { ContentMatch, SearchArea } from '../views/driveViews';
 import type { ToolContext } from './toolContext';
+import { toolInputSchemaOf } from './toolInput';
 import { describeLocation, describeNode, linesOr } from './toolText';
 
 type ScopeLookup = { readonly ok: true; readonly scope: SearchArea } | { readonly ok: false; readonly reason: string };
@@ -17,8 +18,15 @@ const CONTENT_SEARCH_LIMIT = 15;
 const PART_CHARACTERS = 12_000;
 const SCOPES = ['everywhere', 'folder', 'shared', 'starred'] as const;
 
-const searchInputSchema = z.object({ query: z.string().trim().min(1).max(200), scope: z.enum(SCOPES), folderId: z.string() });
-const readInputSchema = z.object({ fileId: nodeIdSchema, part: z.number().int().min(1) });
+const searchInputSchema = z.object({
+	query: z.string().trim().min(1).max(200).describe('The words to look for, such as "aviso prévio" or demissão.'),
+	scope: z.enum(SCOPES).describe('Where to look.'),
+	folderId: z.string().describe('The folder’s id when the scope is "folder"; an empty string otherwise.'),
+});
+const readInputSchema = z.object({
+	fileId: nodeIdSchema.describe('The id of the file.'),
+	part: z.number().int().min(1).describe('Which part to read, from 1.'),
+});
 
 /**
  * The tools that look inside files: a search through the text read from them, and reading one in
@@ -101,31 +109,14 @@ export function buildContentTools(context: ToolContext): ReadonlyArray<Assistant
 			name: 'search_content',
 			description:
 				'Finds files whose text contains the words: PDFs, Word documents, slides, sheets and text files the drive has read. Use it for "the file that talks about X". Words match as written (try a variant without accents too); use quotes for a phrase. Scope: the whole drive, one folder with its subfolders, the files shared by link, or the favorites.',
-			inputSchema: {
-				type: 'object',
-				properties: {
-					query: { type: 'string', description: 'The words to look for, such as "aviso prévio" or demissão.' },
-					scope: { type: 'string', description: 'Where to look.', enum: [...SCOPES] },
-					folderId: { type: 'string', description: 'The folder’s id when the scope is "folder"; an empty string otherwise.' },
-				},
-				required: ['query', 'scope', 'folderId'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(searchInputSchema),
 			run: searchContent,
 		},
 		{
 			name: 'read_file',
 			description:
 				'Reads the text of one file, a part at a time (part 1 first; the answer says how many parts there are). PDF pages are marked "[page N]" and slides "[slide N]": cite them when you quote.',
-			inputSchema: {
-				type: 'object',
-				properties: {
-					fileId: { type: 'string', description: 'The id of the file.' },
-					part: { type: 'integer', description: 'Which part to read, from 1.', minimum: 1 },
-				},
-				required: ['fileId', 'part'],
-				additionalProperties: false,
-			},
+			inputSchema: toolInputSchemaOf(readInputSchema),
 			run: readFile,
 		},
 	];
