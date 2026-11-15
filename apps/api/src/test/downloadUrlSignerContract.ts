@@ -66,6 +66,16 @@ export function describeDownloadUrlSignerContract(adapterName: string, makeSubje
 			expect((await fetch(signed.url)).ok).toBe(false);
 		});
 
+		// Skipped until the S3 signer asks for it: that code goes with the rest of the AWS code. The
+		// CloudFront signer gets it, and nosniff, from the distribution's response headers policy.
+		it.skip('keeps the download out of shared caches', async () => {
+			const storageKey = await subject.publishObject(CONTENT, TEXT_CONTENT_TYPE);
+			const signed = await subject.signer.sign({ storageKey, name: 'notas.txt', contentType: TEXT_CONTENT_TYPE }, SIGNED_FOR_SECONDS);
+			const response = await fetch(signed.url);
+
+			expect(response.headers.get('cache-control')).toBe('private, no-store');
+		});
+
 		it('never serves an object that is still pending its check', async () => {
 			const storageKey = await subject.uploadPending(CONTENT);
 			const signed = await subject.signer.sign({ storageKey, name: 'notas.txt', contentType: TEXT_CONTENT_TYPE }, SIGNED_FOR_SECONDS);
