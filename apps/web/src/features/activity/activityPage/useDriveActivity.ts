@@ -2,6 +2,7 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
 import type { ActivityFilter, DriveActivityPage, DriveEvent } from '@archeion/shared';
 
+import { shouldRetryQuery, throwingTransient } from '@/api/apiQuery';
 import type { ApiResult } from '@/api/client';
 import { listDriveActivity } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
@@ -20,14 +21,15 @@ export function useDriveActivity(kind: ActivityFilter | null, scope: ActivitySco
 	const initialPageParam: string | null = null;
 	const options = infiniteQueryOptions({
 		queryKey: QUERY_KEYS.driveActivity(kind, scope),
-		queryFn: ({ pageParam }) => listDriveActivity(pageParam, kind, scope),
+		queryFn: ({ pageParam }) => throwingTransient(listDriveActivity(pageParam, kind, scope)),
+		retry: shouldRetryQuery,
 		initialPageParam,
 		getNextPageParam: readNextCursor,
 	});
 	const query = useInfiniteQuery(options);
 
 	if (query.data === undefined) {
-		return { status: 'loading' };
+		return query.isError ? { status: 'failed', retry: () => void query.refetch() } : { status: 'loading' };
 	}
 
 	const pages = query.data.pages;

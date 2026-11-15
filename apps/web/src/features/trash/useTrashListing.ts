@@ -2,6 +2,7 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
 import type { TrashEntry, TrashPage, TrashSort } from '@archeion/shared';
 
+import { shouldRetryQuery, throwingTransient } from '@/api/apiQuery';
 import type { ApiResult } from '@/api/client';
 import { listTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
@@ -16,19 +17,20 @@ export function useTrashListing(text: string | null, sort: TrashSort): TrashList
 	const initialPageParam: string | null = null;
 
 	function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<TrashPage>> {
-		return listTrash(pageParam, text, sort);
+		return throwingTransient(listTrash(pageParam, text, sort));
 	}
 
 	const options = infiniteQueryOptions({
 		queryKey: QUERY_KEYS.trashList(text, sort),
 		queryFn: fetchPage,
+		retry: shouldRetryQuery,
 		initialPageParam,
 		getNextPageParam: readNextCursor,
 	});
 	const query = useInfiniteQuery(options);
 
 	if (query.data === undefined) {
-		return { status: 'loading' };
+		return query.isError ? { status: 'failed', retry: () => void query.refetch() } : { status: 'loading' };
 	}
 
 	const pages = query.data.pages;

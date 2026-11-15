@@ -3,6 +3,8 @@ import type { InfiniteData } from '@tanstack/react-query';
 // What an infinite query gives back after asking for its next page.
 type NextPageResult<TPage> = {
 	readonly hasNextPage: boolean;
+	// A page that failed after its tries keeps its cursor, so the walk would ask for it forever.
+	readonly isError: boolean;
 	readonly data?: InfiniteData<TPage, unknown>;
 };
 
@@ -13,8 +15,8 @@ type PagedQuery<TPage> = {
 };
 
 /**
- * Follows the cursor to the end and answers every page, the ones already loaded included. A failed
- * page has no next cursor, so it ends the walk too; the list then shows it failed.
+ * Follows the cursor to the end and answers every page, the ones already loaded included. A page
+ * that fails ends the walk with the pages that came.
  */
 export async function fetchEveryPage<TPage>(query: PagedQuery<TPage>): Promise<ReadonlyArray<TPage>> {
 	let pages = query.data?.pages ?? [];
@@ -24,7 +26,7 @@ export async function fetchEveryPage<TPage>(query: PagedQuery<TPage>): Promise<R
 		const result = await query.fetchNextPage();
 
 		pages = result.data?.pages ?? pages;
-		hasNextPage = result.hasNextPage;
+		hasNextPage = result.hasNextPage && !result.isError;
 	}
 
 	return pages;

@@ -2,6 +2,7 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
 import type { PhotoDto, PhotoPage } from '@archeion/shared';
 
+import { shouldRetryQuery, throwingTransient } from '@/api/apiQuery';
 import type { ApiResult } from '@/api/client';
 import { listPhotos } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
@@ -17,11 +18,17 @@ export type Photos =
  */
 export function usePhotos(): Photos {
 	const initialPageParam: string | null = null;
-	const options = infiniteQueryOptions({ queryKey: QUERY_KEYS.photos, queryFn: fetchPage, initialPageParam, getNextPageParam: readNextCursor });
+	const options = infiniteQueryOptions({
+		queryKey: QUERY_KEYS.photos,
+		queryFn: fetchPage,
+		retry: shouldRetryQuery,
+		initialPageParam,
+		getNextPageParam: readNextCursor,
+	});
 	const query = useInfiniteQuery(options);
 
 	if (query.data === undefined) {
-		return { status: 'loading' };
+		return query.isError ? { status: 'failed', retry: () => void query.refetch() } : { status: 'loading' };
 	}
 
 	const pages = query.data.pages;
@@ -40,7 +47,7 @@ export function usePhotos(): Photos {
 }
 
 function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<PhotoPage>> {
-	return listPhotos(pageParam);
+	return throwingTransient(listPhotos(pageParam));
 }
 
 function readNextCursor(lastPage: ApiResult<PhotoPage>): string | undefined {

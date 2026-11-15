@@ -2,6 +2,7 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 
 import type { DocumentEntry, DocumentPage } from '@archeion/shared';
 
+import { shouldRetryQuery, throwingTransient } from '@/api/apiQuery';
 import type { ApiResult } from '@/api/client';
 import { listDocuments, type DocumentFilters } from '@/api/drive/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
@@ -19,14 +20,15 @@ export function useDocuments(filters: DocumentFilters): Documents {
 	const initialPageParam: string | null = null;
 	const options = infiniteQueryOptions({
 		queryKey: QUERY_KEYS.documents(filters),
-		queryFn: ({ pageParam }) => listDocuments(filters, pageParam),
+		queryFn: ({ pageParam }) => throwingTransient(listDocuments(filters, pageParam)),
+		retry: shouldRetryQuery,
 		initialPageParam,
 		getNextPageParam: readNextCursor,
 	});
 	const query = useInfiniteQuery(options);
 
 	if (query.data === undefined) {
-		return { status: 'loading' };
+		return query.isError ? { status: 'failed', retry: () => void query.refetch() } : { status: 'loading' };
 	}
 
 	const pages = query.data.pages;

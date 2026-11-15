@@ -3,6 +3,7 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
 import type { SecurityEventPage } from '@archeion/shared';
 
 import { listSecurityEvents } from '@/api/account/sessionApi';
+import { shouldRetryQuery, throwingTransient } from '@/api/apiQuery';
 import type { ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
 
@@ -17,14 +18,15 @@ export function useSecurityEvents(): SecurityEvents {
 	const initialPageParam: string | null = null;
 	const options = infiniteQueryOptions({
 		queryKey: QUERY_KEYS.securityEvents,
-		queryFn: ({ pageParam }) => listSecurityEvents(pageParam),
+		queryFn: ({ pageParam }) => throwingTransient(listSecurityEvents(pageParam)),
+		retry: shouldRetryQuery,
 		initialPageParam,
 		getNextPageParam: readNextCursor,
 	});
 	const query = useInfiniteQuery(options);
 
 	if (query.data === undefined) {
-		return { status: 'loading' };
+		return query.isError ? { status: 'failed', retry: () => void query.refetch() } : { status: 'loading' };
 	}
 
 	const pages = query.data.pages;

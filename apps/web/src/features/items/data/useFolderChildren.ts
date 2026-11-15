@@ -2,6 +2,7 @@ import { infiniteQueryOptions, useInfiniteQuery, type InfiniteData, type Query }
 
 import type { NodeDto, NodeId, NodePage } from '@archeion/shared';
 
+import { shouldRetryQuery, throwingTransient } from '@/api/apiQuery';
 import type { ApiResult } from '@/api/client';
 import { listFolderChildren } from '@/api/drive/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
@@ -40,6 +41,7 @@ export function useFolderChildren(folderId: NodeId, order: ChildrenOrder, filter
 	const options = infiniteQueryOptions({
 		queryKey,
 		queryFn: fetchPage,
+		retry: shouldRetryQuery,
 		initialPageParam,
 		getNextPageParam: readNextCursor,
 		placeholderData: keepSameFolder,
@@ -56,7 +58,7 @@ export function useFolderChildren(folderId: NodeId, order: ChildrenOrder, filter
 	}
 
 	function fetchPage({ pageParam }: { pageParam: string | null }): Promise<ApiResult<NodePage>> {
-		return listFolderChildren(folderId, order, filter, pageParam);
+		return throwingTransient(listFolderChildren(folderId, order, filter, pageParam));
 	}
 
 	async function loadAll(): Promise<ReadonlyArray<string>> {
@@ -66,7 +68,7 @@ export function useFolderChildren(folderId: NodeId, order: ChildrenOrder, filter
 	}
 
 	if (query.data === undefined) {
-		return { status: 'loading' };
+		return query.isError ? { status: 'failed', retry: () => void query.refetch() } : { status: 'loading' };
 	}
 
 	const pages = query.data.pages;
