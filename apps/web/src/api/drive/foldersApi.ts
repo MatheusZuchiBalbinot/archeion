@@ -29,6 +29,7 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { STATUS } from '@/constants/archeion';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
 import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
+import { whenPageActive } from '@/lib/pageActivity';
 
 export type RewindRequest = {
 	readonly folderId: NodeId;
@@ -132,6 +133,7 @@ async function waitForRewind(jobId: RewindJobId): Promise<ApiResult<RewindResult
 		}
 
 		await waitFor(REWIND_POLL_MS);
+		await whenPageActive();
 	}
 
 	return { ok: false, error: 'network_error' };

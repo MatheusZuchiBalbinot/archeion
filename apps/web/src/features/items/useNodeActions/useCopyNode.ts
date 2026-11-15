@@ -8,10 +8,11 @@ import { copyNode, getCopyJob } from '@/api/drive/copiesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
-import { FAILURE_DISPLAY } from '@/constants/archeion';
+import { API_ERROR_CODE, FAILURE_DISPLAY } from '@/constants/archeion';
+import { whenPageActive } from '@/lib/pageActivity';
 
-// A folder's copy is asked about every second while its files arrive, ten minutes at most: by then
-// the worker is stuck, and the files keep arriving without a word.
+// A folder's copy is asked about every second while its files arrive and the tab shows, ten minutes
+// of asking at most: by then the worker is stuck, and the files keep arriving without a word.
 const COPY_POLL_INTERVAL_MS = 1000;
 const MAX_COPY_POLLS = 600;
 
@@ -69,8 +70,14 @@ export function useCopyNode(): (node: NodeDto) => void {
 	async function follow(jobId: CopyJobId, folder: FolderDto): Promise<void> {
 		for (let poll = 0; poll < MAX_COPY_POLLS; poll += 1) {
 			await new Promise((resolve) => setTimeout(resolve, COPY_POLL_INTERVAL_MS));
+			await whenPageActive();
 
 			const result = await getCopyJob(jobId);
+
+			// No network for a moment: the next poll waits for it to come back.
+			if (!result.ok && result.error === API_ERROR_CODE.network_error) {
+				continue;
+			}
 
 			if (!result.ok) {
 				return;
