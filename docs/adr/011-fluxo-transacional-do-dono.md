@@ -20,3 +20,4 @@
 - **Consequências:** uma regra nova tem lugar certo; a trilha de segurança nunca fica sem a linha de uma
   mudança feita. A migração vai por área; o SQL que reserva e confere continua no adaptador, como o 002
   pede.
+- **Revisão (15/11/2026):** o item 4 vale para todo adaptador novo: `infrastructure/database/domainErrors.spec.ts` recusa um adaptador que importe `domain/errors` fora da linha de base. A linha de base lista os seis que já lançavam (`accountUsage.ts`, `drizzleCollectionRepository.ts`, `drizzleCopyRepository.ts`, `drizzleRuleRepository.ts`, `drizzleUploadRepository.ts`, `nodeRows.ts`) e só diminui: uma feature numa dessas áreas leva a decisão para o caso de uso e tira o arquivo da lista. O pool (`database.ts`) fica de fora, porque traduz uma conexão que não veio em `ServerBusyError`, sem regra do drive. Se os limites de `accountUsage.ts` ficarem no SQL por arbitragem (ADR 002), a exceção entra aqui.
