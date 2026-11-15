@@ -5,6 +5,7 @@ import { buildIndexUnreadContents, type IndexUnreadContents } from '../applicati
 import { buildRunCopyJobs, type RunCopyJobs } from '../application/copies/runCopyJobs';
 import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import type { FileStorage } from '../application/files/fileStorage';
+import { buildReleaseStaleUploads, type ReleaseStaleUploads } from '../application/files/releaseStaleUploads';
 import type { WorkerHeartbeats } from '../application/operations/workerHeartbeats';
 import { buildRewindFolder } from '../application/rewind/rewindFolder';
 import { buildRunRewindJobs, type RunRewindJobs } from '../application/rewind/runRewindJobs';
@@ -46,6 +47,7 @@ export type WorkerTasks = {
 	// The daily cleanup in one worker at a time: every start and every day would otherwise run it in
 	// each of them.
 	readonly runCleanupAlone: RunAlone;
+	readonly releaseStaleUploads: ReleaseStaleUploads;
 	// Run on a timer: tells the health this worker is alive.
 	readonly recordHeartbeat: WorkerHeartbeats['record'];
 };
@@ -77,6 +79,7 @@ export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTa
 		runRewindJobs: buildRunRewindJobs({ jobs: rewindJobs, rewindFolder }),
 		runCopyJobs: buildRunCopyJobs({ copies, uploads, storage: dependencies.storage }),
 		runCleanupAlone: createRunAlone(dependencies.pool, DAILY_CLEANUP_LOCK_KEY),
+		releaseStaleUploads: buildReleaseStaleUploads({ uploads }),
 		recordHeartbeat: () => repositories.heartbeats.record(),
 	};
 }

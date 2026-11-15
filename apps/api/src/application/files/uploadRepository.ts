@@ -61,4 +61,6 @@ export interface UploadRepository {
 	// Frees what the owner's pending uploads this long past their expiry hold, their links' slots
 	// included.
 	releaseStale(ownerId: UserId, staleAfterSeconds: number): Promise<void>;
+	// The owners with a pending upload this long past its expiry, for the worker to release.
+	listOwnersWithStaleUploads(staleAfterSeconds: number): Promise<ReadonlyArray<UserId>>;
 }

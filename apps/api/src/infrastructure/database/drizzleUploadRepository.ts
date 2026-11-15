@@ -1,4 +1,4 @@
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, eq, lt, sql, type SQL } from 'drizzle-orm';
 
 import { NAME_CONFLICT_CHOICE, NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
 
@@ -22,7 +22,7 @@ import type { Database, Executor } from './database';
 import { dropVersionsBeyond } from './fileVersionRows';
 import { findNameHolder, type NameHolderRow, type NamePlace } from './nameHolders';
 import { assertOwnFolder, findOwnedFile, nodeColumns, translateNameConflict } from './nodeRows';
-import { toNodeId, toStoredFile } from './rowMapping';
+import { toNodeId, toStoredFile, toUserId } from './rowMapping';
 import { fileVersions, nodes, uploadLinks, users } from './schema';
 
 // The name a new upload takes, and the file it will replace when it completes.
@@ -72,7 +72,16 @@ type ReleasedUpload = {
 const releasedColumns = { sizeBytes: nodes.sizeBytes, uploadLinkId: nodes.uploadLinkId };
 
 export function createUploadRepository(database: Database): UploadRepository {
-	return { createPending, findOwned, markReady, discard, releaseStale };
+	return { createPending, findOwned, markReady, discard, releaseStale, listOwnersWithStaleUploads };
+
+	async function listOwnersWithStaleUploads(staleAfterSeconds: number): Promise<ReadonlyArray<UserId>> {
+		const rows = await database
+			.selectDistinct({ ownerId: nodes.ownerId })
+			.from(nodes)
+			.where(and(eq(nodes.status, 'pending'), isPastGrace(staleAfterSeconds)));
+
+		return rows.map((row) => toUserId(row.ownerId));
+	}
 
 	async function createPending(upload: NewUpload): Promise<PendingUpload> {
 		const reservation = { ownerId: upload.ownerId, itemLimit: upload.itemLimit, quotaBytes: upload.quotaBytes, sizeBytes: upload.sizeBytes };
@@ -292,11 +301,7 @@ async function replaceContent(executor: Executor, { input, pending, file }: Repl
 // Frees what abandoned uploads hold. Their objects, if any, are left to the lifecycle rule that
 // deletes pending/ after a day.
 async function releaseStaleUploads(executor: Executor, ownerId: UserId, staleAfterSeconds: number): Promise<void> {
-	const isStale = and(
-		ownedBy(ownerId),
-		eq(nodes.status, 'pending'),
-		lt(nodes.uploadExpiresAt, sql`now() - make_interval(secs => ${staleAfterSeconds})`),
-	);
+	const isStale = and(ownedBy(ownerId), eq(nodes.status, 'pending'), isPastGrace(staleAfterSeconds));
 	const removed = await executor.delete(nodes).where(isStale).returning(releasedColumns);
 
 	await releaseUploads(executor, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });
@@ -390,4 +395,8 @@ function toPendingUpload(row: PendingRow): PendingUpload {
 		storageKey: storageKeySchema.parse(storageKey),
 		expiresAt: uploadExpiresAt,
 	};
+}
+
+function isPastGrace(staleAfterSeconds: number): SQL | undefined {
+	return lt(nodes.uploadExpiresAt, sql`now() - make_interval(secs => ${staleAfterSeconds})`);
 }

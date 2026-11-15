@@ -33,6 +33,7 @@ function fakeTasks(): FakeTasks {
 		runCopyJobs: vi.fn<WorkerTasks['runCopyJobs']>().mockResolvedValue({ status: 'idle' }),
 		runCleanupAlone: vi.fn<WorkerTasks['runCleanupAlone']>().mockImplementation(runNow),
 		recordHeartbeat: vi.fn<WorkerTasks['recordHeartbeat']>().mockResolvedValue(undefined),
+		releaseStaleUploads: vi.fn<WorkerTasks['releaseStaleUploads']>().mockResolvedValue({ owners: 0, failures: [] }),
 	};
 }
 
@@ -62,6 +63,7 @@ describe('startBackgroundTasks', () => {
 		expect(tasks.purgeObjectDeletions).toHaveBeenCalledOnce();
 		expect(tasks.purgeExpiredTrash).toHaveBeenCalledOnce();
 		expect(tasks.purgeOldEvents).toHaveBeenCalledOnce();
+		expect(tasks.releaseStaleUploads).toHaveBeenCalledOnce();
 
 		await vi.advanceTimersByTimeAsync(DAILY_CLEANUP_INTERVAL_MS);
 
