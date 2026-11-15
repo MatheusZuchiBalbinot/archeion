@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 
 import type { FileDto } from '@archeion/shared';
 
+import type { MutationState } from '@/api/useApiMutation';
 import BusyButton from '@/components/ui/BusyButton';
 import { API_ERROR_CODE, ICON_SIZE, KEY, STATUS } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 import MarkdownView from '../markdownView/MarkdownView';
 import styles from './TextEditor.module.css';
@@ -21,8 +21,6 @@ type TextEditorProps = {
 	readonly onCancel: () => void;
 };
 
-type SaveState = { readonly status: 'idle' } | { readonly status: 'saving' } | { readonly status: 'failed'; readonly error: ApiErrorCode };
-
 type SaveStatusKey = 'editor.saving' | 'editor.failed' | 'editor.conflict' | 'editor.unsaved' | 'editor.hint';
 
 export default function TextEditor({ file, initialText, isMarkdown, onDirtyChange, onSaved, onCancel }: TextEditorProps): ReactElement {
@@ -35,9 +33,8 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	// from elsewhere must make the save fail, not become its base.
 	const [baseUpdatedAt] = useState(file.updatedAt);
 	const [isPreviewShown, setIsPreviewShown] = useState(isMarkdown);
-	const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
 	const isDirty = text !== initialText;
-	const canSave = isDirty && text !== '' && saveState.status !== STATUS.saving;
+	const canSave = isDirty && text !== '' && !save.isRunning;
 
 	function handleChange(event: ChangeEvent<HTMLTextAreaElement>): void {
 		setText(event.target.value);
@@ -49,13 +46,9 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 			return;
 		}
 
-		setSaveState({ status: 'saving' });
-
-		const result = await save({ fileId: file.id, baseUpdatedAt, text });
+		const result = await save.run({ fileId: file.id, baseUpdatedAt, text });
 
 		if (!result.ok) {
-			setSaveState({ status: 'failed', error: result.error });
-
 			return;
 		}
 
@@ -77,8 +70,8 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	return (
 		<div className={styles.textEditor}>
 			<div className={styles.textEditorBar}>
-				<BusyButton className="button" disabled={!canSave} isBusy={saveState.status === STATUS.saving} onClick={() => void submit()}>
-					{saveState.status !== STATUS.saving && <Save size={ICON_SIZE.md} aria-hidden="true" />}
+				<BusyButton className="button" disabled={!canSave} isBusy={save.isRunning} onClick={() => void submit()}>
+					{!save.isRunning && <Save size={ICON_SIZE.md} aria-hidden="true" />}
 					{t('editor.save')}
 				</BusyButton>
 				<button type="button" className="button button-secondary" onClick={onCancel}>
@@ -91,7 +84,7 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 					</button>
 				)}
 				<p id={statusId} className={styles.textEditorStatus} role="status">
-					{t(saveStatusKey(saveState, isDirty))}
+					{t(saveStatusKey(save.state, isDirty))}
 				</p>
 			</div>
 			<div className={styles.textEditorPanes} data-split={isPreviewShown ? '' : undefined}>
@@ -117,13 +110,13 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 	);
 }
 
-function saveStatusKey(state: SaveState, isDirty: boolean): SaveStatusKey {
-	if (state.status === STATUS.saving) {
+function saveStatusKey(state: MutationState, isDirty: boolean): SaveStatusKey {
+	if (state.status === STATUS.running) {
 		return 'editor.saving';
 	}
 
 	if (state.status === STATUS.failed) {
-		return state.error === API_ERROR_CODE.version_conflict ? 'editor.conflict' : 'editor.failed';
+		return state.code === API_ERROR_CODE.version_conflict ? 'editor.conflict' : 'editor.failed';
 	}
 
 	return isDirty ? 'editor.unsaved' : 'editor.hint';

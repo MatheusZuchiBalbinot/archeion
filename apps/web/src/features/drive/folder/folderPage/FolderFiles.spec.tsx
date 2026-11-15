@@ -865,6 +865,38 @@ describe('files in a folder', () => {
 		expect(editor.value).toBe('segunda, terça');
 	});
 
+	it('saves once when Ctrl+S comes twice before the first save answers', async () => {
+		installFakeStorage(STORAGE_ACCEPTED);
+
+		const notes = file('01900000-0000-7000-8000-000000000049', ROOT_FOLDER_ID, 'pauta.txt', 16);
+		const ticket = { uploadId: UPLOAD_ID, name: 'pauta.txt', url: STORAGE_URL, fields: {}, expiresAt: '2026-10-28T12:10:00.000Z' };
+		const uploadPath = fillPath(API_PATHS.fileUploads, { fileId: notes.id });
+		const routes = {
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('item'),
+			[`POST ${uploadPath}`]: () => ({ status: 201, body: ticket }),
+			[`POST ${COMPLETE_PATH}`]: () => okResponse(notes),
+		};
+		const api = mockDrive({ files: [notes], extraRoutes: routes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'pauta.txt' }) }));
+		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
+
+		const editor = await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'pauta.txt' }) });
+
+		await user.type(editor, ' um');
+		// Both before React draws "saving": only a lock outside the render holds the second back.
+		fireEvent.keyDown(editor, { key: 's', ctrlKey: true });
+		fireEvent.keyDown(editor, { key: 's', ctrlKey: true });
+
+		expect(await screen.findByText(i18n.t('editor.saved', { name: 'pauta.txt' }))).toBeDefined();
+		expect(api.requests.filter((request) => request.path === uploadPath)).toHaveLength(1);
+	});
+
 	it('asks before closing an editor with unsaved changes', async () => {
 		const notes = file('01900000-0000-7000-8000-000000000046', ROOT_FOLDER_ID, 'lista.txt', 16);
 		const routes = {
