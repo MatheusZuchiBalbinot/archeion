@@ -461,9 +461,14 @@ p {
 	margin: 0;
 }
 
+/* A form control takes its font and spacing from the browser, not from the page, and `font` does
+   not carry `word-spacing`: without it, labels like "Esvaziar a lixeira" run their words together. */
 button,
-input {
+input,
+select,
+textarea {
 	font: inherit;
+	word-spacing: inherit;
 }
 
 a {
