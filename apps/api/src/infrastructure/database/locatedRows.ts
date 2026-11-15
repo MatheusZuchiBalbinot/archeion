@@ -1,4 +1,4 @@
-import { and, eq, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
@@ -33,6 +33,17 @@ export const locatedColumns = {
 	locationParentId: location.parentId,
 	sharedUntil: sql<Date | null>`(select max(${shareLinks.expiresAt}) from ${shareLinks} where ${isActiveLinkOfNode})`.mapWith(shareLinks.expiresAt),
 };
+
+// Every node but the root, which sits in no folder: left out before a page is cut, so the join with
+// the folder afterwards never shortens it.
+export const hasFolder = isNotNull(nodes.parentId);
+
+// The rows of a page whose ids were cut from `nodes` alone. Joined before the cut, the folder is
+// read for every match of the owner (thousands at the item limit), and the planner then reads the
+// whole table to build the join.
+export function isOnPage(pageIds: SQLWrapper): SQL {
+	return inArray(nodes.id, pageIds);
+}
 
 // Nodes with their folder, for a query to narrow, sort and cut.
 export function selectLocated(database: Database): ReturnType<typeof buildLocatedSelect> {

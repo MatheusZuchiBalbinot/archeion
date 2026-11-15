@@ -16,8 +16,10 @@ import { isActiveShareLink } from './drizzleShareLinkRepository';
 import {
 	comesAfterByName,
 	comesBefore,
+	hasFolder,
 	instantText,
 	isActiveLinkOfNode,
+	isOnPage,
 	locatedColumns,
 	location,
 	selectLocated,
@@ -101,16 +103,22 @@ export function createDriveViews(database: Database): DriveViews {
 		const shownAt = sql`coalesce(${fileContents.takenAt}, ${nodes.createdAt})`;
 		const isAfterCursor = query.after === null ? undefined : comesBefore(shownAt, query.after);
 		const isCurrentContent = and(eq(fileContents.nodeId, nodes.id), eq(fileContents.storageKey, nodes.storageKey));
+		const isImage = sql`${nodes.contentType} like ${IMAGE_TYPE_PREFIX + '%'}`;
+		const order = [desc(shownAt), desc(nodes.id)];
+		const pageIds = database
+			.select({ id: nodes.id })
+			.from(nodes)
+			.leftJoin(fileContents, isCurrentContent)
+			.where(and(reachableBy(query.ownerId), eq(nodes.kind, 'file'), isVisible, hasFolder, isImage, isAfterCursor))
+			.orderBy(...order)
+			.limit(query.limit);
 		const rows = await database
 			.select({ ...locatedColumns, takenAt: fileContents.takenAt, sortAt: instantText(shownAt) })
 			.from(nodes)
 			.innerJoin(location, eq(location.id, nodes.parentId))
 			.leftJoin(fileContents, isCurrentContent)
-			.where(
-				and(reachableBy(query.ownerId), eq(nodes.kind, 'file'), isVisible, sql`${nodes.contentType} like ${IMAGE_TYPE_PREFIX + '%'}`, isAfterCursor),
-			)
-			.orderBy(desc(shownAt), desc(nodes.id))
-			.limit(query.limit);
+			.where(isOnPage(pageIds))
+			.orderBy(...order);
 
 		return rows.map(toPhotoEntry);
 	}
@@ -122,10 +130,16 @@ export function createDriveViews(database: Database): DriveViews {
 		const isRecentEnough = query.modifiedSince === null ? undefined : gte(nodes.updatedAt, query.modifiedSince);
 		const isOfSize = query.size === null ? undefined : sizeIn(query.size);
 		const isInScope = scopeFilterOf(query.ownerId, query.scope);
-		const rows = await selectLocated(database)
-			.where(and(reachableBy(query.ownerId), isVisible, isMatch, isOfType, isRecentEnough, isOfSize, isInScope, isAfterCursor))
-			.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
+		const order = [asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id)];
+		const pageIds = database
+			.select({ id: nodes.id })
+			.from(nodes)
+			.where(and(reachableBy(query.ownerId), isVisible, hasFolder, isMatch, isOfType, isRecentEnough, isOfSize, isInScope, isAfterCursor))
+			.orderBy(...order)
 			.limit(query.limit);
+		const rows = await selectLocated(database)
+			.where(isOnPage(pageIds))
+			.orderBy(...order);
 
 		return rows.map(toNameSortedEntry);
 	}
@@ -134,10 +148,16 @@ export function createDriveViews(database: Database): DriveViews {
 		// How much of the name's closest stretch the typed text matches, by its letter triples. Folded by
 		// the database, as `search_key` is.
 		const closeness = sql<number>`word_similarity(archeion_unaccent(lower(${text})), ${nodes.searchKey})`;
-		const rows = await selectLocated(database)
-			.where(and(reachableBy(ownerId), isVisible, sql`${closeness} >= ${MIN_NAME_CLOSENESS}`, not(nameContains(text))))
-			.orderBy(desc(closeness), asc(nodes.nameKey), asc(nodes.id))
+		const order = [desc(closeness), asc(nodes.nameKey), asc(nodes.id)];
+		const pageIds = database
+			.select({ id: nodes.id })
+			.from(nodes)
+			.where(and(reachableBy(ownerId), isVisible, hasFolder, sql`${closeness} >= ${MIN_NAME_CLOSENESS}`, not(nameContains(text))))
+			.orderBy(...order)
 			.limit(limit);
+		const rows = await selectLocated(database)
+			.where(isOnPage(pageIds))
+			.orderBy(...order);
 
 		return rows.map(toUnsortedEntry);
 	}
@@ -148,23 +168,31 @@ export function createDriveViews(database: Database): DriveViews {
 		// Only the start of a long text is scanned for the snippet: the match itself is found in full.
 		const scanned = withoutPageMarkers(sql`left(${fileContents.text}, ${SNIPPET_SCAN_CHARACTERS})`);
 		const snippet = sql<string>`ts_headline('archeion_search', ${scanned}, ${terms}, ${HEADLINE_OPTIONS})`;
-		const rows = await database
-			.select({ ...locatedColumns, snippet })
+		const order = [desc(sql`ts_rank(${fileContents.search}, ${terms})`), asc(nodes.nameKey), asc(nodes.id)];
+		const pageIds = database
+			.select({ id: nodes.id })
 			.from(fileContents)
 			.innerJoin(nodes, eq(nodes.id, fileContents.nodeId))
-			.innerJoin(location, eq(location.id, nodes.parentId))
 			.where(
 				and(
 					ownedBy(query.ownerId, fileContents.ownerId),
 					reachableBy(query.ownerId),
 					isVisible,
+					hasFolder,
 					isCurrentText,
 					sql`${fileContents.search} @@ ${terms}`,
 					scopeFilterOf(query.ownerId, query.scope),
 				),
 			)
-			.orderBy(desc(sql`ts_rank(${fileContents.search}, ${terms})`), asc(nodes.nameKey), asc(nodes.id))
+			.orderBy(...order)
 			.limit(query.limit);
+		const rows = await database
+			.select({ ...locatedColumns, snippet })
+			.from(fileContents)
+			.innerJoin(nodes, eq(nodes.id, fileContents.nodeId))
+			.innerJoin(location, eq(location.id, nodes.parentId))
+			.where(and(isOnPage(pageIds), isCurrentText))
+			.orderBy(...order);
 
 		return rows.map(toContentMatch);
 	}
