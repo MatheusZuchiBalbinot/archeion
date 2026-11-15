@@ -19,13 +19,16 @@ function Trigger({ toast }: { readonly toast: ToastInput }): ReactElement {
 	);
 }
 
-function renderWithToast(toast: ToastInput): void {
-	render(
+function renderWithToast(toast: ToastInput): ReturnType<typeof render> {
+	const rendered = render(
 		<ToastProvider>
 			<Trigger toast={toast} />
 		</ToastProvider>,
 	);
+
 	fireEvent.click(screen.getByRole('button', { name: 'show' }));
+
+	return rendered;
 }
 
 describe('ToastProvider', () => {
@@ -53,6 +56,17 @@ describe('ToastProvider', () => {
 		fireEvent.click(screen.getByRole('button', { name: i18n.t('toast.dismiss') }));
 		await act(() => vi.advanceTimersByTimeAsync(TOAST_EXIT_MS));
 		expect(screen.queryByText('Algo deu errado.')).toBeNull();
+	});
+
+	// A test file's page goes away right after its last test: a removal left waiting would then run
+	// without a window and fail the whole run.
+	it('leaves no removal waiting once it is gone', () => {
+		const { unmount } = renderWithToast({ tone: 'error', message: 'Algo deu errado.' });
+
+		fireEvent.click(screen.getByRole('button', { name: i18n.t('toast.dismiss') }));
+		unmount();
+
+		expect(vi.getTimerCount()).toBe(0);
 	});
 
 	it('offers Undo and a way to the place, keeps them until one is used, and runs only that one', async () => {

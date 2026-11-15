@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, X } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
@@ -27,6 +27,18 @@ const TOAST_EXIT_MS = 240;
 export default function ToastProvider({ children }: { readonly children: ReactNode }): ReactElement {
 	const [toasts, setToasts] = useState<ReadonlyArray<Toast>>([]);
 	const nextIdRef = useRef(0);
+	const exitTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
+
+	// The app keeps the provider for good, but a test's page goes away under it: a removal still
+	// waiting would then run without a window.
+	useEffect(() => {
+		const exitTimers = exitTimersRef.current;
+
+		return () => {
+			exitTimers.forEach(clearTimeout);
+			exitTimers.clear();
+		};
+	}, []);
 
 	const showToast = useCallback((toast: ToastInput) => {
 		const id = nextIdRef.current;
@@ -37,8 +49,12 @@ export default function ToastProvider({ children }: { readonly children: ReactNo
 
 	const dismissToast = useCallback((id: number) => {
 		setToasts((current) => current.map((toast) => (toast.id === id ? { ...toast, isLeaving: true } : toast)));
-		// After the toast's way out; the provider lives as long as the app, so nothing to cancel.
-		setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), TOAST_EXIT_MS);
+		const timer = setTimeout(() => {
+			exitTimersRef.current.delete(timer);
+			setToasts((current) => current.filter((toast) => toast.id !== id));
+		}, TOAST_EXIT_MS);
+
+		exitTimersRef.current.add(timer);
 	}, []);
 
 	// Stable, so components can call showToast from effects without re-running them.
