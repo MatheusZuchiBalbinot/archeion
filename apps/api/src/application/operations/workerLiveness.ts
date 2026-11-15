@@ -1,19 +1,15 @@
 import type { Clock } from '../shared/clock';
+import type { WorkerHeartbeats } from './workerHeartbeats';
 
 // The worker beats every minute: five beats missed mean it stopped, hung or never started.
 const WORKER_SILENCE_LIMIT_MS = 5 * 60_000;
-
-// Where the worker's last beat is read.
-export type WorkerBeats = {
-	lastBeatAt(): Promise<Date | null>;
-};
 
 export type IsWorkerAlive = () => Promise<boolean>;
 
 /**
  * Whether the worker beat recently enough to be running its tasks.
  */
-export function buildIsWorkerAlive(beats: WorkerBeats, clock: Clock): IsWorkerAlive {
+export function buildIsWorkerAlive(beats: Pick<WorkerHeartbeats, 'lastBeatAt'>, clock: Clock): IsWorkerAlive {
 	return async function isWorkerAlive(): Promise<boolean> {
 		const lastBeatAt = await beats.lastBeatAt();
 
