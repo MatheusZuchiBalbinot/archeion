@@ -12,6 +12,7 @@ import { navigateTo } from '@/lib/navigation';
 import { chooseOption } from '@/test/chooseOption';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
+import { loadPagesFirst } from '@/test/loadPagesFirst';
 import { ANA, errorResponse, file, okResponse, rawResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { CREATED_FOLDER_ID, findRequest, HOME, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
@@ -52,6 +53,8 @@ function liveAnnouncement(): string {
 }
 
 describe('files in a folder', () => {
+	loadPagesFirst([ROUTES.folder]);
+
 	it('lists a file after the folders, with its size, without a link', async () => {
 		mockDrive({ files: [CONTRACT] });
 		renderRoute(ROUTES.home);

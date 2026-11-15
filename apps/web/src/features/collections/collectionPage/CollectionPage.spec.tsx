@@ -5,8 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, collectionIdSchema, collectionRequestSchema, fillPath, type CollectionDto, type LocatedNode } from '@archeion/shared';
 
-import { collectionRoute, folderRoute } from '@/constants/archeion';
+import { collectionRoute, folderRoute, ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
+import { loadPagesFirst } from '@/test/loadPagesFirst';
 import { file, okResponse, type MockRequest, type MockResponse } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
@@ -55,6 +56,8 @@ function collectionRoutes(): Record<string, (request: MockRequest) => MockRespon
 }
 
 describe('CollectionPage', () => {
+	loadPagesFirst([ROUTES.folder, ROUTES.collection]);
+
 	it('gathers an item into a new collection from its menu, lists it there with where it is, and takes it out', async () => {
 		const api = mockDrive({ files: [RENT], extraRoutes: collectionRoutes() });
 

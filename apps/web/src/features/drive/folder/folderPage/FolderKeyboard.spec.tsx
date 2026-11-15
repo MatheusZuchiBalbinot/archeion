@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { API_PATHS, fillPath, MAX_BULK_ITEMS, trashNodesRequestSchema, type FileDto } from '@archeion/shared';
 
 import { ROUTES, STORAGE_KEYS, VIEW_MODE } from '@/constants/archeion';
+import { loadPagesFirst } from '@/test/loadPagesFirst';
 import { file, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
@@ -38,6 +39,8 @@ function nameOf(itemName: string): HTMLElement {
 }
 
 describe('the keyboard in a folder’s list', () => {
+	loadPagesFirst([ROUTES.folder]);
+
 	it('moves from item to item with the arrows, j and k, Home and End', async () => {
 		await renderRoot();
 
