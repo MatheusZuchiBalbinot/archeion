@@ -5,6 +5,9 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;--> statement-breakpoint
 -- and unaccent() is only stable (its dictionary could change): the wrapper names the dictionary, as
 -- the extension's documentation advises. Written by hand, like the extension.
 CREATE EXTENSION IF NOT EXISTS unaccent;--> statement-breakpoint
+-- btree_gin, for the owner's column at the head of the name search's trigram index. Written by hand,
+-- like the other extensions.
+CREATE EXTENSION IF NOT EXISTS btree_gin;--> statement-breakpoint
 CREATE FUNCTION archeion_unaccent(text) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT AS $$ SELECT public.unaccent('public.unaccent', $1) $$;--> statement-breakpoint
 CREATE TYPE "public"."file_status" AS ENUM('pending', 'ready');--> statement-breakpoint
 CREATE TYPE "public"."node_kind" AS ENUM('folder', 'file');--> statement-breakpoint
@@ -42,7 +45,7 @@ CREATE TABLE "nodes" (
 ALTER TABLE "nodes" ADD CONSTRAINT "nodes_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "nodes" ADD CONSTRAINT "nodes_parent_same_owner_fk" FOREIGN KEY ("owner_id","parent_id") REFERENCES "public"."nodes"("owner_id","id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "nodes_listing_idx" ON "nodes" USING btree ("parent_id","kind_order","name_key","id");--> statement-breakpoint
-CREATE INDEX "nodes_search_key_trgm_idx" ON "nodes" USING gin ("search_key" gin_trgm_ops);--> statement-breakpoint
+CREATE INDEX "nodes_owner_search_key_trgm_idx" ON "nodes" USING gin ("owner_id","search_key" gin_trgm_ops);--> statement-breakpoint
 CREATE UNIQUE INDEX "nodes_one_root_per_owner" ON "nodes" USING btree ("owner_id") WHERE "nodes"."parent_id" is null;--> statement-breakpoint
 CREATE UNIQUE INDEX "nodes_unique_name_in_parent" ON "nodes" USING btree ("parent_id","name_key") WHERE "nodes"."deleted_at" is null and "nodes"."replaces_id" is null;--> statement-breakpoint
 CREATE INDEX "nodes_deleted_batch_idx" ON "nodes" USING btree ("deleted_batch_id");--> statement-breakpoint

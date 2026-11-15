@@ -95,4 +95,14 @@ describe('the drive views across folders', () => {
 
 		expect(countLimitsAfterLocation(await planOfLastQuery())).toBe(0);
 	});
+
+	// A global index hands the search every name of every owner with the letters (23 thousand for
+	// "relat" at 294 thousand rows), only to drop all but the owner's.
+	it('finds names by letter triples among the owner’s items only', async () => {
+		const result = await testApp.database.pool.query<{ indexdef: string }>(
+			`select indexdef from pg_indexes where tablename = 'nodes' and indexdef like '%gin_trgm_ops%'`,
+		);
+
+		expect(result.rows.map((row) => row.indexdef)).toEqual([expect.stringContaining('USING gin (owner_id, search_key gin_trgm_ops)')]);
+	});
 });

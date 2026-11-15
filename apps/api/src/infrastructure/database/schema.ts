@@ -139,8 +139,9 @@ export const nodes = pgTable(
 			'restrict',
 		),
 		index('nodes_listing_idx').on(table.parentId, table.kindOrder, table.nameKey, table.id),
-		// Letter triples, for "contains" and "close to" in the search, without reading every name.
-		index('nodes_search_key_trgm_idx').using('gin', table.searchKey.op('gin_trgm_ops')),
+		// Letter triples, for "contains" in the search, without reading every name. By owner first: a
+		// global index hands over the matching names of every owner, and all but one's are dropped.
+		index('nodes_owner_search_key_trgm_idx').using('gin', table.ownerId, table.searchKey.op('gin_trgm_ops')),
 		check(
 			'nodes_file_fields',
 			sql`(${table.kind} = 'folder') = (${table.storageKey} is null) and (${table.storageKey} is null) = (${table.sizeBytes} is null) and (${table.storageKey} is null) = (${table.status} is null)`,

@@ -1819,9 +1819,15 @@
 					"method": "btree",
 					"with": {}
 				},
-				"nodes_search_key_trgm_idx": {
-					"name": "nodes_search_key_trgm_idx",
+				"nodes_owner_search_key_trgm_idx": {
+					"name": "nodes_owner_search_key_trgm_idx",
 					"columns": [
+						{
+							"expression": "owner_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
 						{
 							"expression": "search_key",
 							"isExpression": false,
