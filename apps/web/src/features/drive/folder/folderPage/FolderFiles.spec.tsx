@@ -1231,6 +1231,11 @@ describe('files in a folder', () => {
 			const field = await within(dialog).findByLabelText(i18n.t('shares.dialog.newLinkLabel'));
 
 			expect(field).toHaveProperty('value', `${window.location.origin}/s/${TOKEN}`);
+			// Shown once: the focus goes to copying it, and the button tells it will not show again.
+			const copy = within(dialog).getByRole('button', { name: i18n.t('shares.dialog.copy') });
+
+			expect(document.activeElement).toBe(copy);
+			expect(document.getElementById(copy.getAttribute('aria-describedby') ?? '')?.textContent).toBe(i18n.t('shares.dialog.shownOnce'));
 			expect(findRequest(api, 'POST', LINKS_PATH)?.body).toEqual({ expiresInSeconds: 86_400, password: 'lisboa2026', maxAccesses: 5 });
 			expect(await within(dialog).findByRole('button', { name: /Revogar o link que expira em/ })).toBeDefined();
 			// How the link is used: protected, two of its five accesses given.
