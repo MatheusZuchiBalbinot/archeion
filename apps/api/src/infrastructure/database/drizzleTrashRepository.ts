@@ -65,6 +65,7 @@ function cursorCondition(sortValue: SQL<string>, after: TrashCursor | null, isAs
 }
 
 const countRowSchema = z.object({ removed: z.coerce.number() });
+const batchRowSchema = z.object({ id: trashBatchIdSchema });
 
 export function createTrashRepository(database: Database): TrashRepository {
 	return { runExclusive, listBatches, listOwnersWithBatchesBefore };
@@ -232,7 +233,38 @@ async function removeOwnBatches(executor: Executor, ownerId: UserId, condition: 
 		return { removedItems: 0 };
 	}
 
-	return removeTrashed(executor, ownerId, { kind: 'batches', batchIds: own.map((batch) => trashBatchIdSchema.parse(batch.id)) });
+	const batchIds = await withBatchesInside(
+		executor,
+		ownerId,
+		own.map((batch) => trashBatchIdSchema.parse(batch.id)),
+	);
+
+	return removeTrashed(executor, ownerId, { kind: 'batches', batchIds });
+}
+
+// A file trashed on its own before its folder keeps a batch of its own inside the folder's. Deleting
+// the folder for good takes that batch too: a folder can only go once its children are gone, and left
+// behind it would have no batch to show it, purge it or count it.
+async function withBatchesInside(executor: Executor, ownerId: UserId, batchIds: ReadonlyArray<TrashBatchId>): Promise<ReadonlyArray<TrashBatchId>> {
+	const requested = sql.join(
+		batchIds.map((batchId) => sql`${batchId}::uuid`),
+		sql`, `,
+	);
+	const result = await executor.execute(sql`
+		with recursive inside as (
+			select root.id, root.deleted_batch_id from nodes root
+			join trash_batches batch on batch.root_node_id = root.id
+			where batch.id in (${requested}) and ${ownedIn('root', ownerId)}
+			union all
+			select child.id, child.deleted_batch_id from nodes child
+			join inside on child.parent_id = inside.id
+			where ${ownedIn('child', ownerId)}
+		)
+		select distinct deleted_batch_id as id from inside where deleted_batch_id is not null
+	`);
+	const inside = result.rows.map((row) => batchRowSchema.parse(row).id);
+
+	return [...new Set([...batchIds, ...inside])];
 }
 
 // Deletes the trashed rows in scope with their files' versions, queues their objects for deletion

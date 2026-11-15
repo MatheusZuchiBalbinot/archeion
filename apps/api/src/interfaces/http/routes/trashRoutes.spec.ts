@@ -366,6 +366,41 @@ describe('trash', () => {
 			expect(audit.rows[0]?.total).toBe(1);
 		});
 
+		// The file went to the trash on its own, then its folder: deleting the folder for good takes
+		// what was inside it, or the folder could not go and would stay behind with no batch.
+		async function trashOneAfterTheOther(fileId: string, folderId: string): Promise<void> {
+			await trashNode(ana, fileId);
+			await trashNode(ana, folderId);
+		}
+
+		async function trashTogetherFileFirst(fileId: string, folderId: string): Promise<void> {
+			const response = await actions.send(ana, 'POST', API_PATHS.nodesTrash, { nodeIds: [fileId, folderId] });
+
+			expect(response.statusCode).toBe(200);
+		}
+
+		it.each([
+			['trashed one after the other', trashOneAfterTheOther],
+			['trashed together, the file first', trashTogetherFileFirst],
+		])('deletes a folder with what is inside it, %s, and the trash can still be emptied', async (_case, trashBoth) => {
+			const work = await actions.createFolder(ana, ana.rootFolderId, 'Trabalho');
+			const file = await actions.uploadFile(ana, work.id, 'notas.pdf', SAMPLE_FILES.pdf);
+			const storageKey = await actions.storageKeyOf(file.id);
+
+			await trashBoth(file.id, work.id);
+
+			const folderBatch = (await listTrash(ana)).items.find((entry) => entry.node.id === work.id)?.batchId ?? '';
+			const response = await actions.send(ana, 'POST', API_PATHS.trashDelete, { batchIds: [folderBatch] });
+			const left = await testApp.database.pool.query(`select count(*)::int as total from nodes where id in ($1, $2)`, [work.id, file.id]);
+
+			expect(response.json()).toEqual({ removedItems: 2 });
+			expect(left.rows[0]?.total).toBe(0);
+			expect(await trashedNames(ana)).toEqual([]);
+			expect(await actions.readUsage(ana)).toEqual({ itemCount: 0, usedBytes: 0, reservedBytes: 0 });
+			expect(await testApp.storage.readPublished(storageKey)).toBeNull();
+			expect((await actions.send(ana, 'POST', API_PATHS.trashEmpty)).statusCode).toBe(200);
+		});
+
 		it('refuses an empty list', async () => {
 			const response = await actions.send(ana, 'POST', API_PATHS.trashDelete, { batchIds: [] });
 
