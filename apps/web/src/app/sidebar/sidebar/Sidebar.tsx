@@ -6,7 +6,6 @@ import { Link, useMatch } from 'react-router';
 import type { MeResponse } from '@archeion/shared';
 
 import appStyles from '@/app/app.module.css';
-import sidebarStyles from '@/app/sidebar/sidebar.module.css';
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import IconButton from '@/components/ui/IconButton';
 import { ROUTES } from '@/constants/archeion';
@@ -15,7 +14,6 @@ import StorageMeter from '@/features/storage/storageMeter/StorageMeter';
 import CommandPaletteHost from '../../commandPaletteHost/CommandPaletteHost';
 import LanguageSwitcher from '../../preferences/LanguageSwitcher';
 import ThemeSwitcher from '../../preferences/themeSwitcher/ThemeSwitcher';
-import { describeApiHealth, useApiHealth } from '../../useApiHealth';
 import MainNav from '../nav/mainNav/MainNav';
 import NewMenu from '../newMenu/NewMenu';
 import SearchForm from '../searchForm/SearchForm';
@@ -40,7 +38,6 @@ type SidebarProps = {
 
 export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizable, searchRef }: SidebarProps): ReactElement {
 	const { t } = useTranslation();
-	const apiHealth = useApiHealth();
 	// Leaving the results empties the search field; arriving there fills it from the address.
 	const searchFormKey = useMatch(ROUTES.search) === null ? 'elsewhere' : 'results';
 
@@ -69,12 +66,9 @@ export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizab
 			</div>
 			{user !== null && <StorageMeter />}
 			<div className={appStyles.sidebarFoot}>
-				{/* Signed in, the language and the theme live in the account menu, and the API's status is left out. */}
+				{/* Signed in, the language and the theme live in the account menu. */}
 				{user === null && (
 					<>
-						<p role="status" className={sidebarStyles.apiStatus} data-state={apiHealth.status}>
-							{describeApiHealth(apiHealth, t)}
-						</p>
 						<LanguageSwitcher />
 						<ThemeSwitcher />
 					</>

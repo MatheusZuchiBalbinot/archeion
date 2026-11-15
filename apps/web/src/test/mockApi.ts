@@ -1,16 +1,6 @@
 import { vi } from 'vitest';
 
-import {
-	API_PATHS,
-	fileSchema,
-	folderSchema,
-	meResponseSchema,
-	MIME_TYPE,
-	nodeIdSchema,
-	type FileDto,
-	type FolderDto,
-	type MeResponse,
-} from '@archeion/shared';
+import { fileSchema, folderSchema, meResponseSchema, MIME_TYPE, nodeIdSchema, type FileDto, type FolderDto, type MeResponse } from '@archeion/shared';
 
 export type MockRequest = {
 	readonly method: string;
@@ -40,14 +30,9 @@ export const ANA: MeResponse = meResponseSchema.parse({
 	rootFolderId: ROOT_FOLDER_ID,
 	isAssistantAvailable: true,
 });
-export const TEST_API_VERSION = 'test-version';
 
 const FIXED_DATE = '2026-10-28T12:00:00.000Z';
 const HTTP_NO_CONTENT = 204;
-
-const DEFAULT_ROUTES: MockRoutes = {
-	[`GET ${API_PATHS.health}`]: () => ({ status: 200, body: { status: 'ok', version: TEST_API_VERSION } }),
-};
 
 /**
  * Answers `fetch` like the API would, route by route; anything unmocked gets the API's 404.
@@ -55,7 +40,6 @@ const DEFAULT_ROUTES: MockRoutes = {
  */
 export function mockApi(routes: MockRoutes): MockApi {
 	const requests: MockRequest[] = [];
-	const allRoutes: MockRoutes = { ...DEFAULT_ROUTES, ...routes };
 
 	vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
 
@@ -64,7 +48,7 @@ export function mockApi(routes: MockRoutes): MockApi {
 		const method = init?.method ?? 'GET';
 		const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
 		const request = { method, path: url.pathname, query: url.searchParams, body };
-		const route = allRoutes[`${method} ${url.pathname}`];
+		const route = routes[`${method} ${url.pathname}`];
 		const response = route === undefined ? errorResponse(404, 'not_found') : route(request);
 
 		requests.push(request);

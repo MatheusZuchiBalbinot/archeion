@@ -12,11 +12,6 @@
 			"pt-BR": "Português (Brasil)",
 			"en": "English"
 		},
-		"apiHealth": {
-			"loading": "Conferindo a API…",
-			"ready": "API na versão {{version}}.",
-			"unavailable": "A API não respondeu."
-		},
 		"viewMode": {
 			"label": "Visualização",
 			"list": "Ver em lista",

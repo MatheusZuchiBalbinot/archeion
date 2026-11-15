@@ -8,7 +8,7 @@ import { API_PATHS, fillPath, MAX_AI_REQUESTS_PER_DAY, MAX_ITEMS_PER_USER, USER_
 import { ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import en from '@/i18n/locales/en.json';
 import { chooseOption } from '@/test/chooseOption';
-import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, TEST_API_VERSION, type MockRoutes } from '@/test/mockApi';
+import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
 
 import { SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MIN_WIDTH } from '../sidebar/sidebarWidth/sidebarWidth';
@@ -225,11 +225,13 @@ describe('AppLayout', () => {
 		expect(localStorage.getItem(STORAGE_KEYS.theme)).toBeNull();
 	});
 
-	it('shows the API version', async () => {
-		mockApi({});
+	it('keeps the API version out of what a signed-out visitor sees', async () => {
+		const api = mockApi({});
+
 		renderRoute(UNKNOWN_PATH);
 
-		expect(await screen.findByText(i18n.t('layout.apiHealth.ready', { version: TEST_API_VERSION }))).toBeDefined();
+		expect(await screen.findByRole('radiogroup', { name: i18n.t('theme.label') })).toBeDefined();
+		expect(api.requests.map((request) => request.path)).not.toContain(API_PATHS.health);
 	});
 
 	it('shows how much of the account is taken, the whole card leading to the storage page', async () => {
