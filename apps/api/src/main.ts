@@ -2,12 +2,14 @@ import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { pino } from 'pino';
 
+import { systemClock } from './application/shared/clock';
 import { SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS } from './constants/archeion';
 import { createAnthropicAssistantModel } from './infrastructure/ai/anthropicAssistantModel';
 import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';
 import { createPool } from './infrastructure/database/database';
 import { createLogProductEvents } from './infrastructure/observability/logProductEvents';
 import { createOpenIdConnectProvider } from './infrastructure/oidc/openIdConnectProvider';
+import { createCachingDownloadUrlSigner } from './infrastructure/storage/cachingDownloadUrlSigner';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { buildApp } from './interfaces/http/app';
@@ -33,7 +35,8 @@ async function start(): Promise<void> {
 	const identityProvider = createOpenIdConnectProvider(config.oidc);
 	const storageClient = createS3Client(config.storage);
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
-	const signer = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
+	const storageSigner = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
+	const signer = createCachingDownloadUrlSigner(storageSigner, systemClock);
 	const assistantModel =
 		config.assistant.apiKey === null
 			? unavailableAssistantModel
