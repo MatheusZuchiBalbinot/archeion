@@ -6,6 +6,7 @@ import type { AccountCounters, ContentTypeUsage, SpaceApart, UsageReader } from 
 import { ItemLimitReachedError, QuotaExceededError } from '../../domain/errors';
 import { inTrash, isOutsideTrash, ownedBy } from './access';
 import type { Executor } from './database';
+import { utcToday } from './drizzleAiUsage';
 import { aiUsage, fileVersions, nodes, users } from './schema';
 
 export type Reservation = {
@@ -148,12 +149,11 @@ export function createUsageReader(executor: Executor): UsageReader {
 			return { trashBytes: trash?.bytes ?? 0, trashFiles: trash?.files ?? 0, versionBytes: versions?.bytes ?? 0 };
 		},
 
-		// The day is the database's, as when the request was counted.
 		async readAiRequestsToday(ownerId: UserId): Promise<number> {
 			const [today] = await executor
 				.select({ requests: aiUsage.requests })
 				.from(aiUsage)
-				.where(and(ownedBy(ownerId, aiUsage.ownerId), eq(aiUsage.day, sql`current_date`)));
+				.where(and(ownedBy(ownerId, aiUsage.ownerId), eq(aiUsage.day, utcToday)));
 
 			return today?.requests ?? 0;
 		},

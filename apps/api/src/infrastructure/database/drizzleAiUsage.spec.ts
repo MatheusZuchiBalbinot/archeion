@@ -5,6 +5,7 @@ import { userIdSchema } from '@archeion/shared';
 
 import { createApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
+import { createUsageReader } from './accountUsage';
 import { createDatabase } from './database';
 import { createAiUsage } from './drizzleAiUsage';
 
@@ -34,6 +35,21 @@ describe('the day an AI request counts on', () => {
 			const stored = await pool.query<{ isUtcDay: boolean }>(`select day = (now() at time zone 'utc')::date as "isUtcDay" from ai_usage`);
 
 			expect(stored.rows).toEqual([{ isUtcDay: true }]);
+		} finally {
+			await pool.end();
+		}
+	});
+
+	it.each(FAR_TIME_ZONES)('is the day the usage page reads, even for a session in %s', async (timeZone) => {
+		const pool = new pg.Pool({ connectionString: testApp.database.url, options: `-c TimeZone=${timeZone}`, max: 1 });
+		const ownerId = userIdSchema.parse(ana.id);
+
+		try {
+			const database = createDatabase(pool);
+
+			await createAiUsage(database).take(ownerId, LIMITS);
+
+			await expect(createUsageReader(database).readAiRequestsToday(ownerId)).resolves.toBe(1);
 		} finally {
 			await pool.end();
 		}

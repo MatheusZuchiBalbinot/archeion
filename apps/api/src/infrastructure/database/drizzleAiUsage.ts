@@ -9,8 +9,8 @@ import type { Database } from './database';
 import { aiUsage } from './schema';
 
 // The day in UTC, whatever time zone the database session is in: `current_date` follows the session's,
-// and a server set to another zone would cut the day elsewhere.
-const today = sql`(now() at time zone 'utc')::date`;
+// and a server set to another zone would cut the day elsewhere. Whoever reads the day's count uses it too.
+export const utcToday = sql`(now() at time zone 'utc')::date`;
 
 export function createAiUsage(database: Database): AiUsage {
 	return { take, addTokens };
@@ -20,7 +20,7 @@ export function createAiUsage(database: Database): AiUsage {
 	async function take(ownerId: UserId, limits: DailyAiLimits): Promise<boolean> {
 		const taken = await database
 			.insert(aiUsage)
-			.values({ ownerId, day: sql`${today}`, requests: 1 })
+			.values({ ownerId, day: sql`${utcToday}`, requests: 1 })
 			.onConflictDoUpdate({
 				target: [aiUsage.ownerId, aiUsage.day],
 				set: { requests: sql`${aiUsage.requests} + 1` },
@@ -40,6 +40,6 @@ export function createAiUsage(database: Database): AiUsage {
 		await database
 			.update(aiUsage)
 			.set(counters)
-			.where(and(ownedBy(ownerId, aiUsage.ownerId), eq(aiUsage.day, sql`${today}`)));
+			.where(and(ownedBy(ownerId, aiUsage.ownerId), eq(aiUsage.day, sql`${utcToday}`)));
 	}
 }
