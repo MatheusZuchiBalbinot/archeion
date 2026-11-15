@@ -8,6 +8,7 @@ import {
 	MAX_ITEMS_PER_USER,
 	nodeCopySchema,
 	nodeIdSchema,
+	trashedNodeResponseSchema,
 	USER_QUOTA_BYTES,
 	userIdSchema,
 	type CopyJob,
@@ -148,6 +149,44 @@ describe('copies', () => {
 		expect(await actions.listNames(ana, copied.folder.id)).toEqual(['folder:Fotos']);
 		expect((await actions.readUsage(ana)).reservedBytes).toBe(0);
 		expect((await actions.readUsage(ana)).itemCount).toBe(before.itemCount - 1 + 3);
+	});
+
+	// Emptying the trash takes the copy's waiting files with their rows: none is left to finish it.
+	it('says a copy is done once its files are gone from the trash before the worker reached them', async () => {
+		const { trip } = await tripFolder();
+		const copied = await copyOrFail(trip.id, 202);
+
+		if (copied.kind !== 'folder') {
+			throw new Error('A folder copy answers a folder');
+		}
+
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: copied.folder.id }));
+		await actions.send(ana, 'POST', API_PATHS.trashEmpty);
+		await runWorker();
+
+		expect((await readJob(copied.job.id)).status).toBe('done');
+	});
+
+	// Trashed while it runs, the copy waits in the trash with its files pending; restored, it goes on.
+	it('leaves a copy sent to the trash whole, and finishes it once it is restored', async () => {
+		const { trip } = await tripFolder();
+		const copied = await copyOrFail(trip.id, 202);
+
+		if (copied.kind !== 'folder') {
+			throw new Error('A folder copy answers a folder');
+		}
+
+		const trashed = await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: copied.folder.id }));
+		const { batchId } = trashedNodeResponseSchema.parse(trashed.json());
+
+		await runWorker();
+		expect((await readJob(copied.job.id)).status).toBe('copying');
+
+		await actions.send(ana, 'POST', API_PATHS.trashRestore, { items: [{ batchId }] });
+		await runWorker();
+
+		expect(await readJob(copied.job.id)).toMatchObject({ status: 'done', failedFiles: 0 });
+		expect(await actions.listNames(ana, copied.folder.id)).toEqual(await actions.listNames(ana, trip.id));
 	});
 
 	it('copies an empty folder as a job already done', async () => {

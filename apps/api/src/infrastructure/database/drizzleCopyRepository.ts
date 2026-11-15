@@ -146,14 +146,16 @@ export function createCopyRepository(database: Database): CopyRepository {
 
 	async function claimNextItem(reclaimAfterSeconds: number): Promise<ClaimedCopyItem | null> {
 		const isClaimable = or(isNull(copyJobItems.claimedAt), lt(copyJobItems.claimedAt, sql`now() - make_interval(secs => ${reclaimAfterSeconds})`));
-		// Oldest job first (its id is time-ordered); another worker's claim in progress is skipped.
+		// Oldest job first (its id is time-ordered); another worker's claim in progress is skipped. A file
+		// in the trash waits there, pending, until it is restored or the trash takes it.
 		const next = database
 			.select({ nodeId: copyJobItems.nodeId })
 			.from(copyJobItems)
-			.where(isClaimable)
+			.innerJoin(nodes, eq(nodes.id, copyJobItems.nodeId))
+			.where(and(isClaimable, isOutsideTrash))
 			.orderBy(asc(copyJobItems.jobId), asc(copyJobItems.nodeId))
 			.limit(1)
-			.for('update', { skipLocked: true });
+			.for('update', { of: copyJobItems, skipLocked: true });
 		const [claimed] = await database
 			.update(copyJobItems)
 			.set({ claimedAt: sql`now()` })
@@ -352,11 +354,21 @@ function freeName(executor: Executor, place: NamePlace, name: string, kind: 'fol
 	return firstFreeName({ name, kind, isTaken });
 }
 
+// A job with no file left to copy is done, however its files went: emptying the trash takes waiting
+// files with their rows, and then no worker finishes them.
 async function readJob(executor: Executor, ownerId: UserId, jobId: CopyJobId): Promise<CopyJob | null> {
+	const hasFilesLeft = sql<boolean>`exists (select 1 from ${copyJobItems} where ${copyJobItems.jobId} = ${copyJobs.id})`;
 	const [row] = await executor
-		.select(jobColumns)
+		.select({ ...jobColumns, hasFilesLeft })
 		.from(copyJobs)
 		.where(and(eq(copyJobs.id, jobId), ownedBy(ownerId, copyJobs.ownerId)));
 
-	return row === undefined ? null : { ...row, id: copyJobIdSchema.parse(row.id) };
+	if (row === undefined) {
+		return null;
+	}
+
+	const { hasFilesLeft: isWaiting, ...job } = row;
+	const status = isWaiting ? job.status : COPY_JOB_STATUS.done;
+
+	return { ...job, status, id: copyJobIdSchema.parse(job.id) };
 }
