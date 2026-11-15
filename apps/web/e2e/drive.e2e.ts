@@ -25,6 +25,8 @@ const TOOLTIP_SETTLE_MS = 500;
 const TOUCH_TARGET_PX = 44;
 // Past the 100 items from which a list is drawn a window at a time.
 const LONG_FOLDER_ITEMS = 130;
+// Well under what the API holds in flight at once: past it, it answers 503 instead of queueing.
+const CREATE_BATCH_SIZE = 10;
 // A real one-pixel PNG: the upload check reads its signature.
 const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
@@ -673,7 +675,15 @@ test('draws a long folder a window at a time, and End still reaches its last ite
 	);
 	const names = Array.from({ length: LONG_FOLDER_ITEMS }, (_, index) => `pasta ${String(index + 1).padStart(3, '0')}`);
 
-	await Promise.all(names.map((name) => page.request.post(API_PATHS.folders, { headers, data: { parentId: workspace.id, name } })));
+	for (let start = 0; start < names.length; start += CREATE_BATCH_SIZE) {
+		const batch = names.slice(start, start + CREATE_BATCH_SIZE);
+		const created = await Promise.all(batch.map((name) => page.request.post(API_PATHS.folders, { headers, data: { parentId: workspace.id, name } })));
+
+		const isEveryCreated = created.every((response) => response.ok());
+
+		expect(isEveryCreated).toBe(true);
+	}
+
 	await page.goto(folderRoute(workspace.id));
 
 	const table = page.getByRole('table');
