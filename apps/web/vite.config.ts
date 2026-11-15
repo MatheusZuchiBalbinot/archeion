@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react';
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-import { refuseMissingFile } from './src/missingFiles';
-import { LOCAL_STORAGE_ORIGIN, securityHeaders } from './src/securityHeaders';
+import { refuseMissingFile } from './src/missingFiles.ts';
+import { LOCAL_STORAGE_ORIGIN, securityHeaders } from './src/securityHeaders.ts';
 
 // `pnpm dev` at the root starts the API here; the proxy keeps app and API on one origin, as in production.
 const API_DEV_SERVER = 'http://127.0.0.1:3000';
