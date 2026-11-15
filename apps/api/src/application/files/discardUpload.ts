@@ -32,7 +32,12 @@ export function buildDiscardUpload({ uploads, storage, failureLog }: DiscardUplo
 			throw new NotFoundError('Upload not found');
 		}
 
-		await uploads.discard(input.ownerId, upload.id);
+		const hasDiscarded = await uploads.discard(input.ownerId, upload.id);
+
+		// It completed in between: it is a file now, and its object is no longer in pending/.
+		if (!hasDiscarded) {
+			throw new NotFoundError('Upload not found');
+		}
 
 		try {
 			await storage.deletePending(upload.storageKey);
