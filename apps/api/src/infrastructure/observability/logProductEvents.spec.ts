@@ -58,4 +58,21 @@ describe('the product events log', () => {
 		expect(log.lines[1]).toMatchObject({ event: 'share_link_created', has_password: false, expiry_bucket: 'up_to_a_week' });
 		expect(JSON.stringify(log.lines)).not.toContain('4321987');
 	});
+
+	it('makes each line a CloudWatch metric by event, with the owner kept out of the dimensions', () => {
+		const log = recorder();
+		const today = new Date('2026-11-04T10:00:00Z');
+		const events = createLogProductEvents({ logger: log, saltSecret: SALT_SECRET, now: () => today });
+
+		events.record({ name: 'search_performed', ownerId: ANA, scope: 'content', hasResults: true });
+
+		expect(log.lines[0]).toMatchObject({
+			event: 'search_performed',
+			count: 1,
+			_aws: {
+				Timestamp: today.getTime(),
+				CloudWatchMetrics: [{ Namespace: 'Archeion/Product', Dimensions: [['event']], Metrics: [{ Name: 'count', Unit: 'Count' }] }],
+			},
+		});
+	});
 });

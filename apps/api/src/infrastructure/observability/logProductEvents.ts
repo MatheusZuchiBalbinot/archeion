@@ -26,12 +26,18 @@ const MEDIUM_FILE_BYTES = 10_000_000;
 const DAY_SECONDS = 86_400;
 const WEEK_SECONDS = 7 * DAY_SECONDS;
 const MESSAGE = 'product event';
+// CloudWatch's embedded metric format: the log line itself declares the metric, so no SDK call is
+// made. The only dimension is the event's name; the owner's hash would make one metric per person.
+const METRIC_NAMESPACE = 'Archeion/Product';
+const METRIC_NAME = 'count';
+const METRIC_DIMENSIONS = [['event']];
+const METRIC_UNIT = 'Count';
 
 /**
- * One structured log line per event, for the log queries to count. The owner goes as a hash of the
- * id with a salt of the day, drawn from a secret: the same in every process and across restarts, so
- * people can be counted per day, and never followed across days without the secret. Sizes and
- * durations go in buckets, never as the exact figure.
+ * One structured log line per event, for the log queries to count and for CloudWatch to read as a
+ * metric. The owner goes as a hash of the id with a salt of the day, drawn from a secret: the same
+ * in every process and across restarts, so people can be counted per day, and never followed across
+ * days without the secret. Sizes and durations go in buckets, never as the exact figure.
  */
 export function createLogProductEvents(input: LogProductEventsInput): ProductEvents {
 	const { logger, saltSecret } = input;
@@ -46,9 +52,17 @@ export function createLogProductEvents(input: LogProductEventsInput): ProductEve
 
 	return {
 		record(event: ProductEvent): void {
-			logger.info({ event: event.name, owner_day_hash: ownerDayHash(event.ownerId), ...fieldsOf(event) }, MESSAGE);
+			const fields = { event: event.name, owner_day_hash: ownerDayHash(event.ownerId), ...fieldsOf(event) };
+
+			logger.info({ ...fields, [METRIC_NAME]: 1, _aws: metricOf(now()) }, MESSAGE);
 		},
 	};
+}
+
+function metricOf(at: Date) {
+	const metric = { Namespace: METRIC_NAMESPACE, Dimensions: METRIC_DIMENSIONS, Metrics: [{ Name: METRIC_NAME, Unit: METRIC_UNIT }] };
+
+	return { Timestamp: at.getTime(), CloudWatchMetrics: [metric] };
 }
 
 function fieldsOf(event: ProductEvent): EventFields {
