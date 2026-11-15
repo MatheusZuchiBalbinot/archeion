@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -31,6 +32,17 @@ const ACCESS_RATE_LIMIT = 10;
 const WRONG_PASSWORDS_PER_LINK = 20;
 const WRONG_PASSWORDS_PER_MINUTE = 10;
 const PASSWORD = 'lisboa2026';
+// The wrong passwords count in fixed windows aligned to the epoch, by the database's clock: a minute
+// per address, an hour per link. Tries that straddle the turn of a window land in two counts, and the
+// limit never trips.
+const ADDRESS_WINDOW_SECONDS = 60;
+const LINK_WINDOW_SECONDS = 3600;
+// Enough for a test's tries to land in one window even on a loaded machine.
+const PASSWORD_TRIES_SECONDS = 15;
+const MS_PER_SECOND = 1000;
+const WINDOW_TURN_MARGIN_MS = 100;
+// Up to a whole margin of waiting for a fresh window, on top of the test itself.
+const WINDOW_TEST_TIMEOUT_MS = 45_000;
 const UNKNOWN_TOKEN = 'A'.repeat(43);
 
 describe('share links', () => {
@@ -49,6 +61,20 @@ describe('share links', () => {
 	afterEach(async () => {
 		await testApp.close();
 	});
+
+	async function waitForRoomInPasswordWindow(windowSeconds: number): Promise<void> {
+		const result = await testApp.database.pool.query<{ secondsLeft: string }>(
+			'select $1::int - mod(extract(epoch from now()), $1::int) as "secondsLeft"',
+			[windowSeconds],
+		);
+		const secondsLeft = Number(result.rows[0]?.secondsLeft);
+
+		if (secondsLeft >= PASSWORD_TRIES_SECONDS) {
+			return;
+		}
+
+		await sleep(secondsLeft * MS_PER_SECOND + WINDOW_TURN_MARGIN_MS);
+	}
 
 	function createLink(person: Person, fileId: string, expiresInSeconds = ONE_DAY): Promise<LightMyRequestResponse> {
 		return actions.send(person, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId }), { expiresInSeconds });
@@ -174,8 +200,10 @@ describe('share links', () => {
 		expect(errorCodeOf(await access(created.token, PASSWORD))).toBe('not_found');
 	});
 
-	it('counts wrong passwords at unlocking against the same limit as at opening', async () => {
+	it('counts wrong passwords at unlocking against the same limit as at opening', { timeout: WINDOW_TEST_TIMEOUT_MS }, async () => {
 		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
+
+		await waitForRoomInPasswordWindow(ADDRESS_WINDOW_SECONDS);
 
 		for (let index = 0; index < WRONG_PASSWORDS_PER_MINUTE; index += 1) {
 			expect(errorCodeOf(await unlock(created.token, 'chute-errado'))).toBe('share_password_invalid');
@@ -265,8 +293,10 @@ describe('share links', () => {
 		expect(errorCodeOf(await access(created.token, PASSWORD))).toBe('rate_limited');
 	});
 
-	it('limits wrong passwords for one link whatever address they come from', async () => {
+	it('limits wrong passwords for one link whatever address they come from', { timeout: WINDOW_TEST_TIMEOUT_MS }, async () => {
 		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
+
+		await waitForRoomInPasswordWindow(LINK_WINDOW_SECONDS);
 		const viewer = (index: number): Record<string, string> => ({
 			'x-origin-verify': TEST_ORIGIN_SECRET,
 			'cloudfront-viewer-address': `198.51.100.${String(index)}:40000`,
