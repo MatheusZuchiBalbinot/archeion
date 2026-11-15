@@ -35,9 +35,10 @@ type OwnerSlots = {
 // clears ~420 requests a second at its limit, so the last one taken waits ~150 ms for its turn;
 // the measured mix needs a few at a time at its peak.
 export const MAX_REQUESTS_IN_FLIGHT = 60;
-// One opening of the storage page takes 7 of the pool's 10 connections and most of a database CPU
-// for ~100 ms: a few at a time leave the pool to every other route, and a short queue absorbs a burst.
-export const DRIVE_WIDE_READS: SlotLimit = { running: 2, waiting: 8 };
+// One opening of the storage page asks its queries all at once, about half the pool, and takes most
+// of a database CPU for ~100 ms: one at a time leaves the pool to every other route (the
+// notifications ask as many at once), and a short queue absorbs a burst.
+export const DRIVE_WIDE_READS: SlotLimit = { running: 1, waiting: 8 };
 // One owner's reads go one at a time, so a burst of one person (a script, a tab refreshing) takes a
 // single slot above and never the queue of everyone else. The search page asks two at once, and the
 // details follow the selection: a few may wait their turn.

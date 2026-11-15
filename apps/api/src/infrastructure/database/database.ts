@@ -17,7 +17,9 @@ type ConnectCallback = Parameters<pg.Pool['connect']>[0];
 // Relative to the working directory: apps/api in development, /app in the container image.
 export const MIGRATIONS_FOLDER = 'drizzle';
 
-const MAX_POOL_CONNECTIONS = 10;
+// Room for a drive-wide read and the notifications, which each ask their queries at once, beside
+// the plain reads. Two processes (API and worker) stay far below Postgres's 100 connections.
+export const MAX_POOL_CONNECTIONS = 15;
 // A database that does not answer fails the request instead of holding it open.
 const CONNECTION_TIMEOUT_MS = 5000;
 

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS, errorResponseSchema, MS_PER_SECOND, nodeIdSchema, userIdSchema } from '@archeion/shared';
 
+import { MAX_POOL_CONNECTIONS } from '../../infrastructure/database/database';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { TEST_ORIGIN } from '../../test/testConstants';
 import { REQUEST_TIMEOUT_MS } from './app';
@@ -105,6 +106,22 @@ describe('load shedding', () => {
 		expect(statuses.filter((status) => status === 200)).toHaveLength(OWNER_DRIVE_WIDE_TAKEN);
 	});
 
+	// The storage page and the notifications ask their queries all at once. With every drive-wide
+	// slot running and the notifications open beside them, a plain read still finds a connection
+	// instead of waiting for the pool and failing as busy.
+	it('fits the drive-wide reads at their limit, the notifications and one more read in the pool', async () => {
+		const cookie = await testApp.signIn('ana@example.com');
+		const storagePeak = await peakConnectionsOf(testApp, () =>
+			testApp.app.inject({ method: 'GET', url: API_PATHS.storageInsights, headers: { cookie } }),
+		);
+		const notificationsPeak = await peakConnectionsOf(testApp, () =>
+			testApp.app.inject({ method: 'GET', url: API_PATHS.notifications, headers: { cookie } }),
+		);
+		const plainRead = 1;
+
+		expect(DRIVE_WIDE_READS.running * storagePeak + notificationsPeak + plainRead).toBeLessThanOrEqual(MAX_POOL_CONNECTIONS);
+	});
+
 	// Past the limit the process answers at once, and the health check still tells the truth.
 	it('refuses requests past the limit in flight with server_busy, and still answers the health check', async () => {
 		const held = Array.from({ length: MAX_REQUESTS_IN_FLIGHT }, () => testApp.app.inject({ method: 'GET', url: SLOW_PATH }));
@@ -156,6 +173,33 @@ describe('load shedding', () => {
 });
 
 type Arrivals = { readonly until: (count: number) => Promise<void> };
+
+// The most connections the request held from the pool at once.
+async function peakConnectionsOf(testApp: TestApp, send: () => Promise<LightMyRequestResponse>): Promise<number> {
+	const { pool } = testApp.database;
+	let held = 0;
+	let peak = 0;
+
+	function onAcquire(): void {
+		held++;
+		peak = Math.max(peak, held);
+	}
+
+	function onRelease(): void {
+		held--;
+	}
+
+	pool.on('acquire', onAcquire);
+	pool.on('release', onRelease);
+
+	const response = await send();
+
+	pool.off('acquire', onAcquire);
+	pool.off('release', onRelease);
+	expect(response.statusCode).toBe(200);
+
+	return peak;
+}
 
 // Fills the request's person from a header, as the session scope would from the cookie.
 async function actAsOwner(request: FastifyRequest): Promise<void> {
