@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import {
 	API_PATHS,
 	fileSchema,
@@ -27,6 +29,7 @@ export type UploadTextInput = {
 	readonly onConflict: NameConflictChoice;
 };
 
+const noContentSchema = z.null();
 const HTTP_SUCCESS_MIN = 200;
 const HTTP_SUCCESS_MAX = 299;
 
@@ -34,10 +37,16 @@ export function startUpload(request: StartUploadRequest): Promise<ApiResult<Uplo
 	return requestJson({ method: 'POST', path: API_PATHS.uploads, schema: uploadTicketSchema, body: request });
 }
 
-export function completeUpload(uploadId: string): Promise<ApiResult<FileDto>> {
+// Aborting only stops waiting for the answer: the check may still finish on the server.
+export function completeUpload(uploadId: string, signal?: AbortSignal): Promise<ApiResult<FileDto>> {
 	const path = fillPath(API_PATHS.uploadComplete, { uploadId });
 
-	return requestJson({ method: 'POST', path, schema: fileSchema });
+	return requestJson({ method: 'POST', path, schema: fileSchema, signal });
+}
+
+// A canceled upload gives its name, slot and bytes back at once. `not_found` once it became a file.
+export function discardUpload(uploadId: string): Promise<ApiResult<null>> {
+	return requestJson({ method: 'DELETE', path: fillPath(API_PATHS.upload, { uploadId }), schema: noContentSchema });
 }
 
 /**

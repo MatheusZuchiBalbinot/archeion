@@ -1,6 +1,7 @@
 import { buildCopyNode } from '../application/copies/copyNode';
 import { buildGetCopyJob } from '../application/copies/getCopyJob';
 import { buildCompleteUpload } from '../application/files/completeUpload';
+import { buildDiscardUpload } from '../application/files/discardUpload';
 import { buildGetDownloadUrl } from '../application/files/getDownloadUrl';
 import { buildGetImageUrl } from '../application/files/getImageUrl';
 import { buildStartUpload } from '../application/files/startUpload';
@@ -26,6 +27,7 @@ export type FileServices = Pick<
 	AppServices,
 	| 'startUpload'
 	| 'completeUpload'
+	| 'discardUpload'
 	| 'getDownloadUrl'
 	| 'getImageUrl'
 	| 'getTrashedFileUrl'
@@ -56,6 +58,7 @@ export function buildFileServices(
 	return {
 		startUpload: buildStartUpload({ uploads, storage }),
 		completeUpload: buildCompleteUpload({ uploads, storage, events, organize, productEvents, failureLog }),
+		discardUpload: buildDiscardUpload({ uploads, storage, failureLog }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 		getImageUrl: buildGetImageUrl({ nodes, signer }),
 		getTrashedFileUrl: buildGetTrashedFileUrl({ nodes, signer }),

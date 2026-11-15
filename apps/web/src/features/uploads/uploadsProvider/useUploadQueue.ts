@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { NAME_CONFLICT_CHOICE, type NameConflictChoice } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { completeUpload, sendToStorage, startUpload } from '@/api/drive/uploadsApi';
+import { discardUpload, sendToStorage, startUpload } from '@/api/drive/uploadsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { API_ERROR_CODE } from '@/constants/archeion';
+import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 
 import { checkBeforeUpload, uploadFailureOf } from '../domain/uploadFailures';
 import { isFinished, type ConflictChoice, type Upload, type UploadDestination, type Uploads, type UploadState } from '../uploadsContext';
+import { checkUpload } from './checkUpload';
 
 type QueuedFile = {
 	readonly file: File;
@@ -22,15 +24,25 @@ type Task = {
 	readonly onConflict: NameConflictChoice;
 };
 
+// An upload the API started for a file: until it is checked or discarded, it holds the name.
+type StartedUpload = {
+	readonly uploadId: string;
+	// The bytes reached storage: another try only asks for the check again.
+	readonly isSent: boolean;
+};
+
 // A few at once fill the connection without one big file holding the rest back; the API's limit
 // on starts per minute stays far away.
 const MAX_PARALLEL_UPLOADS = 3;
+// The abort reason of a cancel the person asked for, apart from a new session's.
+const CANCELED_BY_PERSON = 'canceledByPerson';
 
 /**
  * Sends files a few at a time: ticket from the API, bytes straight to storage, then the API's
- * content check. Each can be canceled while it waits or sends, and tried again after a failure a
- * second try can fix. A new session (signing out, someone else signing in) or unmounting cancels
- * what is still in flight and empties the list; an abandoned upload is freed by the API later on.
+ * content check. Each can be canceled while it waits or sends, which gives the name and the bytes
+ * back at once, and tried again after a failure a second try can fix: once the bytes are sent,
+ * only the check is asked again. A new session (signing out, someone else signing in) or
+ * unmounting cancels what is still in flight and empties the list; the API frees those later on.
  */
 export function useUploadQueue(sessionKey: string | null): Uploads {
 	const queryClient = useQueryClient();
@@ -42,6 +54,7 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 	const pendingRef = useRef<Task[]>([]);
 	const runningRef = useRef(0);
 	const controllersRef = useRef(new Map<number, AbortController>());
+	const startedRef = useRef(new Map<number, StartedUpload>());
 
 	// Reset while rendering, React's way to drop state that belonged to the previous session.
 	if (queueSession !== sessionKey) {
@@ -117,6 +130,15 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 	}
 
 	async function upload({ id, onConflict }: Task, { file, folderId }: QueuedFile, signal: AbortSignal): Promise<void> {
+		const started = startedRef.current.get(id);
+
+		if (started?.isSent === true) {
+			return check(id, started.uploadId, folderId, signal);
+		}
+
+		// A try that never sent its bytes still holds the name the next one asks for.
+		await discardStarted(id);
+
 		const earlyFailure = checkBeforeUpload(file);
 
 		if (earlyFailure !== null) {
@@ -129,8 +151,12 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 
 		const ticket = await startUpload({ parentId: folderId, name: file.name, sizeBytes: file.size, onConflict });
 
+		if (ticket.ok) {
+			startedRef.current.set(id, { uploadId: ticket.data.uploadId, isSent: false });
+		}
+
 		if (signal.aborted) {
-			return updateState(id, { status: 'canceled' });
+			return settleAborted(id, signal);
 		}
 
 		if (!ticket.ok && ticket.error === API_ERROR_CODE.name_conflict && onConflict === NAME_CONFLICT_CHOICE.fail) {
@@ -150,24 +176,66 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 		const sent = await sendToStorage({ ticket: ticket.data, file, onProgress, signal });
 
 		if (signal.aborted) {
-			return updateState(id, { status: 'canceled' });
+			return settleAborted(id, signal);
 		}
 
 		if (!sent.ok) {
 			return fail(id, sent);
 		}
 
+		startedRef.current.set(id, { uploadId: ticket.data.uploadId, isSent: true });
+
+		return check(id, ticket.data.uploadId, folderId, signal);
+	}
+
+	async function check(id: number, uploadId: string, folderId: string, signal: AbortSignal): Promise<void> {
 		updateState(id, { status: 'checking' });
 
-		const completed = await completeUpload(ticket.data.uploadId);
+		const completed = await checkUpload(uploadId, signal);
 
 		if (!completed.ok) {
+			forgetGoneUpload(id, completed.error);
+
 			return fail(id, completed);
 		}
 
+		startedRef.current.delete(id);
 		updateState(id, { status: 'done', isOrganized: completed.data.parentId !== folderId });
 		markItems([completed.data.id]);
 		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
+	}
+
+	// Refused content is deleted, and an upload left too long is freed: another try starts over.
+	function forgetGoneUpload(id: number, code: ApiErrorCode): void {
+		const isGone = code === API_ERROR_CODE.not_found || code === API_ERROR_CODE.file_content_rejected;
+
+		if (isGone) {
+			startedRef.current.delete(id);
+		}
+	}
+
+	// The person's cancel gives back what the upload holds before it shows as canceled, so trying
+	// again finds the name free. A new session's leaves it to the API: the request would go without
+	// the session it belongs to.
+	async function settleAborted(id: number, signal: AbortSignal): Promise<void> {
+		if (signal.reason !== CANCELED_BY_PERSON) {
+			return;
+		}
+
+		await discardStarted(id);
+		updateState(id, { status: 'canceled' });
+	}
+
+	async function discardStarted(id: number): Promise<void> {
+		const started = startedRef.current.get(id);
+
+		if (started === undefined) {
+			return;
+		}
+
+		startedRef.current.delete(id);
+		// Best effort: one the API did not hear about is freed by it an hour after the ticket expires.
+		await discardUpload(started.uploadId);
 	}
 
 	function fail(id: number, result: ApiResult<unknown> & { ok: false }): void {
@@ -206,12 +274,18 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 
 		if (waitingIndex !== -1) {
 			pendingRef.current.splice(waitingIndex, 1);
-			updateState(id, { status: 'canceled' });
+			void cancelWaiting(id);
 
 			return;
 		}
 
-		controllersRef.current.get(id)?.abort();
+		controllersRef.current.get(id)?.abort(CANCELED_BY_PERSON);
+	}
+
+	// Waiting for another try, it may still hold an upload started by the one before.
+	async function cancelWaiting(id: number): Promise<void> {
+		await discardStarted(id);
+		updateState(id, { status: 'canceled' });
 	}
 
 	function clearFinished(): void {

@@ -45,6 +45,7 @@ export const API_PATHS = {
 	trashFileDownload: '/api/trash/files/:fileId/download',
 	trashDelete: '/api/trash/delete',
 	uploads: '/api/uploads',
+	upload: '/api/uploads/:uploadId',
 	uploadComplete: '/api/uploads/:uploadId/complete',
 	fileDownload: '/api/files/:fileId/download',
 	// The link an image is drawn from (a thumbnail, the viewer), under a limit of its own.

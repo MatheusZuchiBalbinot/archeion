@@ -18,6 +18,7 @@ import {
 
 import type { RecordFileAccess } from '../../../application/activity/recordFileAccess';
 import type { CompleteUpload } from '../../../application/files/completeUpload';
+import type { DiscardUpload } from '../../../application/files/discardUpload';
 import type { GetDownloadUrl } from '../../../application/files/getDownloadUrl';
 import type { GetImageUrl } from '../../../application/files/getImageUrl';
 import type { StartUpload } from '../../../application/files/startUpload';
@@ -29,6 +30,7 @@ import { getCurrentUser } from '../session';
 export type UploadRoutesOptions = {
 	readonly startUpload: StartUpload;
 	readonly completeUpload: CompleteUpload;
+	readonly discardUpload: DiscardUpload;
 	readonly getDownloadUrl: GetDownloadUrl;
 	readonly getImageUrl: GetImageUrl;
 	readonly getTrashedFileUrl: GetTrashedFileUrl;
@@ -36,23 +38,25 @@ export type UploadRoutesOptions = {
 };
 
 type StartUploadRoute = { Body: z.output<typeof startUploadRequestSchema> };
-type CompleteUploadRoute = { Params: z.output<typeof uploadParamsSchema> };
+type UploadRoute = { Params: z.output<typeof uploadParamsSchema> };
 type DownloadRoute = { Params: z.output<typeof fileParamsSchema> };
 type FileAccessRoute = { Params: z.output<typeof fileParamsSchema>; Body: z.output<typeof fileAccessBodySchema> };
 
 /**
  * The two API halves of an upload (the file itself goes from the browser straight to storage in
- * between), download links, and the page saying a file was viewed or downloaded by those links.
+ * between) and its discarding when canceled, download links, and the page saying a file was viewed or downloaded by those links.
  * Registered inside a session scope.
  */
 export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOptions): Promise<void> {
 	const startSchema = { body: startUploadRequestSchema, response: { [HTTP_STATUS.created]: uploadTicketSchema } };
 	const completeSchema = { params: uploadParamsSchema, response: { 200: fileSchema } };
+	const discardSchema = { params: uploadParamsSchema };
 	const downloadSchema = { params: fileParamsSchema, response: { 200: downloadLinkSchema } };
 	const accessSchema = { params: fileParamsSchema, body: fileAccessBodySchema };
 
 	app.post<StartUploadRoute>(API_PATHS.uploads, { schema: startSchema, config: { rateLimit: RATE_LIMITS.startUpload } }, handleStart);
-	app.post<CompleteUploadRoute>(API_PATHS.uploadComplete, { schema: completeSchema }, handleComplete);
+	app.post<UploadRoute>(API_PATHS.uploadComplete, { schema: completeSchema }, handleComplete);
+	app.delete<UploadRoute>(API_PATHS.upload, { schema: discardSchema }, handleDiscard);
 	app.get<DownloadRoute>(API_PATHS.fileDownload, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.download } }, handleDownload);
 	app.get<DownloadRoute>(API_PATHS.fileImage, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.imageLink } }, handleImage);
 	app.get<DownloadRoute>(
@@ -72,11 +76,19 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 		return { uploadId: ticket.uploadId, name: ticket.name, url: ticket.url, fields: ticket.fields, expiresAt: ticket.expiresAt.toISOString() };
 	}
 
-	async function handleComplete(request: FastifyRequest<CompleteUploadRoute>): Promise<FileDto> {
+	async function handleComplete(request: FastifyRequest<UploadRoute>): Promise<FileDto> {
 		const { id: ownerId } = getCurrentUser(request);
 		const file = await options.completeUpload({ ownerId, uploadId: request.params.uploadId, source: 'owner' });
 
 		return toFileDto(file);
+	}
+
+	async function handleDiscard(request: FastifyRequest<UploadRoute>, reply: FastifyReply): Promise<void> {
+		const { id: ownerId } = getCurrentUser(request);
+
+		await options.discardUpload({ ownerId, uploadId: request.params.uploadId });
+
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 
 	async function handleTrashDownload(request: FastifyRequest<DownloadRoute>): Promise<DownloadLink> {

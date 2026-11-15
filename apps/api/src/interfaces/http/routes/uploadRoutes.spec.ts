@@ -266,6 +266,38 @@ describe('uploads', () => {
 		});
 	});
 
+	describe('discarding an upload', () => {
+		function discardUpload(person: Person, uploadId: string): Promise<LightMyRequestResponse> {
+			const url = fillPath(API_PATHS.upload, { uploadId });
+
+			return testApp.app.inject({ method: 'DELETE', url, headers: { ...SAME_ORIGIN, cookie: person.cookie } });
+		}
+
+		it('gives the name, the slot and the bytes back, and deletes what reached storage', async () => {
+			const ticket = await startUploadOrFail(ana, 'relatório.pdf', SAMPLE_FILES.pdf.length);
+			const storageKey = await storageKeyOf(ticket.uploadId);
+
+			await testApp.storage.postToStorage(ticket, SAMPLE_FILES.pdf);
+
+			expect((await discardUpload(ana, ticket.uploadId)).statusCode).toBe(204);
+			expect(await readUsage(ana)).toEqual(NO_USAGE);
+			expect(await testApp.storage.listKeys(`pending/${storageKey}`)).toEqual([]);
+			expect((await completeUpload(ana, ticket.uploadId)).statusCode).toBe(404);
+			await uploadFileOrFail(ana, 'relatório.pdf', SAMPLE_FILES.pdf);
+		});
+
+		it('answers 404 for a completed upload, which stays a file, and for someone else upload', async () => {
+			const bruno = await signInPerson('bruno@example.com');
+			const file = await uploadFileOrFail(ana, 'relatório.pdf', SAMPLE_FILES.pdf);
+			const pending = await startUploadOrFail(ana, 'outro.pdf', SAMPLE_FILES.pdf.length);
+
+			expect((await discardUpload(ana, file.id)).statusCode).toBe(404);
+			expect((await discardUpload(bruno, pending.uploadId)).statusCode).toBe(404);
+			expect(await listRoot(ana)).toEqual(['file:relatório.pdf']);
+			expect((await readUsage(ana)).reservedBytes).toBe(SAMPLE_FILES.pdf.length);
+		});
+	});
+
 	describe('limits', () => {
 		it('refuses an upload that does not fit in the quota, and accepts one that does', async () => {
 			await setUsage(ana, { usedBytes: USER_QUOTA_BYTES - 10 });
