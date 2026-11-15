@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { loadConfig } from './config';
+import { loadConfig, loadWorkerConfig } from './config';
 
 const REQUIRED_ENV = {
 	DATABASE_URL: 'postgres://archeion_app:secret@127.0.0.1:5432/archeion',
@@ -10,6 +10,18 @@ const REQUIRED_ENV = {
 	OIDC_CLIENT_SECRET: 'change-me-local-oidc-client-secret',
 	S3_BUCKET: 'archeion-files-local',
 	EVENTS_SALT_SECRET: 'change-me-local-events-salt-secret-0000',
+};
+
+// What the worker reads: the database, the storage and how much to log, never the API's secrets.
+const WORKER_ENV = {
+	DATABASE_URL: 'postgres://archeion_app:secret@127.0.0.1:5432/archeion',
+	S3_BUCKET: 'archeion-files-local',
+};
+
+const PRODUCTION_WORKER_ENV = {
+	NODE_ENV: 'production',
+	DATABASE_URL: 'postgres://archeion_app:a-real-password@db.internal:5432/archeion',
+	S3_BUCKET: 'archeion-files-prod',
 };
 
 const PRODUCTION_ENV = {
@@ -103,5 +115,37 @@ describe('loadConfig', () => {
 		['OIDC_ISSUER_URL', 'http://localhost:5556/dex'],
 	])('refuses plain http for %s in production', (name, value) => {
 		expect(() => loadConfig({ ...PRODUCTION_ENV, [name]: value })).toThrow(new RegExp(`${name} must use https`));
+	});
+});
+
+describe('loadWorkerConfig', () => {
+	it('starts without the sign-in, the app origin or the secrets only the API uses', () => {
+		const config = loadWorkerConfig(WORKER_ENV);
+
+		expect(config).toEqual({
+			nodeEnv: 'development',
+			logLevel: 'info',
+			databaseUrl: WORKER_ENV.DATABASE_URL,
+			storage: { bucket: 'archeion-files-local', endpoint: null, region: 'us-east-1' },
+		});
+	});
+
+	it.each(Object.keys(WORKER_ENV))('fails without %s', (name) => {
+		const env: Record<string, string> = { ...WORKER_ENV };
+
+		delete env[name];
+
+		expect(() => loadWorkerConfig(env)).toThrow(new RegExp(name));
+	});
+
+	it('accepts a production environment without the origin secret, which only the API counts by', () => {
+		expect(loadWorkerConfig(PRODUCTION_WORKER_ENV).nodeEnv).toBe('production');
+	});
+
+	it.each([
+		['DATABASE_URL', 'postgres://archeion_app:change-me-local-app-password@db:5432/archeion'],
+		['AWS_SECRET_ACCESS_KEY', 'change-me-local-storage-secret'],
+	])('refuses the placeholder of %s in production', (name, value) => {
+		expect(() => loadWorkerConfig({ ...PRODUCTION_WORKER_ENV, [name]: value })).toThrow(new RegExp(`${name} still has a placeholder`));
 	});
 });

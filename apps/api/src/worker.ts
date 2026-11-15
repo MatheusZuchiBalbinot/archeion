@@ -7,7 +7,7 @@ import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUr
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { LOG_SERIALIZERS } from './lib/logSerializers';
 import { startBackgroundTasks } from './backgroundTasks';
-import { loadConfig } from './config';
+import { loadWorkerConfig } from './config';
 
 try {
 	start();
@@ -21,7 +21,7 @@ try {
  * tasks however many API processes there are.
  */
 function start(): void {
-	const config = loadConfig(process.env);
+	const config = loadWorkerConfig(process.env);
 	const log = pino({ level: config.logLevel, serializers: LOG_SERIALIZERS });
 	const pool = createPool(config.databaseUrl);
 	const storageClient = createS3Client(config.storage);
