@@ -1,9 +1,19 @@
+import type * as DocxPreviewModule from 'docx-preview';
 import type { Options } from 'docx-preview';
+import type * as DomPurifyModule from 'dompurify';
 import { useEffect, useState } from 'react';
 
+import { importReader } from '../importReader';
 import { sanitizeRenderedDocument } from './sanitizeRenderedDocument';
 
-export type DocxRender = { readonly status: 'loading' } | { readonly status: 'damaged' } | { readonly status: 'ready'; readonly page: string };
+// 'unavailable': the reader itself did not load, which says nothing about the file.
+export type DocxRender =
+	| { readonly status: 'loading' }
+	| { readonly status: 'damaged' }
+	| { readonly status: 'unavailable' }
+	| { readonly status: 'ready'; readonly page: string };
+
+type DocxModules = [typeof DocxPreviewModule, typeof DomPurifyModule];
 
 // What docx-preview draws, and what it must not: the HTML a file may embed (altChunk) runs as a
 // page of its own, so it is off; comments and tracked changes are drafts, not the document.
@@ -55,8 +65,18 @@ export function useDocxRender(bytes: Uint8Array): DocxRender {
 		let isCurrent = true;
 
 		async function draw(): Promise<void> {
+			const modules = await importReader(() => Promise.all([import('docx-preview'), import('dompurify')]));
+
+			if (modules === null) {
+				if (isCurrent) {
+					setRender({ status: 'unavailable' });
+				}
+
+				return;
+			}
+
 			try {
-				const page = await drawDocumentPage(bytes);
+				const page = await drawDocumentPage(bytes, modules);
 
 				if (isCurrent) {
 					setRender({ status: 'ready', page });
@@ -78,8 +98,7 @@ export function useDocxRender(bytes: Uint8Array): DocxRender {
 	return render;
 }
 
-async function drawDocumentPage(bytes: Uint8Array): Promise<string> {
-	const [{ renderAsync }, { default: DOMPurify }] = await Promise.all([import('docx-preview'), import('dompurify')]);
+async function drawDocumentPage(bytes: Uint8Array, [{ renderAsync }, { default: DOMPurify }]: DocxModules): Promise<string> {
 	const documentStyles = document.createElement('div');
 	const body = document.createElement('div');
 

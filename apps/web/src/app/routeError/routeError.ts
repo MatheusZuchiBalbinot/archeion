@@ -1,14 +1,14 @@
 import { HTTP_STATUS } from '@archeion/shared';
 
-export type RouteErrorKind = 'notFound' | 'newVersion' | 'unexpected';
+export type RouteErrorKind = 'notFound' | 'newVersion' | 'offline' | 'unexpected';
 
-// What browsers say when a page's code, fetched on demand, is gone: a new version was published
-// since the app was loaded, and the old file names no longer exist.
-const STALE_CHUNK = /dynamically imported module|Importing a module script failed|error loading dynamically imported module|Failed to fetch/i;
+// What browsers say when a page's code, fetched on demand, did not arrive: a new version was
+// published since the app was loaded and the old file names no longer exist, or there is no network.
+const STALE_CHUNK = /dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
 
 /**
  * What kind of failure a route met, for the error page to say the right thing: a page that does
- * not exist, a stale app after a new version, or anything else.
+ * not exist, a stale app after a new version, no connection, or anything else.
  */
 export function routeErrorKindOf(error: unknown): RouteErrorKind {
 	if (isResponseLike(error) && error.status === HTTP_STATUS.notFound) {
@@ -16,7 +16,7 @@ export function routeErrorKindOf(error: unknown): RouteErrorKind {
 	}
 
 	if (error instanceof Error && STALE_CHUNK.test(error.message)) {
-		return 'newVersion';
+		return navigator.onLine ? 'newVersion' : 'offline';
 	}
 
 	return 'unexpected';

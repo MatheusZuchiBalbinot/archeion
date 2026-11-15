@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { routeErrorKindOf, routeErrorMessageOf } from './routeError';
 
@@ -10,6 +10,20 @@ describe('routeErrorKindOf', () => {
 		expect(routeErrorKindOf(new ReferenceError('variant is not defined'))).toBe('unexpected');
 		expect(routeErrorKindOf('a string')).toBe('unexpected');
 	});
+
+	it('takes a request that found no network for something else than a new version', () => {
+		expect(routeErrorKindOf(new TypeError('Failed to fetch'))).toBe('unexpected');
+	});
+
+	it('says the connection is gone when the page code does not arrive offline', () => {
+		vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+
+		expect(routeErrorKindOf(new TypeError('Failed to fetch dynamically imported module: /assets/Photos-1a2b.js'))).toBe('offline');
+	});
+});
+
+afterEach(() => {
+	vi.restoreAllMocks();
 });
 
 describe('routeErrorMessageOf', () => {

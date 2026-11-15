@@ -1,4 +1,4 @@
-import { CloudDownload, SearchX, TriangleAlert } from 'lucide-react';
+import { CloudDownload, SearchX, TriangleAlert, WifiOff } from 'lucide-react';
 import { useEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useRouteError } from 'react-router';
@@ -80,6 +80,17 @@ function ErrorIntro({ kind, message }: { readonly kind: ReturnType<typeof routeE
 					eyebrow={t('appError.newVersion.eyebrow')}
 					title={t('appError.newVersion.heading')}
 					description={t('appError.newVersion.description')}
+					footer={reload}
+				/>
+			);
+		case ROUTE_ERROR_KIND.offline:
+			return (
+				<StatusIntro
+					tone="info"
+					icon={WifiOff}
+					eyebrow={t('appError.offline.eyebrow')}
+					title={t('appError.offline.heading')}
+					description={t('appError.offline.description')}
 					footer={reload}
 				/>
 			);

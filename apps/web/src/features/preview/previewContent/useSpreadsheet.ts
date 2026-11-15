@@ -5,8 +5,11 @@ import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import { sheetTablesOf, type CellFormat, type SheetCell, type SheetTable } from '../domain/spreadsheet/spreadsheet';
 import { expandedSizeOf } from '../domain/zipSize/zipSize';
+import { importReader } from '../importReader';
 
-export type Spreadsheet = { status: 'loading' } | { status: 'damaged' } | { status: 'ready'; sheets: ReadonlyArray<SheetTable> };
+// 'unavailable': the reader itself did not load, which says nothing about the file.
+export type Spreadsheet =
+	{ status: 'loading' } | { status: 'damaged' } | { status: 'unavailable' } | { status: 'ready'; sheets: ReadonlyArray<SheetTable> };
 
 // A look at each sheet, not the whole workbook.
 const SHEET_PREVIEW_ROWS = 300;
@@ -41,9 +44,18 @@ export function useSpreadsheet(bytes: Uint8Array): Spreadsheet {
 				return;
 			}
 
+			const reader = await importReader(() => import('read-excel-file/browser'));
+
+			if (reader === null) {
+				if (isCurrent) {
+					setState({ status: 'unavailable' });
+				}
+
+				return;
+			}
+
 			try {
-				const { default: readXlsxFile } = await import('read-excel-file/browser');
-				const workbook = await readXlsxFile(bytes.slice().buffer);
+				const workbook = await reader.default(bytes.slice().buffer);
 				const sheets = workbook.map(({ sheet, data }) => ({ name: sheet, rows: data.map((row) => row.map(toSheetCell)) }));
 
 				if (isCurrent) {

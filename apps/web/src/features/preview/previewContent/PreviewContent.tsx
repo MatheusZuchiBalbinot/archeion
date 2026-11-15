@@ -183,6 +183,10 @@ function PdfDocumentPreview({ bytes, onDownload }: ReaderProps): ReactElement {
 		return <PreviewProblem icon={PROBLEM_ICON} message={t('preview.damaged')} onDownload={onDownload} />;
 	}
 
+	if (pdf.status === STATUS.unavailable) {
+		return <PreviewProblem icon={PROBLEM_ICON} message={t('preview.readerUnavailable')} onDownload={onDownload} />;
+	}
+
 	return (
 		<div data-preview-stage className={cx(previewStyles.previewStage, styles.previewStagePdf)}>
 			<PdfReader document={pdf.document} module={pdf.module} />
@@ -202,6 +206,10 @@ function WorkbookPreview({ bytes, onDownload }: ReaderProps): ReactElement {
 		return <PreviewProblem icon={PROBLEM_ICON} message={t('preview.damaged')} onDownload={onDownload} />;
 	}
 
+	if (workbook.status === STATUS.unavailable) {
+		return <PreviewProblem icon={PROBLEM_ICON} message={t('preview.readerUnavailable')} onDownload={onDownload} />;
+	}
+
 	return (
 		<div data-preview-stage className={cx(previewStyles.previewStage, previewStyles.previewStageDocument)}>
 			<SpreadsheetView sheets={workbook.sheets} />
@@ -215,6 +223,10 @@ function DocxDocumentPreview({ bytes, onDownload, name }: ReaderProps): ReactEle
 
 	if (render.status === STATUS.damaged) {
 		return <PreviewProblem icon={PROBLEM_ICON} message={t('preview.damaged')} onDownload={onDownload} />;
+	}
+
+	if (render.status === STATUS.unavailable) {
+		return <PreviewProblem icon={PROBLEM_ICON} message={t('preview.readerUnavailable')} onDownload={onDownload} />;
 	}
 
 	if (render.status === STATUS.loading) {

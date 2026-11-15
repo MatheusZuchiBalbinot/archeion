@@ -1409,6 +1409,12 @@
 		"notFound": {
 			"title": "Page not found"
 		},
+		"offline": {
+			"title": "No connection",
+			"eyebrow": "No connection",
+			"heading": "The internet seems to be down",
+			"description": "This screen did not arrive because the device has no connection. Your files are safe. Try again once the connection is back."
+		},
 		"tryAgain": "Try again",
 		"reload": "Reload",
 		"technicalDetails": "Technical details"
@@ -1439,6 +1445,7 @@
 		"rowNumber": "Row",
 		"textTruncated": "Showing the first {{count}} lines. Download the file for the rest.",
 		"damaged": "This file could not be read. It may be damaged; download it to open it in another program.",
+		"readerUnavailable": "The reader for this kind of file did not load. Check the connection and reload the page, or download the file.",
 		"page": "Page {{page}} of {{count}}",
 		"zoomOut": "Zoom out",
 		"zoomIn": "Zoom in",

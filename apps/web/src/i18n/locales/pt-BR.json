@@ -1409,6 +1409,12 @@
 		"notFound": {
 			"title": "Página não encontrada"
 		},
+		"offline": {
+			"title": "Sem conexão",
+			"eyebrow": "Sem conexão",
+			"heading": "Parece que a internet caiu",
+			"description": "Esta tela não chegou porque o aparelho está sem conexão. Seus arquivos estão a salvo. Quando a conexão voltar, tente de novo."
+		},
 		"tryAgain": "Tentar de novo",
 		"reload": "Recarregar",
 		"technicalDetails": "Detalhes técnicos"
@@ -1439,6 +1445,7 @@
 		"rowNumber": "Linha",
 		"textTruncated": "Mostrando as primeiras {{count}} linhas. Baixe o arquivo para ver o resto.",
 		"damaged": "Não foi possível ler este arquivo. Ele pode estar danificado; baixe-o para abrir em outro programa.",
+		"readerUnavailable": "O leitor deste tipo de arquivo não carregou. Confira a conexão e recarregue a página, ou baixe o arquivo.",
 		"page": "Página {{page}} de {{count}}",
 		"zoomOut": "Diminuir o zoom",
 		"zoomIn": "Aumentar o zoom",
