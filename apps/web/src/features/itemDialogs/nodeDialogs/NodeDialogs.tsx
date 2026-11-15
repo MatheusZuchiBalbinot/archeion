@@ -30,10 +30,10 @@ import NameDialog from '../NameDialog';
 import { renameSelectionEnd } from '../renameSelection/renameSelection';
 import RewindDialog from '../rewindDialog/RewindDialog';
 import VersionsDialog from '../VersionsDialog';
-import { usePreloadWhenIdle } from './usePreloadWhenIdle';
+import { usePreloadOnFirstInteraction } from './usePreloadOnFirstInteraction';
 
 // The preview brings the readers of Markdown, images and text with it: loaded apart from the page,
-// and fetched once the page is idle so opening a file does not wait for it.
+// and fetched at the first interaction so opening a file does not wait for it.
 const FilePreview = lazy(loadFilePreview);
 
 type NodeDialogsProps = {
@@ -51,7 +51,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	const download = useFileDownload();
 	const queryClient = useQueryClient();
 
-	usePreloadWhenIdle(loadFilePreview);
+	usePreloadOnFirstInteraction(loadFilePreview);
 
 	async function handleRename(node: NodeDto, name: NodeName): Promise<ApiResult<NodeDto>> {
 		const result = await folderMutations.update(node.id, { name });
