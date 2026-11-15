@@ -1,8 +1,6 @@
 import { sql } from 'drizzle-orm';
 
-import type { FileUploadRepository, NewFileContent } from '../../application/files/startFileUpload';
-import type { PendingUpload } from '../../application/files/uploadRepository';
-import { NotFoundError, VersionConflictError } from '../../domain/errors';
+import type { FileUploadRepository, NewFileContent, PendingContentCreation } from '../../application/files/startFileUpload';
 import { lockOwner, reserveUpload } from './accountUsage';
 import type { Database } from './database';
 import { findOwnedFile } from './nodeRows';
@@ -12,7 +10,7 @@ import { nodes } from './schema';
 export function createFileUploadRepository(database: Database): FileUploadRepository {
 	return { createPendingContent };
 
-	function createPendingContent(content: NewFileContent): Promise<PendingUpload> {
+	function createPendingContent(content: NewFileContent): Promise<PendingContentCreation> {
 		const reservation = { ownerId: content.ownerId, itemLimit: content.itemLimit, quotaBytes: content.quotaBytes, sizeBytes: content.sizeBytes };
 
 		return database.transaction(async (transaction) => {
@@ -23,12 +21,12 @@ export function createFileUploadRepository(database: Database): FileUploadReposi
 			const file = await findOwnedFile(transaction, content.ownerId, content.fileId);
 
 			if (file === null) {
-				throw new NotFoundError('File not found');
+				return { status: 'notFound' };
 			}
 
 			// The client holds the time as the API sent it, in milliseconds, and so does the row read here.
 			if (file.updatedAt.getTime() !== content.baseUpdatedAt.getTime()) {
-				throw new VersionConflictError('The file changed after its content was read');
+				return { status: 'changed' };
 			}
 
 			await reserveUpload(transaction, reservation);
@@ -54,8 +52,8 @@ export function createFileUploadRepository(database: Database): FileUploadReposi
 				throw new Error('Inserting the upload returned no row');
 			}
 
-			return {
-				status: 'pending',
+			const upload = {
+				status: 'pending' as const,
 				id: toNodeId(row.id),
 				parentId: file.parentId,
 				name: file.name,
@@ -63,6 +61,8 @@ export function createFileUploadRepository(database: Database): FileUploadReposi
 				storageKey: content.storageKey,
 				expiresAt,
 			};
+
+			return { status: 'created', upload };
 		});
 	}
 }

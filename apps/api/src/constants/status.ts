@@ -6,6 +6,7 @@ export const STATUS = {
 	alreadyActive: 'alreadyActive',
 	alreadyRevoked: 'alreadyRevoked',
 	budgetSpent: 'budgetSpent',
+	changed: 'changed',
 	copied: 'copied',
 	created: 'created',
 	done: 'done',
