@@ -1,9 +1,7 @@
-import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { PasswordHasher } from '../links/passwordHasher';
-import { checkLinkPassword } from '../links/publicLink';
-import { hashToken } from '../secureTokens';
-import type { ShareLinkRepository } from './shareLinkRepository';
+import { openPublicLink } from '../links/publicLink';
+import type { SharedLink, ShareLinkRepository } from './shareLinkRepository';
 import { recentVisitOf } from './shareVisit';
 
 export type UnlockPublicShareDependencies = {
@@ -29,13 +27,8 @@ export function buildUnlockPublicShare(dependencies: UnlockPublicShareDependenci
 
 	return async function unlockPublicShare(input: UnlockShareInput): Promise<StoredFile> {
 		const visit = input.visitId === null ? null : recentVisitOf(input.visitId);
-		const link = await shares.findSharedLink(hashToken(input.token), visit);
-
-		if (link === null) {
-			throw new NotFoundError('Share link not found');
-		}
-
-		await checkLinkPassword(passwords, link.passwordHash, input.password);
+		const find = (tokenHash: string): Promise<SharedLink | null> => shares.findSharedLink(tokenHash, visit);
+		const link = await openPublicLink({ find, passwords, token: input.token, password: input.password });
 
 		return link.file;
 	};

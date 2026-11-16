@@ -14,6 +14,7 @@ import {
 import type { DescribeAlbum } from '../../../application/albums/describeAlbum';
 import type { OpenAlbum } from '../../../application/albums/openAlbum';
 import { RATE_LIMITS, type LinkPasswordGuard } from '../rateLimits';
+import { publicLinkView } from './publicLinkView';
 
 export type PublicAlbumServices = {
 	readonly describeAlbum: DescribeAlbum;
@@ -42,11 +43,7 @@ export async function publicAlbumRoutes(app: FastifyInstance, options: PublicAlb
 	async function handleDescribe(request: FastifyRequest<PublicAlbumRoute>): Promise<PublicAlbum> {
 		const album = await options.describeAlbum(request.params.token);
 
-		if (album.requiresPassword) {
-			return { requiresPassword: true };
-		}
-
-		return { name: album.name, requiresPassword: false };
+		return publicLinkView(album.requiresPassword, () => ({ name: album.name }));
 	}
 
 	async function handleAccess(request: FastifyRequest<AlbumAccessRoute>): Promise<AlbumAccess> {

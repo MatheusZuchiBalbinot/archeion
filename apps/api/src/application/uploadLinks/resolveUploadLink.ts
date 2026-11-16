@@ -1,3 +1,4 @@
+import { requiresPassword } from '../links/publicLink';
 import { findUploadLinkTakingFiles } from './openUploadLink';
 import type { UploadLinkRepository } from './uploadLinkRepository';
 
@@ -17,6 +18,6 @@ export function buildResolveUploadLink(uploadLinks: UploadLinkRepository): Resol
 	return async function resolveUploadLink(token: string): Promise<PublicUploadLinkView> {
 		const link = await findUploadLinkTakingFiles(uploadLinks, token);
 
-		return { folderName: link.folder.name, requiresPassword: link.passwordHash !== null, filesLeft: link.filesLeft, expiresAt: link.expiresAt };
+		return { folderName: link.folder.name, requiresPassword: requiresPassword(link), filesLeft: link.filesLeft, expiresAt: link.expiresAt };
 	};
 }

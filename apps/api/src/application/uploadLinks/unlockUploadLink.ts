@@ -1,5 +1,5 @@
 import type { PasswordHasher } from '../links/passwordHasher';
-import { checkLinkPassword } from '../links/publicLink';
+import { checkLinkPassword, requiresPassword } from '../links/publicLink';
 import { findUploadLinkTakingFiles } from './openUploadLink';
 import type { PublicUploadLinkView } from './resolveUploadLink';
 import type { UploadLinkRepository } from './uploadLinkRepository';
@@ -28,6 +28,6 @@ export function buildUnlockUploadLink(dependencies: UnlockUploadLinkDependencies
 
 		await checkLinkPassword(passwords, link.passwordHash, input.password);
 
-		return { folderName: link.folder.name, requiresPassword: link.passwordHash !== null, filesLeft: link.filesLeft, expiresAt: link.expiresAt };
+		return { folderName: link.folder.name, requiresPassword: requiresPassword(link), filesLeft: link.filesLeft, expiresAt: link.expiresAt };
 	};
 }

@@ -1,6 +1,5 @@
-import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
-import { hashToken } from '../secureTokens';
+import { findPublicLink, requiresPassword } from '../links/publicLink';
 import type { ShareLinkRepository } from './shareLinkRepository';
 import { recentVisitOf } from './shareVisit';
 
@@ -32,12 +31,8 @@ export function buildResolvePublicShare(dependencies: ResolvePublicShareDependen
 
 	return async function resolvePublicShare(input: ResolvePublicShareInput): Promise<ResolvedShare> {
 		const visit = input.visitId === null ? null : recentVisitOf(input.visitId);
-		const link = await shares.findSharedLink(hashToken(input.token), visit);
+		const link = await findPublicLink((tokenHash) => shares.findSharedLink(tokenHash, visit), input.token);
 
-		if (link === null) {
-			throw new NotFoundError('Share link not found');
-		}
-
-		return { file: link.file, requiresPassword: link.passwordHash !== null };
+		return { file: link.file, requiresPassword: requiresPassword(link) };
 	};
 }

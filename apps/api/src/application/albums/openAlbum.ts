@@ -6,11 +6,10 @@ import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
 import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner } from '../files/downloadUrlSigner';
 import type { PasswordHasher } from '../links/passwordHasher';
-import { checkLinkPassword } from '../links/publicLink';
-import { hashToken } from '../secureTokens';
+import { openPublicLink } from '../links/publicLink';
 import type { Clock } from '../shared/clock';
 import type { AlbumCatalog } from './albumCatalog';
-import type { AlbumLinkRepository } from './albumLinkRepository';
+import type { AlbumLinkRepository, SharedAlbum } from './albumLinkRepository';
 
 export type OpenAlbumDependencies = {
 	readonly albumLinks: AlbumLinkRepository;
@@ -47,13 +46,8 @@ export type OpenAlbum = (input: AlbumAccessInput) => Promise<OpenedAlbum>;
  */
 export function buildOpenAlbum({ albumLinks, catalog, passwords, signer, clock }: OpenAlbumDependencies): OpenAlbum {
 	return async function openAlbum(input: AlbumAccessInput): Promise<OpenedAlbum> {
-		const album = await albumLinks.findShared(hashToken(input.token));
-
-		if (album === null) {
-			throw new NotFoundError('Album not found');
-		}
-
-		await checkLinkPassword(passwords, album.passwordHash, input.password);
+		const find = (tokenHash: string): Promise<SharedAlbum | null> => albumLinks.findShared(tokenHash);
+		const album = await openPublicLink({ find, passwords, token: input.token, password: input.password });
 
 		// Counted in the statement that checks the link still works: one revoked since it was read is
 		// refused here, before any file is signed.

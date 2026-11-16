@@ -2,10 +2,9 @@ import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
 import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner, type SignedDownload } from '../files/downloadUrlSigner';
 import type { PasswordHasher } from '../links/passwordHasher';
-import { checkLinkPassword } from '../links/publicLink';
-import { hashToken } from '../secureTokens';
+import { openPublicLink } from '../links/publicLink';
 import { ACCESS_QUIET_MS, type NodeEventLog } from '../shared/nodeEventLog';
-import type { ShareLinkRepository } from './shareLinkRepository';
+import type { SharedLink, ShareLinkRepository } from './shareLinkRepository';
 import { recentVisitOf } from './shareVisit';
 
 export type GrantShareAccessDependencies = {
@@ -42,13 +41,8 @@ export function buildGrantShareAccess(dependencies: GrantShareAccessDependencies
 
 	return async function grantShareAccess(input: ShareAccessInput): Promise<GrantedAccess> {
 		const visit = recentVisitOf(input.visitId);
-		const link = await shares.findSharedLink(hashToken(input.token), visit);
-
-		if (link === null) {
-			throw new NotFoundError('Share link not found');
-		}
-
-		await checkLinkPassword(passwords, link.passwordHash, input.password);
+		const find = (tokenHash: string): Promise<SharedLink | null> => shares.findSharedLink(tokenHash, visit);
+		const link = await openPublicLink({ find, passwords, token: input.token, password: input.password });
 
 		const isCounted = await shares.recordAccess(link.id, visit);
 

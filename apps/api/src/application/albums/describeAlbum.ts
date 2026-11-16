@@ -1,5 +1,4 @@
-import { NotFoundError } from '../../domain/errors';
-import { hashToken } from '../secureTokens';
+import { findPublicLink, requiresPassword } from '../links/publicLink';
 import type { AlbumLinkRepository } from './albumLinkRepository';
 
 export type AlbumDescription = {
@@ -15,12 +14,8 @@ export type DescribeAlbum = (token: string) => Promise<AlbumDescription>;
  */
 export function buildDescribeAlbum(albumLinks: AlbumLinkRepository): DescribeAlbum {
 	return async function describeAlbum(token: string): Promise<AlbumDescription> {
-		const album = await albumLinks.findShared(hashToken(token));
+		const album = await findPublicLink((tokenHash) => albumLinks.findShared(tokenHash), token);
 
-		if (album === null) {
-			throw new NotFoundError('Album not found');
-		}
-
-		return { name: album.name, requiresPassword: album.passwordHash !== null };
+		return { name: album.name, requiresPassword: requiresPassword(album) };
 	};
 }

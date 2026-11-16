@@ -20,6 +20,7 @@ import type { UnlockPublicShare } from '../../../application/shares/unlockPublic
 import type { StoredFile } from '../../../domain/nodes/node';
 import { VISIT_COOKIE, VISIT_COOKIE_OPTIONS } from '../cookies';
 import { RATE_LIMITS, type LinkPasswordGuard } from '../rateLimits';
+import { publicLinkView } from './publicLinkView';
 
 export type PublicShareServices = {
 	readonly resolvePublicShare: ResolvePublicShare;
@@ -55,11 +56,7 @@ export async function publicShareRoutes(app: FastifyInstance, options: PublicSha
 	async function handleResolve(request: FastifyRequest<PublicShareRoute>): Promise<PublicShare> {
 		const { file, requiresPassword } = await options.resolvePublicShare({ token: request.params.token, visitId: visitIdOf(request) });
 
-		if (requiresPassword) {
-			return { requiresPassword: true };
-		}
-
-		return { ...detailsOf(file), requiresPassword: false };
+		return publicLinkView(requiresPassword, () => detailsOf(file));
 	}
 
 	async function handleUnlock(request: FastifyRequest<ShareAccessRoute>): Promise<ShareDetails> {

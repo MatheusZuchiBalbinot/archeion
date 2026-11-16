@@ -5,9 +5,8 @@ import type { StartUpload, UploadTicket } from '../files/startUpload';
 import { STALE_UPLOAD_GRACE_SECONDS } from '../files/uploadPolicy';
 import type { UploadRepository } from '../files/uploadRepository';
 import type { PasswordHasher } from '../links/passwordHasher';
-import { checkLinkPassword } from '../links/publicLink';
-import { findOpenUploadLink } from './openUploadLink';
-import type { UploadLinkRepository } from './uploadLinkRepository';
+import { openPublicLink } from '../links/publicLink';
+import type { OpenUploadLink, UploadLinkRepository } from './uploadLinkRepository';
 
 export type StartLinkUploadDependencies = {
 	readonly uploadLinks: UploadLinkRepository;
@@ -32,10 +31,10 @@ export type StartLinkUpload = (input: StartLinkUploadInput) => Promise<UploadTic
  */
 export function buildStartLinkUpload({ uploadLinks, passwords, uploads, startUpload }: StartLinkUploadDependencies): StartLinkUpload {
 	return async function startLinkUpload(input: StartLinkUploadInput): Promise<UploadTicket> {
-		const link = await findOpenUploadLink(uploadLinks, input.token);
-
+		const find = (tokenHash: string): Promise<OpenUploadLink | null> => uploadLinks.findOpen(tokenHash);
 		// Before anything is written: a wrong password changes nothing.
-		await checkLinkPassword(passwords, link.passwordHash, input.password);
+		const link = await openPublicLink({ find, passwords, token: input.token, password: input.password });
+
 		// An upload abandoned through the link gives its slot back before one is taken. Taking it is the
 		// check of the slots left, in one statement.
 		await uploads.releaseStale(link.ownerId, STALE_UPLOAD_GRACE_SECONDS);

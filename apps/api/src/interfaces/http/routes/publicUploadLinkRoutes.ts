@@ -23,6 +23,7 @@ import type { PublicUploadLinkView, ResolveUploadLink } from '../../../applicati
 import type { StartLinkUpload } from '../../../application/uploadLinks/startLinkUpload';
 import type { UnlockUploadLink } from '../../../application/uploadLinks/unlockUploadLink';
 import { RATE_LIMITS, type LinkPasswordGuard } from '../rateLimits';
+import { publicLinkView } from './publicLinkView';
 
 export type PublicUploadLinkServices = {
 	readonly resolveUploadLink: ResolveUploadLink;
@@ -68,11 +69,7 @@ export async function publicUploadLinkRoutes(app: FastifyInstance, options: Publ
 	async function handleResolve(request: FastifyRequest<TokenRoute>): Promise<PublicUploadLink> {
 		const link = await options.resolveUploadLink(request.params.token);
 
-		if (link.requiresPassword) {
-			return { requiresPassword: true };
-		}
-
-		return { ...detailsOf(link), requiresPassword: false };
+		return publicLinkView(link.requiresPassword, () => detailsOf(link));
 	}
 
 	async function handleUnlock(request: FastifyRequest<UnlockRoute>): Promise<UploadLinkDetails> {
