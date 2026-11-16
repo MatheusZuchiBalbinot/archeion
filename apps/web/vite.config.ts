@@ -83,6 +83,9 @@ export default defineConfig({
 		// Only the stylesheets read as text, by the tests that guard them. A component's own module is
 		// left out: jsdom would apply it without its media queries and hide what a test looks for.
 		css: { include: [/\.css\?.*raw/] },
+		// Only with --coverage (the CI's run): a few points under what the suite reaches, so a drop
+		// fails the build and the noise of a refactor does not.
+		coverage: { thresholds: { statements: 86, branches: 77, functions: 85, lines: 86 } },
 	},
 });
 

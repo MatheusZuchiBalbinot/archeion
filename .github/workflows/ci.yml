@@ -44,7 +44,8 @@ jobs:
       - name: Tests
         run: pnpm test:coverage
 
-      # Each package's share of lines reached, on the run's page: a number to watch, not a gate.
+      # Each package's share of lines reached, on the run's page. The API and the web fail the run
+      # under the floors in their Vitest configs.
       - name: Coverage summary
         if: ${{ !cancelled() }}
         run: |

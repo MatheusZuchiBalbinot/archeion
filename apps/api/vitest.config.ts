@@ -9,5 +9,8 @@ export default defineConfig({
 		// A test that uploads and reads PDFs and Word files against the real database and storage can
 		// pass five seconds while the web's tests run beside it.
 		testTimeout: 15_000,
+		// Only with --coverage (the CI's run): a few points under what the suite reaches, so a drop
+		// fails the build and the noise of a refactor does not.
+		coverage: { thresholds: { statements: 88, branches: 78, functions: 90, lines: 88 } },
 	},
 });
