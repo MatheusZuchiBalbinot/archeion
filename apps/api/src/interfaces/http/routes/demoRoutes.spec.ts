@@ -1,4 +1,4 @@
-import type { LightMyRequestResponse } from 'fastify';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS, demoAvailabilitySchema, fillPath, meResponseSchema } from '@archeion/shared';
@@ -9,9 +9,24 @@ import { unavailableAssistantModel } from '../../../infrastructure/ai/unavailabl
 import { createApiActions, errorCodeOf, type Person } from '../../../test/apiActions';
 import { buildTestApp, QUIET_FAILURE_LOG, readCookie, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
 import { SESSION_COOKIE } from '../cookies';
+import { OPEN_TO_DEMO } from '../demoGuard';
 
 const DEMO_ON = { DEMO_MODE: 'true' };
 const ONE_DAY_SECONDS = 86_400;
+const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'] as const;
+
+type WriteMethod = (typeof WRITE_METHODS)[number];
+
+// "METHOD /api/..." as the guard keys its list, against the routes the app registered.
+function hasRoute(app: FastifyInstance, entry: string): boolean {
+	const [method = '', url = ''] = entry.split(' ');
+
+	return isWriteMethod(method) && app.hasRoute({ method, url });
+}
+
+function isWriteMethod(method: string): method is WriteMethod {
+	return WRITE_METHODS.some((writeMethod) => writeMethod === method);
+}
 
 describe('the shared demonstration', () => {
 	let testApp: TestApp;
@@ -85,9 +100,21 @@ describe('the shared demonstration', () => {
 			await actions.send(demo, 'POST', API_PATHS.signOutEverywhere),
 			await actions.send(demo, 'DELETE', API_PATHS.meOtherSessions),
 			await actions.send(demo, 'DELETE', fillPath(API_PATHS.meSession, { sessionId: folder.id })),
+			await actions.send(demo, 'PATCH', fillPath(API_PATHS.meSession, { sessionId: folder.id }), { label: 'Minha' }),
+			await actions.send(demo, 'POST', fillPath(API_PATHS.shareLinkRevoke, { linkId: folder.id })),
 		];
 
 		expect(refused.map(errorCodeOf)).toEqual(Array.from(refused, () => 'demo_restricted'));
+	});
+
+	// The list is what keeps a new route closed: an entry that names no route would open nothing and
+	// only hide that the list went stale.
+	it('opens to the demonstration only routes that exist', async () => {
+		testApp = await buildTestApp({}, undefined, DEMO_ON);
+
+		const missing = [...OPEN_TO_DEMO].filter((entry) => !hasRoute(testApp.app, entry));
+
+		expect(missing).toEqual([]);
 	});
 
 	it('leaves a person’s own account as it was', async () => {
