@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { nodeIdSchema, rewindJobIdSchema } from '@archeion/shared';
+import { nodeIdSchema, rewindJobIdSchema, userIdSchema } from '@archeion/shared';
 
+import type { UsageDrift } from './application/operations/usageAudit';
 import type { WorkerTasks } from './composition/workerTasks';
 import {
 	CONTENT_INDEX_BUSY_DELAY_MS,
@@ -34,6 +35,7 @@ function fakeTasks(): FakeTasks {
 		runCleanupAlone: vi.fn<WorkerTasks['runCleanupAlone']>().mockImplementation(runNow),
 		recordHeartbeat: vi.fn<WorkerTasks['recordHeartbeat']>().mockResolvedValue(undefined),
 		releaseStaleUploads: vi.fn<WorkerTasks['releaseStaleUploads']>().mockResolvedValue({ owners: 0, failures: [] }),
+		findUsageDrift: vi.fn<WorkerTasks['findUsageDrift']>().mockResolvedValue([]),
 	};
 }
 
@@ -64,11 +66,36 @@ describe('startBackgroundTasks', () => {
 		expect(tasks.purgeExpiredTrash).toHaveBeenCalledOnce();
 		expect(tasks.purgeOldEvents).toHaveBeenCalledOnce();
 		expect(tasks.releaseStaleUploads).toHaveBeenCalledOnce();
+		expect(tasks.findUsageDrift).toHaveBeenCalledOnce();
 
 		await vi.advanceTimersByTimeAsync(DAILY_CLEANUP_INTERVAL_MS);
 
 		expect(tasks.purgeObjectDeletions).toHaveBeenCalledTimes(2);
 		expect(tasks.purgeExpiredTrash).toHaveBeenCalledTimes(2);
+		await stop();
+	});
+
+	it('tells each owner whose usage counters drifted, without stopping the cleanup when the check fails', async () => {
+		const tasks = fakeTasks();
+		const log = { info: vi.fn(), warn: vi.fn() };
+		const drift: UsageDrift = {
+			ownerId: userIdSchema.parse('00000000-0000-4000-8000-000000000001'),
+			items: { counted: 3, actual: 2 },
+			usedBytes: { counted: 10, actual: 10 },
+			reservedBytes: { counted: 0, actual: 0 },
+		};
+
+		tasks.findUsageDrift.mockResolvedValueOnce([drift]).mockRejectedValueOnce(new Error('database is down'));
+
+		const stop = startBackgroundTasks(tasks, log);
+
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(log.warn).toHaveBeenCalledWith(drift, 'the usage counters of an owner do not match their items');
+
+		await vi.advanceTimersByTimeAsync(DAILY_CLEANUP_INTERVAL_MS);
+
+		expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ err: expect.any(Error) }), 'could not check the usage counters');
 		await stop();
 	});
 

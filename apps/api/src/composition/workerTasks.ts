@@ -6,6 +6,7 @@ import { buildRunCopyJobs, type RunCopyJobs } from '../application/copies/runCop
 import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import type { FileStorage } from '../application/files/fileStorage';
 import { buildReleaseStaleUploads, type ReleaseStaleUploads } from '../application/files/releaseStaleUploads';
+import type { UsageAudit } from '../application/operations/usageAudit';
 import type { WorkerHeartbeats } from '../application/operations/workerHeartbeats';
 import { buildRewindFolder } from '../application/rewind/rewindFolder';
 import { buildRunRewindJobs, type RunRewindJobs } from '../application/rewind/runRewindJobs';
@@ -48,6 +49,8 @@ export type WorkerTasks = {
 	// each of them.
 	readonly runCleanupAlone: RunAlone;
 	readonly releaseStaleUploads: ReleaseStaleUploads;
+	// In the daily cleanup: the owners whose usage counters no longer match their rows, for the logs.
+	readonly findUsageDrift: UsageAudit['findDrift'];
 	// Run on a timer: tells the health this worker is alive.
 	readonly recordHeartbeat: WorkerHeartbeats['record'];
 };
@@ -80,6 +83,7 @@ export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTa
 		runCopyJobs: buildRunCopyJobs({ copies, uploads, storage: dependencies.storage }),
 		runCleanupAlone: createRunAlone(dependencies.pool, DAILY_CLEANUP_LOCK_KEY),
 		releaseStaleUploads: buildReleaseStaleUploads({ uploads }),
+		findUsageDrift: () => repositories.usageAudit.findDrift(),
 		recordHeartbeat: () => repositories.heartbeats.record(),
 	};
 }

@@ -176,12 +176,31 @@ async function runDailyCleanup(tasks: WorkerTasks, log: TaskLogger): Promise<voi
 }
 
 // The trash beyond its retention first: the objects of what it deletes join the queue that comes
-// right after. Then the old history, and what abandoned uploads still hold.
+// right after. Then the old history and what abandoned uploads still hold, and last the recount of
+// the usage counters, once everything that changes them has run.
 async function cleanUp(tasks: WorkerTasks, log: TaskLogger): Promise<void> {
 	await purgeExpiredTrash(tasks, log);
 	await purgeObjectDeletions(tasks, log);
 	await purgeOldEvents(tasks, log);
 	await releaseStaleUploads(tasks, log);
+	await checkUsageCounters(tasks, log);
+}
+
+// Only told, never fixed here: a counter that drifted means a write path is wrong, and rewriting the
+// counter would hide which one. Each line carries the owner and both numbers, for an alarm to pick up.
+async function checkUsageCounters(tasks: WorkerTasks, log: TaskLogger): Promise<void> {
+	try {
+		const drifts = await tasks.findUsageDrift();
+
+		for (const drift of drifts) {
+			log.warn({ ...drift }, 'the usage counters of an owner do not match their items');
+		}
+
+		log.info({ driftedOwners: drifts.length }, 'checked the usage counters');
+	} catch (error) {
+		// Safe to leave: it only reads, and tomorrow reads again.
+		log.warn({ err: error }, 'could not check the usage counters');
+	}
 }
 
 async function releaseStaleUploads(tasks: WorkerTasks, log: TaskLogger): Promise<void> {

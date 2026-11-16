@@ -43,6 +43,7 @@ import { createSummaryCache } from '../infrastructure/database/drizzleSummaryCac
 import { createTrashRepository } from '../infrastructure/database/drizzleTrashRepository';
 import { createUploadLinkRepository } from '../infrastructure/database/drizzleUploadLinkRepository';
 import { createUploadRepository } from '../infrastructure/database/drizzleUploadRepository';
+import { createUsageAudit } from '../infrastructure/database/drizzleUsageAudit';
 import { createWorkerHeartbeats } from '../infrastructure/database/drizzleWorkerHeartbeats';
 
 // Every adapter over the database, made once per process. Each is the port its factory returns.
@@ -86,6 +87,7 @@ export type Repositories = {
 	readonly versions: ReturnType<typeof createFileVersionRepository>;
 	readonly views: ReturnType<typeof createDriveViews>;
 	readonly heartbeats: ReturnType<typeof createWorkerHeartbeats>;
+	readonly usageAudit: ReturnType<typeof createUsageAudit>;
 	// Every repository above on one transaction, the owner's row locked first: a flow that writes
 	// more than once, the security trail included, commits or rolls back whole.
 	readonly transact: Transact<Repositories>;
@@ -144,6 +146,7 @@ export function buildRepositories(database: Database): Repositories {
 		versions: createFileVersionRepository(database),
 		views: createDriveViews(database),
 		heartbeats: createWorkerHeartbeats(database),
+		usageAudit: createUsageAudit(database),
 		transact: (ownerId, work) => inTransaction(database, (transaction) => lockOwner(transaction, ownerId), work),
 		atomically: (work) => inTransaction(database, () => Promise.resolve(), work),
 	};
