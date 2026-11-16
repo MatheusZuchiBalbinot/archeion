@@ -13,6 +13,7 @@ CREATE TABLE "file_contents" (
 	"search" "tsvector" GENERATED ALWAYS AS (to_tsvector('archeion_search', text)) STORED NOT NULL,
 	"failed_reads" smallint DEFAULT 0 NOT NULL,
 	"taken_at" timestamp with time zone,
+	"sha256" text,
 	"indexed_at" timestamp with time zone DEFAULT now() NOT NULL
 );--> statement-breakpoint
 ALTER TABLE "file_contents" ADD CONSTRAINT "file_contents_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint

@@ -62,19 +62,20 @@ export function createFileContentRepository(database: Database): FileContentRepo
 
 	// The reading and the mark of which content it came from, together: the key read, not the file's
 	// current one, so content that changed during the read is read again.
-	async function save({ file, result }: ContentRecord): Promise<void> {
+	async function save({ file, result, sha256 }: ContentRecord): Promise<void> {
 		const text = result.status === STATUS.ready ? result.text : '';
 		const takenAt = result.status === STATUS.ready ? result.takenAt : null;
 		const isFailure = result.status === STATUS.failed;
 		const failedReads = isFailure ? 1 : 0;
 		// Another failure of the same content adds to the count; a new content starts it over.
 		const sameContentFailedReads = sql`case when ${fileContents.storageKey} = excluded.storage_key then ${fileContents.failedReads} + 1 else 1 end`;
-		const values = { nodeId: file.id, ownerId: file.ownerId, storageKey: file.storageKey, status: result.status, text, takenAt, failedReads };
+		const values = { nodeId: file.id, ownerId: file.ownerId, storageKey: file.storageKey, status: result.status, text, takenAt, sha256, failedReads };
 		const changes = {
 			storageKey: values.storageKey,
 			status: values.status,
 			text,
 			takenAt,
+			sha256,
 			failedReads: isFailure ? sameContentFailedReads : 0,
 			indexedAt: sql`now()`,
 		};

@@ -418,6 +418,9 @@ export const fileContents = pgTable(
 		// Reads of this content that failed in a row; back to zero once a read works or the content changes.
 		failedReads: smallint('failed_reads').notNull().default(0),
 		takenAt: timestamp('taken_at', { withTimezone: true }),
+		// The SHA-256 of the bytes read, in hex: the storage page finds copies by it, whatever their
+		// names. Null when the bytes were never fetched (too large, the read failed).
+		sha256: text('sha256'),
 		indexedAt: timestampColumn('indexed_at'),
 	},
 	(table) => [

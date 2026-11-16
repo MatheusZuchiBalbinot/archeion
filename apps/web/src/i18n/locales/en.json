@@ -840,11 +840,11 @@
 		},
 		"duplicates": {
 			"title": "Possible copies",
-			"description": "Files with the same name and size. Check where each one is before moving it to the trash.",
+			"description": "Files with the same content, even under different names; files not read yet count by the same name and size. Check where each one is before moving it to the trash.",
 			"group_one": "{{name}}: {{count}} file of {{size}}",
 			"group_other": "{{name}}: {{count}} files of {{size}}",
 			"empty": "No copies found.",
-			"emptyHint": "Files with the same name and size show here.",
+			"emptyHint": "Files with the same content show here.",
 			"keepNewest": "Keep only the newest",
 			"keepNewestLabel": "Keep only the newest: {{name}}"
 		},

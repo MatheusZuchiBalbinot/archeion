@@ -1,19 +1,20 @@
-import { and, asc, desc, eq, exists, lt, sql } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import { and, asc, desc, eq, exists, inArray, lt, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { StorageTotals, UserId } from '@archeion/shared';
 
 import type { LocatedEntry } from '../../application/shared/located';
-import type { FolderSpace, StorageReads } from '../../application/views/storageReads';
-import { isVisible, notTrashed, notTrashedIn, ownedBy, ownedIn } from './access';
+import type { CopyKey, FolderSpace, StorageReads } from '../../application/views/storageReads';
+import { isVisible, notTrashedIn, ownedBy, ownedIn } from './access';
 import type { Database } from './database';
-import { selectLocated, toUnsortedEntry } from './locatedRows';
+import { selectLocated, toLocatedEntry, toUnsortedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
 import { fileContents, nodes } from './schema';
 
 // Rows of the space query, which Drizzle returns untyped and in snake_case. Sums come back as text.
 const folderSpaceRowSchema = z.object({ folder_id: z.string().nullable(), folder_name: z.string().nullable(), bytes: z.coerce.number() });
+
+const copyRowSchema = z.object({ id: z.string(), copy_key: z.string() });
 
 const storageTotalsRowSchema = z.object({
 	copies_bytes: z.coerce.number(),
@@ -59,30 +60,35 @@ export function createStorageReads(database: Database): StorageReads {
 		return rows.map(toUnsortedEntry);
 	}
 
-	async function listPossibleDuplicates(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
-		const twin = alias(nodes, 'twin');
-		const hasTwin = exists(
-			database
-				.select({ id: twin.id })
-				.from(twin)
-				.where(
-					and(
-						ownedBy(ownerId, twin.ownerId),
-						eq(twin.kind, 'file'),
-						eq(twin.status, 'ready'),
-						notTrashed(twin.deletedAt),
-						eq(twin.nameKey, nodes.nameKey),
-						eq(twin.sizeBytes, nodes.sizeBytes),
-						sql`${twin.id} <> ${nodes.id}`,
-					),
-				),
-		);
-		const rows = await selectLocated(database)
-			.where(and(ownedBy(ownerId), eq(nodes.kind, 'file'), isVisible, hasTwin))
-			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
-			.limit(limit);
+	// Two reads: the ids of the copies, cut and ordered over the owner's files alone, then those
+	// files with their folders.
+	async function listPossibleDuplicates(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<CopyKey>>> {
+		const result = await database.execute(sql`
+			with ${copyKeyedFiles(ownerId)},
+			grouped as (
+				select id, copy_key, size_bytes, name_key, count(*) over (partition by copy_key) as copies
+				from file
+			)
+			select id, copy_key from grouped
+			where copies > 1
+			order by size_bytes desc, copy_key, name_key, id
+			limit ${limit}
+		`);
+		const copies = result.rows.map((row) => copyRowSchema.parse(row));
 
-		return rows.map(toUnsortedEntry);
+		if (copies.length === 0) {
+			return [];
+		}
+
+		const ids = copies.map((copy) => copy.id);
+		const rows = await selectLocated(database).where(and(ownedBy(ownerId), isVisible, inArray(nodes.id, ids)));
+		const rowsById = new Map(rows.map((row) => [row.id, row]));
+
+		return copies.flatMap((copy) => {
+			const row = rowsById.get(copy.id);
+
+			return row === undefined ? [] : [toLocatedEntry(row, copy.copy_key)];
+		});
 	}
 
 	async function spaceByTopFolder(ownerId: UserId, limit: number): Promise<ReadonlyArray<FolderSpace>> {
@@ -125,17 +131,13 @@ export function createStorageReads(database: Database): StorageReads {
 	}
 
 	async function storageTotals(ownerId: UserId, unchangedSince: Date): Promise<StorageTotals> {
-		// Copies by the same rule as listPossibleDuplicates: a name (ignoring case) and a size in common.
+		// Copies by the same rule as listPossibleDuplicates.
 		const result = await database.execute(sql`
-			with file as (
-				select name_key, size_bytes, updated_at
-				from nodes
-				where ${ownedIn('nodes', ownerId)} and kind = 'file' and status = 'ready' and ${notTrashedIn('nodes')}
-			),
+			with ${copyKeyedFiles(ownerId)},
 			copies as (
 				select size_bytes, count(*) - 1 as extra
 				from file
-				group by name_key, size_bytes
+				group by copy_key, size_bytes
 				having count(*) > 1
 			)
 			select
@@ -148,6 +150,21 @@ export function createStorageReads(database: Database): StorageReads {
 
 		return { copiesBytes: row.copies_bytes, copiesFiles: row.copies_files, staleBytes: row.stale_bytes, staleFiles: row.stale_files };
 	}
+}
+
+/**
+ * The owner's files as `file`, each with what makes two of them copies: the SHA-256 of the content
+ * the worker read, or, while it has not read it (or never fetches it, as with a large video), the
+ * name (ignoring case) and the size.
+ */
+function copyKeyedFiles(ownerId: UserId): SQL {
+	return sql`file as (
+		select n.id, n.name_key, n.size_bytes, n.updated_at,
+			coalesce('sha256:' || fc.sha256, 'name:' || n.size_bytes || ':' || n.name_key) as copy_key
+		from nodes n
+		left join file_contents fc on fc.node_id = n.id and fc.storage_key = n.storage_key
+		where ${ownedIn('n', ownerId)} and n.kind = 'file' and n.status = 'ready' and ${notTrashedIn('n')}
+	)`;
 }
 
 function parseFolderSpaceRow(row: unknown): FolderSpace {

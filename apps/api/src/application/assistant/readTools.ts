@@ -114,7 +114,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 				insights.largest.map((entry) => `- ${describeLocated(entry)}`),
 				'- none',
 			)}`,
-			`Possible copies (same name and size):\n${linesOr(copies, '- none')}`,
+			`Possible copies (same content, or same name and size for a file whose content was not read yet):\n${linesOr(copies, '- none')}`,
 			`Unchanged for ${String(STALE_FILE_DAYS)} days or more:\n${linesOr(
 				insights.stale.map((entry) => `- ${describeLocated(entry)}`),
 				'- none',

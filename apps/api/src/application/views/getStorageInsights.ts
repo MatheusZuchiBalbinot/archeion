@@ -1,8 +1,8 @@
-import { MS_PER_DAY, NODE_KIND, STALE_FILE_DAYS, type StorageTotals, type UserId } from '@archeion/shared';
+import { MS_PER_DAY, STALE_FILE_DAYS, type StorageTotals, type UserId } from '@archeion/shared';
 
 import type { Clock } from '../shared/clock';
 import type { LocatedEntry } from '../shared/located';
-import type { FolderSpace, StorageReads } from './storageReads';
+import type { CopyKey, FolderSpace, StorageReads } from './storageReads';
 
 export type StorageInsightsResult = {
 	readonly largest: ReadonlyArray<LocatedEntry<null>>;
@@ -47,21 +47,14 @@ export function buildGetStorageInsights({ views, clock }: GetStorageInsightsDepe
  * Groups the rows, which come sorted so the copies of a file sit together. A group the row limit
  * cut down to one file is dropped: alone, it is not a duplicate on the page.
  */
-function groupCopies(rows: ReadonlyArray<LocatedEntry<null>>): ReadonlyArray<ReadonlyArray<LocatedEntry<null>>> {
-	const groups = new Map<string, Array<LocatedEntry<null>>>();
+function groupCopies(rows: ReadonlyArray<LocatedEntry<CopyKey>>): ReadonlyArray<ReadonlyArray<LocatedEntry<null>>> {
+	const groups = new Map<CopyKey, Array<LocatedEntry<null>>>();
 
-	for (const row of rows) {
-		const key = copyKeyOf(row);
-		const group = groups.get(key) ?? [];
+	for (const { sortKey, ...entry } of rows) {
+		const group = groups.get(sortKey) ?? [];
 
-		groups.set(key, [...group, row]);
+		groups.set(sortKey, [...group, { ...entry, sortKey: null }]);
 	}
 
 	return [...groups.values()].filter((group) => group.length > 1);
-}
-
-function copyKeyOf(entry: LocatedEntry<null>): string {
-	const sizeBytes = entry.node.kind === NODE_KIND.file ? entry.node.sizeBytes : 0;
-
-	return `${String(sizeBytes)}:${entry.node.name.toLowerCase()}`;
 }

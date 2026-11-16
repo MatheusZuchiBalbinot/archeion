@@ -317,7 +317,7 @@ describe('looking inside files', () => {
 			throw new Error('The file was not waiting to be read');
 		}
 
-		await contents.save({ file: beingRead, result: { status: 'ready', text: 'Primeira versão da carta.', takenAt: null } });
+		await contents.save({ file: beingRead, result: { status: 'ready', text: 'Primeira versão da carta.', takenAt: null }, sha256: null });
 		await indexAll();
 
 		expect((await searchContent(ana, 'demissão')).items.map((match) => match.item.node.name)).toEqual(['carta.txt']);

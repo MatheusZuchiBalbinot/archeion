@@ -1,4 +1,8 @@
-import type { ContentReader, ReadContent } from '../../application/contents/contentReader';
+import { createHash } from 'node:crypto';
+
+import type { ContentKind } from '@archeion/shared';
+
+import type { ContentReader, FileReading, ReadContent } from '../../application/contents/contentReader';
 import type { DownloadUrlSigner } from '../../application/files/downloadUrlSigner';
 import { contentKindOf } from '../../domain/files/readableContent';
 import type { StoredFile } from '../../domain/nodes/node';
@@ -13,21 +17,23 @@ const READ_URL_TTL_SECONDS = 60;
 const FETCH_TIMEOUT_MS = 30_000;
 const EXTRACT_TIMEOUT_MS = 60_000;
 const UNREADABLE: ReadContent = { status: 'unreadable' };
+const NOT_FETCHED: FileReading = { content: UNREADABLE, sha256: null };
 
 /**
  * Reads a file the way a browser downloads it, through a short-lived signed link, so the API needs
- * no storage call of its own; then extracts its text. In production a Lambda takes this over.
+ * no storage call of its own; then hashes the bytes and extracts their text. In production a Lambda
+ * takes this over.
  */
 export function createFetchingContentReader(signer: DownloadUrlSigner): ContentReader {
 	const extractions = createAbandonedWorkGate(EXTRACT_TIMEOUT_MS);
 
-	async function read(file: StoredFile): Promise<ReadContent> {
+	async function read(file: StoredFile): Promise<FileReading> {
 		const kind = contentKindOf(file.contentType);
 		const isTooLarge = file.sizeBytes > MAX_READ_BYTES;
 		const isUnreadable = kind === null || isTooLarge;
 
 		if (isUnreadable) {
-			return UNREADABLE;
+			return NOT_FETCHED;
 		}
 
 		const { url } = await signer.sign(file, READ_URL_TTL_SECONDS);
@@ -38,7 +44,14 @@ export function createFetchingContentReader(signer: DownloadUrlSigner): ContentR
 		}
 
 		const bytes = new Uint8Array(await response.arrayBuffer());
+		// Before the extraction, which may give up: a damaged file or a photo without a date still has
+		// bytes a copy shares.
+		const sha256 = createHash('sha256').update(bytes).digest('hex');
 
+		return { content: await extractSafely(kind, bytes), sha256 };
+	}
+
+	async function extractSafely(kind: ContentKind, bytes: Uint8Array): Promise<ReadContent> {
 		try {
 			return await extractions.run(() => extractContent(kind, bytes));
 		} catch (error) {

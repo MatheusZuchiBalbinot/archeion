@@ -959,6 +959,12 @@
 					"primaryKey": false,
 					"notNull": false
 				},
+				"sha256": {
+					"name": "sha256",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
 				"indexed_at": {
 					"name": "indexed_at",
 					"type": "timestamp with time zone",

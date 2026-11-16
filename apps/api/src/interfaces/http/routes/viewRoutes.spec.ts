@@ -16,9 +16,10 @@ import {
 	type StorageInsights,
 } from '@archeion/shared';
 
+import { buildWorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
-import { SAMPLE_FILES } from '../../../test/sampleFiles';
+import { buildTestApp, QUIET_FAILURE_LOG, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
+import { jpegTakenAt, SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const ONE_DAY_SECONDS = 24 * 3600;
 
@@ -504,6 +505,39 @@ describe('views across folders', () => {
 			const storage = await readStorage(ana);
 
 			expect(storage.duplicates.map((group) => namesOf(group.items).toSorted())).toEqual([['Contrato.pdf', 'contrato.pdf']]);
+		});
+
+		// Rounds until every file is read, as the worker's timer would.
+		async function indexAll(): Promise<void> {
+			const workerDependencies = {
+				pool: testApp.database.pool,
+				storage: testApp.storage.storage,
+				contentSigner: testApp.storage.signer,
+				failureLog: QUIET_FAILURE_LOG,
+			};
+			const tasks = buildWorkerTasks(workerDependencies);
+			let round = await tasks.indexUnreadContents();
+
+			while (round.indexed > 0) {
+				expect(round.failures).toEqual([]);
+				round = await tasks.indexUnreadContents();
+			}
+		}
+
+		it('groups the files the worker read by their content, whatever their names, once it read them', async () => {
+			const photo = jpegTakenAt('2026:10:01 09:30:00');
+			const backup = await actions.createFolder(ana, ana.rootFolderId, 'Backup');
+
+			await actions.uploadFile(ana, ana.rootFolderId, 'praia.jpg', photo);
+			await actions.uploadFile(ana, backup.id, 'IMG_0042.jpg', photo);
+			await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', new TextEncoder().encode('pão e café'));
+			await actions.uploadFile(ana, backup.id, 'notas.txt', new TextEncoder().encode('pão e chás'));
+			await indexAll();
+
+			const storage = await readStorage(ana);
+
+			expect(storage.duplicates.map((group) => namesOf(group.items).toSorted())).toEqual([['IMG_0042.jpg', 'praia.jpg']]);
+			expect(storage.totals).toMatchObject({ copiesBytes: photo.byteLength, copiesFiles: 1 });
 		});
 
 		it('lists the files unchanged for a long while', async () => {

@@ -22,6 +22,12 @@ export type IndexRound = {
 
 export type IndexUnreadContents = () => Promise<IndexRound>;
 
+type ReadAttempt = {
+	readonly result: ContentResult;
+	readonly sha256: string | null;
+	readonly failure: IndexFailure | null;
+};
+
 // A few files per round: the round runs on a timer beside the requests, and a PDF can be slow.
 const FILES_PER_ROUND = 4;
 
@@ -55,7 +61,7 @@ export function buildIndexUnreadContents({ contents, reader }: IndexUnreadConten
 		for (const file of files) {
 			const attempt = await readSafely(file);
 
-			await contents.save({ file, result: attempt.result });
+			await contents.save({ file, result: attempt.result, sha256: attempt.sha256 });
 
 			if (attempt.failure !== null) {
 				failures.push(attempt.failure);
@@ -65,11 +71,13 @@ export function buildIndexUnreadContents({ contents, reader }: IndexUnreadConten
 		return { indexed: files.length, failures };
 	};
 
-	async function readSafely(file: StoredFile): Promise<{ readonly result: ContentResult; readonly failure: IndexFailure | null }> {
+	async function readSafely(file: StoredFile): Promise<ReadAttempt> {
 		try {
-			return { result: await reader.read(file), failure: null };
+			const reading = await reader.read(file);
+
+			return { result: reading.content, sha256: reading.sha256, failure: null };
 		} catch (error) {
-			return { result: { status: 'failed' }, failure: { fileId: file.id, error } };
+			return { result: { status: 'failed' }, sha256: null, failure: { fileId: file.id, error } };
 		}
 	}
 }

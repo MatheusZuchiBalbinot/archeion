@@ -840,11 +840,11 @@
 		},
 		"duplicates": {
 			"title": "Possíveis cópias",
-			"description": "Arquivos com o mesmo nome e o mesmo tamanho. Confira onde cada um está antes de mandar para a lixeira.",
+			"description": "Arquivos com o mesmo conteúdo, mesmo com nomes diferentes; os que ainda não foram lidos entram pelo mesmo nome e tamanho. Confira onde cada um está antes de mandar para a lixeira.",
 			"group_one": "{{name}}: {{count}} arquivo de {{size}}",
 			"group_other": "{{name}}: {{count}} arquivos de {{size}}",
 			"empty": "Nenhuma cópia encontrada.",
-			"emptyHint": "Arquivos com o mesmo nome e tamanho aparecem aqui.",
+			"emptyHint": "Arquivos com o mesmo conteúdo aparecem aqui.",
 			"keepNewest": "Manter só o mais novo",
 			"keepNewestLabel": "Manter só o mais novo: {{name}}"
 		},

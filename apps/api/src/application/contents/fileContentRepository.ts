@@ -10,6 +10,7 @@ export type ContentResult = ReadContent | { readonly status: 'failed' };
 export type ContentRecord = {
 	readonly file: StoredFile;
 	readonly result: ContentResult;
+	readonly sha256: string | null;
 };
 
 // The content of a file as the assistant sees it: read, not read yet, or not readable.
