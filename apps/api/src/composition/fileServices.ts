@@ -67,7 +67,7 @@ export function buildFileServices(
 
 	return {
 		startUpload: buildStartUpload({ uploads, storage }),
-		completeUpload: buildCompleteUpload({ uploads, storage, events, organize, productEvents, failureLog }),
+		completeUpload: buildCompleteUpload({ uploads, storage, organize, productEvents, failureLog }),
 		discardUpload: buildDiscardUpload({ uploads, storage, failureLog }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 		getImageUrl: buildGetImageUrl({ nodes, signer }),

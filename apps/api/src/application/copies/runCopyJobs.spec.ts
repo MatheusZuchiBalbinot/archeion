@@ -111,7 +111,13 @@ describe('runCopyJobs', () => {
 
 		// What the worker did before it died: the object copied and the file made ready, nothing recorded.
 		await testApp.storage.storage.copyPublished(item.sourceStorageKey, item.storageKey);
-		await uploads.markReady({ ownerId: item.ownerId, uploadId: item.nodeId, contentType: item.contentType, maxVersions: MAX_FILE_VERSIONS });
+		await uploads.markReady({
+			ownerId: item.ownerId,
+			uploadId: item.nodeId,
+			contentType: item.contentType,
+			maxVersions: MAX_FILE_VERSIONS,
+			newFileEvent: null,
+		});
 		await reclaimEveryItem();
 
 		await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage })();

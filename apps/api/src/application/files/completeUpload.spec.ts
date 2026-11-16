@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, nodeIdSchema, uploadTicketSchema, userIdSchema, type UploadTicket } from '@archeion/shared';
+import { API_PATHS, fillPath, nodeActivitySchema, nodeIdSchema, uploadTicketSchema, userIdSchema, type UploadTicket } from '@archeion/shared';
 
 import { buildRepositories } from '../../composition/repositories';
 import { createDatabase } from '../../infrastructure/database/database';
@@ -11,6 +11,7 @@ import { buildOrganizeUpload, type OrganizeUpload } from '../rules/organizeUploa
 import type { ProductEvents } from '../shared/productEvents';
 import { buildCompleteUpload, type CompleteUpload, type CompleteUploadInput } from './completeUpload';
 import type { FileStorage } from './fileStorage';
+import type { UploadRepository } from './uploadRepository';
 
 const NO_PRODUCT_EVENTS: ProductEvents = { record: () => undefined };
 
@@ -30,11 +31,15 @@ describe('completeUpload when the storage misbehaves', () => {
 		await testApp.close();
 	});
 
-	function buildWith(storage: FileStorage, organizeOverride: OrganizeUpload | null = null): CompleteUpload {
-		const { uploads, events, rules, nodes } = buildRepositories(createDatabase(testApp.database.pool));
-		const organize = organizeOverride ?? buildOrganizeUpload({ rules, nodes, events });
+	type Overrides = { readonly organize?: OrganizeUpload; readonly wrapUploads?: (uploads: UploadRepository) => UploadRepository };
 
-		return buildCompleteUpload({ uploads, storage, events, organize, productEvents: NO_PRODUCT_EVENTS, failureLog: QUIET_FAILURE_LOG });
+	function buildWith(storage: FileStorage, overrides: Overrides = {}): CompleteUpload {
+		const repositories = buildRepositories(createDatabase(testApp.database.pool));
+		const { events, rules, nodes } = repositories;
+		const uploads = overrides.wrapUploads?.(repositories.uploads) ?? repositories.uploads;
+		const organize = overrides.organize ?? buildOrganizeUpload({ rules, nodes, events });
+
+		return buildCompleteUpload({ uploads, storage, organize, productEvents: NO_PRODUCT_EVENTS, failureLog: QUIET_FAILURE_LOG });
 	}
 
 	// A ticket and the bytes sent to storage, waiting for the check.
@@ -91,6 +96,33 @@ describe('completeUpload when the storage misbehaves', () => {
 		const input = await sentUpload();
 		const brokenRules: OrganizeUpload = () => Promise.reject(new Error('rules are down'));
 
-		await expect(buildWith(testApp.storage.storage, brokenRules)(input)).rejects.toThrow('rules are down');
+		const overrides: Overrides = { organize: brokenRules };
+
+		await expect(buildWith(testApp.storage.storage, overrides)(input)).rejects.toThrow('rules are down');
+	});
+
+	it('keeps the file’s first history line when the process stops right after publishing it', async () => {
+		const input = await sentUpload();
+
+		// The file is ready and committed, and the API stops before the next step.
+		function stopAfterMarkReady(uploads: UploadRepository): UploadRepository {
+			return {
+				...uploads,
+				markReady: async (markInput) => {
+					await uploads.markReady(markInput);
+
+					throw new Error('the process stopped');
+				},
+			};
+		}
+
+		const overrides: Overrides = { wrapUploads: stopAfterMarkReady };
+
+		// Read as a completion another request made: the file is ready, and the answer is that file.
+		expect((await buildWith(testApp.storage.storage, overrides)(input)).id).toBe(input.uploadId);
+
+		const response = await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: input.uploadId }));
+
+		expect(nodeActivitySchema.parse(response.json()).items.map((event) => event.kind)).toEqual(['created']);
 	});
 });

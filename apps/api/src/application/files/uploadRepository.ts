@@ -40,6 +40,9 @@ export type MarkReadyInput = {
 	readonly contentType: string;
 	// Earlier contents kept when the upload replaces a file; the oldest past this are dropped.
 	readonly maxVersions: number;
+	// The history line a new file gets, committed with it: sent or copied by the owner, or received by
+	// a link. None for a file copied inside a folder: the folder's own line tells of it.
+	readonly newFileEvent: 'created' | 'received' | null;
 };
 
 export interface UploadRepository {

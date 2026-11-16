@@ -13,7 +13,7 @@ import { NotFoundError } from '../../domain/errors';
 import type { Folder, StoredFile } from '../../domain/nodes/node';
 import { newStorageKey } from '../../domain/nodes/storageKey';
 import type { FileStorage } from '../files/fileStorage';
-import type { UploadRepository } from '../files/uploadRepository';
+import type { MarkReadyInput, UploadRepository } from '../files/uploadRepository';
 import type { NodeRepository } from '../nodes/nodeRepository';
 import type { NodeEventLog } from '../shared/nodeEventLog';
 import { COPY_EXPIRES_IN_SECONDS } from './copyPolicy';
@@ -63,18 +63,22 @@ export function buildCopyNode(dependencies: CopyNodeDependencies): CopyNode {
 	async function copyFile({ ownerId, nodeId }: CopyNodeInput): Promise<StoredFile> {
 		const limits = { itemLimit: MAX_ITEMS_PER_USER, quotaBytes: USER_QUOTA_BYTES, expiresInSeconds: COPY_EXPIRES_IN_SECONDS };
 		const pending = await copies.createFileCopy({ ownerId, fileId: nodeId, storageKey: newStorageKey(), ...limits });
-		const file = await completeOrDiscard(ownerId, pending);
 
-		await events.record({ kind: 'created', ownerId, nodeId: file.id, name: file.name });
-
-		return file;
+		return completeOrDiscard(ownerId, pending);
 	}
 
 	async function completeOrDiscard(ownerId: UserId, pending: PendingCopy): Promise<StoredFile> {
 		try {
 			await storage.copyPublished(pending.sourceStorageKey, pending.storageKey);
 
-			const published = await uploads.markReady({ ownerId, uploadId: pending.id, contentType: pending.contentType, maxVersions: MAX_FILE_VERSIONS });
+			const markInput: MarkReadyInput = {
+				ownerId,
+				uploadId: pending.id,
+				contentType: pending.contentType,
+				maxVersions: MAX_FILE_VERSIONS,
+				newFileEvent: 'created',
+			};
+			const published = await uploads.markReady(markInput);
 
 			if (published === null) {
 				throw new Error('The copy was no longer pending');

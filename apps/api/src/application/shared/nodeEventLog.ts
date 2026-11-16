@@ -33,7 +33,9 @@ export type NodeEvent = {
 
 /**
  * The history of items, for their activity. Written after the change it tells of has been
- * committed: a history line that fails to be written never undoes the change.
+ * committed: a history line that fails to be written never undoes the change. Completing an upload
+ * is the exception, its line written by the upload's own commit: the notifications of what arrived
+ * read it, and a file without it would never be announced.
  */
 export interface NodeEventLog {
 	record(event: NewNodeEvent): Promise<void>;

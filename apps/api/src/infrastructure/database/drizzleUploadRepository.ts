@@ -10,7 +10,8 @@ import type {
 	UploadRecord,
 	UploadRepository,
 } from '../../application/files/uploadRepository';
-import { STATUS } from '../../constants/archeion';
+import type { NewNodeEvent } from '../../application/shared/nodeEventLog';
+import { STATUS, UPLOAD_OUTCOME } from '../../constants/archeion';
 import { NameConflictError, VersionConflictError } from '../../domain/errors';
 import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { StoredFile } from '../../domain/nodes/node';
@@ -19,6 +20,7 @@ import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isOutsideTrash, ownedBy, reachableBy } from './access';
 import { lockOwner, releaseUploads, reserveUpload } from './accountUsage';
 import type { Database, Executor } from './database';
+import { insertNodeEvent } from './drizzleNodeEventLog';
 import { dropVersionsBeyond } from './fileVersionRows';
 import { findNameHolder, type NameHolderRow, type NamePlace } from './nameHolders';
 import { assertOwnFolder, findOwnedFile, nodeColumns, translateNameConflict } from './nodeRows';
@@ -149,36 +151,17 @@ export function createUploadRepository(database: Database): UploadRepository {
 
 	function markReady(input: MarkReadyInput): Promise<PublishedUpload | null> {
 		return database.transaction(async (transaction) => {
-			// The owner's row before the upload's, in the order the trash takes them, so the two never wait
-			// on each other. A restore or another version of the same file waits, and a free name found
-			// below stays free until the commit.
-			await lockOwner(transaction, input.ownerId);
+			const published = await publishPending(transaction, input);
 
-			const pending = await lockPending(transaction, input);
+			// With the file, in the same commit: a stop right after it never leaves a file without the
+			// line that tells it arrived, which the notifications read.
+			const event = published === null ? null : eventOf(input, published);
 
-			if (pending === null) {
-				return null;
+			if (event !== null) {
+				await insertNodeEvent(transaction, event);
 			}
 
-			if (pending.replacesId === null) {
-				return { kind: 'created', file: await publishAsFile(transaction, input, pending.name) };
-			}
-
-			const file = await findReplaceable(transaction, input, pending.replacesId);
-
-			// Both times come from the database, and a change to the file waits for the owner's row as
-			// the start of the upload did: a later change has a later time.
-			if (file !== null && file.updatedAt > pending.startedAt) {
-				throw new VersionConflictError('The file changed after the upload started');
-			}
-
-			if (file === null) {
-				const name = await freeNameFor(transaction, { ownerId: input.ownerId, parentId: pending.parentId }, pending.name);
-
-				return { kind: 'created', file: await publishAsFile(transaction, input, name) };
-			}
-
-			return { kind: 'updated', file: await replaceContent(transaction, { input, pending, file }) };
+			return published;
 		});
 	}
 
@@ -202,6 +185,47 @@ export function createUploadRepository(database: Database): UploadRepository {
 			return removed.length > 0;
 		});
 	}
+}
+
+async function publishPending(transaction: Executor, input: MarkReadyInput): Promise<PublishedUpload | null> {
+	// The owner's row before the upload's, in the order the trash takes them, so the two never wait
+	// on each other. A restore or another version of the same file waits, and a free name found
+	// below stays free until the commit.
+	await lockOwner(transaction, input.ownerId);
+
+	const pending = await lockPending(transaction, input);
+
+	if (pending === null) {
+		return null;
+	}
+
+	if (pending.replacesId === null) {
+		return { kind: 'created', file: await publishAsFile(transaction, input, pending.name) };
+	}
+
+	const file = await findReplaceable(transaction, input, pending.replacesId);
+
+	// Both times come from the database, and a change to the file waits for the owner's row as
+	// the start of the upload did: a later change has a later time.
+	if (file !== null && file.updatedAt > pending.startedAt) {
+		throw new VersionConflictError('The file changed after the upload started');
+	}
+
+	if (file === null) {
+		const name = await freeNameFor(transaction, { ownerId: input.ownerId, parentId: pending.parentId }, pending.name);
+
+		return { kind: 'created', file: await publishAsFile(transaction, input, name) };
+	}
+
+	return { kind: 'updated', file: await replaceContent(transaction, { input, pending, file }) };
+}
+
+function eventOf({ ownerId, newFileEvent }: MarkReadyInput, { kind, file }: PublishedUpload): NewNodeEvent | null {
+	if (kind === UPLOAD_OUTCOME.updated) {
+		return { kind: 'updated', ownerId, nodeId: file.id };
+	}
+
+	return newFileEvent === null ? null : { kind: newFileEvent, ownerId, nodeId: file.id, name: file.name };
 }
 
 // Locked, so a second completion of the same upload waits and then finds it no longer pending.

@@ -6,15 +6,13 @@ import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck
 import type { StoredFile } from '../../domain/nodes/node';
 import type { OrganizeUpload } from '../rules/organizeUpload';
 import type { FailureLog } from '../shared/failureLog';
-import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { ProductEvent, ProductEvents } from '../shared/productEvents';
 import type { FileStorage } from './fileStorage';
-import type { PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
+import type { MarkReadyInput, PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
 
 export type CompleteUploadDependencies = {
 	readonly uploads: UploadRepository;
 	readonly storage: FileStorage;
-	readonly events: NodeEventLog;
 	// The owner's rules, for a new file that lands in My files.
 	readonly organize: OrganizeUpload;
 	readonly productEvents: ProductEvents;
@@ -39,7 +37,7 @@ export type CompleteUpload = (input: CompleteUploadInput) => Promise<StoredFile>
  * harmless.
  */
 export function buildCompleteUpload(dependencies: CompleteUploadDependencies): CompleteUpload {
-	const { uploads, storage, events, organize, productEvents, failureLog } = dependencies;
+	const { uploads, storage, organize, productEvents, failureLog } = dependencies;
 
 	return async function completeUpload(input: CompleteUploadInput): Promise<StoredFile> {
 		const upload = await findUploadOrFail(input);
@@ -50,12 +48,11 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 
 		const published = await publishOnce(input, upload);
 
-		// Another request completed it first, and recorded what happened.
+		// Another request completed it first, its history line with it.
 		if (published === null) {
 			return findReadyFileOrFail(input);
 		}
 
-		await recordPublished(input, published);
 		const uploaded: ProductEvent = {
 			name: 'file_uploaded',
 			ownerId: input.ownerId,
@@ -114,7 +111,16 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 	// again, against the file as it is now.
 	async function markReadyOrDiscard(input: CompleteUploadInput, upload: PendingUpload, contentType: string): Promise<PublishedUpload | null> {
 		try {
-			return await uploads.markReady({ ownerId: input.ownerId, uploadId: input.uploadId, contentType, maxVersions: MAX_FILE_VERSIONS });
+			const newFileEvent = input.source === UPLOAD_SOURCE.uploadLink ? 'received' : 'created';
+			const markInput: MarkReadyInput = {
+				ownerId: input.ownerId,
+				uploadId: input.uploadId,
+				contentType,
+				maxVersions: MAX_FILE_VERSIONS,
+				newFileEvent,
+			};
+
+			return await uploads.markReady(markInput);
 		} catch (error) {
 			if (!(error instanceof VersionConflictError)) {
 				throw error;
@@ -126,18 +132,6 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 
 			throw error;
 		}
-	}
-
-	async function recordPublished({ ownerId, source }: CompleteUploadInput, published: PublishedUpload): Promise<void> {
-		const { file } = published;
-
-		if (published.kind === UPLOAD_OUTCOME.updated) {
-			await events.record({ kind: 'updated', ownerId, nodeId: file.id });
-
-			return;
-		}
-
-		await events.record({ kind: source === UPLOAD_SOURCE.uploadLink ? 'received' : 'created', ownerId, nodeId: file.id, name: file.name });
 	}
 
 	async function findUploadOrFail(input: CompleteUploadInput): Promise<UploadRecord> {

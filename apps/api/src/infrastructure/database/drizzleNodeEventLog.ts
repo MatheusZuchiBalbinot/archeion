@@ -5,7 +5,7 @@ import { MS_PER_SECOND, NODE_EVENT_KIND, type NodeEventKind, type NodeId, type U
 
 import type { NewAccessEvent, NewNodeEvent, NodeEvent, NodeEventLog } from '../../application/shared/nodeEventLog';
 import { notTrashed, ownedBy } from './access';
-import type { Database } from './database';
+import type { Database, Executor } from './database';
 import { toNodeId } from './rowMapping';
 import { nodeEvents, nodes } from './schema';
 
@@ -32,16 +32,23 @@ type EventRow = {
 	readonly folderIsRoot: boolean;
 };
 
+/**
+ * One line of history, also inside a transaction that commits it with the change it tells of.
+ */
+export async function insertNodeEvent(executor: Executor, event: NewNodeEvent): Promise<void> {
+	const name =
+		event.kind === NODE_EVENT_KIND.created || event.kind === NODE_EVENT_KIND.renamed || event.kind === NODE_EVENT_KIND.received ? event.name : null;
+	const folderId = event.kind === NODE_EVENT_KIND.moved ? event.folderId : null;
+	const rewoundTo = event.kind === NODE_EVENT_KIND.rewound ? event.rewoundTo : null;
+
+	await executor.insert(nodeEvents).values({ ownerId: event.ownerId, nodeId: event.nodeId, kind: event.kind, name, folderId, rewoundTo });
+}
+
 export function createNodeEventLog(database: Database): NodeEventLog {
 	return { record, recordAccess, listForNode, deleteOlderThan };
 
-	async function record(event: NewNodeEvent): Promise<void> {
-		const name =
-			event.kind === NODE_EVENT_KIND.created || event.kind === NODE_EVENT_KIND.renamed || event.kind === NODE_EVENT_KIND.received ? event.name : null;
-		const folderId = event.kind === NODE_EVENT_KIND.moved ? event.folderId : null;
-		const rewoundTo = event.kind === NODE_EVENT_KIND.rewound ? event.rewoundTo : null;
-
-		await database.insert(nodeEvents).values({ ownerId: event.ownerId, nodeId: event.nodeId, kind: event.kind, name, folderId, rewoundTo });
+	function record(event: NewNodeEvent): Promise<void> {
+		return insertNodeEvent(database, event);
 	}
 
 	// One statement alone lets two calls at once both see no recent line and both write one: the

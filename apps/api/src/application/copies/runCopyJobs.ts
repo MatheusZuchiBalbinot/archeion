@@ -55,6 +55,7 @@ export function buildRunCopyJobs({ copies, uploads, storage }: RunCopyJobsDepend
 			uploadId: item.nodeId,
 			contentType: item.contentType,
 			maxVersions: MAX_FILE_VERSIONS,
+			newFileEvent: null,
 		});
 
 		if (published === null) {
