@@ -1565,7 +1565,15 @@
 			"endOthersTitle_other": "End the other {{count}} sessions?",
 			"endOthersText": "The other browsers will have to sign in again. This session stays open.",
 			"othersEnded_one": "{{count}} session ended.",
-			"othersEnded_other": "{{count}} sessions ended."
+			"othersEnded_other": "{{count}} sessions ended.",
+			"label": "Name",
+			"labelAction": "Name “{{name}}”",
+			"labelDialog": {
+				"title": "Session name",
+				"field": "Name",
+				"hint": "For example, “home laptop”. Only you see it. Leave it blank to take the name away.",
+				"save": "Save"
+			}
 		},
 		"trail": {
 			"title": "Security trail",

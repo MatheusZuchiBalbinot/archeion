@@ -14,7 +14,18 @@ export function createSessionRepository(database: Database): SessionRepository {
 	// building the statement again each time was a good part of the API's CPU.
 	const activeSession = prepareActiveSessionQuery(database);
 
-	return { create, findActive, touch, revoke, revokeAllForUser, listOpenForUser, revokeForUser, revokeOthersForUser, deleteEndedForUser };
+	return {
+		create,
+		findActive,
+		touch,
+		revoke,
+		revokeAllForUser,
+		listOpenForUser,
+		revokeForUser,
+		labelForUser,
+		revokeOthersForUser,
+		deleteEndedForUser,
+	};
 
 	async function create(session: NewSession): Promise<void> {
 		const expiresAt = sql`now() + make_interval(secs => ${session.maxAgeSeconds})`;
@@ -66,7 +77,13 @@ export function createSessionRepository(database: Database): SessionRepository {
 
 	async function listOpenForUser(userId: UserId, idleTimeoutSeconds: number): Promise<ReadonlyArray<OpenSession>> {
 		const rows = await database
-			.select({ id: sessions.id, tokenHash: sessions.tokenHash, createdAt: sessions.createdAt, lastSeenAt: sessions.lastSeenAt })
+			.select({
+				id: sessions.id,
+				tokenHash: sessions.tokenHash,
+				createdAt: sessions.createdAt,
+				lastSeenAt: sessions.lastSeenAt,
+				label: sessions.label,
+			})
 			.from(sessions)
 			.where(and(ownedBy(userId, sessions.userId), isOpen(idleTimeoutSeconds)))
 			.orderBy(desc(sessions.createdAt), desc(sessions.id));
@@ -82,6 +99,16 @@ export function createSessionRepository(database: Database): SessionRepository {
 			.returning({ id: sessions.id });
 
 		return revoked.length > 0;
+	}
+
+	async function labelForUser(userId: UserId, sessionId: SessionId, label: string | null): Promise<boolean> {
+		const labeled = await database
+			.update(sessions)
+			.set({ label })
+			.where(and(eq(sessions.id, sessionId), ownedBy(userId, sessions.userId), isNull(sessions.revokedAt)))
+			.returning({ id: sessions.id });
+
+		return labeled.length > 0;
 	}
 
 	async function revokeOthersForUser(userId: UserId, keptTokenHash: string): Promise<number> {

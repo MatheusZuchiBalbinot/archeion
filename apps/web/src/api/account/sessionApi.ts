@@ -18,6 +18,7 @@ import {
 	type MeResponse,
 	type SecurityEventPage,
 	type SessionId,
+	type SessionLabelRequest,
 	type SessionList,
 	type SignOutResponse,
 	type StartWithSamplesRequest,
@@ -77,6 +78,11 @@ export function listSessions(): Promise<ApiResult<SessionList>> {
 
 export function endSession(sessionId: SessionId): Promise<ApiResult<null>> {
 	return requestJson({ method: 'DELETE', path: fillPath(API_PATHS.meSession, { sessionId }), schema: noContentSchema });
+}
+
+// A name for one of the person's sessions, or null to take it away.
+export function labelSession(sessionId: SessionId, request: SessionLabelRequest): Promise<ApiResult<null>> {
+	return requestJson({ method: 'PATCH', path: fillPath(API_PATHS.meSession, { sessionId }), schema: noContentSchema, body: request });
 }
 
 // Every other session of the person; this one stays.

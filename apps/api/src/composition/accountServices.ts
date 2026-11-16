@@ -2,6 +2,7 @@ import { buildDeleteAccount } from '../application/account/deleteAccount';
 import { buildEndOtherSessions } from '../application/account/endOtherSessions';
 import { buildEndSession } from '../application/account/endSession';
 import { buildGetUsage } from '../application/account/getUsage';
+import { buildLabelSession } from '../application/account/labelSession';
 import { buildListSecurityEvents } from '../application/account/listSecurityEvents';
 import { buildListSessions } from '../application/account/listSessions';
 import { buildAuthenticateSession } from '../application/auth/authenticateSession';
@@ -21,6 +22,7 @@ export type AccountServices = Pick<
 	| 'getUsage'
 	| 'listSessions'
 	| 'endSession'
+	| 'labelSession'
 	| 'endOtherSessions'
 	| 'listSecurityEvents'
 	| 'deleteAccount'
@@ -39,6 +41,7 @@ export function buildAccountServices(repositories: Repositories, adapters: Pick<
 		getUsage: buildGetUsage(usage),
 		listSessions: buildListSessions(sessions),
 		endSession: buildEndSession({ transact }),
+		labelSession: buildLabelSession(sessions),
 		endOtherSessions: buildEndOtherSessions({ transact }),
 		listSecurityEvents: buildListSecurityEvents(auditLog),
 		deleteAccount: buildDeleteAccount({ transact, deletionQueue, storage: adapters.storage, failureLog: adapters.failureLog }),

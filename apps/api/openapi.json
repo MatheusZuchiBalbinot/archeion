@@ -1835,13 +1835,18 @@
 													},
 													"isCurrent": {
 														"type": "boolean"
+													},
+													"label": {
+														"nullable": true,
+														"type": "string"
 													}
 												},
 												"required": [
 													"id",
 													"createdAt",
 													"lastSeenAt",
-													"isCurrent"
+													"isCurrent",
+													"label"
 												],
 												"additionalProperties": false
 											}
@@ -1870,6 +1875,53 @@
 		},
 		"/api/me/sessions/{sessionId}": {
 			"delete": {
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"format": "uuid",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						},
+						"in": "path",
+						"name": "sessionId",
+						"required": true
+					}
+				],
+				"responses": {
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			},
+			"patch": {
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"label": {
+										"nullable": true,
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 60
+									}
+								},
+								"required": [
+									"label"
+								]
+							}
+						}
+					}
+				},
 				"parameters": [
 					{
 						"schema": {

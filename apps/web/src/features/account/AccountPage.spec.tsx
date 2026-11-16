@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillPath, REAUTHENTICATION_PATH } from '@archeion/shared';
+import { API_PATHS, fillPath, REAUTHENTICATION_PATH, sessionLabelRequestSchema } from '@archeion/shared';
 
 import { ROUTES } from '@/constants/archeion';
 import { navigateTo } from '@/lib/navigation';
@@ -14,17 +14,27 @@ import { renderRoute } from '@/test/renderRoute';
 
 vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn(() => true) }));
 
-const THIS_SESSION = {
+type SessionFixture = {
+	readonly id: string;
+	readonly createdAt: string;
+	readonly lastSeenAt: string;
+	readonly isCurrent: boolean;
+	readonly label: string | null;
+};
+
+const THIS_SESSION: SessionFixture = {
 	id: '01900000-0000-7000-8000-0000000000e1',
 	createdAt: '2026-11-04T09:00:00.000Z',
 	lastSeenAt: '2026-11-04T12:00:00.000Z',
 	isCurrent: true,
+	label: null,
 };
-const PHONE = {
+const PHONE: SessionFixture = {
 	id: '01900000-0000-7000-8000-0000000000e2',
 	createdAt: '2026-11-01T09:00:00.000Z',
 	lastSeenAt: '2026-11-02T12:00:00.000Z',
 	isCurrent: false,
+	label: null,
 };
 const TRAIL = {
 	items: [
@@ -46,11 +56,39 @@ function accountRoutes(): MockRoutes {
 
 			return { status: 204, body: null };
 		},
+		[`PATCH ${fillPath(API_PATHS.meSession, { sessionId: PHONE.id })}`]: (request) => {
+			const { label } = sessionLabelRequestSchema.parse(request.body);
+
+			sessions = [THIS_SESSION, { ...PHONE, label }];
+
+			return { status: 204, body: null };
+		},
 		[`DELETE ${API_PATHS.me}`]: () => okResponse({ logoutUrl: null }),
 	};
 }
 
 describe('AccountPage', () => {
+	it('names another session, so the list says which is which', async () => {
+		const api = mockApi(accountRoutes());
+
+		renderRoute(ROUTES.account);
+
+		const user = userEvent.setup();
+		const sessions = await screen.findByRole('region', { name: i18n.t('account.sessions.title') });
+
+		await user.click(
+			await within(sessions).findByRole('button', { name: i18n.t('account.sessions.labelAction', { name: i18n.t('account.sessions.other') }) }),
+		);
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('account.sessions.labelDialog.title') });
+
+		await user.type(within(dialog).getByRole('textbox', { name: i18n.t('account.sessions.labelDialog.field') }), 'celular');
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('account.sessions.labelDialog.save') }));
+
+		expect(await within(sessions).findByText('celular')).toBeDefined();
+		expect(findRequest(api, 'PATCH', fillPath(API_PATHS.meSession, { sessionId: PHONE.id }))?.body).toEqual({ label: 'celular' });
+	});
+
 	it('lists the open sessions, ends another one and shows the security trail', async () => {
 		const api = mockApi(accountRoutes());
 

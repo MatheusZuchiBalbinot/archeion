@@ -10,6 +10,7 @@ import {
 	meResponseSchema,
 	pageQuerySchema,
 	securityEventPageSchema,
+	sessionLabelRequestSchema,
 	sessionListSchema,
 	sessionParamsSchema,
 	signOutResponseSchema,
@@ -29,6 +30,7 @@ import type { DeleteAccount } from '../../../application/account/deleteAccount';
 import type { EndOtherSessions } from '../../../application/account/endOtherSessions';
 import type { EndSession } from '../../../application/account/endSession';
 import type { GetUsage } from '../../../application/account/getUsage';
+import type { LabelSession } from '../../../application/account/labelSession';
 import type { ListSecurityEvents } from '../../../application/account/listSecurityEvents';
 import type { ListSessions } from '../../../application/account/listSessions';
 import type { StartWithSamples } from '../../../application/account/startWithSamples';
@@ -49,6 +51,7 @@ export type SessionRoutesOptions = {
 	readonly deleteAccount: DeleteAccount;
 	readonly listSessions: ListSessions;
 	readonly endSession: EndSession;
+	readonly labelSession: LabelSession;
 	readonly endOtherSessions: EndOtherSessions;
 	readonly listSecurityEvents: ListSecurityEvents;
 	readonly startWithSamples: StartWithSamples;
@@ -57,6 +60,7 @@ export type SessionRoutesOptions = {
 type DeleteAccountRoute = { Body: DeleteAccountRequest };
 type SamplesRoute = { Body: z.output<typeof startWithSamplesRequestSchema> };
 type SessionRoute = { Params: z.output<typeof sessionParamsSchema> };
+type LabelSessionRoute = SessionRoute & { Body: z.output<typeof sessionLabelRequestSchema> };
 type SecurityEventsRoute = { Querystring: z.output<typeof pageQuerySchema> };
 
 /**
@@ -68,6 +72,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	app.post(API_PATHS.signOutEverywhere, { schema: { response: { 200: signOutResponseSchema } } }, handleSignOutEverywhere);
 	app.get(API_PATHS.meSessions, { schema: { response: { 200: sessionListSchema } } }, handleSessions);
 	app.delete<SessionRoute>(API_PATHS.meSession, { schema: { params: sessionParamsSchema } }, handleEndSession);
+	app.patch<LabelSessionRoute>(API_PATHS.meSession, { schema: { params: sessionParamsSchema, body: sessionLabelRequestSchema } }, handleLabelSession);
 	app.delete(API_PATHS.meOtherSessions, { schema: { response: { 200: endedSessionsSchema } } }, handleEndOtherSessions);
 	app.get<SecurityEventsRoute>(
 		API_PATHS.meSecurityEvents,
@@ -133,12 +138,18 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 				createdAt: session.createdAt.toISOString(),
 				lastSeenAt: session.lastSeenAt.toISOString(),
 				isCurrent: session.isCurrent,
+				label: session.label,
 			})),
 		};
 	}
 
 	async function handleEndSession(request: FastifyRequest<SessionRoute>, reply: FastifyReply): Promise<void> {
 		await options.endSession({ ownerId: getCurrentUser(request).id, sessionId: request.params.sessionId, requestId: request.id });
+		reply.code(HTTP_STATUS.noContent);
+	}
+
+	async function handleLabelSession(request: FastifyRequest<LabelSessionRoute>, reply: FastifyReply): Promise<void> {
+		await options.labelSession({ ownerId: getCurrentUser(request).id, sessionId: request.params.sessionId, label: request.body.label });
 		reply.code(HTTP_STATUS.noContent);
 	}
 

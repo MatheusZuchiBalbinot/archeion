@@ -203,6 +203,8 @@ export const sessions = pgTable(
 		authenticatedAt: timestamp('authenticated_at', { withTimezone: true }),
 		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 		revokedAt: timestamp('revoked_at', { withTimezone: true }),
+		// What the person calls the session; null until they name it.
+		label: text('label'),
 	},
 	(table) => [index('sessions_user_id_idx').on(table.userId)],
 );

@@ -15,12 +15,13 @@ import { STATUS } from '@/constants/archeion';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import accountStyles from './account.module.css';
+import SessionLabelDialog from './SessionLabelDialog';
 
 type Session = SessionListDto['items'][number];
 
 /**
  * Where the person is signed in, by when each session began and was last used: no address nor
- * device is kept. This one stays; "Sign out" in the menu ends it.
+ * device is kept, only a name the person may give each. This one stays; "Sign out" in the menu ends it.
  */
 export default function SessionList(): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -40,6 +41,7 @@ export default function SessionList(): ReactElement {
 		failureDisplay: 'toast',
 	});
 	const [isConfirmingOthers, setIsConfirmingOthers] = useState(false);
+	const [labeling, setLabeling] = useState<Session | null>(null);
 	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'medium', timeStyle: 'short' });
 
 	async function endOthers(): Promise<void> {
@@ -83,25 +85,42 @@ export default function SessionList(): ReactElement {
 					<p>{t('account.sessions.endOthersText')}</p>
 				</ConfirmDialog>
 			)}
+			{labeling !== null && <SessionLabelDialog session={labeling} onClose={() => setLabeling(null)} />}
 			<ul className={accountStyles.accountList}>
-				{sessions.data.items.map((session) => (
-					<li key={session.id}>
-						<div>
-							<p className={accountStyles.accountItemTitle}>{session.isCurrent ? t('account.sessions.current') : t('account.sessions.other')}</p>
-							<p className={accountStyles.accountItemMeta}>
-								{t('account.sessions.when', {
-									started: dateFormat.format(new Date(session.createdAt)),
-									lastSeen: dateFormat.format(new Date(session.lastSeenAt)),
-								})}
-							</p>
-						</div>
-						{!session.isCurrent && (
-							<button type="button" className="button button-secondary" onClick={() => void end(session)}>
-								{t('account.sessions.end')}
-							</button>
-						)}
-					</li>
-				))}
+				{sessions.data.items.map((session) => {
+					const kind = session.isCurrent ? t('account.sessions.current') : t('account.sessions.other');
+					const name = session.label ?? kind;
+
+					return (
+						<li key={session.id}>
+							<div>
+								<p className={accountStyles.accountItemTitle}>{name}</p>
+								<p className={accountStyles.accountItemMeta}>
+									{session.label !== null && `${kind} · `}
+									{t('account.sessions.when', {
+										started: dateFormat.format(new Date(session.createdAt)),
+										lastSeen: dateFormat.format(new Date(session.lastSeenAt)),
+									})}
+								</p>
+							</div>
+							<span className={accountStyles.accountItemActions}>
+								<button
+									type="button"
+									className="button button-quiet"
+									aria-label={t('account.sessions.labelAction', { name })}
+									onClick={() => setLabeling(session)}
+								>
+									{t('account.sessions.label')}
+								</button>
+								{!session.isCurrent && (
+									<button type="button" className="button button-secondary" onClick={() => void end(session)}>
+										{t('account.sessions.end')}
+									</button>
+								)}
+							</span>
+						</li>
+					);
+				})}
 			</ul>
 		</>
 	);

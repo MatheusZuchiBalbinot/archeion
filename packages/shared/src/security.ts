@@ -39,6 +39,10 @@ export const sessionIdSchema = z.uuid().brand<'SessionId'>();
 
 export const auditEventIdSchema = z.uuid().brand<'AuditEventId'>();
 
+// A name the person gives a session ("notebook de casa"), to tell it from the others. Short, and
+// only theirs to read.
+export const MAX_SESSION_LABEL_LENGTH = 60;
+
 // The sessions still open, newest first. No address nor device: neither is kept, on purpose.
 export const sessionListSchema = z.object({
 	items: z.array(
@@ -48,11 +52,18 @@ export const sessionListSchema = z.object({
 			lastSeenAt: z.iso.datetime(),
 			// The one the request came from.
 			isCurrent: z.boolean(),
+			// Null until the person names it.
+			label: z.string().nullable(),
 		}),
 	),
 });
 
 export const sessionParamsSchema = z.object({ sessionId: sessionIdSchema });
+
+export type SessionLabelRequest = z.input<typeof sessionLabelRequestSchema>;
+
+// A name for the session, or null to take it away; blanks around it are dropped.
+export const sessionLabelRequestSchema = z.object({ label: z.string().trim().min(1).max(MAX_SESSION_LABEL_LENGTH).nullable() });
 
 // The person's own security trail, newest first, a page at a time.
 export const securityEventPageSchema = z.object({

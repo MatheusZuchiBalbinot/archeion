@@ -44,6 +44,26 @@ describe('account security', () => {
 		expect((await sessionsOf(ana)).items).toHaveLength(1);
 	});
 
+	it('names a session, clears the name, and keeps another person’s and an ended one out of reach', async () => {
+		const phone = await actions.signInPerson('ana@example.com');
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const listed = await sessionsOf(ana);
+		const other = listed.items.find((session) => !session.isCurrent);
+		const path = fillPath(API_PATHS.meSession, { sessionId: other?.id ?? '' });
+
+		expect(listed.items.map((session) => session.label)).toEqual([null, null]);
+		expect((await actions.send(ana, 'PATCH', path, { label: '  celular do trabalho  ' })).statusCode).toBe(204);
+		expect((await sessionsOf(phone)).items.find((session) => session.isCurrent)?.label).toBe('celular do trabalho');
+		expect((await actions.send(bruno, 'PATCH', path, { label: 'meu' })).statusCode).toBe(404);
+		expect((await actions.send(ana, 'PATCH', path, { label: 'x'.repeat(61) })).statusCode).toBe(400);
+		expect((await actions.send(ana, 'PATCH', path, { label: null })).statusCode).toBe(204);
+		expect((await sessionsOf(ana)).items.map((session) => session.label)).toEqual([null, null]);
+
+		await actions.send(ana, 'DELETE', path);
+
+		expect((await actions.send(ana, 'PATCH', path, { label: 'velho' })).statusCode).toBe(404);
+	});
+
 	it('ends every other session at once, keeping this one and nobody else’s', async () => {
 		const laptop = await actions.signInPerson('ana@example.com');
 		const phone = await actions.signInPerson('ana@example.com');

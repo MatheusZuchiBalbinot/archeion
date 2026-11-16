@@ -1565,7 +1565,15 @@
 			"endOthersTitle_other": "Encerrar as outras {{count}} sessões?",
 			"endOthersText": "Os outros navegadores precisarão entrar de novo. Esta sessão continua aberta.",
 			"othersEnded_one": "{{count}} sessão encerrada.",
-			"othersEnded_other": "{{count}} sessões encerradas."
+			"othersEnded_other": "{{count}} sessões encerradas.",
+			"label": "Dar nome",
+			"labelAction": "Dar nome a “{{name}}”",
+			"labelDialog": {
+				"title": "Nome da sessão",
+				"field": "Nome",
+				"hint": "Por exemplo, “notebook de casa”. Só você vê. Deixe em branco para tirar o nome.",
+				"save": "Salvar"
+			}
 		},
 		"trail": {
 			"title": "Trilha de segurança",

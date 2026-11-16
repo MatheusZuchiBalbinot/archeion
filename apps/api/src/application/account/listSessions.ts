@@ -9,6 +9,7 @@ export type ListedSession = {
 	readonly createdAt: Date;
 	readonly lastSeenAt: Date;
 	readonly isCurrent: boolean;
+	readonly label: string | null;
 };
 
 export type ListSessionsInput = {
@@ -20,8 +21,8 @@ export type ListSessionsInput = {
 export type ListSessions = (input: ListSessionsInput) => Promise<ReadonlyArray<ListedSession>>;
 
 /**
- * Where the person is signed in, by when each session began and was last used: no address nor
- * device is kept.
+ * Where the person is signed in, by when each session began and was last used, and the name they
+ * gave it: no address nor device is kept.
  */
 export function buildListSessions(sessions: SessionRepository): ListSessions {
 	return async function listSessions(input: ListSessionsInput): Promise<ReadonlyArray<ListedSession>> {
@@ -33,6 +34,7 @@ export function buildListSessions(sessions: SessionRepository): ListSessions {
 			createdAt: session.createdAt,
 			lastSeenAt: session.lastSeenAt,
 			isCurrent: session.tokenHash === currentHash,
+			label: session.label,
 		}));
 	};
 }
