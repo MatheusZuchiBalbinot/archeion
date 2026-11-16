@@ -31,6 +31,15 @@ export const locatedNodeSchema = z.object({
 
 export const locatedNodePageSchema = z.object({ items: z.array(locatedNodeSchema), nextCursor: z.string().nullable() });
 
+export type ItemTypeCounts = z.infer<typeof itemTypeCountsSchema>;
+
+// A view across folders (favorites, recent, shared), narrowed to a kind of item as a folder is.
+export const viewQuerySchema = pageQuerySchema.extend({ type: itemTypeSchema.optional() });
+
+// How many items of each kind a view holds over every page, whatever kind it is narrowed to: the
+// counts its filter shows beside each kind.
+export const itemTypeCountsSchema = z.object({ counts: z.record(itemTypeSchema, z.number().int().nonnegative()) });
+
 export type SizeRange = z.infer<typeof sizeRangeSchema>;
 
 // Sizes as people think of them: a document, a few photos, a video or an archive.

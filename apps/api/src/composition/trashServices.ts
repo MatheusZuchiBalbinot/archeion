@@ -1,6 +1,7 @@
 import { buildGetRewindJob } from '../application/rewind/getRewindJob';
 import { buildRequestRewind } from '../application/rewind/requestRewind';
 import { buildRewindFolder, type RewindFolder } from '../application/rewind/rewindFolder';
+import { buildCountTrashTypes } from '../application/trash/countTrashTypes';
 import { buildDeleteFromTrash } from '../application/trash/deleteFromTrash';
 import { buildEmptyTrash } from '../application/trash/emptyTrash';
 import { buildListTrash } from '../application/trash/listTrash';
@@ -12,7 +13,7 @@ import type { Adapters, Repositories } from './repositories';
 
 export type TrashServices = Pick<
 	AppServices,
-	'moveToTrash' | 'moveManyToTrash' | 'listTrash' | 'restoreFromTrash' | 'emptyTrash' | 'deleteFromTrash'
+	'moveToTrash' | 'moveManyToTrash' | 'listTrash' | 'countTrashTypes' | 'restoreFromTrash' | 'emptyTrash' | 'deleteFromTrash'
 >;
 
 // Taking a folder back in time is made of the steps the trash and the versions already take.
@@ -28,6 +29,7 @@ export function buildTrashServices(repositories: Repositories, adapters: Pick<Ad
 		moveToTrash: buildMoveToTrash({ transact, events }),
 		moveManyToTrash: buildMoveManyToTrash({ transact, events }),
 		listTrash: buildListTrash(trash),
+		countTrashTypes: buildCountTrashTypes(trash),
 		restoreFromTrash: buildRestoreFromTrash({ transact, events }),
 		emptyTrash: buildEmptyTrash(deletion),
 		deleteFromTrash: buildDeleteFromTrash(deletion),

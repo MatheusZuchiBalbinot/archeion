@@ -436,6 +436,7 @@
 			"anyType": "Any kind",
 			"anyTime": "Any time",
 			"anySize": "Any size",
+			"typeCount": "{{type}} {{n, number}}",
 			"place": "Where",
 			"everywhere": "Everywhere",
 			"places": {
@@ -447,6 +448,10 @@
 		"contentTitle_one": "Found inside {{count}} file",
 		"contentTitle_other": "Found inside {{count}} files",
 		"similarTitle": "Perhaps you meant"
+	},
+	"views": {
+		"typeEmpty": "Nothing of this kind here.",
+		"typeEmptyHint": "Pick another kind or “Any kind”."
 	},
 	"recent": {
 		"title": "Recent",

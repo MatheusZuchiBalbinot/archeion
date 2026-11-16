@@ -16,13 +16,23 @@ type TrashResultsProps = {
 	readonly listing: TrashListing;
 	// The part of a name the list is narrowed to, or null when it lists the whole trash.
 	readonly filterText: string | null;
+	// Narrowed to a kind of item too, so an empty list may hold nothing of that kind.
+	readonly isTypeFiltered: boolean;
 	readonly selected: ReadonlySet<string>;
 	readonly onToggle: (entry: TrashEntry) => void;
 	readonly onRestore: (entry: TrashEntry) => void;
 	readonly onPreview: (entry: TrashEntry) => void;
 };
 
-export default function TrashResults({ listing, filterText, selected, onToggle, onRestore, onPreview }: TrashResultsProps): ReactElement {
+export default function TrashResults({
+	listing,
+	filterText,
+	isTypeFiltered,
+	selected,
+	onToggle,
+	onRestore,
+	onPreview,
+}: TrashResultsProps): ReactElement {
 	const { t } = useTranslation();
 
 	if (listing.status === STATUS.loading) {
@@ -42,6 +52,10 @@ export default function TrashResults({ listing, filterText, selected, onToggle, 
 
 	if (listing.entries.length === 0 && filterText !== null) {
 		return <StateMessage icon={SearchX} title={t('trash.noMatch', { text: filterText })} text={t('search.emptyHint')} />;
+	}
+
+	if (listing.entries.length === 0 && isTypeFiltered) {
+		return <StateMessage icon={SearchX} title={t('views.typeEmpty')} text={t('views.typeEmptyHint')} />;
 	}
 
 	if (listing.entries.length === 0) {

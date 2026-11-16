@@ -4280,6 +4280,23 @@
 					},
 					{
 						"schema": {
+							"type": "string",
+							"enum": [
+								"folder",
+								"image",
+								"video",
+								"document",
+								"spreadsheet",
+								"presentation",
+								"archive"
+							]
+						},
+						"in": "query",
+						"name": "type",
+						"required": false
+					},
+					{
+						"schema": {
 							"default": "recent",
 							"type": "string",
 							"enum": [
@@ -4488,6 +4505,67 @@
 									"required": [
 										"items",
 										"nextCursor"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/trash/types": {
+			"get": {
+				"parameters": [
+					{
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 100
+						},
+						"in": "query",
+						"name": "q",
+						"required": false
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"counts": {
+											"type": "object",
+											"additionalProperties": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 9007199254740991
+											},
+											"required": [
+												"folder",
+												"image",
+												"video",
+												"document",
+												"spreadsheet",
+												"presentation",
+												"archive"
+											]
+										}
+									},
+									"required": [
+										"counts"
 									],
 									"additionalProperties": false
 								}
@@ -5460,6 +5538,23 @@
 						"in": "query",
 						"name": "limit",
 						"required": false
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"folder",
+								"image",
+								"video",
+								"document",
+								"spreadsheet",
+								"presentation",
+								"archive"
+							]
+						},
+						"in": "query",
+						"name": "type",
+						"required": false
 					}
 				],
 				"responses": {
@@ -5686,6 +5781,23 @@
 						},
 						"in": "query",
 						"name": "limit",
+						"required": false
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"folder",
+								"image",
+								"video",
+								"document",
+								"spreadsheet",
+								"presentation",
+								"archive"
+							]
+						},
+						"in": "query",
+						"name": "type",
 						"required": false
 					}
 				],
@@ -5914,6 +6026,23 @@
 						"in": "query",
 						"name": "limit",
 						"required": false
+					},
+					{
+						"schema": {
+							"type": "string",
+							"enum": [
+								"folder",
+								"image",
+								"video",
+								"document",
+								"spreadsheet",
+								"presentation",
+								"archive"
+							]
+						},
+						"in": "query",
+						"name": "type",
+						"required": false
 					}
 				],
 				"responses": {
@@ -6099,6 +6228,153 @@
 									"required": [
 										"items",
 										"nextCursor"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/starred/types": {
+			"get": {
+				"responses": {
+					"200": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"counts": {
+											"type": "object",
+											"additionalProperties": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 9007199254740991
+											},
+											"required": [
+												"folder",
+												"image",
+												"video",
+												"document",
+												"spreadsheet",
+												"presentation",
+												"archive"
+											]
+										}
+									},
+									"required": [
+										"counts"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/recent/types": {
+			"get": {
+				"responses": {
+					"200": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"counts": {
+											"type": "object",
+											"additionalProperties": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 9007199254740991
+											},
+											"required": [
+												"folder",
+												"image",
+												"video",
+												"document",
+												"spreadsheet",
+												"presentation",
+												"archive"
+											]
+										}
+									},
+									"required": [
+										"counts"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/shared/types": {
+			"get": {
+				"responses": {
+					"200": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"counts": {
+											"type": "object",
+											"additionalProperties": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 9007199254740991
+											},
+											"required": [
+												"folder",
+												"image",
+												"video",
+												"document",
+												"spreadsheet",
+												"presentation",
+												"archive"
+											]
+										}
+									},
+									"required": [
+										"counts"
 									],
 									"additionalProperties": false
 								}

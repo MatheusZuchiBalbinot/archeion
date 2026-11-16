@@ -6,6 +6,9 @@ export const ALBUM_ACCESS = { counted: 'counted', inactive: 'inactive', quiet: '
 // Whose events the activity reads: every item, a folder's, or one item's.
 export const ACTIVITY_SCOPE = { all: 'all', folder: 'folder', item: 'item' } as const;
 
+// The views across folders that a kind of item narrows and counts.
+export const TYPED_VIEW = { starred: 'starred', recent: 'recent', shared: 'shared' } as const;
+
 export const TRASH_SCOPE = { all: 'all', batches: 'batches' } as const;
 
 export const UPLOAD_OUTCOME = { created: 'created', updated: 'updated' } as const;

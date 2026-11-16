@@ -5,6 +5,7 @@ import {
 	createdShareLinkSchema,
 	driveActivityPageSchema,
 	fillPath,
+	itemTypeCountsSchema,
 	locatedNodePageSchema,
 	nodeActivitySchema,
 	nodeSchema,
@@ -12,6 +13,7 @@ import {
 	similarNamesSchema,
 	storageInsightsSchema,
 	trashedNodeResponseSchema,
+	type ItemTypeCounts,
 	type LocatedNodePage,
 	type StorageInsights,
 } from '@archeion/shared';
@@ -597,6 +599,51 @@ describe('views across folders', () => {
 				byFolder: [],
 				totals: { copiesBytes: 0, copiesFiles: 0, staleBytes: 0, staleFiles: 0 },
 			});
+		});
+	});
+
+	describe('a kind of item in the views', () => {
+		async function readCounts(person: Person, url: string): Promise<ItemTypeCounts['counts']> {
+			const response = await actions.send(person, 'GET', url);
+
+			expect(response.statusCode).toBe(200);
+
+			return itemTypeCountsSchema.parse(response.json()).counts;
+		}
+
+		function noneOfAnyType(): ItemTypeCounts['counts'] {
+			return { folder: 0, image: 0, video: 0, document: 0, spreadsheet: 0, presentation: 0, archive: 0 };
+		}
+
+		it('narrows the favorites to a kind and counts each kind over the whole view, leaving out someone else’s', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+			const photo = await actions.uploadFile(ana, trip.id, 'praia.png', SAMPLE_FILES.png);
+			const notes = await actions.uploadFile(ana, trip.id, 'roteiro.txt', SAMPLE_FILES.text);
+			const his = await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.png', SAMPLE_FILES.png);
+
+			await Promise.all([star(ana, trip.id), star(ana, photo.id), star(ana, notes.id), star(bruno, his.id)]);
+
+			expect(await namesIn(ana, `${API_PATHS.starred}?type=image`)).toEqual(['praia.png']);
+			expect(await namesIn(ana, `${API_PATHS.starred}?type=folder`)).toEqual(['Viagem']);
+			expect(await readCounts(ana, API_PATHS.starredTypes)).toEqual({ ...noneOfAnyType(), folder: 1, image: 1, document: 1 });
+		});
+
+		it('narrows the recent files and the shared files to a kind, with their counts', async () => {
+			const photo = await actions.uploadFile(ana, ana.rootFolderId, 'praia.png', SAMPLE_FILES.png);
+
+			await actions.uploadFile(ana, ana.rootFolderId, 'roteiro.txt', SAMPLE_FILES.text);
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: photo.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+
+			expect(await namesIn(ana, `${API_PATHS.recent}?type=document`)).toEqual(['roteiro.txt']);
+			expect(await namesIn(ana, `${API_PATHS.shared}?type=document`)).toEqual([]);
+			expect(await namesIn(ana, `${API_PATHS.shared}?type=image`)).toEqual(['praia.png']);
+			expect(await readCounts(ana, API_PATHS.recentTypes)).toEqual({ ...noneOfAnyType(), image: 1, document: 1 });
+			expect(await readCounts(ana, API_PATHS.sharedTypes)).toEqual({ ...noneOfAnyType(), image: 1 });
+		});
+
+		it('refuses a kind it does not know', async () => {
+			expect((await actions.send(ana, 'GET', `${API_PATHS.recent}?type=other`)).statusCode).toBe(400);
 		});
 	});
 });

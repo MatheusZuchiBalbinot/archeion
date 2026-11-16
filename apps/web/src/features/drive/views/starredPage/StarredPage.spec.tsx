@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillPath, type LocatedNode } from '@archeion/shared';
 
@@ -15,13 +15,16 @@ import { pickRowAction } from '@/test/rowActions';
 const CONTRACT = { ...file('01900000-0000-7000-8000-000000000020', HOME.id, 'contrato.pdf', 1536), isStarred: true };
 const STARRED: LocatedNode = { node: CONTRACT, location: { id: HOME.id, name: 'Casa', isRoot: false }, sharedUntil: '2026-11-05T12:00:00.000Z' };
 
+const COUNTS = { folder: 0, image: 0, video: 0, document: 12, spreadsheet: 0, presentation: 0, archive: 0 };
+
 // A signed-in person with one favorite; unstarring it empties the list.
 function starredRoutes(): MockRoutes {
 	let items: ReadonlyArray<LocatedNode> = [STARRED];
 
 	return {
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
-		[`GET ${API_PATHS.starred}`]: () => okResponse({ items, nextCursor: null }),
+		[`GET ${API_PATHS.starred}`]: (request) => okResponse({ items: request.query.get('type') === 'folder' ? [] : items, nextCursor: null }),
+		[`GET ${API_PATHS.starredTypes}`]: () => okResponse({ counts: COUNTS }),
 		[`DELETE ${fillPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id })}`]: () => {
 			items = [];
 
@@ -46,6 +49,39 @@ describe('StarredPage', () => {
 		expect(within(row).getByText(i18n.t('favorites.badge'))).toBeDefined();
 		expect(within(row).getByText(i18n.t('shares.badge'))).toBeDefined();
 		expect(screen.getByRole('link', { name: i18n.t('nav.starred') }).getAttribute('aria-current')).toBe('page');
+	});
+
+	it('narrows the favorites to a kind, offering only the kinds they hold, each with its count', async () => {
+		const api = mockApi(starredRoutes());
+
+		renderRoute(ROUTES.starred);
+
+		const user = userEvent.setup();
+
+		await screen.findByText('contrato.pdf');
+		await user.click(screen.getByRole('combobox', { name: i18n.t('search.filters.type') }));
+
+		const documentsLabel = i18n.t('search.filters.typeCount', { type: i18n.t('search.filters.types.document'), n: 12 });
+
+		expect(documentsLabel).toBe(`${i18n.t('search.filters.types.document')} 12`);
+		expect(screen.queryByRole('option', { name: new RegExp(i18n.t('search.filters.types.folder')) })).toBeNull();
+		await user.click(screen.getByRole('option', { name: documentsLabel }));
+
+		await vi.waitFor(() => expect(api.requests.findLast((request) => request.path === API_PATHS.starred)?.query.get('type')).toBe('document'));
+		expect(await screen.findByText('contrato.pdf')).toBeDefined();
+		expect(screen.getByRole('button', { name: i18n.t('folders.filter.clear') })).toBeDefined();
+	});
+
+	it('says when nothing among the favorites is of the kind in the address, with a way back to all', async () => {
+		mockApi(starredRoutes());
+		renderRoute(`${ROUTES.starred}?type=folder`);
+
+		const user = userEvent.setup();
+
+		expect(await screen.findByText(i18n.t('views.typeEmpty'))).toBeDefined();
+		await user.click(screen.getAllByRole('button', { name: i18n.t('folders.filter.clear') })[0] as HTMLElement);
+
+		expect(await screen.findByText('contrato.pdf')).toBeDefined();
 	});
 
 	it('goes from the menu to the folder the favorite is in', async () => {

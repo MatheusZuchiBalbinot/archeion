@@ -48,6 +48,12 @@ const ENTRIES: ReadonlyArray<TrashEntry> = [
 	trashEntrySchema.parse({ batchId: REPORT_BATCH, node: REPORT, trashedAt: TRASHED_AT, sizeBytes: 2048, origin: null }),
 ];
 
+const TRASH_COUNTS = { folder: 1, image: 0, video: 0, document: 1, spreadsheet: 0, presentation: 0, archive: 0 };
+
+function entriesOfType(type: string | null): ReadonlyArray<TrashEntry> {
+	return type === null ? ENTRIES : ENTRIES.filter((entry) => (type === 'folder') === (entry.node.kind === 'folder'));
+}
+
 function conflictOf(batchId: string, name: string): RestoreConflict {
 	const destination = { id: ROOT_FOLDER_ID, name: '', isRoot: true };
 
@@ -84,7 +90,8 @@ function mockTrash(conflicts: ReadonlyArray<RestoreConflict> = [], extraRoutes: 
 
 	return mockApi({
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
-		[`GET ${API_PATHS.trash}`]: () => okResponse({ items: ENTRIES, nextCursor: null }),
+		[`GET ${API_PATHS.trash}`]: (request) => okResponse({ items: entriesOfType(request.query.get('type')), nextCursor: null }),
+		[`GET ${API_PATHS.trashTypes}`]: () => okResponse({ counts: TRASH_COUNTS }),
 		[`GET ${API_PATHS.meUsage}`]: () => okResponse(USAGE),
 		[`POST ${API_PATHS.trashRestore}`]: restore,
 		[`POST ${API_PATHS.trashEmpty}`]: () => okResponse({ removedItems: 3 }),
@@ -138,6 +145,28 @@ describe('TrashPage', () => {
 					?.query.get('q'),
 			).toBe('rel'),
 		);
+	});
+
+	it('narrows the trash to the kind of what was trashed, with the count of each kind, kept in the address', async () => {
+		const api = mockTrash();
+		const { router } = renderRoute(ROUTES.trash);
+		const user = userEvent.setup();
+
+		await screen.findByRole('row', { name: /Notas/ });
+		await user.click(screen.getByRole('combobox', { name: i18n.t('search.filters.type') }));
+		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.typeCount', { type: i18n.t('search.filters.types.folder'), n: 1 }) }));
+
+		await vi.waitFor(() => expect(router.state.location.search).toBe('?type=folder'));
+		expect(
+			api.requests
+				.filter((request) => request.path === API_PATHS.trash)
+				.at(-1)
+				?.query.get('type'),
+		).toBe('folder');
+		await vi.waitFor(() => expect(screen.queryByRole('row', { name: /relatório/ })).toBeNull());
+		await user.click(screen.getByRole('button', { name: i18n.t('folders.filter.clear') }));
+
+		expect(await screen.findByRole('row', { name: /relatório/ })).toBeDefined();
 	});
 
 	it('opens filtered from the address, which follows the field', async () => {

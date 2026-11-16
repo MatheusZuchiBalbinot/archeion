@@ -7,6 +7,7 @@ import {
 	downloadLinkSchema,
 	errorResponseSchema,
 	fillPath,
+	itemTypeCountsSchema,
 	restoreConflictDetailsSchema,
 	restoreResponseSchema,
 	trashedNodeResponseSchema,
@@ -348,6 +349,39 @@ describe('trash', () => {
 			const rentEntry = (await listTrash(ana)).items.find((entry) => entry.node.name === 'aluguel.pdf');
 
 			expect(rentEntry?.origin).toBeNull();
+		});
+
+		it('narrows to the kind of what was trashed, and counts each kind under the name typed', async () => {
+			const bruno = await actions.signInPerson('bruno@example.com');
+			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa de praia');
+
+			await actions.uploadFile(ana, home.id, 'praia.png', SAMPLE_FILES.png);
+
+			const notes = await actions.uploadFile(ana, ana.rootFolderId, 'praia.txt', SAMPLE_FILES.text);
+			const rent = await actions.uploadFile(ana, ana.rootFolderId, 'aluguel.pdf', SAMPLE_FILES.pdf);
+			const his = await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.txt', SAMPLE_FILES.text);
+
+			await trashNode(ana, home.id);
+			await trashNode(ana, notes.id);
+			await trashNode(ana, rent.id);
+			await trashNode(bruno, his.id);
+
+			const folders = await listTrash(ana, '?type=folder');
+			const documents = await listTrash(ana, `?type=document&q=praia`);
+			const counts = await actions.send(ana, 'GET', `${API_PATHS.trashTypes}?q=praia`);
+
+			expect(folders.items.map((entry) => entry.node.name)).toEqual(['Casa de praia']);
+			expect(documents.items.map((entry) => entry.node.name)).toEqual(['praia.txt']);
+			// The image inside the folder went with it: only what the person trashed counts.
+			expect(itemTypeCountsSchema.parse(counts.json()).counts).toEqual({
+				folder: 1,
+				image: 0,
+				video: 0,
+				document: 1,
+				spreadsheet: 0,
+				presentation: 0,
+				archive: 0,
+			});
 		});
 	});
 

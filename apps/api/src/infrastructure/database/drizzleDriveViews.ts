@@ -1,18 +1,30 @@
-import { and, asc, desc, eq, exists, gte, isNotNull, not, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, not, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { IMAGE_TYPE_PREFIX, SEARCH_SCOPE, type SharedSummary, type UserId } from '@archeion/shared';
+import { IMAGE_TYPE_PREFIX, SEARCH_SCOPE, type ItemType, type SharedSummary, type UserId } from '@archeion/shared';
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
+import type { ItemTypeCounts } from '../../application/shared/itemTypeCounts';
 import type { LocatedEntry, TimeSortKey, ViewQuery } from '../../application/shared/located';
 import type { InstantText } from '../../application/shared/opaqueCursor';
-import type { ContentMatch, ContentSearchQuery, DriveViews, PhotoEntry, SearchArea, SearchViewQuery } from '../../application/views/driveViews';
+import type {
+	ContentMatch,
+	ContentSearchQuery,
+	DriveViews,
+	PhotoEntry,
+	SearchArea,
+	SearchViewQuery,
+	TypedView,
+	TypedViewQuery,
+} from '../../application/views/driveViews';
+import { TYPED_VIEW } from '../../constants/archeion';
 import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isVisible, ownedBy, reachableBy } from './access';
 import { withoutPageMarkers } from './contentText';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
+import { firstCounts, itemTypeCountColumns } from './itemTypeCounts';
 import {
 	comesAfterByName,
 	comesBefore,
@@ -44,43 +56,48 @@ const SNIPPET_SCAN_CHARACTERS = 200_000;
 const sharedSummaryRowSchema = z.object({ items: z.coerce.number(), expiring_soon: z.coerce.number() });
 
 export function createDriveViews(database: Database): DriveViews {
-	return { listStarred, listRecentFiles, listShared, summarizeShared, listPhotos, search, searchSimilarNames, searchContent };
+	return { listStarred, listRecentFiles, listShared, countTypes, summarizeShared, listPhotos, search, searchSimilarNames, searchContent };
 
-	async function listStarred(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
+	async function listStarred(query: TypedViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesBefore(nodes.starredAt, query.after);
 		const rows = await database
 			.select({ ...locatedColumns, sortAt: instantText(nodes.starredAt) })
 			.from(nodes)
 			.innerJoin(location, eq(location.id, nodes.parentId))
-			.where(and(reachableBy(query.ownerId), isVisible, isNotNull(nodes.starredAt), isAfterCursor))
+			.where(and(isInView(query.ownerId, TYPED_VIEW.starred), isOfType(query.type), isAfterCursor))
 			.orderBy(desc(nodes.starredAt), desc(nodes.id))
 			.limit(query.limit);
 
 		return rows.map(toStarredEntry);
 	}
 
-	async function listRecentFiles(query: ViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
+	async function listRecentFiles(query: TypedViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesBefore(nodes.updatedAt, query.after);
 		const rows = await database
 			.select({ ...locatedColumns, sortAt: instantText(nodes.updatedAt) })
 			.from(nodes)
 			.innerJoin(location, eq(location.id, nodes.parentId))
-			.where(and(reachableBy(query.ownerId), eq(nodes.kind, 'file'), isVisible, isAfterCursor))
+			.where(and(isInView(query.ownerId, TYPED_VIEW.recent), isOfType(query.type), isAfterCursor))
 			.orderBy(desc(nodes.updatedAt), desc(nodes.id))
 			.limit(query.limit);
 
 		return rows.map((row) => toLocatedEntry(row, { at: row.sortAt, id: toNodeId(row.id) }));
 	}
 
-	async function listShared(query: ViewQuery<NodeSortKey>): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>> {
-		const hasActiveLink = exists(database.select({ id: shareLinks.id }).from(shareLinks).where(isActiveLinkOfNode));
+	async function listShared(query: TypedViewQuery<NodeSortKey>): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesAfterByName(query.after);
 		const rows = await selectLocated(database)
-			.where(and(reachableBy(query.ownerId), isVisible, hasActiveLink, isAfterCursor))
+			.where(and(isInView(query.ownerId, TYPED_VIEW.shared), isOfType(query.type), isAfterCursor))
 			.orderBy(asc(nodes.kindOrder), asc(nodes.nameKey), asc(nodes.id))
 			.limit(query.limit);
 
 		return rows.map(toNameSortedEntry);
+	}
+
+	async function countTypes(ownerId: UserId, view: TypedView): Promise<ItemTypeCounts> {
+		const rows = await database.select(itemTypeCountColumns()).from(nodes).where(isInView(ownerId, view));
+
+		return firstCounts(rows);
 	}
 
 	async function summarizeShared(ownerId: UserId, soon: Date): Promise<SharedSummary> {
@@ -126,7 +143,6 @@ export function createDriveViews(database: Database): DriveViews {
 	async function search(query: SearchViewQuery): Promise<ReadonlyArray<LocatedEntry<NodeSortKey>>> {
 		const isMatch = nameContains(query.text);
 		const isAfterCursor = query.after === null ? undefined : comesAfterByName(query.after);
-		const isOfType = query.type === null ? undefined : itemTypeIs(query.type);
 		const isRecentEnough = query.modifiedSince === null ? undefined : gte(nodes.updatedAt, query.modifiedSince);
 		const isOfSize = query.size === null ? undefined : sizeIn(query.size);
 		const isInScope = scopeFilterOf(query.ownerId, query.scope);
@@ -134,7 +150,7 @@ export function createDriveViews(database: Database): DriveViews {
 		const pageIds = database
 			.select({ id: nodes.id })
 			.from(nodes)
-			.where(and(reachableBy(query.ownerId), isVisible, hasFolder, isMatch, isOfType, isRecentEnough, isOfSize, isInScope, isAfterCursor))
+			.where(and(reachableBy(query.ownerId), isVisible, hasFolder, isMatch, isOfType(query.type), isRecentEnough, isOfSize, isInScope, isAfterCursor))
 			.orderBy(...order)
 			.limit(query.limit);
 		const rows = await selectLocated(database)
@@ -196,6 +212,24 @@ export function createDriveViews(database: Database): DriveViews {
 
 		return rows.map(toContentMatch);
 	}
+}
+
+// What a view holds, before its kind and its page: the list and its counts read the same rows.
+function isInView(ownerId: UserId, view: TypedView): SQL | undefined {
+	switch (view) {
+		case TYPED_VIEW.starred:
+			return and(reachableBy(ownerId), isVisible, hasFolder, isNotNull(nodes.starredAt));
+		case TYPED_VIEW.recent:
+			return and(reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible, hasFolder);
+		case TYPED_VIEW.shared:
+			return and(reachableBy(ownerId), isVisible, hasFolder, sql`exists (select 1 from ${shareLinks} where ${isActiveLinkOfNode})`);
+		default:
+			return assertUnreachable(view);
+	}
+}
+
+function isOfType(type: ItemType | null): SQL | undefined {
+	return type === null ? undefined : itemTypeIs(type);
 }
 
 function toStarredEntry(row: LocatedRow & { readonly sortAt: InstantText }): LocatedEntry<TimeSortKey> {

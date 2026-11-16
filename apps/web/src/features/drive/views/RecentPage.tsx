@@ -6,13 +6,21 @@ import { DEFAULT_PAGE_SIZE } from '@archeion/shared';
 
 import { listRecent } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import type { LocatedNodesSource } from '@/features/items/data/useLocatedNodes';
 
 import LocatedView from '../LocatedView';
-
-const SOURCE = { queryKey: QUERY_KEYS.recent(DEFAULT_PAGE_SIZE), fetchPage: (cursor: string | null) => listRecent(cursor, DEFAULT_PAGE_SIZE) };
+import { useViewType } from './useViewType';
+import { viewEmptyState } from './viewEmptyState';
+import ViewTypeFilterBar from './ViewTypeFilterBar';
 
 export default function RecentPage(): ReactElement {
 	const { t } = useTranslation();
+	const viewType = useViewType();
+	const { type } = viewType;
+	const source: LocatedNodesSource = {
+		queryKey: QUERY_KEYS.recentList(type),
+		fetchPage: (cursor) => listRecent({ cursor, limit: DEFAULT_PAGE_SIZE, type }),
+	};
 
 	return (
 		<LocatedView
@@ -21,8 +29,9 @@ export default function RecentPage(): ReactElement {
 			title={t('recent.title')}
 			description={t('recent.description')}
 			caption={t('recent.title')}
-			source={SOURCE}
-			empty={() => ({ icon: Clock, title: t('recent.empty'), text: t('recent.emptyHint') })}
+			source={source}
+			toolbar={<ViewTypeFilterBar view="recent" viewType={viewType} />}
+			empty={() => viewEmptyState(viewType, { icon: Clock, title: t('recent.empty'), text: t('recent.emptyHint') }, t)}
 		/>
 	);
 }

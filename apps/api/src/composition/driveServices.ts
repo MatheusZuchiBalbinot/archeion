@@ -13,6 +13,7 @@ import { buildSetStarred } from '../application/nodes/setStarred';
 import { buildUpdateNode } from '../application/nodes/updateNode';
 import { buildManageNotes } from '../application/notes/manageNotes';
 import { buildListNotifications, type ListNotifications } from '../application/notifications/listNotifications';
+import { buildCountViewTypes } from '../application/views/countViewTypes';
 import { buildGetNodeDetails } from '../application/views/getNodeDetails';
 import { buildGetStorageInsights } from '../application/views/getStorageInsights';
 import { buildListPhotos } from '../application/views/listPhotos';
@@ -56,6 +57,7 @@ export type DriveServices = DriveSearches &
 		| 'listStarred'
 		| 'listRecent'
 		| 'listShared'
+		| 'countViewTypes'
 		| 'summarizeShared'
 		| 'listPhotos'
 		| 'listDocuments'
@@ -90,6 +92,7 @@ export function buildDriveServices(repositories: Repositories, adapters: Pick<Ad
 		listStarred: buildListStarred(views),
 		listRecent: buildListRecent(views),
 		listShared: buildListShared(views),
+		countViewTypes: buildCountViewTypes(views),
 		summarizeShared: buildSummarizeShared({ views, clock }),
 		listPhotos: buildListPhotos({ views, signer }),
 		listDocuments: buildListDocuments({ views: repositories.documentReads, clock }),

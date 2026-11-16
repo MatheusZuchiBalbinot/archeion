@@ -1,7 +1,8 @@
-import type { NodeId, TrashBatchId, TrashSort, UserId } from '@archeion/shared';
+import type { ItemType, NodeId, TrashBatchId, TrashSort, UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import type { AuditLog } from '../shared/auditLog';
+import type { ItemTypeCounts } from '../shared/itemTypeCounts';
 import type { NodeLocation } from '../shared/located';
 import type { EndedLinks } from './endedLinks';
 
@@ -30,6 +31,8 @@ export type ListTrashQuery = {
 	readonly ownerId: UserId;
 	// Part of the name of what was trashed, or null for all.
 	readonly text: string | null;
+	// The kind of what was trashed, or null for all.
+	readonly type: ItemType | null;
 	readonly sort: TrashSort;
 	readonly after: TrashCursor | null;
 	readonly limit: number;
@@ -62,6 +65,8 @@ export interface TrashRepository {
 	// interleave with each other, with moves, or with a creation in the folders involved.
 	runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T>;
 	listBatches(query: ListTrashQuery): Promise<ReadonlyArray<ListedTrashBatch>>;
+	// How many batches there are by the kind of what was trashed, among those whose name holds `text`.
+	countBatchTypes(ownerId: UserId, text: string | null): Promise<ItemTypeCounts>;
 	// Whoever has something in the trash since before `cutoff`, for the daily clean-up.
 	listOwnersWithBatchesBefore(cutoff: Date): Promise<ReadonlyArray<UserId>>;
 }

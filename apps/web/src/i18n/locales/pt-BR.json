@@ -436,6 +436,7 @@
 			"anyType": "Qualquer tipo",
 			"anyTime": "Qualquer data",
 			"anySize": "Qualquer tamanho",
+			"typeCount": "{{type}} {{n, number}}",
 			"place": "Onde",
 			"everywhere": "Em tudo",
 			"places": {
@@ -447,6 +448,10 @@
 		"contentTitle_one": "Encontrado dentro de {{count}} arquivo",
 		"contentTitle_other": "Encontrado dentro de {{count}} arquivos",
 		"similarTitle": "Talvez você procure"
+	},
+	"views": {
+		"typeEmpty": "Nada deste tipo aqui.",
+		"typeEmptyHint": "Escolha outro tipo ou “Qualquer tipo”."
 	},
 	"recent": {
 		"title": "Recentes",

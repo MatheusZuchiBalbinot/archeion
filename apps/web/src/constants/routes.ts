@@ -57,6 +57,8 @@ export const SEARCH_FOLDER_PARAM = 'in';
 // The filters of a folder listing, beside the folder.
 export const FOLDER_FILTER_TEXT_PARAM = 'filter';
 export const FOLDER_FILTER_TYPE_PARAM = 'type';
+// The kind of item the views across folders (favorites, recent, shared) and the trash are narrowed to.
+export const VIEW_TYPE_PARAM = 'type';
 export const ACTIVITY_KIND_PARAM = 'kind';
 // The filters of the documents and of the trash, so Back and a reload keep them.
 export const DOCUMENT_KIND_PARAM = 'kind';

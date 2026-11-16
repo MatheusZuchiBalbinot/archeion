@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { itemTypeSchema } from './fileCategories';
 import { nodeKindSchema, nodeSchema } from './folders';
 import { nodeIdSchema, trashBatchIdSchema } from './ids';
 import { MAX_BULK_ITEMS } from './limits';
@@ -43,11 +44,17 @@ export const trashSortSchema = z.enum(['recent', 'expiring', 'largest']);
 
 export const TRASH_SORT = literalsOf(trashSortSchema.options);
 
-// The trash's own filter, part of the name of what was trashed, and its order.
-export const trashQuerySchema = pageQuerySchema.extend({
+const trashFilterFields = {
 	q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH).optional(),
-	sort: trashSortSchema.default('recent'),
-});
+	// The kind of the item the person trashed, not of what was inside it.
+	type: itemTypeSchema.optional(),
+};
+
+// The trash's own filters, part of the name and the kind of what was trashed, and its order.
+export const trashQuerySchema = pageQuerySchema.extend({ ...trashFilterFields, sort: trashSortSchema.default('recent') });
+
+// The counts by kind follow the name typed, and not the kind picked.
+export const trashTypesQuerySchema = z.object({ q: trashFilterFields.q });
 
 // Most recently trashed first.
 export const trashPageSchema = z.object({ items: z.array(trashEntrySchema), nextCursor: z.string().nullable() });

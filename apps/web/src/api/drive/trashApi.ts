@@ -3,6 +3,7 @@ import {
 	downloadLinkSchema,
 	emptyTrashResponseSchema,
 	fillPath,
+	itemTypeCountsSchema,
 	restoreConflictDetailsSchema,
 	restoreResponseSchema,
 	trashedNodeResponseSchema,
@@ -11,6 +12,8 @@ import {
 	type DeleteFromTrashRequest,
 	type DownloadLink,
 	type EmptyTrashResponse,
+	type ItemType,
+	type ItemTypeCounts,
 	type NodeDto,
 	type NodeId,
 	type RestoreConflict,
@@ -21,13 +24,24 @@ import {
 	type TrashSort,
 } from '@archeion/shared';
 
+import { apiQuery, type ApiQuery } from '@/api/apiQuery';
 import { getJson, requestJson, type ApiResult } from '@/api/client';
+import { QUERY_KEYS } from '@/api/queryKeys';
 import { API_ERROR_CODE } from '@/constants/archeion';
 
 // A restore that went through either worked or stopped on name conflicts the person has to settle.
 export type RestoreOutcome =
 	| { readonly status: 'restored'; readonly items: ReadonlyArray<NodeDto>; readonly revokedLinkCount: number }
 	| { readonly status: 'conflicts'; readonly conflicts: ReadonlyArray<RestoreConflict> };
+
+export type TrashPageRequest = {
+	readonly cursor: string | null;
+	// Part of the name of what was trashed, or null for all.
+	readonly text: string | null;
+	// The kind of what was trashed, or null for all.
+	readonly type: ItemType | null;
+	readonly sort: TrashSort;
+};
 
 // Several items to the trash at once, each in a batch of its own: all of them, or none.
 export function moveManyToTrash(nodeIds: ReadonlyArray<NodeId>): Promise<ApiResult<TrashedNodesResponse>> {
@@ -40,9 +54,14 @@ export function moveToTrash(nodeId: NodeId): Promise<ApiResult<TrashedNodeRespon
 	return requestJson({ method: 'POST', path, schema: trashedNodeResponseSchema });
 }
 
-// Part of the name filters the trash on the server, so every page holds to it.
-export function listTrash(cursor: string | null, text: string | null, sort: TrashSort): Promise<ApiResult<TrashPage>> {
-	return getJson(API_PATHS.trash, trashPageSchema, { cursor, q: text, sort });
+// The filters apply on the server, so every page holds to them.
+export function listTrash({ cursor, text, type, sort }: TrashPageRequest): Promise<ApiResult<TrashPage>> {
+	return getJson(API_PATHS.trash, trashPageSchema, { cursor, q: text, type, sort });
+}
+
+// How many items of each kind the trash holds under the name typed, whatever kind is picked.
+export function trashTypesQuery(text: string | null): ApiQuery<ItemTypeCounts> {
+	return apiQuery(QUERY_KEYS.trashTypes(text), () => getJson(API_PATHS.trashTypes, itemTypeCountsSchema, { q: text }));
 }
 
 export async function restoreFromTrash(request: RestoreRequest): Promise<ApiResult<RestoreOutcome>> {

@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { TRASH_SORT, trashBatchIdSchema, type NodeId, type TrashBatchId, type TrashSort, type UserId } from '@archeion/shared';
 
+import type { ItemTypeCounts } from '../../application/shared/itemTypeCounts';
 import type { NodeLocation } from '../../application/shared/located';
 import type {
 	EmptiedTrash,
@@ -23,9 +24,10 @@ import { inTrash, notTrashed, notTrashedIn, ownedBy, ownedIn, reachableIn, trash
 import { lockOwner } from './accountUsage';
 import type { Database, Executor } from './database';
 import { dropVersionsOf } from './fileVersionRows';
+import { firstCounts, itemTypeCountColumns } from './itemTypeCounts';
 import { instantText } from './locatedRows';
 import { findNameHolder } from './nameHolders';
-import { nameContains } from './nodeFilters';
+import { itemTypeIs, nameContains } from './nodeFilters';
 import { findOwnedFolder, findOwnedNode, nodeColumns, translateNameConflict } from './nodeRows';
 import { queuePublishedObjects } from './objectDeletionRows';
 import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
@@ -69,7 +71,7 @@ const batchRowSchema = z.object({ id: trashBatchIdSchema });
 const endedLinksRowSchema = z.object({ ended: z.coerce.number() });
 
 export function createTrashRepository(database: Database): TrashRepository {
-	return { runExclusive, listBatches, listOwnersWithBatchesBefore };
+	return { runExclusive, listBatches, countBatchTypes, listOwnersWithBatchesBefore };
 
 	function runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T> {
 		return database.transaction(async (transaction) => {
@@ -90,7 +92,7 @@ export function createTrashRepository(database: Database): TrashRepository {
 		const sortValue = trashSortValue(query.sort);
 		const isAscending = query.sort === TRASH_SORT.expiring;
 		const isPastCursor = cursorCondition(sortValue, query.after, isAscending);
-		const isNamed = query.text === null ? undefined : nameContains(query.text);
+		const isOfType = query.type === null ? undefined : itemTypeIs(query.type);
 		const inOrder = isAscending ? asc : desc;
 		const rows = await database
 			.select({
@@ -104,12 +106,27 @@ export function createTrashRepository(database: Database): TrashRepository {
 			.from(trashBatches)
 			.innerJoin(nodes, eq(nodes.id, trashBatches.rootNodeId))
 			.leftJoin(origin, and(eq(origin.id, nodes.parentId), notTrashed(origin.deletedAt)))
-			.where(and(ownedBy(query.ownerId, trashBatches.ownerId), isPastCursor, isNamed))
+			.where(and(isOwnedAndNamed(query.ownerId, query.text), isOfType, isPastCursor))
 			.orderBy(inOrder(sortValue), inOrder(trashBatches.id))
 			.limit(query.limit);
 
 		return rows.map((row) => ({ ...toTrashBatch(row), origin: originOf(row), sizeBytes: row.sizeBytes, sortValue: row.sortValue }));
 	}
+
+	async function countBatchTypes(ownerId: UserId, text: string | null): Promise<ItemTypeCounts> {
+		const rows = await database
+			.select(itemTypeCountColumns())
+			.from(trashBatches)
+			.innerJoin(nodes, eq(nodes.id, trashBatches.rootNodeId))
+			.where(isOwnedAndNamed(ownerId, text));
+
+		return firstCounts(rows);
+	}
+}
+
+// The owner's batches whose trashed item holds the text in its name, the listing's and the counts' alike.
+function isOwnedAndNamed(ownerId: UserId, text: string | null): SQL | undefined {
+	return and(ownedBy(ownerId, trashBatches.ownerId), text === null ? undefined : nameContains(text));
 }
 
 async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId): Promise<TrashedSubtree> {

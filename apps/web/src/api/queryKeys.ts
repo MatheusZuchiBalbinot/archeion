@@ -1,4 +1,4 @@
-import type { ActivityFilter, CollectionId, FileVersionId, NodeId, RuleFileType, SearchType, SizeRange, TrashSort } from '@archeion/shared';
+import type { ActivityFilter, CollectionId, FileVersionId, ItemType, NodeId, RuleFileType, SearchType, SizeRange, TrashSort } from '@archeion/shared';
 
 import type { ActivityScope } from '@/domain/activity/activityScope';
 import type { DocumentFilters } from '@/domain/documents/documentFilters';
@@ -27,14 +27,20 @@ export const QUERY_KEYS = {
 	folders: ['folders'],
 	driveWide: ['driveWide'],
 	trash: ['trash'],
-	trashList: (text: string | null, sort: TrashSort) => ['trash', text, sort] as const,
+	trashList: (text: string | null, sort: TrashSort, type: ItemType | null) => ['trash', text, sort, type] as const,
+	// The last part never is an order, so it never meets a listing's key.
+	trashTypes: (text: string | null) => ['trash', text, 'types'] as const,
 	// Under `folders`: whatever changes the drive refreshes it as well.
 	usage: ['folders', 'usage'],
 	// The views across folders are under `folders` too, for the same reason.
-	starred: ['folders', 'starred'],
-	// The first starred items, for the sidebar's starred folders: apart from the page's own list.
+	starred: (type: ItemType | null) => ['folders', 'starred', type] as const,
+	// The first recent files, for the quick access of the root: apart from the page's own list.
 	recent: (limit: number) => ['folders', 'recent', limit] as const,
+	recentList: (type: ItemType | null) => ['folders', 'recent', 'list', type] as const,
 	shared: ['folders', 'shared'],
+	sharedList: (type: ItemType | null) => ['folders', 'shared', 'list', type] as const,
+	// Under each view's own key: what refreshes the view refreshes its counts too.
+	viewTypes: (view: 'starred' | 'recent' | 'shared') => ['folders', view, 'types'] as const,
 	// Under the shared list, so whatever refreshes the list refreshes its summary too.
 	sharedSummary: ['folders', 'shared', 'summary'],
 	// Under the shared list too: a link made or revoked in any dialog refreshes it.

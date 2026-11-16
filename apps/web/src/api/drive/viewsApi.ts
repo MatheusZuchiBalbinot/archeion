@@ -3,6 +3,7 @@ import {
 	contentSearchResultSchema,
 	driveActivityPageSchema,
 	fillPath,
+	itemTypeCountsSchema,
 	locatedNodePageSchema,
 	MS_PER_SECOND,
 	nodeActivitySchema,
@@ -17,6 +18,8 @@ import {
 	type ActivityFilter,
 	type ContentSearchResult,
 	type DriveActivityPage,
+	type ItemType,
+	type ItemTypeCounts,
 	type LocatedNodePage,
 	type NodeActivity,
 	type NodeDetails,
@@ -41,6 +44,9 @@ import type { ActivityScope } from '@/domain/activity/activityScope';
 // any other change (an upload, a save) shows in them within this long.
 const DRIVE_WIDE_STALE_MS = 120 * MS_PER_SECOND;
 
+// The views across folders that a kind of item narrows, with a count of each kind.
+export type TypedView = 'starred' | 'recent' | 'shared';
+
 export function nodeActivityQuery(nodeId: NodeId): ApiQuery<NodeActivity> {
 	return apiQuery(QUERY_KEYS.activity(nodeId), () => getNodeActivity(nodeId));
 }
@@ -51,7 +57,17 @@ export function nodeDetailsQuery(nodeId: NodeId): ApiQuery<NodeDetails> {
 
 // The first page of the recent files, as many as asked.
 export function recentQuery(limit: number): ApiQuery<LocatedNodePage> {
-	return apiQuery(QUERY_KEYS.recent(limit), () => listRecent(null, limit));
+	return apiQuery(QUERY_KEYS.recent(limit), () => listRecent({ cursor: null, limit, type: null }));
+}
+
+const TYPES_PATHS: Readonly<Record<TypedView, string>> = {
+	starred: API_PATHS.starredTypes,
+	recent: API_PATHS.recentTypes,
+	shared: API_PATHS.sharedTypes,
+};
+
+export function viewTypesQuery(view: TypedView): ApiQuery<ItemTypeCounts> {
+	return apiQuery(QUERY_KEYS.viewTypes(view), () => getJson(TYPES_PATHS[view], itemTypeCountsSchema));
 }
 
 export function similarNamesQuery(text: string): ApiQuery<SimilarNames> {
@@ -89,16 +105,23 @@ export type SearchFilters = {
 	readonly place: SearchPlace;
 };
 
-export function listStarred(cursor: string | null): Promise<ApiResult<LocatedNodePage>> {
-	return getJson(API_PATHS.starred, locatedNodePageSchema, { cursor });
+export type ViewPageRequest = {
+	readonly cursor: string | null;
+	readonly limit: number;
+	// Folders or files of one kind only; null for every item.
+	readonly type: ItemType | null;
+};
+
+export function listStarred(request: ViewPageRequest): Promise<ApiResult<LocatedNodePage>> {
+	return getJson(API_PATHS.starred, locatedNodePageSchema, viewPageParamsOf(request));
 }
 
-export function listRecent(cursor: string | null, limit: number): Promise<ApiResult<LocatedNodePage>> {
-	return getJson(API_PATHS.recent, locatedNodePageSchema, { cursor, limit: String(limit) });
+export function listRecent(request: ViewPageRequest): Promise<ApiResult<LocatedNodePage>> {
+	return getJson(API_PATHS.recent, locatedNodePageSchema, viewPageParamsOf(request));
 }
 
-export function listShared(cursor: string | null): Promise<ApiResult<LocatedNodePage>> {
-	return getJson(API_PATHS.shared, locatedNodePageSchema, { cursor });
+export function listShared(request: ViewPageRequest): Promise<ApiResult<LocatedNodePage>> {
+	return getJson(API_PATHS.shared, locatedNodePageSchema, viewPageParamsOf(request));
 }
 
 export function searchSimilarNames(text: string): Promise<ApiResult<SimilarNames>> {
@@ -177,6 +200,10 @@ export function listDriveActivity(
 
 export function getStorageInsights(): Promise<ApiResult<StorageInsights>> {
 	return getJson(API_PATHS.storageInsights, storageInsightsSchema);
+}
+
+function viewPageParamsOf({ cursor, limit, type }: ViewPageRequest): QueryParams {
+	return { cursor, limit: String(limit), type };
 }
 
 // Everywhere is the API's default, left out of the address.

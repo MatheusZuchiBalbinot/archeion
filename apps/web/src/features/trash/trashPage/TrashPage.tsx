@@ -2,15 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
 
-import { TRASH_RETENTION_DAYS, TRASH_SORT, trashSortSchema, type TrashEntry, type TrashSort } from '@archeion/shared';
+import { TRASH_RETENTION_DAYS, type TrashEntry } from '@archeion/shared';
 
 import { usageQuery } from '@/api/account/sessionApi';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
-import { ICON_SIZE, STATUS, TRASH_FILTER_PARAM, TRASH_SORT_PARAM, TYPING_DELAY_MS } from '@/constants/archeion';
-import { useAddressMirror } from '@/hooks/useAddressMirror';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { formatBytes } from '@/lib/formatBytes';
@@ -23,17 +20,13 @@ import TrashFilterBar from '../TrashFilterBar';
 import TrashPreviewDialog from '../TrashPreviewDialog';
 import TrashResults from '../TrashResults';
 import { useRestore } from '../useRestore';
+import { useTrashFilters } from '../useTrashFilters';
 import { useTrashListing } from '../useTrashListing';
 
 export default function TrashPage(): ReactElement {
 	const { t } = useTranslation();
-	const [searchParams] = useSearchParams();
-	// Read from the address once; the address follows the field after.
-	const [filterText, setFilterText] = useState(() => searchParams.get(TRASH_FILTER_PARAM) ?? '');
-	const settledText = useDebouncedValue(filterText.trim(), TYPING_DELAY_MS);
-	const [sort, setSort] = useState(() => trashSortOf(searchParams.get(TRASH_SORT_PARAM)));
-	const listing = useTrashListing(settledText === '' ? null : settledText, sort);
-	const isFiltering = settledText !== '';
+	const filters = useTrashFilters();
+	const listing = useTrashListing(filters.applied);
 	const restoring = useRestore();
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [confirming, setConfirming] = useState<Confirming | null>(null);
@@ -44,7 +37,6 @@ export default function TrashPage(): ReactElement {
 	const isDialogOpen = confirming !== null || restoring.conflicts !== null || previewing !== null;
 
 	useDocumentTitle(t('trash.title'));
-	useAddressMirror({ [TRASH_FILTER_PARAM]: settledText, [TRASH_SORT_PARAM]: sort === TRASH_SORT.recent ? null : sort });
 	useEscapeKey(selectedIds.length > 0 && !isDialogOpen, clearSelection);
 
 	function clearSelection(): void {
@@ -103,11 +95,12 @@ export default function TrashPage(): ReactElement {
 			{selectedIds.length > 0 && (
 				<TrashBulkBar count={selectedIds.length} onRestore={() => restore(selectedIds)} onDelete={askToDeleteSelected} onClear={clearSelection} />
 			)}
-			{(entries.length > 0 || isFiltering) && <TrashFilterBar text={filterText} onChange={setFilterText} sort={sort} onSortChange={setSort} />}
+			{(entries.length > 0 || filters.isFiltering) && <TrashFilterBar filters={filters} />}
 			<div className="card">
 				<TrashResults
 					listing={listing}
-					filterText={isFiltering ? settledText : null}
+					filterText={filters.applied.text}
+					isTypeFiltered={filters.applied.type !== null}
 					selected={selected}
 					onToggle={toggle}
 					onRestore={restoreEntry}
@@ -150,8 +143,3 @@ function TrashHeld(): ReactElement | null {
 }
 
 // The address is the person's to edit: anything that is not a known order is the default one.
-function trashSortOf(value: string | null): TrashSort {
-	const parsed = trashSortSchema.safeParse(value);
-
-	return parsed.success ? parsed.data : TRASH_SORT.recent;
-}

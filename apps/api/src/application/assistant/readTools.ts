@@ -138,7 +138,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 	}
 
 	async function listTrash(): Promise<string> {
-		const page = await reads.listTrash({ ownerId, text: null, sort: TRASH_SORT.recent, cursor: undefined, limit: TRASH_LIMIT });
+		const page = await reads.listTrash({ ownerId, text: null, type: null, sort: TRASH_SORT.recent, cursor: undefined, limit: TRASH_LIMIT });
 
 		return linesOr(
 			page.items.map((batch) => `- ${describeNode(batch.root, timeZone)}, trashed ${formatInstant(batch.trashedAt, timeZone)}`),
