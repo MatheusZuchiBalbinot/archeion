@@ -12,6 +12,7 @@ import {
 	SEARCH_SCOPE,
 	sharedSummarySchema,
 	similarNamesSchema,
+	starredNodesResponseSchema,
 	storageInsightsSchema,
 	type ActivityFilter,
 	type ContentSearchResult,
@@ -26,6 +27,8 @@ import {
 	type SharedSummary as SharedSummaryDto,
 	type SimilarNames,
 	type SizeRange,
+	type StarNodesRequest,
+	type StarredNodesResponse,
 	type StorageInsights,
 } from '@archeion/shared';
 
@@ -143,6 +146,11 @@ export function setStarred(nodeId: NodeId, isStarred: boolean): Promise<ApiResul
 	const path = fillPath(API_PATHS.nodeStar, { nodeId });
 
 	return requestJson({ method: isStarred ? 'PUT' : 'DELETE', path, schema: nodeSchema });
+}
+
+// Several at once, all or none.
+export function setManyStarred(request: StarNodesRequest): Promise<ApiResult<StarredNodesResponse>> {
+	return requestJson({ method: 'POST', path: API_PATHS.nodesStar, schema: starredNodesResponseSchema, body: request });
 }
 
 export function getNodeDetails(nodeId: NodeId): Promise<ApiResult<NodeDetails>> {

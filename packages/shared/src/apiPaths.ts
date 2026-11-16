@@ -22,6 +22,7 @@ export const API_PATHS = {
 	node: '/api/nodes/:nodeId',
 	nodesMove: '/api/nodes/move',
 	nodesTrash: '/api/nodes/trash',
+	nodesStar: '/api/nodes/star',
 	nodeTrash: '/api/nodes/:nodeId/trash',
 	nodeStar: '/api/nodes/:nodeId/star',
 	nodeCopy: '/api/nodes/:nodeId/copy',

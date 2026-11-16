@@ -65,6 +65,7 @@ export function createNodeRepository(database: Database): NodeRepository {
 		listChildren: (query) => listChildren(database, query),
 		listAncestry: (ownerId, folderId) => listAncestry(database, ownerId, folderId),
 		setStarred: (ownerId, nodeId, isStarred) => setStarred(database, ownerId, nodeId, isStarred),
+		setManyStarred: (ownerId, nodeIds, isStarred) => setManyStarred(database, ownerId, nodeIds, isStarred),
 		setFolderColor: (ownerId, folderId, color) => setFolderColor(database, ownerId, folderId, color),
 		runExclusive,
 	};
@@ -192,6 +193,34 @@ async function setStarred(executor: Executor, ownerId: UserId, nodeId: NodeId, i
 	const [row] = await executor.update(nodes).set({ starredAt }).where(isOwnStarrableNode).returning(nodeColumns);
 
 	return row === undefined ? null : toDriveNode(row);
+}
+
+async function setManyStarred(
+	database: Database,
+	ownerId: UserId,
+	nodeIds: ReadonlyArray<NodeId>,
+	isStarred: boolean,
+): Promise<ReadonlyArray<DriveNode> | null> {
+	const starredAt = isStarred ? sql`coalesce(${nodes.starredAt}, now())` : null;
+	// One statement, so all or none without a transaction: it changes the nodes only when every one
+	// of them passes the test a single star applies.
+	const starrable = database.$with('starrable').as(
+		database
+			.select({ id: nodes.id })
+			.from(nodes)
+			.where(and(inArray(nodes.id, [...nodeIds]), reachableBy(ownerId), isVisible, isNotNull(nodes.parentId))),
+	);
+	const isEveryNodeStarrable = sql`(select count(*) from ${starrable}) = ${nodeIds.length}`;
+	const isStarrable = inArray(nodes.id, database.select({ id: starrable.id }).from(starrable));
+	const rows = await database.with(starrable).update(nodes).set({ starredAt }).where(and(isStarrable, isEveryNodeStarrable)).returning(nodeColumns);
+
+	if (rows.length !== nodeIds.length) {
+		return null;
+	}
+
+	const changed = new Map(rows.map((row) => [row.id, toDriveNode(row)]));
+
+	return nodeIds.flatMap((nodeId) => changed.get(nodeId) ?? []);
 }
 
 async function setFolderColor(executor: Executor, ownerId: UserId, folderId: NodeId, color: FolderColor | null): Promise<Folder | null> {

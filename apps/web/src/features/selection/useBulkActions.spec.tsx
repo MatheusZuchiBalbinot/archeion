@@ -7,7 +7,7 @@ import { API_PATHS } from '@archeion/shared';
 
 import { ROUTES } from '@/constants/archeion';
 import { okResponse } from '@/test/mockApi';
-import { mockDrive } from '@/test/mockDrive';
+import { HOME, mockDrive, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
 const BATCH_IDS = ['01900000-0000-7000-8000-0000000000aa', '01900000-0000-7000-8000-0000000000ab'];
@@ -43,5 +43,21 @@ describe('acting on several items at once', () => {
 		expect(
 			await screen.findByText(`${i18n.t('bulk.toasts.trashed', { count: 2 })} ${i18n.t('trash.toasts.linksEnded', { count: 3 })}`),
 		).toBeDefined();
+	});
+
+	it('stars the selection in one request', async () => {
+		const api = mockDrive({ extraRoutes: { [`POST ${API_PATHS.nodesStar}`]: () => okResponse({ items: [] }) } });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.selectAll') }));
+		await user.click(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('bulk.star') }));
+
+		expect(await screen.findByText(i18n.t('bulk.toasts.starred', { count: 2 }))).toBeDefined();
+		const starRequests = api.requests.filter((request) => request.path === API_PATHS.nodesStar);
+
+		expect(starRequests.map((request) => request.body)).toEqual([{ nodeIds: [HOME.id, WORK.id], isStarred: true }]);
 	});
 });

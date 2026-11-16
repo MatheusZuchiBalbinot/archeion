@@ -110,6 +110,16 @@ export type MoveNodesRequest = z.input<typeof moveNodesRequestSchema>;
 // The items as they are after the move, in the order they were sent.
 export const movedNodesResponseSchema = z.object({ items: z.array(nodeSchema) });
 
+// Stars or unstars several items at once, all or none.
+export const starNodesRequestSchema = z.object({ nodeIds: z.array(nodeIdSchema).min(1).max(MAX_BULK_ITEMS), isStarred: z.boolean() });
+
+export type StarNodesRequest = z.input<typeof starNodesRequestSchema>;
+
+// The items as they are after the change, once each.
+export const starredNodesResponseSchema = z.object({ items: z.array(nodeSchema) });
+
+export type StarredNodesResponse = z.infer<typeof starredNodesResponseSchema>;
+
 // Renames and/or moves a folder or a file.
 export const updateNodeRequestSchema = z
 	.object({ name: nodeNameSchema.optional(), parentId: nodeIdSchema.optional() })

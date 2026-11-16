@@ -89,6 +89,8 @@ export interface NodeRepository {
 	listAncestry(ownerId: UserId, folderId: NodeId): Promise<ReadonlyArray<Folder>>;
 	// Null when the node is not the owner's, is in the trash, or is the root (which has no star).
 	setStarred(ownerId: UserId, nodeId: NodeId, isStarred: boolean): Promise<DriveNode | null>;
+	// The nodes in the order given, or null, changing none, when one of them could not be starred alone.
+	setManyStarred(ownerId: UserId, nodeIds: ReadonlyArray<NodeId>, isStarred: boolean): Promise<ReadonlyArray<DriveNode> | null>;
 	// Null when the folder is not the owner's, is in the trash, or is the root.
 	setFolderColor(ownerId: UserId, folderId: NodeId, color: FolderColor | null): Promise<Folder | null>;
 	// Runs `work` in a transaction that holds the owner's lock, so that two moves of the same

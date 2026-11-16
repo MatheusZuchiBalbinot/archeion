@@ -120,9 +120,7 @@
 			"trashed_one": "{{count}} item foi para a lixeira.",
 			"trashed_other": "{{count}} itens foram para a lixeira.",
 			"moved_one": "{{count}} item movido.",
-			"moved_other": "{{count}} itens movidos.",
-			"failed_one": "{{count}} item não pôde ser alterado: o nome pode já existir no destino.",
-			"failed_other": "{{count}} itens não puderam ser alterados: o nome pode já existir no destino."
+			"moved_other": "{{count}} itens movidos."
 		},
 		"download": "Baixar",
 		"downloadFilesOnly": "Baixar os arquivos",

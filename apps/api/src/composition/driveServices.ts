@@ -8,6 +8,7 @@ import { buildGetFolderPath } from '../application/folders/getFolderPath';
 import { buildListFolderChildren } from '../application/folders/listFolderChildren';
 import { buildMoveNodes } from '../application/nodes/moveNodes';
 import { buildSetFolderColor } from '../application/nodes/setFolderColor';
+import { buildSetManyStarred } from '../application/nodes/setManyStarred';
 import { buildSetStarred } from '../application/nodes/setStarred';
 import { buildUpdateNode } from '../application/nodes/updateNode';
 import { buildManageNotes } from '../application/notes/manageNotes';
@@ -45,6 +46,7 @@ export type DriveServices = DriveSearches &
 		| 'updateNode'
 		| 'moveNodes'
 		| 'setStarred'
+		| 'setManyStarred'
 		| 'setFolderColor'
 		| 'getNodeDetails'
 		| 'manageNotes'
@@ -77,6 +79,7 @@ export function buildDriveServices(repositories: Repositories, adapters: Pick<Ad
 		updateNode: buildUpdateNode({ nodes, events }),
 		moveNodes: buildMoveNodes({ nodes, events }),
 		setStarred: buildSetStarred(nodes),
+		setManyStarred: buildSetManyStarred(nodes),
 		setFolderColor: buildSetFolderColor(nodes),
 		getNodeDetails: buildGetNodeDetails({ summaries: repositories.nodeSummaries }),
 		manageNotes: buildManageNotes(repositories.notes),

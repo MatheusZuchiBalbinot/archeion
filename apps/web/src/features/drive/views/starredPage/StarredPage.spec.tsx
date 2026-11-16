@@ -27,6 +27,11 @@ function starredRoutes(): MockRoutes {
 
 			return okResponse({ ...CONTRACT, isStarred: false });
 		},
+		[`POST ${API_PATHS.nodesStar}`]: () => {
+			items = [];
+
+			return okResponse({ items: [{ ...CONTRACT, isStarred: false }] });
+		},
 	};
 }
 
@@ -83,7 +88,7 @@ describe('StarredPage', () => {
 		await user.click(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('bulk.unstar') }));
 
 		expect(await screen.findByText(i18n.t('bulk.toasts.unstarred', { count: 1 }))).toBeDefined();
-		expect(findRequest(api, 'DELETE', fillPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id }))).toBeDefined();
+		expect(findRequest(api, 'POST', API_PATHS.nodesStar)?.body).toEqual({ nodeIds: [CONTRACT.id], isStarred: false });
 	});
 
 	it('switches to the grid, remembers it, and has no detectable accessibility violations there', async () => {

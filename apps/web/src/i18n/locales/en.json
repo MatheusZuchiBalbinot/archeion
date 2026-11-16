@@ -120,9 +120,7 @@
 			"trashed_one": "{{count}} item moved to the trash.",
 			"trashed_other": "{{count}} items moved to the trash.",
 			"moved_one": "{{count}} item moved.",
-			"moved_other": "{{count}} items moved.",
-			"failed_one": "{{count}} item could not be changed: the name may already exist there.",
-			"failed_other": "{{count}} items could not be changed: the name may already exist there."
+			"moved_other": "{{count}} items moved."
 		},
 		"download": "Download",
 		"downloadFilesOnly": "Download the files",

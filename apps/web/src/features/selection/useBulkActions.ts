@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 
-import { MAX_BULK_ITEMS, type NodeDto, type TrashedNodesResponse } from '@archeion/shared';
+import { MAX_BULK_ITEMS, type NodeDto, type StarredNodesResponse, type TrashedNodesResponse } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
 import { moveNodes } from '@/api/drive/foldersApi';
 import { moveManyToTrash } from '@/api/drive/trashApi';
-import { setStarred } from '@/api/drive/viewsApi';
+import { setManyStarred } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
@@ -21,12 +21,6 @@ export type BulkActions = {
 	readonly starAll: (nodes: ReadonlyArray<NodeDto>) => Promise<void>;
 	readonly trashAll: (nodes: ReadonlyArray<NodeDto>) => Promise<void>;
 	readonly moveAll: (nodes: ReadonlyArray<NodeDto>, destinationId: string) => Promise<void>;
-};
-
-type StarOutcome = {
-	readonly done: number;
-	readonly failed: number;
-	readonly isUnstarring: boolean;
 };
 
 // Each run is all or none: the first error says why some did not go (a name taken there, an item gone).
@@ -50,17 +44,17 @@ const REFRESHED = [QUERY_KEYS.folders, QUERY_KEYS.driveWide, QUERY_KEYS.trash];
 
 /**
  * Actions on several selected items, then one refresh and one toast that says how many worked and
- * how many did not, with "Undo" where there is a way back. Moving and trashing go a request per run
- * of as many items as the API takes at once, each all or none; starring goes item by item. A second
- * click while one is on its way sends nothing more.
+ * why the rest did not, with "Undo" where there is a way back. Each goes a request per run of as
+ * many items as the API takes at once, each all or none. A second click while one is on its way
+ * sends nothing more.
  */
 export function useBulkActions(): BulkActions {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const undo = useUndo();
 	const goTo = useGoTo();
-	const starOptions: ApiMutationOptions<ReadonlyArray<NodeDto>, StarOutcome> = {
-		call: starEach,
+	const starOptions: ApiMutationOptions<ReadonlyArray<NodeDto>, ChunkedOutcome<StarredNodesResponse>> = {
+		call: starInChunks,
 		invalidates: REFRESHED,
 		failureDisplay: FAILURE_DISPLAY.custom,
 		onResult: reportStars,
@@ -81,13 +75,9 @@ export function useBulkActions(): BulkActions {
 	const trash = useApiMutation(trashOptions);
 	const move = useApiMutation(moveOptions);
 
-	function report(done: number, failed: number, successKey: SuccessKey, actions: ReadonlyArray<ToastAction> = []): void {
+	function report(done: number, successKey: SuccessKey, actions: ReadonlyArray<ToastAction> = []): void {
 		if (done > 0) {
 			showToast({ tone: 'success', message: t(successKey, { count: done }), actions });
-		}
-
-		if (failed > 0) {
-			showToast({ tone: 'error', message: t('bulk.toasts.failed', { count: failed }) });
 		}
 	}
 
@@ -97,12 +87,13 @@ export function useBulkActions(): BulkActions {
 		}
 	}
 
-	function reportStars(result: ApiResult<StarOutcome>): void {
+	function reportStars(result: ApiResult<ChunkedOutcome<StarredNodesResponse>>, nodes: ReadonlyArray<NodeDto>): void {
 		if (!result.ok) {
 			return;
 		}
 
-		report(result.data.done, result.data.failed, result.data.isUnstarring ? 'bulk.toasts.unstarred' : 'bulk.toasts.starred');
+		reportFirstError(result.data.firstError);
+		report(result.data.done.length, isUnstarringAll(nodes) ? 'bulk.toasts.unstarred' : 'bulk.toasts.starred');
 	}
 
 	function reportTrash(result: ApiResult<ChunkedOutcome<TrashedNodesResponse>>): void {
@@ -134,7 +125,7 @@ export function useBulkActions(): BulkActions {
 
 		if (done.length > 0) {
 			// The items as they were before the move: their old folder is where "Undo" sends them.
-			report(done.length, 0, 'bulk.toasts.moved', [undo.undoMove(done), goTo.toLocation(destinationId)]);
+			report(done.length, 'bulk.toasts.moved', [undo.undoMove(done), goTo.toLocation(destinationId)]);
 		}
 	}
 
@@ -146,17 +137,14 @@ export function useBulkActions(): BulkActions {
 }
 
 // Stars them all, unless they all are favorites already: then it takes the stars away.
-async function starEach(nodes: ReadonlyArray<NodeDto>): Promise<ApiResult<StarOutcome>> {
-	const isUnstarring = nodes.every((node) => node.isStarred);
-	let done = 0;
+function isUnstarringAll(nodes: ReadonlyArray<NodeDto>): boolean {
+	return nodes.every((node) => node.isStarred);
+}
 
-	for (const node of nodes) {
-		const result = await setStarred(node.id, !isUnstarring);
+function starInChunks(nodes: ReadonlyArray<NodeDto>): Promise<ApiResult<ChunkedOutcome<StarredNodesResponse>>> {
+	const isStarred = !isUnstarringAll(nodes);
 
-		done += result.ok ? 1 : 0;
-	}
-
-	return { ok: true, data: { done, failed: nodes.length - done, isUnstarring } };
+	return runInChunks(nodes, (chunk) => setManyStarred({ nodeIds: chunk.map((node) => node.id), isStarred }));
 }
 
 function trashInChunks(nodes: ReadonlyArray<NodeDto>): Promise<ApiResult<ChunkedOutcome<TrashedNodesResponse>>> {

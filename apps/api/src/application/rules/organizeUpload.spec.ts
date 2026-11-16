@@ -88,6 +88,7 @@ function organizeIn(drive: Drive): {
 		listChildren: notUsed,
 		listAncestry: notUsed,
 		setStarred: notUsed,
+		setManyStarred: notUsed,
 		setFolderColor: notUsed,
 		runExclusive: (_ownerId, work) => work(transaction),
 	};

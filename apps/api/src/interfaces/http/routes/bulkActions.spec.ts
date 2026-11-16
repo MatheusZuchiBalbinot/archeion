@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, movedNodesResponseSchema, trashedNodesResponseSchema, trashPageSchema } from '@archeion/shared';
+import {
+	API_PATHS,
+	locatedNodePageSchema,
+	movedNodesResponseSchema,
+	starredNodesResponseSchema,
+	trashedNodesResponseSchema,
+	trashPageSchema,
+} from '@archeion/shared';
 
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
@@ -63,5 +70,42 @@ describe('several items at once', () => {
 
 		expect(response.statusCode).toBe(404);
 		expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['folder:Contas']);
+	});
+
+	async function starredNames(person: Person): Promise<ReadonlyArray<string>> {
+		const page = locatedNodePageSchema.parse((await actions.send(person, 'GET', API_PATHS.starred)).json());
+
+		return page.items.map((item) => item.node.name).toSorted();
+	}
+
+	it('stars several items in one request, and takes the stars away the same way', async () => {
+		const first = await actions.createFolder(ana, ana.rootFolderId, 'Contas');
+		const second = await actions.createFolder(ana, ana.rootFolderId, 'Fotos');
+		const response = await actions.send(ana, 'POST', API_PATHS.nodesStar, { nodeIds: [first.id, second.id, first.id], isStarred: true });
+
+		expect(response.statusCode).toBe(200);
+		expect(starredNodesResponseSchema.parse(response.json()).items.map((item) => item.isStarred)).toEqual([true, true]);
+		expect(await starredNames(ana)).toEqual(['Contas', 'Fotos']);
+
+		await actions.send(ana, 'POST', API_PATHS.nodesStar, { nodeIds: [first.id, second.id], isStarred: false });
+
+		expect(await starredNames(ana)).toEqual([]);
+	});
+
+	it('stars none when one of them is not the person’s, is the root or is in the trash', async () => {
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const own = await actions.createFolder(ana, ana.rootFolderId, 'Contas');
+		const trashed = await actions.createFolder(ana, ana.rootFolderId, 'Velha');
+		const other = await actions.createFolder(bruno, bruno.rootFolderId, 'Dele');
+
+		await actions.send(ana, 'POST', API_PATHS.nodesTrash, { nodeIds: [trashed.id] });
+
+		for (const outsider of [other.id, ana.rootFolderId, trashed.id]) {
+			const response = await actions.send(ana, 'POST', API_PATHS.nodesStar, { nodeIds: [own.id, outsider], isStarred: true });
+
+			expect(response.statusCode).toBe(404);
+		}
+
+		expect(await starredNames(ana)).toEqual([]);
 	});
 });
