@@ -60,6 +60,8 @@ export const API_PATHS = {
 	fileVersion: '/api/files/:fileId/versions/:versionId',
 	fileVersionDownload: '/api/files/:fileId/versions/:versionId/download',
 	fileVersionRestore: '/api/files/:fileId/versions/:versionId/restore',
+	// What the indexer read of a version and of the current content, for a Word or PDF comparison.
+	fileVersionTexts: '/api/files/:fileId/versions/:versionId/texts',
 	shareLinkRevoke: '/api/share-links/:linkId/revoke',
 	shareLinkExtend: '/api/share-links/:linkId/extend',
 	activeLinks: '/api/links',

@@ -297,6 +297,8 @@
 		"same": "Both versions have the same text.",
 		"tooDifferent": "The versions are too different to compare line by line.",
 		"failed": "The two versions could not be read for comparing.",
+		"earlierUnread": "This version’s text was not read before it was replaced, so it cannot be compared. Download the version to see what it said.",
+		"currentUnread": "The current version’s text is still being read. Try again in a moment.",
 		"unchanged": "unchanged",
 		"noLine": "no line"
 	},

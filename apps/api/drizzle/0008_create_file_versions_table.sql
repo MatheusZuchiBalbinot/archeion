@@ -7,6 +7,7 @@ CREATE TABLE "file_versions" (
 	"content_type" text NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
 	"replaced_by_upload_id" uuid,
+	"text" text,
 	CONSTRAINT "file_versions_storage_key_unique" UNIQUE("storage_key"),
 	CONSTRAINT "file_versions_replaced_by_upload_id_unique" UNIQUE("replaced_by_upload_id")
 );--> statement-breakpoint

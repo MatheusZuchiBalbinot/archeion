@@ -20,6 +20,7 @@ import { buildUnlockUploadLink } from '../application/uploadLinks/unlockUploadLi
 import { buildDeleteFileVersion } from '../application/versions/deleteFileVersion';
 import { buildGetVersionDownloadUrl } from '../application/versions/getVersionDownloadUrl';
 import { buildListFileVersions } from '../application/versions/listFileVersions';
+import { buildReadVersionTexts } from '../application/versions/readVersionTexts';
 import { buildRestoreFileVersion } from '../application/versions/restoreFileVersion';
 import type { AppServices } from '../interfaces/http/appServices';
 import type { Adapters, Repositories } from './repositories';
@@ -37,6 +38,7 @@ export type FileServices = Pick<
 	| 'applyRule'
 	| 'listFileVersions'
 	| 'getVersionDownloadUrl'
+	| 'readVersionTexts'
 	| 'restoreFileVersion'
 	| 'deleteFileVersion'
 	| 'startFileUpload'
@@ -76,6 +78,7 @@ export function buildFileServices(
 		applyRule: buildApplyRule({ rules, nodes, events }),
 		listFileVersions: buildListFileVersions(versions),
 		getVersionDownloadUrl: buildGetVersionDownloadUrl({ versions, signer }),
+		readVersionTexts: buildReadVersionTexts(versions),
 		restoreFileVersion: buildRestoreFileVersion({ versions, events }),
 		deleteFileVersion: buildDeleteFileVersion({ versions, deletionQueue, storage, failureLog }),
 		startFileUpload: buildStartFileUpload({ uploads, fileUploads, storage }),

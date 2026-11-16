@@ -7,12 +7,12 @@ import type { FileDto, FileVersionDto } from '@archeion/shared';
 import QueryList from '@/components/ui/feedback/QueryList';
 import IconButton from '@/components/ui/IconButton';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
-import { FILE_PREVIEW } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
 import { previewKindOf } from '@/features/preview/domain/previewKind/previewKind';
 import { formatBytes } from '@/lib/formatBytes';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 
+import { diffSourceOf } from '../diffSource';
 import VersionDiffDialog from '../versionDiffDialog/VersionDiffDialog';
 import styles from './FileVersionList.module.css';
 import { useFileVersions } from './useFileVersions';
@@ -28,7 +28,7 @@ type VersionRowProps = {
 	readonly onDownload: (version: FileVersionDto) => void;
 	readonly onRestore: (version: FileVersionDto) => void;
 	readonly onDelete: (version: FileVersionDto) => void;
-	// Only for text: the other kinds have no lines to compare.
+	// Only for the kinds with lines to compare: text, Word and PDF.
 	readonly onCompare: ((version: FileVersionDto) => void) | null;
 };
 
@@ -41,8 +41,7 @@ export default function FileVersionList({ file }: FileVersionListProps): ReactEl
 	const { versions, download, restore, remove } = useFileVersions(file, formatDate);
 	const [deleting, setDeleting] = useState<FileVersionDto | null>(null);
 	const [comparing, setComparing] = useState<FileVersionDto | null>(null);
-	const kind = previewKindOf(file.name);
-	const isText = kind === FILE_PREVIEW.text || kind === FILE_PREVIEW.markdown || kind === FILE_PREVIEW.csv;
+	const diffSource = diffSourceOf(previewKindOf(file.name));
 
 	async function confirmDelete(): Promise<void> {
 		if (deleting === null) {
@@ -70,14 +69,20 @@ export default function FileVersionList({ file }: FileVersionListProps): ReactEl
 								onDownload={download}
 								onRestore={restore}
 								onDelete={setDeleting}
-								onCompare={isText ? setComparing : null}
+								onCompare={diffSource === null ? null : setComparing}
 							/>
 						))}
 					</ol>
 				)}
 			</QueryList>
-			{comparing !== null && (
-				<VersionDiffDialog file={file} version={comparing} versionDate={formatDate(comparing.createdAt)} onClose={() => setComparing(null)} />
+			{comparing !== null && diffSource !== null && (
+				<VersionDiffDialog
+					file={file}
+					version={comparing}
+					versionDate={formatDate(comparing.createdAt)}
+					source={diffSource}
+					onClose={() => setComparing(null)}
+				/>
 			)}
 			{deleting !== null && (
 				<ConfirmDialog

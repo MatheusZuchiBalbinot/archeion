@@ -19,6 +19,8 @@ export type FileVersionDto = z.infer<typeof fileVersionSchema>;
 
 export type FileVersionList = z.infer<typeof fileVersionListSchema>;
 
+export type VersionTexts = z.infer<typeof versionTextsSchema>;
+
 const nameConflictChoiceSchema = z.enum(['fail', 'keepBoth', 'replace']);
 
 export const NAME_CONFLICT_CHOICE = literalsOf(nameConflictChoiceSchema.options);
@@ -73,3 +75,7 @@ const fileVersionSchema = z.object({
 
 // Newest first, at most MAX_FILE_VERSIONS: no pagination.
 export const fileVersionListSchema = z.object({ items: z.array(fileVersionSchema) });
+
+// The text the indexer read of an earlier content and of the current one. Null when it never read
+// that content, or could not: a version replaced before its turn came keeps no text.
+export const versionTextsSchema = z.object({ earlier: z.string().nullable(), current: z.string().nullable() });

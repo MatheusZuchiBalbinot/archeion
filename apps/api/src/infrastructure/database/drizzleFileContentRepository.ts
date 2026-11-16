@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, notInArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, ne, notInArray, sql } from 'drizzle-orm';
 
 import type { NodeId, UserId } from '@archeion/shared';
 
@@ -9,7 +9,7 @@ import { isOutsideTrash } from './access';
 import type { Database } from './database';
 import { findOwnedFile, nodeColumns } from './nodeRows';
 import { toStoredFile } from './rowMapping';
-import { fileContents, nodes } from './schema';
+import { fileContents, fileVersions, nodes } from './schema';
 
 // A ready file outside the trash: what the indexer reads.
 const isReadyFile = and(eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isOutsideTrash);
@@ -79,7 +79,22 @@ export function createFileContentRepository(database: Database): FileContentRepo
 			indexedAt: sql`now()`,
 		};
 
+		// The text read of the content this one replaced goes to its version first, whatever this read
+		// gave: a Word or PDF version is compared by it, and the row below no longer holds it.
+		const isReplacedReading = and(
+			eq(fileContents.nodeId, file.id),
+			eq(fileContents.status, 'ready'),
+			ne(fileContents.storageKey, file.storageKey),
+			eq(fileVersions.fileId, fileContents.nodeId),
+			eq(fileVersions.storageKey, fileContents.storageKey),
+		);
+
 		await database.transaction(async (transaction) => {
+			await transaction
+				.update(fileVersions)
+				.set({ text: sql`${fileContents.text}` })
+				.from(fileContents)
+				.where(isReplacedReading);
 			await transaction.insert(fileContents).values(values).onConflictDoUpdate({ target: fileContents.nodeId, set: changes });
 			await transaction.update(nodes).set({ contentReadKey: file.storageKey }).where(eq(nodes.id, file.id));
 		});

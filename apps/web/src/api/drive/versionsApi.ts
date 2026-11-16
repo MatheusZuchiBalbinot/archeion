@@ -6,11 +6,13 @@ import {
 	fileSchema,
 	fileVersionListSchema,
 	fillPath,
+	versionTextsSchema,
 	type DownloadLink,
 	type FileDto,
 	type FileVersionId,
 	type FileVersionList,
 	type NodeId,
+	type VersionTexts,
 } from '@archeion/shared';
 
 import { apiQuery, type ApiQuery } from '@/api/apiQuery';
@@ -29,6 +31,15 @@ export function listFileVersions(fileId: NodeId): Promise<ApiResult<FileVersionL
 
 export function getVersionDownloadLink(fileId: NodeId, versionId: FileVersionId): Promise<ApiResult<DownloadLink>> {
 	return getJson(fillPath(API_PATHS.fileVersionDownload, { fileId, versionId }), downloadLinkSchema);
+}
+
+// What the indexer read of the version and of the current content, for a Word or PDF comparison.
+export function versionTextsQuery(fileId: NodeId, versionId: FileVersionId): ApiQuery<VersionTexts> {
+	return apiQuery(QUERY_KEYS.versionTexts(fileId, versionId), () => getVersionTexts(fileId, versionId));
+}
+
+export function getVersionTexts(fileId: NodeId, versionId: FileVersionId): Promise<ApiResult<VersionTexts>> {
+	return getJson(fillPath(API_PATHS.fileVersionTexts, { fileId, versionId }), versionTextsSchema);
 }
 
 // The content the file had becomes a version in turn.

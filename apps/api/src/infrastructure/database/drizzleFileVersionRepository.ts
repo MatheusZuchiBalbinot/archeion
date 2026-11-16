@@ -2,7 +2,13 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 
 import { fileVersionIdSchema, type NodeId, type UserId } from '@archeion/shared';
 
-import type { FileVersion, FileVersionRepository, FileWithVersion, VersionTarget } from '../../application/versions/fileVersionRepository';
+import type {
+	FileVersion,
+	FileVersionRepository,
+	FileWithVersion,
+	VersionTarget,
+	VersionTexts,
+} from '../../application/versions/fileVersionRepository';
 import type { StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
 import { lockOwner } from './accountUsage';
@@ -10,7 +16,7 @@ import type { Database, Executor } from './database';
 import { removeVersions } from './fileVersionRows';
 import { findOwnedFile, nodeColumns } from './nodeRows';
 import { toStoredFile } from './rowMapping';
-import { fileVersions, nodes, users } from './schema';
+import { fileContents, fileVersions, nodes, users } from './schema';
 
 type VersionRow = {
 	readonly id: string;
@@ -29,7 +35,7 @@ const versionColumns = {
 };
 
 export function createFileVersionRepository(database: Database): FileVersionRepository {
-	return { list, find: (target) => findVersion(database, target), restore, remove };
+	return { list, find: (target) => findVersion(database, target), findTexts, restore, remove };
 
 	async function list(ownerId: UserId, fileId: NodeId): Promise<ReadonlyArray<FileVersion> | null> {
 		const file = await findOwnedFile(database, ownerId, fileId);
@@ -41,6 +47,27 @@ export function createFileVersionRepository(database: Database): FileVersionRepo
 		const rows = await database.select(versionColumns).from(fileVersions).where(eq(fileVersions.fileId, file.id)).orderBy(desc(fileVersions.id));
 
 		return rows.map(toFileVersion);
+	}
+
+	async function findTexts(target: VersionTarget): Promise<VersionTexts | null> {
+		const file = await findOwnedFile(database, target.ownerId, target.fileId);
+
+		if (file === null) {
+			return null;
+		}
+
+		const isFileVersion = and(eq(fileVersions.id, target.versionId), eq(fileVersions.fileId, file.id));
+		const [version] = await database.select({ text: fileVersions.text }).from(fileVersions).where(isFileVersion);
+
+		if (version === undefined) {
+			return null;
+		}
+
+		// Read from the current content only: a row left from an older one says nothing of this.
+		const isCurrentReading = and(eq(fileContents.nodeId, file.id), eq(fileContents.storageKey, file.storageKey), eq(fileContents.status, 'ready'));
+		const [current] = await database.select({ text: fileContents.text }).from(fileContents).where(isCurrentReading);
+
+		return { earlier: version.text, current: current?.text ?? null };
 	}
 
 	function restore(target: VersionTarget): Promise<StoredFile | null> {

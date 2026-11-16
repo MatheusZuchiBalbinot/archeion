@@ -1,4 +1,4 @@
-import type { ActivityFilter, CollectionId, NodeId, RuleFileType, SearchType, SizeRange, TrashSort } from '@archeion/shared';
+import type { ActivityFilter, CollectionId, FileVersionId, NodeId, RuleFileType, SearchType, SizeRange, TrashSort } from '@archeion/shared';
 
 import type { ActivityScope } from '@/domain/activity/activityScope';
 import type { DocumentFilters } from '@/domain/documents/documentFilters';
@@ -62,6 +62,8 @@ export const QUERY_KEYS = {
 	nodeNotes: (nodeId: NodeId) => ['folders', 'nodeNotes', nodeId] as const,
 	keptSummary: (nodeId: NodeId, language: string) => ['folders', 'keptSummary', nodeId, language] as const,
 	versions: (fileId: NodeId) => ['folders', 'versions', fileId] as const,
+	// Under the versions: a new content, or the indexer reading it, changes the current side.
+	versionTexts: (fileId: NodeId, versionId: FileVersionId) => ['folders', 'versions', fileId, versionId, 'texts'] as const,
 	search: (text: string, filters: SearchKeyFilters) =>
 		['folders', 'search', text, filters.type, filters.modified, filters.size, filters.place] as const,
 	contentSearch: (text: string, place: string | null) => ['folders', 'contentSearch', text, place] as const,

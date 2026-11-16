@@ -10,12 +10,15 @@ import {
 	MAX_FILE_VERSIONS,
 	nodeActivitySchema,
 	uploadTicketSchema,
+	versionTextsSchema,
 	type FileDto,
 	type FileVersionList,
 } from '@archeion/shared';
 
+import { buildWorkerTasks, type WorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
+import { wordDocumentWith } from '../../../test/sampleFiles';
 
 const STORAGE_ACCEPTED = 204;
 
@@ -256,5 +259,88 @@ describe('versions of a file', () => {
 		expect(await actions.storageKeyOf(read.id)).toBe(await actions.storageKeyOf(meanwhile.id));
 		expect((await listVersions(ana, read.id)).items.map((version) => version.sizeBytes)).toEqual([10]);
 		expect(await actions.readUsage(ana)).toEqual({ itemCount: 1, usedBytes: 25, reservedBytes: 0 });
+	});
+});
+
+describe('the text of a version, as the indexer read it', () => {
+	let testApp: TestApp;
+	let actions: ApiActions;
+	let tasks: WorkerTasks;
+	let ana: Person;
+
+	beforeEach(async () => {
+		testApp = await buildTestApp();
+		actions = createApiActions(testApp);
+		const workerDependencies = {
+			pool: testApp.database.pool,
+			storage: testApp.storage.storage,
+			contentSigner: testApp.storage.signer,
+			failureLog: QUIET_FAILURE_LOG,
+		};
+
+		tasks = buildWorkerTasks(workerDependencies);
+		ana = await actions.signInPerson('ana@example.com');
+	});
+
+	afterEach(async () => {
+		await testApp.close();
+	});
+
+	async function indexAll(): Promise<void> {
+		let round = await tasks.indexUnreadContents();
+
+		while (round.indexed > 0) {
+			expect(round.failures).toEqual([]);
+			round = await tasks.indexUnreadContents();
+		}
+	}
+
+	async function onlyVersionOf(fileId: string): Promise<string> {
+		const response = await actions.send(ana, 'GET', fillPath(API_PATHS.fileVersions, { fileId }));
+		const [version] = fileVersionListSchema.parse(response.json()).items;
+
+		if (version === undefined) {
+			throw new Error('The file has no version');
+		}
+
+		return version.id;
+	}
+
+	function readTexts(person: Person, fileId: string, versionId: string): Promise<LightMyRequestResponse> {
+		return actions.send(person, 'GET', fillPath(API_PATHS.fileVersionTexts, { fileId, versionId }));
+	}
+
+	it('keeps what was read of a Word document when a new content replaces it, beside the new text', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'carta.docx', wordDocumentWith(['Prazo de 30 dias.']));
+
+		await indexAll();
+		await actions.uploadFile(ana, ana.rootFolderId, 'carta.docx', wordDocumentWith(['Prazo de 45 dias.']), 'replace');
+		await indexAll();
+
+		const response = await readTexts(ana, file.id, await onlyVersionOf(file.id));
+
+		expect(response.statusCode).toBe(200);
+		expect(versionTextsSchema.parse(response.json())).toEqual({ earlier: 'Prazo de 30 dias.', current: 'Prazo de 45 dias.' });
+	});
+
+	it('answers no text for a version replaced before it was read, and for a current content not read yet', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'carta.docx', wordDocumentWith(['Primeira.']));
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'carta.docx', wordDocumentWith(['Segunda.']), 'replace');
+
+		const response = await readTexts(ana, file.id, await onlyVersionOf(file.id));
+
+		expect(versionTextsSchema.parse(response.json())).toEqual({ earlier: null, current: null });
+	});
+
+	it('answers 404 for the texts of a version of someone else', async () => {
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'carta.docx', wordDocumentWith(['Primeira.']));
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'carta.docx', wordDocumentWith(['Segunda.']), 'replace');
+
+		const response = await readTexts(bruno, file.id, await onlyVersionOf(file.id));
+
+		expect(response.statusCode).toBe(404);
 	});
 });

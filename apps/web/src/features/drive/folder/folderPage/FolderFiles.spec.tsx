@@ -4,7 +4,7 @@ import { strToU8, zipSync } from 'fflate';
 import i18n from 'i18next';
 import { describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillPath, startUploadRequestSchema } from '@archeion/shared';
+import { API_PATHS, fillPath, MIME_TYPE, startUploadRequestSchema } from '@archeion/shared';
 
 import { folderRoute, PREVIEW_PARAM, ROUTES, STORAGE_KEYS } from '@/constants/archeion';
 import { ITEM_DRAG_TYPE } from '@/features/selection/dragContext';
@@ -535,6 +535,76 @@ describe('files in a folder', () => {
 
 		expect(await within(dialog).findByText(i18n.t('diff.addedCount', { count: 1 }))).toBeDefined();
 		expect(within(dialog).getByRole('row', { name: /café/ }).getAttribute('data-change')).toBe('added');
+	});
+
+	it('compares a Word version with the current one by the text the indexer read of each', async () => {
+		const letter = file('01900000-0000-7000-8000-000000000048', ROOT_FOLDER_ID, 'carta.docx', 4096);
+		const version = {
+			id: '01900000-0000-7000-8000-0000000000aa',
+			sizeBytes: 4000,
+			contentType: MIME_TYPE.docx,
+			createdAt: '2026-10-01T12:00:00.000Z',
+		};
+		const texts = { earlier: 'Prazo de 30 dias.\nAssinado.', current: 'Prazo de 45 dias.\nAssinado.' };
+		const routes: MockRoutes = {
+			[`GET ${fillPath(API_PATHS.fileVersions, { fileId: letter.id })}`]: () => okResponse({ items: [version] }),
+			[`GET ${fillPath(API_PATHS.fileVersionTexts, { fileId: letter.id, versionId: version.id })}`]: () => okResponse(texts),
+		};
+
+		mockDrive({ files: [letter], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'carta.docx', i18n.t('details.title'));
+
+		const versions = await screen.findByRole('region', { name: i18n.t('details.versions.title') });
+
+		await user.click(await within(versions).findByRole('button', { name: /^Comparar a versão de/ }));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('diff.title', { name: 'carta.docx' }) });
+
+		expect(await within(dialog).findByText(i18n.t('diff.addedCount', { count: 1 }))).toBeDefined();
+		expect(
+			within(dialog)
+				.getByRole('row', { name: /45 dias/ })
+				.getAttribute('data-change'),
+		).toBe('added');
+		expect(
+			within(dialog)
+				.getByRole('row', { name: /30 dias/ })
+				.getAttribute('data-change'),
+		).toBe('removed');
+	});
+
+	it('says so when a PDF version was replaced before its text was read, instead of failing', async () => {
+		const report = file('01900000-0000-7000-8000-000000000049', ROOT_FOLDER_ID, 'relatorio.pdf', 4096);
+		const version = {
+			id: '01900000-0000-7000-8000-0000000000ab',
+			sizeBytes: 4000,
+			contentType: MIME_TYPE.pdf,
+			createdAt: '2026-10-01T12:00:00.000Z',
+		};
+		const routes: MockRoutes = {
+			[`GET ${fillPath(API_PATHS.fileVersions, { fileId: report.id })}`]: () => okResponse({ items: [version] }),
+			[`GET ${fillPath(API_PATHS.fileVersionTexts, { fileId: report.id, versionId: version.id })}`]: () =>
+				okResponse({ earlier: null, current: 'Receita de outubro.' }),
+		};
+
+		mockDrive({ files: [report], extraRoutes: routes });
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'relatorio.pdf', i18n.t('details.title'));
+
+		const versions = await screen.findByRole('region', { name: i18n.t('details.versions.title') });
+
+		await user.click(await within(versions).findByRole('button', { name: /^Comparar a versão de/ }));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('diff.title', { name: 'relatorio.pdf' }) });
+
+		expect(await within(dialog).findByText(i18n.t('diff.earlierUnread'))).toBeDefined();
 	});
 
 	it('describes the folder on screen when nothing is selected', async () => {

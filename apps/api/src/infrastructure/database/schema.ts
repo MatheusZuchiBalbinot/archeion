@@ -374,6 +374,9 @@ export const fileVersions = pgTable(
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 		// The upload that took its place, gone once completed: a retried completion finds the file by it.
 		replacedByUploadId: uuid('replaced_by_upload_id').unique(),
+		// What the indexer had read of this content when a newer one took its place, kept for comparing
+		// a Word or PDF version. Null when it was replaced before its turn, or could not be read.
+		text: text('text'),
 	},
 	(table) => [
 		// The item and its owner together: a row never points at another owner's item.

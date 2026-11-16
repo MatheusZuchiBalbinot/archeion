@@ -1,29 +1,43 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useMemo, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FileDto, FileVersionDto, FileVersionId, NodeId } from '@archeion/shared';
+import type { FileDto, FileVersionDto } from '@archeion/shared';
 
-import type { ApiResult } from '@/api/client';
-import { readFromStorage } from '@/api/drive/storageApi';
-import { getVersionDownloadLink } from '@/api/drive/versionsApi';
-import { QUERY_KEYS } from '@/api/queryKeys';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
-import { DIFF_LINE, STATUS } from '@/constants/archeion';
-import { previewSourceOf } from '@/features/preview/previewSource';
-import { TEXT_PREVIEW_MAX_BYTES, useFileText } from '@/features/preview/useFileContent';
+import { DIFF_LINE, DIFF_SOURCE, STATUS } from '@/constants/archeion';
+import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cx } from '@/lib/cx';
 import previewStyles from '@/styles/modules/preview.module.css';
 
+import type { DiffSource } from '../diffSource';
 import DiffView from '../diffView/DiffView';
 import { diffLines, foldUnchanged, type DiffLine } from '../textDiff/textDiff';
+import { useExtractedDiffTexts, useFileDiffTexts, type DiffTexts } from './useVersionDiffTexts';
 import styles from './VersionDiffDialog.module.css';
 
 type VersionDiffDialogProps = {
 	readonly file: FileDto;
 	readonly version: FileVersionDto;
 	readonly versionDate: string;
+	readonly source: DiffSource;
 	readonly onClose: () => void;
+};
+
+type SourceDiffProps = {
+	readonly file: FileDto;
+	readonly version: FileVersionDto;
+	readonly title: string;
+};
+
+type DiffOutcomeProps = {
+	readonly texts: DiffTexts;
+	readonly title: string;
+};
+
+type TextComparisonProps = {
+	readonly before: string;
+	readonly after: string;
+	readonly title: string;
 };
 
 type DiffSummaryProps = {
@@ -34,33 +48,65 @@ type DiffSummaryProps = {
 // Unchanged lines kept around each change, as most diffs show them.
 const CONTEXT_LINES = 3;
 
-export default function VersionDiffDialog({ file, version, versionDate, onClose }: VersionDiffDialogProps): ReactElement {
+export default function VersionDiffDialog({ file, version, versionDate, source, onClose }: VersionDiffDialogProps): ReactElement {
 	const { t } = useTranslation();
-	const current = useFileText(previewSourceOf(file), TEXT_PREVIEW_MAX_BYTES);
-	const isVersionTooLarge = version.sizeBytes > TEXT_PREVIEW_MAX_BYTES;
-	const earlier = useQuery({ ...versionTextQuery(file.id, version.id), enabled: !isVersionTooLarge });
-	const before = earlier.data?.ok === true ? earlier.data.data : null;
-	const after = current.status === STATUS.ready ? current.content : null;
-	const diff = useMemo(() => (before === null || after === null ? null : diffLines(before, after)), [before, after]);
 	const title = t('diff.title', { name: file.name });
-	const hasFailed = isVersionTooLarge || current.status === STATUS.failed || current.status === STATUS.tooLarge || earlier.data?.ok === false;
 
 	return (
 		<Dialog title={title} size="wide" onClose={onClose}>
 			<p className={previewStyles.previewMeta}>{t('diff.subtitle', { date: versionDate })}</p>
 			<div className={previewStyles.previewToolbar} />
 			<div data-preview-stage className={cx(previewStyles.previewStage, previewStyles.previewStageDocument)}>
-				{hasFailed && <p className={previewStyles.previewNote}>{t('diff.failed')}</p>}
-				{!hasFailed && diff === null && (
-					<p role="status" className={previewStyles.previewNote}>
-						{t('folders.loading')}
-					</p>
+				{source === DIFF_SOURCE.fileText ? (
+					<FileTextDiff file={file} version={version} title={title} />
+				) : (
+					<ExtractedTextDiff file={file} version={version} title={title} />
 				)}
-				{diff?.status === STATUS.tooDifferent && <p className={previewStyles.previewNote}>{t('diff.tooDifferent')}</p>}
-				{diff?.status === STATUS.ready && <DiffSummary lines={diff.lines} title={title} />}
 			</div>
 		</Dialog>
 	);
+}
+
+function FileTextDiff({ file, version, title }: SourceDiffProps): ReactElement {
+	return <DiffOutcome texts={useFileDiffTexts(file, version)} title={title} />;
+}
+
+function ExtractedTextDiff({ file, version, title }: SourceDiffProps): ReactElement {
+	return <DiffOutcome texts={useExtractedDiffTexts(file, version)} title={title} />;
+}
+
+function DiffOutcome({ texts, title }: DiffOutcomeProps): ReactElement {
+	const { t } = useTranslation();
+
+	switch (texts.status) {
+		case STATUS.ready:
+			return <TextComparison before={texts.before} after={texts.after} title={title} />;
+		case STATUS.loading:
+			return (
+				<p role="status" className={previewStyles.previewNote}>
+					{t('folders.loading')}
+				</p>
+			);
+		case STATUS.failed:
+			return <p className={previewStyles.previewNote}>{t('diff.failed')}</p>;
+		case STATUS.earlierUnread:
+			return <p className={previewStyles.previewNote}>{t('diff.earlierUnread')}</p>;
+		case STATUS.currentUnread:
+			return <p className={previewStyles.previewNote}>{t('diff.currentUnread')}</p>;
+		default:
+			return assertUnreachable(texts);
+	}
+}
+
+function TextComparison({ before, after, title }: TextComparisonProps): ReactElement {
+	const { t } = useTranslation();
+	const diff = useMemo(() => diffLines(before, after), [before, after]);
+
+	if (diff.status === STATUS.tooDifferent) {
+		return <p className={previewStyles.previewNote}>{t('diff.tooDifferent')}</p>;
+	}
+
+	return <DiffSummary lines={diff.lines} title={title} />;
 }
 
 function DiffSummary({ lines, title }: DiffSummaryProps): ReactElement {
@@ -81,25 +127,4 @@ function DiffSummary({ lines, title }: DiffSummaryProps): ReactElement {
 			<DiffView caption={title} rows={foldUnchanged(lines, CONTEXT_LINES)} />
 		</>
 	);
-}
-
-// A version never changes, so its text is read once.
-function versionTextQuery(fileId: NodeId, versionId: FileVersionId) {
-	return queryOptions({
-		queryKey: QUERY_KEYS.fileContent(`${fileId}:version:${versionId}`, 'text'),
-		queryFn: () => readVersionText(fileId, versionId),
-		staleTime: Infinity,
-	});
-}
-
-async function readVersionText(fileId: NodeId, versionId: FileVersionId): Promise<ApiResult<string>> {
-	const link = await getVersionDownloadLink(fileId, versionId);
-
-	if (!link.ok) {
-		return link;
-	}
-
-	const blob = await readFromStorage(link.data.url);
-
-	return blob.ok ? { ok: true, data: await blob.data.text() } : blob;
 }
