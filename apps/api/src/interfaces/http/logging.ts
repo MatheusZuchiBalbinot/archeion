@@ -16,7 +16,7 @@ type RequestLog = {
 };
 
 // Requests that matched no route have no template to log.
-const UNMATCHED_ROUTE = 'unmatched';
+export const UNMATCHED_ROUTE = 'unmatched';
 
 /**
  * Logger options for Fastify. A request is logged by its route template, never its raw URL,

@@ -42,6 +42,7 @@ import { registerLoadShedding } from './loadShedding';
 import { buildLoggerOptions } from './logging';
 import { OPENAPI_DOCUMENT } from './openApiDocument';
 import { registerRateLimits } from './rateLimits';
+import { registerRequestMetrics } from './requestMetrics';
 import { requireSameOrigin } from './sameOrigin';
 import { registerSecurityHeaders } from './securityHeaders';
 import { registerCurrentUser, requireSession } from './session';
@@ -91,6 +92,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	app.setSerializerCompiler(serializerCompiler);
 	registerErrorHandling(app);
 	registerSecurityHeaders(app);
+	registerRequestMetrics(app);
 	registerCurrentUser(app);
 	requireSameOrigin(app, config.appOrigin);
 	await app.register(cookie);
