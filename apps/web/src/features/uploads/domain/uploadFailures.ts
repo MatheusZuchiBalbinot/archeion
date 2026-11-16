@@ -41,10 +41,13 @@ const FAILURE_BY_ERROR_CODE: ReadonlyMap<ApiErrorCode, UploadFailure> = new Map<
 
 /**
  * The checks the browser can make before asking the API, with the same rules: a file that fails
- * here never leaves the computer. Null when the file may be sent.
+ * here never leaves the computer. Null when the file may be sent. Where the server keeps
+ * download-only files, any name goes; a known one is still checked by the API against its content.
  */
-export function checkBeforeUpload(file: File): LocalUploadFailure | null {
-	if (allowedFileTypeOf(file.name) === null) {
+export function checkBeforeUpload(file: File, acceptsDownloadOnlyFiles: boolean): LocalUploadFailure | null {
+	const isTypeRefused = !acceptsDownloadOnlyFiles && allowedFileTypeOf(file.name) === null;
+
+	if (isTypeRefused) {
 		return 'typeNotAllowed';
 	}
 

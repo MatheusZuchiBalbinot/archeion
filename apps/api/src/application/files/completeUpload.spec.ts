@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { API_PATHS, fillPath, nodeActivitySchema, nodeIdSchema, uploadTicketSchema, userIdSchema, type UploadTicket } from '@archeion/shared';
 
 import { buildRepositories } from '../../composition/repositories';
+import { FILE_TYPE_POLICY } from '../../constants/archeion';
 import { createDatabase } from '../../infrastructure/database/database';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../test/buildTestApp';
@@ -38,8 +39,9 @@ describe('completeUpload when the storage misbehaves', () => {
 		const { events, rules, nodes } = repositories;
 		const uploads = overrides.wrapUploads?.(repositories.uploads) ?? repositories.uploads;
 		const organize = overrides.organize ?? buildOrganizeUpload({ rules, nodes, events });
+		const dependencies = { uploads, storage, organize, productEvents: NO_PRODUCT_EVENTS, failureLog: QUIET_FAILURE_LOG };
 
-		return buildCompleteUpload({ uploads, storage, organize, productEvents: NO_PRODUCT_EVENTS, failureLog: QUIET_FAILURE_LOG });
+		return buildCompleteUpload({ ...dependencies, fileTypes: FILE_TYPE_POLICY.knownOnly });
 	}
 
 	// A ticket and the bytes sent to storage, waiting for the check.

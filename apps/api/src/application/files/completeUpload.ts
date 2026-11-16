@@ -1,8 +1,9 @@
-import { allowedFileTypeOf, fileCategoryOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
+import { fileCategoryOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
 
-import { SETTLED, STATUS, UPLOAD_OUTCOME, UPLOAD_SOURCE } from '../../constants/archeion';
+import { FILE_TYPE_POLICY, SETTLED, STATUS, UPLOAD_OUTCOME, UPLOAD_SOURCE } from '../../constants/archeion';
 import { FileContentRejectedError, NotFoundError, UploadNotReceivedError, VersionConflictError } from '../../domain/errors';
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
+import { expectedContentOf, type FileTypePolicy } from '../../domain/files/fileTypePolicy';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { OrganizeUpload } from '../rules/organizeUpload';
 import type { FailureLog } from '../shared/failureLog';
@@ -17,6 +18,8 @@ export type CompleteUploadDependencies = {
 	readonly organize: OrganizeUpload;
 	readonly productEvents: ProductEvents;
 	readonly failureLog: FailureLog;
+	// For the owner's own uploads; one through a link takes only the known types.
+	readonly fileTypes: FileTypePolicy;
 };
 
 // Who sent the file: the owner, or someone without an account through one of their upload links.
@@ -37,7 +40,7 @@ export type CompleteUpload = (input: CompleteUploadInput) => Promise<StoredFile>
  * harmless.
  */
 export function buildCompleteUpload(dependencies: CompleteUploadDependencies): CompleteUpload {
-	const { uploads, storage, organize, productEvents, failureLog } = dependencies;
+	const { uploads, storage, organize, productEvents, failureLog, fileTypes } = dependencies;
 
 	return async function completeUpload(input: CompleteUploadInput): Promise<StoredFile> {
 		const upload = await findUploadOrFail(input);
@@ -86,7 +89,8 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 	}
 
 	async function publishChecked(input: CompleteUploadInput, upload: PendingUpload): Promise<PublishedUpload | null> {
-		const contentType = await checkReceivedContent(upload);
+		const policy = input.source === UPLOAD_SOURCE.owner ? fileTypes : FILE_TYPE_POLICY.knownOnly;
+		const contentType = await checkReceivedContent(upload, policy);
 
 		// The row goes first: it holds the slot and the bytes, and the pending object expires anyway.
 		if (contentType === null) {
@@ -155,7 +159,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 	}
 
 	// The content type to publish with, or null when the bytes are not what the name promised.
-	async function checkReceivedContent(upload: PendingUpload): Promise<string | null> {
+	async function checkReceivedContent(upload: PendingUpload, policy: FileTypePolicy): Promise<string | null> {
 		const sampleInput = { storageKey: upload.storageKey, sizeBytes: upload.sizeBytes, headBytes: TEXT_SAMPLE_BYTES };
 		// Both at once, one round trip to storage instead of two: reading the sample of an object that
 		// never arrived fails, and then only the missing object counts.
@@ -169,7 +173,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 			throw new UploadNotReceivedError('Nothing was uploaded yet');
 		}
 
-		const expected = allowedFileTypeOf(upload.name);
+		const expected = expectedContentOf(upload.name, policy);
 		// The storage policy pins the size, so a different one means the bytes are not to be trusted.
 		const isSizeAsDeclared = size.value === upload.sizeBytes;
 

@@ -29,6 +29,7 @@ export const ANA: MeResponse = meResponseSchema.parse({
 	email: 'ana@example.com',
 	rootFolderId: ROOT_FOLDER_ID,
 	isAssistantAvailable: true,
+	acceptsDownloadOnlyFiles: false,
 });
 
 const FIXED_DATE = '2026-10-28T12:00:00.000Z';

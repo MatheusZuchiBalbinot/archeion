@@ -13,7 +13,14 @@ export type DeleteAccountRequest = z.infer<typeof deleteAccountRequestSchema>;
 const MAX_EMAIL_LENGTH = 320;
 
 // Without a model set up, the web leaves out what would ask it, instead of failing after the click.
-export const meResponseSchema = z.object({ id: userIdSchema, email: z.string(), rootFolderId: nodeIdSchema, isAssistantAvailable: z.boolean() });
+// Where download-only files are accepted, the web lets a file of any other name go to the API.
+export const meResponseSchema = z.object({
+	id: userIdSchema,
+	email: z.string(),
+	rootFolderId: nodeIdSchema,
+	isAssistantAvailable: z.boolean(),
+	acceptsDownloadOnlyFiles: z.boolean(),
+});
 
 // How much of the account is taken: the bytes count uploads still on their way, as the quota does.
 export const usageResponseSchema = z.object({

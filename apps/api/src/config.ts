@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { API_PATHS, WEB_ROUTES } from '@archeion/shared';
 
-import { NODE_ENV } from './constants/archeion';
+import { FILE_TYPE_POLICY, NODE_ENV } from './constants/archeion';
 
 export type Config = z.output<typeof configSchema>;
 
@@ -50,6 +50,9 @@ const rawConfigSchema = rawWorkerConfigSchema.extend({
 	// The assistant's model on the Claude API. Unset, the API runs and the assistant says it is off.
 	ANTHROPIC_API_KEY: z.string().min(1).optional(),
 	ASSISTANT_MODEL: z.string().min(1).default('claude-opus-5-5'),
+	// Files of any other name, kept to be downloaded only. Safe only once the files come from a
+	// domain of their own, apart from the app's: off until then.
+	DOWNLOAD_ONLY_FILES: z.stringbool().default(false),
 });
 
 type RawWorkerConfig = z.infer<typeof rawWorkerConfigSchema>;
@@ -157,5 +160,6 @@ function toConfig(env: RawConfig) {
 		assistant: { apiKey: env.ANTHROPIC_API_KEY ?? null, model: env.ASSISTANT_MODEL },
 		originSecret: env.ORIGIN_SECRET ?? null,
 		eventsSaltSecret: env.EVENTS_SALT_SECRET,
+		fileTypes: env.DOWNLOAD_ONLY_FILES ? FILE_TYPE_POLICY.downloadOnlyToo : FILE_TYPE_POLICY.knownOnly,
 	};
 }

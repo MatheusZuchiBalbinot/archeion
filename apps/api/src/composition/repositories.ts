@@ -5,6 +5,7 @@ import type { Clock } from '../application/shared/clock';
 import type { FailureLog } from '../application/shared/failureLog';
 import type { ProductEvents } from '../application/shared/productEvents';
 import type { Atomically, Transact } from '../application/shared/transact';
+import type { FileTypePolicy } from '../domain/files/fileTypePolicy';
 import { createUsageReader, lockOwner } from '../infrastructure/database/accountUsage';
 import type { Database } from '../infrastructure/database/database';
 import { createAccountEraser } from '../infrastructure/database/drizzleAccountEraser';
@@ -97,6 +98,7 @@ export type Adapters = {
 	readonly productEvents: ProductEvents;
 	readonly clock: Clock;
 	readonly failureLog: FailureLog;
+	readonly fileTypes: FileTypePolicy;
 };
 
 export function buildRepositories(database: Database): Repositories {

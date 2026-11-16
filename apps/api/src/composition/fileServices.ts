@@ -61,15 +61,15 @@ export type UploadLinkServices = Pick<
 
 export function buildFileServices(
 	repositories: Repositories,
-	adapters: Pick<Adapters, 'storage' | 'signer' | 'productEvents' | 'failureLog'>,
+	adapters: Pick<Adapters, 'storage' | 'signer' | 'productEvents' | 'failureLog' | 'fileTypes'>,
 ): FileServices {
 	const { nodes, events, rules, uploads, fileUploads, versions, deletionQueue, copies } = repositories;
-	const { storage, signer, productEvents, failureLog } = adapters;
+	const { storage, signer, productEvents, failureLog, fileTypes } = adapters;
 	const organize = buildOrganizeUpload({ rules, nodes, events });
 
 	return {
-		startUpload: buildStartUpload({ uploads, storage }),
-		completeUpload: buildCompleteUpload({ uploads, storage, organize, productEvents, failureLog }),
+		startUpload: buildStartUpload({ uploads, storage, fileTypes }),
+		completeUpload: buildCompleteUpload({ uploads, storage, organize, productEvents, failureLog, fileTypes }),
 		discardUpload: buildDiscardUpload({ uploads, storage, failureLog }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 		getImageUrl: buildGetImageUrl({ nodes, signer }),

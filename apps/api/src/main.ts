@@ -43,7 +43,16 @@ async function start(): Promise<void> {
 			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model });
 	const eventLogger = pino({ level: config.logLevel, serializers: LOG_SERIALIZERS });
 	const productEvents = createLogProductEvents({ logger: eventLogger, saltSecret: config.eventsSaltSecret });
-	const services = buildAppServices({ pool, identityProvider, storage, signer, assistantModel, productEvents, failureLog: eventLogger });
+	const services = buildAppServices({
+		pool,
+		identityProvider,
+		storage,
+		signer,
+		assistantModel,
+		productEvents,
+		failureLog: eventLogger,
+		fileTypes: config.fileTypes,
+	});
 	const app = await buildApp({ config, services });
 	const runningApp = { app, pool };
 

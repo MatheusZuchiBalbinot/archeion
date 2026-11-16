@@ -4,8 +4,12 @@ import { literalsOf, type Literals } from './literals';
 import { MIME_TYPE, utf8ContentType } from './mimeTypes';
 
 // What a file's bytes must look like for its extension to be accepted. Binary formats are
-// recognized by their magic bytes; text formats have none, so they must be valid UTF-8 instead.
-export type ExpectedContent = { readonly kind: 'binary'; readonly mime: string } | { readonly kind: 'text'; readonly contentType: string };
+// recognized by their magic bytes; text formats have none, so they must be valid UTF-8 instead. A
+// download-only file may hold anything: it is never shown nor read, only downloaded.
+export type ExpectedContent =
+	| { readonly kind: 'binary'; readonly mime: string }
+	| { readonly kind: 'text'; readonly contentType: string }
+	| { readonly kind: 'any'; readonly contentType: string };
 
 export type FileCategory = z.infer<typeof fileCategorySchema>;
 
@@ -20,7 +24,11 @@ export const fileCategorySchema = z.enum(['image', 'video', 'document', 'spreads
 
 export const FILE_CATEGORY = literalsOf(fileCategorySchema.options);
 
-export const EXPECTED_CONTENT_KIND = { binary: 'binary', text: 'text' } as const satisfies Literals<ExpectedContent['kind']>;
+export const EXPECTED_CONTENT_KIND = { binary: 'binary', text: 'text', any: 'any' } as const satisfies Literals<ExpectedContent['kind']>;
+
+// A file of a name the registry does not know, where such files are accepted: stored and served as
+// bytes of no type, so no browser ever shows or runs it.
+export const DOWNLOAD_ONLY_CONTENT = { kind: 'any', contentType: MIME_TYPE.octetStream } as const satisfies ExpectedContent;
 
 export const PREVIEW_KIND = {
 	image: 'image',

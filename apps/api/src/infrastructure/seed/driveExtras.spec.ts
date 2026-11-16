@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { NodeId } from '@archeion/shared';
 
 import { buildAppServices } from '../../composition';
+import { FILE_TYPE_POLICY } from '../../constants/archeion';
 import { QUIET_FAILURE_LOG } from '../../test/buildTestApp';
 import { createFakeIdentityProvider } from '../../test/fakeIdentityProvider';
 import { createTestDatabase, type TestDatabase } from '../../test/testDatabase';
@@ -40,6 +41,7 @@ beforeAll(async () => {
 		assistantModel: unavailableAssistantModel,
 		productEvents: { record: () => undefined },
 		failureLog: QUIET_FAILURE_LOG,
+		fileTypes: FILE_TYPE_POLICY.knownOnly,
 	});
 	const accounts = createAccountRepository(createDatabase(database.pool));
 	const owner = await accounts.findOrCreateBySubject({ subject: 'subject-of-ana', email: 'ana@example.com' });

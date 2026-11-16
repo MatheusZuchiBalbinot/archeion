@@ -65,6 +65,7 @@ async function seed(): Promise<void> {
 		assistantModel: unavailableAssistantModel,
 		productEvents: seedProductEvents,
 		failureLog: seedFailureLog,
+		fileTypes: config.fileTypes,
 	});
 	const database = createDatabase(pool);
 	const accounts = createAccountRepository(database);

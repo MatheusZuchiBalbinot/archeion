@@ -57,15 +57,17 @@ const TEST_ENV = {
  * The real app on its own database and the storage of the run, with the fake identity provider
  * and the logs in memory.
  * `overrides` replaces single services, for the failures a real database cannot be made to show;
- * `assistantModel` stands in for the model provider, which the tests never call.
+ * `assistantModel` stands in for the model provider, which the tests never call; `environment` adds
+ * to the variables of the test run, for a setting that is off by default.
  */
 export async function buildTestApp(
 	overrides: Partial<AppServices> = {},
 	assistantModel: AssistantModel = unavailableAssistantModel,
+	environment: Readonly<Record<string, string>> = {},
 ): Promise<TestApp> {
 	const logLines: string[] = [];
 	const logStream = new Writable({ write: captureLogLine });
-	const config = loadConfig(TEST_ENV);
+	const config = loadConfig({ ...TEST_ENV, ...environment });
 	const database = await createTestDatabase();
 	const identityProvider = createFakeIdentityProvider();
 	const storage = createTestStorage();
@@ -84,6 +86,7 @@ export async function buildTestApp(
 			assistantModel,
 			productEvents,
 			failureLog: eventLogger,
+			fileTypes: config.fileTypes,
 		}),
 		...overrides,
 	};

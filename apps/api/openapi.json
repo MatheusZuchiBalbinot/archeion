@@ -1177,13 +1177,17 @@
 										},
 										"isAssistantAvailable": {
 											"type": "boolean"
+										},
+										"acceptsDownloadOnlyFiles": {
+											"type": "boolean"
 										}
 									},
 									"required": [
 										"id",
 										"email",
 										"rootFolderId",
-										"isAssistantAvailable"
+										"isAssistantAvailable",
+										"acceptsDownloadOnlyFiles"
 									],
 									"additionalProperties": false
 								}

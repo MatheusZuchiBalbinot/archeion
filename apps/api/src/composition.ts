@@ -18,6 +18,8 @@ import { buildFileServices, buildUploadLinkServices } from './composition/fileSe
 import { buildRepositories, type Adapters } from './composition/repositories';
 import { buildSharingServices } from './composition/sharingServices';
 import { buildRewindServices, buildTrashServices } from './composition/trashServices';
+import { FILE_TYPE_POLICY } from './constants/archeion';
+import type { FileTypePolicy } from './domain/files/fileTypePolicy';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { createSampleDrive } from './infrastructure/seed/sampleDrive';
@@ -32,6 +34,7 @@ export type ServiceDependencies = {
 	readonly productEvents: ProductEvents;
 	// Where failures that must not fail a request are told.
 	readonly failureLog: FailureLog;
+	readonly fileTypes: FileTypePolicy;
 };
 
 /**
@@ -50,6 +53,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		productEvents,
 		clock: systemClock,
 		failureLog: dependencies.failureLog,
+		fileTypes: dependencies.fileTypes,
 	};
 	const account = buildAccountServices(repositories, adapters);
 	const drive = buildDriveServices(repositories, adapters);
@@ -92,6 +96,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		failedPasswordTries: repositories.failedPasswordTries,
 		identityProvider,
 		isAssistantAvailable: assistantModel.isAvailable,
+		acceptsDownloadOnlyFiles: dependencies.fileTypes === FILE_TYPE_POLICY.downloadOnlyToo,
 		...account,
 		...drive,
 		...files,

@@ -9,6 +9,7 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { API_ERROR_CODE } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
+import { useAcceptsDownloadOnlyFiles } from '@/features/session/useAcceptsDownloadOnlyFiles';
 
 import { checkSentUpload } from '../checkSentUpload';
 import { checkBeforeUpload, uploadFailureOf } from '../domain/uploadFailures';
@@ -52,6 +53,7 @@ export function useUploadSender({ sessionKey, updateState, rename }: UploadSende
 	const queryClient = useQueryClient();
 	const { markItems } = useSpotlight();
 	const startedRef = useRef(new Map<number, StartedUpload>());
+	const acceptsDownloadOnlyFiles = useAcceptsDownloadOnlyFiles();
 
 	// The uploads of a session that ended are never tried again: the API frees them later on.
 	useEffect(() => {
@@ -72,7 +74,7 @@ export function useUploadSender({ sessionKey, updateState, rename }: UploadSende
 		// A try that never sent its bytes still holds the name the next one asks for.
 		await discardStarted(id);
 
-		const earlyFailure = checkBeforeUpload(file);
+		const earlyFailure = checkBeforeUpload(file, acceptsDownloadOnlyFiles);
 
 		if (earlyFailure !== null) {
 			updateState(id, { status: 'failed', failure: earlyFailure });

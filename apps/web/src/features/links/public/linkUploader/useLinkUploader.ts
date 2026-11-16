@@ -81,8 +81,9 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 	}
 
 	async function startAndSend(id: number, file: File): Promise<SendState> {
-		// The same checks as the drive's own uploads: a file the API would refuse never leaves.
-		const localFailure = checkBeforeUpload(file);
+		// The same checks as the drive's own uploads: a file the API would refuse never leaves. A link
+		// takes only the known types, whatever the owner's own uploads take.
+		const localFailure = checkBeforeUpload(file, false);
 		const name = nodeNameSchema.safeParse(file.name);
 
 		if (localFailure !== null) {

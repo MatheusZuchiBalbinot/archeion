@@ -44,6 +44,7 @@ export type SessionRoutesOptions = {
 	readonly signOutEverywhere: SignOutEverywhere;
 	readonly getUsage: GetUsage;
 	readonly isAssistantAvailable: boolean;
+	readonly acceptsDownloadOnlyFiles: boolean;
 	readonly deleteAccount: DeleteAccount;
 	readonly listSessions: ListSessions;
 	readonly endSession: EndSession;
@@ -89,7 +90,9 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	async function handleMe(request: FastifyRequest): Promise<MeResponse> {
 		const user = getCurrentUser(request);
 
-		return { id: user.id, email: user.email, rootFolderId: user.rootFolderId, isAssistantAvailable: options.isAssistantAvailable };
+		const { isAssistantAvailable, acceptsDownloadOnlyFiles } = options;
+
+		return { id: user.id, email: user.email, rootFolderId: user.rootFolderId, isAssistantAvailable, acceptsDownloadOnlyFiles };
 	}
 
 	async function handleUsage(request: FastifyRequest): Promise<UsageResponse> {
