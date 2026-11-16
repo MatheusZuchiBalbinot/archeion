@@ -85,6 +85,14 @@ async function uploadPdf(page: Page, name: string): Promise<void> {
 	await expect(page.getByRole('table').getByText(name, { exact: true })).toBeVisible();
 }
 
+// The page takes the scheme in the same task, but what it redraws after (a list refetched, a chart)
+// can still be moving: axe reads colors, so it waits for a still frame.
+async function switchColorScheme(page: Page, colorScheme: 'light' | 'dark'): Promise<void> {
+	await page.emulateMedia({ colorScheme });
+	await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
+	await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
 async function pickRowAction(page: Page, itemName: string, action: string): Promise<void> {
 	const trigger = page.getByRole('button', { name: `Ações de ${itemName}`, exact: true });
 
@@ -113,7 +121,7 @@ test('has no accessibility violations in a real browser, colour contrast include
 
 	for (const colorScheme of ['light', 'dark'] as const) {
 		// The theme follows the system's: emulating it switches the page between the two.
-		await page.emulateMedia({ colorScheme });
+		await switchColorScheme(page, colorScheme);
 
 		const results = await new AxeBuilder({ page }).analyze();
 
@@ -143,7 +151,7 @@ test('shows where the space goes, from the storage card, with no accessibility v
 	await expect(page.getByRole('region', { name: 'Maiores arquivos' }).getByRole('table')).toBeVisible();
 
 	for (const colorScheme of ['light', 'dark'] as const) {
-		await page.emulateMedia({ colorScheme });
+		await switchColorScheme(page, colorScheme);
 
 		const results = await new AxeBuilder({ page }).analyze();
 
@@ -160,7 +168,7 @@ test('tells what happened in the drive, day by day, with no accessibility violat
 	await expect(page.getByRole('region', { name: /hoje/i }).getByRole('link', { name, exact: true })).toBeVisible();
 
 	for (const colorScheme of ['light', 'dark'] as const) {
-		await page.emulateMedia({ colorScheme });
+		await switchColorScheme(page, colorScheme);
 
 		const results = await new AxeBuilder({ page }).analyze();
 
@@ -190,7 +198,7 @@ test('leaves the assistant out when the server has no model, and says so on its 
 	await expect(page.getByRole('textbox', { name: 'Pergunte ou peça uma mudança' })).toHaveCount(0);
 
 	for (const colorScheme of ['light', 'dark'] as const) {
-		await page.emulateMedia({ colorScheme });
+		await switchColorScheme(page, colorScheme);
 
 		const results = await new AxeBuilder({ page }).analyze();
 
@@ -587,7 +595,7 @@ test('filters the open folder by name and kind, and groups it by kind, with no a
 	await expect(page.getByRole('rowheader', { name: 'Documentos 1 item' })).toBeVisible();
 
 	for (const colorScheme of ['light', 'dark'] as const) {
-		await page.emulateMedia({ colorScheme });
+		await switchColorScheme(page, colorScheme);
 		expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	}
 });
@@ -740,7 +748,16 @@ test('draws a long folder a window at a time, and End still reaches its last ite
 
 	// "Load more" sits at the end, so the page is there now: back to the top, where the first rows are drawn.
 	await page.evaluate(() => window.scrollTo(0, 0));
-	await table.getByRole('link', { name: 'pasta 001', exact: true }).focus();
+
+	const firstLink = table.getByRole('link', { name: 'pasta 001', exact: true });
+
+	// The virtual list draws the top rows again as the scroll settles: the focus is put on the first
+	// item once it holds there, or End would go to the page and only scroll it.
+	await expect(firstLink).toBeInViewport();
+	await expect(async () => {
+		await firstLink.focus();
+		await expect(firstLink).toBeFocused({ timeout: 500 });
+	}).toPass();
 	await page.keyboard.press('End');
 	await expect(table.getByRole('link', { name: names.at(-1), exact: true })).toBeFocused();
 	await page.keyboard.press('Home');
@@ -814,7 +831,7 @@ test('shows images as photos, month by month, and opens them in the viewer', asy
 	await expect(page.getByRole('heading', { level: 1, name: 'Fotos' })).toBeVisible();
 
 	for (const colorScheme of ['light', 'dark'] as const) {
-		await page.emulateMedia({ colorScheme });
+		await switchColorScheme(page, colorScheme);
 		expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	}
 
