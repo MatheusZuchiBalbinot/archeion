@@ -6,16 +6,19 @@ import { nodes } from './schema';
 
 // Escapes LIKE's wildcards, so "50%" or "a_b" finds those characters as typed.
 const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
+const WORD_SEPARATOR = /\s+/;
 
 /**
- * Items whose name contains the text, ignoring case: the search and a folder's filter alike. The
- * database folds the case, as it does for `name_key`; JavaScript's lowercase differs for some letters.
+ * Items whose name holds every word of the text, apart and in any order, ignoring case: the search
+ * and a folder's filter alike. The database folds the case, as it does for `name_key`; JavaScript's
+ * lowercase differs for some letters.
  */
 export function nameContains(text: string): SQL {
-	const pattern = `%${text.replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
+	const words = [...new Set(text.split(WORD_SEPARATOR).filter(Boolean))];
+	const [first = text, ...others] = words;
 
-	// Folded as `search_key` is: neither case nor accents count.
-	return sql`${nodes.searchKey} like archeion_unaccent(lower(${pattern}))`;
+	// One `like` per word, each served by the trigram index on `(owner_id, search_key)`.
+	return and(holdsFragment(first), ...others.map(holdsFragment)) ?? holdsFragment(text);
 }
 
 /**
@@ -42,4 +45,11 @@ export function sizeIn(range: SizeRange): SQL | undefined {
 	const { from, upTo } = SIZE_RANGES[range];
 
 	return and(eq(nodes.kind, 'file'), gte(nodes.sizeBytes, from), upTo === null ? undefined : lt(nodes.sizeBytes, upTo));
+}
+
+// Folded as `search_key` is: neither case nor accents count.
+function holdsFragment(fragment: string): SQL {
+	const pattern = `%${fragment.replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
+
+	return sql`${nodes.searchKey} like archeion_unaccent(lower(${pattern}))`;
 }

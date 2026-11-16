@@ -208,6 +208,17 @@ describe('views across folders', () => {
 			expect(page.items[1]?.location.name).toBe('Contratos');
 		});
 
+		it('finds a name holding every word typed, apart and in any order', async () => {
+			await actions.createFolder(ana, ana.rootFolderId, 'Relatório anual de 2026');
+			await actions.createFolder(ana, ana.rootFolderId, '2026 relatorio');
+			await actions.createFolder(ana, ana.rootFolderId, 'Relatório anual de 2025');
+
+			expect(await namesIn(ana, `${API_PATHS.search}?q=${encodeURIComponent('relatorio  2026')}`)).toEqual([
+				'2026 relatorio',
+				'Relatório anual de 2026',
+			]);
+		});
+
 		it('finds a name typed without its accents, and one typed with accents it does not have', async () => {
 			await actions.createFolder(ana, ana.rootFolderId, 'Finanças');
 			await actions.createFolder(ana, ana.rootFolderId, 'Cafe');
