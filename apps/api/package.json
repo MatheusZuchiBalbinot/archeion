@@ -15,7 +15,8 @@
 		"db:migrate": "tsx --env-file-if-exists=.env src/infrastructure/database/migrate.ts",
 		"adoption:report": "tsx --env-file-if-exists=.env src/infrastructure/reports/reportAdoption.ts",
 		"storage:setup": "tsx --env-file-if-exists=.env src/infrastructure/storage/setupLocalStorage.ts",
-		"local:seed": "tsx --env-file-if-exists=.env src/seedLocalDrive.ts"
+		"local:seed": "tsx --env-file-if-exists=.env src/seedLocalDrive.ts",
+		"demo:reset-account": "tsx --env-file-if-exists=.env src/resetDemo.ts"
 	},
 	"dependencies": {
 		"@anthropic-ai/sdk": "^1.3.0",

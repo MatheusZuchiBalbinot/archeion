@@ -30,6 +30,7 @@ export const ANA: MeResponse = meResponseSchema.parse({
 	rootFolderId: ROOT_FOLDER_ID,
 	isAssistantAvailable: true,
 	acceptsDownloadOnlyFiles: false,
+	isDemo: false,
 });
 
 const FIXED_DATE = '2026-10-28T12:00:00.000Z';

@@ -20,6 +20,8 @@ export type SearchKeyFilters = {
 // ended) refreshes them, and time does the rest (`DRIVE_WIDE_STALE_MS`).
 export const QUERY_KEYS = {
 	me: ['me'],
+	// Asked before any session: whether the server offers the shared demonstration.
+	demo: ['demo'],
 	sessions: ['me', 'sessions'],
 	securityEvents: ['me', 'securityEvents'],
 	folders: ['folders'],

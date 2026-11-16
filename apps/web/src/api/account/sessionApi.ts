@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
 	API_PATHS,
+	demoAvailabilitySchema,
 	endedSessionsSchema,
 	fillPath,
 	folderSchema,
@@ -11,6 +12,7 @@ import {
 	signOutResponseSchema,
 	usageResponseSchema,
 	type DeleteAccountRequest,
+	type DemoAvailability,
 	type EndedSessions,
 	type FolderDto,
 	type MeResponse,
@@ -35,10 +37,21 @@ export const usageQuery = apiQuery(QUERY_KEYS.usage, getUsage);
 
 export const sessionsQuery = apiQuery(QUERY_KEYS.sessions, listSessions);
 
+export const demoAvailabilityQuery = apiQuery(QUERY_KEYS.demo, getDemoAvailability);
+
 const noContentSchema = z.null();
 
 export function getMe(): Promise<ApiResult<MeResponse>> {
 	return getJson(API_PATHS.me, meResponseSchema);
+}
+
+export function getDemoAvailability(): Promise<ApiResult<DemoAvailability>> {
+	return getJson(API_PATHS.demo, demoAvailabilitySchema);
+}
+
+// A session in the shared demonstration account, set as the cookie: the next `getMe` is its.
+export function startDemo(): Promise<ApiResult<null>> {
+	return requestJson({ method: 'POST', path: API_PATHS.demo, schema: noContentSchema });
 }
 
 export function getUsage(): Promise<ApiResult<UsageResponse>> {

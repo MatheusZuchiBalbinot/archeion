@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import {
 	API_PATHS,
+	demoAvailabilitySchema,
+	HTTP_STATUS,
 	MS_PER_SECOND,
 	REAUTHENTICATE_PARAM,
 	REAUTHENTICATE_VALUE,
@@ -11,6 +13,7 @@ import {
 	SIGN_IN_ERROR_PARAM,
 	signOutResponseSchema,
 	WEB_ROUTES,
+	type DemoAvailability,
 	type SignInError,
 	type SignOutResponse,
 } from '@archeion/shared';
@@ -20,7 +23,8 @@ import { type FinishSignInInput, type IdentityProvider, type PendingSignIn, type
 import type { RecordFailedSignIn } from '../../../application/auth/recordFailedSignIn';
 import { RECENT_SIGN_IN_SECONDS } from '../../../application/auth/sessionPolicy';
 import type { SignOut } from '../../../application/auth/signOut';
-import { SignInFailedError } from '../../../domain/errors';
+import { NotFoundError, SignInFailedError } from '../../../domain/errors';
+import { DEMO_IDENTITY } from '../../../domain/users/demoAccount';
 import { networkOf, type ClientAddressOf } from '../clientAddress';
 import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE, SESSION_COOKIE_OPTIONS, SIGN_IN_COOKIE, SIGN_IN_COOKIE_OPTIONS } from '../cookies';
 import { RATE_LIMITS } from '../rateLimits';
@@ -35,6 +39,7 @@ export type AuthServices = {
 export type AuthRoutesOptions = AuthServices & {
 	readonly appOrigin: string;
 	readonly clientAddressOf: ClientAddressOf;
+	readonly isDemoMode: boolean;
 };
 
 const MAX_CALLBACK_PARAM_LENGTH = 2048;
@@ -79,6 +84,8 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 	app.get<SignInRoute>(API_PATHS.signIn, { schema: { querystring: signInQuerySchema }, config: limited }, handleSignIn);
 	app.get(API_PATHS.signInCallback, { schema: { querystring: callbackQuerySchema }, config: limited }, handleCallback);
 	app.post(API_PATHS.signOut, { schema: { response: { 200: signOutResponseSchema } } }, handleSignOut);
+	app.get(API_PATHS.demo, { schema: { response: { 200: demoAvailabilitySchema } } }, describeDemo);
+	app.post(API_PATHS.demo, { config: { rateLimit: RATE_LIMITS.demoStart } }, handleDemo);
 
 	async function handleSignIn(request: FastifyRequest<SignInRoute>, reply: FastifyReply): Promise<FastifyReply> {
 		const isReauthentication = request.query[REAUTHENTICATE_PARAM] === REAUTHENTICATE_VALUE;
@@ -129,6 +136,27 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
 		return { logoutUrl: (await identityProvider.buildLogoutUrl())?.href ?? null };
+	}
+
+	function describeDemo(): DemoAvailability {
+		return { isAvailable: options.isDemoMode };
+	}
+
+	// The shared demonstration: a session for its account, opened as a sign-in would, with no provider
+	// to ask. It never counts as a recent sign-in, so nothing that asks for one opens to it.
+	async function handleDemo(request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
+		if (!options.isDemoMode) {
+			throw new NotFoundError('There is no demonstration on this server');
+		}
+
+		await endPreviousSession(request);
+
+		const identity: VerifiedIdentity = { ...DEMO_IDENTITY, authenticatedAt: null };
+		const { sessionToken } = await options.completeSignIn({ identity, requestId: request.id });
+
+		reply.setCookie(SESSION_COOKIE, sessionToken, SESSION_COOKIE_OPTIONS);
+
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 
 	async function finishSignInOrNull(input: FinishSignInInput, log: FastifyBaseLogger): Promise<VerifiedIdentity | null> {

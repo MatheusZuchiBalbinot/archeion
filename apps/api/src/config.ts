@@ -53,6 +53,10 @@ const rawConfigSchema = rawWorkerConfigSchema.extend({
 	// Files of any other name, kept to be downloaded only. Safe only once the files come from a
 	// domain of their own, apart from the app's: off until then.
 	DOWNLOAD_ONLY_FILES: z.stringbool().default(false),
+	// The shared demonstration account, opened without the identity provider: a dangerous capability,
+	// off by default. Production also asks for DEMO_IN_PRODUCTION, so a copied .env cannot turn it on.
+	DEMO_MODE: z.stringbool().default(false),
+	DEMO_IN_PRODUCTION: z.stringbool().default(false),
 });
 
 type RawWorkerConfig = z.infer<typeof rawWorkerConfigSchema>;
@@ -103,6 +107,10 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 
 	checkWorkerProductionValues(env, context);
 	refusePlaceholders(secrets, context);
+
+	if (env.DEMO_MODE && !env.DEMO_IN_PRODUCTION) {
+		context.addIssue({ code: 'custom', path: ['DEMO_MODE'], message: 'DEMO_MODE in production needs DEMO_IN_PRODUCTION=true as well' });
+	}
 
 	if (env.ORIGIN_SECRET === undefined) {
 		context.addIssue({ code: 'custom', path: ['ORIGIN_SECRET'], message: 'ORIGIN_SECRET is required in production' });
@@ -160,6 +168,7 @@ function toConfig(env: RawConfig) {
 		assistant: { apiKey: env.ANTHROPIC_API_KEY ?? null, model: env.ASSISTANT_MODEL },
 		originSecret: env.ORIGIN_SECRET ?? null,
 		eventsSaltSecret: env.EVENTS_SALT_SECRET,
+		isDemoMode: env.DEMO_MODE,
 		fileTypes: env.DOWNLOAD_ONLY_FILES ? FILE_TYPE_POLICY.downloadOnlyToo : FILE_TYPE_POLICY.knownOnly,
 	};
 }

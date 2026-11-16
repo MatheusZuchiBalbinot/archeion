@@ -5,6 +5,7 @@ import type { MeResponse } from '@archeion/shared';
 
 import appStyles from '@/app/app.module.css';
 import AssistantProvider from '@/features/assistant/AssistantProvider';
+import DemoNotice from '@/features/session/demoNotice/DemoNotice';
 
 import MobileBar from '../mobileBar/MobileBar';
 import NewActionsProvider from '../newActions/NewActionsProvider';
@@ -65,6 +66,7 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 							onSearch={drawer.openToSearch}
 						/>
 					)}
+					{user?.isDemo === true && <DemoNotice />}
 					{/* tabIndex -1: the skip link moves focus here without adding a Tab stop. */}
 					<main id={mainContentId} ref={mainRef} tabIndex={-1} className={styles.appMain}>
 						<Outlet />

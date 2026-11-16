@@ -42,6 +42,9 @@ export const RATE_LIMITS = {
 	// Each callback costs a call to the identity provider's token endpoint, whose quota every person
 	// signing in shares: a few sign-ins a minute per address, not a script's.
 	signIn: { max: 30, timeWindow: '1 minute' },
+	// Opening the shared demonstration: each start writes a session and a line of the trail; a person
+	// tries it a few times, not a script filling the table.
+	demoStart: { max: 10, timeWindow: '1 minute' },
 	// Sending through an upload link: public and keyed by IP, like the share links; a folder of
 	// photos fits, a script filling the owner's space does not.
 	publicUpload: { max: 60, timeWindow: '1 minute' },

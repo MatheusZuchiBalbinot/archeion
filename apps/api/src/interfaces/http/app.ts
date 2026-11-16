@@ -34,6 +34,7 @@ import { viewRoutes } from './routes/viewRoutes';
 import type { AppServices } from './appServices';
 import { buildClientAddressOf } from './clientAddress';
 import { registerCompression } from './compression';
+import { refuseClosedToDemo } from './demoGuard';
 import { registerErrorHandling } from './errorHandling';
 import { registerLoadShedding } from './loadShedding';
 import { buildLoggerOptions } from './logging';
@@ -81,6 +82,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 		completeSignIn: services.completeSignIn,
 		signOut: services.signOut,
 		recordFailedSignIn: services.recordFailedSignIn,
+		isDemoMode: config.isDemoMode,
 	};
 
 	app.setValidatorCompiler(validatorCompiler);
@@ -128,6 +130,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 // Everything registered here needs a signed-in person.
 async function registerSessionScope(scope: FastifyInstance, services: AppServices): Promise<void> {
 	requireSession(scope, services.authenticateSession);
+	refuseClosedToDemo(scope);
 	await scope.register(sessionRoutes, services);
 	await scope.register(folderRoutes, services);
 	await scope.register(uploadRoutes, services);

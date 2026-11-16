@@ -20,7 +20,14 @@ export const meResponseSchema = z.object({
 	rootFolderId: nodeIdSchema,
 	isAssistantAvailable: z.boolean(),
 	acceptsDownloadOnlyFiles: z.boolean(),
+	// The shared demonstration account: anyone may be in it, and it starts over now and then.
+	isDemo: z.boolean(),
 });
+
+export type DemoAvailability = z.infer<typeof demoAvailabilitySchema>;
+
+// Asked before any session, by the sign-in page: whether to offer "Try it".
+export const demoAvailabilitySchema = z.object({ isAvailable: z.boolean() });
 
 // How much of the account is taken: the bytes count uploads still on their way, as the quota does.
 export const usageResponseSchema = z.object({

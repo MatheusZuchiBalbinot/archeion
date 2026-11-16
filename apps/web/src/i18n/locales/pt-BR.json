@@ -553,6 +553,12 @@
 		"invite": {
 			"title": "Ainda não tem conta?",
 			"text": "O Archeion é só por convite: quem administra cria a sua conta, e uma senha temporária chega por e-mail."
+		},
+		"demo": {
+			"title": "Só quer ver como é?",
+			"text": "Experimente numa conta de demonstração com arquivos de exemplo. Ela é compartilhada: outras pessoas veem o que você deixar lá, e tudo volta ao começo a cada hora.",
+			"action": "Experimentar",
+			"starting": "Abrindo a demonstração…"
 		}
 	},
 	"folders": {
@@ -1505,6 +1511,7 @@
 		"reauthentication_required": "Por segurança, entre de novo antes de fazer isso.",
 		"rewind_in_progress": "Já há um \"Voltar no tempo\" desta conta esperando ou em andamento. Espere ele terminar.",
 		"account_confirmation_mismatch": "O e-mail digitado não é o desta conta.",
+		"demo_restricted": "Na conta de demonstração isso fica desligado: links públicos, excluir a conta e encerrar as sessões de outras pessoas.",
 		"payload_too_large": "O arquivo passa do tamanho máximo aceito.",
 		"unsupported_media_type": "O servidor não aceitou o formato do pedido. Recarregue a página.",
 		"server_busy": "O servidor está ocupado agora. Tente de novo em instantes.",
@@ -1581,5 +1588,8 @@
 			"folderPartly_one": "Cópia pronta: “{{name}}”, sem {{count}} arquivo que não existia mais.",
 			"folderPartly_other": "Cópia pronta: “{{name}}”, sem {{count}} arquivos que não existiam mais."
 		}
+	},
+	"demo": {
+		"notice": "Conta de demonstração compartilhada: outras pessoas veem o que estiver aqui, e tudo volta ao começo a cada hora. Links públicos ficam desligados."
 	}
 }

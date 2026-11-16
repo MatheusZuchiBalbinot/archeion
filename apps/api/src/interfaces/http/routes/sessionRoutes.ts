@@ -34,6 +34,7 @@ import type { ListSessions } from '../../../application/account/listSessions';
 import type { StartWithSamples } from '../../../application/account/startWithSamples';
 import type { IdentityProvider } from '../../../application/auth/identityProvider';
 import type { SignOutEverywhere } from '../../../application/auth/signOut';
+import { isDemoAccount } from '../../../domain/users/demoAccount';
 import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE } from '../cookies';
 import { toFolderDto } from '../nodeDto';
 import { RATE_LIMITS } from '../rateLimits';
@@ -91,8 +92,9 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 		const user = getCurrentUser(request);
 
 		const { isAssistantAvailable, acceptsDownloadOnlyFiles } = options;
+		const { id, email, rootFolderId } = user;
 
-		return { id: user.id, email: user.email, rootFolderId: user.rootFolderId, isAssistantAvailable, acceptsDownloadOnlyFiles };
+		return { id, email, rootFolderId, isAssistantAvailable, acceptsDownloadOnlyFiles, isDemo: isDemoAccount(user) };
 	}
 
 	async function handleUsage(request: FastifyRequest): Promise<UsageResponse> {

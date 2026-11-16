@@ -553,6 +553,12 @@
 		"invite": {
 			"title": "No account yet?",
 			"text": "Archeion is invite only: whoever runs it creates your account, and a temporary password arrives by email."
+		},
+		"demo": {
+			"title": "Just want to see what it is like?",
+			"text": "Try it in a demonstration account with a sample drive. It is shared: other people see what you leave there, and it all starts over every hour.",
+			"action": "Try it",
+			"starting": "Opening the demonstration…"
 		}
 	},
 	"folders": {
@@ -1505,6 +1511,7 @@
 		"reauthentication_required": "For your safety, sign in again before doing this.",
 		"rewind_in_progress": "A rewind of this account is already waiting or running. Wait for it to finish.",
 		"account_confirmation_mismatch": "The email typed is not this account’s.",
+		"demo_restricted": "This is off in the demonstration account: public links, deleting the account and ending other people’s sessions.",
 		"payload_too_large": "The file is larger than the largest accepted.",
 		"unsupported_media_type": "The server did not accept the request’s format. Reload the page.",
 		"server_busy": "The server is busy right now. Try again in a moment.",
@@ -1581,5 +1588,8 @@
 			"folderPartly_one": "Copy ready: “{{name}}”, without {{count}} file that no longer existed.",
 			"folderPartly_other": "Copy ready: “{{name}}”, without {{count}} files that no longer existed."
 		}
+	},
+	"demo": {
+		"notice": "Shared demonstration account: other people see what is here, and it all starts over every hour. Public links are off."
 	}
 }

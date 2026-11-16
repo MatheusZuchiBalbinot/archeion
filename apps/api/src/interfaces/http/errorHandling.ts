@@ -11,6 +11,7 @@ import {
 	CollectionFullError,
 	CollectionLimitReachedError,
 	CopyTooLargeError,
+	DemoRestrictedError,
 	FileContentRejectedError,
 	FileTypeNotAllowedError,
 	InvalidCursorError,
@@ -88,6 +89,12 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		status: HTTP_STATUS.badRequest,
 		code: 'account_confirmation_mismatch',
 		message: 'Type the account’s email to delete it',
+	},
+	{
+		errorClass: DemoRestrictedError,
+		status: HTTP_STATUS.forbidden,
+		code: 'demo_restricted',
+		message: 'The demonstration account cannot do this',
 	},
 	{ errorClass: NothingToReadError, status: HTTP_STATUS.conflict, code: 'nothing_to_read', message: 'There is no text to read yet' },
 	{

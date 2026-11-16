@@ -1,5 +1,6 @@
 import type pg from 'pg';
 
+import { buildResetDemoAccount, type ResetDemoAccount } from './application/account/resetDemoAccount';
 import { buildStartWithSamples, type StartWithSamplesDependencies } from './application/account/startWithSamples';
 import type { AssistantModel } from './application/ai/assistantModel';
 import type { AssistantUseCaseReads } from './application/assistant/toolContext';
@@ -21,6 +22,7 @@ import { buildRewindServices, buildTrashServices } from './composition/trashServ
 import { FILE_TYPE_POLICY } from './constants/archeion';
 import type { FileTypePolicy } from './domain/files/fileTypePolicy';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
+import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { createSampleDrive } from './infrastructure/seed/sampleDrive';
 import type { AppServices } from './interfaces/http/appServices';
@@ -107,4 +109,20 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		startWithSamples,
 		...ai,
 	};
+}
+
+/**
+ * The reset of the shared demonstration, for the command a schedule runs: the same use cases as the
+ * API's, so the account is erased and its drive written as any other.
+ */
+export function buildResetDemo(dependencies: ServiceDependencies): ResetDemoAccount {
+	const services = buildAppServices(dependencies);
+	const accounts = createAccountRepository(createDatabase(dependencies.pool));
+	const samples = createSampleDrive({
+		createFolder: services.createFolder,
+		startUpload: services.startUpload,
+		completeUpload: services.completeUpload,
+	});
+
+	return buildResetDemoAccount({ accounts, deleteAccount: services.deleteAccount, samples });
 }

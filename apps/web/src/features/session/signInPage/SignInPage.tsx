@@ -1,4 +1,4 @@
-import { Link2, LogIn, RotateCcw, Search, Upload, type LucideIcon } from 'lucide-react';
+import { Compass, Link2, LogIn, RotateCcw, Search, Upload, type LucideIcon } from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useSearchParams } from 'react-router';
@@ -14,12 +14,14 @@ import {
 } from '@archeion/shared';
 
 import BrandMark from '@/components/ui/brandMark/BrandMark';
+import BusyButton from '@/components/ui/BusyButton';
 import { ICON_SIZE, ROUTES, STATUS } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cx } from '@/lib/cx';
 
 import { useCurrentUser } from '../useCurrentUser';
 import styles from './SignInPage.module.css';
+import { useDemoEntry } from './useDemoEntry';
 
 type Feature = {
 	readonly key: 'upload' | 'share' | 'trash' | 'find';
@@ -43,6 +45,7 @@ export default function SignInPage(): ReactElement {
 	const [searchParams] = useSearchParams();
 	const currentUser = useCurrentUser();
 	const panelTitleId = useId();
+	const demo = useDemoEntry();
 	const hasFailed = signInErrorSchema.safeParse(searchParams.get(SIGN_IN_ERROR_PARAM)).success;
 	// The page that sent the person here, which the API comes back to after the provider.
 	const returnTo = safeReturnPath(searchParams.get(RETURN_TO_PARAM));
@@ -80,6 +83,16 @@ export default function SignInPage(): ReactElement {
 					{t('signIn.action')}
 				</a>
 				<p className={styles.signInNote}>{t('signIn.hint')}</p>
+				{demo.isAvailable && (
+					<div className={styles.signInInvite}>
+						<h3>{t('signIn.demo.title')}</h3>
+						<p>{t('signIn.demo.text')}</p>
+						<BusyButton className="button button-secondary" isBusy={demo.isStarting} onClick={demo.start}>
+							<Compass size={ICON_SIZE.md} aria-hidden="true" />
+							{demo.isStarting ? t('signIn.demo.starting') : t('signIn.demo.action')}
+						</BusyButton>
+					</div>
+				)}
 				<div className={styles.signInInvite}>
 					<h3>{t('signIn.invite.title')}</h3>
 					<p>{t('signIn.invite.text')}</p>

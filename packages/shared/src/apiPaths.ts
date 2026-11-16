@@ -6,6 +6,8 @@ export const API_PATHS = {
 	signInCallback: '/api/auth/callback',
 	signOut: '/api/auth/logout',
 	signOutEverywhere: '/api/auth/logout-all',
+	// Whether this server offers the shared demonstration (GET), and opening it (POST).
+	demo: '/api/auth/demo',
 	me: '/api/me',
 	meUsage: '/api/me/usage',
 	meSessions: '/api/me/sessions',

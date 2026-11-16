@@ -29,6 +29,7 @@
 		"local:seed": "pnpm --filter @archeion/api local:seed",
 		"demo:up": "docker compose stop && docker compose -f deploy/demo/compose.yaml --env-file apps/api/.env up -d --build --wait && pnpm storage:setup",
 		"demo:reset": "docker compose -f deploy/demo/compose.yaml --env-file apps/api/.env down --volumes && pnpm demo:up && pnpm local:seed",
+		"demo:reset-account": "pnpm --filter @archeion/api demo:reset-account",
 		"demo:down": "docker compose -f deploy/demo/compose.yaml --env-file apps/api/.env down",
 		"test:e2e": "pnpm --filter @archeion/web test:e2e",
 		"test:visual": "pnpm --filter @archeion/web test:visual",

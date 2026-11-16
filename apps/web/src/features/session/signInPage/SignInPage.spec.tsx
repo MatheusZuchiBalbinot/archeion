@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 
@@ -72,6 +73,41 @@ describe('SignInPage', () => {
 		renderRoute(ROUTES.home);
 
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('signIn.heading') })).toBeDefined();
+	});
+
+	it('offers no demonstration where the server has none', async () => {
+		mockApi({ ...SIGNED_OUT, [`GET ${API_PATHS.demo}`]: () => okResponse({ isAvailable: false }) });
+		renderRoute(ROUTES.signIn);
+
+		await screen.findByRole('link', { name: i18n.t('signIn.action') });
+
+		expect(screen.queryByRole('button', { name: i18n.t('signIn.demo.action') })).toBeNull();
+	});
+
+	it('opens the shared demonstration and lands in its files, saying what the account is', async () => {
+		const user = userEvent.setup();
+		let isSignedIn = false;
+		const demo = { ...ANA, email: 'demo@archeion.invalid', isDemo: true };
+		const api = mockApi({
+			[`GET ${API_PATHS.me}`]: () => (isSignedIn ? okResponse(demo) : errorResponse(401, 'unauthorized')),
+			[`GET ${API_PATHS.demo}`]: () => okResponse({ isAvailable: true }),
+			[`POST ${API_PATHS.demo}`]: () => {
+				isSignedIn = true;
+
+				return { status: 204, body: null };
+			},
+			[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
+			[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null, childCounts: {} }),
+		});
+
+		renderRoute(ROUTES.signIn);
+		await user.click(await screen.findByRole('button', { name: i18n.t('signIn.demo.action') }));
+
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('folders.rootName') })).toBeDefined();
+		expect(api.requests.some((request) => request.method === 'POST' && request.path === API_PATHS.demo)).toBe(true);
+		const statuses = await screen.findAllByRole('status');
+
+		expect(statuses.some((status) => status.textContent?.includes(i18n.t('demo.notice')))).toBe(true);
 	});
 
 	it('has no automatically detectable accessibility violations', async () => {

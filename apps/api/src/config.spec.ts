@@ -101,6 +101,13 @@ describe('loadConfig', () => {
 		expect(() => loadConfig(withoutSecret)).toThrow(/ORIGIN_SECRET is required/);
 	});
 
+	// The demonstration opens an account without the identity provider: never by a copied .env alone.
+	it('refuses the demonstration in production unless it is asked for twice', () => {
+		expect(loadConfig(PRODUCTION_ENV).isDemoMode).toBe(false);
+		expect(() => loadConfig({ ...PRODUCTION_ENV, DEMO_MODE: 'true' })).toThrow(/DEMO_IN_PRODUCTION/);
+		expect(loadConfig({ ...PRODUCTION_ENV, DEMO_MODE: 'true', DEMO_IN_PRODUCTION: 'true' }).isDemoMode).toBe(true);
+	});
+
 	it.each([
 		['OIDC_CLIENT_SECRET', 'change-me-local-oidc-client-secret'],
 		['DATABASE_URL', 'postgres://archeion_app:change-me-local-app-password@db:5432/archeion'],

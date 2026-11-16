@@ -151,6 +151,12 @@ export class AccountConfirmationMismatchError extends Error {
 	override readonly name = 'AccountConfirmationMismatchError';
 }
 
+// The shared demonstration account tried what would outlast a visit or reach other visitors: a public
+// link, deleting the account, ending sessions that are not its own.
+export class DemoRestrictedError extends Error {
+	override readonly name = 'DemoRestrictedError';
+}
+
 // The model answered, but with nothing usable (no fields, an empty summary): unlike a provider's
 // failure, asking again about the same content would only give the same.
 export class ModelAnswerUnusableError extends Error {
