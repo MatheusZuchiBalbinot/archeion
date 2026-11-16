@@ -80,6 +80,7 @@ describe('the shared demonstration', () => {
 			await actions.send(demo, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: folder.id }), { expiresInSeconds: ONE_DAY_SECONDS }),
 			await actions.send(demo, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: folder.id }), { expiresInSeconds: ONE_DAY_SECONDS }),
 			await actions.send(demo, 'POST', fillPath(API_PATHS.collectionAlbumLinks, { collectionId: folder.id }), { expiresInSeconds: ONE_DAY_SECONDS }),
+			await actions.send(demo, 'POST', fillPath(API_PATHS.folderFolderLinks, { folderId: folder.id }), { expiresInSeconds: ONE_DAY_SECONDS }),
 			await actions.send(demo, 'DELETE', API_PATHS.me, { confirmation: 'x' }),
 			await actions.send(demo, 'POST', API_PATHS.signOutEverywhere),
 			await actions.send(demo, 'DELETE', API_PATHS.meOtherSessions),

@@ -12,6 +12,7 @@ const CLOSED_TO_DEMO: ReadonlySet<string> = new Set([
 	`POST ${API_PATHS.fileShareLinks}`,
 	`POST ${API_PATHS.folderUploadLinks}`,
 	`POST ${API_PATHS.collectionAlbumLinks}`,
+	`POST ${API_PATHS.folderFolderLinks}`,
 	`DELETE ${API_PATHS.me}`,
 	`POST ${API_PATHS.signOutEverywhere}`,
 	`DELETE ${API_PATHS.meOtherSessions}`,
