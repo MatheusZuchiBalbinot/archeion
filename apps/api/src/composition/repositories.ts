@@ -26,6 +26,7 @@ import { createFileContentRepository } from '../infrastructure/database/drizzleF
 import { createFileFieldsRepository } from '../infrastructure/database/drizzleFileFieldsRepository';
 import { createFileUploadRepository } from '../infrastructure/database/drizzleFileUploadRepository';
 import { createFileVersionRepository } from '../infrastructure/database/drizzleFileVersionRepository';
+import { createFolderLinkRepository } from '../infrastructure/database/drizzleFolderLinkRepository';
 import { createNodeEventLog } from '../infrastructure/database/drizzleNodeEventLog';
 import { createNodeRepository } from '../infrastructure/database/drizzleNodeRepository';
 import { createNodeSummaries } from '../infrastructure/database/drizzleNodeSummaries';
@@ -63,6 +64,7 @@ export type Repositories = {
 	readonly documentReads: ReturnType<typeof createDocumentReads>;
 	readonly events: ReturnType<typeof createNodeEventLog>;
 	readonly fileFields: ReturnType<typeof createFileFieldsRepository>;
+	readonly folderLinks: ReturnType<typeof createFolderLinkRepository>;
 	readonly nodeSummaries: ReturnType<typeof createNodeSummaries>;
 	readonly nodes: ReturnType<typeof createNodeRepository>;
 	readonly notes: ReturnType<typeof createNoteRepository>;
@@ -120,6 +122,7 @@ export function buildRepositories(database: Database): Repositories {
 		documentReads: createDocumentReads(database),
 		events: createNodeEventLog(database),
 		fileFields: createFileFieldsRepository(database),
+		folderLinks: createFolderLinkRepository(database),
 		nodeSummaries: createNodeSummaries(database),
 		nodes: createNodeRepository(database),
 		notes: createNoteRepository(database),

@@ -1,0 +1,56 @@
+/* A folder opened from its link: where one is, the folder's name, then its folders and files. */
+.folder-link {
+	display: grid;
+	gap: var(--space-6);
+	width: 100%;
+	max-width: var(--content-width);
+	margin: 0 auto;
+	padding: var(--space-10) var(--space-5) var(--space-16);
+}
+
+.folder-link-path {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.folder-link-path li + li::before {
+	content: '/';
+	color: var(--muted);
+}
+
+.folder-link-items {
+	display: grid;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.folder-link-items li {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	padding: var(--space-2-5) var(--space-4);
+}
+
+.folder-link-items li + li {
+	border-top: 1px solid var(--border);
+}
+
+.folder-link-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.folder-link-size {
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}

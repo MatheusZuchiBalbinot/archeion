@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { albumLinkIdSchema } from './albums';
 import { collectionIdSchema } from './collections';
+import { folderLinkIdSchema } from './folderLinks';
 import { nodeIdSchema } from './ids';
 import { shareLinkIdSchema } from './shares';
 import { uploadLinkIdSchema } from './uploadLinks';
@@ -13,7 +14,7 @@ const linkLifeSchema = { expiresAt: z.iso.datetime(), hasPassword: z.boolean() }
 
 /**
  * Everything the person has made public that still works, in one place: the share links of files,
- * the requests for files into folders, and the albums. What each has done so far, to judge whether
+ * the requests for files into folders, the albums and the folders shared to look through. What each has done so far, to judge whether
  * to give it more time or end it.
  */
 export const activeLinksSchema = z.object({
@@ -39,6 +40,14 @@ export const activeLinksSchema = z.object({
 		z.object({
 			id: albumLinkIdSchema,
 			collection: z.object({ id: collectionIdSchema, name: z.string() }),
+			accessCount: z.number().int().nonnegative(),
+			...linkLifeSchema,
+		}),
+	),
+	folderLinks: z.array(
+		z.object({
+			id: folderLinkIdSchema,
+			folder: nodeLocationSchema,
 			accessCount: z.number().int().nonnegative(),
 			...linkLifeSchema,
 		}),

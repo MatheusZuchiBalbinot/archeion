@@ -585,6 +585,37 @@ export const albumLinks = pgTable(
 	(table) => [index('album_links_collection_idx').on(table.collectionId)],
 );
 
+// A link that lets anyone holding the token look through one folder, and what lies under it, and
+// download its files, until it expires or is revoked. Only the SHA-256 of the token is kept.
+export const folderLinks = pgTable(
+	'folder_links',
+	{
+		id: primaryId(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		folderId: uuid('folder_id').notNull(),
+		tokenHash: text('token_hash').notNull().unique(),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		revokedAt: timestamp('revoked_at', { withTimezone: true }),
+		// Argon2id of the link's password (PHC string), or null for a link without one.
+		passwordHash: text('password_hash'),
+		accessCount: integer('access_count').notNull().default(0),
+		lastAccessedAt: timestamp('last_accessed_at', { withTimezone: true }),
+		createdAt: timestampColumn('created_at'),
+	},
+	(table) => [
+		// The item and its owner together: a row never points at another owner's item. CASCADE: the
+		// folder deleted for good takes its links.
+		foreignKey({
+			name: 'folder_links_folder_id_owner_fk',
+			columns: [table.ownerId, table.folderId],
+			foreignColumns: [nodes.ownerId, nodes.id],
+		}).onDelete('cascade'),
+		index('folder_links_folder_idx').on(table.folderId),
+	],
+);
+
 // Each counted opening of an album, at most one per link and visit, so the notices count the recent
 // ones. CASCADE: the openings go with their link.
 export const albumOpenings = pgTable(

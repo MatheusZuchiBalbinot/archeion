@@ -8,6 +8,7 @@ export * from './documents';
 export * from './errors';
 export * from './fileCategories';
 export * from './fileTypes';
+export * from './folderLinks';
 export * from './folders';
 export * from './health';
 export * from './http';

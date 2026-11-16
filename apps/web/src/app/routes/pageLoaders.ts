@@ -14,6 +14,7 @@ export const PAGE_LOADERS = {
 	[ROUTES.sharedFile]: () => import('@/features/links/public/sharedFilePage/SharedFilePage'),
 	[ROUTES.uploadLink]: () => import('@/features/links/public/uploadLinkPage/UploadLinkPage'),
 	[ROUTES.album]: () => import('@/features/links/public/albumPage/AlbumPage'),
+	[ROUTES.folderLink]: () => import('@/features/links/public/folderLinkPage/FolderLinkPage'),
 	[ROUTES.home]: loadFolderPage,
 	[ROUTES.folder]: loadFolderPage,
 	[ROUTES.trash]: () => import('@/features/trash/trashPage/TrashPage'),

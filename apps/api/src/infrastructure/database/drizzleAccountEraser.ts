@@ -18,6 +18,7 @@ import {
 	fileContents,
 	fileFields,
 	fileVersions,
+	folderLinks,
 	nodeEvents,
 	nodeNotes,
 	rewindJobs,
@@ -59,6 +60,7 @@ export function createAccountEraser(database: Database): AccountEraser {
 			await transaction.delete(collections).where(ownedBy(ownerId, collections.ownerId));
 			await transaction.delete(shareLinks).where(ownedBy(ownerId, shareLinks.ownerId));
 			await transaction.delete(uploadLinks).where(ownedBy(ownerId, uploadLinks.ownerId));
+			await transaction.delete(folderLinks).where(ownedBy(ownerId, folderLinks.ownerId));
 			await transaction.delete(uploadRules).where(ownedBy(ownerId, uploadRules.ownerId));
 			await transaction.delete(trashBatches).where(ownedBy(ownerId, trashBatches.ownerId));
 			await transaction.delete(fileFields).where(ownedBy(ownerId, fileFields.ownerId));

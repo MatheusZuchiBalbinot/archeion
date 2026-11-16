@@ -7,6 +7,7 @@ import { PUBLIC_LINK_KIND, type PublicLinkRef } from '@/constants/archeion';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import { revokeAlbumLink } from './albumsApi';
+import { revokeFolderLink } from './folderLinksApi';
 import { revokeShareLink } from './sharesApi';
 import { revokeUploadLink } from './uploadLinksApi';
 
@@ -21,6 +22,8 @@ export function revokePublicLink(link: PublicLinkRef): Promise<ApiResult<null>> 
 			return revokeUploadLink(link.id);
 		case PUBLIC_LINK_KIND.album:
 			return revokeAlbumLink(link.id);
+		case PUBLIC_LINK_KIND.folderLink:
+			return revokeFolderLink(link.id);
 		default:
 			return assertUnreachable(link);
 	}

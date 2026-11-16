@@ -21,6 +21,8 @@ export const AUDIT_ACTIONS = [
 	'upload_link_revoked',
 	'album_link_created',
 	'album_link_revoked',
+	'folder_link_created',
+	'folder_link_revoked',
 	'account_deleted',
 	'session_ended',
 	// A sign-in the provider's answer did not check out for: no account is known, only the network.

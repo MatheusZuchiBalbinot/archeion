@@ -482,9 +482,10 @@
 		"expiresSoon": "Ends soon",
 		"links": {
 			"heading": "Active links",
-			"intro": "Everything public right now: file links, file requests and albums.",
+			"intro": "Everything public right now: file and folder links, file requests and albums.",
 			"groups": {
 				"shares": "Files",
+				"folderLinks": "Folders",
 				"uploadLinks": "File requests",
 				"albums": "Albums"
 			},
@@ -962,6 +963,31 @@
 			"same": "The same as {{month}}",
 			"pick": "Click to filter the list by this month",
 			"unpick": "Click to go back to every month"
+		}
+	},
+	"folderLinks": {
+		"share": "Share folder by link",
+		"dialog": {
+			"title": "Share “{{name}}” by link",
+			"lead": "Whoever gets the link sees this folder and its subfolders and downloads the files, without an account. Nobody can change anything in it, and what lands in it later shows too.",
+			"none": "No active links for this folder.",
+			"opened_one": "opened {{count}} time",
+			"opened_other": "opened {{count}} times"
+		},
+		"revokeText": "Whoever has the link to “{{name}}” valid until {{date}} will no longer be able to open the folder.",
+		"errors": {
+			"limitReached": "This folder already has the most active links it may. Revoke one to create another."
+		},
+		"public": {
+			"title": "Shared folder",
+			"eyebrow": "Folder shared with you",
+			"unavailable": "This folder expired, was revoked or does not exist.",
+			"protectedHeading": "Protected folder",
+			"protectedLead": "Whoever shared it protected this folder with a password.",
+			"path": "Path",
+			"items": "Folder contents",
+			"empty": "This folder is empty.",
+			"download": "Download {{name}}"
 		}
 	},
 	"albums": {
@@ -1556,6 +1582,8 @@
 				"upload_link_revoked": "Upload link revoked",
 				"album_link_created": "Album link created",
 				"album_link_revoked": "Album link revoked",
+				"folder_link_created": "Folder link created",
+				"folder_link_revoked": "Folder link revoked",
 				"account_deleted": "Account deleted",
 				"session_ended": "Session ended",
 				"sign_in_failed": "Sign-in that failed",

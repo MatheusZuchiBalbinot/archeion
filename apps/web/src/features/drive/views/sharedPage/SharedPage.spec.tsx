@@ -12,7 +12,7 @@ import { renderRoute } from '@/test/renderRoute';
 const RENT = file('01900000-0000-7000-8000-000000000091', HOME.id, 'aluguel.pdf', 1536);
 const IN_HOME = { id: HOME.id, name: 'Casa', isRoot: false };
 const UNTIL = '2026-11-02T12:00:00.000Z';
-const NO_LINKS = { shares: [], uploadLinks: [], albums: [] };
+const NO_LINKS = { shares: [], uploadLinks: [], albums: [], folderLinks: [] };
 
 describe('SharedPage', () => {
 	it('sums up every shared file from the server, more than the page of the list it loaded', async () => {

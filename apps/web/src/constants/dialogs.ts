@@ -20,6 +20,7 @@ export const DIALOG = {
 	rewind: 'rewind',
 	share: 'share',
 	shareAsAlbum: 'shareAsAlbum',
+	shareFolder: 'shareFolder',
 	textFile: 'textFile',
 	versions: 'versions',
 } as const;

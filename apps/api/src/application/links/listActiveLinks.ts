@@ -1,4 +1,4 @@
-import type { AlbumLinkId, CollectionId, NodeId, ShareLinkId, UploadLinkId, UserId } from '@archeion/shared';
+import type { AlbumLinkId, CollectionId, FolderLinkId, NodeId, ShareLinkId, UploadLinkId, UserId } from '@archeion/shared';
 
 import type { NodeLocation } from '../shared/located';
 
@@ -22,10 +22,17 @@ export type ActiveAlbum = LinkLife & {
 	readonly accessCount: number;
 };
 
+export type ActiveFolderLink = LinkLife & {
+	readonly id: FolderLinkId;
+	readonly folder: NodeLocation;
+	readonly accessCount: number;
+};
+
 export type ActiveLinkList = {
 	readonly shares: ReadonlyArray<ActiveShare>;
 	readonly uploadLinks: ReadonlyArray<ActiveUploadLink>;
 	readonly albums: ReadonlyArray<ActiveAlbum>;
+	readonly folderLinks: ReadonlyArray<ActiveFolderLink>;
 };
 
 // Each kind of link still working, soonest to end first; of items outside the trash.
@@ -33,6 +40,7 @@ export interface ActiveLinkReads {
 	listShares(ownerId: UserId): Promise<ReadonlyArray<ActiveShare>>;
 	listUploadLinks(ownerId: UserId): Promise<ReadonlyArray<ActiveUploadLink>>;
 	listAlbums(ownerId: UserId): Promise<ReadonlyArray<ActiveAlbum>>;
+	listFolderLinks(ownerId: UserId): Promise<ReadonlyArray<ActiveFolderLink>>;
 }
 
 export type ListActiveLinks = (ownerId: UserId) => Promise<ActiveLinkList>;
@@ -49,8 +57,9 @@ type LinkLife = {
  */
 export function buildListActiveLinks(reads: ActiveLinkReads): ListActiveLinks {
 	return async function listActiveLinks(ownerId: UserId): Promise<ActiveLinkList> {
-		const [shares, uploadLinks, albums] = await Promise.all([reads.listShares(ownerId), reads.listUploadLinks(ownerId), reads.listAlbums(ownerId)]);
+		const lists = [reads.listShares(ownerId), reads.listUploadLinks(ownerId), reads.listAlbums(ownerId), reads.listFolderLinks(ownerId)] as const;
+		const [shares, uploadLinks, albums, folderLinks] = await Promise.all(lists);
 
-		return { shares, uploadLinks, albums };
+		return { shares, uploadLinks, albums, folderLinks };
 	};
 }

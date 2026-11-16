@@ -6,6 +6,7 @@ import type { AuditLog } from '../shared/auditLog';
 export type EndedLinks = {
 	readonly shareLinks: number;
 	readonly uploadLinks: number;
+	readonly folderLinks: number;
 };
 
 export type EndedLinksRecord = {
@@ -15,7 +16,7 @@ export type EndedLinksRecord = {
 };
 
 export function endedLinkCount(ended: EndedLinks): number {
-	return ended.shareLinks + ended.uploadLinks;
+	return ended.shareLinks + ended.uploadLinks + ended.folderLinks;
 }
 
 /**
@@ -31,5 +32,9 @@ export async function recordEndedLinks(auditLog: AuditLog, record: EndedLinksRec
 
 	for (let index = 0; index < ended.uploadLinks; index += 1) {
 		await auditLog.record({ actorId, action: 'upload_link_revoked', requestId });
+	}
+
+	for (let index = 0; index < ended.folderLinks; index += 1) {
+		await auditLog.record({ actorId, action: 'folder_link_revoked', requestId });
 	}
 }

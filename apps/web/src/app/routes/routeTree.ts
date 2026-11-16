@@ -25,6 +25,7 @@ export const ROUTE_TREE: RouteObject[] = [
 			{ path: ROUTES.sharedFile, ...lazyPage(PAGE_LOADERS[ROUTES.sharedFile]) },
 			{ path: ROUTES.uploadLink, ...lazyPage(PAGE_LOADERS[ROUTES.uploadLink]) },
 			{ path: ROUTES.album, ...lazyPage(PAGE_LOADERS[ROUTES.album]) },
+			{ path: ROUTES.folderLink, ...lazyPage(PAGE_LOADERS[ROUTES.folderLink]) },
 			{
 				Component: RequireSession,
 				// A page that fails shows the error in its place, the sidebar still there to go elsewhere.

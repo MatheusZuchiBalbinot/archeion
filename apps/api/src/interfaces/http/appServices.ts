@@ -5,10 +5,12 @@ import type { AuthServices } from './routes/authRoutes';
 import type { CollectionRoutesOptions } from './routes/collectionRoutes';
 import type { CopyRoutesOptions } from './routes/copyRoutes';
 import type { DocumentRoutesOptions } from './routes/documentRoutes';
+import type { FolderLinkRoutesOptions } from './routes/folderLinkRoutes';
 import type { FolderRoutesOptions } from './routes/folderRoutes';
 import type { HealthServices } from './routes/healthRoutes';
 import type { NoteRoutesOptions } from './routes/noteRoutes';
 import type { PublicAlbumServices } from './routes/publicAlbumRoutes';
+import type { PublicFolderLinkServices } from './routes/publicFolderLinkRoutes';
 import type { PublicShareServices } from './routes/publicShareRoutes';
 import type { PublicUploadLinkServices } from './routes/publicUploadLinkRoutes';
 import type { RewindRoutesOptions } from './routes/rewindRoutes';
@@ -34,6 +36,7 @@ export type AppServices = HealthServices &
 	PublicShareServices &
 	PublicUploadLinkServices &
 	PublicAlbumServices &
+	PublicFolderLinkServices &
 	SessionRoutesOptions &
 	FolderRoutesOptions &
 	UploadRoutesOptions &
@@ -52,4 +55,5 @@ export type AppServices = HealthServices &
 	VersionRoutesOptions &
 	AssistantRoutesOptions &
 	UploadLinkRoutesOptions &
+	FolderLinkRoutesOptions &
 	RuleRoutesOptions;

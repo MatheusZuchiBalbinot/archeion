@@ -26,6 +26,7 @@ import {
 	type PublicLinkRef,
 } from '@/constants/archeion';
 import { useNow } from '@/hooks/useNow';
+import { assertUnreachable } from '@/lib/assertUnreachable';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import styles from './PublicLinks.module.css';
@@ -57,8 +58,8 @@ type PublicLinkItemProps = {
 const DAY_MS = 86_400_000;
 
 /**
- * What is public right now, every kind together: files by link, requests for files into a folder,
- * albums. A file's link that ends soon gets more time here, at the same address; any of them ends
+ * What is public right now, every kind together: files by link, folders to look through, requests
+ * for files into a folder, albums. A file's link that ends soon gets more time here, at the same address; any of them ends
  * here. Nothing shows while nothing is public.
  */
 export default function PublicLinks(): ReactElement | null {
@@ -221,6 +222,14 @@ function groupsOf(links: ActiveLinks, t: TFunction): ReadonlyArray<LinkGroup> {
 		hasPassword: link.hasPassword,
 		usage: t('uploadLinks.dialog.received', { count: link.filesReceived, limit: link.maxFiles }),
 	}));
+	const folderLinks = links.folderLinks.map((link): PublicLinkRow => ({
+		ref: { kind: PUBLIC_LINK_KIND.folderLink, id: link.id },
+		name: link.folder.name,
+		to: folderRoute(link.folder.id),
+		expiresAt: link.expiresAt,
+		hasPassword: link.hasPassword,
+		usage: t('folderLinks.dialog.opened', { count: link.accessCount }),
+	}));
 	const albums = links.albums.map((link): PublicLinkRow => ({
 		ref: { kind: PUBLIC_LINK_KIND.album, id: link.id },
 		name: link.collection.name,
@@ -232,6 +241,7 @@ function groupsOf(links: ActiveLinks, t: TFunction): ReadonlyArray<LinkGroup> {
 
 	return [
 		{ key: PUBLIC_LINK_KIND.share, heading: t('sharedView.links.groups.shares'), rows: shares },
+		{ key: PUBLIC_LINK_KIND.folderLink, heading: t('sharedView.links.groups.folderLinks'), rows: folderLinks },
 		{ key: PUBLIC_LINK_KIND.uploadLink, heading: t('sharedView.links.groups.uploadLinks'), rows: uploadLinks },
 		{ key: PUBLIC_LINK_KIND.album, heading: t('sharedView.links.groups.albums'), rows: albums },
 	];
@@ -253,7 +263,11 @@ function revokeTextOf(row: PublicLinkRow, date: string, t: TFunction): string {
 			return t('shares.revokeConfirm.text', values);
 		case PUBLIC_LINK_KIND.uploadLink:
 			return t('uploadLinks.revokeText', values);
-		default:
+		case PUBLIC_LINK_KIND.folderLink:
+			return t('folderLinks.revokeText', values);
+		case PUBLIC_LINK_KIND.album:
 			return t('albums.revokeText', values);
+		default:
+			return assertUnreachable(row.ref);
 	}
 }

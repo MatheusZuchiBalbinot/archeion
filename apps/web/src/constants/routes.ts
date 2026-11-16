@@ -24,10 +24,16 @@ export const ROUTES = {
 	uploadLink: '/u/:token',
 	// The public page of an album: a collection shared by link.
 	album: '/a/:token',
+	// The public page of a folder shared to look through and download from.
+	folderLink: '/f/:token',
 } as const;
 
 export function uploadLinkRoute(token: string): string {
 	return fillPath(ROUTES.uploadLink, { token });
+}
+
+export function folderLinkRoute(token: string): string {
+	return fillPath(ROUTES.folderLink, { token });
 }
 
 export function albumRoute(token: string): string {

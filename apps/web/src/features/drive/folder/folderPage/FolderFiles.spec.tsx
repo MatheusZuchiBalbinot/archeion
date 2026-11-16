@@ -501,6 +501,39 @@ describe('files in a folder', () => {
 		expect(await navigator.clipboard.readText()).toContain(`/u/${created.token}`);
 	});
 
+	it('makes a link for anyone to look through a folder and download from it, shown once', async () => {
+		const linkPath = fillPath(API_PATHS.folderFolderLinks, { folderId: WORK.id });
+		const created = {
+			link: {
+				id: '01900000-0000-7000-8000-0000000000b2',
+				folderId: WORK.id,
+				createdAt: '2026-10-31T12:00:00.000Z',
+				expiresAt: '2026-11-07T12:00:00.000Z',
+				hasPassword: false,
+				accessCount: 0,
+				lastAccessedAt: null,
+			},
+			token: 'c'.repeat(43),
+		};
+		const routes: MockRoutes = { [`GET ${linkPath}`]: () => okResponse({ items: [] }), [`POST ${linkPath}`]: () => okResponse(created) };
+		const api = mockDrive({ extraRoutes: routes });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Trabalho', i18n.t('folderLinks.share'));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('folderLinks.dialog.title', { name: 'Trabalho' }) });
+
+		await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
+
+		expect((await within(dialog).findByRole('textbox', { name: i18n.t('shares.dialog.newLinkLabel') })).getAttribute('value')).toContain(
+			`/f/${created.token}`,
+		);
+		expect(findRequest(api, 'POST', linkPath)?.body).toMatchObject({ password: null });
+	});
+
 	it('compares an earlier version of a text file with the current one, line by line', async () => {
 		const notes = file('01900000-0000-7000-8000-000000000047', ROOT_FOLDER_ID, 'lista.txt', 16);
 		const version = {

@@ -82,6 +82,10 @@ export const QUERY_KEYS = {
 	publicShare: (token: string) => ['publicShare', token] as const,
 	albumLinks: (collectionId: CollectionId) => ['albumLinks', collectionId] as const,
 	publicAlbum: (token: string) => ['publicAlbum', token] as const,
+	folderLinks: (folderId: NodeId) => ['folderLinks', folderId] as const,
+	publicFolderLink: (token: string) => ['publicFolderLink', token] as const,
+	// The password never goes in a key: the page holds the one it was unlocked with.
+	publicFolderBrowse: (token: string, folderId: NodeId | null) => ['publicFolderLink', token, 'browse', folderId] as const,
 	// The password never goes in a key: each try is counted instead.
 	publicAlbumOpening: (token: string, attempt: number) => ['publicAlbum', token, 'open', attempt] as const,
 	// Outside `folders`: a change to the drive must not ask for every image's link again.

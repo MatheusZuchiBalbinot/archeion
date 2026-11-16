@@ -18,6 +18,7 @@ import { keepFocusThroughRemovalOf } from '@/features/items/focusAfterRemoval';
 import { isRootFolder } from '@/features/items/folders';
 import type { NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
 import FolderAlbumDialog from '@/features/links/FolderAlbumDialog';
+import FolderLinkDialog from '@/features/links/FolderLinkDialog';
 import ShareDialog from '@/features/links/ShareDialog';
 import UploadLinkDialog from '@/features/links/UploadLinkDialog';
 import type FilePreviewComponent from '@/features/preview/filePreview/FilePreview';
@@ -147,6 +148,8 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 			return <UploadLinkDialog folder={dialog.folder} onClose={onClose} />;
 		case DIALOG.shareAsAlbum:
 			return <FolderAlbumDialog folder={dialog.folder} onClose={onClose} />;
+		case DIALOG.shareFolder:
+			return <FolderLinkDialog folder={dialog.folder} onClose={onClose} />;
 		case DIALOG.color:
 			return <FolderColorDialog folder={dialog.folder} onApply={(color) => void applyColor(dialog.folder, color)} onClose={onClose} />;
 		case DIALOG.rewind:

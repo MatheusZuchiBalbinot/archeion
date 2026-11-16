@@ -31,6 +31,7 @@ export type NodeDialog =
 	| { type: 'color'; folder: FolderDto }
 	| { type: 'requestFiles'; folder: FolderDto }
 	| { type: 'shareAsAlbum'; folder: FolderDto }
+	| { type: 'shareFolder'; folder: FolderDto }
 	| { type: 'collect'; nodes: ReadonlyArray<NodeDto> }
 	| { type: 'rewind'; folder: FolderDto }
 	| { type: 'versions'; file: FileDto };
@@ -86,6 +87,7 @@ export function useNodeActions({ openDialog, showDetails, items, collection, lis
 		onShare: (file) => openDialog({ type: 'share', file }),
 		onRequestFiles: (folder) => openDialog({ type: 'requestFiles', folder }),
 		onShareAsAlbum: (folder) => openDialog({ type: 'shareAsAlbum', folder }),
+		onShareFolder: (folder) => openDialog({ type: 'shareFolder', folder }),
 		onPickColor: (folder) => openDialog({ type: 'color', folder }),
 		onCollect: (nodes) => openDialog({ type: 'collect', nodes }),
 		onRewind: (folder) => openDialog({ type: 'rewind', folder }),

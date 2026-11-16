@@ -134,8 +134,17 @@ async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId)
 		update upload_links set revoked_at = now()
 		where revoked_at is null and folder_id in (select id from nodes where deleted_batch_id = ${batchId})
 	`);
+	const endedFolderLinks = await executor.execute(sql`
+		update folder_links set revoked_at = now()
+		where revoked_at is null and folder_id in (select id from nodes where deleted_batch_id = ${batchId})
+	`);
+	const endedLinks = {
+		shareLinks: endedShareLinks.rowCount ?? 0,
+		uploadLinks: endedUploadLinks.rowCount ?? 0,
+		folderLinks: endedFolderLinks.rowCount ?? 0,
+	};
 
-	return { batchId, endedLinks: { shareLinks: endedShareLinks.rowCount ?? 0, uploadLinks: endedUploadLinks.rowCount ?? 0 } };
+	return { batchId, endedLinks };
 }
 
 function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction {
@@ -185,6 +194,8 @@ async function countLinksEndedBy(executor: Executor, ownerId: UserId, batchId: T
 			(select count(*) from share_links link join nodes node on node.id = link.node_id
 				where node.deleted_batch_id = batch.id and ${ownedIn('node', ownerId)} and link.revoked_at = batch.trashed_at)
 			+ (select count(*) from upload_links link join nodes node on node.id = link.folder_id
+				where node.deleted_batch_id = batch.id and ${ownedIn('node', ownerId)} and link.revoked_at = batch.trashed_at)
+			+ (select count(*) from folder_links link join nodes node on node.id = link.folder_id
 				where node.deleted_batch_id = batch.id and ${ownedIn('node', ownerId)} and link.revoked_at = batch.trashed_at) as ended
 		from trash_batches batch
 		where batch.id = ${batchId} and ${ownedIn('batch', ownerId)}

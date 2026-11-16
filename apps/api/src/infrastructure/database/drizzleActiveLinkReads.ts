@@ -1,17 +1,17 @@
 import { and, asc, eq } from 'drizzle-orm';
 
-import { albumLinkIdSchema, collectionIdSchema, shareLinkIdSchema, uploadLinkIdSchema, type UserId } from '@archeion/shared';
+import { albumLinkIdSchema, collectionIdSchema, folderLinkIdSchema, shareLinkIdSchema, uploadLinkIdSchema, type UserId } from '@archeion/shared';
 
-import type { ActiveAlbum, ActiveLinkReads, ActiveShare, ActiveUploadLink } from '../../application/links/listActiveLinks';
+import type { ActiveAlbum, ActiveFolderLink, ActiveLinkReads, ActiveShare, ActiveUploadLink } from '../../application/links/listActiveLinks';
 import { isVisible, ownedBy } from './access';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { isOpenLink } from './linkRows';
 import { toNodeId } from './rowMapping';
-import { albumLinks, collections, nodes, shareLinks, uploadLinks } from './schema';
+import { albumLinks, collections, folderLinks, nodes, shareLinks, uploadLinks } from './schema';
 
 export function createActiveLinkReads(database: Database): ActiveLinkReads {
-	return { listShares, listUploadLinks, listAlbums };
+	return { listShares, listUploadLinks, listAlbums, listFolderLinks };
 
 	async function listShares(ownerId: UserId): Promise<ReadonlyArray<ActiveShare>> {
 		const rows = await database
@@ -84,6 +84,31 @@ export function createActiveLinkReads(database: Database): ActiveLinkReads {
 		return rows.map((row) => ({
 			id: albumLinkIdSchema.parse(row.id),
 			collection: { id: collectionIdSchema.parse(row.collectionId), name: row.collectionName },
+			accessCount: row.accessCount,
+			expiresAt: row.expiresAt,
+			hasPassword: row.passwordHash !== null,
+		}));
+	}
+
+	async function listFolderLinks(ownerId: UserId): Promise<ReadonlyArray<ActiveFolderLink>> {
+		const rows = await database
+			.select({
+				id: folderLinks.id,
+				folderId: nodes.id,
+				folderName: nodes.name,
+				folderParentId: nodes.parentId,
+				accessCount: folderLinks.accessCount,
+				expiresAt: folderLinks.expiresAt,
+				passwordHash: folderLinks.passwordHash,
+			})
+			.from(folderLinks)
+			.innerJoin(nodes, eq(nodes.id, folderLinks.folderId))
+			.where(and(ownedBy(ownerId, folderLinks.ownerId), isOpenLink(folderLinks), isVisible))
+			.orderBy(asc(folderLinks.expiresAt), asc(folderLinks.id));
+
+		return rows.map((row) => ({
+			id: folderLinkIdSchema.parse(row.id),
+			folder: { id: toNodeId(row.folderId), name: row.folderName, isRoot: row.folderParentId === null },
 			accessCount: row.accessCount,
 			expiresAt: row.expiresAt,
 			hasPassword: row.passwordHash !== null,

@@ -453,7 +453,7 @@ describe('share links', () => {
 		expect(listed.shares.map((link) => [link.id, link.file.name, link.accessCount])).toEqual([[share.link.id, 'relatório.pdf', 1]]);
 		expect(listed.uploadLinks.map((link) => link.folder.name)).toEqual(['Recebidos']);
 		expect(listed.albums).toEqual([]);
-		expect(othersListed).toEqual({ shares: [], uploadLinks: [], albums: [] });
+		expect(othersListed).toEqual({ shares: [], uploadLinks: [], albums: [], folderLinks: [] });
 	});
 
 	it('limits how many tokens one address tries per minute', async () => {

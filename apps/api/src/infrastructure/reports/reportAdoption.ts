@@ -12,6 +12,7 @@ const FEATURE_OWNERS = `
 	union all select 'share_links', count(distinct owner_id)::int from share_links
 	union all select 'album_links', count(distinct owner_id)::int from album_links
 	union all select 'upload_links', count(distinct owner_id)::int from upload_links
+	union all select 'folder_links', count(distinct owner_id)::int from folder_links
 	union all select 'versions', count(distinct owner_id)::int from file_versions
 	union all select 'stars', count(distinct owner_id)::int from nodes where starred_at is not null
 	union all select 'rewind', count(distinct owner_id)::int from node_events where kind = 'rewound'

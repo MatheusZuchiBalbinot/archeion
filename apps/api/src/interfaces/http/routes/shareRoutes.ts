@@ -75,6 +75,7 @@ export async function shareRoutes(app: FastifyInstance, options: ShareRoutesOpti
 			shares: links.shares.map((share) => ({ ...share, expiresAt: share.expiresAt.toISOString() })),
 			uploadLinks: links.uploadLinks.map((link) => ({ ...link, expiresAt: link.expiresAt.toISOString() })),
 			albums: links.albums.map((album) => ({ ...album, expiresAt: album.expiresAt.toISOString() })),
+			folderLinks: links.folderLinks.map((link) => ({ ...link, expiresAt: link.expiresAt.toISOString() })),
 		};
 	}
 

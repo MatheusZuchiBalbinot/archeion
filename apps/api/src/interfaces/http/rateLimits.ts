@@ -39,6 +39,7 @@ export const RATE_LIMITS = {
 	createShareLink: { max: 30, timeWindow: '1 minute' },
 	createUploadLink: { max: 30, timeWindow: '1 minute' },
 	createAlbumLink: { max: 30, timeWindow: '1 minute' },
+	createFolderLink: { max: 30, timeWindow: '1 minute' },
 	// Each callback costs a call to the identity provider's token endpoint, whose quota every person
 	// signing in shares: a few sign-ins a minute per address, not a script's.
 	signIn: { max: 30, timeWindow: '1 minute' },
@@ -53,6 +54,11 @@ export const RATE_LIMITS = {
 	// Opening a shared file, password included: few tries a minute per IP, on top of Argon2's own
 	// cost, make guessing a link's password impractical.
 	shareAccess: { max: 10, timeWindow: '1 minute' },
+	// Going through a shared folder, public and keyed by IP: a person opening folder after folder, not
+	// a script walking the owner's tree.
+	folderLinkBrowse: { max: 60, timeWindow: '1 minute' },
+	// Each file handed out of a shared folder costs its transfer out of the owner's account.
+	folderLinkDownload: { max: 60, timeWindow: '1 minute' },
 	// Telling what a link behind a password holds: the wrong passwords count in the link's guard, and
 	// this keeps the right ones at a page's pace.
 	linkUnlock: { max: 30, timeWindow: '1 minute' },
@@ -81,7 +87,7 @@ export const RATE_LIMITS = {
 	clientErrors: { max: 10, timeWindow: '1 minute' },
 } as const;
 
-// Wrong passwords of any public link (shared file, upload, album), per IP. Only wrong ones count, so
+// Wrong passwords of any public link (shared file, upload, album, folder), per IP. Only wrong ones count, so
 // sending many files through a link with a password never uses them up; past the limit even the
 // right password waits, or guessing would go on unhindered.
 const WRONG_LINK_PASSWORDS = { max: 10, windowSeconds: 60 } as const;

@@ -19,6 +19,8 @@ const UPLOAD_LINK = '01900000-0000-7000-8000-0000000000a3';
 const ALBUM_LINK = '01900000-0000-7000-8000-0000000000a4';
 const COLLECTION = '01900000-0000-7000-8000-0000000000a5';
 const FILE = '01900000-0000-7000-8000-0000000000a6';
+const FOLDER_LINK = '01900000-0000-7000-8000-0000000000a7';
+const SHARED_FOLDER = '01900000-0000-7000-8000-0000000000a8';
 
 const LINKS = {
 	shares: [
@@ -36,6 +38,9 @@ const LINKS = {
 		},
 	],
 	albums: [{ id: ALBUM_LINK, collection: { id: COLLECTION, name: 'Viagem' }, accessCount: 5, expiresAt: LATER, hasPassword: false }],
+	folderLinks: [
+		{ id: FOLDER_LINK, folder: { id: SHARED_FOLDER, name: 'Fotos da festa', isRoot: false }, accessCount: 4, expiresAt: LATER, hasPassword: true },
+	],
 };
 
 function mockShared(links: ActiveLinks | typeof LINKS, extraRoutes: MockRoutes = {}): ReturnType<typeof mockDrive> {
@@ -61,6 +66,11 @@ describe('PublicLinks', () => {
 		expect(within(requests).getByRole('link', { name: HOME.name })).toBeDefined();
 		expect(within(requests).getByText(i18n.t('uploadLinks.dialog.received', { count: 2, limit: 20 }))).toBeDefined();
 		expect(within(albums).getByRole('link', { name: 'Viagem' })).toBeDefined();
+
+		const folders = screen.getByRole('region', { name: i18n.t('sharedView.links.groups.folderLinks') });
+
+		expect(within(folders).getByRole('link', { name: 'Fotos da festa' })).toBeDefined();
+		expect(within(folders).getByText(i18n.t('folderLinks.dialog.opened', { count: 4 }))).toBeDefined();
 	});
 
 	it('offers more time only to a file link that ends soon, at the same address', async () => {
@@ -89,8 +99,20 @@ describe('PublicLinks', () => {
 		await waitFor(() => expect(api.requests.some((request) => request.path === revokePath)).toBe(true));
 	});
 
+	it('revokes a folder link after asking, through its own route', async () => {
+		const revokePath = fillPath(API_PATHS.folderLinkRevoke, { linkId: FOLDER_LINK });
+		const api = mockShared(LINKS, { [`POST ${revokePath}`]: () => ({ status: 204, body: null }) });
+
+		renderRoute(ROUTES.shared);
+		await userEvent.click(await screen.findByRole('button', { name: i18n.t('sharedView.links.revokeLabel', { name: 'Fotos da festa' }) }));
+
+		await userEvent.click(screen.getByRole('button', { name: i18n.t('shares.revokeConfirm.confirm') }));
+
+		await waitFor(() => expect(api.requests.some((request) => request.path === revokePath)).toBe(true));
+	});
+
 	it('shows nothing while nothing is public', async () => {
-		mockShared({ shares: [], uploadLinks: [], albums: [] });
+		mockShared({ shares: [], uploadLinks: [], albums: [], folderLinks: [] });
 		renderRoute(ROUTES.shared);
 
 		expect(await screen.findByText(i18n.t('sharedView.empty'))).toBeDefined();

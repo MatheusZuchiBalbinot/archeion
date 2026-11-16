@@ -14,10 +14,12 @@ import { clientErrorRoutes } from './routes/clientErrorRoutes';
 import { collectionRoutes } from './routes/collectionRoutes';
 import { copyRoutes } from './routes/copyRoutes';
 import { documentRoutes } from './routes/documentRoutes';
+import { folderLinkRoutes } from './routes/folderLinkRoutes';
 import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { noteRoutes } from './routes/noteRoutes';
 import { publicAlbumRoutes, type PublicAlbumRoutesOptions } from './routes/publicAlbumRoutes';
+import { publicFolderLinkRoutes, type PublicFolderLinkRoutesOptions } from './routes/publicFolderLinkRoutes';
 import { publicShareRoutes, type PublicShareRoutesOptions } from './routes/publicShareRoutes';
 import { publicUploadLinkRoutes, type PublicUploadLinkRoutesOptions } from './routes/publicUploadLinkRoutes';
 import { rewindRoutes } from './routes/rewindRoutes';
@@ -115,6 +117,12 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 		discardLinkUpload: services.discardLinkUpload,
 	};
 	const publicAlbumOptions: PublicAlbumRoutesOptions = { guardLinkPassword, describeAlbum: services.describeAlbum, openAlbum: services.openAlbum };
+	const publicFolderLinkOptions: PublicFolderLinkRoutesOptions = {
+		guardLinkPassword,
+		describeFolderLink: services.describeFolderLink,
+		browseFolderLink: services.browseFolderLink,
+		downloadFromFolderLink: services.downloadFromFolderLink,
+	};
 
 	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase, isWorkerAlive: services.isWorkerAlive });
 	await app.register(clientErrorRoutes);
@@ -122,6 +130,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	await app.register(publicShareRoutes, publicShareOptions);
 	await app.register(publicUploadLinkRoutes, publicUploadLinkOptions);
 	await app.register(publicAlbumRoutes, publicAlbumOptions);
+	await app.register(publicFolderLinkRoutes, publicFolderLinkOptions);
 	await app.register(registerSessionScope, services);
 
 	return app;
@@ -149,5 +158,6 @@ async function registerSessionScope(scope: FastifyInstance, services: AppService
 	await scope.register(versionRoutes, services);
 	await scope.register(assistantRoutes, services);
 	await scope.register(uploadLinkRoutes, services);
+	await scope.register(folderLinkRoutes, services);
 	await scope.register(ruleRoutes, services);
 }

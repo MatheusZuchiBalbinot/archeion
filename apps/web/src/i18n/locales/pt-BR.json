@@ -482,9 +482,10 @@
 		"expiresSoon": "Vence em breve",
 		"links": {
 			"heading": "Links ativos",
-			"intro": "Tudo o que está público agora: links de arquivos, pedidos de arquivos e álbuns.",
+			"intro": "Tudo o que está público agora: links de arquivos e de pastas, pedidos de arquivos e álbuns.",
 			"groups": {
 				"shares": "Arquivos",
+				"folderLinks": "Pastas",
 				"uploadLinks": "Pedidos de arquivos",
 				"albums": "Álbuns"
 			},
@@ -962,6 +963,31 @@
 			"same": "O mesmo que {{month}}",
 			"pick": "Clique para filtrar a lista por este mês",
 			"unpick": "Clique para voltar a todos os meses"
+		}
+	},
+	"folderLinks": {
+		"share": "Compartilhar pasta por link",
+		"dialog": {
+			"title": "Compartilhar “{{name}}” por link",
+			"lead": "Quem receber o link vê esta pasta e as subpastas e baixa os arquivos, sem conta. Ninguém muda nada nela, e o que entrar depois também aparece.",
+			"none": "Nenhum link ativo para esta pasta.",
+			"opened_one": "aberto {{count}} vez",
+			"opened_other": "aberto {{count}} vezes"
+		},
+		"revokeText": "Quem tiver o link de “{{name}}” que vale até {{date}} não vai mais conseguir abrir a pasta.",
+		"errors": {
+			"limitReached": "Esta pasta já tem o máximo de links ativos. Revogue um para criar outro."
+		},
+		"public": {
+			"title": "Pasta compartilhada",
+			"eyebrow": "Pasta compartilhada com você",
+			"unavailable": "Esta pasta expirou, foi revogada ou não existe.",
+			"protectedHeading": "Pasta protegida",
+			"protectedLead": "Quem compartilhou protegeu esta pasta com uma senha.",
+			"path": "Caminho",
+			"items": "Conteúdo da pasta",
+			"empty": "Esta pasta está vazia.",
+			"download": "Baixar {{name}}"
 		}
 	},
 	"albums": {
@@ -1556,6 +1582,8 @@
 				"upload_link_revoked": "Link de envio revogado",
 				"album_link_created": "Link de álbum criado",
 				"album_link_revoked": "Link de álbum revogado",
+				"folder_link_created": "Link de pasta criado",
+				"folder_link_revoked": "Link de pasta revogado",
 				"account_deleted": "Conta excluída",
 				"session_ended": "Sessão encerrada",
 				"sign_in_failed": "Entrada que não deu certo",
