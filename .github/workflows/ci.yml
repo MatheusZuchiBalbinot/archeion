@@ -40,8 +40,22 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # The same run as `pnpm test`, measuring which lines the tests reach.
       - name: Tests
-        run: pnpm test
+        run: pnpm test:coverage
+
+      # Each package's share of lines reached, on the run's page: a number to watch, not a gate.
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '| Package | Lines | Branches | Functions |'
+            echo '| --- | --- | --- | --- |'
+            for summary in apps/*/coverage/coverage-summary.json packages/*/coverage/coverage-summary.json; do
+              [ -f "$summary" ] || continue
+              jq -r --arg package "${summary%%/coverage/*}" '"| \($package) | \(.total.lines.pct)% | \(.total.branches.pct)% | \(.total.functions.pct)% |"' "$summary"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build
         run: pnpm build
