@@ -22,9 +22,10 @@ const SHORTCUTS = [
 	{ key: '?', action: 'help' },
 ] as const;
 
-// The keys of a list of items, with focus inside it: they belong to the list, so the switch above
-// does not turn them off (they cannot fire by accident elsewhere on the page).
-const LIST_KEYS = ['move', 'preview', 'rename', 'trash', 'select', 'selectAll'] as const;
+// The keys of a list of items, with focus inside it: they belong to the list and cannot fire by
+// accident elsewhere on the page. Only their letters (J, K, X) follow the switch above, and with it
+// off they type a name instead.
+const LIST_KEYS = ['move', 'preview', 'rename', 'trash', 'select', 'selectAll', 'typeAhead'] as const;
 
 // The tools whose page is the only place that says what they do, from the most used.
 const TOOLS = ['rewind', 'requestFiles', 'rules', 'collections', 'documents', 'assistant', 'trash'] as const;

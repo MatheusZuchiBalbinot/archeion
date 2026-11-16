@@ -7,6 +7,7 @@ import { KEY, VIEW_MODE } from '@/constants/archeion';
 import type { DriveItem } from '@/features/items/driveItem';
 import type { NodeActions } from '@/features/items/nodeActions';
 import { listKeyOf, listTargetIndex } from '@/features/selection/domain/listNavigation/listNavigation';
+import { isTyping, NO_PREFIX, typeAheadTarget, typedPrefixAfter, type TypedPrefix } from '@/features/selection/domain/typeAhead/typeAhead';
 import type { Selection } from '@/features/selection/useSelection';
 import type { ViewMode } from '@/features/viewMode/viewMode';
 import { useLatest } from '@/hooks/useLatest';
@@ -40,6 +41,8 @@ type KeyContext = {
 const OWN_KEYS_SELECTOR = 'input:not([type="checkbox"]), textarea, [data-menu-panel], [role="combobox"]';
 // A key that types a letter (j, k, x): a single-key shortcut, off when the person turned them off.
 const LETTER_KEY = /^[a-z]$/i;
+// A key that types one character: what jumps to a name while the single-key shortcuts are off.
+const CHARACTER_KEY = /^.$/u;
 // Delete, and Backspace for keyboards without a separate Delete key, as file managers take both.
 const TRASH_KEYS: ReadonlySet<string> = new Set([KEY.delete, KEY.backspace]);
 
@@ -48,7 +51,9 @@ const TRASH_KEYS: ReadonlySet<string> = new Set([KEY.delete, KEY.backspace]);
  * from item to item, Home and End to the ends; Space previews a file, Delete (or Backspace) sends
  * the selection to the trash, or the item when nothing is selected (the toast can undo it), F2 renames it, x selects it, Ctrl+A selects them all. The keys only
  * act inside the list, so they never take over the rest of the page, and the letters follow the
- * setting that turns single-key shortcuts off (WCAG 2.1.4).
+ * setting that turns single-key shortcuts off (WCAG 2.1.4). With them off, typing jumps to the item
+ * whose name starts with what was typed, as in the system's file explorer: the letters are either
+ * shortcuts or a name, never both, so "j" never moves down in one list and finds "janeiro" in another.
  */
 export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, input: ListKeyboardInput): void {
 	const inputRef = useLatest(input);
@@ -61,10 +66,12 @@ export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, inp
 			return;
 		}
 
+		// Kept between keys of this list only: a pause starts a new name.
+		let typed: TypedPrefix = NO_PREFIX;
+
 		function handleKeyDown(event: KeyboardEvent): void {
 			const current = inputRef.current;
-			const isLetterTurnedOff = !areLettersOn && LETTER_KEY.test(event.key) && !hasModifier(event);
-			const itemElement = isLetterTurnedOff ? null : pressedItemOf(event.target);
+			const itemElement = pressedItemOf(event.target);
 
 			if (itemElement === null || container === null) {
 				return;
@@ -73,6 +80,20 @@ export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, inp
 			const item = current.items.find((candidate) => candidate.node.id === itemElement.dataset['nodeId']);
 
 			if (item === undefined) {
+				return;
+			}
+
+			if (isTypeAheadKey(event)) {
+				event.preventDefault();
+				typed = typedPrefixAfter(typed, event.key, Date.now());
+				jumpToTyped(item, typed.text);
+
+				return;
+			}
+
+			const isLetterTurnedOff = !areLettersOn && LETTER_KEY.test(event.key) && !hasModifier(event);
+
+			if (isLetterTurnedOff) {
 				return;
 			}
 
@@ -102,6 +123,27 @@ export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, inp
 			const context: KeyContext = { event, item, elements, index, input: current };
 
 			act(context);
+		}
+
+		// A character with the letters off, and a space only in the middle of a name: alone, it previews.
+		function isTypeAheadKey(event: KeyboardEvent): boolean {
+			const isCharacter = !areLettersOn && CHARACTER_KEY.test(event.key) && !hasModifier(event);
+			const isSpaceAlone = event.key === KEY.space && !isTyping(typed, Date.now());
+
+			return isCharacter && !isSpaceAlone;
+		}
+
+		function jumpToTyped(item: DriveItem, text: string): void {
+			const { items, reveal } = inputRef.current;
+			const names = items.map((candidate) => candidate.node.name);
+			const target = typeAheadTarget(names, items.indexOf(item), text);
+			const targetId = target === null ? undefined : items[target]?.node.id;
+
+			if (targetId === undefined || container === null) {
+				return;
+			}
+
+			focusItem(container, targetId, reveal);
 		}
 
 		container.addEventListener('keydown', handleKeyDown);

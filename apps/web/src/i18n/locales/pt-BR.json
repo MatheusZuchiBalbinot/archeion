@@ -338,6 +338,10 @@
 			"selectAll": {
 				"key": "Ctrl A",
 				"label": "Selecionar todos"
+			},
+			"typeAhead": {
+				"key": "A–Z",
+				"label": "Com os atalhos de uma tecla desligados: digitar o começo de um nome leva ao item"
 			}
 		},
 		"toolsTitle": "O que cada ferramenta faz",

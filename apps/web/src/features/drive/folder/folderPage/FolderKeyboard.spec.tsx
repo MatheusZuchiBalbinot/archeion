@@ -70,6 +70,31 @@ describe('the keyboard in a folder’s list', () => {
 		expect(await screen.findByRole('dialog', { name: 'contrato.pdf' })).toBeDefined();
 	});
 
+	it('jumps to the item whose name starts with what is typed, with single-key shortcuts off', async () => {
+		localStorage.setItem(STORAGE_KEYS.shortcuts, 'off');
+		await renderRoot();
+
+		const user = userEvent.setup();
+
+		nameOf(HOME.name).focus();
+		await user.keyboard('no');
+		expect(document.activeElement).toBe(nameOf('notas.txt'));
+		// A space in the middle of a name belongs to it, and does not open the preview.
+		await user.keyboard(' ');
+		expect(screen.queryByRole('dialog')).toBeNull();
+		expect(document.activeElement).toBe(nameOf('notas.txt'));
+	});
+
+	it('leaves the letters to their shortcuts while those are on', async () => {
+		await renderRoot();
+
+		const user = userEvent.setup();
+
+		nameOf(HOME.name).focus();
+		await user.keyboard('tr');
+		expect(document.activeElement).toBe(nameOf(HOME.name));
+	});
+
 	it('selects with x, and all of them with Ctrl+A', async () => {
 		await renderRoot();
 

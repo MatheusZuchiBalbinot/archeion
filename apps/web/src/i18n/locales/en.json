@@ -338,6 +338,10 @@
 			"selectAll": {
 				"key": "Ctrl A",
 				"label": "Select all"
+			},
+			"typeAhead": {
+				"key": "A–Z",
+				"label": "With single-key shortcuts off: typing the start of a name goes to that item"
 			}
 		},
 		"toolsTitle": "What each tool does",
