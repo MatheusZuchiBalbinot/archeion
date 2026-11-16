@@ -46,4 +46,24 @@ describe('GET /api/health', () => {
 		expect(response.statusCode).toBe(200);
 		expect(healthResponseSchema.parse(response.json())).toEqual({ status: 'degraded', version: TEST_VERSION });
 	});
+
+	it('asks the database once for calls that arrive together', async () => {
+		let databaseChecks = 0;
+
+		async function countedCheck(): Promise<boolean> {
+			databaseChecks += 1;
+
+			return true;
+		}
+
+		const countingApp = await buildTestApp({ checkDatabase: countedCheck, isWorkerAlive: () => Promise.resolve(true) });
+
+		testApp = countingApp;
+
+		const calls = Array.from({ length: 5 }, () => countingApp.app.inject({ method: 'GET', url: API_PATHS.health }));
+
+		await Promise.all(calls);
+
+		expect(databaseChecks).toBe(1);
+	});
 });
