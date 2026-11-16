@@ -15,7 +15,7 @@ import { STATUS, UPLOAD_OUTCOME } from '../../constants/archeion';
 import { NameConflictError, VersionConflictError } from '../../domain/errors';
 import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { StoredFile } from '../../domain/nodes/node';
-import { storageKeySchema } from '../../domain/nodes/storageKey';
+import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isOutsideTrash, ownedBy, reachableBy } from './access';
 import { lockOwner, releaseUploads, reserveUpload } from './accountUsage';
@@ -24,6 +24,7 @@ import { insertNodeEvent } from './drizzleNodeEventLog';
 import { dropVersionsBeyond } from './fileVersionRows';
 import { findNameHolder, type NameHolderRow, type NamePlace } from './nameHolders';
 import { assertOwnFolder, findOwnedFile, nodeColumns, translateNameConflict } from './nodeRows';
+import { queueStoredObjects, queueUnheldObject } from './objectDeletionRows';
 import { toNodeId, toStoredFile, toUserId } from './rowMapping';
 import { fileVersions, nodes, uploadLinks, users } from './schema';
 
@@ -75,7 +76,11 @@ type ReleasedUpload = {
 const releasedColumns = { sizeBytes: nodes.sizeBytes, uploadLinkId: nodes.uploadLinkId };
 
 export function createUploadRepository(database: Database): UploadRepository {
-	return { createPending, findOwned, markReady, discard, releaseStale, listOwnersWithStaleUploads };
+	return { createPending, findOwned, markReady, discard, releaseStale, listOwnersWithStaleUploads, releaseUnheldObject };
+
+	async function releaseUnheldObject(ownerId: UserId, storageKey: StorageKey): Promise<void> {
+		await queueUnheldObject(database, ownerId, storageKey);
+	}
 
 	async function listOwnersWithStaleUploads(staleAfterSeconds: number): Promise<ReadonlyArray<UserId>> {
 		const rows = await database
@@ -177,6 +182,9 @@ export function createUploadRepository(database: Database): UploadRepository {
 			await lockOwner(transaction, ownerId);
 
 			const isOwnPending = and(eq(nodes.id, uploadId), ownedBy(ownerId), eq(nodes.status, 'pending'));
+
+			await queueStoredObjects(transaction, ownerId, isOwnPending);
+
 			const removed = await transaction.delete(nodes).where(isOwnPending).returning(releasedColumns);
 
 			await releaseUploads(transaction, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });
@@ -329,10 +337,13 @@ async function replaceContent(executor: Executor, { input, pending, file }: Repl
 	return toStoredFile(row);
 }
 
-// Frees what abandoned uploads hold. Their objects, if any, are left to the lifecycle rule that
-// deletes pending/ after a day.
+// Frees what abandoned uploads hold. Their bytes under pending/ are left to the lifecycle rule that
+// deletes them after a day; a copy a completion may have left under objects/ is queued.
 async function releaseStaleUploads(executor: Executor, ownerId: UserId, staleAfterSeconds: number): Promise<void> {
 	const isStale = and(ownedBy(ownerId), eq(nodes.status, 'pending'), isPastGrace(staleAfterSeconds));
+
+	await queueStoredObjects(executor, ownerId, isStale);
+
 	const removed = await executor.delete(nodes).where(isStale).returning(releasedColumns);
 
 	await releaseUploads(executor, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });

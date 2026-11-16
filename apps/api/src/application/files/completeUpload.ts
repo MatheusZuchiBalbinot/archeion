@@ -51,9 +51,8 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 
 		const published = await publishOnce(input, upload);
 
-		// Another request completed it first, its history line with it.
 		if (published === null) {
-			return findReadyFileOrFail(input);
+			return findReadyFileOrRelease(input, upload);
 		}
 
 		const uploaded: ProductEvent = {
@@ -148,14 +147,19 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		return upload;
 	}
 
-	async function findReadyFileOrFail(input: CompleteUploadInput): Promise<StoredFile> {
-		const upload = await findUploadOrFail(input);
+	// Another request completed it first, its history line with it; or the upload went out of reach
+	// (its folder to the trash) after its bytes were copied to objects/, and that copy is queued unless
+	// a row still holds the key. Without this, the copy would outlive every quota and every purge.
+	async function findReadyFileOrRelease(input: CompleteUploadInput, upload: PendingUpload): Promise<StoredFile> {
+		const latest = await uploads.findOwned(input.ownerId, input.uploadId);
 
-		if (upload.status !== STATUS.ready) {
-			throw new Error('The upload is neither pending nor ready');
+		if (latest?.status === STATUS.ready) {
+			return latest.file;
 		}
 
-		return upload.file;
+		await uploads.releaseUnheldObject(input.ownerId, upload.storageKey);
+
+		throw new NotFoundError('Upload not found');
 	}
 
 	// The content type to publish with, or null when the bytes are not what the name promised.

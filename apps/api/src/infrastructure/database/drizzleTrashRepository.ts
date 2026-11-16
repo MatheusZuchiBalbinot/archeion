@@ -29,7 +29,7 @@ import { instantText } from './locatedRows';
 import { findNameHolder } from './nameHolders';
 import { itemTypeIs, nameContains } from './nodeFilters';
 import { findOwnedFolder, findOwnedNode, nodeColumns, translateNameConflict } from './nodeRows';
-import { queuePublishedObjects } from './objectDeletionRows';
+import { queueStoredObjects } from './objectDeletionRows';
 import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
 import { nodes, shareLinks, trashBatches, users } from './schema';
 
@@ -333,7 +333,7 @@ async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashSc
 		throw new Error('Counting the trashed items returned no row');
 	}
 
-	await queuePublishedObjects(executor, ownerId, isOwnTrashed);
+	await queueStoredObjects(executor, ownerId, isOwnTrashed);
 	await executor.delete(trashBatches).where(isScopedBatch);
 	await executor.delete(shareLinks).where(inArray(shareLinks.nodeId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed)));
 

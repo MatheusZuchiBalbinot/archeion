@@ -59,8 +59,11 @@ export interface UploadRepository {
 	// (another request completed it first). Throws VersionConflictError, changing nothing, when the
 	// file it replaces changed after the upload started.
 	markReady(input: MarkReadyInput): Promise<PublishedUpload | null>;
+	// Queues the object a completion published for an upload that was no longer there to take it,
+	// unless a row still holds its key (a retry, or the upload still waiting in the trash).
+	releaseUnheldObject(ownerId: UserId, storageKey: StorageKey): Promise<void>;
 	// Deletes a pending upload and gives its slot and bytes back, and its link's slot when it came
-	// through one. False when it was no longer pending: made ready, or already gone.
+	// through one; its key is queued, in case a completion already published its bytes. False when it was no longer pending: made ready, or already gone.
 	discard(ownerId: UserId, uploadId: NodeId): Promise<boolean>;
 	// Frees what the owner's pending uploads this long past their expiry hold, their links' slots
 	// included.

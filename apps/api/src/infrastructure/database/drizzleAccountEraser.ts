@@ -8,7 +8,7 @@ import { ownedBy, ownedIn } from './access';
 import { lockOwner } from './accountUsage';
 import type { Database, Executor } from './database';
 import { removeVersions } from './fileVersionRows';
-import { queuePublishedObjects } from './objectDeletionRows';
+import { queueStoredObjects } from './objectDeletionRows';
 import {
 	aiUsage,
 	albumLinks,
@@ -50,7 +50,7 @@ export function createAccountEraser(database: Database): AccountEraser {
 		return database.transaction(async (transaction) => {
 			// The owner's row is the lock shared with moves and with every creation.
 			await lockOwner(transaction, ownerId);
-			await queuePublishedObjects(transaction, ownerId, ownedBy(ownerId));
+			await queueStoredObjects(transaction, ownerId, ownedBy(ownerId));
 			await removeVersions(transaction, ownerId, ownedBy(ownerId, fileVersions.ownerId));
 
 			// What points at the items first: every table here references them or the owner.
