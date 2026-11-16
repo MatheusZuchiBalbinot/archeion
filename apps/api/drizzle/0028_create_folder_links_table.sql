@@ -1,5 +1,3 @@
-ALTER TYPE "public"."audit_action" ADD VALUE 'folder_link_created' BEFORE 'account_deleted';--> statement-breakpoint
-ALTER TYPE "public"."audit_action" ADD VALUE 'folder_link_revoked' BEFORE 'account_deleted';--> statement-breakpoint
 CREATE TABLE "folder_links" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
 	"owner_id" uuid NOT NULL,

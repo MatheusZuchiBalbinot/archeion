@@ -1,5 +1,5 @@
 {
-	"id": "a75a96cc-d7c9-4466-8a63-f4d5ad18cd6c",
+	"id": "e852dab5-0a34-4ce1-9972-9ff3e6453e33",
 	"prevId": "ca2bad3a-5978-4588-86e9-b8ff5c0c0a4c",
 	"version": "7",
 	"dialect": "postgresql",
@@ -2545,6 +2545,12 @@
 				"revoked_at": {
 					"name": "revoked_at",
 					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"label": {
+					"name": "label",
+					"type": "text",
 					"primaryKey": false,
 					"notNull": false
 				}
