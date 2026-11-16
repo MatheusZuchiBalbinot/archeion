@@ -511,8 +511,10 @@ test('opens the actions of an item from the keyboard and gives focus back to the
 	await expect(menu).toBeHidden();
 	await expect(trigger).toBeFocused();
 
-	// Details, activity, request files, share as album, color, star, add to a collection, then Rename: the eighth action.
+	// Details, activity, share the folder, request files, share as album, color, star, add to a
+	// collection, then Rename: the ninth action.
 	await page.keyboard.press('Enter');
+	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
 	await page.keyboard.press('ArrowDown');
