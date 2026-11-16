@@ -74,7 +74,8 @@ export const QUERY_KEYS = {
 	versionTexts: (fileId: NodeId, versionId: FileVersionId) => ['folders', 'versions', fileId, versionId, 'texts'] as const,
 	search: (text: string, filters: SearchKeyFilters) =>
 		['folders', 'search', text, filters.type, filters.modified, filters.size, filters.place] as const,
-	contentSearch: (text: string, place: string | null) => ['folders', 'contentSearch', text, place] as const,
+	contentSearch: (text: string, filters: SearchKeyFilters) =>
+		['folders', 'contentSearch', text, filters.type, filters.modified, filters.size, filters.place] as const,
 	similarNames: (text: string) => ['folders', 'similarNames', text] as const,
 	// Every order and filter of one folder's listing: what a copy arriving there refreshes.
 	folderListings: (folderId: NodeId) => ['folders', folderId, 'children'] as const,

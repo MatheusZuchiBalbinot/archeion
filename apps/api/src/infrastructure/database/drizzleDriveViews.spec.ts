@@ -89,7 +89,11 @@ describe('the drive views across folders', () => {
 		],
 		['names close to the search', (driveViews, owner) => driveViews.searchSimilarNames(owner, 'relatoro', PAGE_SIZE)],
 		['photos', (driveViews, owner) => driveViews.listPhotos({ ownerId: owner, after: null, limit: PAGE_SIZE })],
-		['search inside files', (driveViews, owner) => driveViews.searchContent({ ownerId: owner, text: 'relat', scope: EVERYWHERE, limit: PAGE_SIZE })],
+		[
+			'search inside files',
+			(driveViews, owner) =>
+				driveViews.searchContent({ ownerId: owner, text: 'relat', scope: EVERYWHERE, limit: PAGE_SIZE, type: null, modifiedSince: null, size: null }),
+		],
 	])('cuts the page of %s before reading where each item sits', async (_name, readView) => {
 		await readView(views, ownerId);
 

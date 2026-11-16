@@ -37,7 +37,7 @@ import {
 
 import { apiQuery, type ApiQuery } from '@/api/apiQuery';
 import { getJson, requestJson, type ApiResult, type QueryParams } from '@/api/client';
-import { QUERY_KEYS } from '@/api/queryKeys';
+import { QUERY_KEYS, type SearchKeyFilters } from '@/api/queryKeys';
 import type { ActivityScope } from '@/domain/activity/activityScope';
 
 // The reads of the whole drive refresh when trash, restore, move or a copy changes what they count;
@@ -66,6 +66,14 @@ const TYPES_PATHS: Readonly<Record<TypedView, string>> = {
 	shared: API_PATHS.sharedTypes,
 };
 
+// A search inside files with the filters of the search by name: the key holds them as the address
+// does, and `filters` reads them when the request leaves, so "last 7 days" ends then.
+export type ContentSearchRequest = {
+	readonly text: string;
+	readonly keyFilters: SearchKeyFilters;
+	readonly filters: () => SearchFilters;
+};
+
 export function viewTypesQuery(view: TypedView): ApiQuery<ItemTypeCounts> {
 	return apiQuery(QUERY_KEYS.viewTypes(view), () => getJson(TYPES_PATHS[view], itemTypeCountsSchema));
 }
@@ -74,8 +82,8 @@ export function similarNamesQuery(text: string): ApiQuery<SimilarNames> {
 	return apiQuery(QUERY_KEYS.similarNames(text), () => searchSimilarNames(text));
 }
 
-export function contentSearchQuery(text: string, place: SearchPlace): ApiQuery<ContentSearchResult> {
-	return apiQuery(QUERY_KEYS.contentSearch(text, placeKeyOf(place)), () => searchContent(text, place));
+export function contentSearchQuery({ text, keyFilters, filters }: ContentSearchRequest): ApiQuery<ContentSearchResult> {
+	return apiQuery(QUERY_KEYS.contentSearch(text, keyFilters), () => searchContent(text, filters()));
 }
 
 // The place as a query key and an address keep it: null for everywhere.
@@ -180,8 +188,16 @@ export function getNodeDetails(nodeId: NodeId): Promise<ApiResult<NodeDetails>> 
 	return getJson(fillPath(API_PATHS.nodeDetails, { nodeId }), nodeDetailsSchema);
 }
 
-export function searchContent(text: string, place: SearchPlace): Promise<ApiResult<ContentSearchResult>> {
-	return getJson(API_PATHS.searchContent, contentSearchResultSchema, { q: text, ...placeParamsOf(place) });
+export function searchContent(text: string, filters: SearchFilters): Promise<ApiResult<ContentSearchResult>> {
+	const query: QueryParams = {
+		q: text,
+		type: filters.type,
+		modifiedSince: filters.modifiedSince,
+		size: filters.size,
+		...placeParamsOf(filters.place),
+	};
+
+	return getJson(API_PATHS.searchContent, contentSearchResultSchema, query);
 }
 
 export function listPhotos(cursor: string | null): Promise<ApiResult<PhotoPage>> {

@@ -198,6 +198,9 @@ export function createDriveViews(database: Database): DriveViews {
 					isCurrentText,
 					sql`${fileContents.search} @@ ${terms}`,
 					scopeFilterOf(query.ownerId, query.scope),
+					isOfType(query.type),
+					query.modifiedSince === null ? undefined : gte(nodes.updatedAt, query.modifiedSince),
+					query.size === null ? undefined : sizeIn(query.size),
 				),
 			)
 			.orderBy(...order)

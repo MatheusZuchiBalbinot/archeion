@@ -91,6 +91,26 @@ describe('SearchPage', () => {
 		expect(within(section).getByText('demissão').tagName).toBe('MARK');
 	});
 
+	it('keeps the files whose text mentions the search under a filter, asking the server with the same filter', async () => {
+		const snippet = [{ text: 'demissão', isMatch: true }];
+		const api = mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.search}`]: () => okResponse({ items: [], nextCursor: null }),
+			[`GET ${API_PATHS.searchContent}`]: () => okResponse({ items: [{ item: NOTES, snippet }] }),
+			[`GET ${API_PATHS.searchSimilar}`]: () => okResponse({ items: [] }),
+		});
+
+		renderRoute(`${searchRoute('demissão', null)}&type=document&size=small&modified=week`);
+
+		expect(await screen.findByRole('region', { name: i18n.t('search.contentTitle', { count: 1 }) })).toBeDefined();
+
+		const asked = findRequest(api, 'GET', API_PATHS.searchContent)?.query;
+
+		expect([asked?.get('type'), asked?.get('size'), asked?.has('modifiedSince')]).toEqual(['document', 'small', true]);
+		// The close names have no kind, date or size to hold to: they stay out of a filtered search.
+		expect(findRequest(api, 'GET', API_PATHS.searchSimilar)).toBeUndefined();
+	});
+
 	it('offers the names close to a search that found nothing, a typo away', async () => {
 		mockApi({
 			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),

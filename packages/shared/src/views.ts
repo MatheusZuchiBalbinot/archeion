@@ -70,16 +70,17 @@ function isScopeComplete(query: { readonly scope?: SearchScope | undefined; read
 
 const SCOPE_MESSAGE = { message: 'A folder search names its folder, and only it' };
 
+// What the search by name and the search inside files are both narrowed to.
+const narrowingFields = {
+	type: searchTypeSchema.optional(),
+	// Only what changed since then.
+	modifiedSince: z.iso.datetime().optional(),
+	// Only files of this size (SIZE_RANGES); folders have none.
+	size: sizeRangeSchema.optional(),
+};
+
 export const searchQuerySchema = pageQuerySchema
-	.extend({
-		q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH),
-		type: searchTypeSchema.optional(),
-		// Only what changed since then.
-		modifiedSince: z.iso.datetime().optional(),
-		// Only files of this size (SIZE_RANGES); folders have none.
-		size: sizeRangeSchema.optional(),
-		...scopeFields,
-	})
+	.extend({ q: z.string().trim().min(1).max(MAX_SEARCH_LENGTH), ...narrowingFields, ...scopeFields })
 	.refine(isScopeComplete, SCOPE_MESSAGE);
 
 export type NodeActivity = z.infer<typeof nodeActivitySchema>;
@@ -237,7 +238,7 @@ const highlightPartSchema = z.object({ text: z.string(), isMatch: z.boolean() })
 // What a person types into a search box.
 const searchTextSchema = z.string().trim().min(1).max(MAX_SEARCH_LENGTH);
 
-export const contentSearchQuerySchema = z.object({ q: searchTextSchema, ...scopeFields }).refine(isScopeComplete, SCOPE_MESSAGE);
+export const contentSearchQuerySchema = z.object({ q: searchTextSchema, ...narrowingFields, ...scopeFields }).refine(isScopeComplete, SCOPE_MESSAGE);
 
 // Names close to what was typed, for "did you mean": its own contract, though it reads the same text.
 export const similarNamesQuerySchema = z.object({ q: searchTextSchema });

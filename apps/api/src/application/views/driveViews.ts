@@ -12,7 +12,14 @@ export type SearchArea =
 	| { readonly kind: 'shared' }
 	| { readonly kind: 'starred' };
 
-export type ContentSearchQuery = {
+// What a search is narrowed to, by name or inside files alike; null for no narrowing.
+export type SearchNarrowing = {
+	readonly type: SearchType | null;
+	readonly modifiedSince: Date | null;
+	readonly size: SizeRange | null;
+};
+
+export type ContentSearchQuery = SearchNarrowing & {
 	readonly ownerId: UserId;
 	// Words as a person types them: quotes for a phrase, "or", a minus to leave a word out.
 	readonly text: string;

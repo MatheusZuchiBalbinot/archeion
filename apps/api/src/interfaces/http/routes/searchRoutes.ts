@@ -73,8 +73,16 @@ export async function searchRoutes(app: FastifyInstance, options: SearchRoutesOp
 
 	async function handleContentSearch(request: FastifyRequest<ContentSearchRoute>): Promise<ContentSearchResult> {
 		const { id: ownerId } = getCurrentUser(request);
-		const { q, scope, folderId } = request.query;
-		const query = { ownerId, text: q, scope: areaOf(scope, folderId), limit: CONTENT_SEARCH_LIMIT };
+		const { q, type, modifiedSince, size, scope, folderId } = request.query;
+		const query = {
+			ownerId,
+			text: q,
+			scope: areaOf(scope, folderId),
+			type: type ?? null,
+			modifiedSince: modifiedSince === undefined ? null : new Date(modifiedSince),
+			size: size ?? null,
+			limit: CONTENT_SEARCH_LIMIT,
+		};
 		const matches = await options.searchDriveContents(query);
 
 		return { items: matches.map((match) => ({ item: toLocatedNodeDto(match), snippet: [...match.snippet] })) };

@@ -52,8 +52,8 @@ describe('looking inside files', () => {
 		}
 	}
 
-	async function searchContent(person: Person, text: string): Promise<ContentSearchResult> {
-		const response = await actions.send(person, 'GET', `${API_PATHS.searchContent}?q=${encodeURIComponent(text)}`);
+	async function searchContent(person: Person, text: string, filters = ''): Promise<ContentSearchResult> {
+		const response = await actions.send(person, 'GET', `${API_PATHS.searchContent}?q=${encodeURIComponent(text)}${filters}`);
 
 		expect(response.statusCode).toBe(200);
 
@@ -79,6 +79,26 @@ describe('looking inside files', () => {
 		// Accents and the word's form do not count: what is typed in a hurry still finds the file.
 		expect((await searchContent(ana, 'demissao')).items.map((match) => match.item.node.name)).toEqual(['carta.docx']);
 		expect((await searchContent(ana, 'pedidos')).items.map((match) => match.item.node.name)).toEqual(['carta.docx']);
+	});
+
+	it('narrows the files found by their text to a kind, a size and what changed since a date, as the name search does', async () => {
+		const { ana } = await start();
+		const encoder = new TextEncoder();
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'carta.txt', encoder.encode(RESIGNATION));
+		await actions.uploadFile(ana, ana.rootFolderId, 'desligamentos.csv', encoder.encode('nome;motivo\nAna;demissão'));
+		await indexAll();
+
+		const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+		const namesFound = async (filters: string): Promise<ReadonlyArray<string>> =>
+			(await searchContent(ana, 'demissão', filters)).items.map((match) => match.item.node.name).toSorted();
+
+		expect(await namesFound('')).toEqual(['carta.txt', 'desligamentos.csv']);
+		expect(await namesFound('&type=spreadsheet')).toEqual(['desligamentos.csv']);
+		expect(await namesFound('&type=folder')).toEqual([]);
+		expect(await namesFound('&size=small')).toEqual(['carta.txt', 'desligamentos.csv']);
+		expect(await namesFound('&size=large')).toEqual([]);
+		expect(await namesFound(`&modifiedSince=${encodeURIComponent(tomorrow)}`)).toEqual([]);
 	});
 
 	it('reads a PDF page by page, so a passage can be traced to its page', async () => {

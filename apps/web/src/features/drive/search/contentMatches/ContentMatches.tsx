@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { ContentMatchDto } from '@archeion/shared';
 
-import { contentSearchQuery, type SearchPlace } from '@/api/drive/viewsApi';
+import { contentSearchQuery, type ContentSearchRequest } from '@/api/drive/viewsApi';
 import { queryStateOf } from '@/api/queryState';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import { ICON_SIZE, STATUS } from '@/constants/archeion';
@@ -26,8 +26,7 @@ import HighlightedText from '../HighlightedText';
 import styles from './ContentMatches.module.css';
 
 type ContentMatchesProps = {
-	readonly text: string;
-	readonly place: SearchPlace;
+	readonly search: ContentSearchRequest;
 };
 
 type MatchRowProps = {
@@ -39,10 +38,10 @@ type MatchRowProps = {
 /**
  * Files are read a few seconds after they arrive, so a new one may not show yet.
  */
-export default function ContentMatches({ text, place }: ContentMatchesProps): ReactElement | null {
+export default function ContentMatches({ search }: ContentMatchesProps): ReactElement | null {
 	const { t } = useTranslation();
 	const titleId = useId();
-	const query = useQuery(contentSearchQuery(text, place));
+	const query = useQuery(contentSearchQuery(search));
 	const state = queryStateOf(query);
 	const matches = state.status === STATUS.ready ? state.data.items : [];
 	// No menu here, so nothing asks for the details panel; a name opens its file.

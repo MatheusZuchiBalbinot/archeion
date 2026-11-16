@@ -5,7 +5,13 @@ import { useSearchParams } from 'react-router';
 
 import { nodeIdSchema, SEARCH_SCOPE, type SearchType, type SizeRange } from '@archeion/shared';
 
-import { placeKeyOf, searchNodes, type SearchPlace } from '@/api/drive/viewsApi';
+import {
+	placeKeyOf,
+	searchNodes,
+	type ContentSearchRequest,
+	type SearchPlace,
+	type SearchFilters as SearchRequestFilters,
+} from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import {
@@ -23,6 +29,12 @@ import SearchFilters from '../SearchFilters';
 import { sinceNow, toModifiedPeriod, toSearchPlace, toSearchType, toSizeRange, type ModifiedPeriod, type SearchPlaceChoice } from '../searchFilters';
 import SimilarNames from '../SimilarNames';
 
+type SearchExtrasProps = {
+	readonly contentSearch: ContentSearchRequest;
+	readonly place: SearchPlace;
+	readonly isUnfiltered: boolean;
+};
+
 export default function SearchPage(): ReactElement {
 	const { t } = useTranslation();
 	const [searchParams, setSearchParams] = useSearchParams();
@@ -37,11 +49,15 @@ export default function SearchPage(): ReactElement {
 	const source = { queryKey: QUERY_KEYS.search(text, keyFilters), fetchPage };
 	const isUnfiltered = type === null && period === null && size === null;
 
-	// The period becomes a date when the page is asked for, so "last 7 days" ends now.
-	function fetchPage(cursor: string | null): ReturnType<typeof searchNodes> {
-		const filters = { type, size, modifiedSince: period === null ? null : sinceNow(period), place };
+	const contentSearch: ContentSearchRequest = { text, keyFilters, filters: filtersNow };
 
-		return searchNodes(text, filters, cursor);
+	// The period becomes a date when the page is asked for, so "last 7 days" ends now.
+	function filtersNow(): SearchRequestFilters {
+		return { type, size, modifiedSince: period === null ? null : sinceNow(period), place };
+	}
+
+	function fetchPage(cursor: string | null): ReturnType<typeof searchNodes> {
+		return searchNodes(text, filtersNow(), cursor);
 	}
 
 	function setFilter(name: string, value: string | null): void {
@@ -99,21 +115,20 @@ export default function SearchPage(): ReactElement {
 				/>
 			}
 			empty={() => ({ icon: SearchX, title: t('search.empty', { text }), text: t('search.emptyHint') })}
-			// The text inside files and the close names have no type, date or size to filter by: they show
-			// for the plain search.
-			after={isUnfiltered ? <SearchExtras text={text} place={place} /> : null}
+			after={<SearchExtras contentSearch={contentSearch} place={place} isUnfiltered={isUnfiltered} />}
 		/>
 	);
 }
 
-function SearchExtras({ text, place }: { readonly text: string; readonly place: SearchPlace }): ReactElement {
-	// The close names are a guess over the whole drive: they show only for a search everywhere.
+function SearchExtras({ contentSearch, place, isUnfiltered }: SearchExtrasProps): ReactElement {
+	// The close names are a guess over the whole drive, with no kind, date or size to hold to: they
+	// show only for a plain search everywhere. The matches inside files hold to the same filters.
 	const isEverywhere = place.scope === SEARCH_SCOPE.everywhere;
 
 	return (
 		<>
-			{isEverywhere && <SimilarNames text={text} />}
-			<ContentMatches text={text} place={place} />
+			{isEverywhere && isUnfiltered && <SimilarNames text={contentSearch.text} />}
+			<ContentMatches search={contentSearch} />
 		</>
 	);
 }
