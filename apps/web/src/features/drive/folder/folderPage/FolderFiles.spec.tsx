@@ -833,6 +833,28 @@ describe('files in a folder', () => {
 		expect(await screen.findByRole('dialog', { name: 'praia.png' })).toBeDefined();
 	});
 
+	// A double click sends both clicks before the page draws the preview the first one opened.
+	it('opens a double-clicked file once: one Back closes the preview', async () => {
+		const beach = file('01900000-0000-7000-8000-000000000049', ROOT_FOLDER_ID, 'praia.png', 2048);
+
+		mockDrive({ files: [beach] });
+
+		const { router } = renderRoute(ROUTES.home);
+		const openButton = await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'praia.png' }) });
+
+		act(() => {
+			fireEvent.click(openButton);
+			fireEvent.click(openButton);
+		});
+
+		expect(await screen.findByRole('dialog', { name: 'praia.png' })).toBeDefined();
+
+		await act(() => router.navigate(-1));
+
+		expect(screen.queryByRole('dialog', { name: 'praia.png' })).toBeNull();
+		expect(router.state.location.search).toBe('');
+	});
+
 	it('opens a file in the preview, which walks the folder’s files with the arrow keys', async () => {
 		const beach = file('01900000-0000-7000-8000-000000000041', ROOT_FOLDER_ID, 'praia.png', 2048);
 		const mountain = file('01900000-0000-7000-8000-000000000042', ROOT_FOLDER_ID, 'serra.png', 2048);

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { NODE_KIND, type FileDto, type NodeDto } from '@archeion/shared';
@@ -40,11 +40,21 @@ export function usePageDialog({ items, claimsUnowned }: PageDialogInput): PageDi
 	// A file opened from outside the page's list (a search result's folder, a details panel).
 	const [unlisted, setUnlisted] = useState<FileDto | null>(null);
 	const previewId = searchParams.get(PREVIEW_PARAM);
+	// The file whose preview was just asked for. A double click sends its second click before the page
+	// draws the first one's preview: asked again, the same file would push a second history entry, and
+	// closing it would then take two Escapes or two Backs.
+	const requestedPreviewRef = useRef<string | null>(null);
 	const owner = previewOwnerOf(location.state);
 	const isOwned = owner === null ? claimsUnowned : owner === ownerId;
 	const previewTarget: PreviewTarget = { fileId: previewId ?? '', isEditing: searchParams.has(PREVIEW_EDIT_PARAM) };
 	const preview = previewId !== null && isOwned ? previewDialogOf(previewTarget, items, unlisted) : null;
 	const previewShown = preview === null ? null : { ...preview, onShow: showInPreview };
+
+	useEffect(() => {
+		if (previewId === null) {
+			requestedPreviewRef.current = null;
+		}
+	}, [previewId]);
 
 	// The file on screen in the preview, kept in the address in place (not a new history entry).
 	function showInPreview(fileId: string): void {
@@ -67,6 +77,14 @@ export function usePageDialog({ items, claimsUnowned }: PageDialogInput): PageDi
 		if (file === undefined) {
 			return;
 		}
+
+		const isAlreadyOpen = requestedPreviewRef.current === file.id || previewId === file.id;
+
+		if (isAlreadyOpen) {
+			return;
+		}
+
+		requestedPreviewRef.current = file.id;
 
 		const isListed = items.some((item) => item.id === file.id);
 		const next = new URLSearchParams(searchParams);
