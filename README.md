@@ -18,7 +18,9 @@ The whole product runs on one machine today, with stand-ins for the AWS services
 | ![Photos grouped by the month they were taken](docs/screenshots/photos-light.png)                                             | ![Rewinding a folder to a moment in the past](docs/screenshots/rewind-light.png)                                   |
 | Photos, by the date they were taken                                                                                           | Rewind a folder to a past moment                                                                                   |
 
-The screenshots come from `pnpm readme:screenshots`, on the sample drive of `pnpm local:seed`. Every name and document in them is made up.
+**[See every screen, with what it shows and why it works that way →](showcase/README.md)**
+
+The screenshots come from `pnpm readme:screenshots` (and the showcase's from `pnpm showcase:screenshots`), on the sample drive of `pnpm local:seed`. Every name and document in them is made up.
 
 ## What it does
 
@@ -139,4 +141,4 @@ pnpm build
 pnpm --filter @archeion/web exec playwright install --with-deps chromium
 ```
 
-Without root access, `--with-deps` can't install the system libraries Chromium needs. Extract them from their packages (`apt-get download` and `dpkg -x`) into a folder of your own and point `LD_LIBRARY_PATH` at it. Set `E2E_EXTERNAL_SERVER=1` when the app is served by something other than `pnpm dev` on this machine.
+`--with-deps` installs the system libraries Chromium needs through apt, and asks for root. On a bare Ubuntu or WSL, the headless browser only needs `libnss3` and `libasound2t64` (`sudo apt install -y libnss3 libasound2t64`); `pnpm --filter @archeion/web exec playwright install-deps --dry-run chromium` lists everything Playwright suggests. Without root access, extract them from their packages (`apt-get download` and `dpkg -x`) into a folder of your own and point `LD_LIBRARY_PATH` at it. Set `E2E_EXTERNAL_SERVER=1` when the app is served by something other than `pnpm dev` on this machine.
