@@ -33,7 +33,8 @@
 		"demo:down": "docker compose -f deploy/demo/compose.yaml --env-file apps/api/.env down",
 		"test:e2e": "pnpm --filter @archeion/web test:e2e",
 		"test:visual": "pnpm --filter @archeion/web test:visual",
-		"readme:screenshots": "pnpm --filter @archeion/web readme:screenshots"
+		"readme:screenshots": "pnpm --filter @archeion/web readme:screenshots",
+		"showcase:screenshots": "pnpm --filter @archeion/web showcase:screenshots"
 	},
 	"devDependencies": {
 		"@ianvs/prettier-plugin-sort-imports": "^4.7.1",

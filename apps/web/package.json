@@ -11,7 +11,8 @@
 		"test": "vitest run",
 		"test:e2e": "playwright test",
 		"test:visual": "playwright test --config playwright.visual.config.ts",
-		"readme:screenshots": "playwright test --config playwright.readme.config.ts"
+		"readme:screenshots": "playwright test --config playwright.readme.config.ts",
+		"showcase:screenshots": "playwright test --config playwright.showcase.config.ts"
 	},
 	"dependencies": {
 		"@fontsource-variable/geist-mono": "^5.3.0",
