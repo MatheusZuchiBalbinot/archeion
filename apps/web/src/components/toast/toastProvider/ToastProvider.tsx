@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, t
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
-import { ICON_SIZE, TONE } from '@/constants/archeion';
+import { BOTTOM_LAYER_GAP_PX, BOTTOM_LAYER_SPACE, ICON_SIZE, TONE } from '@/constants/archeion';
+import { useHeightProperty } from '@/hooks/useHeightProperty';
 import { cx } from '@/lib/cx';
 
 import { ToastContext, type ToastAction, type ToastInput } from '../toastContext';
@@ -27,6 +28,8 @@ const TOAST_EXIT_MS = 240;
 export default function ToastProvider({ children }: { readonly children: ReactNode }): ReactElement {
 	const [toasts, setToasts] = useState<ReadonlyArray<Toast>>([]);
 	const nextIdRef = useRef(0);
+	// The page keeps this much room at its foot, so what a person tabs or scrolls to never lands under a toast.
+	const regionRef = useHeightProperty(BOTTOM_LAYER_SPACE.toasts, BOTTOM_LAYER_GAP_PX);
 	const exitTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
 
 	// The app keeps the provider for good, but a test's page goes away under it: a removal still
@@ -66,7 +69,7 @@ export default function ToastProvider({ children }: { readonly children: ReactNo
 		<ToastContext value={toastApi}>
 			{children}
 			{/* Both regions are always in the DOM: screen readers only announce what changes inside a live region. */}
-			<div className={styles.toastRegion}>
+			<div ref={regionRef} className={styles.toastRegion}>
 				<div role="status">
 					{successes.map((toast) => (
 						<ToastItem key={toast.id} toast={toast} onDismiss={dismissToast} />

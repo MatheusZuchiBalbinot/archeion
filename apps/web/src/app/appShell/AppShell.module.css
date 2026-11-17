@@ -15,11 +15,14 @@
 	max-width: var(--content-width);
 	margin: 0 auto;
 	padding: var(--space-11) var(--space-14) var(--space-20);
+	/* The last rows can scroll clear of the dock and the toasts floating over the foot of the page. */
+	padding-bottom: calc(var(--space-20) + var(--upload-dock-space, 0px) + var(--toast-space, 0px));
 }
 
 @media (max-width: 54rem) {
 	.app-main {
 		padding: var(--space-5) var(--space-4) var(--space-12);
+		padding-bottom: calc(var(--space-12) + var(--upload-dock-space, 0px) + var(--toast-space, 0px));
 	}
 	.nav-backdrop {
 		position: fixed;

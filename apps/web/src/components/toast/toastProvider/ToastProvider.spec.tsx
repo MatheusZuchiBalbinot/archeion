@@ -40,6 +40,22 @@ describe('ToastProvider', () => {
 		vi.useRealTimers();
 	});
 
+	// The page reads it to keep its foot clear: focus and scrolling stop above the toasts (WCAG 2.4.11).
+	it('tells the page how much of its foot the toasts cover, and stops when they go', () => {
+		const toastHeightPx = 80;
+		const gapPx = 12;
+
+		vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(toastHeightPx);
+
+		const { unmount } = renderWithToast({ tone: 'success', message: 'Pasta criada.' });
+
+		expect(document.documentElement.style.getPropertyValue('--toast-space')).toBe(`${String(toastHeightPx + gapPx)}px`);
+
+		unmount();
+
+		expect(document.documentElement.style.getPropertyValue('--toast-space')).toBe('');
+	});
+
 	it('announces a success politely and lets it go after a while', async () => {
 		renderWithToast({ tone: 'success', message: 'Pasta criada.' });
 

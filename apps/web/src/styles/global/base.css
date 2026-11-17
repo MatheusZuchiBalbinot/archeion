@@ -446,6 +446,9 @@
 html {
 	overflow-x: clip;
 	scrollbar-gutter: stable;
+	/* What floats over the foot of the page (the uploads dock, the toasts) publishes how much it covers:
+	   focus and scrolling into view stop above it, never under it (WCAG 2.4.11). */
+	scroll-padding-bottom: calc(var(--upload-dock-space, 0px) + var(--toast-space, 0px));
 }
 
 /* While a modal is open, the page under it stays put. */

@@ -66,6 +66,11 @@
 		right: 1rem;
 		bottom: calc(1rem + var(--upload-dock-space, 0px));
 	}
+	/* The open drawer is on top: toasts over it would cover its foot (the account button) and take its
+	   taps. They wait under the backdrop, still announced, and show again once it closes. */
+	:global(:root:has([data-nav='open'])) .toast-region {
+		z-index: var(--z-dock);
+	}
 }
 
 /* Each toast sits in a row that folds to nothing as it leaves, so the ones below slide up into its
