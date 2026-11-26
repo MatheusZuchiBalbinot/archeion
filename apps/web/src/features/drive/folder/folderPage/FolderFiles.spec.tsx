@@ -1307,7 +1307,8 @@ describe('files in a folder', () => {
 
 	describe('sharing', () => {
 		const LINKS_PATH = fillPath(API_PATHS.fileShareLinks, { fileId: CONTRACT.id });
-		const TOKEN = 'k7Qe2s9vXbN4pL0aZr8tYwk7Qe2s9vXbN4pL0aZr8tY';
+		// A token's 43 base64url characters, plainly made up.
+		const TOKEN = 'A'.repeat(43);
 		const LINK = {
 			id: '01900000-0000-7000-8000-0000000000d1',
 			expiresAt: '2026-11-04T12:00:00.000Z',

@@ -4,7 +4,8 @@ import { API_PATHS } from '@archeion/shared';
 
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 
-const SECRET_IN_PATH = 'k7Qe2s9vXbN4pL0aZr8tYw';
+// Stands for a share link's token, which a path can carry and no log line may.
+const TOKEN_IN_PATH = 'share-token-that-must-stay-out-of-the-metrics';
 
 describe('request metrics', () => {
 	let testApp: TestApp;
@@ -38,10 +39,10 @@ describe('request metrics', () => {
 	});
 
 	it('counts a client error as no server error, and never names an unmatched path', async () => {
-		await testApp.app.inject({ method: 'GET', url: `/api/public/shares/${SECRET_IN_PATH}/nothing` });
+		await testApp.app.inject({ method: 'GET', url: `/api/public/shares/${TOKEN_IN_PATH}/nothing` });
 
 		expect(metricLines()).toEqual([expect.objectContaining({ route: 'unmatched', server_errors: 0 })]);
-		expect(JSON.stringify(metricLines())).not.toContain(SECRET_IN_PATH);
+		expect(JSON.stringify(metricLines())).not.toContain(TOKEN_IN_PATH);
 	});
 
 	it('counts an answer of 500 or above as a server error', async () => {

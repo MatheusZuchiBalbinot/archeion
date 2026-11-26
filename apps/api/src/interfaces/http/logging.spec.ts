@@ -5,7 +5,8 @@ import { API_PATHS } from '@archeion/shared';
 import { createApiActions } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 
-const SECRET_IN_PATH = 'k7Qe2s9vXbN4pL0aZr8tYw';
+// Stands for a share link's token, which a path can carry and no log line may.
+const TOKEN_IN_PATH = 'share-token-that-must-stay-out-of-the-logs';
 
 describe('request logging', () => {
 	let testApp: TestApp;
@@ -21,13 +22,13 @@ describe('request logging', () => {
 	it('logs a matched request by its route template, without headers', async () => {
 		const headers = { cookie: 'session=abc' };
 
-		await testApp.app.inject({ method: 'GET', url: `${API_PATHS.health}?token=${SECRET_IN_PATH}`, headers });
+		await testApp.app.inject({ method: 'GET', url: `${API_PATHS.health}?token=${TOKEN_IN_PATH}`, headers });
 
 		const requestLogs = testApp.readLogs().filter(hasRequestField);
 
 		expect(requestLogs).not.toHaveLength(0);
 		expect(requestLogs[0]?.['req']).toEqual({ id: expect.any(String), method: 'GET', route: API_PATHS.health });
-		expect(JSON.stringify(testApp.readLogs())).not.toContain(SECRET_IN_PATH);
+		expect(JSON.stringify(testApp.readLogs())).not.toContain(TOKEN_IN_PATH);
 		expect(JSON.stringify(testApp.readLogs())).not.toContain('session=abc');
 	});
 
@@ -44,9 +45,9 @@ describe('request logging', () => {
 	});
 
 	it('never logs the raw path of a request that matched no route', async () => {
-		await testApp.app.inject({ method: 'GET', url: `/api/public/shares/${SECRET_IN_PATH}` });
+		await testApp.app.inject({ method: 'GET', url: `/api/public/shares/${TOKEN_IN_PATH}` });
 
-		expect(JSON.stringify(testApp.readLogs())).not.toContain(SECRET_IN_PATH);
+		expect(JSON.stringify(testApp.readLogs())).not.toContain(TOKEN_IN_PATH);
 	});
 });
 

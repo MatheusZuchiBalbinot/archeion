@@ -14,7 +14,8 @@ import { renderRoute } from '@/test/renderRoute';
 // Following the download link is browser navigation, which jsdom cannot do.
 vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn(() => true) }));
 
-const TOKEN = 'k7Qe2s9vXbN4pL0aZr8tYwk7Qe2s9vXbN4pL0aZr8tY';
+// A token's 43 base64url characters, plainly made up.
+const TOKEN = 'A'.repeat(43);
 const SIGNED_URL = 'http://storage.test/archeion-files/objects/abc?X-Amz-Signature=fresh';
 const DETAILS = { name: 'relatório.pdf', sizeBytes: 2048, contentType: 'application/pdf' };
 const SHARE = { ...DETAILS, requiresPassword: false };
