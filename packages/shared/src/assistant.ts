@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { collectionIdSchema } from './collections';
+import { errorResponseSchema } from './errors';
 import { nodeKindSchema } from './folders';
 import { nodeIdSchema } from './ids';
 import { literalsOf, type Literals } from './literals';
@@ -20,9 +21,20 @@ export type AssistantFolderRef = z.infer<typeof assistantFolderRefSchema>;
 
 export type AssistantReply = z.infer<typeof assistantReplySchema>;
 
-// The whole conversation is sent every turn (the API keeps none), so its length bounds a turn's cost.
-export const MAX_ASSISTANT_MESSAGES = 30;
+export type AssistantEntry = z.infer<typeof assistantEntrySchema>;
+
+export type AssistantConversation = z.infer<typeof assistantConversationSchema>;
+
+export type AssistantStreamEvent = z.infer<typeof assistantStreamEventSchema>;
+
 export const MAX_ASSISTANT_MESSAGE_LENGTH = 4000;
+// The turns one conversation holds: past them the person starts a new one. The model's side stays
+// short on its own (older turns are summed up), so this bounds what is kept, not what is sent.
+export const MAX_ASSISTANT_TURNS = 100;
+// What became of the cards of the last turn, told to the model with the next message: as many as a
+// turn proposes at most, each a line.
+export const MAX_PROPOSAL_OUTCOMES = 25;
+export const MAX_PROPOSAL_OUTCOME_LENGTH = 500;
 // The most items one proposal may touch: enough to tidy a folder, few enough to read in a card.
 export const MAX_ASSISTANT_PROPOSAL_ITEMS = 25;
 
@@ -35,13 +47,11 @@ const assistantMessageSchema = z.object({
 	content: z.string().trim().min(1).max(MAX_ASSISTANT_MESSAGE_LENGTH),
 });
 
+// The person's new message: the API keeps the conversation, so a turn sends only what is new.
 export const assistantTurnRequestSchema = z.object({
-	// Ends with the person's message: that is what the turn answers.
-	messages: z
-		.array(assistantMessageSchema)
-		.min(1)
-		.max(MAX_ASSISTANT_MESSAGES)
-		.refine((messages) => messages.at(-1)?.role === CHAT_ROLE.user, { message: 'The conversation must end with a message from the person' }),
+	message: z.string().trim().min(1).max(MAX_ASSISTANT_MESSAGE_LENGTH),
+	// Since the last turn: which cards the person confirmed, dismissed or saw fail, so the model knows.
+	proposalOutcomes: z.array(z.string().trim().min(1).max(MAX_PROPOSAL_OUTCOME_LENGTH)).max(MAX_PROPOSAL_OUTCOMES).default([]),
 	// The person's IANA time zone, from the browser, to read "yesterday" and show times right.
 	timeZone: z.string().min(1).max(64).default('UTC'),
 });
@@ -105,6 +115,31 @@ export const assistantReplySchema = z.object({
 	// The tools the model called this turn, in order, so the person sees what it looked at.
 	toolCalls: z.array(z.string()),
 });
+
+// One message of the conversation as the page shows it. Proposals of earlier turns come back to be
+// read: whether they were confirmed was the page's to know, so none is offered again.
+export const assistantEntrySchema = z.discriminatedUnion('role', [
+	z.object({ role: z.literal(CHAT_ROLE.user), content: z.string() }),
+	z.object({ role: z.literal(CHAT_ROLE.assistant), content: z.string(), proposals: z.array(assistantProposalSchema) }),
+]);
+
+export const assistantConversationSchema = z.object({ entries: z.array(assistantEntrySchema) });
+
+const streamEventKindSchema = z.enum(['text', 'tool', 'reply', 'error']);
+
+export const STREAM_EVENT = literalsOf(streamEventKindSchema.options);
+
+/**
+ * What a turn sends while it runs, one server-sent event each: the answer's text as it is written, the
+ * tool the model is using, then the whole reply, or the error that ended the turn instead, in the
+ * same shape as any error of the API.
+ */
+export const assistantStreamEventSchema = z.discriminatedUnion('type', [
+	z.object({ type: z.literal(STREAM_EVENT.text), delta: z.string() }),
+	z.object({ type: z.literal(STREAM_EVENT.tool), name: z.string() }),
+	z.object({ type: z.literal(STREAM_EVENT.reply), reply: assistantReplySchema }),
+	z.object({ type: z.literal(STREAM_EVENT.error), ...errorResponseSchema.shape }),
+]);
 
 export type SummaryLanguage = z.infer<typeof summaryLanguageSchema>;
 

@@ -18,6 +18,8 @@ export const MIME_TYPE = {
 	svg: 'image/svg+xml',
 	zip: 'application/zip',
 	json: 'application/json',
+	// Server-sent events: what an assistant turn streams as it runs.
+	eventStream: 'text/event-stream',
 	xml: 'application/xml',
 	octetStream: 'application/octet-stream',
 	plainText: 'text/plain',

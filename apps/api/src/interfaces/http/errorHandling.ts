@@ -1,4 +1,4 @@
-import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyBaseLogger, FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
 
 import { HTTP_STATUS, type ErrorCode, type ErrorResponse } from '@archeion/shared';
@@ -6,10 +6,13 @@ import { HTTP_STATUS, type ErrorCode, type ErrorResponse } from '@archeion/share
 import {
 	AccountConfirmationMismatchError,
 	AiQuotaReachedError,
+	AssistantBusyError,
+	AssistantDeclinedError,
 	AssistantFailedError,
 	AssistantUnavailableError,
 	CollectionFullError,
 	CollectionLimitReachedError,
+	ConversationFullError,
 	CopyTooLargeError,
 	DemoRestrictedError,
 	FileContentRejectedError,
@@ -64,6 +67,24 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		status: HTTP_STATUS.serviceUnavailable,
 		code: 'assistant_unavailable',
 		message: 'The assistant is not set up on this server',
+	},
+	{
+		errorClass: AssistantBusyError,
+		status: HTTP_STATUS.conflict,
+		code: 'assistant_busy',
+		message: 'Another turn of this conversation is still running',
+	},
+	{
+		errorClass: ConversationFullError,
+		status: HTTP_STATUS.conflict,
+		code: 'assistant_conversation_full',
+		message: 'The conversation holds as many turns as it may; start a new one',
+	},
+	{
+		errorClass: AssistantDeclinedError,
+		status: HTTP_STATUS.unprocessableContent,
+		code: 'assistant_declined',
+		message: 'The model declined this request',
 	},
 	{
 		errorClass: AssistantFailedError,
@@ -186,6 +207,27 @@ const FRAMEWORK_ERROR_CODES: ReadonlyMap<number, ErrorCode> = new Map([
 export function registerErrorHandling(app: FastifyInstance): void {
 	app.setNotFoundHandler(handleNotFound);
 	app.setErrorHandler(handleError);
+}
+
+/**
+ * The body of an error that happens after a response began (a turn the assistant streams): its status
+ * is already sent, so only the body tells, with the same code, and the same log, as any other error.
+ */
+export function errorBodyOf(error: unknown, log: FastifyBaseLogger): ErrorResponse {
+	const cause = error instanceof Error ? error.cause : undefined;
+	const mapping = mappingOf(error) ?? mappingOf(cause);
+
+	if (mapping === undefined) {
+		log.error({ err: error }, 'unhandled error');
+
+		return buildErrorResponse('internal_error', 'Internal server error');
+	}
+
+	if (mapping.status >= HTTP_STATUS.internalServerError) {
+		log.warn({ err: error }, 'dependency failed');
+	}
+
+	return buildErrorResponse(mapping.code, mapping.message);
 }
 
 function handleNotFound(_request: FastifyRequest, reply: FastifyReply): FastifyReply {

@@ -15,6 +15,7 @@ import { createActivityReads } from '../infrastructure/database/drizzleActivityR
 import { createAiUsage } from '../infrastructure/database/drizzleAiUsage';
 import { createAlbumCatalog } from '../infrastructure/database/drizzleAlbumCatalog';
 import { createAlbumLinkRepository, createAlbumOpeningPurge } from '../infrastructure/database/drizzleAlbumLinkRepository';
+import { createAssistantConversations } from '../infrastructure/database/drizzleAssistantConversations';
 import { createAuditLog, createFailedSignInPurge } from '../infrastructure/database/drizzleAuditLog';
 import { createCollectionReads } from '../infrastructure/database/drizzleCollectionReads';
 import { createCollectionRepository } from '../infrastructure/database/drizzleCollectionRepository';
@@ -88,6 +89,7 @@ export type Repositories = {
 	readonly views: ReturnType<typeof createDriveViews>;
 	readonly heartbeats: ReturnType<typeof createWorkerHeartbeats>;
 	readonly usageAudit: ReturnType<typeof createUsageAudit>;
+	readonly assistantConversations: ReturnType<typeof createAssistantConversations>;
 	// Every repository above on one transaction, the owner's row locked first: a flow that writes
 	// more than once, the security trail included, commits or rolls back whole.
 	readonly transact: Transact<Repositories>;
@@ -147,6 +149,7 @@ export function buildRepositories(database: Database): Repositories {
 		views: createDriveViews(database),
 		heartbeats: createWorkerHeartbeats(database),
 		usageAudit: createUsageAudit(database),
+		assistantConversations: createAssistantConversations(database),
 		transact: (ownerId, work) => inTransaction(database, (transaction) => lockOwner(transaction, ownerId), work),
 		atomically: (work) => inTransaction(database, () => Promise.resolve(), work),
 	};

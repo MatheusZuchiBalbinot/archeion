@@ -38,6 +38,12 @@ const errorCodeSchema = z.enum([
 	// The assistant has no model configured (no API key), or its provider refused or failed.
 	'assistant_unavailable',
 	'assistant_failed',
+	// The model's provider declined the request under its safety rules.
+	'assistant_declined',
+	// Another turn of the same conversation is still on its way.
+	'assistant_busy',
+	// The conversation holds as many turns as it may (MAX_ASSISTANT_TURNS): a new one starts it over.
+	'assistant_conversation_full',
 	// A file with no text read from it (yet), or an empty folder: nothing for the model to read.
 	'nothing_to_read',
 	// The owner asked the model for as much as a day allows (MAX_AI_REQUESTS_PER_DAY).

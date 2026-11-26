@@ -101,6 +101,23 @@ export class AssistantFailedError extends Error {
 	}
 }
 
+// The model's provider declined the request under its safety rules. Asking the same again declines
+// again; asking differently may not.
+export class AssistantDeclinedError extends Error {
+	override readonly name = 'AssistantDeclinedError';
+}
+
+// Another turn of the same conversation is still on its way: two at once would each leave out the
+// other's.
+export class AssistantBusyError extends Error {
+	override readonly name = 'AssistantBusyError';
+}
+
+// The conversation holds as many turns as it may (MAX_ASSISTANT_TURNS).
+export class ConversationFullError extends Error {
+	override readonly name = 'ConversationFullError';
+}
+
 // A rewind to a moment in the future, or before what the trash still keeps.
 export class InvalidRewindDateError extends Error {
 	override readonly name = 'InvalidRewindDateError';

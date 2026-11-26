@@ -1,31 +1,53 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import type { LightMyRequestResponse } from 'fastify';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
 	API_PATHS,
-	assistantReplySchema,
+	assistantConversationSchema,
+	assistantStreamEventSchema,
 	collectionSchema,
 	fillPath,
 	MAX_AI_REQUESTS_PER_DAY,
 	MAX_AI_TOKENS_PER_DAY,
-	MAX_ASSISTANT_MESSAGES,
+	MAX_ASSISTANT_MESSAGE_LENGTH,
+	MAX_ASSISTANT_TURNS,
 	type AssistantReply,
+	type AssistantStreamEvent,
 } from '@archeion/shared';
 
+import type { AssistantModel } from '../../../application/ai/assistantModel';
 import { AI_BUDGET_PER_DAY } from '../../../constants/archeion';
-import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
+import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 import {
+	createEndingAssistant,
 	createFailingAssistant,
 	createScriptedAssistant,
 	FAILED_TURN_TOKENS,
 	SCRIPTED_REPLY,
+	SCRIPTED_TOKENS,
 	type ScriptedAssistant,
 	type ScriptedToolCall,
 } from '../../../test/scriptedAssistantModel';
 
 const ONE_MINUTE_MS = 60_000;
-const QUESTION = [{ role: 'user', content: 'Organize meus contratos' }] as const;
+const QUESTION = 'Organize meus contratos';
+
+// The events of a turn, as the page reads them off the stream.
+function eventsOf(response: LightMyRequestResponse): ReadonlyArray<AssistantStreamEvent> {
+	return response.body
+		.split('\n\n')
+		.filter((chunk) => chunk.startsWith('data: '))
+		.map((chunk) => assistantStreamEventSchema.parse(JSON.parse(chunk.slice('data: '.length))));
+}
+
+// The code of the error that ended a turn: the stream had begun, so it is its last event.
+function turnErrorOf(response: LightMyRequestResponse): string | null {
+	const last = eventsOf(response).at(-1);
+
+	return last?.type === 'error' ? last.error.code : null;
+}
 
 describe('assistant', () => {
 	let testApp: TestApp;
@@ -46,20 +68,31 @@ describe('assistant', () => {
 		return { ana: await actions.signInPerson('ana@example.com'), assistant };
 	}
 
-	async function ask(person: Person): Promise<AssistantReply> {
-		const response = await actions.send(person, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'America/Sao_Paulo' });
+	async function ask(person: Person, message: string = QUESTION): Promise<AssistantReply> {
+		const response = await actions.send(person, 'POST', API_PATHS.assistantMessages, { message, timeZone: 'America/Sao_Paulo' });
+		const last = eventsOf(response).at(-1);
 
 		expect(response.statusCode).toBe(200);
+		expect(response.headers['content-type']).toContain('text/event-stream');
 
-		return assistantReplySchema.parse(response.json());
+		if (last?.type !== 'reply') {
+			throw new Error(`The turn ended without a reply: ${JSON.stringify(last)}`);
+		}
+
+		return last.reply;
+	}
+
+	async function readConversation(person: Person): Promise<ReadonlyArray<unknown>> {
+		const response = await actions.send(person, 'GET', API_PATHS.assistantConversation);
+
+		return assistantConversationSchema.parse(response.json()).entries;
 	}
 
 	it('says it is not set up when the server has no model', async () => {
 		const { ana } = await startWith(null);
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION });
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION });
 
-		expect(response.statusCode).toBe(503);
-		expect(errorCodeOf(response)).toBe('assistant_unavailable');
+		expect(turnErrorOf(response)).toBe('assistant_unavailable');
 	});
 
 	it('says when the provider fails, and counts the request all the same', async () => {
@@ -67,13 +100,35 @@ describe('assistant', () => {
 		actions = createApiActions(testApp);
 
 		const ana = await actions.signInPerson('ana@example.com');
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'UTC' });
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
 		const usage = await testApp.database.pool.query('select requests, input_tokens::int as input, output_tokens::int as output from ai_usage');
 
-		expect(response.statusCode).toBe(502);
-		expect(errorCodeOf(response)).toBe('assistant_failed');
+		expect(turnErrorOf(response)).toBe('assistant_failed');
 		expect(usage.rows).toEqual([{ requests: 1, input: FAILED_TURN_TOKENS.inputTokens, output: FAILED_TURN_TOKENS.outputTokens }]);
 		expect(testApp.readLogs().filter((line) => line['event'] === 'ai_request_failed')).toMatchObject([{ code: 'assistant_failed' }]);
+	});
+
+	// The provider was paid either way: the request and its tokens count, as a failure does.
+	it('tells a declined turn apart from a failed one, and an answer cut off is a failure', async () => {
+		testApp = await buildTestApp({}, createEndingAssistant('declined'));
+		actions = createApiActions(testApp);
+
+		const ana = await actions.signInPerson('ana@example.com');
+		const declined = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+		const usage = await testApp.database.pool.query('select requests, input_tokens::int as input from ai_usage');
+
+		expect(turnErrorOf(declined)).toBe('assistant_declined');
+		expect(usage.rows).toEqual([{ requests: 1, input: SCRIPTED_TOKENS.inputTokens }]);
+		expect(testApp.readLogs().filter((line) => line['event'] === 'ai_request_failed')).toMatchObject([{ code: 'assistant_declined' }]);
+
+		await testApp.close();
+		testApp = await buildTestApp({}, createEndingAssistant('cutOff'));
+		actions = createApiActions(testApp);
+
+		const bruno = await actions.signInPerson('bruno@example.com');
+		const cutOff = await actions.send(bruno, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+
+		expect(turnErrorOf(cutOff)).toBe('assistant_failed');
 	});
 
 	it('stops at the tokens a day allows, even with requests left', async () => {
@@ -82,9 +137,9 @@ describe('assistant', () => {
 
 		await testApp.database.pool.query(spentDay, [ana.id, MAX_AI_TOKENS_PER_DAY]);
 
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'UTC' });
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
 
-		expect(errorCodeOf(response)).toBe('ai_quota_reached');
+		expect(turnErrorOf(response)).toBe('ai_quota_reached');
 		expect(assistant?.callCount()).toBe(0);
 	});
 
@@ -94,11 +149,10 @@ describe('assistant', () => {
 
 		await testApp.database.pool.query(spentBudget, [AI_BUDGET_PER_DAY.maxRequests]);
 
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'UTC' });
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
 		const usage = await testApp.database.pool.query('select requests from ai_usage');
 
-		expect(response.statusCode).toBe(503);
-		expect(errorCodeOf(response)).toBe('assistant_unavailable');
+		expect(turnErrorOf(response)).toBe('assistant_unavailable');
 		expect(assistant?.callCount()).toBe(0);
 		expect(usage.rows).toEqual([]);
 		expect(testApp.readLogs().some((line) => String(line['msg']).includes('model budget'))).toBe(true);
@@ -107,7 +161,7 @@ describe('assistant', () => {
 	it("counts each request on the service's day too", async () => {
 		const { ana } = await startWith([]);
 
-		await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'UTC' });
+		await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
 
 		const totals = await testApp.database.pool.query('select requests from ai_daily_totals');
 
@@ -122,20 +176,154 @@ describe('assistant', () => {
 			MAX_AI_REQUESTS_PER_DAY,
 		]);
 
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: QUESTION, timeZone: 'UTC' });
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
 
-		expect(response.statusCode).toBe(429);
-		expect(errorCodeOf(response)).toBe('ai_quota_reached');
+		expect(turnErrorOf(response)).toBe('ai_quota_reached');
 		expect(assistant?.callCount()).toBe(0);
 	});
 
-	it('refuses a conversation that does not end with the person, or that is too long', async () => {
-		const { ana } = await startWith([]);
-		const endsWithAssistant = { messages: [...QUESTION, { role: 'assistant', content: 'Claro.' }] };
-		const tooLong = { messages: Array.from({ length: MAX_ASSISTANT_MESSAGES + 1 }, () => QUESTION[0]) };
+	// Before the stream begins: a request that fails its schema is an error like any other route's.
+	it('refuses an empty message, or one too long, before the turn starts', async () => {
+		const { ana, assistant } = await startWith([]);
+		const empty = { message: '   ' };
+		const tooLong = { message: 'a'.repeat(MAX_ASSISTANT_MESSAGE_LENGTH + 1) };
 
-		expect((await actions.send(ana, 'POST', API_PATHS.assistantMessages, endsWithAssistant)).statusCode).toBe(400);
+		expect((await actions.send(ana, 'POST', API_PATHS.assistantMessages, empty)).statusCode).toBe(400);
 		expect((await actions.send(ana, 'POST', API_PATHS.assistantMessages, tooLong)).statusCode).toBe(400);
+		expect(assistant?.callCount()).toBe(0);
+	});
+
+	it('streams each tool and the words as they come, then the reply', async () => {
+		const { ana } = await startWith([{ tool: 'search_items', input: { query: 'contrato', type: 'any' } }]);
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+
+		expect(eventsOf(response)).toEqual([
+			{ type: 'tool', name: 'search_items' },
+			{ type: 'text', delta: SCRIPTED_REPLY.slice(0, 2) },
+			{ type: 'text', delta: SCRIPTED_REPLY.slice(2) },
+			{ type: 'reply', reply: { reply: SCRIPTED_REPLY, proposals: [], toolCalls: ['search_items'] } },
+		]);
+	});
+
+	// The edge ends a response that sends nothing for half a minute: a quiet turn still sends a comment.
+	it('keeps a quiet turn’s stream open with a comment every few seconds', async () => {
+		const { promise: answered, resolve: answer } = Promise.withResolvers<void>();
+		const slowModel: AssistantModel = {
+			isAvailable: true,
+			async converse(request) {
+				await answered;
+
+				return { text: SCRIPTED_REPLY, ending: 'answered', toolCalls: [], tokens: SCRIPTED_TOKENS, transcript: request.transcript ?? [] };
+			},
+		};
+
+		testApp = await buildTestApp({}, slowModel);
+		actions = createApiActions(testApp);
+
+		const ana = await actions.signInPerson('ana@example.com');
+
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+
+		try {
+			const turn = actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+
+			await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+			vi.advanceTimersByTime(15_000);
+			answer();
+
+			const response = await turn;
+
+			expect(response.body.indexOf(': keep-alive')).toBeLessThan(response.body.indexOf('"type":"reply"'));
+			expect(response.body.startsWith(': keep-alive')).toBe(true);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('keeps the conversation: the next turn continues it, a reload reads it back, and it can start over', async () => {
+		const { ana, assistant } = await startWith([]);
+
+		await ask(ana, 'Onde está o contrato?');
+		await ask(ana, 'E o de 2025?');
+
+		expect(assistant?.lastRequest()?.messages).toEqual([{ role: 'user', content: 'E o de 2025?' }]);
+		expect(assistant?.lastRequest()?.transcript).toEqual([
+			{ role: 'user', content: 'Onde está o contrato?' },
+			{ role: 'assistant', content: SCRIPTED_REPLY },
+		]);
+		expect(await readConversation(ana)).toEqual([
+			{ role: 'user', content: 'Onde está o contrato?' },
+			{ role: 'assistant', content: SCRIPTED_REPLY, proposals: [] },
+			{ role: 'user', content: 'E o de 2025?' },
+			{ role: 'assistant', content: SCRIPTED_REPLY, proposals: [] },
+		]);
+
+		expect((await actions.send(ana, 'DELETE', API_PATHS.assistantConversation)).statusCode).toBe(204);
+		expect(await readConversation(ana)).toEqual([]);
+	});
+
+	it('tells the model what became of the last cards with the next message, and keeps only the message', async () => {
+		const { ana, assistant } = await startWith([]);
+		const outcomes = ['[Card: create folder "Notas" in My files: confirmed and done]'];
+
+		await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: 'E agora?', proposalOutcomes: outcomes, timeZone: 'UTC' });
+
+		expect(assistant?.lastRequest()?.messages).toEqual([{ role: 'user', content: `${outcomes[0] ?? ''}\n\nE agora?` }]);
+		expect(await readConversation(ana)).toEqual([
+			{ role: 'user', content: 'E agora?' },
+			{ role: 'assistant', content: SCRIPTED_REPLY, proposals: [] },
+		]);
+	});
+
+	it('keeps each person’s conversation to them', async () => {
+		const { ana } = await startWith([]);
+		const bruno = await actions.signInPerson('bruno@example.com');
+
+		await ask(ana);
+
+		expect(await readConversation(bruno)).toEqual([]);
+	});
+
+	// Two turns at once would each leave out the other's: the second waits for the first.
+	it('runs one turn of a conversation at a time', async () => {
+		const { ana, assistant } = await startWith([]);
+
+		await ask(ana);
+		await testApp.database.pool.query('update assistant_conversations set turn_started_at = now()');
+
+		const second = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+
+		expect(turnErrorOf(second)).toBe('assistant_busy');
+		expect(assistant?.callCount()).toBe(1);
+	});
+
+	it('leaves the conversation as it was after a turn that failed, free for the next', async () => {
+		testApp = await buildTestApp({}, createFailingAssistant());
+		actions = createApiActions(testApp);
+
+		const ana = await actions.signInPerson('ana@example.com');
+		const failed = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+		const again = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+
+		expect(turnErrorOf(failed)).toBe('assistant_failed');
+		expect(turnErrorOf(again)).toBe('assistant_failed');
+		expect(await readConversation(ana)).toEqual([]);
+	});
+
+	it('says when the conversation holds as many turns as it may', async () => {
+		const { ana, assistant } = await startWith([]);
+		const fullEntries = Array.from({ length: MAX_ASSISTANT_TURNS }, () => [
+			{ role: 'user', content: 'Oi' },
+			{ role: 'assistant', content: 'Olá', proposals: [] },
+		]).flat();
+
+		await ask(ana);
+		await testApp.database.pool.query('update assistant_conversations set entries = $1', [JSON.stringify(fullEntries)]);
+
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+
+		expect(turnErrorOf(response)).toBe('assistant_conversation_full');
+		expect(assistant?.callCount()).toBe(1);
 	});
 
 	it('reads only the person’s drive, and tells the model the root and the clock', async () => {
@@ -153,7 +341,9 @@ describe('assistant', () => {
 		expect(searchResult).toContain('"contrato.pdf"');
 		expect(searchResult).not.toContain('bruno');
 		expect(assistant?.lastRequest()?.systemPrompt).toContain(ana.rootFolderId);
-		expect(assistant?.lastRequest()?.systemPrompt).toContain('America/Sao_Paulo');
+		// The clock changes every turn: it rides after the person's message, never in the cached prompt.
+		expect(assistant?.lastRequest()?.systemPrompt).not.toContain('America/Sao_Paulo');
+		expect(assistant?.lastRequest()?.turnContext).toContain('America/Sao_Paulo');
 	});
 
 	it('proposes changes that would work, and changes nothing on the drive', async () => {

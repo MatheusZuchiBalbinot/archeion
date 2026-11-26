@@ -1,5 +1,5 @@
 import { CircleAlert, MessageSquarePlus, PlugZap, Sparkles } from 'lucide-react';
-import { useId, type ReactElement } from 'react';
+import { useEffect, useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
@@ -18,16 +18,32 @@ import styles from './AssistantPage.module.css';
 
 const SUGGESTIONS = ['largest', 'today', 'copies', 'tidy'] as const;
 
+// The failures a turn can end in that the page words itself; the rest share the app's.
+const TURN_ERROR_KEYS: Partial<Record<ApiErrorCode, TurnErrorKey>> = {
+	[API_ERROR_CODE.assistant_failed]: 'assistant.errors.failed',
+	[API_ERROR_CODE.assistant_declined]: 'assistant.errors.declined',
+	[API_ERROR_CODE.assistant_busy]: 'assistant.errors.busy',
+	[API_ERROR_CODE.assistant_conversation_full]: 'assistant.errors.full',
+};
+
+type TurnErrorKey = 'assistant.errors.failed' | 'assistant.errors.declined' | 'assistant.errors.busy' | 'assistant.errors.full';
+
+// Asking again changes nothing for these: the server has no model, or the conversation is full.
+const NOT_RETRIED: ReadonlySet<ApiErrorCode> = new Set([API_ERROR_CODE.assistant_unavailable, API_ERROR_CODE.assistant_conversation_full]);
+
 /**
- * Nothing is saved: the conversation lasts as long as the tab and the session.
+ * The conversation is kept by the API: the page picks it up when it opens.
  */
 export default function AssistantPage(): ReactElement {
 	const { t } = useTranslation();
 	const logTitleId = useId();
-	const { entries, error, send, retry, startOver } = useAssistant();
+	const { entries, error, send, retry, startOver, restore } = useAssistant();
 	const isAvailable = useIsAssistantAvailable();
 
 	useDocumentTitle(t('assistant.title'));
+	useEffect(() => {
+		void restore();
+	}, [restore]);
 
 	if (!isAvailable) {
 		return (
@@ -81,7 +97,7 @@ export default function AssistantPage(): ReactElement {
 					<div role="alert" className={styles.assistantError}>
 						<CircleAlert size={ICON_SIZE.md} aria-hidden="true" />
 						<p>{t(errorKeyOf(error))}</p>
-						{error !== API_ERROR_CODE.assistant_unavailable && (
+						{!NOT_RETRIED.has(error) && (
 							<button type="button" className="button button-secondary" onClick={retry}>
 								{t('assistant.retry')}
 							</button>
@@ -96,10 +112,6 @@ export default function AssistantPage(): ReactElement {
 	);
 }
 
-function errorKeyOf(error: ApiErrorCode): AiFailureKey | 'assistant.errors.failed' | 'assistant.errors.generic' {
-	if (error === API_ERROR_CODE.assistant_failed) {
-		return 'assistant.errors.failed';
-	}
-
-	return aiFailureKeyOf(error) ?? 'assistant.errors.generic';
+function errorKeyOf(error: ApiErrorCode): AiFailureKey | TurnErrorKey | 'assistant.errors.generic' {
+	return TURN_ERROR_KEYS[error] ?? aiFailureKeyOf(error) ?? 'assistant.errors.generic';
 }

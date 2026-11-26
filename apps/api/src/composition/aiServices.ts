@@ -1,4 +1,5 @@
 import type { AssistantModel } from '../application/ai/assistantModel';
+import { buildManageAssistantConversation } from '../application/assistant/manageAssistantConversation';
 import { buildReadKeptSummary } from '../application/assistant/readKeptSummary';
 import { buildRespondToAssistant } from '../application/assistant/respondToAssistant';
 import { buildSummarizeNode } from '../application/assistant/summarizeNode';
@@ -8,7 +9,10 @@ import { buildReadFileFields } from '../application/documents/readFileFields';
 import type { AppServices } from '../interfaces/http/appServices';
 import type { Adapters, Repositories } from './repositories';
 
-export type AiServices = Pick<AppServices, 'respondToAssistant' | 'summarizeNode' | 'readKeptSummary' | 'readFileFields' | 'readDocumentBatch'>;
+export type AiServices = Pick<
+	AppServices,
+	'respondToAssistant' | 'manageAssistantConversation' | 'summarizeNode' | 'readKeptSummary' | 'readFileFields' | 'readDocumentBatch'
+>;
 
 export type AiDependencies = {
 	readonly model: AssistantModel;
@@ -21,13 +25,14 @@ export function buildAiServices(
 	adapters: Pick<Adapters, 'productEvents' | 'clock' | 'failureLog'>,
 	dependencies: AiDependencies,
 ): AiServices {
-	const { nodes, contents, fileFields, summaries } = repositories;
+	const { nodes, contents, fileFields, summaries, assistantConversations: conversations } = repositories;
 	const metered = { model: dependencies.model, usage: repositories.aiUsage, productEvents: adapters.productEvents, failureLog: adapters.failureLog };
 	const readFileFields = buildReadFileFields({ nodes, contents, fields: fileFields, metered });
 	const reads = assistantReadsOf(repositories, dependencies.sources);
 
 	return {
-		respondToAssistant: buildRespondToAssistant({ metered, reads, clock: adapters.clock }),
+		respondToAssistant: buildRespondToAssistant({ metered, reads, conversations, clock: adapters.clock }),
+		manageAssistantConversation: buildManageAssistantConversation({ conversations }),
 		summarizeNode: buildSummarizeNode({ nodes, contents, metered, summaries }),
 		readKeptSummary: buildReadKeptSummary({ nodes, contents, summaries }),
 		readFileFields,

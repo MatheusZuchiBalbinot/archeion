@@ -1,13 +1,14 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, demoAvailabilitySchema, fillPath, meResponseSchema } from '@archeion/shared';
+import { API_PATHS, assistantConversationSchema, demoAvailabilitySchema, fillPath, meResponseSchema } from '@archeion/shared';
 
 import { buildResetDemo } from '../../../composition';
 import { FILE_TYPE_POLICY } from '../../../constants/archeion';
 import { unavailableAssistantModel } from '../../../infrastructure/ai/unavailableAssistantModel';
 import { createApiActions, errorCodeOf, type Person } from '../../../test/apiActions';
 import { buildTestApp, QUIET_FAILURE_LOG, readCookie, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
+import { createScriptedAssistant, SCRIPTED_REPLY } from '../../../test/scriptedAssistantModel';
 import { SESSION_COOKIE } from '../cookies';
 import { OPEN_TO_DEMO } from '../demoGuard';
 
@@ -128,6 +129,24 @@ describe('the shared demonstration', () => {
 		});
 
 		expect(created.statusCode).toBe(201);
+	});
+
+	// Every visitor is the same account: the assistant keeps one conversation per visit, never one for all.
+	it('keeps each visitor’s conversation with the assistant to their own visit', async () => {
+		testApp = await buildTestApp({}, createScriptedAssistant([]).model, DEMO_ON);
+
+		const actions = createApiActions(testApp);
+		const first = await openDemo();
+		const second = await openDemo();
+
+		await actions.send(first, 'POST', API_PATHS.assistantMessages, { message: 'Onde está meu contrato?', timeZone: 'UTC' });
+
+		const firstSees = assistantConversationSchema.parse((await actions.send(first, 'GET', API_PATHS.assistantConversation)).json());
+		const secondSees = assistantConversationSchema.parse((await actions.send(second, 'GET', API_PATHS.assistantConversation)).json());
+
+		expect(firstSees.entries.map((entry) => entry.content)).toEqual(['Onde está meu contrato?', SCRIPTED_REPLY]);
+		expect(secondSees.entries).toEqual([]);
+		expect((await actions.send(second, 'DELETE', API_PATHS.assistantConversation)).statusCode).toBe(204);
 	});
 
 	it('starts over at a reset: every visitor signed out, and only the sample drive left', async () => {

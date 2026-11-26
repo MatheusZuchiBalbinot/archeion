@@ -5,6 +5,7 @@ import { SESSION_IDLE_TIMEOUT_SECONDS, SESSION_TOUCH_INTERVAL_SECONDS } from './
 
 // The person behind a session, and when they typed their credentials to open it.
 export type AuthenticatedSession = {
+	readonly sessionId: string;
 	readonly user: User;
 	readonly authenticatedAt: Date | null;
 };
@@ -31,6 +32,6 @@ export function buildAuthenticateSession(sessions: SessionRepository): Authentic
 			await sessions.touch(session.sessionId);
 		}
 
-		return { user: session.user, authenticatedAt: session.authenticatedAt };
+		return { sessionId: session.sessionId, user: session.user, authenticatedAt: session.authenticatedAt };
 	};
 }

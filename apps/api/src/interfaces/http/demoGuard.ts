@@ -48,6 +48,7 @@ export const OPEN_TO_DEMO: ReadonlySet<string> = new Set([
 	`POST ${API_PATHS.fileVersionRestore}`,
 	`DELETE ${API_PATHS.fileVersion}`,
 	`POST ${API_PATHS.assistantMessages}`,
+	`DELETE ${API_PATHS.assistantConversation}`,
 	`POST ${API_PATHS.nodeSummary}`,
 	`POST ${API_PATHS.rules}`,
 	`PATCH ${API_PATHS.rule}`,

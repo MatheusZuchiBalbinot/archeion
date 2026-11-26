@@ -1,7 +1,7 @@
 import type { ErrorCode, FileCategory, UserId } from '@archeion/shared';
 
 // The codes a request to the model can fail with, as the client sees them.
-export type AiFailureCode = Extract<ErrorCode, 'assistant_unavailable' | 'assistant_failed' | 'ai_quota_reached'>;
+export type AiFailureCode = Extract<ErrorCode, 'assistant_unavailable' | 'assistant_failed' | 'assistant_declined' | 'ai_quota_reached'>;
 
 // What people do with the product, to count how it is used: never a name, a text, nor who they are.
 export type ProductEvent =

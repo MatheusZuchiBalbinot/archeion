@@ -69,6 +69,11 @@ export function okResponse(body: unknown): MockResponse {
 	return { status: 200, body };
 }
 
+// What a streaming route answers: one server-sent event per item, as the API writes them.
+export function eventStreamResponse(events: ReadonlyArray<object>): MockResponse {
+	return rawResponse(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''));
+}
+
 // What the storage answers for a file: its content, not JSON.
 export function rawResponse(content: string | Uint8Array<ArrayBuffer>): MockResponse {
 	return { status: 200, body: null, raw: content };

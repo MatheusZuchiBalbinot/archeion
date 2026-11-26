@@ -28,7 +28,7 @@ describe('product events', () => {
 	it('logs what is done, never the names, the words searched nor the email', async () => {
 		await actions.uploadFile(ana, ana.rootFolderId, 'contrato secreto.pdf', SAMPLE_FILES.pdf);
 		await actions.send(ana, 'GET', `${API_PATHS.search}?q=secreto`);
-		await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: [{ role: 'user', content: 'Oi' }], timeZone: 'UTC' });
+		await actions.askAssistant(ana, 'Oi');
 
 		expect(productEvents()).toEqual([
 			expect.objectContaining({ event: 'file_uploaded', category: 'document', size_bucket: 'under_1mb', by_link: false }),

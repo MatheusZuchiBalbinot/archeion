@@ -14,6 +14,7 @@ export const STATUS = {
 	deleting: 'deleting',
 	dismissed: 'dismissed',
 	done: 'done',
+	earlier: 'earlier',
 	earlierUnread: 'earlierUnread',
 	editing: 'editing',
 	failed: 'failed',

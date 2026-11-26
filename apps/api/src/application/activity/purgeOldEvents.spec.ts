@@ -4,6 +4,7 @@ import { API_PATHS, fillPath } from '@archeion/shared';
 
 import { createDatabase } from '../../infrastructure/database/database';
 import { createAlbumOpeningPurge } from '../../infrastructure/database/drizzleAlbumLinkRepository';
+import { createAssistantConversations } from '../../infrastructure/database/drizzleAssistantConversations';
 import { createFailedSignInPurge } from '../../infrastructure/database/drizzleAuditLog';
 import { createFailedPasswordTries, type FailedPasswordTries } from '../../infrastructure/database/drizzleFailedPasswordTries';
 import { createNodeEventLog } from '../../infrastructure/database/drizzleNodeEventLog';
@@ -39,6 +40,7 @@ describe('purgeOldEvents', () => {
 			albumOpenings: createAlbumOpeningPurge(database),
 			failedSignIns: createFailedSignInPurge(database),
 			failedPasswordTries: passwordTries,
+			assistantConversations: createAssistantConversations(database),
 		};
 
 		purgeOldEvents = buildPurgeOldEvents(historyPurges);

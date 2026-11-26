@@ -31,6 +31,13 @@ const ACCEPT_JSON = { accept: MIME_TYPE.json } as const;
 const unauthorizedListeners = new Set<UnauthorizedListener>();
 const SEND_JSON = { ...ACCEPT_JSON, 'content-type': MIME_TYPE.json } as const;
 
+export type StreamRequest<T> = {
+	readonly path: string;
+	readonly body: unknown;
+	// Each event's shape: anything else ends the stream as invalid_response.
+	readonly schema: z.ZodType<T>;
+};
+
 /**
  * Calls the API and parses the answer at the boundary. Never throws: every failure is an `ApiResult`.
  * The session travels in its cookie, and the browser adds the `Origin` the API checks.
@@ -61,6 +68,42 @@ export async function requestJson<T>(request: ApiRequest<T>): Promise<ApiResult<
 	}
 
 	return { ok: true, data: parsed.data };
+}
+
+// What ends each server-sent event, and what starts the one line of it the API writes.
+const EVENT_SEPARATOR = '\n\n';
+const DATA_PREFIX = 'data: ';
+// A line the server sends only to keep the connection open: no event, skipped.
+const COMMENT_PREFIX = ':';
+
+/**
+ * A POST whose answer is a stream of server-sent events: each one is checked against the schema and
+ * handed to `onEvent` as it arrives. A refusal before the stream began (a bad request, the session
+ * gone) is a failure like any request's; a stream cut off is network_error, and an event of another
+ * shape is invalid_response. Never throws.
+ */
+export async function streamEvents<T>(request: StreamRequest<T>, onEvent: (event: T) => void): Promise<ApiResult<null>> {
+	const response = await fetchOrNull({ method: 'POST', path: request.path, schema: request.schema, body: request.body });
+
+	if (response === null) {
+		return { ok: false, error: 'network_error' };
+	}
+
+	if (!response.ok) {
+		const failure = readError(await readJsonOrNull(response), response.headers);
+
+		if (failure.error === API_ERROR_CODE.unauthorized) {
+			notifyUnauthorized(request.path);
+		}
+
+		return failure;
+	}
+
+	if (response.body === null) {
+		return { ok: false, error: 'invalid_response' };
+	}
+
+	return readEvents(response.body, request.schema, onEvent);
 }
 
 /**
@@ -110,6 +153,55 @@ function buildUrl(path: string, query: QueryParams | undefined): string {
 	}
 
 	return `${path}?${new URLSearchParams(present).toString()}`;
+}
+
+async function readEvents<T>(body: ReadableStream<Uint8Array>, schema: z.ZodType<T>, onEvent: (event: T) => void): Promise<ApiResult<null>> {
+	const reader = body.getReader();
+	// One decoder for the whole stream: a character split across two pieces is joined, not mangled.
+	const decoder = new TextDecoder();
+	let pending = '';
+
+	try {
+		for (;;) {
+			const { done, value } = await reader.read();
+
+			if (done) {
+				return { ok: true, data: null };
+			}
+
+			const chunks = (pending + decoder.decode(value, { stream: true })).split(EVENT_SEPARATOR);
+
+			// The last piece may be an event still arriving: it waits for the rest.
+			pending = chunks.pop() ?? '';
+
+			for (const chunk of chunks.filter((piece) => !piece.startsWith(COMMENT_PREFIX))) {
+				const parsed = schema.safeParse(eventDataOf(chunk));
+
+				if (!parsed.success) {
+					return { ok: false, error: 'invalid_response' };
+				}
+
+				onEvent(parsed.data);
+			}
+		}
+	} catch {
+		// The connection dropped mid-stream: what came before was already handed on.
+		return { ok: false, error: 'network_error' };
+	}
+}
+
+// The JSON of one event's `data:` line; null for anything else, which no event schema accepts.
+function eventDataOf(chunk: string): unknown {
+	if (!chunk.startsWith(DATA_PREFIX)) {
+		return null;
+	}
+
+	try {
+		return JSON.parse(chunk.slice(DATA_PREFIX.length));
+	} catch {
+		// Not JSON: reported as invalid_response by the caller.
+		return null;
+	}
 }
 
 async function readJsonOrNull(response: Response): Promise<unknown> {

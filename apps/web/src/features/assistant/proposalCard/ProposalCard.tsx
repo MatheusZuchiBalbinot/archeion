@@ -100,6 +100,7 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 					</>
 				)}
 				{state.status === STATUS.dismissed && <p className={styles.proposalState}>{t('assistant.proposals.dismissed')}</p>}
+				{state.status === STATUS.earlier && <p className={styles.proposalState}>{t('assistant.proposals.earlier')}</p>}
 			</div>
 		</article>
 	);

@@ -16,11 +16,16 @@ export type FailedTriesPurge = {
 	deleteOlderThan(before: Date, limit: number): Promise<number>;
 };
 
+export type ConversationPurge = {
+	deleteOlderThan(before: Date, limit: number): Promise<number>;
+};
+
 export type HistoryPurges = {
 	readonly events: NodeEventLog;
 	readonly albumOpenings: AlbumOpeningPurge;
 	readonly failedSignIns: FailedSignInPurge;
 	readonly failedPasswordTries: FailedTriesPurge;
+	readonly assistantConversations: ConversationPurge;
 };
 
 // Who opened what, and where a failed sign-in came from, matter for a few months; what changed, and what was shared, for a year. Both
@@ -29,6 +34,8 @@ export const ACCESS_RETENTION_DAYS = 90;
 export const CHANGE_RETENTION_DAYS = 365;
 // The wrong link passwords only count within their window, an hour at most: a day is ample.
 export const PASSWORD_TRIES_RETENTION_DAYS = 1;
+// A conversation with the assistant left alone this long goes: it holds the drive's words.
+export const CONVERSATION_RETENTION_DAYS = 30;
 const DELETE_BATCH = 5000;
 
 const ACCESS_KINDS = ACTIVITY_KIND_EVENTS.access;
@@ -39,7 +46,13 @@ const OTHER_KINDS: ReadonlyArray<NodeEventKind> = nodeEventKindSchema.options.fi
  * sign-ins sooner than the changes, and the counts of wrong link passwords soonest, a batch at a time
  * until nothing is left. Returns how many went.
  */
-export function buildPurgeOldEvents({ events, albumOpenings, failedSignIns, failedPasswordTries }: HistoryPurges): PurgeOldEvents {
+export function buildPurgeOldEvents({
+	events,
+	albumOpenings,
+	failedSignIns,
+	failedPasswordTries,
+	assistantConversations,
+}: HistoryPurges): PurgeOldEvents {
 	return async function purgeOldEvents(now: Date): Promise<number> {
 		const accessesBefore = new Date(now.getTime() - ACCESS_RETENTION_DAYS * MS_PER_DAY);
 		const changesBefore = new Date(now.getTime() - CHANGE_RETENTION_DAYS * MS_PER_DAY);
@@ -49,8 +62,10 @@ export function buildPurgeOldEvents({ events, albumOpenings, failedSignIns, fail
 		const signInFailures = await deleteAll((limit) => failedSignIns.deleteOlderThan(accessesBefore, limit));
 		const triesBefore = new Date(now.getTime() - PASSWORD_TRIES_RETENTION_DAYS * MS_PER_DAY);
 		const passwordTries = await deleteAll((limit) => failedPasswordTries.deleteOlderThan(triesBefore, limit));
+		const conversationsBefore = new Date(now.getTime() - CONVERSATION_RETENTION_DAYS * MS_PER_DAY);
+		const conversations = await deleteAll((limit) => assistantConversations.deleteOlderThan(conversationsBefore, limit));
 
-		return accesses + changes + albumAccesses + signInFailures + passwordTries;
+		return accesses + changes + albumAccesses + signInFailures + passwordTries + conversations;
 	};
 }
 

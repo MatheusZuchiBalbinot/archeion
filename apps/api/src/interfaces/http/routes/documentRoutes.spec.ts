@@ -47,7 +47,13 @@ const fieldsModel: AssistantModel = {
 			throw new AssistantFailedError('The model provider failed (529)');
 		}
 
-		return { text: FIELDS_BY_FILE[fileName] ?? 'I cannot read this.', toolCalls: [], tokens: { inputTokens: 0, outputTokens: 0 } };
+		return {
+			text: FIELDS_BY_FILE[fileName] ?? 'I cannot read this.',
+			ending: 'answered',
+			transcript: [],
+			toolCalls: [],
+			tokens: { inputTokens: 0, outputTokens: 0 },
+		};
 	},
 };
 

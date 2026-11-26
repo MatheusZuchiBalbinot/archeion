@@ -175,11 +175,9 @@ describe('rules for new files', () => {
 			{ tool: 'propose_rule', input: { nameContains: 'boleto', fileType: 'any', destinationId: ana.rootFolderId, reason: 'x' } },
 		);
 
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
-			messages: [{ role: 'user', content: 'Boletos vão para Finanças' }],
-		});
+		const turn = await actions.askAssistant(ana, 'Boletos vão para Finanças');
 
-		expect(response.json()).toMatchObject({
+		expect(turn.reply).toMatchObject({
 			proposals: [{ kind: 'createRule', nameContains: 'boleto', fileType: null, destination: { id: finances.id, name: 'Finanças', isRoot: false } }],
 		});
 		expect(toolResults()[1]).toContain('Not proposed');

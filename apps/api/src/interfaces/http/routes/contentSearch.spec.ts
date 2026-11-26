@@ -122,7 +122,7 @@ describe('looking inside files', () => {
 		expect(snippet).toContain('Contrato de aluguel');
 		expect(snippet).not.toContain('[page');
 
-		await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: [{ role: 'user', content: 'Qual a multa?' }] });
+		await actions.askAssistant(ana, 'Qual a multa?');
 
 		expect(toolResults()[0]).toMatch(/\[page 2\]\s+Multa por rescisao/);
 	});
@@ -139,7 +139,7 @@ describe('looking inside files', () => {
 
 		await indexAll();
 		calls.push({ tool: 'read_file', input: { fileId: trap.id, part: 1 } });
-		await actions.send(ana, 'POST', API_PATHS.assistantMessages, { messages: [{ role: 'user', content: 'O que diz a nota?' }] });
+		await actions.askAssistant(ana, 'O que diz a nota?');
 
 		const result = toolResults()[0] ?? '';
 
@@ -186,11 +186,9 @@ describe('looking inside files', () => {
 			{ tool: 'read_file', input: { fileId: letter.id, part: 2 } },
 		);
 
-		const turn = await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
-			messages: [{ role: 'user', content: 'Ache minha carta de demissão' }],
-		});
+		const turn = await actions.askAssistant(ana, 'Ache minha carta de demissão');
 
-		expect(turn.statusCode).toBe(200);
+		expect(turn.reply).not.toBeNull();
 
 		const [inFolder, inShared, firstPart, pastTheEnd] = toolResults();
 

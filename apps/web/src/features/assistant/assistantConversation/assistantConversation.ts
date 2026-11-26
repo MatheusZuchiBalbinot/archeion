@@ -1,4 +1,11 @@
-import { CHAT_ROLE, MAX_ASSISTANT_MESSAGE_LENGTH, PROPOSAL_KIND, type AssistantMessage, type AssistantProposal } from '@archeion/shared';
+import {
+	CHAT_ROLE,
+	MAX_PROPOSAL_OUTCOME_LENGTH,
+	MAX_PROPOSAL_OUTCOMES,
+	PROPOSAL_KIND,
+	type AssistantEntry,
+	type AssistantProposal,
+} from '@archeion/shared';
 
 import { STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
@@ -9,7 +16,10 @@ export type ProposalState =
 	| { readonly status: 'running' }
 	| { readonly status: 'done' }
 	| { readonly status: 'failed'; readonly error: ApiErrorCode }
-	| { readonly status: 'dismissed' };
+	| { readonly status: 'dismissed' }
+	// From before the page was reloaded: whether it was confirmed was this page's to know, so it is
+	// only shown, never offered again.
+	| { readonly status: 'earlier' };
 
 export type ProposalEntry = {
 	readonly id: number;
@@ -28,27 +38,36 @@ export type ChatEntry =
 	  };
 
 /**
- * The conversation as the API takes it for the next turn: the newest messages that fit, starting
- * with one of the person's. An answer carries a note on each card it made and what became of it,
- * so the model knows what was confirmed, dismissed or failed.
+ * What became of the cards of the last answer, a note on each, sent with the next message so the
+ * model knows what was confirmed, dismissed or failed. The API keeps the conversation; only this, the
+ * page's to know, goes along.
  */
-export function messagesForTurn(entries: ReadonlyArray<ChatEntry>, maxMessages: number): ReadonlyArray<AssistantMessage> {
-	const messages = entries.map(toMessage).filter((message) => message.content !== '');
-	const newest = messages.slice(-maxMessages);
-	const firstFromPerson = newest.findIndex((message) => message.role === CHAT_ROLE.user);
+export function proposalOutcomesOf(entries: ReadonlyArray<ChatEntry>): ReadonlyArray<string> {
+	const lastAnswer = entries.findLast((entry) => entry.role === CHAT_ROLE.assistant);
 
-	return firstFromPerson === -1 ? [] : newest.slice(firstFromPerson);
-}
-
-function toMessage(entry: ChatEntry): AssistantMessage {
-	if (entry.role === CHAT_ROLE.user) {
-		return { role: 'user', content: entry.content.slice(0, MAX_ASSISTANT_MESSAGE_LENGTH) };
+	if (lastAnswer?.role !== CHAT_ROLE.assistant) {
+		return [];
 	}
 
-	const notes = entry.proposals.map(noteOf);
-	const content = [entry.content, ...notes].filter((part) => part !== '').join('\n');
+	return lastAnswer.proposals
+		.filter((entry) => entry.state.status !== STATUS.earlier)
+		.slice(0, MAX_PROPOSAL_OUTCOMES)
+		.map((entry) => noteOf(entry).slice(0, MAX_PROPOSAL_OUTCOME_LENGTH));
+}
 
-	return { role: 'assistant', content: content.slice(0, MAX_ASSISTANT_MESSAGE_LENGTH) };
+/**
+ * The conversation the API kept, as the page shows it: its cards are only to be read.
+ */
+export function chatEntriesOf(entries: ReadonlyArray<AssistantEntry>, nextId: () => number): ReadonlyArray<ChatEntry> {
+	return entries.map((entry): ChatEntry => {
+		if (entry.role === CHAT_ROLE.user) {
+			return { id: nextId(), role: CHAT_ROLE.user, content: entry.content };
+		}
+
+		const proposals = entry.proposals.map((proposal) => ({ id: nextId(), proposal, state: { status: STATUS.earlier } }));
+
+		return { id: nextId(), role: CHAT_ROLE.assistant, content: entry.content, toolCalls: [], proposals };
+	});
 }
 
 // In English, like the tools: it is for the model, never shown.
@@ -89,6 +108,8 @@ function outcomeOf(state: ProposalState): string {
 			return `confirmed but failed (${state.error})`;
 		case STATUS.dismissed:
 			return 'dismissed by the person';
+		case STATUS.earlier:
+			return 'proposed before the page was reloaded';
 		default:
 			return assertUnreachable(state);
 	}

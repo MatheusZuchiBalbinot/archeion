@@ -37,11 +37,11 @@ async function start(): Promise<void> {
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
 	const storageSigner = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
 	const signer = createCachingDownloadUrlSigner(storageSigner, systemClock);
+	const eventLogger = pino({ level: config.logLevel, serializers: LOG_SERIALIZERS });
 	const assistantModel =
 		config.assistant.apiKey === null
 			? unavailableAssistantModel
-			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model });
-	const eventLogger = pino({ level: config.logLevel, serializers: LOG_SERIALIZERS });
+			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model, failureLog: eventLogger });
 	const productEvents = createLogProductEvents({ logger: eventLogger, saltSecret: config.eventsSaltSecret });
 	const services = buildAppServices({
 		pool,

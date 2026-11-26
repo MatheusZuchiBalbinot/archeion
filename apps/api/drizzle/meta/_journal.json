@@ -204,6 +204,13 @@
 			"when": 1794857074755,
 			"tag": "0028_create_folder_links_table",
 			"breakpoints": true
+		},
+		{
+			"idx": 29,
+			"version": "7",
+			"when": 1795715965296,
+			"tag": "0029_create_assistant_conversations_table",
+			"breakpoints": true
 		}
 	]
 }

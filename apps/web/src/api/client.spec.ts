@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { getJson, requestJson } from '@/api/client';
+import { getJson, requestJson, streamEvents } from '@/api/client';
 import { mockFetchFailure, mockFetchResponse } from '@/test/mockFetch';
 
 const itemSchema = z.object({ name: z.string() });
@@ -66,5 +66,64 @@ describe('getJson', () => {
 
 		expect(url).toBe('/api/item?cursor=abc');
 		expect(init).toMatchObject({ method: 'PATCH', body: '{"name":"report.pdf"}', headers: { 'content-type': 'application/json' } });
+	});
+});
+
+// A body that arrives in the pieces given, as the network may cut it anywhere.
+function streamedBody(pieces: ReadonlyArray<Uint8Array>): ReadableStream<Uint8Array> {
+	return new ReadableStream({
+		start(controller) {
+			for (const piece of pieces) {
+				controller.enqueue(piece);
+			}
+
+			controller.close();
+		},
+	});
+}
+
+describe('streamEvents', () => {
+	it('hands on each event whole, wherever the network cut it, a character split in two included', async () => {
+		const bytes = new TextEncoder().encode('data: {"name":"ação.pdf"}\n\ndata: {"name":"b"}\n\n');
+		// Inside the "ç", a two-byte character, and inside the second event.
+		const cut = [bytes.slice(0, 18), bytes.slice(18, 34), bytes.slice(34)];
+		const events: Array<{ readonly name: string }> = [];
+
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(streamedBody(cut), { status: 200 }));
+
+		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, (event) => events.push(event));
+
+		expect(result).toEqual({ ok: true, data: null });
+		expect(events).toEqual([{ name: 'ação.pdf' }, { name: 'b' }]);
+	});
+
+	it('skips the lines the server sends only to keep the connection open', async () => {
+		const events: unknown[] = [];
+
+		mockFetchResponse(200, ': keep-alive\n\ndata: {"name":"a"}\n\n: keep-alive\n\n');
+
+		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, (event) => events.push(event));
+
+		expect(result).toEqual({ ok: true, data: null });
+		expect(events).toEqual([{ name: 'a' }]);
+	});
+
+	it('stops at an event of another shape, as invalid_response', async () => {
+		const events: unknown[] = [];
+
+		mockFetchResponse(200, 'data: {"name":"a"}\n\ndata: {"title":"b"}\n\n');
+
+		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, (event) => events.push(event));
+
+		expect(result).toEqual({ ok: false, error: 'invalid_response' });
+		expect(events).toEqual([{ name: 'a' }]);
+	});
+
+	it('returns the failure of a request refused before the stream began', async () => {
+		mockFetchResponse(400, JSON.stringify({ error: { code: 'validation_failed', message: 'Request validation failed' } }));
+
+		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, () => undefined);
+
+		expect(result).toEqual({ ok: false, error: 'validation_failed' });
 	});
 });

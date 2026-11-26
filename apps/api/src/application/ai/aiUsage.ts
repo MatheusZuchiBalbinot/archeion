@@ -1,7 +1,8 @@
 import { MAX_AI_REQUESTS_PER_DAY, MAX_AI_TOKENS_PER_DAY, type UserId } from '@archeion/shared';
 
-import { AI_BUDGET_PER_DAY, STATUS } from '../../constants/archeion';
-import { AiQuotaReachedError, AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
+import { AI_BUDGET_PER_DAY, CONVERSATION_ENDING, STATUS } from '../../constants/archeion';
+import { AiQuotaReachedError, AssistantDeclinedError, AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
+import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { FailureLog } from '../shared/failureLog';
 import type { AiFailureCode, ProductEvents } from '../shared/productEvents';
 import type { AssistantModel, ConversationRequest, ConversationResult, TokenUsage } from './assistantModel';
@@ -81,7 +82,7 @@ async function converseOnAllowance(metered: MeteredModel, ownerId: UserId, reque
 
 		await keepTokens(metered, ownerId, result.tokens);
 
-		return result;
+		return answeredOrThrow(result);
 	} catch (error) {
 		// The rounds before a provider's failure were charged for: they count too.
 		if (error instanceof AssistantFailedError && error.spentTokens !== null) {
@@ -89,6 +90,22 @@ async function converseOnAllowance(metered: MeteredModel, ownerId: UserId, reque
 		}
 
 		throw error;
+	}
+}
+
+// Only an answer goes on: a decline is told apart, and an answer cut off at its length is never
+// passed off as a whole one (a summary that stops mid-sentence, fields missing their end). Either was
+// paid for, and was counted already.
+function answeredOrThrow(result: ConversationResult): ConversationResult {
+	switch (result.ending) {
+		case CONVERSATION_ENDING.answered:
+			return result;
+		case CONVERSATION_ENDING.declined:
+			throw new AssistantDeclinedError('The model declined the request');
+		case CONVERSATION_ENDING.cutOff:
+			throw new AssistantFailedError('The answer was cut off at its length');
+		default:
+			return assertUnreachable(result.ending);
 	}
 }
 
@@ -109,6 +126,10 @@ function aiFailureCodeOf(error: unknown): AiFailureCode | null {
 
 	if (error instanceof AssistantFailedError) {
 		return 'assistant_failed';
+	}
+
+	if (error instanceof AssistantDeclinedError) {
+		return 'assistant_declined';
 	}
 
 	return error instanceof AiQuotaReachedError ? 'ai_quota_reached' : null;

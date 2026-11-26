@@ -708,6 +708,39 @@ export const aiDailyTotals = pgTable('ai_daily_totals', {
 	outputTokens: bigint('output_tokens', { mode: 'number' }).notNull().default(0),
 });
 
+// The assistant's conversation: one per person, or one per session for the shared demonstration,
+// whose visitors must not read each other's. `transcript` is the model provider's own record of every
+// turn, kept whole because the provider checks that a conversation only grows at its end; `entries` is
+// what the page shows. `turn_started_at` marks a turn on its way, so a second one waits.
+export const assistantConversations = pgTable(
+	'assistant_conversations',
+	{
+		id: primaryId(),
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'restrict' }),
+		sessionId: uuid('session_id').references(() => sessions.id, { onDelete: 'cascade' }),
+		transcript: jsonb('transcript')
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		entries: jsonb('entries')
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		turnStartedAt: timestamp('turn_started_at', { withTimezone: true }),
+		createdAt: timestampColumn('created_at'),
+		updatedAt: timestampColumn('updated_at'),
+	},
+	(table) => [
+		uniqueIndex('assistant_conversations_one_per_owner')
+			.on(table.ownerId)
+			.where(sql`${table.sessionId} is null`),
+		uniqueIndex('assistant_conversations_one_per_session')
+			.on(table.sessionId)
+			.where(sql`${table.sessionId} is not null`),
+		index('assistant_conversations_updated_at_idx').on(table.updatedAt),
+	],
+);
+
 // A file's summary, kept with the content it was read from: a new version leaves it out, and asking
 // again for the same content costs no request to the model.
 export const fileSummaries = pgTable(

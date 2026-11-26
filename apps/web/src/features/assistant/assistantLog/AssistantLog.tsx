@@ -10,7 +10,7 @@ import { cx } from '@/lib/cx';
 import { localeOf } from '@/lib/locale';
 import markdownStyles from '@/styles/modules/markdown.module.css';
 
-import { useAssistant } from '../assistantContext';
+import { useAssistant, type LiveTurn } from '../assistantContext';
 import type { ChatEntry } from '../assistantConversation/assistantConversation';
 import ProposalCard from '../proposalCard/ProposalCard';
 import styles from './AssistantLog.module.css';
@@ -23,17 +23,22 @@ type AnswerProps = {
 	readonly entry: Extract<ChatEntry, { role: 'assistant' }>;
 };
 
+type LiveAnswerProps = {
+	readonly live: LiveTurn;
+};
+
 /**
  * A log: what is added is read out, the rest is not repeated.
  */
 export default function AssistantLog(): ReactElement {
 	const { t } = useTranslation();
-	const { entries, isWaiting } = useAssistant();
+	const { entries, isWaiting, live } = useAssistant();
 	const endRef = useRef<HTMLDivElement>(null);
+	const toolName = live.tool === null ? null : t(`assistant.tools.${live.tool}`, { defaultValue: live.tool });
 
 	useEffect(() => {
 		endRef.current?.scrollIntoView({ block: 'end' });
-	}, [entries, isWaiting]);
+	}, [entries, isWaiting, live]);
 
 	return (
 		<div className={styles.assistantLog}>
@@ -45,12 +50,13 @@ export default function AssistantLog(): ReactElement {
 					)}
 				</ol>
 			</div>
+			{isWaiting && live.text !== '' && <LiveAnswer live={live} />}
 			{isWaiting && (
 				<p role="status" className={styles.assistantThinking}>
 					<span className={styles.assistantAvatar} aria-hidden="true">
 						<Sparkles size={ICON_SIZE.smPlus} />
 					</span>
-					{t('assistant.thinking')}
+					{toolName === null ? t('assistant.thinking') : t('assistant.working', { tool: toolName })}
 					<span className={styles.assistantDots} aria-hidden="true" />
 				</p>
 			)}
@@ -67,6 +73,23 @@ function Question({ content }: QuestionProps): ReactElement {
 			<p className="visually-hidden">{t('assistant.you')}</p>
 			<p className={markdownStyles.assistantBubble}>{content}</p>
 		</li>
+	);
+}
+
+// The answer as it is written. Out of the log and hidden from screen readers: read piece by piece it
+// would be noise, and the whole answer is read out once it lands in the log.
+function LiveAnswer({ live }: LiveAnswerProps): ReactElement {
+	return (
+		<div className={styles.assistantAnswer} aria-hidden="true">
+			<span className={styles.assistantAvatar}>
+				<Sparkles size={ICON_SIZE.smPlus} />
+			</span>
+			<div className={styles.assistantAnswerBody}>
+				<div className={markdownStyles.assistantBubble}>
+					<MarkdownView text={live.text} />
+				</div>
+			</div>
+		</div>
 	);
 }
 

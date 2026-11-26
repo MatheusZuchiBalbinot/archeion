@@ -1,4 +1,5 @@
-import type { AssistantModel, ConversationRequest } from '../application/ai/assistantModel';
+import type { AssistantModel, ConversationEnding, ConversationRequest } from '../application/ai/assistantModel';
+import { CONVERSATION_ENDING, TURN_PROGRESS } from '../constants/archeion';
 import { AssistantFailedError } from '../domain/errors';
 
 export type ScriptedToolCall = {
@@ -45,7 +46,18 @@ export function createScriptedAssistant(calls: ReadonlyArray<ScriptedToolCall>):
 				results.push(await tool.run(call.input));
 			}
 
-			return { text: SCRIPTED_REPLY, toolCalls: calls.map((call) => call.tool), tokens: SCRIPTED_TOKENS };
+			// As a provider streams it: each tool as it starts, then the answer in two pieces.
+			for (const call of calls) {
+				request.onProgress?.({ kind: TURN_PROGRESS.tool, name: call.tool });
+			}
+
+			request.onProgress?.({ kind: TURN_PROGRESS.text, delta: SCRIPTED_REPLY.slice(0, 2) });
+			request.onProgress?.({ kind: TURN_PROGRESS.text, delta: SCRIPTED_REPLY.slice(2) });
+
+			const transcript = [...(request.transcript ?? []), ...request.messages, { role: 'assistant', content: SCRIPTED_REPLY }];
+			const toolCalls = calls.map((call) => call.tool);
+
+			return { text: SCRIPTED_REPLY, ending: CONVERSATION_ENDING.answered, toolCalls, tokens: SCRIPTED_TOKENS, transcript };
 		},
 	};
 
@@ -63,5 +75,16 @@ export function createFailingAssistant(): AssistantModel {
 	return {
 		isAvailable: true,
 		converse: () => Promise.reject(new AssistantFailedError('The model provider failed (529)', FAILED_TURN_TOKENS)),
+	};
+}
+
+/**
+ * A model whose provider ends every turn the given way, with the scripted cost: declined by its safety
+ * rules, or cut off at the length an answer may take.
+ */
+export function createEndingAssistant(ending: ConversationEnding): AssistantModel {
+	return {
+		isAvailable: true,
+		converse: (request) => Promise.resolve({ text: '', ending, toolCalls: [], tokens: SCRIPTED_TOKENS, transcript: request.transcript ?? [] }),
 	};
 }

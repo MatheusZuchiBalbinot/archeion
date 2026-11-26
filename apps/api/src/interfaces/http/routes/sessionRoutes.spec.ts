@@ -16,7 +16,7 @@ import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 import { createScriptedAssistant } from '../../../test/scriptedAssistantModel';
 
-const QUESTION = { messages: [{ role: 'user', content: 'Onde está o contrato?' }], timeZone: 'America/Sao_Paulo' };
+const QUESTION = 'Onde está o contrato?';
 
 describe('usage', () => {
 	let testApp: TestApp;
@@ -57,9 +57,9 @@ describe('usage', () => {
 	});
 
 	it('counts nothing on the AI allowance when the server has no model', async () => {
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, QUESTION);
+		const turn = await actions.askAssistant(ana, QUESTION);
 
-		expect(response.statusCode).toBe(503);
+		expect(turn.errorCode).toBe('assistant_unavailable');
 		expect(await readUsage(ana)).toMatchObject({ aiRequestsToday: 0 });
 	});
 
@@ -100,7 +100,7 @@ describe('usage', () => {
 			const carla = await withModelActions.signInPerson('carla@example.com');
 			const daniel = await withModelActions.signInPerson('daniel@example.com');
 
-			expect((await withModelActions.send(carla, 'POST', API_PATHS.assistantMessages, QUESTION)).statusCode).toBe(200);
+			expect((await withModelActions.askAssistant(carla, QUESTION)).reply).not.toBeNull();
 
 			const carlaUsage = usageResponseSchema.parse((await withModelActions.send(carla, 'GET', API_PATHS.meUsage)).json());
 			const danielUsage = usageResponseSchema.parse((await withModelActions.send(daniel, 'GET', API_PATHS.meUsage)).json());

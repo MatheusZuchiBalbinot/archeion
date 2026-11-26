@@ -14,6 +14,8 @@ declare module 'fastify' {
 		// When the person typed their credentials for this session; null outside a session scope, or
 		// when the provider did not say.
 		sessionAuthenticatedAt: Date | null;
+		// The session's id, null outside a session scope: what a session's own data is kept under.
+		sessionId: string | null;
 	}
 }
 
@@ -29,6 +31,7 @@ export type SessionScopeServices = {
 export function registerCurrentUser(app: FastifyInstance): void {
 	app.decorateRequest('currentUser', null);
 	app.decorateRequest('sessionAuthenticatedAt', null);
+	app.decorateRequest('sessionId', null);
 }
 
 /**
@@ -52,6 +55,7 @@ export function requireSession(scope: FastifyInstance, authenticateSession: Auth
 
 		request.currentUser = session.user;
 		request.sessionAuthenticatedAt = session.authenticatedAt;
+		request.sessionId = session.sessionId;
 		// Every later line of this request says whose it was: the id, which names no one, never the email.
 		// The reply's logger too, which writes the completion line.
 		request.log = request.log.child({ userId: session.user.id });
@@ -85,6 +89,17 @@ export function getSessionToken(request: FastifyRequest): string {
 	}
 
 	return sessionToken;
+}
+
+/**
+ * The id of the session of a request inside a session scope.
+ */
+export function getSessionId(request: FastifyRequest): string {
+	if (request.sessionId === null) {
+		throw new UnauthenticatedError('Route registered outside a session scope');
+	}
+
+	return request.sessionId;
 }
 
 export function getCurrentUser(request: FastifyRequest): User {

@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 
 import {
 	API_PATHS,
+	assistantStreamEventSchema,
 	errorResponseSchema,
 	fileSchema,
 	fillPath,
@@ -10,6 +11,7 @@ import {
 	meResponseSchema,
 	nodePageSchema,
 	uploadTicketSchema,
+	type AssistantReply,
 	type FileDto,
 	type FolderDto,
 	type NameConflictChoice,
@@ -29,6 +31,13 @@ export type Usage = {
 	readonly reservedBytes: number;
 };
 
+// A turn of the assistant as read off its stream: the reply, or the code of the error that ended it.
+export type AssistantTurnOutcome = {
+	readonly statusCode: number;
+	readonly reply: AssistantReply | null;
+	readonly errorCode: string | null;
+};
+
 export type ApiActions = {
 	readonly signInPerson: (email: string) => Promise<Person>;
 	readonly send: (
@@ -42,6 +51,7 @@ export type ApiActions = {
 	readonly listNames: (person: Person, folderId: string) => Promise<ReadonlyArray<string>>;
 	readonly readUsage: (person: Person) => Promise<Usage>;
 	readonly storageKeyOf: (fileId: string) => Promise<string>;
+	readonly askAssistant: (person: Person, message: string) => Promise<AssistantTurnOutcome>;
 };
 
 const STORAGE_ACCEPTED = 204;
@@ -111,7 +121,22 @@ export function createApiActions(testApp: TestApp): ApiActions {
 		return String(result.rows[0]?.storage_key);
 	}
 
-	return { signInPerson, send, createFolder, uploadFile, listNames, readUsage, storageKeyOf };
+	async function askAssistant(person: Person, message: string): Promise<AssistantTurnOutcome> {
+		const response = await send(person, 'POST', API_PATHS.assistantMessages, { message, timeZone: 'America/Sao_Paulo' });
+		const last = response.body
+			.split('\n\n')
+			.filter((chunk) => chunk.startsWith('data: '))
+			.map((chunk) => assistantStreamEventSchema.parse(JSON.parse(chunk.slice('data: '.length))))
+			.at(-1);
+
+		return {
+			statusCode: response.statusCode,
+			reply: last?.type === 'reply' ? last.reply : null,
+			errorCode: last?.type === 'error' ? last.error.code : null,
+		};
+	}
+
+	return { signInPerson, send, createFolder, uploadFile, listNames, readUsage, storageKeyOf, askAssistant };
 }
 
 export function errorCodeOf(response: LightMyRequestResponse): string {

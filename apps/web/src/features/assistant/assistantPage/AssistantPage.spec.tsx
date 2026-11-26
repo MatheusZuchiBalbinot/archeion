@@ -7,7 +7,7 @@ import { API_PATHS, assistantProposalSchema, assistantTurnRequestSchema, fillPat
 
 import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { ANA, errorResponse, file, mockApi, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
+import { ANA, errorResponse, eventStreamResponse, file, mockApi, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { findRequest, HOME } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
@@ -23,7 +23,14 @@ const REPLY = { reply: 'Achei o **contrato.pdf** solto em Meus arquivos.', propo
 function assistantRoutes(): MockRoutes {
 	return {
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
-		[`POST ${API_PATHS.assistantMessages}`]: () => okResponse(REPLY),
+		[`GET ${API_PATHS.assistantConversation}`]: () => okResponse({ entries: [] }),
+		[`DELETE ${API_PATHS.assistantConversation}`]: () => ({ status: 204, body: null }),
+		[`POST ${API_PATHS.assistantMessages}`]: () =>
+			eventStreamResponse([
+				{ type: 'tool', name: 'search_items' },
+				{ type: 'text', delta: 'Achei' },
+				{ type: 'reply', reply: REPLY },
+			]),
 		[`POST ${API_PATHS.nodesMove}`]: () => okResponse({ items: [{ ...CONTRACT, parentId: HOME.id }] }),
 	};
 }
@@ -50,7 +57,8 @@ describe('AssistantPage', () => {
 
 		const sent = assistantTurnRequestSchema.parse(findRequest(api, 'POST', API_PATHS.assistantMessages)?.body);
 
-		expect(sent.messages).toEqual([{ role: 'user', content: suggestion }]);
+		expect(sent.message).toBe(suggestion);
+		expect(sent.proposalOutcomes).toEqual([]);
 
 		const card = within(log).getByRole('article', { name: i18n.t('assistant.proposals.move', { count: 1, destination: '“Casa”' }) });
 
@@ -82,7 +90,8 @@ describe('AssistantPage', () => {
 		const collection = { id: collectionId, name: 'Viagem', description: null, coverId: null, itemCount: 1, createdAt: at, updatedAt: at };
 		const api = mockApi({
 			...assistantRoutes(),
-			[`POST ${API_PATHS.assistantMessages}`]: () => okResponse({ reply: 'Pronto.', proposals: [addCard, rewindCard], toolCalls: [] }),
+			[`POST ${API_PATHS.assistantMessages}`]: () =>
+				eventStreamResponse([{ type: 'reply', reply: { reply: 'Pronto.', proposals: [addCard, rewindCard], toolCalls: [] } }]),
 			[`PUT ${itemPath}`]: () => okResponse(collection),
 			[`POST ${rewindPath}`]: () => ({ status: 202, body: { jobId: '01900000-0000-7000-8000-0000000000f1' } }),
 			[`GET ${fillPath(API_PATHS.rewindJob, { jobId: '01900000-0000-7000-8000-0000000000f1' })}`]: () =>
@@ -128,13 +137,49 @@ describe('AssistantPage', () => {
 
 		const second = assistantTurnRequestSchema.parse(api.requests.findLast((request) => request.path === API_PATHS.assistantMessages)?.body);
 
-		expect(second.messages.map((message) => message.role)).toEqual(['user', 'assistant', 'user']);
-		expect(second.messages[1]?.content).toContain('dismissed by the person');
+		// The API keeps the conversation: only the new message goes, with what became of the last card.
+		expect(second.message).toBe('Obrigado');
+		expect(second.proposalOutcomes).toEqual([expect.stringContaining('dismissed by the person')]);
 
 		await user.click(screen.getByRole('button', { name: i18n.t('assistant.startOver') }));
 
 		expect(screen.queryByRole('log')).toBeNull();
 		expect(screen.getByText(i18n.t('assistant.welcomeTitle'))).toBeDefined();
+		await vi.waitFor(() => expect(findRequest(api, 'DELETE', API_PATHS.assistantConversation)).toBeDefined());
+	});
+
+	it('picks up the kept conversation when it opens, its earlier cards only to be read', async () => {
+		const kept = [
+			{ role: 'user', content: 'Organize meus contratos' },
+			{ role: 'assistant', content: 'Achei um contrato solto.', proposals: [MOVE] },
+		];
+
+		mockApi({ ...assistantRoutes(), [`GET ${API_PATHS.assistantConversation}`]: () => okResponse({ entries: kept }) });
+		renderRoute(ROUTES.assistant);
+
+		const log = await screen.findByRole('log');
+		const card = within(log).getByRole('article', { name: i18n.t('assistant.proposals.move', { count: 1, destination: '“Casa”' }) });
+
+		expect(within(log).getByText('Organize meus contratos')).toBeDefined();
+		expect(within(log).getByText('Achei um contrato solto.')).toBeDefined();
+		expect(within(card).getByText(i18n.t('assistant.proposals.earlier'))).toBeDefined();
+		expect(within(card).queryByRole('button', { name: i18n.t('assistant.proposals.confirm') })).toBeNull();
+	});
+
+	it('says why a turn ended without an answer when the stream reports it, and offers to ask again', async () => {
+		mockApi({
+			...assistantRoutes(),
+			[`POST ${API_PATHS.assistantMessages}`]: () =>
+				eventStreamResponse([{ type: 'error', error: { code: 'assistant_declined', message: 'The model declined this request' } }]),
+		});
+		renderRoute(ROUTES.assistant);
+
+		const user = userEvent.setup();
+
+		await user.type(await screen.findByRole('textbox', { name: i18n.t('assistant.inputLabel') }), 'Oi{Enter}');
+
+		expect(await screen.findByText(i18n.t('assistant.errors.declined'))).toBeDefined();
+		expect(screen.getByRole('button', { name: i18n.t('assistant.retry') })).toBeDefined();
 	});
 
 	it('says when the assistant is not set up on the server', async () => {

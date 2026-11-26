@@ -49,7 +49,7 @@ const rawConfigSchema = rawWorkerConfigSchema.extend({
 	ORIGIN_SECRET: z.string().min(32).optional(),
 	// The assistant's model on the Claude API. Unset, the API runs and the assistant says it is off.
 	ANTHROPIC_API_KEY: z.string().min(1).optional(),
-	ASSISTANT_MODEL: z.string().min(1).default('claude-opus-5-5'),
+	ASSISTANT_MODEL: z.string().min(1).default('claude-haiku-5-5'),
 	// Files of any other name, kept to be downloaded only. Safe only once the files come from a
 	// domain of their own, apart from the app's: off until then.
 	DOWNLOAD_ONLY_FILES: z.stringbool().default(false),

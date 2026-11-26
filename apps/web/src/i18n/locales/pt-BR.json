@@ -1199,7 +1199,10 @@
 			"failed": "O assistente não conseguiu responder agora. Tente de novo em instantes.",
 			"rateLimited": "Muitas mensagens seguidas. Espere um minuto e tente de novo.",
 			"generic": "Não foi possível enviar a mensagem.",
-			"quotaReached": "O assistente já fez o que dava por hoje. Amanhã ele volta a responder."
+			"quotaReached": "O assistente já fez o que dava por hoje. Amanhã ele volta a responder.",
+			"declined": "O assistente não pode ajudar com esse pedido. Tente pedir de outro jeito.",
+			"busy": "O assistente ainda está respondendo à mensagem anterior, talvez em outra aba. Espere ela terminar.",
+			"full": "Esta conversa chegou ao limite. Comece uma nova conversa para continuar."
 		},
 		"retry": "Tentar de novo",
 		"note": "O assistente nunca muda nada sozinho: cada mudança vira um cartão que você confirma. A conversa não é salva.",
@@ -1219,7 +1222,8 @@
 			"addToCollection_one": "Adicionar {{count}} item à coleção “{{name}}”",
 			"addToCollection_other": "Adicionar {{count}} itens à coleção “{{name}}”",
 			"rewind_one": "Voltar {{folder}} a {{when}}: {{count}} item muda",
-			"rewind_other": "Voltar {{folder}} a {{when}}: {{count}} itens mudam"
+			"rewind_other": "Voltar {{folder}} a {{when}}: {{count}} itens mudam",
+			"earlier": "Proposto antes de a página recarregar. Peça de novo para preparar outra vez."
 		},
 		"unavailable": {
 			"title": "O assistente está desligado neste servidor",
@@ -1228,7 +1232,8 @@
 		"allowance": "Hoje: {{used}} de {{limit}} pedidos à IA",
 		"allowanceNearlySpent_one": "resta {{count}} pedido",
 		"allowanceNearlySpent_other": "restam {{count}} pedidos",
-		"allowanceSpent": "acabaram por hoje; amanhã eles voltam"
+		"allowanceSpent": "acabaram por hoje; amanhã eles voltam",
+		"working": "Consultando {{tool}}"
 	},
 	"rules": {
 		"title": "Regras",
@@ -1540,6 +1545,7 @@
 		"rate_limited": "Muitas tentativas seguidas. Espere um pouco e tente de novo.",
 		"assistant_unavailable": "O assistente não está disponível agora.",
 		"assistant_failed": "O assistente não conseguiu responder. Tente de novo.",
+		"assistant_declined": "O assistente não pode ajudar com esse pedido. Tente pedir de outro jeito.",
 		"nothing_to_read": "Ainda não há texto lido neste item.",
 		"ai_quota_reached": "Você chegou ao limite de IA de hoje. Amanhã ele volta.",
 		"invalid_rewind_date": "Escolha um momento no passado, dentro do que a lixeira ainda guarda.",
@@ -1554,7 +1560,9 @@
 		"network_error": "Sem conexão com o servidor. Confira a internet e tente de novo.",
 		"invalid_response": "O servidor respondeu algo inesperado. Recarregue a página.",
 		"storage_rejected": "O armazenamento recusou o arquivo. Envie de novo.",
-		"copy_too_large": "Esta pasta tem itens demais para uma cópia só. Copie as subpastas uma de cada vez."
+		"copy_too_large": "Esta pasta tem itens demais para uma cópia só. Copie as subpastas uma de cada vez.",
+		"assistant_busy": "O assistente ainda está respondendo à mensagem anterior. Espere ela terminar.",
+		"assistant_conversation_full": "Esta conversa chegou ao limite. Comece uma nova conversa para continuar."
 	},
 	"account": {
 		"eyebrow": "Sua conta",

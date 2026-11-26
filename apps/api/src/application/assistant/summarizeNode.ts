@@ -72,7 +72,15 @@ export function buildSummarizeNode({ nodes, contents, metered, summaries }: Summ
 	}
 
 	async function summarize(input: SummarizeNodeInput, material: string): Promise<string> {
-		const request: ConversationRequest = { systemPrompt: summaryPrompt(input.language), messages: [{ role: 'user', content: material }], tools: [] };
+		const request: ConversationRequest = {
+			systemPrompt: summaryPrompt(input.language),
+			messages: [{ role: 'user', content: material }],
+			tools: [],
+			turnContext: null,
+			outputSchema: null,
+			transcript: null,
+			onProgress: null,
+		};
 		const result = await converseFor(metered, input.ownerId, request);
 		const summary = result.text.trim();
 

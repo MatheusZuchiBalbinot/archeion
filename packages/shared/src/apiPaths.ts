@@ -90,6 +90,7 @@ export const API_PATHS = {
 	documentsRead: '/api/documents/read',
 	photos: '/api/photos',
 	assistantMessages: '/api/assistant/messages',
+	assistantConversation: '/api/assistant/conversation',
 	collections: '/api/collections',
 	collection: '/api/collections/:collectionId',
 	collectionItems: '/api/collections/:collectionId/items',

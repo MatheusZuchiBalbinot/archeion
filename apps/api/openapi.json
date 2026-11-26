@@ -41,6 +41,9 @@
 									"rate_limited",
 									"assistant_unavailable",
 									"assistant_failed",
+									"assistant_declined",
+									"assistant_busy",
+									"assistant_conversation_full",
 									"nothing_to_read",
 									"ai_quota_reached",
 									"invalid_rewind_date",
@@ -105,6 +108,9 @@
 									"rate_limited",
 									"assistant_unavailable",
 									"assistant_failed",
+									"assistant_declined",
+									"assistant_busy",
+									"assistant_conversation_full",
 									"nothing_to_read",
 									"ai_quota_reached",
 									"invalid_rewind_date",
@@ -12539,30 +12545,19 @@
 							"schema": {
 								"type": "object",
 								"properties": {
-									"messages": {
-										"minItems": 1,
-										"maxItems": 30,
+									"message": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 4000
+									},
+									"proposalOutcomes": {
+										"default": [],
+										"maxItems": 25,
 										"type": "array",
 										"items": {
-											"type": "object",
-											"properties": {
-												"role": {
-													"type": "string",
-													"enum": [
-														"user",
-														"assistant"
-													]
-												},
-												"content": {
-													"type": "string",
-													"minLength": 1,
-													"maxLength": 4000
-												}
-											},
-											"required": [
-												"role",
-												"content"
-											]
+											"type": "string",
+											"minLength": 1,
+											"maxLength": 500
 										}
 									},
 									"timeZone": {
@@ -12573,12 +12568,28 @@
 									}
 								},
 								"required": [
-									"messages"
+									"message"
 								]
 							}
 						}
 					}
 				},
+				"responses": {
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/assistant/conversation": {
+			"get": {
 				"responses": {
 					"200": {
 						"description": "Default Response",
@@ -12587,442 +12598,491 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"reply": {
-											"type": "string"
-										},
-										"proposals": {
+										"entries": {
 											"type": "array",
 											"items": {
 												"oneOf": [
 													{
 														"type": "object",
 														"properties": {
-															"kind": {
+															"role": {
 																"type": "string",
 																"enum": [
-																	"createFolder"
+																	"user"
 																]
 															},
-															"reason": {
-																"type": "string"
-															},
-															"parent": {
-																"type": "object",
-																"properties": {
-																	"id": {
-																		"type": "string",
-																		"format": "uuid",
-																		"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-																	},
-																	"name": {
-																		"type": "string"
-																	},
-																	"isRoot": {
-																		"type": "boolean"
-																	}
-																},
-																"required": [
-																	"id",
-																	"name",
-																	"isRoot"
-																],
-																"additionalProperties": false
-															},
-															"name": {
+															"content": {
 																"type": "string"
 															}
 														},
 														"required": [
-															"kind",
-															"reason",
-															"parent",
-															"name"
+															"role",
+															"content"
 														],
 														"additionalProperties": false
 													},
 													{
 														"type": "object",
 														"properties": {
-															"kind": {
+															"role": {
 																"type": "string",
 																"enum": [
-																	"rename"
+																	"assistant"
 																]
 															},
-															"reason": {
+															"content": {
 																"type": "string"
 															},
-															"node": {
-																"type": "object",
-																"properties": {
-																	"id": {
-																		"type": "string",
-																		"format": "uuid",
-																		"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-																	},
-																	"name": {
-																		"type": "string"
-																	},
-																	"kind": {
-																		"type": "string",
-																		"enum": [
-																			"folder",
-																			"file"
-																		]
-																	}
-																},
-																"required": [
-																	"id",
-																	"name",
-																	"kind"
-																],
-																"additionalProperties": false
-															},
-															"newName": {
-																"type": "string"
-															}
-														},
-														"required": [
-															"kind",
-															"reason",
-															"node",
-															"newName"
-														],
-														"additionalProperties": false
-													},
-													{
-														"type": "object",
-														"properties": {
-															"kind": {
-																"type": "string",
-																"enum": [
-																	"move"
-																]
-															},
-															"reason": {
-																"type": "string"
-															},
-															"nodes": {
-																"minItems": 1,
-																"maxItems": 25,
+															"proposals": {
 																"type": "array",
 																"items": {
-																	"type": "object",
-																	"properties": {
-																		"id": {
-																			"type": "string",
-																			"format": "uuid",
-																			"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																	"oneOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"type": "string",
+																					"enum": [
+																						"createFolder"
+																					]
+																				},
+																				"reason": {
+																					"type": "string"
+																				},
+																				"parent": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string",
+																							"format": "uuid",
+																							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																						},
+																						"name": {
+																							"type": "string"
+																						},
+																						"isRoot": {
+																							"type": "boolean"
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"name",
+																						"isRoot"
+																					],
+																					"additionalProperties": false
+																				},
+																				"name": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"reason",
+																				"parent",
+																				"name"
+																			],
+																			"additionalProperties": false
 																		},
-																		"name": {
-																			"type": "string"
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"type": "string",
+																					"enum": [
+																						"rename"
+																					]
+																				},
+																				"reason": {
+																					"type": "string"
+																				},
+																				"node": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string",
+																							"format": "uuid",
+																							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																						},
+																						"name": {
+																							"type": "string"
+																						},
+																						"kind": {
+																							"type": "string",
+																							"enum": [
+																								"folder",
+																								"file"
+																							]
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"name",
+																						"kind"
+																					],
+																					"additionalProperties": false
+																				},
+																				"newName": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"reason",
+																				"node",
+																				"newName"
+																			],
+																			"additionalProperties": false
 																		},
-																		"kind": {
-																			"type": "string",
-																			"enum": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"type": "string",
+																					"enum": [
+																						"move"
+																					]
+																				},
+																				"reason": {
+																					"type": "string"
+																				},
+																				"nodes": {
+																					"minItems": 1,
+																					"maxItems": 25,
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"id": {
+																								"type": "string",
+																								"format": "uuid",
+																								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																							},
+																							"name": {
+																								"type": "string"
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": [
+																									"folder",
+																									"file"
+																								]
+																							}
+																						},
+																						"required": [
+																							"id",
+																							"name",
+																							"kind"
+																						],
+																						"additionalProperties": false
+																					}
+																				},
+																				"destination": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string",
+																							"format": "uuid",
+																							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																						},
+																						"name": {
+																							"type": "string"
+																						},
+																						"isRoot": {
+																							"type": "boolean"
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"name",
+																						"isRoot"
+																					],
+																					"additionalProperties": false
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"reason",
+																				"nodes",
+																				"destination"
+																			],
+																			"additionalProperties": false
+																		},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"type": "string",
+																					"enum": [
+																						"trash"
+																					]
+																				},
+																				"reason": {
+																					"type": "string"
+																				},
+																				"nodes": {
+																					"minItems": 1,
+																					"maxItems": 25,
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"id": {
+																								"type": "string",
+																								"format": "uuid",
+																								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																							},
+																							"name": {
+																								"type": "string"
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": [
+																									"folder",
+																									"file"
+																								]
+																							}
+																						},
+																						"required": [
+																							"id",
+																							"name",
+																							"kind"
+																						],
+																						"additionalProperties": false
+																					}
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"reason",
+																				"nodes"
+																			],
+																			"additionalProperties": false
+																		},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"type": "string",
+																					"enum": [
+																						"addToCollection"
+																					]
+																				},
+																				"reason": {
+																					"type": "string"
+																				},
+																				"nodes": {
+																					"minItems": 1,
+																					"maxItems": 25,
+																					"type": "array",
+																					"items": {
+																						"type": "object",
+																						"properties": {
+																							"id": {
+																								"type": "string",
+																								"format": "uuid",
+																								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																							},
+																							"name": {
+																								"type": "string"
+																							},
+																							"kind": {
+																								"type": "string",
+																								"enum": [
+																									"folder",
+																									"file"
+																								]
+																							}
+																						},
+																						"required": [
+																							"id",
+																							"name",
+																							"kind"
+																						],
+																						"additionalProperties": false
+																					}
+																				},
+																				"collection": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string",
+																							"format": "uuid",
+																							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																						},
+																						"name": {
+																							"type": "string"
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"name"
+																					],
+																					"additionalProperties": false
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"reason",
+																				"nodes",
+																				"collection"
+																			],
+																			"additionalProperties": false
+																		},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"type": "string",
+																					"enum": [
+																						"rewind"
+																					]
+																				},
+																				"reason": {
+																					"type": "string"
+																				},
+																				"folder": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string",
+																							"format": "uuid",
+																							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																						},
+																						"name": {
+																							"type": "string"
+																						},
+																						"isRoot": {
+																							"type": "boolean"
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"name",
+																						"isRoot"
+																					],
+																					"additionalProperties": false
+																				},
+																				"at": {
+																					"type": "string",
+																					"format": "date-time",
+																					"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+																				},
+																				"itemIds": {
+																					"minItems": 1,
+																					"maxItems": 600,
+																					"type": "array",
+																					"items": {
+																						"type": "string",
+																						"format": "uuid",
+																						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																					}
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"reason",
 																				"folder",
-																				"file"
-																			]
+																				"at",
+																				"itemIds"
+																			],
+																			"additionalProperties": false
+																		},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"type": "string",
+																					"enum": [
+																						"createRule"
+																					]
+																				},
+																				"reason": {
+																					"type": "string"
+																				},
+																				"nameContains": {
+																					"type": "string"
+																				},
+																				"fileType": {
+																					"nullable": true,
+																					"type": "string",
+																					"enum": [
+																						"image",
+																						"video",
+																						"document",
+																						"spreadsheet",
+																						"presentation",
+																						"archive"
+																					]
+																				},
+																				"destination": {
+																					"type": "object",
+																					"properties": {
+																						"id": {
+																							"type": "string",
+																							"format": "uuid",
+																							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+																						},
+																						"name": {
+																							"type": "string"
+																						},
+																						"isRoot": {
+																							"type": "boolean"
+																						}
+																					},
+																					"required": [
+																						"id",
+																						"name",
+																						"isRoot"
+																					],
+																					"additionalProperties": false
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"reason",
+																				"nameContains",
+																				"fileType",
+																				"destination"
+																			],
+																			"additionalProperties": false
 																		}
-																	},
-																	"required": [
-																		"id",
-																		"name",
-																		"kind"
-																	],
-																	"additionalProperties": false
-																}
-															},
-															"destination": {
-																"type": "object",
-																"properties": {
-																	"id": {
-																		"type": "string",
-																		"format": "uuid",
-																		"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-																	},
-																	"name": {
-																		"type": "string"
-																	},
-																	"isRoot": {
-																		"type": "boolean"
-																	}
-																},
-																"required": [
-																	"id",
-																	"name",
-																	"isRoot"
-																],
-																"additionalProperties": false
-															}
-														},
-														"required": [
-															"kind",
-															"reason",
-															"nodes",
-															"destination"
-														],
-														"additionalProperties": false
-													},
-													{
-														"type": "object",
-														"properties": {
-															"kind": {
-																"type": "string",
-																"enum": [
-																	"trash"
-																]
-															},
-															"reason": {
-																"type": "string"
-															},
-															"nodes": {
-																"minItems": 1,
-																"maxItems": 25,
-																"type": "array",
-																"items": {
-																	"type": "object",
-																	"properties": {
-																		"id": {
-																			"type": "string",
-																			"format": "uuid",
-																			"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-																		},
-																		"name": {
-																			"type": "string"
-																		},
-																		"kind": {
-																			"type": "string",
-																			"enum": [
-																				"folder",
-																				"file"
-																			]
-																		}
-																	},
-																	"required": [
-																		"id",
-																		"name",
-																		"kind"
-																	],
-																	"additionalProperties": false
+																	]
 																}
 															}
 														},
 														"required": [
-															"kind",
-															"reason",
-															"nodes"
-														],
-														"additionalProperties": false
-													},
-													{
-														"type": "object",
-														"properties": {
-															"kind": {
-																"type": "string",
-																"enum": [
-																	"addToCollection"
-																]
-															},
-															"reason": {
-																"type": "string"
-															},
-															"nodes": {
-																"minItems": 1,
-																"maxItems": 25,
-																"type": "array",
-																"items": {
-																	"type": "object",
-																	"properties": {
-																		"id": {
-																			"type": "string",
-																			"format": "uuid",
-																			"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-																		},
-																		"name": {
-																			"type": "string"
-																		},
-																		"kind": {
-																			"type": "string",
-																			"enum": [
-																				"folder",
-																				"file"
-																			]
-																		}
-																	},
-																	"required": [
-																		"id",
-																		"name",
-																		"kind"
-																	],
-																	"additionalProperties": false
-																}
-															},
-															"collection": {
-																"type": "object",
-																"properties": {
-																	"id": {
-																		"type": "string",
-																		"format": "uuid",
-																		"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-																	},
-																	"name": {
-																		"type": "string"
-																	}
-																},
-																"required": [
-																	"id",
-																	"name"
-																],
-																"additionalProperties": false
-															}
-														},
-														"required": [
-															"kind",
-															"reason",
-															"nodes",
-															"collection"
-														],
-														"additionalProperties": false
-													},
-													{
-														"type": "object",
-														"properties": {
-															"kind": {
-																"type": "string",
-																"enum": [
-																	"rewind"
-																]
-															},
-															"reason": {
-																"type": "string"
-															},
-															"folder": {
-																"type": "object",
-																"properties": {
-																	"id": {
-																		"type": "string",
-																		"format": "uuid",
-																		"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-																	},
-																	"name": {
-																		"type": "string"
-																	},
-																	"isRoot": {
-																		"type": "boolean"
-																	}
-																},
-																"required": [
-																	"id",
-																	"name",
-																	"isRoot"
-																],
-																"additionalProperties": false
-															},
-															"at": {
-																"type": "string",
-																"format": "date-time",
-																"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-															},
-															"itemIds": {
-																"minItems": 1,
-																"maxItems": 600,
-																"type": "array",
-																"items": {
-																	"type": "string",
-																	"format": "uuid",
-																	"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-																}
-															}
-														},
-														"required": [
-															"kind",
-															"reason",
-															"folder",
-															"at",
-															"itemIds"
-														],
-														"additionalProperties": false
-													},
-													{
-														"type": "object",
-														"properties": {
-															"kind": {
-																"type": "string",
-																"enum": [
-																	"createRule"
-																]
-															},
-															"reason": {
-																"type": "string"
-															},
-															"nameContains": {
-																"type": "string"
-															},
-															"fileType": {
-																"nullable": true,
-																"type": "string",
-																"enum": [
-																	"image",
-																	"video",
-																	"document",
-																	"spreadsheet",
-																	"presentation",
-																	"archive"
-																]
-															},
-															"destination": {
-																"type": "object",
-																"properties": {
-																	"id": {
-																		"type": "string",
-																		"format": "uuid",
-																		"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-																	},
-																	"name": {
-																		"type": "string"
-																	},
-																	"isRoot": {
-																		"type": "boolean"
-																	}
-																},
-																"required": [
-																	"id",
-																	"name",
-																	"isRoot"
-																],
-																"additionalProperties": false
-															}
-														},
-														"required": [
-															"kind",
-															"reason",
-															"nameContains",
-															"fileType",
-															"destination"
+															"role",
+															"content",
+															"proposals"
 														],
 														"additionalProperties": false
 													}
 												]
 											}
-										},
-										"toolCalls": {
-											"type": "array",
-											"items": {
-												"type": "string"
-											}
 										}
 									},
 									"required": [
-										"reply",
-										"proposals",
-										"toolCalls"
+										"entries"
 									],
 									"additionalProperties": false
 								}
 							}
 						}
 					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"responses": {
 					"default": {
 						"description": "Default Response",
 						"content": {

@@ -13,6 +13,7 @@ import {
 	aiUsage,
 	albumLinks,
 	albumOpenings,
+	assistantConversations,
 	collections,
 	copyJobs,
 	fileContents,
@@ -55,6 +56,7 @@ export function createAccountEraser(database: Database): AccountEraser {
 
 			// What points at the items first: every table here references them or the owner.
 			await transaction.delete(nodeNotes).where(ownedBy(ownerId, nodeNotes.ownerId));
+			await transaction.delete(assistantConversations).where(ownedBy(ownerId, assistantConversations.ownerId));
 			await transaction.delete(albumOpenings).where(ownedBy(ownerId, albumOpenings.ownerId));
 			await transaction.delete(albumLinks).where(ownedBy(ownerId, albumLinks.ownerId));
 			await transaction.delete(collections).where(ownedBy(ownerId, collections.ownerId));

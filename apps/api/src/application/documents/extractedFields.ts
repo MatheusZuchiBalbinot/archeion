@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-import { calendarDateSchema, CENTS_PER_UNIT, documentKindSchema, MAX_COUNTERPARTY_LENGTH, type DocumentKind } from '@archeion/shared';
+import { calendarDateSchema, CENTS_PER_UNIT, DOCUMENT_KINDS, documentKindSchema, MAX_COUNTERPARTY_LENGTH, type DocumentKind } from '@archeion/shared';
+
+import type { OutputSchema } from '../ai/assistantModel';
 
 export type ExtractedFields = {
 	readonly documentKind: DocumentKind;
@@ -13,6 +15,29 @@ export type ExtractedFields = {
 
 // Far beyond any personal document, and well inside a safe integer once in cents.
 const MAX_AMOUNT = 1e11;
+
+const NULLABLE_NUMBER = { anyOf: [{ type: 'number' }, { type: 'null' }] };
+const NULLABLE_STRING = { anyOf: [{ type: 'string' }, { type: 'null' }] };
+const NULLABLE_DATE = { anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }] };
+
+/**
+ * The shape the provider holds the answer to, key by key: only JSON of this form comes back. The
+ * ranges (no negative amount, a three-letter currency) are not something it enforces, so the schema
+ * below still checks every value.
+ */
+export const EXTRACTED_FIELDS_OUTPUT_SCHEMA: OutputSchema = {
+	type: 'object',
+	properties: {
+		documentKind: { type: 'string', enum: [...DOCUMENT_KINDS] },
+		amount: NULLABLE_NUMBER,
+		currency: NULLABLE_STRING,
+		documentDate: NULLABLE_DATE,
+		dueDate: NULLABLE_DATE,
+		counterparty: NULLABLE_STRING,
+	},
+	required: ['documentKind', 'amount', 'currency', 'documentDate', 'dueDate', 'counterparty'],
+	additionalProperties: false,
+};
 
 // What the model is asked to answer. A field it gets wrong falls back to "not said", never to a guess.
 const answerSchema = z.object({

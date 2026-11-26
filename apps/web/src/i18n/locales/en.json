@@ -1199,7 +1199,10 @@
 			"failed": "The assistant could not answer just now. Try again in a moment.",
 			"rateLimited": "Too many messages in a row. Wait a minute and try again.",
 			"generic": "The message could not be sent.",
-			"quotaReached": "The assistant has done all it can for today. It answers again tomorrow."
+			"quotaReached": "The assistant has done all it can for today. It answers again tomorrow.",
+			"declined": "The assistant can’t help with that request. Try asking another way.",
+			"busy": "The assistant is still answering the previous message, maybe in another tab. Wait for it to finish.",
+			"full": "This conversation reached its limit. Start a new conversation to go on."
 		},
 		"retry": "Try again",
 		"note": "The assistant never changes anything by itself: every change becomes a card you confirm. The conversation is not saved.",
@@ -1219,7 +1222,8 @@
 			"addToCollection_one": "Add {{count}} item to the collection “{{name}}”",
 			"addToCollection_other": "Add {{count}} items to the collection “{{name}}”",
 			"rewind_one": "Take {{folder}} back to {{when}}: {{count}} item changes",
-			"rewind_other": "Take {{folder}} back to {{when}}: {{count}} items change"
+			"rewind_other": "Take {{folder}} back to {{when}}: {{count}} items change",
+			"earlier": "Proposed before the page reloaded. Ask again to prepare it once more."
 		},
 		"unavailable": {
 			"title": "The assistant is off on this server",
@@ -1228,7 +1232,8 @@
 		"allowance": "Today: {{used}} of {{limit}} AI requests",
 		"allowanceNearlySpent_one": "{{count}} request left",
 		"allowanceNearlySpent_other": "{{count}} requests left",
-		"allowanceSpent": "none left today; they come back tomorrow"
+		"allowanceSpent": "none left today; they come back tomorrow",
+		"working": "Checking {{tool}}"
 	},
 	"rules": {
 		"title": "Rules",
@@ -1540,6 +1545,7 @@
 		"rate_limited": "Too many tries in a row. Wait a little and try again.",
 		"assistant_unavailable": "The assistant is not available right now.",
 		"assistant_failed": "The assistant could not answer. Try again.",
+		"assistant_declined": "The assistant can’t help with that request. Try asking another way.",
 		"nothing_to_read": "No text has been read from this item yet.",
 		"ai_quota_reached": "You reached today’s AI limit. It comes back tomorrow.",
 		"invalid_rewind_date": "Pick a moment in the past, within what the trash still keeps.",
@@ -1554,7 +1560,9 @@
 		"network_error": "Could not reach the server. Check your connection and try again.",
 		"invalid_response": "The server answered something unexpected. Reload the page.",
 		"storage_rejected": "The storage refused the file. Send it again.",
-		"copy_too_large": "This folder holds too many items for one copy. Copy its subfolders one at a time."
+		"copy_too_large": "This folder holds too many items for one copy. Copy its subfolders one at a time.",
+		"assistant_busy": "The assistant is still answering the previous message. Wait for it to finish.",
+		"assistant_conversation_full": "This conversation reached its limit. Start a new conversation to go on."
 	},
 	"account": {
 		"eyebrow": "Your account",
