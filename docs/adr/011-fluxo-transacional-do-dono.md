@@ -17,6 +17,8 @@
      e o caso de uso a traduz. `null` só para a leitura simples que não achou.
   5. A linha de auditoria entra pela porta transacional (`audit`), na mesma transação da mudança. O
      histórico (`node_events`) e os eventos de produto saem depois do commit, em melhor esforço.
+     Substituído pelo 019: o histórico sai do evento de domínio na mesma transação, e os eventos de
+     produto viram entregas do worker.
 - **Consequências:** uma regra nova tem lugar certo; a trilha de segurança nunca fica sem a linha de uma
   mudança feita. A migração vai por área; o SQL que reserva e confere continua no adaptador, como o 002
   pede.
