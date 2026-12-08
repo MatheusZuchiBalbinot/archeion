@@ -63,9 +63,11 @@ export function buildCopyFolder({ transact, identities, settings }: CopyFolderDe
 			throw new NotFoundError('Folder not found');
 		}
 
+		// The size before the root: a root too large is refused as too large.
+		assertWithinItemLimit(tree, settings.maxFolderItems);
+
 		const destinationId = copyDestination(tree);
 
-		assertWithinItemLimit(tree, settings.maxFolderItems);
 		await reserveFor(ports.reservations, ownerId, tree);
 
 		const place: NamePlace = { ownerId, parentId: destinationId };

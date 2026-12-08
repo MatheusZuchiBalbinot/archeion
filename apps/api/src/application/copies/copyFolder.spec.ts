@@ -108,6 +108,14 @@ describe('copyFolder', () => {
 		expect(recorded.steps).toEqual(['transact', 'readFolderTree']);
 	});
 
+	it('refuses as too large a root folder holding more than one copy takes', async () => {
+		const descendants = [file(nodeIdOf(4), TRIP_ID, 1), file(nodeIdOf(5), TRIP_ID, 1), file(nodeIdOf(6), TRIP_ID, 1), file(nodeIdOf(7), TRIP_ID, 1)];
+		const root: FolderTree = { source: { id: TRIP_ID, parentId: null, name: 'Meu drive', color: null }, descendants };
+		const { copyFolder } = copierOf({ tree: root });
+
+		await expect(copyFolder(COMMAND)).rejects.toBeInstanceOf(CopyTooLargeError);
+	});
+
 	it('refuses a folder holding more than one copy takes, and writes nothing', async () => {
 		const descendants = [file(nodeIdOf(4), TRIP_ID, 1), file(nodeIdOf(5), TRIP_ID, 1), file(nodeIdOf(6), TRIP_ID, 1), file(nodeIdOf(7), TRIP_ID, 1)];
 		const { copyFolder, recorded } = copierOf({ tree: tripTree(descendants) });
