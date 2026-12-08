@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { MAX_BULK_ITEMS, type NodeDto, type StarredNodesResponse, type TrashedNodesResponse } from '@archeion/shared';
+import { MAX_BULK_ITEMS, type NodeDto, type NodeId, type StarredNodesResponse, type TrashedNodesResponse } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
@@ -11,6 +11,7 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
 import { FAILURE_DISPLAY } from '@/constants/archeion';
+import { removeNodes, starred, updateNodes } from '@/domain/drive/cachePatch';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { withLinksEnded } from '@/features/items/data/endedLinks';
 import { useGoTo } from '@/features/items/data/useGoTo';
@@ -44,7 +45,8 @@ const REFRESHED = [QUERY_KEYS.folders, QUERY_KEYS.driveWide, QUERY_KEYS.trash];
 
 /**
  * Actions on several selected items, then one refresh and one toast that says how many worked and
- * why the rest did not, with "Undo" where there is a way back. Each goes a request per run of as
+ * why the rest did not, with "Undo" where there is a way back. Stars and the trash show at once,
+ * before the API answers: the refresh after it brings back whatever did not go. Each goes a request per run of as
  * many items as the API takes at once, each all or none. A second click while one is on its way
  * sends nothing more.
  */
@@ -57,12 +59,14 @@ export function useBulkActions(): BulkActions {
 		call: starInChunks,
 		invalidates: REFRESHED,
 		failureDisplay: FAILURE_DISPLAY.custom,
+		optimistic: (nodes) => updateNodes(idsOf(nodes), starred(!isUnstarringAll(nodes))),
 		onResult: reportStars,
 	};
 	const trashOptions: ApiMutationOptions<ReadonlyArray<NodeDto>, ChunkedOutcome<TrashedNodesResponse>> = {
 		call: trashInChunks,
 		invalidates: REFRESHED,
 		failureDisplay: FAILURE_DISPLAY.custom,
+		optimistic: (nodes) => removeNodes(idsOf(nodes)),
 		onResult: reportTrash,
 	};
 	const moveOptions: ApiMutationOptions<MoveInput, ChunkedOutcome<MovedNodes>> = {
@@ -139,6 +143,10 @@ export function useBulkActions(): BulkActions {
 // Stars them all, unless they all are favorites already: then it takes the stars away.
 function isUnstarringAll(nodes: ReadonlyArray<NodeDto>): boolean {
 	return nodes.every((node) => node.isStarred);
+}
+
+function idsOf(nodes: ReadonlyArray<NodeDto>): ReadonlySet<NodeId> {
+	return new Set(nodes.map((node) => node.id));
 }
 
 function starInChunks(nodes: ReadonlyArray<NodeDto>): Promise<ApiResult<ChunkedOutcome<StarredNodesResponse>>> {

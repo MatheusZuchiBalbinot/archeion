@@ -31,6 +31,8 @@ import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
 import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
 import { whenPageActive } from '@/lib/pageActivity';
 
+import { driveEvents } from './driveEventsApi';
+
 export type RewindRequest = {
 	readonly folderId: NodeId;
 	readonly at: string;
@@ -94,8 +96,8 @@ function getRewindPlan(folderId: NodeId, at: string): Promise<ApiResult<RewindPl
 	return getJson(fillPath(API_PATHS.folderRewind, { folderId }), rewindPlanSchema, { at });
 }
 
-// How often, and how long, the page asks how a confirmed rewind is going: it runs in the background.
-const REWIND_POLL_MS = 1000;
+// How many times the page asks how a confirmed rewind is going, which runs in the background. It
+// asks at each change the drive's stream tells of the job, or after a while without one.
 const REWIND_MAX_POLLS = 600;
 
 /**
@@ -132,15 +134,9 @@ async function waitForRewind(jobId: RewindJobId): Promise<ApiResult<RewindResult
 			return { ok: false, error: 'internal_error' };
 		}
 
-		await waitFor(REWIND_POLL_MS);
+		await driveEvents.waitForJobChange(jobId);
 		await whenPageActive();
 	}
 
 	return { ok: false, error: 'network_error' };
-}
-
-function waitFor(ms: number): Promise<void> {
-	return new Promise((resolve) => {
-		setTimeout(resolve, ms);
-	});
 }

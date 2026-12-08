@@ -13,7 +13,7 @@ import { chooseOption } from '@/test/chooseOption';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
 import { loadPagesFirst } from '@/test/loadPagesFirst';
-import { ANA, errorResponse, file, okResponse, rawResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
+import { ANA, errorResponse, file, holdRequests, okResponse, rawResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
 import { CREATED_FOLDER_ID, findRequest, HOME, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { pickRowAction } from '@/test/rowActions';
@@ -335,6 +335,26 @@ describe('files in a folder', () => {
 		await user.click(star);
 
 		expect(findRequest(api, 'PUT', starPath)).toBeDefined();
+	});
+
+	it('shows the star at once, before the API answers, and takes it back when the API refuses it', async () => {
+		const starPath = fillPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id });
+		const starLabel = i18n.t('favorites.toggle', { name: 'contrato.pdf' });
+
+		mockDrive({ files: [CONTRACT], extraRoutes: { [`PUT ${starPath}`]: () => errorResponse(404, 'not_found') } });
+
+		const releaseStar = holdRequests('PUT');
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: starLabel }));
+		await vi.waitFor(() => expect(screen.getByRole('button', { name: starLabel }).getAttribute('aria-pressed')).toBe('true'));
+		releaseStar();
+
+		expect(await screen.findByText(i18n.t('apiErrors.not_found'))).toBeDefined();
+		await vi.waitFor(() => expect(screen.getByRole('button', { name: starLabel }).getAttribute('aria-pressed')).toBe('false'));
 	});
 
 	it('shows a file’s details beside the list, and gives focus back to its menu on Escape', async () => {

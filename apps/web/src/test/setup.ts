@@ -3,6 +3,8 @@ import { afterEach, beforeAll } from 'vitest';
 
 import { changeLanguage, initI18n } from '@/i18n/i18n';
 
+import { FakeEventSource } from './fakeEventSource';
+
 // The secondary pages load on demand; with the API's suites running beside these (`pnpm test`),
 // importing one cold has taken more than 5 s (the files page after a sign-in, the assistant), and a
 // findBy would give up on a page that is still arriving. A wait that succeeds ends at once.
@@ -14,6 +16,7 @@ installScrollShim();
 installPointerCaptureShim();
 installResizeObserverShim();
 installMatchMediaShim();
+installEventSourceShim();
 
 // jsdom's browser language is en-US, so detection alone would start the first test in English.
 beforeAll(async () => {
@@ -29,6 +32,7 @@ afterEach(async () => {
 	await changeLanguage('pt-BR');
 	localStorage.clear();
 	sessionStorage.clear();
+	FakeEventSource.opened.length = 0;
 });
 
 // jsdom (checked on version 30) has no showModal or close. The shim only toggles `open`, so
@@ -118,4 +122,13 @@ function installMatchMediaShim(): void {
 		removeListener: () => undefined,
 		dispatchEvent: () => false,
 	});
+}
+
+// jsdom has no EventSource: the drive's event stream gets one that a test drives by hand.
+function installEventSourceShim(): void {
+	if (typeof globalThis.EventSource === 'function') {
+		return;
+	}
+
+	Object.defineProperty(globalThis, 'EventSource', { value: FakeEventSource, writable: true, configurable: true });
 }

@@ -20,6 +20,7 @@ import {
 	errorResponse,
 	file,
 	folder,
+	holdRequests,
 	mockApi,
 	okResponse,
 	ROOT_FOLDER_ID,
@@ -469,5 +470,22 @@ describe('moving to the trash from a folder', () => {
 		await pickRowAction(user, 'Trabalho', i18n.t('folders.trash'));
 
 		expect(await screen.findByText(i18n.t('apiErrors.internal_error'))).toBeDefined();
+	});
+
+	it('takes the item out of the list before the API answers, and brings it back when the API refuses', async () => {
+		mockDrive({ extraRoutes: { [`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => errorResponse(404, 'not_found') } });
+
+		const releaseTrash = holdRequests('POST');
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Trabalho', i18n.t('folders.trash'));
+		await vi.waitFor(() => expect(screen.queryByRole('row', { name: /Trabalho/ })).toBeNull());
+		releaseTrash();
+
+		expect(await screen.findByText(i18n.t('apiErrors.not_found'))).toBeDefined();
+		expect(await screen.findByRole('row', { name: /Trabalho/ })).toBeDefined();
 	});
 });

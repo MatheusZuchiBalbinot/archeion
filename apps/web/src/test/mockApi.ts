@@ -61,6 +61,30 @@ export function mockApi(routes: MockRoutes): MockApi {
 	return { requests };
 }
 
+/**
+ * Holds every request of the method, as a slow API would, until the function given back is called.
+ * Goes after `mockApi`, whose answers it hands on.
+ */
+export function holdRequests(method: string): () => void {
+	const fetchSpy = vi.mocked(globalThis.fetch);
+	const answer = fetchSpy.getMockImplementation();
+	const { promise: released, resolve: release } = Promise.withResolvers<void>();
+
+	if (answer === undefined) {
+		throw new Error('holdRequests goes after mockApi');
+	}
+
+	fetchSpy.mockImplementation(async (input, init) => {
+		if ((init?.method ?? 'GET') === method) {
+			await released;
+		}
+
+		return answer(input, init);
+	});
+
+	return () => release();
+}
+
 export function errorResponse(status: number, code: string): MockResponse {
 	return { status, body: { error: { code, message: code } } };
 }

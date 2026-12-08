@@ -4,8 +4,11 @@ import { useTranslation } from 'react-i18next';
 
 import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
+import { patchDriveAtOnce } from '@/api/patchDriveAtOnce';
+import { trackPendingChange } from '@/api/pendingChanges';
 import { useToast } from '@/components/toast/toastContext';
 import { FAILURE_DISPLAY, STATUS } from '@/constants/archeion';
+import type { CachePatch } from '@/domain/drive/cachePatch';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 export type MutationState = { readonly status: 'idle' } | { readonly status: 'running' } | { readonly status: 'failed'; readonly code: ApiErrorCode };
@@ -20,6 +23,10 @@ export type ApiMutationOptions<TInput, TData> = {
 	// What the call changes even when it fails, such as the day's AI allowance.
 	readonly invalidatesEitherWay?: ReadonlyArray<QueryKey>;
 	readonly failureDisplay: FailureDisplay;
+	// The change shown on the drive at once, before the API answers: for a change whose failure is rare
+	// and cheap to take back (a star, a color, the trash with its "Undo"). A failure fetches the
+	// `invalidates` again, which takes it back.
+	readonly optimistic?: (input: TInput) => CachePatch;
 	// Once per request that went, after its invalidations: a second run refused while the first was
 	// on its way shares the first's answer, not its toast.
 	readonly onResult?: (result: ApiResult<TData>, input: TInput) => void;
@@ -43,6 +50,7 @@ export function useApiMutation<TInput, TData>({
 	invalidates,
 	invalidatesEitherWay = [],
 	failureDisplay,
+	optimistic,
 	onResult,
 }: ApiMutationOptions<TInput, TData>): ApiMutation<TInput, TData> {
 	const { t } = useTranslation();
@@ -77,13 +85,23 @@ export function useApiMutation<TInput, TData>({
 	async function sendAndRefresh(input: TInput): Promise<ApiResult<TData>> {
 		setState({ status: 'running' });
 
-		const result = await call(input);
+		const patch = optimistic?.(input) ?? null;
+
+		if (patch !== null) {
+			await patchDriveAtOnce(queryClient, patch);
+		}
+
+		const result = await trackPendingChange(call(input));
 
 		void invalidateAll(invalidatesEitherWay);
 
 		if (!result.ok) {
 			setState({ status: 'failed', code: result.error });
 			showFailure(result.error);
+
+			if (patch !== null) {
+				void invalidateAll(invalidates);
+			}
 
 			return result;
 		}

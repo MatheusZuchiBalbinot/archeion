@@ -1,15 +1,15 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FolderColor, FolderDto, NodeDto, NodeId, NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { describeApiError } from '@/api/describeApiError';
 import { setFolderColor } from '@/api/drive/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast, type ToastInput } from '@/components/toast/toastContext';
-import { DIALOG } from '@/constants/archeion';
+import { DIALOG, FAILURE_DISPLAY } from '@/constants/archeion';
+import { colored, updateNodes } from '@/domain/drive/cachePatch';
 import { useFileDownload } from '@/features/items/data/useFileDownload';
 import { useFolderMutations } from '@/features/items/data/useFolderMutations';
 import { useGoTo } from '@/features/items/data/useGoTo';
@@ -38,6 +38,11 @@ import { usePreloadOnFirstInteraction } from './usePreloadOnFirstInteraction';
 // and fetched at the first interaction so opening a file does not wait for it.
 const FilePreview = lazy(loadFilePreview);
 
+type ColorInput = {
+	readonly folder: FolderDto;
+	readonly color: FolderColor | null;
+};
+
 type NodeDialogsProps = {
 	readonly dialog: NodeDialog | null;
 	readonly onClose: () => void;
@@ -51,7 +56,13 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	const undo = useUndo();
 	const goTo = useGoTo();
 	const download = useFileDownload();
-	const queryClient = useQueryClient();
+	const paintOptions: ApiMutationOptions<ColorInput, FolderDto> = {
+		call: paintFolder,
+		invalidates: [QUERY_KEYS.folders],
+		failureDisplay: FAILURE_DISPLAY.toast,
+		optimistic: ({ folder, color }) => updateNodes(new Set([folder.id]), colored(color)),
+	};
+	const paint = useApiMutation(paintOptions);
 
 	usePreloadOnFirstInteraction(loadFilePreview);
 
@@ -102,18 +113,9 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		return result;
 	}
 
-	async function applyColor(folder: FolderDto, color: FolderColor | null): Promise<void> {
+	function applyColor(folder: FolderDto, color: FolderColor | null): void {
 		onClose();
-
-		const result = await setFolderColor(folder.id, color);
-
-		if (!result.ok) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
-
-			return;
-		}
-
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
+		void paint.run({ folder, color });
 	}
 
 	if (dialog === null) {
@@ -151,7 +153,7 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		case DIALOG.shareFolder:
 			return <FolderLinkDialog folder={dialog.folder} onClose={onClose} />;
 		case DIALOG.color:
-			return <FolderColorDialog folder={dialog.folder} onApply={(color) => void applyColor(dialog.folder, color)} onClose={onClose} />;
+			return <FolderColorDialog folder={dialog.folder} onApply={(color) => applyColor(dialog.folder, color)} onClose={onClose} />;
 		case DIALOG.rewind:
 			return <RewindDialog folder={rewindTargetOf(dialog.folder, t('folders.rootName'))} onClose={onClose} />;
 		case DIALOG.collect:
@@ -167,6 +169,10 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		default:
 			return assertUnreachable(dialog);
 	}
+}
+
+function paintFolder({ folder, color }: ColorInput): Promise<ApiResult<FolderDto>> {
+	return setFolderColor(folder.id, color);
 }
 
 // The root's own name is empty: it reads as "My files", as everywhere else.

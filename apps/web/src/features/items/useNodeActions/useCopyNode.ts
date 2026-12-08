@@ -5,15 +5,16 @@ import { COPY_JOB_STATUS, NODE_KIND, type CopyJob, type CopyJobId, type FolderDt
 
 import type { ApiResult } from '@/api/client';
 import { copyNode, getCopyJob } from '@/api/drive/copiesApi';
+import { driveEvents } from '@/api/drive/driveEventsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import { API_ERROR_CODE, FAILURE_DISPLAY } from '@/constants/archeion';
 import { whenPageActive } from '@/lib/pageActivity';
 
-// A folder's copy is asked about every second while its files arrive and the tab shows, ten minutes
-// of asking at most: by then the worker is stuck, and the files keep arriving without a word.
-const COPY_POLL_INTERVAL_MS = 1000;
+// A folder's copy is asked about while its files arrive and the tab shows: at each change the
+// drive's stream tells of the job, or after a while without one. Past this many asks the worker is
+// stuck, and the files keep arriving without a word.
 const MAX_COPY_POLLS = 600;
 
 /**
@@ -69,7 +70,7 @@ export function useCopyNode(): (node: NodeDto) => void {
 	// the end refreshes the rest.
 	async function follow(jobId: CopyJobId, folder: FolderDto): Promise<void> {
 		for (let poll = 0; poll < MAX_COPY_POLLS; poll += 1) {
-			await new Promise((resolve) => setTimeout(resolve, COPY_POLL_INTERVAL_MS));
+			await driveEvents.waitForJobChange(jobId);
 			await whenPageActive();
 
 			const result = await getCopyJob(jobId);
@@ -90,7 +91,8 @@ export function useCopyNode(): (node: NodeDto) => void {
 				return;
 			}
 
-			await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folderListings(folder.id) });
+			// A fetch the drive's stream already started for the same files is not started again.
+			await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folderListings(folder.id) }, { cancelRefetch: false });
 		}
 	}
 

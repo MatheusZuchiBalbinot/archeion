@@ -12,6 +12,7 @@ import NewActionsProvider from '../newActions/NewActionsProvider';
 import Sidebar from '../sidebar/sidebar/Sidebar';
 import { useSidebarWidth } from '../sidebar/useSidebarWidth';
 import styles from './AppShell.module.css';
+import { useDriveEvents } from './useDriveEvents';
 import { useFocusHeadingOnNavigation } from './useFocusHeadingOnNavigation';
 import { useLoadLocaleData } from './useLoadLocaleData';
 import { useNavDrawer } from './useNavDrawer';
@@ -37,6 +38,7 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 
 	useFocusHeadingOnNavigation(mainRef);
 	useLoadLocaleData();
+	useDriveEvents(user);
 
 	const shell = (
 		<div className={appStyles.shell} data-layout={user === null ? 'public' : 'app'} data-nav={drawer.isOpen ? 'open' : undefined} style={shellStyle}>
