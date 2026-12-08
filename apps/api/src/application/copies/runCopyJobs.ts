@@ -32,6 +32,12 @@ export function buildRunCopyJobs({ copies, uploads, storage }: RunCopyJobsDepend
 			return { status: 'idle' };
 		}
 
+		if (item.isReady) {
+			await copies.finishItem(item, 'copied');
+
+			return { status: 'done', nodeId: item.nodeId };
+		}
+
 		try {
 			await copyItem(item);
 		} catch (error) {

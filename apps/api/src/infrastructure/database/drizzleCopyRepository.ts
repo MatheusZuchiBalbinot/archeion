@@ -171,7 +171,10 @@ export function createCopyRepository(database: Database): CopyRepository {
 			return null;
 		}
 
-		const [node] = await database.select({ ownerId: nodes.ownerId, storageKey: nodes.storageKey }).from(nodes).where(eq(nodes.id, claimed.nodeId));
+		const [node] = await database
+			.select({ ownerId: nodes.ownerId, storageKey: nodes.storageKey, status: nodes.status })
+			.from(nodes)
+			.where(eq(nodes.id, claimed.nodeId));
 
 		if (node?.storageKey === undefined || node.storageKey === null) {
 			throw new Error(`Copy ${claimed.nodeId} lacks its row or its storage key`);
@@ -184,6 +187,7 @@ export function createCopyRepository(database: Database): CopyRepository {
 			sourceStorageKey: storageKeySchema.parse(claimed.sourceStorageKey),
 			storageKey: storageKeySchema.parse(node.storageKey),
 			contentType: claimed.contentType,
+			isReady: node.status === STATUS.ready,
 		};
 	}
 

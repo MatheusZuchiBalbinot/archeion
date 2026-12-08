@@ -31,7 +31,8 @@ export type FolderCopy = {
 	readonly job: CopyJob;
 };
 
-// A file of a folder's copy the worker took: its pending copy, and the object to copy into it.
+// A file of a folder's copy the worker took: its pending copy, and the object to copy into it. A
+// worker that stopped between making the file ready and recording it leaves it ready, to record.
 export type ClaimedCopyItem = {
 	readonly ownerId: UserId;
 	readonly jobId: CopyJobId;
@@ -39,6 +40,7 @@ export type ClaimedCopyItem = {
 	readonly sourceStorageKey: StorageKey;
 	readonly storageKey: StorageKey;
 	readonly contentType: string;
+	readonly isReady: boolean;
 };
 
 export type CopyItemOutcome = 'copied' | 'failed';

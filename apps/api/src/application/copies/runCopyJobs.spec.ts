@@ -9,6 +9,7 @@ import { createApiActions, type ApiActions, type Person } from '../../test/apiAc
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import { COPY_RECLAIM_AFTER_SECONDS } from './copyPolicy';
+import type { ClaimedCopyItem } from './copyRepository';
 import { buildRunCopyJobs } from './runCopyJobs';
 
 const TRANSIENT_FAILURE = 'connection terminated unexpectedly';
@@ -68,6 +69,31 @@ describe('runCopyJobs', () => {
 		return { copies: createCopyRepository(database), uploads: createUploadRepository(database) };
 	}
 
+	// What a worker did before it died: the item claimed, the object copied and the file made ready,
+	// nothing recorded. The claim is then old enough to be taken again.
+	async function readyWithoutRecording(): Promise<ClaimedCopyItem> {
+		const { copies, uploads } = repositories();
+		const item = await copies.claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
+
+		if (item === null) {
+			throw new Error('Expected a claim');
+		}
+
+		const readyInput = {
+			ownerId: item.ownerId,
+			uploadId: item.nodeId,
+			contentType: item.contentType,
+			maxVersions: MAX_FILE_VERSIONS,
+			newFileEvent: null,
+		};
+
+		await testApp.storage.storage.copyPublished(item.sourceStorageKey, item.storageKey);
+		await uploads.markReady(readyInput);
+		await reclaimEveryItem();
+
+		return item;
+	}
+
 	it('keeps the object of a file it made ready when recording the item fails once, and finishes it on the next claim', async () => {
 		const folderId = await copyFolderWithAFile();
 		const { copies, uploads } = repositories();
@@ -103,28 +129,27 @@ describe('runCopyJobs', () => {
 	it('keeps the object of a file made ready by a worker that died before recording the item', async () => {
 		const folderId = await copyFolderWithAFile();
 		const { copies, uploads } = repositories();
-		const item = await copies.claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
 
-		if (item === null) {
-			throw new Error('Expected a claim');
-		}
-
-		// What the worker did before it died: the object copied and the file made ready, nothing recorded.
-		await testApp.storage.storage.copyPublished(item.sourceStorageKey, item.storageKey);
-		await uploads.markReady({
-			ownerId: item.ownerId,
-			uploadId: item.nodeId,
-			contentType: item.contentType,
-			maxVersions: MAX_FILE_VERSIONS,
-			newFileEvent: null,
-		});
-		await reclaimEveryItem();
-
+		await readyWithoutRecording();
 		await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage })();
 
 		const file = await copiedFileOf(folderId);
 
 		expect(file.status).toBe('ready');
 		expect(await testApp.storage.readPublished(file.storageKey)).not.toBeNull();
+	});
+
+	it('counts a file made ready by a worker that died before recording it as copied, not as failed', async () => {
+		await copyFolderWithAFile();
+		const { copies, uploads } = repositories();
+		const item = await readyWithoutRecording();
+		const run = await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage })();
+		const job = await testApp.database.pool.query<{ copied_files: number; failed_files: number }>(
+			`select copied_files, failed_files from copy_jobs where id = $1`,
+			[item.jobId],
+		);
+
+		expect(run.status).toBe('done');
+		expect(job.rows[0]).toEqual({ copied_files: 1, failed_files: 0 });
 	});
 });
