@@ -3,12 +3,12 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { RULE_MOVE, ruleFileTypeSchema, ruleIdSchema, type RuleId, type RuleMove, type UserId } from '@archeion/shared';
 
-import type { NewRule, RootFile, RuleChanges, RuleRepository, RuleView } from '../../application/rules/ruleRepository';
-import { RuleLimitReachedError } from '../../domain/errors';
+import type { NewRule, RootFile, RuleChanges, RuleCreation, RuleRepository, RuleView } from '../../application/rules/ruleRepository';
+import { STATUS } from '../../constants/archeion';
 import { isOpenFolder, isVisible, notTrashed, ownedBy, reachableBy } from './access';
 import { lockOwner } from './accountUsage';
 import type { Database, Executor } from './database';
-import { toNodeId } from './rowMapping';
+import { firstRow, toNodeId } from './rowMapping';
 import { nodes, uploadRules } from './schema';
 
 type RuleRow = {
@@ -47,7 +47,7 @@ export function createRuleRepository(database: Database): RuleRepository {
 		return rows.map(toRuleView);
 	}
 
-	function create(rule: NewRule, maxRules: number): Promise<RuleView | null> {
+	function create(rule: NewRule, maxRules: number): Promise<RuleCreation> {
 		return database.transaction(async (transaction) => {
 			await lockOwner(transaction, rule.ownerId);
 
@@ -55,7 +55,7 @@ export function createRuleRepository(database: Database): RuleRepository {
 			const [folder] = await transaction.select({ id: nodes.id }).from(nodes).where(isOwnFolder);
 
 			if (folder === undefined) {
-				return null;
+				return { status: STATUS.targetNotFound };
 			}
 
 			// Counted as the list shows them: a rule whose folder is in the trash leaves its place free, and
@@ -68,7 +68,7 @@ export function createRuleRepository(database: Database): RuleRepository {
 			const isFull = (existing?.total ?? 0) >= maxRules;
 
 			if (isFull) {
-				throw new RuleLimitReachedError('There are as many rules as there may be');
+				return { status: STATUS.limitReached };
 			}
 
 			// Last in the order: a new rule never takes the place of one already working.
@@ -77,12 +77,18 @@ export function createRuleRepository(database: Database): RuleRepository {
 				.from(uploadRules)
 				.where(ownedBy(rule.ownerId, uploadRules.ownerId));
 			const position = (last?.position ?? 0) + 1;
-			const [inserted] = await transaction
+			const inserted = await transaction
 				.insert(uploadRules)
 				.values({ ...rule, position })
 				.returning({ id: uploadRules.id });
+			const ruleId = ruleIdSchema.parse(firstRow(inserted, 'Inserting the rule').id);
+			const view = await findView(transaction, rule.ownerId, ruleId);
 
-			return inserted === undefined ? null : findView(transaction, rule.ownerId, ruleIdSchema.parse(inserted.id));
+			if (view === null) {
+				throw new Error(`Rule ${ruleId} is gone right after it was made`);
+			}
+
+			return { status: STATUS.created, rule: view };
 		});
 	}
 

@@ -27,12 +27,16 @@ export type RuleChanges = {
 // A file in My files, as a rule reads it, and the root it sits in.
 export type RootFile = RuleTarget & { readonly id: NodeId; readonly parentId: NodeId };
 
+// What asking for a new rule comes to: the rule, or why there is none.
+export type RuleCreation =
+	{ readonly status: 'created'; readonly rule: RuleView } | { readonly status: 'targetNotFound' } | { readonly status: 'limitReached' };
+
 export interface RuleRepository {
 	// In the order they apply; rules whose folder is in the trash are left out.
 	list(ownerId: UserId): Promise<ReadonlyArray<RuleView>>;
-	// Under the owner's lock, so two at once cannot pass the limit together. Null when the
-	// destination is not the owner's folder (or is in the trash); throws past MAX_RULES.
-	create(rule: NewRule, maxRules: number): Promise<RuleView | null>;
+	// Under the owner's lock, so two at once cannot pass the limit together: none when the
+	// destination is not the owner's folder (or is in the trash), or past `maxRules`.
+	create(rule: NewRule, maxRules: number): Promise<RuleCreation>;
 	// Null when there is no such rule of the owner, or the new folder is not the owner's (or in the trash).
 	update(ownerId: UserId, ruleId: RuleId, changes: RuleChanges): Promise<RuleView | null>;
 	// Swaps the rule with its neighbour in the order, under the owner's lock; the rule as it stands

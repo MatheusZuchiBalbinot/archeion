@@ -6,13 +6,7 @@ const DATABASE_DIR = import.meta.dirname;
 const DOMAIN_ERRORS_IMPORT = /from '\.\.\/\.\.\/domain\/errors'/;
 // Adapters that still throw a domain error from before the rule. The list only shrinks: a feature in
 // one of these areas moves the decision up to its use case and takes the file off.
-const BASELINE = new Set([
-	'accountUsage.ts',
-	'drizzleCollectionRepository.ts',
-	'drizzleRuleRepository.ts',
-	'drizzleUploadRepository.ts',
-	'nodeRows.ts',
-]);
+const BASELINE = new Set(['accountUsage.ts', 'drizzleCollectionRepository.ts', 'drizzleUploadRepository.ts', 'nodeRows.ts']);
 // The pool: a connection that never came free is the server being busy, not a rule of the drive.
 const POOL_FILE = 'database.ts';
 

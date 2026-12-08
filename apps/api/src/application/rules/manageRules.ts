@@ -1,6 +1,7 @@
 import { MAX_RULES, nodeIdSchema, ruleIdSchema, type NodeId, type RuleFileType, type RuleId, type RuleMove, type UserId } from '@archeion/shared';
 
-import { NotFoundError } from '../../domain/errors';
+import { STATUS } from '../../constants/archeion';
+import { NotFoundError, RuleLimitReachedError } from '../../domain/errors';
 import { firstMatchingRule, type UploadRule } from '../../domain/rules/uploadRule';
 import type { RuleChanges, RuleRepository, RuleView } from './ruleRepository';
 
@@ -51,11 +52,15 @@ export function buildManageRules(rules: RuleRepository): ManageRules {
 	async function create(input: CreateRuleInput): Promise<RuleView> {
 		const created = await rules.create(input, MAX_RULES);
 
-		if (created === null) {
+		if (created.status === STATUS.targetNotFound) {
 			throw new NotFoundError('Folder not found');
 		}
 
-		return created;
+		if (created.status === STATUS.limitReached) {
+			throw new RuleLimitReachedError('There are as many rules as there may be');
+		}
+
+		return created.rule;
 	}
 
 	// A rule of someone else and a folder of someone else are the same 404.
