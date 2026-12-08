@@ -43,6 +43,8 @@ export type ClaimedCopyItem = {
 	readonly storageKey: StorageKey;
 	readonly contentType: string;
 	readonly isReady: boolean;
+	// The times it was taken, this one included.
+	readonly attempts: number;
 };
 
 export type CopyItemOutcome = 'copied' | 'failed';
@@ -59,8 +61,8 @@ export interface CopyRepository {
 	createFolderCopy(copy: NewFolderCopy): Promise<FolderCopy>;
 	// Null when it is not the owner's.
 	findJob(ownerId: UserId, jobId: CopyJobId): Promise<CopyJob | null>;
-	// The oldest file waiting, claimed; one claimed longer ago than `reclaimAfterSeconds` (a worker
-	// that stopped) is taken again. Null when none waits.
+	// The oldest file waiting, claimed, with one more attempt counted; one claimed longer ago than
+	// `reclaimAfterSeconds` (a worker that stopped) is taken again. Null when none waits.
 	claimNextItem(reclaimAfterSeconds: number): Promise<ClaimedCopyItem | null>;
 	// Counts the file in its job and lets it go; the job is done with its last file, and then it
 	// answers true.

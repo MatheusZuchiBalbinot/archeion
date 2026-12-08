@@ -11,7 +11,7 @@ import type {
 	NewFolderCopy,
 	PendingCopy,
 } from '../../application/copies/copyRepository';
-import { STATUS } from '../../constants/archeion';
+import { STATUS, WORK_QUEUE } from '../../constants/archeion';
 import { CopyTooLargeError, NotFoundError, RootFolderImmutableError } from '../../domain/errors';
 import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { Folder } from '../../domain/nodes/node';
@@ -21,6 +21,7 @@ import { lockOwner, reserveItems, reserveUpload } from './accountUsage';
 import type { Database, Executor } from './database';
 import { findNameHolder, type NamePlace } from './nameHolders';
 import { nodeColumns, translateNameConflict } from './nodeRows';
+import { wakeWorker } from './notifications';
 import { toFolder, toNodeId, toUserId } from './rowMapping';
 import { copyJobItems, copyJobs, nodes } from './schema';
 
@@ -127,6 +128,10 @@ export function createCopyRepository(database: Database): CopyRepository {
 
 				await insertTree(transaction, { copy, rows, root, jobId });
 
+				if (files.length > 0) {
+					await wakeWorker(transaction, WORK_QUEUE.copies);
+				}
+
 				const job = await readJob(transaction, copy.ownerId, jobId);
 
 				if (job === null) {
@@ -158,13 +163,14 @@ export function createCopyRepository(database: Database): CopyRepository {
 			.for('update', { of: copyJobItems, skipLocked: true });
 		const [claimed] = await database
 			.update(copyJobItems)
-			.set({ claimedAt: sql`now()` })
+			.set({ claimedAt: sql`now()`, attempts: sql`${copyJobItems.attempts} + 1` })
 			.where(inArray(copyJobItems.nodeId, next))
 			.returning({
 				nodeId: copyJobItems.nodeId,
 				jobId: copyJobItems.jobId,
 				sourceStorageKey: copyJobItems.sourceStorageKey,
 				contentType: copyJobItems.contentType,
+				attempts: copyJobItems.attempts,
 			});
 
 		if (claimed === undefined) {
@@ -196,6 +202,7 @@ export function createCopyRepository(database: Database): CopyRepository {
 			storageKey: storageKeySchema.parse(storageKey),
 			contentType: claimed.contentType,
 			isReady: node.status === STATUS.ready,
+			attempts: claimed.attempts,
 		};
 	}
 

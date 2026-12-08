@@ -79,7 +79,7 @@ export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTa
 	const purgeDependencies = { deletionQueue, storage: dependencies.storage, failureLog: dependencies.failureLog };
 	const reader = createFetchingContentReader(dependencies.contentSigner);
 	const { failedSignIns, failedPasswordTries } = repositories;
-	const { assistantConversations, accountLinks, accounts } = repositories;
+	const { assistantConversations, accountLinks, accounts, domainEventPurge } = repositories;
 	const historyPurges: HistoryPurges = {
 		history: repositories.history,
 		albumOpenings,
@@ -88,6 +88,7 @@ export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTa
 		assistantConversations,
 		accountLinks,
 		accounts,
+		domainEvents: domainEventPurge,
 	};
 
 	return {

@@ -4,8 +4,9 @@ import { deleteQueuedBatch, MAX_KEYS_PER_DELETE, type DeleteQueuedObjectsDepende
 export type PurgeObjectDeletions = () => Promise<number>;
 
 /**
- * Deletes every queued object, whoever it belonged to. The worker runs it in its daily clean-up,
- * so objects left over by a failed empty don't wait for their owner to empty the trash again.
+ * Deletes every queued object whose wait is over, whoever it belonged to. The worker runs it in its
+ * daily clean-up, so objects left over by a failed empty don't wait for their owner to empty the trash
+ * again. A key the storage keeps goes back to wait, so it never holds back the ones after it.
  */
 export function buildPurgeObjectDeletions(dependencies: DeleteQueuedObjectsDependencies): PurgeObjectDeletions {
 	const { deletionQueue } = dependencies;
@@ -15,14 +16,7 @@ export function buildPurgeObjectDeletions(dependencies: DeleteQueuedObjectsDepen
 		let queued = await deletionQueue.listAny(MAX_KEYS_PER_DELETE);
 
 		while (queued.length > 0) {
-			const deleted = await deleteQueuedBatch(dependencies, queued);
-
-			// The storage kept every key of the batch: asking again now would only repeat the answer.
-			if (deleted === 0) {
-				break;
-			}
-
-			deletedTotal += deleted;
+			deletedTotal += await deleteQueuedBatch(dependencies, queued);
 			queued = await deletionQueue.listAny(MAX_KEYS_PER_DELETE);
 		}
 

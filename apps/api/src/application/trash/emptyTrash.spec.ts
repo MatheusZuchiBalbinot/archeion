@@ -43,7 +43,7 @@ describe('emptyTrash when the storage fails', () => {
 		return Number(result.rows[0]?.total);
 	}
 
-	it('empties the trash anyway, keeps the objects queued, and deletes them on the next empty', async () => {
+	it('empties the trash anyway, keeps the objects queued, and deletes them on an empty after their wait', async () => {
 		const file = await actions.uploadFile(ana, ana.rootFolderId, 'relatório.pdf', SAMPLE_FILES.pdf);
 		const storageKey = await actions.storageKeyOf(file.id);
 		const failingStorage: FileStorage = { ...testApp.storage.storage, deletePublished: () => Promise.reject(new Error('storage is down')) };
@@ -57,6 +57,7 @@ describe('emptyTrash when the storage fails', () => {
 		expect(await testApp.storage.readPublished(storageKey)).not.toBeNull();
 		expect(warnings).toEqual(['could not delete queued objects; they stay queued']);
 
+		await testApp.database.pool.query('update object_deletions set available_at = now()');
 		await buildWith(testApp.storage.storage)({ ownerId: userIdSchema.parse(ana.id), requestId: 'request-2' });
 
 		expect(await countQueued()).toBe(0);

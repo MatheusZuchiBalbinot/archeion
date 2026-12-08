@@ -2,6 +2,7 @@ import { driveChangeOf } from '../../application/events/driveChangeOf';
 import { historyOfEvent } from '../../application/events/historyOfEvent';
 import { consumersOf } from '../../application/events/subscriptions';
 import type { DomainEvent, EventPublisher } from '../../application/shared/domainEvents';
+import { WORK_QUEUE } from '../../constants/archeion';
 import type { Executor } from './database';
 import { insertNodeEvents } from './drizzleNodeEventLog';
 import { notifyChange, wakeWorker } from './notifications';
@@ -40,6 +41,6 @@ export function createEventPublisher(executor: Executor): EventPublisher {
 		}
 
 		await executor.insert(eventDeliveries).values(consumers.map((consumer) => ({ eventId, consumer })));
-		await wakeWorker(executor);
+		await wakeWorker(executor, WORK_QUEUE.deliveries);
 	}
 }

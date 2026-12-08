@@ -1,8 +1,10 @@
 import { pino } from 'pino';
 
 import { buildWorkerTasks } from './composition/workerTasks';
-import { SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS } from './constants/archeion';
+import { NOTIFY_CHANNEL, SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS } from './constants/archeion';
+import { listenToChannel } from './infrastructure/database/channelListener';
 import { createPool } from './infrastructure/database/database';
+import { workQueueOf } from './infrastructure/database/notifications';
 import { createAccountMailer } from './infrastructure/email/accountMailerFromConfig';
 import { createLogProductEvents } from './infrastructure/observability/logProductEvents';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
@@ -10,6 +12,9 @@ import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3
 import { LOG_SERIALIZERS } from './lib/logSerializers';
 import { startBackgroundTasks } from './backgroundTasks';
 import { loadWorkerConfig } from './config';
+
+// A database restart drops the listener; until it is back, the rounds' own looks keep the queues going.
+const RELISTEN_DELAY_MS = 5000;
 
 try {
 	start();
@@ -33,7 +38,14 @@ function start(): void {
 	const mailer = createAccountMailer({ ...config.email, appOrigin: config.appOrigin }, log);
 	const productEvents = createLogProductEvents({ logger: log, saltSecret: config.eventsSaltSecret });
 	const tasks = buildWorkerTasks({ pool, storage, contentSigner, failureLog: log, mailer, productEvents });
-	const stop = startBackgroundTasks(tasks, log);
+	const background = startBackgroundTasks(tasks, log);
+	const workListener = listenToChannel({
+		pool,
+		channel: NOTIFY_CHANNEL.work,
+		onNotification: wakeFor,
+		failureLog: log,
+		relistenDelayMs: RELISTEN_DELAY_MS,
+	});
 
 	for (const signal of SHUTDOWN_SIGNALS) {
 		process.once(signal, () => void shutDown(signal));
@@ -47,9 +59,18 @@ function start(): void {
 		forceExitTimer.unref();
 		// The round or purge already running finishes first, then the emails it left going out, then the
 		// connections.
-		await stop();
+		workListener.close();
+		await background.stop();
 		await mailer.close();
 		await pool.end();
+	}
+
+	function wakeFor(payload: string): void {
+		const queue = workQueueOf(payload);
+
+		if (queue !== null) {
+			background.wake(queue);
+		}
 	}
 
 	function forceExit(): void {

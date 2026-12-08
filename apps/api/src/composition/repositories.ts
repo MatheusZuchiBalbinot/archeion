@@ -24,6 +24,7 @@ import { createCollectionRepository } from '../infrastructure/database/drizzleCo
 import { createCopyRepository } from '../infrastructure/database/drizzleCopyRepository';
 import { createDeliveryQueue } from '../infrastructure/database/drizzleDeliveryQueue';
 import { createDocumentReads } from '../infrastructure/database/drizzleDocumentReads';
+import { createDomainEventPurge } from '../infrastructure/database/drizzleDomainEventPurge';
 import { createDriveViews } from '../infrastructure/database/drizzleDriveViews';
 import { createEventPublisher } from '../infrastructure/database/drizzleEventPublisher';
 import { createFailedPasswordTries } from '../infrastructure/database/drizzleFailedPasswordTries';
@@ -63,6 +64,7 @@ export type Repositories = {
 	readonly albumOpenings: ReturnType<typeof createAlbumOpeningPurge>;
 	readonly auditLog: ReturnType<typeof createAuditLog>;
 	readonly failedSignIns: ReturnType<typeof createFailedSignInPurge>;
+	readonly domainEventPurge: ReturnType<typeof createDomainEventPurge>;
 	readonly failedPasswordTries: ReturnType<typeof createFailedPasswordTries>;
 	readonly collectionReads: ReturnType<typeof createCollectionReads>;
 	readonly collections: ReturnType<typeof createCollectionRepository>;
@@ -130,6 +132,7 @@ export function buildRepositories(database: Database): Repositories {
 		albumOpenings: createAlbumOpeningPurge(database),
 		auditLog: createAuditLog(database),
 		failedSignIns: createFailedSignInPurge(database),
+		domainEventPurge: createDomainEventPurge(database),
 		failedPasswordTries: createFailedPasswordTries(database),
 		collectionReads: createCollectionReads(database),
 		collections: createCollectionRepository(database),

@@ -4,7 +4,7 @@ import type { FileStorage } from '../files/fileStorage';
 import type { UploadRepository } from '../files/uploadRepository';
 import type { EventPublisher } from '../shared/domainEvents';
 import type { Transact } from '../shared/transact';
-import { COPY_RECLAIM_AFTER_SECONDS } from './copyPolicy';
+import { COPY_RECLAIM_AFTER_SECONDS, MAX_COPY_ATTEMPTS } from './copyPolicy';
 import type { ClaimedCopyItem, CopyItemOutcome, CopyRepository } from './copyRepository';
 
 // Counting a file in its job, with the word of how far the job got, and letting a failed one go.
@@ -46,6 +46,13 @@ export function buildRunCopyJobs({ copies, uploads, storage, transact }: RunCopy
 			await count(item, 'copied');
 
 			return { status: 'done', nodeId: item.nodeId };
+		}
+
+		// Its worker stopped each time it copied it: copying it once more would stop this one too.
+		if (item.attempts > MAX_COPY_ATTEMPTS) {
+			await giveUp(item, 'failed');
+
+			return { status: 'failed', nodeId: item.nodeId, error: new Error(`Copy ${item.nodeId} stopped its worker ${String(MAX_COPY_ATTEMPTS)} times`) };
 		}
 
 		try {

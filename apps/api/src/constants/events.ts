@@ -22,6 +22,13 @@ export const EVENT_CONSUMERS = ['account_email', 'product_metrics'] as const;
 
 export const EVENT_CONSUMER = literalsOf(EVENT_CONSUMERS);
 
+// The worker's queues a notification on the work channel names, so only that round runs at once.
+export const WORK_QUEUES = ['rewinds', 'copies', 'deliveries'] as const;
+
+export const WORK_QUEUE = literalsOf(WORK_QUEUES);
+
+export type WorkQueue = (typeof WORK_QUEUES)[number];
+
 // The Postgres channels: one wakes the worker when work is queued, the other carries what changed in
 // an owner's drive to the API's open event streams. Both are delivered at the commit.
 export const NOTIFY_CHANNEL = {

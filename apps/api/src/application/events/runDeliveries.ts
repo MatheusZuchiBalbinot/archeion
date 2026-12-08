@@ -1,5 +1,6 @@
 import { MAX_DELIVERY_ATTEMPTS, QUEUE_RECLAIM_AFTER_SECONDS } from '../../constants/archeion';
 import type { DomainEventId } from '../../domain/events/domainEventId';
+import { lastErrorOf } from '../../domain/queues/lastErrorOf';
 import { retryDelaySeconds } from '../../domain/queues/retryDelay';
 import type { DomainEvent } from '../shared/domainEvents';
 import type { ClaimedDelivery, DeliveryQueue } from './deliveryQueue';
@@ -31,9 +32,6 @@ export type DeliveryRun =
 // Hands over the oldest delivery due, if any; the worker calls it in rounds.
 export type RunDeliveries = () => Promise<DeliveryRun>;
 
-// What a failure leaves in the queue's row: enough to tell what went wrong, never a whole stack.
-const MAX_ERROR_LENGTH = 500;
-
 /**
  * Hands each event to the consumers that hear it, one delivery at a time. One that fails is tried
  * again later, waiting longer after each failure, and set aside past its tries; the others go on.
@@ -44,6 +42,11 @@ export function buildRunDeliveries({ deliveries, handlers }: RunDeliveriesDepend
 
 		if (delivery === null) {
 			return { status: 'idle' };
+		}
+
+		// Its worker stopped each time it handed it over: handing it once more would stop this one too.
+		if (delivery.attempts > MAX_DELIVERY_ATTEMPTS) {
+			return fail(delivery, new Error(`Delivery stopped its worker ${String(MAX_DELIVERY_ATTEMPTS)} times`));
 		}
 
 		try {
@@ -58,7 +61,7 @@ export function buildRunDeliveries({ deliveries, handlers }: RunDeliveriesDepend
 	};
 
 	async function fail(delivery: ClaimedDelivery, error: unknown): Promise<DeliveryRun> {
-		const message = describe(error);
+		const message = lastErrorOf(error);
 		const isSetAside = delivery.attempts >= MAX_DELIVERY_ATTEMPTS;
 		const failed: DeliveryRun = { status: 'failed', consumer: delivery.consumer, eventId: delivery.eventId, error, isSetAside };
 
@@ -72,10 +75,4 @@ export function buildRunDeliveries({ deliveries, handlers }: RunDeliveriesDepend
 
 		return failed;
 	}
-}
-
-function describe(error: unknown): string {
-	const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-
-	return message.slice(0, MAX_ERROR_LENGTH);
 }

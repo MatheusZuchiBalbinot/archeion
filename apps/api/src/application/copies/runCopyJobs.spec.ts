@@ -8,7 +8,7 @@ import { createApiActions, type ApiActions, type Person } from '../../test/apiAc
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import type { Transact } from '../shared/transact';
-import { COPY_RECLAIM_AFTER_SECONDS } from './copyPolicy';
+import { COPY_RECLAIM_AFTER_SECONDS, MAX_COPY_ATTEMPTS } from './copyPolicy';
 import type { ClaimedCopyItem } from './copyRepository';
 import { buildRunCopyJobs, type CopyItemCount } from './runCopyJobs';
 
@@ -173,5 +173,23 @@ describe('runCopyJobs', () => {
 		await runCopyJobs();
 
 		expect(await eventTypes()).toEqual(['copy_progressed', 'copy_finished']);
+	});
+
+	it('gives up without copying it a file whose claim was abandoned each time it was taken, and gives its space back', async () => {
+		const folderId = await copyFolderWithAFile();
+		const { copies, uploads, transact } = repositories();
+		const { storageKey } = await copiedFileOf(folderId);
+
+		await testApp.database.pool.query(`update copy_job_items set attempts = $1`, [MAX_COPY_ATTEMPTS]);
+		await copies.claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
+		await reclaimEveryItem();
+
+		const run = await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage, transact })();
+		const job = await testApp.database.pool.query<{ failed_files: number }>(`select failed_files from copy_jobs`);
+
+		expect(run.status).toBe('failed');
+		expect(job.rows).toEqual([{ failed_files: 1 }]);
+		expect(await testApp.storage.readPublished(storageKey)).toBeNull();
+		expect((await actions.readUsage(ana)).reservedBytes).toBe(0);
 	});
 });

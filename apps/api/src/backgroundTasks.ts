@@ -1,7 +1,7 @@
 import { MS_PER_DAY } from '@archeion/shared';
 
 import type { WorkerTasks } from './composition/workerTasks';
-import { STATUS } from './constants/archeion';
+import { STATUS, type WorkQueue } from './constants/archeion';
 
 // The part of a logger the tasks write to; pino's, and Fastify's, fit.
 export type TaskLogger = {
@@ -14,21 +14,32 @@ export const DAILY_CLEANUP_INTERVAL_MS = MS_PER_DAY;
 // Reading new files: soon after an upload, then right away again while files are waiting.
 export const CONTENT_INDEX_IDLE_DELAY_MS = 5000;
 export const CONTENT_INDEX_BUSY_DELAY_MS = 200;
-// A confirmed rewind waits a moment at most; once one ran, the next goes soon after.
-export const REWIND_IDLE_DELAY_MS = 2000;
+// The queues' rounds run as soon as the database wakes the worker; their own looks are only for a
+// wake-up lost (no listener at that moment) and for the rows waiting to be tried again.
+// A confirmed rewind: once one ran, the next goes soon after.
+export const REWIND_IDLE_DELAY_MS = 5000;
 export const REWIND_BUSY_DELAY_MS = 200;
-// A folder's copy: its files one after the other while any wait (with a breath between them, so a
-// file that keeps failing never spins the worker), then a short look now and then.
-export const COPY_IDLE_DELAY_MS = 1000;
+// A folder's copy: its files one after the other while any wait, with a breath between them, so a
+// file that keeps failing never spins the worker.
+export const COPY_IDLE_DELAY_MS = 5000;
 export const COPY_BUSY_DELAY_MS = 50;
-// The events' emails and counts: soon after the request that told of them, the next right after.
-export const DELIVERY_IDLE_DELAY_MS = 1000;
+// The events' emails and counts: the next right after one is handed over.
+export const DELIVERY_IDLE_DELAY_MS = 5000;
 export const DELIVERY_BUSY_DELAY_MS = 20;
 // Often enough that the health, which calls a worker stopped after a few minutes, never misses one.
 export const HEARTBEAT_INTERVAL_MS = 60_000;
 
-// Stops starting new work, and resolves once the work already running has finished.
-export type StopBackgroundTasks = () => Promise<void>;
+export type BackgroundTasks = {
+	// Stops starting new work, and resolves once the work already running has finished.
+	readonly stop: () => Promise<void>;
+	// Runs the queue's round now: work was just queued.
+	readonly wake: (queue: WorkQueue) => void;
+};
+
+type Rounds = {
+	readonly stop: () => void;
+	readonly wake: () => void;
+};
 
 /**
  * Starts the work that runs besides the requests: the daily cleanup (the object deletions left
@@ -36,7 +47,7 @@ export type StopBackgroundTasks = () => Promise<void>;
  * indexer, the confirmed rewinds, the folders' copies and the events' deliveries in rounds. Locally
  * the worker process runs this; in production a schedule and a storage event will call the same tasks.
  */
-export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopBackgroundTasks {
+export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): BackgroundTasks {
 	const running = new Set<Promise<void>>();
 
 	function track(work: Promise<void>): void {
@@ -45,51 +56,88 @@ export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopB
 	}
 
 	const cleanupTimer = setInterval(() => track(runDailyCleanup(tasks, log)), DAILY_CLEANUP_INTERVAL_MS);
-	const stopIndexing = startRounds(() => indexContents(tasks, log), CONTENT_INDEX_IDLE_DELAY_MS, track);
-	const stopRewinds = startRounds(() => runRewinds(tasks, log), REWIND_IDLE_DELAY_MS, track);
-	const stopCopies = startRounds(() => runCopies(tasks, log), COPY_IDLE_DELAY_MS, track);
-	const stopDeliveries = startRounds(() => runDeliveries(tasks, log), DELIVERY_IDLE_DELAY_MS, track);
-	const stopHeartbeat = startRounds(() => beat(tasks, log), 0, track);
+	const indexing = startRounds(() => indexContents(tasks, log), CONTENT_INDEX_IDLE_DELAY_MS, track);
+	const heartbeat = startRounds(() => beat(tasks, log), 0, track);
+	const queues: Readonly<Record<WorkQueue, Rounds>> = {
+		rewinds: startRounds(() => runRewinds(tasks, log), REWIND_IDLE_DELAY_MS, track),
+		copies: startRounds(() => runCopies(tasks, log), COPY_IDLE_DELAY_MS, track),
+		deliveries: startRounds(() => runDeliveries(tasks, log), DELIVERY_IDLE_DELAY_MS, track),
+	};
 
 	track(runDailyCleanup(tasks, log));
 
-	return async () => {
+	async function stop(): Promise<void> {
 		clearInterval(cleanupTimer);
-		stopIndexing();
-		stopRewinds();
-		stopCopies();
-		stopDeliveries();
-		stopHeartbeat();
+
+		for (const rounds of [indexing, heartbeat, ...Object.values(queues)]) {
+			rounds.stop();
+		}
+
 		await Promise.all(running);
-	};
+	}
+
+	function wake(queue: WorkQueue): void {
+		queues[queue].wake();
+	}
+
+	return { stop, wake };
 }
 
-// One round after the other ends, never two at once; each round says how long until the next.
-function startRounds(round: () => Promise<number>, firstDelayMs: number, track: (work: Promise<void>) => void): () => void {
+// One round after the other ends, never two at once; each round says how long until the next. Woken,
+// the next round runs now, or right after the one running, which may have missed the new work.
+function startRounds(round: () => Promise<number>, firstDelayMs: number, track: (work: Promise<void>) => void): Rounds {
 	let timer: NodeJS.Timeout | null = null;
 	let isStopped = false;
+	let isRunning = false;
+	let isWoken = false;
 
 	function schedule(delayMs: number): void {
 		timer = setTimeout(() => track(runRound()), delayMs);
 	}
 
 	async function runRound(): Promise<void> {
+		timer = null;
+		isRunning = true;
+		isWoken = false;
+
 		const delayMs = await round();
 
+		isRunning = false;
+
 		if (!isStopped) {
-			schedule(delayMs);
+			schedule(isWoken ? 0 : delayMs);
 		}
 	}
 
-	schedule(firstDelayMs);
+	function wake(): void {
+		if (isStopped) {
+			return;
+		}
 
-	return () => {
+		if (isRunning) {
+			isWoken = true;
+
+			return;
+		}
+
+		if (timer !== null) {
+			clearTimeout(timer);
+		}
+
+		schedule(0);
+	}
+
+	function stop(): void {
 		isStopped = true;
 
 		if (timer !== null) {
 			clearTimeout(timer);
 		}
-	};
+	}
+
+	schedule(firstDelayMs);
+
+	return { stop, wake };
 }
 
 // The delay before the next round: none right after a rewind ran, a moment when none waited.
@@ -102,7 +150,7 @@ async function runRewinds(tasks: WorkerTasks, log: TaskLogger): Promise<number> 
 		}
 
 		if (run.status === STATUS.failed) {
-			log.warn({ err: run.error, jobId: run.jobId }, 'a confirmed rewind failed');
+			log.warn({ err: run.error, jobId: run.jobId, isGivenUp: run.isGivenUp }, 'a confirmed rewind failed');
 		}
 
 		return REWIND_BUSY_DELAY_MS;

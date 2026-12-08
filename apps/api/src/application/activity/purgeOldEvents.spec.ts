@@ -9,6 +9,7 @@ import { createAccountRepository } from '../../infrastructure/database/drizzleAc
 import { createAlbumOpeningPurge } from '../../infrastructure/database/drizzleAlbumLinkRepository';
 import { createAssistantConversations } from '../../infrastructure/database/drizzleAssistantConversations';
 import { createFailedSignInPurge } from '../../infrastructure/database/drizzleAuditLog';
+import { createDomainEventPurge } from '../../infrastructure/database/drizzleDomainEventPurge';
 import { createFailedPasswordTries, type FailedPasswordTries } from '../../infrastructure/database/drizzleFailedPasswordTries';
 import { createNodeEventLog } from '../../infrastructure/database/drizzleNodeEventLog';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
@@ -18,6 +19,7 @@ import {
 	ACCESS_RETENTION_DAYS,
 	buildPurgeOldEvents,
 	CHANGE_RETENTION_DAYS,
+	DOMAIN_EVENT_RETENTION_DAYS,
 	PASSWORD_TRIES_RETENTION_DAYS,
 	type HistoryPurges,
 	type PurgeOldEvents,
@@ -46,6 +48,7 @@ describe('purgeOldEvents', () => {
 			assistantConversations: createAssistantConversations(database),
 			accountLinks: createAccountLinks(database),
 			accounts: createAccountRepository(database),
+			domainEvents: createDomainEventPurge(database),
 		};
 
 		purgeOldEvents = buildPurgeOldEvents(historyPurges);
@@ -79,6 +82,24 @@ describe('purgeOldEvents', () => {
 
 		expect(await purgeOldEvents(new Date())).toBe(1);
 		expect(await kindsLeft()).toEqual([]);
+	});
+
+	it('deletes the domain events past their retention, with the deliveries left of them', async () => {
+		const pool = testApp.database.pool;
+
+		await actions.uploadFile(ana, ana.rootFolderId, 'relatório.pdf', SAMPLE_FILES.pdf);
+		await pool.query(`update domain_events set occurred_at = now() - make_interval(days => $1) where type = 'file_uploaded'`, [
+			DOMAIN_EVENT_RETENTION_DAYS + 1,
+		]);
+		await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+		await purgeOldEvents(new Date());
+
+		const types = await pool.query<{ type: string }>('select type from domain_events');
+		const deliveries = await pool.query('select 1 from event_deliveries');
+
+		expect(types.rows.map((row) => row.type)).toContain('folder_created');
+		expect(types.rows.map((row) => row.type)).not.toContain('file_uploaded');
+		expect(deliveries.rowCount).toBe(0);
 	});
 
 	it('deletes the failed sign-ins past the retention of accesses, and keeps the rest of the trail', async () => {

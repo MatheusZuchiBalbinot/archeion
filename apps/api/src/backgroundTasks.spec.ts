@@ -5,6 +5,7 @@ import { nodeIdSchema, rewindJobIdSchema, userIdSchema } from '@archeion/shared'
 
 import type { UsageDrift } from './application/operations/usageAudit';
 import type { WorkerTasks } from './composition/workerTasks';
+import { WORK_QUEUE } from './constants/archeion';
 import { domainEventIdSchema } from './domain/events/domainEventId';
 import {
 	CONTENT_INDEX_BUSY_DELAY_MS,
@@ -63,7 +64,7 @@ describe('startBackgroundTasks', () => {
 
 	it('clears the queued deletions and the expired trash as it starts, then again once a day', async () => {
 		const tasks = fakeTasks();
-		const stop = startBackgroundTasks(tasks, silentLog);
+		const { stop } = startBackgroundTasks(tasks, silentLog);
 
 		await vi.advanceTimersByTimeAsync(0);
 
@@ -92,7 +93,7 @@ describe('startBackgroundTasks', () => {
 
 		tasks.findUsageDrift.mockResolvedValueOnce([drift]).mockRejectedValueOnce(new Error('database is down'));
 
-		const stop = startBackgroundTasks(tasks, log);
+		const { stop } = startBackgroundTasks(tasks, log);
 
 		await vi.advanceTimersByTimeAsync(0);
 
@@ -109,7 +110,7 @@ describe('startBackgroundTasks', () => {
 
 		tasks.runCleanupAlone.mockResolvedValueOnce(false);
 
-		const stop = startBackgroundTasks(tasks, silentLog);
+		const { stop } = startBackgroundTasks(tasks, silentLog);
 
 		await vi.advanceTimersByTimeAsync(0);
 
@@ -123,7 +124,7 @@ describe('startBackgroundTasks', () => {
 
 		tasks.indexUnreadContents.mockResolvedValueOnce(SOME_FILES);
 
-		const stop = startBackgroundTasks(tasks, silentLog);
+		const { stop } = startBackgroundTasks(tasks, silentLog);
 
 		await vi.advanceTimersByTimeAsync(CONTENT_INDEX_IDLE_DELAY_MS);
 
@@ -141,7 +142,7 @@ describe('startBackgroundTasks', () => {
 
 		tasks.runRewindJobs.mockResolvedValueOnce({ status: 'done', jobId });
 
-		const stop = startBackgroundTasks(tasks, silentLog);
+		const { stop } = startBackgroundTasks(tasks, silentLog);
 
 		await vi.advanceTimersByTimeAsync(REWIND_IDLE_DELAY_MS);
 
@@ -159,7 +160,7 @@ describe('startBackgroundTasks', () => {
 
 		tasks.runCopyJobs.mockResolvedValueOnce({ status: 'done', nodeId }).mockResolvedValueOnce({ status: 'done', nodeId });
 
-		const stop = startBackgroundTasks(tasks, silentLog);
+		const { stop } = startBackgroundTasks(tasks, silentLog);
 
 		await vi.advanceTimersByTimeAsync(COPY_IDLE_DELAY_MS);
 
@@ -188,7 +189,7 @@ describe('startBackgroundTasks', () => {
 
 		tasks.runDeliveries.mockResolvedValueOnce({ status: 'done', consumer: 'product_metrics' }).mockResolvedValueOnce(failed);
 
-		const stop = startBackgroundTasks(tasks, silentLog);
+		const { stop } = startBackgroundTasks(tasks, silentLog);
 
 		await vi.advanceTimersByTimeAsync(DELIVERY_IDLE_DELAY_MS);
 
@@ -209,12 +210,44 @@ describe('startBackgroundTasks', () => {
 		await stop();
 	});
 
+	it('runs the round of the queue it is woken for at once, without waiting for its next look', async () => {
+		const tasks = fakeTasks();
+		const { stop, wake } = startBackgroundTasks(tasks, silentLog);
+
+		await vi.advanceTimersByTimeAsync(0);
+		wake(WORK_QUEUE.copies);
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(tasks.runCopyJobs).toHaveBeenCalledOnce();
+		expect(tasks.runRewindJobs).not.toHaveBeenCalled();
+		expect(tasks.runDeliveries).not.toHaveBeenCalled();
+		await stop();
+	});
+
+	it('runs a round woken while it ran once more right after it', async () => {
+		const tasks = fakeTasks();
+		const { promise: roundEnd, resolve: endRound } = Promise.withResolvers<Awaited<ReturnType<WorkerTasks['runDeliveries']>>>();
+
+		tasks.runDeliveries.mockReturnValueOnce(roundEnd);
+
+		const { stop, wake } = startBackgroundTasks(tasks, silentLog);
+
+		wake(WORK_QUEUE.deliveries);
+		await vi.advanceTimersByTimeAsync(0);
+		wake(WORK_QUEUE.deliveries);
+		endRound({ status: 'idle' });
+		await vi.advanceTimersByTimeAsync(0);
+
+		expect(tasks.runDeliveries).toHaveBeenCalledTimes(2);
+		await stop();
+	});
+
 	it('keeps reading after a round fails', async () => {
 		const tasks = fakeTasks();
 
 		tasks.indexUnreadContents.mockRejectedValueOnce(new Error('storage down'));
 
-		const stop = startBackgroundTasks(tasks, silentLog);
+		const { stop } = startBackgroundTasks(tasks, silentLog);
 
 		await vi.advanceTimersByTimeAsync(CONTENT_INDEX_IDLE_DELAY_MS * 2);
 
@@ -228,7 +261,7 @@ describe('startBackgroundTasks', () => {
 
 		tasks.recordHeartbeat.mockRejectedValueOnce(new Error('database down'));
 
-		const stop = startBackgroundTasks(tasks, silentLog);
+		const { stop } = startBackgroundTasks(tasks, silentLog);
 
 		await vi.advanceTimersByTimeAsync(0);
 
@@ -242,7 +275,7 @@ describe('startBackgroundTasks', () => {
 
 	it('runs nothing more once stopped', async () => {
 		const tasks = fakeTasks();
-		const stop = startBackgroundTasks(tasks, silentLog);
+		const { stop } = startBackgroundTasks(tasks, silentLog);
 
 		await stop();
 		await vi.advanceTimersByTimeAsync(DAILY_CLEANUP_INTERVAL_MS);
@@ -262,7 +295,7 @@ describe('startBackgroundTasks', () => {
 				}),
 		);
 
-		const stop = startBackgroundTasks(tasks, silentLog);
+		const { stop } = startBackgroundTasks(tasks, silentLog);
 
 		await vi.advanceTimersByTimeAsync(CONTENT_INDEX_IDLE_DELAY_MS);
 

@@ -81,6 +81,12 @@ describe('runDeliveries', () => {
 		await testApp.database.pool.query('update event_deliveries set available_at = now()');
 	}
 
+	async function reclaimEvery(): Promise<void> {
+		await testApp.database.pool.query('update event_deliveries set claimed_at = now() - make_interval(secs => $1)', [
+			QUEUE_RECLAIM_AFTER_SECONDS * 2,
+		]);
+	}
+
 	it('hands each event to the consumers that hear it, once, and then finds none due', async () => {
 		const runDeliveries = build();
 
@@ -130,6 +136,19 @@ describe('runDeliveries', () => {
 		expect(await readDelivery()).toMatchObject({ attempts: MAX_DELIVERY_ATTEMPTS, isDead: true });
 	});
 
+	it('sets aside without handing it over a delivery whose worker stopped each time it took it', async () => {
+		const runDeliveries = build();
+
+		await passwordChanged();
+		await testApp.database.pool.query('update event_deliveries set attempts = $1', [MAX_DELIVERY_ATTEMPTS]);
+		await repositories.deliveries.claimNext(QUEUE_RECLAIM_AFTER_SECONDS);
+		await reclaimEvery();
+
+		expect(await runDeliveries()).toMatchObject({ status: 'failed', isSetAside: true });
+		expect(handled).toEqual([]);
+		expect(await readDelivery()).toMatchObject({ isDead: true });
+	});
+
 	it('takes again a delivery claimed by a worker that stopped, once the claim is old', async () => {
 		const runDeliveries = build();
 
@@ -138,9 +157,7 @@ describe('runDeliveries', () => {
 
 		expect(await runDeliveries()).toEqual({ status: 'idle' });
 
-		await testApp.database.pool.query('update event_deliveries set claimed_at = now() - make_interval(secs => $1)', [
-			QUEUE_RECLAIM_AFTER_SECONDS * 2,
-		]);
+		await reclaimEvery();
 
 		expect(await runDeliveries()).toEqual({ status: 'done', consumer: 'account_email' });
 	});
