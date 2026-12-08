@@ -12,11 +12,13 @@ describe('listenToChannel', () => {
 	let database: TestDatabase;
 	let listener: ChannelListener | null;
 	let heard: Array<string>;
+	let listenings: number;
 
 	beforeEach(async () => {
 		database = await createTestDatabase();
 		listener = null;
 		heard = [];
+		listenings = 0;
 	});
 
 	afterEach(async () => {
@@ -27,7 +29,7 @@ describe('listenToChannel', () => {
 	function listen(): ChannelListener {
 		const input = { pool: database.pool, channel: CHANNEL, onNotification: (payload: string) => heard.push(payload), failureLog: QUIET_FAILURE_LOG };
 
-		return listenToChannel({ ...input, relistenDelayMs: RELISTEN_DELAY_MS });
+		return listenToChannel({ ...input, onListening: () => (listenings += 1), relistenDelayMs: RELISTEN_DELAY_MS });
 	}
 
 	async function listeningBackends(): Promise<ReadonlyArray<number>> {
@@ -58,6 +60,17 @@ describe('listenToChannel', () => {
 		await notify('copy queued');
 
 		await vi.waitFor(() => expect(heard).toEqual(['copy queued']), WAIT);
+	});
+
+	it('says when it listens, and again once it listens after a drop: what was said meanwhile went unheard', async () => {
+		listener = listen();
+
+		const [first] = await waitForListeners(1);
+
+		await vi.waitFor(() => expect(listenings).toBe(1), WAIT);
+		await database.pool.query('select pg_terminate_backend($1)', [first]);
+
+		await vi.waitFor(() => expect(listenings).toBe(2), WAIT);
 	});
 
 	it('listens again on a new connection when the database drops it', async () => {

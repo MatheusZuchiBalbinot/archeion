@@ -11,6 +11,8 @@ export type AccountEventType = (typeof ACCOUNT_EVENT_TYPES)[number];
 
 export type DriveChange = z.infer<typeof driveChangeSchema>;
 
+export type DriveStreamEvent = (typeof DRIVE_STREAM_EVENTS)[number];
+
 // What happened to the drive, as the owner's open pages hear it: each one tells them what to fetch
 // again. A copy and a rewind run in the background; their events say how far they got.
 export const DRIVE_EVENT_TYPES = [
@@ -54,3 +56,9 @@ export const driveChangeSchema = z.object({
 	folderIds: z.array(nodeIdSchema),
 	jobId: z.uuid().nullable(),
 });
+
+// The event stream's kinds of message: a change (its data a DriveChange), or word that changes may have
+// gone unheard (its data empty), so the page fetches everything again.
+export const DRIVE_STREAM_EVENTS = ['change', 'resync'] as const;
+
+export const DRIVE_STREAM_EVENT = literalsOf(DRIVE_STREAM_EVENTS);

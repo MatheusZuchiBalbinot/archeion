@@ -15,6 +15,7 @@ import { collectionRoutes } from './routes/collectionRoutes';
 import { copyRoutes } from './routes/copyRoutes';
 import { credentialRoutes } from './routes/credentialRoutes';
 import { documentRoutes } from './routes/documentRoutes';
+import { eventRoutes } from './routes/eventRoutes';
 import { folderLinkRoutes } from './routes/folderLinkRoutes';
 import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
@@ -178,4 +179,5 @@ async function registerSessionScope(scope: FastifyInstance, services: SessionSco
 	await scope.register(uploadLinkRoutes, services);
 	await scope.register(folderLinkRoutes, services);
 	await scope.register(ruleRoutes, services);
+	await scope.register(eventRoutes, services);
 }

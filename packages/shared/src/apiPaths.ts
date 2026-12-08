@@ -94,6 +94,8 @@ export const API_PATHS = {
 	publicShareUnlock: '/api/public/shares/:token/unlock',
 	storageInsights: '/api/me/storage',
 	activity: '/api/activity',
+	// Server-sent events: what changes in the drive, as it happens.
+	driveEvents: '/api/events',
 	documents: '/api/documents',
 	documentsPending: '/api/documents/pending',
 	documentsSummary: '/api/documents/summary',

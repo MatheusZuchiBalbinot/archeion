@@ -1,8 +1,8 @@
 import { pino } from 'pino';
 
 import { buildWorkerTasks } from './composition/workerTasks';
-import { NOTIFY_CHANNEL, SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS } from './constants/archeion';
-import { listenToChannel } from './infrastructure/database/channelListener';
+import { LISTENER_RELISTEN_DELAY_MS, NOTIFY_CHANNEL, SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS, WORK_QUEUES } from './constants/archeion';
+import { listenToChannel, type ChannelListenerInput } from './infrastructure/database/channelListener';
 import { createPool } from './infrastructure/database/database';
 import { workQueueOf } from './infrastructure/database/notifications';
 import { createAccountMailer } from './infrastructure/email/accountMailerFromConfig';
@@ -12,9 +12,6 @@ import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3
 import { LOG_SERIALIZERS } from './lib/logSerializers';
 import { startBackgroundTasks } from './backgroundTasks';
 import { loadWorkerConfig } from './config';
-
-// A database restart drops the listener; until it is back, the rounds' own looks keep the queues going.
-const RELISTEN_DELAY_MS = 5000;
 
 try {
 	start();
@@ -39,13 +36,15 @@ function start(): void {
 	const productEvents = createLogProductEvents({ logger: log, saltSecret: config.eventsSaltSecret });
 	const tasks = buildWorkerTasks({ pool, storage, contentSigner, failureLog: log, mailer, productEvents });
 	const background = startBackgroundTasks(tasks, log);
-	const workListener = listenToChannel({
+	const listenerInput: ChannelListenerInput = {
 		pool,
 		channel: NOTIFY_CHANNEL.work,
 		onNotification: wakeFor,
+		onListening: wakeAll,
 		failureLog: log,
-		relistenDelayMs: RELISTEN_DELAY_MS,
-	});
+		relistenDelayMs: LISTENER_RELISTEN_DELAY_MS,
+	};
+	const workListener = listenToChannel(listenerInput);
 
 	for (const signal of SHUTDOWN_SIGNALS) {
 		process.once(signal, () => void shutDown(signal));
@@ -69,6 +68,13 @@ function start(): void {
 		const queue = workQueueOf(payload);
 
 		if (queue !== null) {
+			background.wake(queue);
+		}
+	}
+
+	// The wake-ups said while none listened went unheard.
+	function wakeAll(): void {
+		for (const queue of WORK_QUEUES) {
 			background.wake(queue);
 		}
 	}

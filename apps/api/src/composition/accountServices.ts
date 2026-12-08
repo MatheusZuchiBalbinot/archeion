@@ -10,6 +10,7 @@ import { buildChangePassword } from '../application/auth/changePassword';
 import { buildCompleteSignIn } from '../application/auth/completeSignIn';
 import { buildConfirmEmail } from '../application/auth/confirmEmail';
 import { buildConfirmEmailChange } from '../application/auth/confirmEmailChange';
+import { buildIsSessionActive } from '../application/auth/isSessionActive';
 import { buildReauthenticate } from '../application/auth/reauthenticate';
 import { buildRecordFailedSignIn } from '../application/auth/recordFailedSignIn';
 import { buildRequestEmailChange } from '../application/auth/requestEmailChange';
@@ -31,6 +32,7 @@ export type AccountServices = Pick<
 	| 'requestPasswordReset'
 	| 'resetPassword'
 	| 'confirmEmailChange'
+	| 'isSessionActive'
 	| 'reauthenticate'
 	| 'changePassword'
 	| 'requestEmailChange'
@@ -69,6 +71,7 @@ export function buildAccountServices(repositories: Repositories, adapters: Accou
 		requestEmailChange: buildRequestEmailChange({ ...passwordCheck, transact }),
 		recordFailedSignIn: buildRecordFailedSignIn(auditLog),
 		authenticateSession: buildAuthenticateSession(sessions),
+		isSessionActive: buildIsSessionActive(sessions),
 		signOut: buildSignOut(sessionTrail),
 		signOutEverywhere: buildSignOutEverywhere(sessionTrail),
 		getUsage: buildGetUsage(usage),

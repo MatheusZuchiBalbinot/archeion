@@ -18,10 +18,11 @@ import { buildFileServices, buildUploadLinkServices } from './composition/fileSe
 import { buildRepositories, type Adapters } from './composition/repositories';
 import { buildSharingServices } from './composition/sharingServices';
 import { buildRewindServices, buildTrashServices } from './composition/trashServices';
-import { FILE_TYPE_POLICY } from './constants/archeion';
+import { DRIVE_STREAM, FILE_TYPE_POLICY, LISTENER_RELISTEN_DELAY_MS } from './constants/archeion';
 import type { FileTypePolicy } from './domain/files/fileTypePolicy';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
+import { createDriveChangeFeed, type DriveChangeFeedInput } from './infrastructure/realtime/driveChangeFeed';
 import { createSampleDrive } from './infrastructure/seed/sampleDrive';
 import type { AppServices } from './interfaces/http/appServices';
 
@@ -89,12 +90,19 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		rewindFolder: { plan: rewind.rewindFolder.plan },
 	};
 	const ai = buildAiServices(repositories, adapters, { model: assistantModel, sources: assistantSources });
+	const driveChangeInput: DriveChangeFeedInput = {
+		pool,
+		failureLog: dependencies.failureLog,
+		maxStreamsPerOwner: DRIVE_STREAM.maxPerOwner,
+		relistenDelayMs: LISTENER_RELISTEN_DELAY_MS,
+	};
 
 	return {
 		checkDatabase: () => isDatabaseReachable(pool),
 		isWorkerAlive: buildIsWorkerAlive(repositories.heartbeats, systemClock),
 		failedPasswordTries: repositories.failedPasswordTries,
 		isAssistantAvailable: assistantModel.isAvailable,
+		driveChanges: createDriveChangeFeed(driveChangeInput),
 		acceptsDownloadOnlyFiles: dependencies.fileTypes === FILE_TYPE_POLICY.downloadOnlyToo,
 		...account,
 		...drive,

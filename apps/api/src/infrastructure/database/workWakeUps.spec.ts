@@ -27,7 +27,7 @@ describe('waking the worker', () => {
 
 		const input = { pool: testApp.database.pool, channel: NOTIFY_CHANNEL.work, onNotification: (queue: string) => heard.push(queue) };
 
-		listener = listenToChannel({ ...input, failureLog: QUIET_FAILURE_LOG, relistenDelayMs: 20 });
+		listener = listenToChannel({ ...input, onListening: () => undefined, failureLog: QUIET_FAILURE_LOG, relistenDelayMs: 20 });
 		await vi.waitFor(async () => {
 			const result = await testApp.database.pool.query(`select 1 from pg_stat_activity where datname = current_database() and query like 'listen %'`);
 

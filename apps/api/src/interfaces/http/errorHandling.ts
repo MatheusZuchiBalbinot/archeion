@@ -41,7 +41,13 @@ import {
 	VersionConflictError,
 	WeakPasswordError,
 } from '../../domain/errors';
-import { ReauthenticationRequiredError, TooManyPasswordTriesError, UnauthenticatedError, UntrustedOriginError } from './httpErrors';
+import {
+	ReauthenticationRequiredError,
+	TooManyPasswordTriesError,
+	TooManyStreamsError,
+	UnauthenticatedError,
+	UntrustedOriginError,
+} from './httpErrors';
 
 type ErrorMapping = {
 	readonly errorClass: new (...args: never[]) => Error;
@@ -147,6 +153,12 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		status: HTTP_STATUS.tooManyRequests,
 		code: 'rate_limited',
 		message: 'Too many wrong passwords; wait a few minutes',
+	},
+	{
+		errorClass: TooManyStreamsError,
+		status: HTTP_STATUS.tooManyRequests,
+		code: 'rate_limited',
+		message: 'Too many pages open; close one and reload',
 	},
 	{
 		errorClass: ReauthenticationRequiredError,

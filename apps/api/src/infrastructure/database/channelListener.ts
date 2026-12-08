@@ -6,6 +6,8 @@ export type ChannelListenerInput = {
 	readonly pool: pg.Pool;
 	readonly channel: string;
 	readonly onNotification: (payload: string) => void;
+	// Each time it starts listening, the first time and after each drop.
+	readonly onListening: () => void;
 	readonly failureLog: FailureLog;
 	// How long after losing its connection it opens another.
 	readonly relistenDelayMs: number;
@@ -21,7 +23,8 @@ export type ChannelListener = {
  * it (a restart, a failover). What was said while none listened is lost: whoever listens also looks
  * on their own.
  */
-export function listenToChannel({ pool, channel, onNotification, failureLog, relistenDelayMs }: ChannelListenerInput): ChannelListener {
+export function listenToChannel(input: ChannelListenerInput): ChannelListener {
+	const { pool, channel, onNotification, onListening, failureLog, relistenDelayMs } = input;
 	let client: pg.PoolClient | null = null;
 	let retryTimer: NodeJS.Timeout | null = null;
 	let isClosed = false;
@@ -59,6 +62,7 @@ export function listenToChannel({ pool, channel, onNotification, failureLog, rel
 		}
 
 		client = connected;
+		onListening();
 	}
 
 	function handleNotification(message: pg.Notification): void {

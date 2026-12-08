@@ -36,6 +36,21 @@ export const NOTIFY_CHANNEL = {
 	changes: 'archeion_changes',
 } as const;
 
+// A database restart drops a listener; until it is back, whoever listened looks on their own.
+export const LISTENER_RELISTEN_DELAY_MS = 5000;
+
+// The drive event stream of the owner's open pages.
+export const DRIVE_STREAM = {
+	// One per tab: past this, a page that leaks streams is refused.
+	maxPerOwner: 10,
+	// How soon a stream of a session signed out (elsewhere too) ends.
+	sessionCheckMs: 60_000,
+	// How long a page's EventSource waits to reconnect once the stream ends or drops.
+	reconnectMs: 3000,
+	// A page that reads slower than its changes come is cut off, to reconnect and fetch everything.
+	maxPendingBytes: 64 * 1024,
+} as const;
+
 // Postgres refuses a notification payload of 8000 bytes or more; a change too large to tell goes
 // without its folders, and the page fetches the whole drive again instead.
 export const MAX_NOTIFY_PAYLOAD_BYTES = 7900;

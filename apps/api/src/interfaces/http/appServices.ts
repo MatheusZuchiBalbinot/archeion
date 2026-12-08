@@ -6,6 +6,7 @@ import type { CollectionRoutesOptions } from './routes/collectionRoutes';
 import type { CopyRoutesOptions } from './routes/copyRoutes';
 import type { CredentialServices } from './routes/credentialRoutes';
 import type { DocumentRoutesOptions } from './routes/documentRoutes';
+import type { EventRoutesOptions } from './routes/eventRoutes';
 import type { FolderLinkRoutesOptions } from './routes/folderLinkRoutes';
 import type { FolderRoutesOptions } from './routes/folderRoutes';
 import type { HealthServices } from './routes/healthRoutes';
@@ -53,6 +54,7 @@ export type AppServices = HealthServices &
 	NoteRoutesOptions &
 	AlbumRoutesOptions &
 	DocumentRoutesOptions &
+	EventRoutesOptions &
 	RewindRoutesOptions &
 	VersionRoutesOptions &
 	AssistantRoutesOptions &

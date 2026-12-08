@@ -29,6 +29,7 @@ import { CONVERSATION_SCOPE, TURN_PROGRESS } from '../../../constants/archeion';
 import { isDemoAccount } from '../../../domain/users/demoAccount';
 import { assertUnreachable } from '../../../lib/assertUnreachable';
 import { errorBodyOf } from '../errorHandling';
+import { KEEP_ALIVE_COMMENT, KEEP_ALIVE_MS, NO_PROXY_BUFFERING } from '../eventStreams';
 import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser, getSessionId } from '../session';
 
@@ -42,13 +43,6 @@ export type AssistantRoutesOptions = {
 type TurnRoute = { Body: z.output<typeof assistantTurnRequestSchema> };
 type SummaryRoute = { Params: z.output<typeof nodeParamsSchema>; Body: z.output<typeof summaryRequestSchema> };
 type KeptSummaryRoute = { Params: z.output<typeof nodeParamsSchema>; Querystring: z.output<typeof summaryRequestSchema> };
-
-// Tells a proxy in front (the demo's nginx) to pass each event on as it comes instead of holding it.
-const NO_PROXY_BUFFERING = { 'x-accel-buffering': 'no' } as const;
-// A turn can go quiet while the model thinks or a tool runs; the edge ends a response that sends
-// nothing for half a minute or so. A comment line, which every reader of the stream skips, keeps it open.
-const KEEP_ALIVE_MS = 15_000;
-const KEEP_ALIVE = ': keep-alive\n\n';
 
 /**
  * The assistant. A turn takes the person's new message and streams back, as server-sent events, the
@@ -93,7 +87,8 @@ export async function assistantRoutes(app: FastifyInstance, options: AssistantRo
 	}
 
 	async function streamTurn(input: AssistantTurnInput, events: PassThrough, log: FastifyBaseLogger): Promise<void> {
-		const keepAlive = setInterval(() => events.write(KEEP_ALIVE), KEEP_ALIVE_MS);
+		// A turn goes quiet while the model thinks or a tool runs.
+		const keepAlive = setInterval(() => events.write(KEEP_ALIVE_COMMENT), KEEP_ALIVE_MS);
 
 		try {
 			const turn = await options.respondToAssistant(input);
