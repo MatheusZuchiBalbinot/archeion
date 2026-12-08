@@ -63,7 +63,7 @@ export const OPEN_TO_DEMO: ReadonlySet<string> = new Set([
  * would say.
  */
 export function refuseClosedToDemo(scope: FastifyInstance): void {
-	scope.addHook('preHandler', checkDemo);
+	scope.addHook('preValidation', checkDemo);
 
 	async function checkDemo(request: FastifyRequest): Promise<void> {
 		const isDemo = request.currentUser !== null && isDemoAccount(request.currentUser);

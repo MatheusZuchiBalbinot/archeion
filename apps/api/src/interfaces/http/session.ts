@@ -38,7 +38,10 @@ export function registerCurrentUser(app: FastifyInstance): void {
  * Inside the scope it is called on, every request needs a valid session cookie.
  */
 export function requireSession(scope: FastifyInstance, authenticateSession: AuthenticateSession): void {
-	scope.addHook('preHandler', authenticate);
+	// Before the body is validated: without a session the answer is 401, whatever was sent, so a
+	// stranger learns nothing of a route's fields. After the root's load shedding, which runs first in
+	// this step, and before the rate limits, which count a signed-in person by id.
+	scope.addHook('preValidation', authenticate);
 
 	async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
 		const sessionToken = request.cookies[SESSION_COOKIE];
