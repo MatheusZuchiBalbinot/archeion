@@ -20,6 +20,9 @@ export type ClaimedRewindJob = NewRewindJob & {
 	readonly attempts: number;
 };
 
+// Which claim of a job the worker holds: only the latest may end it.
+export type RewindClaim = Pick<ClaimedRewindJob, 'id' | 'attempts'>;
+
 export interface RewindJobRepository {
 	create(job: NewRewindJob): Promise<RewindJobCreation>;
 	// Null when it is not the owner's.
@@ -28,9 +31,10 @@ export interface RewindJobRepository {
 	// `reclaimAfterSeconds` (its worker stopped), now running; one another worker holds is skipped.
 	// Null when none waits.
 	claimNext(reclaimAfterSeconds: number): Promise<ClaimedRewindJob | null>;
-	// These leave a job that is no longer running as it is.
-	finish(jobId: RewindJobId, result: RewindResult): Promise<void>;
-	fail(jobId: RewindJobId): Promise<void>;
+	// These change the job only while the claim is its latest and it is still running: false, and
+	// nothing changed, when another claim took it since.
+	finish(claim: RewindClaim, result: RewindResult): Promise<boolean>;
+	fail(claim: RewindClaim): Promise<boolean>;
 	// Pending again, to be taken once `delaySeconds` have passed.
-	retryLater(jobId: RewindJobId, delaySeconds: number, error: string): Promise<void>;
+	retryLater(claim: RewindClaim, delaySeconds: number, error: string): Promise<void>;
 }

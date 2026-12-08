@@ -8,6 +8,7 @@ import { createDatabase } from '../../infrastructure/database/database';
 import { createApiActions } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import type { RewindFolder } from './rewindFolder';
+import type { ClaimedRewindJob, RewindJobRepository } from './rewindJobRepository';
 import { MAX_REWIND_ATTEMPTS, REWIND_RECLAIM_AFTER_SECONDS } from './rewindPolicy';
 import { buildRunRewindJobs, type RunRewindJobs } from './runRewindJobs';
 
@@ -90,6 +91,31 @@ describe('runRewindJobs', () => {
 		await testApp.database.pool.query('update rewind_jobs set available_at = now()');
 	}
 
+	// Two claims of the job: one that expired, then the one that took the job again since.
+	async function claimTwice(): Promise<{ readonly expired: ClaimedRewindJob; readonly current: ClaimedRewindJob }> {
+		const expired = await repositories.rewindJobs.claimNext(REWIND_RECLAIM_AFTER_SECONDS);
+
+		await testApp.database.pool.query('update rewind_jobs set claimed_at = now() - make_interval(secs => $1)', [REWIND_RECLAIM_AFTER_SECONDS * 2]);
+
+		const current = await repositories.rewindJobs.claimNext(REWIND_RECLAIM_AFTER_SECONDS);
+
+		if (expired === null || current === null) {
+			throw new Error('Expected both claims');
+		}
+
+		return { expired, current };
+	}
+
+	// A runner that takes the given claim, as a worker holding it would.
+	function runnerOf(claim: ClaimedRewindJob): RunRewindJobs {
+		const rewindFolder: Pick<RewindFolder, 'apply'> = {
+			apply: () => (isFailing ? Promise.reject(new Error(DATABASE_BLIP)) : Promise.resolve(NO_CHANGES)),
+		};
+		const jobs: RewindJobRepository = { ...repositories.rewindJobs, claimNext: () => Promise.resolve(claim) };
+
+		return buildRunRewindJobs({ jobs, transact: repositories.transact, rewindFolder });
+	}
+
 	it('puts a failed rewind back to wait, and runs it again once the wait is over', async () => {
 		const runRewindJobs = build();
 
@@ -104,6 +130,31 @@ describe('runRewindJobs', () => {
 		await makeDue();
 
 		expect(await runRewindJobs()).toEqual({ status: 'done', jobId });
+		expect(await eventTypes()).toEqual(['folder_rewound']);
+	});
+
+	it('leaves a rewind to the worker that took it again when a claim that expired fails it', async () => {
+		const { expired, current } = await claimTwice();
+
+		isFailing = true;
+		await runnerOf(expired)();
+
+		expect(await readJob()).toMatchObject({ status: 'running', attempts: 2, lastError: null });
+
+		isFailing = false;
+
+		expect(await runnerOf(current)()).toEqual({ status: 'done', jobId });
+		expect((await readJob()).status).toBe('done');
+		expect(await eventTypes()).toEqual(['folder_rewound']);
+	});
+
+	it('tells the page once when a claim that expired finishes a rewind already done', async () => {
+		const { expired, current } = await claimTwice();
+
+		await runnerOf(current)();
+		await runnerOf(expired)();
+
+		expect((await readJob()).status).toBe('done');
 		expect(await eventTypes()).toEqual(['folder_rewound']);
 	});
 

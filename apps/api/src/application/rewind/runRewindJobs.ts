@@ -71,7 +71,7 @@ export function buildRunRewindJobs({ jobs, transact, rewindFolder }: RunRewindJo
 			return giveUp(job, error);
 		}
 
-		await jobs.retryLater(job.id, retryDelaySeconds(job.attempts), lastErrorOf(error));
+		await jobs.retryLater(job, retryDelaySeconds(job.attempts), lastErrorOf(error));
 
 		return { status: 'failed', jobId: job.id, error, isGivenUp: false };
 	}
@@ -83,8 +83,14 @@ export function buildRunRewindJobs({ jobs, transact, rewindFolder }: RunRewindJo
 	}
 }
 
+// A claim that expired, whose job another worker took since, tells the page nothing: that worker will.
 async function finishRewind({ rewindJobs, events }: RewindEnding, job: ClaimedRewindJob, result: RewindResult): Promise<void> {
-	await rewindJobs.finish(job.id, result);
+	const isEnded = await rewindJobs.finish(job, result);
+
+	if (!isEnded) {
+		return;
+	}
+
 	await events.publish({
 		type: DOMAIN_EVENT_TYPE.folder_rewound,
 		ownerId: job.ownerId,
@@ -95,6 +101,11 @@ async function finishRewind({ rewindJobs, events }: RewindEnding, job: ClaimedRe
 }
 
 async function failRewind({ rewindJobs, events }: RewindEnding, job: ClaimedRewindJob): Promise<void> {
-	await rewindJobs.fail(job.id);
+	const isEnded = await rewindJobs.fail(job);
+
+	if (!isEnded) {
+		return;
+	}
+
 	await events.publish({ type: DOMAIN_EVENT_TYPE.rewind_failed, ownerId: job.ownerId, folderId: job.folderId, rewindJobId: job.id });
 }

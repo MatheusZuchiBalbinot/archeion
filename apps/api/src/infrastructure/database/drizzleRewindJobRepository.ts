@@ -4,7 +4,13 @@ import { z } from 'zod';
 import { nodeIdSchema, rewindJobIdSchema, rewindResultSchema, type RewindJob, type RewindJobId, type UserId } from '@archeion/shared';
 
 import type { RewindResult } from '../../application/rewind/rewindFolder';
-import type { ClaimedRewindJob, NewRewindJob, RewindJobCreation, RewindJobRepository } from '../../application/rewind/rewindJobRepository';
+import type {
+	ClaimedRewindJob,
+	NewRewindJob,
+	RewindClaim,
+	RewindJobCreation,
+	RewindJobRepository,
+} from '../../application/rewind/rewindJobRepository';
 import { STATUS, WORK_QUEUE } from '../../constants/archeion';
 import { ownedBy } from './access';
 import type { Database } from './database';
@@ -87,21 +93,27 @@ export function createRewindJobRepository(database: Database): RewindJobReposito
 		};
 	}
 
-	async function finish(jobId: RewindJobId, result: RewindResult): Promise<void> {
-		await database
+	async function finish(claim: RewindClaim, result: RewindResult): Promise<boolean> {
+		const ended = await database
 			.update(rewindJobs)
 			.set({ status: 'done', result, finishedAt: sql`now()` })
-			.where(isRunning(jobId));
+			.where(isLatestClaim(claim))
+			.returning({ id: rewindJobs.id });
+
+		return ended.length > 0;
 	}
 
-	async function fail(jobId: RewindJobId): Promise<void> {
-		await database
+	async function fail(claim: RewindClaim): Promise<boolean> {
+		const ended = await database
 			.update(rewindJobs)
 			.set({ status: 'failed', finishedAt: sql`now()` })
-			.where(isRunning(jobId));
+			.where(isLatestClaim(claim))
+			.returning({ id: rewindJobs.id });
+
+		return ended.length > 0;
 	}
 
-	async function retryLater(jobId: RewindJobId, delaySeconds: number, error: string): Promise<void> {
+	async function retryLater(claim: RewindClaim, delaySeconds: number, error: string): Promise<void> {
 		const waiting = {
 			status: 'pending' as const,
 			claimedAt: null,
@@ -109,11 +121,12 @@ export function createRewindJobRepository(database: Database): RewindJobReposito
 			lastError: error,
 		};
 
-		await database.update(rewindJobs).set(waiting).where(isRunning(jobId));
+		await database.update(rewindJobs).set(waiting).where(isLatestClaim(claim));
 	}
+}
 
-	// A job taken again by another round may have ended there first: it is never sent back.
-	function isRunning(jobId: RewindJobId): SQL | undefined {
-		return and(eq(rewindJobs.id, jobId), eq(rewindJobs.status, 'running'));
-	}
+// A job taken again by another round may have ended there first, or still run there: a claim that
+// expired never ends it nor sends it back.
+function isLatestClaim(claim: RewindClaim): SQL | undefined {
+	return and(eq(rewindJobs.id, claim.id), eq(rewindJobs.status, 'running'), eq(rewindJobs.attempts, claim.attempts));
 }
