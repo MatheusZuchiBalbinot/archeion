@@ -13,6 +13,7 @@ import {
 	similarNamesSchema,
 	storageInsightsSchema,
 	trashedNodeResponseSchema,
+	trashedNodesResponseSchema,
 	type ItemTypeCounts,
 	type LocatedNodePage,
 	type StorageInsights,
@@ -290,6 +291,12 @@ describe('views across folders', () => {
 	});
 
 	describe('activity of an item', () => {
+		async function kindsOf(nodeId: string): Promise<ReadonlyArray<string>> {
+			const response = await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId }));
+
+			return nodeActivitySchema.parse(response.json()).items.map((event) => event.kind);
+		}
+
 		it('tells what happened to it, newest first, with where it went', async () => {
 			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
 			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
@@ -365,6 +372,31 @@ describe('views across folders', () => {
 			const response = await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: notes.id }));
 
 			expect(nodeActivitySchema.parse(response.json()).items.map((event) => event.kind)).toEqual(['restored', 'trashed', 'created']);
+		});
+
+		it('keeps a line for each of many items moved, sent to the trash and brought back at once', async () => {
+			const home = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
+			const recipes = await actions.createFolder(ana, ana.rootFolderId, 'Receitas');
+			const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
+			const alreadyThere = await actions.createFolder(ana, home.id, 'Já aqui');
+			const move = { nodeIds: [recipes.id, contract.id, alreadyThere.id], parentId: home.id };
+
+			expect((await actions.send(ana, 'POST', API_PATHS.nodesMove, move)).statusCode).toBe(200);
+
+			const trashed = await actions.send(ana, 'POST', API_PATHS.nodesTrash, { nodeIds: [recipes.id, contract.id] });
+			const [recipesBatch, contractBatch] = trashedNodesResponseSchema.parse(trashed.json()).batchIds;
+			// A new file takes the name: the contract comes back over it, and the new one goes to the trash.
+			const newer = await actions.uploadFile(ana, home.id, 'contrato.pdf', SAMPLE_FILES.pdf);
+			const restore = { items: [{ batchId: recipesBatch }, { batchId: contractBatch, resolution: 'overwrite' }] };
+
+			expect((await actions.send(ana, 'POST', API_PATHS.trashRestore, restore)).statusCode).toBe(200);
+			expect(await kindsOf(recipes.id)).toEqual(['restored', 'trashed', 'moved', 'created']);
+			expect(await kindsOf(contract.id)).toEqual(['restored', 'trashed', 'moved', 'created']);
+			expect(await kindsOf(alreadyThere.id)).toEqual(['created']);
+			// In the trash, the new file has no activity to open: its history is read from the table.
+			const newerEvents = await testApp.database.pool.query('select kind from node_events where node_id = $1 order by created_at desc', [newer.id]);
+
+			expect(newerEvents.rows.map((row: { kind: string }) => row.kind)).toEqual(['trashed', 'created']);
 		});
 
 		it('records a view only of the person’s own file, and only a view or a download', async () => {

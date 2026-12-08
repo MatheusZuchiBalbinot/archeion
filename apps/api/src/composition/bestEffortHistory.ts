@@ -15,6 +15,16 @@ export function bestEffortHistory(events: NodeEventLog, log: FailureLog): NodeEv
 		}
 	}
 
+	async function recordAll(batch: ReadonlyArray<NewNodeEvent>): Promise<void> {
+		try {
+			await events.recordAll(batch);
+		} catch (error) {
+			const kinds = [...new Set(batch.map((event) => event.kind))];
+
+			log.warn({ err: error, kinds, count: batch.length }, 'could not record the events of many items');
+		}
+	}
+
 	async function recordAccess(event: NewAccessEvent): Promise<void> {
 		try {
 			await events.recordAccess(event);
@@ -23,5 +33,5 @@ export function bestEffortHistory(events: NodeEventLog, log: FailureLog): NodeEv
 		}
 	}
 
-	return { record, recordAccess, listForNode: events.listForNode.bind(events), deleteOlderThan: events.deleteOlderThan.bind(events) };
+	return { record, recordAll, recordAccess, listForNode: events.listForNode.bind(events), deleteOlderThan: events.deleteOlderThan.bind(events) };
 }

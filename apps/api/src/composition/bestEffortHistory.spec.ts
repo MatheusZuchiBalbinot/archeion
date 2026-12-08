@@ -18,6 +18,7 @@ describe('bestEffortHistory', () => {
 		const failure = new Error('database gone');
 		const events: NodeEventLog = {
 			record: () => Promise.reject(failure),
+			recordAll: () => Promise.reject(failure),
 			recordAccess: () => Promise.reject(failure),
 			listForNode: () => Promise.resolve([]),
 			deleteOlderThan: () => Promise.resolve(0),
@@ -28,5 +29,7 @@ describe('bestEffortHistory', () => {
 
 		await expect(history.record(EVENT)).resolves.toBeUndefined();
 		expect(warn).toHaveBeenCalledWith({ err: failure, kind: 'created', nodeId: EVENT.nodeId }, 'could not record an item event');
+		await expect(history.recordAll([EVENT, { ...EVENT, kind: 'renamed' }, EVENT])).resolves.toBeUndefined();
+		expect(warn).toHaveBeenLastCalledWith({ err: failure, kinds: ['created', 'renamed'], count: 3 }, 'could not record the events of many items');
 	});
 });

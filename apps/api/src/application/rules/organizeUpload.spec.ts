@@ -107,6 +107,7 @@ function organizeIn(drive: Drive): {
 
 			return Promise.resolve();
 		},
+		recordAll: notUsed,
 		recordAccess: notUsed,
 		listForNode: notUsed,
 		deleteOlderThan: notUsed,

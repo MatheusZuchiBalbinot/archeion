@@ -39,6 +39,8 @@ export type NodeEvent = {
  */
 export interface NodeEventLog {
 	record(event: NewNodeEvent): Promise<void>;
+	// The lines of a change to many items at once, in one statement.
+	recordAll(events: ReadonlyArray<NewNodeEvent>): Promise<void>;
 	// Skipped when the same kind was recorded for the file within the quiet time, two at once included.
 	recordAccess(event: NewAccessEvent): Promise<void>;
 	// Newest first, at most `limit`.

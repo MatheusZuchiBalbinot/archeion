@@ -55,9 +55,7 @@ export function buildMoveManyToTrash({ transact, events }: MoveManyToTrashDepend
 
 		const trashed = await transact(input.ownerId, trashWithTrail);
 
-		for (const nodeId of nodeIds) {
-			await events.record({ kind: 'trashed', ownerId: input.ownerId, nodeId });
-		}
+		await events.recordAll(nodeIds.map((nodeId) => ({ kind: 'trashed', ownerId: input.ownerId, nodeId })));
 
 		const revokedLinkCount = trashed.reduce((sum, subtree) => sum + endedLinkCount(subtree.endedLinks), 0);
 

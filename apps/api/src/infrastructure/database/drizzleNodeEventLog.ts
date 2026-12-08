@@ -36,19 +36,24 @@ type EventRow = {
  * One line of history, also inside a transaction that commits it with the change it tells of.
  */
 export async function insertNodeEvent(executor: Executor, event: NewNodeEvent): Promise<void> {
-	const name =
-		event.kind === NODE_EVENT_KIND.created || event.kind === NODE_EVENT_KIND.renamed || event.kind === NODE_EVENT_KIND.received ? event.name : null;
-	const folderId = event.kind === NODE_EVENT_KIND.moved ? event.folderId : null;
-	const rewoundTo = event.kind === NODE_EVENT_KIND.rewound ? event.rewoundTo : null;
-
-	await executor.insert(nodeEvents).values({ ownerId: event.ownerId, nodeId: event.nodeId, kind: event.kind, name, folderId, rewoundTo });
+	await executor.insert(nodeEvents).values(eventRowOf(event));
 }
 
 export function createNodeEventLog(database: Database): NodeEventLog {
-	return { record, recordAccess, listForNode, deleteOlderThan };
+	return { record, recordAll, recordAccess, listForNode, deleteOlderThan };
 
 	function record(event: NewNodeEvent): Promise<void> {
 		return insertNodeEvent(database, event);
+	}
+
+	// A list of values is fine here: a change to many items takes at most MAX_BULK_ITEMS of them,
+	// with an overwritten one each, far from the protocol's limit of parameters.
+	async function recordAll(events: ReadonlyArray<NewNodeEvent>): Promise<void> {
+		if (events.length === 0) {
+			return;
+		}
+
+		await database.insert(nodeEvents).values(events.map(eventRowOf));
 	}
 
 	// One statement alone lets two calls at once both see no recent line and both write one: the
@@ -103,4 +108,13 @@ function toNodeEvent(row: EventRow): NodeEvent {
 	const folder = folderId === null || folderName === null ? null : { id: toNodeId(folderId), name: folderName, isRoot: row.folderIsRoot };
 
 	return { kind: row.kind, at: row.at, name: row.name, rewoundTo: row.rewoundTo, folder };
+}
+
+function eventRowOf(event: NewNodeEvent): typeof nodeEvents.$inferInsert {
+	const name =
+		event.kind === NODE_EVENT_KIND.created || event.kind === NODE_EVENT_KIND.renamed || event.kind === NODE_EVENT_KIND.received ? event.name : null;
+	const folderId = event.kind === NODE_EVENT_KIND.moved ? event.folderId : null;
+	const rewoundTo = event.kind === NODE_EVENT_KIND.rewound ? event.rewoundTo : null;
+
+	return { ownerId: event.ownerId, nodeId: event.nodeId, kind: event.kind, name, folderId, rewoundTo };
 }

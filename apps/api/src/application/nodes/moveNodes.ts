@@ -39,11 +39,9 @@ export function buildMoveNodes({ nodes, events }: MoveNodesDependencies): MoveNo
 
 		const updates = await nodes.runExclusive(input.ownerId, moveAll);
 
-		for (const { before, after } of updates) {
-			if (after.parentId !== before.parentId) {
-				await events.record({ kind: 'moved', ownerId: input.ownerId, nodeId: after.id, folderId: input.parentId });
-			}
-		}
+		const moved = updates.filter(({ before, after }) => after.parentId !== before.parentId);
+
+		await events.recordAll(moved.map(({ after }) => ({ kind: 'moved', ownerId: input.ownerId, nodeId: after.id, folderId: input.parentId })));
 
 		return updates.map((update) => update.after);
 	};
