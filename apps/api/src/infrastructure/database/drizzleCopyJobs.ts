@@ -55,23 +55,13 @@ export function createCopyJobs(executor: Executor): CopyJobs {
 		await wakeWorker(executor, WORK_QUEUE.copies);
 	}
 
-	// A job with no file left to copy is done, however its files went: emptying the trash takes waiting
-	// files with their rows, and then no worker finishes them.
 	async function find(ownerId: UserId, jobId: CopyJobId): Promise<CopyJob | null> {
-		const hasFilesLeft = sql<boolean>`exists (select 1 from ${copyJobItems} where ${copyJobItems.jobId} = ${copyJobs.id})`;
 		const [row] = await executor
-			.select({ ...jobColumns, hasFilesLeft })
+			.select(jobColumns)
 			.from(copyJobs)
 			.where(and(eq(copyJobs.id, jobId), ownedBy(ownerId, copyJobs.ownerId)));
 
-		if (row === undefined) {
-			return null;
-		}
-
-		const { hasFilesLeft: isWaiting, ...job } = row;
-		const status = isWaiting ? job.status : COPY_JOB_STATUS.done;
-
-		return toCopyJob({ ...job, status });
+		return row === undefined ? null : toCopyJob(row);
 	}
 }
 
