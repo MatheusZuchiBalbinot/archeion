@@ -8,6 +8,7 @@ import { createDatabase } from '../../infrastructure/database/database';
 import { createApiActions } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import type { DomainEvent } from '../shared/domainEvents';
+import type { ClaimedDelivery, DeliveryQueue } from './deliveryQueue';
 import { buildRunDeliveries, type EventHandler, type RunDeliveries } from './runDeliveries';
 
 const SMTP_DOWN = 'smtp down';
@@ -75,6 +76,22 @@ describe('runDeliveries', () => {
 		}
 
 		return row;
+	}
+
+	async function readClaim(): Promise<{ readonly attempts: number; readonly isClaimed: boolean; readonly lastError: string | null }> {
+		const result = await testApp.database.pool.query<{ attempts: number; isClaimed: boolean; lastError: string | null }>(
+			`select attempts, claimed_at is not null as "isClaimed", last_error as "lastError" from event_deliveries`,
+		);
+
+		return result.rows[0] ?? { attempts: 0, isClaimed: false, lastError: null };
+	}
+
+	// A runner that takes the given claim, as a worker holding it would.
+	function runnerOf(claim: ClaimedDelivery): RunDeliveries {
+		const handlers = { account_email: recordingHandler('account_email'), product_metrics: recordingHandler('product_metrics') };
+		const deliveries: DeliveryQueue = { ...repositories.deliveries, claimNext: () => Promise.resolve(claim) };
+
+		return buildRunDeliveries({ deliveries, handlers });
 	}
 
 	async function makeDue(): Promise<void> {
@@ -160,6 +177,29 @@ describe('runDeliveries', () => {
 		await reclaimEvery();
 
 		expect(await runDeliveries()).toEqual({ status: 'done', consumer: 'account_email' });
+	});
+
+	it('leaves a delivery to the worker that took it again when a claim that expired fails it', async () => {
+		await passwordChanged();
+
+		const expired = await repositories.deliveries.claimNext(QUEUE_RECLAIM_AFTER_SECONDS);
+
+		await reclaimEvery();
+
+		const current = await repositories.deliveries.claimNext(QUEUE_RECLAIM_AFTER_SECONDS);
+
+		if (expired === null || current === null) {
+			throw new Error('Expected both claims');
+		}
+
+		isFailing = true;
+		await runnerOf(expired)();
+
+		expect(await readClaim()).toEqual({ attempts: 2, isClaimed: true, lastError: null });
+
+		isFailing = false;
+
+		expect(await runnerOf(current)()).toEqual({ status: 'done', consumer: 'account_email' });
 	});
 
 	it('sets aside an event it cannot read, and hands over the next one', async () => {

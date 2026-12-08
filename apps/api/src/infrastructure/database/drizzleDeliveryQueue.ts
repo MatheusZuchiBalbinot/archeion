@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 
 import type { ClaimedDelivery, DeliveryQueue } from '../../application/events/deliveryQueue';
 import type { EventConsumer } from '../../application/events/subscriptions';
@@ -71,6 +71,7 @@ export function createDeliveryQueue(database: Database): DeliveryQueue {
 		return { eventId: domainEventIdSchema.parse(claimed.eventId), consumer: claimed.consumer, attempts: claimed.attempts };
 	}
 
+	// Any claim that handed it over takes it out: the event reached the consumer.
 	async function complete(delivery: ClaimedDelivery): Promise<void> {
 		await database.delete(eventDeliveries).where(isDelivery(delivery));
 	}
@@ -78,19 +79,25 @@ export function createDeliveryQueue(database: Database): DeliveryQueue {
 	async function retryLater(delivery: ClaimedDelivery, delaySeconds: number, error: string): Promise<void> {
 		const released = { claimedAt: null, availableAt: sql`now() + make_interval(secs => ${delaySeconds})`, lastError: error };
 
-		await database.update(eventDeliveries).set(released).where(isDelivery(delivery));
+		await database.update(eventDeliveries).set(released).where(isLatestClaim(delivery));
 	}
 
 	function setAside(delivery: ClaimedDelivery, error: string): Promise<void> {
 		return markDead(delivery, error);
 	}
 
-	async function markDead(delivery: DeliveryKey, error: string): Promise<void> {
+	async function markDead(delivery: ClaimedRow, error: string): Promise<void> {
 		await database
 			.update(eventDeliveries)
 			.set({ claimedAt: null, deadAt: sql`now()`, lastError: error })
-			.where(isDelivery(delivery));
+			.where(isLatestClaim(delivery));
 	}
+}
+
+// A worker whose claim expired, and whose delivery another worker took since, lets go of nothing: it
+// would hand the delivery to a third worker while the second still runs it.
+function isLatestClaim(claim: ClaimedRow): SQL | undefined {
+	return and(isDelivery(claim), eq(eventDeliveries.attempts, claim.attempts));
 }
 
 function isDelivery(key: DeliveryKey) {
