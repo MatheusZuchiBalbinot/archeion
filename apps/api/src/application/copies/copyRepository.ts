@@ -49,6 +49,10 @@ export type ClaimedCopyItem = {
 
 export type CopyItemOutcome = 'copied' | 'failed';
 
+// What finishing a claimed item did: nothing, when another worker took the item since (`stale`); or
+// counted it in its job, the last one closing the job (`done`).
+export type CopyItemFinish = 'stale' | 'counted' | 'done';
+
 export interface CopyRepository {
 	// In one transaction: takes the slot and the bytes, and inserts the pending copy under the first
 	// free "name (2)" beside the original. Throws NotFoundError (not a ready file of the owner's,
@@ -64,9 +68,9 @@ export interface CopyRepository {
 	// The oldest file waiting, claimed, with one more attempt counted; one claimed longer ago than
 	// `reclaimAfterSeconds` (a worker that stopped) is taken again. Null when none waits.
 	claimNextItem(reclaimAfterSeconds: number): Promise<ClaimedCopyItem | null>;
-	// Counts the file in its job and lets it go; the job is done with its last file, and then it
-	// answers true.
-	finishItem(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<boolean>;
+	// Counts the file in its job and lets it go, only while the claim is the item's latest; the job is
+	// done with its last file.
+	finishItem(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<CopyItemFinish>;
 }
 
 // The limits a copy is held to, as an upload is: the item slots and the bytes of the quota.

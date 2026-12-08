@@ -1,9 +1,10 @@
-import { and, asc, count, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lt, notExists, or, sql } from 'drizzle-orm';
 
 import { COPY_JOB_STATUS, copyJobIdSchema, NODE_KIND, type CopyJob, type CopyJobId, type NodeId, type UserId } from '@archeion/shared';
 
 import type {
 	ClaimedCopyItem,
+	CopyItemFinish,
 	CopyItemOutcome,
 	CopyRepository,
 	FolderCopy,
@@ -206,32 +207,55 @@ export function createCopyRepository(database: Database): CopyRepository {
 		};
 	}
 
-	function finishItem(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<boolean> {
+	function finishItem(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<CopyItemFinish> {
 		return database.transaction(async (transaction) => {
 			// The job's row first: two workers finishing its last two files at once take turns, so the
-			// second one sees none left and marks it done.
-			await transaction.select({ id: copyJobs.id }).from(copyJobs).where(eq(copyJobs.id, item.jobId)).for('update');
-			await transaction.delete(copyJobItems).where(eq(copyJobItems.nodeId, item.nodeId));
+			// second one sees none left and closes it.
+			await lockJob(transaction, item.jobId);
 
-			const counter =
-				outcome === STATUS.copied ? { copiedFiles: sql`${copyJobs.copiedFiles} + 1` } : { failedFiles: sql`${copyJobs.failedFiles} + 1` };
+			const isReleased = await releaseItem(transaction, item);
 
-			await transaction.update(copyJobs).set(counter).where(eq(copyJobs.id, item.jobId));
-
-			const [left] = await transaction.select({ total: count() }).from(copyJobItems).where(eq(copyJobItems.jobId, item.jobId));
-
-			if (left?.total !== 0) {
-				return false;
+			if (!isReleased) {
+				return STATUS.stale;
 			}
 
-			await transaction
-				.update(copyJobs)
-				.set({ status: COPY_JOB_STATUS.done, finishedAt: sql`now()` })
-				.where(eq(copyJobs.id, item.jobId));
+			await countOutcome(transaction, item.jobId, outcome);
 
-			return true;
+			const isClosed = await closeJobIfEmpty(transaction, item.jobId);
+
+			return isClosed ? STATUS.done : STATUS.counted;
 		});
 	}
+}
+
+async function lockJob(executor: Executor, jobId: CopyJobId): Promise<void> {
+	await executor.select({ id: copyJobs.id }).from(copyJobs).where(eq(copyJobs.id, jobId)).for('update');
+}
+
+// Only the item's latest claim lets it go: a worker whose claim expired, and whose item another worker
+// took since, lets go of nothing.
+async function releaseItem(executor: Executor, item: ClaimedCopyItem): Promise<boolean> {
+	const isLatestClaim = and(eq(copyJobItems.nodeId, item.nodeId), eq(copyJobItems.attempts, item.attempts));
+	const released = await executor.delete(copyJobItems).where(isLatestClaim).returning({ nodeId: copyJobItems.nodeId });
+
+	return released.length > 0;
+}
+
+async function countOutcome(executor: Executor, jobId: CopyJobId, outcome: CopyItemOutcome): Promise<void> {
+	const counter = outcome === STATUS.copied ? { copiedFiles: sql`${copyJobs.copiedFiles} + 1` } : { failedFiles: sql`${copyJobs.failedFiles} + 1` };
+
+	await executor.update(copyJobs).set(counter).where(eq(copyJobs.id, jobId));
+}
+
+async function closeJobIfEmpty(executor: Executor, jobId: CopyJobId): Promise<boolean> {
+	const hasNoItemLeft = notExists(executor.select({ nodeId: copyJobItems.nodeId }).from(copyJobItems).where(eq(copyJobItems.jobId, jobId)));
+	const closed = await executor
+		.update(copyJobs)
+		.set({ status: COPY_JOB_STATUS.done, finishedAt: sql`now()` })
+		.where(and(eq(copyJobs.id, jobId), hasNoItemLeft))
+		.returning({ id: copyJobs.id });
+
+	return closed.length > 0;
 }
 
 // A ready file of the owner's, outside the trash: a pending upload has nothing to copy yet.

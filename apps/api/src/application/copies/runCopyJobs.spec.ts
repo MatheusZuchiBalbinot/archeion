@@ -159,6 +159,31 @@ describe('runCopyJobs', () => {
 		expect(job.rows[0]).toEqual({ copied_files: 1, failed_files: 0 });
 	});
 
+	it('leaves the file to the worker that took it again when a claim that expired gives up', async () => {
+		const folderId = await copyFolderWithAFile();
+		const { copies, uploads, transact } = repositories();
+		const expired = await copies.claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
+
+		await reclaimEveryItem();
+
+		const current = await copies.claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
+		const failingStorage = { ...testApp.storage.storage, copyPublished: () => Promise.reject(new Error(TRANSIENT_FAILURE)) };
+		const expiredRun = buildRunCopyJobs({ copies: { claimNextItem: () => Promise.resolve(expired) }, uploads, storage: failingStorage, transact });
+		const currentRun = buildRunCopyJobs({
+			copies: { claimNextItem: () => Promise.resolve(current) },
+			uploads,
+			storage: testApp.storage.storage,
+			transact,
+		});
+
+		expect((await expiredRun()).status).toBe('failed');
+		expect((await copiedFileOf(folderId)).status).toBe('pending');
+		expect(await eventTypes()).toEqual([]);
+		expect((await currentRun()).status).toBe('done');
+		expect((await copiedFileOf(folderId)).status).toBe('ready');
+		expect(await eventTypes()).toEqual(['copy_finished']);
+	});
+
 	it('tells the owner’s pages of each file copied, and of the end of the copy with its last file', async () => {
 		const folder = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
 

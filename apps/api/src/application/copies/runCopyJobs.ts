@@ -1,11 +1,12 @@
 import { DOMAIN_EVENT_TYPE, MAX_FILE_VERSIONS, type NodeId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import type { FileStorage } from '../files/fileStorage';
 import type { UploadRepository } from '../files/uploadRepository';
 import type { EventPublisher } from '../shared/domainEvents';
 import type { Transact } from '../shared/transact';
 import { COPY_RECLAIM_AFTER_SECONDS, MAX_COPY_ATTEMPTS } from './copyPolicy';
-import type { ClaimedCopyItem, CopyItemOutcome, CopyRepository } from './copyRepository';
+import type { ClaimedCopyItem, CopyItemFinish, CopyItemOutcome, CopyRepository } from './copyRepository';
 
 // Counting a file in its job, with the word of how far the job got, and letting a failed one go.
 export type CopyItemCount = {
@@ -94,21 +95,33 @@ export function buildRunCopyJobs({ copies, uploads, storage, transact }: RunCopy
 		}
 	}
 
-	function count(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<void> {
-		return transact(item.ownerId, (ports) => countWithEvent(ports, item, outcome));
+	async function count(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<void> {
+		await transact(item.ownerId, (ports) => countWithEvent(ports, item, outcome));
 	}
 }
 
-// The item is counted before its row goes: discarding the pending copy deletes it with the row.
+// The item is counted before its row goes: discarding the pending copy deletes it with the row. A
+// claim another worker took since leaves the copy to that worker.
 async function countAndDiscard(ports: CopyItemCount, item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<boolean> {
-	await countWithEvent(ports, item, outcome);
+	const finish = await countWithEvent(ports, item, outcome);
+
+	if (finish === STATUS.stale) {
+		return false;
+	}
 
 	return ports.uploads.discard(item.ownerId, item.nodeId);
 }
 
-async function countWithEvent({ copies, events }: CopyItemCount, item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<void> {
-	const isJobDone = await copies.finishItem(item, outcome);
-	const type = isJobDone ? DOMAIN_EVENT_TYPE.copy_finished : DOMAIN_EVENT_TYPE.copy_progressed;
+async function countWithEvent({ copies, events }: CopyItemCount, item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<CopyItemFinish> {
+	const finish = await copies.finishItem(item, outcome);
+
+	if (finish === STATUS.stale) {
+		return finish;
+	}
+
+	const type = finish === STATUS.done ? DOMAIN_EVENT_TYPE.copy_finished : DOMAIN_EVENT_TYPE.copy_progressed;
 
 	await events.publish({ type, ownerId: item.ownerId, copyJobId: item.jobId, folderId: item.folderId });
+
+	return finish;
 }
