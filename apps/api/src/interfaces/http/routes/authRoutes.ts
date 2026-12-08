@@ -151,7 +151,10 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 	}
 
 	async function handleEmailChangeConfirm(request: FastifyRequest<EmailChangeConfirmRoute>): Promise<AccountAddress> {
-		return options.confirmEmailChange({ token: request.body.token, language: request.body.language, requestId: request.id });
+		const { token, language } = request.body;
+		const sessionToken = request.cookies[SESSION_COOKIE] ?? null;
+
+		return options.confirmEmailChange({ token, sessionToken, language, requestId: request.id });
 	}
 
 	function describeDemo(): DemoAvailability {

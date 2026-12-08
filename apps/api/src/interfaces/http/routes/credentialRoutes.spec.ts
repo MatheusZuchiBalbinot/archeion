@@ -133,7 +133,7 @@ describe('the signed-in person’s password and email', () => {
 			expect(response.statusCode).toBe(202);
 			expect(await emailOf(ana)).toBe(ANA_EMAIL);
 
-			const confirmation = await confirmEmailChange(token);
+			const confirmation = await actions.send(ana, 'POST', API_PATHS.emailChangeConfirm, { token, language: 'en' });
 
 			expect(confirmation.statusCode).toBe(200);
 			expect(accountAddressSchema.parse(confirmation.json())).toEqual({ email: NEW_EMAIL });
@@ -148,6 +148,38 @@ describe('the signed-in person’s password and email', () => {
 			const notice = await testApp.mailer.take(ANA_EMAIL, ACCOUNT_EMAIL_KIND.email_changed);
 
 			expect(notice).toEqual({ kind: ACCOUNT_EMAIL_KIND.email_changed, to: ANA_EMAIL, language: 'en', newEmail: NEW_EMAIL });
+		});
+
+		it('ends the account’s other sessions once the new address is confirmed, and keeps the one confirming it', async () => {
+			const phone = await actions.signInPerson(ANA_EMAIL);
+
+			await changeEmail(ana, NEW_EMAIL);
+
+			const token = await testApp.mailer.takeToken(NEW_EMAIL, ACCOUNT_EMAIL_KIND.confirm_new_email);
+			const confirmation = await actions.send(ana, 'POST', API_PATHS.emailChangeConfirm, { token, language: 'en' });
+
+			expect(confirmation.statusCode).toBe(200);
+			expect((await actions.send(phone, 'GET', API_PATHS.me)).statusCode).toBe(401);
+			expect((await actions.send(ana, 'GET', API_PATHS.me)).statusCode).toBe(200);
+		});
+
+		it('ends every session of the account when the link is opened in a browser signed out', async () => {
+			await changeEmail(ana, NEW_EMAIL);
+			await confirmEmailChange(await testApp.mailer.takeToken(NEW_EMAIL, ACCOUNT_EMAIL_KIND.confirm_new_email));
+
+			expect((await actions.send(ana, 'GET', API_PATHS.me)).statusCode).toBe(401);
+		});
+
+		it('ends every session of the account when the link is opened in a browser signed in to another account', async () => {
+			const bruno = await actions.signInPerson(BRUNO_EMAIL);
+
+			await changeEmail(ana, NEW_EMAIL);
+
+			const token = await testApp.mailer.takeToken(NEW_EMAIL, ACCOUNT_EMAIL_KIND.confirm_new_email);
+
+			expect((await actions.send(bruno, 'POST', API_PATHS.emailChangeConfirm, { token, language: 'en' })).statusCode).toBe(200);
+			expect((await actions.send(ana, 'GET', API_PATHS.me)).statusCode).toBe(401);
+			expect((await actions.send(bruno, 'GET', API_PATHS.me)).statusCode).toBe(200);
 		});
 
 		it('signs in with the new address afterwards, and no longer with the old one', async () => {

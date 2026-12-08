@@ -12,7 +12,7 @@
   - O cadastro é aberto, mas a conta só abre com o endereço confirmado. Até lá a senha escolhida fica no link, e não na conta: um cadastro com o endereço de outra pessoa nunca vira uma conta que ela não controla. Conta não confirmada sai em 7 dias.
   - Cadastro, nova senha e troca de e-mail respondem igual com ou sem conta no endereço: um hash de isca iguala o tempo, o e-mail sai em segundo plano, e o dono do endereço recebe um aviso em vez do link.
   - Os links são de uso único, com prazo (24 horas para confirmar, 30 minutos para a nova senha, 1 hora para o novo e-mail); só o SHA-256 do token fica no banco, e o token vai no fragmento da URL, que não chega a servidor nem a log. Nenhum link faz login, e as páginas deles pedem um clique, para um leitor de e-mail que abre links não gastar o token.
-  - Trocar a senha encerra as outras sessões; a nova senha pelo link encerra todas. Ações finais pedem a senha de novo (`requireRecentSignIn`).
+  - Trocar a senha ou confirmar um e-mail novo encerra as outras sessões; a nova senha pelo link encerra todas. Ações finais pedem a senha de novo (`requireRecentSignIn`).
   - Cada endereço recebe no máximo 5 e-mails por hora, contados no banco.
   - Localmente, o Mailpit pega os e-mails. Em produção, o SES por SMTP sobre TLS (`smtps://`, porta 465); a API não sobe em produção sem isso nem com o remetente de exemplo. O Cognito sai do plano da AWS, e o SES entra.
   - Fica de fora por ora: segundo fator, login social e passkeys.

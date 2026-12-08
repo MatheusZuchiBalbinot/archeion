@@ -205,8 +205,8 @@ export const sessions = pgTable(
 		tokenHash: text('token_hash').notNull().unique(),
 		createdAt: timestampColumn('created_at'),
 		lastSeenAt: timestampColumn('last_seen_at'),
-		// When the person typed their credentials, as the provider said (`auth_time`); null when it did
-		// not say. A session can be new while this is old: the provider may answer from its own session.
+		// When the person last typed their password in this session, at sign-in or again since; null for
+		// the demonstration, which has none.
 		authenticatedAt: timestamp('authenticated_at', { withTimezone: true }),
 		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 		revokedAt: timestamp('revoked_at', { withTimezone: true }),
