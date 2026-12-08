@@ -14,7 +14,7 @@ import { assertUnreachable } from '@/lib/assertUnreachable';
 export type ProposalState =
 	| { readonly status: 'pending' }
 	| { readonly status: 'running' }
-	| { readonly status: 'done' }
+	| { readonly status: 'done'; readonly revokedLinkCount: number }
 	| { readonly status: 'failed'; readonly error: ApiErrorCode }
 	| { readonly status: 'dismissed' }
 	// From before the page was reloaded: whether it was confirmed was this page's to know, so it is

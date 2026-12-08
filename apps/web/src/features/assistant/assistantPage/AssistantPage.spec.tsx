@@ -121,6 +121,39 @@ describe('AssistantPage', () => {
 		expect(findRequest(api, 'POST', rewindPath)?.body).toEqual({ at, itemIds: rewindCard.kind === 'rewind' ? rewindCard.itemIds : [] });
 	});
 
+	it('says how many links stopped working once a card sent items to the trash', async () => {
+		const trashCard = assistantProposalSchema.parse({
+			kind: 'trash',
+			reason: 'Já vencido',
+			nodes: [{ id: CONTRACT.id, name: 'contrato.pdf', kind: 'file' }],
+		});
+		const trashed = { batchIds: ['01900000-0000-7000-8000-0000000000b1'], revokedLinkCount: 2 };
+
+		mockApi({
+			...assistantRoutes(),
+			[`POST ${API_PATHS.assistantMessages}`]: () =>
+				eventStreamResponse([{ type: 'reply', reply: { reply: 'Pronto.', proposals: [trashCard], toolCalls: [] } }]),
+			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse(trashed),
+		});
+		renderRoute(ROUTES.assistant);
+
+		const user = userEvent.setup();
+
+		await user.click(await screen.findByRole('button', { name: i18n.t('assistant.suggestions.tidy') }));
+
+		const [card] = await within(await screen.findByRole('log')).findAllByRole('article');
+
+		if (card === undefined) {
+			throw new Error('No trash card');
+		}
+
+		await user.click(within(card).getByRole('button', { name: i18n.t('assistant.proposals.confirm') }));
+
+		const done = `${i18n.t('assistant.proposals.done')} ${i18n.t('trash.toasts.linksEnded', { count: 2 })}`;
+
+		expect(await within(card).findByText(done)).toBeDefined();
+	});
+
 	it('tells the model what became of its cards on the next turn, and starts over on request', async () => {
 		const api = mockApi(assistantRoutes());
 

@@ -7,13 +7,14 @@ import { PROPOSAL_KIND, type AssistantFolderRef, type AssistantNodeRef, type Ass
 import { describeApiError } from '@/api/describeApiError';
 import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import { describeFieldError } from '@/features/itemDialogs/folderErrors';
+import { withLinksEnded } from '@/features/items/data/endedLinks';
 import NodeIcon from '@/features/items/NodeIcon';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cx } from '@/lib/cx';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import { useAssistant } from '../assistantContext';
-import type { ProposalEntry } from '../assistantConversation/assistantConversation';
+import type { ProposalEntry, ProposalState } from '../assistantConversation/assistantConversation';
 import styles from './ProposalCard.module.css';
 import { useProposalRunner } from './useProposalRunner';
 
@@ -51,8 +52,11 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 		setProposalState(entryId, entry.id, { status: 'running' });
 
 		const outcome = await runProposal(proposal);
+		const outcomeState: ProposalState = outcome.ok
+			? { status: 'done', revokedLinkCount: outcome.data.revokedLinkCount }
+			: { status: 'failed', error: outcome.error };
 
-		setProposalState(entryId, entry.id, outcome.ok ? { status: 'done' } : { status: 'failed', error: outcome.error });
+		setProposalState(entryId, entry.id, outcomeState);
 	}
 
 	function dismiss(): void {
@@ -86,7 +90,7 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 				{state.status === STATUS.done && (
 					<p className={cx(styles.proposalState, styles.proposalDone)}>
 						<CircleCheck size={ICON_SIZE.md} aria-hidden="true" />
-						{t('assistant.proposals.done')}
+						{withLinksEnded(t('assistant.proposals.done'), state.revokedLinkCount, t)}
 					</p>
 				)}
 				{state.status === STATUS.failed && (

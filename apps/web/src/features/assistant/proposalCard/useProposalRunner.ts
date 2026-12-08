@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 
-import { PROPOSAL_KIND, type AssistantProposal } from '@archeion/shared';
+import { PROPOSAL_KIND, type AssistantProposal, type TrashedNodesResponse } from '@archeion/shared';
 
 import { createRule } from '@/api/account/rulesApi';
 import type { ApiResult } from '@/api/client';
@@ -8,10 +8,17 @@ import { addToCollection } from '@/api/drive/collectionsApi';
 import { applyRewind, createFolder, moveNodes, updateNode } from '@/api/drive/foldersApi';
 import { moveManyToTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { EMPTY_SUCCESS } from '@/constants/archeion';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
-type Outcome = ApiResult<null>;
+// The public links a card ended on the way, told like the bulk bar tells them: only sending to the
+// trash ends any.
+export type ProposalDone = {
+	readonly revokedLinkCount: number;
+};
+
+type Outcome = ApiResult<ProposalDone>;
+
+const NOTHING_ENDED: Outcome = { ok: true, data: { revokedLinkCount: 0 } };
 
 /**
  * Carries out a proposal the person confirmed, through the same endpoints (and checks) as the
@@ -44,7 +51,7 @@ async function carryOut(proposal: AssistantProposal): Promise<Outcome> {
 		case PROPOSAL_KIND.move:
 			return toOutcome(await moveNodes({ nodeIds: proposal.nodes.map((node) => node.id), parentId: proposal.destination.id }));
 		case PROPOSAL_KIND.trash:
-			return toOutcome(await moveManyToTrash(proposal.nodes.map((node) => node.id)));
+			return trashOutcome(await moveManyToTrash(proposal.nodes.map((node) => node.id)));
 		case PROPOSAL_KIND.addToCollection:
 			return eachInTurn(proposal.nodes.map((node) => () => addToCollection(proposal.collection.id, node.id)));
 		case PROPOSAL_KIND.rewind:
@@ -67,9 +74,13 @@ async function eachInTurn(steps: ReadonlyArray<() => Promise<ApiResult<unknown>>
 		}
 	}
 
-	return EMPTY_SUCCESS;
+	return NOTHING_ENDED;
 }
 
 function toOutcome(result: ApiResult<unknown>): Outcome {
-	return result.ok ? EMPTY_SUCCESS : { ok: false, error: result.error };
+	return result.ok ? NOTHING_ENDED : { ok: false, error: result.error };
+}
+
+function trashOutcome(result: ApiResult<TrashedNodesResponse>): Outcome {
+	return result.ok ? { ok: true, data: { revokedLinkCount: result.data.revokedLinkCount } } : { ok: false, error: result.error };
 }

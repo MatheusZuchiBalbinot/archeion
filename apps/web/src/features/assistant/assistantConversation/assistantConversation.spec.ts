@@ -23,7 +23,12 @@ function answerWith(id: number, state: Extract<ChatEntry, { role: 'assistant' }>
 
 describe('proposalOutcomesOf', () => {
 	it('notes each card of the last answer and what became of it', () => {
-		const entries = [question(1, 'Organize'), answerWith(2, { status: 'dismissed' }), question(3, 'E agora?'), answerWith(4, { status: 'done' })];
+		const entries = [
+			question(1, 'Organize'),
+			answerWith(2, { status: 'dismissed' }),
+			question(3, 'E agora?'),
+			answerWith(4, { status: 'done', revokedLinkCount: 0 }),
+		];
 
 		expect(proposalOutcomesOf(entries)).toEqual(['[Card: move 1 item(s) to "Contratos": confirmed and done]']);
 	});
