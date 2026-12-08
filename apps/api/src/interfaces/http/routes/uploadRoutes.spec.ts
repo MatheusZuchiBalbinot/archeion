@@ -569,6 +569,8 @@ describe('uploads', () => {
 				expect(response.statusCode).toBe(409);
 				expect(errorCodeOf(response)).toBe('name_conflict');
 			}
+
+			expect(await readUsage(ana)).toEqual({ itemCount: 1, usedBytes: 0, reservedBytes: 0 });
 		});
 	});
 });

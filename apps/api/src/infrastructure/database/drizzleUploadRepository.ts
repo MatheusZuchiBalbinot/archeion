@@ -8,11 +8,11 @@ import type {
 	PendingUpload,
 	PendingUploadCreation,
 	PublishedUpload,
+	ReadyMarking,
 	UploadRecord,
 	UploadRepository,
 } from '../../application/files/uploadRepository';
 import { STATUS } from '../../constants/archeion';
-import { NameConflictError, VersionConflictError } from '../../domain/errors';
 import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
@@ -121,6 +121,11 @@ export function createUploadRepository(database: Database): UploadRepository {
 		}
 
 		const settlement = await settleName(database, upload);
+
+		if (settlement === null) {
+			return { status: STATUS.taken };
+		}
+
 		const [row] = await database
 			.insert(nodes)
 			.values({ ...values, ...settlement })
@@ -156,7 +161,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 		return file === null ? null : { status: 'ready', file };
 	}
 
-	function markReady(input: MarkReadyInput): Promise<PublishedUpload | null> {
+	function markReady(input: MarkReadyInput): Promise<ReadyMarking> {
 		return publishPending(database, input);
 	}
 
@@ -184,15 +189,15 @@ export function createUploadRepository(database: Database): UploadRepository {
 // The owner's transaction holds the owner's row before the upload's, in the order the trash takes
 // them, so the two never wait on each other. A restore or another version of the same file waits, and
 // a free name found below stays free until the commit.
-async function publishPending(transaction: Executor, input: MarkReadyInput): Promise<PublishedUpload | null> {
+async function publishPending(transaction: Executor, input: MarkReadyInput): Promise<ReadyMarking> {
 	const pending = await lockPending(transaction, input);
 
 	if (pending === null) {
-		return null;
+		return { status: STATUS.notFound };
 	}
 
 	if (pending.replacesId === null) {
-		return { kind: 'created', file: await publishAsFile(transaction, input, pending.name) };
+		return readyAs('created', await publishAsFile(transaction, input, pending.name));
 	}
 
 	const file = await findReplaceable(transaction, input, pending.replacesId);
@@ -200,16 +205,20 @@ async function publishPending(transaction: Executor, input: MarkReadyInput): Pro
 	// Both times come from the database, and a change to the file waits for the owner's row as
 	// the start of the upload did: a later change has a later time.
 	if (file !== null && file.updatedAt > pending.startedAt) {
-		throw new VersionConflictError('The file changed after the upload started');
+		return { status: STATUS.changed };
 	}
 
 	if (file === null) {
 		const name = await freeNameFor(transaction, { ownerId: input.ownerId, parentId: pending.parentId }, pending.name);
 
-		return { kind: 'created', file: await publishAsFile(transaction, input, name) };
+		return readyAs('created', await publishAsFile(transaction, input, name));
 	}
 
-	return { kind: 'updated', file: await replaceContent(transaction, { input, pending, file }) };
+	return readyAs('updated', await replaceContent(transaction, { input, pending, file }));
+}
+
+function readyAs(kind: PublishedUpload['kind'], file: StoredFile): ReadyMarking {
+	return { status: STATUS.ready, published: { kind, file } };
 }
 
 // Locked, so a second completion of the same upload waits and then finds it no longer pending.
@@ -351,7 +360,7 @@ function sumSizes(rows: ReadonlyArray<{ readonly sizeBytes: number | null }>): n
  * new version of the file that holds it. Only a checked file gets a new version: never a folder,
  * nor an upload still on its way.
  */
-async function settleName(executor: Executor, upload: NewUpload): Promise<NameSettlement> {
+async function settleName(executor: Executor, upload: NewUpload): Promise<NameSettlement | null> {
 	const holder = await findNameHolder(executor, upload, upload.name);
 
 	if (holder === null) {
@@ -362,7 +371,7 @@ async function settleName(executor: Executor, upload: NewUpload): Promise<NameSe
 		case NAME_CONFLICT_CHOICE.fail:
 			return { name: upload.name, replacesId: null };
 		case NAME_CONFLICT_CHOICE.replace:
-			return { name: upload.name, replacesId: replaceableIdOf(holder) };
+			return replacing(upload, holder);
 		case NAME_CONFLICT_CHOICE.keepBoth:
 			return { name: await firstFreeFileName(executor, upload, upload.name), replacesId: null };
 		default:
@@ -370,14 +379,11 @@ async function settleName(executor: Executor, upload: NewUpload): Promise<NameSe
 	}
 }
 
-function replaceableIdOf(holder: NameHolderRow): NodeId {
+// Null when what holds the name is not a checked file, the only thing an upload replaces.
+function replacing(upload: NewUpload, holder: NameHolderRow): NameSettlement | null {
 	const isCheckedFile = holder.kind === NODE_KIND.file && holder.status === STATUS.ready;
 
-	if (!isCheckedFile) {
-		throw new NameConflictError('Only a file can be replaced by an upload');
-	}
-
-	return holder.id;
+	return isCheckedFile ? { name: upload.name, replacesId: holder.id } : null;
 }
 
 async function freeNameFor(executor: Executor, place: NamePlace, name: string): Promise<string> {

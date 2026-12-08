@@ -1,5 +1,6 @@
 import { MAX_FILE_VERSIONS, NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import type { CopyIdentities, PlannedFile } from '../../domain/copies/folderCopyPlan';
 import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
@@ -111,13 +112,14 @@ export function buildCopyFile(dependencies: CopyFileDependencies): CopyFile {
 
 async function readyWithEvent({ uploads, events }: CopyFilePorts, ownerId: UserId, pending: PlannedFile): Promise<StoredFile> {
 	const markInput: MarkReadyInput = { ownerId, uploadId: pending.id, contentType: pending.contentType, maxVersions: MAX_FILE_VERSIONS };
-	const published = await uploads.markReady(markInput);
+	const marking = await uploads.markReady(markInput);
 
-	if (published === null) {
+	// A copy replaces no file, so it is either ready or no longer pending.
+	if (marking.status !== STATUS.ready) {
 		throw new Error('The copy was no longer pending');
 	}
 
-	const { file } = published;
+	const { file } = marking.published;
 	const copied: DomainEvent = { type: 'item_copied', ownerId, nodeId: file.id, folderId: file.parentId, name: file.name, copyJobId: null };
 
 	await events.publish(copied);

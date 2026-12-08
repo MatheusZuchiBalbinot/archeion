@@ -9,7 +9,7 @@ import {
 } from '@archeion/shared';
 
 import { FILE_TYPE_POLICY, STATUS } from '../../constants/archeion';
-import { FileTypeNotAllowedError, NotFoundError } from '../../domain/errors';
+import { FileTypeNotAllowedError, NameConflictError, NotFoundError } from '../../domain/errors';
 import { expectedContentOf, type FileTypePolicy } from '../../domain/files/fileTypePolicy';
 import { newStorageKey } from '../../domain/nodes/storageKey';
 import { refusalError } from '../account/usageReservations';
@@ -92,6 +92,8 @@ function createdOrRefused(creation: PendingUploadCreation): PendingUpload {
 			return creation.upload;
 		case STATUS.targetNotFound:
 			throw new NotFoundError('Parent folder not found');
+		case STATUS.taken:
+			throw new NameConflictError('Only a file can be replaced by an upload');
 		default:
 			throw refusalError(creation);
 	}

@@ -74,9 +74,10 @@ export function buildRunCopyJobs({ copyItems, storage, transact }: RunCopyJobsDe
 		await storage.copyPublished(item.sourceStorageKey, item.storageKey);
 
 		const markInput: MarkReadyInput = { ownerId: item.ownerId, uploadId: item.nodeId, contentType: item.contentType, maxVersions: MAX_FILE_VERSIONS };
-		const published = await transact(item.ownerId, ({ uploads }) => uploads.markReady(markInput));
+		const marking = await transact(item.ownerId, ({ uploads }) => uploads.markReady(markInput));
 
-		if (published === null) {
+		// A copy replaces no file, so it is either ready or no longer pending.
+		if (marking.status !== STATUS.ready) {
 			throw new Error('The copy was no longer pending');
 		}
 	}

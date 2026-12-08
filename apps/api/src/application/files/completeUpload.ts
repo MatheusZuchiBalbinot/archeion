@@ -5,6 +5,7 @@ import { FileContentRejectedError, NotFoundError, UploadNotReceivedError, Versio
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import { expectedContentOf, type FileTypePolicy } from '../../domain/files/fileTypePolicy';
 import type { StoredFile } from '../../domain/nodes/node';
+import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { OrganizeUpload } from '../rules/organizeUpload';
 import type { DomainEvent, EventPublisher, FileArrival } from '../shared/domainEvents';
 import type { FailureLog } from '../shared/failureLog';
@@ -211,13 +212,20 @@ async function readyWithEvent(
 	markInput: MarkReadyInput,
 	source: UploadSource,
 ): Promise<PublishedUpload | null> {
-	const published = await uploads.markReady(markInput);
+	const marking = await uploads.markReady(markInput);
 
-	if (published !== null) {
-		await events.publish(eventOfUpload(markInput.ownerId, published, source));
+	switch (marking.status) {
+		case STATUS.ready:
+			await events.publish(eventOfUpload(markInput.ownerId, marking.published, source));
+
+			return marking.published;
+		case STATUS.notFound:
+			return null;
+		case STATUS.changed:
+			throw new VersionConflictError('The file changed after the upload started');
+		default:
+			return assertUnreachable(marking);
 	}
-
-	return published;
 }
 
 function eventOfUpload(ownerId: UserId, { kind, file }: PublishedUpload, source: UploadSource): DomainEvent {

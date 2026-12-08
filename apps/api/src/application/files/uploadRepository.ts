@@ -30,15 +30,24 @@ export type PendingUpload = {
 	readonly expiresAt: Date;
 };
 
-// The pending upload, or why there is none: the parent is not the owner's open folder, or the
-// account cannot take it.
+// The pending upload, or why there is none: the parent is not the owner's open folder, the name is
+// not one it may take, or the account cannot take it.
 export type PendingUploadCreation =
-	{ readonly status: 'created'; readonly upload: PendingUpload } | { readonly status: 'targetNotFound' } | ReservationRefusal;
+	| { readonly status: 'created'; readonly upload: PendingUpload }
+	| { readonly status: 'targetNotFound' }
+	// Asked to replace what holds the name, which is not a checked file.
+	| { readonly status: 'taken' }
+	| ReservationRefusal;
 
 export type UploadRecord = PendingUpload | { readonly status: 'ready'; readonly file: StoredFile };
 
 // What completing an upload made: a file of its own, or the new content of the file it replaces.
 export type PublishedUpload = { readonly kind: 'created' | 'updated'; readonly file: StoredFile };
+
+// The upload published; no longer pending (another request completed it first); or the file it
+// replaces changed after the upload started, and nothing changed.
+export type ReadyMarking =
+	{ readonly status: 'ready'; readonly published: PublishedUpload } | { readonly status: 'notFound' } | { readonly status: 'changed' };
 
 export type MarkReadyInput = {
 	readonly ownerId: UserId;
@@ -57,10 +66,8 @@ export interface UploadRepository {
 	// Inside the owner's transaction. Moves the reserved bytes to the used ones. An upload that replaces a file becomes that file's
 	// content instead, the old one kept as a version (its slot is given back); if the file is gone
 	// meanwhile, the upload becomes a file of its own, under a free name. Versions dropped past
-	// `maxVersions` are queued in object_deletions. Null when the upload was no longer pending
-	// (another request completed it first). Throws VersionConflictError, changing nothing, when the
-	// file it replaces changed after the upload started.
-	markReady(input: MarkReadyInput): Promise<PublishedUpload | null>;
+	// `maxVersions` are queued in object_deletions.
+	markReady(input: MarkReadyInput): Promise<ReadyMarking>;
 	// Queues the object a completion published for an upload that was no longer there to take it,
 	// unless a row still holds its key (a retry, or the upload still waiting in the trash).
 	releaseUnheldObject(ownerId: UserId, storageKey: StorageKey): Promise<void>;

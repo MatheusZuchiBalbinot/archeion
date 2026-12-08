@@ -4,9 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 const DATABASE_DIR = import.meta.dirname;
 const DOMAIN_ERRORS_IMPORT = /from '\.\.\/\.\.\/domain\/errors'/;
-// Adapters that still throw a domain error from before the rule. The list only shrinks: a feature in
-// one of these areas moves the decision up to its use case and takes the file off.
-const BASELINE = new Set(['drizzleUploadRepository.ts']);
 // The pool: a connection that never came free is the server being busy, not a rule of the drive.
 const POOL_FILE = 'database.ts';
 
@@ -18,16 +15,9 @@ function adaptersThrowingDomainErrors(): ReadonlyArray<string> {
 
 describe('the database adapters', () => {
 	// The use case finds, checks and refuses; the adapter answers with a union it translates.
-	it('throw no domain error, but for the ones from before the rule', () => {
-		const newOnes = adaptersThrowingDomainErrors().filter((name) => !BASELINE.has(name) && name !== POOL_FILE);
+	it('throw no domain error', () => {
+		const throwing = adaptersThrowingDomainErrors().filter((name) => name !== POOL_FILE);
 
-		expect(newOnes).toEqual([]);
-	});
-
-	it('keep the baseline to the files that still need it', () => {
-		const stillThrowing = new Set(adaptersThrowingDomainErrors());
-		const cleared = [...BASELINE].filter((name) => !stillThrowing.has(name));
-
-		expect(cleared).toEqual([]);
+		expect(throwing).toEqual([]);
 	});
 });
