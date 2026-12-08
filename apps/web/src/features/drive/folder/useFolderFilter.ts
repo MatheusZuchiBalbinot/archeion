@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { itemTypeSchema, MAX_FILTER_LENGTH, type ItemType } from '@archeion/shared';
+import { MAX_FILTER_LENGTH, type ItemType } from '@archeion/shared';
 
 import { FOLDER_FILTER_TEXT_PARAM, FOLDER_FILTER_TYPE_PARAM, TYPING_DELAY_MS } from '@/constants/archeion';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
+import { toItemType } from '@/domain/folders/itemType';
 import { useAddressMirror } from '@/hooks/useAddressMirror';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
@@ -43,11 +44,4 @@ export function useFolderFilter(): FolderFilter {
 	}
 
 	return { filter, text, type, setText, setType, clear };
-}
-
-// The address is the person's to edit: anything that is not a known kind means no kind.
-function toItemType(value: string | null): ItemType | null {
-	const parsed = itemTypeSchema.safeParse(value);
-
-	return parsed.success ? parsed.data : null;
 }
