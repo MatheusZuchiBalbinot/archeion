@@ -1,0 +1,6 @@
+# Test fixtures that read as keys, in commits made before the specs switched to plainer markers.
+1c59e1e4aefddfc870cdcdd3a0be06e0a5fc3bab:apps/api/src/interfaces/http/logging.spec.ts:generic-api-key:7
+2d19ca153d4e8a2f829e6cbbdd464ccc19eda29e:apps/api/src/interfaces/http/requestMetrics.spec.ts:generic-api-key:7
+430a62b5d67a0b85c0b8c5506d1ee7b6ab2588cc:apps/web/src/pages/folder/FolderFiles.spec.tsx:generic-api-key:157
+430a62b5d67a0b85c0b8c5506d1ee7b6ab2588cc:apps/web/src/pages/share/SharePage.spec.tsx:generic-api-key:17
+876e3ade85e6acabf98d81fce88788c546fe2eec:apps/api/src/interfaces/http/routes/authRoutes.spec.ts:generic-api-key:413

@@ -410,7 +410,7 @@ describe('signing up, in and out', () => {
 
 			const token = await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.reset_password);
 
-			expect(errorCodeOf(await reset(token, 'qwertyuiop123'))).toBe('password_too_weak');
+			expect(errorCodeOf(await reset(token, 'password1234'))).toBe('password_too_weak');
 			expect((await reset(token, OTHER_PASSWORD)).statusCode).toBe(200);
 		});
 
