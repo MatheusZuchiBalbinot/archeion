@@ -347,6 +347,15 @@ describe('folders', () => {
 			expect(await readItemCount(ana)).toBe(MAX_ITEMS_PER_USER);
 		});
 
+		it('gives the slot back when the parent folder is in the trash', async () => {
+			const old = await createFolder(ana, ana.rootFolderId, 'Antiga');
+
+			await createApiActions(testApp).send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: old.id }));
+
+			expect((await postFolder(ana, old.id, 'Dentro')).statusCode).toBe(404);
+			expect(await readItemCount(ana)).toBe(1);
+		});
+
 		it('gives the slot back when the name conflicts', async () => {
 			await createFolder(ana, ana.rootFolderId, 'Trabalho');
 			await postFolder(ana, ana.rootFolderId, 'trabalho');

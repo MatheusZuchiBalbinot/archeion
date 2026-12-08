@@ -3,7 +3,7 @@ import { MAX_ITEMS_PER_USER, USER_QUOTA_BYTES, type NodeId, type UserId } from '
 import { STATUS } from '../../constants/archeion';
 import { NotFoundError, VersionConflictError } from '../../domain/errors';
 import { newStorageKey, type StorageKey } from '../../domain/nodes/storageKey';
-import { assertUnreachable } from '../../lib/assertUnreachable';
+import { refusalError, type ReservationRefusal } from '../account/usageReservations';
 import type { FileStorage } from './fileStorage';
 import type { UploadTicket } from './startUpload';
 import { STALE_UPLOAD_GRACE_SECONDS, UPLOAD_TICKET_TTL_SECONDS } from './uploadPolicy';
@@ -27,12 +27,13 @@ export type PendingContentCreation =
 	// The file is not the owner's, or is in the trash.
 	| { readonly status: 'notFound' }
 	// The file changed after `baseUpdatedAt`.
-	| { readonly status: 'changed' };
+	| { readonly status: 'changed' }
+	| ReservationRefusal;
 
 export interface FileUploadRepository {
 	// In one transaction, under the owner's row: takes an item slot, reserves the bytes and inserts
 	// a pending upload that replaces the file when it completes. Changes nothing when it answers
-	// without one, and throws ItemLimitReachedError or QuotaExceededError past the limits.
+	// without one.
 	createPendingContent(content: NewFileContent): Promise<PendingContentCreation>;
 }
 
@@ -87,6 +88,6 @@ function uploadOf(creation: PendingContentCreation): PendingUpload {
 		case STATUS.changed:
 			throw new VersionConflictError('The file changed after its content was read');
 		default:
-			return assertUnreachable(creation);
+			throw refusalError(creation);
 	}
 }

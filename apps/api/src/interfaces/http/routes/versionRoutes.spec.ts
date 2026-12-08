@@ -10,6 +10,7 @@ import {
 	MAX_FILE_VERSIONS,
 	nodeActivitySchema,
 	uploadTicketSchema,
+	USER_QUOTA_BYTES,
 	versionTextsSchema,
 	type FileDto,
 	type FileVersionList,
@@ -231,6 +232,15 @@ describe('versions of a file', () => {
 		expect((await listVersions(ana, newcomer.id)).items).toEqual([]);
 		expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['folder:Arquivo', 'file:notas.txt']);
 		expect(await actions.readUsage(ana)).toEqual({ itemCount: 3, usedBytes: 35, reservedBytes: 0 });
+	});
+
+	it('refuses a new content past the quota, holding nothing', async () => {
+		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
+
+		await testApp.database.pool.query('update users set used_bytes = $1 where id = $2', [USER_QUOTA_BYTES, ana.id]);
+
+		expect(errorCodeOf(await sendNewContent(ana, file, textOf(20)))).toBe('quota_exceeded');
+		expect(await actions.readUsage(ana)).toEqual({ itemCount: 1, usedBytes: USER_QUOTA_BYTES, reservedBytes: 0 });
 	});
 
 	it('answers 404 for a new content of a file in the trash or of someone else, holding nothing', async () => {

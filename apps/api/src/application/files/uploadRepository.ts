@@ -2,6 +2,7 @@ import type { NameConflictChoice, NodeId, NodeName, UploadLinkId, UserId } from 
 
 import type { StoredFile } from '../../domain/nodes/node';
 import type { StorageKey } from '../../domain/nodes/storageKey';
+import type { ReservationRefusal } from '../account/usageReservations';
 
 export type NewUpload = {
 	readonly ownerId: UserId;
@@ -29,6 +30,11 @@ export type PendingUpload = {
 	readonly expiresAt: Date;
 };
 
+// The pending upload, or why there is none: the parent is not the owner's open folder, or the
+// account cannot take it.
+export type PendingUploadCreation =
+	{ readonly status: 'created'; readonly upload: PendingUpload } | { readonly status: 'targetNotFound' } | ReservationRefusal;
+
 export type UploadRecord = PendingUpload | { readonly status: 'ready'; readonly file: StoredFile };
 
 // What completing an upload made: a file of its own, or the new content of the file it replaces.
@@ -44,10 +50,9 @@ export type MarkReadyInput = {
 
 export interface UploadRepository {
 	// Inside the owner's transaction: frees the owner's stale pending uploads, takes an item slot,
-	// reserves the bytes and inserts the pending file. Throws ItemLimitReachedError,
-	// QuotaExceededError or NotFoundError (the parent is not the owner's folder); a name taken fails
-	// the transaction with NameConflictError. Either way nothing changes.
-	createPending(upload: NewUpload): Promise<PendingUpload>;
+	// reserves the bytes and inserts the pending file. A refusal may have reserved them: the caller
+	// throws, and the rollback gives them back. A name taken fails the transaction with NameConflictError.
+	createPending(upload: NewUpload): Promise<PendingUploadCreation>;
 	findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null>;
 	// Inside the owner's transaction. Moves the reserved bytes to the used ones. An upload that replaces a file becomes that file's
 	// content instead, the old one kept as a version (its slot is given back); if the file is gone

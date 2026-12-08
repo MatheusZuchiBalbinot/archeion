@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import type { FileUploadRepository, NewFileContent, PendingContentCreation } from '../../application/files/startFileUpload';
+import { STATUS } from '../../constants/archeion';
 import { lockOwner, reserveUpload } from './accountUsage';
 import type { Database } from './database';
 import { findOwnedFile } from './nodeRows';
@@ -29,7 +30,11 @@ export function createFileUploadRepository(database: Database): FileUploadReposi
 				return { status: 'changed' };
 			}
 
-			await reserveUpload(transaction, reservation);
+			const reserved = await reserveUpload(transaction, reservation);
+
+			if (reserved.status !== STATUS.reserved) {
+				return reserved;
+			}
 
 			// Pointing at the file, the upload holds no name of its own (the unique index leaves it out):
 			// the folder and name only say where it lands if the file is gone when it completes.

@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { COPY_JOB_STATUS, copyJobIdSchema, nodeIdSchema, userIdSchema, type CopyJob, type NodeId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import type { CopyIdentities } from '../../domain/copies/folderCopyPlan';
 import type { FolderTree, TreeNode } from '../../domain/copies/folderTree';
 import { CopyTooLargeError, NotFoundError, QuotaExceededError, RootFolderImmutableError } from '../../domain/errors';
 import type { Folder } from '../../domain/nodes/node';
 import { storageKeySchema } from '../../domain/nodes/storageKey';
-import type { ItemReservation } from '../account/usageReservations';
+import type { ItemReservation, ReservationOutcome, ReservationRefusal } from '../account/usageReservations';
 import type { DomainEvent } from '../shared/domainEvents';
 import { buildCopyFolder, type CopyFolderCommand, type CopyFolderDependencies, type CopyFolderPorts } from './copyFolder';
 import type { CopySettings } from './copyPolicy';
@@ -16,7 +17,7 @@ import type { NewFolder, PlannedNodes } from './copyPorts';
 type Drive = {
 	readonly tree: FolderTree | null;
 	readonly takenNames?: ReadonlyArray<string>;
-	readonly refusal?: Error;
+	readonly refusal?: ReservationRefusal;
 };
 
 type Recorded = {
@@ -125,10 +126,10 @@ describe('copyFolder', () => {
 	});
 
 	it('writes nothing past the account’s limits', async () => {
-		const refusal = new QuotaExceededError('Over the quota');
+		const refusal: ReservationRefusal = { status: STATUS.quotaExceeded };
 		const { copyFolder, recorded } = copierOf({ tree: tripTree([file(nodeIdOf(4), TRIP_ID, 40)]), refusal });
 
-		await expect(copyFolder(COMMAND)).rejects.toBe(refusal);
+		await expect(copyFolder(COMMAND)).rejects.toBeInstanceOf(QuotaExceededError);
 		expect(recorded.steps).toEqual(['transact', 'readFolderTree', 'reserve']);
 	});
 });
@@ -151,7 +152,7 @@ function copierOf(drive: Drive) {
 			addItems: () => step('addItems', undefined),
 		},
 		reservations: {
-			reserve: (reservation) => step('reserve', undefined, () => reserve(reservation)),
+			reserve: (reservation) => step('reserve', outcomeOf(reservation)),
 		},
 		events: { publish: (event) => step('publish', undefined, () => recorded.events.push(event)) },
 	};
@@ -160,12 +161,10 @@ function copierOf(drive: Drive) {
 
 	return { copyFolder, recorded };
 
-	function reserve(reservation: ItemReservation): void {
+	function outcomeOf(reservation: ItemReservation): ReservationOutcome {
 		recorded.reservations.push(reservation);
 
-		if (drive.refusal !== undefined) {
-			throw drive.refusal;
-		}
+		return drive.refusal ?? { status: STATUS.reserved };
 	}
 
 	function step<T>(name: string, result: T, effect?: () => unknown): Promise<T> {

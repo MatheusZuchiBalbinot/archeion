@@ -8,14 +8,15 @@ import {
 	type UserId,
 } from '@archeion/shared';
 
-import { FILE_TYPE_POLICY } from '../../constants/archeion';
-import { FileTypeNotAllowedError } from '../../domain/errors';
+import { FILE_TYPE_POLICY, STATUS } from '../../constants/archeion';
+import { FileTypeNotAllowedError, NotFoundError } from '../../domain/errors';
 import { expectedContentOf, type FileTypePolicy } from '../../domain/files/fileTypePolicy';
 import { newStorageKey } from '../../domain/nodes/storageKey';
+import { refusalError } from '../account/usageReservations';
 import type { Transact } from '../shared/transact';
 import type { FileStorage, UploadForm } from './fileStorage';
 import { STALE_UPLOAD_GRACE_SECONDS, UPLOAD_TICKET_TTL_SECONDS } from './uploadPolicy';
-import type { UploadRepository } from './uploadRepository';
+import type { PendingUpload, PendingUploadCreation, UploadRepository } from './uploadRepository';
 
 // What starting an upload writes in the owner's transaction: the pending upload, its slot and bytes.
 export type UploadStart = {
@@ -69,10 +70,29 @@ export function buildStartUpload(dependencies: StartUploadDependencies): StartUp
 			quotaBytes: USER_QUOTA_BYTES,
 			staleAfterSeconds: STALE_UPLOAD_GRACE_SECONDS,
 		};
-		const pending = await transact(input.ownerId, ({ uploads }) => uploads.createPending(newUpload));
+
+		async function createPending({ uploads }: UploadStart): Promise<PendingUpload> {
+			const creation = await uploads.createPending(newUpload);
+
+			return createdOrRefused(creation);
+		}
+
+		const pending = await transact(input.ownerId, createPending);
 		const formInput = { storageKey: pending.storageKey, sizeBytes: pending.sizeBytes, expiresInSeconds: UPLOAD_TICKET_TTL_SECONDS };
 		const form = await storage.createUploadForm(formInput);
 
 		return { ...form, uploadId: pending.id, name: pending.name, expiresAt: pending.expiresAt };
 	};
+}
+
+// Thrown inside the transaction, a refusal gives back what it may have reserved.
+function createdOrRefused(creation: PendingUploadCreation): PendingUpload {
+	switch (creation.status) {
+		case STATUS.created:
+			return creation.upload;
+		case STATUS.targetNotFound:
+			throw new NotFoundError('Parent folder not found');
+		default:
+			throw refusalError(creation);
+	}
 }

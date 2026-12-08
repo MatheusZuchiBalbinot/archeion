@@ -10,6 +10,7 @@ import type { PasswordHasher } from '../application/shared/passwordHasher';
 import type { ProductEvents } from '../application/shared/productEvents';
 import type { Atomically, Transact } from '../application/shared/transact';
 import type { TrashTransaction } from '../application/trash/trashRepository';
+import { NameConflictError } from '../domain/errors';
 import type { FileTypePolicy } from '../domain/files/fileTypePolicy';
 import { createUsageReader, createUsageReservations, lockOwner } from '../infrastructure/database/accountUsage';
 import type { Database } from '../infrastructure/database/database';
@@ -57,7 +58,7 @@ import { createUploadLinkRepository } from '../infrastructure/database/drizzleUp
 import { createUploadRepository } from '../infrastructure/database/drizzleUploadRepository';
 import { createUsageAudit } from '../infrastructure/database/drizzleUsageAudit';
 import { createWorkerHeartbeats } from '../infrastructure/database/drizzleWorkerHeartbeats';
-import { translateNameConflict } from '../infrastructure/database/nodeRows';
+import { isNameConflict } from '../infrastructure/database/nodeRows';
 
 // Every adapter over the database, made once per process. Each is the port its factory returns.
 export type Repositories = {
@@ -208,7 +209,11 @@ async function toldAsConflict<T>(transaction: Promise<T>): Promise<T> {
 	try {
 		return await transaction;
 	} catch (error) {
-		throw translateNameConflict(error);
+		if (isNameConflict(error)) {
+			throw new NameConflictError('An item with this name already exists here', { cause: error });
+		}
+
+		throw error;
 	}
 }
 

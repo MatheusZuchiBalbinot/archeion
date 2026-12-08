@@ -3,9 +3,8 @@ import { and, count, desc, eq, isNotNull, lt, sql } from 'drizzle-orm';
 import type { UserId } from '@archeion/shared';
 
 import type { AccountCounters, ContentTypeUsage, SpaceApart, UsageReader } from '../../application/account/getUsage';
-import type { UsageReservations } from '../../application/account/usageReservations';
-import { STORAGE_BUDGET_BYTES } from '../../constants/archeion';
-import { ItemLimitReachedError, QuotaExceededError, StorageBudgetSpentError } from '../../domain/errors';
+import type { ReservationOutcome, ReservationRefusal, UsageReservations } from '../../application/account/usageReservations';
+import { STATUS, STORAGE_BUDGET_BYTES } from '../../constants/archeion';
 import { inTrash, notTrashed, ownedBy } from './access';
 import type { Executor } from './database';
 import { utcToday } from './drizzleAiUsage';
@@ -49,7 +48,8 @@ export async function lockOwner(executor: Executor, ownerId: UserId): Promise<vo
 // last free slot or byte cannot both pass. Run inside the transaction that inserts the node: a
 // failure later on (a name conflict) rolls the count back with it.
 
-export async function takeItemSlot(executor: Executor, ownerId: UserId, itemLimit: number): Promise<void> {
+// False, taking nothing, when the owner is at the limit.
+export async function takeItemSlot(executor: Executor, ownerId: UserId, itemLimit: number): Promise<boolean> {
 	const hasFreeSlot = and(eq(users.id, ownerId), lt(users.itemCount, itemLimit));
 	const [owner] = await executor
 		.update(users)
@@ -57,22 +57,20 @@ export async function takeItemSlot(executor: Executor, ownerId: UserId, itemLimi
 		.where(hasFreeSlot)
 		.returning({ id: users.id });
 
-	if (owner === undefined) {
-		throw new ItemLimitReachedError(`The owner already has ${itemLimit} items`);
-	}
+	return owner !== undefined;
 }
 
 /**
  * Takes one item slot and reserves the bytes of a new upload.
  */
-export async function reserveUpload(executor: Executor, reservation: Reservation): Promise<void> {
-	await reserveItems(executor, { ...reservation, items: 1 });
+export function reserveUpload(executor: Executor, reservation: Reservation): Promise<ReservationOutcome> {
+	return reserveItems(executor, { ...reservation, items: 1 });
 }
 
 /**
  * Takes several item slots and reserves their bytes at once: a folder's copy, all or nothing.
  */
-export async function reserveItems(executor: Executor, reservation: Reservation & { readonly items: number }): Promise<void> {
+export async function reserveItems(executor: Executor, reservation: Reservation & { readonly items: number }): Promise<ReservationOutcome> {
 	const { ownerId, itemLimit, quotaBytes, sizeBytes, items } = reservation;
 
 	await lockServiceBytes(executor);
@@ -90,10 +88,10 @@ export async function reserveItems(executor: Executor, reservation: Reservation 
 		.returning({ id: users.id });
 
 	if (owner !== undefined) {
-		return;
+		return { status: STATUS.reserved };
 	}
 
-	throw await refusalOf(executor, reservation);
+	return refusalOf(executor, reservation);
 }
 
 export function createUsageReservations(executor: Executor): UsageReservations {
@@ -171,20 +169,20 @@ export function createUsageReader(executor: Executor): UsageReader {
 }
 
 // Refused: read the counters only to tell which limit it was.
-async function refusalOf(executor: Executor, reservation: Reservation & { readonly items: number }): Promise<Error> {
+async function refusalOf(executor: Executor, reservation: Reservation & { readonly items: number }): Promise<ReservationRefusal> {
 	const { ownerId, itemLimit, quotaBytes, sizeBytes, items } = reservation;
 	const ownerBytes = sql<number>`${users.usedBytes} + ${users.reservedBytes}`.mapWith(Number);
 	const [current] = await executor.select({ itemCount: users.itemCount, bytes: ownerBytes }).from(users).where(eq(users.id, ownerId));
 
 	if (current !== undefined && current.itemCount + items > itemLimit) {
-		return new ItemLimitReachedError(`The owner would pass ${itemLimit} items`);
+		return { status: STATUS.limitReached };
 	}
 
 	if (current !== undefined && current.bytes + sizeBytes > quotaBytes) {
-		return new QuotaExceededError('The bytes do not fit in the quota');
+		return { status: STATUS.quotaExceeded };
 	}
 
-	return new StorageBudgetSpentError('The bytes do not fit in what the service may hold');
+	return { status: STATUS.budgetSpent };
 }
 
 /**

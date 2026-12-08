@@ -6,6 +6,7 @@ import type {
 	MarkReadyInput,
 	NewUpload,
 	PendingUpload,
+	PendingUploadCreation,
 	PublishedUpload,
 	UploadRecord,
 	UploadRepository,
@@ -21,7 +22,7 @@ import { lockOwner, releaseUploads, reserveUpload } from './accountUsage';
 import type { Database, Executor } from './database';
 import { dropVersionsBeyond } from './fileVersionRows';
 import { findNameHolder, type NameHolderRow, type NamePlace } from './nameHolders';
-import { assertOwnFolder, findOwnedFile, nodeColumns } from './nodeRows';
+import { findOwnedFile, findOwnedFolder, nodeColumns } from './nodeRows';
 import { queueStoredObjects, queueUnheldObject } from './objectDeletionRows';
 import { toNodeId, toStoredFile, toUserId } from './rowMapping';
 import { fileVersions, nodes, uploadLinks, users } from './schema';
@@ -89,7 +90,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 		return rows.map((row) => toUserId(row.ownerId));
 	}
 
-	async function createPending(upload: NewUpload): Promise<PendingUpload> {
+	async function createPending(upload: NewUpload): Promise<PendingUploadCreation> {
 		const reservation = { ownerId: upload.ownerId, itemLimit: upload.itemLimit, quotaBytes: upload.quotaBytes, sizeBytes: upload.sizeBytes };
 		const values = {
 			ownerId: upload.ownerId,
@@ -106,8 +107,18 @@ export function createUploadRepository(database: Database): UploadRepository {
 		// The owner's transaction holds the owner's row, as the trash takes it: the stale uploads go under
 		// it, and no other request takes the name settled below meanwhile.
 		await releaseStaleUploads(database, upload.ownerId, upload.staleAfterSeconds);
-		await reserveUpload(database, reservation);
-		await assertOwnFolder(database, upload.ownerId, upload.parentId);
+
+		const reserved = await reserveUpload(database, reservation);
+
+		if (reserved.status !== STATUS.reserved) {
+			return reserved;
+		}
+
+		const parent = await findOwnedFolder(database, upload.ownerId, upload.parentId);
+
+		if (parent === null) {
+			return { status: STATUS.targetNotFound };
+		}
 
 		const settlement = await settleName(database, upload);
 		const [row] = await database
@@ -119,7 +130,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 			throw new Error('Inserting the upload returned no row');
 		}
 
-		return toPendingUpload(row);
+		return { status: STATUS.created, upload: toPendingUpload(row) };
 	}
 
 	async function findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null> {

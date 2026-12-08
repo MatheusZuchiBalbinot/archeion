@@ -11,7 +11,7 @@ import {
 } from '../../domain/copies/folderTree';
 import { NotFoundError } from '../../domain/errors';
 import type { Folder } from '../../domain/nodes/node';
-import type { ItemReservation, UsageReservations } from '../account/usageReservations';
+import { assertReserved, type ItemReservation, type UsageReservations } from '../account/usageReservations';
 import type { DomainEvent, EventPublisher } from '../shared/domainEvents';
 import type { Transact } from '../shared/transact';
 import type { CopySettings } from './copyPolicy';
@@ -90,7 +90,9 @@ export function buildCopyFolder({ transact, identities, settings }: CopyFolderDe
 		const { itemLimit, quotaBytes } = settings;
 		const reservation: ItemReservation = { ownerId, itemLimit, quotaBytes, items: copiedItemCount(tree), sizeBytes: copiedBytes(tree) };
 
-		await reservations.reserve(reservation);
+		const reserved = await reservations.reserve(reservation);
+
+		assertReserved(reserved);
 	}
 }
 

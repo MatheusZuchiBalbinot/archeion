@@ -40,6 +40,11 @@ export type NewFolder = {
 	readonly itemLimit: number;
 };
 
+// The new folder, or why there is none: the parent is not the owner's open folder, or the owner is
+// at the item limit.
+export type FolderCreation =
+	{ readonly status: 'created'; readonly folder: Folder } | { readonly status: 'targetNotFound' } | { readonly status: 'limitReached' };
+
 // What a folder's listing is narrowed to; null leaves that side open.
 export type ChildrenFilter = {
 	readonly text: string | null;
@@ -81,10 +86,9 @@ export interface NodeRepository {
 	findOwnedNodes(ownerId: UserId, nodeIds: ReadonlyArray<NodeId>): Promise<ReadonlyArray<DriveNode>>;
 	// Which of these names the folder already holds, case aside: they would conflict there.
 	findTakenNames(ownerId: UserId, folderId: NodeId, names: ReadonlyArray<string>): Promise<ReadonlySet<string>>;
-	// Inside the owner's transaction. Throws NotFoundError when the parent is not the owner's folder
-	// (or is in the trash) and ItemLimitReachedError when the owner is at the limit; a name the
-	// folder already holds fails the transaction with NameConflictError. No failure uses up a slot.
-	createFolder(folder: NewFolder): Promise<Folder>;
+	// Inside the owner's transaction. A refusal may have taken the slot: the caller throws, and the
+	// rollback gives it back. A name the folder already holds fails the transaction with NameConflictError.
+	createFolder(folder: NewFolder): Promise<FolderCreation>;
 	listChildren(query: ListChildrenQuery): Promise<ReadonlyArray<ChildEntry>>;
 	// From the root down to the folder; empty when the folder is not the owner's.
 	listAncestry(ownerId: UserId, folderId: NodeId): Promise<ReadonlyArray<Folder>>;

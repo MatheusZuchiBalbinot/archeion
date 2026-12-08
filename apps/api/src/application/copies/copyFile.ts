@@ -3,7 +3,7 @@ import { MAX_FILE_VERSIONS, NODE_KIND, type NodeId, type UserId } from '@archeio
 import type { CopyIdentities, PlannedFile } from '../../domain/copies/folderCopyPlan';
 import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
-import type { ItemReservation, UsageReservations } from '../account/usageReservations';
+import { assertReserved, type ItemReservation, type UsageReservations } from '../account/usageReservations';
 import { discardPending } from '../files/discardUpload';
 import type { FileStorage } from '../files/fileStorage';
 import type { MarkReadyInput, UploadRepository } from '../files/uploadRepository';
@@ -60,7 +60,9 @@ export function buildCopyFile(dependencies: CopyFileDependencies): CopyFile {
 		const { itemLimit, quotaBytes } = settings;
 		const reservation: ItemReservation = { ownerId, itemLimit, quotaBytes, items: 1, sizeBytes: source.sizeBytes };
 
-		await reservations.reserve(reservation);
+		const reserved = await reservations.reserve(reservation);
+
+		assertReserved(reserved);
 
 		const copy = await pendingCopyOf(copyNodes, ownerId, source);
 		const planned: PlannedNodes = { ownerId, nodes: [copy], expiresInSeconds: settings.pendingExpiresInSeconds };

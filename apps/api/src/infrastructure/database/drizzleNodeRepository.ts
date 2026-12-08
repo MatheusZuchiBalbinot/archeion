@@ -7,18 +7,20 @@ import type {
 	ChildEntry,
 	ChildrenOrder,
 	ChildrenSortKey,
+	FolderCreation,
 	ListChildrenQuery,
 	NewFolder,
 	NodeChanges,
 	NodeRepository,
 	NodeTransaction,
 } from '../../application/nodes/nodeRepository';
+import { STATUS } from '../../constants/archeion';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import { isOpenFolder, isVisible, notTrashed, notTrashedIn, reachableBy, reachableIn, visibleIn } from './access';
 import { takeItemSlot } from './accountUsage';
 import type { Database, Executor } from './database';
 import { itemTypeIs, nameContains } from './nodeFilters';
-import { assertOwnFolder, findOwnedFile, findOwnedFolder, findOwnedNode, findOwnedTrashedFile, nodeColumns } from './nodeRows';
+import { findOwnedFile, findOwnedFolder, findOwnedNode, findOwnedTrashedFile, nodeColumns } from './nodeRows';
 import { toDriveNode, toFolder, type NodeRow } from './rowMapping';
 import { nodes } from './schema';
 
@@ -117,11 +119,19 @@ async function findTakenNames(executor: Executor, ownerId: UserId, folderId: Nod
 	return new Set(result.rows.map((row) => takenNameSchema.parse(row).candidate));
 }
 
-async function createFolder(database: Database, folder: NewFolder): Promise<Folder> {
+async function createFolder(database: Database, folder: NewFolder): Promise<FolderCreation> {
 	const values = { ownerId: folder.ownerId, parentId: folder.parentId, kind: 'folder' as const, name: folder.name };
+	const hasSlot = await takeItemSlot(database, folder.ownerId, folder.itemLimit);
 
-	await takeItemSlot(database, folder.ownerId, folder.itemLimit);
-	await assertOwnFolder(database, folder.ownerId, folder.parentId);
+	if (!hasSlot) {
+		return { status: STATUS.limitReached };
+	}
+
+	const parent = await findOwnedFolder(database, folder.ownerId, folder.parentId);
+
+	if (parent === null) {
+		return { status: STATUS.targetNotFound };
+	}
 
 	const [row] = await database.insert(nodes).values(values).returning(nodeColumns);
 
@@ -129,7 +139,7 @@ async function createFolder(database: Database, folder: NewFolder): Promise<Fold
 		throw new Error('Inserting the folder returned no row');
 	}
 
-	return toFolder(row);
+	return { status: STATUS.created, folder: toFolder(row) };
 }
 
 async function listChildren(executor: Executor, query: ListChildrenQuery): Promise<ReadonlyArray<ChildEntry>> {

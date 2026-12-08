@@ -2,7 +2,6 @@ import { and, eq } from 'drizzle-orm';
 
 import type { NodeId, UserId } from '@archeion/shared';
 
-import { NameConflictError, NotFoundError } from '../../domain/errors';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 import { inTrash, isOpenFolder, isVisible, ownedBy, reachableBy } from './access';
 import type { Executor } from './database';
@@ -10,7 +9,7 @@ import { isUniqueViolation } from './postgresErrors';
 import { toDriveNode, toFolder, toStoredFile } from './rowMapping';
 import { nodes } from './schema';
 
-// The columns, lookups and errors of the `nodes` table every repository reads it with.
+// The columns, lookups and name conflicts of the `nodes` table every repository reads it with.
 
 const UNIQUE_NAME_CONSTRAINT = 'nodes_unique_name_in_parent';
 
@@ -29,27 +28,9 @@ export const nodeColumns = {
 	color: nodes.color,
 };
 
-/**
- * Turns a unique-name violation into the domain's NameConflictError; leaves any other error as is.
- */
-export function translateNameConflict(error: unknown): unknown {
-	if (isUniqueViolation(error, UNIQUE_NAME_CONSTRAINT)) {
-		return new NameConflictError('An item with this name already exists here', { cause: error });
-	}
-
-	return error;
-}
-
-/**
- * Throws NotFoundError unless the folder is the owner's and outside the trash. Called after the
- * owner's row is locked, so a folder cannot go to the trash between this check and the insert.
- */
-export async function assertOwnFolder(executor: Executor, ownerId: UserId, folderId: NodeId): Promise<void> {
-	const folder = await findOwnedFolder(executor, ownerId, folderId);
-
-	if (folder === null) {
-		throw new NotFoundError('Parent folder not found');
-	}
+// Whether the database refused a name a folder already holds.
+export function isNameConflict(error: unknown): boolean {
+	return isUniqueViolation(error, UNIQUE_NAME_CONSTRAINT);
 }
 
 export async function findOwnedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {

@@ -351,6 +351,13 @@ describe('uploads', () => {
 			expect(statusCodes).toEqual([201, 409]);
 		});
 
+		it('gives the slot and the bytes back when the parent folder is not theirs', async () => {
+			const bruno = await signInPerson('bruno@example.com');
+
+			expect((await startUpload(ana, 'a.txt', 10, bruno.rootFolderId)).statusCode).toBe(404);
+			expect(await readUsage(ana)).toEqual({ itemCount: 0, usedBytes: 0, reservedBytes: 0 });
+		});
+
 		it('refuses an upload once the account has the maximum number of items', async () => {
 			await setUsage(ana, { itemCount: MAX_ITEMS_PER_USER });
 
