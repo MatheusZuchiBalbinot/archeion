@@ -1,5 +1,23 @@
+import { MAX_FOLDER_COPY_ITEMS, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
+
+// What a copy is held to, as an upload is: the item slots and bytes of the account, the most items one
+// folder's copy takes, and how long a pending copy waits before it is released.
+export type CopySettings = {
+	readonly itemLimit: number;
+	readonly quotaBytes: number;
+	readonly maxFolderItems: number;
+	readonly pendingExpiresInSeconds: number;
+};
+
 // A pending copy is released, slot and bytes, past a day: by then the worker stopped for good.
-export const COPY_EXPIRES_IN_SECONDS = 24 * 60 * 60;
+const COPY_EXPIRES_IN_SECONDS = 24 * 60 * 60;
+
+export const COPY_SETTINGS: CopySettings = {
+	itemLimit: MAX_ITEMS_PER_USER,
+	quotaBytes: USER_QUOTA_BYTES,
+	maxFolderItems: MAX_FOLDER_COPY_ITEMS,
+	pendingExpiresInSeconds: COPY_EXPIRES_IN_SECONDS,
+};
 
 // A file claimed by a worker that stopped is taken again after this long: a copy in storage takes
 // seconds at most.

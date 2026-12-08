@@ -7,7 +7,7 @@ import type { PasswordHasher } from '../application/shared/passwordHasher';
 import type { ProductEvents } from '../application/shared/productEvents';
 import type { Atomically, Transact } from '../application/shared/transact';
 import type { FileTypePolicy } from '../domain/files/fileTypePolicy';
-import { createUsageReader, lockOwner } from '../infrastructure/database/accountUsage';
+import { createUsageReader, createUsageReservations, lockOwner } from '../infrastructure/database/accountUsage';
 import type { Database } from '../infrastructure/database/database';
 import { createAccountEraser } from '../infrastructure/database/drizzleAccountEraser';
 import { createAccountLinks } from '../infrastructure/database/drizzleAccountLinks';
@@ -21,7 +21,9 @@ import { createAssistantConversations } from '../infrastructure/database/drizzle
 import { createAuditLog, createFailedSignInPurge } from '../infrastructure/database/drizzleAuditLog';
 import { createCollectionReads } from '../infrastructure/database/drizzleCollectionReads';
 import { createCollectionRepository } from '../infrastructure/database/drizzleCollectionRepository';
-import { createCopyRepository } from '../infrastructure/database/drizzleCopyRepository';
+import { createCopyItemQueue } from '../infrastructure/database/drizzleCopyItemQueue';
+import { createCopyJobs } from '../infrastructure/database/drizzleCopyJobs';
+import { createCopyNodes } from '../infrastructure/database/drizzleCopyNodes';
 import { createDeliveryQueue } from '../infrastructure/database/drizzleDeliveryQueue';
 import { createDocumentReads } from '../infrastructure/database/drizzleDocumentReads';
 import { createDomainEventPurge } from '../infrastructure/database/drizzleDomainEventPurge';
@@ -91,7 +93,10 @@ export type Repositories = {
 	readonly uploadLinks: ReturnType<typeof createUploadLinkRepository>;
 	readonly uploads: ReturnType<typeof createUploadRepository>;
 	readonly fileUploads: ReturnType<typeof createFileUploadRepository>;
-	readonly copies: ReturnType<typeof createCopyRepository>;
+	readonly copyNodes: ReturnType<typeof createCopyNodes>;
+	readonly copyJobs: ReturnType<typeof createCopyJobs>;
+	readonly copyItems: ReturnType<typeof createCopyItemQueue>;
+	readonly reservations: ReturnType<typeof createUsageReservations>;
 	readonly usage: ReturnType<typeof createUsageReader>;
 	readonly versions: ReturnType<typeof createFileVersionRepository>;
 	readonly views: ReturnType<typeof createDriveViews>;
@@ -159,7 +164,10 @@ export function buildRepositories(database: Database): Repositories {
 		uploadLinks: createUploadLinkRepository(database),
 		uploads: createUploadRepository(database),
 		fileUploads: createFileUploadRepository(database),
-		copies: createCopyRepository(database),
+		copyNodes: createCopyNodes(database),
+		copyJobs: createCopyJobs(database),
+		copyItems: createCopyItemQueue(database),
+		reservations: createUsageReservations(database),
 		usage: createUsageReader(database),
 		versions: createFileVersionRepository(database),
 		views: createDriveViews(database),

@@ -9,7 +9,6 @@ const DOMAIN_ERRORS_IMPORT = /from '\.\.\/\.\.\/domain\/errors'/;
 const BASELINE = new Set([
 	'accountUsage.ts',
 	'drizzleCollectionRepository.ts',
-	'drizzleCopyRepository.ts',
 	'drizzleRuleRepository.ts',
 	'drizzleUploadRepository.ts',
 	'nodeRows.ts',

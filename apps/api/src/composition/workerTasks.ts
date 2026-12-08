@@ -68,7 +68,7 @@ const DAILY_CLEANUP_LOCK_KEY = 7_202_611;
 
 export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTasks {
 	const repositories = buildRepositories(createDatabase(dependencies.pool));
-	const { deletionQueue, trash, albumOpenings, contents, transact, nodes, rewindReader, rewindJobs, copies, uploads } = repositories;
+	const { deletionQueue, trash, albumOpenings, contents, transact, nodes, rewindReader, rewindJobs, copyItems, uploads } = repositories;
 	// A rewind takes the steps a person can undo, the same use cases the API runs.
 	const rewindSteps = {
 		moveToTrash: buildMoveToTrash({ transact }),
@@ -97,7 +97,7 @@ export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTa
 		purgeOldEvents: buildPurgeOldEvents(historyPurges),
 		indexUnreadContents: buildIndexUnreadContents({ contents, reader }),
 		runRewindJobs: buildRunRewindJobs({ jobs: rewindJobs, transact, rewindFolder }),
-		runCopyJobs: buildRunCopyJobs({ copies, uploads, storage: dependencies.storage, transact }),
+		runCopyJobs: buildRunCopyJobs({ copyItems, uploads, storage: dependencies.storage, transact }),
 		runDeliveries: buildEventDeliveries(repositories, dependencies),
 		runCleanupAlone: createRunAlone(dependencies.pool, DAILY_CLEANUP_LOCK_KEY),
 		releaseStaleUploads: buildReleaseStaleUploads({ uploads }),

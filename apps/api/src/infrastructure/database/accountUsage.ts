@@ -3,6 +3,7 @@ import { and, count, desc, eq, isNotNull, lt, sql } from 'drizzle-orm';
 import type { UserId } from '@archeion/shared';
 
 import type { AccountCounters, ContentTypeUsage, SpaceApart, UsageReader } from '../../application/account/getUsage';
+import type { UsageReservations } from '../../application/account/usageReservations';
 import { STORAGE_BUDGET_BYTES } from '../../constants/archeion';
 import { ItemLimitReachedError, QuotaExceededError, StorageBudgetSpentError } from '../../domain/errors';
 import { inTrash, isOutsideTrash, ownedBy } from './access';
@@ -93,6 +94,10 @@ export async function reserveItems(executor: Executor, reservation: Reservation 
 	}
 
 	throw await refusalOf(executor, reservation);
+}
+
+export function createUsageReservations(executor: Executor): UsageReservations {
+	return { reserve: (reservation) => reserveItems(executor, reservation) };
 }
 
 /**

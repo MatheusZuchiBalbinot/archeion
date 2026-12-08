@@ -3,12 +3,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { API_PATHS, fillPath, nodeCopySchema, type CopyJobId } from '@archeion/shared';
 
 import { COPY_RECLAIM_AFTER_SECONDS } from '../../application/copies/copyPolicy';
-import type { ClaimedCopyItem } from '../../application/copies/copyRepository';
+import type { ClaimedCopyItem, CopyItemFinish, CopyItemOutcome } from '../../application/copies/copyPorts';
+import { buildRepositories } from '../../composition/repositories';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import { createDatabase } from './database';
-import { createCopyRepository } from './drizzleCopyRepository';
+import { createCopyItemQueue } from './drizzleCopyItemQueue';
 
 type JobCounts = {
 	readonly status: string;
@@ -31,8 +32,15 @@ describe('the queue of a folder copy', () => {
 		await testApp.close();
 	});
 
-	function copies(): ReturnType<typeof createCopyRepository> {
-		return createCopyRepository(createDatabase(testApp.database.pool));
+	function copyItems(): ReturnType<typeof createCopyItemQueue> {
+		return createCopyItemQueue(createDatabase(testApp.database.pool));
+	}
+
+	// As the worker finishes an item: inside the owner's transaction.
+	function finish(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<CopyItemFinish> {
+		const { transact } = buildRepositories(createDatabase(testApp.database.pool));
+
+		return transact(item.ownerId, (ports) => ports.copyItems.finish(item, outcome));
 	}
 
 	// A folder holding these files, copied: one job, one item for each file.
@@ -54,7 +62,7 @@ describe('the queue of a folder copy', () => {
 	}
 
 	async function claim(): Promise<ClaimedCopyItem> {
-		const item = await copies().claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
+		const item = await copyItems().claimNext(COPY_RECLAIM_AFTER_SECONDS);
 
 		if (item === null) {
 			throw new Error('Expected an item to claim');
@@ -89,9 +97,9 @@ describe('the queue of a folder copy', () => {
 
 		const current = await claim();
 
-		expect(await copies().finishItem(expired, 'failed')).toBe('stale');
+		expect(await finish(expired, 'failed')).toBe('stale');
 		expect(await countsOf(jobId)).toEqual({ status: 'copying', copiedFiles: 0, failedFiles: 0 });
-		expect(await copies().finishItem(current, 'copied')).toBe('done');
+		expect(await finish(current, 'copied')).toBe('done');
 		expect(await countsOf(jobId)).toEqual({ status: 'done', copiedFiles: 1, failedFiles: 0 });
 	});
 
@@ -100,9 +108,9 @@ describe('the queue of a folder copy', () => {
 		const first = await claim();
 		const second = await claim();
 
-		expect(await copies().finishItem(first, 'copied')).toBe('counted');
+		expect(await finish(first, 'copied')).toBe('counted');
 		expect(await countsOf(jobId)).toEqual({ status: 'copying', copiedFiles: 1, failedFiles: 0 });
-		expect(await copies().finishItem(second, 'failed')).toBe('done');
+		expect(await finish(second, 'failed')).toBe('done');
 		expect(await countsOf(jobId)).toEqual({ status: 'done', copiedFiles: 1, failedFiles: 1 });
 	});
 
@@ -114,7 +122,7 @@ describe('the queue of a folder copy', () => {
 
 		expect(first.jobId).toBe(olderJobId);
 		expect(second.jobId).toBe(newerJobId);
-		expect(await copies().claimNextItem(COPY_RECLAIM_AFTER_SECONDS)).toBeNull();
+		expect(await copyItems().claimNext(COPY_RECLAIM_AFTER_SECONDS)).toBeNull();
 
 		await expireClaims();
 

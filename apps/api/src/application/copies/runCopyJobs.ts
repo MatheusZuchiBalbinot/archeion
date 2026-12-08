@@ -2,21 +2,21 @@ import { DOMAIN_EVENT_TYPE, MAX_FILE_VERSIONS, type NodeId } from '@archeion/sha
 
 import { STATUS } from '../../constants/archeion';
 import type { FileStorage } from '../files/fileStorage';
-import type { UploadRepository } from '../files/uploadRepository';
-import type { EventPublisher } from '../shared/domainEvents';
+import type { MarkReadyInput, UploadRepository } from '../files/uploadRepository';
+import type { DomainEvent, EventPublisher } from '../shared/domainEvents';
 import type { Transact } from '../shared/transact';
 import { COPY_RECLAIM_AFTER_SECONDS, MAX_COPY_ATTEMPTS } from './copyPolicy';
-import type { ClaimedCopyItem, CopyItemFinish, CopyItemOutcome, CopyRepository } from './copyRepository';
+import type { ClaimedCopyItem, CopyItemFinish, CopyItemOutcome, CopyItemQueue } from './copyPorts';
 
 // Counting a file in its job, with the word of how far the job got, and letting a failed one go.
 export type CopyItemCount = {
-	readonly copies: Pick<CopyRepository, 'finishItem'>;
+	readonly copyItems: Pick<CopyItemQueue, 'finish'>;
 	readonly uploads: Pick<UploadRepository, 'discard'>;
 	readonly events: EventPublisher;
 };
 
 export type RunCopyJobsDependencies = {
-	readonly copies: Pick<CopyRepository, 'claimNextItem'>;
+	readonly copyItems: Pick<CopyItemQueue, 'claimNext'>;
 	readonly uploads: Pick<UploadRepository, 'markReady'>;
 	readonly storage: Pick<FileStorage, 'copyPublished' | 'deletePublished'>;
 	readonly transact: Transact<CopyItemCount>;
@@ -35,16 +35,16 @@ export type RunCopyJobs = () => Promise<CopyItemRun>;
  * whose original is gone by then (emptied from the trash) is given up: its slot and bytes go back and
  * the job counts it as failed. The others keep going.
  */
-export function buildRunCopyJobs({ copies, uploads, storage, transact }: RunCopyJobsDependencies): RunCopyJobs {
+export function buildRunCopyJobs({ copyItems, uploads, storage, transact }: RunCopyJobsDependencies): RunCopyJobs {
 	return async function runCopyJobs(): Promise<CopyItemRun> {
-		const item = await copies.claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
+		const item = await copyItems.claimNext(COPY_RECLAIM_AFTER_SECONDS);
 
 		if (item === null) {
 			return { status: 'idle' };
 		}
 
 		if (item.isReady) {
-			await count(item, 'copied');
+			await finishItem(item, 'copied');
 
 			return { status: 'done', nodeId: item.nodeId };
 		}
@@ -66,7 +66,7 @@ export function buildRunCopyJobs({ copies, uploads, storage, transact }: RunCopy
 
 		// Outside the copy's catch: the file is ready by now, so a failure here leaves the item claimed
 		// to be taken again, never to undo a copy that worked.
-		await count(item, 'copied');
+		await finishItem(item, 'copied');
 
 		return { status: 'done', nodeId: item.nodeId };
 	};
@@ -74,12 +74,8 @@ export function buildRunCopyJobs({ copies, uploads, storage, transact }: RunCopy
 	async function copyItem(item: ClaimedCopyItem): Promise<void> {
 		await storage.copyPublished(item.sourceStorageKey, item.storageKey);
 
-		const published = await uploads.markReady({
-			ownerId: item.ownerId,
-			uploadId: item.nodeId,
-			contentType: item.contentType,
-			maxVersions: MAX_FILE_VERSIONS,
-		});
+		const markInput: MarkReadyInput = { ownerId: item.ownerId, uploadId: item.nodeId, contentType: item.contentType, maxVersions: MAX_FILE_VERSIONS };
+		const published = await uploads.markReady(markInput);
 
 		if (published === null) {
 			throw new Error('The copy was no longer pending');
@@ -95,7 +91,7 @@ export function buildRunCopyJobs({ copies, uploads, storage, transact }: RunCopy
 		}
 	}
 
-	async function count(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<void> {
+	async function finishItem(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<void> {
 		await transact(item.ownerId, (ports) => countWithEvent(ports, item, outcome));
 	}
 }
@@ -112,16 +108,17 @@ async function countAndDiscard(ports: CopyItemCount, item: ClaimedCopyItem, outc
 	return ports.uploads.discard(item.ownerId, item.nodeId);
 }
 
-async function countWithEvent({ copies, events }: CopyItemCount, item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<CopyItemFinish> {
-	const finish = await copies.finishItem(item, outcome);
+async function countWithEvent({ copyItems, events }: CopyItemCount, item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<CopyItemFinish> {
+	const finish = await copyItems.finish(item, outcome);
 
 	if (finish === STATUS.stale) {
 		return finish;
 	}
 
 	const type = finish === STATUS.done ? DOMAIN_EVENT_TYPE.copy_finished : DOMAIN_EVENT_TYPE.copy_progressed;
+	const progress: DomainEvent = { type, ownerId: item.ownerId, copyJobId: item.jobId, folderId: item.folderId };
 
-	await events.publish({ type, ownerId: item.ownerId, copyJobId: item.jobId, folderId: item.folderId });
+	await events.publish(progress);
 
 	return finish;
 }

@@ -1,4 +1,7 @@
+import { buildCopyFile } from '../application/copies/copyFile';
+import { buildCopyFolder } from '../application/copies/copyFolder';
 import { buildCopyNode } from '../application/copies/copyNode';
+import { COPY_SETTINGS } from '../application/copies/copyPolicy';
 import { buildGetCopyJob } from '../application/copies/getCopyJob';
 import { buildCompleteUpload } from '../application/files/completeUpload';
 import { buildDiscardUpload } from '../application/files/discardUpload';
@@ -22,6 +25,9 @@ import { buildGetVersionDownloadUrl } from '../application/versions/getVersionDo
 import { buildListFileVersions } from '../application/versions/listFileVersions';
 import { buildReadVersionTexts } from '../application/versions/readVersionTexts';
 import { buildRestoreFileVersion } from '../application/versions/restoreFileVersion';
+import type { CopyIdentities } from '../domain/copies/folderCopyPlan';
+import { newNodeId } from '../domain/nodes/newNodeId';
+import { newStorageKey } from '../domain/nodes/storageKey';
 import type { AppServices } from '../interfaces/http/appServices';
 import type { Adapters, Repositories } from './repositories';
 
@@ -63,9 +69,12 @@ export function buildFileServices(
 	repositories: Repositories,
 	adapters: Pick<Adapters, 'storage' | 'signer' | 'failureLog' | 'fileTypes'>,
 ): FileServices {
-	const { nodes, rules, uploads, fileUploads, versions, deletionQueue, copies, transact } = repositories;
+	const { nodes, rules, uploads, fileUploads, versions, deletionQueue, copyJobs, transact } = repositories;
 	const { storage, signer, failureLog, fileTypes } = adapters;
 	const organize = buildOrganizeUpload({ rules, nodes, transact });
+	const copyIdentities: CopyIdentities = { newNodeId, newStorageKey };
+	const copyFile = buildCopyFile({ transact, uploads, storage, identities: copyIdentities, settings: COPY_SETTINGS });
+	const copyFolder = buildCopyFolder({ transact, identities: copyIdentities, settings: COPY_SETTINGS });
 
 	return {
 		startUpload: buildStartUpload({ uploads, storage, fileTypes }),
@@ -82,8 +91,8 @@ export function buildFileServices(
 		restoreFileVersion: buildRestoreFileVersion({ transact }),
 		deleteFileVersion: buildDeleteFileVersion({ versions, deletionQueue, storage, failureLog }),
 		startFileUpload: buildStartFileUpload({ uploads, fileUploads, storage }),
-		copyNode: buildCopyNode({ copies, nodes, uploads, storage, transact }),
-		getCopyJob: buildGetCopyJob(copies),
+		copyNode: buildCopyNode({ nodes, copyFile, copyFolder }),
+		getCopyJob: buildGetCopyJob(copyJobs),
 	};
 }
 

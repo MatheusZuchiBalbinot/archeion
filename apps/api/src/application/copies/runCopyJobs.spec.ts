@@ -9,7 +9,7 @@ import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import type { Transact } from '../shared/transact';
 import { COPY_RECLAIM_AFTER_SECONDS, MAX_COPY_ATTEMPTS } from './copyPolicy';
-import type { ClaimedCopyItem } from './copyRepository';
+import type { ClaimedCopyItem } from './copyPorts';
 import { buildRunCopyJobs, type CopyItemCount } from './runCopyJobs';
 
 const TRANSIENT_FAILURE = 'connection terminated unexpectedly';
@@ -64,9 +64,9 @@ describe('runCopyJobs', () => {
 	}
 
 	function repositories() {
-		const { copies, uploads, transact } = buildRepositories(createDatabase(testApp.database.pool));
+		const { copyItems, uploads, transact } = buildRepositories(createDatabase(testApp.database.pool));
 
-		return { copies, uploads, transact };
+		return { copyItems, uploads, transact };
 	}
 
 	async function eventTypes(): Promise<ReadonlyArray<string>> {
@@ -80,8 +80,8 @@ describe('runCopyJobs', () => {
 	// What a worker did before it died: the item claimed, the object copied and the file made ready,
 	// nothing recorded. The claim is then old enough to be taken again.
 	async function readyWithoutRecording(): Promise<ClaimedCopyItem> {
-		const { copies, uploads } = repositories();
-		const item = await copies.claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
+		const { copyItems, uploads } = repositories();
+		const item = await copyItems.claimNext(COPY_RECLAIM_AFTER_SECONDS);
 
 		if (item === null) {
 			throw new Error('Expected a claim');
@@ -103,7 +103,7 @@ describe('runCopyJobs', () => {
 
 	it('keeps the object of a file it made ready when recording the item fails once, and finishes it on the next claim', async () => {
 		const folderId = await copyFolderWithAFile();
-		const { copies, uploads, transact } = repositories();
+		const { copyItems, uploads, transact } = repositories();
 		let hasFailed = false;
 
 		const flakyTransact: Transact<CopyItemCount> = (ownerId, work) => {
@@ -116,7 +116,7 @@ describe('runCopyJobs', () => {
 			return Promise.reject(new Error(TRANSIENT_FAILURE));
 		};
 
-		const runCopyJobs = buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage, transact: flakyTransact });
+		const runCopyJobs = buildRunCopyJobs({ copyItems, uploads, storage: testApp.storage.storage, transact: flakyTransact });
 
 		await expect(runCopyJobs()).rejects.toThrow(TRANSIENT_FAILURE);
 
@@ -134,10 +134,10 @@ describe('runCopyJobs', () => {
 
 	it('keeps the object of a file made ready by a worker that died before recording the item', async () => {
 		const folderId = await copyFolderWithAFile();
-		const { copies, uploads, transact } = repositories();
+		const { copyItems, uploads, transact } = repositories();
 
 		await readyWithoutRecording();
-		await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage, transact })();
+		await buildRunCopyJobs({ copyItems, uploads, storage: testApp.storage.storage, transact })();
 
 		const file = await copiedFileOf(folderId);
 
@@ -147,9 +147,9 @@ describe('runCopyJobs', () => {
 
 	it('counts a file made ready by a worker that died before recording it as copied, not as failed', async () => {
 		await copyFolderWithAFile();
-		const { copies, uploads, transact } = repositories();
+		const { copyItems, uploads, transact } = repositories();
 		const item = await readyWithoutRecording();
-		const run = await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage, transact })();
+		const run = await buildRunCopyJobs({ copyItems, uploads, storage: testApp.storage.storage, transact })();
 		const job = await testApp.database.pool.query<{ copied_files: number; failed_files: number }>(
 			`select copied_files, failed_files from copy_jobs where id = $1`,
 			[item.jobId],
@@ -161,20 +161,17 @@ describe('runCopyJobs', () => {
 
 	it('leaves the file to the worker that took it again when a claim that expired gives up', async () => {
 		const folderId = await copyFolderWithAFile();
-		const { copies, uploads, transact } = repositories();
-		const expired = await copies.claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
+		const { copyItems, uploads, transact } = repositories();
+		const expired = await copyItems.claimNext(COPY_RECLAIM_AFTER_SECONDS);
 
 		await reclaimEveryItem();
 
-		const current = await copies.claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
+		const current = await copyItems.claimNext(COPY_RECLAIM_AFTER_SECONDS);
 		const failingStorage = { ...testApp.storage.storage, copyPublished: () => Promise.reject(new Error(TRANSIENT_FAILURE)) };
-		const expiredRun = buildRunCopyJobs({ copies: { claimNextItem: () => Promise.resolve(expired) }, uploads, storage: failingStorage, transact });
-		const currentRun = buildRunCopyJobs({
-			copies: { claimNextItem: () => Promise.resolve(current) },
-			uploads,
-			storage: testApp.storage.storage,
-			transact,
-		});
+		const expiredClaim = { claimNext: () => Promise.resolve(expired) };
+		const currentClaim = { claimNext: () => Promise.resolve(current) };
+		const expiredRun = buildRunCopyJobs({ copyItems: expiredClaim, uploads, storage: failingStorage, transact });
+		const currentRun = buildRunCopyJobs({ copyItems: currentClaim, uploads, storage: testApp.storage.storage, transact });
 
 		expect((await expiredRun()).status).toBe('failed');
 		expect((await copiedFileOf(folderId)).status).toBe('pending');
@@ -191,8 +188,8 @@ describe('runCopyJobs', () => {
 		await actions.uploadFile(ana, folder.id, 'mapa.pdf', SAMPLE_FILES.pdf);
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeCopy, { nodeId: folder.id }));
 
-		const { copies, uploads, transact } = repositories();
-		const runCopyJobs = buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage, transact });
+		const { copyItems, uploads, transact } = repositories();
+		const runCopyJobs = buildRunCopyJobs({ copyItems, uploads, storage: testApp.storage.storage, transact });
 
 		await runCopyJobs();
 		await runCopyJobs();
@@ -202,14 +199,14 @@ describe('runCopyJobs', () => {
 
 	it('gives up without copying it a file whose claim was abandoned each time it was taken, and gives its space back', async () => {
 		const folderId = await copyFolderWithAFile();
-		const { copies, uploads, transact } = repositories();
+		const { copyItems, uploads, transact } = repositories();
 		const { storageKey } = await copiedFileOf(folderId);
 
 		await testApp.database.pool.query(`update copy_job_items set attempts = $1`, [MAX_COPY_ATTEMPTS]);
-		await copies.claimNextItem(COPY_RECLAIM_AFTER_SECONDS);
+		await copyItems.claimNext(COPY_RECLAIM_AFTER_SECONDS);
 		await reclaimEveryItem();
 
-		const run = await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage, transact })();
+		const run = await buildRunCopyJobs({ copyItems, uploads, storage: testApp.storage.storage, transact })();
 		const job = await testApp.database.pool.query<{ failed_files: number }>(`select failed_files from copy_jobs`);
 
 		expect(run.status).toBe('failed');

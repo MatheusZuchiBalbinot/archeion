@@ -5,11 +5,9 @@ import {
 	API_PATHS,
 	copyJobSchema,
 	fillPath,
-	MAX_ITEMS_PER_USER,
 	nodeCopySchema,
 	nodeIdSchema,
 	trashedNodeResponseSchema,
-	USER_QUOTA_BYTES,
 	userIdSchema,
 	type CopyJob,
 	type FileDto,
@@ -17,16 +15,18 @@ import {
 	type NodeCopy,
 } from '@archeion/shared';
 
-import { COPY_EXPIRES_IN_SECONDS } from '../../../application/copies/copyPolicy';
+import { buildCopyFolder, type CopyFolderCommand } from '../../../application/copies/copyFolder';
+import { COPY_SETTINGS, type CopySettings } from '../../../application/copies/copyPolicy';
+import { buildRepositories } from '../../../composition/repositories';
 import { CopyTooLargeError } from '../../../domain/errors';
+import { newNodeId } from '../../../domain/nodes/newNodeId';
 import { newStorageKey } from '../../../domain/nodes/storageKey';
 import { createDatabase } from '../../../infrastructure/database/database';
-import { createCopyRepository } from '../../../infrastructure/database/drizzleCopyRepository';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
-const LIMITS = { itemLimit: MAX_ITEMS_PER_USER, quotaBytes: USER_QUOTA_BYTES, expiresInSeconds: COPY_EXPIRES_IN_SECONDS };
+const TWO_ITEMS_AT_MOST: CopySettings = { ...COPY_SETTINGS, maxFolderItems: 2 };
 
 describe('copies', () => {
 	let testApp: TestApp;
@@ -206,10 +206,11 @@ describe('copies', () => {
 	it('refuses a folder with more inside than one copy takes, and changes nothing', async () => {
 		const { trip } = await tripFolder();
 		const before = await actions.readUsage(ana);
-		const copies = createCopyRepository(createDatabase(testApp.database.pool));
-		const tooLarge = { ownerId: userIdSchema.parse(ana.id), folderId: nodeIdSchema.parse(trip.id), maxItems: 2, newStorageKey, ...LIMITS };
+		const { transact } = buildRepositories(createDatabase(testApp.database.pool));
+		const copyFolder = buildCopyFolder({ transact, identities: { newNodeId, newStorageKey }, settings: TWO_ITEMS_AT_MOST });
+		const command: CopyFolderCommand = { ownerId: userIdSchema.parse(ana.id), folderId: nodeIdSchema.parse(trip.id) };
 
-		await expect(copies.createFolderCopy(tooLarge)).rejects.toBeInstanceOf(CopyTooLargeError);
+		await expect(copyFolder(command)).rejects.toBeInstanceOf(CopyTooLargeError);
 		expect(await actions.readUsage(ana)).toEqual(before);
 		expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['folder:Viagem']);
 	});
