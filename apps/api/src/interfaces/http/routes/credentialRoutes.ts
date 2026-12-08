@@ -65,8 +65,8 @@ export async function credentialRoutes(app: FastifyInstance, options: Credential
 	// The other sessions end; this one stays, as a recent sign-in.
 	async function handlePasswordChange(request: FastifyRequest<PasswordChangeRoute>, reply: FastifyReply): Promise<FastifyReply> {
 		const user = getCurrentUser(request);
-		const { currentPassword, newPassword } = request.body;
-		const input = { user, sessionToken: getSessionToken(request), currentPassword, newPassword, requestId: request.id };
+		const { currentPassword, newPassword, language } = request.body;
+		const input = { user, sessionToken: getSessionToken(request), currentPassword, newPassword, language, requestId: request.id };
 
 		await options.guardAccountPassword(request, user.email, () => options.changePassword(input));
 

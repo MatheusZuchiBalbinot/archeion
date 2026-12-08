@@ -141,7 +141,8 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 	// Every session of the account ends, this browser's too, and the wrong passwords counted against
 	// the account so far are forgotten: whoever typed them is now locked out by the new password.
 	async function handlePasswordReset(request: FastifyRequest<PasswordResetRoute>, reply: FastifyReply): Promise<AccountAddress> {
-		const reset = await options.resetPassword({ token: request.body.token, password: request.body.password, requestId: request.id });
+		const { token, password, language } = request.body;
+		const reset = await options.resetPassword({ token, password, language, requestId: request.id });
 
 		await options.forgetAccountTries(request, reset.email);
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);

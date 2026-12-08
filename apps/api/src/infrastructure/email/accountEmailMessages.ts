@@ -16,6 +16,7 @@ type Wording = {
 	readonly resetPassword: (link: string) => AccountEmailMessage;
 	readonly confirmNewEmail: (link: string) => AccountEmailMessage;
 	readonly emailChanged: (newEmail: string) => AccountEmailMessage;
+	readonly passwordChanged: (resetLink: string) => AccountEmailMessage;
 };
 
 const SIGNATURE = '— Archeion';
@@ -68,6 +69,15 @@ const WORDING: Readonly<Record<Language, Wording>> = {
 				'Se não foi você, entre com o endereço novo e a sua senha e troque a senha, ou escolha uma nova pelo endereço novo.',
 			),
 		}),
+		passwordChanged: (resetLink) => ({
+			subject: 'A senha da sua conta no Archeion mudou',
+			text: lines(
+				'Olá!',
+				'A senha da sua conta no Archeion acabou de ser trocada, e as outras sessões abertas foram encerradas.',
+				`Se não foi você, escolha uma nova senha agora por este endereço: ${resetLink}`,
+				'Se foi você, não precisa fazer nada.',
+			),
+		}),
 	},
 	en: {
 		confirmEmail: (link) => ({
@@ -116,6 +126,15 @@ const WORDING: Readonly<Record<Language, Wording>> = {
 				'If it was not you, sign in with the new address and your password and change the password, or choose a new one through the new address.',
 			),
 		}),
+		passwordChanged: (resetLink) => ({
+			subject: 'The password of your Archeion account changed',
+			text: lines(
+				'Hello!',
+				'The password of your Archeion account was just changed, and the other open sessions were ended.',
+				`If it was not you, choose a new password now through this address: ${resetLink}`,
+				'If it was you, there is nothing to do.',
+			),
+		}),
 	},
 };
 
@@ -137,6 +156,8 @@ export function accountEmailMessage(email: AccountEmail, appOrigin: string): Acc
 			return wording.confirmNewEmail(tokenLink(appOrigin, WEB_ROUTES.confirmEmail, email.token));
 		case ACCOUNT_EMAIL_KIND.email_changed:
 			return wording.emailChanged(email.newEmail);
+		case ACCOUNT_EMAIL_KIND.password_changed:
+			return wording.passwordChanged(pageLink(appOrigin, WEB_ROUTES.forgotPassword));
 		default:
 			return assertUnreachable(email);
 	}

@@ -9,7 +9,8 @@ export type AccountEmail =
 	| (Addressed & { readonly kind: Kinds['address_in_use'] })
 	| (Addressed & { readonly kind: Kinds['reset_password']; readonly token: string })
 	| (Addressed & { readonly kind: Kinds['confirm_new_email']; readonly token: string })
-	| (Addressed & { readonly kind: Kinds['email_changed']; readonly newEmail: string });
+	| (Addressed & { readonly kind: Kinds['email_changed']; readonly newEmail: string })
+	| (Addressed & { readonly kind: Kinds['password_changed'] });
 
 /**
  * Sends the emails about the account. The adapter owns the wording, in the person's language, and

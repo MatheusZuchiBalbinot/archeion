@@ -21,6 +21,7 @@ function everyEmail(): ReadonlyArray<AccountEmail> {
 		...TOKEN_LINKS.map(([kind]) => ({ kind, to: 'ana@example.com', language, token: TOKEN })),
 		{ kind: ACCOUNT_EMAIL_KIND.address_in_use, to: 'ana@example.com', language },
 		{ kind: ACCOUNT_EMAIL_KIND.email_changed, to: 'ana@example.com', language, newEmail: 'ana.nova@example.com' },
+		{ kind: ACCOUNT_EMAIL_KIND.password_changed, to: 'ana@example.com', language },
 	]);
 }
 
@@ -46,6 +47,13 @@ describe('accountEmailMessage', () => {
 
 		expect(text).toContain('ana.nova@example.com');
 		expect(text).not.toContain(ORIGIN);
+	});
+
+	it('points a changed password the person did not choose to a new one, with no token', () => {
+		const { text } = accountEmailMessage({ kind: ACCOUNT_EMAIL_KIND.password_changed, to: 'ana@example.com', language: 'pt-BR' }, ORIGIN);
+
+		expect(text).toContain(`${ORIGIN}${WEB_ROUTES.forgotPassword}`);
+		expect(text).not.toContain('#');
 	});
 
 	it('speaks the person’s language', () => {

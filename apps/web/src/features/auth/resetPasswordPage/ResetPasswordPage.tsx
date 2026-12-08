@@ -12,6 +12,7 @@ import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import { API_ERROR_CODE, FAILURE_DISPLAY, ROUTES, TONE } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { toLanguage } from '@/i18n/i18n';
 import { cx } from '@/lib/cx';
 
 import authStyles from '../auth.module.css';
@@ -28,7 +29,7 @@ import { useLinkToken } from '../linkToken';
  * browser's too, so the person signs in afresh with it; the link never signs anyone in.
  */
 export default function ResetPasswordPage(): ReactElement {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const { showToast } = useToast();
@@ -58,7 +59,7 @@ export default function ResetPasswordPage(): ReactElement {
 			return;
 		}
 
-		const request: PasswordResetRequest = { token: linkToken, password };
+		const request: PasswordResetRequest = { token: linkToken, password, language: toLanguage(i18n.resolvedLanguage) };
 		const result = await saving.run(request);
 
 		if (result.ok) {

@@ -32,7 +32,7 @@ describe('the signed-in person’s password and email', () => {
 	}
 
 	function changePassword(person: Person, currentPassword: string, newPassword: string): Promise<LightMyRequestResponse> {
-		return actions.send(person, 'PUT', API_PATHS.mePassword, { currentPassword, newPassword });
+		return actions.send(person, 'PUT', API_PATHS.mePassword, { currentPassword, newPassword, language: 'en' });
 	}
 
 	function changeEmail(person: Person, email: string, password = TEST_PASSWORD): Promise<LightMyRequestResponse> {
@@ -72,13 +72,22 @@ describe('the signed-in person’s password and email', () => {
 			expect(await countAuditEvents('password_changed')).toBe(1);
 		});
 
-		it('asks for the current password, and keeps the session when it is wrong', async () => {
+		it('tells the account’s address that the password changed', async () => {
+			await changePassword(ana, TEST_PASSWORD, NEW_PASSWORD);
+
+			const notice = await testApp.mailer.take(ANA_EMAIL, ACCOUNT_EMAIL_KIND.password_changed);
+
+			expect(notice).toEqual({ kind: ACCOUNT_EMAIL_KIND.password_changed, to: ANA_EMAIL, language: 'en' });
+		});
+
+		it('asks for the current password, keeps the session when it is wrong, and sends nothing', async () => {
 			const response = await changePassword(ana, 'not the password at all', NEW_PASSWORD);
 
 			expect(response.statusCode).toBe(401);
 			expect(errorCodeOf(response)).toBe('invalid_credentials');
 			expect((await actions.send(ana, 'GET', API_PATHS.me)).statusCode).toBe(200);
 			expect((await signIn(ANA_EMAIL, TEST_PASSWORD)).statusCode).toBe(204);
+			expect(testApp.mailer.sent()).toEqual([]);
 		});
 
 		it.each([
@@ -109,7 +118,7 @@ describe('the signed-in person’s password and email', () => {
 				method: 'POST',
 				url: API_PATHS.passwordReset,
 				headers: SAME_ORIGIN,
-				payload: { token, password: 'yet another passphrase' },
+				payload: { token, password: 'yet another passphrase', language: 'en' },
 			});
 
 			expect(errorCodeOf(reset)).toBe('account_link_invalid');
@@ -217,7 +226,7 @@ describe('the signed-in person’s password and email', () => {
 
 			for (const [method, url, payload] of [
 				['POST', API_PATHS.reauthenticate, { password: TEST_PASSWORD }],
-				['PUT', API_PATHS.mePassword, { currentPassword: TEST_PASSWORD, newPassword: NEW_PASSWORD }],
+				['PUT', API_PATHS.mePassword, { currentPassword: TEST_PASSWORD, newPassword: NEW_PASSWORD, language: 'en' }],
 				['POST', API_PATHS.meEmail, { password: TEST_PASSWORD, email: NEW_EMAIL, language: 'en' }],
 			] as const) {
 				expect(errorCodeOf(await demoActions.send(demo, method, url, payload))).toBe('demo_restricted');

@@ -485,11 +485,19 @@
 										"type": "string",
 										"minLength": 12,
 										"maxLength": 128
+									},
+									"language": {
+										"type": "string",
+										"enum": [
+											"pt-BR",
+											"en"
+										]
 									}
 								},
 								"required": [
 									"token",
-									"password"
+									"password",
+									"language"
 								]
 							}
 						}
@@ -2428,11 +2436,19 @@
 										"type": "string",
 										"minLength": 12,
 										"maxLength": 128
+									},
+									"language": {
+										"type": "string",
+										"enum": [
+											"pt-BR",
+											"en"
+										]
 									}
 								},
 								"required": [
 									"currentPassword",
-									"newPassword"
+									"newPassword",
+									"language"
 								]
 							}
 						}

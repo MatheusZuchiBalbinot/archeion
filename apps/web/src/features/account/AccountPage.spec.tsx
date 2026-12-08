@@ -212,7 +212,11 @@ describe('AccountPage', () => {
 
 			expect(await screen.findByText(i18n.t('account.password.changed'))).toBeDefined();
 			expect(screen.queryByRole('dialog')).toBeNull();
-			expect(findRequest(api, 'PUT', API_PATHS.mePassword)?.body).toEqual({ currentPassword: 'the old one', newPassword: NEW_PASSWORD });
+			expect(findRequest(api, 'PUT', API_PATHS.mePassword)?.body).toEqual({
+				currentPassword: 'the old one',
+				newPassword: NEW_PASSWORD,
+				language: 'pt-BR',
+			});
 		});
 
 		it('says beside the field when the current one is wrong, and keeps the dialog open', async () => {

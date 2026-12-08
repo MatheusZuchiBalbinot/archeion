@@ -14,6 +14,7 @@ import { API_ERROR_CODE, FAILURE_DISPLAY, TONE } from '@/constants/archeion';
 import { newPasswordProblemOf } from '@/features/auth/domain/credentialChecks';
 import { newPasswordErrorText, newPasswordHint } from '@/features/auth/fields/credentialErrors';
 import PasswordField from '@/features/auth/fields/PasswordField';
+import { toLanguage } from '@/i18n/i18n';
 
 type ChangePasswordDialogProps = {
 	readonly email: string;
@@ -31,7 +32,7 @@ const CHANGED_WITH_PASSWORD = [QUERY_KEYS.sessions, QUERY_KEYS.securityEvents];
  * someone else learned is the usual reason for it; this one stays open.
  */
 export default function ChangePasswordDialog({ email, onClose }: ChangePasswordDialogProps): ReactElement {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();
 	const currentRef = useRef<HTMLInputElement>(null);
 	const nextRef = useRef<HTMLInputElement>(null);
@@ -60,7 +61,7 @@ export default function ChangePasswordDialog({ email, onClose }: ChangePasswordD
 			return;
 		}
 
-		const request: PasswordChangeRequest = { currentPassword, newPassword };
+		const request: PasswordChangeRequest = { currentPassword, newPassword, language: toLanguage(i18n.resolvedLanguage) };
 		const result = await saving.run(request);
 
 		if (result.ok) {

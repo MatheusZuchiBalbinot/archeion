@@ -47,7 +47,7 @@ describe('ResetPasswordPage', () => {
 
 		expect(await screen.findByText(i18n.t('signIn.notices.passwordReset'))).toBeDefined();
 		expect(screen.getByLabelText(i18n.t('auth.email'))).toHaveProperty('value', 'ana@example.com');
-		expect(resets(api)).toEqual([{ token: TOKEN, password: NEW_PASSWORD }]);
+		expect(resets(api)).toEqual([{ token: TOKEN, password: NEW_PASSWORD, language: 'pt-BR' }]);
 	});
 
 	it('sends nothing with a password too short, and says so beside it', async () => {

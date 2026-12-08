@@ -221,7 +221,7 @@ describe('signing up, in and out', () => {
 			const resetToken = await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.reset_password);
 
 			expect(errorCodeOf(await confirm(resetToken))).toBe('account_link_invalid');
-			expect((await post(API_PATHS.passwordReset, { token: resetToken, password: OTHER_PASSWORD })).statusCode).toBe(200);
+			expect((await post(API_PATHS.passwordReset, { token: resetToken, password: OTHER_PASSWORD, language: 'en' })).statusCode).toBe(200);
 		});
 	});
 
@@ -313,7 +313,7 @@ describe('signing up, in and out', () => {
 
 			const token = await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.reset_password);
 
-			await post(API_PATHS.passwordReset, { token, password: OTHER_PASSWORD }, { remoteAddress: HOME_ADDRESS });
+			await post(API_PATHS.passwordReset, { token, password: OTHER_PASSWORD, language: 'pt-BR' }, { remoteAddress: HOME_ADDRESS });
 
 			expect((await signIn(ANA_EMAIL, OTHER_PASSWORD, { remoteAddress: HOME_ADDRESS })).statusCode).toBe(204);
 		});
@@ -345,7 +345,7 @@ describe('signing up, in and out', () => {
 		}
 
 		function reset(token: string, password: string): Promise<LightMyRequestResponse> {
-			return post(API_PATHS.passwordReset, { token, password });
+			return post(API_PATHS.passwordReset, { token, password, language: 'en' });
 		}
 
 		it('takes the new password, ends every session, and the old password no longer opens the account', async () => {
@@ -364,6 +364,16 @@ describe('signing up, in and out', () => {
 			expect(errorCodeOf(await signIn(ANA_EMAIL, TEST_PASSWORD))).toBe('invalid_credentials');
 			expect((await signIn(ANA_EMAIL, OTHER_PASSWORD)).statusCode).toBe(204);
 			expect(await countAuditEvents('password_reset')).toBe(1);
+		});
+
+		it('tells the account’s address that the password changed', async () => {
+			await testApp.signIn(ANA_EMAIL);
+			await requestReset(ANA_EMAIL);
+			await reset(await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.reset_password), OTHER_PASSWORD);
+
+			const notice = await testApp.mailer.take(ANA_EMAIL, ACCOUNT_EMAIL_KIND.password_changed);
+
+			expect(notice).toEqual({ kind: ACCOUNT_EMAIL_KIND.password_changed, to: ANA_EMAIL, language: 'en' });
 		});
 
 		it('answers the same for an address with no account, and sends nothing', async () => {

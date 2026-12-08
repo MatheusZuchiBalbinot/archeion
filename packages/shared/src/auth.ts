@@ -60,12 +60,17 @@ export const accountEmailRequestSchema = z.object({ email: emailSchema, language
 // The token of an emailed link, as the page read it from the address.
 export const accountLinkRequestSchema = z.object({ token: accountLinkTokenSchema });
 
-export const passwordResetRequestSchema = z.object({ token: accountLinkTokenSchema, password: newPasswordSchema });
+// The language is the one of the notice that the password changed.
+export const passwordResetRequestSchema = z.object({ token: accountLinkTokenSchema, password: newPasswordSchema, language: languageSchema });
 
 // The password typed again before an action that cannot be undone.
 export const reauthenticateRequestSchema = z.object({ password: typedPasswordSchema });
 
-export const passwordChangeRequestSchema = z.object({ currentPassword: typedPasswordSchema, newPassword: newPasswordSchema });
+export const passwordChangeRequestSchema = z.object({
+	currentPassword: typedPasswordSchema,
+	newPassword: newPasswordSchema,
+	language: languageSchema,
+});
 
 // The new address gets a link to confirm it; the change happens only then.
 export const emailChangeRequestSchema = z.object({ password: typedPasswordSchema, email: emailSchema, language: languageSchema });
