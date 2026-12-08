@@ -78,7 +78,9 @@ export default defineConfig({
 		unstubGlobals: true,
 		// A test that opens a page loaded on demand transforms that page's packages (hundreds of small
 		// modules for the previews) inside its own time on a cold run, beside the API's suites: the
-		// default 5 s cut such a test short. Each query still waits 5 s at most (setup.ts).
+		// default 5 s cut such a test short. Each query still waits 10 s at most (setup.ts). The root's
+		// `pnpm test` runs both suites at once with half the cores each (`--maxWorkers=50%`): each with
+		// every core left them waiting their turn, and pages past those waits.
 		testTimeout: TEST_TIMEOUT_MS,
 		// Only the stylesheets read as text, by the tests that guard them. A component's own module is
 		// left out: jsdom would apply it without its media queries and hide what a test looks for.

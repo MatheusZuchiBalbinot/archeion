@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { API_PATHS, fillPath } from '@archeion/shared';
 
@@ -36,14 +36,14 @@ describe('Folder filters and groups', () => {
 
 		await screen.findByText('relatorio.pdf');
 		await user.type(screen.getByLabelText(i18n.t('folders.filter.label')), 'rel');
-		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.get('q')).toBe('rel'));
+		await waitFor(() => expect(lastChildrenRequest(api)?.query.get('q')).toBe('rel'));
 
 		const typeFacet = screen.getByRole('combobox', { name: i18n.t('search.filters.type') });
 
 		await user.click(typeFacet);
 		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.types.document') }));
 
-		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.get('type')).toBe('document'));
+		await waitFor(() => expect(lastChildrenRequest(api)?.query.get('type')).toBe('document'));
 		expect(typeFacet.textContent).toContain(i18n.t('search.filters.types.document'));
 		expect(screen.getByRole('button', { name: i18n.t('folders.filter.clear') })).toBeDefined();
 	});
@@ -61,11 +61,11 @@ describe('Folder filters and groups', () => {
 
 		await user.click(typeFacet);
 		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.types.document') }));
-		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.get('type')).toBe('document'));
+		await waitFor(() => expect(lastChildrenRequest(api)?.query.get('type')).toBe('document'));
 		await user.click(typeFacet);
 		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.types.document') }));
 
-		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.has('type')).toBe(false));
+		await waitFor(() => expect(lastChildrenRequest(api)?.query.has('type')).toBe(false));
 		expect(typeFacet.textContent).toContain(i18n.t('search.filters.anyType'));
 		expect(screen.queryByRole('button', { name: i18n.t('folders.filter.clear') })).toBeNull();
 	});
@@ -79,7 +79,7 @@ describe('Folder filters and groups', () => {
 
 		await screen.findByText('relatorio.pdf');
 		await user.type(screen.getByLabelText(i18n.t('folders.filter.label')), 'relat');
-		await vi.waitFor(() => expect(lastChildrenRequest(api)?.query.get('q')).toBe('relat'));
+		await waitFor(() => expect(lastChildrenRequest(api)?.query.get('q')).toBe('relat'));
 
 		const filteredRequests = api.requests.filter((request) => request.path === CHILDREN_PATH && request.query.has('q'));
 
