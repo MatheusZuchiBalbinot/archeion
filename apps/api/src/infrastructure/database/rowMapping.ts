@@ -18,6 +18,10 @@ export type NodeRow = {
 	readonly color: string | null;
 };
 
+type FileFieldsRow = Pick<NodeRow, 'id' | 'parentId' | 'sizeBytes' | 'contentType' | 'storageKey'>;
+
+type ReadyFileFields = Pick<StoredFile, 'parentId' | 'sizeBytes' | 'contentType' | 'storageKey'>;
+
 // Ids come back from Postgres as plain strings; parsing them is what gives them their brand.
 export function toUserId(value: string): UserId {
 	return userIdSchema.parse(value);
@@ -56,11 +60,8 @@ export function toFolder(row: NodeRow): Folder {
 }
 
 export function toStoredFile(row: NodeRow): StoredFile {
-	const { parentId, sizeBytes, contentType, storageKey } = row;
-	const isCompleteFile = row.kind === NODE_KIND.file && parentId !== null && sizeBytes !== null && contentType !== null && storageKey !== null;
-
-	if (!isCompleteFile) {
-		throw new Error(`Node ${row.id} is not a ready file`);
+	if (row.kind !== NODE_KIND.file) {
+		throw new Error(`Node ${row.id} is not a file`);
 	}
 
 	const fields = {
@@ -72,5 +73,33 @@ export function toStoredFile(row: NodeRow): StoredFile {
 		starredAt: row.starredAt,
 	};
 
-	return { ...fields, kind: 'file', parentId: toNodeId(parentId), sizeBytes, contentType, storageKey: storageKeySchema.parse(storageKey) };
+	return { ...fields, kind: 'file', ...readyFileFieldsOf(row) };
+}
+
+/**
+ * What every ready file has: the database holds it (`nodes_file_fields`, `nodes_ready_file_has_type`),
+ * so a row without it is a query that read something else.
+ */
+export function readyFileFieldsOf(row: FileFieldsRow): ReadyFileFields {
+	const { parentId, sizeBytes, contentType, storageKey } = row;
+	const isReadyFile = parentId !== null && sizeBytes !== null && contentType !== null && storageKey !== null;
+
+	if (!isReadyFile) {
+		throw new Error(`Node ${row.id} is not a ready file`);
+	}
+
+	return { parentId: toNodeId(parentId), sizeBytes, contentType, storageKey: storageKeySchema.parse(storageKey) };
+}
+
+/**
+ * The row of a statement that always yields one: an insert's `returning`, a count.
+ */
+export function firstRow<T>(rows: ReadonlyArray<T>, statement: string): T {
+	const [row] = rows;
+
+	if (row === undefined) {
+		throw new Error(`${statement} returned no row`);
+	}
+
+	return row;
 }
