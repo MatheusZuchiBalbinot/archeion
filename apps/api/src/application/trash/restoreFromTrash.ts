@@ -53,8 +53,8 @@ type RestoreOutcome = { readonly restored: Restored } | { readonly conflict: Res
 export function buildRestoreFromTrash({ transact }: RestoreFromTrashDependencies): RestoreFromTrash {
 	return async function restoreFromTrash(input: RestoreFromTrashInput): Promise<RestoredItems> {
 		// An item overwritten goes to the trash, and the links that ends go to the trail, in the same transaction.
-		async function restoreWithTrail({ trash, auditLog, events }: TrashWithTrail): Promise<ReadonlyArray<Restored>> {
-			const done = await trash.runExclusive(input.ownerId, (transaction) => restoreAll(transaction, input.items));
+		async function restoreWithTrail({ lockedTrash, auditLog, events }: TrashWithTrail): Promise<ReadonlyArray<Restored>> {
+			const done = await restoreAll(lockedTrash, input.items);
 
 			for (const { overwritten } of done) {
 				if (overwritten !== null) {

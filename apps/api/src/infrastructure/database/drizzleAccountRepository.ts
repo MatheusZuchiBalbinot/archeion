@@ -6,7 +6,7 @@ import type { AccountCredentials, AccountRepository } from '../../application/au
 import { DEMO_EMAIL } from '../../domain/users/demoAccount';
 import type { User } from '../../domain/users/user';
 import { isOwnersNode } from './access';
-import type { Database, Executor } from './database';
+import { inSavepoint, type Database, type Executor } from './database';
 import { isUniqueViolation } from './postgresErrors';
 import { ensureRootFolder } from './rootFolder';
 import { toNodeId, toUserId } from './rowMapping';
@@ -86,10 +86,9 @@ export function createAccountRepository(database: Database): AccountRepository {
 		await database.update(users).set(changed).where(eq(users.id, userId));
 	}
 
-	// In a savepoint of its own: a refused address must not end the transaction around it.
 	async function changeEmail(userId: UserId, email: string): Promise<boolean> {
 		try {
-			await database.transaction(async (savepoint) => {
+			await inSavepoint(database, async (savepoint) => {
 				await savepoint
 					.update(users)
 					.set({ email, updatedAt: sql`now()` })

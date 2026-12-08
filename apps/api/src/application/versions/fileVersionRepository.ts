@@ -37,7 +37,7 @@ export interface FileVersionRepository {
 	find(target: VersionTarget): Promise<FileWithVersion | null>;
 	// Null when the file or the version is not there.
 	findTexts(target: VersionTarget): Promise<VersionTexts | null>;
-	// Under the owner's lock: the version becomes the file's content, and the content it had becomes
+	// Inside the owner's transaction: the version becomes the file's content, and the content it had becomes
 	// the newest version. Null when the file or the version is not there.
 	restore(target: VersionTarget): Promise<StoredFile | null>;
 	// Under the owner's lock: deletes the version, gives its bytes back and queues its object for

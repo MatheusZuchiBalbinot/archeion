@@ -70,16 +70,16 @@ export function createFileVersionRepository(database: Database): FileVersionRepo
 		return { earlier: version.text, current: current?.text ?? null };
 	}
 
-	function restore(target: VersionTarget): Promise<StoredFile | null> {
-		return runLocked(target.ownerId, async (transaction) => {
-			const found = await findVersion(transaction, target);
+	// Inside the owner's transaction: a restore never interleaves with a new version of the same file,
+	// nor with the trash.
+	async function restore(target: VersionTarget): Promise<StoredFile | null> {
+		const found = await findVersion(database, target);
 
-			if (found === null) {
-				return null;
-			}
+		if (found === null) {
+			return null;
+		}
 
-			return swapContent(transaction, found);
-		});
+		return swapContent(database, found);
 	}
 
 	function remove(target: VersionTarget): Promise<StorageKey | null> {
@@ -101,8 +101,7 @@ export function createFileVersionRepository(database: Database): FileVersionRepo
 		});
 	}
 
-	// The owner's row, as every move and the trash take it: a restore never interleaves with a new
-	// version of the same file, nor with the trash.
+	// The owner's row, as every move and the trash take it: a removal never interleaves with a restore.
 	function runLocked<T>(ownerId: UserId, work: (transaction: Executor) => Promise<T>): Promise<T> {
 		return database.transaction(async (transaction) => {
 			await lockOwner(transaction, ownerId);

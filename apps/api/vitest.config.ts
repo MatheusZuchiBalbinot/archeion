@@ -4,6 +4,8 @@ export default defineConfig({
 	test: {
 		// One Postgres container for the whole run; each test file gets its own database cloned from it.
 		globalSetup: ['./src/test/globalSetup.ts'],
+		// Every test file: a transaction inside another fails the test.
+		setupFiles: ['./src/test/refuseNestedTransactions.ts'],
 		// Pulling the image and starting the container can take a while on the first run.
 		hookTimeout: 120_000,
 		// A test that uploads and reads PDFs and Word files against the real database and storage can

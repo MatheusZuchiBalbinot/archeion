@@ -57,15 +57,12 @@ export type EmptiedTrash = {
 
 // What a change to the trash writes in one transaction: the items, and the security trail of the links it ends.
 export type TrashWithTrail = {
-	readonly trash: TrashRepository;
+	readonly lockedTrash: TrashTransaction;
 	readonly auditLog: AuditLog;
 	readonly events: EventPublisher;
 };
 
 export interface TrashRepository {
-	// Runs `work` holding the owner's lock, like every move: trash, restore and empty never
-	// interleave with each other, with moves, or with a creation in the folders involved.
-	runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T>;
 	listBatches(query: ListTrashQuery): Promise<ReadonlyArray<ListedTrashBatch>>;
 	// How many batches there are by the kind of what was trashed, among those whose name holds `text`.
 	countBatchTypes(ownerId: UserId, text: string | null): Promise<ItemTypeCounts>;
@@ -78,6 +75,8 @@ export type TrashedSubtree = {
 	readonly endedLinks: EndedLinks;
 };
 
+// The owner's trash under the owner's lock, which `transact` holds, like every move: trash, restore
+// and empty never interleave with each other, with moves, or with a creation in the folders involved.
 export interface TrashTransaction {
 	findOwnedNode(nodeId: NodeId): Promise<DriveNode | null>;
 	findVisibleFolder(folderId: NodeId): Promise<Folder | null>;

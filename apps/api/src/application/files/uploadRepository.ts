@@ -49,7 +49,7 @@ export interface UploadRepository {
 	// nothing.
 	createPending(upload: NewUpload): Promise<PendingUpload>;
 	findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null>;
-	// Moves the reserved bytes to the used ones. An upload that replaces a file becomes that file's
+	// Inside the owner's transaction. Moves the reserved bytes to the used ones. An upload that replaces a file becomes that file's
 	// content instead, the old one kept as a version (its slot is given back); if the file is gone
 	// meanwhile, the upload becomes a file of its own, under a free name. Versions dropped past
 	// `maxVersions` are queued in object_deletions. Null when the upload was no longer pending
@@ -59,8 +59,9 @@ export interface UploadRepository {
 	// Queues the object a completion published for an upload that was no longer there to take it,
 	// unless a row still holds its key (a retry, or the upload still waiting in the trash).
 	releaseUnheldObject(ownerId: UserId, storageKey: StorageKey): Promise<void>;
-	// Deletes a pending upload and gives its slot and bytes back, and its link's slot when it came
-	// through one; its key is queued, in case a completion already published its bytes. False when it was no longer pending: made ready, or already gone.
+	// Inside the owner's transaction. Deletes a pending upload and gives its slot and bytes back, and
+	// its link's slot when it came through one; its key is queued, in case a completion already
+	// published its bytes. False when it was no longer pending: made ready, or already gone.
 	discard(ownerId: UserId, uploadId: NodeId): Promise<boolean>;
 	// Frees what the owner's pending uploads this long past their expiry hold, their links' slots
 	// included.

@@ -73,13 +73,13 @@ export function buildFileServices(
 	const { storage, signer, failureLog, fileTypes } = adapters;
 	const organize = buildOrganizeUpload({ rules, nodes, transact });
 	const copyIdentities: CopyIdentities = { newNodeId, newStorageKey };
-	const copyFile = buildCopyFile({ transact, uploads, storage, identities: copyIdentities, settings: COPY_SETTINGS });
+	const copyFile = buildCopyFile({ transact, storage, identities: copyIdentities, settings: COPY_SETTINGS });
 	const copyFolder = buildCopyFolder({ transact, identities: copyIdentities, settings: COPY_SETTINGS });
 
 	return {
 		startUpload: buildStartUpload({ uploads, storage, fileTypes }),
 		completeUpload: buildCompleteUpload({ uploads, storage, organize, transact, failureLog, fileTypes }),
-		discardUpload: buildDiscardUpload({ uploads, storage, failureLog }),
+		discardUpload: buildDiscardUpload({ uploads, transact, storage, failureLog }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 		getImageUrl: buildGetImageUrl({ nodes, signer }),
 		getTrashedFileUrl: buildGetTrashedFileUrl({ nodes, signer }),
@@ -112,6 +112,6 @@ export function buildUploadLinkServices(
 		unlockUploadLink: buildUnlockUploadLink({ uploadLinks, passwords }),
 		startLinkUpload: buildStartLinkUpload({ uploadLinks, passwords, uploads, startUpload: files.startUpload }),
 		completeLinkUpload: buildCompleteLinkUpload({ uploadLinks, uploads, completeUpload: files.completeUpload }),
-		discardLinkUpload: buildDiscardLinkUpload({ uploadLinks, uploads, storage, failureLog }),
+		discardLinkUpload: buildDiscardLinkUpload({ uploadLinks, uploads, transact, storage, failureLog }),
 	};
 }

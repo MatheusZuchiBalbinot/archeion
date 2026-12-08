@@ -4,8 +4,10 @@ import { nodeIdSchema, uploadLinkIdSchema, userIdSchema } from '@archeion/shared
 
 import { NotFoundError } from '../../domain/errors';
 import { newStorageKey } from '../../domain/nodes/storageKey';
+import type { UploadDiscard } from '../files/discardUpload';
 import type { FileStorage } from '../files/fileStorage';
 import type { UploadRecord, UploadRepository } from '../files/uploadRepository';
+import type { Transact } from '../shared/transact';
 import { buildDiscardLinkUpload } from './discardLinkUpload';
 import type { OpenUploadLink, UploadLinkRepository } from './uploadLinkRepository';
 
@@ -52,6 +54,7 @@ describe('discardLinkUpload', () => {
 		const dependencies = {
 			uploadLinks: uploadLinks as unknown as UploadLinkRepository,
 			uploads: uploads as unknown as UploadRepository,
+			transact: inTransaction(uploads as unknown as UploadRepository),
 			storage: storage as unknown as FileStorage,
 			failureLog: { warn: vi.fn() },
 		};
@@ -60,3 +63,8 @@ describe('discardLinkUpload', () => {
 		expect(storage.deletePending).not.toHaveBeenCalled();
 	});
 });
+
+// The work run at once, on the ports given: what the owner's transaction would hand it.
+function inTransaction(uploads: UploadRepository): Transact<UploadDiscard> {
+	return (_ownerId, work) => work({ uploads });
+}

@@ -16,7 +16,7 @@ export type OrganizeUploadDependencies = {
 
 // What a file moved by a rule writes in one transaction: the move, the rule's count, the event.
 export type RuleMove = {
-	readonly nodes: NodeRepository;
+	readonly lockedNodes: NodeTransaction;
 	readonly rules: RuleRepository;
 	readonly events: EventPublisher;
 };
@@ -79,9 +79,9 @@ export function buildOrganizeUpload({ rules, nodes, transact }: OrganizeUploadDe
  * Moves one file where a rule sends it, counting the rule and telling of the move: null when it
  * could no longer go. A name taken there throws NameConflictError, and nothing is written.
  */
-export async function moveByRule({ nodes, rules, events }: RuleMove, move: RuleMoveInput): Promise<DriveNode | null> {
+export async function moveByRule({ lockedNodes, rules, events }: RuleMove, move: RuleMoveInput): Promise<DriveNode | null> {
 	const { ownerId, ruleId, fileId, fromFolderId, destinationId } = move;
-	const moved = await nodes.runExclusive(ownerId, (transaction) => moveUnderLock(transaction, fileId, destinationId));
+	const moved = await moveUnderLock(lockedNodes, fileId, destinationId);
 
 	if (moved === null) {
 		return null;

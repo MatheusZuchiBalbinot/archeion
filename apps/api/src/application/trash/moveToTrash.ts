@@ -36,8 +36,8 @@ export type MoveToTrash = (input: MoveToTrashInput) => Promise<TrashedItem>;
 export function buildMoveToTrash({ transact }: MoveToTrashDependencies): MoveToTrash {
 	return async function moveToTrash(input: MoveToTrashInput): Promise<TrashedItem> {
 		// The links it ends go to the trail in the same transaction: the trail never misses one.
-		async function trashWithTrail({ trash, auditLog, events }: TrashWithTrail): Promise<TrashedVisible> {
-			const trashed = await trash.runExclusive(input.ownerId, (transaction) => trashVisible(transaction, input.nodeId));
+		async function trashWithTrail({ lockedTrash, auditLog, events }: TrashWithTrail): Promise<TrashedVisible> {
+			const trashed = await trashVisible(lockedTrash, input.nodeId);
 
 			await recordEndedLinks(auditLog, { actorId: input.ownerId, requestId: input.requestId, ended: trashed.endedLinks });
 			await events.publish({ type: 'items_trashed', ownerId: input.ownerId, nodeIds: [input.nodeId], fromFolderIds: [trashed.fromFolderId] });

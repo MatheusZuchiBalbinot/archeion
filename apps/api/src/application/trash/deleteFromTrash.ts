@@ -21,8 +21,8 @@ export function buildDeleteFromTrash(dependencies: EmptyTrashDependencies): Dele
 	const { transact } = dependencies;
 
 	return async function deleteFromTrash(input: DeleteFromTrashInput): Promise<EmptiedTrash> {
-		async function deleteWithTrail({ trash, auditLog, events }: TrashWithTrail): Promise<EmptiedTrash> {
-			const removed = await trash.runExclusive(input.ownerId, (transaction) => transaction.emptyBatches(input.batchIds));
+		async function deleteWithTrail({ lockedTrash, auditLog, events }: TrashWithTrail): Promise<EmptiedTrash> {
+			const removed = await lockedTrash.emptyBatches(input.batchIds);
 
 			if (removed.removedItems > 0) {
 				await auditLog.record({ actorId: input.ownerId, action: 'trash_items_deleted', requestId: input.requestId });

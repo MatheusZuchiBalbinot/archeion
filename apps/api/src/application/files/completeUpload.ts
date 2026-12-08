@@ -9,6 +9,7 @@ import type { OrganizeUpload } from '../rules/organizeUpload';
 import type { DomainEvent, EventPublisher, FileArrival } from '../shared/domainEvents';
 import type { FailureLog } from '../shared/failureLog';
 import type { Transact } from '../shared/transact';
+import { discardPending } from './discardUpload';
 import type { FileStorage } from './fileStorage';
 import type { MarkReadyInput, PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
 
@@ -91,7 +92,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 
 		// The row goes first: it holds the slot and the bytes, and the pending object expires anyway.
 		if (contentType === null) {
-			await uploads.discard(input.ownerId, upload.id);
+			await discardPending(transact, input.ownerId, upload.id);
 			await deletePendingQuietly(upload);
 
 			throw new FileContentRejectedError('The content does not match the extension');
@@ -120,7 +121,7 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 				throw error;
 			}
 
-			await uploads.discard(input.ownerId, upload.id);
+			await discardPending(transact, input.ownerId, upload.id);
 			await deletePendingQuietly(upload);
 			await deletePublishedQuietly(upload);
 

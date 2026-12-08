@@ -21,7 +21,6 @@ import type {
 import { TRASH_SCOPE } from '../../constants/archeion';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import { inTrash, notTrashed, notTrashedIn, ownedBy, ownedIn, reachableIn, trashedIn } from './access';
-import { lockOwner } from './accountUsage';
 import type { Database, Executor } from './database';
 import { dropVersionsOf } from './fileVersionRows';
 import { firstCounts, itemTypeCountColumns } from './itemTypeCounts';
@@ -71,16 +70,7 @@ const batchRowSchema = z.object({ id: trashBatchIdSchema });
 const endedLinksRowSchema = z.object({ ended: z.coerce.number() });
 
 export function createTrashRepository(database: Database): TrashRepository {
-	return { runExclusive, listBatches, countBatchTypes, listOwnersWithBatchesBefore };
-
-	function runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T> {
-		return database.transaction(async (transaction) => {
-			// The owner's row is the lock shared with moves and with every creation.
-			await lockOwner(transaction, ownerId);
-
-			return work(bindTransaction(transaction, ownerId));
-		});
-	}
+	return { listBatches, countBatchTypes, listOwnersWithBatchesBefore };
 
 	async function listOwnersWithBatchesBefore(cutoff: Date): Promise<ReadonlyArray<UserId>> {
 		const rows = await database.selectDistinct({ ownerId: trashBatches.ownerId }).from(trashBatches).where(lt(trashBatches.trashedAt, cutoff));
@@ -124,6 +114,25 @@ export function createTrashRepository(database: Database): TrashRepository {
 	}
 }
 
+/**
+ * The owner's trash on the owner's transaction, whose lock (`lockOwner`) is held already.
+ */
+export function createTrashTransaction(executor: Executor, ownerId: UserId): TrashTransaction {
+	return {
+		findOwnedNode: (nodeId) => findOwnedNode(executor, ownerId, nodeId),
+		findVisibleFolder: (folderId) => findOwnedFolder(executor, ownerId, folderId),
+		findRootFolder: () => findRootFolder(executor, ownerId),
+		findBatch: (batchId) => findBatch(executor, ownerId, batchId),
+		findNameHolder: (parentId, name) => findNameHolder(executor, { ownerId, parentId }, name),
+		trash: (nodeId) => trashSubtree(executor, ownerId, nodeId),
+		countLinksEndedBy: (batchId) => countLinksEndedBy(executor, ownerId, batchId),
+		restore: (target) => restoreBatch(executor, ownerId, target),
+		emptyAll: () => emptyAll(executor, ownerId),
+		emptyBefore: (cutoff) => emptyBefore(executor, ownerId, cutoff),
+		emptyBatches: (batchIds) => emptyBatches(executor, ownerId, batchIds),
+	};
+}
+
 // The owner's batches whose trashed item holds the text in its name, the listing's and the counts' alike.
 function isOwnedAndNamed(ownerId: UserId, text: string | null): SQL | undefined {
 	return and(ownedBy(ownerId, trashBatches.ownerId), text === null ? undefined : nameContains(text));
@@ -162,22 +171,6 @@ async function trashSubtree(executor: Executor, ownerId: UserId, nodeId: NodeId)
 	};
 
 	return { batchId, endedLinks };
-}
-
-function bindTransaction(executor: Executor, ownerId: UserId): TrashTransaction {
-	return {
-		findOwnedNode: (nodeId) => findOwnedNode(executor, ownerId, nodeId),
-		findVisibleFolder: (folderId) => findOwnedFolder(executor, ownerId, folderId),
-		findRootFolder: () => findRootFolder(executor, ownerId),
-		findBatch: (batchId) => findBatch(executor, ownerId, batchId),
-		findNameHolder: (parentId, name) => findNameHolder(executor, { ownerId, parentId }, name),
-		trash: (nodeId) => trashSubtree(executor, ownerId, nodeId),
-		countLinksEndedBy: (batchId) => countLinksEndedBy(executor, ownerId, batchId),
-		restore: (target) => restoreBatch(executor, ownerId, target),
-		emptyAll: () => emptyAll(executor, ownerId),
-		emptyBefore: (cutoff) => emptyBefore(executor, ownerId, cutoff),
-		emptyBatches: (batchIds) => emptyBatches(executor, ownerId, batchIds),
-	};
 }
 
 async function findRootFolder(executor: Executor, ownerId: UserId): Promise<Folder> {

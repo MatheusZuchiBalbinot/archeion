@@ -11,7 +11,7 @@ import type { ObjectDeletionQueue } from '../trash/objectDeletionQueue';
 
 export interface AccountEraser {
 	/**
-	 * Under the owner's lock, in one transaction: every row the owner has goes (items, versions,
+	 * Inside the owner's transaction: every row the owner has goes (items, versions,
 	 * links, collections, rules, notes, history, sessions), their objects are queued for deletion,
 	 * and the user's row stays without its email nor its sign-in subject.
 	 */

@@ -15,7 +15,7 @@ import type {
 } from '../../application/nodes/nodeRepository';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import { isOpenFolder, isVisible, notTrashed, notTrashedIn, reachableBy, reachableIn, visibleIn } from './access';
-import { lockOwner, takeItemSlot } from './accountUsage';
+import { takeItemSlot } from './accountUsage';
 import type { Database, Executor } from './database';
 import { itemTypeIs, nameContains } from './nodeFilters';
 import { assertOwnFolder, findOwnedFile, findOwnedFolder, findOwnedNode, findOwnedTrashedFile, nodeColumns, translateNameConflict } from './nodeRows';
@@ -67,20 +67,13 @@ export function createNodeRepository(database: Database): NodeRepository {
 		setStarred: (ownerId, nodeId, isStarred) => setStarred(database, ownerId, nodeId, isStarred),
 		setManyStarred: (ownerId, nodeIds, isStarred) => setManyStarred(database, ownerId, nodeIds, isStarred),
 		setFolderColor: (ownerId, folderId, color) => setFolderColor(database, ownerId, folderId, color),
-		runExclusive,
 	};
-
-	function runExclusive<T>(ownerId: UserId, work: (transaction: NodeTransaction) => Promise<T>): Promise<T> {
-		return database.transaction(async (transaction) => {
-			// The owner's row is the lock: every move of this owner waits for the previous one.
-			await lockOwner(transaction, ownerId);
-
-			return work(bindTransaction(transaction, ownerId));
-		});
-	}
 }
 
-function bindTransaction(executor: Executor, ownerId: UserId): NodeTransaction {
+/**
+ * The owner's nodes on the owner's transaction, whose lock (`lockOwner`) is held already.
+ */
+export function createNodeTransaction(executor: Executor, ownerId: UserId): NodeTransaction {
 	return {
 		findOwnedNode: (nodeId) => findOwnedNode(executor, ownerId, nodeId),
 		findOwnedFolder: (folderId) => findOwnedFolder(executor, ownerId, folderId),
@@ -128,18 +121,16 @@ async function createFolder(database: Database, folder: NewFolder): Promise<Fold
 	const values = { ownerId: folder.ownerId, parentId: folder.parentId, kind: 'folder' as const, name: folder.name };
 
 	try {
-		return await database.transaction(async (transaction) => {
-			await takeItemSlot(transaction, folder.ownerId, folder.itemLimit);
-			await assertOwnFolder(transaction, folder.ownerId, folder.parentId);
+		await takeItemSlot(database, folder.ownerId, folder.itemLimit);
+		await assertOwnFolder(database, folder.ownerId, folder.parentId);
 
-			const [row] = await transaction.insert(nodes).values(values).returning(nodeColumns);
+		const [row] = await database.insert(nodes).values(values).returning(nodeColumns);
 
-			if (row === undefined) {
-				throw new Error('Inserting the folder returned no row');
-			}
+		if (row === undefined) {
+			throw new Error('Inserting the folder returned no row');
+		}
 
-			return toFolder(row);
-		});
+		return toFolder(row);
 	} catch (error) {
 		throw translateNameConflict(error);
 	}

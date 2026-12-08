@@ -81,7 +81,7 @@ export interface NodeRepository {
 	findOwnedNodes(ownerId: UserId, nodeIds: ReadonlyArray<NodeId>): Promise<ReadonlyArray<DriveNode>>;
 	// Which of these names the folder already holds, case aside: they would conflict there.
 	findTakenNames(ownerId: UserId, folderId: NodeId, names: ReadonlyArray<string>): Promise<ReadonlySet<string>>;
-	// Throws NotFoundError when the parent is not the owner's folder (or is in the trash),
+	// Inside the owner's transaction. Throws NotFoundError when the parent is not the owner's folder (or is in the trash),
 	// NameConflictError when it already has a node with that name, and ItemLimitReachedError
 	// when the owner is at the limit. No failure uses up a slot.
 	createFolder(folder: NewFolder): Promise<Folder>;
@@ -94,11 +94,10 @@ export interface NodeRepository {
 	setManyStarred(ownerId: UserId, nodeIds: ReadonlyArray<NodeId>, isStarred: boolean): Promise<ReadonlyArray<DriveNode> | null>;
 	// Null when the folder is not the owner's, is in the trash, or is the root.
 	setFolderColor(ownerId: UserId, folderId: NodeId, color: FolderColor | null): Promise<Folder | null>;
-	// Runs `work` in a transaction that holds the owner's lock, so that two moves of the same
-	// owner never interleave (two crossed moves would otherwise build a cycle).
-	runExclusive<T>(ownerId: UserId, work: (transaction: NodeTransaction) => Promise<T>): Promise<T>;
 }
 
+// The owner's nodes under the owner's lock, which `transact` holds: two moves of the same owner never
+// interleave (two crossed moves would otherwise build a cycle).
 export interface NodeTransaction {
 	findOwnedNode(nodeId: NodeId): Promise<DriveNode | null>;
 	findOwnedFolder(folderId: NodeId): Promise<Folder | null>;
@@ -111,5 +110,6 @@ export interface NodeTransaction {
 // of the change.
 export type NodeChange = {
 	readonly nodes: NodeRepository;
+	readonly lockedNodes: NodeTransaction;
 	readonly events: EventPublisher;
 };

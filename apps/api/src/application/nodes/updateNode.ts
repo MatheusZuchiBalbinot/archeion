@@ -31,8 +31,8 @@ export type NodeUpdate = {
  */
 export function buildUpdateNode({ transact }: UpdateNodeDependencies): UpdateNode {
 	return async function updateNode(input: UpdateNodeInput): Promise<DriveNode> {
-		async function updateWithEvents({ nodes, events }: NodeChange): Promise<DriveNode> {
-			const update = await nodes.runExclusive(input.ownerId, (transaction) => updateUnderLock(transaction, input));
+		async function updateWithEvents({ lockedNodes, events }: NodeChange): Promise<DriveNode> {
+			const update = await updateUnderLock(lockedNodes, input);
 
 			for (const event of eventsOfUpdate(input.ownerId, update)) {
 				await events.publish(event);

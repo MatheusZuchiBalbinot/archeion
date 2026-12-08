@@ -91,7 +91,6 @@ function organizeIn(drive: Drive): {
 		setStarred: notUsed,
 		setManyStarred: notUsed,
 		setFolderColor: notUsed,
-		runExclusive: (_ownerId, work) => work(transaction),
 	};
 	const rules: RuleRepository = {
 		list: () => Promise.resolve([RULE]),
@@ -109,7 +108,7 @@ function organizeIn(drive: Drive): {
 			return Promise.resolve();
 		},
 	};
-	const transact: Transact<RuleMove> = (_ownerId, work) => work({ nodes, rules, events: publisher });
+	const transact: Transact<RuleMove> = (_ownerId, work) => work({ lockedNodes: transaction, rules, events: publisher });
 
 	return { organize: buildOrganizeUpload({ rules, nodes, transact }), events, moves };
 }

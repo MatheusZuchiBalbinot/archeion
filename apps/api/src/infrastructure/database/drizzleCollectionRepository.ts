@@ -133,20 +133,18 @@ export function createCollectionRepository(database: Database): CollectionReposi
 
 	// The links go with the collection (CASCADE); the ones that still worked are counted first, in the
 	// same transaction, so their end can be told.
-	function remove(ownerId: UserId, collectionId: CollectionId): Promise<RemovedCollection | null> {
-		return database.transaction(async (transaction) => {
-			const [ended] = await transaction
-				.select({ total: count() })
-				.from(albumLinks)
-				.innerJoin(collections, eq(collections.id, albumLinks.collectionId))
-				.where(and(eq(albumLinks.collectionId, collectionId), ownedBy(ownerId, collections.ownerId), isActiveAlbumLink));
-			const removed = await transaction
-				.delete(collections)
-				.where(and(eq(collections.id, collectionId), ownedBy(ownerId, collections.ownerId)))
-				.returning({ id: collections.id });
+	async function remove(ownerId: UserId, collectionId: CollectionId): Promise<RemovedCollection | null> {
+		const [ended] = await database
+			.select({ total: count() })
+			.from(albumLinks)
+			.innerJoin(collections, eq(collections.id, albumLinks.collectionId))
+			.where(and(eq(albumLinks.collectionId, collectionId), ownedBy(ownerId, collections.ownerId), isActiveAlbumLink));
+		const removed = await database
+			.delete(collections)
+			.where(and(eq(collections.id, collectionId), ownedBy(ownerId, collections.ownerId)))
+			.returning({ id: collections.id });
 
-			return removed.length === 0 ? null : { endedAlbumLinks: ended?.total ?? 0 };
-		});
+		return removed.length === 0 ? null : { endedAlbumLinks: ended?.total ?? 0 };
 	}
 
 	// The collection's row is held while it is checked and filled, so two adds at once cannot pass

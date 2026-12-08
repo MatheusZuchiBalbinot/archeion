@@ -41,8 +41,8 @@ export function buildMoveManyToTrash({ transact }: MoveManyToTrashDependencies):
 			return trashed;
 		}
 
-		async function trashWithTrail({ trash, auditLog, events }: TrashWithTrail): Promise<ReadonlyArray<TrashedVisible>> {
-			const trashed = await trash.runExclusive(input.ownerId, trashAll);
+		async function trashWithTrail({ lockedTrash, auditLog, events }: TrashWithTrail): Promise<ReadonlyArray<TrashedVisible>> {
+			const trashed = await trashAll(lockedTrash);
 
 			for (const subtree of trashed) {
 				await recordEndedLinks(auditLog, { actorId: input.ownerId, requestId: input.requestId, ended: subtree.endedLinks });

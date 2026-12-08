@@ -97,7 +97,7 @@ export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTa
 		purgeOldEvents: buildPurgeOldEvents(historyPurges),
 		indexUnreadContents: buildIndexUnreadContents({ contents, reader }),
 		runRewindJobs: buildRunRewindJobs({ jobs: rewindJobs, transact, rewindFolder }),
-		runCopyJobs: buildRunCopyJobs({ copyItems, uploads, storage: dependencies.storage, transact }),
+		runCopyJobs: buildRunCopyJobs({ copyItems, storage: dependencies.storage, transact }),
 		runDeliveries: buildEventDeliveries(repositories, dependencies),
 		runCleanupAlone: createRunAlone(dependencies.pool, DAILY_CLEANUP_LOCK_KEY),
 		releaseStaleUploads: buildReleaseStaleUploads({ uploads }),

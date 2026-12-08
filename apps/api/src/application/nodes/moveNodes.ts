@@ -36,8 +36,8 @@ export function buildMoveNodes({ transact }: MoveNodesDependencies): MoveNodes {
 			return updates;
 		}
 
-		async function moveWithEvent({ nodes, events }: NodeChange): Promise<ReadonlyArray<NodeUpdate>> {
-			const updates = await nodes.runExclusive(input.ownerId, moveAll);
+		async function moveWithEvent({ lockedNodes, events }: NodeChange): Promise<ReadonlyArray<NodeUpdate>> {
+			const updates = await moveAll(lockedNodes);
 			const moved = updates.filter(isMoved);
 
 			if (moved.length > 0) {

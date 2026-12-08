@@ -11,13 +11,12 @@ import type { ClaimedCopyItem, CopyItemFinish, CopyItemOutcome, CopyItemQueue } 
 // Counting a file in its job, with the word of how far the job got, and letting a failed one go.
 export type CopyItemCount = {
 	readonly copyItems: Pick<CopyItemQueue, 'finish'>;
-	readonly uploads: Pick<UploadRepository, 'discard'>;
+	readonly uploads: Pick<UploadRepository, 'markReady' | 'discard'>;
 	readonly events: EventPublisher;
 };
 
 export type RunCopyJobsDependencies = {
 	readonly copyItems: Pick<CopyItemQueue, 'claimNext'>;
-	readonly uploads: Pick<UploadRepository, 'markReady'>;
 	readonly storage: Pick<FileStorage, 'copyPublished' | 'deletePublished'>;
 	readonly transact: Transact<CopyItemCount>;
 };
@@ -35,7 +34,7 @@ export type RunCopyJobs = () => Promise<CopyItemRun>;
  * whose original is gone by then (emptied from the trash) is given up: its slot and bytes go back and
  * the job counts it as failed. The others keep going.
  */
-export function buildRunCopyJobs({ copyItems, uploads, storage, transact }: RunCopyJobsDependencies): RunCopyJobs {
+export function buildRunCopyJobs({ copyItems, storage, transact }: RunCopyJobsDependencies): RunCopyJobs {
 	return async function runCopyJobs(): Promise<CopyItemRun> {
 		const item = await copyItems.claimNext(COPY_RECLAIM_AFTER_SECONDS);
 
@@ -75,7 +74,7 @@ export function buildRunCopyJobs({ copyItems, uploads, storage, transact }: RunC
 		await storage.copyPublished(item.sourceStorageKey, item.storageKey);
 
 		const markInput: MarkReadyInput = { ownerId: item.ownerId, uploadId: item.nodeId, contentType: item.contentType, maxVersions: MAX_FILE_VERSIONS };
-		const published = await uploads.markReady(markInput);
+		const published = await transact(item.ownerId, ({ uploads }) => uploads.markReady(markInput));
 
 		if (published === null) {
 			throw new Error('The copy was no longer pending');

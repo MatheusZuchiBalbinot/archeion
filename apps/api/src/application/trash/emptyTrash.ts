@@ -32,8 +32,8 @@ export function buildEmptyTrash(dependencies: EmptyTrashDependencies): EmptyTras
 
 	return async function emptyTrash(input: EmptyTrashInput): Promise<EmptiedTrash> {
 		// An empty trash emptied again deletes no item and leaves no line in the trail.
-		async function emptyWithTrail({ trash, auditLog, events }: TrashWithTrail): Promise<EmptiedTrash> {
-			const removed = await trash.runExclusive(input.ownerId, (transaction) => transaction.emptyAll());
+		async function emptyWithTrail({ lockedTrash, auditLog, events }: TrashWithTrail): Promise<EmptiedTrash> {
+			const removed = await lockedTrash.emptyAll();
 
 			if (removed.removedItems > 0) {
 				await auditLog.record({ actorId: input.ownerId, action: 'trash_emptied', requestId: input.requestId });

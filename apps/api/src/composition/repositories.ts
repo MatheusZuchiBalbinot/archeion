@@ -1,11 +1,15 @@
+import type { UserId } from '@archeion/shared';
+
 import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import type { FileStorage } from '../application/files/fileStorage';
+import type { NodeTransaction } from '../application/nodes/nodeRepository';
 import type { Clock } from '../application/shared/clock';
 import type { EventPublisher } from '../application/shared/domainEvents';
 import type { FailureLog } from '../application/shared/failureLog';
 import type { PasswordHasher } from '../application/shared/passwordHasher';
 import type { ProductEvents } from '../application/shared/productEvents';
 import type { Atomically, Transact } from '../application/shared/transact';
+import type { TrashTransaction } from '../application/trash/trashRepository';
 import type { FileTypePolicy } from '../domain/files/fileTypePolicy';
 import { createUsageReader, createUsageReservations, lockOwner } from '../infrastructure/database/accountUsage';
 import type { Database } from '../infrastructure/database/database';
@@ -36,7 +40,7 @@ import { createFileUploadRepository } from '../infrastructure/database/drizzleFi
 import { createFileVersionRepository } from '../infrastructure/database/drizzleFileVersionRepository';
 import { createFolderLinkRepository } from '../infrastructure/database/drizzleFolderLinkRepository';
 import { createNodeEventLog } from '../infrastructure/database/drizzleNodeEventLog';
-import { createNodeRepository } from '../infrastructure/database/drizzleNodeRepository';
+import { createNodeRepository, createNodeTransaction } from '../infrastructure/database/drizzleNodeRepository';
 import { createNodeSummaries } from '../infrastructure/database/drizzleNodeSummaries';
 import { createNoteRepository } from '../infrastructure/database/drizzleNoteRepository';
 import { createNotificationReads } from '../infrastructure/database/drizzleNotificationReads';
@@ -48,7 +52,7 @@ import { createSessionRepository } from '../infrastructure/database/drizzleSessi
 import { createShareLinkRepository } from '../infrastructure/database/drizzleShareLinkRepository';
 import { createStorageReads } from '../infrastructure/database/drizzleStorageReads';
 import { createSummaryCache } from '../infrastructure/database/drizzleSummaryCache';
-import { createTrashRepository } from '../infrastructure/database/drizzleTrashRepository';
+import { createTrashRepository, createTrashTransaction } from '../infrastructure/database/drizzleTrashRepository';
 import { createUploadLinkRepository } from '../infrastructure/database/drizzleUploadLinkRepository';
 import { createUploadRepository } from '../infrastructure/database/drizzleUploadRepository';
 import { createUsageAudit } from '../infrastructure/database/drizzleUsageAudit';
@@ -105,13 +109,19 @@ export type Repositories = {
 	readonly assistantConversations: ReturnType<typeof createAssistantConversations>;
 	// Every repository above on one transaction, the owner's row locked first: a flow that writes
 	// more than once, the security trail and its events included, commits or rolls back whole.
-	readonly transact: Transact<TransactionRepositories>;
+	readonly transact: Transact<OwnerTransactionRepositories>;
 	readonly atomically: Atomically<TransactionRepositories>;
 };
 
 // Inside a transaction only: an event published there commits with the change it tells of.
 export type TransactionRepositories = Repositories & {
 	readonly events: EventPublisher;
+};
+
+// Inside `transact` only, which holds the owner's lock: the moves and the trash of that owner.
+export type OwnerTransactionRepositories = TransactionRepositories & {
+	readonly lockedNodes: NodeTransaction;
+	readonly lockedTrash: TrashTransaction;
 };
 
 // The adapters outside the database that several areas share.
@@ -174,19 +184,23 @@ export function buildRepositories(database: Database): Repositories {
 		heartbeats: createWorkerHeartbeats(database),
 		usageAudit: createUsageAudit(database),
 		assistantConversations: createAssistantConversations(database),
-		transact: (ownerId, work) => inTransaction(database, (transaction) => lockOwner(transaction, ownerId), work),
-		atomically: (work) => inTransaction(database, () => Promise.resolve(), work),
+		transact: (ownerId, work) => database.transaction((transaction) => inOwnerTransaction(transaction, ownerId, work)),
+		atomically: (work) => database.transaction((transaction) => work(transactionRepositories(transaction))),
 	};
 }
 
-function inTransaction<T>(
-	database: Database,
-	lockFirst: (transaction: Database) => Promise<void>,
-	work: (repositories: TransactionRepositories) => Promise<T>,
+async function inOwnerTransaction<T>(
+	transaction: Database,
+	ownerId: UserId,
+	work: (repositories: OwnerTransactionRepositories) => Promise<T>,
 ): Promise<T> {
-	return database.transaction(async (transaction) => {
-		await lockFirst(transaction);
+	await lockOwner(transaction, ownerId);
 
-		return work({ ...buildRepositories(transaction), events: createEventPublisher(transaction) });
-	});
+	const locked = { lockedNodes: createNodeTransaction(transaction, ownerId), lockedTrash: createTrashTransaction(transaction, ownerId) };
+
+	return work({ ...transactionRepositories(transaction), ...locked });
+}
+
+function transactionRepositories(transaction: Database): TransactionRepositories {
+	return { ...buildRepositories(transaction), events: createEventPublisher(transaction) };
 }

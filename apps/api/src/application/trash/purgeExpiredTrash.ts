@@ -2,11 +2,11 @@ import { DOMAIN_EVENT_TYPE, MS_PER_DAY, TRASH_RETENTION_DAYS, type UserId } from
 
 import type { EventPublisher } from '../shared/domainEvents';
 import type { Transact } from '../shared/transact';
-import type { EmptiedTrash, TrashRepository } from './trashRepository';
+import type { EmptiedTrash, TrashRepository, TrashTransaction } from './trashRepository';
 
 // What one owner's purge writes in its transaction: the items gone, and how many they were.
 export type TrashPurge = {
-	readonly trash: Pick<TrashRepository, 'runExclusive'>;
+	readonly lockedTrash: Pick<TrashTransaction, 'emptyBefore'>;
 	readonly events: EventPublisher;
 };
 
@@ -56,8 +56,8 @@ export function buildPurgeExpiredTrash({ trash, transact }: PurgeExpiredTrashDep
 	};
 }
 
-async function purgeOwner({ trash, events }: TrashPurge, ownerId: UserId, cutoff: Date): Promise<EmptiedTrash> {
-	const emptied = await trash.runExclusive(ownerId, (transaction) => transaction.emptyBefore(cutoff));
+async function purgeOwner({ lockedTrash, events }: TrashPurge, ownerId: UserId, cutoff: Date): Promise<EmptiedTrash> {
+	const emptied = await lockedTrash.emptyBefore(cutoff);
 
 	if (emptied.removedItems > 0) {
 		await events.publish({ type: DOMAIN_EVENT_TYPE.items_deleted, ownerId, count: emptied.removedItems });

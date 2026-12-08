@@ -153,7 +153,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 	}
 
 	function markReady(input: MarkReadyInput): Promise<PublishedUpload | null> {
-		return database.transaction((transaction) => publishPending(transaction, input));
+		return publishPending(database, input);
 	}
 
 	async function releaseStale(ownerId: UserId, staleAfterSeconds: number): Promise<void> {
@@ -164,29 +164,23 @@ export function createUploadRepository(database: Database): UploadRepository {
 	}
 
 	async function discard(ownerId: UserId, uploadId: NodeId): Promise<boolean> {
-		return database.transaction(async (transaction) => {
-			await lockOwner(transaction, ownerId);
+		const isOwnPending = and(eq(nodes.id, uploadId), ownedBy(ownerId), eq(nodes.status, 'pending'));
 
-			const isOwnPending = and(eq(nodes.id, uploadId), ownedBy(ownerId), eq(nodes.status, 'pending'));
+		await queueStoredObjects(database, ownerId, isOwnPending);
 
-			await queueStoredObjects(transaction, ownerId, isOwnPending);
+		const removed = await database.delete(nodes).where(isOwnPending).returning(releasedColumns);
 
-			const removed = await transaction.delete(nodes).where(isOwnPending).returning(releasedColumns);
+		await releaseUploads(database, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });
+		await giveLinkSlotsBack(database, removed);
 
-			await releaseUploads(transaction, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });
-			await giveLinkSlotsBack(transaction, removed);
-
-			return removed.length > 0;
-		});
+		return removed.length > 0;
 	}
 }
 
+// The owner's transaction holds the owner's row before the upload's, in the order the trash takes
+// them, so the two never wait on each other. A restore or another version of the same file waits, and
+// a free name found below stays free until the commit.
 async function publishPending(transaction: Executor, input: MarkReadyInput): Promise<PublishedUpload | null> {
-	// The owner's row before the upload's, in the order the trash takes them, so the two never wait
-	// on each other. A restore or another version of the same file waits, and a free name found
-	// below stays free until the commit.
-	await lockOwner(transaction, input.ownerId);
-
 	const pending = await lockPending(transaction, input);
 
 	if (pending === null) {

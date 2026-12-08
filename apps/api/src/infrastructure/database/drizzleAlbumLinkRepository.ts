@@ -50,41 +50,39 @@ type AlbumLinkRow = {
 export function createAlbumLinkRepository(database: Database): AlbumLinkRepository {
 	return { create, listActive, revoke, findShared, recordAccess };
 
-	function create(link: NewAlbumLink, maxActive: number): Promise<LinkCreation<AlbumLink>> {
-		return database.transaction(async (transaction) => {
-			const isOwnCollection = and(eq(collections.id, link.collectionId), ownedBy(link.ownerId, collections.ownerId));
-			const [collection] = await transaction.select({ id: collections.id }).from(collections).where(isOwnCollection).for('update');
+	async function create(link: NewAlbumLink, maxActive: number): Promise<LinkCreation<AlbumLink>> {
+		const isOwnCollection = and(eq(collections.id, link.collectionId), ownedBy(link.ownerId, collections.ownerId));
+		const [collection] = await database.select({ id: collections.id }).from(collections).where(isOwnCollection).for('update');
 
-			if (collection === undefined) {
-				return { status: 'targetNotFound' };
-			}
+		if (collection === undefined) {
+			return { status: 'targetNotFound' };
+		}
 
-			const [active] = await transaction
-				.select({ total: count() })
-				.from(albumLinks)
-				.where(and(eq(albumLinks.collectionId, link.collectionId), isActiveAlbumLink));
+		const [active] = await database
+			.select({ total: count() })
+			.from(albumLinks)
+			.where(and(eq(albumLinks.collectionId, link.collectionId), isActiveAlbumLink));
 
-			const isAtLimit = (active?.total ?? 0) >= maxActive;
+		const isAtLimit = (active?.total ?? 0) >= maxActive;
 
-			if (isAtLimit) {
-				return { status: 'limitReached' };
-			}
+		if (isAtLimit) {
+			return { status: 'limitReached' };
+		}
 
-			const values = {
-				collectionId: link.collectionId,
-				ownerId: link.ownerId,
-				tokenHash: link.tokenHash,
-				expiresAt: sql`now() + make_interval(secs => ${link.expiresInSeconds})`,
-				passwordHash: link.passwordHash,
-			};
-			const [row] = await transaction.insert(albumLinks).values(values).returning(linkColumns);
+		const values = {
+			collectionId: link.collectionId,
+			ownerId: link.ownerId,
+			tokenHash: link.tokenHash,
+			expiresAt: sql`now() + make_interval(secs => ${link.expiresInSeconds})`,
+			passwordHash: link.passwordHash,
+		};
+		const [row] = await database.insert(albumLinks).values(values).returning(linkColumns);
 
-			if (row === undefined) {
-				throw new Error('Inserting the album link returned no row');
-			}
+		if (row === undefined) {
+			throw new Error('Inserting the album link returned no row');
+		}
 
-			return { status: 'created', link: toAlbumLink(row) };
-		});
+		return { status: 'created', link: toAlbumLink(row) };
 	}
 
 	async function listActive(ownerId: UserId, collectionId: CollectionId): Promise<ReadonlyArray<AlbumLink> | null> {

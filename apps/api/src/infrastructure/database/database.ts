@@ -13,6 +13,15 @@ export type Executor = Pick<Database, 'select' | 'insert' | 'update' | 'delete' 
 
 type ConnectCallback = Parameters<pg.Pool['connect']>[0];
 
+/**
+ * A savepoint on purpose, inside the owner's transaction: a statement that may be refused (a unique
+ * address) without ending the transaction around it. The only transaction opened inside another;
+ * the tests refuse any other.
+ */
+export function inSavepoint<T>(transaction: Database, work: (savepoint: Database) => Promise<T>): Promise<T> {
+	return transaction.transaction(work);
+}
+
 // Room for a drive-wide read and the assistant's notices, which each ask their queries at once, beside
 // the plain reads. Two processes (API and worker) stay far below Postgres's 100 connections.
 export const MAX_POOL_CONNECTIONS = 15;

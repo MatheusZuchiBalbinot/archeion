@@ -40,7 +40,8 @@ export interface CollectionRepository {
 	// name order, up to `maxItems`, with the first image as its cover. Under the owner's lock, as
 	// `create`; null when the folder is not the owner's, or is the root.
 	createFromFolder(ownerId: UserId, folderId: NodeId, limits: CollectionLimits): Promise<CollectionView | null>;
-	// How many album links that still worked it ended, or null when there was no such collection of the owner.
+	// Inside the owner's transaction: how many album links that still worked it ended, or null when
+	// there was no such collection of the owner.
 	remove(ownerId: UserId, collectionId: CollectionId): Promise<RemovedCollection | null>;
 	// Null when the collection, or the item (outside the trash), is not the owner's. Adding one
 	// already there changes nothing; throws past the item limit.

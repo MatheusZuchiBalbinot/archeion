@@ -4,6 +4,7 @@ import type { CopyIdentities, PlannedFile } from '../../domain/copies/folderCopy
 import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { ItemReservation, UsageReservations } from '../account/usageReservations';
+import { discardPending } from '../files/discardUpload';
 import type { FileStorage } from '../files/fileStorage';
 import type { MarkReadyInput, UploadRepository } from '../files/uploadRepository';
 import type { DomainEvent, EventPublisher } from '../shared/domainEvents';
@@ -22,9 +23,8 @@ export type CopyFilePorts = {
 };
 
 export type CopyFileDependencies = {
-	readonly transact: Transact<CopyFilePorts>;
 	// A copy completes as an upload does: the same slot and bytes, given back the same way.
-	readonly uploads: Pick<UploadRepository, 'discard'>;
+	readonly transact: Transact<CopyFilePorts>;
 	readonly storage: Pick<FileStorage, 'copyPublished' | 'deletePublished'>;
 	readonly identities: CopyIdentities;
 	readonly settings: CopySettings;
@@ -42,7 +42,7 @@ export type CopyFile = (command: CopyFileCommand) => Promise<StoredFile>;
  * storage. A copy that fails gives back its slot, its bytes and its object.
  */
 export function buildCopyFile(dependencies: CopyFileDependencies): CopyFile {
-	const { transact, uploads, storage, identities, settings } = dependencies;
+	const { transact, storage, identities, settings } = dependencies;
 
 	return async function copyFile(command: CopyFileCommand): Promise<StoredFile> {
 		const pending = await transact(command.ownerId, (ports) => insertPendingCopy(ports, command));
@@ -96,7 +96,7 @@ export function buildCopyFile(dependencies: CopyFileDependencies): CopyFile {
 		} catch (error) {
 			// Gives the slot and the bytes back, and the object if it was copied: no row holds its key. A
 			// copy made ready before the failure keeps its object.
-			const hasDiscarded = await uploads.discard(ownerId, pending.id);
+			const hasDiscarded = await discardPending(transact, ownerId, pending.id);
 
 			if (hasDiscarded) {
 				await storage.deletePublished([pending.storageKey]);
