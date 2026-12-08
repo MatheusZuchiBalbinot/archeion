@@ -2,7 +2,7 @@ import type { NameConflictChoice, NodeId, NodeName, UploadLinkId, UserId } from 
 
 import type { StoredFile } from '../../domain/nodes/node';
 import type { StorageKey } from '../../domain/nodes/storageKey';
-import type { ReservationRefusal } from '../account/usageReservations';
+import type { ReservationRefusal } from '../shared/usageReservations';
 
 export type NewUpload = {
 	readonly ownerId: UserId;

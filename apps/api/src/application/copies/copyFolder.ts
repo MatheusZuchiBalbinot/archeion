@@ -11,9 +11,9 @@ import {
 } from '../../domain/copies/folderTree';
 import { NotFoundError } from '../../domain/errors';
 import type { Folder } from '../../domain/nodes/node';
-import { assertReserved, type ItemReservation, type UsageReservations } from '../account/usageReservations';
 import type { DomainEvent, EventPublisher } from '../shared/domainEvents';
 import type { Transact } from '../shared/transact';
+import { assertReserved, type ItemReservation, type UsageReservations } from '../shared/usageReservations';
 import type { CopySettings } from './copyPolicy';
 import type { CopyJobs, CopyNodes, FolderTreeQuery, NamePlace, NewFolder, PlannedNodes } from './copyPorts';
 import { freeCopyName, type OriginalName } from './freeCopyName';

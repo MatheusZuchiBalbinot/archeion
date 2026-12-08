@@ -3,7 +3,7 @@ import { and, count, desc, eq, isNotNull, lt, sql } from 'drizzle-orm';
 import type { UserId } from '@archeion/shared';
 
 import type { AccountCounters, ContentTypeUsage, SpaceApart, UsageReader } from '../../application/account/getUsage';
-import type { ReservationOutcome, ReservationRefusal, UsageReservations } from '../../application/account/usageReservations';
+import type { ReservationOutcome, ReservationRefusal, UsageReservations } from '../../application/shared/usageReservations';
 import { STATUS, STORAGE_BUDGET_BYTES } from '../../constants/archeion';
 import { inTrash, notTrashed, ownedBy } from './access';
 import type { Executor } from './database';

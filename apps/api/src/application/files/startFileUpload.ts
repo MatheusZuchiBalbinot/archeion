@@ -3,7 +3,7 @@ import { MAX_ITEMS_PER_USER, USER_QUOTA_BYTES, type NodeId, type UserId } from '
 import { STATUS } from '../../constants/archeion';
 import { NotFoundError, VersionConflictError } from '../../domain/errors';
 import { newStorageKey, type StorageKey } from '../../domain/nodes/storageKey';
-import { refusalError, type ReservationRefusal } from '../account/usageReservations';
+import { refusalError, type ReservationRefusal } from '../shared/usageReservations';
 import type { FileStorage } from './fileStorage';
 import type { UploadTicket } from './startUpload';
 import { STALE_UPLOAD_GRACE_SECONDS, UPLOAD_TICKET_TTL_SECONDS } from './uploadPolicy';
