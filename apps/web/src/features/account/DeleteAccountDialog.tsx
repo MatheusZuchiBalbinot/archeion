@@ -8,12 +8,12 @@ import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { API_ERROR_CODE, ICON_SIZE, STATUS } from '@/constants/archeion';
-import { reauthenticationToast } from '@/features/session/reauthentication';
+import { useReauthenticationPrompt } from '@/features/session/useReauthenticationPrompt';
 
 type DeleteAccountDialogProps = {
 	readonly email: string;
 	// The account is gone and its session with it: where the person goes from here.
-	readonly onDeleted: (logoutUrl: string | null) => Promise<void>;
+	readonly onDeleted: () => Promise<void>;
 	readonly onClose: () => void;
 };
 
@@ -25,6 +25,7 @@ type FormState = { status: 'editing'; hasMismatch: boolean } | { status: 'deleti
 export default function DeleteAccountDialog({ email, onDeleted, onClose }: DeleteAccountDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
+	const promptReauthentication = useReauthenticationPrompt();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const inputId = useId();
 	const errorId = useId();
@@ -55,7 +56,7 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 		const result = await deleteAccount({ confirmation });
 
 		if (result.ok) {
-			await onDeleted(result.data.logoutUrl);
+			await onDeleted();
 
 			return;
 		}
@@ -69,7 +70,7 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 		setFormState({ status: 'editing', hasMismatch: false });
 
 		if (result.error === API_ERROR_CODE.reauthentication_required) {
-			showToast(reauthenticationToast(t));
+			promptReauthentication();
 
 			return;
 		}

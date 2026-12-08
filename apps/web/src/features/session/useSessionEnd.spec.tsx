@@ -23,6 +23,6 @@ describe('a session that ends while the app is open', () => {
 		});
 		renderRoute(ROUTES.starred);
 
-		expect(await screen.findByRole('link', { name: i18n.t('signIn.action') })).toBeDefined();
+		expect(await screen.findByRole('button', { name: i18n.t('signIn.action') })).toBeDefined();
 	});
 });

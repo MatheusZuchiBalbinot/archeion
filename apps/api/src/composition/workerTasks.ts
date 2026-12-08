@@ -72,8 +72,16 @@ export function buildWorkerTasks(dependencies: WorkerTaskDependencies): WorkerTa
 	const purgeDependencies = { deletionQueue, storage: dependencies.storage, failureLog: dependencies.failureLog };
 	const reader = createFetchingContentReader(dependencies.contentSigner);
 	const { failedSignIns, failedPasswordTries } = repositories;
-	const { assistantConversations } = repositories;
-	const historyPurges: HistoryPurges = { events: repositories.events, albumOpenings, failedSignIns, failedPasswordTries, assistantConversations };
+	const { assistantConversations, accountLinks, accounts } = repositories;
+	const historyPurges: HistoryPurges = {
+		events: repositories.events,
+		albumOpenings,
+		failedSignIns,
+		failedPasswordTries,
+		assistantConversations,
+		accountLinks,
+		accounts,
+	};
 
 	return {
 		purgeObjectDeletions: buildPurgeObjectDeletions(purgeDependencies),

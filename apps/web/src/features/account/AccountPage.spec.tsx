@@ -1,18 +1,15 @@
 import { screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillPath, REAUTHENTICATION_PATH, sessionLabelRequestSchema } from '@archeion/shared';
+import { API_PATHS, fillPath, RETURN_TO_PARAM, sessionLabelRequestSchema } from '@archeion/shared';
 
 import { ROUTES } from '@/constants/archeion';
-import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { ANA, errorResponse, mockApi, okResponse, type MockRoutes } from '@/test/mockApi';
+import { ANA, errorResponse, mockApi, okResponse, type MockResponse, type MockRoutes } from '@/test/mockApi';
 import { findRequest } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
-
-vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn(() => true) }));
 
 type SessionFixture = {
 	readonly id: string;
@@ -36,6 +33,8 @@ const PHONE: SessionFixture = {
 	isCurrent: false,
 	label: null,
 };
+const NO_CONTENT: MockResponse = { status: 204, body: null };
+const NEW_PASSWORD = 'a much better passphrase';
 const TRAIL = {
 	items: [
 		{ id: '01900000-0000-7000-8000-0000000000f2', action: 'share_link_created', occurredAt: '2026-11-03T10:00:00.000Z' },
@@ -63,7 +62,10 @@ function accountRoutes(): MockRoutes {
 
 			return { status: 204, body: null };
 		},
-		[`DELETE ${API_PATHS.me}`]: () => okResponse({ logoutUrl: null }),
+		[`DELETE ${API_PATHS.me}`]: () => NO_CONTENT,
+		[`PUT ${API_PATHS.mePassword}`]: () => NO_CONTENT,
+		[`POST ${API_PATHS.meEmail}`]: () => ({ status: 202, body: null }),
+		[`POST ${API_PATHS.reauthenticate}`]: () => NO_CONTENT,
 	};
 }
 
@@ -162,12 +164,10 @@ describe('AccountPage', () => {
 		expect(findRequest(api, 'DELETE', API_PATHS.me)?.body).toEqual({ confirmation: ANA.email });
 	});
 
-	it('asks a session opened long ago to sign in again before deleting the account, and keeps it', async () => {
+	it('asks a session opened long ago for the password again before deleting the account, and comes back', async () => {
 		const routes = { ...accountRoutes(), [`DELETE ${API_PATHS.me}`]: () => errorResponse(401, 'reauthentication_required') };
-
-		mockApi(routes);
-		renderRoute(ROUTES.account);
-
+		const api = mockApi(routes);
+		const { router } = renderRoute(ROUTES.account);
 		const user = userEvent.setup();
 
 		await user.click(await screen.findByRole('button', { name: i18n.t('session.deleteAccount.menu') }));
@@ -181,7 +181,160 @@ describe('AccountPage', () => {
 
 		await user.click(screen.getByRole('button', { name: i18n.t('session.reauthenticate') }));
 
-		expect(navigateTo).toHaveBeenCalledWith(new URL(REAUTHENTICATION_PATH, window.location.origin).href);
-		expect(screen.queryByRole('heading', { level: 1, name: i18n.t('signIn.heading') })).toBeNull();
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('auth.confirmPassword.title') })).toBeDefined();
+		expect(router.state.location.search).toBe(`?${new URLSearchParams({ [RETURN_TO_PARAM]: ROUTES.account }).toString()}`);
+
+		await user.type(screen.getByLabelText(i18n.t('auth.password')), 'the password of the suite');
+		await user.click(screen.getByRole('button', { name: i18n.t('auth.confirmPassword.action') }));
+
+		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('account.title') })).toBeDefined();
+		expect(findRequest(api, 'POST', API_PATHS.reauthenticate)?.body).toEqual({ password: 'the password of the suite' });
+	});
+
+	describe('the password', () => {
+		async function openDialog(): Promise<HTMLElement> {
+			await userEvent.setup().click(await screen.findByRole('button', { name: i18n.t('account.password.action') }));
+
+			return screen.getByRole('dialog', { name: i18n.t('account.password.dialogTitle') });
+		}
+
+		it('changes with the current one typed, and says the other sessions ended', async () => {
+			const api = mockApi(accountRoutes());
+
+			renderRoute(ROUTES.account);
+
+			const user = userEvent.setup();
+			const dialog = await openDialog();
+
+			await user.type(within(dialog).getByLabelText(i18n.t('auth.currentPassword')), 'the old one');
+			await user.type(within(dialog).getByLabelText(i18n.t('auth.newPassword')), NEW_PASSWORD);
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('account.password.save') }));
+
+			expect(await screen.findByText(i18n.t('account.password.changed'))).toBeDefined();
+			expect(screen.queryByRole('dialog')).toBeNull();
+			expect(findRequest(api, 'PUT', API_PATHS.mePassword)?.body).toEqual({ currentPassword: 'the old one', newPassword: NEW_PASSWORD });
+		});
+
+		it('says beside the field when the current one is wrong, and keeps the dialog open', async () => {
+			mockApi({ ...accountRoutes(), [`PUT ${API_PATHS.mePassword}`]: () => errorResponse(401, 'invalid_credentials') });
+			renderRoute(ROUTES.account);
+
+			const user = userEvent.setup();
+			const dialog = await openDialog();
+			const current = within(dialog).getByLabelText(i18n.t('auth.currentPassword'));
+
+			await user.type(current, 'not it');
+			await user.type(within(dialog).getByLabelText(i18n.t('auth.newPassword')), NEW_PASSWORD);
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('account.password.save') }));
+
+			expect(await within(dialog).findByText(i18n.t('account.password.wrong'))).toBeDefined();
+			expect(current.getAttribute('aria-invalid')).toBe('true');
+			expect(current).toHaveProperty('value', '');
+			expect(document.activeElement).toBe(current);
+		});
+
+		it('refuses a new one that is too easy to guess, beside the new password', async () => {
+			mockApi({ ...accountRoutes(), [`PUT ${API_PATHS.mePassword}`]: () => errorResponse(400, 'password_too_weak') });
+			renderRoute(ROUTES.account);
+
+			const user = userEvent.setup();
+			const dialog = await openDialog();
+			const next = within(dialog).getByLabelText(i18n.t('auth.newPassword'));
+
+			await user.type(within(dialog).getByLabelText(i18n.t('auth.currentPassword')), 'the old one');
+			await user.type(next, 'password1234');
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('account.password.save') }));
+
+			expect(await within(dialog).findByText(i18n.t('apiErrors.password_too_weak'))).toBeDefined();
+			expect(next.getAttribute('aria-invalid')).toBe('true');
+		});
+
+		it('sends nothing until both are there and the new one is long enough', async () => {
+			const api = mockApi(accountRoutes());
+
+			renderRoute(ROUTES.account);
+
+			const user = userEvent.setup();
+			const dialog = await openDialog();
+
+			await user.type(within(dialog).getByLabelText(i18n.t('auth.newPassword')), 'short');
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('account.password.save') }));
+
+			expect(within(dialog).getByText(i18n.t('auth.passwordMissing'))).toBeDefined();
+			expect(within(dialog).getByText(i18n.t('auth.passwordProblems.tooShort', { min: 12 }))).toBeDefined();
+			expect(findRequest(api, 'PUT', API_PATHS.mePassword)).toBeUndefined();
+			await expectNoAxeViolations();
+		});
+	});
+
+	describe('the email', () => {
+		async function openDialog(): Promise<HTMLElement> {
+			await userEvent.setup().click(await screen.findByRole('button', { name: i18n.t('account.email.action') }));
+
+			return screen.getByRole('dialog', { name: i18n.t('account.email.dialogTitle') });
+		}
+
+		it('sends a link to the new address and says the change waits for it', async () => {
+			const api = mockApi(accountRoutes());
+
+			renderRoute(ROUTES.account);
+
+			const user = userEvent.setup();
+			const dialog = await openDialog();
+
+			await user.type(within(dialog).getByLabelText(i18n.t('account.email.newEmail')), 'ana.nova@example.com');
+			await user.type(within(dialog).getByLabelText(i18n.t('account.email.password')), 'the password');
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('account.email.send') }));
+
+			expect(await screen.findByText(i18n.t('account.email.sent', { email: 'ana.nova@example.com' }))).toBeDefined();
+			expect(findRequest(api, 'POST', API_PATHS.meEmail)?.body).toEqual({
+				email: 'ana.nova@example.com',
+				password: 'the password',
+				language: i18n.resolvedLanguage,
+			});
+		});
+
+		it('says so when the address is already the account’s, and sends nothing', async () => {
+			const api = mockApi(accountRoutes());
+
+			renderRoute(ROUTES.account);
+
+			const user = userEvent.setup();
+			const dialog = await openDialog();
+
+			await user.type(within(dialog).getByLabelText(i18n.t('account.email.newEmail')), ANA.email.toUpperCase());
+			await user.type(within(dialog).getByLabelText(i18n.t('account.email.password')), 'the password');
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('account.email.send') }));
+
+			expect(within(dialog).getByText(i18n.t('account.email.same'))).toBeDefined();
+			expect(findRequest(api, 'POST', API_PATHS.meEmail)).toBeUndefined();
+		});
+
+		it('says beside the field when the password is wrong', async () => {
+			mockApi({ ...accountRoutes(), [`POST ${API_PATHS.meEmail}`]: () => errorResponse(401, 'invalid_credentials') });
+			renderRoute(ROUTES.account);
+
+			const user = userEvent.setup();
+			const dialog = await openDialog();
+			const password = within(dialog).getByLabelText(i18n.t('account.email.password'));
+
+			await user.type(within(dialog).getByLabelText(i18n.t('account.email.newEmail')), 'ana.nova@example.com');
+			await user.type(password, 'not it');
+			await user.click(within(dialog).getByRole('button', { name: i18n.t('account.email.send') }));
+
+			expect(await within(dialog).findByText(i18n.t('account.email.wrong'))).toBeDefined();
+			expect(password.getAttribute('aria-invalid')).toBe('true');
+			await expectNoAxeViolations();
+		});
+	});
+
+	it('offers no password nor email to change in the demonstration', async () => {
+		mockApi({ ...accountRoutes(), [`GET ${API_PATHS.me}`]: () => okResponse({ ...ANA, isDemo: true }) });
+		renderRoute(ROUTES.account);
+
+		await screen.findByRole('region', { name: i18n.t('account.sessions.title') });
+
+		expect(screen.queryByRole('button', { name: i18n.t('account.password.action') })).toBeNull();
+		expect(screen.queryByRole('button', { name: i18n.t('account.email.action') })).toBeNull();
 	});
 });

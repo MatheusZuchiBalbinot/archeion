@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { pino } from 'pino';
 
-import type { IdentityProvider } from './application/auth/identityProvider';
 import type { ProductEvents } from './application/shared/productEvents';
 import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';
 import { createPool } from './infrastructure/database/database';
+import { createLogAccountMailer } from './infrastructure/email/logAccountMailer';
+import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { LOG_SERIALIZERS } from './lib/logSerializers';
@@ -13,13 +14,6 @@ import { loadConfig } from './config';
 
 // The reset writes the sample drive, which is not anyone using the product: it counts nothing.
 const resetProductEvents: ProductEvents = { record: () => undefined };
-
-// Nobody signs in here: the demonstration account is made by its fixed identity.
-const offlineIdentityProvider: IdentityProvider = {
-	startSignIn: () => Promise.reject(new Error('The reset does not sign in')),
-	finishSignIn: () => Promise.reject(new Error('The reset does not sign in')),
-	buildLogoutUrl: () => Promise.resolve(null),
-};
 
 /**
  * `pnpm demo:reset-account` locally, `node dist/resetDemo.mjs` in the API's image: the shared
@@ -38,7 +32,9 @@ async function resetDemo(): Promise<void> {
 	const storageClient = createS3Client(config.storage);
 	const resetDemoAccount = buildResetDemo({
 		pool,
-		identityProvider: offlineIdentityProvider,
+		// Nobody signs up nor in here: the demonstration account is made by its fixed address.
+		mailer: createLogAccountMailer(logger),
+		passwords: createArgon2PasswordHasher(),
 		storage: createS3FileStorage(storageClient, config.storage.bucket),
 		signer: createS3DownloadUrlSigner(storageClient, config.storage.bucket),
 		assistantModel: unavailableAssistantModel,

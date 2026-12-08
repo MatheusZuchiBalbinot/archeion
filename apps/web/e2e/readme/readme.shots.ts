@@ -1,8 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 
-// Ana's drive from the seed (deploy/local/dex.yaml).
-const EMAIL = 'ana@example.com';
-const PASSWORD = 'password';
+import { ANA_EMAIL, signIn } from '../localAccounts';
+
 // The seed dates files from today; a fixed clock keeps "3 days ago" the same from one run to the next.
 const FIXED_NOW = new Date('2026-11-04T18:00:00-03:00');
 const SETTLE_MS = 800;
@@ -19,22 +18,13 @@ async function shot(page: Page, name: string, projectName: string): Promise<void
 	await page.screenshot({ path: `${OUT_DIR}/${name}-${projectName}.png` });
 }
 
-async function signIn(page: Page): Promise<void> {
-	await page.goto('/');
-	await page.getByRole('link', { name: 'Entrar' }).click();
-	await page.locator('input[name="login"]').fill(EMAIL);
-	await page.locator('input[name="password"]').fill(PASSWORD);
-	await page.locator('button[type="submit"]').click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Meus arquivos' })).toBeVisible();
-}
-
 test('the README screenshots', async ({ page }, testInfo) => {
 	const theme = testInfo.project.name;
 
 	await page.clock.setFixedTime(FIXED_NOW);
 	// Opening a file is recorded as an event: the shots should not change the drive.
 	await page.route('**/api/files/*/access', (route) => route.fulfill({ status: 204 }));
-	await signIn(page);
+	await signIn(page, ANA_EMAIL);
 	await shot(page, 'drive', theme);
 
 	await page.goto('/starred');

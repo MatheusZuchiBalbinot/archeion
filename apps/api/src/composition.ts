@@ -4,12 +4,14 @@ import { buildResetDemoAccount, type ResetDemoAccount } from './application/acco
 import { buildStartWithSamples, type StartWithSamplesDependencies } from './application/account/startWithSamples';
 import type { AssistantModel } from './application/ai/assistantModel';
 import type { AssistantUseCaseReads } from './application/assistant/toolContext';
-import type { IdentityProvider } from './application/auth/identityProvider';
+import type { AccountMailer } from './application/auth/accountMailer';
+import { capEmailsPerAddress } from './application/auth/capEmailsPerAddress';
 import type { DownloadUrlSigner } from './application/files/downloadUrlSigner';
 import type { FileStorage } from './application/files/fileStorage';
 import { buildIsWorkerAlive } from './application/operations/workerLiveness';
 import { systemClock } from './application/shared/clock';
 import type { FailureLog } from './application/shared/failureLog';
+import type { PasswordHasher } from './application/shared/passwordHasher';
 import type { ProductEvents } from './application/shared/productEvents';
 import { buildAccountServices } from './composition/accountServices';
 import { buildAiServices } from './composition/aiServices';
@@ -23,13 +25,15 @@ import { FILE_TYPE_POLICY } from './constants/archeion';
 import type { FileTypePolicy } from './domain/files/fileTypePolicy';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
-import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { createSampleDrive } from './infrastructure/seed/sampleDrive';
 import type { AppServices } from './interfaces/http/appServices';
 
 export type ServiceDependencies = {
 	readonly pool: pg.Pool;
-	readonly identityProvider: IdentityProvider;
+	// Where the account emails go: a mail server, or the log where there is none.
+	readonly mailer: AccountMailer;
+	// Argon2id; the tests make it cheaper.
+	readonly passwords: PasswordHasher;
 	readonly storage: FileStorage;
 	readonly signer: DownloadUrlSigner;
 	readonly assistantModel: AssistantModel;
@@ -41,23 +45,24 @@ export type ServiceDependencies = {
 
 /**
  * Wires the use cases to their real adapters, one area at a time: what an area takes from another is
- * a parameter of its builder. The tests call it too, with a fake identity provider and the storage
- * container of the test run.
+ * a parameter of its builder. The tests call it too, with a mailer that keeps what it was given and
+ * the storage container of the test run.
  */
 export function buildAppServices(dependencies: ServiceDependencies): AppServices {
-	const { pool, identityProvider, assistantModel, productEvents } = dependencies;
+	const { pool, assistantModel, productEvents } = dependencies;
 	const allRepositories = buildRepositories(createDatabase(pool));
 	const repositories = { ...allRepositories, events: bestEffortHistory(allRepositories.events, dependencies.failureLog) };
 	const adapters: Adapters = {
 		storage: dependencies.storage,
 		signer: dependencies.signer,
-		passwords: createArgon2PasswordHasher(),
+		passwords: dependencies.passwords,
 		productEvents,
 		clock: systemClock,
 		failureLog: dependencies.failureLog,
 		fileTypes: dependencies.fileTypes,
 	};
-	const account = buildAccountServices(repositories, adapters);
+	const mailer = capEmailsPerAddress(dependencies.mailer, repositories.failedPasswordTries, dependencies.failureLog);
+	const account = buildAccountServices(repositories, { ...adapters, mailer });
 	const drive = buildDriveServices(repositories, adapters);
 	const files = buildFileServices(repositories, adapters);
 	const uploadLinks = buildUploadLinkServices(repositories, adapters, files);
@@ -96,7 +101,6 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		checkDatabase: () => isDatabaseReachable(pool),
 		isWorkerAlive: buildIsWorkerAlive(repositories.heartbeats, systemClock),
 		failedPasswordTries: repositories.failedPasswordTries,
-		identityProvider,
 		isAssistantAvailable: assistantModel.isAvailable,
 		acceptsDownloadOnlyFiles: dependencies.fileTypes === FILE_TYPE_POLICY.downloadOnlyToo,
 		...account,

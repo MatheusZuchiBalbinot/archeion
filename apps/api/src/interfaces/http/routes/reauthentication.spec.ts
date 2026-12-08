@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, REAUTHENTICATE_PARAM, WEB_ROUTES } from '@archeion/shared';
+import { API_PATHS } from '@archeion/shared';
 
 import { RECENT_SIGN_IN_SECONDS } from '../../../application/auth/sessionPolicy';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, readCookie, type TestApp } from '../../../test/buildTestApp';
-import { SESSION_COOKIE, SIGN_IN_COOKIE } from '../cookies';
+import { buildTestApp, SAME_ORIGIN, TEST_PASSWORD, type TestApp } from '../../../test/buildTestApp';
 
 const ANA_EMAIL = 'ana@example.com';
 const LONG_AGO_MS = (RECENT_SIGN_IN_SECONDS + 60) * 1000;
+const WRONG_PER_ACCOUNT_AND_ADDRESS = 10;
 
 describe('actions that cannot be undone', () => {
 	let testApp: TestApp;
@@ -32,22 +32,6 @@ describe('actions that cannot be undone', () => {
 		await testApp.database.pool.query(`update sessions set created_at = ${longAgo}, authenticated_at = ${longAgo}`, [LONG_AGO_MS / 1000]);
 	}
 
-	// Signs in again through `?reauthenticate=true`; answers where the callback sent the browser and its new session.
-	async function signInAgain(typedAt: Date | null): Promise<{ readonly location: string; readonly cookie: string | null }> {
-		const start = await testApp.app.inject({
-			method: 'GET',
-			url: `${API_PATHS.signIn}?${REAUTHENTICATE_PARAM}=true`,
-			headers: { cookie: ana.cookie },
-		});
-		const state = new URL(start.headers.location ?? '').searchParams.get('state') ?? '';
-		const code = testApp.identityProvider.issueCode({ subject: `subject-of-${ANA_EMAIL}`, email: ANA_EMAIL, authenticatedAt: typedAt });
-		const cookie = `${SIGN_IN_COOKIE}=${readCookie(start, SIGN_IN_COOKIE)}; ${ana.cookie}`;
-		const callback = await testApp.app.inject({ method: 'GET', url: API_PATHS.signInCallback, query: { code, state }, headers: { cookie } });
-		const session = callback.cookies.find((candidate) => candidate.name === SESSION_COOKIE);
-
-		return { location: String(callback.headers.location), cookie: session === undefined ? null : `${SESSION_COOKIE}=${session.value}` };
-	}
-
 	it('need a recent sign-in: an old session cannot delete the account nor end every session', async () => {
 		await ageSessions();
 
@@ -60,52 +44,65 @@ describe('actions that cannot be undone', () => {
 		expect((await actions.send(ana, 'GET', API_PATHS.me)).statusCode).toBe(200);
 	});
 
-	it('go through after signing in again, which comes back to the account page', async () => {
+	it('go through once the password is typed again, in the same session', async () => {
 		await ageSessions();
 
-		const again = await signInAgain(new Date());
+		const again = await actions.send(ana, 'POST', API_PATHS.reauthenticate, { password: TEST_PASSWORD });
 
-		expect(again.location).toBe(WEB_ROUTES.account);
-		expect(again.cookie).not.toBeNull();
-
-		const renewed: Person = { ...ana, cookie: again.cookie ?? '' };
-
-		expect((await actions.send(renewed, 'DELETE', API_PATHS.me, { confirmation: ANA_EMAIL })).statusCode).toBe(200);
+		expect(again.statusCode).toBe(204);
+		expect(again.cookies).toEqual([]);
+		expect((await actions.send(ana, 'DELETE', API_PATHS.me, { confirmation: ANA_EMAIL })).statusCode).toBe(204);
 	});
 
-	// A plain sign-in answered by the provider's own session, as after signing out on a shared
-	// computer: the session is new, but nobody typed a password for it.
-	it('are refused to a new session whose credentials the provider says were typed long ago', async () => {
-		const cookie = await testApp.signIn(ANA_EMAIL, new Date(Date.now() - LONG_AGO_MS));
-		const silent: Person = { ...ana, cookie };
+	it('stay closed after a wrong password, which leaves the session as it was', async () => {
+		await ageSessions();
 
-		const deletion = await actions.send(silent, 'DELETE', API_PATHS.me, { confirmation: ANA_EMAIL });
-		const everywhere = await actions.send(silent, 'POST', API_PATHS.signOutEverywhere);
+		const wrong = await actions.send(ana, 'POST', API_PATHS.reauthenticate, { password: 'not the password at all' });
+
+		expect(wrong.statusCode).toBe(401);
+		// Not `unauthorized`: the web would take that for a session that ended.
+		expect(errorCodeOf(wrong)).toBe('invalid_credentials');
+		expect(errorCodeOf(await actions.send(ana, 'POST', API_PATHS.signOutEverywhere))).toBe('reauthentication_required');
+		expect((await actions.send(ana, 'GET', API_PATHS.me)).statusCode).toBe(200);
+	});
+
+	it('count the wrong passwords typed again with the sign-in’s, so a session left open is no way to guess', async () => {
+		for (const _try of Array.from({ length: WRONG_PER_ACCOUNT_AND_ADDRESS })) {
+			await actions.send(ana, 'POST', API_PATHS.reauthenticate, { password: 'not the password at all' });
+		}
+
+		const held = await actions.send(ana, 'POST', API_PATHS.reauthenticate, { password: TEST_PASSWORD });
+		const payload = { email: ANA_EMAIL, password: TEST_PASSWORD };
+		const signIn = await testApp.app.inject({ method: 'POST', url: API_PATHS.signIn, headers: SAME_ORIGIN, payload });
+
+		expect(held.statusCode).toBe(429);
+		expect(signIn.statusCode).toBe(429);
+	});
+
+	it('are refused to a session whose password was typed long ago, however new the session', async () => {
+		const cookie = await testApp.signIn(ANA_EMAIL, new Date(Date.now() - LONG_AGO_MS));
+		const stale: Person = { ...ana, cookie };
+
+		const deletion = await actions.send(stale, 'DELETE', API_PATHS.me, { confirmation: ANA_EMAIL });
+		const everywhere = await actions.send(stale, 'POST', API_PATHS.signOutEverywhere);
 
 		expect(deletion.statusCode).toBe(401);
 		expect(errorCodeOf(deletion)).toBe('reauthentication_required');
 		expect(errorCodeOf(everywhere)).toBe('reauthentication_required');
 	});
 
-	it('are refused to a new session whose provider does not say when the credentials were typed', async () => {
+	it('are refused to a session no password ever opened', async () => {
 		const cookie = await testApp.signIn(ANA_EMAIL, null);
 		const deletion = await actions.send({ ...ana, cookie }, 'DELETE', API_PATHS.me, { confirmation: ANA_EMAIL });
 
 		expect(errorCodeOf(deletion)).toBe('reauthentication_required');
 	});
 
-	// Without it the provider may have answered from its own session, asking for nothing.
-	it('refuse a sign-in again whose provider does not say when the credentials were typed', async () => {
-		const again = await signInAgain(null);
+	it('ask for the password in its own field, within limits', async () => {
+		const empty = await actions.send(ana, 'POST', API_PATHS.reauthenticate, { password: '' });
+		const tooLong = await actions.send(ana, 'POST', API_PATHS.reauthenticate, { password: 'x'.repeat(129) });
 
-		expect(again.location.startsWith(WEB_ROUTES.signIn)).toBe(true);
-		expect(again.cookie).toBeNull();
-	});
-
-	it('refuse a sign-in again whose credentials the provider says were typed long ago', async () => {
-		const again = await signInAgain(new Date(Date.now() - LONG_AGO_MS));
-
-		expect(again.location.startsWith(WEB_ROUTES.signIn)).toBe(true);
-		expect(again.cookie).toBeNull();
+		expect(errorCodeOf(empty)).toBe('validation_failed');
+		expect(errorCodeOf(tooLong)).toBe('validation_failed');
 	});
 });

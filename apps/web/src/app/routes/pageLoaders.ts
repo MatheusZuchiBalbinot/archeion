@@ -10,7 +10,13 @@ type PageLoader = () => Promise<PageModule>;
 // The pages loaded on demand, by route: the route tree loads one when it is opened, and a link to
 // it can ask for it as soon as the pointer or the focus reaches the link.
 export const PAGE_LOADERS = {
-	[ROUTES.signIn]: () => import('@/features/session/signInPage/SignInPage'),
+	[ROUTES.signIn]: () => import('@/features/auth/signInPage/SignInPage'),
+	[ROUTES.signUp]: () => import('@/features/auth/signUpPage/SignUpPage'),
+	[ROUTES.verifyEmail]: () => import('@/features/auth/verifyEmailPage/VerifyEmailPage'),
+	[ROUTES.forgotPassword]: () => import('@/features/auth/forgotPasswordPage/ForgotPasswordPage'),
+	[ROUTES.resetPassword]: () => import('@/features/auth/resetPasswordPage/ResetPasswordPage'),
+	[ROUTES.confirmEmail]: () => import('@/features/auth/confirmEmailPage/ConfirmEmailPage'),
+	[ROUTES.confirmPassword]: () => import('@/features/auth/confirmPasswordPage/ConfirmPasswordPage'),
 	[ROUTES.sharedFile]: () => import('@/features/links/public/sharedFilePage/SharedFilePage'),
 	[ROUTES.uploadLink]: () => import('@/features/links/public/uploadLinkPage/UploadLinkPage'),
 	[ROUTES.album]: () => import('@/features/links/public/albumPage/AlbumPage'),

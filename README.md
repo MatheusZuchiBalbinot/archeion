@@ -27,12 +27,13 @@ The screenshots come from `pnpm readme:screenshots` (and the showcase's from `pn
 - **Files and folders:** upload files and whole folders (or paste them), rename, move by dragging or by keyboard, star, color folders, keep up to 10 versions of a file, and edit text files in place.
 - **Finding things:** search by name and by the words inside files (PDF, Word, Excel, text), recent files, photos by the date they were taken, and a history of what happened to each item.
 - **Sharing:** links to a file with an expiry, a password and an access limit; links for someone without an account to send files into a folder; collections shared as public albums, a folder included.
+- **Accounts:** sign up with an email and a password, confirmed by a link sent to the address; a new password or a new email the same way, and the password typed again before anything that cannot be undone.
 - **Safety nets:** a trash with undo and a 30-day retention, rewinding a folder to a past moment, and a security trail with the open sessions.
 - **AI, when a model is set up:** a summary of a file or folder, the amount, date and counterparty of invoices and contracts, and an assistant that searches the drive and proposes changes as cards. Nothing it proposes runs until the person confirms it, and every call counts against a daily allowance.
 
 ## Architecture
 
-The target on AWS, in `us-east-1`. Locally, Dex plays Cognito and RustFS plays S3, behind the same interfaces.
+The target on AWS, in `us-east-1`. Locally, Mailpit plays SES and RustFS plays S3, behind the same interfaces.
 
 ```mermaid
 flowchart LR
@@ -40,7 +41,7 @@ flowchart LR
     subgraph AWS["AWS us-east-1"]
         CFA["App CloudFront"]
         WEB[(S3: web app)]
-        COG[Cognito managed login]
+        SES[SES: account emails]
         subgraph EC2["EC2"]
             API[Fastify API] --> PG[(Postgres)]
             WORKER[Background worker] --> PG
@@ -51,7 +52,7 @@ flowchart LR
     U -->|"pages and /api"| CFA
     CFA -->|"/*"| WEB
     CFA -->|"/api/*"| API
-    U -->|sign-in| COG
+    API -->|"links to confirm, SMTP over TLS"| SES
     U -->|"direct upload, signed POST"| FILES
     API -->|"checks and publishes"| FILES
     U -->|"download, signed URL"| CFF --> FILES
@@ -66,7 +67,8 @@ The repository is a pnpm workspace:
 ## Decisions, and why
 
 - **The API never touches the bytes.** The browser uploads straight to storage with a signed POST, into `pending/`; the API then checks the content against the extension (a PDF must start like one) before publishing it to `objects/`. Downloads use a signed URL that lasts a few minutes.
-- **A backend for the frontend.** The browser only holds an `HttpOnly`, `__Host-` session cookie; the identity provider's tokens never leave the API. Changing requests check `Origin`.
+- **A backend for the frontend.** The browser only holds an `HttpOnly`, `__Host-` session cookie, and the session lives in the database. Changing requests check `Origin`.
+- **Accounts that give nothing away.** Sign-up, a new password and a new email answer the same whether the address has an account. Passwords use Argon2id; wrong ones are counted per address, per account and per pair, in the database. An account opens only once its address is confirmed, and the emailed links are single-use, short-lived, kept as a hash, and carry their token in the URL fragment. No link signs anyone in.
 - **One place decides access.** Who reaches an item, and what counts as out of the trash, is written once (`access.ts`), and a test refuses that rule written anywhere else. Someone else's item answers 404, never 403.
 - **Public links keep no secret.** Only the SHA-256 of a link's token is stored, and it is shown once. Passwords use Argon2id, and wrong ones are counted per IP and per link, in the database, so every API instance sees the same count. Behind a password, not even the file's or the folder's name shows before the right one.
 - **The database arbitrates races.** Quotas and limits are checked in the same statement that reserves them, under the owner's row lock, never read and then written.
@@ -93,7 +95,7 @@ Each phase ends with something working, and the AWS code (Terraform, IAM policie
 3. Images in ECR, deployed by GitHub Actions through OIDC
 4. CloudFront in front of the app and the API
 5. Logs and alarms in CloudWatch
-6. Sign-in with Cognito, and Postgres backed up
+6. Account emails through SES, and Postgres backed up
 7. Uploads straight to S3
 8. Downloads through CloudFront with signed URLs
 9. Public pages with no Referer leaking a token
@@ -104,14 +106,14 @@ You need [pnpm](https://pnpm.io) (the version in `package.json`, for example thr
 
 ```sh
 pnpm install
-docker compose up -d                       # Postgres, Dex as the OpenID Connect provider, RustFS as S3
+docker compose up -d                       # Postgres, Mailpit catching the emails, RustFS as S3
 cp apps/api/.env.example apps/api/.env
-pnpm local:setup                           # migrations, and the local bucket
+pnpm local:setup                           # migrations, the local bucket and the local accounts
 pnpm local:seed                            # optional: a sample drive for the two test users
 pnpm dev
 ```
 
-The web app opens at <http://localhost:5173> and forwards `/api` to the API on port 3000. Sign in as `ana@example.com` or `bruno@example.com`, both with the password `password` (see `deploy/local/dex.yaml`). A new, empty drive also offers to start with the sample files.
+The web app opens at <http://localhost:5173> and forwards `/api` to the API on port 3000. Sign in as `ana@example.com` or `bruno@example.com`, both with the password `archeion-local`, or create an account: the confirmation email lands in Mailpit, at <http://localhost:8025>. A new, empty drive also offers to start with the sample files.
 
 `pnpm local:seed` also writes what the model would have read from some of the sample files (the fields of eight documents and a few summaries), so the Documents page and the summaries show something without a model. These are fixed sample answers, not live readings.
 

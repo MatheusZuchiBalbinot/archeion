@@ -1062,9 +1062,9 @@ describe('files in a folder', () => {
 		await user.type(await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'carta.txt' }) }), ', tudo bem?');
 		await user.click(screen.getByRole('button', { name: i18n.t('editor.save') }));
 
-		expect(await screen.findByRole('link', { name: i18n.t('signIn.action') })).toBeDefined();
+		expect(await screen.findByRole('button', { name: i18n.t('signIn.action') })).toBeDefined();
 
-		// Signed in again: the app starts over, as after the identity provider sends the person back.
+		// Signed in again: the app starts over, as after signing in through the form.
 		cleanup();
 		isSessionOpen = true;
 		renderRoute(ROUTES.home);
@@ -1400,7 +1400,7 @@ describe('files in a folder', () => {
 			expect(within(dialog).getByText(i18n.t('shares.dialog.passwordShort', { count: 8 }))).toBeDefined();
 			expect(findRequest(api, 'POST', LINKS_PATH)).toBeUndefined();
 
-			const show = within(dialog).getByRole('button', { name: i18n.t('shares.passwordShow') });
+			const show = within(dialog).getByRole('button', { name: i18n.t('passwordInput.show') });
 
 			expect(passwordField.getAttribute('type')).toBe('password');
 			await user.click(show);

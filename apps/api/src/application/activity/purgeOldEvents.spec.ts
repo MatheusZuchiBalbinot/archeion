@@ -2,14 +2,17 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS, fillPath } from '@archeion/shared';
 
+import { ACCOUNT_EMAIL_KIND, UNCONFIRMED_ACCOUNT_DAYS } from '../../constants/archeion';
 import { createDatabase } from '../../infrastructure/database/database';
+import { createAccountLinks } from '../../infrastructure/database/drizzleAccountLinks';
+import { createAccountRepository } from '../../infrastructure/database/drizzleAccountRepository';
 import { createAlbumOpeningPurge } from '../../infrastructure/database/drizzleAlbumLinkRepository';
 import { createAssistantConversations } from '../../infrastructure/database/drizzleAssistantConversations';
 import { createFailedSignInPurge } from '../../infrastructure/database/drizzleAuditLog';
 import { createFailedPasswordTries, type FailedPasswordTries } from '../../infrastructure/database/drizzleFailedPasswordTries';
 import { createNodeEventLog } from '../../infrastructure/database/drizzleNodeEventLog';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
-import { buildTestApp, type TestApp } from '../../test/buildTestApp';
+import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import {
 	ACCESS_RETENTION_DAYS,
@@ -41,6 +44,8 @@ describe('purgeOldEvents', () => {
 			failedSignIns: createFailedSignInPurge(database),
 			failedPasswordTries: passwordTries,
 			assistantConversations: createAssistantConversations(database),
+			accountLinks: createAccountLinks(database),
+			accounts: createAccountRepository(database),
 		};
 
 		purgeOldEvents = buildPurgeOldEvents(historyPurges);
@@ -103,5 +108,85 @@ describe('purgeOldEvents', () => {
 
 		expect(await purgeOldEvents(new Date())).toBe(1);
 		expect(await passwordTries.count('digest-of-a-link', 3600)).toBe(1);
+	});
+
+	it('counts a wrong password with the count it made, and forgets a key at once when asked', async () => {
+		expect(await passwordTries.add('digest-of-an-account', 900)).toBe(1);
+		expect(await passwordTries.add('digest-of-an-account', 900)).toBe(2);
+
+		await passwordTries.clear('digest-of-an-account');
+
+		expect(await passwordTries.count('digest-of-an-account', 900)).toBe(0);
+	});
+
+	describe('accounts that never opened', () => {
+		async function signUp(email: string): Promise<void> {
+			const payload = { email, password: 'correct horse battery staple', language: 'en' };
+
+			await testApp.app.inject({ method: 'POST', url: API_PATHS.signUp, headers: SAME_ORIGIN, payload });
+			await testApp.mailer.take(email, ACCOUNT_EMAIL_KIND.confirm_email);
+		}
+
+		async function ageAccounts(days: number): Promise<void> {
+			await testApp.database.pool.query('update users set created_at = now() - make_interval(days => $1) where email_verified_at is null', [days]);
+		}
+
+		async function emailsLeft(): Promise<ReadonlyArray<string>> {
+			const result = await testApp.database.pool.query<{ email: string }>('select email from users where email is not null order by email');
+
+			return result.rows.map((row) => row.email);
+		}
+
+		it('go once the address waited past its days, freeing it for whoever owns it', async () => {
+			await signUp('squatted@example.com');
+			await signUp('recent@example.com');
+			await testApp.database.pool.query(`update users set created_at = now() - make_interval(days => $1) where email = 'squatted@example.com'`, [
+				UNCONFIRMED_ACCOUNT_DAYS + 1,
+			]);
+
+			await purgeOldEvents(new Date());
+
+			expect(await emailsLeft()).toEqual(['ana@example.com', 'recent@example.com']);
+
+			const links = await testApp.database.pool.query('select 1 from account_links');
+			const roots = await testApp.database.pool.query('select 1 from nodes where parent_id is null');
+
+			expect(links.rowCount).toBe(1);
+			expect(roots.rowCount).toBe(2);
+		});
+
+		it('never take an account that was confirmed, however old', async () => {
+			await testApp.database.pool.query(`update users set created_at = now() - interval '1 year'`);
+
+			await purgeOldEvents(new Date());
+
+			expect(await emailsLeft()).toEqual(['ana@example.com']);
+		});
+
+		it('leave alone an account never confirmed that holds anything more than its root', async () => {
+			await signUp('odd@example.com');
+			await testApp.database.pool.query(
+				`insert into nodes (owner_id, parent_id, kind, name) select u.id, n.id, 'folder', 'Algo' from users u join nodes n on n.owner_id = u.id and n.parent_id is null where u.email = 'odd@example.com'`,
+			);
+			await ageAccounts(UNCONFIRMED_ACCOUNT_DAYS + 1);
+
+			await purgeOldEvents(new Date());
+
+			expect(await emailsLeft()).toContain('odd@example.com');
+		});
+	});
+
+	it('deletes the links of the account emails once they expire', async () => {
+		await testApp.app.inject({
+			method: 'POST',
+			url: API_PATHS.passwordResetRequest,
+			headers: SAME_ORIGIN,
+			payload: { email: 'ana@example.com', language: 'en' },
+		});
+		await testApp.mailer.take('ana@example.com', ACCOUNT_EMAIL_KIND.reset_password);
+		await testApp.database.pool.query(`update account_links set expires_at = now() - interval '1 second'`);
+
+		expect(await purgeOldEvents(new Date())).toBeGreaterThanOrEqual(1);
+		expect((await testApp.database.pool.query('select 1 from account_links')).rowCount).toBe(0);
 	});
 });

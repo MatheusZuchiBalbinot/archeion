@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-import { API_PATHS, WEB_ROUTES } from '@archeion/shared';
-
 import { FILE_TYPE_POLICY, NODE_ENV } from './constants/archeion';
 
 export type Config = z.output<typeof configSchema>;
@@ -14,6 +12,8 @@ const DEFAULT_PORT = 3000;
 const MAX_PORT = 65_535;
 // .env.example marks its local-only values with this; production must replace every one.
 const PLACEHOLDER_MARKER = 'change-me';
+// The sender when none is set: a domain nobody owns (RFC 2606), so production must name its own.
+const LOCAL_EMAIL_FROM = 'Archeion <no-reply@archeion.invalid>';
 
 // What both processes read. The worker gets nothing more: a secret it never uses stays out of it,
 // and a change to the API's settings cannot stop it from starting.
@@ -35,12 +35,10 @@ const rawConfigSchema = rawWorkerConfigSchema.extend({
 	PORT: z.coerce.number().int().min(1).max(MAX_PORT).default(DEFAULT_PORT),
 	APP_VERSION: z.string().min(1).default('dev'),
 	APP_ORIGIN: z.url({ protocol: /^https?$/ }),
-	OIDC_ISSUER_URL: z.url({ protocol: /^https?$/ }),
-	OIDC_CLIENT_ID: z.string().min(1),
-	OIDC_CLIENT_SECRET: z.string().min(1),
-	// The provider's own logout address when its discovery has no `end_session_endpoint`: Cognito's
-	// `https://<domain>.auth.<region>.amazoncognito.com/logout`. Unset, signing out ends only the app's session.
-	OIDC_LOGOUT_URL: z.url({ protocol: /^https$/ }).optional(),
+	// Where the account emails go out: Mailpit locally, SES's SMTP endpoint in production. Unset, each
+	// email is only a log line, and nobody can confirm an address: production refuses to start so.
+	SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+	EMAIL_FROM: z.string().min(3).default(LOCAL_EMAIL_FROM),
 	// Draws each day's salt for the owner's hash in the product events.
 	EVENTS_SALT_SECRET: z.string().min(32),
 	// Set when CloudFront stands in front of the API and sends it as a custom origin header: requests
@@ -53,8 +51,8 @@ const rawConfigSchema = rawWorkerConfigSchema.extend({
 	// Files of any other name, kept to be downloaded only. Safe only once the files come from a
 	// domain of their own, apart from the app's: off until then.
 	DOWNLOAD_ONLY_FILES: z.stringbool().default(false),
-	// The shared demonstration account, opened without the identity provider: a dangerous capability,
-	// off by default. Production also asks for DEMO_IN_PRODUCTION, so a copied .env cannot turn it on.
+	// The shared demonstration account, opened without a password: a dangerous capability, off by
+	// default. Production also asks for DEMO_IN_PRODUCTION, so a copied .env cannot turn it on.
 	DEMO_MODE: z.stringbool().default(false),
 	DEMO_IN_PRODUCTION: z.stringbool().default(false),
 });
@@ -98,15 +96,15 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 	}
 
 	const secrets = {
-		OIDC_CLIENT_SECRET: env.OIDC_CLIENT_SECRET,
+		SMTP_URL: env.SMTP_URL ?? '',
 		ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? '',
 		ORIGIN_SECRET: env.ORIGIN_SECRET ?? '',
 		EVENTS_SALT_SECRET: env.EVENTS_SALT_SECRET,
 	};
-	const origins = { APP_ORIGIN: env.APP_ORIGIN, OIDC_ISSUER_URL: env.OIDC_ISSUER_URL };
 
 	checkWorkerProductionValues(env, context);
 	refusePlaceholders(secrets, context);
+	checkProductionEmail(env, context);
 
 	if (env.DEMO_MODE && !env.DEMO_IN_PRODUCTION) {
 		context.addIssue({ code: 'custom', path: ['DEMO_MODE'], message: 'DEMO_MODE in production needs DEMO_IN_PRODUCTION=true as well' });
@@ -116,10 +114,22 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 		context.addIssue({ code: 'custom', path: ['ORIGIN_SECRET'], message: 'ORIGIN_SECRET is required in production' });
 	}
 
-	for (const [name, value] of Object.entries(origins)) {
-		if (!value.startsWith('https://')) {
-			context.addIssue({ code: 'custom', path: [name], message: `${name} must use https in production` });
-		}
+	if (!env.APP_ORIGIN.startsWith('https://')) {
+		context.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must use https in production' });
+	}
+}
+
+// Without a mail server nobody could confirm an address, and the account emails would go nowhere.
+// Over TLS from the first byte (`smtps://`, SES's port 465): the links carry tokens that open accounts.
+function checkProductionEmail(env: RawConfig, context: z.RefinementCtx): void {
+	const isSmtpOverTls = env.SMTP_URL?.startsWith('smtps://') ?? false;
+
+	if (!isSmtpOverTls) {
+		context.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'SMTP_URL is required in production, over smtps' });
+	}
+
+	if (env.EMAIL_FROM === LOCAL_EMAIL_FROM) {
+		context.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'EMAIL_FROM must name a sender of your own domain in production' });
 	}
 }
 
@@ -148,23 +158,15 @@ function storageOf(env: RawWorkerConfig) {
 }
 
 function toConfig(env: RawConfig) {
-	const appOrigin = new URL(env.APP_ORIGIN).origin;
-	const oidc = {
-		issuerUrl: new URL(env.OIDC_ISSUER_URL),
-		clientId: env.OIDC_CLIENT_ID,
-		clientSecret: env.OIDC_CLIENT_SECRET,
-		redirectUri: new URL(API_PATHS.signInCallback, appOrigin),
-		logoutUrl: env.OIDC_LOGOUT_URL === undefined ? null : new URL(env.OIDC_LOGOUT_URL),
-		postLogoutUri: new URL(WEB_ROUTES.signIn, appOrigin),
-	};
+	const email = { smtpUrl: env.SMTP_URL === undefined ? null : new URL(env.SMTP_URL), from: env.EMAIL_FROM };
 
 	return {
 		...toWorkerConfig(env),
 		host: env.HOST,
 		port: env.PORT,
 		version: env.APP_VERSION,
-		appOrigin,
-		oidc,
+		appOrigin: new URL(env.APP_ORIGIN).origin,
+		email,
 		assistant: { apiKey: env.ANTHROPIC_API_KEY ?? null, model: env.ASSISTANT_MODEL },
 		originSecret: env.ORIGIN_SECRET ?? null,
 		eventsSaltSecret: env.EVENTS_SALT_SECRET,

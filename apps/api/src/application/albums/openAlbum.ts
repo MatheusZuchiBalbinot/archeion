@@ -5,9 +5,9 @@ import { ALBUM_VISIT_QUIET_MS } from '../../domain/albums/albumRules';
 import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
 import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner } from '../files/downloadUrlSigner';
-import type { PasswordHasher } from '../links/passwordHasher';
 import { openPublicLink } from '../links/publicLink';
 import type { Clock } from '../shared/clock';
+import type { PasswordHasher } from '../shared/passwordHasher';
 import type { AlbumCatalog } from './albumCatalog';
 import type { AlbumLinkRepository, SharedAlbum } from './albumLinkRepository';
 

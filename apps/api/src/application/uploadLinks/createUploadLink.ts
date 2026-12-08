@@ -1,8 +1,8 @@
 import { MAX_ACTIVE_UPLOAD_LINKS_PER_FOLDER, MAX_UPLOAD_LINK_FILES, type NodeId, type UserId } from '@archeion/shared';
 
 import { createLinkWithTrail, type CreateLinkFlow } from '../links/linkLifecycle';
-import type { PasswordHasher } from '../links/passwordHasher';
 import { createLinkSecrets } from '../links/publicLink';
+import type { PasswordHasher } from '../shared/passwordHasher';
 import type { Transact } from '../shared/transact';
 import type { NewUploadLink, UploadLink, UploadLinksWithTrail } from './uploadLinkRepository';
 

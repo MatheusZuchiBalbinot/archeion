@@ -1,24 +1,22 @@
-import { z } from 'zod';
-
-import { API_PATHS } from './apiPaths';
-
-export type SignInError = z.infer<typeof signInErrorSchema>;
-
-// The web routes the API redirects to after the sign-in round trip.
+// The web routes the API names: where an emailed link lands, and where a final action sends the
+// person to type the password again.
 export const WEB_ROUTES = {
 	home: '/',
 	signIn: '/sign-in',
-	// Where confirming who one is (signing in again for a final action) comes back to.
+	signUp: '/sign-up',
+	verifyEmail: '/verify-email',
+	forgotPassword: '/forgot-password',
+	resetPassword: '/reset-password',
+	confirmEmail: '/confirm-email',
+	confirmPassword: '/confirm-password',
 	account: '/account',
 	// The public page of a share link; the token is the only thing in the path.
 	sharedFile: '/s/:token',
 } as const;
 
-// Asks the sign-in to make the provider ask for the password again, for an action that needs a
-// recent sign-in.
-export const REAUTHENTICATE_PARAM = 'reauthenticate';
-export const REAUTHENTICATE_VALUE = 'true';
-export const REAUTHENTICATION_PATH = `${API_PATHS.signIn}?${REAUTHENTICATE_PARAM}=${REAUTHENTICATE_VALUE}`;
+// The token of an emailed link rides in the address's fragment (`#token=…`): a browser never sends
+// it to a server, so it stays out of every access log and Referer on the way.
+export const ACCOUNT_LINK_TOKEN_PARAM = 'token';
 
 // Where to go back after signing in: the page that sent the person to sign in.
 export const RETURN_TO_PARAM = 'next';
@@ -44,8 +42,3 @@ export function safeReturnPath(value: string | null | undefined): string | null 
 
 	return isSafe ? value : null;
 }
-
-// The sign-in page reads this query parameter to tell why the person is back there.
-export const SIGN_IN_ERROR_PARAM = 'error';
-
-export const signInErrorSchema = z.enum(['sign_in_failed']);

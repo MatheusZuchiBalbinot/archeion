@@ -13,7 +13,6 @@ import {
 	sessionLabelRequestSchema,
 	sessionListSchema,
 	sessionParamsSchema,
-	signOutResponseSchema,
 	startWithSamplesRequestSchema,
 	usageResponseSchema,
 	type DeleteAccountRequest,
@@ -22,7 +21,6 @@ import {
 	type MeResponse,
 	type SecurityEventPage,
 	type SessionList,
-	type SignOutResponse,
 	type UsageResponse,
 } from '@archeion/shared';
 
@@ -34,7 +32,6 @@ import type { LabelSession } from '../../../application/account/labelSession';
 import type { ListSecurityEvents } from '../../../application/account/listSecurityEvents';
 import type { ListSessions } from '../../../application/account/listSessions';
 import type { StartWithSamples } from '../../../application/account/startWithSamples';
-import type { IdentityProvider } from '../../../application/auth/identityProvider';
 import type { SignOutEverywhere } from '../../../application/auth/signOut';
 import { isDemoAccount } from '../../../domain/users/demoAccount';
 import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE } from '../cookies';
@@ -43,7 +40,6 @@ import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser, getSessionToken, requireRecentSignIn } from '../session';
 
 export type SessionRoutesOptions = {
-	readonly identityProvider: IdentityProvider;
 	readonly signOutEverywhere: SignOutEverywhere;
 	readonly getUsage: GetUsage;
 	readonly isAssistantAvailable: boolean;
@@ -69,7 +65,7 @@ type SecurityEventsRoute = { Querystring: z.output<typeof pageQuerySchema> };
 export async function sessionRoutes(app: FastifyInstance, options: SessionRoutesOptions): Promise<void> {
 	app.get(API_PATHS.me, { schema: { response: { 200: meResponseSchema } } }, handleMe);
 	app.get(API_PATHS.meUsage, { schema: { response: { 200: usageResponseSchema } } }, handleUsage);
-	app.post(API_PATHS.signOutEverywhere, { schema: { response: { 200: signOutResponseSchema } } }, handleSignOutEverywhere);
+	app.post(API_PATHS.signOutEverywhere, handleSignOutEverywhere);
 	app.get(API_PATHS.meSessions, { schema: { response: { 200: sessionListSchema } } }, handleSessions);
 	app.delete<SessionRoute>(API_PATHS.meSession, { schema: { params: sessionParamsSchema } }, handleEndSession);
 	app.patch<LabelSessionRoute>(API_PATHS.meSession, { schema: { params: sessionParamsSchema, body: sessionLabelRequestSchema } }, handleLabelSession);
@@ -87,11 +83,7 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 		},
 		handleSamples,
 	);
-	app.delete<DeleteAccountRoute>(
-		API_PATHS.me,
-		{ schema: { body: deleteAccountRequestSchema, response: { 200: signOutResponseSchema } } },
-		handleDeleteAccount,
-	);
+	app.delete<DeleteAccountRoute>(API_PATHS.me, { schema: { body: deleteAccountRequestSchema } }, handleDeleteAccount);
 
 	async function handleMe(request: FastifyRequest): Promise<MeResponse> {
 		const user = getCurrentUser(request);
@@ -108,24 +100,22 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 		return { ...usage, byContentType: [...usage.byContentType] };
 	}
 
-	async function handleSignOutEverywhere(request: FastifyRequest, reply: FastifyReply): Promise<SignOutResponse> {
+	async function handleSignOutEverywhere(request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
 		const user = getCurrentUser(request);
 
 		requireRecentSignIn(request);
 		await options.signOutEverywhere({ userId: user.id, requestId: request.id });
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
-		return { logoutUrl: (await options.identityProvider.buildLogoutUrl())?.href ?? null };
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 
-	// The provider's own session ends too, or the next visit would sign the same person straight into
-	// a new, empty account.
-	async function handleDeleteAccount(request: FastifyRequest<DeleteAccountRoute>, reply: FastifyReply): Promise<SignOutResponse> {
+	async function handleDeleteAccount(request: FastifyRequest<DeleteAccountRoute>, reply: FastifyReply): Promise<FastifyReply> {
 		requireRecentSignIn(request);
 		await options.deleteAccount({ user: getCurrentUser(request), confirmation: request.body.confirmation, requestId: request.id });
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
-		return { logoutUrl: (await options.identityProvider.buildLogoutUrl())?.href ?? null };
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 
 	async function handleSessions(request: FastifyRequest): Promise<SessionList> {

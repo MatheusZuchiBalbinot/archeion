@@ -22,6 +22,8 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import {
+	ACCOUNT_LINK_PURPOSE,
+	ACCOUNT_LINK_PURPOSES,
 	AUDIT_ACTIONS,
 	CONTENT_STATUSES,
 	COPY_JOB_STATUSES,
@@ -47,15 +49,20 @@ const COLLECTION_NAME_MAX = sqlNumber(MAX_COLLECTION_NAME_LENGTH);
 const COLLECTION_DESCRIPTION_MAX = sqlNumber(MAX_COLLECTION_DESCRIPTION_LENGTH);
 const COUNTERPARTY_MAX = sqlNumber(MAX_COUNTERPARTY_LENGTH);
 const NOTE_MAX = sqlNumber(MAX_NOTE_LENGTH);
+const CONFIRM_EMAIL_PURPOSE = sqlList([ACCOUNT_LINK_PURPOSE.confirm_email]);
+const CHANGE_EMAIL_PURPOSE = sqlList([ACCOUNT_LINK_PURPOSE.change_email]);
 
 export const users = pgTable(
 	'users',
 	{
 		id: primaryId(),
-		// Both cleared when the account is deleted: the row stays for the security trail that names
-		// it, without the person's email, and the same sign-in later starts a new account.
-		oidcSubject: text('oidc_subject').unique(),
-		email: text('email'),
+		// Trimmed and in lower case. Cleared, with the password, when the account is deleted: the row
+		// stays for the security trail that names it, and the address is free for a new account.
+		email: text('email').unique(),
+		// Argon2id in PHC format. Null until the address is confirmed (the password chosen at sign-up
+		// waits in the confirmation link), and for the shared demonstration, which no password opens.
+		passwordHash: text('password_hash'),
+		emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
 		deletedAt: timestamp('deleted_at', { withTimezone: true }),
 		// How many items (folders and files, the root not counted) the user owns, kept in step with
 		// `nodes` in the same transaction, so the item limit is one conditional UPDATE.
@@ -210,6 +217,34 @@ export const sessions = pgTable(
 );
 
 export const auditAction = pgEnum('audit_action', AUDIT_ACTIONS);
+
+export const accountLinkPurpose = pgEnum('account_link_purpose', ACCOUNT_LINK_PURPOSES);
+
+// The emailed links of an account: only the SHA-256 of each token, which the email carries once. A
+// link works once, until it expires. The confirmation of a new account holds the password chosen at
+// sign-up, which the account takes only when the address is confirmed: a sign-up with someone
+// else's address never sets the password of the account that address ends up with.
+export const accountLinks = pgTable(
+	'account_links',
+	{
+		id: primaryId(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		purpose: accountLinkPurpose('purpose').notNull(),
+		tokenHash: text('token_hash').notNull().unique(),
+		passwordHash: text('password_hash'),
+		newEmail: text('new_email'),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		createdAt: timestampColumn('created_at'),
+	},
+	(table) => [
+		index('account_links_user_id_purpose_idx').on(table.userId, table.purpose),
+		index('account_links_expires_at_idx').on(table.expiresAt),
+		check('account_links_password_only_to_confirm', sql`(${table.purpose} = ${CONFIRM_EMAIL_PURPOSE}) = (${table.passwordHash} is not null)`),
+		check('account_links_new_email_only_to_change', sql`(${table.purpose} = ${CHANGE_EMAIL_PURPOSE}) = (${table.newEmail} is not null)`),
+	],
+);
 
 // A link that lets anyone holding the token download one file until it expires or is revoked.
 // Only the SHA-256 of the token is kept: the token itself is shown once, when the link is made.

@@ -3,25 +3,22 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import type { SignOutResponse } from '@archeion/shared';
-
 import { signOut, signOutEverywhere } from '@/api/account/sessionApi';
 import type { ApiResult } from '@/api/client';
 import { useToast } from '@/components/toast/toastContext';
 import { API_ERROR_CODE, ROUTES } from '@/constants/archeion';
-import { navigateTo } from '@/lib/navigation';
 
-import { reauthenticationToast } from './reauthentication';
+import { useReauthenticationPrompt } from './useReauthenticationPrompt';
 
 export type SignOutScope = 'thisDevice' | 'everywhere';
 
 export type SignOutControls = {
 	readonly signOutFrom: (scope: SignOutScope) => void;
 	// After the session ended some other way (the account deleted): the same way out.
-	readonly leave: (logoutUrl: string | null) => Promise<void>;
+	readonly leave: () => Promise<void>;
 };
 
-const SIGN_OUT_REQUESTS: Readonly<Record<SignOutScope, () => Promise<ApiResult<SignOutResponse>>>> = {
+const SIGN_OUT_REQUESTS: Readonly<Record<SignOutScope, () => Promise<ApiResult<null>>>> = {
 	thisDevice: signOut,
 	everywhere: signOutEverywhere,
 };
@@ -31,6 +28,7 @@ export function useSignOut(): SignOutControls {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const { showToast } = useToast();
+	const promptReauthentication = useReauthenticationPrompt();
 	// A second request while the first is on its way would only fail.
 	const isSigningOutRef = useRef(false);
 
@@ -49,7 +47,7 @@ export function useSignOut(): SignOutControls {
 		const hasSignedOut = result.ok || result.error === API_ERROR_CODE.unauthorized;
 
 		if (!result.ok && result.error === API_ERROR_CODE.reauthentication_required) {
-			showToast(reauthenticationToast(t));
+			promptReauthentication();
 
 			return;
 		}
@@ -60,19 +58,14 @@ export function useSignOut(): SignOutControls {
 			return;
 		}
 
-		await leave(result.ok ? result.data.logoutUrl : null);
+		await leave();
 	}
 
-	async function leave(logoutUrl: string | null): Promise<void> {
+	async function leave(): Promise<void> {
 		// Nothing of the person who left may stay in the cache for the next one, nor in the tab: its
 		// session storage holds only the editor's text kept when a session ended.
 		queryClient.clear();
 		forgetTabStorage();
-
-		if (logoutUrl !== null && navigateTo(logoutUrl)) {
-			return;
-		}
-
 		await navigate(ROUTES.signIn, { replace: true });
 	}
 

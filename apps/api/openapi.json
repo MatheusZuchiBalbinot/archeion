@@ -19,6 +19,9 @@
 									"validation_failed",
 									"invalid_cursor",
 									"unauthorized",
+									"invalid_credentials",
+									"password_too_weak",
+									"account_link_invalid",
 									"forbidden",
 									"not_found",
 									"name_conflict",
@@ -86,6 +89,9 @@
 									"validation_failed",
 									"invalid_cursor",
 									"unauthorized",
+									"invalid_credentials",
+									"password_too_weak",
+									"account_link_invalid",
 									"forbidden",
 									"not_found",
 									"name_conflict",
@@ -251,30 +257,43 @@
 				}
 			}
 		},
-		"/api/auth/login": {
-			"get": {
-				"parameters": [
-					{
-						"schema": {
-							"type": "string",
-							"enum": [
-								"true"
-							]
-						},
-						"in": "query",
-						"name": "reauthenticate",
-						"required": false
-					},
-					{
-						"schema": {
-							"type": "string",
-							"maxLength": 2048
-						},
-						"in": "query",
-						"name": "next",
-						"required": false
+		"/api/auth/sign-up": {
+			"post": {
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"email": {
+										"type": "string",
+										"maxLength": 254,
+										"format": "email",
+										"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+									},
+									"password": {
+										"type": "string",
+										"minLength": 12,
+										"maxLength": 128
+									},
+									"language": {
+										"type": "string",
+										"enum": [
+											"pt-BR",
+											"en"
+										]
+									}
+								},
+								"required": [
+									"email",
+									"password",
+									"language"
+								]
+							}
+						}
 					}
-				],
+				},
 				"responses": {
 					"default": {
 						"description": "Default Response",
@@ -289,46 +308,90 @@
 				}
 			}
 		},
-		"/api/auth/callback": {
-			"get": {
-				"parameters": [
-					{
-						"schema": {
-							"type": "string",
-							"maxLength": 2048
-						},
-						"in": "query",
-						"name": "code",
-						"required": false
-					},
-					{
-						"schema": {
-							"type": "string",
-							"maxLength": 2048
-						},
-						"in": "query",
-						"name": "state",
-						"required": false
-					},
-					{
-						"schema": {
-							"type": "string",
-							"maxLength": 2048
-						},
-						"in": "query",
-						"name": "error",
-						"required": false
-					},
-					{
-						"schema": {
-							"type": "string",
-							"maxLength": 2048
-						},
-						"in": "query",
-						"name": "iss",
-						"required": false
+		"/api/auth/email-verification": {
+			"post": {
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"token": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 128
+									}
+								},
+								"required": [
+									"token"
+								]
+							}
+						}
 					}
-				],
+				},
+				"responses": {
+					"200": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"email": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"email"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/auth/sign-in": {
+			"post": {
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"email": {
+										"type": "string",
+										"maxLength": 254,
+										"format": "email",
+										"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+									},
+									"password": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 128
+									}
+								},
+								"required": [
+									"email",
+									"password"
+								]
+							}
+						}
+					}
+				},
 				"responses": {
 					"default": {
 						"description": "Default Response",
@@ -346,6 +409,93 @@
 		"/api/auth/logout": {
 			"post": {
 				"responses": {
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/auth/password-reset": {
+			"post": {
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"email": {
+										"type": "string",
+										"maxLength": 254,
+										"format": "email",
+										"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+									},
+									"language": {
+										"type": "string",
+										"enum": [
+											"pt-BR",
+											"en"
+										]
+									}
+								},
+								"required": [
+									"email",
+									"language"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/auth/password-reset/confirm": {
+			"post": {
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"token": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 128
+									},
+									"password": {
+										"type": "string",
+										"minLength": 12,
+										"maxLength": 128
+									}
+								},
+								"required": [
+									"token",
+									"password"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
 					"200": {
 						"description": "Default Response",
 						"content": {
@@ -353,14 +503,75 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"logoutUrl": {
-											"nullable": true,
-											"type": "string",
-											"format": "uri"
+										"email": {
+											"type": "string"
 										}
 									},
 									"required": [
-										"logoutUrl"
+										"email"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/auth/email-change/confirm": {
+			"post": {
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"token": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 128
+									},
+									"language": {
+										"type": "string",
+										"enum": [
+											"pt-BR",
+											"en"
+										]
+									}
+								},
+								"required": [
+									"token",
+									"language"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"email": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"email"
 									],
 									"additionalProperties": false
 								}
@@ -1611,7 +1822,7 @@
 								"properties": {
 									"confirmation": {
 										"type": "string",
-										"maxLength": 320
+										"maxLength": 254
 									}
 								},
 								"required": [
@@ -1622,27 +1833,6 @@
 					}
 				},
 				"responses": {
-					"200": {
-						"description": "Default Response",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"logoutUrl": {
-											"nullable": true,
-											"type": "string",
-											"format": "uri"
-										}
-									},
-									"required": [
-										"logoutUrl"
-									],
-									"additionalProperties": false
-								}
-							}
-						}
-					},
 					"default": {
 						"description": "Default Response",
 						"content": {
@@ -1775,27 +1965,6 @@
 		"/api/auth/logout-all": {
 			"post": {
 				"responses": {
-					"200": {
-						"description": "Default Response",
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"logoutUrl": {
-											"nullable": true,
-											"type": "string",
-											"format": "uri"
-										}
-									},
-									"required": [
-										"logoutUrl"
-									],
-									"additionalProperties": false
-								}
-							}
-						}
-					},
 					"default": {
 						"description": "Default Response",
 						"content": {
@@ -2053,7 +2222,11 @@
 															"folder_link_revoked",
 															"account_deleted",
 															"session_ended",
-															"sign_in_failed"
+															"sign_in_failed",
+															"account_created",
+															"password_changed",
+															"password_reset",
+															"email_changed"
 														]
 													},
 													"occurredAt": {
@@ -2188,6 +2361,135 @@
 							}
 						}
 					},
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/auth/reauthenticate": {
+			"post": {
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"password": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 128
+									}
+								},
+								"required": [
+									"password"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/me/password": {
+			"put": {
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"currentPassword": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 128
+									},
+									"newPassword": {
+										"type": "string",
+										"minLength": 12,
+										"maxLength": 128
+									}
+								},
+								"required": [
+									"currentPassword",
+									"newPassword"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"default": {
+						"description": "Default Response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/me/email": {
+			"post": {
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"password": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 128
+									},
+									"email": {
+										"type": "string",
+										"maxLength": 254,
+										"format": "email",
+										"pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+									},
+									"language": {
+										"type": "string",
+										"enum": [
+											"pt-BR",
+											"en"
+										]
+									}
+								},
+								"required": [
+									"password",
+									"email",
+									"language"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
 					"default": {
 						"description": "Default Response",
 						"content": {

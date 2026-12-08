@@ -1,8 +1,7 @@
-import type { SessionId, UserId } from '@archeion/shared';
+import type { AccountLinkPurpose, SessionId, UserId } from '@archeion/shared';
 
 import type { User } from '../../domain/users/user';
 import type { AuditLog } from '../shared/auditLog';
-import type { AccountIdentity } from './identityProvider';
 
 export type NewSession = {
 	readonly userId: UserId;
@@ -20,16 +19,69 @@ export type ActiveSessionQuery = {
 export type ActiveSession = {
 	readonly sessionId: string;
 	readonly user: User;
-	// When the person typed their credentials for the sign-in that opened it, null when the provider
-	// did not say. Not when the session opened: a provider can open one without asking for anything.
+	// When the person last typed the password in this session: at the sign-in, or again before a
+	// final action. Null for the shared demonstration, which opens without one.
 	readonly authenticatedAt: Date | null;
 	// The last use is older than the touch interval and should be recorded.
 	readonly isTouchDue: boolean;
 };
 
+// An account as a sign-in sees it.
+export type AccountCredentials = {
+	readonly user: User;
+	// Null while the address waits for its confirmation, and for the shared demonstration.
+	readonly passwordHash: string | null;
+	readonly isEmailVerified: boolean;
+};
+
 export interface AccountRepository {
-	// Creates the user and their root folder on the first sign-in; later sign-ins refresh the email.
-	findOrCreateBySubject(identity: AccountIdentity): Promise<User>;
+	// Makes an account, and its root folder, that waits for its address to be confirmed; null when
+	// the address already has an account. Two sign-ups at once with one address make one account.
+	createUnconfirmed(email: string): Promise<UserId | null>;
+	// Only an account still open: a deleted one keeps no address.
+	findByEmail(email: string): Promise<AccountCredentials | null>;
+	findById(userId: UserId): Promise<AccountCredentials | null>;
+	// The address confirmed and the password chosen at sign-up set, in one statement: false when the
+	// address was confirmed already, by another of its links.
+	confirmAddress(userId: UserId, passwordHash: string): Promise<boolean>;
+	// A new password. Reaching it through an emailed link proves the inbox too, so an address not yet
+	// confirmed is confirmed from now.
+	setPassword(userId: UserId, passwordHash: string): Promise<void>;
+	// False when another account took the address in the meantime.
+	changeEmail(userId: UserId, email: string): Promise<boolean>;
+	// The shared demonstration, made with its root folder the first time it is asked for.
+	findOrCreateDemo(): Promise<User>;
+	// The accounts whose address was never confirmed, made before `before`, with their root folder: a
+	// batch at a time. Returns how many went.
+	deleteUnconfirmedOlderThan(before: Date, limit: number): Promise<number>;
+}
+
+export type NewAccountLink = {
+	readonly userId: UserId;
+	readonly purpose: AccountLinkPurpose;
+	readonly tokenHash: string;
+	readonly lifetimeSeconds: number;
+	// Only the confirmation of a new account holds a password: the one chosen at sign-up.
+	readonly passwordHash: string | null;
+	// Only a change of address holds the new one.
+	readonly newEmail: string | null;
+};
+
+// A link taken: it works no more.
+export type UsedAccountLink = {
+	readonly userId: UserId;
+	readonly passwordHash: string | null;
+	readonly newEmail: string | null;
+};
+
+export interface AccountLinks {
+	create(link: NewAccountLink): Promise<void>;
+	// Takes the link for good when it exists, has this purpose and has not expired; null otherwise.
+	use(purpose: AccountLinkPurpose, tokenHash: string): Promise<UsedAccountLink | null>;
+	// Every other link of the account with this purpose: an earlier email stops working.
+	deleteForUser(userId: UserId, purpose: AccountLinkPurpose): Promise<void>;
+	// The links past their time, a batch at a time. Returns how many went.
+	deleteExpired(limit: number): Promise<number>;
 }
 
 export type OpenSession = {
@@ -42,6 +94,8 @@ export type OpenSession = {
 
 export interface SessionRepository {
 	create(session: NewSession): Promise<void>;
+	// The password typed again in this session: a final action may follow.
+	markAuthenticated(tokenHash: string, authenticatedAt: Date): Promise<void>;
 	// Only a session that is neither revoked, expired nor idle for too long.
 	findActive(query: ActiveSessionQuery): Promise<ActiveSession | null>;
 	touch(sessionId: string): Promise<void>;
@@ -64,4 +118,10 @@ export interface SessionRepository {
 export type SessionTrail = {
 	readonly sessions: SessionRepository;
 	readonly auditLog: AuditLog;
+};
+
+// What a change to the account's credentials writes in one transaction.
+export type AccountTrail = SessionTrail & {
+	readonly accounts: AccountRepository;
+	readonly accountLinks: AccountLinks;
 };

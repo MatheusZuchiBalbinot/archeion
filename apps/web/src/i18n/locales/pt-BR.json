@@ -536,9 +536,7 @@
 		"heading": "Seus arquivos, organizados em um só lugar.",
 		"intro": "Pastas, envios direto para o armazenamento, links com prazo e uma lixeira que perdoa.",
 		"action": "Entrar",
-		"failed": "Não foi possível entrar. Tente de novo.",
-		"eyebrow": "Biblioteca pessoal · Só por convite",
-		"hint": "Você passa pela página de login e volta para cá.",
+		"eyebrow": "Biblioteca pessoal",
 		"features": {
 			"title": "O que dá para fazer",
 			"upload": {
@@ -559,17 +557,109 @@
 			}
 		},
 		"panelTitle": "Entrar no Archeion",
-		"panelText": "Use a conta que você recebeu por convite. A senha é digitada na página de login, nunca aqui.",
-		"invite": {
-			"title": "Ainda não tem conta?",
-			"text": "O Archeion é só por convite: quem administra cria a sua conta, e uma senha temporária chega por e-mail."
-		},
+		"panelText": "Entre com seu e-mail e sua senha.",
 		"demo": {
 			"title": "Só quer ver como é?",
 			"text": "Experimente numa conta de demonstração com arquivos de exemplo. Ela é compartilhada: outras pessoas veem o que você deixar lá, e tudo volta ao começo a cada hora.",
 			"action": "Experimentar",
 			"starting": "Abrindo a demonstração…"
+		},
+		"wrongCredentials": "E-mail ou senha errados.",
+		"forgotPassword": "Esqueceu a senha?",
+		"signingIn": "Entrando…",
+		"notices": {
+			"emailConfirmed": "E-mail confirmado: a conta está aberta. Entre com a senha que você escolheu.",
+			"passwordReset": "Nova senha salva, e todas as sessões foram encerradas. Entre com ela.",
+			"emailChanged": "E-mail trocado. A partir de agora, entre com este endereço."
+		},
+		"noAccount": {
+			"title": "Ainda não tem conta?",
+			"text": "Crie uma com seu e-mail. Ela abre quando você confirmar o endereço.",
+			"action": "Criar uma conta"
 		}
+	},
+	"auth": {
+		"email": "E-mail",
+		"password": "Senha",
+		"newPassword": "Nova senha",
+		"currentPassword": "Senha atual",
+		"passwordMissing": "Digite sua senha.",
+		"passwordHint": "Pelo menos {{min}} caracteres. Uma frase de algumas palavras funciona bem.",
+		"emailProblems": {
+			"missing": "Digite seu e-mail.",
+			"invalid": "Isso não parece um endereço de e-mail."
+		},
+		"passwordProblems": {
+			"tooShort": "Use pelo menos {{min}} caracteres.",
+			"tooLong": "Use no máximo {{max}} caracteres."
+		},
+		"backToSignIn": "Voltar para entrar",
+		"checkInbox": "Não chegou? Olhe a pasta de spam, ou espere um minuto: algumas mensagens demoram.",
+		"linkInvalid": {
+			"title": "Este link não funciona mais"
+		},
+		"signUp": {
+			"title": "Criar uma conta",
+			"lead": "Seu e-mail e uma senha. Um link chega por e-mail para confirmar o endereço, e a conta abre quando ele for confirmado.",
+			"action": "Criar a conta",
+			"creating": "Criando a conta…",
+			"haveAccount": "Já tem conta?",
+			"sent": {
+				"title": "Confira seu e-mail",
+				"text": "Mandamos uma mensagem para {{email}}. Abra o link dela para confirmar o endereço e terminar de criar a conta.",
+				"resend": "Enviar de novo",
+				"resent": "Enviado de novo.",
+				"otherAddress": "Usar outro endereço"
+			}
+		},
+		"verifyEmail": {
+			"title": "Confirme seu e-mail",
+			"lead": "Um clique e a conta abre. Depois você entra com a senha que escolheu.",
+			"action": "Confirmar o endereço",
+			"confirming": "Confirmando…",
+			"invalid": "Ele já foi usado, venceu, ou um mais novo foi enviado. Cadastre-se de novo com o mesmo endereço para receber outro link.",
+			"invalidAction": "Cadastrar de novo"
+		},
+		"forgotPassword": {
+			"title": "Esqueceu a senha?",
+			"lead": "Digite o e-mail da conta. Um link para escolher uma nova senha chega lá.",
+			"action": "Enviar o link",
+			"sending": "Enviando…",
+			"sent": {
+				"title": "Confira seu e-mail",
+				"text": "Se {{email}} tiver uma conta, um link para escolher uma nova senha está a caminho. Ele vale por pouco tempo.",
+				"otherAddress": "Usar outro endereço"
+			}
+		},
+		"resetPassword": {
+			"title": "Escolha uma nova senha",
+			"lead": "Todas as sessões da conta terminam com ela, esta também. Depois você entra com a senha nova.",
+			"action": "Salvar a senha",
+			"saving": "Salvando…",
+			"invalid": "Ele já foi usado, venceu, ou um mais novo foi enviado. Peça outro.",
+			"invalidAction": "Pedir um novo link"
+		},
+		"confirmEmail": {
+			"title": "Confirme o novo e-mail",
+			"lead": "Depois de confirmado, a conta entra com este endereço, e o antigo recebe um aviso.",
+			"action": "Confirmar o novo endereço",
+			"confirming": "Confirmando…",
+			"changed": "E-mail trocado. A conta agora entra com {{email}}.",
+			"invalid": "Ele já foi usado, venceu, um mais novo foi enviado, ou outra conta ficou com o endereço. Peça a troca de novo na página da conta.",
+			"invalidAction": "Ir para a conta"
+		},
+		"confirmPassword": {
+			"title": "Digite sua senha de novo",
+			"lead": "Antes de uma ação que não se desfaz, o Archeion pede a senha de {{email}} mais uma vez.",
+			"action": "Confirmar",
+			"confirming": "Confirmando…",
+			"wrong": "Senha errada.",
+			"confirmed": "Confirmado. Pode seguir.",
+			"cancel": "Cancelar"
+		}
+	},
+	"passwordInput": {
+		"show": "Mostrar senha"
 	},
 	"folders": {
 		"rootName": "Meus arquivos",
@@ -1286,7 +1376,6 @@
 		"appliedNow_other": "{{count}} arquivos movidos; {{skipped}} ficaram (o nome já existe na pasta)."
 	},
 	"shares": {
-		"passwordShow": "Mostrar senha",
 		"share": "Compartilhar",
 		"shareLabel": "Compartilhar {{name}}",
 		"dialog": {
@@ -1549,7 +1638,7 @@
 		"nothing_to_read": "Ainda não há texto lido neste item.",
 		"ai_quota_reached": "Você chegou ao limite de IA de hoje. Amanhã ele volta.",
 		"invalid_rewind_date": "Escolha um momento no passado, dentro do que a lixeira ainda guarda.",
-		"reauthentication_required": "Por segurança, entre de novo antes de fazer isso.",
+		"reauthentication_required": "Por segurança, digite sua senha de novo antes de fazer isso.",
 		"rewind_in_progress": "Já há um \"Voltar no tempo\" desta conta esperando ou em andamento. Espere ele terminar.",
 		"account_confirmation_mismatch": "O e-mail digitado não é o desta conta.",
 		"demo_restricted": "Na conta de demonstração isso fica desligado: links públicos, excluir a conta e encerrar as sessões de outras pessoas.",
@@ -1562,12 +1651,15 @@
 		"storage_rejected": "O armazenamento recusou o arquivo. Envie de novo.",
 		"copy_too_large": "Esta pasta tem itens demais para uma cópia só. Copie as subpastas uma de cada vez.",
 		"assistant_busy": "O assistente ainda está respondendo à mensagem anterior. Espere ela terminar.",
-		"assistant_conversation_full": "Esta conversa chegou ao limite. Comece uma nova conversa para continuar."
+		"assistant_conversation_full": "Esta conversa chegou ao limite. Comece uma nova conversa para continuar.",
+		"invalid_credentials": "O e-mail ou a senha estão errados.",
+		"password_too_weak": "Essa senha é fácil demais de adivinhar: é comum, ou contém o e-mail. Tente uma frase de algumas palavras.",
+		"account_link_invalid": "Este link não funciona mais. Peça um novo."
 	},
 	"account": {
 		"eyebrow": "Sua conta",
 		"title": "Conta e segurança",
-		"description": "Onde {{email}} está conectado, o que aconteceu de importante na conta e como excluí-la.",
+		"description": "Onde {{email}} está conectado, a senha e o e-mail, o que aconteceu de importante na conta e como excluí-la.",
 		"sessions": {
 			"title": "Sessões abertas",
 			"description": "Cada navegador em que você entrou. O Archeion não guarda endereço nem aparelho: só quando a sessão começou e foi usada.",
@@ -1612,12 +1704,39 @@
 				"account_deleted": "Conta excluída",
 				"session_ended": "Sessão encerrada",
 				"sign_in_failed": "Entrada que não deu certo",
-				"share_link_extended": "Link de arquivo estendido"
+				"share_link_extended": "Link de arquivo estendido",
+				"account_created": "Conta criada",
+				"password_changed": "Senha trocada",
+				"password_reset": "Nova senha pelo e-mail",
+				"email_changed": "E-mail trocado"
 			}
 		},
 		"delete": {
 			"title": "Excluir a conta",
 			"description": "Apaga para sempre os arquivos, as pastas e tudo o mais desta conta. Isso não se desfaz."
+		},
+		"password": {
+			"title": "Senha",
+			"description": "Trocar a senha encerra todas as outras sessões; esta continua aberta.",
+			"action": "Trocar a senha",
+			"dialogTitle": "Trocar a senha",
+			"save": "Salvar a senha",
+			"cancel": "Cancelar",
+			"wrong": "A senha atual está errada.",
+			"changed": "Senha trocada. As outras sessões foram encerradas."
+		},
+		"email": {
+			"title": "E-mail",
+			"description": "A conta entra com {{email}}. Um endereço novo só passa a valer depois que você abrir o link enviado a ele.",
+			"action": "Trocar o e-mail",
+			"dialogTitle": "Trocar o e-mail",
+			"newEmail": "Novo e-mail",
+			"password": "Sua senha",
+			"send": "Enviar o link",
+			"cancel": "Cancelar",
+			"wrong": "A senha está errada.",
+			"same": "Este já é o e-mail da conta.",
+			"sent": "Um link foi para {{email}}. A troca acontece quando você abrir."
 		}
 	},
 	"samples": {

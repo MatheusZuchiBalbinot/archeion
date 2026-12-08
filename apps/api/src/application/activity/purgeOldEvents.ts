@@ -1,5 +1,6 @@
 import { ACTIVITY_KIND_EVENTS, MS_PER_DAY, nodeEventKindSchema, type NodeEventKind } from '@archeion/shared';
 
+import { UNCONFIRMED_ACCOUNT_DAYS } from '../../constants/archeion';
 import type { NodeEventLog } from '../shared/nodeEventLog';
 
 export type PurgeOldEvents = (now: Date) => Promise<number>;
@@ -20,19 +21,29 @@ export type ConversationPurge = {
 	deleteOlderThan(before: Date, limit: number): Promise<number>;
 };
 
+export type AccountLinkPurge = {
+	deleteExpired(limit: number): Promise<number>;
+};
+
+export type UnconfirmedAccountPurge = {
+	deleteUnconfirmedOlderThan(before: Date, limit: number): Promise<number>;
+};
+
 export type HistoryPurges = {
 	readonly events: NodeEventLog;
 	readonly albumOpenings: AlbumOpeningPurge;
 	readonly failedSignIns: FailedSignInPurge;
 	readonly failedPasswordTries: FailedTriesPurge;
 	readonly assistantConversations: ConversationPurge;
+	readonly accountLinks: AccountLinkPurge;
+	readonly accounts: UnconfirmedAccountPurge;
 };
 
 // Who opened what, and where a failed sign-in came from, matter for a few months; what changed, and what was shared, for a year. Both
 // are longer than a folder can be taken back in time, which reads the changes.
 export const ACCESS_RETENTION_DAYS = 90;
 export const CHANGE_RETENTION_DAYS = 365;
-// The wrong link passwords only count within their window, an hour at most: a day is ample.
+// The wrong passwords (of links, of sign-ins) only count within their window, an hour at most: a day is ample.
 export const PASSWORD_TRIES_RETENTION_DAYS = 1;
 // A conversation with the assistant left alone this long goes: it holds the drive's words.
 export const CONVERSATION_RETENTION_DAYS = 30;
@@ -43,8 +54,9 @@ const OTHER_KINDS: ReadonlyArray<NodeEventKind> = nodeEventKindSchema.options.fi
 
 /**
  * Deletes the history past its retention, the openings (of files and of albums) and the failed
- * sign-ins sooner than the changes, and the counts of wrong link passwords soonest, a batch at a time
- * until nothing is left. Returns how many went.
+ * sign-ins sooner than the changes, and the counts of wrong passwords soonest, a batch at a time
+ * until nothing is left; with them the emailed links past their time and the accounts whose address
+ * was never confirmed. Returns how many went.
  */
 export function buildPurgeOldEvents({
 	events,
@@ -52,6 +64,8 @@ export function buildPurgeOldEvents({
 	failedSignIns,
 	failedPasswordTries,
 	assistantConversations,
+	accountLinks,
+	accounts,
 }: HistoryPurges): PurgeOldEvents {
 	return async function purgeOldEvents(now: Date): Promise<number> {
 		const accessesBefore = new Date(now.getTime() - ACCESS_RETENTION_DAYS * MS_PER_DAY);
@@ -64,8 +78,11 @@ export function buildPurgeOldEvents({
 		const passwordTries = await deleteAll((limit) => failedPasswordTries.deleteOlderThan(triesBefore, limit));
 		const conversationsBefore = new Date(now.getTime() - CONVERSATION_RETENTION_DAYS * MS_PER_DAY);
 		const conversations = await deleteAll((limit) => assistantConversations.deleteOlderThan(conversationsBefore, limit));
+		const expiredLinks = await deleteAll((limit) => accountLinks.deleteExpired(limit));
+		const unconfirmedBefore = new Date(now.getTime() - UNCONFIRMED_ACCOUNT_DAYS * MS_PER_DAY);
+		const unconfirmed = await deleteAll((limit) => accounts.deleteUnconfirmedOlderThan(unconfirmedBefore, limit));
 
-		return accesses + changes + albumAccesses + signInFailures + passwordTries + conversations;
+		return accesses + changes + albumAccesses + signInFailures + passwordTries + conversations + expiredLinks + unconfirmed;
 	};
 }
 

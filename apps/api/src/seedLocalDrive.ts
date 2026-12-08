@@ -1,6 +1,5 @@
 import { summaryLanguageSchema, type NodeId } from '@archeion/shared';
 
-import type { IdentityProvider } from './application/auth/identityProvider';
 import { WHOLE_FOLDER } from './application/nodes/nodeRepository';
 import type { FailureLog } from './application/shared/failureLog';
 import type { ProductEvents } from './application/shared/productEvents';
@@ -8,12 +7,15 @@ import { buildWorkerTasks } from './composition/workerTasks';
 import type { StoredFile } from './domain/nodes/node';
 import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';
 import { createDatabase, createPool } from './infrastructure/database/database';
-import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createFileContentRepository } from './infrastructure/database/drizzleFileContentRepository';
 import { createFileFieldsRepository } from './infrastructure/database/drizzleFileFieldsRepository';
+import { createLocalAccounts } from './infrastructure/database/drizzleLocalAccounts';
 import { createSummaryCache } from './infrastructure/database/drizzleSummaryCache';
+import { createLogAccountMailer } from './infrastructure/email/logAccountMailer';
+import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { BRUNO_FILES, SAMPLE_DRIVE, SAMPLE_ROOT_FILES } from './infrastructure/seed/driveContent';
 import { writeDriveExtras, type ExtrasWriter } from './infrastructure/seed/driveExtras';
+import { LOCAL_ACCOUNT_EMAILS, LOCAL_PASSWORD } from './infrastructure/seed/localAccounts';
 import { SAMPLE_FIELDS, SAMPLE_SUMMARIES } from './infrastructure/seed/modelReadings';
 import { writeFiles, writeFolders } from './infrastructure/seed/sampleDrive';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
@@ -21,11 +23,6 @@ import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3
 import { buildAppServices } from './composition';
 import { loadConfig } from './config';
 
-// The local Dex users (deploy/local/dex.yaml), and the subject Dex gives them: its local connector
-// encodes the user's id and the connector's name, as base64 of a small protobuf message.
-const ANA = { email: 'ana@example.com', userId: '3f0c2a9e-6b1d-4c8e-9a57-2d4e8b1f6c03' };
-const BRUNO = { email: 'bruno@example.com', userId: '9b7e4d21-0c3a-4f6b-8e15-7a2c9d3b5e48' };
-const LOCAL_CONNECTOR = 'local';
 const NAME_ORDER = { field: 'name', direction: 'asc' } as const;
 
 // What the seed does is not anyone using the product: it counts nothing.
@@ -38,11 +35,11 @@ const seedFailureLog: FailureLog = {
 	},
 };
 
-// The sign-in never runs here: the seed makes the accounts as the first sign-in would.
-const offlineIdentityProvider: IdentityProvider = {
-	startSignIn: () => Promise.reject(new Error('The seed does not sign in')),
-	finishSignIn: () => Promise.reject(new Error('The seed does not sign in')),
-	buildLogoutUrl: () => Promise.resolve(null),
+// The seed sends no account email: it makes the accounts already confirmed.
+const seedLogger = {
+	info(fields: object, message: string): void {
+		process.stderr.write(`${message}: ${JSON.stringify(fields)}\n`);
+	},
 };
 
 /**
@@ -57,9 +54,11 @@ async function seed(): Promise<void> {
 	const storageClient = createS3Client(config.storage);
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
 	const signer = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
+	const passwords = createArgon2PasswordHasher();
 	const services = buildAppServices({
 		pool,
-		identityProvider: offlineIdentityProvider,
+		mailer: createLogAccountMailer(seedLogger),
+		passwords,
 		storage,
 		signer,
 		assistantModel: unavailableAssistantModel,
@@ -68,11 +67,12 @@ async function seed(): Promise<void> {
 		fileTypes: config.fileTypes,
 	});
 	const database = createDatabase(pool);
-	const accounts = createAccountRepository(database);
+	const accounts = createLocalAccounts(database);
 
 	try {
-		const ana = await accounts.findOrCreateBySubject({ subject: dexLocalSubject(ANA.userId), email: ANA.email });
-		const bruno = await accounts.findOrCreateBySubject({ subject: dexLocalSubject(BRUNO.userId), email: BRUNO.email });
+		const passwordHash = await passwords.hash(LOCAL_PASSWORD);
+		const ana = await accounts.ensure(LOCAL_ACCOUNT_EMAILS.ana, passwordHash);
+		const bruno = await accounts.ensure(LOCAL_ACCOUNT_EMAILS.bruno, passwordHash);
 		const firstItemQuery = { ownerId: ana.id, folderId: ana.rootFolderId, order: NAME_ORDER, filter: WHOLE_FOLDER, cursor: undefined, limit: 1 };
 		const existing = await services.listFolderChildren(firstItemQuery);
 
@@ -98,7 +98,7 @@ async function seed(): Promise<void> {
 		await readAllContents(workerTasks);
 		log('Gravando o que o modelo teria lido…');
 		await keepModelReadings(database, anaSeeder);
-		log('Pronto. Entre como ana@example.com (senha "password") e explore; bruno@example.com tem um drive pequeno à parte.');
+		log(`Pronto. Entre como ${ana.email} (senha "${LOCAL_PASSWORD}") e explore; ${bruno.email} tem um drive pequeno à parte.`);
 	} finally {
 		await pool.end();
 	}
@@ -158,15 +158,6 @@ async function keepModelReadings(database: ReturnType<typeof createDatabase>, se
 			await summaries.save(file, language, byLanguage[language]);
 		}
 	}
-}
-
-function dexLocalSubject(userId: string): string {
-	const id = Buffer.from(userId, 'utf8');
-	const connector = Buffer.from(LOCAL_CONNECTOR, 'utf8');
-
-	return Buffer.concat([Buffer.from([0x0a, id.length]), id, Buffer.from([0x12, connector.length]), connector])
-		.toString('base64')
-		.replace(/=+$/, '');
 }
 
 function log(message: string): void {

@@ -21,6 +21,12 @@ export const ROUTE_TREE: RouteObject[] = [
 		ErrorBoundary: AppErrorPage,
 		children: [
 			{ path: ROUTES.signIn, ...lazyPage(PAGE_LOADERS[ROUTES.signIn]) },
+			// The account's steps before a session, and the pages its emailed links open, with or without one.
+			{ path: ROUTES.signUp, ...lazyPage(PAGE_LOADERS[ROUTES.signUp]) },
+			{ path: ROUTES.verifyEmail, ...lazyPage(PAGE_LOADERS[ROUTES.verifyEmail]) },
+			{ path: ROUTES.forgotPassword, ...lazyPage(PAGE_LOADERS[ROUTES.forgotPassword]) },
+			{ path: ROUTES.resetPassword, ...lazyPage(PAGE_LOADERS[ROUTES.resetPassword]) },
+			{ path: ROUTES.confirmEmail, ...lazyPage(PAGE_LOADERS[ROUTES.confirmEmail]) },
 			// Public: whoever has the link may open it, signed in or not.
 			{ path: ROUTES.sharedFile, ...lazyPage(PAGE_LOADERS[ROUTES.sharedFile]) },
 			{ path: ROUTES.uploadLink, ...lazyPage(PAGE_LOADERS[ROUTES.uploadLink]) },
@@ -44,6 +50,7 @@ export const ROUTE_TREE: RouteObject[] = [
 					{ path: ROUTES.assistant, ...lazyPage(PAGE_LOADERS[ROUTES.assistant]) },
 					{ path: ROUTES.rules, ...lazyPage(PAGE_LOADERS[ROUTES.rules]) },
 					{ path: ROUTES.account, ...lazyPage(PAGE_LOADERS[ROUTES.account]) },
+					{ path: ROUTES.confirmPassword, ...lazyPage(PAGE_LOADERS[ROUTES.confirmPassword]) },
 					{ path: ROUTES.collection, ...lazyPage(PAGE_LOADERS[ROUTES.collection]) },
 					{ path: ROUTES.documents, ...lazyPage(PAGE_LOADERS[ROUTES.documents]) },
 				],

@@ -1,6 +1,6 @@
 import type { StoredFile } from '../../domain/nodes/node';
-import type { PasswordHasher } from '../links/passwordHasher';
 import { openPublicLink } from '../links/publicLink';
+import type { PasswordHasher } from '../shared/passwordHasher';
 import type { SharedLink, ShareLinkRepository } from './shareLinkRepository';
 import { recentVisitOf } from './shareVisit';
 

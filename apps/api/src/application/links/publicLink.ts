@@ -1,6 +1,6 @@
 import { LinkPasswordInvalidError, NotFoundError } from '../../domain/errors';
 import { generateToken, hashToken } from '../secureTokens';
-import type { PasswordHasher } from './passwordHasher';
+import type { PasswordHasher } from '../shared/passwordHasher';
 
 // What a new public link is made of: the token, shown once; its hash, the only form kept; and the
 // password's hash, when the link asks for one.

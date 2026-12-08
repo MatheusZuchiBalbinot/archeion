@@ -68,7 +68,7 @@ describe('who is signed in, asked again while the app is open', () => {
 		me.answer = 'signedOut';
 		returnToTab();
 
-		expect(await screen.findByRole('link', { name: i18n.t('signIn.action') })).toBeDefined();
+		expect(await screen.findByRole('button', { name: i18n.t('signIn.action') })).toBeDefined();
 	});
 
 	it('says the API cannot be reached when the first question finds no network', async () => {

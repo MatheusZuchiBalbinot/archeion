@@ -28,7 +28,7 @@ describe('same-origin check', () => {
 	it('lets a request from the app through', async () => {
 		const response = await testApp.app.inject({ method: 'POST', url: API_PATHS.signOut, headers: SAME_ORIGIN });
 
-		expect(response.statusCode).toBe(200);
+		expect(response.statusCode).toBe(204);
 	});
 
 	it('does not ask a read for an Origin', async () => {

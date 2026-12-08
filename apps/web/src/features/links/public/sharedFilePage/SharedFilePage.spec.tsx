@@ -89,7 +89,7 @@ describe('SharedFilePage', () => {
 
 		await user.type(field, 'errada');
 		// What was typed can be checked before it is sent.
-		await user.click(screen.getByRole('button', { name: i18n.t('shares.passwordShow') }));
+		await user.click(screen.getByRole('button', { name: i18n.t('passwordInput.show') }));
 		expect(field.getAttribute('type')).toBe('text');
 		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.unlock') }));
 

@@ -1,9 +1,9 @@
 import { MAX_ACTIVE_SHARE_LINKS_PER_FILE, type NodeId, type UserId } from '@archeion/shared';
 
 import { createLinkWithTrail, type CreateLinkFlow } from '../links/linkLifecycle';
-import type { PasswordHasher } from '../links/passwordHasher';
 import { createLinkSecrets } from '../links/publicLink';
 import type { NodeEventLog } from '../shared/nodeEventLog';
+import type { PasswordHasher } from '../shared/passwordHasher';
 import type { ProductEvent, ProductEvents } from '../shared/productEvents';
 import type { Transact } from '../shared/transact';
 import type { NewShareLink, ShareLink, ShareLinksWithTrail } from './shareLinkRepository';

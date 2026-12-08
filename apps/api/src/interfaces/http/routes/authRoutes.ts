@@ -1,149 +1,164 @@
-import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import {
+	accountAddressSchema,
+	accountEmailRequestSchema,
+	accountLinkRequestSchema,
 	API_PATHS,
 	demoAvailabilitySchema,
+	emailChangeConfirmRequestSchema,
 	HTTP_STATUS,
-	MS_PER_SECOND,
-	REAUTHENTICATE_PARAM,
-	REAUTHENTICATE_VALUE,
-	RETURN_TO_PARAM,
-	safeReturnPath,
-	SIGN_IN_ERROR_PARAM,
-	signOutResponseSchema,
-	WEB_ROUTES,
+	passwordResetRequestSchema,
+	signInRequestSchema,
+	signUpRequestSchema,
+	type AccountAddress,
+	type AccountEmailRequest,
+	type AccountLinkRequest,
 	type DemoAvailability,
-	type SignInError,
-	type SignOutResponse,
+	type EmailChangeConfirmRequest,
+	type PasswordResetRequest,
+	type SignInRequest,
+	type SignUpRequest,
 } from '@archeion/shared';
 
-import type { CompleteSignIn } from '../../../application/auth/completeSignIn';
-import { type FinishSignInInput, type IdentityProvider, type PendingSignIn, type VerifiedIdentity } from '../../../application/auth/identityProvider';
+import type { ConfirmEmail } from '../../../application/auth/confirmEmail';
+import type { ConfirmEmailChange } from '../../../application/auth/confirmEmailChange';
 import type { RecordFailedSignIn } from '../../../application/auth/recordFailedSignIn';
-import { RECENT_SIGN_IN_SECONDS } from '../../../application/auth/sessionPolicy';
+import type { RequestPasswordReset } from '../../../application/auth/requestPasswordReset';
+import type { ResetPassword } from '../../../application/auth/resetPassword';
+import type { SignInToDemo } from '../../../application/auth/signInToDemo';
+import type { SignInWithPassword } from '../../../application/auth/signInWithPassword';
 import type { SignOut } from '../../../application/auth/signOut';
-import { NotFoundError, SignInFailedError } from '../../../domain/errors';
-import { DEMO_IDENTITY } from '../../../domain/users/demoAccount';
+import type { SignUp } from '../../../application/auth/signUp';
+import { InvalidCredentialsError, NotFoundError } from '../../../domain/errors';
+import { normalizeEmail } from '../../../domain/users/email';
 import { networkOf, type ClientAddressOf } from '../clientAddress';
-import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE, SESSION_COOKIE_OPTIONS, SIGN_IN_COOKIE, SIGN_IN_COOKIE_OPTIONS } from '../cookies';
-import { RATE_LIMITS } from '../rateLimits';
+import { CLEAR_COOKIE_OPTIONS, SESSION_COOKIE, SESSION_COOKIE_OPTIONS } from '../cookies';
+import { RATE_LIMITS, type PasswordGuards } from '../rateLimits';
 
 export type AuthServices = {
-	readonly identityProvider: IdentityProvider;
-	readonly completeSignIn: CompleteSignIn;
+	readonly signUp: SignUp;
+	readonly confirmEmail: ConfirmEmail;
+	readonly signInWithPassword: SignInWithPassword;
+	readonly signInToDemo: SignInToDemo;
+	readonly requestPasswordReset: RequestPasswordReset;
+	readonly resetPassword: ResetPassword;
+	readonly confirmEmailChange: ConfirmEmailChange;
 	readonly signOut: SignOut;
 	readonly recordFailedSignIn: RecordFailedSignIn;
 };
 
-export type AuthRoutesOptions = AuthServices & {
-	readonly appOrigin: string;
-	readonly clientAddressOf: ClientAddressOf;
-	readonly isDemoMode: boolean;
-};
+export type AuthRoutesOptions = AuthServices &
+	Pick<PasswordGuards, 'guardAccountPassword' | 'forgetAccountTries'> & {
+		readonly clientAddressOf: ClientAddressOf;
+		readonly isDemoMode: boolean;
+	};
 
-const MAX_CALLBACK_PARAM_LENGTH = 2048;
-
-// What the sign-in cookie keeps across the round trip: the provider's pending sign-in, and the page
-// of the app to come back to.
-const signInCookieSchema = z.object({
-	state: z.string().min(1),
-	nonce: z.string().min(1),
-	codeVerifier: z.string().min(1),
-	isReauthentication: z.boolean(),
-	returnTo: z.string().nullable().default(null),
-});
-
-type SignInCookie = PendingSignIn & { readonly returnTo: string | null };
-
-// `?reauthenticate=true`: signing in again to confirm who one is, before an action that cannot be
-// undone. `?next=/folders/…`: the page that sent the person to sign in, checked before it is kept.
-const signInQuerySchema = z.object({
-	[REAUTHENTICATE_PARAM]: z.literal(REAUTHENTICATE_VALUE).optional(),
-	[RETURN_TO_PARAM]: z.string().max(MAX_CALLBACK_PARAM_LENGTH).optional(),
-});
-
-type SignInRoute = { Querystring: z.output<typeof signInQuerySchema> };
-
-// The callback carries `code` and `state`, or `error` when the person or the provider gave up.
-// openid-client reads them from the URL; the schema only bounds what reaches it.
-const callbackParam = z.string().max(MAX_CALLBACK_PARAM_LENGTH).optional();
-const callbackQuerySchema = z.looseObject({ code: callbackParam, state: callbackParam, error: callbackParam, iss: callbackParam });
-
-const SIGN_IN_FAILED: SignInError = 'sign_in_failed';
-const SIGN_IN_FAILED_PATH = `${WEB_ROUTES.signIn}?${new URLSearchParams({ [SIGN_IN_ERROR_PARAM]: SIGN_IN_FAILED }).toString()}`;
+type SignUpRoute = { Body: SignUpRequest };
+type SignInRoute = { Body: SignInRequest };
+type AccountLinkRoute = { Body: AccountLinkRequest };
+type PasswordResetRequestRoute = { Body: AccountEmailRequest };
+type PasswordResetRoute = { Body: PasswordResetRequest };
+type EmailChangeConfirmRoute = { Body: EmailChangeConfirmRequest };
 
 /**
- * The sign-in round trip through the OIDC provider, and sign-out. The API is the client (a BFF):
- * the provider's tokens never reach the browser, which only holds the session cookie.
+ * Signing up, in and out, and what the links of the account emails open. Nothing here needs a
+ * session; whatever opens one sets the session cookie, the only thing the browser keeps.
  */
 export async function authRoutes(app: FastifyInstance, options: AuthRoutesOptions): Promise<void> {
-	const { identityProvider } = options;
-	const limited = { rateLimit: RATE_LIMITS.signIn };
+	const sendsEmail = { rateLimit: RATE_LIMITS.accountEmail };
+	const opensLink = { rateLimit: RATE_LIMITS.accountLink };
+	const addressResponse = { 200: accountAddressSchema };
 
-	app.get<SignInRoute>(API_PATHS.signIn, { schema: { querystring: signInQuerySchema }, config: limited }, handleSignIn);
-	app.get(API_PATHS.signInCallback, { schema: { querystring: callbackQuerySchema }, config: limited }, handleCallback);
-	app.post(API_PATHS.signOut, { schema: { response: { 200: signOutResponseSchema } } }, handleSignOut);
+	app.post<SignUpRoute>(API_PATHS.signUp, { schema: { body: signUpRequestSchema }, config: sendsEmail }, handleSignUp);
+	app.post<AccountLinkRoute>(
+		API_PATHS.emailVerification,
+		{ schema: { body: accountLinkRequestSchema, response: addressResponse }, config: opensLink },
+		handleEmailVerification,
+	);
+	app.post<SignInRoute>(API_PATHS.signIn, { schema: { body: signInRequestSchema }, config: { rateLimit: RATE_LIMITS.signIn } }, handleSignIn);
+	app.post(API_PATHS.signOut, handleSignOut);
+	app.post<PasswordResetRequestRoute>(
+		API_PATHS.passwordResetRequest,
+		{ schema: { body: accountEmailRequestSchema }, config: sendsEmail },
+		handlePasswordResetRequest,
+	);
+	app.post<PasswordResetRoute>(
+		API_PATHS.passwordReset,
+		{ schema: { body: passwordResetRequestSchema, response: addressResponse }, config: opensLink },
+		handlePasswordReset,
+	);
+	app.post<EmailChangeConfirmRoute>(
+		API_PATHS.emailChangeConfirm,
+		{ schema: { body: emailChangeConfirmRequestSchema, response: addressResponse }, config: opensLink },
+		handleEmailChangeConfirm,
+	);
 	app.get(API_PATHS.demo, { schema: { response: { 200: demoAvailabilitySchema } } }, describeDemo);
 	app.post(API_PATHS.demo, { config: { rateLimit: RATE_LIMITS.demoStart } }, handleDemo);
 
-	async function handleSignIn(request: FastifyRequest<SignInRoute>, reply: FastifyReply): Promise<FastifyReply> {
-		const isReauthentication = request.query[REAUTHENTICATE_PARAM] === REAUTHENTICATE_VALUE;
-		const { authorizationUrl, pendingSignIn } = await identityProvider.startSignIn({ isReauthentication });
-		// Only a page of this app: anything else is dropped, never followed (an open redirect).
-		const signInCookie: SignInCookie = { ...pendingSignIn, returnTo: safeReturnPath(request.query[RETURN_TO_PARAM]) };
+	// Accepted whatever the address: a new account, one waiting for its confirmation and one already
+	// open all answer the same, and the email says the rest to whoever owns the inbox.
+	async function handleSignUp(request: FastifyRequest<SignUpRoute>, reply: FastifyReply): Promise<FastifyReply> {
+		const { email, password, language } = request.body;
 
-		reply.setCookie(SIGN_IN_COOKIE, encodeSignInCookie(signInCookie), SIGN_IN_COOKIE_OPTIONS);
+		await options.signUp({ email, password, language });
 
-		return reply.redirect(authorizationUrl.href);
+		return reply.code(HTTP_STATUS.accepted).send();
 	}
 
-	// The only GET that changes state: that is how the OAuth callback works. The `state` from the
-	// sign-in cookie, matched by openid-client, is what ties the answer to this browser.
-	async function handleCallback(request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
-		const pendingSignIn = decodeSignInCookie(request.cookies[SIGN_IN_COOKIE]);
+	// Confirms the address and nothing more: the person signs in with the password they chose. A
+	// session here would open an account someone else signed up for to whoever clicked its link.
+	async function handleEmailVerification(request: FastifyRequest<AccountLinkRoute>): Promise<AccountAddress> {
+		return options.confirmEmail({ token: request.body.token, requestId: request.id });
+	}
 
-		reply.clearCookie(SIGN_IN_COOKIE, CLEAR_COOKIE_OPTIONS);
-
-		if (pendingSignIn === null) {
-			request.log.warn('sign-in callback without a pending sign-in');
-
-			return reply.redirect(SIGN_IN_FAILED_PATH);
-		}
-
-		const finishInput = { callbackUrl: new URL(request.url, options.appOrigin), pendingSignIn };
-		const identity = await finishSignInOrNull(finishInput, request.log);
-
-		const isStaleReauthentication = pendingSignIn.isReauthentication && !isRecentSignIn(identity);
-
-		if (identity === null || isStaleReauthentication) {
-			await recordFailure(request);
-
-			return reply.redirect(SIGN_IN_FAILED_PATH);
-		}
+	async function handleSignIn(request: FastifyRequest<SignInRoute>, reply: FastifyReply): Promise<FastifyReply> {
+		const { email, password } = request.body;
+		const signInInput = { email, password, requestId: request.id };
+		const { sessionToken } = await options.guardAccountPassword(request, normalizeEmail(email), () =>
+			recordingFailure(request, () => options.signInWithPassword(signInInput)),
+		);
 
 		await endPreviousSession(request);
-
-		const { sessionToken } = await options.completeSignIn({ identity, requestId: request.id });
-
 		reply.setCookie(SESSION_COOKIE, sessionToken, SESSION_COOKIE_OPTIONS);
 
-		return reply.redirect(landingOf(pendingSignIn));
+		return reply.code(HTTP_STATUS.noContent).send();
 	}
 
-	async function handleSignOut(request: FastifyRequest, reply: FastifyReply): Promise<SignOutResponse> {
+	async function handleSignOut(request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
 		await endPreviousSession(request);
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
-		return { logoutUrl: (await identityProvider.buildLogoutUrl())?.href ?? null };
+		return reply.code(HTTP_STATUS.noContent).send();
+	}
+
+	async function handlePasswordResetRequest(request: FastifyRequest<PasswordResetRequestRoute>, reply: FastifyReply): Promise<FastifyReply> {
+		await options.requestPasswordReset({ email: request.body.email, language: request.body.language });
+
+		return reply.code(HTTP_STATUS.accepted).send();
+	}
+
+	// Every session of the account ends, this browser's too, and the wrong passwords counted against
+	// the account so far are forgotten: whoever typed them is now locked out by the new password.
+	async function handlePasswordReset(request: FastifyRequest<PasswordResetRoute>, reply: FastifyReply): Promise<AccountAddress> {
+		const reset = await options.resetPassword({ token: request.body.token, password: request.body.password, requestId: request.id });
+
+		await options.forgetAccountTries(request, reset.email);
+		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
+
+		return reset;
+	}
+
+	async function handleEmailChangeConfirm(request: FastifyRequest<EmailChangeConfirmRoute>): Promise<AccountAddress> {
+		return options.confirmEmailChange({ token: request.body.token, language: request.body.language, requestId: request.id });
 	}
 
 	function describeDemo(): DemoAvailability {
 		return { isAvailable: options.isDemoMode };
 	}
 
-	// The shared demonstration: a session for its account, opened as a sign-in would, with no provider
-	// to ask. It never counts as a recent sign-in, so nothing that asks for one opens to it.
+	// The shared demonstration: a session for its account, opened with no password. It never counts as
+	// a recent sign-in, so nothing that asks for one opens to it.
 	async function handleDemo(request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
 		if (!options.isDemoMode) {
 			throw new NotFoundError('There is no demonstration on this server');
@@ -151,32 +166,27 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 
 		await endPreviousSession(request);
 
-		const identity: VerifiedIdentity = { ...DEMO_IDENTITY, authenticatedAt: null };
-		const { sessionToken } = await options.completeSignIn({ identity, requestId: request.id });
+		const { sessionToken } = await options.signInToDemo(request.id);
 
 		reply.setCookie(SESSION_COOKIE, sessionToken, SESSION_COOKIE_OPTIONS);
 
 		return reply.code(HTTP_STATUS.noContent).send();
 	}
 
-	async function finishSignInOrNull(input: FinishSignInInput, log: FastifyBaseLogger): Promise<VerifiedIdentity | null> {
+	// A wrong email or password goes into the trail with the network it came from. Best effort: a
+	// failure to write it must not turn the answer into a 500.
+	async function recordingFailure<T>(request: FastifyRequest, work: () => Promise<T>): Promise<T> {
 		try {
-			return await identityProvider.finishSignIn(input);
+			return await work();
 		} catch (error) {
-			if (!(error instanceof SignInFailedError)) {
-				throw error;
+			if (error instanceof InvalidCredentialsError) {
+				await recordFailure(request);
 			}
 
-			// Only names, never the provider's response: it could echo a code or a token.
-			const causeName = error.cause instanceof Error ? error.cause.name : undefined;
-
-			log.warn({ reason: error.message, causeName }, 'sign-in failed');
-
-			return null;
+			throw error;
 		}
 	}
 
-	// Into the trail with the network it came from; a failure to write it must not hide the redirect.
 	async function recordFailure(request: FastifyRequest): Promise<void> {
 		try {
 			await options.recordFailedSignIn({ clientNetwork: networkOf(options.clientAddressOf(request)), requestId: request.id });
@@ -195,51 +205,4 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 
 		await options.signOut({ sessionToken: previousToken, requestId: request.id });
 	}
-}
-
-// Signing in again comes back where the action that asked for it waits, to be asked again; a first
-// sign-in, to the page that sent the person (checked again: the cookie came back from the browser).
-function landingOf(signInCookie: SignInCookie): string {
-	if (signInCookie.isReauthentication) {
-		return WEB_ROUTES.account;
-	}
-
-	return safeReturnPath(signInCookie.returnTo) ?? WEB_ROUTES.home;
-}
-
-function encodeSignInCookie(signInCookie: SignInCookie): string {
-	return Buffer.from(JSON.stringify(signInCookie), 'utf8').toString('base64url');
-}
-
-function decodeSignInCookie(cookieValue: string | undefined): SignInCookie | null {
-	if (cookieValue === undefined) {
-		return null;
-	}
-
-	const json = Buffer.from(cookieValue, 'base64url').toString('utf8');
-	const parsed = signInCookieSchema.safeParse(parseJsonOrNull(json));
-
-	return parsed.success ? parsed.data : null;
-}
-
-function parseJsonOrNull(text: string): unknown {
-	try {
-		return JSON.parse(text);
-	} catch {
-		// A cookie that is not JSON is treated as no pending sign-in, and the person starts over.
-		return null;
-	}
-}
-
-// The provider must say when the credentials were typed, and it must be just now. One that leaves it
-// out may have answered `prompt=login` from its own session, without asking for anything: Cognito
-// and the local Dex both say it.
-function isRecentSignIn(identity: VerifiedIdentity | null): boolean {
-	const authenticatedAt = identity?.authenticatedAt ?? null;
-
-	if (authenticatedAt === null) {
-		return false;
-	}
-
-	return Date.now() - authenticatedAt.getTime() <= RECENT_SIGN_IN_SECONDS * MS_PER_SECOND;
 }

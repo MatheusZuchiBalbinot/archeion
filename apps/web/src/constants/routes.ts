@@ -1,10 +1,17 @@
-import { fillPath, NODE_KIND, SEARCH_SCOPE, WEB_ROUTES, type ActivityKind, type NodeDto } from '@archeion/shared';
+import { fillPath, NODE_KIND, RETURN_TO_PARAM, SEARCH_SCOPE, WEB_ROUTES, type ActivityKind, type NodeDto } from '@archeion/shared';
 
-// Route patterns of the router. The API redirects to `home` and `signIn`, so those two come from
-// the shared package; build links to a folder with `folderRoute`.
+// Route patterns of the router. The account emails link to the pages of signing in and of their
+// links, so those come from the shared package; build links to a folder with `folderRoute`.
 export const ROUTES = {
 	home: WEB_ROUTES.home,
 	signIn: WEB_ROUTES.signIn,
+	signUp: WEB_ROUTES.signUp,
+	verifyEmail: WEB_ROUTES.verifyEmail,
+	forgotPassword: WEB_ROUTES.forgotPassword,
+	resetPassword: WEB_ROUTES.resetPassword,
+	confirmEmail: WEB_ROUTES.confirmEmail,
+	// The password typed again before an action that cannot be undone.
+	confirmPassword: WEB_ROUTES.confirmPassword,
 	folder: '/folders/:folderId',
 	trash: '/trash',
 	recent: '/recent',
@@ -38,6 +45,16 @@ export function folderLinkRoute(token: string): string {
 
 export function albumRoute(token: string): string {
 	return fillPath(ROUTES.album, { token });
+}
+
+// The page that asks for the password again, and comes back to `returnTo` once it is typed.
+export function confirmPasswordRoute(returnTo: string): string {
+	return `${ROUTES.confirmPassword}?${new URLSearchParams({ [RETURN_TO_PARAM]: returnTo }).toString()}`;
+}
+
+// The sign-in page, coming back to `returnTo` after signing in.
+export function signInRoute(returnTo: string): string {
+	return `${ROUTES.signIn}?${new URLSearchParams({ [RETURN_TO_PARAM]: returnTo }).toString()}`;
 }
 
 // The public page a share link opens: what the person sends to someone else.

@@ -11,8 +11,8 @@ import { ReauthenticationRequiredError, UnauthenticatedError } from './httpError
 declare module 'fastify' {
 	interface FastifyRequest {
 		currentUser: User | null;
-		// When the person typed their credentials for this session; null outside a session scope, or
-		// when the provider did not say.
+		// When the person last typed their password in this session; null outside a session scope, and
+		// for the demonstration, which has none.
 		sessionAuthenticatedAt: Date | null;
 		// The session's id, null outside a session scope: what a session's own data is kept under.
 		sessionId: string | null;
@@ -64,10 +64,9 @@ export function requireSession(scope: FastifyInstance, authenticateSession: Auth
 }
 
 /**
- * For actions that cannot be undone: the credentials must have been typed in the last few minutes,
- * or the person signs in again first. Measured from the provider's `auth_time`, not from when the
- * session opened: after signing out on a shared computer, the provider's own session can open a new
- * one for the next person without asking for a password.
+ * For actions that cannot be undone: the password must have been typed in the last few minutes, at
+ * sign-in or again since (`reauthenticate`). A session left open on a shared computer is not enough
+ * to end the account.
  */
 export function requireRecentSignIn(request: FastifyRequest): void {
 	const authenticatedAt = request.sessionAuthenticatedAt;

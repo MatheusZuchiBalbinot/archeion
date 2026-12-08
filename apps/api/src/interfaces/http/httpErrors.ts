@@ -12,7 +12,7 @@ export class ReauthenticationRequiredError extends Error {
 	override readonly name = 'ReauthenticationRequiredError';
 }
 
-// A public link's password tried wrong too many times from one address: the next tries wait.
+// A password, of a public link or of an account, tried wrong too many times: the next tries wait.
 export class TooManyPasswordTriesError extends Error {
 	override readonly name = 'TooManyPasswordTriesError';
 }

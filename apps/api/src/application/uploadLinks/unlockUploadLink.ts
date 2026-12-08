@@ -1,5 +1,5 @@
-import type { PasswordHasher } from '../links/passwordHasher';
 import { checkLinkPassword, requiresPassword } from '../links/publicLink';
+import type { PasswordHasher } from '../shared/passwordHasher';
 import { findUploadLinkTakingFiles } from './openUploadLink';
 import type { PublicUploadLinkView } from './resolveUploadLink';
 import type { UploadLinkRepository } from './uploadLinkRepository';

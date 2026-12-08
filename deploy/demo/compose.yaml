@@ -1,5 +1,5 @@
-# The whole app in containers, for trying it out: the same stand-ins as development (Postgres, Dex,
-# RustFS) plus the API, the worker and the built web. Every service shares one network namespace, so
+# The whole app in containers, for trying it out: the same stand-ins as development (Postgres,
+# Mailpit, RustFS) plus the API, the worker and the built web. Every service shares one network namespace, so
 # the addresses in apps/api/.env (127.0.0.1 and localhost) mean the same inside and in the browser.
 # It publishes the development ports, so stop the development stack first. `pnpm demo:up`.
 name: archeion-demo
@@ -33,7 +33,8 @@ services:
     # The namespace every other service joins: its ports are the stack's.
     ports:
       - 127.0.0.1:5432:5432
-      - 127.0.0.1:5556:5556
+      - 127.0.0.1:1025:1025
+      - 127.0.0.1:8025:8025
       - 127.0.0.1:9000:9000
       - 127.0.0.1:5173:5173
     volumes:
@@ -45,13 +46,11 @@ services:
       timeout: 2s
       retries: 15
 
-  oidc:
-    image: ghcr.io/dexidp/dex:v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
-    command: [dex, serve, /etc/dex/archeion.yaml]
+  mail:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     network_mode: service:postgres
-    volumes:
-      - ../local/dex.yaml:/etc/dex/archeion.yaml:ro
-      - ../local/dex-theme:/srv/dex/web/themes/archeion:ro
+    environment:
+      MP_MAX_MESSAGES: 500
     depends_on: [postgres]
 
   storage:

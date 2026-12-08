@@ -1,7 +1,7 @@
-# Local development only: the database, Dex standing in for Cognito so the API
-# runs the real OIDC flow, and RustFS standing in for S3 (it enforces presigned
-# POST policies like S3 does). `docker compose up -d`, `pnpm local:setup`, then
-# `pnpm dev`.
+# Local development only: the database, Mailpit catching the account emails (a
+# web inbox on http://localhost:8025 and an API the e2e reads links from), and
+# RustFS standing in for S3 (it enforces presigned POST policies like S3 does).
+# `docker compose up -d`, `pnpm local:setup`, then `pnpm dev`.
 name: archeion
 
 services:
@@ -24,14 +24,14 @@ services:
       timeout: 2s
       retries: 15
 
-  oidc:
-    image: ghcr.io/dexidp/dex:v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
-    command: [dex, serve, /etc/dex/archeion.yaml]
+  mail:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    environment:
+      # Nothing leaves the machine; the inbox keeps the latest messages only.
+      MP_MAX_MESSAGES: 500
     ports:
-      - 127.0.0.1:5556:5556
-    volumes:
-      - ./deploy/local/dex.yaml:/etc/dex/archeion.yaml:ro
-      - ./deploy/local/dex-theme:/srv/dex/web/themes/archeion:ro
+      - 127.0.0.1:1025:1025
+      - 127.0.0.1:8025:8025
 
   storage:
     image: rustfs/rustfs:1.0.4@sha256:ed9210d6411d77ffceb70d94b964a3cb7d225983368bc25bebe01e995293dcc2

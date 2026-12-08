@@ -16,6 +16,7 @@ export function createSessionRepository(database: Database): SessionRepository {
 
 	return {
 		create,
+		markAuthenticated,
 		findActive,
 		touch,
 		revoke,
@@ -33,6 +34,10 @@ export function createSessionRepository(database: Database): SessionRepository {
 		const row = { userId: session.userId, tokenHash: session.tokenHash, authenticatedAt: session.authenticatedAt, expiresAt };
 
 		await database.insert(sessions).values(row);
+	}
+
+	async function markAuthenticated(tokenHash: string, authenticatedAt: Date): Promise<void> {
+		await database.update(sessions).set({ authenticatedAt }).where(eq(sessions.tokenHash, tokenHash));
 	}
 
 	async function findActive(query: ActiveSessionQuery): Promise<ActiveSession | null> {

@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Ana's drive from the seed (deploy/local/dex.yaml).
-const EMAIL = 'ana@example.com';
-const PASSWORD = 'password';
+import { ANA_EMAIL, signIn } from '../localAccounts';
+
 // The seed dates files from today; a fixed clock keeps "3 days ago" the same from one run to the next.
 const FIXED_NOW = new Date('2026-11-04T18:00:00-03:00');
 const SETTLE_MS = 800;
@@ -39,11 +38,7 @@ test('the showcase screenshots', async ({ page }) => {
 
 	await page.goto('/sign-in');
 	await shot(page, '01-sign-in');
-	await page.getByRole('link', { name: 'Entrar' }).click();
-	await page.locator('input[name="login"]').fill(EMAIL);
-	await page.locator('input[name="password"]').fill(PASSWORD);
-	await page.locator('button[type="submit"]').click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Meus arquivos' })).toBeVisible();
+	await signIn(page, ANA_EMAIL);
 	await shot(page, '02-my-files');
 
 	await page.emulateMedia({ colorScheme: 'dark' });

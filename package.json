@@ -24,7 +24,7 @@
 		"db:migrate": "pnpm --filter @archeion/api db:migrate",
 		"adoption:report": "pnpm --filter @archeion/api adoption:report",
 		"storage:setup": "pnpm --filter @archeion/api storage:setup",
-		"local:setup": "pnpm db:migrate && pnpm storage:setup",
+		"local:setup": "pnpm db:migrate && pnpm storage:setup && pnpm --filter @archeion/api local:accounts",
 		"local:reset": "docker compose down --volumes && docker compose up -d --wait && pnpm local:setup",
 		"local:seed": "pnpm --filter @archeion/api local:seed",
 		"demo:up": "docker compose stop && docker compose -f deploy/demo/compose.yaml --env-file apps/api/.env up -d --build --wait && pnpm storage:setup",

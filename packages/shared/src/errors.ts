@@ -12,6 +12,12 @@ const errorCodeSchema = z.enum([
 	'validation_failed',
 	'invalid_cursor',
 	'unauthorized',
+	// The email or the password of a sign-in is wrong, or the password typed again is: never which.
+	'invalid_credentials',
+	// A new password among the most common ones, or the account's own address.
+	'password_too_weak',
+	// An emailed link (confirmation, new password, new address) that expired, was used or never existed.
+	'account_link_invalid',
 	'forbidden',
 	'not_found',
 	'name_conflict',
@@ -50,7 +56,7 @@ const errorCodeSchema = z.enum([
 	'ai_quota_reached',
 	// A rewind to the future, or further back than the trash keeps things.
 	'invalid_rewind_date',
-	// Deleting the account or ending every session needs a sign-in of the last few minutes.
+	// Deleting the account or ending every session needs the password typed in the last few minutes.
 	'reauthentication_required',
 	// A folder with more inside than one copy takes (MAX_FOLDER_COPY_ITEMS).
 	'copy_too_large',

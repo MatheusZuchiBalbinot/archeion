@@ -36,6 +36,7 @@ export const STATUS = {
 	running: 'running',
 	saving: 'saving',
 	sending: 'sending',
+	sent: 'sent',
 	signedIn: 'signedIn',
 	signedOut: 'signedOut',
 	stopped: 'stopped',

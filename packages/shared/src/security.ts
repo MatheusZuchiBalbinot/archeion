@@ -25,8 +25,14 @@ export const AUDIT_ACTIONS = [
 	'folder_link_revoked',
 	'account_deleted',
 	'session_ended',
-	// A sign-in the provider's answer did not check out for: no account is known, only the network.
+	// A sign-in with a wrong email or password: no account is named, only the network.
 	'sign_in_failed',
+	// The address confirmed by its link: the account exists from here on.
+	'account_created',
+	'password_changed',
+	// A new password chosen through the emailed link: every session ends with it.
+	'password_reset',
+	'email_changed',
 ] as const;
 
 const auditActionSchema = z.enum(AUDIT_ACTIONS);

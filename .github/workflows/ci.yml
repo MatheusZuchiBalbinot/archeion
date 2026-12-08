@@ -81,17 +81,14 @@ jobs:
       - name: Chromium
         run: pnpm --filter @archeion/web exec playwright install --with-deps chromium
 
-      # The same stack as on a laptop: Postgres, Dex and RustFS from compose.yaml.
+      # The same stack as on a laptop: Postgres, Mailpit and RustFS from compose.yaml. Postgres and
+      # Mailpit have health checks, which --wait waits for.
       - name: Local stack
         run: docker compose up -d --wait
 
-      # Only Postgres has a health check; the API refuses to start before Dex answers, and the
-      # bucket setup needs RustFS.
-      - name: Wait for Dex and RustFS
-        run: |
-          for url in http://127.0.0.1:5556/dex/.well-known/openid-configuration http://127.0.0.1:9000/health; do
-            timeout 60 sh -c "until curl -sf $url > /dev/null; do sleep 1; done"
-          done
+      # RustFS has no health check, and the bucket setup needs it.
+      - name: Wait for RustFS
+        run: timeout 60 sh -c "until curl -sf http://127.0.0.1:9000/health > /dev/null; do sleep 1; done"
 
       - name: Database and bucket
         run: |

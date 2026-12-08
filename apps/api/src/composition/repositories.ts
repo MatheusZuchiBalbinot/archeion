@@ -1,14 +1,15 @@
 import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import type { FileStorage } from '../application/files/fileStorage';
-import type { PasswordHasher } from '../application/links/passwordHasher';
 import type { Clock } from '../application/shared/clock';
 import type { FailureLog } from '../application/shared/failureLog';
+import type { PasswordHasher } from '../application/shared/passwordHasher';
 import type { ProductEvents } from '../application/shared/productEvents';
 import type { Atomically, Transact } from '../application/shared/transact';
 import type { FileTypePolicy } from '../domain/files/fileTypePolicy';
 import { createUsageReader, lockOwner } from '../infrastructure/database/accountUsage';
 import type { Database } from '../infrastructure/database/database';
 import { createAccountEraser } from '../infrastructure/database/drizzleAccountEraser';
+import { createAccountLinks } from '../infrastructure/database/drizzleAccountLinks';
 import { createAccountRepository } from '../infrastructure/database/drizzleAccountRepository';
 import { createActiveLinkReads } from '../infrastructure/database/drizzleActiveLinkReads';
 import { createActivityReads } from '../infrastructure/database/drizzleActivityReads';
@@ -51,6 +52,7 @@ import { createWorkerHeartbeats } from '../infrastructure/database/drizzleWorker
 export type Repositories = {
 	readonly accounts: ReturnType<typeof createAccountRepository>;
 	readonly accountEraser: ReturnType<typeof createAccountEraser>;
+	readonly accountLinks: ReturnType<typeof createAccountLinks>;
 	readonly activityReads: ReturnType<typeof createActivityReads>;
 	readonly aiUsage: ReturnType<typeof createAiUsage>;
 	readonly albumCatalog: ReturnType<typeof createAlbumCatalog>;
@@ -111,6 +113,7 @@ export function buildRepositories(database: Database): Repositories {
 	return {
 		accounts: createAccountRepository(database),
 		accountEraser: createAccountEraser(database),
+		accountLinks: createAccountLinks(database),
 		activityReads: createActivityReads(database),
 		aiUsage: createAiUsage(database),
 		albumCatalog: createAlbumCatalog(database),

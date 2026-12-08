@@ -2,9 +2,9 @@ import { MAX_ACTIVE_FOLDER_LINKS_PER_FOLDER, type FolderLinkId, type NodeId, typ
 
 import { NotFoundError } from '../../domain/errors';
 import { createLinkWithTrail, revokeLinkWithTrail, type CreateLinkFlow, type RevokeLinkFlow } from '../links/linkLifecycle';
-import type { PasswordHasher } from '../links/passwordHasher';
 import { createLinkSecrets } from '../links/publicLink';
 import type { NodeRepository } from '../nodes/nodeRepository';
+import type { PasswordHasher } from '../shared/passwordHasher';
 import type { Transact } from '../shared/transact';
 import type { FolderLink, FolderLinkRepository, FolderLinksWithTrail, NewFolderLink } from './folderLinkRepository';
 

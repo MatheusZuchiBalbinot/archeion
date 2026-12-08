@@ -5,6 +5,7 @@ import { HTTP_STATUS, type ErrorCode, type ErrorResponse } from '@archeion/share
 
 import {
 	AccountConfirmationMismatchError,
+	AccountLinkInvalidError,
 	AiQuotaReachedError,
 	AssistantBusyError,
 	AssistantDeclinedError,
@@ -17,6 +18,7 @@ import {
 	DemoRestrictedError,
 	FileContentRejectedError,
 	FileTypeNotAllowedError,
+	InvalidCredentialsError,
 	InvalidCursorError,
 	InvalidMoveError,
 	InvalidRewindDateError,
@@ -34,10 +36,10 @@ import {
 	RootFolderImmutableError,
 	RuleLimitReachedError,
 	ServerBusyError,
-	SignInFailedError,
 	StorageBudgetSpentError,
 	UploadNotReceivedError,
 	VersionConflictError,
+	WeakPasswordError,
 } from '../../domain/errors';
 import { ReauthenticationRequiredError, TooManyPasswordTriesError, UnauthenticatedError, UntrustedOriginError } from './httpErrors';
 
@@ -125,13 +127,26 @@ const ERROR_MAPPINGS: ReadonlyArray<ErrorMapping> = [
 		message: 'The assistant has done enough for today',
 	},
 	{ errorClass: UnauthenticatedError, status: HTTP_STATUS.unauthorized, code: 'unauthorized', message: 'Sign in to continue' },
-	// The callback turns it into a redirect; here only if a route ever let one through.
-	{ errorClass: SignInFailedError, status: HTTP_STATUS.unauthorized, code: 'unauthorized', message: 'The sign-in did not check out' },
+	// Its own code, not `unauthorized`: the web sends a person back to sign in on that one, and a wrong
+	// password typed while signed in must not end the session on screen.
+	{ errorClass: InvalidCredentialsError, status: HTTP_STATUS.unauthorized, code: 'invalid_credentials', message: 'Wrong email or password' },
+	{
+		errorClass: WeakPasswordError,
+		status: HTTP_STATUS.badRequest,
+		code: 'password_too_weak',
+		message: 'Choose a password that is harder to guess',
+	},
+	{
+		errorClass: AccountLinkInvalidError,
+		status: HTTP_STATUS.badRequest,
+		code: 'account_link_invalid',
+		message: 'This link expired or was used already',
+	},
 	{
 		errorClass: TooManyPasswordTriesError,
 		status: HTTP_STATUS.tooManyRequests,
 		code: 'rate_limited',
-		message: 'Too many wrong passwords; wait a minute',
+		message: 'Too many wrong passwords; wait a few minutes',
 	},
 	{
 		errorClass: ReauthenticationRequiredError,

@@ -1,9 +1,9 @@
 import { NotFoundError } from '../../domain/errors';
 import type { StoredFile } from '../../domain/nodes/node';
 import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner, type SignedDownload } from '../files/downloadUrlSigner';
-import type { PasswordHasher } from '../links/passwordHasher';
 import { openPublicLink } from '../links/publicLink';
 import { ACCESS_QUIET_MS, type NodeEventLog } from '../shared/nodeEventLog';
+import type { PasswordHasher } from '../shared/passwordHasher';
 import type { SharedLink, ShareLinkRepository } from './shareLinkRepository';
 import { recentVisitOf } from './shareVisit';
 

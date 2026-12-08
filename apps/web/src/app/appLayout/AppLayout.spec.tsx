@@ -38,7 +38,7 @@ function signedInRoutes(session: { signedIn: boolean }): MockRoutes {
 		[`POST ${API_PATHS.signOut}`]: () => {
 			session.signedIn = false;
 
-			return okResponse({ logoutUrl: null });
+			return { status: 204, body: null };
 		},
 	};
 }

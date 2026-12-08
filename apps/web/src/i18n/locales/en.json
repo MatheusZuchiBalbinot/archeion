@@ -536,9 +536,7 @@
 		"heading": "Your files, organized in one place.",
 		"intro": "Folders, uploads straight to storage, links that expire and a forgiving trash.",
 		"action": "Sign in",
-		"failed": "Could not sign in. Try again.",
-		"eyebrow": "Personal library · Invite only",
-		"hint": "You go through the sign-in page and come back here.",
+		"eyebrow": "Personal library",
 		"features": {
 			"title": "What you can do",
 			"upload": {
@@ -559,17 +557,109 @@
 			}
 		},
 		"panelTitle": "Sign in to Archeion",
-		"panelText": "Use the account you were invited with. You type your password on the sign-in page, never here.",
-		"invite": {
-			"title": "No account yet?",
-			"text": "Archeion is invite only: whoever runs it creates your account, and a temporary password arrives by email."
-		},
+		"panelText": "Sign in with your email and password.",
 		"demo": {
 			"title": "Just want to see what it is like?",
 			"text": "Try it in a demonstration account with a sample drive. It is shared: other people see what you leave there, and it all starts over every hour.",
 			"action": "Try it",
 			"starting": "Opening the demonstration…"
+		},
+		"wrongCredentials": "Wrong email or password.",
+		"forgotPassword": "Forgot your password?",
+		"signingIn": "Signing in…",
+		"notices": {
+			"emailConfirmed": "Email confirmed: the account is open. Sign in with the password you chose.",
+			"passwordReset": "New password saved, and every session ended. Sign in with it.",
+			"emailChanged": "Email changed. From now on, sign in with this address."
+		},
+		"noAccount": {
+			"title": "No account yet?",
+			"text": "Create one with your email. It opens once you confirm the address.",
+			"action": "Create an account"
 		}
+	},
+	"auth": {
+		"email": "Email",
+		"password": "Password",
+		"newPassword": "New password",
+		"currentPassword": "Current password",
+		"passwordMissing": "Type your password.",
+		"passwordHint": "At least {{min}} characters. A phrase of a few words works well.",
+		"emailProblems": {
+			"missing": "Type your email.",
+			"invalid": "This does not look like an email address."
+		},
+		"passwordProblems": {
+			"tooShort": "Use at least {{min}} characters.",
+			"tooLong": "Use at most {{max}} characters."
+		},
+		"backToSignIn": "Back to sign in",
+		"checkInbox": "Not there? Look in the spam folder, or wait a minute: some messages take a while.",
+		"linkInvalid": {
+			"title": "This link no longer works"
+		},
+		"signUp": {
+			"title": "Create an account",
+			"lead": "Your email and a password. A link arrives by email to confirm the address, and the account opens once it is confirmed.",
+			"action": "Create the account",
+			"creating": "Creating the account…",
+			"haveAccount": "Already have an account?",
+			"sent": {
+				"title": "Check your email",
+				"text": "We sent a message to {{email}}. Open the link in it to confirm the address and finish creating the account.",
+				"resend": "Send it again",
+				"resent": "Sent again.",
+				"otherAddress": "Use another address"
+			}
+		},
+		"verifyEmail": {
+			"title": "Confirm your email",
+			"lead": "One click and the account opens. Then you sign in with the password you chose.",
+			"action": "Confirm the address",
+			"confirming": "Confirming…",
+			"invalid": "It was used already, it expired, or a newer one was sent. Sign up again with the same address to get a new link.",
+			"invalidAction": "Sign up again"
+		},
+		"forgotPassword": {
+			"title": "Forgot your password?",
+			"lead": "Type the account’s email. A link to choose a new password arrives there.",
+			"action": "Send the link",
+			"sending": "Sending…",
+			"sent": {
+				"title": "Check your email",
+				"text": "If {{email}} has an account, a link to choose a new password is on its way. It works for a short while.",
+				"otherAddress": "Use another address"
+			}
+		},
+		"resetPassword": {
+			"title": "Choose a new password",
+			"lead": "Every session of the account ends with it, this one included. Then you sign in with the new password.",
+			"action": "Save the password",
+			"saving": "Saving…",
+			"invalid": "It was used already, it expired, or a newer one was sent. Ask for another one.",
+			"invalidAction": "Ask for a new link"
+		},
+		"confirmEmail": {
+			"title": "Confirm the new email",
+			"lead": "Once confirmed, the account signs in with this address, and the old one gets a notice.",
+			"action": "Confirm the new address",
+			"confirming": "Confirming…",
+			"changed": "Email changed. The account now signs in with {{email}}.",
+			"invalid": "It was used already, it expired, a newer one was sent, or another account took the address. Ask for the change again on the account page.",
+			"invalidAction": "Go to the account"
+		},
+		"confirmPassword": {
+			"title": "Type your password again",
+			"lead": "Before an action that cannot be undone, Archeion asks for the password of {{email}} once more.",
+			"action": "Confirm",
+			"confirming": "Confirming…",
+			"wrong": "Wrong password.",
+			"confirmed": "Confirmed. You can go on.",
+			"cancel": "Cancel"
+		}
+	},
+	"passwordInput": {
+		"show": "Show password"
 	},
 	"folders": {
 		"rootName": "My files",
@@ -1286,7 +1376,6 @@
 		"appliedNow_other": "{{count}} files moved; {{skipped}} stayed (the name is taken in the folder)."
 	},
 	"shares": {
-		"passwordShow": "Show password",
 		"share": "Share",
 		"shareLabel": "Share {{name}}",
 		"dialog": {
@@ -1549,7 +1638,7 @@
 		"nothing_to_read": "No text has been read from this item yet.",
 		"ai_quota_reached": "You reached today’s AI limit. It comes back tomorrow.",
 		"invalid_rewind_date": "Pick a moment in the past, within what the trash still keeps.",
-		"reauthentication_required": "For your safety, sign in again before doing this.",
+		"reauthentication_required": "For your safety, type your password again before doing this.",
 		"rewind_in_progress": "A rewind of this account is already waiting or running. Wait for it to finish.",
 		"account_confirmation_mismatch": "The email typed is not this account’s.",
 		"demo_restricted": "This is off in the demonstration account: public links, deleting the account and ending other people’s sessions.",
@@ -1562,12 +1651,15 @@
 		"storage_rejected": "The storage refused the file. Send it again.",
 		"copy_too_large": "This folder holds too many items for one copy. Copy its subfolders one at a time.",
 		"assistant_busy": "The assistant is still answering the previous message. Wait for it to finish.",
-		"assistant_conversation_full": "This conversation reached its limit. Start a new conversation to go on."
+		"assistant_conversation_full": "This conversation reached its limit. Start a new conversation to go on.",
+		"invalid_credentials": "The email or the password is wrong.",
+		"password_too_weak": "This password is too easy to guess: it is a common one, or it holds the email. Try a phrase of a few words.",
+		"account_link_invalid": "This link no longer works. Ask for a new one."
 	},
 	"account": {
 		"eyebrow": "Your account",
 		"title": "Account and security",
-		"description": "Where {{email}} is signed in, what mattered in the account, and how to delete it.",
+		"description": "Where {{email}} is signed in, its password and email, what mattered in the account, and how to delete it.",
 		"sessions": {
 			"title": "Open sessions",
 			"description": "Each browser you signed in from. Archeion keeps no address nor device: only when the session began and was last used.",
@@ -1612,12 +1704,39 @@
 				"account_deleted": "Account deleted",
 				"session_ended": "Session ended",
 				"sign_in_failed": "Sign-in that failed",
-				"share_link_extended": "File link extended"
+				"share_link_extended": "File link extended",
+				"account_created": "Account created",
+				"password_changed": "Password changed",
+				"password_reset": "New password through the email",
+				"email_changed": "Email changed"
 			}
 		},
 		"delete": {
 			"title": "Delete the account",
 			"description": "Erases for good the files, the folders and everything else of this account. This cannot be undone."
+		},
+		"password": {
+			"title": "Password",
+			"description": "Changing it ends every other session; this one stays open.",
+			"action": "Change the password",
+			"dialogTitle": "Change the password",
+			"save": "Save the password",
+			"cancel": "Cancel",
+			"wrong": "The current password is wrong.",
+			"changed": "Password changed. The other sessions ended."
+		},
+		"email": {
+			"title": "Email",
+			"description": "The account signs in with {{email}}. A new address takes over only once you open the link sent to it.",
+			"action": "Change the email",
+			"dialogTitle": "Change the email",
+			"newEmail": "New email",
+			"password": "Your password",
+			"send": "Send the link",
+			"cancel": "Cancel",
+			"wrong": "The password is wrong.",
+			"same": "This is already the account’s email.",
+			"sent": "A link went to {{email}}. The change happens once you open it."
 		}
 	},
 	"samples": {

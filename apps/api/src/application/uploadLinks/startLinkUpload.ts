@@ -4,8 +4,8 @@ import { NotFoundError } from '../../domain/errors';
 import type { StartUpload, UploadTicket } from '../files/startUpload';
 import { STALE_UPLOAD_GRACE_SECONDS } from '../files/uploadPolicy';
 import type { UploadRepository } from '../files/uploadRepository';
-import type { PasswordHasher } from '../links/passwordHasher';
 import { openPublicLink } from '../links/publicLink';
+import type { PasswordHasher } from '../shared/passwordHasher';
 import type { OpenUploadLink, UploadLinkRepository } from './uploadLinkRepository';
 
 export type StartLinkUploadDependencies = {

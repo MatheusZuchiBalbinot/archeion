@@ -5,12 +5,13 @@ import type { NodeId } from '@archeion/shared';
 import { buildAppServices } from '../../composition';
 import { FILE_TYPE_POLICY } from '../../constants/archeion';
 import { QUIET_FAILURE_LOG } from '../../test/buildTestApp';
-import { createFakeIdentityProvider } from '../../test/fakeIdentityProvider';
+import { createRecordingAccountMailer } from '../../test/recordingAccountMailer';
 import { createTestDatabase, type TestDatabase } from '../../test/testDatabase';
 import { createTestStorage } from '../../test/testStorage';
 import { unavailableAssistantModel } from '../ai/unavailableAssistantModel';
 import { createDatabase } from '../database/database';
-import { createAccountRepository } from '../database/drizzleAccountRepository';
+import { createLocalAccounts } from '../database/drizzleLocalAccounts';
+import { createArgon2PasswordHasher } from '../security/argon2PasswordHasher';
 import { SAMPLE_DRIVE, SAMPLE_ROOT_FILES } from './driveContent';
 import { writeDriveExtras, type ExtrasWriter } from './driveExtras';
 import { writeFiles, writeFolders } from './sampleDrive';
@@ -35,7 +36,8 @@ beforeAll(async () => {
 	const storage = createTestStorage();
 	const services = buildAppServices({
 		pool: database.pool,
-		identityProvider: createFakeIdentityProvider(),
+		mailer: createRecordingAccountMailer(),
+		passwords: createArgon2PasswordHasher(),
 		storage: storage.storage,
 		signer: storage.signer,
 		assistantModel: unavailableAssistantModel,
@@ -43,8 +45,8 @@ beforeAll(async () => {
 		failureLog: QUIET_FAILURE_LOG,
 		fileTypes: FILE_TYPE_POLICY.knownOnly,
 	});
-	const accounts = createAccountRepository(createDatabase(database.pool));
-	const owner = await accounts.findOrCreateBySubject({ subject: 'subject-of-ana', email: 'ana@example.com' });
+	const accounts = createLocalAccounts(createDatabase(database.pool));
+	const owner = await accounts.ensure('ana@example.com', 'a hash nobody checks here');
 
 	writer = { services, ownerId: owner.id, rootFolderId: owner.rootFolderId, made: new Map(), ages: new Map() };
 	await writeFolders(writer, owner.rootFolderId, SAMPLE_DRIVE);

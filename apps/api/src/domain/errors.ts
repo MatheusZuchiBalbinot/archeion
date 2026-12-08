@@ -67,10 +67,20 @@ export class LinkLimitReachedError extends Error {
 	override readonly name = 'LinkLimitReachedError';
 }
 
-// The identity provider's answer did not check out: state, nonce, PKCE or signature, or an ID token
-// without a subject or a verified email.
-export class SignInFailedError extends Error {
-	override readonly name = 'SignInFailedError';
+// The email or the password of a sign-in does not match an account that can sign in, or the
+// password typed again is not the account's. Never says which.
+export class InvalidCredentialsError extends Error {
+	override readonly name = 'InvalidCredentialsError';
+}
+
+// A new password among the common ones, or the account's own address.
+export class WeakPasswordError extends Error {
+	override readonly name = 'WeakPasswordError';
+}
+
+// The token of an emailed link expired, was used already, or was never issued.
+export class AccountLinkInvalidError extends Error {
+	override readonly name = 'AccountLinkInvalidError';
 }
 
 // A public link (shared file, upload or album) asks for a password and this one is not it, or none was given.

@@ -10,6 +10,7 @@ import type { Database, Executor } from './database';
 import { removeVersions } from './fileVersionRows';
 import { queueStoredObjects } from './objectDeletionRows';
 import {
+	accountLinks,
 	aiUsage,
 	albumLinks,
 	albumOpenings,
@@ -33,8 +34,9 @@ import {
 
 // The row stays for the security trail, with nothing that names the person.
 const ERASED_USER = {
-	oidcSubject: null,
 	email: null,
+	passwordHash: null,
+	emailVerifiedAt: null,
 	deletedAt: sql`now()`,
 	itemCount: 0,
 	usedBytes: 0,
@@ -73,6 +75,7 @@ export function createAccountEraser(database: Database): AccountEraser {
 			await transaction.delete(copyJobs).where(ownedBy(ownerId, copyJobs.ownerId));
 			await transaction.delete(aiUsage).where(ownedBy(ownerId, aiUsage.ownerId));
 			await transaction.delete(sessions).where(ownedBy(ownerId, sessions.userId));
+			await transaction.delete(accountLinks).where(ownedBy(ownerId, accountLinks.userId));
 			await deleteNodes(transaction, ownerId);
 			await transaction.update(users).set(ERASED_USER).where(eq(users.id, ownerId));
 		});

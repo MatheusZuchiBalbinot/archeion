@@ -6,6 +6,7 @@ import { API_PATHS, assistantConversationSchema, demoAvailabilitySchema, fillPat
 import { buildResetDemo } from '../../../composition';
 import { FILE_TYPE_POLICY } from '../../../constants/archeion';
 import { unavailableAssistantModel } from '../../../infrastructure/ai/unavailableAssistantModel';
+import { createArgon2PasswordHasher } from '../../../infrastructure/security/argon2PasswordHasher';
 import { createApiActions, errorCodeOf, type Person } from '../../../test/apiActions';
 import { buildTestApp, QUIET_FAILURE_LOG, readCookie, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
 import { createScriptedAssistant, SCRIPTED_REPLY } from '../../../test/scriptedAssistantModel';
@@ -66,7 +67,7 @@ describe('the shared demonstration', () => {
 		expect(me.isDemo).toBe(false);
 	});
 
-	it('opens the same demonstration account for everyone, without the identity provider', async () => {
+	it('opens the same demonstration account for everyone, with no password', async () => {
 		testApp = await buildTestApp({}, undefined, DEMO_ON);
 
 		const availability = await testApp.app.inject({ method: 'GET', url: API_PATHS.demo });
@@ -159,7 +160,8 @@ describe('the shared demonstration', () => {
 
 		const resetDemo = buildResetDemo({
 			pool: testApp.database.pool,
-			identityProvider: testApp.identityProvider,
+			mailer: testApp.mailer,
+			passwords: createArgon2PasswordHasher(),
 			storage: testApp.storage.storage,
 			signer: testApp.storage.signer,
 			assistantModel: unavailableAssistantModel,

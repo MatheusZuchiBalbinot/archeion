@@ -5,10 +5,8 @@ import { z } from 'zod';
 import { API_PATHS, folderSchema, meResponseSchema, MIME_TYPE } from '@archeion/shared';
 
 import { folderRoute } from '../src/constants/routes';
+import { E2E_EMAIL, signIn } from './localAccounts';
 
-// A local Dex user of the tests' own (deploy/local/dex.yaml): Ana's drive is for trying the app.
-const EMAIL = 'e2e@example.com';
-const PASSWORD = 'password';
 // A file that passes the upload's content check (it starts as a PDF) but has no page to read.
 const DAMAGED_PDF = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
 // A real one-page PDF with text, small enough to write out: pdf.js rebuilds the missing offsets table.
@@ -35,15 +33,6 @@ function unique(name: string): string {
 	return `${name} ${Date.now().toString(36)}`;
 }
 
-async function signIn(page: Page): Promise<void> {
-	await page.goto('/');
-	await page.getByRole('link', { name: 'Entrar' }).click();
-	await page.locator('input[name="login"]').fill(EMAIL);
-	await page.locator('input[name="password"]').fill(PASSWORD);
-	await page.locator('button[type="submit"]').click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Meus arquivos' })).toBeVisible();
-}
-
 // Exact, and inside the dialog: "Nome" alone also matches every "Renomear …" button.
 function nameField(page: Page): ReturnType<Page['getByRole']> {
 	return page.getByRole('dialog').getByRole('textbox', { name: 'Nome', exact: true });
@@ -64,7 +53,7 @@ async function openWorkspace(page: Page): Promise<void> {
 	const me = meResponseSchema.parse(await (await page.request.get(API_PATHS.me)).json());
 
 	// Never in someone else's drive: what a run leaves behind stays in the test account.
-	expect(me.email).toBe(EMAIL);
+	expect(me.email).toBe(E2E_EMAIL);
 
 	const workspaceRequest = { headers, data: { parentId: me.rootFolderId, name: unique('e2e') } };
 	const workspace = folderSchema.parse(await (await page.request.post(API_PATHS.folders, workspaceRequest)).json());
@@ -112,7 +101,7 @@ function isFocusInDialogOrBrowser(): boolean {
 
 test.beforeEach(async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await signIn(page);
+	await signIn(page, E2E_EMAIL);
 	await openWorkspace(page);
 });
 
@@ -348,7 +337,7 @@ test('fits the bar of the PDF reader, search and buttons, in a 320 px wide phone
 	const page = await touch.newPage();
 
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await signIn(page);
+	await signIn(page, E2E_EMAIL);
 	await openWorkspace(page);
 	await uploadPdf(page, name);
 	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
@@ -401,7 +390,7 @@ test('gives a finger targets of its size in menus and dialogs', async ({ browser
 	const page = await touch.newPage();
 
 	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await signIn(page);
+	await signIn(page, E2E_EMAIL);
 	await openWorkspace(page);
 	await page.getByRole('button', { name: 'Novo', exact: true }).first().click();
 

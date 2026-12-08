@@ -2,9 +2,9 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, t
 import { useTranslation } from 'react-i18next';
 
 import BusyButton from '@/components/ui/BusyButton';
+import PasswordInput from '@/components/ui/PasswordInput';
 import { STATUS } from '@/constants/archeion';
 
-import PasswordInput from '../../PasswordInput';
 import styles from './LinkPasswordForm.module.css';
 
 // What went wrong with the last try: the password, or anything else (the network, the server).

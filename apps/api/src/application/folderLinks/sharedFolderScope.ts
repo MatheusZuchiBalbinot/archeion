@@ -2,9 +2,9 @@ import type { NodeId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { Folder } from '../../domain/nodes/node';
-import type { PasswordHasher } from '../links/passwordHasher';
 import { openPublicLink } from '../links/publicLink';
 import type { NodeRepository } from '../nodes/nodeRepository';
+import type { PasswordHasher } from '../shared/passwordHasher';
 import type { FolderLinkRepository, SharedFolder } from './folderLinkRepository';
 
 // Within this long of a counted opening, going through the shared folder is the same visit: each

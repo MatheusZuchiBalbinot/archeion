@@ -2,15 +2,16 @@ import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
 import { hashToken } from '../../application/secureTokens';
-import { LinkPasswordInvalidError } from '../../domain/errors';
+import { InvalidCredentialsError, LinkPasswordInvalidError } from '../../domain/errors';
 import { limitedAddressOf, type ClientAddressOf } from './clientAddress';
 import { TooManyPasswordTriesError } from './httpErrors';
 
-// Where the wrong link passwords are counted, by the digest of the key and a fixed window: shared
-// by every API instance, unlike the limiters below, so adding one never multiplies the tries.
+// Where the wrong passwords are counted, by the digest of the key and a fixed window: shared by
+// every API instance, unlike the limiters below, so adding one never multiplies the tries.
 export type FailedTriesStore = {
 	count(keyHash: string, windowSeconds: number): Promise<number>;
-	add(keyHash: string, windowSeconds: number): Promise<void>;
+	add(keyHash: string, windowSeconds: number): Promise<number>;
+	clear(keyHash: string): Promise<void>;
 };
 
 export type PasswordTriesServices = {
@@ -19,6 +20,17 @@ export type PasswordTriesServices = {
 
 // Runs a use case that checks a link's password, under the limit of wrong passwords.
 export type LinkPasswordGuard = <T>(request: FastifyRequest, linkToken: string, work: () => Promise<T>) => Promise<T>;
+
+// Runs a use case that checks an account's password, given the account's address as it is stored.
+export type AccountPasswordGuard = <T>(request: FastifyRequest, email: string, work: () => Promise<T>) => Promise<T>;
+
+export type PasswordGuards = {
+	readonly guardLinkPassword: LinkPasswordGuard;
+	readonly guardAccountPassword: AccountPasswordGuard;
+	// After a new password chosen through the email, which only the inbox's owner could open: the
+	// wrong passwords someone else typed no longer keep the account shut.
+	readonly forgetAccountTries: (request: FastifyRequest, email: string) => Promise<void>;
+};
 
 // Every limiter of the API, by name. A route opts in with `config: { rateLimit: RATE_LIMITS.x }`.
 // These counters live in memory, one set per API instance: they hold back cost, and a second instance
@@ -40,9 +52,18 @@ export const RATE_LIMITS = {
 	createUploadLink: { max: 30, timeWindow: '1 minute' },
 	createAlbumLink: { max: 30, timeWindow: '1 minute' },
 	createFolderLink: { max: 30, timeWindow: '1 minute' },
-	// Each callback costs a call to the identity provider's token endpoint, whose quota every person
-	// signing in shares: a few sign-ins a minute per address, not a script's.
+	// Each try costs an Argon2 check, memory and time on purpose: a person typing, not a script. The
+	// wrong passwords count apart, in the account guard.
 	signIn: { max: 30, timeWindow: '1 minute' },
+	// Confirming the password before an action that cannot be undone, the same cost.
+	accountPassword: { max: 10, timeWindow: '1 minute' },
+	// Each sign-up, a new password asked for or a new address sends an email: a person filling a form
+	// now and then, not a script sending mail to strangers. Each address also takes few emails an
+	// hour, whoever asks (`capEmailsPerAddress`).
+	accountEmail: { max: 5, timeWindow: '10 minutes' },
+	// Opening the link of an email: each try at a token costs a lookup, and a token is long enough
+	// that trying them is pointless; this keeps a script from filling the logs.
+	accountLink: { max: 20, timeWindow: '1 minute' },
 	// Opening the shared demonstration: each start writes a session and a line of the trail; a person
 	// tries it a few times, not a script filling the table.
 	demoStart: { max: 10, timeWindow: '1 minute' },
@@ -90,79 +111,88 @@ export const RATE_LIMITS = {
 // Wrong passwords of any public link (shared file, upload, album, folder), per IP. Only wrong ones count, so
 // sending many files through a link with a password never uses them up; past the limit even the
 // right password waits, or guessing would go on unhindered.
-const WRONG_LINK_PASSWORDS = { max: 10, windowSeconds: 60 } as const;
+const WRONG_LINK_PASSWORDS: TriesRule = { max: 10, windowSeconds: 60, refusal: 'Too many wrong passwords from this address' };
 // And per link, whatever the address: many addresses guessing one link's password get no further
 // than one would in an hour.
-const WRONG_PASSWORDS_PER_LINK = { max: 20, windowSeconds: 3600 } as const;
+const WRONG_PASSWORDS_PER_LINK: TriesRule = { max: 20, windowSeconds: 3600, refusal: 'Too many wrong passwords for this link' };
 
-type RequestKey = (request: FastifyRequest) => string;
+// Wrong account passwords from one address, whatever the account: a script trying one password on
+// many accounts stops here.
+const WRONG_SIGN_INS_PER_ADDRESS: TriesRule = { max: 30, windowSeconds: 900, refusal: 'Too many wrong passwords from this address' };
+// One account from one address: guessing it from one place stops here, and the person's own network
+// is never shut out by someone typing from another.
+const WRONG_SIGN_INS_PER_ACCOUNT_AND_ADDRESS: TriesRule = { max: 10, windowSeconds: 900, refusal: 'Too many wrong passwords for this account' };
+// One account from anywhere: a guess spread over many addresses gets this far an hour, which a
+// password of twelve characters outlasts. Choosing a new password through the email clears it.
+const WRONG_SIGN_INS_PER_ACCOUNT: TriesRule = { max: 100, windowSeconds: 3600, refusal: 'Too many wrong passwords for this account' };
+
+type TriesRule = { readonly max: number; readonly windowSeconds: number; readonly refusal: string };
 
 // One count of wrong passwords, by key, with the tries still running in this instance: each may yet
 // turn out wrong, so it holds one of the tries left until it ends. Without it, tries sent at once would
 // all pass the check before any is counted.
 type TriesCounter = {
-	// Takes one of the tries left for this request, or answers false when none is left.
-	readonly reserve: (request: FastifyRequest) => Promise<boolean>;
-	readonly end: (request: FastifyRequest) => void;
-	readonly countWrong: (request: FastifyRequest) => Promise<unknown>;
+	readonly rule: TriesRule;
+	// Takes one of the tries left under this key, or answers false when none is left.
+	readonly reserve: (key: string) => Promise<boolean>;
+	readonly end: (key: string) => void;
+	readonly countWrong: (key: string) => Promise<unknown>;
+	readonly forget: (key: string) => Promise<void>;
 };
 
-type TriesWindow = { readonly max: number; readonly windowSeconds: number };
+type CountedKey = { readonly counter: TriesCounter; readonly key: string };
+
+type WrongPasswordTest = (error: unknown) => boolean;
 
 /**
  * Registers the limiter without applying it anywhere by default. It runs as a preHandler, after
  * the session hook, so a signed-in person is counted by id and anyone else by address. Returns the
- * guard every route that checks a link's password goes through, one count for all of them.
+ * guards every route that checks a password goes through, one count for all of them.
  */
 export async function registerRateLimits(
 	app: FastifyInstance,
 	clientAddressOf: ClientAddressOf,
 	failedTries: FailedTriesStore,
-): Promise<LinkPasswordGuard> {
+): Promise<PasswordGuards> {
 	await app.register(rateLimit, { global: false, hook: 'preHandler', keyGenerator: rateLimitKeyOf });
 
-	const linkTokens = new WeakMap<FastifyRequest, string>();
-	const perAddress = createTriesCounter(failedTries, WRONG_LINK_PASSWORDS, passwordKeyOf);
-	const perLink = createTriesCounter(failedTries, WRONG_PASSWORDS_PER_LINK, linkKeyOf);
-	const counters = [perAddress, perLink];
+	const perLinkAddress = createTriesCounter(failedTries, WRONG_LINK_PASSWORDS);
+	const perLink = createTriesCounter(failedTries, WRONG_PASSWORDS_PER_LINK);
+	const perSignInAddress = createTriesCounter(failedTries, WRONG_SIGN_INS_PER_ADDRESS);
+	const perAccountAndAddress = createTriesCounter(failedTries, WRONG_SIGN_INS_PER_ACCOUNT_AND_ADDRESS);
+	const perAccount = createTriesCounter(failedTries, WRONG_SIGN_INS_PER_ACCOUNT);
 
-	return async function guardLinkPassword<T>(request: FastifyRequest, linkToken: string, work: () => Promise<T>): Promise<T> {
-		linkTokens.set(request, linkToken);
+	return { guardLinkPassword, guardAccountPassword, forgetAccountTries };
 
-		const isAddressReserved = await perAddress.reserve(request);
+	function guardLinkPassword<T>(request: FastifyRequest, linkToken: string, work: () => Promise<T>): Promise<T> {
+		const address = limitedAddressOf(clientAddressOf(request));
+		// The token's digest, not the token: the counter's keys never hold a link's secret.
+		const counted: ReadonlyArray<CountedKey> = [
+			{ counter: perLinkAddress, key: `link-password:${address}` },
+			{ counter: perLink, key: `link-password-link:${hashToken(linkToken)}` },
+		];
 
-		if (!isAddressReserved) {
-			throw new TooManyPasswordTriesError('Too many wrong passwords from this address');
-		}
-
-		const isLinkReserved = await perLink.reserve(request);
-
-		if (!isLinkReserved) {
-			perAddress.end(request);
-
-			throw new TooManyPasswordTriesError('Too many wrong passwords for this link');
-		}
-
-		try {
-			return await work();
-		} catch (error) {
-			if (error instanceof LinkPasswordInvalidError) {
-				await Promise.all(counters.map((counter) => counter.countWrong(request)));
-			}
-
-			throw error;
-		} finally {
-			counters.forEach((counter) => counter.end(request));
-		}
-	};
-
-	function passwordKeyOf(request: FastifyRequest): string {
-		return `link-password:${limitedAddressOf(clientAddressOf(request))}`;
+		return runCounted(counted, isWrongLinkPassword, work);
 	}
 
-	// The token's digest, not the token: the counter's keys never hold a link's secret.
-	function linkKeyOf(request: FastifyRequest): string {
-		return `link-password-link:${hashToken(linkTokens.get(request) ?? '')}`;
+	function guardAccountPassword<T>(request: FastifyRequest, email: string, work: () => Promise<T>): Promise<T> {
+		return runCounted(accountKeysOf(request, email), isWrongAccountPassword, work);
+	}
+
+	async function forgetAccountTries(request: FastifyRequest, email: string): Promise<void> {
+		const [, ...accountKeys] = accountKeysOf(request, email);
+
+		await Promise.all(accountKeys.map(({ counter, key }) => counter.forget(key)));
+	}
+
+	function accountKeysOf(request: FastifyRequest, email: string): ReadonlyArray<CountedKey> {
+		const address = limitedAddressOf(clientAddressOf(request));
+
+		return [
+			{ counter: perSignInAddress, key: `account-password:${address}` },
+			{ counter: perAccountAndAddress, key: `account-password-pair:${email}:${address}` },
+			{ counter: perAccount, key: `account-password-account:${email}` },
+		];
 	}
 
 	function rateLimitKeyOf(request: FastifyRequest): string {
@@ -170,19 +200,56 @@ export async function registerRateLimits(
 	}
 }
 
-function createTriesCounter(store: FailedTriesStore, window: TriesWindow, keyOf: RequestKey): TriesCounter {
+// Takes a try of every count in turn, the first one that has none left refusing, and counts a wrong
+// password in all of them. The tries taken end with the work, whatever it did.
+async function runCounted<T>(counted: ReadonlyArray<CountedKey>, isWrongPassword: WrongPasswordTest, work: () => Promise<T>): Promise<T> {
+	const reserved: Array<CountedKey> = [];
+
+	try {
+		for (const entry of counted) {
+			// One after the other: a count with no try left must not hold one of the next.
+			const isReserved = await entry.counter.reserve(entry.key);
+
+			if (!isReserved) {
+				throw new TooManyPasswordTriesError(entry.counter.rule.refusal);
+			}
+
+			reserved.push(entry);
+		}
+
+		return await runCountingWrong(reserved, isWrongPassword, work);
+	} finally {
+		reserved.forEach(({ counter, key }) => counter.end(key));
+	}
+}
+
+async function runCountingWrong<T>(counted: ReadonlyArray<CountedKey>, isWrongPassword: WrongPasswordTest, work: () => Promise<T>): Promise<T> {
+	try {
+		return await work();
+	} catch (error) {
+		if (isWrongPassword(error)) {
+			await Promise.all(counted.map(({ counter, key }) => counter.countWrong(key)));
+		}
+
+		throw error;
+	}
+}
+
+function isWrongLinkPassword(error: unknown): boolean {
+	return error instanceof LinkPasswordInvalidError;
+}
+
+function isWrongAccountPassword(error: unknown): boolean {
+	return error instanceof InvalidCredentialsError;
+}
+
+function createTriesCounter(store: FailedTriesStore, rule: TriesRule): TriesCounter {
 	const running = new Map<string, number>();
 	// One reservation at a time per key: reading the count is a trip to the database, and tries sent
 	// at once must not all read it before any of them takes its place.
 	const turns = new Map<string, Promise<void>>();
 
-	// The store sees only the digest: an address never reaches the database.
-	function storedKeyOf(request: FastifyRequest): string {
-		return hashToken(keyOf(request));
-	}
-
-	async function reserve(request: FastifyRequest): Promise<boolean> {
-		const key = keyOf(request);
+	async function reserve(key: string): Promise<boolean> {
 		const previous = turns.get(key) ?? Promise.resolve();
 		const { promise: turn, resolve: release } = Promise.withResolvers<void>();
 		const queued = previous.then(() => turn);
@@ -191,7 +258,7 @@ function createTriesCounter(store: FailedTriesStore, window: TriesWindow, keyOf:
 		await previous;
 
 		try {
-			return await takeTry(request, key);
+			return await takeTry(key);
 		} finally {
 			release();
 
@@ -203,9 +270,9 @@ function createTriesCounter(store: FailedTriesStore, window: TriesWindow, keyOf:
 
 	// Looked at without counting: a right password costs nothing. Held back once the tries running
 	// here take what the window has left.
-	async function takeTry(request: FastifyRequest, key: string): Promise<boolean> {
-		const tries = await store.count(storedKeyOf(request), window.windowSeconds);
-		const isLeft = window.max - tries > (running.get(key) ?? 0);
+	async function takeTry(key: string): Promise<boolean> {
+		const tries = await store.count(hashToken(key), rule.windowSeconds);
+		const isLeft = rule.max - tries > (running.get(key) ?? 0);
 
 		if (isLeft) {
 			running.set(key, (running.get(key) ?? 0) + 1);
@@ -214,8 +281,7 @@ function createTriesCounter(store: FailedTriesStore, window: TriesWindow, keyOf:
 		return isLeft;
 	}
 
-	function end(request: FastifyRequest): void {
-		const key = keyOf(request);
+	function end(key: string): void {
 		const left = (running.get(key) ?? 1) - 1;
 
 		if (left === 0) {
@@ -227,5 +293,12 @@ function createTriesCounter(store: FailedTriesStore, window: TriesWindow, keyOf:
 		running.set(key, left);
 	}
 
-	return { reserve, end, countWrong: (request) => store.add(storedKeyOf(request), window.windowSeconds) };
+	// The store sees only the digest: neither an address nor an email reaches the database.
+	return {
+		rule,
+		reserve,
+		end,
+		countWrong: (key) => store.add(hashToken(key), rule.windowSeconds),
+		forget: (key) => store.clear(hashToken(key)),
+	};
 }

@@ -6,15 +6,17 @@ import { failedPasswordTries } from './schema';
 
 export type FailedPasswordTries = FailedTriesPurge & {
 	count(keyHash: string, windowSeconds: number): Promise<number>;
-	add(keyHash: string, windowSeconds: number): Promise<void>;
+	add(keyHash: string, windowSeconds: number): Promise<number>;
+	clear(keyHash: string): Promise<void>;
 };
 
 /**
- * The count of wrong link passwords, shared by every API instance through the database. Windows are
- * fixed and aligned to the epoch, so all instances agree on which one a try falls in.
+ * Counts by key in fixed windows, shared by every API instance through the database: wrong passwords
+ * of links and accounts, and the emails sent to an address. Windows are aligned to the epoch, so all
+ * instances agree on which one a try falls in.
  */
 export function createFailedPasswordTries(database: Database): FailedPasswordTries {
-	return { count, add, deleteOlderThan };
+	return { count, add, clear, deleteOlderThan };
 
 	async function count(keyHash: string, windowSeconds: number): Promise<number> {
 		const isCurrentWindow = and(eq(failedPasswordTries.keyHash, keyHash), eq(failedPasswordTries.windowStart, windowStartOf(windowSeconds)));
@@ -23,15 +25,22 @@ export function createFailedPasswordTries(database: Database): FailedPasswordTri
 		return row?.tries ?? 0;
 	}
 
-	// One statement, so tries counted at once from several instances all land.
-	async function add(keyHash: string, windowSeconds: number): Promise<void> {
+	// One statement, so tries counted at once from several instances all land, each with the count
+	// it made.
+	async function add(keyHash: string, windowSeconds: number): Promise<number> {
 		const firstTry = { keyHash, windowStart: windowStartOf(windowSeconds), tries: 1 };
 		const target = [failedPasswordTries.keyHash, failedPasswordTries.windowStart];
-
-		await database
+		const [row] = await database
 			.insert(failedPasswordTries)
 			.values(firstTry)
-			.onConflictDoUpdate({ target, set: { tries: sql`${failedPasswordTries.tries} + 1` } });
+			.onConflictDoUpdate({ target, set: { tries: sql`${failedPasswordTries.tries} + 1` } })
+			.returning({ tries: failedPasswordTries.tries });
+
+		return row?.tries ?? 1;
+	}
+
+	async function clear(keyHash: string): Promise<void> {
+		await database.delete(failedPasswordTries).where(eq(failedPasswordTries.keyHash, keyHash));
 	}
 
 	async function deleteOlderThan(before: Date, limit: number): Promise<number> {

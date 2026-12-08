@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Ana's drive from the seed (deploy/local/dex.yaml).
-const EMAIL = 'ana@example.com';
-const PASSWORD = 'password';
+import { ANA_EMAIL, signIn } from '../localAccounts';
+
 // Relative dates ("9 hours ago") would change from one run to the next.
 const FIXED_NOW = new Date('2026-11-02T18:00:00-03:00');
 // Long enough for a page's late requests and the skeletons' reveal delay.
@@ -58,11 +57,7 @@ test('the pages look as they did', async ({ page }) => {
 
 	await page.goto('/');
 	await shot(page, '01-sign-in');
-	await page.getByRole('link', { name: 'Entrar' }).click();
-	await page.locator('input[name="login"]').fill(EMAIL);
-	await page.locator('input[name="password"]').fill(PASSWORD);
-	await page.locator('button[type="submit"]').click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Meus arquivos' })).toBeVisible();
+	await signIn(page, ANA_EMAIL);
 	await shot(page, '02-home');
 
 	await page

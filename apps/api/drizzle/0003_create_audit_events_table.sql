@@ -1,4 +1,4 @@
-CREATE TYPE "public"."audit_action" AS ENUM('sign_in', 'sign_out', 'sign_out_everywhere', 'trash_emptied', 'trash_items_deleted', 'share_link_created', 'share_link_revoked', 'share_link_extended', 'upload_link_created', 'upload_link_revoked', 'album_link_created', 'album_link_revoked', 'folder_link_created', 'folder_link_revoked', 'account_deleted', 'session_ended', 'sign_in_failed');--> statement-breakpoint
+CREATE TYPE "public"."audit_action" AS ENUM('sign_in', 'sign_out', 'sign_out_everywhere', 'trash_emptied', 'trash_items_deleted', 'share_link_created', 'share_link_revoked', 'share_link_extended', 'upload_link_created', 'upload_link_revoked', 'album_link_created', 'album_link_revoked', 'folder_link_created', 'folder_link_revoked', 'account_deleted', 'session_ended', 'sign_in_failed', 'account_created', 'password_changed', 'password_reset', 'email_changed');--> statement-breakpoint
 CREATE TABLE "audit_events" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
 	"actor_id" uuid,

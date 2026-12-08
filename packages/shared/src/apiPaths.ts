@@ -2,14 +2,24 @@
 export const API_PATHS = {
 	health: '/api/health',
 	clientErrors: '/api/client-errors',
-	signIn: '/api/auth/login',
-	signInCallback: '/api/auth/callback',
+	signUp: '/api/auth/sign-up',
+	signIn: '/api/auth/sign-in',
 	signOut: '/api/auth/logout',
+	// What the links of the account emails open: confirming the address of a new account, choosing a
+	// new password (asked for at the first path), and moving the account to a new address.
+	emailVerification: '/api/auth/email-verification',
+	passwordResetRequest: '/api/auth/password-reset',
+	passwordReset: '/api/auth/password-reset/confirm',
+	emailChangeConfirm: '/api/auth/email-change/confirm',
+	// The password typed again, for an action that needs a recent sign-in.
+	reauthenticate: '/api/auth/reauthenticate',
 	signOutEverywhere: '/api/auth/logout-all',
 	// Whether this server offers the shared demonstration (GET), and opening it (POST).
 	demo: '/api/auth/demo',
 	me: '/api/me',
 	meUsage: '/api/me/usage',
+	mePassword: '/api/me/password',
+	meEmail: '/api/me/email',
 	meSessions: '/api/me/sessions',
 	meOtherSessions: '/api/me/sessions/others',
 	meSession: '/api/me/sessions/:sessionId',

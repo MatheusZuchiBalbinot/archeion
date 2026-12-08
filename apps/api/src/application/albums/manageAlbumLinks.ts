@@ -2,8 +2,8 @@ import { MAX_ACTIVE_ALBUM_LINKS, type AlbumLinkId, type CollectionId, type UserI
 
 import { NotFoundError } from '../../domain/errors';
 import { createLinkWithTrail, revokeLinkWithTrail, type CreateLinkFlow, type RevokeLinkFlow } from '../links/linkLifecycle';
-import type { PasswordHasher } from '../links/passwordHasher';
 import { createLinkSecrets } from '../links/publicLink';
+import type { PasswordHasher } from '../shared/passwordHasher';
 import type { Transact } from '../shared/transact';
 import type { AlbumLink, AlbumLinkRepository, AlbumLinksWithTrail, NewAlbumLink } from './albumLinkRepository';
 

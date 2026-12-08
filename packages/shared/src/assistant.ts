@@ -4,6 +4,7 @@ import { collectionIdSchema } from './collections';
 import { errorResponseSchema } from './errors';
 import { nodeKindSchema } from './folders';
 import { nodeIdSchema } from './ids';
+import { languageSchema } from './languages';
 import { literalsOf, type Literals } from './literals';
 import { rewindItemIdsSchema } from './rewind';
 import { ruleFileTypeSchema } from './rules';
@@ -147,8 +148,8 @@ export type SummaryResponse = z.infer<typeof summaryResponseSchema>;
 
 export type KeptSummaryResponse = z.infer<typeof keptSummaryResponseSchema>;
 
-// The languages the app speaks: the summary comes in the person's.
-export const summaryLanguageSchema = z.enum(['pt-BR', 'en']);
+// The summary comes in the person's language.
+export const summaryLanguageSchema = languageSchema;
 
 export const summaryRequestSchema = z.object({ language: summaryLanguageSchema });
 

@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import { MIN_SHARE_PASSWORD_LENGTH, SECONDS_PER_HOUR } from '@archeion/shared';
 
+import PasswordInput from '@/components/ui/PasswordInput';
 import Select, { type SelectOption } from '@/components/ui/select/Select';
 import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
-import PasswordInput from '../PasswordInput';
 import styles from './LinkForm.module.css';
 
 // One choice of the link's limit: how many times it may be opened, or how many files it takes.

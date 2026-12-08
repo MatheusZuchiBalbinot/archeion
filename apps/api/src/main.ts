@@ -7,8 +7,9 @@ import { SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS } from './constants/archeion';
 import { createAnthropicAssistantModel } from './infrastructure/ai/anthropicAssistantModel';
 import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';
 import { createPool } from './infrastructure/database/database';
+import { createAccountMailer } from './infrastructure/email/accountMailerFromConfig';
 import { createLogProductEvents } from './infrastructure/observability/logProductEvents';
-import { createOpenIdConnectProvider } from './infrastructure/oidc/openIdConnectProvider';
+import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { createCachingDownloadUrlSigner } from './infrastructure/storage/cachingDownloadUrlSigner';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
@@ -32,7 +33,6 @@ try {
 async function start(): Promise<void> {
 	const config = loadConfig(process.env);
 	const pool = createPool(config.databaseUrl);
-	const identityProvider = createOpenIdConnectProvider(config.oidc);
 	const storageClient = createS3Client(config.storage);
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
 	const storageSigner = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
@@ -43,9 +43,11 @@ async function start(): Promise<void> {
 			? unavailableAssistantModel
 			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model, failureLog: eventLogger });
 	const productEvents = createLogProductEvents({ logger: eventLogger, saltSecret: config.eventsSaltSecret });
+	const mailer = createAccountMailer({ ...config.email, appOrigin: config.appOrigin }, eventLogger);
 	const services = buildAppServices({
 		pool,
-		identityProvider,
+		mailer,
+		passwords: createArgon2PasswordHasher(),
 		storage,
 		signer,
 		assistantModel,

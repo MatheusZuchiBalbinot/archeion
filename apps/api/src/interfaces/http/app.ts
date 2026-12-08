@@ -9,10 +9,11 @@ import type { Config } from '../../config';
 import { activityRoutes } from './routes/activityRoutes';
 import { albumRoutes } from './routes/albumRoutes';
 import { assistantRoutes } from './routes/assistantRoutes';
-import { authRoutes } from './routes/authRoutes';
+import { authRoutes, type AuthRoutesOptions } from './routes/authRoutes';
 import { clientErrorRoutes } from './routes/clientErrorRoutes';
 import { collectionRoutes } from './routes/collectionRoutes';
 import { copyRoutes } from './routes/copyRoutes';
+import { credentialRoutes } from './routes/credentialRoutes';
 import { documentRoutes } from './routes/documentRoutes';
 import { folderLinkRoutes } from './routes/folderLinkRoutes';
 import { folderRoutes } from './routes/folderRoutes';
@@ -41,7 +42,7 @@ import { registerErrorHandling } from './errorHandling';
 import { registerLoadShedding } from './loadShedding';
 import { buildLoggerOptions } from './logging';
 import { OPENAPI_DOCUMENT } from './openApiDocument';
-import { registerRateLimits } from './rateLimits';
+import { registerRateLimits, type AccountPasswordGuard } from './rateLimits';
 import { registerRequestMetrics } from './requestMetrics';
 import { requireSameOrigin } from './sameOrigin';
 import { registerSecurityHeaders } from './securityHeaders';
@@ -52,6 +53,10 @@ export type BuildAppInput = {
 	readonly services: AppServices;
 	// Where the JSON logs go; stdout when absent. Tests pass a stream to read them.
 	readonly logStream?: Writable;
+};
+
+type SessionScopeOptions = AppServices & {
+	readonly guardAccountPassword: AccountPasswordGuard;
 };
 
 // The API only exchanges small JSON: files go straight between the browser and S3.
@@ -78,15 +83,6 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	const logger = buildLoggerOptions(loggerInput);
 	const app = Fastify({ logger, bodyLimit: BODY_LIMIT_BYTES, genReqId: () => randomUUID(), ...SERVER_TIMEOUTS });
 	const clientAddressOf = buildClientAddressOf(config.originSecret);
-	const authOptions = {
-		appOrigin: config.appOrigin,
-		clientAddressOf,
-		identityProvider: services.identityProvider,
-		completeSignIn: services.completeSignIn,
-		signOut: services.signOut,
-		recordFailedSignIn: services.recordFailedSignIn,
-		isDemoMode: config.isDemoMode,
-	};
 
 	app.setValidatorCompiler(validatorCompiler);
 	app.setSerializerCompiler(serializerCompiler);
@@ -99,11 +95,30 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	await registerCompression(app);
 	// Only gathers the routes' schemas into a document; it serves nothing.
 	await app.register(swagger, OPENAPI_DOCUMENT);
-	const guardLinkPassword = await registerRateLimits(app, clientAddressOf, services.failedPasswordTries);
+	const { guardLinkPassword, guardAccountPassword, forgetAccountTries } = await registerRateLimits(
+		app,
+		clientAddressOf,
+		services.failedPasswordTries,
+	);
 
 	// After the rate limits and before any route, so every route has its hooks.
 	registerLoadShedding(app);
 	// Field by field: a route anyone can call holds only the use cases it serves.
+	const authOptions: AuthRoutesOptions = {
+		guardAccountPassword,
+		forgetAccountTries,
+		clientAddressOf,
+		isDemoMode: config.isDemoMode,
+		signUp: services.signUp,
+		confirmEmail: services.confirmEmail,
+		signInWithPassword: services.signInWithPassword,
+		signInToDemo: services.signInToDemo,
+		requestPasswordReset: services.requestPasswordReset,
+		resetPassword: services.resetPassword,
+		confirmEmailChange: services.confirmEmailChange,
+		signOut: services.signOut,
+		recordFailedSignIn: services.recordFailedSignIn,
+	};
 	const publicShareOptions: PublicShareRoutesOptions = {
 		guardLinkPassword,
 		resolvePublicShare: services.resolvePublicShare,
@@ -133,16 +148,17 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	await app.register(publicUploadLinkRoutes, publicUploadLinkOptions);
 	await app.register(publicAlbumRoutes, publicAlbumOptions);
 	await app.register(publicFolderLinkRoutes, publicFolderLinkOptions);
-	await app.register(registerSessionScope, services);
+	await app.register(registerSessionScope, { ...services, guardAccountPassword });
 
 	return app;
 }
 
 // Everything registered here needs a signed-in person.
-async function registerSessionScope(scope: FastifyInstance, services: AppServices): Promise<void> {
+async function registerSessionScope(scope: FastifyInstance, services: SessionScopeOptions): Promise<void> {
 	requireSession(scope, services.authenticateSession);
 	refuseClosedToDemo(scope);
 	await scope.register(sessionRoutes, services);
+	await scope.register(credentialRoutes, services);
 	await scope.register(folderRoutes, services);
 	await scope.register(uploadRoutes, services);
 	await scope.register(copyRoutes, services);

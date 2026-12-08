@@ -9,7 +9,6 @@ import {
 	meResponseSchema,
 	securityEventPageSchema,
 	sessionListSchema,
-	signOutResponseSchema,
 	usageResponseSchema,
 	type DeleteAccountRequest,
 	type DemoAvailability,
@@ -20,7 +19,6 @@ import {
 	type SessionId,
 	type SessionLabelRequest,
 	type SessionList,
-	type SignOutResponse,
 	type StartWithSamplesRequest,
 	type UsageResponse,
 } from '@archeion/shared';
@@ -59,17 +57,17 @@ export function getUsage(): Promise<ApiResult<UsageResponse>> {
 	return getJson(API_PATHS.meUsage, usageResponseSchema);
 }
 
-export function signOut(): Promise<ApiResult<SignOutResponse>> {
-	return requestJson({ method: 'POST', path: API_PATHS.signOut, schema: signOutResponseSchema });
+export function signOut(): Promise<ApiResult<null>> {
+	return requestJson({ method: 'POST', path: API_PATHS.signOut, schema: noContentSchema });
 }
 
-export function signOutEverywhere(): Promise<ApiResult<SignOutResponse>> {
-	return requestJson({ method: 'POST', path: API_PATHS.signOutEverywhere, schema: signOutResponseSchema });
+export function signOutEverywhere(): Promise<ApiResult<null>> {
+	return requestJson({ method: 'POST', path: API_PATHS.signOutEverywhere, schema: noContentSchema });
 }
 
-// The account's email typed again; the answer says where to end the provider's session too.
-export function deleteAccount(request: DeleteAccountRequest): Promise<ApiResult<SignOutResponse>> {
-	return requestJson({ method: 'DELETE', path: API_PATHS.me, schema: signOutResponseSchema, body: request });
+// The account's email typed again: nothing comes back from this.
+export function deleteAccount(request: DeleteAccountRequest): Promise<ApiResult<null>> {
+	return requestJson({ method: 'DELETE', path: API_PATHS.me, schema: noContentSchema, body: request });
 }
 
 export function listSessions(): Promise<ApiResult<SessionList>> {
