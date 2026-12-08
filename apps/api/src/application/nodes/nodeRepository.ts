@@ -81,9 +81,9 @@ export interface NodeRepository {
 	findOwnedNodes(ownerId: UserId, nodeIds: ReadonlyArray<NodeId>): Promise<ReadonlyArray<DriveNode>>;
 	// Which of these names the folder already holds, case aside: they would conflict there.
 	findTakenNames(ownerId: UserId, folderId: NodeId, names: ReadonlyArray<string>): Promise<ReadonlySet<string>>;
-	// Inside the owner's transaction. Throws NotFoundError when the parent is not the owner's folder (or is in the trash),
-	// NameConflictError when it already has a node with that name, and ItemLimitReachedError
-	// when the owner is at the limit. No failure uses up a slot.
+	// Inside the owner's transaction. Throws NotFoundError when the parent is not the owner's folder
+	// (or is in the trash) and ItemLimitReachedError when the owner is at the limit; a name the
+	// folder already holds fails the transaction with NameConflictError. No failure uses up a slot.
 	createFolder(folder: NewFolder): Promise<Folder>;
 	listChildren(query: ListChildrenQuery): Promise<ReadonlyArray<ChildEntry>>;
 	// From the root down to the folder; empty when the folder is not the owner's.
@@ -102,7 +102,7 @@ export interface NodeTransaction {
 	findOwnedNode(nodeId: NodeId): Promise<DriveNode | null>;
 	findOwnedFolder(folderId: NodeId): Promise<Folder | null>;
 	isSelfOrDescendant(candidateId: NodeId, ancestorId: NodeId): Promise<boolean>;
-	// Throws NameConflictError when the destination already has a node with that name.
+	// A name the destination already holds fails the transaction with NameConflictError.
 	update(nodeId: NodeId, changes: NodeChanges): Promise<DriveNode>;
 }
 

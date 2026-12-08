@@ -56,8 +56,8 @@ export type CopyItemOutcome = 'copied' | 'failed';
 export type CopyItemFinish = 'stale' | 'counted' | 'done';
 
 /**
- * The drive's nodes as a copy reads and writes them, inside the owner's transaction. The writes
- * throw NameConflictError when a name is taken.
+ * The drive's nodes as a copy reads and writes them, inside the owner's transaction. A name taken
+ * fails the transaction with NameConflictError.
  */
 export interface CopyNodes {
 	// Null unless it is a ready file of the owner's, outside the trash.

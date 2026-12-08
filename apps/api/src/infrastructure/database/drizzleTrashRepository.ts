@@ -27,7 +27,7 @@ import { firstCounts, itemTypeCountColumns } from './itemTypeCounts';
 import { instantText } from './locatedRows';
 import { findNameHolder } from './nameHolders';
 import { itemTypeIs, nameContains } from './nodeFilters';
-import { findOwnedFolder, findOwnedNode, nodeColumns, translateNameConflict } from './nodeRows';
+import { findOwnedFolder, findOwnedNode, nodeColumns } from './nodeRows';
 import { queueStoredObjects } from './objectDeletionRows';
 import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
 import { nodes, shareLinks, trashBatches, users } from './schema';
@@ -225,28 +225,24 @@ async function restoreBatch(executor: Executor, ownerId: UserId, target: Restore
 		throw new Error(`Trash batch ${target.batchId} is gone`);
 	}
 
-	try {
-		// Placed first, while still trashed and so outside the unique index; then the batch comes back.
-		await executor
-			.update(nodes)
-			.set({ parentId: target.parentId, name: target.name, updatedAt: sql`now()` })
-			.where(eq(nodes.id, batch.rootNodeId));
+	// Placed first, while still trashed and so outside the unique index; then the batch comes back.
+	await executor
+		.update(nodes)
+		.set({ parentId: target.parentId, name: target.name, updatedAt: sql`now()` })
+		.where(eq(nodes.id, batch.rootNodeId));
 
-		const restored = await executor
-			.update(nodes)
-			.set({ deletedAt: null, deletedBatchId: null })
-			.where(and(eq(nodes.deletedBatchId, target.batchId), ownedBy(ownerId)))
-			.returning(nodeColumns);
-		const root = restored.find((row) => row.id === batch.rootNodeId);
+	const restored = await executor
+		.update(nodes)
+		.set({ deletedAt: null, deletedBatchId: null })
+		.where(and(eq(nodes.deletedBatchId, target.batchId), ownedBy(ownerId)))
+		.returning(nodeColumns);
+	const root = restored.find((row) => row.id === batch.rootNodeId);
 
-		if (root === undefined) {
-			throw new Error(`Trash batch ${target.batchId} lost its top item`);
-		}
-
-		return toDriveNode(root);
-	} catch (error) {
-		throw translateNameConflict(error);
+	if (root === undefined) {
+		throw new Error(`Trash batch ${target.batchId} lost its top item`);
 	}
+
+	return toDriveNode(root);
 }
 
 async function emptyAll(executor: Executor, ownerId: UserId): Promise<EmptiedTrash> {

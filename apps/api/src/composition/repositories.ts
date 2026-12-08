@@ -57,6 +57,7 @@ import { createUploadLinkRepository } from '../infrastructure/database/drizzleUp
 import { createUploadRepository } from '../infrastructure/database/drizzleUploadRepository';
 import { createUsageAudit } from '../infrastructure/database/drizzleUsageAudit';
 import { createWorkerHeartbeats } from '../infrastructure/database/drizzleWorkerHeartbeats';
+import { translateNameConflict } from '../infrastructure/database/nodeRows';
 
 // Every adapter over the database, made once per process. Each is the port its factory returns.
 export type Repositories = {
@@ -184,8 +185,8 @@ export function buildRepositories(database: Database): Repositories {
 		heartbeats: createWorkerHeartbeats(database),
 		usageAudit: createUsageAudit(database),
 		assistantConversations: createAssistantConversations(database),
-		transact: (ownerId, work) => database.transaction((transaction) => inOwnerTransaction(transaction, ownerId, work)),
-		atomically: (work) => database.transaction((transaction) => work(transactionRepositories(transaction))),
+		transact: (ownerId, work) => toldAsConflict(database.transaction((transaction) => inOwnerTransaction(transaction, ownerId, work))),
+		atomically: (work) => toldAsConflict(database.transaction((transaction) => work(transactionRepositories(transaction)))),
 	};
 }
 
@@ -199,6 +200,16 @@ async function inOwnerTransaction<T>(
 	const locked = { lockedNodes: createNodeTransaction(transaction, ownerId), lockedTrash: createTrashTransaction(transaction, ownerId) };
 
 	return work({ ...transactionRepositories(transaction), ...locked });
+}
+
+// A name taken in a folder is the domain's conflict, whatever adapter wrote it: the unique index
+// arbitrates, and its violation ends the transaction, so it is told here once.
+async function toldAsConflict<T>(transaction: Promise<T>): Promise<T> {
+	try {
+		return await transaction;
+	} catch (error) {
+		throw translateNameConflict(error);
+	}
 }
 
 function transactionRepositories(transaction: Database): TransactionRepositories {

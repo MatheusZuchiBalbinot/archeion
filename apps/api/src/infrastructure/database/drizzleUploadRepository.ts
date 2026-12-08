@@ -21,7 +21,7 @@ import { lockOwner, releaseUploads, reserveUpload } from './accountUsage';
 import type { Database, Executor } from './database';
 import { dropVersionsBeyond } from './fileVersionRows';
 import { findNameHolder, type NameHolderRow, type NamePlace } from './nameHolders';
-import { assertOwnFolder, findOwnedFile, nodeColumns, translateNameConflict } from './nodeRows';
+import { assertOwnFolder, findOwnedFile, nodeColumns } from './nodeRows';
 import { queueStoredObjects, queueUnheldObject } from './objectDeletionRows';
 import { toNodeId, toStoredFile, toUserId } from './rowMapping';
 import { fileVersions, nodes, uploadLinks, users } from './schema';
@@ -103,30 +103,23 @@ export function createUploadRepository(database: Database): UploadRepository {
 			uploadLinkId: upload.uploadLinkId,
 		};
 
-		try {
-			return await database.transaction(async (transaction) => {
-				// The owner's row first, as the trash takes it: the stale uploads go under it, and no other
-				// request takes the name settled below meanwhile.
-				await lockOwner(transaction, upload.ownerId);
-				await releaseStaleUploads(transaction, upload.ownerId, upload.staleAfterSeconds);
-				await reserveUpload(transaction, reservation);
-				await assertOwnFolder(transaction, upload.ownerId, upload.parentId);
+		// The owner's transaction holds the owner's row, as the trash takes it: the stale uploads go under
+		// it, and no other request takes the name settled below meanwhile.
+		await releaseStaleUploads(database, upload.ownerId, upload.staleAfterSeconds);
+		await reserveUpload(database, reservation);
+		await assertOwnFolder(database, upload.ownerId, upload.parentId);
 
-				const settlement = await settleName(transaction, upload);
-				const [row] = await transaction
-					.insert(nodes)
-					.values({ ...values, ...settlement })
-					.returning(pendingColumns);
+		const settlement = await settleName(database, upload);
+		const [row] = await database
+			.insert(nodes)
+			.values({ ...values, ...settlement })
+			.returning(pendingColumns);
 
-				if (row === undefined) {
-					throw new Error('Inserting the upload returned no row');
-				}
-
-				return toPendingUpload(row);
-			});
-		} catch (error) {
-			throw translateNameConflict(error);
+		if (row === undefined) {
+			throw new Error('Inserting the upload returned no row');
 		}
+
+		return toPendingUpload(row);
 	}
 
 	async function findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null> {
@@ -245,22 +238,18 @@ async function publishAsFile(executor: Executor, input: MarkReadyInput, name: st
 		updatedAt: sql`now()`,
 	};
 
-	try {
-		const [row] = await executor.update(nodes).set(readyValues).where(eq(nodes.id, input.uploadId)).returning(nodeColumns);
+	const [row] = await executor.update(nodes).set(readyValues).where(eq(nodes.id, input.uploadId)).returning(nodeColumns);
 
-		if (row === undefined) {
-			throw new Error('Publishing the upload returned no row');
-		}
-
-		const file = toStoredFile(row);
-		const counters = { usedBytes: sql`${users.usedBytes} + ${file.sizeBytes}`, reservedBytes: sql`${users.reservedBytes} - ${file.sizeBytes}` };
-
-		await executor.update(users).set(counters).where(eq(users.id, input.ownerId));
-
-		return file;
-	} catch (error) {
-		throw translateNameConflict(error);
+	if (row === undefined) {
+		throw new Error('Publishing the upload returned no row');
 	}
+
+	const file = toStoredFile(row);
+	const counters = { usedBytes: sql`${users.usedBytes} + ${file.sizeBytes}`, reservedBytes: sql`${users.reservedBytes} - ${file.sizeBytes}` };
+
+	await executor.update(users).set(counters).where(eq(users.id, input.ownerId));
+
+	return file;
 }
 
 // The file still there to take the new content: not in the trash, and of the same content type, the

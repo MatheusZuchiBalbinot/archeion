@@ -18,7 +18,7 @@ import { isOpenFolder, isVisible, notTrashed, notTrashedIn, reachableBy, reachab
 import { takeItemSlot } from './accountUsage';
 import type { Database, Executor } from './database';
 import { itemTypeIs, nameContains } from './nodeFilters';
-import { assertOwnFolder, findOwnedFile, findOwnedFolder, findOwnedNode, findOwnedTrashedFile, nodeColumns, translateNameConflict } from './nodeRows';
+import { assertOwnFolder, findOwnedFile, findOwnedFolder, findOwnedNode, findOwnedTrashedFile, nodeColumns } from './nodeRows';
 import { toDriveNode, toFolder, type NodeRow } from './rowMapping';
 import { nodes } from './schema';
 
@@ -120,20 +120,16 @@ async function findTakenNames(executor: Executor, ownerId: UserId, folderId: Nod
 async function createFolder(database: Database, folder: NewFolder): Promise<Folder> {
 	const values = { ownerId: folder.ownerId, parentId: folder.parentId, kind: 'folder' as const, name: folder.name };
 
-	try {
-		await takeItemSlot(database, folder.ownerId, folder.itemLimit);
-		await assertOwnFolder(database, folder.ownerId, folder.parentId);
+	await takeItemSlot(database, folder.ownerId, folder.itemLimit);
+	await assertOwnFolder(database, folder.ownerId, folder.parentId);
 
-		const [row] = await database.insert(nodes).values(values).returning(nodeColumns);
+	const [row] = await database.insert(nodes).values(values).returning(nodeColumns);
 
-		if (row === undefined) {
-			throw new Error('Inserting the folder returned no row');
-		}
-
-		return toFolder(row);
-	} catch (error) {
-		throw translateNameConflict(error);
+	if (row === undefined) {
+		throw new Error('Inserting the folder returned no row');
 	}
+
+	return toFolder(row);
 }
 
 async function listChildren(executor: Executor, query: ListChildrenQuery): Promise<ReadonlyArray<ChildEntry>> {
@@ -239,21 +235,17 @@ async function isSelfOrDescendant(executor: Executor, candidateId: NodeId, ances
 async function updateNode(executor: Executor, ownerId: UserId, nodeId: NodeId, changes: NodeChanges): Promise<DriveNode> {
 	const values = { name: changes.name, parentId: changes.parentId, updatedAt: sql`now()` };
 
-	try {
-		const [row] = await executor
-			.update(nodes)
-			.set(values)
-			.where(and(eq(nodes.id, nodeId), reachableBy(ownerId)))
-			.returning(nodeColumns);
+	const [row] = await executor
+		.update(nodes)
+		.set(values)
+		.where(and(eq(nodes.id, nodeId), reachableBy(ownerId)))
+		.returning(nodeColumns);
 
-		if (row === undefined) {
-			throw new Error('Updating the node returned no row');
-		}
-
-		return toDriveNode(row);
-	} catch (error) {
-		throw translateNameConflict(error);
+	if (row === undefined) {
+		throw new Error('Updating the node returned no row');
 	}
+
+	return toDriveNode(row);
 }
 
 // Keyset pagination: strictly after the last row of the previous page, in listing order. Folders

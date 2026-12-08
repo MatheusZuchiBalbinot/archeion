@@ -77,7 +77,7 @@ export function buildFileServices(
 	const copyFolder = buildCopyFolder({ transact, identities: copyIdentities, settings: COPY_SETTINGS });
 
 	return {
-		startUpload: buildStartUpload({ uploads, storage, fileTypes }),
+		startUpload: buildStartUpload({ transact, storage, fileTypes }),
 		completeUpload: buildCompleteUpload({ uploads, storage, organize, transact, failureLog, fileTypes }),
 		discardUpload: buildDiscardUpload({ uploads, transact, storage, failureLog }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),

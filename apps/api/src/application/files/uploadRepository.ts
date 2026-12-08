@@ -43,10 +43,10 @@ export type MarkReadyInput = {
 };
 
 export interface UploadRepository {
-	// In one transaction: frees the owner's stale pending uploads, takes an item slot, reserves
-	// the bytes and inserts the pending file. Throws ItemLimitReachedError, QuotaExceededError,
-	// NotFoundError (the parent is not the owner's folder) or NameConflictError, and then changes
-	// nothing.
+	// Inside the owner's transaction: frees the owner's stale pending uploads, takes an item slot,
+	// reserves the bytes and inserts the pending file. Throws ItemLimitReachedError,
+	// QuotaExceededError or NotFoundError (the parent is not the owner's folder); a name taken fails
+	// the transaction with NameConflictError. Either way nothing changes.
 	createPending(upload: NewUpload): Promise<PendingUpload>;
 	findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null>;
 	// Inside the owner's transaction. Moves the reserved bytes to the used ones. An upload that replaces a file becomes that file's

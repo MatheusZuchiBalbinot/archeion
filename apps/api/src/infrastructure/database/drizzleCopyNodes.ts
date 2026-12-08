@@ -12,7 +12,7 @@ import { chunksOf } from '../../lib/chunksOf';
 import { ownedIn, visibleIn } from './access';
 import type { Executor } from './database';
 import { findNameHolder } from './nameHolders';
-import { findOwnedFile, findOwnedFolder, nodeColumns, translateNameConflict } from './nodeRows';
+import { findOwnedFile, findOwnedFolder, nodeColumns } from './nodeRows';
 import { firstRow, readyFileFieldsOf, toFolder, toNodeId } from './rowMapping';
 import { nodes } from './schema';
 
@@ -59,7 +59,7 @@ export function createCopyNodes(executor: Executor): CopyNodes {
 
 	async function insertFolder({ ownerId, parentId, name, color }: NewFolder): Promise<Folder> {
 		const values: NodeValues = { ownerId, parentId, kind: NODE_KIND.folder, name, color };
-		const rows = await insertTranslated(executor.insert(nodes).values(values).returning(nodeColumns));
+		const rows = await executor.insert(nodes).values(values).returning(nodeColumns);
 
 		return toFolder(firstRow(rows, 'Inserting the folder copy'));
 	}
@@ -70,7 +70,7 @@ export function createCopyNodes(executor: Executor): CopyNodes {
 
 		// In order: each chunk's parents are in it or in one before it.
 		for (const chunk of chunksOf(planned.map(valuesOf), ROWS_PER_INSERT)) {
-			await insertTranslated(executor.insert(nodes).values([...chunk]));
+			await executor.insert(nodes).values([...chunk]);
 		}
 	}
 }
@@ -138,12 +138,4 @@ function nodeValuesOf(node: PlannedNode, ownerId: UserId, uploadExpiresAt: SQL):
 		status: STATUS.pending,
 		uploadExpiresAt,
 	};
-}
-
-async function insertTranslated<T>(insert: Promise<T>): Promise<T> {
-	try {
-		return await insert;
-	} catch (error) {
-		throw translateNameConflict(error);
-	}
 }
