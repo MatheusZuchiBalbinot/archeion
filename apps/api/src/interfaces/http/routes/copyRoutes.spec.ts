@@ -59,6 +59,20 @@ describe('copies', () => {
 		return copyJobSchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.copyJob, { jobId }))).json());
 	}
 
+	// As stored, not as a read would tell it: a job whose files went another way is closed too.
+	async function storedJobStatus(jobId: string): Promise<string> {
+		const result = await testApp.database.pool.query<{ status: string }>('select status from copy_jobs where id = $1', [jobId]);
+
+		return result.rows[0]?.status ?? 'missing';
+	}
+
+	// The pending copies of a folder copy the worker has not reached yet.
+	async function waitingCopies(jobId: string): Promise<ReadonlyArray<string>> {
+		const result = await testApp.database.pool.query<{ node_id: string }>('select node_id from copy_job_items where job_id = $1', [jobId]);
+
+		return result.rows.map((row) => row.node_id);
+	}
+
 	// The worker's rounds until no file of a copy waits.
 	async function runWorker(): Promise<void> {
 		const tasks = testApp.workerTasks();
@@ -156,9 +170,42 @@ describe('copies', () => {
 
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: copied.folder.id }));
 		await actions.send(ana, 'POST', API_PATHS.trashEmpty);
+
+		expect(await storedJobStatus(copied.job.id)).toBe('done');
+
 		await runWorker();
 
 		expect((await readJob(copied.job.id)).status).toBe('done');
+	});
+
+	it('closes a copy whose waiting files a new upload released as abandoned', async () => {
+		const { trip } = await tripFolder();
+		const copied = await copyOrFail(trip.id, 202);
+
+		if (copied.kind !== 'folder') {
+			throw new Error('A folder copy answers a folder');
+		}
+
+		await testApp.database.pool.query(`update nodes set upload_expires_at = now() - interval '2 hours' where status = 'pending'`);
+		await actions.uploadFile(ana, ana.rootFolderId, 'novo.pdf', SAMPLE_FILES.pdf);
+
+		expect(await waitingCopies(copied.job.id)).toEqual([]);
+		expect(await storedJobStatus(copied.job.id)).toBe('done');
+	});
+
+	it('closes a copy whose last waiting file is discarded', async () => {
+		const { trip } = await tripFolder();
+		const copied = await copyOrFail(trip.id, 202);
+
+		if (copied.kind !== 'folder') {
+			throw new Error('A folder copy answers a folder');
+		}
+
+		for (const uploadId of await waitingCopies(copied.job.id)) {
+			expect((await actions.send(ana, 'DELETE', fillPath(API_PATHS.upload, { uploadId }))).statusCode).toBe(204);
+		}
+
+		expect(await storedJobStatus(copied.job.id)).toBe('done');
 	});
 
 	// Trashed while it runs, the copy waits in the trash with its files pending; restored, it goes on.

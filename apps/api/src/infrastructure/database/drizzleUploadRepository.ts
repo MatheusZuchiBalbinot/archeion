@@ -20,6 +20,7 @@ import { assertUnreachable } from '../../lib/assertUnreachable';
 import { notTrashed, ownedBy, reachableBy } from './access';
 import { lockOwner, releaseUploads, reserveUpload } from './accountUsage';
 import type { Database, Executor } from './database';
+import { closeEmptiedCopyJobs } from './drizzleCopyJobs';
 import { dropVersionsBeyond } from './fileVersionRows';
 import { findNameHolder, type NameHolderRow, type NamePlace } from './nameHolders';
 import { findOwnedFile, findOwnedFolder, nodeColumns } from './nodeRows';
@@ -181,6 +182,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 
 		await releaseUploads(database, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });
 		await giveLinkSlotsBack(database, removed);
+		await closeEmptiedCopyJobs(database, ownerId);
 
 		return removed.length > 0;
 	}
@@ -329,6 +331,7 @@ async function releaseStaleUploads(executor: Executor, ownerId: UserId, staleAft
 
 	await releaseUploads(executor, { ownerId, items: removed.length, reservedBytes: sumSizes(removed) });
 	await giveLinkSlotsBack(executor, removed);
+	await closeEmptiedCopyJobs(executor, ownerId);
 }
 
 // An upload through a link that never became a file gives the link its slot back: the link counts

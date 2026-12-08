@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, notExists, sql } from 'drizzle-orm';
 
 import { COPY_JOB_STATUS, copyJobIdSchema, type CopyJob, type CopyJobId, type UserId } from '@archeion/shared';
 
@@ -73,6 +73,22 @@ export function createCopyJobs(executor: Executor): CopyJobs {
 
 		return toCopyJob({ ...job, status });
 	}
+}
+
+/**
+ * Closes the owner's copies with no file left to copy. The worker closes the ones it finishes; a
+ * waiting file deleted another way (the trash emptied, an upload released as abandoned or discarded)
+ * takes its item with its row, and then only this closes its copy. Under the owner's lock, as the
+ * worker's finish is, so the two take turns.
+ */
+export async function closeEmptiedCopyJobs(executor: Executor, ownerId: UserId): Promise<void> {
+	const itemsOfJob = executor.select({ nodeId: copyJobItems.nodeId }).from(copyJobItems).where(eq(copyJobItems.jobId, copyJobs.id));
+	const isEmptiedCopy = and(ownedBy(ownerId, copyJobs.ownerId), eq(copyJobs.status, COPY_JOB_STATUS.copying), notExists(itemsOfJob));
+
+	await executor
+		.update(copyJobs)
+		.set({ status: COPY_JOB_STATUS.done, finishedAt: sql`now()` })
+		.where(isEmptiedCopy);
 }
 
 function itemValuesOf(jobId: CopyJobId, { id, sourceStorageKey, contentType }: PlannedFile): ItemValues {

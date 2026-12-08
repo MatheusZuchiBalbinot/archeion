@@ -22,6 +22,7 @@ import { TRASH_SCOPE } from '../../constants/archeion';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import { inTrash, notTrashed, notTrashedIn, ownedBy, ownedIn, reachableIn, trashedIn } from './access';
 import type { Database, Executor } from './database';
+import { closeEmptiedCopyJobs } from './drizzleCopyJobs';
 import { dropVersionsOf } from './fileVersionRows';
 import { firstCounts, itemTypeCountColumns } from './itemTypeCounts';
 import { instantText } from './locatedRows';
@@ -335,6 +336,7 @@ async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashSc
 
 	await deleteTrashedNodes(executor, ownerId, scope);
 	await executor.update(users).set(counters).where(eq(users.id, ownerId));
+	await closeEmptiedCopyJobs(executor, ownerId);
 
 	return { removedItems: trashed.items };
 }
