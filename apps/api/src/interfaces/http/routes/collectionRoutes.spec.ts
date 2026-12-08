@@ -172,6 +172,12 @@ describe('collections', () => {
 		}
 
 		expect(errorCodeOf(await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Uma a mais' }))).toBe('collection_limit_reached');
+
+		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+
+		expect(errorCodeOf(await actions.send(ana, 'POST', fillPath(API_PATHS.folderCollection, { folderId: trip.id })))).toBe(
+			'collection_limit_reached',
+		);
 	});
 
 	it('counts the items it shows, and takes again one already in a full collection as a no-op', async () => {
