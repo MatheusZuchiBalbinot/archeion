@@ -1,11 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { NAME_CONFLICT_CHOICE, type FileDto, type NameConflictChoice } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { completeUpload, discardUpload, sendToStorage, startUpload } from '@/api/drive/uploadsApi';
-import { QUERY_KEYS } from '@/api/queryKeys';
 import { API_ERROR_CODE } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
@@ -13,6 +11,7 @@ import { useAcceptsDownloadOnlyFiles } from '@/features/session/useAcceptsDownlo
 
 import { checkSentUpload } from '../checkSentUpload';
 import { checkBeforeUpload, uploadFailureOf } from '../domain/uploadFailures';
+import { useDriveRefresh } from './useDriveRefresh';
 import type { UploadList } from './useUploadList';
 
 export type QueuedFile = {
@@ -50,7 +49,7 @@ export const CANCELED_BY_PERSON = 'canceledByPerson';
  * or the person's cancel, gives the name and the bytes back first.
  */
 export function useUploadSender({ sessionKey, updateState, rename }: UploadSenderInput): UploadSender {
-	const queryClient = useQueryClient();
+	const refreshDrive = useDriveRefresh();
 	const { markItems } = useSpotlight();
 	const startedRef = useRef(new Map<number, StartedUpload>());
 	const acceptsDownloadOnlyFiles = useAcceptsDownloadOnlyFiles();
@@ -145,14 +144,14 @@ export function useUploadSender({ sessionKey, updateState, rename }: UploadSende
 			return fail(id, completed);
 		}
 
-		await finish(id, completed.data, folderId);
+		finish(id, completed.data, folderId);
 	}
 
-	async function finish(id: number, file: FileDto, folderId: string): Promise<void> {
+	function finish(id: number, file: FileDto, folderId: string): void {
 		startedRef.current.delete(id);
 		updateState(id, { status: 'done', isOrganized: file.parentId !== folderId });
 		markItems([file.id]);
-		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
+		refreshDrive();
 	}
 
 	// Aborting only stops waiting: the server may have published the file already. Then the
@@ -177,7 +176,7 @@ export function useUploadSender({ sessionKey, updateState, rename }: UploadSende
 			return updateState(id, { status: 'canceled' });
 		}
 
-		await finish(id, published.data, folderId);
+		finish(id, published.data, folderId);
 	}
 
 	// Refused content is deleted, and an upload left too long is freed: another try starts over.
