@@ -9,12 +9,14 @@ The run only looks: it opens dialogs, but it creates, changes and deletes nothin
 
 ## Signing in
 
-![The sign-in page: a short pitch, four feature cards and the sign-in card](screenshots/01-sign-in.png)
+![The sign-in page: a short pitch, four feature cards and the sign-in card with email and password](screenshots/01-sign-in.png)
 
-**Sign-in.** The app never sees a password: "Entrar" sends the person to the identity provider (Dex
-locally, Cognito on AWS) and back. The API keeps the provider's tokens to itself and gives the
-browser only an `HttpOnly`, `__Host-` session cookie. Language and theme can be chosen before
-signing in.
+**Sign-in.** Email and password, checked by the API, which keeps the session in the database and gives
+the browser only an `HttpOnly`, `__Host-` session cookie. Anyone can create an account, and it opens
+once the address is confirmed through a link sent by email; a forgotten password is chosen again the
+same way. Each emailed link works once, for a short time, and only after a click on its page, so a
+mail scanner that opens links cannot use it up. Sign-up and the forgotten password answer the same
+whether or not the address has an account. Language and theme can be chosen before signing in.
 
 ## The drive
 
@@ -166,12 +168,14 @@ they were put.
 for 30 days. Share links of a trashed item stop working and stay revoked after a restore. "Excluir
 para sempre" asks first, with the focus starting on Cancel.
 
-![Account and security: open sessions, the security trail and account deletion](screenshots/21-account.png)
+![Account and security: email, password, open sessions and the security trail](screenshots/21-account.png)
 
-**Account and security.** The open sessions, which can be named and ended, without an address or a
-device: only when each began and was last used. The security trail lists sign-ins, links created
-and revoked, and permanent deletions. Deleting the account erases the person's data and asks for a
-sign-in from the last few minutes first.
+**Account and security.** A new email address takes over only once the link sent to it is opened,
+and changing the password ends every other session; both ask for the current password. The open
+sessions can be named and ended, without an address or a device: only when each began and was last
+used. The security trail lists sign-ins, password and email changes, links created and revoked, and
+permanent deletions. Deleting the account erases the person's data and asks for the password again
+when the last sign-in is more than a few minutes old.
 
 ## On a phone
 
