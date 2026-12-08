@@ -14,7 +14,7 @@ import type {
 	NodeTransaction,
 } from '../../application/nodes/nodeRepository';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
-import { isOpenFolder, isOutsideTrash, isVisible, notTrashedIn, reachableBy, reachableIn, visibleIn } from './access';
+import { isOpenFolder, isVisible, notTrashed, notTrashedIn, reachableBy, reachableIn, visibleIn } from './access';
 import { lockOwner, takeItemSlot } from './accountUsage';
 import type { Database, Executor } from './database';
 import { itemTypeIs, nameContains } from './nodeFilters';
@@ -113,7 +113,7 @@ async function findTakenNames(executor: Executor, ownerId: UserId, folderId: Nod
 	const isTakenThere = and(
 		eq(nodes.parentId, folderId),
 		reachableBy(ownerId),
-		isOutsideTrash,
+		notTrashed(),
 		isNull(nodes.replacesId),
 		sql`${nodes.nameKey} = lower(candidate)`,
 	);

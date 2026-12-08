@@ -5,14 +5,14 @@ import type { NodeId, UserId } from '@archeion/shared';
 import type { ContentRecord, FileContentRepository, FileContentState, UnreadContentQuery } from '../../application/contents/fileContentRepository';
 import { STATUS } from '../../constants/archeion';
 import type { StoredFile } from '../../domain/nodes/node';
-import { isOutsideTrash } from './access';
+import { notTrashed } from './access';
 import type { Database } from './database';
 import { findOwnedFile, nodeColumns } from './nodeRows';
 import { toStoredFile } from './rowMapping';
 import { fileContents, fileVersions, nodes } from './schema';
 
 // A ready file outside the trash: what the indexer reads.
-const isReadyFile = and(eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isOutsideTrash);
+const isReadyFile = and(eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), notTrashed());
 // Written as the partial index `nodes_unread_files_idx` says it, so the planner reads that index.
 const isWaitingToBeRead = and(isReadyFile, sql`${nodes.contentReadKey} is distinct from ${nodes.storageKey}`);
 

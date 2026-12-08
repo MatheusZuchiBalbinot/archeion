@@ -5,7 +5,7 @@ import { COPY_JOB_STATUS, copyJobIdSchema, type CopyJobId } from '@archeion/shar
 import type { ClaimedCopyItem, CopyItemFinish, CopyItemOutcome, CopyItemQueue } from '../../application/copies/copyPorts';
 import { STATUS } from '../../constants/archeion';
 import { storageKeySchema } from '../../domain/nodes/storageKey';
-import { isOutsideTrash } from './access';
+import { notTrashed } from './access';
 import type { Executor } from './database';
 import { toNodeId, toUserId } from './rowMapping';
 import { copyJobItems, copyJobs, nodes } from './schema';
@@ -45,7 +45,7 @@ export function createCopyItemQueue(executor: Executor): CopyItemQueue {
 			.select({ nodeId: copyJobItems.nodeId })
 			.from(copyJobItems)
 			.innerJoin(nodes, eq(nodes.id, copyJobItems.nodeId))
-			.where(and(isClaimable, isOutsideTrash))
+			.where(and(isClaimable, notTrashed()))
 			.orderBy(asc(copyJobItems.jobId), asc(copyJobItems.nodeId))
 			.limit(1)
 			.for('update', { of: copyJobItems, skipLocked: true });

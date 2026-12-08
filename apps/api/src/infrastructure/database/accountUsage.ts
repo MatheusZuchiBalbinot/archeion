@@ -6,7 +6,7 @@ import type { AccountCounters, ContentTypeUsage, SpaceApart, UsageReader } from 
 import type { UsageReservations } from '../../application/account/usageReservations';
 import { STORAGE_BUDGET_BYTES } from '../../constants/archeion';
 import { ItemLimitReachedError, QuotaExceededError, StorageBudgetSpentError } from '../../domain/errors';
-import { inTrash, isOutsideTrash, ownedBy } from './access';
+import { inTrash, notTrashed, ownedBy } from './access';
 import type { Executor } from './database';
 import { utcToday } from './drizzleAiUsage';
 import { aiUsage, fileVersions, nodes, users } from './schema';
@@ -134,7 +134,7 @@ export function createUsageReader(executor: Executor): UsageReader {
 
 		async readContentTypes(ownerId: UserId): Promise<ReadonlyArray<ContentTypeUsage>> {
 			const bytes = sql<number>`sum(${nodes.sizeBytes})`.mapWith(Number);
-			const isOwnReadyFile = and(ownedBy(ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isNotNull(nodes.contentType), isOutsideTrash);
+			const isOwnReadyFile = and(ownedBy(ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isNotNull(nodes.contentType), notTrashed());
 			const rows = await executor
 				.select({ contentType: nodes.contentType, bytes, files: count() })
 				.from(nodes)

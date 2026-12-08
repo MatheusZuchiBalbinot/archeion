@@ -5,7 +5,7 @@ import { RULE_MOVE, ruleFileTypeSchema, ruleIdSchema, type RuleId, type RuleMove
 
 import type { NewRule, RootFile, RuleChanges, RuleRepository, RuleView } from '../../application/rules/ruleRepository';
 import { RuleLimitReachedError } from '../../domain/errors';
-import { isOpenFolder, isOutsideTrash, isVisible, ownedBy, reachableBy } from './access';
+import { isOpenFolder, isVisible, notTrashed, ownedBy, reachableBy } from './access';
 import { lockOwner } from './accountUsage';
 import type { Database, Executor } from './database';
 import { toNodeId } from './rowMapping';
@@ -36,7 +36,7 @@ const ruleColumns = {
 };
 
 // A rule whose folder is in the trash sends nothing anywhere, and is not listed.
-const hasVisibleDestination = and(eq(nodes.id, uploadRules.destinationId), isOutsideTrash);
+const hasVisibleDestination = and(eq(nodes.id, uploadRules.destinationId), notTrashed());
 
 export function createRuleRepository(database: Database): RuleRepository {
 	return { list, create, update, move, listRootFiles, remove, recordApplied };

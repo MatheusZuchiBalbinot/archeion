@@ -16,7 +16,7 @@ import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
 import { assertUnreachable } from '../../lib/assertUnreachable';
-import { isOutsideTrash, ownedBy, reachableBy } from './access';
+import { notTrashed, ownedBy, reachableBy } from './access';
 import { lockOwner, releaseUploads, reserveUpload } from './accountUsage';
 import type { Database, Executor } from './database';
 import { dropVersionsBeyond } from './fileVersionRows';
@@ -130,7 +130,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 	}
 
 	async function findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null> {
-		const isOwnFile = and(eq(nodes.id, uploadId), reachableBy(ownerId), eq(nodes.kind, 'file'), isOutsideTrash);
+		const isOwnFile = and(eq(nodes.id, uploadId), reachableBy(ownerId), eq(nodes.kind, 'file'), notTrashed());
 		const [row] = await database
 			.select({ ...nodeColumns, ...pendingColumns, status: nodes.status })
 			.from(nodes)
@@ -216,7 +216,7 @@ async function publishPending(transaction: Executor, input: MarkReadyInput): Pro
 
 // Locked, so a second completion of the same upload waits and then finds it no longer pending.
 async function lockPending(executor: Executor, input: MarkReadyInput): Promise<LockedPending | null> {
-	const isOwnPending = and(eq(nodes.id, input.uploadId), ownedBy(input.ownerId), eq(nodes.status, 'pending'), isOutsideTrash);
+	const isOwnPending = and(eq(nodes.id, input.uploadId), ownedBy(input.ownerId), eq(nodes.status, 'pending'), notTrashed());
 	const [row] = await executor
 		.select({ ...pendingColumns, replacesId: nodes.replacesId, startedAt: nodes.createdAt })
 		.from(nodes)

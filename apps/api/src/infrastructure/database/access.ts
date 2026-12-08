@@ -40,13 +40,11 @@ export function inTrash(deletedAtColumn: AnyPgColumn = nodes.deletedAt): SQL {
 	return isNotNull(deletedAtColumn);
 }
 
-export const isOutsideTrash = notTrashed();
-
 // A folder that can still receive items.
-export const isOpenFolder = and(eq(nodes.kind, 'folder'), isOutsideTrash);
+export const isOpenFolder = and(eq(nodes.kind, 'folder'), notTrashed());
 
 // What the drive shows of an item at all: a folder, or a file whose upload was checked, outside the trash.
-export const isVisible = and(or(eq(nodes.kind, 'folder'), eq(nodes.status, 'ready')), isOutsideTrash);
+export const isVisible = and(or(eq(nodes.kind, 'folder'), eq(nodes.status, 'ready')), notTrashed());
 
 // The same rules inside raw SQL, where `nodes` goes by a name of the query's own (`child`, `top`).
 export function reachableIn(name: string, viewer: UserId): SQL {

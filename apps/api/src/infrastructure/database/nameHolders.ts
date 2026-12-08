@@ -2,7 +2,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 
 import type { NodeId, UserId } from '@archeion/shared';
 
-import { isOutsideTrash, ownedBy } from './access';
+import { notTrashed, ownedBy } from './access';
 import type { Executor } from './database';
 import { toNodeId } from './rowMapping';
 import { nodes } from './schema';
@@ -25,7 +25,7 @@ export async function findNameHolder(executor: Executor, place: NamePlace, name:
 	const holdsName = and(
 		ownedBy(place.ownerId),
 		eq(nodes.parentId, place.parentId),
-		isOutsideTrash,
+		notTrashed(),
 		isNull(nodes.replacesId),
 		sql`${nodes.nameKey} = lower(${name})`,
 	);
