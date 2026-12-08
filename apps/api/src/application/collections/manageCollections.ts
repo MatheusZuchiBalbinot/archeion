@@ -1,9 +1,10 @@
 import { MAX_COLLECTIONS, type CollectionId, type UserId } from '@archeion/shared';
 
-import { NotFoundError } from '../../domain/errors';
+import { STATUS } from '../../constants/archeion';
+import { CollectionLimitReachedError, NotFoundError } from '../../domain/errors';
 import type { AuditLog } from '../shared/auditLog';
 import type { Transact } from '../shared/transact';
-import type { CollectionDetails, CollectionRepository, CollectionView, RemovedCollection } from './collectionRepository';
+import type { CollectionCreation, CollectionDetails, CollectionRepository, CollectionView, RemovedCollection } from './collectionRepository';
 
 export type CollectionTarget = {
 	readonly ownerId: UserId;
@@ -76,10 +77,27 @@ export function buildManageCollections({ collections, transact }: ManageCollecti
 		}
 	}
 
+	async function create(input: CreateCollectionInput): Promise<CollectionView> {
+		const created = await collections.create(input.ownerId, input.details, MAX_COLLECTIONS);
+
+		return createdOrRefused(created);
+	}
+
 	return {
 		list: (ownerId) => collections.list(ownerId),
-		create: (input) => collections.create(input.ownerId, input.details, MAX_COLLECTIONS),
+		create,
 		update,
 		remove,
 	};
+}
+
+/**
+ * The collection made, or the refusal of one past the owner's limit.
+ */
+export function createdOrRefused(created: CollectionCreation): CollectionView {
+	if (created.status === STATUS.limitReached) {
+		throw new CollectionLimitReachedError('There are as many collections as there may be');
+	}
+
+	return created.collection;
 }

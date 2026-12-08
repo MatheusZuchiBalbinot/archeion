@@ -1,7 +1,8 @@
 import { MAX_COLLECTION_ITEMS, type NodeId } from '@archeion/shared';
 
-import { NotFoundError } from '../../domain/errors';
-import type { CollectionRepository, CollectionView, ItemMove } from './collectionRepository';
+import { STATUS } from '../../constants/archeion';
+import { CollectionFullError, NotFoundError } from '../../domain/errors';
+import type { CollectionAddition, CollectionRepository, CollectionView, ItemMove } from './collectionRepository';
 import type { CollectionTarget } from './manageCollections';
 
 export type CollectionItemTarget = CollectionTarget & {
@@ -30,11 +31,23 @@ export type ManageCollectionItems = {
  */
 export function buildManageCollectionItems(collections: CollectionRepository): ManageCollectionItems {
 	return {
-		addItem: async (input) => foundOrThrow(await collections.addItem(input.ownerId, input.collectionId, input.nodeId, MAX_COLLECTION_ITEMS)),
+		addItem: async (input) => addedOrThrow(await collections.addItem(input.ownerId, input.collectionId, input.nodeId, MAX_COLLECTION_ITEMS)),
 		removeItem: async (input) => foundOrThrow(await collections.removeItem(input.ownerId, input.collectionId, input.nodeId)),
 		moveItem: async (input) => foundOrThrow(await collections.moveItem(input.ownerId, input.collectionId, input.nodeId, input.move)),
 		setCover: async (input) => foundOrThrow(await collections.setCover(input.ownerId, input.collectionId, input.nodeId)),
 	};
+}
+
+function addedOrThrow(addition: CollectionAddition): CollectionView {
+	if (addition.status === STATUS.notFound) {
+		return foundOrThrow(null);
+	}
+
+	if (addition.status === STATUS.full) {
+		throw new CollectionFullError('The collection holds as many items as it may');
+	}
+
+	return addition.collection;
 }
 
 function foundOrThrow(collection: CollectionView | null): CollectionView {

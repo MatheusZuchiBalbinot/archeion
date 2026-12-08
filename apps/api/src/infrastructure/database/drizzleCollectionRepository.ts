@@ -3,14 +3,17 @@ import { and, asc, count, desc, eq, gt, isNotNull, like, lt, max, sql } from 'dr
 import { collectionIdSchema, IMAGE_TYPE_PREFIX, ITEM_MOVE, type CollectionId, type NodeId, type UserId } from '@archeion/shared';
 
 import type {
+	CollectionAddition,
+	CollectionCreation,
 	CollectionDetails,
 	CollectionLimits,
 	CollectionRepository,
 	CollectionView,
+	FolderCollectionCreation,
 	ItemMove,
 	RemovedCollection,
 } from '../../application/collections/collectionRepository';
-import { CollectionFullError, CollectionLimitReachedError } from '../../domain/errors';
+import { STATUS } from '../../constants/archeion';
 import { isVisible, ownedBy, reachableBy } from './access';
 import { lockOwner } from './accountUsage';
 import type { Database, Executor } from './database';
@@ -54,14 +57,14 @@ export function createCollectionRepository(database: Database): CollectionReposi
 		return findIn(database, ownerId, collectionId);
 	}
 
-	function create(ownerId: UserId, details: CollectionDetails, maxCollections: number): Promise<CollectionView> {
+	function create(ownerId: UserId, details: CollectionDetails, maxCollections: number): Promise<CollectionCreation> {
 		return database.transaction(async (transaction) => {
 			await lockOwner(transaction, ownerId);
 
 			const [existing] = await transaction.select({ total: count() }).from(collections).where(ownedBy(ownerId, collections.ownerId));
 
 			if ((existing?.total ?? 0) >= maxCollections) {
-				throw new CollectionLimitReachedError('There are as many collections as there may be');
+				return { status: STATUS.limitReached };
 			}
 
 			const [inserted] = await transaction
@@ -74,11 +77,11 @@ export function createCollectionRepository(database: Database): CollectionReposi
 				throw new Error('The collection was not created');
 			}
 
-			return created;
+			return { status: STATUS.created, collection: created };
 		});
 	}
 
-	function createFromFolder(ownerId: UserId, folderId: NodeId, limits: CollectionLimits): Promise<CollectionView | null> {
+	function createFromFolder(ownerId: UserId, folderId: NodeId, limits: CollectionLimits): Promise<FolderCollectionCreation> {
 		return database.transaction(async (transaction) => {
 			await lockOwner(transaction, ownerId);
 
@@ -86,13 +89,13 @@ export function createCollectionRepository(database: Database): CollectionReposi
 			const [folder] = await transaction.select({ name: nodes.name }).from(nodes).where(isOwnFolder);
 
 			if (folder === undefined) {
-				return null;
+				return { status: STATUS.targetNotFound };
 			}
 
 			const [existing] = await transaction.select({ total: count() }).from(collections).where(ownedBy(ownerId, collections.ownerId));
 
 			if ((existing?.total ?? 0) >= limits.maxCollections) {
-				throw new CollectionLimitReachedError('There are as many collections as there may be');
+				return { status: STATUS.limitReached };
 			}
 
 			const files = await transaction
@@ -117,7 +120,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 				await transaction.insert(collectionItems).values(files.map((file, index) => ({ collectionId, nodeId: file.id, position: index + 1 })));
 			}
 
-			return findIn(transaction, ownerId, collectionId);
+			return { status: STATUS.created, collection: await foundIn(transaction, ownerId, collectionId) };
 		});
 	}
 
@@ -149,7 +152,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 
 	// The collection's row is held while it is checked and filled, so two adds at once cannot pass
 	// the item limit together.
-	function addItem(ownerId: UserId, collectionId: CollectionId, nodeId: NodeId, maxItems: number): Promise<CollectionView | null> {
+	function addItem(ownerId: UserId, collectionId: CollectionId, nodeId: NodeId, maxItems: number): Promise<CollectionAddition> {
 		return database.transaction(async (transaction) => {
 			const isOwnCollection = and(eq(collections.id, collectionId), ownedBy(ownerId, collections.ownerId));
 			const [collection] = await transaction.select({ id: collections.id }).from(collections).where(isOwnCollection).for('update');
@@ -159,7 +162,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 			const isMissing = collection === undefined || node === undefined;
 
 			if (isMissing) {
-				return null;
+				return { status: STATUS.notFound };
 			}
 
 			// Adding again what is already there is a no-op, even in a full collection.
@@ -167,7 +170,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 			const [present] = await transaction.select({ nodeId: collectionItems.nodeId }).from(collectionItems).where(isItem);
 
 			if (present !== undefined) {
-				return findIn(transaction, ownerId, collectionId);
+				return { status: STATUS.added, collection: await foundIn(transaction, ownerId, collectionId) };
 			}
 
 			// Counted as the collection shows them: an item in the trash leaves its place free, and
@@ -180,7 +183,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 			const isFull = (held?.total ?? 0) >= maxItems;
 
 			if (isFull) {
-				throw new CollectionFullError('The collection holds as many items as it may');
+				return { status: STATUS.full };
 			}
 
 			// Last in the person's order; the row lock above keeps two adds from taking the same place.
@@ -193,7 +196,7 @@ export function createCollectionRepository(database: Database): CollectionReposi
 			await transaction.insert(collectionItems).values({ collectionId, nodeId, position }).onConflictDoNothing();
 			await touch(transaction, collectionId);
 
-			return findIn(transaction, ownerId, collectionId);
+			return { status: STATUS.added, collection: await foundIn(transaction, ownerId, collectionId) };
 		});
 	}
 
@@ -291,6 +294,17 @@ async function touch(executor: Executor, collectionId: CollectionId): Promise<vo
 		.update(collections)
 		.set({ updatedAt: sql`now()` })
 		.where(eq(collections.id, collectionId));
+}
+
+// Read inside the transaction that made or changed it, which holds its row: the collection is there.
+async function foundIn(executor: Executor, ownerId: UserId, collectionId: CollectionId): Promise<CollectionView> {
+	const collection = await findIn(executor, ownerId, collectionId);
+
+	if (collection === null) {
+		throw new Error(`Collection ${collectionId} is gone inside its own transaction`);
+	}
+
+	return collection;
 }
 
 async function findIn(executor: Executor, ownerId: UserId, collectionId: CollectionId): Promise<CollectionView | null> {

@@ -1,7 +1,9 @@
 import { MAX_COLLECTION_ITEMS, MAX_COLLECTIONS, type NodeId, type UserId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import { NotFoundError } from '../../domain/errors';
 import type { CollectionRepository, CollectionView } from './collectionRepository';
+import { createdOrRefused } from './manageCollections';
 
 export type CollectFolderInput = {
 	readonly ownerId: UserId;
@@ -17,12 +19,12 @@ export type CollectFolder = (input: CollectFolderInput) => Promise<CollectionVie
 export function buildCollectFolder(collections: CollectionRepository): CollectFolder {
 	return async function collectFolder(input: CollectFolderInput): Promise<CollectionView> {
 		const limits = { maxCollections: MAX_COLLECTIONS, maxItems: MAX_COLLECTION_ITEMS };
-		const collection = await collections.createFromFolder(input.ownerId, input.folderId, limits);
+		const created = await collections.createFromFolder(input.ownerId, input.folderId, limits);
 
-		if (collection === null) {
+		if (created.status === STATUS.targetNotFound) {
 			throw new NotFoundError('Folder not found');
 		}
 
-		return collection;
+		return createdOrRefused(created);
 	};
 }
