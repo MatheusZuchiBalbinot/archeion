@@ -5,7 +5,6 @@ import type { NodeId } from '@archeion/shared';
 import { buildAppServices } from '../../composition';
 import { FILE_TYPE_POLICY } from '../../constants/archeion';
 import { QUIET_FAILURE_LOG } from '../../test/buildTestApp';
-import { createRecordingAccountMailer } from '../../test/recordingAccountMailer';
 import { createTestDatabase, type TestDatabase } from '../../test/testDatabase';
 import { createTestStorage } from '../../test/testStorage';
 import { unavailableAssistantModel } from '../ai/unavailableAssistantModel';
@@ -36,7 +35,6 @@ beforeAll(async () => {
 	const storage = createTestStorage();
 	const services = buildAppServices({
 		pool: database.pool,
-		mailer: createRecordingAccountMailer(),
 		passwords: createArgon2PasswordHasher(),
 		storage: storage.storage,
 		signer: storage.signer,

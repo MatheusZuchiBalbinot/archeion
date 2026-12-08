@@ -18,13 +18,12 @@ import {
 } from '@archeion/shared';
 
 import { COPY_EXPIRES_IN_SECONDS } from '../../../application/copies/copyPolicy';
-import { buildWorkerTasks } from '../../../composition/workerTasks';
 import { CopyTooLargeError } from '../../../domain/errors';
 import { newStorageKey } from '../../../domain/nodes/storageKey';
 import { createDatabase } from '../../../infrastructure/database/database';
 import { createCopyRepository } from '../../../infrastructure/database/drizzleCopyRepository';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const LIMITS = { itemLimit: MAX_ITEMS_PER_USER, quotaBytes: USER_QUOTA_BYTES, expiresInSeconds: COPY_EXPIRES_IN_SECONDS };
@@ -62,12 +61,7 @@ describe('copies', () => {
 
 	// The worker's rounds until no file of a copy waits.
 	async function runWorker(): Promise<void> {
-		const tasks = buildWorkerTasks({
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		});
+		const tasks = testApp.workerTasks();
 
 		while ((await tasks.runCopyJobs()).status !== 'idle') {
 			// Each round copies one file.

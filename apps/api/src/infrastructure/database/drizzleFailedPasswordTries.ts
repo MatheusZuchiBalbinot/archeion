@@ -7,6 +7,7 @@ import { failedPasswordTries } from './schema';
 export type FailedPasswordTries = FailedTriesPurge & {
 	count(keyHash: string, windowSeconds: number): Promise<number>;
 	add(keyHash: string, windowSeconds: number): Promise<number>;
+	takeBack(keyHash: string, windowSeconds: number): Promise<void>;
 	clear(keyHash: string): Promise<void>;
 };
 
@@ -16,7 +17,7 @@ export type FailedPasswordTries = FailedTriesPurge & {
  * instances agree on which one a try falls in.
  */
 export function createFailedPasswordTries(database: Database): FailedPasswordTries {
-	return { count, add, clear, deleteOlderThan };
+	return { count, add, takeBack, clear, deleteOlderThan };
 
 	async function count(keyHash: string, windowSeconds: number): Promise<number> {
 		const isCurrentWindow = and(eq(failedPasswordTries.keyHash, keyHash), eq(failedPasswordTries.windowStart, windowStartOf(windowSeconds)));
@@ -37,6 +38,15 @@ export function createFailedPasswordTries(database: Database): FailedPasswordTri
 			.returning({ tries: failedPasswordTries.tries });
 
 		return row?.tries ?? 1;
+	}
+
+	async function takeBack(keyHash: string, windowSeconds: number): Promise<void> {
+		const isCounted = and(eq(failedPasswordTries.keyHash, keyHash), eq(failedPasswordTries.windowStart, windowStartOf(windowSeconds)));
+
+		await database
+			.update(failedPasswordTries)
+			.set({ tries: sql`greatest(${failedPasswordTries.tries} - 1, 0)` })
+			.where(isCounted);
 	}
 
 	async function clear(keyHash: string): Promise<void> {

@@ -7,7 +7,7 @@ import { openFolderLink, pathWithinSharedFolder, type SharedFolderScopeDependenc
 
 export type DownloadFromFolderLinkDependencies = SharedFolderScopeDependencies & {
 	readonly signer: DownloadUrlSigner;
-	readonly events: NodeEventLog;
+	readonly history: NodeEventLog;
 };
 
 export type DownloadFromFolderLinkInput = {
@@ -24,7 +24,7 @@ export type DownloadFromFolderLink = (input: DownloadFromFolderLinkInput) => Pro
  * is the same 404 as a link that does not work.
  */
 export function buildDownloadFromFolderLink(dependencies: DownloadFromFolderLinkDependencies): DownloadFromFolderLink {
-	const { nodes, signer, events } = dependencies;
+	const { nodes, signer, history } = dependencies;
 
 	return async function downloadFromFolderLink(input: DownloadFromFolderLinkInput): Promise<SignedDownload> {
 		const shared = await openFolderLink(dependencies, input);
@@ -35,7 +35,7 @@ export function buildDownloadFromFolderLink(dependencies: DownloadFromFolderLink
 		}
 
 		await pathWithinSharedFolder(nodes, shared, file.parentId);
-		await events.recordAccess({ kind: 'link_opened', ownerId: shared.ownerId, nodeId: file.id, quietMs: ACCESS_QUIET_MS });
+		await history.recordAccess({ kind: 'link_opened', ownerId: shared.ownerId, nodeId: file.id, quietMs: ACCESS_QUIET_MS });
 
 		return signer.sign(file, DOWNLOAD_URL_TTL_SECONDS);
 	};

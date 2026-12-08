@@ -30,14 +30,14 @@ describe('rewindFolder against the clock it is given', () => {
 	});
 
 	function buildWith(clock: Clock): RewindFolder {
-		const { nodes, rewindReader, events, transact, versions } = buildRepositories(createDatabase(testApp.database.pool));
+		const { nodes, rewindReader, transact } = buildRepositories(createDatabase(testApp.database.pool));
 		const steps = {
-			moveToTrash: buildMoveToTrash({ transact, events }),
-			restoreFromTrash: buildRestoreFromTrash({ transact, events }),
-			restoreFileVersion: buildRestoreFileVersion({ versions, events }),
+			moveToTrash: buildMoveToTrash({ transact }),
+			restoreFromTrash: buildRestoreFromTrash({ transact }),
+			restoreFileVersion: buildRestoreFileVersion({ transact }),
 		};
 
-		return buildRewindFolder({ nodes, reader: rewindReader, events, clock, ...steps });
+		return buildRewindFolder({ nodes, reader: rewindReader, clock, ...steps });
 	}
 
 	it('takes the moment as past or future by the clock, not by the machine it runs on', async () => {

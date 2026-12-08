@@ -1,20 +1,14 @@
-import { ACCOUNT_LINK_PURPOSE, type Language } from '@archeion/shared';
+import { ACCOUNT_LINK_PURPOSE, DOMAIN_EVENT_TYPE, type Language } from '@archeion/shared';
 
-import { ACCOUNT_EMAIL_KIND, ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
+import { ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
 import { isDemoAccount } from '../../domain/users/demoAccount';
 import { normalizeEmail } from '../../domain/users/email';
-import { generateToken, hashToken } from '../secureTokens';
-import type { FailureLog } from '../shared/failureLog';
 import type { Transact } from '../shared/transact';
-import type { AccountMailer } from './accountMailer';
-import type { AccountRepository, AccountTrail } from './ports';
-import { sendInBackground } from './sendInBackground';
+import type { AccountRepository, AccountTrail, NewAccountLink } from './ports';
 
 export type RequestPasswordResetDependencies = {
 	readonly accounts: Pick<AccountRepository, 'findByEmail'>;
 	readonly transact: Transact<AccountTrail>;
-	readonly mailer: AccountMailer;
-	readonly failureLog: FailureLog;
 };
 
 export type RequestPasswordResetInput = {
@@ -31,7 +25,7 @@ export type RequestPasswordReset = (input: RequestPasswordResetInput) => Promise
  * the address as well; the shared demonstration never does.
  */
 export function buildRequestPasswordReset(dependencies: RequestPasswordResetDependencies): RequestPasswordReset {
-	const { accounts, transact, mailer, failureLog } = dependencies;
+	const { accounts, transact } = dependencies;
 
 	return async function requestPasswordReset(input: RequestPasswordResetInput): Promise<void> {
 		const email = normalizeEmail(input.email);
@@ -42,22 +36,22 @@ export function buildRequestPasswordReset(dependencies: RequestPasswordResetDepe
 		}
 
 		const userId = account.user.id;
-		const token = generateToken();
-		const link = {
+		const link: NewAccountLink = {
 			userId,
 			purpose: ACCOUNT_LINK_PURPOSE.reset_password,
-			tokenHash: hashToken(token),
 			lifetimeSeconds: ACCOUNT_LINK_LIFETIME_SECONDS.reset_password,
 			passwordHash: null,
 			newEmail: null,
 		};
 
-		async function replaceLink({ accountLinks }: AccountTrail): Promise<void> {
+		async function replaceLink({ accountLinks, events }: AccountTrail): Promise<void> {
 			await accountLinks.deleteForUser(userId, ACCOUNT_LINK_PURPOSE.reset_password);
-			await accountLinks.create(link);
+
+			const linkId = await accountLinks.create(link);
+
+			await events.publish({ type: DOMAIN_EVENT_TYPE.account_link_created, ownerId: userId, linkId, language: input.language });
 		}
 
 		await transact(userId, replaceLink);
-		sendInBackground(mailer, failureLog, { kind: ACCOUNT_EMAIL_KIND.reset_password, to: email, language: input.language, token });
 	};
 }

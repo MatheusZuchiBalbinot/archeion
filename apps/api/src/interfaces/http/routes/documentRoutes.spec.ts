@@ -14,10 +14,9 @@ import {
 } from '@archeion/shared';
 
 import type { AssistantModel } from '../../../application/ai/assistantModel';
-import { buildWorkerTasks } from '../../../composition/workerTasks';
 import { AssistantFailedError } from '../../../domain/errors';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const BILL_TEXT = new TextEncoder().encode('Conta de luz\nEnel\nVencimento 20/10/2026\nTotal R$ 512,34\n');
@@ -74,12 +73,7 @@ describe('document fields', () => {
 	}
 
 	async function indexAll(): Promise<void> {
-		const tasks = buildWorkerTasks({
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		});
+		const tasks = testApp.workerTasks();
 
 		await tasks.indexUnreadContents();
 	}

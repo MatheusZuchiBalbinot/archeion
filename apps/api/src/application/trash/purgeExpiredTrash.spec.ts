@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS, fillPath, MS_PER_DAY, TRASH_RETENTION_DAYS, trashedNodeResponseSchema, trashPageSchema, type UserId } from '@archeion/shared';
 
+import { buildRepositories } from '../../composition/repositories';
 import { createDatabase } from '../../infrastructure/database/database';
-import { createTrashRepository } from '../../infrastructure/database/drizzleTrashRepository';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
-import { buildPurgeExpiredTrash, type PurgeExpiredTrash } from './purgeExpiredTrash';
-import type { TrashRepository, TrashTransaction } from './trashRepository';
+import type { Transact } from '../shared/transact';
+import { buildPurgeExpiredTrash, type PurgeExpiredTrash, type TrashPurge } from './purgeExpiredTrash';
 
 describe('purgeExpiredTrash', () => {
 	let testApp: TestApp;
@@ -21,7 +21,9 @@ describe('purgeExpiredTrash', () => {
 		actions = createApiActions(testApp);
 		ana = await actions.signInPerson('ana@example.com');
 
-		purgeExpiredTrash = buildPurgeExpiredTrash({ trash: createTrashRepository(createDatabase(testApp.database.pool)) });
+		const { trash: trashRepository, transact } = buildRepositories(createDatabase(testApp.database.pool));
+
+		purgeExpiredTrash = buildPurgeExpiredTrash({ trash: trashRepository, transact });
 	});
 
 	afterEach(async () => {
@@ -55,6 +57,18 @@ describe('purgeExpiredTrash', () => {
 		expect(await actions.readUsage(ana)).toMatchObject({ itemCount: 1, usedBytes: 0 });
 	});
 
+	it('tells the owner how many items the retention took', async () => {
+		const old = await actions.createFolder(ana, ana.rootFolderId, 'Antiga');
+
+		await actions.uploadFile(ana, old.id, 'dentro.pdf', SAMPLE_FILES.pdf);
+		await trash(old.id, TRASH_RETENTION_DAYS + 1);
+		await purgeExpiredTrash(new Date());
+
+		const deleted = await testApp.database.pool.query(`select payload from domain_events where owner_id = $1 and type = 'items_deleted'`, [ana.id]);
+
+		expect(deleted.rows).toEqual([{ payload: expect.objectContaining({ count: 2 }) }]);
+	});
+
 	it('does nothing when nothing is old enough', async () => {
 		const folder = await actions.createFolder(ana, ana.rootFolderId, 'Ontem');
 
@@ -71,15 +85,10 @@ describe('purgeExpiredTrash', () => {
 		await trash(anaFolder.id, TRASH_RETENTION_DAYS + 1);
 		await trash(brunoFolder.id, TRASH_RETENTION_DAYS + 1, bruno);
 
-		const realTrash = createTrashRepository(createDatabase(testApp.database.pool));
+		const { trash: trashRepository, transact } = buildRepositories(createDatabase(testApp.database.pool));
 		const failure = new Error('this owner fails');
-
-		function runExclusive<T>(ownerId: UserId, work: (transaction: TrashTransaction) => Promise<T>): Promise<T> {
-			return ownerId === ana.id ? Promise.reject(failure) : realTrash.runExclusive(ownerId, work);
-		}
-
-		const failingForAna: TrashRepository = { ...realTrash, runExclusive };
-		const result = await buildPurgeExpiredTrash({ trash: failingForAna })(new Date());
+		const failingForAna: Transact<TrashPurge> = (ownerId: UserId, work) => (ownerId === ana.id ? Promise.reject(failure) : transact(ownerId, work));
+		const result = await buildPurgeExpiredTrash({ trash: trashRepository, transact: failingForAna })(new Date());
 
 		expect(result).toEqual({ owners: 2, removedItems: 1, failures: [{ ownerId: ana.id, error: failure }] });
 		expect(await actions.readUsage(bruno)).toMatchObject({ itemCount: 0 });

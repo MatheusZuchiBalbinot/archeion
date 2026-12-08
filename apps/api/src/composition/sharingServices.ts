@@ -45,21 +45,18 @@ export type SharingServices = Pick<
 	| 'downloadFromFolderLink'
 >;
 
-export function buildSharingServices(
-	repositories: Repositories,
-	adapters: Pick<Adapters, 'passwords' | 'signer' | 'productEvents' | 'clock'>,
-): SharingServices {
-	const { nodes, shares, events, collections, albumLinks, folderLinks, transact } = repositories;
-	const { passwords, signer, productEvents, clock } = adapters;
+export function buildSharingServices(repositories: Repositories, adapters: Pick<Adapters, 'passwords' | 'signer' | 'clock'>): SharingServices {
+	const { nodes, shares, history, collections, albumLinks, folderLinks, transact } = repositories;
+	const { passwords, signer, clock } = adapters;
 
 	return {
-		createShareLink: buildCreateShareLink({ transact, events, passwords, productEvents }),
+		createShareLink: buildCreateShareLink({ transact, passwords }),
 		listShareLinks: buildListShareLinks({ nodes, shares }),
-		revokeShareLink: buildRevokeShareLink({ transact, events }),
+		revokeShareLink: buildRevokeShareLink({ transact }),
 		extendShareLink: buildExtendShareLink({ transact }),
 		listActiveLinks: buildListActiveLinks(repositories.activeLinkReads),
 		resolvePublicShare: buildResolvePublicShare({ shares }),
-		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer, events }),
+		grantShareAccess: buildGrantShareAccess({ shares, passwords, signer, history }),
 		unlockPublicShare: buildUnlockPublicShare({ shares, passwords }),
 		manageCollections: buildManageCollections({ collections, transact }),
 		manageCollectionItems: buildManageCollectionItems(collections),
@@ -71,6 +68,6 @@ export function buildSharingServices(
 		manageFolderLinks: buildManageFolderLinks({ nodes, folderLinks, transact, passwords }),
 		describeFolderLink: buildDescribeFolderLink(folderLinks),
 		browseFolderLink: buildBrowseFolderLink({ folderLinks, passwords, nodes, listFolderChildren: buildListFolderChildren(nodes) }),
-		downloadFromFolderLink: buildDownloadFromFolderLink({ folderLinks, passwords, nodes, signer, events }),
+		downloadFromFolderLink: buildDownloadFromFolderLink({ folderLinks, passwords, nodes, signer, history }),
 	};
 }

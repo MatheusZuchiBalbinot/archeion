@@ -4,7 +4,6 @@ import { pino } from 'pino';
 import type { ProductEvents } from './application/shared/productEvents';
 import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';
 import { createPool } from './infrastructure/database/database';
-import { createLogAccountMailer } from './infrastructure/email/logAccountMailer';
 import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
@@ -33,7 +32,6 @@ async function resetDemo(): Promise<void> {
 	const resetDemoAccount = buildResetDemo({
 		pool,
 		// Nobody signs up nor in here: the demonstration account is made by its fixed address.
-		mailer: createLogAccountMailer(logger),
 		passwords: createArgon2PasswordHasher(),
 		storage: createS3FileStorage(storageClient, config.storage.bucket),
 		signer: createS3DownloadUrlSigner(storageClient, config.storage.bucket),

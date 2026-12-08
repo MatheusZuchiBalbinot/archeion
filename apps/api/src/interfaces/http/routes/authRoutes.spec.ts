@@ -148,7 +148,7 @@ describe('signing up, in and out', () => {
 
 			expect(response.statusCode).toBe(400);
 			expect(errorCodeOf(response)).toBe('password_too_weak');
-			expect(testApp.mailer.sent()).toEqual([]);
+			expect(await testApp.mailer.sent()).toEqual([]);
 		});
 
 		it.each([
@@ -195,6 +195,24 @@ describe('signing up, in and out', () => {
 
 			expect(errorCodeOf(await confirm(token))).toBe('account_link_invalid');
 			expect(errorCodeOf(await signIn(ANA_EMAIL, CHOSEN_PASSWORD))).toBe('invalid_credentials');
+		});
+
+		// The worker may send an email twice (it stopped after sending, before the queue heard of it).
+		it('works only from the newest email when the same one is sent again', async () => {
+			await signUp(ANA_EMAIL, CHOSEN_PASSWORD);
+
+			const delivery = await testApp.database.pool.query<{ event_id: string }>('select event_id from event_deliveries');
+			const firstToken = await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.confirm_email);
+
+			await testApp.database.pool.query(`insert into event_deliveries (event_id, consumer) values ($1, 'account_email')`, [
+				delivery.rows[0]?.event_id,
+			]);
+
+			const secondToken = await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.confirm_email);
+
+			expect(secondToken).not.toBe(firstToken);
+			expect(errorCodeOf(await confirm(firstToken))).toBe('account_link_invalid');
+			expect((await confirm(secondToken)).statusCode).toBe(200);
 		});
 
 		it('keeps only the digest of the token', async () => {
@@ -380,19 +398,20 @@ describe('signing up, in and out', () => {
 			const response = await requestReset('nobody@example.com');
 
 			expect(response.statusCode).toBe(202);
-			expect(testApp.mailer.sent()).toEqual([]);
+			expect(await testApp.mailer.sent()).toEqual([]);
 		});
 
 		it('sends nothing for the demonstration, which has no password to change', async () => {
 			await createAccountRepository(createDatabase(testApp.database.pool)).findOrCreateDemo();
 
 			expect((await requestReset(DEMO_EMAIL)).statusCode).toBe(202);
-			expect(testApp.mailer.sent()).toEqual([]);
+			expect(await testApp.mailer.sent()).toEqual([]);
 		});
 
 		it('works once, and the newest link replaces the ones before it', async () => {
 			await testApp.signIn(ANA_EMAIL);
 			await requestReset(ANA_EMAIL);
+			await testApp.deliverEvents();
 			await requestReset(ANA_EMAIL);
 
 			const older = await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.reset_password);
@@ -401,6 +420,16 @@ describe('signing up, in and out', () => {
 			expect(errorCodeOf(await reset(older, OTHER_PASSWORD))).toBe('account_link_invalid');
 			expect((await reset(newer, OTHER_PASSWORD)).statusCode).toBe(200);
 			expect(errorCodeOf(await reset(newer, CHOSEN_PASSWORD))).toBe('account_link_invalid');
+		});
+
+		it('sends only the newest link when asked again before the first email went out', async () => {
+			await testApp.signIn(ANA_EMAIL);
+			await requestReset(ANA_EMAIL);
+			await requestReset(ANA_EMAIL);
+
+			const emails = await testApp.mailer.sent();
+
+			expect(emails.filter((email) => email.kind === ACCOUNT_EMAIL_KIND.reset_password)).toHaveLength(1);
 		});
 
 		it('stops working after half an hour', async () => {

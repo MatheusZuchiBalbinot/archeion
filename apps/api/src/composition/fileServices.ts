@@ -61,28 +61,28 @@ export type UploadLinkServices = Pick<
 
 export function buildFileServices(
 	repositories: Repositories,
-	adapters: Pick<Adapters, 'storage' | 'signer' | 'productEvents' | 'failureLog' | 'fileTypes'>,
+	adapters: Pick<Adapters, 'storage' | 'signer' | 'failureLog' | 'fileTypes'>,
 ): FileServices {
-	const { nodes, events, rules, uploads, fileUploads, versions, deletionQueue, copies } = repositories;
-	const { storage, signer, productEvents, failureLog, fileTypes } = adapters;
-	const organize = buildOrganizeUpload({ rules, nodes, events });
+	const { nodes, rules, uploads, fileUploads, versions, deletionQueue, copies, transact } = repositories;
+	const { storage, signer, failureLog, fileTypes } = adapters;
+	const organize = buildOrganizeUpload({ rules, nodes, transact });
 
 	return {
 		startUpload: buildStartUpload({ uploads, storage, fileTypes }),
-		completeUpload: buildCompleteUpload({ uploads, storage, organize, productEvents, failureLog, fileTypes }),
+		completeUpload: buildCompleteUpload({ uploads, storage, organize, transact, failureLog, fileTypes }),
 		discardUpload: buildDiscardUpload({ uploads, storage, failureLog }),
 		getDownloadUrl: buildGetDownloadUrl({ nodes, signer }),
 		getImageUrl: buildGetImageUrl({ nodes, signer }),
 		getTrashedFileUrl: buildGetTrashedFileUrl({ nodes, signer }),
 		manageRules: buildManageRules(rules),
-		applyRule: buildApplyRule({ rules, nodes, events }),
+		applyRule: buildApplyRule({ rules, transact }),
 		listFileVersions: buildListFileVersions(versions),
 		getVersionDownloadUrl: buildGetVersionDownloadUrl({ versions, signer }),
 		readVersionTexts: buildReadVersionTexts(versions),
-		restoreFileVersion: buildRestoreFileVersion({ versions, events }),
+		restoreFileVersion: buildRestoreFileVersion({ transact }),
 		deleteFileVersion: buildDeleteFileVersion({ versions, deletionQueue, storage, failureLog }),
 		startFileUpload: buildStartFileUpload({ uploads, fileUploads, storage }),
-		copyNode: buildCopyNode({ copies, nodes, uploads, storage, events }),
+		copyNode: buildCopyNode({ copies, nodes, uploads, storage, transact }),
 		getCopyJob: buildGetCopyJob(copies),
 	};
 }

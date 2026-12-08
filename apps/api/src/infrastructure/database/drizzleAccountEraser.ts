@@ -17,6 +17,7 @@ import {
 	assistantConversations,
 	collections,
 	copyJobs,
+	domainEvents,
 	fileContents,
 	fileFields,
 	fileVersions,
@@ -70,6 +71,8 @@ export function createAccountEraser(database: Database): AccountEraser {
 			await transaction.delete(fileFields).where(ownedBy(ownerId, fileFields.ownerId));
 			await transaction.delete(fileContents).where(ownedBy(ownerId, fileContents.ownerId));
 			await transaction.delete(nodeEvents).where(ownedBy(ownerId, nodeEvents.ownerId));
+			// The account's events go with their deliveries, the addresses in them included.
+			await transaction.delete(domainEvents).where(ownedBy(ownerId, domainEvents.ownerId));
 			await transaction.delete(rewindJobs).where(ownedBy(ownerId, rewindJobs.ownerId));
 			// Their items go with them.
 			await transaction.delete(copyJobs).where(ownedBy(ownerId, copyJobs.ownerId));

@@ -11,12 +11,9 @@ import { createApiActions, type ApiActions, type Person } from '../../test/apiAc
 import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import { buildOrganizeUpload, type OrganizeUpload } from '../rules/organizeUpload';
-import type { ProductEvents } from '../shared/productEvents';
 import { buildCompleteUpload, type CompleteUpload, type CompleteUploadInput } from './completeUpload';
 import type { FileStorage } from './fileStorage';
 import type { UploadRepository } from './uploadRepository';
-
-const NO_PRODUCT_EVENTS: ProductEvents = { record: () => undefined };
 
 // The completion against storage that misbehaves in ways the real one cannot be made to on cue.
 describe('completeUpload when the storage misbehaves', () => {
@@ -38,10 +35,10 @@ describe('completeUpload when the storage misbehaves', () => {
 
 	function buildWith(storage: FileStorage, overrides: Overrides = {}): CompleteUpload {
 		const repositories = buildRepositories(createDatabase(testApp.database.pool));
-		const { events, rules, nodes } = repositories;
+		const { rules, nodes, transact } = repositories;
 		const uploads = overrides.wrapUploads?.(repositories.uploads) ?? repositories.uploads;
-		const organize = overrides.organize ?? buildOrganizeUpload({ rules, nodes, events });
-		const dependencies = { uploads, storage, organize, productEvents: NO_PRODUCT_EVENTS, failureLog: QUIET_FAILURE_LOG };
+		const organize = overrides.organize ?? buildOrganizeUpload({ rules, nodes, transact });
+		const dependencies = { uploads, storage, organize, transact, failureLog: QUIET_FAILURE_LOG };
 
 		return buildCompleteUpload({ ...dependencies, fileTypes: FILE_TYPE_POLICY.knownOnly });
 	}

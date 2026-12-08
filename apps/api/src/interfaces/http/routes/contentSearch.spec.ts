@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { API_PATHS, contentSearchResultSchema, createdShareLinkSchema, fillPath, photoPageSchema, type ContentSearchResult } from '@archeion/shared';
 
 import { FAILED_READ_RETRY_SECONDS, MAX_FAILED_READS } from '../../../application/contents/indexUnreadContents';
-import { buildWorkerTasks, type WorkerTasks } from '../../../composition/workerTasks';
+import { type WorkerTasks } from '../../../composition/workerTasks';
 import { READABLE_CONTENT_TYPES } from '../../../domain/files/readableContent';
 import { createDatabase } from '../../../infrastructure/database/database';
 import { createFileContentRepository } from '../../../infrastructure/database/drizzleFileContentRepository';
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { jpegTakenAt, pdfWithPages, SAMPLE_FILES, wordDocumentWith } from '../../../test/sampleFiles';
 import { createScriptedAssistant, type ScriptedToolCall } from '../../../test/scriptedAssistantModel';
 
@@ -32,12 +32,7 @@ describe('looking inside files', () => {
 
 		testApp = await buildTestApp({}, assistant.model);
 		actions = createApiActions(testApp);
-		tasks = buildWorkerTasks({
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		});
+		tasks = testApp.workerTasks();
 
 		return { ana: await actions.signInPerson('ana@example.com'), toolResults: assistant.toolResults };
 	}
@@ -253,12 +248,7 @@ describe('looking inside files', () => {
 	it('tries a file again once a failure to reach its bytes is old enough, not on every round', async () => {
 		const { ana } = await start();
 		const storageDown = { sign: (): Promise<never> => Promise.reject(new Error('storage down')) };
-		const failingTasks = buildWorkerTasks({
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: storageDown,
-			failureLog: QUIET_FAILURE_LOG,
-		});
+		const failingTasks = testApp.workerTasks(storageDown);
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'carta.txt', new TextEncoder().encode(RESIGNATION));
 
@@ -280,12 +270,7 @@ describe('looking inside files', () => {
 	it('stops trying a file that failed to be read too many times, until its content changes', async () => {
 		const { ana } = await start();
 		const storageDown = { sign: (): Promise<never> => Promise.reject(new Error('storage down')) };
-		const failingTasks = buildWorkerTasks({
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: storageDown,
-			failureLog: QUIET_FAILURE_LOG,
-		});
+		const failingTasks = testApp.workerTasks(storageDown);
 		const retryAfter = `${String(FAILED_READ_RETRY_SECONDS + 1)} seconds`;
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'carta.txt', new TextEncoder().encode(RESIGNATION));

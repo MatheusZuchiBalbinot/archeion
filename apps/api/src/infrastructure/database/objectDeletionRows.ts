@@ -17,11 +17,11 @@ import { fileVersions, nodes, objectDeletions } from './schema';
  */
 export async function queueStoredObjects(executor: Executor, ownerId: UserId, where: SQL | undefined): Promise<void> {
 	const isStored = and(ownedBy(ownerId), where ?? sql`false`, isNotNull(nodes.storageKey));
-	// Every column of the queue, in its order: an insert of a select names them all.
-	const queuedColumns = { storageKey: nodes.storageKey, ownerId: nodes.ownerId, queuedAt: sql`now()`.as('queued_at') };
-	const stored = executor.select(queuedColumns).from(nodes).where(isStored);
+	const stored = executor.select({ storageKey: nodes.storageKey, ownerId: nodes.ownerId }).from(nodes).where(isStored);
 
-	await executor.insert(objectDeletions).select(stored).onConflictDoNothing();
+	// The columns named, so the queue's own (when it came, the tries) take their defaults: Drizzle's
+	// insert of a select would want every one of them selected.
+	await executor.execute(sql`insert into ${objectDeletions} (storage_key, owner_id) ${stored} on conflict do nothing`);
 }
 
 /**

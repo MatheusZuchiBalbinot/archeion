@@ -1,0 +1,20 @@
+# 019. Eventos de domínio, entregas e filas com as mesmas regras
+
+- **Situação:** aceito (08/12/2026). Substitui o item 5 do 011.
+- **Contexto:** o histórico dos itens (`node_events`) alimenta a atividade, as notificações e o rewind, mas a maior parte das linhas saía depois do commit, em melhor esforço: uma falha apagava a linha para sempre. Cada caso de uso ligava os próprios efeitos à mão (17 chamadas de histórico, 6 de evento de produto, 8 de e-mail), cada um com uma garantia diferente. O e-mail da conta saía da memória do processo e se perdia numa queda do SMTP ou do processo. As três filas do worker (cópia, rewind, objetos a apagar) tinham cada uma o seu jeito de pegar trabalho, sem teto de tentativas nem espera crescente.
+- **Opções:**
+  - **A. Eventos publicados na transação, com entregas duráveis.** O caso de uso descreve o que aconteceu; o histórico sai do evento na mesma transação, e o resto (e-mail, métricas) vira entrega que o worker faz com novas tentativas.
+  - **B. Um despachante em memória depois do commit.** Junta os efeitos num lugar só, mas continua perdendo o que falha ou o que estava em andamento numa queda.
+  - **C. Uma biblioteca de filas sobre o Postgres (pg-boss, graphile-worker).** Traz tentativas e agendamento prontos, mas cria o próprio schema ao subir: briga com as migrações do Drizzle e com um usuário do banco sem DDL em produção.
+- **Decisão:** A, e as filas com uma mecânica comum.
+- **Consequências:**
+  - Um evento de domínio é um fato (`folder_created`, `items_moved`, `password_changed`), da união `DomainEvent`, com os tipos na tupla `DOMAIN_EVENT_TYPES` do `shared`. Ele só se publica dentro de `transact` ou `atomically` (a porta `events` existe só ali), então a linha do evento e a mudança fazem commit juntas.
+  - Publicar grava o evento em `domain_events`, escreve as linhas de `node_events` que ele gera (o histórico deixa de ser melhor esforço), cria uma linha em `event_deliveries` para cada consumidor que o assina e avisa por `NOTIFY`, que o Postgres só entrega no commit.
+  - Os consumidores ficam registrados no `composition`, cada um com os tipos que assina; um consumidor novo (o resumo diário, o publicador para SNS ou EventBridge) não muda nenhum caso de uso. A entrega é pelo menos uma vez: o consumidor aguenta receber o mesmo evento de novo.
+  - O que só se observa continua direto, sem evento: abrir um arquivo (com o intervalo de silêncio), as buscas, as prévias e as falhas de IA.
+  - E-mail com link: a transação cria o link sem token, e quem envia gera o token na hora, grava só o hash e manda. Uma nova tentativa gera outro token, e só o último e-mail funciona. O token continua fora do banco, e o e-mail ganha nova tentativa.
+  - Cada fila mantém a sua tabela, com as restrições de domínio dela (o item da cópia sai em cascata com o arquivo; um rewind ativo por dono), e todas ganham as mesmas colunas e regras: `attempts`, `available_at`, `claimed_at`, `last_error`. Pegar trabalho é `FOR UPDATE SKIP LOCKED`, com a reivindicação de quem parou retomada depois de um prazo. Uma falha espera mais a cada tentativa, e a última desiste do jeito da fila: a cópia conta o arquivo como falho, o rewind fica `failed`, a entrega fica marcada como morta para inspeção. A fila de objetos a apagar nunca desiste, só espera mais.
+  - Quem põe trabalho numa fila avisa o worker por `NOTIFY` (`wakeWorker`), na mesma transação, e o worker começa na hora. É uma chamada explícita, e não um gatilho do banco: esquecer uma só atrasa o trabalho até a próxima rodada por tempo, que continua como rede de segurança.
+  - A API escuta os eventos do dono e os repassa ao web por SSE (`/api/events`). O web atualiza o que o evento muda, sem esperar o próximo polling, e acompanha cópias e rewinds pelos eventos. A sessão é conferida de novo a cada keep-alive, e cada pessoa abre poucos streams de cada vez.
+  - O `audit_log` continua à parte, gravado na transação pela sua porta: é a trilha de segurança, com regras próprias.
+  - Eventos e entregas mortas saem depois de 30 dias, na limpeza diária; a exclusão de conta apaga os do dono.

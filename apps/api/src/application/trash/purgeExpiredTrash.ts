@@ -1,9 +1,18 @@
-import { MS_PER_DAY, TRASH_RETENTION_DAYS, type UserId } from '@archeion/shared';
+import { DOMAIN_EVENT_TYPE, MS_PER_DAY, TRASH_RETENTION_DAYS, type UserId } from '@archeion/shared';
 
-import type { TrashRepository } from './trashRepository';
+import type { EventPublisher } from '../shared/domainEvents';
+import type { Transact } from '../shared/transact';
+import type { EmptiedTrash, TrashRepository } from './trashRepository';
+
+// What one owner's purge writes in its transaction: the items gone, and how many they were.
+export type TrashPurge = {
+	readonly trash: Pick<TrashRepository, 'runExclusive'>;
+	readonly events: EventPublisher;
+};
 
 export type PurgeExpiredTrashDependencies = {
-	readonly trash: TrashRepository;
+	readonly trash: Pick<TrashRepository, 'listOwnersWithBatchesBefore'>;
+	readonly transact: Transact<TrashPurge>;
 };
 
 export type OwnerPurgeFailure = {
@@ -25,7 +34,7 @@ export type PurgeExpiredTrash = (now: Date) => Promise<ExpiredTrashPurge>;
  * the owner's lock like an "Empty trash". The objects of what it deleted wait in the deletion queue,
  * which the daily clean-up empties right after.
  */
-export function buildPurgeExpiredTrash({ trash }: PurgeExpiredTrashDependencies): PurgeExpiredTrash {
+export function buildPurgeExpiredTrash({ trash, transact }: PurgeExpiredTrashDependencies): PurgeExpiredTrash {
 	return async function purgeExpiredTrash(now: Date): Promise<ExpiredTrashPurge> {
 		const cutoff = new Date(now.getTime() - TRASH_RETENTION_DAYS * MS_PER_DAY);
 		const owners = await trash.listOwnersWithBatchesBefore(cutoff);
@@ -35,7 +44,7 @@ export function buildPurgeExpiredTrash({ trash }: PurgeExpiredTrashDependencies)
 		// One owner at a time, and one that fails does not keep the rest past their retention.
 		for (const ownerId of owners) {
 			try {
-				const emptied = await trash.runExclusive(ownerId, (transaction) => transaction.emptyBefore(cutoff));
+				const emptied = await transact(ownerId, (ports) => purgeOwner(ports, ownerId, cutoff));
 
 				removedItems += emptied.removedItems;
 			} catch (error) {
@@ -45,4 +54,14 @@ export function buildPurgeExpiredTrash({ trash }: PurgeExpiredTrashDependencies)
 
 		return { owners: owners.length, removedItems, failures };
 	};
+}
+
+async function purgeOwner({ trash, events }: TrashPurge, ownerId: UserId, cutoff: Date): Promise<EmptiedTrash> {
+	const emptied = await trash.runExclusive(ownerId, (transaction) => transaction.emptyBefore(cutoff));
+
+	if (emptied.removedItems > 0) {
+		await events.publish({ type: DOMAIN_EVENT_TYPE.items_deleted, ownerId, count: emptied.removedItems });
+	}
+
+	return emptied;
 }

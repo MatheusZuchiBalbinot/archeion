@@ -128,12 +128,14 @@ export function createRuleRepository(database: Database): RuleRepository {
 	async function listRootFiles(ownerId: UserId): Promise<ReadonlyArray<RootFile>> {
 		const root = alias(nodes, 'root');
 		const rows = await database
-			.select({ id: nodes.id, name: nodes.name, contentType: nodes.contentType })
+			.select({ id: nodes.id, parentId: root.id, name: nodes.name, contentType: nodes.contentType })
 			.from(nodes)
 			.innerJoin(root, and(eq(root.id, nodes.parentId), isNull(root.parentId)))
 			.where(and(reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible));
 
-		return rows.flatMap((row) => (row.contentType === null ? [] : [{ id: toNodeId(row.id), name: row.name, contentType: row.contentType }]));
+		return rows.flatMap((row) =>
+			row.contentType === null ? [] : [{ id: toNodeId(row.id), parentId: toNodeId(row.parentId), name: row.name, contentType: row.contentType }],
+		);
 	}
 
 	async function remove(ownerId: UserId, ruleId: RuleId): Promise<boolean> {

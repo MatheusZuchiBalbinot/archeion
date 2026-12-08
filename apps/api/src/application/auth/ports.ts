@@ -1,7 +1,9 @@
-import type { AccountLinkPurpose, SessionId, UserId } from '@archeion/shared';
+import type { ACCOUNT_LINK_PURPOSE, AccountLinkPurpose, SessionId, UserId } from '@archeion/shared';
 
+import type { AccountLinkId } from '../../domain/users/accountLinkId';
 import type { User } from '../../domain/users/user';
 import type { AuditLog } from '../shared/auditLog';
+import type { EventPublisher } from '../shared/domainEvents';
 
 export type NewSession = {
 	readonly userId: UserId;
@@ -56,16 +58,21 @@ export interface AccountRepository {
 	deleteUnconfirmedOlderThan(before: Date, limit: number): Promise<number>;
 }
 
+// Made without its token: whoever sends the email makes it then.
 export type NewAccountLink = {
 	readonly userId: UserId;
 	readonly purpose: AccountLinkPurpose;
-	readonly tokenHash: string;
 	readonly lifetimeSeconds: number;
 	// Only the confirmation of a new account holds a password: the one chosen at sign-up.
 	readonly passwordHash: string | null;
 	// Only a change of address holds the new one.
 	readonly newEmail: string | null;
 };
+
+// A link whose email is going out, with the token it now answers to.
+export type IssuedAccountLink =
+	| { readonly purpose: AccountLinkPurposes['confirm_email'] | AccountLinkPurposes['reset_password'] }
+	| { readonly purpose: AccountLinkPurposes['change_email']; readonly newEmail: string };
 
 // A link taken: it works no more.
 export type UsedAccountLink = {
@@ -75,7 +82,10 @@ export type UsedAccountLink = {
 };
 
 export interface AccountLinks {
-	create(link: NewAccountLink): Promise<void>;
+	create(link: NewAccountLink): Promise<AccountLinkId>;
+	// Sets the token the link answers to, replacing any earlier one: only the newest email works.
+	// Null when the link is gone (used, replaced) or past its time.
+	issueToken(linkId: AccountLinkId, tokenHash: string): Promise<IssuedAccountLink | null>;
 	// Takes the link for good when it exists, has this purpose and has not expired; null otherwise.
 	use(purpose: AccountLinkPurpose, tokenHash: string): Promise<UsedAccountLink | null>;
 	// Every other link of the account with this purpose: an earlier email stops working.
@@ -120,8 +130,12 @@ export type SessionTrail = {
 	readonly auditLog: AuditLog;
 };
 
-// What a change to the account's credentials writes in one transaction.
+// What a change to the account's credentials writes in one transaction, with the event whose email
+// tells the address.
 export type AccountTrail = SessionTrail & {
 	readonly accounts: AccountRepository;
 	readonly accountLinks: AccountLinks;
+	readonly events: EventPublisher;
 };
+
+type AccountLinkPurposes = typeof ACCOUNT_LINK_PURPOSE;

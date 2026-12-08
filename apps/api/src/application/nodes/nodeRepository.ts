@@ -1,6 +1,7 @@
 import type { FolderColor, ItemType, NodeId, NodeName, SortDirection, SortField, UserId } from '@archeion/shared';
 
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
+import type { EventPublisher } from '../shared/domainEvents';
 
 // Where a node sits in a listing by name: folders first, then the database's lowercase name,
 // then the id.
@@ -105,3 +106,10 @@ export interface NodeTransaction {
 	// Throws NameConflictError when the destination already has a node with that name.
 	update(nodeId: NodeId, changes: NodeChanges): Promise<DriveNode>;
 }
+
+// What a change to the drive's items writes in one transaction: the items, and the event that tells
+// of the change.
+export type NodeChange = {
+	readonly nodes: NodeRepository;
+	readonly events: EventPublisher;
+};

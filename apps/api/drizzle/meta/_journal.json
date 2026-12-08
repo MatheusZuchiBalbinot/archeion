@@ -218,6 +218,20 @@
 			"when": 1796669231175,
 			"tag": "0030_create_account_links_table",
 			"breakpoints": true
+		},
+		{
+			"idx": 31,
+			"version": "7",
+			"when": 1796736023749,
+			"tag": "0031_create_domain_events_table",
+			"breakpoints": true
+		},
+		{
+			"idx": 32,
+			"version": "7",
+			"when": 1796736024577,
+			"tag": "0032_create_event_deliveries_table",
+			"breakpoints": true
 		}
 	]
 }

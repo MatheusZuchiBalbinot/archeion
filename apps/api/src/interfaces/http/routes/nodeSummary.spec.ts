@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS, fillPath, keptSummaryResponseSchema, MAX_AI_REQUESTS_PER_DAY, summaryResponseSchema } from '@archeion/shared';
 
-import { buildWorkerTasks, type WorkerTasks } from '../../../composition/workerTasks';
+import { type WorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
 import { createScriptedAssistant, SCRIPTED_REPLY, SCRIPTED_TOKENS, type ScriptedAssistant } from '../../../test/scriptedAssistantModel';
 
@@ -20,12 +20,7 @@ describe('summaries', () => {
 	async function start(assistant: ScriptedAssistant | null): Promise<Person> {
 		testApp = await buildTestApp({}, assistant?.model);
 		actions = createApiActions(testApp);
-		tasks = buildWorkerTasks({
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		});
+		tasks = testApp.workerTasks();
 
 		return actions.signInPerson('ana@example.com');
 	}

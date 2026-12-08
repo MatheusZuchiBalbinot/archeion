@@ -1,10 +1,10 @@
 import type { AccountEmail, AccountMailer } from '../application/auth/accountMailer';
 
 export type RecordingAccountMailer = AccountMailer & {
-	// Every email handed over so far, in order.
-	readonly sent: () => ReadonlyArray<AccountEmail>;
-	// The first email of this kind to this address not taken yet, waiting for it if it was not sent
-	// yet: the API sends them after it answers. Fails the test past a few seconds.
+	// Every email handed over so far, in order, once the events waiting were delivered.
+	readonly sent: () => Promise<ReadonlyArray<AccountEmail>>;
+	// The first email of this kind to this address not taken yet, once the events waiting were
+	// delivered. Fails the test when there is none.
 	readonly take: (to: string, kind: EmailKind) => Promise<AccountEmail>;
 	// The token the email carries, for the kinds whose link has one.
 	readonly takeToken: (to: string, kind: EmailKind) => Promise<string>;
@@ -12,53 +12,39 @@ export type RecordingAccountMailer = AccountMailer & {
 
 type EmailKind = AccountEmail['kind'];
 
-type Waiter = {
-	readonly to: string;
-	readonly kind: EmailKind;
-	readonly resolve: (email: AccountEmail) => void;
-};
-
-const WAIT_MS = 5000;
-
 /**
  * Stands in for the mail server: keeps each email, token included, for the test to open its link.
+ * The worker sends the emails from the events; reading first delivers what the requests left waiting,
+ * as the worker would.
  */
-export function createRecordingAccountMailer(): RecordingAccountMailer {
+export function createRecordingAccountMailer(deliverWaitingEvents: () => Promise<void>): RecordingAccountMailer {
 	const emails: Array<AccountEmail> = [];
 	const taken = new Set<AccountEmail>();
-	const waiters: Array<Waiter> = [];
 
 	function send(email: AccountEmail): Promise<void> {
 		emails.push(email);
 
-		const waiterIndex = waiters.findIndex((waiter) => matches(email, waiter.to, waiter.kind));
-
-		if (waiterIndex !== -1) {
-			const [waiter] = waiters.splice(waiterIndex, 1);
-
-			taken.add(email);
-			waiter?.resolve(email);
-		}
-
 		return Promise.resolve();
 	}
 
-	function take(to: string, kind: EmailKind): Promise<AccountEmail> {
+	async function sent(): Promise<ReadonlyArray<AccountEmail>> {
+		await deliverWaitingEvents();
+
+		return [...emails];
+	}
+
+	async function take(to: string, kind: EmailKind): Promise<AccountEmail> {
+		await deliverWaitingEvents();
+
 		const found = emails.find((email) => !taken.has(email) && matches(email, to, kind));
 
-		if (found !== undefined) {
-			taken.add(found);
-
-			return Promise.resolve(found);
+		if (found === undefined) {
+			throw new Error(`No ${kind} email to ${to}`);
 		}
 
-		const { promise, resolve, reject } = Promise.withResolvers<AccountEmail>();
-		const waiter: Waiter = { to, kind, resolve };
-		const timer = setTimeout(() => reject(new Error(`No ${kind} email to ${to} within ${WAIT_MS} ms`)), WAIT_MS);
+		taken.add(found);
 
-		waiters.push(waiter);
-
-		return promise.finally(() => clearTimeout(timer));
+		return found;
 	}
 
 	async function takeToken(to: string, kind: EmailKind): Promise<string> {
@@ -71,7 +57,7 @@ export function createRecordingAccountMailer(): RecordingAccountMailer {
 		return email.token;
 	}
 
-	return { send, sent: () => [...emails], take, takeToken };
+	return { send, sent, take, takeToken };
 }
 
 function matches(email: AccountEmail, to: string, kind: EmailKind): boolean {

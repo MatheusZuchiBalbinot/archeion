@@ -19,9 +19,8 @@ import {
 	type StorageInsights,
 } from '@archeion/shared';
 
-import { buildWorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, QUIET_FAILURE_LOG, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
 import { jpegTakenAt, SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const ONE_DAY_SECONDS = 24 * 3600;
@@ -543,13 +542,7 @@ describe('views across folders', () => {
 
 		// Rounds until every file is read, as the worker's timer would.
 		async function indexAll(): Promise<void> {
-			const workerDependencies = {
-				pool: testApp.database.pool,
-				storage: testApp.storage.storage,
-				contentSigner: testApp.storage.signer,
-				failureLog: QUIET_FAILURE_LOG,
-			};
-			const tasks = buildWorkerTasks(workerDependencies);
+			const tasks = testApp.workerTasks();
 			let round = await tasks.indexUnreadContents();
 
 			while (round.indexed > 0) {

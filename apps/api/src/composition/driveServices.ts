@@ -69,24 +69,24 @@ export type DriveServices = DriveSearches &
 	>;
 
 export function buildDriveServices(repositories: Repositories, adapters: Pick<Adapters, 'productEvents' | 'clock' | 'signer'>): DriveServices {
-	const { nodes, events, views } = repositories;
+	const { nodes, history, views, transact } = repositories;
 	const { productEvents, clock, signer } = adapters;
 	const searchNodes = buildSearchNodes(views);
 	const searchFileContents = buildSearchFileContents(views);
 
 	return {
-		createFolder: buildCreateFolder({ nodes, events }),
+		createFolder: buildCreateFolder({ transact }),
 		listFolderChildren: buildListFolderChildren(nodes),
 		getFolderPath: buildGetFolderPath(nodes),
-		updateNode: buildUpdateNode({ nodes, events }),
-		moveNodes: buildMoveNodes({ nodes, events }),
+		updateNode: buildUpdateNode({ transact }),
+		moveNodes: buildMoveNodes({ transact }),
 		setStarred: buildSetStarred(nodes),
 		setManyStarred: buildSetManyStarred(nodes),
 		setFolderColor: buildSetFolderColor(nodes),
 		getNodeDetails: buildGetNodeDetails({ summaries: repositories.nodeSummaries }),
 		manageNotes: buildManageNotes(repositories.notes),
-		listNodeActivity: buildListNodeActivity({ nodes, events }),
-		recordFileAccess: buildRecordFileAccess({ nodes, events, productEvents }),
+		listNodeActivity: buildListNodeActivity({ nodes, history }),
+		recordFileAccess: buildRecordFileAccess({ nodes, history, productEvents }),
 		listDriveActivity: buildListDriveActivity(repositories.activityReads),
 		listNotifications: buildListNotifications({ views: repositories.notificationReads, clock }),
 		listStarred: buildListStarred(views),

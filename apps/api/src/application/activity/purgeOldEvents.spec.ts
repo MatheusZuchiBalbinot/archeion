@@ -39,7 +39,7 @@ describe('purgeOldEvents', () => {
 		passwordTries = createFailedPasswordTries(database);
 
 		const historyPurges: HistoryPurges = {
-			events: createNodeEventLog(database),
+			history: createNodeEventLog(database),
 			albumOpenings: createAlbumOpeningPurge(database),
 			failedSignIns: createFailedSignInPurge(database),
 			failedPasswordTries: passwordTries,

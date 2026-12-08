@@ -28,6 +28,7 @@ import {
 	CONTENT_STATUSES,
 	COPY_JOB_STATUSES,
 	DOCUMENT_KINDS,
+	DOMAIN_EVENT_TYPES,
 	FILE_STATUSES,
 	MAX_COLLECTION_DESCRIPTION_LENGTH,
 	MAX_COLLECTION_NAME_LENGTH,
@@ -39,6 +40,8 @@ import {
 	REWIND_JOB_STATUSES,
 	ruleFileTypeSchema,
 } from '@archeion/shared';
+
+import { EVENT_CONSUMERS } from '../../constants/archeion';
 
 // The contract's lists and limits, as SQL literals: constants of the code, never input, so inlining
 // them is safe, and the checks below hold the same values the API validates with.
@@ -232,7 +235,8 @@ export const accountLinks = pgTable(
 			.notNull()
 			.references(() => users.id, { onDelete: 'cascade' }),
 		purpose: accountLinkPurpose('purpose').notNull(),
-		tokenHash: text('token_hash').notNull().unique(),
+		// Null until the email goes: whoever sends it makes the token then, and a new try replaces it.
+		tokenHash: text('token_hash').unique(),
 		passwordHash: text('password_hash'),
 		newEmail: text('new_email'),
 		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
@@ -328,8 +332,9 @@ export const objectDeletions = pgTable(
 			.notNull()
 			.references(() => users.id, { onDelete: 'restrict' }),
 		queuedAt: timestampColumn('queued_at'),
+		...queueColumns(),
 	},
-	(table) => [index('object_deletions_owner_idx').on(table.ownerId)],
+	(table) => [index('object_deletions_owner_idx').on(table.ownerId), index('object_deletions_available_idx').on(table.availableAt)],
 );
 
 export const auditEvents = pgTable(
@@ -356,6 +361,18 @@ function primaryId() {
 
 function timestampColumn(name: string) {
 	return timestamp(name, { withTimezone: true }).notNull().defaultNow();
+}
+
+// What every queue of the worker keeps of a row's work: how many times it was taken, when it may be
+// taken again (later after each failure), since when a worker holds it (one that stopped lets it go
+// after a while), and the last failure, to look into.
+function queueColumns() {
+	return {
+		attempts: integer('attempts').notNull().default(0),
+		availableAt: timestampColumn('available_at'),
+		claimedAt: timestamp('claimed_at', { withTimezone: true }),
+		lastError: text('last_error'),
+	};
 }
 
 export const nodeEventKind = pgEnum('node_event_kind', NODE_EVENT_KINDS);
@@ -834,13 +851,12 @@ export const rewindJobs = pgTable(
 		status: text('status', { enum: REWIND_JOB_STATUSES }).notNull().default('pending'),
 		result: jsonb('result'),
 		createdAt: timestampColumn('created_at'),
-		// When a worker took it to run; a running job claimed long ago lost its worker.
-		claimedAt: timestamp('claimed_at', { withTimezone: true }),
 		finishedAt: timestamp('finished_at', { withTimezone: true }),
+		...queueColumns(),
 	},
 	(table) => [
 		index('rewind_jobs_owner_idx').on(table.ownerId),
-		index('rewind_jobs_pending_idx').on(table.status, table.createdAt),
+		index('rewind_jobs_pending_idx').on(table.status, table.availableAt),
 		// One rewind waiting or running per owner: the database refuses a second one.
 		uniqueIndex('rewind_jobs_one_active_per_owner')
 			.on(table.ownerId)
@@ -894,9 +910,53 @@ export const copyJobItems = pgTable(
 		// The original's object, read when the item is copied.
 		sourceStorageKey: uuid('source_storage_key').notNull(),
 		contentType: text('content_type').notNull(),
-		claimedAt: timestamp('claimed_at', { withTimezone: true }),
+		...queueColumns(),
 	},
-	(table) => [index('copy_job_items_job_idx').on(table.jobId), index('copy_job_items_claimed_idx').on(table.claimedAt)],
+	(table) => [index('copy_job_items_job_idx').on(table.jobId), index('copy_job_items_available_idx').on(table.availableAt)],
+);
+
+export const domainEventType = pgEnum('domain_event_type', DOMAIN_EVENT_TYPES);
+
+/**
+ * What happened, as the use case that made it happen told it, in the change's own transaction: the
+ * item history comes from here at once, and each consumer gets it through a delivery. Kept for a
+ * month; deleting the account deletes the account's own.
+ */
+export const domainEvents = pgTable(
+	'domain_events',
+	{
+		id: primaryId(),
+		// CASCADE: an account never confirmed is deleted whole, its events with it.
+		ownerId: uuid('owner_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		type: domainEventType('type').notNull(),
+		payload: jsonb('payload').notNull(),
+		occurredAt: timestampColumn('occurred_at'),
+	},
+	(table) => [index('domain_events_owner_idx').on(table.ownerId), index('domain_events_occurred_idx').on(table.occurredAt)],
+);
+
+export const eventConsumer = pgEnum('event_consumer', EVENT_CONSUMERS);
+
+// One event on its way to one consumer, gone once delivered. One that failed every try stays, dead,
+// to look into, until its event is cleaned up.
+export const eventDeliveries = pgTable(
+	'event_deliveries',
+	{
+		eventId: uuid('event_id')
+			.notNull()
+			.references(() => domainEvents.id, { onDelete: 'cascade' }),
+		consumer: eventConsumer('consumer').notNull(),
+		...queueColumns(),
+		deadAt: timestamp('dead_at', { withTimezone: true }),
+	},
+	(table) => [
+		primaryKey({ columns: [table.eventId, table.consumer] }),
+		index('event_deliveries_available_idx')
+			.on(table.availableAt)
+			.where(sql`${table.deadAt} is null`),
+	],
 );
 
 function sqlList(values: ReadonlyArray<string>): SQL {

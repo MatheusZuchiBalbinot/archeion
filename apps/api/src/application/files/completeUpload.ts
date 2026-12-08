@@ -1,13 +1,14 @@
 import { fileCategoryOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
 
-import { FILE_TYPE_POLICY, SETTLED, STATUS, UPLOAD_OUTCOME, UPLOAD_SOURCE } from '../../constants/archeion';
+import { FILE_ARRIVAL, FILE_TYPE_POLICY, SETTLED, STATUS, UPLOAD_OUTCOME, UPLOAD_SOURCE } from '../../constants/archeion';
 import { FileContentRejectedError, NotFoundError, UploadNotReceivedError, VersionConflictError } from '../../domain/errors';
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import { expectedContentOf, type FileTypePolicy } from '../../domain/files/fileTypePolicy';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { OrganizeUpload } from '../rules/organizeUpload';
+import type { DomainEvent, EventPublisher, FileArrival } from '../shared/domainEvents';
 import type { FailureLog } from '../shared/failureLog';
-import type { ProductEvent, ProductEvents } from '../shared/productEvents';
+import type { Transact } from '../shared/transact';
 import type { FileStorage } from './fileStorage';
 import type { MarkReadyInput, PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
 
@@ -16,10 +17,17 @@ export type CompleteUploadDependencies = {
 	readonly storage: FileStorage;
 	// The owner's rules, for a new file that lands in My files.
 	readonly organize: OrganizeUpload;
-	readonly productEvents: ProductEvents;
+	readonly transact: Transact<UploadCompletion>;
 	readonly failureLog: FailureLog;
 	// For the owner's own uploads; one through a link takes only the known types.
 	readonly fileTypes: FileTypePolicy;
+};
+
+// What a file made ready writes in one transaction: the file, and the event that it arrived, which
+// the history and the notifications read.
+export type UploadCompletion = {
+	readonly uploads: UploadRepository;
+	readonly events: EventPublisher;
 };
 
 // Who sent the file: the owner, or someone without an account through one of their upload links.
@@ -40,7 +48,7 @@ export type CompleteUpload = (input: CompleteUploadInput) => Promise<StoredFile>
  * harmless.
  */
 export function buildCompleteUpload(dependencies: CompleteUploadDependencies): CompleteUpload {
-	const { uploads, storage, organize, productEvents, failureLog, fileTypes } = dependencies;
+	const { uploads, storage, organize, transact, failureLog, fileTypes } = dependencies;
 
 	return async function completeUpload(input: CompleteUploadInput): Promise<StoredFile> {
 		const upload = await findUploadOrFail(input);
@@ -54,16 +62,6 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		if (published === null) {
 			return findReadyFileOrRelease(input, upload);
 		}
-
-		const uploaded: ProductEvent = {
-			name: 'file_uploaded',
-			ownerId: input.ownerId,
-			category: fileCategoryOf(published.file.name),
-			sizeBytes: published.file.sizeBytes,
-			byLink: input.source === UPLOAD_SOURCE.uploadLink,
-		};
-
-		productEvents.record(uploaded);
 
 		// A new version stays where its file is; only a new file is sorted by the rules.
 		return published.kind === UPLOAD_OUTCOME.created ? organize({ ownerId: input.ownerId, file: published.file }) : published.file;
@@ -114,16 +112,9 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 	// again, against the file as it is now.
 	async function markReadyOrDiscard(input: CompleteUploadInput, upload: PendingUpload, contentType: string): Promise<PublishedUpload | null> {
 		try {
-			const newFileEvent = input.source === UPLOAD_SOURCE.uploadLink ? 'received' : 'created';
-			const markInput: MarkReadyInput = {
-				ownerId: input.ownerId,
-				uploadId: input.uploadId,
-				contentType,
-				maxVersions: MAX_FILE_VERSIONS,
-				newFileEvent,
-			};
+			const markInput: MarkReadyInput = { ownerId: input.ownerId, uploadId: input.uploadId, contentType, maxVersions: MAX_FILE_VERSIONS };
 
-			return await uploads.markReady(markInput);
+			return await transact(input.ownerId, (ports) => readyWithEvent(ports, markInput, input.source));
 		} catch (error) {
 			if (!(error instanceof VersionConflictError)) {
 				throw error;
@@ -212,4 +203,41 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 			failureLog.warn({ err: error, uploadId: upload.id }, 'could not delete a pending object; the bucket rule will');
 		}
 	}
+}
+
+async function readyWithEvent(
+	{ uploads, events }: UploadCompletion,
+	markInput: MarkReadyInput,
+	source: UploadSource,
+): Promise<PublishedUpload | null> {
+	const published = await uploads.markReady(markInput);
+
+	if (published !== null) {
+		await events.publish(eventOfUpload(markInput.ownerId, published, source));
+	}
+
+	return published;
+}
+
+function eventOfUpload(ownerId: UserId, { kind, file }: PublishedUpload, source: UploadSource): DomainEvent {
+	const category = fileCategoryOf(file.name);
+
+	return {
+		type: 'file_uploaded',
+		ownerId,
+		fileId: file.id,
+		folderId: file.parentId,
+		name: file.name,
+		arrival: arrivalOf(kind, source),
+		category,
+		sizeBytes: file.sizeBytes,
+	};
+}
+
+function arrivalOf(kind: PublishedUpload['kind'], source: UploadSource): FileArrival {
+	if (kind === UPLOAD_OUTCOME.updated) {
+		return FILE_ARRIVAL.updated;
+	}
+
+	return source === UPLOAD_SOURCE.uploadLink ? FILE_ARRIVAL.received : FILE_ARRIVAL.created;
 }

@@ -3,15 +3,13 @@ import type { RuleId, UserId } from '@archeion/shared';
 import { NameConflictError, NotFoundError } from '../../domain/errors';
 import type { DriveNode } from '../../domain/nodes/node';
 import { firstMatchingRule } from '../../domain/rules/uploadRule';
-import type { NodeRepository } from '../nodes/nodeRepository';
-import type { NodeEventLog } from '../shared/nodeEventLog';
-import { moveUnderLock } from './organizeUpload';
+import type { Transact } from '../shared/transact';
+import { moveByRule, type RuleMove, type RuleMoveInput } from './organizeUpload';
 import type { RuleRepository } from './ruleRepository';
 
 export type ApplyRuleDependencies = {
 	readonly rules: RuleRepository;
-	readonly nodes: NodeRepository;
-	readonly events: NodeEventLog;
+	readonly transact: Transact<RuleMove>;
 };
 
 export type ApplyRuleInput = {
@@ -32,7 +30,7 @@ export type ApplyRule = (input: ApplyRuleInput) => Promise<RuleApplication>;
  * (the rule alone never reaches back). One move at a time, each under the owner's lock: a name taken
  * in the folder leaves that file where it is, as for an upload.
  */
-export function buildApplyRule({ rules, nodes, events }: ApplyRuleDependencies): ApplyRule {
+export function buildApplyRule({ rules, transact }: ApplyRuleDependencies): ApplyRule {
 	return async function applyRule({ ownerId, ruleId }: ApplyRuleInput): Promise<RuleApplication> {
 		const rule = (await rules.list(ownerId)).find((candidate) => candidate.id === ruleId);
 
@@ -44,12 +42,11 @@ export function buildApplyRule({ rules, nodes, events }: ApplyRuleDependencies):
 		const moved: Array<DriveNode> = [];
 
 		for (const file of matching) {
-			const result = await moveOrSkip(() => nodes.runExclusive(ownerId, (transaction) => moveUnderLock(transaction, file.id, rule.destinationId)));
+			const move: RuleMoveInput = { ownerId, ruleId: rule.id, fileId: file.id, fromFolderId: file.parentId, destinationId: rule.destinationId };
+			const result = await moveOrSkip(() => transact(ownerId, (ports) => moveByRule(ports, move)));
 
 			if (result !== null) {
 				moved.push(result);
-				await rules.recordApplied(rule.id);
-				await events.record({ kind: 'moved', ownerId, nodeId: file.id, folderId: rule.destinationId });
 			}
 		}
 

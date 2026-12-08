@@ -4,10 +4,15 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { API_PATHS } from '@archeion/shared';
 
 import type { AssistantModel } from '../application/ai/assistantModel';
+import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import { hashToken } from '../application/secureTokens';
 import type { FailureLog } from '../application/shared/failureLog';
 import { buildAppServices } from '../composition';
+import { buildEventDeliveries } from '../composition/eventDeliveries';
+import { buildRepositories } from '../composition/repositories';
+import { buildWorkerTasks, type WorkerTasks } from '../composition/workerTasks';
 import { loadConfig } from '../config';
+import { STATUS } from '../constants/archeion';
 import { unavailableAssistantModel } from '../infrastructure/ai/unavailableAssistantModel';
 import { createDatabase } from '../infrastructure/database/database';
 import { createLocalAccounts } from '../infrastructure/database/drizzleLocalAccounts';
@@ -26,6 +31,11 @@ export type TestApp = {
 	readonly database: TestDatabase;
 	readonly mailer: RecordingAccountMailer;
 	readonly storage: TestStorage;
+	// Hands the events waiting to their consumers, as the worker would: the emails, the product events.
+	readonly deliverEvents: () => Promise<void>;
+	// The worker's tasks on this app's database, storage and mailer; another signer for the indexer
+	// that must fail to reach the files.
+	readonly workerTasks: (contentSigner?: DownloadUrlSigner) => WorkerTasks;
 	// The JSON log lines the app wrote so far, parsed.
 	readonly readLogs: () => ReadonlyArray<Record<string, unknown>>;
 	// Signs a person in with `TEST_PASSWORD` through the real route, the account made confirmed first
@@ -78,7 +88,7 @@ export async function buildTestApp(
 	const logStream = new Writable({ write: captureLogLine });
 	const config = loadConfig({ ...TEST_ENV, ...environment });
 	const database = await createTestDatabase();
-	const mailer = createRecordingAccountMailer();
+	const mailer = createRecordingAccountMailer(deliverEvents);
 	const passwords = createArgon2PasswordHasher(TEST_ARGON2_COST);
 	const localAccounts = createLocalAccounts(createDatabase(database.pool));
 	const testPasswordHash = passwords.hash(TEST_PASSWORD);
@@ -92,7 +102,6 @@ export async function buildTestApp(
 	const services = {
 		...buildAppServices({
 			pool: database.pool,
-			mailer,
 			passwords,
 			storage: storage.storage,
 			signer: storage.signer,
@@ -104,6 +113,7 @@ export async function buildTestApp(
 		...overrides,
 	};
 	const app = await buildApp({ config, services, logStream });
+	const runDeliveries = buildEventDeliveries(buildRepositories(createDatabase(database.pool)), { mailer, productEvents, failureLog: eventLogger });
 
 	function captureLogLine(chunk: Buffer, _encoding: BufferEncoding, callback: () => void): void {
 		logLines.push(chunk.toString());
@@ -128,12 +138,27 @@ export async function buildTestApp(
 		return `${SESSION_COOKIE}=${sessionToken}`;
 	}
 
+	// Until none is due: one that fails waits for a later try, past the end of the test.
+	async function deliverEvents(): Promise<void> {
+		let run = await runDeliveries();
+
+		while (run.status !== STATUS.idle) {
+			run = await runDeliveries();
+		}
+	}
+
+	function workerTasks(contentSigner: DownloadUrlSigner = storage.signer): WorkerTasks {
+		const dependencies = { pool: database.pool, storage: storage.storage, contentSigner, failureLog: QUIET_FAILURE_LOG, mailer, productEvents };
+
+		return buildWorkerTasks(dependencies);
+	}
+
 	async function close(): Promise<void> {
 		await app.close();
 		await database.drop();
 	}
 
-	return { app, database, mailer, storage, readLogs, signIn, close };
+	return { app, database, mailer, storage, deliverEvents, workerTasks, readLogs, signIn, close };
 }
 
 /**

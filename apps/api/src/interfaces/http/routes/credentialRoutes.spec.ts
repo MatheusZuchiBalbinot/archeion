@@ -87,7 +87,7 @@ describe('the signed-in person’s password and email', () => {
 			expect(errorCodeOf(response)).toBe('invalid_credentials');
 			expect((await actions.send(ana, 'GET', API_PATHS.me)).statusCode).toBe(200);
 			expect((await signIn(ANA_EMAIL, TEST_PASSWORD)).statusCode).toBe(204);
-			expect(testApp.mailer.sent()).toEqual([]);
+			expect(await testApp.mailer.sent()).toEqual([]);
 		});
 
 		it.each([
@@ -194,7 +194,7 @@ describe('the signed-in person’s password and email', () => {
 			const response = await changeEmail(ana, NEW_EMAIL, 'not the password at all');
 
 			expect(errorCodeOf(response)).toBe('invalid_credentials');
-			expect(testApp.mailer.sent()).toEqual([]);
+			expect(await testApp.mailer.sent()).toEqual([]);
 		});
 
 		it('answers the same for an address with an account, and tells its owner, with no link', async () => {
@@ -210,7 +210,7 @@ describe('the signed-in person’s password and email', () => {
 
 		it('does nothing for the address the account already has', async () => {
 			expect((await changeEmail(ana, 'ANA@example.com')).statusCode).toBe(202);
-			expect(testApp.mailer.sent()).toEqual([]);
+			expect(await testApp.mailer.sent()).toEqual([]);
 		});
 
 		it('refuses the link once another account took the address in the meantime', async () => {
@@ -226,6 +226,7 @@ describe('the signed-in person’s password and email', () => {
 
 		it('takes the link once, and only the newest one', async () => {
 			await changeEmail(ana, 'first@example.com');
+			await testApp.deliverEvents();
 			await changeEmail(ana, NEW_EMAIL);
 
 			const older = await testApp.mailer.takeToken('first@example.com', ACCOUNT_EMAIL_KIND.confirm_new_email);

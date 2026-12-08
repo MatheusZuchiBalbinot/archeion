@@ -6,6 +6,7 @@ export * from './auth';
 export * from './collections';
 export * from './documents';
 export * from './errors';
+export * from './events';
 export * from './fileCategories';
 export * from './fileTypes';
 export * from './folderLinks';

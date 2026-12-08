@@ -172,27 +172,35 @@ export function createCopyRepository(database: Database): CopyRepository {
 		}
 
 		const [node] = await database
-			.select({ ownerId: nodes.ownerId, storageKey: nodes.storageKey, status: nodes.status })
+			.select({ ownerId: nodes.ownerId, parentId: nodes.parentId, storageKey: nodes.storageKey, status: nodes.status })
 			.from(nodes)
 			.where(eq(nodes.id, claimed.nodeId));
 
-		if (node?.storageKey === undefined || node.storageKey === null) {
-			throw new Error(`Copy ${claimed.nodeId} lacks its row or its storage key`);
+		if (node === undefined) {
+			throw new Error(`Copy ${claimed.nodeId} lacks its row`);
+		}
+
+		const { parentId, storageKey } = node;
+		const isComplete = parentId !== null && storageKey !== null;
+
+		if (!isComplete) {
+			throw new Error(`Copy ${claimed.nodeId} lacks its folder or its storage key`);
 		}
 
 		return {
 			ownerId: toUserId(node.ownerId),
 			jobId: copyJobIdSchema.parse(claimed.jobId),
 			nodeId: toNodeId(claimed.nodeId),
+			folderId: toNodeId(parentId),
 			sourceStorageKey: storageKeySchema.parse(claimed.sourceStorageKey),
-			storageKey: storageKeySchema.parse(node.storageKey),
+			storageKey: storageKeySchema.parse(storageKey),
 			contentType: claimed.contentType,
 			isReady: node.status === STATUS.ready,
 		};
 	}
 
-	async function finishItem(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<void> {
-		await database.transaction(async (transaction) => {
+	function finishItem(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<boolean> {
+		return database.transaction(async (transaction) => {
 			// The job's row first: two workers finishing its last two files at once take turns, so the
 			// second one sees none left and marks it done.
 			await transaction.select({ id: copyJobs.id }).from(copyJobs).where(eq(copyJobs.id, item.jobId)).for('update');
@@ -205,12 +213,16 @@ export function createCopyRepository(database: Database): CopyRepository {
 
 			const [left] = await transaction.select({ total: count() }).from(copyJobItems).where(eq(copyJobItems.jobId, item.jobId));
 
-			if (left?.total === 0) {
-				await transaction
-					.update(copyJobs)
-					.set({ status: COPY_JOB_STATUS.done, finishedAt: sql`now()` })
-					.where(eq(copyJobs.id, item.jobId));
+			if (left?.total !== 0) {
+				return false;
 			}
+
+			await transaction
+				.update(copyJobs)
+				.set({ status: COPY_JOB_STATUS.done, finishedAt: sql`now()` })
+				.where(eq(copyJobs.id, item.jobId));
+
+			return true;
 		});
 	}
 }

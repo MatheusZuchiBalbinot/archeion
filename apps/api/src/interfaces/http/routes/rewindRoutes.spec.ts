@@ -14,11 +14,10 @@ import {
 } from '@archeion/shared';
 
 import { REWIND_RECLAIM_AFTER_SECONDS } from '../../../application/rewind/rewindPolicy';
-import { buildWorkerTasks } from '../../../composition/workerTasks';
 import { createDatabase } from '../../../infrastructure/database/database';
 import { createRewindJobRepository } from '../../../infrastructure/database/drizzleRewindJobRepository';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 
 const FIRST_DRAFT = new TextEncoder().encode('Lisboa: Belém de manhã.\n');
 const SECOND_DRAFT = new TextEncoder().encode('Lisboa: Belém de manhã, Alfama à tarde, fado à noite.\n');
@@ -56,14 +55,8 @@ describe('rewind', () => {
 		expect(started.statusCode).toBe(202);
 
 		const { jobId } = rewindJobStartedSchema.parse(started.json());
-		const workerInput = {
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		};
 
-		expect(await buildWorkerTasks(workerInput).runRewindJobs()).toEqual({ status: 'done', jobId });
+		expect(await testApp.workerTasks().runRewindJobs()).toEqual({ status: 'done', jobId });
 
 		return rewindJobSchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.rewindJob, { jobId }))).json());
 	}
@@ -138,14 +131,7 @@ describe('rewind', () => {
 		expect(second.statusCode).toBe(409);
 		expect(errorCodeOf(second)).toBe('rewind_in_progress');
 
-		const workerInput = {
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		};
-
-		await buildWorkerTasks(workerInput).runRewindJobs();
+		await testApp.workerTasks().runRewindJobs();
 
 		expect((await actions.send(ana, 'POST', rewindPath(trip.id), request)).statusCode).toBe(202);
 	});
@@ -158,13 +144,7 @@ describe('rewind', () => {
 		const request = { at: new Date(Date.now() - 60_000).toISOString(), itemIds: [notes.id] };
 		const started = await actions.send(ana, 'POST', rewindPath(trip.id), request);
 		const { jobId } = rewindJobStartedSchema.parse(started.json());
-		const workerInput = {
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		};
-		const tasks = buildWorkerTasks(workerInput);
+		const tasks = testApp.workerTasks();
 
 		await createRewindJobRepository(createDatabase(testApp.database.pool)).claimNext(REWIND_RECLAIM_AFTER_SECONDS);
 

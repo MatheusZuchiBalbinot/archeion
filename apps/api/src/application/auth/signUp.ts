@@ -1,21 +1,16 @@
-import { ACCOUNT_LINK_PURPOSE, type Language, type UserId } from '@archeion/shared';
+import { ACCOUNT_LINK_PURPOSE, DOMAIN_EVENT_TYPE, type Language, type UserId } from '@archeion/shared';
 
-import { ACCOUNT_EMAIL_KIND, ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
+import { ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
 import { normalizeEmail } from '../../domain/users/email';
-import { generateToken, hashToken } from '../secureTokens';
-import type { FailureLog } from '../shared/failureLog';
 import type { PasswordHasher } from '../shared/passwordHasher';
-import type { AccountMailer } from './accountMailer';
-import type { AccountLinks, AccountRepository } from './ports';
+import type { Transact } from '../shared/transact';
+import type { AccountRepository, AccountTrail, NewAccountLink } from './ports';
 import { refuseWeakPassword } from './refuseWeakPassword';
-import { sendInBackground } from './sendInBackground';
 
 export type SignUpDependencies = {
-	readonly accounts: AccountRepository;
-	readonly accountLinks: AccountLinks;
+	readonly accounts: Pick<AccountRepository, 'createUnconfirmed' | 'findByEmail'>;
 	readonly passwords: PasswordHasher;
-	readonly mailer: AccountMailer;
-	readonly failureLog: FailureLog;
+	readonly transact: Transact<AccountTrail>;
 };
 
 export type SignUpInput = {
@@ -28,7 +23,6 @@ export type SignUp = (input: SignUpInput) => Promise<void>;
 
 type Confirmation = {
 	readonly userId: UserId;
-	readonly email: string;
 	readonly passwordHash: string;
 	readonly language: Language;
 };
@@ -38,10 +32,11 @@ type Confirmation = {
  * confirmation, gets a link to confirm it; one with an account already gets a word saying so, and
  * the way to sign in or choose a new password. The password chosen here waits inside the link, and
  * the account takes it only when the address is confirmed: whoever signs up with an address that is
- * not theirs never sets the password of the account its owner will confirm.
+ * not theirs never sets the password of the account its owner will confirm. The emails go out from
+ * the events, after the answer.
  */
 export function buildSignUp(dependencies: SignUpDependencies): SignUp {
-	const { accounts, accountLinks, passwords, mailer, failureLog } = dependencies;
+	const { accounts, passwords, transact } = dependencies;
 
 	return async function signUp(input: SignUpInput): Promise<void> {
 		const email = normalizeEmail(input.email);
@@ -53,7 +48,7 @@ export function buildSignUp(dependencies: SignUpDependencies): SignUp {
 		const createdId = await accounts.createUnconfirmed(email);
 
 		if (createdId !== null) {
-			await sendConfirmation({ userId: createdId, email, passwordHash, language: input.language });
+			await sendConfirmation({ userId: createdId, passwordHash, language: input.language });
 
 			return;
 		}
@@ -66,27 +61,33 @@ export function buildSignUp(dependencies: SignUpDependencies): SignUp {
 		}
 
 		if (!existing.isEmailVerified) {
-			await sendConfirmation({ userId: existing.user.id, email, passwordHash, language: input.language });
+			await sendConfirmation({ userId: existing.user.id, passwordHash, language: input.language });
 
 			return;
 		}
 
-		sendInBackground(mailer, failureLog, { kind: ACCOUNT_EMAIL_KIND.address_in_use, to: email, language: input.language });
+		const ownerId = existing.user.id;
+
+		await transact(ownerId, ({ events }) => events.publish({ type: DOMAIN_EVENT_TYPE.sign_up_address_taken, ownerId, language: input.language }));
 	};
 
 	// Earlier confirmations of the address keep working: each sets the password it was sent with.
 	async function sendConfirmation(confirmation: Confirmation): Promise<void> {
-		const token = generateToken();
-		const link = {
-			userId: confirmation.userId,
+		const { userId, language } = confirmation;
+		const link: NewAccountLink = {
+			userId,
 			purpose: ACCOUNT_LINK_PURPOSE.confirm_email,
-			tokenHash: hashToken(token),
 			lifetimeSeconds: ACCOUNT_LINK_LIFETIME_SECONDS.confirm_email,
 			passwordHash: confirmation.passwordHash,
 			newEmail: null,
 		};
 
-		await accountLinks.create(link);
-		sendInBackground(mailer, failureLog, { kind: ACCOUNT_EMAIL_KIND.confirm_email, to: confirmation.email, language: confirmation.language, token });
+		async function createAndTell({ accountLinks, events }: AccountTrail): Promise<void> {
+			const linkId = await accountLinks.create(link);
+
+			await events.publish({ type: DOMAIN_EVENT_TYPE.account_link_created, ownerId: userId, linkId, language });
+		}
+
+		await transact(userId, createAndTell);
 	}
 }

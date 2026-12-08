@@ -3,7 +3,7 @@ import { RESTORE_RESOLUTION, type NodeId, type RestoreConflict, type RestoreReso
 import { NotFoundError, RestoreConflictError } from '../../domain/errors';
 import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { DriveNode, Folder } from '../../domain/nodes/node';
-import type { NewNodeEvent, NodeEventLog } from '../shared/nodeEventLog';
+import type { DomainEvent } from '../shared/domainEvents';
 import type { Transact } from '../shared/transact';
 import { recordEndedLinks, type EndedLinks } from './endedLinks';
 import type { TrashBatch, TrashTransaction, TrashWithTrail } from './trashRepository';
@@ -29,7 +29,6 @@ export type RestoreFromTrash = (input: RestoreFromTrashInput) => Promise<Restore
 
 export type RestoreFromTrashDependencies = {
 	readonly transact: Transact<TrashWithTrail>;
-	readonly events: NodeEventLog;
 };
 
 // The item that held the name, sent to the trash to make way for the one restored.
@@ -51,10 +50,10 @@ type RestoreOutcome = { readonly restored: Restored } | { readonly conflict: Res
  * All or nothing: if any item would take a name already in use and came without a resolution,
  * nothing is restored and every such conflict is reported at once.
  */
-export function buildRestoreFromTrash({ transact, events }: RestoreFromTrashDependencies): RestoreFromTrash {
+export function buildRestoreFromTrash({ transact }: RestoreFromTrashDependencies): RestoreFromTrash {
 	return async function restoreFromTrash(input: RestoreFromTrashInput): Promise<RestoredItems> {
 		// An item overwritten goes to the trash, and the links that ends go to the trail, in the same transaction.
-		async function restoreWithTrail({ trash, auditLog }: TrashWithTrail): Promise<ReadonlyArray<Restored>> {
+		async function restoreWithTrail({ trash, auditLog, events }: TrashWithTrail): Promise<ReadonlyArray<Restored>> {
 			const done = await trash.runExclusive(input.ownerId, (transaction) => restoreAll(transaction, input.items));
 
 			for (const { overwritten } of done) {
@@ -63,12 +62,12 @@ export function buildRestoreFromTrash({ transact, events }: RestoreFromTrashDepe
 				}
 			}
 
+			await events.publish(eventOfRestore(input.ownerId, done));
+
 			return done;
 		}
 
 		const restored = await transact(input.ownerId, restoreWithTrail);
-
-		await events.recordAll(restored.flatMap((item) => eventsOfRestore(input.ownerId, item)));
 
 		const revokedLinkCount = restored.reduce((sum, item) => sum + item.revokedLinkCount, 0);
 
@@ -76,15 +75,13 @@ export function buildRestoreFromTrash({ transact, events }: RestoreFromTrashDepe
 	};
 }
 
-// What the history keeps of one restore: the item back, and the one it overwrote gone to the trash.
-function eventsOfRestore(ownerId: UserId, { node, overwritten }: Restored): ReadonlyArray<NewNodeEvent> {
-	const restored: NewNodeEvent = { kind: 'restored', ownerId, nodeId: node.id };
+// The items back where they landed, and those they overwrote, gone to the trash in their place.
+function eventOfRestore(ownerId: UserId, restored: ReadonlyArray<Restored>): DomainEvent {
+	const nodeIds = restored.map(({ node }) => node.id);
+	const overwrittenIds = restored.flatMap(({ overwritten }) => (overwritten === null ? [] : [overwritten.nodeId]));
+	const toFolderIds = restored.flatMap(({ node }) => (node.parentId === null ? [] : [node.parentId]));
 
-	if (overwritten === null) {
-		return [restored];
-	}
-
-	return [restored, { kind: 'trashed', ownerId, nodeId: overwritten.nodeId }];
+	return { type: 'items_restored', ownerId, nodeIds, overwrittenIds, toFolderIds };
 }
 
 async function restoreAll(transaction: TrashTransaction, items: ReadonlyArray<RestoreItem>): Promise<ReadonlyArray<Restored>> {

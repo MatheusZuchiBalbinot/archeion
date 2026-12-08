@@ -682,9 +682,29 @@
 					"primaryKey": false,
 					"notNull": true
 				},
+				"attempts": {
+					"name": "attempts",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true,
+					"default": 0
+				},
+				"available_at": {
+					"name": "available_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
 				"claimed_at": {
 					"name": "claimed_at",
 					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"last_error": {
+					"name": "last_error",
+					"type": "text",
 					"primaryKey": false,
 					"notNull": false
 				}
@@ -705,11 +725,11 @@
 					"method": "btree",
 					"with": {}
 				},
-				"copy_job_items_claimed_idx": {
-					"name": "copy_job_items_claimed_idx",
+				"copy_job_items_available_idx": {
+					"name": "copy_job_items_available_idx",
 					"columns": [
 						{
-							"expression": "claimed_at",
+							"expression": "available_at",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
@@ -2307,6 +2327,32 @@
 					"primaryKey": false,
 					"notNull": true,
 					"default": "now()"
+				},
+				"attempts": {
+					"name": "attempts",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true,
+					"default": 0
+				},
+				"available_at": {
+					"name": "available_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"claimed_at": {
+					"name": "claimed_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"last_error": {
+					"name": "last_error",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
 				}
 			},
 			"indexes": {
@@ -2315,6 +2361,21 @@
 					"columns": [
 						{
 							"expression": "owner_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"concurrently": false,
+					"method": "btree",
+					"with": {}
+				},
+				"object_deletions_available_idx": {
+					"name": "object_deletions_available_idx",
+					"columns": [
+						{
+							"expression": "available_at",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"
@@ -2404,15 +2465,35 @@
 					"notNull": true,
 					"default": "now()"
 				},
+				"finished_at": {
+					"name": "finished_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"attempts": {
+					"name": "attempts",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true,
+					"default": 0
+				},
+				"available_at": {
+					"name": "available_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
 				"claimed_at": {
 					"name": "claimed_at",
 					"type": "timestamp with time zone",
 					"primaryKey": false,
 					"notNull": false
 				},
-				"finished_at": {
-					"name": "finished_at",
-					"type": "timestamp with time zone",
+				"last_error": {
+					"name": "last_error",
+					"type": "text",
 					"primaryKey": false,
 					"notNull": false
 				}
@@ -2443,7 +2524,7 @@
 							"nulls": "last"
 						},
 						{
-							"expression": "created_at",
+							"expression": "available_at",
 							"isExpression": false,
 							"asc": true,
 							"nulls": "last"

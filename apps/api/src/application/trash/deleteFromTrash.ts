@@ -1,4 +1,4 @@
-import type { TrashBatchId, UserId } from '@archeion/shared';
+import { DOMAIN_EVENT_TYPE, type TrashBatchId, type UserId } from '@archeion/shared';
 
 import { deleteQueuedObjectsOf } from './deleteQueuedObjects';
 import type { EmptyTrashDependencies } from './emptyTrash';
@@ -21,11 +21,12 @@ export function buildDeleteFromTrash(dependencies: EmptyTrashDependencies): Dele
 	const { transact } = dependencies;
 
 	return async function deleteFromTrash(input: DeleteFromTrashInput): Promise<EmptiedTrash> {
-		async function deleteWithTrail({ trash, auditLog }: TrashWithTrail): Promise<EmptiedTrash> {
+		async function deleteWithTrail({ trash, auditLog, events }: TrashWithTrail): Promise<EmptiedTrash> {
 			const removed = await trash.runExclusive(input.ownerId, (transaction) => transaction.emptyBatches(input.batchIds));
 
 			if (removed.removedItems > 0) {
 				await auditLog.record({ actorId: input.ownerId, action: 'trash_items_deleted', requestId: input.requestId });
+				await events.publish({ type: DOMAIN_EVENT_TYPE.items_deleted, ownerId: input.ownerId, count: removed.removedItems });
 			}
 
 			return removed;

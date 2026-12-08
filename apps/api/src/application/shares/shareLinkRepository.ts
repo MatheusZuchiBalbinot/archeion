@@ -2,6 +2,7 @@ import type { NodeId, ShareLinkId, UserId } from '@archeion/shared';
 
 import type { StoredFile } from '../../domain/nodes/node';
 import type { LinkCreation, LinkRevocation, LinkTrail } from '../links/linkLifecycle';
+import type { EventPublisher } from '../shared/domainEvents';
 
 export type ShareLink = {
 	readonly id: ShareLinkId;
@@ -33,6 +34,7 @@ export type SharedLink = {
 // What a change to a share link writes in one transaction: the link, and its line of the trail.
 export type ShareLinksWithTrail = LinkTrail & {
 	readonly shares: ShareLinkRepository;
+	readonly events: EventPublisher;
 };
 
 // A browser opening a link, by the digest of its visit cookie, and how long one access lasts it.

@@ -3,8 +3,9 @@ import { NODE_KIND, type NodeId, type NodeName, type UserId } from '@archeion/sh
 import { FileTypeNotAllowedError, InvalidMoveError, NotFoundError, RootFolderImmutableError } from '../../domain/errors';
 import { keepsContentType } from '../../domain/files/contentCheck';
 import { isRootFolder, type DriveNode } from '../../domain/nodes/node';
-import type { NodeEventLog } from '../shared/nodeEventLog';
-import type { NodeRepository, NodeTransaction } from './nodeRepository';
+import type { DomainEvent } from '../shared/domainEvents';
+import type { Transact } from '../shared/transact';
+import type { NodeChange, NodeTransaction } from './nodeRepository';
 
 export type UpdateNodeInput = {
 	readonly ownerId: UserId;
@@ -16,8 +17,7 @@ export type UpdateNodeInput = {
 export type UpdateNode = (input: UpdateNodeInput) => Promise<DriveNode>;
 
 export type UpdateNodeDependencies = {
-	readonly nodes: NodeRepository;
-	readonly events: NodeEventLog;
+	readonly transact: Transact<NodeChange>;
 };
 
 export type NodeUpdate = {
@@ -29,21 +29,19 @@ export type NodeUpdate = {
  * Renames and/or moves a folder or a file. The root stays where it is, a folder never moves into
  * itself or one of its own descendants, and a file keeps its content type.
  */
-export function buildUpdateNode({ nodes, events }: UpdateNodeDependencies): UpdateNode {
+export function buildUpdateNode({ transact }: UpdateNodeDependencies): UpdateNode {
 	return async function updateNode(input: UpdateNodeInput): Promise<DriveNode> {
-		const { before, after } = await nodes.runExclusive(input.ownerId, (transaction) => updateUnderLock(transaction, input));
+		async function updateWithEvents({ nodes, events }: NodeChange): Promise<DriveNode> {
+			const update = await nodes.runExclusive(input.ownerId, (transaction) => updateUnderLock(transaction, input));
 
-		if (after.name !== before.name) {
-			await events.record({ kind: 'renamed', ownerId: input.ownerId, nodeId: after.id, name: after.name });
+			for (const event of eventsOfUpdate(input.ownerId, update)) {
+				await events.publish(event);
+			}
+
+			return update.after;
 		}
 
-		const isMoved = after.parentId !== before.parentId && after.parentId !== null;
-
-		if (isMoved) {
-			await events.record({ kind: 'moved', ownerId: input.ownerId, nodeId: after.id, folderId: after.parentId });
-		}
-
-		return after;
+		return transact(input.ownerId, updateWithEvents);
 	};
 }
 
@@ -73,6 +71,25 @@ export async function updateUnderLock(transaction: NodeTransaction, input: Updat
 	}
 
 	return { before: node, after: await transaction.update(node.id, { name: input.name, parentId: input.parentId }) };
+}
+
+// A rename and a move in one request are two events. The root is never updated: an item here
+// always has a folder.
+function eventsOfUpdate(ownerId: UserId, { before, after }: NodeUpdate): ReadonlyArray<DomainEvent> {
+	const { parentId } = after;
+
+	if (parentId === null || before.parentId === null) {
+		return [];
+	}
+
+	const renamed: ReadonlyArray<DomainEvent> =
+		after.name === before.name ? [] : [{ type: 'item_renamed', ownerId, nodeId: after.id, parentId, name: after.name }];
+	const moved: ReadonlyArray<DomainEvent> =
+		parentId === before.parentId
+			? []
+			: [{ type: 'items_moved', ownerId, nodeIds: [after.id], fromFolderIds: [before.parentId], toFolderId: parentId }];
+
+	return [...renamed, ...moved];
 }
 
 async function assertValidDestination(transaction: NodeTransaction, node: DriveNode, destinationId: NodeId): Promise<void> {

@@ -1,6 +1,7 @@
 import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
 import type { FileStorage } from '../application/files/fileStorage';
 import type { Clock } from '../application/shared/clock';
+import type { EventPublisher } from '../application/shared/domainEvents';
 import type { FailureLog } from '../application/shared/failureLog';
 import type { PasswordHasher } from '../application/shared/passwordHasher';
 import type { ProductEvents } from '../application/shared/productEvents';
@@ -21,8 +22,10 @@ import { createAuditLog, createFailedSignInPurge } from '../infrastructure/datab
 import { createCollectionReads } from '../infrastructure/database/drizzleCollectionReads';
 import { createCollectionRepository } from '../infrastructure/database/drizzleCollectionRepository';
 import { createCopyRepository } from '../infrastructure/database/drizzleCopyRepository';
+import { createDeliveryQueue } from '../infrastructure/database/drizzleDeliveryQueue';
 import { createDocumentReads } from '../infrastructure/database/drizzleDocumentReads';
 import { createDriveViews } from '../infrastructure/database/drizzleDriveViews';
+import { createEventPublisher } from '../infrastructure/database/drizzleEventPublisher';
 import { createFailedPasswordTries } from '../infrastructure/database/drizzleFailedPasswordTries';
 import { createFileContentRepository } from '../infrastructure/database/drizzleFileContentRepository';
 import { createFileFieldsRepository } from '../infrastructure/database/drizzleFileFieldsRepository';
@@ -65,8 +68,9 @@ export type Repositories = {
 	readonly collections: ReturnType<typeof createCollectionRepository>;
 	readonly contents: ReturnType<typeof createFileContentRepository>;
 	readonly deletionQueue: ReturnType<typeof createObjectDeletionQueue>;
+	readonly deliveries: ReturnType<typeof createDeliveryQueue>;
 	readonly documentReads: ReturnType<typeof createDocumentReads>;
-	readonly events: ReturnType<typeof createNodeEventLog>;
+	readonly history: ReturnType<typeof createNodeEventLog>;
 	readonly fileFields: ReturnType<typeof createFileFieldsRepository>;
 	readonly folderLinks: ReturnType<typeof createFolderLinkRepository>;
 	readonly nodeSummaries: ReturnType<typeof createNodeSummaries>;
@@ -93,9 +97,14 @@ export type Repositories = {
 	readonly usageAudit: ReturnType<typeof createUsageAudit>;
 	readonly assistantConversations: ReturnType<typeof createAssistantConversations>;
 	// Every repository above on one transaction, the owner's row locked first: a flow that writes
-	// more than once, the security trail included, commits or rolls back whole.
-	readonly transact: Transact<Repositories>;
-	readonly atomically: Atomically<Repositories>;
+	// more than once, the security trail and its events included, commits or rolls back whole.
+	readonly transact: Transact<TransactionRepositories>;
+	readonly atomically: Atomically<TransactionRepositories>;
+};
+
+// Inside a transaction only: an event published there commits with the change it tells of.
+export type TransactionRepositories = Repositories & {
+	readonly events: EventPublisher;
 };
 
 // The adapters outside the database that several areas share.
@@ -126,8 +135,9 @@ export function buildRepositories(database: Database): Repositories {
 		collections: createCollectionRepository(database),
 		contents: createFileContentRepository(database),
 		deletionQueue: createObjectDeletionQueue(database),
+		deliveries: createDeliveryQueue(database),
 		documentReads: createDocumentReads(database),
-		events: createNodeEventLog(database),
+		history: createNodeEventLog(database),
 		fileFields: createFileFieldsRepository(database),
 		folderLinks: createFolderLinkRepository(database),
 		nodeSummaries: createNodeSummaries(database),
@@ -161,11 +171,11 @@ export function buildRepositories(database: Database): Repositories {
 function inTransaction<T>(
 	database: Database,
 	lockFirst: (transaction: Database) => Promise<void>,
-	work: (repositories: Repositories) => Promise<T>,
+	work: (repositories: TransactionRepositories) => Promise<T>,
 ): Promise<T> {
 	return database.transaction(async (transaction) => {
 		await lockFirst(transaction);
 
-		return work(buildRepositories(transaction));
+		return work({ ...buildRepositories(transaction), events: createEventPublisher(transaction) });
 	});
 }

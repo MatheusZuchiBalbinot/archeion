@@ -10,8 +10,7 @@ import type {
 	UploadRecord,
 	UploadRepository,
 } from '../../application/files/uploadRepository';
-import type { NewNodeEvent } from '../../application/shared/nodeEventLog';
-import { STATUS, UPLOAD_OUTCOME } from '../../constants/archeion';
+import { STATUS } from '../../constants/archeion';
 import { NameConflictError, VersionConflictError } from '../../domain/errors';
 import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { StoredFile } from '../../domain/nodes/node';
@@ -20,7 +19,6 @@ import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isOutsideTrash, ownedBy, reachableBy } from './access';
 import { lockOwner, releaseUploads, reserveUpload } from './accountUsage';
 import type { Database, Executor } from './database';
-import { insertNodeEvent } from './drizzleNodeEventLog';
 import { dropVersionsBeyond } from './fileVersionRows';
 import { findNameHolder, type NameHolderRow, type NamePlace } from './nameHolders';
 import { assertOwnFolder, findOwnedFile, nodeColumns, translateNameConflict } from './nodeRows';
@@ -155,19 +153,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 	}
 
 	function markReady(input: MarkReadyInput): Promise<PublishedUpload | null> {
-		return database.transaction(async (transaction) => {
-			const published = await publishPending(transaction, input);
-
-			// With the file, in the same commit: a stop right after it never leaves a file without the
-			// line that tells it arrived, which the notifications read.
-			const event = published === null ? null : eventOf(input, published);
-
-			if (event !== null) {
-				await insertNodeEvent(transaction, event);
-			}
-
-			return published;
-		});
+		return database.transaction((transaction) => publishPending(transaction, input));
 	}
 
 	async function releaseStale(ownerId: UserId, staleAfterSeconds: number): Promise<void> {
@@ -226,14 +212,6 @@ async function publishPending(transaction: Executor, input: MarkReadyInput): Pro
 	}
 
 	return { kind: 'updated', file: await replaceContent(transaction, { input, pending, file }) };
-}
-
-function eventOf({ ownerId, newFileEvent }: MarkReadyInput, { kind, file }: PublishedUpload): NewNodeEvent | null {
-	if (kind === UPLOAD_OUTCOME.updated) {
-		return { kind: 'updated', ownerId, nodeId: file.id };
-	}
-
-	return newFileEvent === null ? null : { kind: newFileEvent, ownerId, nodeId: file.id, name: file.name };
 }
 
 // Locked, so a second completion of the same upload waits and then finds it no longer pending.

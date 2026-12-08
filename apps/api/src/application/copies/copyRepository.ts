@@ -37,6 +37,8 @@ export type ClaimedCopyItem = {
 	readonly ownerId: UserId;
 	readonly jobId: CopyJobId;
 	readonly nodeId: NodeId;
+	// Where the copy appears, for the word to the owner's open pages.
+	readonly folderId: NodeId;
 	readonly sourceStorageKey: StorageKey;
 	readonly storageKey: StorageKey;
 	readonly contentType: string;
@@ -60,8 +62,9 @@ export interface CopyRepository {
 	// The oldest file waiting, claimed; one claimed longer ago than `reclaimAfterSeconds` (a worker
 	// that stopped) is taken again. Null when none waits.
 	claimNextItem(reclaimAfterSeconds: number): Promise<ClaimedCopyItem | null>;
-	// Counts the file in its job and lets it go; the job is done with its last file.
-	finishItem(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<void>;
+	// Counts the file in its job and lets it go; the job is done with its last file, and then it
+	// answers true.
+	finishItem(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<boolean>;
 }
 
 // The limits a copy is held to, as an upload is: the item slots and the bytes of the quota.

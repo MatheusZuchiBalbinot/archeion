@@ -32,15 +32,10 @@ export type NodeEvent = {
 };
 
 /**
- * The history of items, for their activity. Written after the change it tells of has been
- * committed: a history line that fails to be written never undoes the change. Completing an upload
- * is the exception, its line written by the upload's own commit: the notifications of what arrived
- * read it, and a file without it would never be announced.
+ * The history of items, for their activity. The lines of a change come from its event, in its own
+ * transaction (`historyOfEvent`); only the openings of a file are written here, as they happen.
  */
 export interface NodeEventLog {
-	record(event: NewNodeEvent): Promise<void>;
-	// The lines of a change to many items at once, in one statement.
-	recordAll(events: ReadonlyArray<NewNodeEvent>): Promise<void>;
 	// Skipped when the same kind was recorded for the file within the quiet time, two at once included.
 	recordAccess(event: NewAccessEvent): Promise<void>;
 	// Newest first, at most `limit`.

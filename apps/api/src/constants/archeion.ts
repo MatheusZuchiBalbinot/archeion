@@ -4,6 +4,7 @@ export * from './auth';
 export * from './drive';
 export * from './events';
 export * from './http';
+export * from './queues';
 export * from './runtime';
 export * from './seed';
 export * from './status';

@@ -7,6 +7,8 @@ import type { AccountEmail, AccountMailer } from './accountMailer';
 // How many emails an address got in the current window, counted as each one goes.
 export type EmailCounts = {
 	add(keyHash: string, windowSeconds: number): Promise<number>;
+	// One counted that did not go after all.
+	takeBack(keyHash: string, windowSeconds: number): Promise<void>;
 };
 
 // A person signing up, asking for a new password or moving the account gets a handful an hour; past
@@ -21,7 +23,8 @@ const EMAILS_PER_ADDRESS = { max: 5, windowSeconds: SECONDS_PER_HOUR } as const;
 export function capEmailsPerAddress(mailer: AccountMailer, counts: EmailCounts, failureLog: FailureLog): AccountMailer {
 	return {
 		async send(email: AccountEmail): Promise<void> {
-			const sent = await counts.add(hashToken(`account-email:${email.to}`), EMAILS_PER_ADDRESS.windowSeconds);
+			const keyHash = hashToken(`account-email:${email.to}`);
+			const sent = await counts.add(keyHash, EMAILS_PER_ADDRESS.windowSeconds);
 
 			if (sent > EMAILS_PER_ADDRESS.max) {
 				failureLog.warn({ email: email.kind }, 'an account email was held back: too many to one address');
@@ -29,7 +32,14 @@ export function capEmailsPerAddress(mailer: AccountMailer, counts: EmailCounts, 
 				return;
 			}
 
-			await mailer.send(email);
+			try {
+				await mailer.send(email);
+			} catch (error) {
+				// The server refused it: the email is tried again later, and only the one that goes counts.
+				await counts.takeBack(keyHash, EMAILS_PER_ADDRESS.windowSeconds);
+
+				throw error;
+			}
 		},
 	};
 }

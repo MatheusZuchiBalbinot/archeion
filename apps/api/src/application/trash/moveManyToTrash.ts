@@ -1,14 +1,12 @@
 import type { NodeId, TrashBatchId, UserId } from '@archeion/shared';
 
-import type { NodeEventLog } from '../shared/nodeEventLog';
 import type { Transact } from '../shared/transact';
 import { endedLinkCount, recordEndedLinks } from './endedLinks';
-import { trashVisible } from './moveToTrash';
-import type { TrashedSubtree, TrashTransaction, TrashWithTrail } from './trashRepository';
+import { trashVisible, type TrashedVisible } from './moveToTrash';
+import type { TrashTransaction, TrashWithTrail } from './trashRepository';
 
 export type MoveManyToTrashDependencies = {
 	readonly transact: Transact<TrashWithTrail>;
-	readonly events: NodeEventLog;
 };
 
 export type MoveManyToTrashInput = {
@@ -29,12 +27,12 @@ export type MoveManyToTrash = (input: MoveManyToTrashInput) => Promise<TrashedIt
  * Sends several items to the trash in one transaction, each in a batch of its own (each comes back
  * on its own), and the links they end to the trail with them: all of them, or none.
  */
-export function buildMoveManyToTrash({ transact, events }: MoveManyToTrashDependencies): MoveManyToTrash {
+export function buildMoveManyToTrash({ transact }: MoveManyToTrashDependencies): MoveManyToTrash {
 	return async function moveManyToTrash(input: MoveManyToTrashInput): Promise<TrashedItems> {
 		const nodeIds = [...new Set(input.nodeIds)];
 
-		async function trashAll(transaction: TrashTransaction): Promise<ReadonlyArray<TrashedSubtree>> {
-			const trashed: TrashedSubtree[] = [];
+		async function trashAll(transaction: TrashTransaction): Promise<ReadonlyArray<TrashedVisible>> {
+			const trashed: TrashedVisible[] = [];
 
 			for (const nodeId of nodeIds) {
 				trashed.push(await trashVisible(transaction, nodeId));
@@ -43,19 +41,21 @@ export function buildMoveManyToTrash({ transact, events }: MoveManyToTrashDepend
 			return trashed;
 		}
 
-		async function trashWithTrail({ trash, auditLog }: TrashWithTrail): Promise<ReadonlyArray<TrashedSubtree>> {
+		async function trashWithTrail({ trash, auditLog, events }: TrashWithTrail): Promise<ReadonlyArray<TrashedVisible>> {
 			const trashed = await trash.runExclusive(input.ownerId, trashAll);
 
 			for (const subtree of trashed) {
 				await recordEndedLinks(auditLog, { actorId: input.ownerId, requestId: input.requestId, ended: subtree.endedLinks });
 			}
 
+			const fromFolderIds = trashed.map((subtree) => subtree.fromFolderId);
+
+			await events.publish({ type: 'items_trashed', ownerId: input.ownerId, nodeIds, fromFolderIds });
+
 			return trashed;
 		}
 
 		const trashed = await transact(input.ownerId, trashWithTrail);
-
-		await events.recordAll(nodeIds.map((nodeId) => ({ kind: 'trashed', ownerId: input.ownerId, nodeId })));
 
 		const revokedLinkCount = trashed.reduce((sum, subtree) => sum + endedLinkCount(subtree.endedLinks), 0);
 

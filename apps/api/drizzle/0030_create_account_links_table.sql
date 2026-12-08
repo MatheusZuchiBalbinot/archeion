@@ -3,7 +3,7 @@ CREATE TABLE "account_links" (
 	"id" uuid PRIMARY KEY DEFAULT uuidv7() NOT NULL,
 	"user_id" uuid NOT NULL,
 	"purpose" "account_link_purpose" NOT NULL,
-	"token_hash" text NOT NULL,
+	"token_hash" text,
 	"password_hash" text,
 	"new_email" text,
 	"expires_at" timestamp with time zone NOT NULL,

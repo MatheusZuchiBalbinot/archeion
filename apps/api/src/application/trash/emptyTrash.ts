@@ -1,4 +1,4 @@
-import type { UserId } from '@archeion/shared';
+import { DOMAIN_EVENT_TYPE, type UserId } from '@archeion/shared';
 
 import type { FileStorage } from '../files/fileStorage';
 import type { FailureLog } from '../shared/failureLog';
@@ -32,11 +32,12 @@ export function buildEmptyTrash(dependencies: EmptyTrashDependencies): EmptyTras
 
 	return async function emptyTrash(input: EmptyTrashInput): Promise<EmptiedTrash> {
 		// An empty trash emptied again deletes no item and leaves no line in the trail.
-		async function emptyWithTrail({ trash, auditLog }: TrashWithTrail): Promise<EmptiedTrash> {
+		async function emptyWithTrail({ trash, auditLog, events }: TrashWithTrail): Promise<EmptiedTrash> {
 			const removed = await trash.runExclusive(input.ownerId, (transaction) => transaction.emptyAll());
 
 			if (removed.removedItems > 0) {
 				await auditLog.record({ actorId: input.ownerId, action: 'trash_emptied', requestId: input.requestId });
+				await events.publish({ type: DOMAIN_EVENT_TYPE.items_deleted, ownerId: input.ownerId, count: removed.removedItems });
 			}
 
 			return removed;

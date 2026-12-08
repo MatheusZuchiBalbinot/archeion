@@ -11,7 +11,7 @@ export type GrantShareAccessDependencies = {
 	readonly shares: ShareLinkRepository;
 	readonly passwords: PasswordHasher;
 	readonly signer: DownloadUrlSigner;
-	readonly events: NodeEventLog;
+	readonly history: NodeEventLog;
 };
 
 export type ShareAccessInput = {
@@ -37,7 +37,7 @@ export type GrantShareAccess = (input: ShareAccessInput) => Promise<GrantedAcces
  * history, for its owner. A wrong password says so; anything else is the same 404.
  */
 export function buildGrantShareAccess(dependencies: GrantShareAccessDependencies): GrantShareAccess {
-	const { shares, passwords, signer, events } = dependencies;
+	const { shares, passwords, signer, history } = dependencies;
 
 	return async function grantShareAccess(input: ShareAccessInput): Promise<GrantedAccess> {
 		const visit = recentVisitOf(input.visitId);
@@ -51,7 +51,7 @@ export function buildGrantShareAccess(dependencies: GrantShareAccessDependencies
 		}
 
 		// The history keeps one line per stretch of time.
-		await events.recordAccess({ kind: 'link_opened', ownerId: link.file.ownerId, nodeId: link.file.id, quietMs: ACCESS_QUIET_MS });
+		await history.recordAccess({ kind: 'link_opened', ownerId: link.file.ownerId, nodeId: link.file.id, quietMs: ACCESS_QUIET_MS });
 
 		return { file: link.file, download: await signer.sign(link.file, DOWNLOAD_URL_TTL_SECONDS) };
 	};

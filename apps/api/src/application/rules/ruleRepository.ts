@@ -24,8 +24,8 @@ export type RuleChanges = {
 	readonly destinationId?: NodeId;
 };
 
-// A file in My files, as a rule reads it.
-export type RootFile = RuleTarget & { readonly id: NodeId };
+// A file in My files, as a rule reads it, and the root it sits in.
+export type RootFile = RuleTarget & { readonly id: NodeId; readonly parentId: NodeId };
 
 export interface RuleRepository {
 	// In the order they apply; rules whose folder is in the trash are left out.

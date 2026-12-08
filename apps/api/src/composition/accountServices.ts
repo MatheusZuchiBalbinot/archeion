@@ -5,7 +5,6 @@ import { buildGetUsage } from '../application/account/getUsage';
 import { buildLabelSession } from '../application/account/labelSession';
 import { buildListSecurityEvents } from '../application/account/listSecurityEvents';
 import { buildListSessions } from '../application/account/listSessions';
-import type { AccountMailer } from '../application/auth/accountMailer';
 import { buildAuthenticateSession } from '../application/auth/authenticateSession';
 import { buildChangePassword } from '../application/auth/changePassword';
 import { buildCompleteSignIn } from '../application/auth/completeSignIn';
@@ -48,30 +47,26 @@ export type AccountServices = Pick<
 	| 'deleteAccount'
 >;
 
-type AccountAdapters = Pick<Adapters, 'storage' | 'failureLog' | 'passwords' | 'clock'> & {
-	// Already held to a few emails an hour per address.
-	readonly mailer: AccountMailer;
-};
+type AccountAdapters = Pick<Adapters, 'storage' | 'failureLog' | 'passwords' | 'clock'>;
 
 export function buildAccountServices(repositories: Repositories, adapters: AccountAdapters): AccountServices {
-	const { accounts, accountLinks, auditLog, deletionQueue, sessions, usage, transact, atomically } = repositories;
-	const { passwords, clock, mailer, failureLog } = adapters;
+	const { accounts, auditLog, deletionQueue, sessions, usage, transact, atomically } = repositories;
+	const { passwords, clock, failureLog } = adapters;
 	const sessionTrail = { transact, atomically };
-	const emailing = { mailer, failureLog };
 	const passwordCheck = { accounts, passwords };
 	const completeSignIn = buildCompleteSignIn({ transact });
 
 	return {
-		signUp: buildSignUp({ accounts, accountLinks, passwords, ...emailing }),
+		signUp: buildSignUp({ accounts, passwords, transact }),
 		confirmEmail: buildConfirmEmail({ atomically }),
 		signInWithPassword: buildSignInWithPassword({ accounts, passwords, completeSignIn, clock }),
 		signInToDemo: buildSignInToDemo({ accounts, completeSignIn }),
-		requestPasswordReset: buildRequestPasswordReset({ accounts, transact, ...emailing }),
-		resetPassword: buildResetPassword({ atomically, passwords, ...emailing }),
-		confirmEmailChange: buildConfirmEmailChange({ atomically, ...emailing }),
+		requestPasswordReset: buildRequestPasswordReset({ accounts, transact }),
+		resetPassword: buildResetPassword({ atomically, passwords }),
+		confirmEmailChange: buildConfirmEmailChange({ atomically }),
 		reauthenticate: buildReauthenticate({ ...passwordCheck, sessions, clock }),
-		changePassword: buildChangePassword({ ...passwordCheck, transact, clock, ...emailing }),
-		requestEmailChange: buildRequestEmailChange({ ...passwordCheck, transact, ...emailing }),
+		changePassword: buildChangePassword({ ...passwordCheck, transact, clock }),
+		requestEmailChange: buildRequestEmailChange({ ...passwordCheck, transact }),
 		recordFailedSignIn: buildRecordFailedSignIn(auditLog),
 		authenticateSession: buildAuthenticateSession(sessions),
 		signOut: buildSignOut(sessionTrail),

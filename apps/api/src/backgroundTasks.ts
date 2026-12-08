@@ -21,6 +21,9 @@ export const REWIND_BUSY_DELAY_MS = 200;
 // file that keeps failing never spins the worker), then a short look now and then.
 export const COPY_IDLE_DELAY_MS = 1000;
 export const COPY_BUSY_DELAY_MS = 50;
+// The events' emails and counts: soon after the request that told of them, the next right after.
+export const DELIVERY_IDLE_DELAY_MS = 1000;
+export const DELIVERY_BUSY_DELAY_MS = 20;
 // Often enough that the health, which calls a worker stopped after a few minutes, never misses one.
 export const HEARTBEAT_INTERVAL_MS = 60_000;
 
@@ -30,8 +33,8 @@ export type StopBackgroundTasks = () => Promise<void>;
 /**
  * Starts the work that runs besides the requests: the daily cleanup (the object deletions left
  * queued, the expired trash, the old history) right away and then once a day, and the content
- * indexer, the confirmed rewinds and the folders' copies in rounds. Locally the worker process runs this; in production a schedule and a storage
- * event will call the same tasks.
+ * indexer, the confirmed rewinds, the folders' copies and the events' deliveries in rounds. Locally
+ * the worker process runs this; in production a schedule and a storage event will call the same tasks.
  */
 export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopBackgroundTasks {
 	const running = new Set<Promise<void>>();
@@ -45,6 +48,7 @@ export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopB
 	const stopIndexing = startRounds(() => indexContents(tasks, log), CONTENT_INDEX_IDLE_DELAY_MS, track);
 	const stopRewinds = startRounds(() => runRewinds(tasks, log), REWIND_IDLE_DELAY_MS, track);
 	const stopCopies = startRounds(() => runCopies(tasks, log), COPY_IDLE_DELAY_MS, track);
+	const stopDeliveries = startRounds(() => runDeliveries(tasks, log), DELIVERY_IDLE_DELAY_MS, track);
 	const stopHeartbeat = startRounds(() => beat(tasks, log), 0, track);
 
 	track(runDailyCleanup(tasks, log));
@@ -54,6 +58,7 @@ export function startBackgroundTasks(tasks: WorkerTasks, log: TaskLogger): StopB
 		stopIndexing();
 		stopRewinds();
 		stopCopies();
+		stopDeliveries();
 		stopHeartbeat();
 		await Promise.all(running);
 	};
@@ -128,6 +133,28 @@ async function runCopies(tasks: WorkerTasks, log: TaskLogger): Promise<number> {
 		log.warn({ err: error }, 'could not run a copy round');
 
 		return COPY_IDLE_DELAY_MS;
+	}
+}
+
+// The delay before the next round: none to speak of while deliveries are due, a moment when none is.
+async function runDeliveries(tasks: WorkerTasks, log: TaskLogger): Promise<number> {
+	try {
+		const run = await tasks.runDeliveries();
+
+		if (run.status === STATUS.idle) {
+			return DELIVERY_IDLE_DELAY_MS;
+		}
+
+		if (run.status === STATUS.failed) {
+			log.warn({ err: run.error, consumer: run.consumer, eventId: run.eventId, isSetAside: run.isSetAside }, 'an event delivery failed');
+		}
+
+		return DELIVERY_BUSY_DELAY_MS;
+	} catch (error) {
+		// Safe to leave: a delivery claimed and not finished is taken again after a few minutes.
+		log.warn({ err: error }, 'could not run a delivery round');
+
+		return DELIVERY_IDLE_DELAY_MS;
 	}
 }
 

@@ -30,7 +30,7 @@ export type UnconfirmedAccountPurge = {
 };
 
 export type HistoryPurges = {
-	readonly events: NodeEventLog;
+	readonly history: NodeEventLog;
 	readonly albumOpenings: AlbumOpeningPurge;
 	readonly failedSignIns: FailedSignInPurge;
 	readonly failedPasswordTries: FailedTriesPurge;
@@ -59,7 +59,7 @@ const OTHER_KINDS: ReadonlyArray<NodeEventKind> = nodeEventKindSchema.options.fi
  * was never confirmed. Returns how many went.
  */
 export function buildPurgeOldEvents({
-	events,
+	history,
 	albumOpenings,
 	failedSignIns,
 	failedPasswordTries,
@@ -70,8 +70,8 @@ export function buildPurgeOldEvents({
 	return async function purgeOldEvents(now: Date): Promise<number> {
 		const accessesBefore = new Date(now.getTime() - ACCESS_RETENTION_DAYS * MS_PER_DAY);
 		const changesBefore = new Date(now.getTime() - CHANGE_RETENTION_DAYS * MS_PER_DAY);
-		const accesses = await deleteAll((limit) => events.deleteOlderThan(ACCESS_KINDS, accessesBefore, limit));
-		const changes = await deleteAll((limit) => events.deleteOlderThan(OTHER_KINDS, changesBefore, limit));
+		const accesses = await deleteAll((limit) => history.deleteOlderThan(ACCESS_KINDS, accessesBefore, limit));
+		const changes = await deleteAll((limit) => history.deleteOlderThan(OTHER_KINDS, changesBefore, limit));
 		const albumAccesses = await deleteAll((limit) => albumOpenings.deleteOlderThan(accessesBefore, limit));
 		const signInFailures = await deleteAll((limit) => failedSignIns.deleteOlderThan(accessesBefore, limit));
 		const triesBefore = new Date(now.getTime() - PASSWORD_TRIES_RETENTION_DAYS * MS_PER_DAY);

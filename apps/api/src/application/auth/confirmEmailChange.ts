@@ -1,18 +1,12 @@
-import { ACCOUNT_LINK_PURPOSE, type Language, type UserId } from '@archeion/shared';
+import { ACCOUNT_LINK_PURPOSE, DOMAIN_EVENT_TYPE, type Language, type UserId } from '@archeion/shared';
 
-import { ACCOUNT_EMAIL_KIND } from '../../constants/archeion';
 import { AccountLinkInvalidError } from '../../domain/errors';
 import { hashToken } from '../secureTokens';
-import type { FailureLog } from '../shared/failureLog';
 import type { Atomically } from '../shared/transact';
-import type { AccountMailer } from './accountMailer';
 import type { AccountTrail, SessionRepository } from './ports';
-import { sendInBackground } from './sendInBackground';
 
 export type ConfirmEmailChangeDependencies = {
 	readonly atomically: Atomically<AccountTrail>;
-	readonly mailer: AccountMailer;
-	readonly failureLog: FailureLog;
 };
 
 export type ConfirmEmailChangeInput = {
@@ -30,10 +24,6 @@ export type ChangedEmail = {
 
 export type ConfirmEmailChange = (input: ConfirmEmailChangeInput) => Promise<ChangedEmail>;
 
-type MovedAccount = ChangedEmail & {
-	readonly previousEmail: string;
-};
-
 /**
  * Moves the account to the address whose inbox the link reached. Every other session of the account
  * ends, as with a new password: they were opened under the old address. The old address is told, so
@@ -41,10 +31,10 @@ type MovedAccount = ChangedEmail & {
  * since the link was sent.
  */
 export function buildConfirmEmailChange(dependencies: ConfirmEmailChangeDependencies): ConfirmEmailChange {
-	const { atomically, mailer, failureLog } = dependencies;
+	const { atomically } = dependencies;
 
 	return async function confirmEmailChange(input: ConfirmEmailChangeInput): Promise<ChangedEmail> {
-		async function moveWithTrail({ accounts, accountLinks, sessions, auditLog }: AccountTrail): Promise<MovedAccount> {
+		async function moveWithTrail({ accounts, accountLinks, sessions, auditLog, events }: AccountTrail): Promise<ChangedEmail> {
 			const link = await accountLinks.use(ACCOUNT_LINK_PURPOSE.change_email, hashToken(input.token));
 			const account = link === null ? null : await accounts.findById(link.userId);
 			const newEmail = link?.newEmail ?? null;
@@ -63,19 +53,19 @@ export function buildConfirmEmailChange(dependencies: ConfirmEmailChangeDependen
 			await endSessionsBesides(sessions, account.user.id, input.sessionToken);
 			await auditLog.record({ actorId: account.user.id, action: 'email_changed', requestId: input.requestId });
 
-			return { email: newEmail, previousEmail: account.user.email };
+			const changed = {
+				type: DOMAIN_EVENT_TYPE.email_changed,
+				ownerId: account.user.id,
+				previousEmail: account.user.email,
+				language: input.language,
+			} as const;
+
+			await events.publish(changed);
+
+			return { email: newEmail };
 		}
 
-		const moved = await atomically(moveWithTrail);
-
-		sendInBackground(mailer, failureLog, {
-			kind: ACCOUNT_EMAIL_KIND.email_changed,
-			to: moved.previousEmail,
-			language: input.language,
-			newEmail: moved.email,
-		});
-
-		return { email: moved.email };
+		return atomically(moveWithTrail);
 	};
 }
 

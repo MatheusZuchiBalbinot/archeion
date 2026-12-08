@@ -1,22 +1,16 @@
-import { ACCOUNT_LINK_PURPOSE, type Language } from '@archeion/shared';
+import { ACCOUNT_LINK_PURPOSE, DOMAIN_EVENT_TYPE, type Language } from '@archeion/shared';
 
-import { ACCOUNT_EMAIL_KIND } from '../../constants/archeion';
 import type { User } from '../../domain/users/user';
 import { hashToken } from '../secureTokens';
 import type { Clock } from '../shared/clock';
-import type { FailureLog } from '../shared/failureLog';
 import type { Transact } from '../shared/transact';
-import type { AccountMailer } from './accountMailer';
 import type { AccountTrail } from './ports';
 import { refuseWeakPassword } from './refuseWeakPassword';
-import { sendInBackground } from './sendInBackground';
 import { verifyAccountPassword, type PasswordCheck } from './verifyAccountPassword';
 
 export type ChangePasswordDependencies = PasswordCheck & {
 	readonly transact: Transact<AccountTrail>;
 	readonly clock: Clock;
-	readonly mailer: AccountMailer;
-	readonly failureLog: FailureLog;
 };
 
 export type ChangePasswordInput = {
@@ -37,7 +31,7 @@ export type ChangePassword = (input: ChangePasswordInput) => Promise<void>;
  * left open is enough to make it.
  */
 export function buildChangePassword(dependencies: ChangePasswordDependencies): ChangePassword {
-	const { passwords, transact, clock, mailer, failureLog } = dependencies;
+	const { passwords, transact, clock } = dependencies;
 
 	return async function changePassword(input: ChangePasswordInput): Promise<void> {
 		const userId = input.user.id;
@@ -48,15 +42,15 @@ export function buildChangePassword(dependencies: ChangePasswordDependencies): C
 		const passwordHash = await passwords.hash(input.newPassword);
 		const currentTokenHash = hashToken(input.sessionToken);
 
-		async function changeWithTrail({ accounts, accountLinks, sessions, auditLog }: AccountTrail): Promise<void> {
+		async function changeWithTrail({ accounts, accountLinks, sessions, auditLog, events }: AccountTrail): Promise<void> {
 			await accounts.setPassword(userId, passwordHash);
 			await accountLinks.deleteForUser(userId, ACCOUNT_LINK_PURPOSE.reset_password);
 			await sessions.revokeOthersForUser(userId, currentTokenHash);
 			await sessions.markAuthenticated(currentTokenHash, clock());
 			await auditLog.record({ actorId: userId, action: 'password_changed', requestId: input.requestId });
+			await events.publish({ type: DOMAIN_EVENT_TYPE.password_changed, ownerId: userId, language: input.language });
 		}
 
 		await transact(userId, changeWithTrail);
-		sendInBackground(mailer, failureLog, { kind: ACCOUNT_EMAIL_KIND.password_changed, to: input.user.email, language: input.language });
 	};
 }

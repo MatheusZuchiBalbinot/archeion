@@ -33,28 +33,20 @@ type EventRow = {
 };
 
 /**
- * One line of history, also inside a transaction that commits it with the change it tells of.
+ * The lines of history an event writes, in the transaction that commits them with the change they
+ * tell of. A list of values is fine here: a change to many items takes at most MAX_BULK_ITEMS of
+ * them, with an overwritten one each, far from the protocol's limit of parameters.
  */
-export async function insertNodeEvent(executor: Executor, event: NewNodeEvent): Promise<void> {
-	await executor.insert(nodeEvents).values(eventRowOf(event));
+export async function insertNodeEvents(executor: Executor, events: ReadonlyArray<NewNodeEvent>): Promise<void> {
+	if (events.length === 0) {
+		return;
+	}
+
+	await executor.insert(nodeEvents).values(events.map(eventRowOf));
 }
 
 export function createNodeEventLog(database: Database): NodeEventLog {
-	return { record, recordAll, recordAccess, listForNode, deleteOlderThan };
-
-	function record(event: NewNodeEvent): Promise<void> {
-		return insertNodeEvent(database, event);
-	}
-
-	// A list of values is fine here: a change to many items takes at most MAX_BULK_ITEMS of them,
-	// with an overwritten one each, far from the protocol's limit of parameters.
-	async function recordAll(events: ReadonlyArray<NewNodeEvent>): Promise<void> {
-		if (events.length === 0) {
-			return;
-		}
-
-		await database.insert(nodeEvents).values(events.map(eventRowOf));
-	}
+	return { recordAccess, listForNode, deleteOlderThan };
 
 	// One statement alone lets two calls at once both see no recent line and both write one: the
 	// lock per file and kind makes the second wait, and its statement then sees the first's line.

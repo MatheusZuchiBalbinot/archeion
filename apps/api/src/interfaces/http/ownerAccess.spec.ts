@@ -15,9 +15,8 @@ import {
 	type PathParams,
 } from '@archeion/shared';
 
-import { buildWorkerTasks } from '../../composition/workerTasks';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
-import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../test/buildTestApp';
+import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import { createScriptedAssistant, type ScriptedAssistant } from '../../test/scriptedAssistantModel';
 
@@ -120,12 +119,7 @@ describe("someone else's things", () => {
 
 	// The worker's rounds until no copy nor rewind waits.
 	async function runWorker(): Promise<void> {
-		const tasks = buildWorkerTasks({
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		});
+		const tasks = testApp.workerTasks();
 
 		while ((await tasks.runCopyJobs()).status !== 'idle') {
 			// Each round copies one file.

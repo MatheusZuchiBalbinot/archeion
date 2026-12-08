@@ -2,9 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS } from '@archeion/shared';
 
-import { buildWorkerTasks } from '../../composition/workerTasks';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
-import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../test/buildTestApp';
+import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { STALE_UPLOAD_GRACE_SECONDS } from './uploadPolicy';
 
 const SIZE_BYTES = 2048;
@@ -25,12 +24,7 @@ describe('releaseStaleUploads', () => {
 	});
 
 	function tasks() {
-		return buildWorkerTasks({
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		});
+		return testApp.workerTasks();
 	}
 
 	async function startUpload(name: string): Promise<void> {

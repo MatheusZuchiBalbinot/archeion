@@ -27,6 +27,8 @@ describe('product events', () => {
 
 	it('logs what is done, never the names, the words searched nor the email', async () => {
 		await actions.uploadFile(ana, ana.rootFolderId, 'contrato secreto.pdf', SAMPLE_FILES.pdf);
+		// The upload's is counted from its event, by the worker.
+		await testApp.deliverEvents();
 		await actions.send(ana, 'GET', `${API_PATHS.search}?q=secreto`);
 		await actions.askAssistant(ana, 'Oi');
 

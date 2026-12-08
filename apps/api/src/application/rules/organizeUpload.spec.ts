@@ -5,8 +5,9 @@ import { nodeIdSchema, ruleIdSchema, userIdSchema } from '@archeion/shared';
 import type { Folder, StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema } from '../../domain/nodes/storageKey';
 import type { NodeRepository, NodeTransaction } from '../nodes/nodeRepository';
-import type { NewNodeEvent, NodeEventLog } from '../shared/nodeEventLog';
-import { buildOrganizeUpload } from './organizeUpload';
+import type { DomainEvent, EventPublisher } from '../shared/domainEvents';
+import type { Transact } from '../shared/transact';
+import { buildOrganizeUpload, type RuleMove } from './organizeUpload';
 import type { RuleRepository, RuleView } from './ruleRepository';
 
 const OWNER = userIdSchema.parse('01900000-0000-7000-8000-0000000000aa');
@@ -61,10 +62,10 @@ function notUsed(): never {
 
 function organizeIn(drive: Drive): {
 	readonly organize: ReturnType<typeof buildOrganizeUpload>;
-	readonly events: NewNodeEvent[];
+	readonly events: DomainEvent[];
 	readonly moves: string[];
 } {
-	const events: NewNodeEvent[] = [];
+	const events: DomainEvent[] = [];
 	const moves: string[] = [];
 	const transaction: NodeTransaction = {
 		findOwnedNode: (nodeId) => Promise.resolve(drive.visibleUnderLock.find((node) => node.id === nodeId) ?? null),
@@ -101,19 +102,16 @@ function organizeIn(drive: Drive): {
 		remove: notUsed,
 		recordApplied: () => Promise.resolve(),
 	};
-	const eventLog: NodeEventLog = {
-		record: (event) => {
+	const publisher: EventPublisher = {
+		publish: (event) => {
 			events.push(event);
 
 			return Promise.resolve();
 		},
-		recordAll: notUsed,
-		recordAccess: notUsed,
-		listForNode: notUsed,
-		deleteOlderThan: notUsed,
 	};
+	const transact: Transact<RuleMove> = (_ownerId, work) => work({ nodes, rules, events: publisher });
 
-	return { organize: buildOrganizeUpload({ rules, nodes, events: eventLog }), events, moves };
+	return { organize: buildOrganizeUpload({ rules, nodes, transact }), events, moves };
 }
 
 describe('organizeUpload', () => {
@@ -123,7 +121,7 @@ describe('organizeUpload', () => {
 
 		expect(organized.parentId).toBe(CONTRACTS_ID);
 		expect(moves).toEqual([`${UPLOADED.id} -> ${CONTRACTS_ID}`]);
-		expect(events).toMatchObject([{ kind: 'moved', folderId: CONTRACTS_ID }]);
+		expect(events).toMatchObject([{ type: 'items_moved', nodeIds: [UPLOADED.id], fromFolderIds: [ROOT_ID], toFolderId: CONTRACTS_ID }]);
 	});
 
 	it('leaves the file where it is when the destination went to the trash after the rules were read', async () => {

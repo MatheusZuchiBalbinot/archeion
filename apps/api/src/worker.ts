@@ -3,6 +3,8 @@ import { pino } from 'pino';
 import { buildWorkerTasks } from './composition/workerTasks';
 import { SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS } from './constants/archeion';
 import { createPool } from './infrastructure/database/database';
+import { createAccountMailer } from './infrastructure/email/accountMailerFromConfig';
+import { createLogProductEvents } from './infrastructure/observability/logProductEvents';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { LOG_SERIALIZERS } from './lib/logSerializers';
@@ -28,7 +30,9 @@ function start(): void {
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
 	// Reads files straight from storage: never through the signer of public downloads.
 	const contentSigner = createS3DownloadUrlSigner(storageClient, config.storage.bucket);
-	const tasks = buildWorkerTasks({ pool, storage, contentSigner, failureLog: log });
+	const mailer = createAccountMailer({ ...config.email, appOrigin: config.appOrigin }, log);
+	const productEvents = createLogProductEvents({ logger: log, saltSecret: config.eventsSaltSecret });
+	const tasks = buildWorkerTasks({ pool, storage, contentSigner, failureLog: log, mailer, productEvents });
 	const stop = startBackgroundTasks(tasks, log);
 
 	for (const signal of SHUTDOWN_SIGNALS) {
@@ -41,8 +45,10 @@ function start(): void {
 		const forceExitTimer = setTimeout(forceExit, SHUTDOWN_TIMEOUT_MS);
 
 		forceExitTimer.unref();
-		// The round or purge already running finishes first, then the connections close.
+		// The round or purge already running finishes first, then the emails it left going out, then the
+		// connections.
 		await stop();
+		await mailer.close();
 		await pool.end();
 	}
 

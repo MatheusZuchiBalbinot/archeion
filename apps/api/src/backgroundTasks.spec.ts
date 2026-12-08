@@ -1,15 +1,19 @@
+import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { nodeIdSchema, rewindJobIdSchema, userIdSchema } from '@archeion/shared';
 
 import type { UsageDrift } from './application/operations/usageAudit';
 import type { WorkerTasks } from './composition/workerTasks';
+import { domainEventIdSchema } from './domain/events/domainEventId';
 import {
 	CONTENT_INDEX_BUSY_DELAY_MS,
 	CONTENT_INDEX_IDLE_DELAY_MS,
 	COPY_BUSY_DELAY_MS,
 	COPY_IDLE_DELAY_MS,
 	DAILY_CLEANUP_INTERVAL_MS,
+	DELIVERY_BUSY_DELAY_MS,
+	DELIVERY_IDLE_DELAY_MS,
 	HEARTBEAT_INTERVAL_MS,
 	REWIND_BUSY_DELAY_MS,
 	REWIND_IDLE_DELAY_MS,
@@ -32,6 +36,7 @@ function fakeTasks(): FakeTasks {
 		indexUnreadContents: vi.fn<WorkerTasks['indexUnreadContents']>().mockResolvedValue(NO_FILES),
 		runRewindJobs: vi.fn<WorkerTasks['runRewindJobs']>().mockResolvedValue({ status: 'idle' }),
 		runCopyJobs: vi.fn<WorkerTasks['runCopyJobs']>().mockResolvedValue({ status: 'idle' }),
+		runDeliveries: vi.fn<WorkerTasks['runDeliveries']>().mockResolvedValue({ status: 'idle' }),
 		runCleanupAlone: vi.fn<WorkerTasks['runCleanupAlone']>().mockImplementation(runNow),
 		recordHeartbeat: vi.fn<WorkerTasks['recordHeartbeat']>().mockResolvedValue(undefined),
 		releaseStaleUploads: vi.fn<WorkerTasks['releaseStaleUploads']>().mockResolvedValue({ owners: 0, failures: [] }),
@@ -168,6 +173,39 @@ describe('startBackgroundTasks', () => {
 		await vi.advanceTimersByTimeAsync(COPY_IDLE_DELAY_MS);
 
 		expect(tasks.runCopyJobs).toHaveBeenCalledTimes(4);
+		await stop();
+	});
+
+	it('delivers the events waiting one after the other, and looks again a moment later once none waits', async () => {
+		const tasks = fakeTasks();
+		const failed = {
+			status: 'failed',
+			consumer: 'account_email',
+			eventId: domainEventIdSchema.parse(randomUUID()),
+			error: new Error('smtp'),
+			isSetAside: false,
+		} as const;
+
+		tasks.runDeliveries.mockResolvedValueOnce({ status: 'done', consumer: 'product_metrics' }).mockResolvedValueOnce(failed);
+
+		const stop = startBackgroundTasks(tasks, silentLog);
+
+		await vi.advanceTimersByTimeAsync(DELIVERY_IDLE_DELAY_MS);
+
+		expect(tasks.runDeliveries).toHaveBeenCalledOnce();
+
+		await vi.advanceTimersByTimeAsync(DELIVERY_BUSY_DELAY_MS);
+		await vi.advanceTimersByTimeAsync(DELIVERY_BUSY_DELAY_MS);
+
+		expect(tasks.runDeliveries).toHaveBeenCalledTimes(3);
+		expect(silentLog.warn).toHaveBeenCalledWith(
+			expect.objectContaining({ consumer: 'account_email', isSetAside: false }),
+			'an event delivery failed',
+		);
+
+		await vi.advanceTimersByTimeAsync(DELIVERY_IDLE_DELAY_MS);
+
+		expect(tasks.runDeliveries).toHaveBeenCalledTimes(4);
 		await stop();
 	});
 

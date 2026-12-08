@@ -1,5 +1,6 @@
 import { summaryLanguageSchema, type NodeId } from '@archeion/shared';
 
+import type { AccountMailer } from './application/auth/accountMailer';
 import { WHOLE_FOLDER } from './application/nodes/nodeRepository';
 import type { FailureLog } from './application/shared/failureLog';
 import type { ProductEvents } from './application/shared/productEvents';
@@ -11,7 +12,6 @@ import { createFileContentRepository } from './infrastructure/database/drizzleFi
 import { createFileFieldsRepository } from './infrastructure/database/drizzleFileFieldsRepository';
 import { createLocalAccounts } from './infrastructure/database/drizzleLocalAccounts';
 import { createSummaryCache } from './infrastructure/database/drizzleSummaryCache';
-import { createLogAccountMailer } from './infrastructure/email/logAccountMailer';
 import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { BRUNO_FILES, SAMPLE_DRIVE, SAMPLE_ROOT_FILES } from './infrastructure/seed/driveContent';
 import { writeDriveExtras, type ExtrasWriter } from './infrastructure/seed/driveExtras';
@@ -28,16 +28,12 @@ const NAME_ORDER = { field: 'name', direction: 'asc' } as const;
 // What the seed does is not anyone using the product: it counts nothing.
 const seedProductEvents: ProductEvents = { record: () => undefined };
 
+// The seed runs only the content reading of the worker, never the events' deliveries.
+const seedMailer: AccountMailer = { send: () => Promise.resolve() };
+
 // A history line the seed could not write is told, and the seed goes on as the API would.
 const seedFailureLog: FailureLog = {
 	warn(fields: object, message: string): void {
-		process.stderr.write(`${message}: ${JSON.stringify(fields)}\n`);
-	},
-};
-
-// The seed sends no account email: it makes the accounts already confirmed.
-const seedLogger = {
-	info(fields: object, message: string): void {
 		process.stderr.write(`${message}: ${JSON.stringify(fields)}\n`);
 	},
 };
@@ -57,7 +53,6 @@ async function seed(): Promise<void> {
 	const passwords = createArgon2PasswordHasher();
 	const services = buildAppServices({
 		pool,
-		mailer: createLogAccountMailer(seedLogger),
 		passwords,
 		storage,
 		signer,
@@ -93,7 +88,15 @@ async function seed(): Promise<void> {
 		await setAges(pool, [...anaSeeder.ages, ...brunoSeeder.ages]);
 
 		log('Lendo o conteúdo dos arquivos…');
-		const workerTasks = buildWorkerTasks({ pool, storage, contentSigner: signer, failureLog: seedFailureLog });
+		const workerDependencies = {
+			pool,
+			storage,
+			contentSigner: signer,
+			failureLog: seedFailureLog,
+			mailer: seedMailer,
+			productEvents: seedProductEvents,
+		};
+		const workerTasks = buildWorkerTasks(workerDependencies);
 
 		await readAllContents(workerTasks);
 		log('Gravando o que o modelo teria lido…');

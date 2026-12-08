@@ -9,16 +9,23 @@ const REQUIRED_ENV = {
 	EVENTS_SALT_SECRET: 'change-me-local-events-salt-secret-0000',
 };
 
-// What the worker reads: the database, the storage and how much to log, never the API's secrets.
+// What the worker reads: the database, the storage, the emails and the product events, never the
+// API's own secrets.
 const WORKER_ENV = {
 	DATABASE_URL: 'postgres://archeion_app:secret@127.0.0.1:5432/archeion',
+	APP_ORIGIN: 'http://localhost:5173',
 	S3_BUCKET: 'archeion-files-local',
+	EVENTS_SALT_SECRET: 'change-me-local-events-salt-secret-0000',
 };
 
 const PRODUCTION_WORKER_ENV = {
 	NODE_ENV: 'production',
 	DATABASE_URL: 'postgres://archeion_app:a-real-password@db.internal:5432/archeion',
+	APP_ORIGIN: 'https://d123.cloudfront.net',
+	SMTP_URL: 'smtps://a-real-user:a-real-password@email-smtp.us-east-1.amazonaws.com:465',
+	EMAIL_FROM: 'Archeion <no-reply@archeion.example>',
 	S3_BUCKET: 'archeion-files-prod',
+	EVENTS_SALT_SECRET: 'a-real-events-salt-secret-of-32-characters',
 };
 
 const PRODUCTION_ENV = {
@@ -138,7 +145,7 @@ describe('loadConfig', () => {
 });
 
 describe('loadWorkerConfig', () => {
-	it('starts without the sign-in, the app origin or the secrets only the API uses', () => {
+	it('starts without the secrets only the API uses, with what the emails and the product events need', () => {
 		const config = loadWorkerConfig(WORKER_ENV);
 
 		expect(config).toEqual({
@@ -146,6 +153,9 @@ describe('loadWorkerConfig', () => {
 			logLevel: 'info',
 			databaseUrl: WORKER_ENV.DATABASE_URL,
 			storage: { bucket: 'archeion-files-local', endpoint: null, region: 'us-east-1' },
+			appOrigin: 'http://localhost:5173',
+			email: { smtpUrl: null, from: 'Archeion <no-reply@archeion.invalid>' },
+			eventsSaltSecret: WORKER_ENV.EVENTS_SALT_SECRET,
 		});
 	});
 
@@ -164,7 +174,14 @@ describe('loadWorkerConfig', () => {
 	it.each([
 		['DATABASE_URL', 'postgres://archeion_app:change-me-local-app-password@db:5432/archeion'],
 		['AWS_SECRET_ACCESS_KEY', 'change-me-local-storage-secret'],
+		['EVENTS_SALT_SECRET', 'change-me-local-events-salt-secret-0000'],
 	])('refuses the placeholder of %s in production', (name, value) => {
 		expect(() => loadWorkerConfig({ ...PRODUCTION_WORKER_ENV, [name]: value })).toThrow(new RegExp(`${name} still has a placeholder`));
+	});
+
+	it('refuses to send the emails without a mail server over smtps in production', () => {
+		const { SMTP_URL: _smtpUrl, ...withoutMailServer } = PRODUCTION_WORKER_ENV;
+
+		expect(() => loadWorkerConfig(withoutMailServer)).toThrow(/SMTP_URL is required in production/);
 	});
 });

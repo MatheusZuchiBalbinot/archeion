@@ -7,8 +7,6 @@ import { SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS } from './constants/archeion';
 import { createAnthropicAssistantModel } from './infrastructure/ai/anthropicAssistantModel';
 import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';
 import { createPool } from './infrastructure/database/database';
-import { createAccountMailer } from './infrastructure/email/accountMailerFromConfig';
-import type { ClosableAccountMailer } from './infrastructure/email/transportAccountMailer';
 import { createLogProductEvents } from './infrastructure/observability/logProductEvents';
 import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { createCachingDownloadUrlSigner } from './infrastructure/storage/cachingDownloadUrlSigner';
@@ -21,7 +19,6 @@ import { loadConfig } from './config';
 
 type RunningApp = {
 	readonly app: FastifyInstance;
-	readonly mailer: ClosableAccountMailer;
 	readonly pool: pg.Pool;
 };
 
@@ -45,10 +42,8 @@ async function start(): Promise<void> {
 			? unavailableAssistantModel
 			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model, failureLog: eventLogger });
 	const productEvents = createLogProductEvents({ logger: eventLogger, saltSecret: config.eventsSaltSecret });
-	const mailer = createAccountMailer({ ...config.email, appOrigin: config.appOrigin }, eventLogger);
 	const services = buildAppServices({
 		pool,
-		mailer,
 		passwords: createArgon2PasswordHasher(),
 		storage,
 		signer,
@@ -58,7 +53,7 @@ async function start(): Promise<void> {
 		fileTypes: config.fileTypes,
 	});
 	const app = await buildApp({ config, services });
-	const runningApp = { app, mailer, pool };
+	const runningApp = { app, pool };
 
 	for (const signal of SHUTDOWN_SIGNALS) {
 		process.once(signal, () => void shutDown(runningApp, signal));
@@ -68,16 +63,15 @@ async function start(): Promise<void> {
 }
 
 async function shutDown(runningApp: RunningApp, signal: NodeJS.Signals): Promise<void> {
-	const { app, mailer, pool } = runningApp;
+	const { app, pool } = runningApp;
 
 	app.log.info({ signal }, 'shutting down');
 
 	const forceExitTimer = setTimeout(forceExit, SHUTDOWN_TIMEOUT_MS);
 
 	forceExitTimer.unref();
-	// Requests first, then the emails they left going out and the connections they were using.
+	// Requests first, then the connections they were using.
 	await app.close();
-	await mailer.close();
 	await pool.end();
 
 	function forceExit(): void {

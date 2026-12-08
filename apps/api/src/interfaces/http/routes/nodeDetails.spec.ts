@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS, fillPath, nodeDetailsSchema, type NodeDetails } from '@archeion/shared';
 
-import { buildWorkerTasks, type WorkerTasks } from '../../../composition/workerTasks';
+import { type WorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { jpegTakenAt, pdfWithPages, SAMPLE_FILES } from '../../../test/sampleFiles';
 
 const ONE_DAY_SECONDS = 24 * 3600;
@@ -18,12 +18,7 @@ describe('the details of an item', () => {
 	beforeEach(async () => {
 		testApp = await buildTestApp();
 		actions = createApiActions(testApp);
-		tasks = buildWorkerTasks({
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		});
+		tasks = testApp.workerTasks();
 		ana = await actions.signInPerson('ana@example.com');
 	});
 

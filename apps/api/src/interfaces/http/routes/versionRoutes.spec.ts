@@ -15,9 +15,9 @@ import {
 	type FileVersionList,
 } from '@archeion/shared';
 
-import { buildWorkerTasks, type WorkerTasks } from '../../../composition/workerTasks';
+import { type WorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
-import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../../test/buildTestApp';
+import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { wordDocumentWith } from '../../../test/sampleFiles';
 
 const STORAGE_ACCEPTED = 204;
@@ -271,14 +271,7 @@ describe('the text of a version, as the indexer read it', () => {
 	beforeEach(async () => {
 		testApp = await buildTestApp();
 		actions = createApiActions(testApp);
-		const workerDependencies = {
-			pool: testApp.database.pool,
-			storage: testApp.storage.storage,
-			contentSigner: testApp.storage.signer,
-			failureLog: QUIET_FAILURE_LOG,
-		};
-
-		tasks = buildWorkerTasks(workerDependencies);
+		tasks = testApp.workerTasks();
 		ana = await actions.signInPerson('ana@example.com');
 	});
 

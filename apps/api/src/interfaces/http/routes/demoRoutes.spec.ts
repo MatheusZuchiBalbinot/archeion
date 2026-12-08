@@ -160,7 +160,6 @@ describe('the shared demonstration', () => {
 
 		const resetDemo = buildResetDemo({
 			pool: testApp.database.pool,
-			mailer: testApp.mailer,
 			passwords: createArgon2PasswordHasher(),
 			storage: testApp.storage.storage,
 			signer: testApp.storage.signer,

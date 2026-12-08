@@ -1,21 +1,15 @@
-import { ACCOUNT_LINK_PURPOSE, type Language } from '@archeion/shared';
+import { ACCOUNT_LINK_PURPOSE, DOMAIN_EVENT_TYPE, type Language } from '@archeion/shared';
 
-import { ACCOUNT_EMAIL_KIND, ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
+import { ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
 import { normalizeEmail } from '../../domain/users/email';
 import type { User } from '../../domain/users/user';
-import { generateToken, hashToken } from '../secureTokens';
-import type { FailureLog } from '../shared/failureLog';
 import type { Transact } from '../shared/transact';
-import type { AccountMailer } from './accountMailer';
-import type { AccountRepository, AccountTrail } from './ports';
-import { sendInBackground } from './sendInBackground';
+import type { AccountRepository, AccountTrail, NewAccountLink } from './ports';
 import { verifyAccountPassword, type PasswordCheck } from './verifyAccountPassword';
 
 export type RequestEmailChangeDependencies = PasswordCheck & {
 	readonly accounts: Pick<AccountRepository, 'findById' | 'findByEmail'>;
 	readonly transact: Transact<AccountTrail>;
-	readonly mailer: AccountMailer;
-	readonly failureLog: FailureLog;
 };
 
 export type RequestEmailChangeInput = {
@@ -33,7 +27,7 @@ export type RequestEmailChange = (input: RequestEmailChangeInput) => Promise<voi
  * address that has an account already gets a word saying so instead, and the answer is the same.
  */
 export function buildRequestEmailChange(dependencies: RequestEmailChangeDependencies): RequestEmailChange {
-	const { accounts, transact, mailer, failureLog } = dependencies;
+	const { accounts, transact } = dependencies;
 
 	return async function requestEmailChange(input: RequestEmailChangeInput): Promise<void> {
 		const userId = input.user.id;
@@ -48,28 +42,31 @@ export function buildRequestEmailChange(dependencies: RequestEmailChangeDependen
 		const holder = await accounts.findByEmail(newEmail);
 
 		if (holder !== null) {
-			sendInBackground(mailer, failureLog, { kind: ACCOUNT_EMAIL_KIND.address_in_use, to: newEmail, language: input.language });
+			const holderId = holder.user.id;
+			const taken = { type: DOMAIN_EVENT_TYPE.email_change_address_taken, ownerId: holderId, language: input.language } as const;
+
+			await transact(holderId, ({ events }) => events.publish(taken));
 
 			return;
 		}
 
-		const token = generateToken();
-		const link = {
+		const link: NewAccountLink = {
 			userId,
 			purpose: ACCOUNT_LINK_PURPOSE.change_email,
-			tokenHash: hashToken(token),
 			lifetimeSeconds: ACCOUNT_LINK_LIFETIME_SECONDS.change_email,
 			passwordHash: null,
 			newEmail,
 		};
 
 		// Only the newest request works: an earlier one, maybe to a mistyped address, stops.
-		async function replaceLink({ accountLinks }: AccountTrail): Promise<void> {
+		async function replaceLink({ accountLinks, events }: AccountTrail): Promise<void> {
 			await accountLinks.deleteForUser(userId, ACCOUNT_LINK_PURPOSE.change_email);
-			await accountLinks.create(link);
+
+			const linkId = await accountLinks.create(link);
+
+			await events.publish({ type: DOMAIN_EVENT_TYPE.account_link_created, ownerId: userId, linkId, language: input.language });
 		}
 
 		await transact(userId, replaceLink);
-		sendInBackground(mailer, failureLog, { kind: ACCOUNT_EMAIL_KIND.confirm_new_email, to: newEmail, language: input.language, token });
 	};
 }

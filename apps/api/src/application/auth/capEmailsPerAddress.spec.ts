@@ -16,6 +16,11 @@ function createCounts(): EmailCounts & { readonly keys: () => ReadonlyArray<stri
 
 			return Promise.resolve(counts.get(keyHash) ?? 0);
 		},
+		takeBack(keyHash) {
+			counts.set(keyHash, (counts.get(keyHash) ?? 0) - 1);
+
+			return Promise.resolve();
+		},
 		keys: () => [...counts.keys()],
 	};
 }
@@ -38,6 +43,34 @@ describe('capEmailsPerAddress', () => {
 		expect(sent.filter((email) => email.to === ANA.to)).toHaveLength(5);
 		expect(sent.filter((email) => email.to === BRUNO.to)).toHaveLength(1);
 		expect(warnings).toEqual([{ email: 'address_in_use' }, { email: 'address_in_use' }]);
+	});
+
+	it('does not count an email the server refused, so the try again can go', async () => {
+		const sent: Array<AccountEmail> = [];
+		const counts = createCounts();
+		let refusals = 6;
+		const flakyServer = {
+			send(email: AccountEmail): Promise<void> {
+				if (refusals > 0) {
+					refusals -= 1;
+
+					return Promise.reject(new Error('server down'));
+				}
+
+				sent.push(email);
+
+				return Promise.resolve();
+			},
+		};
+		const mailer = capEmailsPerAddress(flakyServer, counts, { warn: () => undefined });
+
+		for (const _refusal of Array.from({ length: 6 })) {
+			await expect(mailer.send(ANA)).rejects.toThrow('server down');
+		}
+
+		await mailer.send(ANA);
+
+		expect(sent).toEqual([ANA]);
 	});
 
 	it('counts by the digest of the address, never the address itself', async () => {

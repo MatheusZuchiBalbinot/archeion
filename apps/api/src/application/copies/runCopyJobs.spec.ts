@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { API_PATHS, fillPath, MAX_FILE_VERSIONS, nodeCopySchema } from '@archeion/shared';
 
+import { buildRepositories } from '../../composition/repositories';
 import { createDatabase } from '../../infrastructure/database/database';
-import { createCopyRepository } from '../../infrastructure/database/drizzleCopyRepository';
-import { createUploadRepository } from '../../infrastructure/database/drizzleUploadRepository';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
+import type { Transact } from '../shared/transact';
 import { COPY_RECLAIM_AFTER_SECONDS } from './copyPolicy';
 import type { ClaimedCopyItem } from './copyRepository';
-import { buildRunCopyJobs } from './runCopyJobs';
+import { buildRunCopyJobs, type CopyItemCount } from './runCopyJobs';
 
 const TRANSIENT_FAILURE = 'connection terminated unexpectedly';
 
@@ -64,9 +64,17 @@ describe('runCopyJobs', () => {
 	}
 
 	function repositories() {
-		const database = createDatabase(testApp.database.pool);
+		const { copies, uploads, transact } = buildRepositories(createDatabase(testApp.database.pool));
 
-		return { copies: createCopyRepository(database), uploads: createUploadRepository(database) };
+		return { copies, uploads, transact };
+	}
+
+	async function eventTypes(): Promise<ReadonlyArray<string>> {
+		const result = await testApp.database.pool.query<{ type: string }>(
+			`select type from domain_events where type::text like 'copy_%' order by occurred_at, id`,
+		);
+
+		return result.rows.map((row) => row.type);
 	}
 
 	// What a worker did before it died: the item claimed, the object copied and the file made ready,
@@ -84,7 +92,6 @@ describe('runCopyJobs', () => {
 			uploadId: item.nodeId,
 			contentType: item.contentType,
 			maxVersions: MAX_FILE_VERSIONS,
-			newFileEvent: null,
 		};
 
 		await testApp.storage.storage.copyPublished(item.sourceStorageKey, item.storageKey);
@@ -96,21 +103,20 @@ describe('runCopyJobs', () => {
 
 	it('keeps the object of a file it made ready when recording the item fails once, and finishes it on the next claim', async () => {
 		const folderId = await copyFolderWithAFile();
-		const { copies, uploads } = repositories();
+		const { copies, uploads, transact } = repositories();
 		let hasFailed = false;
-		const flakyCopies = {
-			claimNextItem: (...args: Parameters<typeof copies.claimNextItem>) => copies.claimNextItem(...args),
-			async finishItem(...args: Parameters<typeof copies.finishItem>): Promise<void> {
-				if (!hasFailed) {
-					hasFailed = true;
 
-					throw new Error(TRANSIENT_FAILURE);
-				}
+		const flakyTransact: Transact<CopyItemCount> = (ownerId, work) => {
+			if (hasFailed) {
+				return transact(ownerId, work);
+			}
 
-				await copies.finishItem(...args);
-			},
+			hasFailed = true;
+
+			return Promise.reject(new Error(TRANSIENT_FAILURE));
 		};
-		const runCopyJobs = buildRunCopyJobs({ copies: flakyCopies, uploads, storage: testApp.storage.storage });
+
+		const runCopyJobs = buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage, transact: flakyTransact });
 
 		await expect(runCopyJobs()).rejects.toThrow(TRANSIENT_FAILURE);
 
@@ -128,10 +134,10 @@ describe('runCopyJobs', () => {
 
 	it('keeps the object of a file made ready by a worker that died before recording the item', async () => {
 		const folderId = await copyFolderWithAFile();
-		const { copies, uploads } = repositories();
+		const { copies, uploads, transact } = repositories();
 
 		await readyWithoutRecording();
-		await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage })();
+		await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage, transact })();
 
 		const file = await copiedFileOf(folderId);
 
@@ -141,9 +147,9 @@ describe('runCopyJobs', () => {
 
 	it('counts a file made ready by a worker that died before recording it as copied, not as failed', async () => {
 		await copyFolderWithAFile();
-		const { copies, uploads } = repositories();
+		const { copies, uploads, transact } = repositories();
 		const item = await readyWithoutRecording();
-		const run = await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage })();
+		const run = await buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage, transact })();
 		const job = await testApp.database.pool.query<{ copied_files: number; failed_files: number }>(
 			`select copied_files, failed_files from copy_jobs where id = $1`,
 			[item.jobId],
@@ -151,5 +157,21 @@ describe('runCopyJobs', () => {
 
 		expect(run.status).toBe('done');
 		expect(job.rows[0]).toEqual({ copied_files: 1, failed_files: 0 });
+	});
+
+	it('tells the owner’s pages of each file copied, and of the end of the copy with its last file', async () => {
+		const folder = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
+
+		await actions.uploadFile(ana, folder.id, 'roteiro.pdf', SAMPLE_FILES.pdf);
+		await actions.uploadFile(ana, folder.id, 'mapa.pdf', SAMPLE_FILES.pdf);
+		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeCopy, { nodeId: folder.id }));
+
+		const { copies, uploads, transact } = repositories();
+		const runCopyJobs = buildRunCopyJobs({ copies, uploads, storage: testApp.storage.storage, transact });
+
+		await runCopyJobs();
+		await runCopyJobs();
+
+		expect(await eventTypes()).toEqual(['copy_progressed', 'copy_finished']);
 	});
 });

@@ -1,16 +1,33 @@
-import { NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
+import { NODE_KIND, type NodeId, type RuleId, type UserId } from '@archeion/shared';
 
 import { NameConflictError } from '../../domain/errors';
 import type { DriveNode, StoredFile } from '../../domain/nodes/node';
 import { firstMatchingRule } from '../../domain/rules/uploadRule';
 import type { NodeRepository, NodeTransaction } from '../nodes/nodeRepository';
-import type { NodeEventLog } from '../shared/nodeEventLog';
+import type { EventPublisher } from '../shared/domainEvents';
+import type { Transact } from '../shared/transact';
 import type { RuleRepository } from './ruleRepository';
 
 export type OrganizeUploadDependencies = {
 	readonly rules: RuleRepository;
 	readonly nodes: NodeRepository;
-	readonly events: NodeEventLog;
+	readonly transact: Transact<RuleMove>;
+};
+
+// What a file moved by a rule writes in one transaction: the move, the rule's count, the event.
+export type RuleMove = {
+	readonly nodes: NodeRepository;
+	readonly rules: RuleRepository;
+	readonly events: EventPublisher;
+};
+
+export type RuleMoveInput = {
+	readonly ownerId: UserId;
+	readonly ruleId: RuleId;
+	readonly fileId: NodeId;
+	// Where the file was: My files, the only place a rule takes files from.
+	readonly fromFolderId: NodeId;
+	readonly destinationId: NodeId;
 };
 
 export type OrganizeUploadInput = {
@@ -25,7 +42,7 @@ export type OrganizeUpload = (input: OrganizeUploadInput) => Promise<StoredFile>
  * into a folder on purpose stays there. A destination that already has the name leaves the file
  * where it is, rather than renaming it behind the person's back.
  */
-export function buildOrganizeUpload({ rules, nodes, events }: OrganizeUploadDependencies): OrganizeUpload {
+export function buildOrganizeUpload({ rules, nodes, transact }: OrganizeUploadDependencies): OrganizeUpload {
 	return async function organizeUpload({ ownerId, file }: OrganizeUploadInput): Promise<StoredFile> {
 		const parent = await nodes.findOwnedFolder(ownerId, file.parentId);
 		// A missing parent means the file moved on meanwhile: nothing to sort either.
@@ -42,17 +59,12 @@ export function buildOrganizeUpload({ rules, nodes, events }: OrganizeUploadDepe
 			return file;
 		}
 
+		const move: RuleMoveInput = { ownerId, ruleId: rule.id, fileId: file.id, fromFolderId: file.parentId, destinationId: rule.destinationId };
+
 		try {
-			const moved = await nodes.runExclusive(ownerId, (transaction) => moveUnderLock(transaction, file.id, rule.destinationId));
+			const moved = await transact(ownerId, (ports) => moveByRule(ports, move));
 
-			if (moved === null) {
-				return file;
-			}
-
-			await rules.recordApplied(rule.id);
-			await events.record({ kind: 'moved', ownerId, nodeId: file.id, folderId: rule.destinationId });
-
-			return moved.kind === NODE_KIND.file ? moved : file;
+			return moved?.kind === NODE_KIND.file ? moved : file;
 		} catch (error) {
 			if (error instanceof NameConflictError) {
 				return file;
@@ -63,10 +75,28 @@ export function buildOrganizeUpload({ rules, nodes, events }: OrganizeUploadDepe
 	};
 }
 
+/**
+ * Moves one file where a rule sends it, counting the rule and telling of the move: null when it
+ * could no longer go. A name taken there throws NameConflictError, and nothing is written.
+ */
+export async function moveByRule({ nodes, rules, events }: RuleMove, move: RuleMoveInput): Promise<DriveNode | null> {
+	const { ownerId, ruleId, fileId, fromFolderId, destinationId } = move;
+	const moved = await nodes.runExclusive(ownerId, (transaction) => moveUnderLock(transaction, fileId, destinationId));
+
+	if (moved === null) {
+		return null;
+	}
+
+	await rules.recordApplied(ruleId);
+	await events.publish({ type: 'items_moved', ownerId, nodeIds: [fileId], fromFolderIds: [fromFolderId], toFolderId: destinationId });
+
+	return moved;
+}
+
 // The rules were read before the lock: the destination, or the file itself, may have gone to the
 // trash since. A file moved into a trashed folder would stay visible inside it, and the folder
 // could then never be emptied from the trash.
-export async function moveUnderLock(transaction: NodeTransaction, fileId: NodeId, destinationId: NodeId): Promise<DriveNode | null> {
+async function moveUnderLock(transaction: NodeTransaction, fileId: NodeId, destinationId: NodeId): Promise<DriveNode | null> {
 	const [destination, file] = await Promise.all([transaction.findOwnedFolder(destinationId), transaction.findOwnedNode(fileId)]);
 	const isStillPossible = destination !== null && file !== null;
 

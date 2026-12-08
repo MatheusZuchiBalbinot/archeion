@@ -1,13 +1,12 @@
 import type { NodeId, UserId } from '@archeion/shared';
 
 import type { DriveNode } from '../../domain/nodes/node';
-import type { NodeEventLog } from '../shared/nodeEventLog';
-import type { NodeRepository, NodeTransaction } from './nodeRepository';
+import type { Transact } from '../shared/transact';
+import type { NodeChange, NodeTransaction } from './nodeRepository';
 import { updateUnderLock, type NodeUpdate } from './updateNode';
 
 export type MoveNodesDependencies = {
-	readonly nodes: NodeRepository;
-	readonly events: NodeEventLog;
+	readonly transact: Transact<NodeChange>;
 };
 
 export type MoveNodesInput = {
@@ -22,7 +21,7 @@ export type MoveNodes = (input: MoveNodesInput) => Promise<ReadonlyArray<DriveNo
  * Moves several items into one folder in one transaction, under the same rules as moving one: all
  * of them, or none when any one cannot go (a name taken there, a folder into itself).
  */
-export function buildMoveNodes({ nodes, events }: MoveNodesDependencies): MoveNodes {
+export function buildMoveNodes({ transact }: MoveNodesDependencies): MoveNodes {
 	return async function moveNodes(input: MoveNodesInput): Promise<ReadonlyArray<DriveNode>> {
 		const nodeIds = [...new Set(input.nodeIds)];
 
@@ -37,12 +36,26 @@ export function buildMoveNodes({ nodes, events }: MoveNodesDependencies): MoveNo
 			return updates;
 		}
 
-		const updates = await nodes.runExclusive(input.ownerId, moveAll);
+		async function moveWithEvent({ nodes, events }: NodeChange): Promise<ReadonlyArray<NodeUpdate>> {
+			const updates = await nodes.runExclusive(input.ownerId, moveAll);
+			const moved = updates.filter(isMoved);
 
-		const moved = updates.filter(({ before, after }) => after.parentId !== before.parentId);
+			if (moved.length > 0) {
+				const fromFolderIds = moved.flatMap(({ before }) => (before.parentId === null ? [] : [before.parentId]));
+				const nodeIds = moved.map(({ after }) => after.id);
 
-		await events.recordAll(moved.map(({ after }) => ({ kind: 'moved', ownerId: input.ownerId, nodeId: after.id, folderId: input.parentId })));
+				await events.publish({ type: 'items_moved', ownerId: input.ownerId, nodeIds, fromFolderIds, toFolderId: input.parentId });
+			}
+
+			return updates;
+		}
+
+		const updates = await transact(input.ownerId, moveWithEvent);
 
 		return updates.map((update) => update.after);
 	};
+}
+
+function isMoved({ before, after }: NodeUpdate): boolean {
+	return after.parentId !== before.parentId;
 }

@@ -2,6 +2,7 @@ import type { ItemType, NodeId, TrashBatchId, TrashSort, UserId } from '@archeio
 
 import type { DriveNode, Folder } from '../../domain/nodes/node';
 import type { AuditLog } from '../shared/auditLog';
+import type { EventPublisher } from '../shared/domainEvents';
 import type { ItemTypeCounts } from '../shared/itemTypeCounts';
 import type { NodeLocation } from '../shared/located';
 import type { EndedLinks } from './endedLinks';
@@ -58,6 +59,7 @@ export type EmptiedTrash = {
 export type TrashWithTrail = {
 	readonly trash: TrashRepository;
 	readonly auditLog: AuditLog;
+	readonly events: EventPublisher;
 };
 
 export interface TrashRepository {

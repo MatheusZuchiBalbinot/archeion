@@ -27,6 +27,15 @@ const rawWorkerConfigSchema = z.object({
 	AWS_REGION: z.string().min(1).default('us-east-1'),
 	// Read by the AWS SDK itself; listed here only so production can refuse the local placeholder.
 	AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+	// The app's address: the API checks where requests come from by it, and the emails' links point to it.
+	APP_ORIGIN: z.url({ protocol: /^https?$/ }),
+	// Where the account emails go out, from the worker: Mailpit locally, SES's SMTP endpoint in
+	// production. Unset, each email is only a log line, and nobody can confirm an address: production
+	// refuses to start so.
+	SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+	EMAIL_FROM: z.string().min(3).default(LOCAL_EMAIL_FROM),
+	// Draws each day's salt for the owner's hash in the product events, which both processes log.
+	EVENTS_SALT_SECRET: z.string().min(32),
 });
 
 const rawConfigSchema = rawWorkerConfigSchema.extend({
@@ -34,13 +43,6 @@ const rawConfigSchema = rawWorkerConfigSchema.extend({
 	HOST: z.string().min(1).default('127.0.0.1'),
 	PORT: z.coerce.number().int().min(1).max(MAX_PORT).default(DEFAULT_PORT),
 	APP_VERSION: z.string().min(1).default('dev'),
-	APP_ORIGIN: z.url({ protocol: /^https?$/ }),
-	// Where the account emails go out: Mailpit locally, SES's SMTP endpoint in production. Unset, each
-	// email is only a log line, and nobody can confirm an address: production refuses to start so.
-	SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
-	EMAIL_FROM: z.string().min(3).default(LOCAL_EMAIL_FROM),
-	// Draws each day's salt for the owner's hash in the product events.
-	EVENTS_SALT_SECRET: z.string().min(32),
 	// Set when CloudFront stands in front of the API and sends it as a custom origin header: requests
 	// that carry it are counted by the viewer's address. Unset, by the connection's, which behind
 	// CloudFront is the edge's: production refuses to start without it.
@@ -95,16 +97,10 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 		return;
 	}
 
-	const secrets = {
-		SMTP_URL: env.SMTP_URL ?? '',
-		ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? '',
-		ORIGIN_SECRET: env.ORIGIN_SECRET ?? '',
-		EVENTS_SALT_SECRET: env.EVENTS_SALT_SECRET,
-	};
+	const secrets = { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? '', ORIGIN_SECRET: env.ORIGIN_SECRET ?? '' };
 
 	checkWorkerProductionValues(env, context);
 	refusePlaceholders(secrets, context);
-	checkProductionEmail(env, context);
 
 	if (env.DEMO_MODE && !env.DEMO_IN_PRODUCTION) {
 		context.addIssue({ code: 'custom', path: ['DEMO_MODE'], message: 'DEMO_MODE in production needs DEMO_IN_PRODUCTION=true as well' });
@@ -113,15 +109,11 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 	if (env.ORIGIN_SECRET === undefined) {
 		context.addIssue({ code: 'custom', path: ['ORIGIN_SECRET'], message: 'ORIGIN_SECRET is required in production' });
 	}
-
-	if (!env.APP_ORIGIN.startsWith('https://')) {
-		context.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must use https in production' });
-	}
 }
 
 // Without a mail server nobody could confirm an address, and the account emails would go nowhere.
 // Over TLS from the first byte (`smtps://`, SES's port 465): the links carry tokens that open accounts.
-function checkProductionEmail(env: RawConfig, context: z.RefinementCtx): void {
+function checkProductionEmail(env: RawWorkerConfig, context: z.RefinementCtx): void {
 	const isSmtpOverTls = env.SMTP_URL?.startsWith('smtps://') ?? false;
 
 	if (!isSmtpOverTls) {
@@ -138,7 +130,19 @@ function checkWorkerProductionValues(env: RawWorkerConfig, context: z.Refinement
 		return;
 	}
 
-	refusePlaceholders({ DATABASE_URL: env.DATABASE_URL, AWS_SECRET_ACCESS_KEY: env.AWS_SECRET_ACCESS_KEY ?? '' }, context);
+	const secrets = {
+		DATABASE_URL: env.DATABASE_URL,
+		AWS_SECRET_ACCESS_KEY: env.AWS_SECRET_ACCESS_KEY ?? '',
+		SMTP_URL: env.SMTP_URL ?? '',
+		EVENTS_SALT_SECRET: env.EVENTS_SALT_SECRET,
+	};
+
+	refusePlaceholders(secrets, context);
+	checkProductionEmail(env, context);
+
+	if (!env.APP_ORIGIN.startsWith('https://')) {
+		context.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'APP_ORIGIN must use https in production' });
+	}
 }
 
 function refusePlaceholders(secrets: Readonly<Record<string, string>>, context: z.RefinementCtx): void {
@@ -150,7 +154,17 @@ function refusePlaceholders(secrets: Readonly<Record<string, string>>, context: 
 }
 
 function toWorkerConfig(env: RawWorkerConfig) {
-	return { nodeEnv: env.NODE_ENV, logLevel: env.LOG_LEVEL, databaseUrl: env.DATABASE_URL, storage: storageOf(env) };
+	const email = { smtpUrl: env.SMTP_URL === undefined ? null : new URL(env.SMTP_URL), from: env.EMAIL_FROM };
+
+	return {
+		nodeEnv: env.NODE_ENV,
+		logLevel: env.LOG_LEVEL,
+		databaseUrl: env.DATABASE_URL,
+		storage: storageOf(env),
+		appOrigin: new URL(env.APP_ORIGIN).origin,
+		email,
+		eventsSaltSecret: env.EVENTS_SALT_SECRET,
+	};
 }
 
 function storageOf(env: RawWorkerConfig) {
@@ -158,18 +172,13 @@ function storageOf(env: RawWorkerConfig) {
 }
 
 function toConfig(env: RawConfig) {
-	const email = { smtpUrl: env.SMTP_URL === undefined ? null : new URL(env.SMTP_URL), from: env.EMAIL_FROM };
-
 	return {
 		...toWorkerConfig(env),
 		host: env.HOST,
 		port: env.PORT,
 		version: env.APP_VERSION,
-		appOrigin: new URL(env.APP_ORIGIN).origin,
-		email,
 		assistant: { apiKey: env.ANTHROPIC_API_KEY ?? null, model: env.ASSISTANT_MODEL },
 		originSecret: env.ORIGIN_SECRET ?? null,
-		eventsSaltSecret: env.EVENTS_SALT_SECRET,
 		isDemoMode: env.DEMO_MODE,
 		fileTypes: env.DOWNLOAD_ONLY_FILES ? FILE_TYPE_POLICY.downloadOnlyToo : FILE_TYPE_POLICY.knownOnly,
 	};
