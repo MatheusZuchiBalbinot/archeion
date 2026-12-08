@@ -23,3 +23,15 @@
   mudança feita. A migração vai por área; o SQL que reserva e confere continua no adaptador, como o 002
   pede.
 - **Revisão (15/11/2026):** o item 4 vale para todo adaptador novo: `infrastructure/database/domainErrors.spec.ts` recusa um adaptador que importe `domain/errors` fora da linha de base. A linha de base lista os que ainda lançam (`accountUsage.ts`, `drizzleCollectionRepository.ts`, `drizzleRuleRepository.ts`, `drizzleUploadRepository.ts`, `nodeRows.ts`; a cópia saiu dela ao virar casos de uso sobre portas estreitas) e só diminui: uma feature numa dessas áreas leva a decisão para o caso de uso e tira o arquivo da lista. O pool (`database.ts`) fica de fora, porque traduz uma conexão que não veio em `ServerBusyError`, sem regra do drive. Se os limites de `accountUsage.ts` ficarem no SQL por arbitragem (ADR 002), a exceção entra aqui.
+- **Revisão (08/12/2026):** a linha de base acabou: nenhum adaptador do banco lança erro de domínio, e o
+  `domainErrors.spec.ts` recusa qualquer um (o pool segue de fora). Os limites de `accountUsage.ts`
+  continuam no SQL, como o 002 pede, mas o adaptador só responde se reservou ou qual limite passaria
+  (`ReservationOutcome`), e o caso de uso lança. Uma recusa que chega depois de uma escrita (a vaga já
+  tomada, a pasta-mãe que não é do dono) é lançada dentro da transação, para o rollback devolver o que
+  foi tomado. Duas regras mudam o item 1:
+  - Só o `transact` da composição abre a transação do dono: ele trava a linha do dono e entrega as portas
+    que pedem a trava (`lockedNodes`, `lockedTrash`). O `runExclusive` saiu, e nenhum adaptador abre
+    transação dentro de outra. Nos testes, um `setupFiles` do Vitest recusa transação aninhada; o
+    savepoint de propósito passa por `inSavepoint`.
+  - Um nome já ocupado numa pasta vira `NameConflictError` uma vez, no `transact`, para todo fluxo: o
+    índice único arbitra, e a violação dele encerra a transação.
