@@ -1,6 +1,7 @@
 import { test, type Page } from '@playwright/test';
 
 import { ANA_EMAIL, signIn } from '../localAccounts';
+import { quietDrive } from '../quietDrive';
 
 // The seed dates files from today; a fixed clock keeps "3 days ago" the same from one run to the next.
 const FIXED_NOW = new Date('2026-11-04T18:00:00-03:00');
@@ -22,8 +23,7 @@ test('the README screenshots', async ({ page }, testInfo) => {
 	const theme = testInfo.project.name;
 
 	await page.clock.setFixedTime(FIXED_NOW);
-	// Opening a file is recorded as an event: the shots should not change the drive.
-	await page.route('**/api/files/*/access', (route) => route.fulfill({ status: 204 }));
+	await quietDrive(page);
 	await signIn(page, ANA_EMAIL);
 	await shot(page, 'drive', theme);
 

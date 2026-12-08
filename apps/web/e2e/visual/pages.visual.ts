@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { ANA_EMAIL, signIn } from '../localAccounts';
+import { quietDrive } from '../quietDrive';
 
 // Relative dates ("9 hours ago") would change from one run to the next.
 const FIXED_NOW = new Date('2026-11-02T18:00:00-03:00');
@@ -47,8 +48,7 @@ function routeName(route: string): string {
 
 test('the pages look as they did', async ({ page }) => {
 	await page.clock.setFixedTime(FIXED_NOW);
-	// Opening a file is recorded as an event, which would grow the activity page from run to run.
-	await page.route('**/api/files/*/access', (route) => route.fulfill({ status: 204 }));
+	await quietDrive(page);
 
 	for (const route of PUBLIC_PAGES) {
 		await page.goto(route);
