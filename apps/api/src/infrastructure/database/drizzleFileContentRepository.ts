@@ -1,8 +1,13 @@
 import { and, desc, eq, inArray, lt, ne, notInArray, sql } from 'drizzle-orm';
 
-import type { NodeId, UserId } from '@archeion/shared';
+import { NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
 
-import type { ContentRecord, FileContentRepository, FileContentState, UnreadContentQuery } from '../../application/contents/fileContentRepository';
+import type {
+	ContentRecord,
+	FileContentRepository,
+	FileContentState,
+	UnreadContentQuery,
+} from '../../application/contents/fileContentRepository';
 import { STATUS } from '../../constants/archeion';
 import type { StoredFile } from '../../domain/nodes/node';
 import { notTrashed } from './access';
@@ -11,8 +16,7 @@ import { findOwnedFile, nodeColumns } from './nodeRows';
 import { toStoredFile } from './rowMapping';
 import { fileContents, fileVersions, nodes } from './schema';
 
-// A ready file outside the trash: what the indexer reads.
-const isReadyFile = and(eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), notTrashed());
+const isReadyFile = and(eq(nodes.kind, NODE_KIND.file), eq(nodes.status, STATUS.ready), notTrashed());
 // Written as the partial index `nodes_unread_files_idx` says it, so the planner reads that index.
 const isWaitingToBeRead = and(isReadyFile, sql`${nodes.contentReadKey} is distinct from ${nodes.storageKey}`);
 
@@ -36,7 +40,7 @@ export function createFileContentRepository(database: Database): FileContentRepo
 		}
 
 		const isFailureDue = and(
-			eq(fileContents.status, 'failed'),
+			eq(fileContents.status, STATUS.failed),
 			lt(fileContents.indexedAt, sql`now() - make_interval(secs => ${retryFailedAfterSeconds})`),
 			lt(fileContents.failedReads, maxFailedReads),
 		);
@@ -60,8 +64,7 @@ export function createFileContentRepository(database: Database): FileContentRepo
 			.where(and(isWaitingToBeRead, notInArray(nodes.contentType, [...contentTypes])));
 	}
 
-	// The reading and the mark of which content it came from, together: the key read, not the file's
-	// current one, so content that changed during the read is read again.
+	// The key read, not the file's current one: content that changed during the read is read again.
 	async function save({ file, result, sha256 }: ContentRecord): Promise<void> {
 		const text = result.status === STATUS.ready ? result.text : '';
 		const takenAt = result.status === STATUS.ready ? result.takenAt : null;
@@ -69,7 +72,16 @@ export function createFileContentRepository(database: Database): FileContentRepo
 		const failedReads = isFailure ? 1 : 0;
 		// Another failure of the same content adds to the count; a new content starts it over.
 		const sameContentFailedReads = sql`case when ${fileContents.storageKey} = excluded.storage_key then ${fileContents.failedReads} + 1 else 1 end`;
-		const values = { nodeId: file.id, ownerId: file.ownerId, storageKey: file.storageKey, status: result.status, text, takenAt, sha256, failedReads };
+		const values = {
+			nodeId: file.id,
+			ownerId: file.ownerId,
+			storageKey: file.storageKey,
+			status: result.status,
+			text,
+			takenAt,
+			sha256,
+			failedReads,
+		};
 		const changes = {
 			storageKey: values.storageKey,
 			status: values.status,
@@ -84,7 +96,7 @@ export function createFileContentRepository(database: Database): FileContentRepo
 		// gave: a Word or PDF version is compared by it, and the row below no longer holds it.
 		const isReplacedReading = and(
 			eq(fileContents.nodeId, file.id),
-			eq(fileContents.status, 'ready'),
+			eq(fileContents.status, STATUS.ready),
 			ne(fileContents.storageKey, file.storageKey),
 			eq(fileVersions.fileId, fileContents.nodeId),
 			eq(fileVersions.storageKey, fileContents.storageKey),
@@ -96,12 +108,18 @@ export function createFileContentRepository(database: Database): FileContentRepo
 				.set({ text: sql`${fileContents.text}` })
 				.from(fileContents)
 				.where(isReplacedReading);
-			await transaction.insert(fileContents).values(values).onConflictDoUpdate({ target: fileContents.nodeId, set: changes });
+			await transaction
+				.insert(fileContents)
+				.values(values)
+				.onConflictDoUpdate({ target: fileContents.nodeId, set: changes });
 			await transaction.update(nodes).set({ contentReadKey: file.storageKey }).where(eq(nodes.id, file.id));
 		});
 	}
 
-	async function findContent(ownerId: UserId, fileId: NodeId): Promise<{ readonly file: StoredFile; readonly content: FileContentState } | null> {
+	async function findContent(
+		ownerId: UserId,
+		fileId: NodeId,
+	): Promise<{ readonly file: StoredFile; readonly content: FileContentState } | null> {
 		const file = await findOwnedFile(database, ownerId, fileId);
 
 		if (file === null) {
@@ -109,13 +127,18 @@ export function createFileContentRepository(database: Database): FileContentRepo
 		}
 
 		const isCurrent = and(eq(fileContents.nodeId, file.id), eq(fileContents.storageKey, file.storageKey));
-		const [row] = await database.select({ status: fileContents.status, text: fileContents.text }).from(fileContents).where(isCurrent);
+		const [row] = await database
+			.select({ status: fileContents.status, text: fileContents.text })
+			.from(fileContents)
+			.where(isCurrent);
 
 		return { file, content: toContentState(row) };
 	}
 }
 
-function toContentState(row: { readonly status: 'ready' | 'unreadable' | 'failed'; readonly text: string } | undefined): FileContentState {
+function toContentState(
+	row: { readonly status: 'ready' | 'unreadable' | 'failed'; readonly text: string } | undefined,
+): FileContentState {
 	if (row === undefined) {
 		return { status: 'unread' };
 	}

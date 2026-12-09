@@ -1,10 +1,11 @@
 import { and, asc, desc, eq, exists, inArray, lt, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
-import type { StorageTotals, UserId } from '@archeion/shared';
+import { NODE_KIND, type StorageTotals, type UserId } from '@archeion/shared';
 
 import type { LocatedEntry } from '../../application/shared/located';
 import type { CopyKey, FolderSpace, StorageReads } from '../../application/views/storageReads';
+import { STATUS } from '../../constants/archeion';
 import { isVisible, notTrashedIn, ownedBy, ownedIn } from './access';
 import type { Database } from './database';
 import { selectLocated, toLocatedEntry, toUnsortedEntry } from './locatedRows';
@@ -12,7 +13,11 @@ import { toNodeId } from './rowMapping';
 import { fileContents, nodes } from './schema';
 
 // Rows of the space query, which Drizzle returns untyped and in snake_case. Sums come back as text.
-const folderSpaceRowSchema = z.object({ folder_id: z.string().nullable(), folder_name: z.string().nullable(), bytes: z.coerce.number() });
+const folderSpaceRowSchema = z.object({
+	folder_id: z.string().nullable(),
+	folder_name: z.string().nullable(),
+	bytes: z.coerce.number(),
+});
 
 const copyRowSchema = z.object({ id: z.string(), copy_key: z.string() });
 
@@ -24,20 +29,31 @@ const storageTotalsRowSchema = z.object({
 });
 
 export function createStorageReads(database: Database): StorageReads {
-	return { listLargestFiles, listStaleFiles, listUnreadableFiles, listPossibleDuplicates, spaceByTopFolder, storageTotals };
+	return {
+		listLargestFiles,
+		listStaleFiles,
+		listUnreadableFiles,
+		listPossibleDuplicates,
+		spaceByTopFolder,
+		storageTotals,
+	};
 
 	async function listLargestFiles(ownerId: UserId, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
 		const rows = await selectLocated(database)
-			.where(and(ownedBy(ownerId), eq(nodes.kind, 'file'), isVisible))
+			.where(and(ownedBy(ownerId), eq(nodes.kind, NODE_KIND.file), isVisible))
 			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
 			.limit(limit);
 
 		return rows.map(toUnsortedEntry);
 	}
 
-	async function listStaleFiles(ownerId: UserId, unchangedSince: Date, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
+	async function listStaleFiles(
+		ownerId: UserId,
+		unchangedSince: Date,
+		limit: number,
+	): Promise<ReadonlyArray<LocatedEntry<null>>> {
 		const rows = await selectLocated(database)
-			.where(and(ownedBy(ownerId), eq(nodes.kind, 'file'), isVisible, lt(nodes.updatedAt, unchangedSince)))
+			.where(and(ownedBy(ownerId), eq(nodes.kind, NODE_KIND.file), isVisible, lt(nodes.updatedAt, unchangedSince)))
 			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
 			.limit(limit);
 
@@ -50,10 +66,16 @@ export function createStorageReads(database: Database): StorageReads {
 			database
 				.select({ nodeId: fileContents.nodeId })
 				.from(fileContents)
-				.where(and(eq(fileContents.nodeId, nodes.id), eq(fileContents.storageKey, nodes.storageKey), eq(fileContents.status, 'unreadable'))),
+				.where(
+					and(
+						eq(fileContents.nodeId, nodes.id),
+						eq(fileContents.storageKey, nodes.storageKey),
+						eq(fileContents.status, STATUS.unreadable),
+					),
+				),
 		);
 		const rows = await selectLocated(database)
-			.where(and(ownedBy(ownerId), eq(nodes.kind, 'file'), isVisible, isUnreadable))
+			.where(and(ownedBy(ownerId), eq(nodes.kind, NODE_KIND.file), isVisible, isUnreadable))
 			.orderBy(desc(nodes.sizeBytes), asc(nodes.nameKey), asc(nodes.id))
 			.limit(limit);
 
@@ -92,9 +114,8 @@ export function createStorageReads(database: Database): StorageReads {
 	}
 
 	async function spaceByTopFolder(ownerId: UserId, limit: number): Promise<ReadonlyArray<FolderSpace>> {
-		// Each folder at the root with everything under it, then the root's own files on their own. The
-		// walk goes down through folders only and adds each folder's files by their parent: walking
-		// through files too would look up the children of every file, which has none.
+		// The walk goes down through folders only and adds each folder's files by their parent: walking through files too
+		// would look up the children of every file, which has none.
 		const result = await database.execute(sql`
 			with recursive under_top as (
 				select top.id as top_id, top.id as folder_id
@@ -148,7 +169,12 @@ export function createStorageReads(database: Database): StorageReads {
 		`);
 		const row = storageTotalsRowSchema.parse(result.rows[0]);
 
-		return { copiesBytes: row.copies_bytes, copiesFiles: row.copies_files, staleBytes: row.stale_bytes, staleFiles: row.stale_files };
+		return {
+			copiesBytes: row.copies_bytes,
+			copiesFiles: row.copies_files,
+			staleBytes: row.stale_bytes,
+			staleFiles: row.stale_files,
+		};
 	}
 }
 
@@ -169,7 +195,8 @@ function copyKeyedFiles(ownerId: UserId): SQL {
 
 function parseFolderSpaceRow(row: unknown): FolderSpace {
 	const { folder_id: folderId, folder_name: folderName, bytes } = folderSpaceRowSchema.parse(row);
-	const folder = folderId === null || folderName === null ? null : { id: toNodeId(folderId), name: folderName, isRoot: false };
+	const folder =
+		folderId === null || folderName === null ? null : { id: toNodeId(folderId), name: folderName, isRoot: false };
 
 	return { folder, bytes };
 }

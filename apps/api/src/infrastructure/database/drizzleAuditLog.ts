@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, lt } from 'drizzle-orm';
 
-import { auditEventIdSchema, type AuditEventId, type UserId } from '@archeion/shared';
+import { AUDIT_ACTION, auditEventIdSchema, type AuditEventId, type UserId } from '@archeion/shared';
 
 import type { FailedSignInPurge } from '../../application/activity/purgeOldEvents';
 import type { AuditEvent, AuditLog, FailedSignIn, RecordedAuditEvent } from '../../application/shared/auditLog';
@@ -12,17 +12,26 @@ export function createAuditLog(database: Database): AuditLog {
 	return { record, recordFailedSignIn, listForActor };
 
 	async function record(event: AuditEvent): Promise<void> {
-		await database.insert(auditEvents).values({ actorId: event.actorId, action: event.action, requestId: event.requestId });
+		await database
+			.insert(auditEvents)
+			.values({ actorId: event.actorId, action: event.action, requestId: event.requestId });
 	}
 
 	async function recordFailedSignIn(failure: FailedSignIn): Promise<void> {
-		await database
-			.insert(auditEvents)
-			.values({ actorId: null, action: 'sign_in_failed', requestId: failure.requestId, clientNetwork: failure.clientNetwork });
+		await database.insert(auditEvents).values({
+			actorId: null,
+			action: AUDIT_ACTION.sign_in_failed,
+			requestId: failure.requestId,
+			clientNetwork: failure.clientNetwork,
+		});
 	}
 
 	// The ids are time-ordered (UUIDv7), so the newest come first by id alone.
-	async function listForActor(actorId: UserId, beforeId: AuditEventId | null, limit: number): Promise<ReadonlyArray<RecordedAuditEvent>> {
+	async function listForActor(
+		actorId: UserId,
+		beforeId: AuditEventId | null,
+		limit: number,
+	): Promise<ReadonlyArray<RecordedAuditEvent>> {
 		const isBefore = beforeId === null ? undefined : lt(auditEvents.id, beforeId);
 
 		const rows = await database
@@ -36,17 +45,17 @@ export function createAuditLog(database: Database): AuditLog {
 	}
 }
 
-/**
- * Deletes the failed sign-ins recorded before `before`, `limit` at a time: they keep a network, so
- * they go sooner than the rest of the trail.
- */
+/** Failed sign-ins keep a network, so they go sooner than the rest of the trail. */
 export function createFailedSignInPurge(database: Database): FailedSignInPurge {
 	return { deleteOlderThan };
 
 	async function deleteOlderThan(before: Date, limit: number): Promise<number> {
-		const isOldFailure = and(eq(auditEvents.action, 'sign_in_failed'), lt(auditEvents.occurredAt, before));
+		const isOldFailure = and(eq(auditEvents.action, AUDIT_ACTION.sign_in_failed), lt(auditEvents.occurredAt, before));
 		const batch = database.select({ id: auditEvents.id }).from(auditEvents).where(isOldFailure).limit(limit);
-		const deleted = await database.delete(auditEvents).where(inArray(auditEvents.id, batch)).returning({ id: auditEvents.id });
+		const deleted = await database
+			.delete(auditEvents)
+			.where(inArray(auditEvents.id, batch))
+			.returning({ id: auditEvents.id });
 
 		return deleted.length;
 	}

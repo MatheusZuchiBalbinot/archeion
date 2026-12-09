@@ -72,8 +72,15 @@ export function createCopyJobs(executor: Executor): CopyJobs {
  * worker's finish is, so the two take turns.
  */
 export async function closeEmptiedCopyJobs(executor: Executor, ownerId: UserId): Promise<void> {
-	const itemsOfJob = executor.select({ nodeId: copyJobItems.nodeId }).from(copyJobItems).where(eq(copyJobItems.jobId, copyJobs.id));
-	const isEmptiedCopy = and(ownedBy(ownerId, copyJobs.ownerId), eq(copyJobs.status, COPY_JOB_STATUS.copying), notExists(itemsOfJob));
+	const itemsOfJob = executor
+		.select({ nodeId: copyJobItems.nodeId })
+		.from(copyJobItems)
+		.where(eq(copyJobItems.jobId, copyJobs.id));
+	const isEmptiedCopy = and(
+		ownedBy(ownerId, copyJobs.ownerId),
+		eq(copyJobs.status, COPY_JOB_STATUS.copying),
+		notExists(itemsOfJob),
+	);
 
 	await executor
 		.update(copyJobs)

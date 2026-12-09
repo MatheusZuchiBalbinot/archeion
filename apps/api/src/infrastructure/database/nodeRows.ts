@@ -1,15 +1,14 @@
 import { and, eq } from 'drizzle-orm';
 
-import type { NodeId, UserId } from '@archeion/shared';
+import { NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import type { DriveNode, Folder, StoredFile } from '../../domain/nodes/node';
 import { inTrash, isOpenFolder, isVisible, ownedBy, reachableBy } from './access';
 import type { Executor } from './database';
 import { isUniqueViolation } from './postgresErrors';
 import { toDriveNode, toFolder, toStoredFile } from './rowMapping';
 import { nodes } from './schema';
-
-// The columns, lookups and name conflicts of the `nodes` table every repository reads it with.
 
 const UNIQUE_NAME_CONSTRAINT = 'nodes_unique_name_in_parent';
 
@@ -28,21 +27,30 @@ export const nodeColumns = {
 	color: nodes.color,
 };
 
-// Whether the database refused a name a folder already holds.
 export function isNameConflict(error: unknown): boolean {
 	return isUniqueViolation(error, UNIQUE_NAME_CONSTRAINT);
 }
 
 export async function findOwnedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {
-	const isOwnReadyFile = and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible);
+	const isOwnReadyFile = and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, NODE_KIND.file), isVisible);
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnReadyFile);
 
 	return row === undefined ? null : toStoredFile(row);
 }
 
-// A file in the trash, for its owner's preview before restoring or deleting it for good.
-export async function findOwnedTrashedFile(executor: Executor, ownerId: UserId, fileId: NodeId): Promise<StoredFile | null> {
-	const isOwnTrashedFile = and(eq(nodes.id, fileId), ownedBy(ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), inTrash());
+// For its owner's preview before restoring or deleting it for good.
+export async function findOwnedTrashedFile(
+	executor: Executor,
+	ownerId: UserId,
+	fileId: NodeId,
+): Promise<StoredFile | null> {
+	const isOwnTrashedFile = and(
+		eq(nodes.id, fileId),
+		ownedBy(ownerId),
+		eq(nodes.kind, NODE_KIND.file),
+		eq(nodes.status, STATUS.ready),
+		inTrash(),
+	);
 	const [row] = await executor.select(nodeColumns).from(nodes).where(isOwnTrashedFile);
 
 	return row === undefined ? null : toStoredFile(row);

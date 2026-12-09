@@ -1,6 +1,6 @@
 import { and, asc, between, desc, eq, gt, lt, sql } from 'drizzle-orm';
 
-import { collectionIdSchema, type UserId } from '@archeion/shared';
+import { collectionIdSchema, NODE_EVENT_KIND, type UserId } from '@archeion/shared';
 
 import type {
 	AlbumOpenings,
@@ -18,7 +18,16 @@ import { isActiveShareLink } from './drizzleShareLinkRepository';
 import { isOpenLink } from './linkRows';
 import { locatedColumns, location, toUnsortedEntry } from './locatedRows';
 import { toNodeId } from './rowMapping';
-import { albumLinks, albumOpenings, collections, fileFields, nodeEvents, nodes, shareLinks, uploadLinks } from './schema';
+import {
+	albumLinks,
+	albumOpenings,
+	collections,
+	fileFields,
+	nodeEvents,
+	nodes,
+	shareLinks,
+	uploadLinks,
+} from './schema';
 
 type FilesReceivedRow = {
 	readonly folderId: string;
@@ -29,7 +38,14 @@ type FilesReceivedRow = {
 };
 
 export function createNotificationReads(database: Database): NotificationReads {
-	return { listLinkOpenings, listFilesReceived, listAlbumOpenings, listExpiringLinks, listEndingUploadLinks, listDueDocuments };
+	return {
+		listLinkOpenings,
+		listFilesReceived,
+		listAlbumOpenings,
+		listExpiringLinks,
+		listEndingUploadLinks,
+		listDueDocuments,
+	};
 
 	async function listLinkOpenings(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<LinkOpenings>> {
 		const openings = sql<number>`count(${nodeEvents.id})::int`;
@@ -39,7 +55,14 @@ export function createNotificationReads(database: Database): NotificationReads {
 			.from(nodeEvents)
 			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
 			.innerJoin(location, eq(location.id, nodes.parentId))
-			.where(and(ownedBy(ownerId, nodeEvents.ownerId), eq(nodeEvents.kind, 'link_opened'), gt(nodeEvents.createdAt, since), isVisible))
+			.where(
+				and(
+					ownedBy(ownerId, nodeEvents.ownerId),
+					eq(nodeEvents.kind, NODE_EVENT_KIND.link_opened),
+					gt(nodeEvents.createdAt, since),
+					isVisible,
+				),
+			)
 			.groupBy(nodes.id, location.id)
 			.orderBy(desc(lastAt))
 			.limit(limit);
@@ -61,7 +84,11 @@ export function createNotificationReads(database: Database): NotificationReads {
 			.orderBy(desc(lastAt))
 			.limit(limit);
 
-		return rows.map((row) => ({ collection: { id: collectionIdSchema.parse(row.id), name: row.name }, count: row.openings, lastAt: row.lastAt }));
+		return rows.map((row) => ({
+			collection: { id: collectionIdSchema.parse(row.id), name: row.name },
+			count: row.openings,
+			lastAt: row.lastAt,
+		}));
 	}
 
 	async function listFilesReceived(ownerId: UserId, since: Date, limit: number): Promise<ReadonlyArray<FilesReceived>> {
@@ -72,7 +99,14 @@ export function createNotificationReads(database: Database): NotificationReads {
 			.from(nodeEvents)
 			.innerJoin(nodes, eq(nodes.id, nodeEvents.nodeId))
 			.innerJoin(location, eq(location.id, nodes.parentId))
-			.where(and(ownedBy(ownerId, nodeEvents.ownerId), eq(nodeEvents.kind, 'received'), gt(nodeEvents.createdAt, since), isVisible))
+			.where(
+				and(
+					ownedBy(ownerId, nodeEvents.ownerId),
+					eq(nodeEvents.kind, NODE_EVENT_KIND.received),
+					gt(nodeEvents.createdAt, since),
+					isVisible,
+				),
+			)
 			.groupBy(location.id)
 			.orderBy(desc(lastAt))
 			.limit(limit);
@@ -97,7 +131,12 @@ export function createNotificationReads(database: Database): NotificationReads {
 	}
 
 	// Only fields read from the file's current content: a new version may say otherwise.
-	async function listDueDocuments(ownerId: UserId, from: string, to: string, limit: number): Promise<ReadonlyArray<DueDocument>> {
+	async function listDueDocuments(
+		ownerId: UserId,
+		from: string,
+		to: string,
+		limit: number,
+	): Promise<ReadonlyArray<DueDocument>> {
 		const rows = await database
 			.select({ ...locatedColumns, dueDate: fileFields.dueDate })
 			.from(nodes)
@@ -110,9 +149,16 @@ export function createNotificationReads(database: Database): NotificationReads {
 		return rows.flatMap((row) => (row.dueDate === null ? [] : [{ ...toUnsortedEntry(row), dueDate: row.dueDate }]));
 	}
 
-	// A request for files still open, its folder outside the trash, ending before the date.
-	async function listEndingUploadLinks(ownerId: UserId, before: Date, limit: number): Promise<ReadonlyArray<EndingUploadLink>> {
-		const isWorking = and(isOpenLink(uploadLinks), lt(uploadLinks.filesReceived, uploadLinks.maxFiles), lt(uploadLinks.expiresAt, before));
+	async function listEndingUploadLinks(
+		ownerId: UserId,
+		before: Date,
+		limit: number,
+	): Promise<ReadonlyArray<EndingUploadLink>> {
+		const isWorking = and(
+			isOpenLink(uploadLinks),
+			lt(uploadLinks.filesReceived, uploadLinks.maxFiles),
+			lt(uploadLinks.expiresAt, before),
+		);
 		const columns = {
 			folderId: nodes.id,
 			folderName: nodes.name,

@@ -1,6 +1,15 @@
 import { and, eq, gte, inArray, lt, sql, type SQL } from 'drizzle-orm';
 
-import { FILE_CATEGORY, IMAGE_TYPE_PREFIX, ITEM_TYPE, mediaTypesOf, SIZE_RANGES, type ItemType, type SizeRange } from '@archeion/shared';
+import {
+	FILE_CATEGORY,
+	IMAGE_TYPE_PREFIX,
+	ITEM_TYPE,
+	mediaTypesOf,
+	NODE_KIND,
+	SIZE_RANGES,
+	type ItemType,
+	type SizeRange,
+} from '@archeion/shared';
 
 import { nodes } from './schema';
 
@@ -21,30 +30,29 @@ export function nameContains(text: string): SQL {
 	return and(holdsFragment(first), ...others.map(holdsFragment)) ?? holdsFragment(text);
 }
 
-/**
- * Folders, or files of one kind by their checked content type.
- */
 export function itemTypeIs(type: ItemType): SQL | undefined {
 	if (type === ITEM_TYPE.folder) {
-		return eq(nodes.kind, 'folder');
+		return eq(nodes.kind, NODE_KIND.folder);
 	}
 
 	const mediaType = sql`split_part(${nodes.contentType}, ';', 1)`;
 
 	if (type === FILE_CATEGORY.image) {
-		return and(eq(nodes.kind, 'file'), sql`${mediaType} like ${`${IMAGE_TYPE_PREFIX}%`}`);
+		return and(eq(nodes.kind, NODE_KIND.file), sql`${mediaType} like ${`${IMAGE_TYPE_PREFIX}%`}`);
 	}
 
-	return and(eq(nodes.kind, 'file'), inArray(mediaType, [...mediaTypesOf(type)]));
+	return and(eq(nodes.kind, NODE_KIND.file), inArray(mediaType, [...mediaTypesOf(type)]));
 }
 
-/**
- * Files within one of the size ranges; a folder has no size and never matches.
- */
+/** A folder has no size and never matches. */
 export function sizeIn(range: SizeRange): SQL | undefined {
 	const { from, upTo } = SIZE_RANGES[range];
 
-	return and(eq(nodes.kind, 'file'), gte(nodes.sizeBytes, from), upTo === null ? undefined : lt(nodes.sizeBytes, upTo));
+	return and(
+		eq(nodes.kind, NODE_KIND.file),
+		gte(nodes.sizeBytes, from),
+		upTo === null ? undefined : lt(nodes.sizeBytes, upTo),
+	);
 }
 
 // Folded as `search_key` is: neither case nor accents count.

@@ -1,8 +1,9 @@
 import { and, eq, isNotNull, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 
-import type { UserId } from '@archeion/shared';
+import { NODE_KIND, type UserId } from '@archeion/shared';
 
+import { STATUS } from '../../constants/archeion';
 import { nodes, users } from './schema';
 
 /**
@@ -21,11 +22,10 @@ export function ownedBy(ownerId: UserId, ownerColumn: AnyPgColumn = nodes.ownerI
 	return eq(ownerColumn, ownerId);
 }
 
-// An item joined to the person it belongs to, to find each person's own (their root folder).
 export const isOwnersNode = eq(nodes.ownerId, users.id);
 
-// Any row joined to the person it belongs to, for the reads that go through every owner at once (the
-// recount of the usage counters). The column is that of the table or of a subquery grouped by owner.
+// For the reads that go through every owner at once (the recount of the usage counters). The column is that of the
+// table or of a subquery grouped by owner.
 export function belongsToUser(ownerColumn: AnyPgColumn): SQL {
 	return eq(ownerColumn, users.id);
 }
@@ -40,11 +40,9 @@ export function inTrash(deletedAtColumn: AnyPgColumn = nodes.deletedAt): SQL {
 	return isNotNull(deletedAtColumn);
 }
 
-// A folder that can still receive items.
-export const isOpenFolder = and(eq(nodes.kind, 'folder'), notTrashed());
+export const isOpenFolder = and(eq(nodes.kind, NODE_KIND.folder), notTrashed());
 
-// What the drive shows of an item at all: a folder, or a file whose upload was checked, outside the trash.
-export const isVisible = and(or(eq(nodes.kind, 'folder'), eq(nodes.status, 'ready')), notTrashed());
+export const isVisible = and(or(eq(nodes.kind, NODE_KIND.folder), eq(nodes.status, STATUS.ready)), notTrashed());
 
 // The same rules inside raw SQL, where `nodes` goes by a name of the query's own (`child`, `top`).
 export function reachableIn(name: string, viewer: UserId): SQL {
@@ -55,7 +53,6 @@ export function ownedIn(name: string, ownerId: UserId): SQL {
 	return sql`${sql.identifier(name)}.owner_id = ${ownerId}`;
 }
 
-// What the drive shows, as `isVisible` says it, of `nodes` read under another name.
 export function visibleIn(name: string): SQL {
 	const table = sql.identifier(name);
 
