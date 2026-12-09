@@ -4,7 +4,7 @@ import { MS_PER_SECOND } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { API_ERROR_CODE } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 // What a query factory gives `useQuery`: the options, with the key tagged with the answer's type so
 // `getQueryData` and `setQueryData` know it too.

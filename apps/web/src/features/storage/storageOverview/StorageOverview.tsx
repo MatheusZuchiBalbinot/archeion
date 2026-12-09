@@ -9,8 +9,8 @@ import { MAX_FILE_VERSIONS, STALE_FILE_DAYS, TRASH_SORT, type StorageInsights } 
 import { usageQuery } from '@/api/account/sessionApi';
 import { ICON_SIZE, MAX_PERCENT_DIGITS, ROUTES, STORAGE_ANCHOR, TRASH_SORT_PARAM } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
-import { formatBytes } from '@/lib/formatBytes';
-import { localeOf, numberFormat } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { localeOf, numberFormat } from '@/lib/format/locale';
 import storageSectionStyles from '@/styles/modules/storageSection.module.css';
 
 import StorageAudit from '../storageAudit/StorageAudit';

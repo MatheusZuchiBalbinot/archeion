@@ -7,12 +7,12 @@ import { useSignOut } from '@/features/session/useSignOut';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import storageSectionStyles from '@/styles/modules/storageSection.module.css';
 
-import accountStyles from './account.module.css';
-import ChangeEmailDialog from './ChangeEmailDialog';
-import ChangePasswordDialog from './ChangePasswordDialog';
-import DeleteAccountDialog from './DeleteAccountDialog';
-import SecurityTrail from './SecurityTrail';
-import SessionList from './SessionList';
+import accountStyles from '../account.module.css';
+import ChangeEmailDialog from '../ChangeEmailDialog';
+import ChangePasswordDialog from '../ChangePasswordDialog';
+import DeleteAccountDialog from '../DeleteAccountDialog';
+import SecurityTrail from '../SecurityTrail';
+import SessionList from '../SessionList';
 
 type ActiveDialog = (typeof ACCOUNT_DIALOG)[keyof typeof ACCOUNT_DIALOG];
 

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { loadLocaleData, localeOf } from '@/lib/locale';
+import { loadLocaleData, localeOf } from '@/lib/format/locale';
 
 /**
  * In a short task of its own, right after the frame is drawn and before the first list's data arrives. Inside that

@@ -26,7 +26,7 @@ import { describeFieldError } from '@/features/itemDialogs/folderErrors';
 import { withLinksEnded } from '@/features/items/data/endedLinks';
 import NodeIcon from '@/features/items/NodeIcon';
 import { cx } from '@/lib/cx';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import { useAssistant } from '../assistantContext';
 import type { ProposalEntry, ProposalState } from '../assistantConversation/assistantConversation';

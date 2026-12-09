@@ -9,7 +9,7 @@ import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { API_ERROR_CODE, FAILURE_DISPLAY, TONE } from '@/constants/archeion';
-import { newPasswordProblemOf } from '@/features/auth/domain/credentialChecks';
+import { newPasswordProblemOf } from '@/features/auth/domain/credentialChecks/credentialChecks';
 import { newPasswordErrorText, newPasswordHint } from '@/features/auth/fields/credentialErrors';
 import PasswordField from '@/features/auth/fields/PasswordField';
 import { toLanguage } from '@/i18n/i18n';

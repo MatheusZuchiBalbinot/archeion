@@ -10,7 +10,7 @@ import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
 import { API_ERROR_CODE, FAILURE_DISPLAY, STATUS } from '@/constants/archeion';
 
-import { withLinksStayingEnded } from './endedLinks';
+import { withLinksStayingEnded } from '../endedLinks';
 
 export type Undo = {
 	readonly undoTrash: (batchIds: ReadonlyArray<string>) => ToastAction;

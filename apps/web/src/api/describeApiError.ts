@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next';
 import { MAX_ITEMS_PER_USER } from '@archeion/shared';
 
 import { API_ERROR_CODE } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 /**
  * Every code has its own words (the locale's type requires them), so the only "something went wrong" left is the

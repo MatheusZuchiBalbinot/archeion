@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import type { NodeDto } from '@archeion/shared';
 
+import type { Selection } from './useSelection/useSelection';
 import { ITEM_DRAG_TYPE, useItemDrag } from './dragContext';
 import selectionStyles from './selection.module.css';
-import type { Selection } from './useSelection';
 
 export type ItemDragSource = {
 	readonly draggable: true;

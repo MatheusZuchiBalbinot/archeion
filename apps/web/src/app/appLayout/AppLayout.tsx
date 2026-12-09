@@ -5,7 +5,7 @@ import appStyles from '@/app/app.module.css';
 import ToastProvider from '@/components/toast/toastProvider/ToastProvider';
 import TooltipLayer from '@/components/ui/tooltipLayer/TooltipLayer';
 import { STATUS } from '@/constants/archeion';
-import { useCurrentUser } from '@/features/session/useCurrentUser';
+import { useCurrentUser } from '@/features/session/useCurrentUser/useCurrentUser';
 
 import AppProviders from '../AppProviders';
 import AppShell from '../appShell/AppShell';

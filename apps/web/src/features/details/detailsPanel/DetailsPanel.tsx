@@ -26,8 +26,8 @@ import LocationLink from '@/features/items/LocationLink';
 import { useItemActions } from '@/features/items/nodeActionsContext';
 import NodeIcon from '@/features/items/NodeIcon';
 import Thumbnail from '@/features/items/thumbnail/Thumbnail';
-import { formatBytes } from '@/lib/formatBytes';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import DocumentFields from '../DocumentFields';
 import FileVersionList from '../history/fileVersionList/FileVersionList';

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
 import { STATUS } from '@/constants/archeion';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import accountStyles from './account.module.css';
 import { useSecurityEvents } from './useSecurityEvents';

@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, useInfiniteQuery, type InfiniteData, type QueryKey } from '@tanstack/react-query';
 
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 import { shouldRetryQuery, throwingTransient } from './apiQuery';
 import type { ApiFailure, ApiResult } from './client';

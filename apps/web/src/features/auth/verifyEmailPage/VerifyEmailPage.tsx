@@ -15,7 +15,7 @@ import authStyles from '../auth.module.css';
 import AuthCard from '../authCard/AuthCard';
 import type { SignInArrival } from '../domain/signInArrival';
 import InvalidLinkActions from '../InvalidLinkActions';
-import { useLinkToken } from '../linkToken';
+import { useLinkToken } from '../linkToken/linkToken';
 
 /**
  * It waits for a click: a mail scanner that opens every link would otherwise use it up before the person. Confirmed,

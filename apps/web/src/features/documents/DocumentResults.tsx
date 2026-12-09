@@ -8,8 +8,8 @@ import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import { STATUS } from '@/constants/archeion';
-import type { DocumentFilters } from '@/domain/documents/documentFilters';
-import type { Selection } from '@/features/selection/useSelection';
+import type { DocumentFilters } from '@/domain/documentFilters';
+import type { Selection } from '@/features/selection/useSelection/useSelection';
 
 import DocumentTable from './documentTable/DocumentTable';
 import type { Documents } from './useDocuments';

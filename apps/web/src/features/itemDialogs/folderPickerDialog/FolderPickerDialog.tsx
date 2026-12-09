@@ -12,7 +12,7 @@ import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import { NO_FILTER } from '@/domain/folders/childrenFilter';
 import { DEFAULT_ORDER } from '@/domain/folders/childrenOrder';
 import itemDialogsStyles from '@/features/itemDialogs/itemDialogs.module.css';
-import { useFolderChildren } from '@/features/items/data/useFolderChildren';
+import { useFolderChildren } from '@/features/items/data/useFolderChildren/useFolderChildren';
 import { useFolderMutations } from '@/features/items/data/useFolderMutations';
 import { useFolderPath } from '@/features/items/data/useFolderPath';
 import { isRootFolder } from '@/features/items/folders';

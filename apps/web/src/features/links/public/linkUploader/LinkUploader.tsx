@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import type { UploadLinkDetails } from '@archeion/shared';
 
 import { API_ERROR_CODE, ICON_SIZE, PERCENT, STATUS } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import { cx } from '@/lib/cx';
 
 import styles from './LinkUploader.module.css';

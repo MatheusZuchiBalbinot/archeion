@@ -10,8 +10,8 @@ import type {
 	TrashSort,
 } from '@archeion/shared';
 
-import type { ActivityScope } from '@/domain/activity/activityScope';
-import type { DocumentFilters } from '@/domain/documents/documentFilters';
+import type { ActivityScope } from '@/domain/activityScope';
+import type { DocumentFilters } from '@/domain/documentFilters';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
 import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
 

@@ -10,8 +10,8 @@ import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
-import { formatBytes } from '@/lib/formatBytes';
-import { localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { localeOf } from '@/lib/format/locale';
 
 import RestoreConflictDialog from '../restoreConflictDialog/RestoreConflictDialog';
 import TrashBulkBar from '../TrashBulkBar';

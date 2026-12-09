@@ -8,7 +8,7 @@ import { RETURN_TO_PARAM, safeReturnPath, TRASH_RETENTION_DAYS, type FileCategor
 import BrandMark from '@/components/ui/brandMark/BrandMark';
 import BusyButton from '@/components/ui/BusyButton';
 import { ICON_SIZE, ROUTES, STATUS } from '@/constants/archeion';
-import { useCurrentUser } from '@/features/session/useCurrentUser';
+import { useCurrentUser } from '@/features/session/useCurrentUser/useCurrentUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
 import { signInArrivalOf } from '../domain/signInArrival';

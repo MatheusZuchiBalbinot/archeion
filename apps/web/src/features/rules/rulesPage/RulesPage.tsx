@@ -15,7 +15,7 @@ import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import { STATUS } from '@/constants/archeion';
-import { useUndo } from '@/features/items/data/useUndo';
+import { useUndo } from '@/features/items/data/useUndo/useUndo';
 import { useSignedInUser } from '@/features/session/signedInUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cx } from '@/lib/cx';

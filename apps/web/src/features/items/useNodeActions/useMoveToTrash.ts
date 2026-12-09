@@ -11,7 +11,7 @@ import { FAILURE_DISPLAY } from '@/constants/archeion';
 import { removeNodes } from '@/domain/drive/cachePatch';
 
 import { withLinksEnded } from '../data/endedLinks';
-import { useUndo } from '../data/useUndo';
+import { useUndo } from '../data/useUndo/useUndo';
 
 /**
  * Nothing is lost, so there is no confirmation step, and the toast says where it went. It leaves the lists before the

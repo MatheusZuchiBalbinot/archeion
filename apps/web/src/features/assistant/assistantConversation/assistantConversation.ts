@@ -9,7 +9,7 @@ import {
 } from '@archeion/shared';
 
 import { STATUS } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 export type ProposalState =
 	| { readonly status: 'pending' }

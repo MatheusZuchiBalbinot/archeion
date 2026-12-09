@@ -12,9 +12,9 @@ import LocationLink from '@/features/items/LocationLink';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useItemContextMenu } from '@/features/items/useItemContextMenu';
 import SelectAllCheckbox from '@/features/selection/SelectAllCheckbox';
-import { changeSelection, type Selection } from '@/features/selection/useSelection';
+import { changeSelection, type Selection } from '@/features/selection/useSelection/useSelection';
 import { cx } from '@/lib/cx';
-import { localeOf } from '@/lib/locale';
+import { localeOf } from '@/lib/format/locale';
 import nodeNameStyles from '@/styles/modules/nodeName.module.css';
 import nodeTableStyles from '@/styles/modules/nodeTable.module.css';
 

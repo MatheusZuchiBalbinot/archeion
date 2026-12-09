@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { nodeIdSchema } from '@archeion/shared';
 
 import { ACTIVITY_FOLDER_PARAM, ACTIVITY_ITEM_PARAM } from '@/constants/archeion';
-import type { ActivityScope } from '@/domain/activity/activityScope';
+import type { ActivityScope } from '@/domain/activityScope';
 
 export type ActivityScopeFilter = {
 	// Null for the whole drive.

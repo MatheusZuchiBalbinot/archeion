@@ -9,10 +9,10 @@ import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import BusyButton from '@/components/ui/BusyButton';
 import { API_ERROR_CODE, ICON_SIZE, ROUTES, STATUS } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import { cx } from '@/lib/cx';
 
-import { emailProblemOf } from './domain/credentialChecks';
+import { emailProblemOf } from './domain/credentialChecks/credentialChecks';
 import { emailErrorText } from './fields/credentialErrors';
 import EmailField from './fields/EmailField';
 import PasswordField from './fields/PasswordField';

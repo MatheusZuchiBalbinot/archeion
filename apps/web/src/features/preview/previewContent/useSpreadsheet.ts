@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import { sheetTablesOf, type CellFormat, type SheetCell, type SheetTable } from '../domain/spreadsheet/spreadsheet';
 import { expandedSizeOf } from '../domain/zipSize/zipSize';

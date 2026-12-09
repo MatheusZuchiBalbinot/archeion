@@ -8,8 +8,8 @@ import { ICON_SIZE } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
 import NodeIcon from '@/features/items/NodeIcon';
 import { cx } from '@/lib/cx';
-import { formatBytes } from '@/lib/formatBytes';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import { summarizeSelection } from '../domain/selectionSummary/selectionSummary';
 import styles from './SelectionDetails.module.css';

@@ -12,7 +12,7 @@ import { useToast } from '@/components/toast/toastContext';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import { STATUS } from '@/constants/archeion';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import accountStyles from './account.module.css';
 import SessionLabelDialog from './SessionLabelDialog';

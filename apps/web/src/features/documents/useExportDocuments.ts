@@ -6,8 +6,8 @@ import { MIME_TYPE, type DocumentEntry } from '@archeion/shared';
 import { describeApiError } from '@/api/describeApiError';
 import { listDocuments } from '@/api/drive/documentsApi';
 import { useToast } from '@/components/toast/toastContext';
-import type { DocumentFilters } from '@/domain/documents/documentFilters';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
+import type { DocumentFilters } from '@/domain/documentFilters';
 
 import { documentsCsv } from './documentsCsv/documentsCsv';
 

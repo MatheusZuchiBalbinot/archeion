@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { Selection } from './useSelection';
+import type { Selection } from './useSelection/useSelection';
 
 // Given by each list of items (a section, a group of duplicates can have its own), so its rows and
 // cards reach it without the table or the grid in between passing it on. None outside a list.

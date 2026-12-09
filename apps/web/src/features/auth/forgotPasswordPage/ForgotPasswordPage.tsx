@@ -8,14 +8,14 @@ import { requestPasswordReset } from '@/api/account/authApi';
 import { useApiMutation } from '@/api/useApiMutation';
 import BusyButton from '@/components/ui/BusyButton';
 import { FAILURE_DISPLAY, ROUTES, STATUS } from '@/constants/archeion';
-import { useCurrentUser } from '@/features/session/useCurrentUser';
+import { useCurrentUser } from '@/features/session/useCurrentUser/useCurrentUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { toLanguage } from '@/i18n/i18n';
 import { cx } from '@/lib/cx';
 
 import authStyles from '../auth.module.css';
 import AuthCard from '../authCard/AuthCard';
-import { emailProblemOf } from '../domain/credentialChecks';
+import { emailProblemOf } from '../domain/credentialChecks/credentialChecks';
 import { emailErrorText } from '../fields/credentialErrors';
 import EmailField from '../fields/EmailField';
 

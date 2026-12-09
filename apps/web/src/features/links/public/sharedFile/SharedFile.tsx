@@ -10,8 +10,8 @@ import { FILE_PREVIEW, ICON_SIZE, SHARED_FILE_ACTION, STATUS } from '@/constants
 import { previewKindOf } from '@/features/preview/domain/previewKind/previewKind';
 import PreviewContent from '@/features/preview/previewContent/PreviewContent';
 import type { PreviewSource } from '@/features/preview/previewSource';
-import { formatBytes } from '@/lib/formatBytes';
-import { localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { localeOf } from '@/lib/format/locale';
 import { navigateTo } from '@/lib/navigation';
 
 import type { ShareAccess } from '../useShareAccess';

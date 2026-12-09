@@ -19,7 +19,7 @@ import {
 import { apiQuery, type ApiQuery } from '@/api/apiQuery';
 import { getJson, requestJson, type ApiResult, type QueryParams } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import type { DocumentFilters } from '@/domain/documents/documentFilters';
+import type { DocumentFilters } from '@/domain/documentFilters';
 
 export function fileFieldsQuery(fileId: NodeId): ApiQuery<FileFieldsResponse> {
 	return apiQuery(QUERY_KEYS.fileFields(fileId), () => getFileFields(fileId));

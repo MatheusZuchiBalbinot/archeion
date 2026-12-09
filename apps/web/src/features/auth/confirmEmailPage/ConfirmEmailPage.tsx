@@ -12,7 +12,7 @@ import { useApiMutation } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import { API_ERROR_CODE, FAILURE_DISPLAY, ROUTES, STATUS, TONE } from '@/constants/archeion';
-import { useCurrentUser } from '@/features/session/useCurrentUser';
+import { useCurrentUser } from '@/features/session/useCurrentUser/useCurrentUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { toLanguage } from '@/i18n/i18n';
 import { cx } from '@/lib/cx';
@@ -21,7 +21,7 @@ import authStyles from '../auth.module.css';
 import AuthCard from '../authCard/AuthCard';
 import type { SignInArrival } from '../domain/signInArrival';
 import InvalidLinkActions from '../InvalidLinkActions';
-import { useLinkToken } from '../linkToken';
+import { useLinkToken } from '../linkToken/linkToken';
 
 /**
  * It waits for a click, as every emailed link does. The account moves to the address then; a person signed in here goes

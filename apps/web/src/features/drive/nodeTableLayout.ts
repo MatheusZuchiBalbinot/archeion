@@ -2,9 +2,9 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import type { ExtraColumn } from '@/features/items/driveItem';
-import type { Selection } from '@/features/selection/useSelection';
+import type { Selection } from '@/features/selection/useSelection/useSelection';
 import { useNow } from '@/hooks/useNow';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 export type RowFormat = {
 	// The list asks for the language once and its rows share it: a hook per row costs the first render of a long list.

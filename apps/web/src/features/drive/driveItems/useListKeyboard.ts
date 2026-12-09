@@ -14,7 +14,7 @@ import {
 	typedPrefixAfter,
 	type TypedPrefix,
 } from '@/features/selection/domain/typeAhead/typeAhead';
-import type { Selection } from '@/features/selection/useSelection';
+import type { Selection } from '@/features/selection/useSelection/useSelection';
 import type { ViewMode } from '@/features/viewMode/viewMode';
 import { useLatest } from '@/hooks/useLatest';
 

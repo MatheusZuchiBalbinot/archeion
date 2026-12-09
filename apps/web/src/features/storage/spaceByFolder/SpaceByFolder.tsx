@@ -7,8 +7,8 @@ import type { FolderSpace } from '@archeion/shared';
 
 import { folderRoute, ICON_SIZE, PERCENT, ROUTES } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
-import { formatBytes } from '@/lib/formatBytes';
-import { localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { localeOf } from '@/lib/format/locale';
 
 import styles from './SpaceByFolder.module.css';
 

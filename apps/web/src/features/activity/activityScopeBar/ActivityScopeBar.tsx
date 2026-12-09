@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { NodeId } from '@archeion/shared';
 
 import { ICON_SIZE, STATUS } from '@/constants/archeion';
-import type { ActivityScope } from '@/domain/activity/activityScope';
+import type { ActivityScope } from '@/domain/activityScope';
 import { useFolderPath } from '@/features/items/data/useFolderPath';
 
 import styles from './ActivityScopeBar.module.css';

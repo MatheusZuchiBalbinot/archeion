@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { ICON_SIZE } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
 
-import { prefetchPage } from '../../../routes/pageLoaders';
+import { prefetchPage } from '../../../routes/pageLoaders/pageLoaders';
 import type { NavSectionFold } from '../useCollapsedNavSections';
 import styles from './NavSection.module.css';
 

@@ -15,12 +15,12 @@ import { cx } from '@/lib/cx';
 
 import authStyles from '../auth.module.css';
 import AuthCard from '../authCard/AuthCard';
-import { newPasswordProblemOf } from '../domain/credentialChecks';
+import { newPasswordProblemOf } from '../domain/credentialChecks/credentialChecks';
 import type { SignInArrival } from '../domain/signInArrival';
 import { newPasswordErrorText, newPasswordHint } from '../fields/credentialErrors';
 import PasswordField from '../fields/PasswordField';
 import InvalidLinkActions from '../InvalidLinkActions';
-import { useLinkToken } from '../linkToken';
+import { useLinkToken } from '../linkToken/linkToken';
 
 /**
  * Saving it ends every session of the account, this browser's too, so the person signs in afresh with it; the link

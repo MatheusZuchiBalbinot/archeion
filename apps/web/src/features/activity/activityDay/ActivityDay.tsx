@@ -13,9 +13,9 @@ import LocationLink from '@/features/items/LocationLink';
 import NodeIcon from '@/features/items/NodeIcon';
 import type { DayGroup } from '@/features/photos/dayGroups/dayGroups';
 import { cx } from '@/lib/cx';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
-import { eventToneOf } from '../eventTone';
+import { eventToneOf } from '../eventTone/eventTone';
 import styles from './ActivityDay.module.css';
 
 type ActivityDayProps = {

@@ -1,6 +1,6 @@
 import { STATUS } from '@/constants/archeion';
 
-import { useCurrentUser } from './useCurrentUser';
+import { useCurrentUser } from './useCurrentUser/useCurrentUser';
 
 /**
  * Whether this server keeps files of any name, to be downloaded only: then the browser leaves the

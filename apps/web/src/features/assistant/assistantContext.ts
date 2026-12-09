@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 import type { ChatEntry, ProposalState } from './assistantConversation/assistantConversation';
 

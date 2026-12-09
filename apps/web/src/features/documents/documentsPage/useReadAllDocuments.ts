@@ -6,7 +6,7 @@ import { documentsPendingQuery, readDocumentBatch } from '@/api/drive/documentsA
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { useToast } from '@/components/toast/toastContext';
 import { STATUS } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import { aiFailureKeyOf } from '@/features/details/domain/aiFailure/aiFailure';
 
 export type ReadAllState =

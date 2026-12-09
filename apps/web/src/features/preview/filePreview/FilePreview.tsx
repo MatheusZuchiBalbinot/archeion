@@ -11,8 +11,8 @@ import type { NodeActions } from '@/features/items/nodeActions';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 import type { PreviewDialog } from '@/features/items/useNodeActions/useNodeActions';
-import { formatBytes } from '@/lib/formatBytes';
-import { localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { localeOf } from '@/lib/format/locale';
 import previewStyles from '@/styles/modules/preview.module.css';
 
 import PreviewContent from '../previewContent/PreviewContent';

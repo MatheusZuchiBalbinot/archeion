@@ -12,8 +12,8 @@ import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
 import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import { cx } from '@/lib/cx';
-import { formatBytes } from '@/lib/formatBytes';
-import { localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { localeOf } from '@/lib/format/locale';
 import { navigateTo } from '@/lib/navigation';
 
 import styles from './FolderListing.module.css';

@@ -6,8 +6,8 @@ import { Link } from 'react-router';
 
 import { usageQuery } from '@/api/account/sessionApi';
 import { MAX_PERCENT_DIGITS, PERCENT, ROUTES } from '@/constants/archeion';
-import { formatBytes } from '@/lib/formatBytes';
-import { localeOf, numberFormat } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { localeOf, numberFormat } from '@/lib/format/locale';
 
 import { sharesByCategory } from '../storageShares/storageShares';
 import styles from './StorageMeter.module.css';

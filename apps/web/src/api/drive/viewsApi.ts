@@ -38,7 +38,7 @@ import {
 import { apiQuery, type ApiQuery } from '@/api/apiQuery';
 import { getJson, requestJson, type ApiResult, type QueryParams } from '@/api/client';
 import { QUERY_KEYS, type SearchKeyFilters } from '@/api/queryKeys';
-import type { ActivityScope } from '@/domain/activity/activityScope';
+import type { ActivityScope } from '@/domain/activityScope';
 
 // The reads of the whole drive refresh when trash, restore, move or a copy changes what they count;
 // any other change (an upload, a save) shows in them within this long.

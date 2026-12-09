@@ -7,7 +7,7 @@ import { CHAT_ROLE } from '@archeion/shared';
 import { ICON_SIZE } from '@/constants/archeion';
 import MarkdownView from '@/features/preview/readers/markdownView/MarkdownView';
 import { cx } from '@/lib/cx';
-import { localeOf } from '@/lib/locale';
+import { localeOf } from '@/lib/format/locale';
 import markdownStyles from '@/styles/modules/markdown.module.css';
 
 import { useAssistant, type LiveTurn } from '../assistantContext';

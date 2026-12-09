@@ -10,8 +10,8 @@ import { ICON_SIZE } from '@/constants/archeion';
 import { isSafeLink } from '@/features/preview/domain/safeLink/safeLink';
 import { useArrowKeys } from '@/features/preview/useArrowKeys';
 import { cx } from '@/lib/cx';
-import { formatBytes } from '@/lib/formatBytes';
-import { localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { localeOf } from '@/lib/format/locale';
 import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import styles from './AlbumGallery.module.css';

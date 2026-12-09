@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { QueryState } from '@/api/queryState';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import ActiveLinkList from './activeLinkList/ActiveLinkList';

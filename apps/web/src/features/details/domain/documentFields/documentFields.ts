@@ -1,6 +1,6 @@
 import { CENTS_PER_UNIT } from '@archeion/shared';
 
-import { dateTimeFormat, numberFormat } from '@/lib/locale';
+import { dateTimeFormat, numberFormat } from '@/lib/format/locale';
 
 // An amount in cents as people read it: in its currency when the document says which, else as a number.
 export function formatAmount(amountCents: number, currency: string | null, locale: string): string {

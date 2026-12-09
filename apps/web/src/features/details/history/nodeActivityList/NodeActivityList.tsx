@@ -10,8 +10,8 @@ import QueryList from '@/components/ui/feedback/QueryList';
 import { ICON_SIZE } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
 import { useNow } from '@/hooks/useNow';
-import { formatRelativeDate } from '@/lib/formatRelativeDate';
-import { localeOf } from '@/lib/locale';
+import { formatRelativeDate } from '@/lib/format/formatRelativeDate';
+import { localeOf } from '@/lib/format/locale';
 
 import { describeEvent } from '../describeEvent/describeEvent';
 import EventIcon from '../EventIcon';

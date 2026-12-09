@@ -10,9 +10,9 @@ import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import { ROUTES, signInRoute, STATUS } from '@/constants/archeion';
 
+import { useCurrentUser } from './useCurrentUser/useCurrentUser';
+import { useSessionEnd } from './useSessionEnd/useSessionEnd';
 import { SignedInUserContext } from './signedInUser';
-import { useCurrentUser } from './useCurrentUser';
-import { useSessionEnd } from './useSessionEnd';
 
 export default function RequireSession(): ReactElement {
 	const { t } = useTranslation();

@@ -1,6 +1,6 @@
 import { MS_PER_DAY } from '@archeion/shared';
 
-import { dateTimeFormat, relativeTimeFormat } from '@/lib/locale';
+import { dateTimeFormat, relativeTimeFormat } from '@/lib/format/locale';
 
 // "Today" and "yesterday" read better than a date; further back, the weekday and the date.
 const DAYS_SAID_IN_WORDS = 2;
