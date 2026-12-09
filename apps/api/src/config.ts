@@ -29,9 +29,10 @@ const rawWorkerConfigSchema = z.object({
 	AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
 	// The app's address: the API checks where requests come from by it, and the emails' links point to it.
 	APP_ORIGIN: z.url({ protocol: /^https?$/ }),
-	// Mailpit locally, SES's SMTP endpoint in production. Unset, each email is only a log line and nobody can confirm an
-	// address: production refuses to start so.
+	// Mailpit locally. In production SES, through its API with the machine's role (SES_REGION) or its SMTP endpoint.
+	// Neither set, each email is only a log line and nobody can confirm an address: production refuses to start so.
 	SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+	SES_REGION: z.string().min(1).optional(),
 	EMAIL_FROM: z.string().min(3).default(LOCAL_EMAIL_FROM),
 	// Draws each day's salt for the owner's hash in the product events, which both processes log.
 	EVENTS_SALT_SECRET: z.string().min(32),
@@ -61,9 +62,15 @@ type RawWorkerConfig = z.infer<typeof rawWorkerConfigSchema>;
 
 type RawConfig = z.infer<typeof rawConfigSchema>;
 
-const configSchema = rawConfigSchema.superRefine(checkProductionValues).transform(toConfig);
+const configSchema = rawConfigSchema
+	.superRefine(checkMailServer)
+	.superRefine(checkProductionValues)
+	.transform(toConfig);
 
-const workerConfigSchema = rawWorkerConfigSchema.superRefine(checkWorkerProductionValues).transform(toWorkerConfig);
+const workerConfigSchema = rawWorkerConfigSchema
+	.superRefine(checkMailServer)
+	.superRefine(checkWorkerProductionValues)
+	.transform(toWorkerConfig);
 
 /** Fails fast when it is invalid. */
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
@@ -82,6 +89,15 @@ function parseEnvironment<T>(schema: z.ZodType<T>, env: NodeJS.ProcessEnv): T {
 	}
 
 	return result.data;
+}
+
+// One way out for the emails, so which one is used never depends on an order nobody sees.
+function checkMailServer(env: RawWorkerConfig, context: z.RefinementCtx): void {
+	const hasBothMailServers = env.SES_REGION !== undefined && env.SMTP_URL !== undefined;
+
+	if (hasBothMailServers) {
+		context.addIssue({ code: 'custom', path: ['SES_REGION'], message: 'Set SES_REGION or SMTP_URL, not both' });
+	}
 }
 
 // Production refuses placeholders and plain HTTP: a copied .env.example must never go live.
@@ -108,12 +124,15 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 	}
 }
 
-// Over TLS from the first byte (`smtps://`, SES's port 465): the links carry tokens that open accounts.
+// Over TLS from the first byte (SES's API, or `smtps://` on its port 465): the links carry tokens that open accounts.
 function checkProductionEmail(env: RawWorkerConfig, context: z.RefinementCtx): void {
 	const isSmtpOverTls = env.SMTP_URL?.startsWith('smtps://') ?? false;
+	const hasMailServerOverTls = env.SES_REGION !== undefined || isSmtpOverTls;
 
-	if (!isSmtpOverTls) {
-		context.addIssue({ code: 'custom', path: ['SMTP_URL'], message: 'SMTP_URL is required in production, over smtps' });
+	if (!hasMailServerOverTls) {
+		const message = 'SES_REGION, or SMTP_URL over smtps, is required in production';
+
+		context.addIssue({ code: 'custom', path: ['SMTP_URL'], message });
 	}
 
 	if (env.EMAIL_FROM === LOCAL_EMAIL_FROM) {
@@ -154,7 +173,8 @@ function refusePlaceholders(secrets: Readonly<Record<string, string>>, context: 
 }
 
 function toWorkerConfig(env: RawWorkerConfig) {
-	const email = { smtpUrl: env.SMTP_URL === undefined ? null : new URL(env.SMTP_URL), from: env.EMAIL_FROM };
+	const smtpUrl = env.SMTP_URL === undefined ? null : new URL(env.SMTP_URL);
+	const email = { smtpUrl, sesRegion: env.SES_REGION ?? null, from: env.EMAIL_FROM };
 
 	return {
 		nodeEnv: env.NODE_ENV,
