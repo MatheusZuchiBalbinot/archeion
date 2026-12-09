@@ -1,7 +1,14 @@
 import { lazy, Suspense, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FolderColor, FolderDto, NodeDto, NodeId, NodeName } from '@archeion/shared';
+import {
+	assertUnreachable,
+	type FolderColor,
+	type FolderDto,
+	type NodeDto,
+	type NodeId,
+	type NodeName,
+} from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { setFolderColor } from '@/api/drive/foldersApi';
@@ -23,7 +30,6 @@ import ShareDialog from '@/features/links/ShareDialog';
 import UploadLinkDialog from '@/features/links/UploadLinkDialog';
 import type FilePreviewComponent from '@/features/preview/filePreview/FilePreview';
 import { useBulkActions } from '@/features/selection/useBulkActions';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import CollectionPickerDialog from '../collectionPickerDialog/CollectionPickerDialog';
 import FolderColorDialog from '../folderColorDialog/FolderColorDialog';

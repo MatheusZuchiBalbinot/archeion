@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import {
+	assertUnreachable,
 	CENTS_PER_UNIT,
 	collectionIdSchema,
 	documentKindSchema,
@@ -13,7 +14,6 @@ import {
 
 import { InvalidRewindDateError, NotFoundError } from '../../domain/errors';
 import { isRootFolder } from '../../domain/nodes/node';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import type { CollectionView } from '../collections/collectionRepository';

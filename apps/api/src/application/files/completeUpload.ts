@@ -1,4 +1,4 @@
-import { fileCategoryOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
+import { assertUnreachable, fileCategoryOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
 
 import {
 	FILE_ARRIVAL,
@@ -17,7 +17,6 @@ import {
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import { expectedContentOf, type FileTypePolicy } from '../../domain/files/fileTypePolicy';
 import type { StoredFile } from '../../domain/nodes/node';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { OrganizeUpload } from '../rules/organizeUpload';
 import type { DomainEvent, EventPublisher, FileArrival } from '../shared/domainEvents';
 import type { FailureLog } from '../shared/failureLog';

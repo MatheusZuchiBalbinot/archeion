@@ -1,7 +1,7 @@
 import { SECONDS_PER_HOUR } from '@archeion/shared';
 
-import { hashToken } from '../secureTokens';
 import type { FailureLog } from '../shared/failureLog';
+import { hashToken } from '../shared/secureTokens';
 import type { AccountEmail, AccountMailer } from './accountMailer';
 
 export type EmailCounts = {

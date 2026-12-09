@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
-import { assistantEntrySchema, type AssistantEntry, type UserId } from '@archeion/shared';
+import { assertUnreachable, assistantEntrySchema, type AssistantEntry, type UserId } from '@archeion/shared';
 
 import type {
 	AssistantConversations,
@@ -11,7 +11,6 @@ import type {
 	ConversationTurn,
 } from '../../application/assistant/assistantConversations';
 import { CONVERSATION_SCOPE } from '../../constants/archeion';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import { ownedBy } from './access';
 import type { Database } from './database';
 import { assistantConversations } from './schema';

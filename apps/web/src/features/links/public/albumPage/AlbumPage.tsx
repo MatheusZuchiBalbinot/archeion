@@ -3,10 +3,11 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
+import { assertUnreachable } from '@archeion/shared';
+
 import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
 import { STATUS } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import AlbumGallery from '../albumGallery/AlbumGallery';
 import LinkPasswordForm, { type LinkPasswordError } from '../linkPasswordForm/LinkPasswordForm';

@@ -2,7 +2,7 @@ import { Images } from 'lucide-react';
 import { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { NODE_KIND, type FileDto, type PhotoDto } from '@archeion/shared';
+import { assertUnreachable, NODE_KIND, type FileDto, type PhotoDto } from '@archeion/shared';
 
 import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFooter';
@@ -20,7 +20,6 @@ import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
 import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cameraClockOf } from '@/lib/cameraClock';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 

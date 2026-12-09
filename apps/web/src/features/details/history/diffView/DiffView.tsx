@@ -1,8 +1,9 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { assertUnreachable } from '@archeion/shared';
+
 import { DIFF_LINE } from '@/constants/archeion';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import type { DiffRow } from '../textDiff/textDiff';
 import styles from './DiffView.module.css';

@@ -1,8 +1,9 @@
 import type { TFunction } from 'i18next';
 
+import { assertUnreachable } from '@archeion/shared';
+
 import { GROUP_BY } from '@/constants/archeion';
 import type { GroupLabel } from '@/features/viewMode/itemGroups/itemGroups';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 // The single group of an ungrouped list has none.
 export function groupTitleOf(label: GroupLabel, t: TFunction): string | null {

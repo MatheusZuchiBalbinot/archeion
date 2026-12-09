@@ -1,10 +1,9 @@
-import { activeLinksSchema, API_PATHS, type ActiveLinks } from '@archeion/shared';
+import { activeLinksSchema, API_PATHS, assertUnreachable, type ActiveLinks } from '@archeion/shared';
 
 import { apiQuery, type ApiQuery } from '@/api/apiQuery';
 import { getJson, type ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { PUBLIC_LINK_KIND, type PublicLinkRef } from '@/constants/archeion';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import { revokeAlbumLink } from './albumsApi';
 import { revokeFolderLink } from './folderLinksApi';

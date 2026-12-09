@@ -31,7 +31,7 @@ import { inTrash, notTrashed, notTrashedIn, ownedBy, ownedIn, reachableIn, trash
 import type { Database, Executor } from './database';
 import { closeEmptiedCopyJobs } from './drizzleCopyJobs';
 import { dropVersionsOf } from './fileVersionRows';
-import { itemTypeCountColumns } from './itemTypeCounts';
+import { itemTypeCountColumns } from './itemTypeCountColumns';
 import { instantText } from './locatedRows';
 import { findNameHolder } from './nameHolders';
 import { itemTypeIs, nameContains } from './nodeFilters';

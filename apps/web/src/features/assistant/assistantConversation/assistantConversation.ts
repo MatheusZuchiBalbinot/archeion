@@ -1,4 +1,5 @@
 import {
+	assertUnreachable,
 	CHAT_ROLE,
 	MAX_PROPOSAL_OUTCOME_LENGTH,
 	MAX_PROPOSAL_OUTCOMES,
@@ -9,7 +10,6 @@ import {
 
 import { STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 export type ProposalState =
 	| { readonly status: 'pending' }

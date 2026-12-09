@@ -5,8 +5,8 @@ import { API_PATHS } from '@archeion/shared';
 
 import type { AssistantModel } from '../application/ai/assistantModel';
 import type { DownloadUrlSigner } from '../application/files/downloadUrlSigner';
-import { hashToken } from '../application/secureTokens';
 import type { FailureLog } from '../application/shared/failureLog';
+import { hashToken } from '../application/shared/secureTokens';
 import { buildAppServices } from '../composition';
 import { buildEventDeliveries } from '../composition/eventDeliveries';
 import { buildRepositories } from '../composition/repositories';

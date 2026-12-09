@@ -1,10 +1,9 @@
 import { createHash, createHmac } from 'node:crypto';
 
-import type { UserId } from '@archeion/shared';
+import { assertUnreachable, type UserId } from '@archeion/shared';
 
 import type { ProductEvent, ProductEvents } from '../../application/shared/productEvents';
 import { PRODUCT_EVENT } from '../../constants/archeion';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 
 export type EventLogger = {
 	info(fields: object, message: string): void;

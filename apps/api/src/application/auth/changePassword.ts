@@ -1,8 +1,8 @@
 import { ACCOUNT_LINK_PURPOSE, DOMAIN_EVENT_TYPE, type Language } from '@archeion/shared';
 
 import type { User } from '../../domain/users/user';
-import { hashToken } from '../secureTokens';
 import type { Clock } from '../shared/clock';
+import { hashToken } from '../shared/secureTokens';
 import type { Transact } from '../shared/transact';
 import type { AccountTrail } from './ports';
 import { refuseWeakPassword } from './refuseWeakPassword';

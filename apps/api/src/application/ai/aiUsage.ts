@@ -1,4 +1,4 @@
-import { MAX_AI_REQUESTS_PER_DAY, MAX_AI_TOKENS_PER_DAY, type UserId } from '@archeion/shared';
+import { assertUnreachable, MAX_AI_REQUESTS_PER_DAY, MAX_AI_TOKENS_PER_DAY, type UserId } from '@archeion/shared';
 
 import { AI_BUDGET_PER_DAY, CONVERSATION_ENDING, STATUS } from '../../constants/archeion';
 import {
@@ -7,7 +7,6 @@ import {
 	AssistantFailedError,
 	AssistantUnavailableError,
 } from '../../domain/errors';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { FailureLog } from '../shared/failureLog';
 import type { AiFailureCode, ProductEvents } from '../shared/productEvents';
 import type { AssistantModel, ConversationRequest, ConversationResult, TokenUsage } from './assistantModel';

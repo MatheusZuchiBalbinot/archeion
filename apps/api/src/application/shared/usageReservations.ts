@@ -1,8 +1,7 @@
-import type { UserId } from '@archeion/shared';
+import { assertUnreachable, type UserId } from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
 import { ItemLimitReachedError, QuotaExceededError, StorageBudgetSpentError } from '../../domain/errors';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 
 export type ItemReservation = {
 	readonly ownerId: UserId;

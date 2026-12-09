@@ -1,9 +1,14 @@
 import type { TFunction } from 'i18next';
 
-import { acceptedExtensions, MAX_FILE_SIZE_BYTES, MAX_ITEMS_PER_USER, USER_QUOTA_BYTES } from '@archeion/shared';
+import {
+	acceptedExtensions,
+	assertUnreachable,
+	MAX_FILE_SIZE_BYTES,
+	MAX_ITEMS_PER_USER,
+	USER_QUOTA_BYTES,
+} from '@archeion/shared';
 
 import { STATUS } from '@/constants/archeion';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 import { formatBytes } from '@/lib/formatBytes';
 
 import type { UploadFailure } from './domain/uploadFailures';

@@ -2,7 +2,7 @@ import type { SessionId, UserId } from '@archeion/shared';
 
 import type { SessionRepository } from '../auth/ports';
 import { SESSION_IDLE_TIMEOUT_SECONDS } from '../auth/sessionPolicy';
-import { hashToken } from '../secureTokens';
+import { hashToken } from '../shared/secureTokens';
 
 export type ListedSession = {
 	readonly id: SessionId;

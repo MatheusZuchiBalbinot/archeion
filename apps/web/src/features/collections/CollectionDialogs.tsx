@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import type { CollectionDto } from '@archeion/shared';
+import { assertUnreachable, type CollectionDto } from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
 import { deleteCollection } from '@/api/drive/collectionsApi';
@@ -13,7 +13,6 @@ import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog'
 import { DIALOG, ROUTES } from '@/constants/archeion';
 import CollectionNameDialog from '@/features/itemDialogs/CollectionNameDialog';
 import AlbumShareDialog from '@/features/links/AlbumShareDialog';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 export type CollectionDialog =
 	| { type: 'edit'; collection: CollectionDto }

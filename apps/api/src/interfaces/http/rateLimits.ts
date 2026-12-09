@@ -1,7 +1,7 @@
 import rateLimit from '@fastify/rate-limit';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
-import { hashToken } from '../../application/secureTokens';
+import { hashToken } from '../../application/shared/secureTokens';
 import { InvalidCredentialsError, LinkPasswordInvalidError } from '../../domain/errors';
 import { limitedAddressOf, type ClientAddressOf } from './clientAddress';
 import { TooManyPasswordTriesError } from './httpErrors';

@@ -1,4 +1,4 @@
-import { hashToken } from '../secureTokens';
+import { hashToken } from '../shared/secureTokens';
 import type { SessionRepository } from './ports';
 import { SESSION_IDLE_TIMEOUT_SECONDS, SESSION_TOUCH_INTERVAL_SECONDS } from './sessionPolicy';
 

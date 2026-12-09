@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte, isNotNull, not, sql, type SQL } from 'drizzle-
 import { z } from 'zod';
 
 import {
+	assertUnreachable,
 	IMAGE_TYPE_PREFIX,
 	NODE_KIND,
 	SEARCH_SCOPE,
@@ -26,12 +27,11 @@ import type {
 } from '../../application/views/driveViews';
 import { STATUS, TYPED_VIEW } from '../../constants/archeion';
 import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isVisible, ownedBy, reachableBy } from './access';
 import { withoutPageMarkers } from './contentText';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
-import { itemTypeCountColumns } from './itemTypeCounts';
+import { itemTypeCountColumns } from './itemTypeCountColumns';
 import {
 	comesAfterByName,
 	comesBefore,

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import {
+	assertUnreachable,
 	fileCategoryOf,
 	fileExtensionOf,
 	NODE_KIND,
@@ -25,7 +26,6 @@ import LocationLink from '@/features/items/LocationLink';
 import { useItemActions } from '@/features/items/nodeActionsContext';
 import NodeIcon from '@/features/items/NodeIcon';
 import Thumbnail from '@/features/items/thumbnail/Thumbnail';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 import { formatBytes } from '@/lib/formatBytes';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 

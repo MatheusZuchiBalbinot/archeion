@@ -1,11 +1,10 @@
 import { useMemo, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FileDto, FileVersionDto } from '@archeion/shared';
+import { assertUnreachable, type FileDto, type FileVersionDto } from '@archeion/shared';
 
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { DIFF_LINE, DIFF_SOURCE, STATUS } from '@/constants/archeion';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cx } from '@/lib/cx';
 import previewStyles from '@/styles/modules/preview.module.css';
 

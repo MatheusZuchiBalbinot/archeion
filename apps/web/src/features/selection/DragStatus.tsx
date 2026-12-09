@@ -2,10 +2,9 @@ import { FolderInput } from 'lucide-react';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { NodeDto } from '@archeion/shared';
+import { assertUnreachable, type NodeDto } from '@archeion/shared';
 
 import { DROP_RESULT, ICON_SIZE } from '@/constants/archeion';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import type { DragTarget } from './dragContext';
 import selectionStyles from './selection.module.css';
