@@ -17,3 +17,28 @@ output "api_repository_url" {
   description = "Where the API's release images are, for the machine to pull from at boot."
   value       = aws_ecr_repository.api.repository_url
 }
+
+output "address" {
+  description = "The machine's fixed address: its allocation, and the name CloudFront reaches it by."
+  value = {
+    allocation_id = aws_eip.api.allocation_id
+    public_ip     = aws_eip.api.public_ip
+    public_dns    = aws_eip.api.public_dns
+  }
+}
+
+output "buckets" {
+  description = "The project's buckets by role: web, files and backups."
+  value = {
+    for name, bucket in aws_s3_bucket.project : name => {
+      name                 = bucket.bucket
+      arn                  = bucket.arn
+      regional_domain_name = bucket.bucket_regional_domain_name
+    }
+  }
+}
+
+output "log_groups" {
+  description = "Where each container's output goes."
+  value       = { for name, group in aws_cloudwatch_log_group.containers : name => group.name }
+}
