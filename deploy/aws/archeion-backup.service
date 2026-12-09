@@ -1,0 +1,7 @@
+[Unit]
+Description=Dump the Archeion database to S3
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/archeion/bin/backup.sh
