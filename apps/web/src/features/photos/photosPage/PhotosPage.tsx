@@ -21,7 +21,7 @@ import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { cameraClockOf } from '@/lib/cameraClock';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import { groupByDay, groupByMonth, groupByYear, type DayGroup } from '../dayGroups/dayGroups';
 import PhotoGroup from '../photoGroup/PhotoGroup';

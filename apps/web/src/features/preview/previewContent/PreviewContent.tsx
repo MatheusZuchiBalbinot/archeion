@@ -8,8 +8,8 @@ import Spinner from '@/components/ui/feedback/Spinner';
 import { FILE_PREVIEW, ICON_SIZE, STATUS } from '@/constants/archeion';
 import NodeIcon from '@/features/items/NodeIcon';
 import { cx } from '@/lib/cx';
-import { formatBytes } from '@/lib/formatBytes';
-import { localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { localeOf } from '@/lib/format/locale';
 import previewStyles from '@/styles/modules/preview.module.css';
 
 import { parseCsv } from '../domain/csv/csv';

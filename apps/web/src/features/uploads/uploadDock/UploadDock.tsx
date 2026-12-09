@@ -7,9 +7,9 @@ import IconButton from '@/components/ui/IconButton';
 import { BOTTOM_LAYER_GAP_PX, BOTTOM_LAYER_SPACE, PERCENT, STATUS } from '@/constants/archeion';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useHeightProperty } from '@/hooks/useHeightProperty';
-import { localeOf } from '@/lib/locale';
+import { localeOf } from '@/lib/format/locale';
 
-import { isRetryable } from '../domain/uploadFailures';
+import { isRetryable } from '../domain/uploadFailures/uploadFailures';
 import { isFinished, useUploads, type ConflictChoice, type Upload } from '../uploadsContext';
 import { describeUploadState } from '../uploadTexts';
 import styles from './UploadDock.module.css';

@@ -7,7 +7,7 @@ import { ICON_SIZE } from '@/constants/archeion';
 import { newActionItems, useNewActions, type NewActions } from '@/features/items/newActionsContext';
 import { maxFileSizeOf } from '@/features/uploads/uploadTexts';
 import { cx } from '@/lib/cx';
-import { localeOf } from '@/lib/locale';
+import { localeOf } from '@/lib/format/locale';
 import menuHeaderStyles from '@/styles/modules/menuHeader.module.css';
 
 import styles from './NewMenu.module.css';

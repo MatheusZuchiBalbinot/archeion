@@ -9,7 +9,11 @@ import { nextOrder } from '@/domain/folders/childrenOrder';
 import type { DetailsSubject } from '@/features/details/detailsPanel/DetailsPanel';
 import { pickDetailsSubject } from '@/features/details/detailsSubject/detailsSubject';
 import { useDetailsPanel, type DetailsPanel } from '@/features/details/useDetailsPanel';
-import { childCountsOf, useFolderChildren, type FolderChildren } from '@/features/items/data/useFolderChildren';
+import {
+	childCountsOf,
+	useFolderChildren,
+	type FolderChildren,
+} from '@/features/items/data/useFolderChildren/useFolderChildren';
 import { useFolderPath, type FolderPathState } from '@/features/items/data/useFolderPath';
 import { fromListedNode, fromNode } from '@/features/items/driveItem';
 import { locationOfFolder } from '@/features/items/folders';
@@ -22,7 +26,7 @@ import {
 import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import type { BulkBarProps } from '@/features/selection/BulkBar';
 import { useBulkSelection } from '@/features/selection/useBulkSelection';
-import type { Selection } from '@/features/selection/useSelection';
+import type { Selection } from '@/features/selection/useSelection/useSelection';
 import { useSignedInUser } from '@/features/session/signedInUser';
 import type { GroupBy } from '@/features/viewMode/itemGroups/itemGroups';
 import { useViewMode } from '@/features/viewMode/viewMode';

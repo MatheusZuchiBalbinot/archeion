@@ -20,10 +20,10 @@ import { dropFolderOf } from '@/features/selection/domain/folderDrop/folderDrop'
 import { useListSelection } from '@/features/selection/selectionContext';
 import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
 import { useItemDragSource } from '@/features/selection/useItemDragSource';
-import { changeSelection } from '@/features/selection/useSelection';
+import { changeSelection } from '@/features/selection/useSelection/useSelection';
 import type { ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
-import { formatBytes } from '@/lib/formatBytes';
-import { formatRelativeDate } from '@/lib/formatRelativeDate';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { formatRelativeDate } from '@/lib/format/formatRelativeDate';
 
 import GroupCount from '../groupCount/GroupCount';
 import { groupTitleOf } from '../groupTitle';

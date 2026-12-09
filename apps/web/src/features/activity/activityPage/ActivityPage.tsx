@@ -8,6 +8,7 @@ import LoadMoreFooter from '@/components/ui/feedback/loadMoreFooter/LoadMoreFoot
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import { STATUS } from '@/constants/archeion';
+import { formatDay } from '@/features/activity/activityPage/formatDay';
 import NodeDialogs from '@/features/itemDialogs/nodeDialogs/NodeDialogs';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
@@ -15,8 +16,7 @@ import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import { groupByDay } from '@/features/photos/dayGroups/dayGroups';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useNow } from '@/hooks/useNow';
-import { formatDay } from '@/lib/formatDay';
-import { localeOf } from '@/lib/locale';
+import { localeOf } from '@/lib/format/locale';
 
 import ActivityDay from '../activityDay/ActivityDay';
 import ActivityFilters from '../activityFilters/ActivityFilters';

@@ -21,15 +21,28 @@ const SPEC_SOURCES: Readonly<Record<string, string>> = import.meta.glob(['./**/*
 // A comment that turns a lint rule off, up to the end of its line; the reason follows ` -- `.
 const LINT_DIRECTIVE = /(?:oxlint|eslint)-(?:disable|enable)[^\n]*/g;
 const DIRECTIVE_REASON = / -- \S/;
-// Every file under the features, the shared components and the app's frame, by path from `src/`:
-// only the names are read.
+// Every file of the code folders, by path from `src/`: only the names are read. Assets, styles, locales and the test
+// helpers keep the layout their tools expect.
 const UNIT_FILES: ReadonlyArray<string> = Object.keys(
-	import.meta.glob(['./components/**/*', './features/**/*', './app/**/*']),
+	import.meta.glob([
+		'./components/**/*',
+		'./features/**/*',
+		'./app/**/*',
+		'./api/**/*',
+		'./domain/**/*',
+		'./hooks/**/*',
+		'./lib/**/*',
+		'./constants/**/*',
+		'./theme/**/*',
+	]),
 );
+// Where a file beside its spec stays loose: the folders whose files are shared plainly, not units with satellites.
+const FLAT_FOLDERS = /^\.\/(api|domain|hooks|lib|constants|theme)\//;
 const CAMEL_CASE = /^[a-z][a-zA-Z0-9]*$/;
-// Past this many entries a folder is split by subject. The list of features is the product's own.
+// Past this many entries a folder is split by subject. Uncapped are the lists that grow one subject at a time: the
+// product's features, one constants file per subject behind the barrel, and one API client per subject.
 const MAX_ENTRIES = 15;
-const UNCAPPED_FOLDERS: ReadonlySet<string> = new Set(['./features']);
+const UNCAPPED_FOLDERS: ReadonlySet<string> = new Set(['./features', './constants', './api', './api/drive']);
 const IMPORT = /^\s*(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"]((?:@\/|\.)[^'"]+)['"]/gm;
 
 // A file's module: the feature or the group of components it is in, or the top folder.
@@ -210,6 +223,22 @@ describe('the web modules', () => {
 		expect(lonely.map(([folder]) => folder)).toEqual([]);
 	});
 
+	it('give a file with a spec beside it a folder of its own, unless it is a satellite of the folder it is in', () => {
+		// A folder's shared sheet (`selection.module.css`) does not make it a unit: only code owns satellites.
+		const files = new Set(UNIT_FILES.filter((path) => /\.tsx?$/.test(path)).map(withoutExtension));
+		const loose = UNIT_FILES.filter((path) => /\.spec\.tsx?$/.test(path) && !FLAT_FOLDERS.test(path)).filter((spec) => {
+			const tested = spec.replace(/\.spec\.tsx?$/, '');
+			const folder = tested.split('/').slice(0, -1).join('/');
+			const folderName = folder.split('/').at(-1) ?? '';
+			const owner = folderName.charAt(0).toUpperCase() + folderName.slice(1);
+			const hasOwner = files.has(`${folder}/${folderName}`) || files.has(`${folder}/${owner}`);
+
+			return files.has(tested) && !hasOwner;
+		});
+
+		expect(loose).toEqual([]);
+	});
+
 	it('leave no folder holding nothing but another folder', () => {
 		const files = new Set(UNIT_FILES);
 		const wrappers = Array.from(entriesByFolder()).filter(
@@ -248,9 +277,7 @@ describe('the web modules', () => {
 
 	it('leave nothing shared that only one feature uses', () => {
 		const users = modulesUsing();
-		const shared = Object.keys(SOURCES).filter(
-			(path) => path.startsWith('./components/') || path.startsWith('./hooks/'),
-		);
+		const shared = Object.keys(SOURCES).filter((path) => /^\.\/(components|hooks|lib|domain)\//.test(path));
 		const oneFeature = shared.filter((path) => {
 			const using = Array.from(users.get(withoutExtension(path)) ?? []);
 

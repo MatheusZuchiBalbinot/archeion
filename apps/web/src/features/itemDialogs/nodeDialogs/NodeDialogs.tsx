@@ -20,7 +20,7 @@ import { colored, updateNodes } from '@/domain/drive/cachePatch';
 import { useFileDownload } from '@/features/items/data/useFileDownload';
 import { useFolderMutations } from '@/features/items/data/useFolderMutations';
 import { useGoTo } from '@/features/items/data/useGoTo';
-import { useUndo } from '@/features/items/data/useUndo';
+import { useUndo } from '@/features/items/data/useUndo/useUndo';
 import { keepFocusThroughRemovalOf } from '@/features/items/focusAfterRemoval';
 import { isRootFolder } from '@/features/items/folders';
 import type { NodeDialog } from '@/features/items/useNodeActions/useNodeActions';
@@ -29,7 +29,7 @@ import FolderLinkDialog from '@/features/links/FolderLinkDialog';
 import ShareDialog from '@/features/links/ShareDialog';
 import UploadLinkDialog from '@/features/links/UploadLinkDialog';
 import type FilePreviewComponent from '@/features/preview/filePreview/FilePreview';
-import { useBulkActions } from '@/features/selection/useBulkActions';
+import { useBulkActions } from '@/features/selection/useBulkActions/useBulkActions';
 
 import CollectionPickerDialog from '../collectionPickerDialog/CollectionPickerDialog';
 import FolderColorDialog from '../folderColorDialog/FolderColorDialog';

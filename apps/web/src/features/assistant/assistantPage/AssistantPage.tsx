@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import PageHeader from '@/components/ui/pageHeader/PageHeader';
 import { API_ERROR_CODE, ICON_SIZE } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import { aiFailureKeyOf, type AiFailureKey } from '@/features/details/domain/aiFailure/aiFailure';
 import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';

@@ -10,14 +10,14 @@ import { useApiMutation } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import { API_ERROR_CODE, FAILURE_DISPLAY, ROUTES, STATUS, TONE } from '@/constants/archeion';
-import { useCurrentUser } from '@/features/session/useCurrentUser';
+import { useCurrentUser } from '@/features/session/useCurrentUser/useCurrentUser';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { toLanguage } from '@/i18n/i18n';
 import { cx } from '@/lib/cx';
 
 import authStyles from '../auth.module.css';
 import AuthCard from '../authCard/AuthCard';
-import { emailProblemOf, newPasswordProblemOf } from '../domain/credentialChecks';
+import { emailProblemOf, newPasswordProblemOf } from '../domain/credentialChecks/credentialChecks';
 import { emailErrorText, newPasswordErrorText, newPasswordHint } from '../fields/credentialErrors';
 import EmailField from '../fields/EmailField';
 import PasswordField from '../fields/PasswordField';

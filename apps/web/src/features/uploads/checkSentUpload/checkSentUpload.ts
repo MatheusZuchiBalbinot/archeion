@@ -1,6 +1,6 @@
 import type { ApiResult } from '@/api/client';
 import { API_ERROR_CODE } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 // What a moment later may fix: a hiccup on the way or on the server, the server asking to wait, or
 // the storage not showing the bytes yet. The bytes are already sent, so the same upload is checked

@@ -15,10 +15,10 @@ import SelectAllCheckbox from '@/features/selection/SelectAllCheckbox';
 import { useListSelection } from '@/features/selection/selectionContext';
 import { useFolderDropTarget } from '@/features/selection/useFolderDropTarget';
 import { useItemDragSource } from '@/features/selection/useItemDragSource';
-import { changeSelection, type Selection } from '@/features/selection/useSelection';
+import { changeSelection, type Selection } from '@/features/selection/useSelection/useSelection';
 import type { ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
-import { formatBytes } from '@/lib/formatBytes';
-import { formatRelativeDate } from '@/lib/formatRelativeDate';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { formatRelativeDate } from '@/lib/format/formatRelativeDate';
 import nodeNameStyles from '@/styles/modules/nodeName.module.css';
 import nodeTableStyles from '@/styles/modules/nodeTable.module.css';
 

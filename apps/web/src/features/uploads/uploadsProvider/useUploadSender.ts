@@ -5,12 +5,12 @@ import { NAME_CONFLICT_CHOICE, type FileDto, type NameConflictChoice, type Uploa
 import type { ApiFailure } from '@/api/client';
 import { completeUpload, discardUpload, sendToStorage, startUpload } from '@/api/drive/uploadsApi';
 import { API_ERROR_CODE } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
 import { useAcceptsDownloadOnlyFiles } from '@/features/session/useAcceptsDownloadOnlyFiles';
 
-import { checkSentUpload } from '../checkSentUpload';
-import { checkBeforeUpload, uploadFailureOf } from '../domain/uploadFailures';
+import { checkSentUpload } from '../checkSentUpload/checkSentUpload';
+import { checkBeforeUpload, uploadFailureOf } from '../domain/uploadFailures/uploadFailures';
 import { useDriveRefresh } from './useDriveRefresh';
 import type { UploadList } from './useUploadList';
 

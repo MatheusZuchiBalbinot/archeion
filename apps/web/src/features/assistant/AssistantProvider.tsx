@@ -11,7 +11,7 @@ import {
 } from '@/api/assistantApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { STATUS } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 import {
 	chatEntriesOf,

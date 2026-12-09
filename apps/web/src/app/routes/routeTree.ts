@@ -7,7 +7,7 @@ import RequireSession from '@/features/session/RequireSession';
 
 import AppErrorPage from '../appErrorPage/AppErrorPage';
 import AppLayout from '../appLayout/AppLayout';
-import { PAGE_LOADERS, type PageModule } from './pageLoaders';
+import { PAGE_LOADERS, type PageModule } from './pageLoaders/pageLoaders';
 
 type LazyPage = { readonly lazy: () => Promise<{ Component: ComponentType }> };
 

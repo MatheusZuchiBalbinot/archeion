@@ -18,11 +18,11 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { useApiMutation } from '@/api/useApiMutation';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
 import { FAILURE_DISPLAY } from '@/constants/archeion';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import { removeNodes, starred, updateNodes } from '@/domain/drive/cachePatch';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { withLinksEnded } from '@/features/items/data/endedLinks';
 import { useGoTo } from '@/features/items/data/useGoTo';
-import { useUndo } from '@/features/items/data/useUndo';
+import { useUndo } from '@/features/items/data/useUndo/useUndo';
 
 export type BulkActions = {
 	readonly starAll: (nodes: ReadonlyArray<NodeDto>) => Promise<void>;

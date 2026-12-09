@@ -7,7 +7,7 @@ import { STALE_FILE_DAYS, type LocatedNode, type NodeDto } from '@archeion/share
 import { STATUS, STORAGE_ANCHOR } from '@/constants/archeion';
 import DriveItems, { type DriveItemsListing, type EmptyState } from '@/features/drive/driveItems/DriveItems';
 import type { BulkSelection } from '@/features/selection/useBulkSelection';
-import type { Selection } from '@/features/selection/useSelection';
+import type { Selection } from '@/features/selection/useSelection/useSelection';
 
 import DuplicateGroups from './duplicateGroups/DuplicateGroups';
 import SpaceByFolder from './spaceByFolder/SpaceByFolder';

@@ -5,9 +5,9 @@ import { nodeNameSchema } from '@archeion/shared';
 import { sendToStorage } from '@/api/drive/uploadsApi';
 import { completeLinkUpload, discardLinkUpload, startLinkUpload } from '@/api/links/uploadLinksApi';
 import { API_ERROR_CODE, STATUS } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
-import { checkSentUpload, isTransientCheckFailure } from '@/features/uploads/checkSentUpload';
-import { checkBeforeUpload, errorCodeOfLocalFailure } from '@/features/uploads/domain/uploadFailures';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
+import { checkSentUpload, isTransientCheckFailure } from '@/features/uploads/checkSentUpload/checkSentUpload';
+import { checkBeforeUpload, errorCodeOfLocalFailure } from '@/features/uploads/domain/uploadFailures/uploadFailures';
 import { useLatest } from '@/hooks/useLatest';
 
 export type SendState =

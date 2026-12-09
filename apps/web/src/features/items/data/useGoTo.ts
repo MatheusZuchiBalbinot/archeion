@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import type { ToastAction } from '@/components/toast/toastContext';
 import { collectionRoute, folderRoute, ROUTES, STATUS } from '@/constants/archeion';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
-import { useCurrentUser } from '@/features/session/useCurrentUser';
+import { useCurrentUser } from '@/features/session/useCurrentUser/useCurrentUser';
 
 export type GoTo = {
 	// To the folder an item now is in: after moving or restoring it.

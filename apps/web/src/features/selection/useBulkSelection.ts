@@ -7,9 +7,9 @@ import { useFileDownload } from '@/features/items/data/useFileDownload';
 import { keepFocusThroughRemovalOf } from '@/features/items/focusAfterRemoval';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 
+import { useBulkActions } from './useBulkActions/useBulkActions';
+import { useSelection, type Selection } from './useSelection/useSelection';
 import type { BulkBarProps, WholeListChoice } from './BulkBar';
-import { useBulkActions } from './useBulkActions';
-import { useSelection, type Selection } from './useSelection';
 
 export type BulkSelectionInput = {
 	readonly nodes: ReadonlyArray<NodeDto>;

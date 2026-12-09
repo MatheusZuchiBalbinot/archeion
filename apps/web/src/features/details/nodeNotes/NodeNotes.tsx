@@ -15,7 +15,7 @@ import IconButton from '@/components/ui/IconButton';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import { STATUS } from '@/constants/archeion';
 import detailsStyles from '@/features/details/details.module.css';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import styles from './NodeNotes.module.css';
 

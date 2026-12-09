@@ -9,8 +9,8 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { sharedFileRoute } from '@/constants/archeion';
 import { useNow } from '@/hooks/useNow';
-import { formatRelativeDate } from '@/lib/formatRelativeDate';
-import { localeOf } from '@/lib/locale';
+import { formatRelativeDate } from '@/lib/format/formatRelativeDate';
+import { localeOf } from '@/lib/format/locale';
 
 import type { LinkFormValues, LinkLimitChoice } from './linkForm/LinkForm';
 import LinkDialog from './LinkDialog';

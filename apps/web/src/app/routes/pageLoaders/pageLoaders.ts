@@ -33,7 +33,7 @@ export const PAGE_LOADERS = {
 	[ROUTES.photos]: () => import('@/features/photos/photosPage/PhotosPage'),
 	[ROUTES.assistant]: () => import('@/features/assistant/assistantPage/AssistantPage'),
 	[ROUTES.rules]: () => import('@/features/rules/rulesPage/RulesPage'),
-	[ROUTES.account]: () => import('@/features/account/AccountPage'),
+	[ROUTES.account]: () => import('@/features/account/accountPage/AccountPage'),
 	[ROUTES.collection]: () => import('@/features/collections/collectionPage/CollectionPage'),
 	[ROUTES.documents]: () => import('@/features/documents/documentsPage/DocumentsPage'),
 } as const satisfies Readonly<Record<string, PageLoader>>;

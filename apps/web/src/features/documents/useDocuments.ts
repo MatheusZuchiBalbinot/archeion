@@ -3,7 +3,7 @@ import type { DocumentPage } from '@archeion/shared';
 import { listDocuments } from '@/api/drive/documentsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { usePagedList, type PagedList } from '@/api/usePagedList';
-import type { DocumentFilters } from '@/domain/documents/documentFilters';
+import type { DocumentFilters } from '@/domain/documentFilters';
 
 export type Documents = PagedList<DocumentPage>;
 

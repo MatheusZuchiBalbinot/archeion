@@ -8,8 +8,8 @@ import { patchDriveAtOnce } from '@/api/patchDriveAtOnce';
 import { trackPendingChange } from '@/api/pendingChanges';
 import { useToast } from '@/components/toast/toastContext';
 import { FAILURE_DISPLAY, STATUS } from '@/constants/archeion';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import type { CachePatch } from '@/domain/drive/cachePatch';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
 export type MutationState =
 	| { readonly status: 'idle' }

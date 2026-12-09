@@ -15,7 +15,7 @@ import NodeDialogs from '@/features/itemDialogs/nodeDialogs/NodeDialogs';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import BulkBar from '@/features/selection/BulkBar';
 import { maxFileSizeOf } from '@/features/uploads/uploadTexts';
-import { localeOf } from '@/lib/locale';
+import { localeOf } from '@/lib/format/locale';
 
 import DriveItems, { type EmptyState } from '../../driveItems/DriveItems';
 import FolderFilterBar from '../FolderFilterBar';

@@ -10,9 +10,9 @@ import { ICON_SIZE } from '@/constants/archeion';
 import LocationLink from '@/features/items/LocationLink';
 import NodeIcon from '@/features/items/NodeIcon';
 import { useNow } from '@/hooks/useNow';
-import { formatBytes } from '@/lib/formatBytes';
-import { formatRelativeDate } from '@/lib/formatRelativeDate';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { formatRelativeDate } from '@/lib/format/formatRelativeDate';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 import nodeNameStyles from '@/styles/modules/nodeName.module.css';
 import nodeTableStyles from '@/styles/modules/nodeTable.module.css';
 

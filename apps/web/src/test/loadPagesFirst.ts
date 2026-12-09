@@ -1,6 +1,6 @@
 import { beforeAll } from 'vitest';
 
-import { PAGE_LOADERS } from '@/app/routes/pageLoaders';
+import { PAGE_LOADERS } from '@/app/routes/pageLoaders/pageLoaders';
 
 type PageRoute = keyof typeof PAGE_LOADERS;
 

@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { errorResponseSchema, MIME_TYPE, MS_PER_SECOND } from '@archeion/shared';
 
 import { API_ERROR_CODE } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 // `details` is what some errors carry for the client to act on, such as the conflicts of a restore;
 // `retryAfterMs`, how long a busy server asked to wait (its Retry-After).

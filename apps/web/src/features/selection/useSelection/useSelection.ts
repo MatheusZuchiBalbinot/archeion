@@ -4,7 +4,7 @@ import type { NodeDto } from '@archeion/shared';
 
 import { SELECTION_STATE } from '@/constants/archeion';
 
-import { idsBetween } from './domain/listNavigation/listNavigation';
+import { idsBetween } from '../domain/listNavigation/listNavigation';
 
 export type SelectionState = 'none' | 'some' | 'all';
 

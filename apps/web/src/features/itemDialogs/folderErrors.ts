@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 // The failures the person can fix in the form itself; anything else goes to a toast.
 const FIELD_ERROR_KEYS = {

@@ -7,10 +7,10 @@ import { NODE_KIND, type NodeDto, type StorageInsights } from '@archeion/shared'
 import { ICON_SIZE } from '@/constants/archeion';
 import DriveItems, { type EmptyState } from '@/features/drive/driveItems/DriveItems';
 import { fromLocatedNode } from '@/features/items/driveItem';
-import { useBulkActions } from '@/features/selection/useBulkActions';
-import type { Selection } from '@/features/selection/useSelection';
-import { formatBytes } from '@/lib/formatBytes';
-import { localeOf } from '@/lib/locale';
+import { useBulkActions } from '@/features/selection/useBulkActions/useBulkActions';
+import type { Selection } from '@/features/selection/useSelection/useSelection';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { localeOf } from '@/lib/format/locale';
 
 import { readyListing } from '../storageListing';
 import styles from './DuplicateGroups.module.css';

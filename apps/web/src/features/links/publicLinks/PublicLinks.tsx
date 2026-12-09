@@ -26,7 +26,7 @@ import {
 	type PublicLinkRef,
 } from '@/constants/archeion';
 import { useNow } from '@/hooks/useNow';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import styles from './PublicLinks.module.css';
 

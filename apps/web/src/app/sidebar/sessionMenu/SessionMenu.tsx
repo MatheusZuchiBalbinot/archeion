@@ -8,7 +8,7 @@ import { useShortcutsSettings } from '@/components/shortcuts/shortcutsContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Menu, { type MenuItem } from '@/components/ui/overlays/menu/Menu';
 import { ICON_SIZE, ROUTES, STATUS } from '@/constants/archeion';
-import { useCurrentUser } from '@/features/session/useCurrentUser';
+import { useCurrentUser } from '@/features/session/useCurrentUser/useCurrentUser';
 import { useSignOut } from '@/features/session/useSignOut';
 import menuHeaderStyles from '@/styles/modules/menuHeader.module.css';
 

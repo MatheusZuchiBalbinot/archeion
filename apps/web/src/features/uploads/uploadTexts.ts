@@ -9,9 +9,9 @@ import {
 } from '@archeion/shared';
 
 import { STATUS } from '@/constants/archeion';
-import { formatBytes } from '@/lib/formatBytes';
+import { formatBytes } from '@/lib/format/formatBytes';
 
-import type { UploadFailure } from './domain/uploadFailures';
+import type { UploadFailure } from './domain/uploadFailures/uploadFailures';
 import type { Upload, UploadState } from './uploadsContext';
 
 export function describeUploadState(state: UploadState, t: TFunction, locale: string): string {

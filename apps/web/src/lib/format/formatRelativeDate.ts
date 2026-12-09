@@ -1,4 +1,4 @@
-import { dateTimeFormat, relativeTimeFormat } from '@/lib/locale';
+import { dateTimeFormat, relativeTimeFormat } from '@/lib/format/locale';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;

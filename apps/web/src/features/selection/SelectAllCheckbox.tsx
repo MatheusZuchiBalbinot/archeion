@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { SELECTION_STATE } from '@/constants/archeion';
 
-import type { Selection } from './useSelection';
+import type { Selection } from './useSelection/useSelection';
 
 type SelectAllCheckboxProps = {
 	readonly selection: Selection;

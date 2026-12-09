@@ -9,11 +9,11 @@ import { keptSummaryQuery, summarizeNode } from '@/api/assistantApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import BusyButton from '@/components/ui/BusyButton';
 import { API_ERROR_CODE, DEFAULT_LANGUAGE, ICON_SIZE, STATUS } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 import detailsStyles from '@/features/details/details.module.css';
 import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { cx } from '@/lib/cx';
-import { localeOf } from '@/lib/locale';
+import { localeOf } from '@/lib/format/locale';
 
 import { aiFailureKeyOf, type AiFailureKey } from '../domain/aiFailure/aiFailure';
 

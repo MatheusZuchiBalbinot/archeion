@@ -11,7 +11,7 @@ import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
 import { STATUS } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cx } from '@/lib/cx';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import LinkUploader from '../linkUploader/LinkUploader';
 import LockedLink from '../LockedLink';

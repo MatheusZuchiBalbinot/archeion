@@ -10,7 +10,7 @@ import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { API_ERROR_CODE, FAILURE_DISPLAY, TONE } from '@/constants/archeion';
-import { emailProblemOf } from '@/features/auth/domain/credentialChecks';
+import { emailProblemOf } from '@/features/auth/domain/credentialChecks/credentialChecks';
 import { emailErrorText } from '@/features/auth/fields/credentialErrors';
 import EmailField from '@/features/auth/fields/EmailField';
 import PasswordField from '@/features/auth/fields/PasswordField';

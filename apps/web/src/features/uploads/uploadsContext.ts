@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 
 import type { NodeId } from '@archeion/shared';
 
-import type { UploadFailure } from './domain/uploadFailures';
+import type { UploadFailure } from './domain/uploadFailures/uploadFailures';
 
 export type UploadState =
 	| { status: 'waiting' }

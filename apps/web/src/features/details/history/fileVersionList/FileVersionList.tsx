@@ -9,8 +9,8 @@ import IconButton from '@/components/ui/IconButton';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import detailsStyles from '@/features/details/details.module.css';
 import { previewKindOf } from '@/features/preview/domain/previewKind/previewKind';
-import { formatBytes } from '@/lib/formatBytes';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { formatBytes } from '@/lib/format/formatBytes';
+import { dateTimeFormat, localeOf } from '@/lib/format/locale';
 
 import { diffSourceOf } from '../diffSource';
 import VersionDiffDialog from '../versionDiffDialog/VersionDiffDialog';

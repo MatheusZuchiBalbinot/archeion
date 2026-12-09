@@ -3,7 +3,7 @@ import type { ActivityFilter, DriveActivityPage } from '@archeion/shared';
 import { listDriveActivity } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { usePagedList, type PagedList } from '@/api/usePagedList';
-import type { ActivityScope } from '@/domain/activity/activityScope';
+import type { ActivityScope } from '@/domain/activityScope';
 
 export type DriveActivity = PagedList<DriveActivityPage>;
 

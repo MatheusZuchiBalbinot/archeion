@@ -2,7 +2,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useWarnBeforeUnload } from '@/hooks/useWarnBeforeUnload';
-import { localeOf } from '@/lib/locale';
+import { localeOf } from '@/lib/format/locale';
 
 import UploadDock from '../uploadDock/UploadDock';
 import { isFinished, UploadsContext } from '../uploadsContext';

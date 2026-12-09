@@ -4,7 +4,7 @@ import type { DownloadLink } from '@archeion/shared';
 
 import { requestShareAccess } from '@/api/links/sharesApi';
 import { API_ERROR_CODE, STATUS } from '@/constants/archeion';
-import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
+import type { ApiErrorCode } from '@/domain/apiErrorCode';
 
 export type ShareAccessState =
 	| { readonly status: 'idle' }

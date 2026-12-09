@@ -14,7 +14,7 @@ import {
 import { ICON_SIZE } from '@/constants/archeion';
 import EventIcon from '@/features/details/history/EventIcon';
 
-import { eventToneOf } from '../eventTone';
+import { eventToneOf } from '../eventTone/eventTone';
 import styles from './ActivityFilters.module.css';
 
 type ActivityFiltersProps = {

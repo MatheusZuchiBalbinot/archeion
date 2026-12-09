@@ -7,9 +7,9 @@ import type { UploadDestination } from '@/features/uploads/uploadsContext';
 import { useUploadEntries } from '@/features/uploads/useUploadEntries';
 import { useLatest } from '@/hooks/useLatest';
 
+import { useBulkActions } from './useBulkActions/useBulkActions';
 import { ItemDragContext, type DragTarget, type ItemDrag } from './dragContext';
 import DragStatus from './DragStatus';
-import { useBulkActions } from './useBulkActions';
 
 type ItemDragProviderProps = {
 	readonly children: ReactNode;
