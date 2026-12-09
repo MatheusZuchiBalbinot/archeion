@@ -49,7 +49,7 @@ resource "aws_cloudfront_function" "single_page" {
   comment = "Routes of the app get index.html"
   runtime = "cloudfront-js-2.0"
   publish = true
-  code = <<-EOT
+  code    = <<-EOT
     function handler(event) {
       const request = event.request;
       const lastSegment = request.uri.split('/').pop();
