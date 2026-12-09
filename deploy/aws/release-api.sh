@@ -1,7 +1,8 @@
 #!/bin/bash
-# Runs on the API machine as root, sent by the Deploy workflow through Session Manager, with IMAGE set to a release
-# image in ECR. It runs that release's migrations, then swaps the API container for one of the new image. If the new
-# API does not answer its health check with its own version, the previous container comes back.
+# Runs on the API machine as root, with IMAGE set to a release image in ECR: sent by the Deploy workflow through Session
+# Manager, and run by the machine's own boot. It runs that release's migrations, then swaps the API container for one
+# of the new image. If the new API does not answer its health check with its own version, the previous container comes
+# back. The version that went live is kept in Parameter Store, for a new machine to boot with.
 #
 # What reaches the workflow's log, which is public, is only the lines echoed here. The output of docker and of the
 # migrations goes to /var/log/archeion-release.log on the machine.
@@ -10,6 +11,8 @@ set -euo pipefail
 : "${IMAGE:?IMAGE must name the release image}"
 registry=${IMAGE%%/*}
 version=${IMAGE##*:}
+# <account>.dkr.ecr.<region>.amazonaws.com
+region=$(cut -d . -f 4 <<< "$registry")
 log=/var/log/archeion-release.log
 
 echo "== $version: $(date -u +%FT%TZ)" >> "$log"
@@ -44,6 +47,11 @@ if timeout 90 bash -c "until curl -fs http://127.0.0.1/api/health | grep -q '\"v
 	docker rm api-previous >> "$log" 2>&1 || true
 	docker image prune -f >> "$log" 2>&1 || true
 	echo "$version is live"
+	if ! aws ssm put-parameter --region "$region" --name /archeion/api/release --type String --value "$version" \
+		--overwrite >> "$log" 2>&1; then
+		echo "$version could not be recorded as the live release, so a new machine would boot an older one" >&2
+		exit 1
+	fi
 	exit 0
 fi
 
