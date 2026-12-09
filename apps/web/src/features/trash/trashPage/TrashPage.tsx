@@ -31,7 +31,7 @@ export default function TrashPage(): ReactElement {
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	const [confirming, setConfirming] = useState<Confirming | null>(null);
 	const [previewing, setPreviewing] = useState<TrashEntry | null>(null);
-	const entries = listing.status === STATUS.ready ? listing.entries : [];
+	const entries = listing.status === STATUS.ready ? listing.items : [];
 	const selectedEntries = entries.filter((entry) => selected.has(entry.batchId));
 	const selectedIds = selectedEntries.map((entry) => entry.batchId);
 	const isDialogOpen = confirming !== null || restoring.conflicts !== null || previewing !== null;
@@ -93,7 +93,12 @@ export default function TrashPage(): ReactElement {
 			/>
 			<TrashHeld />
 			{selectedIds.length > 0 && (
-				<TrashBulkBar count={selectedIds.length} onRestore={() => restore(selectedIds)} onDelete={askToDeleteSelected} onClear={clearSelection} />
+				<TrashBulkBar
+					count={selectedIds.length}
+					onRestore={() => restore(selectedIds)}
+					onDelete={askToDeleteSelected}
+					onClear={clearSelection}
+				/>
 			)}
 			{(entries.length > 0 || filters.isFiltering) && <TrashFilterBar filters={filters} />}
 			<div className="card">
@@ -108,7 +113,12 @@ export default function TrashPage(): ReactElement {
 				/>
 			</div>
 			{previewing !== null && (
-				<TrashPreviewDialog entry={previewing} onRestore={restoreFromPreview} onDelete={deleteFromPreview} onClose={() => setPreviewing(null)} />
+				<TrashPreviewDialog
+					entry={previewing}
+					onRestore={restoreFromPreview}
+					onDelete={deleteFromPreview}
+					onClose={() => setPreviewing(null)}
+				/>
 			)}
 			{restoring.conflicts !== null && (
 				<RestoreConflictDialog
@@ -120,7 +130,12 @@ export default function TrashPage(): ReactElement {
 				/>
 			)}
 			{confirming !== null && (
-				<TrashConfirmDialog confirming={confirming} total={entries.length} onDeleted={clearSelection} onClose={() => setConfirming(null)} />
+				<TrashConfirmDialog
+					confirming={confirming}
+					total={entries.length}
+					onDeleted={clearSelection}
+					onClose={() => setConfirming(null)}
+				/>
 			)}
 		</>
 	);

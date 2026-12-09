@@ -14,7 +14,7 @@ import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
 import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import BulkBar from '@/features/selection/BulkBar';
-import { useBulkSelection, type BulkSelectionInput } from '@/features/selection/useBulkSelection';
+import { useBulkSelection } from '@/features/selection/useBulkSelection';
 import { useIsAssistantAvailable } from '@/features/session/useIsAssistantAvailable';
 import { useAddressMirror } from '@/hooks/useAddressMirror';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -37,22 +37,25 @@ export default function DocumentsPage(): ReactElement {
 	const [input, setInput] = useState(() => documentFilterInputOf(searchParams));
 	const settledAmount = useDebouncedValue(input.minAmount, TYPING_DELAY_MS);
 	const filters = filtersOf(input, settledAmount);
-	const isFiltering = [filters.kind, filters.month, filters.minAmountCents, filters.counterparty, filters.dueWithinDays].some(
-		(value) => value !== null,
-	);
+	const isFiltering = [
+		filters.kind,
+		filters.month,
+		filters.minAmountCents,
+		filters.counterparty,
+		filters.dueWithinDays,
+	].some((value) => value !== null);
 	const documents = useDocuments(filters);
-	const nodes = documents.status === STATUS.ready ? documents.entries.map((entry) => entry.item.node) : [];
+	const nodes = documents.status === STATUS.ready ? documents.items.map((entry) => entry.item.node) : [];
 	const { dialog, openDialog, closeDialog } = usePageDialog({ items: nodes, claimsUnowned: true });
 	const actions = useNodeActions({ openDialog, showDetails: () => undefined, items: nodes });
-	const bulkSelectionInput: BulkSelectionInput = {
+	const { selection, bulkBar } = useBulkSelection({
 		nodes,
 		isDialogOpen: dialog !== null,
 		onMove: (moving) => openDialog({ type: 'move', nodes: moving }),
 		// The year's receipts into an "Income tax" collection, say.
 		onCollect: (collecting) => openDialog({ type: 'collect', nodes: collecting }),
 		loadAll: null,
-	};
-	const { selection, bulkBar } = useBulkSelection(bulkSelectionInput);
+	});
 	const exporting = useExportDocuments(filters);
 	// An empty list has nothing to export.
 	const hasDocuments = nodes.length > 0;
@@ -129,7 +132,11 @@ function ReadAllLabel({ state, pending }: { readonly state: ReadAllState; readon
 	const { t } = useTranslation();
 
 	if (state.status === STATUS.reading) {
-		return <span role="status">{t('documents.readAll.reading', { done: state.done, total: state.done + state.remaining })}</span>;
+		return (
+			<span role="status">
+				{t('documents.readAll.reading', { done: state.done, total: state.done + state.remaining })}
+			</span>
+		);
 	}
 
 	return <>{t('documents.readAll.start', { count: pending })}</>;

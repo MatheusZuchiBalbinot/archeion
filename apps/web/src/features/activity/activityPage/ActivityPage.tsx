@@ -33,7 +33,7 @@ export default function ActivityPage(): ReactElement {
 	const activity = useDriveActivity(kind, scope);
 	const now = useNow();
 	const locale = localeOf(i18n);
-	const events = activity.status === STATUS.ready ? activity.events : [];
+	const events = activity.status === STATUS.ready ? activity.items : [];
 	// No item menu here, so nothing asks for the details panel; a name opens its file or folder.
 	const pageItems = uniqueNodesOf(events);
 	const { dialog, openDialog, closeDialog } = usePageDialog({ items: pageItems, claimsUnowned: true });
@@ -45,8 +45,14 @@ export default function ActivityPage(): ReactElement {
 	return (
 		<NodeActionsContext value={actions}>
 			<>
-				<PageHeader eyebrow={t('nav.sections.library')} title={t('activityPage.title')} description={t('activityPage.description')} />
-				{scope !== null && <ActivityScopeBar scope={scope} itemName={events[0]?.item.node.name ?? null} onClear={clearScope} />}
+				<PageHeader
+					eyebrow={t('nav.sections.library')}
+					title={t('activityPage.title')}
+					description={t('activityPage.description')}
+				/>
+				{scope !== null && (
+					<ActivityScopeBar scope={scope} itemName={events[0]?.item.node.name ?? null} onClear={clearScope} />
+				)}
 				<ActivityFilters kind={kind} onChange={setKind} />
 				{activity.status === STATUS.loading && (
 					<p role="status" className="page-desc">
@@ -54,7 +60,11 @@ export default function ActivityPage(): ReactElement {
 					</p>
 				)}
 				{activity.status === STATUS.failed && (
-					<StateMessage tone="alert" title={t('folders.loadFailed')} action={{ label: t('session.retry'), onClick: activity.retry }} />
+					<StateMessage
+						tone="alert"
+						title={t('folders.loadFailed')}
+						action={{ label: t('session.retry'), onClick: activity.retry }}
+					/>
 				)}
 				{activity.status === STATUS.ready && events.length === 0 && kind === null && (
 					<StateMessage icon={History} title={t('activityPage.empty')} text={t('activityPage.emptyHint')} />
@@ -85,7 +95,7 @@ function eventDateOf(entry: DriveEvent): Date {
 	return new Date(entry.event.at);
 }
 
-// The items of the page once each, newest first: the preview walks their files.
+// Newest first: the preview walks their files.
 function uniqueNodesOf(events: ReadonlyArray<DriveEvent>): ReadonlyArray<DriveEvent['item']['node']> {
 	const byId = new Map(events.map((entry) => [entry.item.node.id, entry.item.node]));
 

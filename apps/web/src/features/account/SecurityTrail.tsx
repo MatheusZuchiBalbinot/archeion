@@ -9,9 +9,6 @@ import { dateTimeFormat, localeOf } from '@/lib/locale';
 import accountStyles from './account.module.css';
 import { useSecurityEvents } from './useSecurityEvents';
 
-/**
- * The person's own security trail: sign-ins, links made and revoked, what was deleted for good.
- */
 export default function SecurityTrail(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const trail = useSecurityEvents();
@@ -24,7 +21,7 @@ export default function SecurityTrail(): ReactElement {
 	return (
 		<>
 			<ul className={accountStyles.accountList}>
-				{trail.events.map((event) => (
+				{trail.items.map((event) => (
 					<li key={event.id}>
 						<p className={accountStyles.accountItemTitle}>{t(`account.trail.actions.${event.action}`)}</p>
 						<p className={accountStyles.accountItemMeta}>

@@ -48,12 +48,17 @@ export default function PhotosPage(): ReactElement {
 	const view = usePhotoView();
 	const details = useDetailsPanel();
 	const photos = usePhotos();
-	const items = photos.status === STATUS.ready ? photos.photos : [];
+	const items = photos.status === STATUS.ready ? photos.items : [];
 	const files = items.map((photo) => photo.item.node).filter(isFile);
 	const { dialog, openDialog, closeDialog } = usePageDialog({ items: files, claimsUnowned: true });
 	const actions = useNodeActions({ openDialog, showDetails: details.show, items: files });
 	const detailsItems = items.map((photo) => fromLocatedNode(photo.item));
-	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected: [], items: detailsItems, fallback: null });
+	const detailsSubject = pickDetailsSubject({
+		pickedId: details.pickedId,
+		selected: [],
+		items: detailsItems,
+		fallback: null,
+	});
 	const groups = groupsOf(items, view.grouping);
 	const titleFormat = dateTimeFormat(locale, TITLE_FORMATS[view.grouping]);
 	const captionFormat = dateTimeFormat(locale, CAPTION_FORMAT);

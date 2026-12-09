@@ -9,15 +9,19 @@ import { nextOrder } from '@/domain/folders/childrenOrder';
 import type { DetailsSubject } from '@/features/details/detailsPanel/DetailsPanel';
 import { pickDetailsSubject } from '@/features/details/detailsSubject/detailsSubject';
 import { useDetailsPanel, type DetailsPanel } from '@/features/details/useDetailsPanel';
-import { useFolderChildren, type FolderChildren } from '@/features/items/data/useFolderChildren';
+import { childCountsOf, useFolderChildren, type FolderChildren } from '@/features/items/data/useFolderChildren';
 import { useFolderPath, type FolderPathState } from '@/features/items/data/useFolderPath';
 import { fromListedNode, fromNode } from '@/features/items/driveItem';
 import { locationOfFolder } from '@/features/items/folders';
 import type { NodeActions } from '@/features/items/nodeActions';
-import { useNodeActions, type NodeDialog, type NodeDialogRequest } from '@/features/items/useNodeActions/useNodeActions';
+import {
+	useNodeActions,
+	type NodeDialog,
+	type NodeDialogRequest,
+} from '@/features/items/useNodeActions/useNodeActions';
 import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import type { BulkBarProps } from '@/features/selection/BulkBar';
-import { useBulkSelection, type BulkSelectionInput } from '@/features/selection/useBulkSelection';
+import { useBulkSelection } from '@/features/selection/useBulkSelection';
 import type { Selection } from '@/features/selection/useSelection';
 import { useSignedInUser } from '@/features/session/signedInUser';
 import type { GroupBy } from '@/features/viewMode/itemGroups/itemGroups';
@@ -54,8 +58,8 @@ export type FolderPage = {
 };
 
 /**
- * Everything a folder's page shows and does, apart from how it is drawn: where the folder is, what
- * it holds as filtered and sorted, the item the panel describes, the selection and the dialogs.
+ * Apart from how it is drawn: where the folder is, what it holds as filtered and sorted, the item the panel describes,
+ * the selection and the dialogs.
  */
 export function useFolderPage(folderId: NodeId): FolderPage {
 	const { t } = useTranslation();
@@ -65,31 +69,41 @@ export function useFolderPage(folderId: NodeId): FolderPage {
 	const { order, setOrder, groupBy } = useViewMode();
 	const folderFilter = useFolderFilter();
 	const listing = useFolderChildren(folderId, order, folderFilter.filter);
-	const nodes = listing.status === STATUS.ready ? listing.nodes : [];
+	const nodes = listing.status === STATUS.ready ? listing.items : [];
 	const details = useDetailsPanel();
 	const { dialog, openDialog, closeDialog } = usePageDialog({ items: nodes, claimsUnowned: true });
 	const actions = useNodeActions({ openDialog, showDetails: details.show, items: nodes, listedFolderId: folderId });
 	const title = folderTitleOf(path, isRoot, t);
 	const hasMorePages = listing.status === STATUS.ready && listing.hasMore;
-	const bulkSelectionInput: BulkSelectionInput = {
+	const { selection, selected, bulkBar } = useBulkSelection({
 		nodes,
 		// The panel and the dialogs take Escape before the selection.
 		isDialogOpen: dialog !== null || details.isOpen,
 		onMove: (moving: ReadonlyArray<NodeDto>) => openDialog({ type: 'move', nodes: moving }),
 		onCollect: (collecting) => openDialog({ type: 'collect', nodes: collecting }),
-		loadAll: hasMorePages ? listing.loadAll : null,
-	};
-	const { selection, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
+		loadAll: hasMorePages ? loadAllIds : null,
+	});
 	const here = locationOf(path);
 	const located = nodes.map((node) => ({ ...fromNode(node), location: here }));
 	const folderSubject: DetailsSubject | null =
 		path.status === STATUS.ready ? { kind: 'item', node: path.folder, location: parentLocationOf(path.items) } : null;
-	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items: located, fallback: folderSubject });
+	const detailsSubject = pickDetailsSubject({
+		pickedId: details.pickedId,
+		selected,
+		items: located,
+		fallback: folderSubject,
+	});
 
 	useMarkOnLeave(path.status === STATUS.ready ? path.items.map((folder) => folder.id).reverse() : [folderId]);
 	useForgetUnlessGoingUp();
 	useDocumentTitle(isRoot || path.status === STATUS.ready ? title : null);
 	useEscapeKey(details.isOpen && dialog === null, details.close);
+
+	async function loadAllIds(): Promise<ReadonlyArray<string>> {
+		const all = listing.status === STATUS.ready ? await listing.loadAll() : [];
+
+		return all.map((node) => node.id);
+	}
 
 	function handleSort(field: SortField): void {
 		setOrder(nextOrder(order, field));
@@ -132,7 +146,6 @@ function folderTitleOf(path: FolderPathState, isRoot: boolean, t: TFunction): st
 	return path.folder.name;
 }
 
-// The folder on screen, as the location of the items in it.
 function locationOf(path: FolderPathState): NodeLocation | null {
 	if (path.status !== STATUS.ready) {
 		return null;
@@ -158,6 +171,13 @@ function toListing(listing: FolderChildren): DriveItemsListing {
 	}
 
 	const { hasMore, isLoadingMore, loadMore } = listing;
+	const childCounts = childCountsOf(listing.pages);
 
-	return { status: 'ready', items: listing.nodes.map((node) => fromListedNode(node, listing.childCounts)), hasMore, isLoadingMore, loadMore };
+	return {
+		status: 'ready',
+		items: listing.items.map((node) => fromListedNode(node, childCounts)),
+		hasMore,
+		isLoadingMore,
+		loadMore,
+	};
 }

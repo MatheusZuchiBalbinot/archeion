@@ -28,7 +28,13 @@ type ReadyDocuments = Extract<Documents, { status: 'ready' }>;
 
 type DocumentListProps = Omit<DocumentResultsProps, 'documents'> & { readonly documents: ReadyDocuments };
 
-export default function DocumentResults({ documents, filters, isFiltering, selection, onPickCounterparty }: DocumentResultsProps): ReactElement {
+export default function DocumentResults({
+	documents,
+	filters,
+	isFiltering,
+	selection,
+	onPickCounterparty,
+}: DocumentResultsProps): ReactElement {
 	const { t } = useTranslation();
 
 	if (documents.status === STATUS.loading) {
@@ -47,15 +53,27 @@ export default function DocumentResults({ documents, filters, isFiltering, selec
 	}
 
 	return (
-		<DocumentList documents={documents} filters={filters} isFiltering={isFiltering} selection={selection} onPickCounterparty={onPickCounterparty} />
+		<DocumentList
+			documents={documents}
+			filters={filters}
+			isFiltering={isFiltering}
+			selection={selection}
+			onPickCounterparty={onPickCounterparty}
+		/>
 	);
 }
 
-function DocumentList({ documents, filters, isFiltering, selection, onPickCounterparty }: DocumentListProps): ReactElement {
+function DocumentList({
+	documents,
+	filters,
+	isFiltering,
+	selection,
+	onPickCounterparty,
+}: DocumentListProps): ReactElement {
 	const { t } = useTranslation();
 	const { data: summary } = useQuery(documentSummaryQuery(filters));
 
-	if (documents.entries.length === 0) {
+	if (documents.items.length === 0) {
 		return (
 			<StateMessage
 				icon={ReceiptText}
@@ -68,7 +86,7 @@ function DocumentList({ documents, filters, isFiltering, selection, onPickCounte
 	return (
 		<>
 			<DocumentTable
-				entries={documents.entries}
+				entries={documents.items}
 				summary={summary?.ok === true ? summary.data : null}
 				selection={selection}
 				onPickCounterparty={onPickCounterparty}

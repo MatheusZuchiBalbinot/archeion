@@ -14,7 +14,7 @@ import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useNodeActions } from '@/features/items/useNodeActions/useNodeActions';
 import { usePageDialog } from '@/features/items/useNodeActions/usePageDialog';
 import BulkBar from '@/features/selection/BulkBar';
-import { useBulkSelection, type BulkSelectionInput } from '@/features/selection/useBulkSelection';
+import { useBulkSelection } from '@/features/selection/useBulkSelection';
 import GroupSelect from '@/features/viewMode/GroupSelect';
 import { useViewMode } from '@/features/viewMode/viewMode';
 import ViewModeToggle from '@/features/viewMode/ViewModeToggle';
@@ -61,20 +61,31 @@ export default function LocatedView({
 	const nodes = located.status === STATUS.ready ? located.items.map((item) => item.node) : [];
 	const { dialog, openDialog, closeDialog } = usePageDialog({ items: nodes, claimsUnowned: true });
 	const hasMorePages = located.status === STATUS.ready && located.hasMore;
-	const actions = useNodeActions({ openDialog, showDetails: details.show, items: nodes, collection, hasMoreItems: hasMorePages });
-	const bulkSelectionInput: BulkSelectionInput = {
+	const actions = useNodeActions({
+		openDialog,
+		showDetails: details.show,
+		items: nodes,
+		collection,
+		hasMoreItems: hasMorePages,
+	});
+	const { selection, selected, bulkBar } = useBulkSelection({
 		nodes,
 		isDialogOpen: dialog !== null || details.isOpen,
 		onMove: (moving) => openDialog({ type: 'move', nodes: moving }),
 		onCollect: (collecting) => openDialog({ type: 'collect', nodes: collecting }),
-		loadAll: hasMorePages ? located.loadAll : null,
-	};
-	const { selection, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
+		loadAll: hasMorePages ? loadAllIds : null,
+	});
 	const items = located.status === STATUS.ready ? located.items.map(fromLocatedNode) : [];
 	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items, fallback: null });
 
 	useDocumentTitle(title);
 	useEscapeKey(details.isOpen && dialog === null, details.close);
+
+	async function loadAllIds(): Promise<ReadonlyArray<string>> {
+		const all = located.status === STATUS.ready ? await located.loadAll() : [];
+
+		return all.map((item) => item.node.id);
+	}
 
 	return (
 		<NodeActionsContext value={actions}>

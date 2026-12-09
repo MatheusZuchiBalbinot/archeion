@@ -1,11 +1,10 @@
-import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query';
-
 import type { FolderBrowse, NodeId, PublicFolderEntry } from '@archeion/shared';
 
-import { shouldRetryQuery, throwingTransient } from '@/api/apiQuery';
 import type { ApiResult } from '@/api/client';
 import { browseFolderLink } from '@/api/links/folderLinksApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { usePagedList } from '@/api/usePagedList';
+import { STATUS } from '@/constants/archeion';
 
 export type FolderBrowseState =
 	| { status: 'loading' }
@@ -29,46 +28,26 @@ export type FolderBrowseInput = {
 	readonly folderId: NodeId | null;
 };
 
-/**
- * One folder of a shared folder, a server page at a time.
- */
 export function useFolderBrowse({ token, password, folderId }: FolderBrowseInput): FolderBrowseState {
-	const initialPageParam: string | undefined = undefined;
-	const options = infiniteQueryOptions({
-		queryKey: QUERY_KEYS.publicFolderBrowse(token, folderId),
-		queryFn: ({ pageParam }) => throwingTransient(browseFolderLink(token, { password, folderId, cursor: pageParam })),
-		retry: shouldRetryQuery,
-		initialPageParam,
-		getNextPageParam: readNextCursor,
-	});
-	const query = useInfiniteQuery(options);
+	const list = usePagedList({ queryKey: QUERY_KEYS.publicFolderBrowse(token, folderId), fetchPage: browsePage });
 
-	if (query.data === undefined) {
-		return query.isError ? { status: 'failed', retry: () => void query.refetch() } : { status: 'loading' };
+	function browsePage(cursor: string | null): Promise<ApiResult<FolderBrowse>> {
+		return browseFolderLink(token, { password, folderId, cursor: cursor ?? undefined });
 	}
 
-	const pages = query.data.pages;
-	const hasFailedPage = pages.some((page) => !page.ok);
-	const first = pages[0];
+	if (list.status === STATUS.loading) {
+		return list;
+	}
 
-	if (hasFailedPage || first === undefined || !first.ok) {
+	if (list.status === STATUS.failed) {
+		return list.refusal === null ? { status: 'failed', retry: list.retry } : { status: 'unavailable' };
+	}
+
+	const [first] = list.pages;
+
+	if (first === undefined) {
 		return { status: 'unavailable' };
 	}
 
-	return {
-		status: 'ready',
-		path: first.data.path,
-		items: pages.flatMap((page) => (page.ok ? page.data.items : [])),
-		hasMore: query.hasNextPage,
-		isLoadingMore: query.isFetchingNextPage,
-		loadMore: () => void query.fetchNextPage(),
-	};
-}
-
-function readNextCursor(lastPage: ApiResult<FolderBrowse>): string | undefined {
-	if (!lastPage.ok) {
-		return undefined;
-	}
-
-	return lastPage.data.nextCursor ?? undefined;
+	return { ...list, path: first.path };
 }
