@@ -3,7 +3,7 @@
 # into an administrator. The name stays outside the archeion-* pattern that job may touch.
 data "aws_iam_policy_document" "boundary" {
   statement {
-    sid     = "MachineAgentsAndServices"
+    sid = "MachineAgentsAndServices"
     actions = [
       "ssm:*",
       "ssmmessages:*",

@@ -71,7 +71,7 @@ data "aws_iam_policy_document" "infra" {
 
   # The project's roles, always with the boundary on them.
   statement {
-    sid     = "ProjectRolesWithBoundary"
+    sid = "ProjectRolesWithBoundary"
     actions = [
       "iam:CreateRole",
       "iam:PutRolePermissionsBoundary",
@@ -90,7 +90,7 @@ data "aws_iam_policy_document" "infra" {
   }
 
   statement {
-    sid     = "ProjectRoles"
+    sid = "ProjectRoles"
     actions = [
       "iam:GetRole",
       "iam:GetRolePolicy",
