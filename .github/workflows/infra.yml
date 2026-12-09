@@ -1,0 +1,68 @@
+name: Infra
+
+# Plans one Terraform stack, and applies that plan when asked. The infra environment runs only from main and waits for
+# an approval before the job gets its AWS credentials. The bootstrap stack, which holds this job's own role, is applied
+# by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      stack:
+        description: Stack
+        type: choice
+        options:
+          - base
+          - compute
+      apply:
+        description: Apply the plan
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One run at a time, never cancelled halfway through an apply.
+concurrency:
+  group: infra
+  cancel-in-progress: false
+
+jobs:
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: infra
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STACK_DIR: infra/${{ inputs.stack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Short-lived credentials through OIDC: no AWS key is stored anywhere.
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      # The account id names the state bucket. Masked, so the public log never shows it.
+      - name: Init
+        run: |
+          account=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$account"
+          terraform -chdir="$STACK_DIR" init -input=false -backend-config="bucket=archeion-tfstate-$account"
+
+      - name: Plan
+        run: terraform -chdir="$STACK_DIR" plan -input=false -out=tfplan
+
+      - name: Apply
+        if: ${{ inputs.apply }}
+        run: terraform -chdir="$STACK_DIR" apply -input=false tfplan
