@@ -1,20 +1,10 @@
+import type { AnchorBox, Size } from '../placement';
+
 // Where a tooltip sits beside its element: above by default, below where there is no room above
 // (a toolbar at the top of a dialog), beside a tall strip (the sidebar's edge).
 export const TOOLTIP_SIDE = { above: 'above', below: 'below', right: 'right' } as const;
 
 export type TooltipSide = (typeof TOOLTIP_SIDE)[keyof typeof TOOLTIP_SIDE];
-
-export type AnchorBox = {
-	readonly top: number;
-	readonly bottom: number;
-	readonly left: number;
-	readonly right: number;
-};
-
-export type BoxSize = {
-	readonly width: number;
-	readonly height: number;
-};
 
 export type TooltipPosition = {
 	readonly top: number;
@@ -31,15 +21,23 @@ export function isTooltipSide(value: string): value is TooltipSide {
 }
 
 /**
- * Places a tooltip by its element, inside the window: on the side asked for, or the opposite one
- * when it does not fit there. Above and below it lines up with the element's right edge, as the
- * icon buttons sit at the end of a row; it slides back in when that would cross the window's edge.
+ * On the side asked for, or the opposite one when it does not fit there. Above and below it lines up with the element's
+ * right edge, as the icon buttons sit at the end of a row; it slides back in when that would cross the window's edge.
  */
-export function tooltipPlacement(anchor: AnchorBox, tooltip: BoxSize, viewport: BoxSize, preferred: TooltipSide): TooltipPosition {
+export function tooltipPlacement(
+	anchor: AnchorBox,
+	tooltip: Size,
+	viewport: Size,
+	preferred: TooltipSide,
+): TooltipPosition {
 	if (preferred === TOOLTIP_SIDE.right) {
 		const middle = (anchor.top + anchor.bottom) / 2;
 
-		return { top: clamp(middle - tooltip.height / 2, viewport.height - tooltip.height), left: anchor.right + GAP_PX, side: preferred };
+		return {
+			top: clamp(middle - tooltip.height / 2, viewport.height - tooltip.height),
+			left: anchor.right + GAP_PX,
+			side: preferred,
+		};
 	}
 
 	const left = clamp(anchor.right - tooltip.width, viewport.width - tooltip.width);

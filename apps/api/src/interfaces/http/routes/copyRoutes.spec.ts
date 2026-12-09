@@ -15,8 +15,9 @@ import {
 	type NodeCopy,
 } from '@archeion/shared';
 
-import { buildCopyFolder, type CopyFolderCommand } from '../../../application/copies/copyFolder';
+import { buildCopyFolder } from '../../../application/copies/copyFolder';
 import { COPY_SETTINGS, type CopySettings } from '../../../application/copies/copyPolicy';
+import type { OwnedFolder } from '../../../application/shared/ownedTarget';
 import { buildRepositories } from '../../../composition/repositories';
 import { CopyTooLargeError } from '../../../domain/errors';
 import { newNodeId } from '../../../domain/nodes/newNodeId';
@@ -61,14 +62,19 @@ describe('copies', () => {
 
 	// As stored, not as a read would tell it: a job whose files went another way is closed too.
 	async function storedJobStatus(jobId: string): Promise<string> {
-		const result = await testApp.database.pool.query<{ status: string }>('select status from copy_jobs where id = $1', [jobId]);
+		const result = await testApp.database.pool.query<{ status: string }>('select status from copy_jobs where id = $1', [
+			jobId,
+		]);
 
 		return result.rows[0]?.status ?? 'missing';
 	}
 
 	// The pending copies of a folder copy the worker has not reached yet.
 	async function waitingCopies(jobId: string): Promise<ReadonlyArray<string>> {
-		const result = await testApp.database.pool.query<{ node_id: string }>('select node_id from copy_job_items where job_id = $1', [jobId]);
+		const result = await testApp.database.pool.query<{ node_id: string }>(
+			'select node_id from copy_job_items where job_id = $1',
+			[jobId],
+		);
 
 		return result.rows.map((row) => row.node_id);
 	}
@@ -186,7 +192,9 @@ describe('copies', () => {
 			throw new Error('A folder copy answers a folder');
 		}
 
-		await testApp.database.pool.query(`update nodes set upload_expires_at = now() - interval '2 hours' where status = 'pending'`);
+		await testApp.database.pool.query(
+			`update nodes set upload_expires_at = now() - interval '2 hours' where status = 'pending'`,
+		);
 		await actions.uploadFile(ana, ana.rootFolderId, 'novo.pdf', SAMPLE_FILES.pdf);
 
 		expect(await waitingCopies(copied.job.id)).toEqual([]);
@@ -234,7 +242,11 @@ describe('copies', () => {
 		const empty = await actions.createFolder(ana, ana.rootFolderId, 'Vazia');
 		const copied = await copyOrFail(empty.id, 202);
 
-		expect(copied).toMatchObject({ kind: 'folder', folder: { name: 'Vazia (2)' }, job: { status: 'done', totalFiles: 0 } });
+		expect(copied).toMatchObject({
+			kind: 'folder',
+			folder: { name: 'Vazia (2)' },
+			job: { status: 'done', totalFiles: 0 },
+		});
 	});
 
 	it('copies nothing of another person, nor the root folder, nor what is in the trash', async () => {
@@ -247,15 +259,22 @@ describe('copies', () => {
 		expect((await copy(bruno, report.id)).statusCode).toBe(404);
 		expect(errorCodeOf(await copy(ana, ana.rootFolderId))).toBe('root_folder_immutable');
 		expect((await copy(ana, trashed.id)).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.copyJob, { jobId: '01900000-0000-7000-8000-0000000000ee' }))).statusCode).toBe(404);
+		expect(
+			(await actions.send(bruno, 'GET', fillPath(API_PATHS.copyJob, { jobId: '01900000-0000-7000-8000-0000000000ee' })))
+				.statusCode,
+		).toBe(404);
 	});
 
 	it('refuses a folder with more inside than one copy takes, and changes nothing', async () => {
 		const { trip } = await tripFolder();
 		const before = await actions.readUsage(ana);
 		const { transact } = buildRepositories(createDatabase(testApp.database.pool));
-		const copyFolder = buildCopyFolder({ transact, identities: { newNodeId, newStorageKey }, settings: TWO_ITEMS_AT_MOST });
-		const command: CopyFolderCommand = { ownerId: userIdSchema.parse(ana.id), folderId: nodeIdSchema.parse(trip.id) };
+		const copyFolder = buildCopyFolder({
+			transact,
+			identities: { newNodeId, newStorageKey },
+			settings: TWO_ITEMS_AT_MOST,
+		});
+		const command: OwnedFolder = { ownerId: userIdSchema.parse(ana.id), folderId: nodeIdSchema.parse(trip.id) };
 
 		await expect(copyFolder(command)).rejects.toBeInstanceOf(CopyTooLargeError);
 		expect(await actions.readUsage(ana)).toEqual(before);

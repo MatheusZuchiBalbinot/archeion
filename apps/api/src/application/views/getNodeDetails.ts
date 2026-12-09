@@ -1,27 +1,23 @@
-import type { ContentSummary, NodeDetails, NodeId, UserId } from '@archeion/shared';
+import type { ContentSummary, NodeDetails } from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
 import { excerptOf } from '../../domain/contents/excerpt';
 import { NotFoundError } from '../../domain/errors';
 import { READABLE_CONTENT_TYPES } from '../../domain/files/readableContent';
+import type { OwnedNode } from '../shared/ownedTarget';
 import type { ContentDigest, NodeSummaries } from './nodeSummaries';
 
 export type GetNodeDetailsDependencies = {
 	readonly summaries: NodeSummaries;
 };
 
-export type GetNodeDetailsInput = {
-	readonly ownerId: UserId;
-	readonly nodeId: NodeId;
-};
-
-export type GetNodeDetails = (input: GetNodeDetailsInput) => Promise<NodeDetails>;
+export type GetNodeDetails = (input: OwnedNode) => Promise<NodeDetails>;
 
 // A few lines in a side panel; the preview shows the rest.
 const EXCERPT_LENGTH = 280;
 
 export function buildGetNodeDetails({ summaries }: GetNodeDetailsDependencies): GetNodeDetails {
-	return async function getNodeDetails({ ownerId, nodeId }: GetNodeDetailsInput): Promise<NodeDetails> {
+	return async function getNodeDetails({ ownerId, nodeId }: OwnedNode): Promise<NodeDetails> {
 		const folder = await summaries.summarizeFolder(ownerId, nodeId);
 
 		if (folder !== null) {

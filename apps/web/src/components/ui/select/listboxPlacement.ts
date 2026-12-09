@@ -1,15 +1,12 @@
 import { FLOATING_GAP_PX, VIEWPORT_EDGE_PX } from '@/constants/archeion';
 
+import type { Size } from '../placement';
+
 export type Box = {
 	readonly top: number;
 	readonly bottom: number;
 	readonly left: number;
 	readonly width: number;
-};
-
-export type Size = {
-	readonly width: number;
-	readonly height: number;
 };
 
 // Where a fixed list sits: `top` when it opens below its box, `bottom` when above.
@@ -21,8 +18,7 @@ export type ListboxPlacement = {
 };
 
 /**
- * Places a list of options under the box that opened it, or above when the window has no room
- * below, at least as wide as the box and pulled back from the window's right edge.
+ * Above when the window has no room below, at least as wide as the box and pulled back from the window's right edge.
  */
 export function listboxPlacement(anchor: Box, list: Size, viewport: Size): ListboxPlacement {
 	const width = Math.max(list.width, anchor.width);

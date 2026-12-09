@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { COPY_JOB_STATUS, copyJobIdSchema, nodeIdSchema, userIdSchema, type CopyJob, type NodeId } from '@archeion/shared';
+import {
+	COPY_JOB_STATUS,
+	copyJobIdSchema,
+	nodeIdSchema,
+	userIdSchema,
+	type CopyJob,
+	type NodeId,
+} from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
 import type { CopyIdentities } from '../../domain/copies/folderCopyPlan';
@@ -9,8 +16,9 @@ import { CopyTooLargeError, NotFoundError, QuotaExceededError, RootFolderImmutab
 import type { Folder } from '../../domain/nodes/node';
 import { storageKeySchema } from '../../domain/nodes/storageKey';
 import type { DomainEvent } from '../shared/domainEvents';
+import type { OwnedFolder } from '../shared/ownedTarget';
 import type { ItemReservation, ReservationOutcome, ReservationRefusal } from '../shared/usageReservations';
-import { buildCopyFolder, type CopyFolderCommand, type CopyFolderDependencies, type CopyFolderPorts } from './copyFolder';
+import { buildCopyFolder, type CopyFolderDependencies, type CopyFolderPorts } from './copyFolder';
 import type { CopySettings } from './copyPolicy';
 import type { NewFolder, PlannedNodes } from './copyPorts';
 
@@ -35,11 +43,13 @@ const PHOTOS_ID = nodeIdOf(3);
 const COPY_ID = nodeIdOf(90);
 const JOB_ID = copyJobIdSchema.parse('01900000-0000-7000-8000-0000000000aa');
 const SETTINGS: CopySettings = { itemLimit: 100, quotaBytes: 1_000, maxFolderItems: 3, pendingExpiresInSeconds: 60 };
-const COMMAND: CopyFolderCommand = { ownerId: OWNER_ID, folderId: TRIP_ID };
+const COMMAND: OwnedFolder = { ownerId: OWNER_ID, folderId: TRIP_ID };
 
 describe('copyFolder', () => {
 	it('reserves first, then writes the folder, its job, its nodes and their items, and tells of the copy last', async () => {
-		const { copyFolder, recorded } = copierOf({ tree: tripTree([subfolder(PHOTOS_ID, TRIP_ID), file(nodeIdOf(4), PHOTOS_ID, 40)]) });
+		const { copyFolder, recorded } = copierOf({
+			tree: tripTree([subfolder(PHOTOS_ID, TRIP_ID), file(nodeIdOf(4), PHOTOS_ID, 40)]),
+		});
 
 		await copyFolder(COMMAND);
 
@@ -57,12 +67,18 @@ describe('copyFolder', () => {
 	});
 
 	it('reserves a slot for the new folder and each item in it, and the bytes of its files', async () => {
-		const descendants = [subfolder(PHOTOS_ID, TRIP_ID), file(nodeIdOf(4), PHOTOS_ID, 40), file(nodeIdOf(5), TRIP_ID, 2)];
+		const descendants = [
+			subfolder(PHOTOS_ID, TRIP_ID),
+			file(nodeIdOf(4), PHOTOS_ID, 40),
+			file(nodeIdOf(5), TRIP_ID, 2),
+		];
 		const { copyFolder, recorded } = copierOf({ tree: tripTree(descendants) });
 
 		await copyFolder(COMMAND);
 
-		expect(recorded.reservations).toEqual([{ ownerId: OWNER_ID, itemLimit: 100, quotaBytes: 1_000, items: 4, sizeBytes: 42 }]);
+		expect(recorded.reservations).toEqual([
+			{ ownerId: OWNER_ID, itemLimit: 100, quotaBytes: 1_000, items: 4, sizeBytes: 42 },
+		]);
 	});
 
 	it('names the copy after the first free name beside the original, and keeps its color', async () => {
@@ -90,7 +106,14 @@ describe('copyFolder', () => {
 		await copyFolder(COMMAND);
 
 		expect(recorded.events).toEqual([
-			{ type: 'item_copied', ownerId: OWNER_ID, nodeId: COPY_ID, folderId: PARENT_ID, name: 'Viagem (2)', copyJobId: JOB_ID },
+			{
+				type: 'item_copied',
+				ownerId: OWNER_ID,
+				nodeId: COPY_ID,
+				folderId: PARENT_ID,
+				name: 'Viagem (2)',
+				copyJobId: JOB_ID,
+			},
 		]);
 	});
 
@@ -102,7 +125,10 @@ describe('copyFolder', () => {
 	});
 
 	it('refuses the root folder, and writes nothing', async () => {
-		const root: FolderTree = { source: { id: TRIP_ID, parentId: null, name: 'Meu drive', color: null }, descendants: [] };
+		const root: FolderTree = {
+			source: { id: TRIP_ID, parentId: null, name: 'Meu drive', color: null },
+			descendants: [],
+		};
 		const { copyFolder, recorded } = copierOf({ tree: root });
 
 		await expect(copyFolder(COMMAND)).rejects.toBeInstanceOf(RootFolderImmutableError);
@@ -110,7 +136,12 @@ describe('copyFolder', () => {
 	});
 
 	it('refuses as too large a root folder holding more than one copy takes', async () => {
-		const descendants = [file(nodeIdOf(4), TRIP_ID, 1), file(nodeIdOf(5), TRIP_ID, 1), file(nodeIdOf(6), TRIP_ID, 1), file(nodeIdOf(7), TRIP_ID, 1)];
+		const descendants = [
+			file(nodeIdOf(4), TRIP_ID, 1),
+			file(nodeIdOf(5), TRIP_ID, 1),
+			file(nodeIdOf(6), TRIP_ID, 1),
+			file(nodeIdOf(7), TRIP_ID, 1),
+		];
 		const root: FolderTree = { source: { id: TRIP_ID, parentId: null, name: 'Meu drive', color: null }, descendants };
 		const { copyFolder } = copierOf({ tree: root });
 
@@ -118,7 +149,12 @@ describe('copyFolder', () => {
 	});
 
 	it('refuses a folder holding more than one copy takes, and writes nothing', async () => {
-		const descendants = [file(nodeIdOf(4), TRIP_ID, 1), file(nodeIdOf(5), TRIP_ID, 1), file(nodeIdOf(6), TRIP_ID, 1), file(nodeIdOf(7), TRIP_ID, 1)];
+		const descendants = [
+			file(nodeIdOf(4), TRIP_ID, 1),
+			file(nodeIdOf(5), TRIP_ID, 1),
+			file(nodeIdOf(6), TRIP_ID, 1),
+			file(nodeIdOf(7), TRIP_ID, 1),
+		];
 		const { copyFolder, recorded } = copierOf({ tree: tripTree(descendants) });
 
 		await expect(copyFolder(COMMAND)).rejects.toBeInstanceOf(CopyTooLargeError);
@@ -156,7 +192,8 @@ function copierOf(drive: Drive) {
 		},
 		events: { publish: (event) => step('publish', undefined, () => recorded.events.push(event)) },
 	};
-	const transact: CopyFolderDependencies['transact'] = (_ownerId, work) => step('transact', null).then(() => work(ports));
+	const transact: CopyFolderDependencies['transact'] = (_ownerId, work) =>
+		step('transact', null).then(() => work(ports));
 	const copyFolder = buildCopyFolder({ transact, identities: countingIdentities(), settings: SETTINGS });
 
 	return { copyFolder, recorded };
@@ -178,7 +215,17 @@ function copierOf(drive: Drive) {
 function folderOf({ ownerId, parentId, name, color }: NewFolder): Folder {
 	const now = new Date();
 
-	return { kind: 'folder', id: COPY_ID, ownerId, parentId, name, color, createdAt: now, updatedAt: now, starredAt: null };
+	return {
+		kind: 'folder',
+		id: COPY_ID,
+		ownerId,
+		parentId,
+		name,
+		color,
+		createdAt: now,
+		updatedAt: now,
+		starredAt: null,
+	};
 }
 
 function tripTree(descendants: ReadonlyArray<TreeNode>): FolderTree {

@@ -1,17 +1,13 @@
-import type { NodeId, UploadLinkId, UserId } from '@archeion/shared';
+import type { UploadLinkId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
-import { revokeLinkWithTrail, type RevokeLinkFlow } from '../links/linkLifecycle';
+import { revokeLinkWithTrail } from '../links/linkLifecycle';
 import type { NodeRepository } from '../nodes/nodeRepository';
+import type { OwnedFolder } from '../shared/ownedTarget';
 import type { Transact } from '../shared/transact';
 import type { UploadLink, UploadLinkRepository, UploadLinksWithTrail } from './uploadLinkRepository';
 
-export type ListUploadLinksInput = {
-	readonly ownerId: UserId;
-	readonly folderId: NodeId;
-};
-
-export type ListUploadLinks = (input: ListUploadLinksInput) => Promise<ReadonlyArray<UploadLink>>;
+export type ListUploadLinks = (input: OwnedFolder) => Promise<ReadonlyArray<UploadLink>>;
 
 export type ListUploadLinksDependencies = {
 	readonly nodes: NodeRepository;
@@ -30,11 +26,11 @@ export type RevokeUploadLinkInput = {
 
 export type RevokeUploadLink = (input: RevokeUploadLinkInput) => Promise<void>;
 
-// A folder of someone else is a 404, not an empty list.
+// Someone else's folder is a 404, not an empty list.
 export function buildListUploadLinks(dependencies: ListUploadLinksDependencies): ListUploadLinks {
 	const { nodes, uploadLinks } = dependencies;
 
-	return async function listUploadLinks(input: ListUploadLinksInput): Promise<ReadonlyArray<UploadLink>> {
+	return async function listUploadLinks(input: OwnedFolder): Promise<ReadonlyArray<UploadLink>> {
 		const folder = await nodes.findOwnedFolder(input.ownerId, input.folderId);
 
 		if (folder === null) {
@@ -48,14 +44,12 @@ export function buildListUploadLinks(dependencies: ListUploadLinksDependencies):
 // Revoking twice is harmless: the link stays revoked.
 export function buildRevokeUploadLink({ transact }: RevokeUploadLinkDependencies): RevokeUploadLink {
 	return async function revokeUploadLink(input: RevokeUploadLinkInput): Promise<void> {
-		const flow: RevokeLinkFlow<UploadLinksWithTrail, null> = {
+		await revokeLinkWithTrail({
 			transact,
 			ownerId: input.ownerId,
 			requestId: input.requestId,
 			revokedAction: 'upload_link_revoked',
 			revoke: ({ uploadLinks }) => uploadLinks.revoke(input.ownerId, input.linkId),
-		};
-
-		await revokeLinkWithTrail(flow);
+		});
 	};
 }

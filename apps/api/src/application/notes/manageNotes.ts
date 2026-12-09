@@ -1,16 +1,12 @@
-import { MAX_NOTES_PER_NODE, type NodeId, type NoteId, type UserId } from '@archeion/shared';
+import { MAX_NOTES_PER_NODE, type NoteId, type UserId } from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
 import { NotesFullError, NotFoundError } from '../../domain/errors';
 import { assertUnreachable } from '../../lib/assertUnreachable';
+import type { OwnedNode } from '../shared/ownedTarget';
 import type { Note, NoteRepository } from './noteRepository';
 
-export type NodeNotesTarget = {
-	readonly ownerId: UserId;
-	readonly nodeId: NodeId;
-};
-
-export type AddNoteInput = NodeNotesTarget & {
+export type AddNoteInput = OwnedNode & {
 	readonly text: string;
 };
 
@@ -20,17 +16,14 @@ export type RemoveNoteInput = {
 };
 
 export type ManageNotes = {
-	readonly list: (input: NodeNotesTarget) => Promise<ReadonlyArray<Note>>;
+	readonly list: (input: OwnedNode) => Promise<ReadonlyArray<Note>>;
 	readonly add: (input: AddNoteInput) => Promise<Note>;
 	readonly remove: (input: RemoveNoteInput) => Promise<void>;
 };
 
-/**
- * The owner's notes on an item: list them, write one, delete one. Anything of someone else, or in
- * the trash, is a 404.
- */
+/** Anything of someone else, or in the trash, is a 404. */
 export function buildManageNotes(notes: NoteRepository): ManageNotes {
-	async function list(input: NodeNotesTarget): Promise<ReadonlyArray<Note>> {
+	async function list(input: OwnedNode): Promise<ReadonlyArray<Note>> {
 		const found = await notes.list(input.ownerId, input.nodeId);
 
 		if (found === null) {

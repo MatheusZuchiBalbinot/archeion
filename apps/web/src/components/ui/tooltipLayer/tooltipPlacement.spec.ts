@@ -1,7 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { TOOLTIP_SIDE, tooltipPlacement, type AnchorBox } from './tooltipPlacement';
+import type { AnchorBox } from '../placement';
+import { TOOLTIP_SIDE, tooltipPlacement } from './tooltipPlacement';
 
 const VIEWPORT = { width: 1280, height: 800 };
 const TOOLTIP = { width: 120, height: 24 };
@@ -12,11 +13,19 @@ function anchorAt(left: number, top: number, size = 32): AnchorBox {
 
 describe('tooltipPlacement', () => {
 	it('sits above its element, its right edge lined up with the element’s', () => {
-		expect(tooltipPlacement(anchorAt(600, 400), TOOLTIP, VIEWPORT, TOOLTIP_SIDE.above)).toEqual({ top: 370, left: 512, side: TOOLTIP_SIDE.above });
+		expect(tooltipPlacement(anchorAt(600, 400), TOOLTIP, VIEWPORT, TOOLTIP_SIDE.above)).toEqual({
+			top: 370,
+			left: 512,
+			side: TOOLTIP_SIDE.above,
+		});
 	});
 
 	it('goes below when there is no room above', () => {
-		expect(tooltipPlacement(anchorAt(600, 10), TOOLTIP, VIEWPORT, TOOLTIP_SIDE.above)).toEqual({ top: 48, left: 512, side: TOOLTIP_SIDE.below });
+		expect(tooltipPlacement(anchorAt(600, 10), TOOLTIP, VIEWPORT, TOOLTIP_SIDE.above)).toEqual({
+			top: 48,
+			left: 512,
+			side: TOOLTIP_SIDE.below,
+		});
 	});
 
 	it('stays below when asked, and goes above only when below has no room', () => {
@@ -31,7 +40,11 @@ describe('tooltipPlacement', () => {
 	it('sits beside a tall strip, halfway down it', () => {
 		const strip = { top: 0, bottom: 800, left: 240, right: 246 };
 
-		expect(tooltipPlacement(strip, TOOLTIP, VIEWPORT, TOOLTIP_SIDE.right)).toEqual({ top: 388, left: 252, side: TOOLTIP_SIDE.right });
+		expect(tooltipPlacement(strip, TOOLTIP, VIEWPORT, TOOLTIP_SIDE.right)).toEqual({
+			top: 388,
+			left: 252,
+			side: TOOLTIP_SIDE.right,
+		});
 	});
 
 	it('keeps the tooltip inside the window wherever the element is', () => {

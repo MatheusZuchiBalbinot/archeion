@@ -1,7 +1,6 @@
-import type { NodeId, UserId } from '@archeion/shared';
-
 import { NotFoundError } from '../../domain/errors';
 import type { NodeRepository } from '../nodes/nodeRepository';
+import type { OwnedFile } from '../shared/ownedTarget';
 import type { ShareLink, ShareLinkRepository } from './shareLinkRepository';
 
 export type ListShareLinksDependencies = {
@@ -9,17 +8,12 @@ export type ListShareLinksDependencies = {
 	readonly shares: ShareLinkRepository;
 };
 
-export type ListShareLinksInput = {
-	readonly ownerId: UserId;
-	readonly fileId: NodeId;
-};
-
-export type ListShareLinks = (input: ListShareLinksInput) => Promise<ReadonlyArray<ShareLink>>;
+export type ListShareLinks = (input: OwnedFile) => Promise<ReadonlyArray<ShareLink>>;
 
 export function buildListShareLinks(dependencies: ListShareLinksDependencies): ListShareLinks {
 	const { nodes, shares } = dependencies;
 
-	return async function listShareLinks(input: ListShareLinksInput): Promise<ReadonlyArray<ShareLink>> {
+	return async function listShareLinks(input: OwnedFile): Promise<ReadonlyArray<ShareLink>> {
 		const file = await nodes.findOwnedFile(input.ownerId, input.fileId);
 
 		if (file === null) {

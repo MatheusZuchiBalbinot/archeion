@@ -1,7 +1,6 @@
-import type { NodeId, UserId } from '@archeion/shared';
-
 import { NotFoundError } from '../../domain/errors';
 import type { NodeRepository } from '../nodes/nodeRepository';
+import type { OwnedFile } from '../shared/ownedTarget';
 import { DOWNLOAD_URL_TTL_SECONDS, type DownloadUrlSigner, type SignedDownload } from './downloadUrlSigner';
 
 export type GetDownloadUrlDependencies = {
@@ -9,17 +8,12 @@ export type GetDownloadUrlDependencies = {
 	readonly signer: DownloadUrlSigner;
 };
 
-export type GetDownloadUrlInput = {
-	readonly ownerId: UserId;
-	readonly fileId: NodeId;
-};
-
-export type GetDownloadUrl = (input: GetDownloadUrlInput) => Promise<SignedDownload>;
+export type GetDownloadUrl = (input: OwnedFile) => Promise<SignedDownload>;
 
 export function buildGetDownloadUrl(dependencies: GetDownloadUrlDependencies): GetDownloadUrl {
 	const { nodes, signer } = dependencies;
 
-	return async function getDownloadUrl(input: GetDownloadUrlInput): Promise<SignedDownload> {
+	return async function getDownloadUrl(input: OwnedFile): Promise<SignedDownload> {
 		const file = await nodes.findOwnedFile(input.ownerId, input.fileId);
 
 		if (file === null) {
