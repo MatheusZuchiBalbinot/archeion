@@ -1,8 +1,8 @@
 import { InvalidCredentialsError } from '../../domain/errors';
 import { normalizeEmail } from '../../domain/users/email';
-import { generateToken } from '../secureTokens';
 import type { Clock } from '../shared/clock';
 import type { PasswordHasher } from '../shared/passwordHasher';
+import { generateToken } from '../shared/secureTokens';
 import type { CompleteSignIn, SignedIn } from './completeSignIn';
 import type { AccountRepository } from './ports';
 

@@ -3,9 +3,9 @@ import { historyOfEvent } from '../../application/events/historyOfEvent';
 import { consumersOf } from '../../application/events/subscriptions';
 import type { DomainEvent, EventPublisher } from '../../application/shared/domainEvents';
 import { WORK_QUEUE } from '../../constants/archeion';
+import { notifyChange, wakeWorker } from './channelNotify';
 import type { Executor } from './database';
 import { insertNodeEvents } from './drizzleNodeEventLog';
-import { notifyChange, wakeWorker } from './notifications';
 import { firstRow } from './rowMapping';
 import { domainEvents, eventDeliveries } from './schema';
 

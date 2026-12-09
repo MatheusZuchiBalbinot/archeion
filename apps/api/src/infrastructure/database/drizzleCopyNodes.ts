@@ -1,7 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { PgInsertValue } from 'drizzle-orm/pg-core';
 
-import { folderColorSchema, NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
+import { chunksOf, folderColorSchema, NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
 
 import type {
 	CopyableFile,
@@ -15,7 +15,6 @@ import { STATUS } from '../../constants/archeion';
 import type { PlannedNode } from '../../domain/copies/folderCopyPlan';
 import type { FolderTree, TreeNode } from '../../domain/copies/folderTree';
 import type { Folder } from '../../domain/nodes/node';
-import { chunksOf } from '../../lib/chunksOf';
 import { ownedIn, visibleIn } from './access';
 import type { Executor } from './database';
 import { findNameHolder } from './nameHolders';

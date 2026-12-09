@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 
-import { PROPOSAL_KIND, type AssistantProposal, type TrashedNodesResponse } from '@archeion/shared';
+import { assertUnreachable, PROPOSAL_KIND, type AssistantProposal, type TrashedNodesResponse } from '@archeion/shared';
 
 import { createRule } from '@/api/account/rulesApi';
 import type { ApiResult } from '@/api/client';
@@ -8,7 +8,6 @@ import { addToCollection } from '@/api/drive/collectionsApi';
 import { applyRewind, createFolder, moveNodes, updateNode } from '@/api/drive/foldersApi';
 import { moveManyToTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 // The public links a card ended on the way, told like the bulk bar tells them: only sending to the
 // trash ends any.

@@ -1,6 +1,6 @@
 import { and, eq, lt, sql, type SQL } from 'drizzle-orm';
 
-import { NAME_CONFLICT_CHOICE, NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
+import { assertUnreachable, NAME_CONFLICT_CHOICE, NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
 
 import type {
 	MarkReadyInput,
@@ -16,7 +16,6 @@ import { STATUS } from '../../constants/archeion';
 import { firstFreeName } from '../../domain/nodes/firstFreeName';
 import type { StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import { notTrashed, ownedBy, reachableBy } from './access';
 import { lockOwner, releaseUploads, reserveUpload } from './accountUsage';
 import type { Database, Executor } from './database';

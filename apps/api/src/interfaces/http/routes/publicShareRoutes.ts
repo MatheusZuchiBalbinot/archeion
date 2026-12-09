@@ -13,7 +13,7 @@ import {
 	type ShareDetails,
 } from '@archeion/shared';
 
-import { generateToken } from '../../../application/secureTokens';
+import { generateToken } from '../../../application/shared/secureTokens';
 import type { GrantShareAccess } from '../../../application/shares/grantShareAccess';
 import type { ResolvePublicShare } from '../../../application/shares/resolvePublicShare';
 import type { UnlockPublicShare } from '../../../application/shares/unlockPublicShare';

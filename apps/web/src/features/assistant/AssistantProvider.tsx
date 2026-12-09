@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState, type ReactElement, type ReactNode } from 'react';
 
-import { CHAT_ROLE, STREAM_EVENT, type AssistantReply } from '@archeion/shared';
+import { assertUnreachable, CHAT_ROLE, STREAM_EVENT, type AssistantReply } from '@archeion/shared';
 
 import {
 	getAssistantConversation,
@@ -12,7 +12,6 @@ import {
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import {
 	chatEntriesOf,

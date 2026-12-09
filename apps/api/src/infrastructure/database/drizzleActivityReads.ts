@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import type { NodeEventKind } from '@archeion/shared';
+import { assertUnreachable, type NodeEventKind } from '@archeion/shared';
 
 import type {
 	ActivityEntry,
@@ -11,7 +11,6 @@ import type {
 } from '../../application/activity/activityReads';
 import type { InstantText } from '../../application/shared/opaqueCursor';
 import { ACTIVITY_SCOPE } from '../../constants/archeion';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isVisible, notTrashed, ownedBy } from './access';
 import type { Database } from './database';
 import { instantText, locatedColumns, location, toLocatedEntry, type LocatedRow } from './locatedRows';

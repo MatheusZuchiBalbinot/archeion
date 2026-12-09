@@ -1,7 +1,7 @@
 import type { UserId } from '@archeion/shared';
 
 import type { SessionTrail } from '../auth/ports';
-import { hashToken } from '../secureTokens';
+import { hashToken } from '../shared/secureTokens';
 import type { Transact } from '../shared/transact';
 
 export type EndOtherSessionsDependencies = {

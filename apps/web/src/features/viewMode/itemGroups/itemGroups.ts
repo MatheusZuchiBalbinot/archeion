@@ -1,7 +1,6 @@
-import { fileCategoryOf, MS_PER_DAY, NODE_KIND, type FileCategory } from '@archeion/shared';
+import { assertUnreachable, fileCategoryOf, MS_PER_DAY, NODE_KIND, type FileCategory } from '@archeion/shared';
 
 import { GROUP_BY } from '@/constants/archeion';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 export type GroupBy = 'none' | 'kind' | 'modified';
 

@@ -5,7 +5,7 @@ import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { EXPIRING_SOON_DAYS, type ActiveLinks, type ShareLinkId } from '@archeion/shared';
+import { assertUnreachable, EXPIRING_SOON_DAYS, type ActiveLinks, type ShareLinkId } from '@archeion/shared';
 
 import { activeLinksQuery, revokePublicLink } from '@/api/links/activeLinksApi';
 import { extendShareLink } from '@/api/links/sharesApi';
@@ -26,7 +26,6 @@ import {
 	type PublicLinkRef,
 } from '@/constants/archeion';
 import { useNow } from '@/hooks/useNow';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import styles from './PublicLinks.module.css';

@@ -4,6 +4,7 @@ import type { z } from 'zod';
 
 import {
 	API_PATHS,
+	assertUnreachable,
 	assistantConversationSchema,
 	assistantTurnRequestSchema,
 	HTTP_STATUS,
@@ -27,7 +28,6 @@ import type { AssistantTurnInput, RespondToAssistant } from '../../../applicatio
 import type { SummarizeNode } from '../../../application/assistant/summarizeNode';
 import { CONVERSATION_SCOPE, TURN_PROGRESS } from '../../../constants/archeion';
 import { isDemoAccount } from '../../../domain/users/demoAccount';
-import { assertUnreachable } from '../../../lib/assertUnreachable';
 import { errorBodyOf } from '../errorHandling';
 import { KEEP_ALIVE_COMMENT, KEEP_ALIVE_MS, NO_PROXY_BUFFERING } from '../eventStreams';
 import { RATE_LIMITS } from '../rateLimits';

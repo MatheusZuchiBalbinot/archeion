@@ -9,8 +9,8 @@ import {
 	WORK_QUEUES,
 } from './constants/archeion';
 import { listenToChannel } from './infrastructure/database/channelListener';
+import { workQueueOf } from './infrastructure/database/channelNotify';
 import { createPool } from './infrastructure/database/database';
-import { workQueueOf } from './infrastructure/database/notifications';
 import { createAccountMailer } from './infrastructure/email/accountMailerFromConfig';
 import { createLogProductEvents } from './infrastructure/observability/logProductEvents';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';

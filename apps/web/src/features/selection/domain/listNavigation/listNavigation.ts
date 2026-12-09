@@ -1,5 +1,6 @@
+import { assertUnreachable } from '@archeion/shared';
+
 import { KEY } from '@/constants/archeion';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 // Moving through a list of items from the keyboard, and selecting a run of them.
 

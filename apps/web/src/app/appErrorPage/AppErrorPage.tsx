@@ -3,11 +3,12 @@ import { useEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useRouteError } from 'react-router';
 
+import { assertUnreachable } from '@archeion/shared';
+
 import { reportClientError } from '@/api/clientErrorsApi';
 import StatusIntro from '@/components/ui/feedback/statusIntro/StatusIntro';
 import { ROUTE_ERROR_KIND, ROUTES } from '@/constants/archeion';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import { routeErrorKindOf, routeErrorMessageOf } from '../routeError/routeError';
 import styles from './AppErrorPage.module.css';

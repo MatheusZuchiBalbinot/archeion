@@ -1,6 +1,6 @@
 import { LinkPasswordInvalidError, NotFoundError } from '../../domain/errors';
-import { generateToken, hashToken } from '../secureTokens';
 import type { PasswordHasher } from '../shared/passwordHasher';
+import { generateToken, hashToken } from '../shared/secureTokens';
 
 // The token is shown once; its hash is the only form kept.
 export type LinkSecrets = {

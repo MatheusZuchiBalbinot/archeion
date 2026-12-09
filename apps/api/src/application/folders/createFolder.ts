@@ -1,9 +1,8 @@
-import { MAX_ITEMS_PER_USER, type NodeId, type NodeName, type UserId } from '@archeion/shared';
+import { assertUnreachable, MAX_ITEMS_PER_USER, type NodeId, type NodeName, type UserId } from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
 import { ItemLimitReachedError, NotFoundError } from '../../domain/errors';
 import type { Folder } from '../../domain/nodes/node';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { FolderCreation, NodeChange } from '../nodes/nodeRepository';
 import type { Transact } from '../shared/transact';
 

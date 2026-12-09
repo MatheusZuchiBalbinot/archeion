@@ -1,11 +1,16 @@
-import { ACCOUNT_EVENT_TYPES, ACCOUNT_LINK_PURPOSE, DOMAIN_EVENT_TYPE, type Language } from '@archeion/shared';
+import {
+	ACCOUNT_EVENT_TYPES,
+	ACCOUNT_LINK_PURPOSE,
+	assertUnreachable,
+	DOMAIN_EVENT_TYPE,
+	type Language,
+} from '@archeion/shared';
 
 import { ACCOUNT_EMAIL_KIND } from '../../constants/archeion';
 import type { AccountLinkId } from '../../domain/users/accountLinkId';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { EventHandler } from '../events/runDeliveries';
-import { generateToken, hashToken } from '../secureTokens';
 import type { AccountEvent, DomainEvent } from '../shared/domainEvents';
+import { generateToken, hashToken } from '../shared/secureTokens';
 import type { AccountEmail, AccountMailer } from './accountMailer';
 import type { AccountLinks, AccountRepository } from './ports';
 

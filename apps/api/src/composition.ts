@@ -22,7 +22,7 @@ import { DRIVE_STREAM, FILE_TYPE_POLICY, LISTENER_RELISTEN_DELAY_MS } from './co
 import type { FileTypePolicy } from './domain/files/fileTypePolicy';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
-import { createDriveChangeFeed } from './infrastructure/realtime/driveChangeFeed';
+import { createDriveChangeFeed } from './infrastructure/realtime/postgresDriveChangeFeed';
 import { createSampleDrive } from './infrastructure/seed/sampleDrive';
 import type { AppServices } from './interfaces/http/appServices';
 

@@ -1,9 +1,8 @@
 import { z } from 'zod';
 
-import { nodeIdSchema, SEARCH_SCOPE, type HighlightPart } from '@archeion/shared';
+import { assertUnreachable, nodeIdSchema, SEARCH_SCOPE, type HighlightPart } from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import type { ContentMatch, SearchArea, SearchNarrowing } from '../views/driveViews';

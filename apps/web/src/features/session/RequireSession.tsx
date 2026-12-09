@@ -3,11 +3,12 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation, type Location } from 'react-router';
 
+import { assertUnreachable } from '@archeion/shared';
+
 import { QUERY_KEYS } from '@/api/queryKeys';
 import LoadingRows from '@/components/ui/feedback/loadingRows/LoadingRows';
 import StateMessage from '@/components/ui/feedback/stateMessage/StateMessage';
 import { ROUTES, signInRoute, STATUS } from '@/constants/archeion';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 import { SignedInUserContext } from './signedInUser';
 import { useCurrentUser } from './useCurrentUser';

@@ -2,10 +2,9 @@ import exifr from 'exifr';
 import { unzipSync, type UnzipFileInfo } from 'fflate';
 import { extractText } from 'unpdf';
 
-import { CONTENT_KIND, type ContentKind } from '@archeion/shared';
+import { assertUnreachable, CONTENT_KIND, type ContentKind } from '@archeion/shared';
 
 import type { ReadContent } from '../../application/contents/contentReader';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 
 // Enough for a long contract or a book chapter; past it the rest is left out of the index.
 const MAX_TEXT_CHARACTERS = 400_000;

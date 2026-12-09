@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import {
+	chunksOf,
 	MAX_BULK_ITEMS,
 	type NodeDto,
 	type NodeId,
@@ -22,7 +23,6 @@ import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { withLinksEnded } from '@/features/items/data/endedLinks';
 import { useGoTo } from '@/features/items/data/useGoTo';
 import { useUndo } from '@/features/items/data/useUndo';
-import { chunksOf } from '@/lib/chunksOf';
 
 export type BulkActions = {
 	readonly starAll: (nodes: ReadonlyArray<NodeDto>) => Promise<void>;

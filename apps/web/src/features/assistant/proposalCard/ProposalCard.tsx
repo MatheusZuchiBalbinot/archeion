@@ -13,6 +13,7 @@ import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+	assertUnreachable,
 	PROPOSAL_KIND,
 	type AssistantFolderRef,
 	type AssistantNodeRef,
@@ -24,7 +25,6 @@ import { ICON_SIZE, STATUS } from '@/constants/archeion';
 import { describeFieldError } from '@/features/itemDialogs/folderErrors';
 import { withLinksEnded } from '@/features/items/data/endedLinks';
 import NodeIcon from '@/features/items/NodeIcon';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cx } from '@/lib/cx';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 

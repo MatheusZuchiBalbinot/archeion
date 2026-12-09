@@ -2,12 +2,11 @@ import { FileQuestion } from 'lucide-react';
 import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { fileExtensionOf } from '@archeion/shared';
+import { assertUnreachable, fileExtensionOf } from '@archeion/shared';
 
 import Spinner from '@/components/ui/feedback/Spinner';
 import { FILE_PREVIEW, ICON_SIZE, STATUS } from '@/constants/archeion';
 import NodeIcon from '@/features/items/NodeIcon';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 import { cx } from '@/lib/cx';
 import { formatBytes } from '@/lib/formatBytes';
 import { localeOf } from '@/lib/locale';

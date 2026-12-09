@@ -1,7 +1,7 @@
 import { ACCOUNT_LINK_PURPOSE } from '@archeion/shared';
 
 import { AccountLinkInvalidError } from '../../domain/errors';
-import { hashToken } from '../secureTokens';
+import { hashToken } from '../shared/secureTokens';
 import type { Atomically } from '../shared/transact';
 import type { AccountTrail } from './ports';
 

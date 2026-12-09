@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
 	API_PATHS,
+	assertUnreachable,
 	assistantConversationSchema,
 	assistantStreamEventSchema,
 	fillPath,
@@ -21,7 +22,6 @@ import {
 import { apiQuery, type ApiQuery } from '@/api/apiQuery';
 import { getJson, requestJson, streamEvents, type ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { assertUnreachable } from '@/lib/assertUnreachable';
 
 // What the page shows while a turn runs: the words so far, and each tool as the model takes it up.
 export type TurnProgressEvent = Extract<

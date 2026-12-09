@@ -1,11 +1,10 @@
-import { nodeNameSchema, type NodeId, type UserId } from '@archeion/shared';
+import { assertUnreachable, nodeNameSchema, type NodeId, type UserId } from '@archeion/shared';
 
 import type { SampleDrive } from '../../application/account/startWithSamples';
 import type { CompleteUpload } from '../../application/files/completeUpload';
 import type { StartUpload } from '../../application/files/startUpload';
 import type { CreateFolder } from '../../application/folders/createFolder';
 import { SAMPLE_KIND, SETTLED } from '../../constants/archeion';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import { SAMPLE_DRIVE, SAMPLE_ROOT_FILES, type SeedFile, type SeedFolder } from './driveContent';
 import { pdfDocument, spreadsheet, wordDocument } from './sampleDocuments';
 import { landscapePng } from './samplePhotos';

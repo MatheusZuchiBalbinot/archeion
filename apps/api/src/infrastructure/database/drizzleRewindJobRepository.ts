@@ -20,8 +20,8 @@ import type {
 } from '../../application/rewind/rewindJobRepository';
 import { STATUS, WORK_QUEUE } from '../../constants/archeion';
 import { ownedBy } from './access';
+import { wakeWorker } from './channelNotify';
 import type { Database } from './database';
-import { wakeWorker } from './notifications';
 import { isUniqueViolation } from './postgresErrors';
 import { firstRow, toNodeId, toUserId } from './rowMapping';
 import { rewindJobs } from './schema';

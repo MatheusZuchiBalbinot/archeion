@@ -1,8 +1,7 @@
-import { ACCOUNT_LINK_TOKEN_PARAM, WEB_ROUTES, type Language } from '@archeion/shared';
+import { ACCOUNT_LINK_TOKEN_PARAM, assertUnreachable, WEB_ROUTES, type Language } from '@archeion/shared';
 
 import type { AccountEmail } from '../../application/auth/accountMailer';
 import { ACCOUNT_EMAIL_KIND } from '../../constants/archeion';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 
 // Plain text only, so nothing in it is ever read as markup.
 export type AccountEmailMessage = {

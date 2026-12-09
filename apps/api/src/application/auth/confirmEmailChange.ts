@@ -1,7 +1,7 @@
 import { ACCOUNT_LINK_PURPOSE, DOMAIN_EVENT_TYPE, type Language, type UserId } from '@archeion/shared';
 
 import { AccountLinkInvalidError } from '../../domain/errors';
-import { hashToken } from '../secureTokens';
+import { hashToken } from '../shared/secureTokens';
 import type { Atomically } from '../shared/transact';
 import type { AccountTrail, SessionRepository } from './ports';
 

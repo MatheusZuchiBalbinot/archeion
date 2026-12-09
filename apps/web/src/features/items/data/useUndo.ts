@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { MAX_BULK_ITEMS, type NodeDto } from '@archeion/shared';
+import { chunksOf, MAX_BULK_ITEMS, type NodeDto } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { updateNode } from '@/api/drive/foldersApi';
@@ -9,7 +9,6 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
 import { API_ERROR_CODE, FAILURE_DISPLAY, STATUS } from '@/constants/archeion';
-import { chunksOf } from '@/lib/chunksOf';
 
 import { withLinksStayingEnded } from './endedLinks';
 

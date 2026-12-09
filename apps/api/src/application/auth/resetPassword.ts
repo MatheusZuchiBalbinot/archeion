@@ -1,8 +1,8 @@
 import { ACCOUNT_LINK_PURPOSE, DOMAIN_EVENT_TYPE, type Language } from '@archeion/shared';
 
 import { AccountLinkInvalidError } from '../../domain/errors';
-import { hashToken } from '../secureTokens';
 import type { PasswordHasher } from '../shared/passwordHasher';
+import { hashToken } from '../shared/secureTokens';
 import type { Atomically } from '../shared/transact';
 import type { AccountTrail } from './ports';
 import { refuseWeakPassword } from './refuseWeakPassword';

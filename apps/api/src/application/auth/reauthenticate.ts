@@ -1,7 +1,7 @@
 import type { UserId } from '@archeion/shared';
 
-import { hashToken } from '../secureTokens';
 import type { Clock } from '../shared/clock';
+import { hashToken } from '../shared/secureTokens';
 import type { SessionRepository } from './ports';
 import { verifyAccountPassword, type PasswordCheck } from './verifyAccountPassword';
 

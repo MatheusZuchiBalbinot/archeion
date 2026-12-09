@@ -1,8 +1,7 @@
-import { MAX_NOTES_PER_NODE, type NoteId, type UserId } from '@archeion/shared';
+import { assertUnreachable, MAX_NOTES_PER_NODE, type NoteId, type UserId } from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
 import { NotesFullError, NotFoundError } from '../../domain/errors';
-import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { OwnedNode } from '../shared/ownedTarget';
 import type { Note, NoteRepository } from './noteRepository';
 
