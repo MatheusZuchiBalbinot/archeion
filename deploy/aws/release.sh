@@ -1,79 +1,114 @@
 #!/bin/bash
-# Runs on the API machine as root, with IMAGE set to a release image in ECR: sent by the Deploy workflow through Session
-# Manager, and run by the machine's own boot. It runs that release's migrations, then swaps the API container for one
-# of the new image. If the new API does not answer its health check with its own version, the previous container comes
-# back; if it does, the worker moves to the new image too. The version that went live is kept in Parameter Store, for
-# a new machine to boot with. The containers' output goes to CloudWatch Logs.
+# Puts a release on the API machine, as root: `release.sh v1.2.3`. The Deploy workflow runs it through Session Manager
+# (Run Command), and the machine's boot runs it with the live release.
 #
-# What reaches the workflow's log, which is public, is only the lines echoed here. The output of docker and of the
-# migrations goes to /var/log/archeion-release.log on the machine.
+# It writes the settings, runs the release's migrations, then moves the API to the new image. If the API does not
+# answer its health check with the new version, the previous one comes back. If it does, the worker and Portainer
+# follow, and the version is recorded in Parameter Store, for a new machine to boot with.
+#
+# Only the lines echoed here reach the workflow's log, which is public. Docker's output and the migrations' go to
+# /var/log/archeion-release.log on the machine, and the API's and the worker's to CloudWatch Logs.
 set -euo pipefail
 
-: "${IMAGE:?IMAGE must name the release image}"
-registry=${IMAGE%%/*}
-version=${IMAGE##*:}
-# <account>.dkr.ecr.<region>.amazonaws.com
-region=$(cut -d . -f 4 <<< "$registry")
-log=/var/log/archeion-release.log
-# Without blocking: a slow CloudWatch must not stall the API.
-api_logs=(--log-driver awslogs --log-opt "awslogs-region=$region" --log-opt awslogs-group=/archeion/api
-	--log-opt mode=non-blocking)
-worker_logs=(--log-driver awslogs --log-opt "awslogs-region=$region" --log-opt awslogs-group=/archeion/worker
-	--log-opt mode=non-blocking)
+readonly HOME_DIR=/opt/archeion
+readonly LOG=/var/log/archeion-release.log
+readonly RELEASE_PATTERN='^v[0-9]+\.[0-9]+\.[0-9]+$'
 
-echo "== $version: $(date -u +%FT%TZ)" >> "$log"
+# shellcheck source=/dev/null
+source "$HOME_DIR/boot.env"
 
-# The instance role pulls through the credential helper, so no registry password is written to disk.
-if ! command -v docker-credential-ecr-login > /dev/null; then
-	dnf install -y -q amazon-ecr-credential-helper >> "$log" 2>&1
-fi
-install -d -m 700 /root/.docker
-printf '{"credHelpers":{"%s":"ecr-login"}}\n' "$registry" > /root/.docker/config.json
+main() {
+	local version=${1:-}
+	local previous
 
-echo "pulling $version"
-docker pull -q "$IMAGE" >> "$log" 2>&1
-
-echo "migrating"
-if ! docker run --rm --network archeion --env-file /opt/archeion/migrate.env "$IMAGE" node dist/migrate.mjs >> "$log" 2>&1; then
-	echo "the migrations failed; the running API was not touched (details in $log)" >&2
-	exit 1
-fi
-
-docker rm -f api-previous api-failed >> "$log" 2>&1 || true
-if docker container inspect api > /dev/null 2>&1; then
-	docker rename api api-previous
-	docker stop api-previous >> "$log"
-fi
-
-echo "starting $version"
-docker run -d --name api --network archeion --restart unless-stopped --env-file /opt/archeion/api.env -p 80:3000 \
-	"${api_logs[@]}" "$IMAGE" >> "$log"
-
-if timeout 90 bash -c "until curl -fs http://127.0.0.1/api/health | grep -q '\"version\":\"$version\"'; do sleep 2; done"; then
-	docker rm api-previous >> "$log" 2>&1 || true
-	docker image prune -f >> "$log" 2>&1 || true
-	echo "$version is live"
-	# A machine from before the worker has no settings for it.
-	if [ -f /opt/archeion/worker.env ]; then
-		docker rm -f worker >> "$log" 2>&1 || true
-		docker run -d --name worker --network archeion --restart unless-stopped --env-file /opt/archeion/worker.env \
-			"${worker_logs[@]}" "$IMAGE" node dist/worker.mjs >> "$log"
-		echo "the worker runs $version"
+	if ! [[ $version =~ $RELEASE_PATTERN ]]; then
+		echo "usage: release.sh v1.2.3" >&2
+		exit 2
 	fi
-	if ! aws ssm put-parameter --region "$region" --name /archeion/api/release --type String --value "$version" \
-		--overwrite >> "$log" 2>&1; then
-		echo "$version could not be recorded as the live release, so a new machine would boot an older one" >&2
+	echo "== $version: $(date -u +%FT%TZ)" >> "$LOG"
+	# The boot writes the settings of the release it runs before running it, so there is no previous one then.
+	previous=$(sed -n 's/^ARCHEION_RELEASE=//p' "$HOME_DIR/.env" 2> /dev/null || true)
+	if [ "$previous" = "$version" ]; then
+		previous=""
+	fi
+	use_registry
+	"$HOME_DIR/bin/settings.sh" "$version"
+
+	echo "pulling $version"
+	if ! compose pull --quiet api >> "$LOG" 2>&1; then
+		give_up "$previous" "the image of $version could not be pulled; the running API was not touched"
+	fi
+
+	echo "migrating"
+	if ! compose run --rm migrate >> "$LOG" 2>&1; then
+		give_up "$previous" "the migrations failed; the running API was not touched"
+	fi
+
+	echo "starting $version"
+	if ! starts_as "$version"; then
+		roll_back "$previous"
+		echo "$version did not pass its health check (its logs: CloudWatch, /archeion/api)" >&2
 		exit 1
 	fi
-	exit 0
-fi
+	echo "$version is live"
+	record "$version"
 
-# The failed container stays, stopped, for `docker logs api-failed`.
-echo "$version did not pass its health check; the previous version is back (details: docker logs api-failed)" >&2
-docker stop api >> "$log" 2>&1 || true
-docker rename api api-failed
-if docker container inspect api-previous > /dev/null 2>&1; then
-	docker rename api-previous api
-	docker start api >> "$log"
-fi
-exit 1
+	compose up -d --remove-orphans >> "$LOG" 2>&1
+	echo "the worker runs $version"
+	# The images no container uses, the previous release's among them: ECR keeps it, for a release back to it.
+	docker image prune -af >> "$LOG" 2>&1 || true
+}
+
+compose() {
+	docker compose --project-directory "$HOME_DIR" "$@"
+}
+
+# The instance role pulls through the credential helper, so no registry password is written to disk.
+use_registry() {
+	local registry=${ARCHEION_IMAGE_REPOSITORY%%/*}
+
+	install -d -m 700 /root/.docker
+	printf '{"credHelpers":{"%s":"ecr-login"}}\n' "$registry" > /root/.docker/config.json
+}
+
+# The new container, answering its health check with its own version within a minute and a half.
+starts_as() {
+	local expected="\"version\":\"$1\""
+
+	compose up -d api >> "$LOG" 2>&1 \
+		&& timeout 90 bash -c "until curl -fs http://127.0.0.1/api/health | grep -qF '$expected'; do sleep 2; done"
+}
+
+# The settings go back to the previous release too, so the next `docker compose up` runs it.
+give_up() {
+	local previous=$1
+
+	if [ -n "$previous" ]; then
+		"$HOME_DIR/bin/settings.sh" "$previous"
+	fi
+	echo "$2 (details in $LOG)" >&2
+	exit 1
+}
+
+# Before any release went live there is none to go back to: the failed API stops instead of restarting forever.
+roll_back() {
+	local previous=$1
+
+	if [ -z "$previous" ]; then
+		compose stop api >> "$LOG" 2>&1 || true
+		return
+	fi
+	"$HOME_DIR/bin/settings.sh" "$previous"
+	compose up -d api >> "$LOG" 2>&1
+	echo "$previous is back"
+}
+
+record() {
+	if ! aws ssm put-parameter --region "$ARCHEION_REGION" --name /archeion/api/release --type String --value "$1" \
+		--overwrite >> "$LOG" 2>&1; then
+		echo "$1 could not be recorded as the live release, so a new machine would boot an older one" >&2
+		exit 1
+	fi
+}
+
+main "$@"
