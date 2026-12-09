@@ -59,7 +59,9 @@ describe('loadConfig', () => {
 	});
 
 	it('sends no email without a mail server, from a sender of no one’s domain', () => {
-		expect(loadConfig(REQUIRED_ENV).email).toEqual({ smtpUrl: null, from: 'Archeion <no-reply@archeion.invalid>' });
+		const email = { smtpUrl: null, sesRegion: null, from: 'Archeion <no-reply@archeion.invalid>' };
+
+		expect(loadConfig(REQUIRED_ENV).email).toEqual(email);
 	});
 
 	it('takes a mail server over smtp or smtps, and nothing else', () => {
@@ -72,6 +74,18 @@ describe('loadConfig', () => {
 		expect(config.email.smtpUrl?.href).toBe('smtp://127.0.0.1:1025');
 		expect(config.email.from).toBe('Drive <drive@example.com>');
 		expect(() => loadConfig({ ...REQUIRED_ENV, SMTP_URL: 'http://127.0.0.1:1025' })).toThrow(/SMTP_URL/);
+	});
+
+	it('takes SES through its API, in the region given', () => {
+		const config = loadConfig({ ...REQUIRED_ENV, SES_REGION: 'us-east-2' });
+
+		expect(config.email).toMatchObject({ smtpUrl: null, sesRegion: 'us-east-2' });
+	});
+
+	it('refuses two mail servers at once', () => {
+		const env = { ...REQUIRED_ENV, SES_REGION: 'us-east-2', SMTP_URL: 'smtp://127.0.0.1:1025' };
+
+		expect(() => loadConfig(env)).toThrow(/Set SES_REGION or SMTP_URL, not both/);
 	});
 
 	it.each(Object.keys(REQUIRED_ENV))('fails without %s', (name) => {
@@ -131,7 +145,13 @@ describe('loadConfig', () => {
 		const { SMTP_URL: _smtpUrl, ...withoutSmtp } = PRODUCTION_ENV;
 		const env = smtpUrl === undefined ? withoutSmtp : { ...withoutSmtp, SMTP_URL: smtpUrl };
 
-		expect(() => loadConfig(env)).toThrow(/SMTP_URL is required in production, over smtps/);
+		expect(() => loadConfig(env)).toThrow(/SES_REGION, or SMTP_URL over smtps, is required in production/);
+	});
+
+	it('accepts SES through its API in production, without an SMTP server', () => {
+		const { SMTP_URL: _smtpUrl, ...withoutSmtp } = PRODUCTION_ENV;
+
+		expect(loadConfig({ ...withoutSmtp, SES_REGION: 'us-east-2' }).email.sesRegion).toBe('us-east-2');
 	});
 
 	it('refuses the local sender in production', () => {
@@ -168,7 +188,7 @@ describe('loadWorkerConfig', () => {
 			databaseUrl: WORKER_ENV.DATABASE_URL,
 			storage: { bucket: 'archeion-files-local', endpoint: null, region: 'us-east-1' },
 			appOrigin: 'http://localhost:5173',
-			email: { smtpUrl: null, from: 'Archeion <no-reply@archeion.invalid>' },
+			email: { smtpUrl: null, sesRegion: null, from: 'Archeion <no-reply@archeion.invalid>' },
 			eventsSaltSecret: WORKER_ENV.EVENTS_SALT_SECRET,
 		});
 	});
@@ -198,6 +218,8 @@ describe('loadWorkerConfig', () => {
 	it('refuses to send the emails without a mail server over smtps in production', () => {
 		const { SMTP_URL: _smtpUrl, ...withoutMailServer } = PRODUCTION_WORKER_ENV;
 
-		expect(() => loadWorkerConfig(withoutMailServer)).toThrow(/SMTP_URL is required in production/);
+		expect(() => loadWorkerConfig(withoutMailServer)).toThrow(
+			/SES_REGION, or SMTP_URL over smtps, is required in production/,
+		);
 	});
 });
