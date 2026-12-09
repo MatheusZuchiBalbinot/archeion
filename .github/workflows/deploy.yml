@@ -70,36 +70,36 @@ jobs:
     env:
       VERSION: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           mask-aws-account-id: true
 
-      # deploy/aws/release-api.sh runs on the machine; only the lines it echoes come back here.
+      # The machine's own release.sh (deploy/aws, written by its boot) takes only the version; only the lines it echoes
+      # come back here.
       - name: Put the release on the machine
         run: |
-          account=$(aws sts get-caller-identity --query Account --output text)
-          image="$account.dkr.ecr.$AWS_REGION.amazonaws.com/$REPOSITORY:$VERSION"
           instance=$(aws ec2 describe-instances \
             --filters Name=tag:Name,Values=archeion-api Name=instance-state-name,Values=running \
             --query 'Reservations[0].Instances[0].InstanceId' --output text)
 
-          parameters=$(jq -n --arg image "$image" --rawfile script deploy/aws/release-api.sh \
-            '{commands: ["export IMAGE=\($image | @sh)", $script]}')
+          parameters=$(jq -n --arg version "$VERSION" '{commands: ["/opt/archeion/bin/release.sh \($version | @sh)"]}')
           command=$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript \
             --comment "Release $VERSION" --timeout-seconds 900 --parameters "$parameters" \
             --query Command.CommandId --output text)
 
-          aws ssm wait command-executed --command-id "$command" --instance-id "$instance" || true
+          # Until the machine is done, up to the command's 15 minutes: the waiter of the CLI gives up after 100 seconds.
+          for _ in $(seq 180); do
+            status=$(aws ssm get-command-invocation --command-id "$command" --instance-id "$instance" \
+              --query Status --output text 2> /dev/null || echo Pending)
+            case "$status" in
+              Pending | InProgress | Delayed) sleep 5 ;;
+              *) break ;;
+            esac
+          done
           aws ssm get-command-invocation --command-id "$command" --instance-id "$instance" \
             --query '[StandardOutputContent, StandardErrorContent]' --output text
-          status=$(aws ssm get-command-invocation --command-id "$command" --instance-id "$instance" \
-            --query Status --output text)
           echo "The machine finished with $status"
           [ "$status" = Success ]
 
