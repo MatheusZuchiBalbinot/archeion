@@ -54,8 +54,8 @@ locals {
   parameters_arn = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/archeion"
 }
 
-# The API's settings from Parameter Store: the origin secret it reads at boot, and the live release, which it also
-# records after each one.
+# The machine's settings from Parameter Store, read at each release: the origin secret, the emails' sender and
+# Portainer's password. And the live release, which it also records after each one.
 data "aws_iam_policy_document" "instance_release" {
   statement {
     actions   = ["ssm:GetParameter"]
@@ -109,4 +109,19 @@ resource "aws_iam_role_policy" "instance_logs" {
   name   = "container-logs"
   role   = aws_iam_role.instance.id
   policy = data.aws_iam_policy_document.instance_logs.json
+}
+
+# The account emails, through SES's API with this role's credentials: no SMTP password exists to leak. Only from the
+# identities verified in the account, and while SES keeps the account in its sandbox, only to them.
+data "aws_iam_policy_document" "instance_email" {
+  statement {
+    actions   = ["ses:SendEmail", "ses:SendRawEmail"]
+    resources = ["arn:aws:ses:${var.region}:${data.aws_caller_identity.current.account_id}:identity/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "instance_email" {
+  name   = "account-emails"
+  role   = aws_iam_role.instance.id
+  policy = data.aws_iam_policy_document.instance_email.json
 }
