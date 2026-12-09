@@ -1,5 +1,5 @@
-# The role the Deploy workflow assumes when a release tag is pushed: it pushes the API image to ECR and has the
-# machine run it through Session Manager. Like the infra role, it lives in this stack, out of reach of any job.
+# The role the Deploy workflow assumes when a release tag is pushed: it pushes the API image to ECR, has the machine
+# run it through Session Manager, and publishes the web app behind CloudFront. Like the infra role, it lives in this stack, out of reach of any job.
 
 data "aws_iam_policy_document" "deploy_assume" {
   statement {
@@ -77,6 +77,32 @@ data "aws_iam_policy_document" "deploy" {
       variable = "ssm:resourceTag/Name"
       values   = ["archeion-api"]
     }
+  }
+
+  # The web app's files, and the distribution's cache of them.
+  statement {
+    sid       = "ListTheSite"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:aws:s3:::archeion-web-*"]
+  }
+
+  statement {
+    sid       = "PublishTheSite"
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = ["arn:aws:s3:::archeion-web-*/*"]
+  }
+
+  statement {
+    sid       = "RefreshTheSite"
+    actions   = ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"]
+    resources = ["arn:aws:cloudfront::${local.account_id}:distribution/*"]
+  }
+
+  # Where to publish it: the site's bucket, the distribution and the files' origin, kept by Terraform.
+  statement {
+    sid       = "SiteParameters"
+    actions   = ["ssm:GetParameter", "ssm:GetParameters"]
+    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter/archeion/web/*"]
   }
 
   statement {
