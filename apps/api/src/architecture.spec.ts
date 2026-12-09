@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // The folders the code is organized in: a use case's area, a part of the domain, an adapter.
@@ -10,6 +10,7 @@ const IMPORT = /^\s*(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\sfrom\s+)?['"](\.
 // A comment that turns a lint rule off, up to the end of its line; the reason follows ` -- `.
 const LINT_DIRECTIVE = /(?:oxlint|eslint)-(?:disable|enable)[^\n]*/g;
 const DIRECTIVE_REASON = / -- \S/;
+const CAMEL_CASE = /^[a-z][a-zA-Z0-9]*$/;
 // The one cycle that remains on purpose: the HTTP layer registers its routes, and they use its helpers.
 const ACCEPTED_CYCLES: ReadonlyArray<ReadonlyArray<Module>> = [['interfaces/http', 'interfaces/http/routes']];
 
@@ -132,6 +133,18 @@ function byFirstModule(left: ReadonlyArray<Module>, right: ReadonlyArray<Module>
 	return left.join().localeCompare(right.join());
 }
 
+function namesUnder(layers: ReadonlyArray<string>): ReadonlySet<string> {
+	return new Set(layers.flatMap((layer) => sourceFiles(join(SOURCE_DIR, layer)).map((path) => basename(path))));
+}
+
+function foldersOf(dir: string): ReadonlyArray<string> {
+	return readdirSync(dir).flatMap((name) => {
+		const path = join(dir, name);
+
+		return statSync(path).isDirectory() ? [name, ...foldersOf(path)] : [];
+	});
+}
+
 describe('the API modules', () => {
 	it('depend on one another without cycles, but for the one accepted on purpose', () => {
 		const cycles = cyclesOf(moduleGraph());
@@ -145,6 +158,18 @@ describe('the API modules', () => {
 			.map(([module]) => module);
 
 		expect(reachingAuth.toSorted()).toEqual([]);
+	});
+
+	// A search for a port must not land on its adapter: the adapter's name says the technology (`drizzle…`, `s3…`).
+	it('never give an outer file the name of an inner one', () => {
+		const inner = namesUnder(['application', 'domain']);
+		const shared = [...namesUnder(['infrastructure', 'interfaces', 'composition'])].filter((name) => inner.has(name));
+
+		expect(shared.toSorted()).toEqual([]);
+	});
+
+	it('name their folders in camelCase', () => {
+		expect(foldersOf(SOURCE_DIR).filter((name) => !CAMEL_CASE.test(name))).toEqual([]);
 	});
 
 	it('say why each lint rule they turn off is off', () => {

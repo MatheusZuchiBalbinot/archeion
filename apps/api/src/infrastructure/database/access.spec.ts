@@ -9,8 +9,9 @@ const RULE_FILES = new Set(['access.ts', 'schema.ts']);
 const SCATTERED_RULE =
 	/eq\(\w+\.(?:ownerId|userId|actorId)\b|\bowner_id\s*=|deleted_at is (?:not )?null|is(?:Not)?Null\(\w+\.deletedAt\)/;
 
+// Every level down: an adapter moved into a subfolder stays under the rule.
 function scatteredRules(): ReadonlyArray<string> {
-	return readdirSync(DATABASE_DIR)
+	return readdirSync(DATABASE_DIR, { recursive: true, encoding: 'utf8' })
 		.filter((name) => name.endsWith('.ts') && !name.endsWith('.spec.ts') && !RULE_FILES.has(name))
 		.flatMap((name) =>
 			readFileSync(join(DATABASE_DIR, name), 'utf8')
