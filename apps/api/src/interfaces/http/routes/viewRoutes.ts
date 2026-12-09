@@ -28,9 +28,9 @@ import type { ListStarred } from '../../../application/views/listStarred';
 import type { SummarizeShared } from '../../../application/views/summarizeShared';
 import { TYPED_VIEW } from '../../../constants/archeion';
 import { toLocatedNodeDto } from '../nodeDto';
+import { toPageDto } from '../pageDto';
 import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser } from '../session';
-import { toPageDto } from './pageDto';
 
 export type ViewRoutesOptions = {
 	readonly listStarred: ListStarred;
