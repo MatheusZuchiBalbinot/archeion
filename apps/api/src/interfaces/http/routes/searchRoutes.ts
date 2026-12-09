@@ -22,9 +22,9 @@ import type { SearchDriveContents } from '../../../application/search/searchDriv
 import type { SearchSimilarNames } from '../../../application/search/searchSimilarNames';
 import type { SearchArea } from '../../../application/views/driveViews';
 import { toLocatedNodeDto } from '../nodeDto';
+import { toPageDto } from '../pageDto';
 import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser } from '../session';
-import { toPageDto } from './pageDto';
 
 export type SearchRoutesOptions = {
 	readonly searchDrive: SearchDrive;
