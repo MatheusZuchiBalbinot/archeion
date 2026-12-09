@@ -10,10 +10,7 @@ export type DemoEntry = {
 	readonly start: () => void;
 };
 
-/**
- * "Try it", where the server offers the shared demonstration. Once the session is set, asking who is
- * there again is what takes the page to the files.
- */
+/** Once the session is set, asking who is there again is what takes the page to the files. */
 export function useDemoEntry(): DemoEntry {
 	const availability = useQuery(demoAvailabilityQuery);
 	const starting = useApiMutation({ call: startDemo, invalidates: [QUERY_KEYS.me], failureDisplay: 'toast' });

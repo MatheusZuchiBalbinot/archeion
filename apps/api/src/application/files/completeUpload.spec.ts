@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillPath, nodeActivitySchema, nodeIdSchema, uploadTicketSchema, userIdSchema, type UploadTicket } from '@archeion/shared';
+import {
+	API_PATHS,
+	fillPath,
+	nodeActivitySchema,
+	nodeIdSchema,
+	uploadTicketSchema,
+	userIdSchema,
+	type UploadTicket,
+} from '@archeion/shared';
 
 import { buildRepositories } from '../../composition/repositories';
 import { FILE_TYPE_POLICY } from '../../constants/archeion';
@@ -31,7 +39,10 @@ describe('completeUpload when the storage misbehaves', () => {
 		await testApp.close();
 	});
 
-	type Overrides = { readonly organize?: OrganizeUpload; readonly wrapUploads?: (uploads: UploadRepository) => UploadRepository };
+	type Overrides = {
+		readonly organize?: OrganizeUpload;
+		readonly wrapUploads?: (uploads: UploadRepository) => UploadRepository;
+	};
 
 	function buildWith(storage: FileStorage, overrides: Overrides = {}): CompleteUpload {
 		const repositories = buildRepositories(createDatabase(testApp.database.pool));
@@ -77,7 +88,10 @@ describe('completeUpload when the storage misbehaves', () => {
 
 	it('leaves the upload pending when publishing fails, and a later try publishes it', async () => {
 		const input = await sentUpload();
-		const failingStorage: FileStorage = { ...testApp.storage.storage, publish: () => Promise.reject(new Error('storage is down')) };
+		const failingStorage: FileStorage = {
+			...testApp.storage.storage,
+			publish: () => Promise.reject(new Error('storage is down')),
+		};
 
 		await expect(buildWith(failingStorage)(input)).rejects.toThrow('storage is down');
 

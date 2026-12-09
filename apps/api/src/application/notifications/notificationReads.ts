@@ -2,40 +2,36 @@ import type { CollectionId, UserId } from '@archeion/shared';
 
 import type { LocatedEntry, NodeLocation } from '../shared/located';
 
-// What the notifications are made of, each short and newest (or soonest) first:
-// a file opened through its link, with how many times since a date;
+// Each list short and newest (or soonest) first.
 export type LinkOpenings = LocatedEntry<null> & {
 	readonly count: number;
 	readonly lastAt: Date;
 };
 
-// files sent into a folder through an upload link since a date;
 export type FilesReceived = {
 	readonly folder: NodeLocation;
 	readonly count: number;
 	readonly lastAt: Date;
 };
 
-// a collection whose album links were opened since a date: the openings of those links, and the last;
 export type AlbumOpenings = {
 	readonly collection: { readonly id: CollectionId; readonly name: string };
 	readonly count: number;
 	readonly lastAt: Date;
 };
 
-// a folder whose upload link (the latest to end, of those still working) ends before a date;
+// The latest to end of the folder's upload links still working.
 export type EndingUploadLink = {
 	readonly folder: NodeLocation;
 	readonly filesReceived: number;
 	readonly expiresAt: Date;
 };
 
-// a file whose last working link ends before a date.
+// The file's last working link.
 export type ExpiringLink = LocatedEntry<null> & {
 	readonly expiresAt: Date;
 };
 
-// a document whose due date falls between two days (a bill to pay soon).
 export type DueDocument = LocatedEntry<null> & {
 	readonly dueDate: string;
 };

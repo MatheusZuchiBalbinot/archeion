@@ -12,7 +12,6 @@ export function formatInstant(instant: Date, timeZone: string): string {
 	return new Intl.DateTimeFormat('sv-SE', { ...INSTANT_FORMAT, timeZone }).format(instant);
 }
 
-// What the browser sent, when it names a zone this runtime knows; UTC otherwise.
 export function knownTimeZoneOr(timeZone: string, fallback: string): string {
 	try {
 		new Intl.DateTimeFormat('en', { timeZone });

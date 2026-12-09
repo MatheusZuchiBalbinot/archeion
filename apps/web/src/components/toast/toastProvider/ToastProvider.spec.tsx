@@ -109,7 +109,11 @@ describe('ToastProvider', () => {
 	});
 
 	it('lets a toast that only offers a way to a place go after a while, but not while the pointer or the focus is on it', async () => {
-		renderWithToast({ tone: 'success', message: 'Pasta criada.', actions: [{ label: 'Abrir pasta', onAction: vi.fn(), isShortcut: true }] });
+		renderWithToast({
+			tone: 'success',
+			message: 'Pasta criada.',
+			actions: [{ label: 'Abrir pasta', onAction: vi.fn(), isShortcut: true }],
+		});
 
 		const openFolder = screen.getByRole('button', { name: 'Abrir pasta' });
 

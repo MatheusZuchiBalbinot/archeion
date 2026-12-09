@@ -5,7 +5,9 @@ import { safeReturnPath } from './webRoutes';
 
 describe('safeReturnPath', () => {
 	it('keeps a path of the app, with its query', () => {
-		expect(safeReturnPath('/folders/01900000-0000-7000-8000-000000000002?preview=x')).toBe('/folders/01900000-0000-7000-8000-000000000002?preview=x');
+		expect(safeReturnPath('/folders/01900000-0000-7000-8000-000000000002?preview=x')).toBe(
+			'/folders/01900000-0000-7000-8000-000000000002?preview=x',
+		);
 		expect(safeReturnPath('/')).toBe('/');
 	});
 

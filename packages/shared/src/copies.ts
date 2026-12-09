@@ -9,8 +9,7 @@ export type CopyJob = z.infer<typeof copyJobSchema>;
 
 export type NodeCopy = z.infer<typeof nodeCopySchema>;
 
-// A folder's copy runs in the background: its files are copied one by one in storage. As a tuple
-// too: the database's check is built from it.
+// Runs in the background: the files are copied one by one in storage. A tuple: the database's check is built from it.
 export const COPY_JOB_STATUSES = ['copying', 'done'] as const;
 
 export const COPY_JOB_STATUS = literalsOf(COPY_JOB_STATUSES);
@@ -19,7 +18,7 @@ export const copyJobIdSchema = z.uuid().brand<'CopyJobId'>();
 
 export const copyJobParamsSchema = z.object({ jobId: copyJobIdSchema });
 
-// How far a folder's copy got: the files copied so far, and those whose original was gone by then.
+// Also the files whose original was gone by then.
 export const copyJobSchema = z.object({
 	id: copyJobIdSchema,
 	status: z.enum(COPY_JOB_STATUSES),

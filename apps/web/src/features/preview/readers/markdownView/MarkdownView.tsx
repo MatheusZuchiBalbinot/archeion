@@ -31,9 +31,9 @@ const COMPONENTS: Components = {
 };
 
 /**
- * No HTML from the text reaches the page: raw HTML is dropped, links follow http, https and mailto
- * only and show the host they go to, and images show their description instead of loading (a remote image would tell its owner
- * who opened the file). Headings start at h3, under the dialog's own title.
+ * No HTML from the text reaches the page: raw HTML is dropped, links follow http, https and mailto only and show the
+ * host they go to, and images show their description instead of loading (a remote image would tell its owner who opened
+ * the file). Headings start at h3, under the dialog's own title.
  */
 export default function MarkdownView({ text }: MarkdownViewProps): ReactElement {
 	return (
@@ -77,7 +77,11 @@ function MarkdownLink({ href, children }: ElementProps<'a'>): ReactElement {
 function MarkdownImage({ alt }: ElementProps<'img'>): ReactElement {
 	const { t } = useTranslation();
 
-	return <span className={styles.previewMarkdownImage}>{alt === undefined || alt === '' ? t('preview.imageWithoutText') : alt}</span>;
+	return (
+		<span className={styles.previewMarkdownImage}>
+			{alt === undefined || alt === '' ? t('preview.imageWithoutText') : alt}
+		</span>
+	);
 }
 
 // A wide table scrolls on its own instead of widening the page.
@@ -94,5 +98,7 @@ function TaskCheckbox({ checked }: ElementProps<'input'>): ReactElement {
 	const { t } = useTranslation();
 	const isDone = checked === true;
 
-	return <input type="checkbox" checked={isDone} disabled aria-label={t(isDone ? 'preview.taskDone' : 'preview.taskOpen')} />;
+	return (
+		<input type="checkbox" checked={isDone} disabled aria-label={t(isDone ? 'preview.taskDone' : 'preview.taskOpen')} />
+	);
 }

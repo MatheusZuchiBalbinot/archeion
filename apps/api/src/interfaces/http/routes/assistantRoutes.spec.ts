@@ -69,7 +69,10 @@ describe('assistant', () => {
 	}
 
 	async function ask(person: Person, message: string = QUESTION): Promise<AssistantReply> {
-		const response = await actions.send(person, 'POST', API_PATHS.assistantMessages, { message, timeZone: 'America/Sao_Paulo' });
+		const response = await actions.send(person, 'POST', API_PATHS.assistantMessages, {
+			message,
+			timeZone: 'America/Sao_Paulo',
+		});
 		const last = eventsOf(response).at(-1);
 
 		expect(response.statusCode).toBe(200);
@@ -100,12 +103,21 @@ describe('assistant', () => {
 		actions = createApiActions(testApp);
 
 		const ana = await actions.signInPerson('ana@example.com');
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
-		const usage = await testApp.database.pool.query('select requests, input_tokens::int as input, output_tokens::int as output from ai_usage');
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
+			message: QUESTION,
+			timeZone: 'UTC',
+		});
+		const usage = await testApp.database.pool.query(
+			'select requests, input_tokens::int as input, output_tokens::int as output from ai_usage',
+		);
 
 		expect(turnErrorOf(response)).toBe('assistant_failed');
-		expect(usage.rows).toEqual([{ requests: 1, input: FAILED_TURN_TOKENS.inputTokens, output: FAILED_TURN_TOKENS.outputTokens }]);
-		expect(testApp.readLogs().filter((line) => line['event'] === 'ai_request_failed')).toMatchObject([{ code: 'assistant_failed' }]);
+		expect(usage.rows).toEqual([
+			{ requests: 1, input: FAILED_TURN_TOKENS.inputTokens, output: FAILED_TURN_TOKENS.outputTokens },
+		]);
+		expect(testApp.readLogs().filter((line) => line['event'] === 'ai_request_failed')).toMatchObject([
+			{ code: 'assistant_failed' },
+		]);
 	});
 
 	// The provider was paid either way: the request and its tokens count, as a failure does.
@@ -114,19 +126,27 @@ describe('assistant', () => {
 		actions = createApiActions(testApp);
 
 		const ana = await actions.signInPerson('ana@example.com');
-		const declined = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+		const declined = await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
+			message: QUESTION,
+			timeZone: 'UTC',
+		});
 		const usage = await testApp.database.pool.query('select requests, input_tokens::int as input from ai_usage');
 
 		expect(turnErrorOf(declined)).toBe('assistant_declined');
 		expect(usage.rows).toEqual([{ requests: 1, input: SCRIPTED_TOKENS.inputTokens }]);
-		expect(testApp.readLogs().filter((line) => line['event'] === 'ai_request_failed')).toMatchObject([{ code: 'assistant_declined' }]);
+		expect(testApp.readLogs().filter((line) => line['event'] === 'ai_request_failed')).toMatchObject([
+			{ code: 'assistant_declined' },
+		]);
 
 		await testApp.close();
 		testApp = await buildTestApp({}, createEndingAssistant('cutOff'));
 		actions = createApiActions(testApp);
 
 		const bruno = await actions.signInPerson('bruno@example.com');
-		const cutOff = await actions.send(bruno, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+		const cutOff = await actions.send(bruno, 'POST', API_PATHS.assistantMessages, {
+			message: QUESTION,
+			timeZone: 'UTC',
+		});
 
 		expect(turnErrorOf(cutOff)).toBe('assistant_failed');
 	});
@@ -137,7 +157,10 @@ describe('assistant', () => {
 
 		await testApp.database.pool.query(spentDay, [ana.id, MAX_AI_TOKENS_PER_DAY]);
 
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
+			message: QUESTION,
+			timeZone: 'UTC',
+		});
 
 		expect(turnErrorOf(response)).toBe('ai_quota_reached');
 		expect(assistant?.callCount()).toBe(0);
@@ -149,7 +172,10 @@ describe('assistant', () => {
 
 		await testApp.database.pool.query(spentBudget, [AI_BUDGET_PER_DAY.maxRequests]);
 
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
+			message: QUESTION,
+			timeZone: 'UTC',
+		});
 		const usage = await testApp.database.pool.query('select requests from ai_usage');
 
 		expect(turnErrorOf(response)).toBe('assistant_unavailable');
@@ -176,7 +202,10 @@ describe('assistant', () => {
 			MAX_AI_REQUESTS_PER_DAY,
 		]);
 
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
+			message: QUESTION,
+			timeZone: 'UTC',
+		});
 
 		expect(turnErrorOf(response)).toBe('ai_quota_reached');
 		expect(assistant?.callCount()).toBe(0);
@@ -195,7 +224,10 @@ describe('assistant', () => {
 
 	it('streams each tool and the words as they come, then the reply', async () => {
 		const { ana } = await startWith([{ tool: 'search_items', input: { query: 'contrato', type: 'any' } }]);
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
+			message: QUESTION,
+			timeZone: 'UTC',
+		});
 
 		expect(eventsOf(response)).toEqual([
 			{ type: 'tool', name: 'search_items' },
@@ -213,7 +245,13 @@ describe('assistant', () => {
 			async converse(request) {
 				await answered;
 
-				return { text: SCRIPTED_REPLY, ending: 'answered', toolCalls: [], tokens: SCRIPTED_TOKENS, transcript: request.transcript ?? [] };
+				return {
+					text: SCRIPTED_REPLY,
+					ending: 'answered',
+					toolCalls: [],
+					tokens: SCRIPTED_TOKENS,
+					transcript: request.transcript ?? [],
+				};
 			},
 		};
 
@@ -266,7 +304,11 @@ describe('assistant', () => {
 		const { ana, assistant } = await startWith([]);
 		const outcomes = ['[Card: create folder "Notas" in My files: confirmed and done]'];
 
-		await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: 'E agora?', proposalOutcomes: outcomes, timeZone: 'UTC' });
+		await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
+			message: 'E agora?',
+			proposalOutcomes: outcomes,
+			timeZone: 'UTC',
+		});
 
 		expect(assistant?.lastRequest()?.messages).toEqual([{ role: 'user', content: `${outcomes[0] ?? ''}\n\nE agora?` }]);
 		expect(await readConversation(ana)).toEqual([
@@ -320,7 +362,10 @@ describe('assistant', () => {
 		await ask(ana);
 		await testApp.database.pool.query('update assistant_conversations set entries = $1', [JSON.stringify(fullEntries)]);
 
-		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, { message: QUESTION, timeZone: 'UTC' });
+		const response = await actions.send(ana, 'POST', API_PATHS.assistantMessages, {
+			message: QUESTION,
+			timeZone: 'UTC',
+		});
 
 		expect(turnErrorOf(response)).toBe('assistant_conversation_full');
 		expect(assistant?.callCount()).toBe(1);
@@ -381,7 +426,9 @@ describe('assistant', () => {
 		const pdf = await actions.uploadFile(ana, ana.rootFolderId, 'relatorio.pdf', SAMPLE_FILES.pdf);
 		const brunosFile = await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.pdf', SAMPLE_FILES.pdf);
 		const sameName = await actions.uploadFile(ana, child.id, 'RELATORIO.pdf', SAMPLE_FILES.pdf);
-		const trip = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json());
+		const trip = collectionSchema.parse(
+			(await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json(),
+		);
 
 		await actions.send(ana, 'PUT', fillPath(API_PATHS.collectionItem, { collectionId: trip.id, nodeId: pdf.id }));
 
@@ -410,7 +457,9 @@ describe('assistant', () => {
 		const calls: ScriptedToolCall[] = [];
 		const { ana, assistant } = await startWith(calls);
 		const before = new Date(Date.now() - ONE_MINUTE_MS).toISOString();
-		const trip = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json());
+		const trip = collectionSchema.parse(
+			(await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Viagem' })).json(),
+		);
 		const photos = await actions.createFolder(ana, ana.rootFolderId, 'Fotos');
 		const beach = await actions.uploadFile(ana, photos.id, 'praia.png', SAMPLE_FILES.png);
 		const future = new Date(Date.now() + ONE_MINUTE_MS).toISOString();

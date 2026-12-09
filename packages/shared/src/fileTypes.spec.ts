@@ -26,12 +26,17 @@ describe('allowedFileTypeOf', () => {
 		);
 	});
 
-	it.each(['pagina.html', 'imagem.svg', 'script.js', 'programa.exe', 'objeto.constructor', 'proto.__proto__', 'sem-extensao'])(
-		'refuses %s',
-		(name) => {
-			expect(allowedFileTypeOf(name)).toBeNull();
-		},
-	);
+	it.each([
+		'pagina.html',
+		'imagem.svg',
+		'script.js',
+		'programa.exe',
+		'objeto.constructor',
+		'proto.__proto__',
+		'sem-extensao',
+	])('refuses %s', (name) => {
+		expect(allowedFileTypeOf(name)).toBeNull();
+	});
 
 	it('stores jpg and jpeg with the same content type, and text with its charset', () => {
 		const jpg = allowedFileTypeOf('a.jpg');

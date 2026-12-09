@@ -14,7 +14,7 @@ export type MoveCollectionItemInput = CollectionItemTarget & {
 };
 
 export type SetCollectionCoverInput = CollectionTarget & {
-	// An image of the collection, or null for none.
+	// Null for none.
 	readonly nodeId: NodeId | null;
 };
 
@@ -25,16 +25,17 @@ export type ManageCollectionItems = {
 	readonly setCover: (input: SetCollectionCoverInput) => Promise<CollectionView>;
 };
 
-/**
- * What a collection holds: put items in and take them out, order them and pick a cover. Adding or
- * taking out twice is a no-op. Anything of someone else is a 404.
- */
+/** Adding or taking out twice is a no-op. Anything of someone else is a 404. */
 export function buildManageCollectionItems(collections: CollectionRepository): ManageCollectionItems {
 	return {
-		addItem: async (input) => addedOrThrow(await collections.addItem(input.ownerId, input.collectionId, input.nodeId, MAX_COLLECTION_ITEMS)),
-		removeItem: async (input) => foundOrThrow(await collections.removeItem(input.ownerId, input.collectionId, input.nodeId)),
-		moveItem: async (input) => foundOrThrow(await collections.moveItem(input.ownerId, input.collectionId, input.nodeId, input.move)),
-		setCover: async (input) => foundOrThrow(await collections.setCover(input.ownerId, input.collectionId, input.nodeId)),
+		addItem: async (input) =>
+			addedOrThrow(await collections.addItem(input.ownerId, input.collectionId, input.nodeId, MAX_COLLECTION_ITEMS)),
+		removeItem: async (input) =>
+			foundOrThrow(await collections.removeItem(input.ownerId, input.collectionId, input.nodeId)),
+		moveItem: async (input) =>
+			foundOrThrow(await collections.moveItem(input.ownerId, input.collectionId, input.nodeId, input.move)),
+		setCover: async (input) =>
+			foundOrThrow(await collections.setCover(input.ownerId, input.collectionId, input.nodeId)),
 	};
 }
 

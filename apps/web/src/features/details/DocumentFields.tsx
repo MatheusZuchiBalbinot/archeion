@@ -30,8 +30,8 @@ type FieldsListProps = {
 type FailureKey = AiFailureKey | 'details.summary.nothing' | 'documents.fields.failed';
 
 /**
- * What was read from a document. Reading it again is a paid call, offered only when the server has a
- * model; without one, a file never read shows nothing.
+ * Reading it again is a paid call, offered only when the server has a model; without one, a file never read shows
+ * nothing.
  */
 export default function DocumentFields({ fileId }: DocumentFieldsProps): ReactElement | null {
 	const { t } = useTranslation();

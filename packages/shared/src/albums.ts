@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
 import { nodeIdSchema } from './ids';
-import { MAX_SHARE_LINK_SECONDS, MAX_SHARE_PASSWORD_LENGTH, MIN_SHARE_LINK_SECONDS, sharePasswordSchema, shareTokenSchema } from './shares';
+import {
+	MAX_SHARE_LINK_SECONDS,
+	MAX_SHARE_PASSWORD_LENGTH,
+	MIN_SHARE_LINK_SECONDS,
+	sharePasswordSchema,
+	shareTokenSchema,
+} from './shares';
 
 export type AlbumLinkId = z.infer<typeof albumLinkIdSchema>;
 
@@ -27,7 +33,7 @@ export const MAX_ALBUM_FILES = 200;
 
 export const albumLinkIdSchema = z.uuid().brand<'AlbumLinkId'>();
 
-// An album is a collection shared by link: it expires like any link, and a password is optional.
+// It expires like any link; the password is optional.
 export const createAlbumLinkRequestSchema = z.object({
 	expiresInSeconds: z.number().int().min(MIN_SHARE_LINK_SECONDS).max(MAX_SHARE_LINK_SECONDS),
 	password: sharePasswordSchema.nullable().default(null),
@@ -49,17 +55,17 @@ export const albumLinkListSchema = z.object({ items: z.array(albumLinkSchema) })
 
 export const albumLinkParamsSchema = z.object({ linkId: albumLinkIdSchema });
 
-// What the public page shows before the album opens: its name, and whether it asks for a password.
 // Behind a password the album's name stays unsaid too; opening it with the password tells it.
 export const publicAlbumSchema = z.discriminatedUnion('requiresPassword', [
 	z.object({ requiresPassword: z.literal(true) }),
 	z.object({ requiresPassword: z.literal(false), name: z.string() }),
 ]);
 
-export const albumAccessRequestSchema = z.object({ password: z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null) });
+export const albumAccessRequestSchema = z.object({
+	password: z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null),
+});
 
-// One file of the album, with a link to its bytes good for a few minutes. The folders of the
-// collection are not part of the album.
+// The link to its bytes is good for a few minutes. The folders of the collection are not part of the album.
 const albumFileSchema = z.object({
 	id: nodeIdSchema,
 	name: z.string(),
@@ -71,7 +77,7 @@ const albumFileSchema = z.object({
 export const albumAccessSchema = z.object({
 	name: z.string(),
 	description: z.string().nullable(),
-	// One of the files, the image the album opens with; null when it has none.
+	// The image the album opens with; null when it has none.
 	coverId: nodeIdSchema.nullable(),
 	files: z.array(albumFileSchema),
 	expiresAt: z.iso.datetime(),

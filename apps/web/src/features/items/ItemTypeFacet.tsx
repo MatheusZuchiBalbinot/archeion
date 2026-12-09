@@ -16,9 +16,8 @@ type ItemTypeFacetProps = {
 const TYPES: ReadonlyArray<ItemType> = itemTypeSchema.options;
 
 /**
- * The kind of item a list is narrowed to, each kind with how many the list holds ("Documents 12").
- * A kind the list has none of is left out, unless it is the one picked; while the counts load,
- * every kind shows without a number.
+ * A kind the list has none of is left out, unless it is the one picked; while the counts load, every kind shows without
+ * a number.
  */
 export default function ItemTypeFacet({ value, counts, onChange }: ItemTypeFacetProps): ReactElement {
 	const { t } = useTranslation();
@@ -26,7 +25,10 @@ export default function ItemTypeFacet({ value, counts, onChange }: ItemTypeFacet
 	function optionOf(type: ItemType): SelectOption<ItemType> {
 		const label = t(`search.filters.types.${type}`);
 
-		return { value: type, label: counts === null ? label : t('search.filters.typeCount', { type: label, n: counts[type] }) };
+		return {
+			value: type,
+			label: counts === null ? label : t('search.filters.typeCount', { type: label, n: counts[type] }),
+		};
 	}
 
 	function isOffered(type: ItemType): boolean {

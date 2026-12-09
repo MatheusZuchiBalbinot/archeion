@@ -37,15 +37,25 @@ describe('albums', () => {
 	});
 
 	async function albumOf(name: string, fileNames: ReadonlyArray<string>): Promise<CollectionDto> {
-		const collection = collectionSchema.parse((await actions.send(ana, 'POST', API_PATHS.collections, { name })).json());
+		const collection = collectionSchema.parse(
+			(await actions.send(ana, 'POST', API_PATHS.collections, { name })).json(),
+		);
 		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
 
-		await actions.send(ana, 'PUT', fillPath(API_PATHS.collectionItem, { collectionId: collection.id, nodeId: trip.id }));
+		await actions.send(
+			ana,
+			'PUT',
+			fillPath(API_PATHS.collectionItem, { collectionId: collection.id, nodeId: trip.id }),
+		);
 
 		for (const fileName of fileNames) {
 			const photo = await actions.uploadFile(ana, trip.id, fileName, SAMPLE_FILES.png);
 
-			await actions.send(ana, 'PUT', fillPath(API_PATHS.collectionItem, { collectionId: collection.id, nodeId: photo.id }));
+			await actions.send(
+				ana,
+				'PUT',
+				fillPath(API_PATHS.collectionItem, { collectionId: collection.id, nodeId: photo.id }),
+			);
 		}
 
 		return collection;
@@ -53,7 +63,12 @@ describe('albums', () => {
 
 	async function shareAlbum(collectionId: string, password: string | null = null): Promise<CreatedAlbumLink> {
 		const linkRequest = { expiresInSeconds: ONE_WEEK_SECONDS, password };
-		const response = await actions.send(ana, 'POST', fillPath(API_PATHS.collectionAlbumLinks, { collectionId }), linkRequest);
+		const response = await actions.send(
+			ana,
+			'POST',
+			fillPath(API_PATHS.collectionAlbumLinks, { collectionId }),
+			linkRequest,
+		);
 
 		expect(response.statusCode).toBe(201);
 
@@ -77,7 +92,10 @@ describe('albums', () => {
 		const album = await albumOf('Praia 2026', ['praia.png', 'pôr do sol.png']);
 		const { token } = await shareAlbum(album.id);
 
-		expect(publicAlbumSchema.parse((await describeAlbum(token)).json())).toEqual({ name: 'Praia 2026', requiresPassword: false });
+		expect(publicAlbumSchema.parse((await describeAlbum(token)).json())).toEqual({
+			name: 'Praia 2026',
+			requiresPassword: false,
+		});
 
 		const opened = albumAccessSchema.parse((await openAlbum(token)).json());
 
@@ -122,13 +140,17 @@ describe('albums', () => {
 
 		expect(albumAccessSchema.parse((await openAlbum(token)).json()).files).toHaveLength(1);
 		expect(albumAccessSchema.parse((await openAlbum(token)).json()).files).toHaveLength(1);
-		expect(albumLinkListSchema.parse((await actions.send(ana, 'GET', linksPath)).json()).items).toMatchObject([{ accessCount: 1 }]);
+		expect(albumLinkListSchema.parse((await actions.send(ana, 'GET', linksPath)).json()).items).toMatchObject([
+			{ accessCount: 1 },
+		]);
 
 		// Once the quiet stretch has passed, it is another opening.
 		await testApp.database.pool.query(`update album_links set last_accessed_at = now() - interval '1 hour'`);
 		await openAlbum(token);
 
-		expect(albumLinkListSchema.parse((await actions.send(ana, 'GET', linksPath)).json()).items).toMatchObject([{ accessCount: 2 }]);
+		expect(albumLinkListSchema.parse((await actions.send(ana, 'GET', linksPath)).json()).items).toMatchObject([
+			{ accessCount: 2 },
+		]);
 	});
 
 	it('asks for the password of a link that has one, and answers the same 404 for any link that does not work', async () => {
@@ -159,7 +181,9 @@ describe('albums', () => {
 
 		await actions.send(ana, 'DELETE', fillPath(API_PATHS.collection, { collectionId: album.id }));
 
-		const audit = await testApp.database.pool.query(`select count(*)::int as total from audit_events where action = 'album_link_revoked'`);
+		const audit = await testApp.database.pool.query(
+			`select count(*)::int as total from audit_events where action = 'album_link_revoked'`,
+		);
 
 		expect((await describeAlbum(token)).statusCode).toBe(404);
 		expect(audit.rows[0]?.total).toBe(1);

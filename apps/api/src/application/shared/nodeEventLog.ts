@@ -1,7 +1,12 @@
 import type { NodeEventKind, NodeId, UserId } from '@archeion/shared';
 
 export type NewNodeEvent =
-	| { readonly kind: 'created' | 'renamed' | 'received'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly name: string }
+	| {
+			readonly kind: 'created' | 'renamed' | 'received';
+			readonly ownerId: UserId;
+			readonly nodeId: NodeId;
+			readonly name: string;
+	  }
 	| { readonly kind: 'moved'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly folderId: NodeId }
 	| { readonly kind: 'rewound'; readonly ownerId: UserId; readonly nodeId: NodeId; readonly rewoundTo: Date }
 	| {
@@ -10,7 +15,6 @@ export type NewNodeEvent =
 			readonly nodeId: NodeId;
 	  };
 
-// The owner opening a file, which happens again and again: one line per stretch of time is enough.
 // Opening a file again within this time writes no new line: a history of every glance tells nothing.
 export const ACCESS_QUIET_MS = 30 * 60 * 1000;
 
@@ -32,14 +36,14 @@ export type NodeEvent = {
 };
 
 /**
- * The history of items, for their activity. The lines of a change come from its event, in its own
- * transaction (`historyOfEvent`); only the openings of a file are written here, as they happen.
+ * The lines of a change come from its event, in its own transaction (`historyOfEvent`); only the openings of a file are
+ * written here.
  */
 export interface NodeEventLog {
 	// Skipped when the same kind was recorded for the file within the quiet time, two at once included.
 	recordAccess(event: NewAccessEvent): Promise<void>;
 	// Newest first, at most `limit`.
 	listForNode(ownerId: UserId, nodeId: NodeId, limit: number): Promise<ReadonlyArray<NodeEvent>>;
-	// Deletes at most `limit` events of these kinds from before the date; returns how many went.
+	// Returns how many went.
 	deleteOlderThan(kinds: ReadonlyArray<NodeEventKind>, before: Date, limit: number): Promise<number>;
 }

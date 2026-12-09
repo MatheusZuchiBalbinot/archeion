@@ -51,28 +51,29 @@ export type RewindResult = {
 };
 
 export type RewindFolder = {
-	// What going back would do, changing nothing.
+	// Changes nothing.
 	readonly plan: (input: RewindInput) => Promise<RewindPlan>;
-	// Does it, through the same steps a person can undo: the content a file loses becomes a version,
-	// and what goes away goes to the trash.
+	// Through steps a person can undo: the content a file loses becomes a version, and what goes away goes to the trash.
 	readonly apply: (input: RewindApplyInput) => Promise<RewindResult>;
 };
 
-/**
- * The ids a plan would change, as the person confirms it: the rewind applied later changes these and
- * no others.
- */
+/** The rewind applied later changes these and no others. */
 export function planItemIds(plan: RewindPlan): ReadonlyArray<NodeId> {
 	return [...plan.versions, ...plan.restores, ...plan.removals].map((item) => item.id);
 }
 
 // What a step meets when the drive changed since the plan: the rewind goes on without that item.
-const SKIPPABLE_ERRORS = [RestoreConflictError, NotFoundError, NameConflictError, ItemLimitReachedError, QuotaExceededError] as const;
+const SKIPPABLE_ERRORS = [
+	RestoreConflictError,
+	NotFoundError,
+	NameConflictError,
+	ItemLimitReachedError,
+	QuotaExceededError,
+] as const;
 
 /**
- * Puts a folder and everything below it back as it was at a moment, as far as the drive can tell:
- * the content of each file, what was deleted since and what was made since. Renames and moves are
- * not undone. What made since goes first, so a name it took is free for what comes back.
+ * As far as the drive can tell. Renames and moves are not undone. What was made since goes first, so a name it took is
+ * free for what comes back.
  */
 export function buildRewindFolder(dependencies: RewindFolderDependencies): RewindFolder {
 	const { nodes, reader, clock } = dependencies;
@@ -115,21 +116,30 @@ export function buildRewindFolder(dependencies: RewindFolderDependencies): Rewin
 			dependencies.moveToTrash({ ownerId: input.ownerId, nodeId: item.id, requestId: input.requestId }),
 		);
 		const restored = await countDone(changes.restores, (item) =>
-			dependencies.restoreFromTrash({ ownerId: input.ownerId, items: [{ batchId: item.batchId }], requestId: input.requestId }),
+			dependencies.restoreFromTrash({
+				ownerId: input.ownerId,
+				items: [{ batchId: item.batchId }],
+				requestId: input.requestId,
+			}),
 		);
 		const reverted = await countDone(changes.versions, (item) =>
 			dependencies.restoreFileVersion({ ownerId: input.ownerId, fileId: item.id, versionId: item.versionId }),
 		);
 		const attempted = changes.removals.length + changes.restores.length + changes.versions.length;
 
-		return { versions: reverted, restores: restored, removals: removed, skipped: attempted - reverted - restored - removed };
+		return {
+			versions: reverted,
+			restores: restored,
+			removals: removed,
+			skipped: attempted - reverted - restored - removed,
+		};
 	}
 
 	return { plan, apply };
 }
 
-// One at a time, as each takes the owner's lock. A step that no longer fits (a name taken since, an
-// item gone, a full account) is skipped rather than stopping the rest; any other failure stops it.
+// One at a time, as each takes the owner's lock. A step that no longer fits (a name taken since, an item gone, a full
+// account) is skipped; any other failure stops the rest.
 async function countDone<TItem>(items: ReadonlyArray<TItem>, step: (item: TItem) => Promise<unknown>): Promise<number> {
 	let done = 0;
 

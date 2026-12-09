@@ -9,4 +9,7 @@ export const TEST_ORIGIN = 'http://app.test';
 export const TEST_BUCKET = 'archeion-test';
 
 // Credentials of the throwaway storage container, not a secret.
-export const TEST_STORAGE_CREDENTIALS = { accessKeyId: 'archeion-test', secretAccessKey: 'archeion-test-secret' } as const;
+export const TEST_STORAGE_CREDENTIALS = {
+	accessKeyId: 'archeion-test',
+	secretAccessKey: 'archeion-test-secret',
+} as const;

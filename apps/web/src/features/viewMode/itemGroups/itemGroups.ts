@@ -18,7 +18,6 @@ export type ItemGroup<TItem> = {
 	readonly items: ReadonlyArray<TItem>;
 };
 
-// What grouping needs of an item.
 export type GroupedNode = {
 	readonly kind: 'folder' | 'file';
 	readonly name: string;
@@ -35,7 +34,16 @@ export type GroupItemsInput<TItem> = {
 export const GROUP_BY_OPTIONS: ReadonlyArray<GroupBy> = ['none', 'kind', 'modified'];
 
 // Folders first, as in every listing, then the kinds of file as the filters list them.
-const KIND_ORDER: ReadonlyArray<ItemKind> = ['folder', 'document', 'spreadsheet', 'presentation', 'image', 'video', 'archive', 'other'];
+const KIND_ORDER: ReadonlyArray<ItemKind> = [
+	'folder',
+	'document',
+	'spreadsheet',
+	'presentation',
+	'image',
+	'video',
+	'archive',
+	'other',
+];
 const BUCKET_ORDER: ReadonlyArray<ModifiedBucket> = ['today', 'yesterday', 'week', 'month', 'older'];
 const WEEK_DAYS = 7;
 const MONTH_DAYS = 30;
@@ -45,8 +53,8 @@ export function isGroupBy(value: unknown): value is GroupBy {
 }
 
 /**
- * The items split into headed groups, in a fixed order of groups; inside a group they keep the
- * order they came in (the server's). Without grouping, one group with everything.
+ * In a fixed order of groups; inside a group items keep the server's order. Without grouping, one group with
+ * everything.
  */
 export function groupItems<TItem>({ items, by, nodeOf, now }: GroupItemsInput<TItem>): ReadonlyArray<ItemGroup<TItem>> {
 	if (by === GROUP_BY.none) {
@@ -62,20 +70,19 @@ export function groupItems<TItem>({ items, by, nodeOf, now }: GroupItemsInput<TI
 	}
 
 	if (by === GROUP_BY.modified) {
-		return collect(items, BUCKET_ORDER, (item) => modifiedBucketOf(new Date(nodeOf(item).updatedAt), now)).map(({ key, items: grouped }) => ({
-			key,
-			label: { by: 'modified', bucket: key },
-			items: grouped,
-		}));
+		return collect(items, BUCKET_ORDER, (item) => modifiedBucketOf(new Date(nodeOf(item).updatedAt), now)).map(
+			({ key, items: grouped }) => ({
+				key,
+				label: { by: 'modified', bucket: key },
+				items: grouped,
+			}),
+		);
 	}
 
 	return assertUnreachable(by);
 }
 
-/**
- * Which bucket a moment falls in, counted in whole local days back from today: a change late last
- * night is "yesterday" even if it was an hour ago.
- */
+/** Counted in whole local days back from today: a change late last night is "yesterday" even if it was an hour ago. */
 export function modifiedBucketOf(date: Date, now: Date): ModifiedBucket {
 	const daysAgo = calendarDaysBetween(date, now);
 
@@ -107,7 +114,9 @@ function collect<TItem, TKey extends string>(
 	order: ReadonlyArray<TKey>,
 	keyOf: (item: TItem) => TKey,
 ): ReadonlyArray<{ key: TKey; items: ReadonlyArray<TItem> }> {
-	return order.map((key) => ({ key, items: items.filter((item) => keyOf(item) === key) })).filter((group) => group.items.length > 0);
+	return order
+		.map((key) => ({ key, items: items.filter((item) => keyOf(item) === key) }))
+		.filter((group) => group.items.length > 0);
 }
 
 // Days between two local midnights, so daylight saving time does not shift the count.

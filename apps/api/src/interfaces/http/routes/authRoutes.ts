@@ -61,10 +61,7 @@ type PasswordResetRequestRoute = { Body: AccountEmailRequest };
 type PasswordResetRoute = { Body: PasswordResetRequest };
 type EmailChangeConfirmRoute = { Body: EmailChangeConfirmRequest };
 
-/**
- * Signing up, in and out, and what the links of the account emails open. Nothing here needs a
- * session; whatever opens one sets the session cookie, the only thing the browser keeps.
- */
+/** Nothing here needs a session; whatever opens one sets the session cookie, the only thing the browser keeps. */
 export async function authRoutes(app: FastifyInstance, options: AuthRoutesOptions): Promise<void> {
 	const sendsEmail = { rateLimit: RATE_LIMITS.accountEmail };
 	const opensLink = { rateLimit: RATE_LIMITS.accountLink };
@@ -76,7 +73,11 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 		{ schema: { body: accountLinkRequestSchema, response: addressResponse }, config: opensLink },
 		handleEmailVerification,
 	);
-	app.post<SignInRoute>(API_PATHS.signIn, { schema: { body: signInRequestSchema }, config: { rateLimit: RATE_LIMITS.signIn } }, handleSignIn);
+	app.post<SignInRoute>(
+		API_PATHS.signIn,
+		{ schema: { body: signInRequestSchema }, config: { rateLimit: RATE_LIMITS.signIn } },
+		handleSignIn,
+	);
 	app.post(API_PATHS.signOut, handleSignOut);
 	app.post<PasswordResetRequestRoute>(
 		API_PATHS.passwordResetRequest,
@@ -96,8 +97,8 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 	app.get(API_PATHS.demo, { schema: { response: { 200: demoAvailabilitySchema } } }, describeDemo);
 	app.post(API_PATHS.demo, { config: { rateLimit: RATE_LIMITS.demoStart } }, handleDemo);
 
-	// Accepted whatever the address: a new account, one waiting for its confirmation and one already
-	// open all answer the same, and the email says the rest to whoever owns the inbox.
+	// A new account, one waiting for its confirmation and one already open all answer the same; the email says the rest
+	// to whoever owns the inbox.
 	async function handleSignUp(request: FastifyRequest<SignUpRoute>, reply: FastifyReply): Promise<FastifyReply> {
 		const { email, password, language } = request.body;
 
@@ -106,8 +107,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 		return reply.code(HTTP_STATUS.accepted).send();
 	}
 
-	// Confirms the address and nothing more: the person signs in with the password they chose. A
-	// session here would open an account someone else signed up for to whoever clicked its link.
+	// No session: it would open an account someone else signed up for to whoever clicked its link.
 	async function handleEmailVerification(request: FastifyRequest<AccountLinkRoute>): Promise<AccountAddress> {
 		return options.confirmEmail({ token: request.body.token, requestId: request.id });
 	}
@@ -132,15 +132,21 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 		return reply.code(HTTP_STATUS.noContent).send();
 	}
 
-	async function handlePasswordResetRequest(request: FastifyRequest<PasswordResetRequestRoute>, reply: FastifyReply): Promise<FastifyReply> {
+	async function handlePasswordResetRequest(
+		request: FastifyRequest<PasswordResetRequestRoute>,
+		reply: FastifyReply,
+	): Promise<FastifyReply> {
 		await options.requestPasswordReset({ email: request.body.email, language: request.body.language });
 
 		return reply.code(HTTP_STATUS.accepted).send();
 	}
 
-	// Every session of the account ends, this browser's too, and the wrong passwords counted against
-	// the account so far are forgotten: whoever typed them is now locked out by the new password.
-	async function handlePasswordReset(request: FastifyRequest<PasswordResetRoute>, reply: FastifyReply): Promise<AccountAddress> {
+	// The wrong passwords counted against the account are forgotten: whoever typed them is locked out by the new
+	// password.
+	async function handlePasswordReset(
+		request: FastifyRequest<PasswordResetRoute>,
+		reply: FastifyReply,
+	): Promise<AccountAddress> {
 		const { token, password, language } = request.body;
 		const reset = await options.resetPassword({ token, password, language, requestId: request.id });
 
@@ -161,8 +167,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 		return { isAvailable: options.isDemoMode };
 	}
 
-	// The shared demonstration: a session for its account, opened with no password. It never counts as
-	// a recent sign-in, so nothing that asks for one opens to it.
+	// It never counts as a recent sign-in, so nothing that asks for one opens to it.
 	async function handleDemo(request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
 		if (!options.isDemoMode) {
 			throw new NotFoundError('There is no demonstration on this server');
@@ -177,8 +182,7 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 		return reply.code(HTTP_STATUS.noContent).send();
 	}
 
-	// A wrong email or password goes into the trail with the network it came from. Best effort: a
-	// failure to write it must not turn the answer into a 500.
+	// Best effort: a failure to write the trail must not turn the answer into a 500.
 	async function recordingFailure<T>(request: FastifyRequest, work: () => Promise<T>): Promise<T> {
 		try {
 			return await work();
@@ -193,7 +197,10 @@ export async function authRoutes(app: FastifyInstance, options: AuthRoutesOption
 
 	async function recordFailure(request: FastifyRequest): Promise<void> {
 		try {
-			await options.recordFailedSignIn({ clientNetwork: networkOf(options.clientAddressOf(request)), requestId: request.id });
+			await options.recordFailedSignIn({
+				clientNetwork: networkOf(options.clientAddressOf(request)),
+				requestId: request.id,
+			});
 		} catch (error) {
 			request.log.warn({ err: error }, 'could not record a failed sign-in');
 		}

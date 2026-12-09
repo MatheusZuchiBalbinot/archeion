@@ -29,10 +29,6 @@ type FolderRoute = { Params: z.output<typeof folderParamsSchema> };
 type CreateRoute = FolderRoute & { Body: z.output<typeof createUploadLinkRequestSchema> };
 type RevokeRoute = { Params: z.output<typeof uploadLinkParamsSchema> };
 
-/**
- * The owner's side of upload links: make one for a folder (its token shown once), list the ones
- * still taking files, revoke one. Registered inside a session scope.
- */
 export async function uploadLinkRoutes(app: FastifyInstance, options: UploadLinkRoutesOptions): Promise<void> {
 	const listSchema = { params: folderParamsSchema, response: { 200: uploadLinkListSchema } };
 	const createSchema = {
@@ -42,7 +38,11 @@ export async function uploadLinkRoutes(app: FastifyInstance, options: UploadLink
 	};
 
 	app.get<FolderRoute>(API_PATHS.folderUploadLinks, { schema: listSchema }, handleList);
-	app.post<CreateRoute>(API_PATHS.folderUploadLinks, { schema: createSchema, config: { rateLimit: RATE_LIMITS.createUploadLink } }, handleCreate);
+	app.post<CreateRoute>(
+		API_PATHS.folderUploadLinks,
+		{ schema: createSchema, config: { rateLimit: RATE_LIMITS.createUploadLink } },
+		handleCreate,
+	);
 	app.post<RevokeRoute>(API_PATHS.uploadLinkRevoke, { schema: { params: uploadLinkParamsSchema } }, handleRevoke);
 
 	async function handleList(request: FastifyRequest<FolderRoute>): Promise<{ items: UploadLinkDto[] }> {
@@ -55,7 +55,14 @@ export async function uploadLinkRoutes(app: FastifyInstance, options: UploadLink
 	async function handleCreate(request: FastifyRequest<CreateRoute>, reply: FastifyReply): Promise<CreatedUploadLink> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { expiresInSeconds, password, maxFiles } = request.body;
-		const createInput = { ownerId, folderId: request.params.folderId, expiresInSeconds, password, maxFiles, requestId: request.id };
+		const createInput = {
+			ownerId,
+			folderId: request.params.folderId,
+			expiresInSeconds,
+			password,
+			maxFiles,
+			requestId: request.id,
+		};
 		const created = await options.createUploadLink(createInput);
 
 		reply.code(HTTP_STATUS.created);

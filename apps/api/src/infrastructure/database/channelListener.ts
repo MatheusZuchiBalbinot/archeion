@@ -9,19 +9,16 @@ export type ChannelListenerInput = {
 	// Each time it starts listening, the first time and after each drop.
 	readonly onListening: () => void;
 	readonly failureLog: FailureLog;
-	// How long after losing its connection it opens another.
 	readonly relistenDelayMs: number;
 };
 
 export type ChannelListener = {
-	// Stops listening and gives the connection up.
 	readonly close: () => void;
 };
 
 /**
- * Keeps one connection of the pool listening on a channel, and opens another when the database drops
- * it (a restart, a failover). What was said while none listened is lost: whoever listens also looks
- * on their own.
+ * Opens another connection when the database drops it (a restart, a failover). What was said while none listened is
+ * lost: whoever listens also looks on their own.
  */
 export function listenToChannel(input: ChannelListenerInput): ChannelListener {
 	const { pool, channel, onNotification, onListening, failureLog, relistenDelayMs } = input;

@@ -15,9 +15,7 @@ import styles from './AppErrorPage.module.css';
 // The errors already told to the API: an object stays the same while its screen is shown.
 const reportedErrors = new WeakSet<object>();
 
-/**
- * Under the signed-in layout it takes the content's place, so the sidebar still leads elsewhere.
- */
+/** Under the signed-in layout it takes the content's place, so the sidebar still leads elsewhere. */
 export default function AppErrorPage(): ReactElement {
 	const { t } = useTranslation();
 	const error = useRouteError();
@@ -47,7 +45,13 @@ export default function AppErrorPage(): ReactElement {
 	);
 }
 
-function ErrorIntro({ kind, message }: { readonly kind: ReturnType<typeof routeErrorKindOf>; readonly message: string }): ReactElement {
+function ErrorIntro({
+	kind,
+	message,
+}: {
+	readonly kind: ReturnType<typeof routeErrorKindOf>;
+	readonly message: string;
+}): ReactElement {
 	const { t } = useTranslation();
 	const reload = (
 		<button type="button" className="button" onClick={() => window.location.reload()}>

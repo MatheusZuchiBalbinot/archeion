@@ -26,14 +26,16 @@ const TURN_ERROR_KEYS: Partial<Record<ApiErrorCode, TurnErrorKey>> = {
 	[API_ERROR_CODE.assistant_conversation_full]: 'assistant.errors.full',
 };
 
-type TurnErrorKey = 'assistant.errors.failed' | 'assistant.errors.declined' | 'assistant.errors.busy' | 'assistant.errors.full';
+type TurnErrorKey =
+	'assistant.errors.failed' | 'assistant.errors.declined' | 'assistant.errors.busy' | 'assistant.errors.full';
 
 // Asking again changes nothing for these: the server has no model, or the conversation is full.
-const NOT_RETRIED: ReadonlySet<ApiErrorCode> = new Set([API_ERROR_CODE.assistant_unavailable, API_ERROR_CODE.assistant_conversation_full]);
+const NOT_RETRIED: ReadonlySet<ApiErrorCode> = new Set([
+	API_ERROR_CODE.assistant_unavailable,
+	API_ERROR_CODE.assistant_conversation_full,
+]);
 
-/**
- * The conversation is kept by the API: the page picks it up when it opens.
- */
+/** The conversation is kept by the API: the page picks it up when it opens. */
 export default function AssistantPage(): ReactElement {
 	const { t } = useTranslation();
 	const logTitleId = useId();
@@ -48,7 +50,11 @@ export default function AssistantPage(): ReactElement {
 	if (!isAvailable) {
 		return (
 			<div className="page-narrow">
-				<PageHeader eyebrow={t('nav.sections.tools')} title={t('assistant.title')} description={t('assistant.description')} />
+				<PageHeader
+					eyebrow={t('nav.sections.tools')}
+					title={t('assistant.title')}
+					description={t('assistant.description')}
+				/>
 				<StateMessage icon={PlugZap} title={t('assistant.unavailable.title')} text={t('assistant.unavailable.text')} />
 			</div>
 		);
@@ -62,7 +68,12 @@ export default function AssistantPage(): ReactElement {
 				description={t('assistant.description')}
 				actions={
 					<>
-						<button type="button" className="button button-secondary" disabled={entries.length === 0} onClick={startOver}>
+						<button
+							type="button"
+							className="button button-secondary"
+							disabled={entries.length === 0}
+							onClick={startOver}
+						>
 							<MessageSquarePlus size={ICON_SIZE.md} aria-hidden="true" />
 							{t('assistant.startOver')}
 						</button>
@@ -83,7 +94,11 @@ export default function AssistantPage(): ReactElement {
 						<ul className={styles.assistantSuggestions} aria-label={t('assistant.suggestionsLabel')}>
 							{SUGGESTIONS.map((key) => (
 								<li key={key}>
-									<button type="button" className={styles.assistantSuggestion} onClick={() => send(t(`assistant.suggestions.${key}`))}>
+									<button
+										type="button"
+										className={styles.assistantSuggestion}
+										onClick={() => send(t(`assistant.suggestions.${key}`))}
+									>
 										{t(`assistant.suggestions.${key}`)}
 									</button>
 								</li>

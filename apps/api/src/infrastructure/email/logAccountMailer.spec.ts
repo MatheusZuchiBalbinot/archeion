@@ -8,7 +8,12 @@ describe('the account mailer that only logs', () => {
 		const lines: Array<Record<string, unknown>> = [];
 		const mailer = createLogAccountMailer({ info: (fields) => lines.push({ ...fields }) });
 
-		await mailer.send({ kind: ACCOUNT_EMAIL_KIND.reset_password, to: 'ana@example.com', language: 'pt-BR', token: 'secret-token' });
+		await mailer.send({
+			kind: ACCOUNT_EMAIL_KIND.reset_password,
+			to: 'ana@example.com',
+			language: 'pt-BR',
+			token: 'secret-token',
+		});
 
 		expect(lines).toEqual([{ email: 'reset_password', language: 'pt-BR' }]);
 		expect(JSON.stringify(lines)).not.toMatch(/ana|secret-token/);

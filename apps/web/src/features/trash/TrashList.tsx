@@ -33,7 +33,6 @@ type TrashRowProps = {
 	readonly onToggle: (entry: TrashEntry) => void;
 	readonly onRestore: (entry: TrashEntry) => void;
 	readonly onPreview: (entry: TrashEntry) => void;
-	// From the list: one subscription to the language per list, not one per row.
 	readonly t: TFunction;
 	readonly locale: string;
 	readonly now: Date;
@@ -89,7 +88,17 @@ export default function TrashList({ entries, selected, onToggle, onRestore, onPr
 	);
 }
 
-function TrashRow({ entry, isSelected, onToggle, onRestore, onPreview, t, locale, now, fullDateFormat }: TrashRowProps): ReactElement {
+function TrashRow({
+	entry,
+	isSelected,
+	onToggle,
+	onRestore,
+	onPreview,
+	t,
+	locale,
+	now,
+	fullDateFormat,
+}: TrashRowProps): ReactElement {
 	const { node } = entry;
 	// A folder's too: what it holds in the trash, everything inside counted.
 	const size = formatBytes(entry.sizeBytes, locale);
@@ -115,7 +124,11 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, onPreview, t, locale
 				</label>
 			</th>
 			<td className={nodeTableStyles.columnLocation}>
-				{entry.origin === null ? <span className="muted">{t('trash.originGone')}</span> : <LocationLink location={entry.origin} t={t} />}
+				{entry.origin === null ? (
+					<span className="muted">{t('trash.originGone')}</span>
+				) : (
+					<LocationLink location={entry.origin} t={t} />
+				)}
 			</td>
 			<td className={nodeTableStyles.columnNumeric}>{size ?? <span aria-hidden="true">—</span>}</td>
 			<td className={nodeTableStyles.columnNumeric}>
@@ -128,7 +141,11 @@ function TrashRow({ entry, isSelected, onToggle, onRestore, onPreview, t, locale
 			</td>
 			<td className={nodeTableStyles.columnActions}>
 				{node.kind === NODE_KIND.file && (
-					<IconButton label={t('trash.previewLabel', { name: node.name })} icon={Eye} onClick={() => onPreview(entry)} />
+					<IconButton
+						label={t('trash.previewLabel', { name: node.name })}
+						icon={Eye}
+						onClick={() => onPreview(entry)}
+					/>
 				)}
 				<button
 					type="button"

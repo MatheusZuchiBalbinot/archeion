@@ -4,11 +4,14 @@ import { describe, expect, it } from 'vitest';
 type Module = string;
 
 // Every source file as text, by its path from `src/`.
-const SOURCES: Readonly<Record<string, string>> = import.meta.glob(['./**/*.{ts,tsx}', '!./**/*.spec.{ts,tsx}', '!./test/**'], {
-	query: '?raw',
-	import: 'default',
-	eager: true,
-});
+const SOURCES: Readonly<Record<string, string>> = import.meta.glob(
+	['./**/*.{ts,tsx}', '!./**/*.spec.{ts,tsx}', '!./test/**'],
+	{
+		query: '?raw',
+		import: 'default',
+		eager: true,
+	},
+);
 // The specs as text, for the checks that also cover them.
 const SPEC_SOURCES: Readonly<Record<string, string>> = import.meta.glob(['./**/*.spec.{ts,tsx}'], {
 	query: '?raw',
@@ -20,7 +23,9 @@ const LINT_DIRECTIVE = /(?:oxlint|eslint)-(?:disable|enable)[^\n]*/g;
 const DIRECTIVE_REASON = / -- \S/;
 // Every file under the features, the shared components and the app's frame, by path from `src/`:
 // only the names are read.
-const UNIT_FILES: ReadonlyArray<string> = Object.keys(import.meta.glob(['./components/**/*', './features/**/*', './app/**/*']));
+const UNIT_FILES: ReadonlyArray<string> = Object.keys(
+	import.meta.glob(['./components/**/*', './features/**/*', './app/**/*']),
+);
 const CAMEL_CASE = /^[a-z][a-zA-Z0-9]*$/;
 // Past this many entries a folder is split by subject. The list of features is the product's own.
 const MAX_ENTRIES = 15;
@@ -164,7 +169,9 @@ function entriesByFolder(): ReadonlyMap<string, ReadonlySet<string>> {
 function unexplainedDirectivesOf([path, text]: readonly [string, string]): ReadonlyArray<string> {
 	const directives = text.match(LINT_DIRECTIVE) ?? [];
 
-	return directives.filter((directive) => !DIRECTIVE_REASON.test(directive)).map((directive) => `${path}: ${directive}`);
+	return directives
+		.filter((directive) => !DIRECTIVE_REASON.test(directive))
+		.map((directive) => `${path}: ${directive}`);
 }
 
 describe('the web modules', () => {
@@ -184,7 +191,9 @@ describe('the web modules', () => {
 	});
 
 	it('split a folder by subject before it grows past the limit', () => {
-		const crowded = Array.from(entriesByFolder()).filter(([folder, entries]) => entries.size > MAX_ENTRIES && !UNCAPPED_FOLDERS.has(folder));
+		const crowded = Array.from(entriesByFolder()).filter(
+			([folder, entries]) => entries.size > MAX_ENTRIES && !UNCAPPED_FOLDERS.has(folder),
+		);
 
 		expect(crowded.map(([folder, entries]) => `${folder}: ${String(entries.size)}`)).toEqual([]);
 	});
@@ -192,7 +201,10 @@ describe('the web modules', () => {
 	it('leave a file with nothing beside it loose, not in a folder of its own', () => {
 		const lonely = Array.from(entriesByFolder()).filter(
 			([folder, entries]) =>
-				entries.size === 1 && UNIT_FILES.some((path) => path.startsWith(`${folder}/`) && path.split('/').length === folder.split('/').length + 1),
+				entries.size === 1 &&
+				UNIT_FILES.some(
+					(path) => path.startsWith(`${folder}/`) && path.split('/').length === folder.split('/').length + 1,
+				),
 		);
 
 		expect(lonely.map(([folder]) => folder)).toEqual([]);
@@ -236,7 +248,9 @@ describe('the web modules', () => {
 
 	it('leave nothing shared that only one feature uses', () => {
 		const users = modulesUsing();
-		const shared = Object.keys(SOURCES).filter((path) => path.startsWith('./components/') || path.startsWith('./hooks/'));
+		const shared = Object.keys(SOURCES).filter(
+			(path) => path.startsWith('./components/') || path.startsWith('./hooks/'),
+		);
 		const oneFeature = shared.filter((path) => {
 			const using = Array.from(users.get(withoutExtension(path)) ?? []);
 

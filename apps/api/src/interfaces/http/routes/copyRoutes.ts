@@ -27,13 +27,12 @@ export type CopyRoutesOptions = {
 type CopyRoute = { Params: z.output<typeof nodeParamsSchema> };
 type JobRoute = { Params: z.output<typeof copyJobParamsSchema> };
 
-/**
- * A copy of a file or a folder beside it. A file's answers 201, ready; a folder's answers 202, its
- * files still being copied by the worker, and its job says how far it got. Registered inside a
- * session scope.
- */
+/** A file's copy answers 201, ready; a folder's answers 202, its files still being copied by the worker. */
 export async function copyRoutes(app: FastifyInstance, options: CopyRoutesOptions): Promise<void> {
-	const copySchema = { params: nodeParamsSchema, response: { [HTTP_STATUS.created]: nodeCopySchema, [HTTP_STATUS.accepted]: nodeCopySchema } };
+	const copySchema = {
+		params: nodeParamsSchema,
+		response: { [HTTP_STATUS.created]: nodeCopySchema, [HTTP_STATUS.accepted]: nodeCopySchema },
+	};
 	const jobSchema = { params: copyJobParamsSchema, response: { 200: copyJobSchema } };
 
 	app.post<CopyRoute>(API_PATHS.nodeCopy, { schema: copySchema, config: { rateLimit: RATE_LIMITS.copy } }, handleCopy);

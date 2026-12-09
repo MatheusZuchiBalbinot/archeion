@@ -14,8 +14,18 @@ export default function ViewModeToggle(): ReactElement {
 
 	return (
 		<div className={viewToggleStyles.viewToggle} role="group" aria-label={t('layout.viewMode.label')}>
-			<IconButton label={t('layout.viewMode.list')} icon={List} isPressed={viewMode === VIEW_MODE.list} onClick={() => setViewMode('list')} />
-			<IconButton label={t('layout.viewMode.grid')} icon={LayoutGrid} isPressed={viewMode === VIEW_MODE.grid} onClick={() => setViewMode('grid')} />
+			<IconButton
+				label={t('layout.viewMode.list')}
+				icon={List}
+				isPressed={viewMode === VIEW_MODE.list}
+				onClick={() => setViewMode('list')}
+			/>
+			<IconButton
+				label={t('layout.viewMode.grid')}
+				icon={LayoutGrid}
+				isPressed={viewMode === VIEW_MODE.grid}
+				onClick={() => setViewMode('grid')}
+			/>
 		</div>
 	);
 }

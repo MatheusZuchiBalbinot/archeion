@@ -19,9 +19,8 @@ export type DownloadFromFolderLinkInput = {
 export type DownloadFromFolderLink = (input: DownloadFromFolderLinkInput) => Promise<SignedDownload>;
 
 /**
- * A download link of a few minutes for a file of the shared folder, at any depth. The file's history
- * tells its owner it was opened by link, one line per stretch of time. A file elsewhere in the drive
- * is the same 404 as a link that does not work.
+ * At any depth. The file's history keeps one line per stretch of time. A file elsewhere in the drive is the same 404 as
+ * a link that does not work.
  */
 export function buildDownloadFromFolderLink(dependencies: DownloadFromFolderLinkDependencies): DownloadFromFolderLink {
 	const { nodes, signer, history } = dependencies;
@@ -35,7 +34,12 @@ export function buildDownloadFromFolderLink(dependencies: DownloadFromFolderLink
 		}
 
 		await pathWithinSharedFolder(nodes, shared, file.parentId);
-		await history.recordAccess({ kind: 'link_opened', ownerId: shared.ownerId, nodeId: file.id, quietMs: ACCESS_QUIET_MS });
+		await history.recordAccess({
+			kind: 'link_opened',
+			ownerId: shared.ownerId,
+			nodeId: file.id,
+			quietMs: ACCESS_QUIET_MS,
+		});
 
 		return signer.sign(file, DOWNLOAD_URL_TTL_SECONDS);
 	};

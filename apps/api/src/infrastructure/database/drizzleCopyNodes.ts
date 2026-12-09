@@ -3,7 +3,14 @@ import type { PgInsertValue } from 'drizzle-orm/pg-core';
 
 import { folderColorSchema, NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
 
-import type { CopyableFile, CopyNodes, FolderTreeQuery, NamePlace, NewFolder, PlannedNodes } from '../../application/copies/copyPorts';
+import type {
+	CopyableFile,
+	CopyNodes,
+	FolderTreeQuery,
+	NamePlace,
+	NewFolder,
+	PlannedNodes,
+} from '../../application/copies/copyPorts';
 import { STATUS } from '../../constants/archeion';
 import type { PlannedNode } from '../../domain/copies/folderCopyPlan';
 import type { FolderTree, TreeNode } from '../../domain/copies/folderTree';
@@ -16,7 +23,6 @@ import { findOwnedFile, findOwnedFolder, nodeColumns } from './nodeRows';
 import { firstRow, readyFileFieldsOf, toFolder, toNodeId } from './rowMapping';
 import { nodes } from './schema';
 
-// A node under the folder being copied, and how many levels down it is.
 type DescendantRow = {
 	readonly id: string;
 	readonly parentId: string | null;
@@ -77,7 +83,11 @@ export function createCopyNodes(executor: Executor): CopyNodes {
 
 // What the folder shows under it, level by level: subfolders and ready files outside the trash. One
 // row past the limit is enough to refuse the copy, and stops the reading there.
-async function readDescendants(executor: Executor, source: Folder, maxItems: number): Promise<ReadonlyArray<DescendantRow>> {
+async function readDescendants(
+	executor: Executor,
+	source: Folder,
+	maxItems: number,
+): Promise<ReadonlyArray<DescendantRow>> {
 	const result = await executor.execute<DescendantRow>(sql`
 		with recursive tree as (
 			select c.id, c.parent_id, c.kind, c.name, c.color, c.size_bytes, c.content_type, c.storage_key, 1 as depth

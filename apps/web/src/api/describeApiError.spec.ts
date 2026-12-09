@@ -14,6 +14,8 @@ describe('describeApiError', () => {
 	});
 
 	it('names the item limit', () => {
-		expect(describeApiError('item_limit_reached', t)).toBe(i18n.t('apiErrors.item_limit_reached', { limit: MAX_ITEMS_PER_USER }));
+		expect(describeApiError('item_limit_reached', t)).toBe(
+			i18n.t('apiErrors.item_limit_reached', { limit: MAX_ITEMS_PER_USER }),
+		);
 	});
 });

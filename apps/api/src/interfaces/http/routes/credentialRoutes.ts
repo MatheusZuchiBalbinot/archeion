@@ -32,9 +32,8 @@ type PasswordChangeRoute = { Body: PasswordChangeRequest };
 type EmailChangeRoute = { Body: EmailChangeRequest };
 
 /**
- * What the signed-in person does with their own credentials, each behind the current password and
- * the same count of wrong ones as signing in: a session left open is not a way to guess it.
- * Registered inside a session scope; closed to the demonstration, which has no password.
+ * Each behind the current password and the same count of wrong ones as signing in: a session left open is not a way to
+ * guess it. Closed to the demonstration, which has no password.
  */
 export async function credentialRoutes(app: FastifyInstance, options: CredentialRoutesOptions): Promise<void> {
 	const typesPassword = { rateLimit: RATE_LIMITS.accountPassword };
@@ -44,7 +43,11 @@ export async function credentialRoutes(app: FastifyInstance, options: Credential
 		{ schema: { body: reauthenticateRequestSchema }, config: typesPassword },
 		handleReauthenticate,
 	);
-	app.put<PasswordChangeRoute>(API_PATHS.mePassword, { schema: { body: passwordChangeRequestSchema }, config: typesPassword }, handlePasswordChange);
+	app.put<PasswordChangeRoute>(
+		API_PATHS.mePassword,
+		{ schema: { body: passwordChangeRequestSchema }, config: typesPassword },
+		handlePasswordChange,
+	);
 	// The tighter limit of the two: it types the password, and it sends an email.
 	app.post<EmailChangeRoute>(
 		API_PATHS.meEmail,
@@ -52,8 +55,10 @@ export async function credentialRoutes(app: FastifyInstance, options: Credential
 		handleEmailChange,
 	);
 
-	// The password typed again, so the actions that cannot be undone open for the next few minutes.
-	async function handleReauthenticate(request: FastifyRequest<ReauthenticateRoute>, reply: FastifyReply): Promise<FastifyReply> {
+	async function handleReauthenticate(
+		request: FastifyRequest<ReauthenticateRoute>,
+		reply: FastifyReply,
+	): Promise<FastifyReply> {
 		const user = getCurrentUser(request);
 		const input = { userId: user.id, sessionToken: getSessionToken(request), password: request.body.password };
 
@@ -62,11 +67,20 @@ export async function credentialRoutes(app: FastifyInstance, options: Credential
 		return reply.code(HTTP_STATUS.noContent).send();
 	}
 
-	// The other sessions end; this one stays, as a recent sign-in.
-	async function handlePasswordChange(request: FastifyRequest<PasswordChangeRoute>, reply: FastifyReply): Promise<FastifyReply> {
+	async function handlePasswordChange(
+		request: FastifyRequest<PasswordChangeRoute>,
+		reply: FastifyReply,
+	): Promise<FastifyReply> {
 		const user = getCurrentUser(request);
 		const { currentPassword, newPassword, language } = request.body;
-		const input = { user, sessionToken: getSessionToken(request), currentPassword, newPassword, language, requestId: request.id };
+		const input = {
+			user,
+			sessionToken: getSessionToken(request),
+			currentPassword,
+			newPassword,
+			language,
+			requestId: request.id,
+		};
 
 		await options.guardAccountPassword(request, user.email, () => options.changePassword(input));
 
@@ -74,7 +88,10 @@ export async function credentialRoutes(app: FastifyInstance, options: Credential
 	}
 
 	// Accepted whether the address is free or not: the email to it says which, to its owner only.
-	async function handleEmailChange(request: FastifyRequest<EmailChangeRoute>, reply: FastifyReply): Promise<FastifyReply> {
+	async function handleEmailChange(
+		request: FastifyRequest<EmailChangeRoute>,
+		reply: FastifyReply,
+	): Promise<FastifyReply> {
 		const user = getCurrentUser(request);
 		const { password, email, language } = request.body;
 		const input = { user, password, newEmail: email, language };

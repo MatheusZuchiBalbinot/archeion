@@ -6,10 +6,7 @@ import { useLatest } from '@/hooks/useLatest';
 const MIN_SWIPE_PX = 48;
 const ZOOMED_SELECTOR = '[data-zoomed]';
 
-/**
- * A finger (or pointer) swiped across the file goes to the previous or the next one, as photo
- * viewers do. Only on the stage, so the toolbar and the editor keep their own gestures.
- */
+/** As photo viewers do. Only on the stage, so the toolbar and the editor keep their own gestures. */
 export function useSwipe(stageSelector: string, onPrevious: () => void, onNext: () => void): void {
 	const handlersRef = useLatest({ onPrevious, onNext });
 

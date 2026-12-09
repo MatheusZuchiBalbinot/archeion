@@ -25,14 +25,12 @@ type ActivityDayProps = {
 
 type ActivityLineProps = {
 	readonly entry: DriveEvent;
-	// From the day: one subscription to the language per list, not one per line.
 	readonly t: TFunction;
 	readonly timeFormat: Intl.DateTimeFormat;
 };
 
 const TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 
-// One day of the drive's activity: the day as a heading, then what happened, newest first.
 export default function ActivityDay({ day, title }: ActivityDayProps): ReactElement {
 	const headingId = useId();
 	const { t, i18n } = useTranslation();
@@ -52,14 +50,18 @@ export default function ActivityDay({ day, title }: ActivityDayProps): ReactElem
 	);
 }
 
-// The item as it is now (its name opens it, as anywhere in the drive), what happened, where it is, and when.
 function ActivityLine({ entry, t, timeFormat }: ActivityLineProps): ReactElement {
 	const { node, location } = entry.item;
 	const time = timeFormat.format(new Date(entry.event.at));
 
 	return (
 		<li className={styles.activityLine}>
-			<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE.lg} color={node.kind === NODE_KIND.folder ? node.color : null} />
+			<NodeIcon
+				kind={node.kind}
+				name={node.name}
+				size={ICON_SIZE.lg}
+				color={node.kind === NODE_KIND.folder ? node.color : null}
+			/>
 			<div className={styles.activityLineText}>
 				<ItemName item={fromLocatedNode(entry.item)} t={t} />
 				<span className={styles.activityLineWhat} data-tone={eventToneOf(entry.event.kind)}>

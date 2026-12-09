@@ -1,7 +1,14 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { SEARCH_SCOPE, searchTypeSchema, sizeRangeSchema, type NodeId, type SearchType, type SizeRange } from '@archeion/shared';
+import {
+	SEARCH_SCOPE,
+	searchTypeSchema,
+	sizeRangeSchema,
+	type NodeId,
+	type SearchType,
+	type SizeRange,
+} from '@archeion/shared';
 
 import type { SearchPlace } from '@/api/drive/viewsApi';
 import FacetSelect from '@/components/ui/FacetSelect';
@@ -48,7 +55,9 @@ export default function SearchFilters({
 	const isFiltering = type !== null || period !== null || size !== null;
 	const folderName = useFolderName(folderId);
 	const folderOptions: ReadonlyArray<SelectOption<SearchPlaceChoice>> =
-		folderId === null ? [] : [{ value: SEARCH_SCOPE.folder, label: t('search.filters.places.folder', { name: folderName }) }];
+		folderId === null
+			? []
+			: [{ value: SEARCH_SCOPE.folder, label: t('search.filters.places.folder', { name: folderName }) }];
 	const placeOptions: ReadonlyArray<SelectOption<SearchPlaceChoice>> = [
 		...folderOptions,
 		{ value: SEARCH_SCOPE.shared, label: t('search.filters.places.shared') },

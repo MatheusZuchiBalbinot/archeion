@@ -16,7 +16,11 @@ export const SPOTLIGHT_MARK_TTL_MS = 10_000;
 /**
  * The first candidate the list holds, while the mark is fresh; null when there is nothing to point out.
  */
-export function spotlightTargetOf(mark: SpotlightMark | null, listedIds: ReadonlySet<string>, now: number): string | null {
+export function spotlightTargetOf(
+	mark: SpotlightMark | null,
+	listedIds: ReadonlySet<string>,
+	now: number,
+): string | null {
 	if (mark === null) {
 		return null;
 	}

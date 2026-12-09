@@ -22,12 +22,11 @@ export function isTransientCheckFailure(error: ApiErrorCode): boolean {
 	return TRANSIENT_FAILURES.has(error);
 }
 
-/**
- * Asks the API to check and publish what was sent, the owner's own upload or a link's, trying again
- * a couple of times when the failure may pass. The API answers a repeated check of a published
- * upload as it did the first. Never throws.
- */
-export function checkSentUpload<T>(check: (signal: AbortSignal) => Promise<ApiResult<T>>, signal: AbortSignal): Promise<ApiResult<T>> {
+/** The API answers a repeated check of a published upload as it did the first. Never throws. */
+export function checkSentUpload<T>(
+	check: (signal: AbortSignal) => Promise<ApiResult<T>>,
+	signal: AbortSignal,
+): Promise<ApiResult<T>> {
 	return checkWithDelays(check, signal, RETRY_DELAYS_MS);
 }
 

@@ -32,23 +32,39 @@ type PlanRoute = { Params: z.output<typeof folderParamsSchema>; Querystring: z.o
 type ApplyRoute = { Params: z.output<typeof folderParamsSchema>; Body: z.output<typeof rewindRequestSchema> };
 type JobRoute = { Params: z.output<typeof rewindJobParamsSchema> };
 
-/**
- * A folder back to a moment: `GET` says what would change; `POST` takes the plan the person confirmed
- * and answers 202 at once, as the worker runs it; the job says how it went. Registered inside a
- * session scope.
- */
+/** The POST answers 202 at once, as the worker runs the plan the person confirmed. */
 export async function rewindRoutes(app: FastifyInstance, options: RewindRoutesOptions): Promise<void> {
-	const planSchema = { params: folderParamsSchema, querystring: rewindQuerySchema, response: { 200: rewindPlanSchema } };
-	const applySchema = { params: folderParamsSchema, body: rewindRequestSchema, response: { [HTTP_STATUS.accepted]: rewindJobStartedSchema } };
+	const planSchema = {
+		params: folderParamsSchema,
+		querystring: rewindQuerySchema,
+		response: { 200: rewindPlanSchema },
+	};
+	const applySchema = {
+		params: folderParamsSchema,
+		body: rewindRequestSchema,
+		response: { [HTTP_STATUS.accepted]: rewindJobStartedSchema },
+	};
 	const jobSchema = { params: rewindJobParamsSchema, response: { 200: rewindJobSchema } };
 
-	app.get<PlanRoute>(API_PATHS.folderRewind, { schema: planSchema, config: { rateLimit: RATE_LIMITS.rewindPlan } }, handlePlan);
-	app.post<ApplyRoute>(API_PATHS.folderRewind, { schema: applySchema, config: { rateLimit: RATE_LIMITS.rewind } }, handleApply);
+	app.get<PlanRoute>(
+		API_PATHS.folderRewind,
+		{ schema: planSchema, config: { rateLimit: RATE_LIMITS.rewindPlan } },
+		handlePlan,
+	);
+	app.post<ApplyRoute>(
+		API_PATHS.folderRewind,
+		{ schema: applySchema, config: { rateLimit: RATE_LIMITS.rewind } },
+		handleApply,
+	);
 	app.get<JobRoute>(API_PATHS.rewindJob, { schema: jobSchema }, handleJob);
 
 	async function handlePlan(request: FastifyRequest<PlanRoute>): Promise<RewindPlan> {
 		const { id: ownerId } = getCurrentUser(request);
-		const plan = await options.rewindFolder.plan({ ownerId, folderId: request.params.folderId, at: new Date(request.query.at) });
+		const plan = await options.rewindFolder.plan({
+			ownerId,
+			folderId: request.params.folderId,
+			at: new Date(request.query.at),
+		});
 
 		return {
 			at: plan.at.toISOString(),
@@ -58,10 +74,19 @@ export async function rewindRoutes(app: FastifyInstance, options: RewindRoutesOp
 		};
 	}
 
-	async function handleApply(request: FastifyRequest<ApplyRoute>, reply: FastifyReply): Promise<z.output<typeof rewindJobStartedSchema>> {
+	async function handleApply(
+		request: FastifyRequest<ApplyRoute>,
+		reply: FastifyReply,
+	): Promise<z.output<typeof rewindJobStartedSchema>> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { at, itemIds } = request.body;
-		const jobId = await options.requestRewind({ ownerId, folderId: request.params.folderId, at: new Date(at), itemIds, requestId: request.id });
+		const jobId = await options.requestRewind({
+			ownerId,
+			folderId: request.params.folderId,
+			at: new Date(at),
+			itemIds,
+			requestId: request.id,
+		});
 
 		reply.code(HTTP_STATUS.accepted);
 

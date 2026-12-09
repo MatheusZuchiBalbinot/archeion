@@ -7,7 +7,6 @@ import type { Executor } from './database';
 import { toNodeId } from './rowMapping';
 import { nodes } from './schema';
 
-// Where a name is looked for: a folder of one owner.
 export type NamePlace = {
 	readonly ownerId: UserId;
 	readonly parentId: NodeId;
@@ -21,7 +20,11 @@ export type NameHolderRow = {
 
 // The unique index decides what holds a name: anything outside the trash, pending uploads included,
 // except the uploads of a new version.
-export async function findNameHolder(executor: Executor, place: NamePlace, name: string): Promise<NameHolderRow | null> {
+export async function findNameHolder(
+	executor: Executor,
+	place: NamePlace,
+	name: string,
+): Promise<NameHolderRow | null> {
 	const holdsName = and(
 		ownedBy(place.ownerId),
 		eq(nodes.parentId, place.parentId),
@@ -29,7 +32,10 @@ export async function findNameHolder(executor: Executor, place: NamePlace, name:
 		isNull(nodes.replacesId),
 		sql`${nodes.nameKey} = lower(${name})`,
 	);
-	const [row] = await executor.select({ id: nodes.id, kind: nodes.kind, status: nodes.status }).from(nodes).where(holdsName);
+	const [row] = await executor
+		.select({ id: nodes.id, kind: nodes.kind, status: nodes.status })
+		.from(nodes)
+		.where(holdsName);
 
 	return row === undefined ? null : { ...row, id: toNodeId(row.id) };
 }

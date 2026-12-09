@@ -20,8 +20,14 @@ export function createFailedPasswordTries(database: Database): FailedPasswordTri
 	return { count, add, takeBack, clear, deleteOlderThan };
 
 	async function count(keyHash: string, windowSeconds: number): Promise<number> {
-		const isCurrentWindow = and(eq(failedPasswordTries.keyHash, keyHash), eq(failedPasswordTries.windowStart, windowStartOf(windowSeconds)));
-		const [row] = await database.select({ tries: failedPasswordTries.tries }).from(failedPasswordTries).where(isCurrentWindow);
+		const isCurrentWindow = and(
+			eq(failedPasswordTries.keyHash, keyHash),
+			eq(failedPasswordTries.windowStart, windowStartOf(windowSeconds)),
+		);
+		const [row] = await database
+			.select({ tries: failedPasswordTries.tries })
+			.from(failedPasswordTries)
+			.where(isCurrentWindow);
 
 		return row?.tries ?? 0;
 	}
@@ -41,7 +47,10 @@ export function createFailedPasswordTries(database: Database): FailedPasswordTri
 	}
 
 	async function takeBack(keyHash: string, windowSeconds: number): Promise<void> {
-		const isCounted = and(eq(failedPasswordTries.keyHash, keyHash), eq(failedPasswordTries.windowStart, windowStartOf(windowSeconds)));
+		const isCounted = and(
+			eq(failedPasswordTries.keyHash, keyHash),
+			eq(failedPasswordTries.windowStart, windowStartOf(windowSeconds)),
+		);
 
 		await database
 			.update(failedPasswordTries)

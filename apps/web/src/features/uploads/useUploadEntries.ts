@@ -14,9 +14,8 @@ import { folderKeyOf, planFolderUpload, type RelativeFile } from './domain/folde
 import { useUploads, type UploadDestination } from './uploadsContext';
 
 /**
- * Uploads files that may come in folders (a folder picked or dropped): creates the folders first,
- * parents before children, reusing one that already has the name, then queues each file into its
- * folder. A folder that cannot be made leaves its files out, and a toast says how many.
+ * Parents before children, reusing a folder that already has the name. A folder that cannot be made leaves its files
+ * out, and a toast says how many.
  */
 export function useUploadEntries(): (files: ReadonlyArray<RelativeFile<File>>, destination: UploadDestination) => void {
 	const { t } = useTranslation();
@@ -24,7 +23,10 @@ export function useUploadEntries(): (files: ReadonlyArray<RelativeFile<File>>, d
 	const { showToast } = useToast();
 	const { enqueue } = useUploads();
 
-	async function uploadEntries(files: ReadonlyArray<RelativeFile<File>>, destination: UploadDestination): Promise<void> {
+	async function uploadEntries(
+		files: ReadonlyArray<RelativeFile<File>>,
+		destination: UploadDestination,
+	): Promise<void> {
 		const plan = planFolderUpload(files);
 		const made = new Map<string, UploadDestination>([[folderKeyOf([]), destination]]);
 

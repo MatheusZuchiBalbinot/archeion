@@ -4,7 +4,13 @@ import { STATUS } from '../../constants/archeion';
 import { CollectionLimitReachedError, NotFoundError } from '../../domain/errors';
 import type { AuditLog } from '../shared/auditLog';
 import type { Transact } from '../shared/transact';
-import type { CollectionCreation, CollectionDetails, CollectionRepository, CollectionView, RemovedCollection } from './collectionRepository';
+import type {
+	CollectionCreation,
+	CollectionDetails,
+	CollectionRepository,
+	CollectionView,
+	RemovedCollection,
+} from './collectionRepository';
 
 export type CollectionTarget = {
 	readonly ownerId: UserId;
@@ -24,7 +30,7 @@ export type RemoveCollectionInput = CollectionTarget & {
 	readonly requestId: string;
 };
 
-// Removing a collection ends its album links: the removal and their lines of the trail go together.
+// The removal and the trail lines of the album links it ends go together.
 export type CollectionsWithTrail = {
 	readonly collections: CollectionRepository;
 	readonly auditLog: AuditLog;
@@ -39,13 +45,11 @@ export type ManageCollections = {
 	readonly list: (ownerId: UserId) => Promise<ReadonlyArray<CollectionView>>;
 	readonly create: (input: CreateCollectionInput) => Promise<CollectionView>;
 	readonly update: (input: UpdateCollectionInput) => Promise<CollectionView>;
-	// Deletes the collection only: its items stay where they are. Its album links end with it.
+	// Its items stay where they are; its album links end with it.
 	readonly remove: (input: RemoveCollectionInput) => Promise<void>;
 };
 
-/**
- * The owner's collections: list them, make one, edit one, delete one. Anything of someone else is a 404.
- */
+/** Anything of someone else is a 404. */
 export function buildManageCollections({ collections, transact }: ManageCollectionsDependencies): ManageCollections {
 	async function update(input: UpdateCollectionInput): Promise<CollectionView> {
 		const updated = await collections.update(input.ownerId, input.collectionId, input.details);
@@ -64,7 +68,11 @@ export function buildManageCollections({ collections, transact }: ManageCollecti
 			const ended = removed?.endedAlbumLinks ?? 0;
 
 			for (let index = 0; index < ended; index += 1) {
-				await ports.auditLog.record({ actorId: input.ownerId, action: 'album_link_revoked', requestId: input.requestId });
+				await ports.auditLog.record({
+					actorId: input.ownerId,
+					action: 'album_link_revoked',
+					requestId: input.requestId,
+				});
 			}
 
 			return removed;
@@ -91,9 +99,6 @@ export function buildManageCollections({ collections, transact }: ManageCollecti
 	};
 }
 
-/**
- * The collection made, or the refusal of one past the owner's limit.
- */
 export function createdOrRefused(created: CollectionCreation): CollectionView {
 	if (created.status === STATUS.limitReached) {
 		throw new CollectionLimitReachedError('There are as many collections as there may be');

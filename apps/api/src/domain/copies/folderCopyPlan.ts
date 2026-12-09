@@ -3,7 +3,7 @@ import { NODE_KIND, type FolderColor, type NodeId } from '@archeion/shared';
 import type { StorageKey } from '../nodes/storageKey';
 import type { FolderTree, TreeNode } from './folderTree';
 
-// Where the new ids and keys come from: random in the app, counting in a test.
+// Random in the app, counting in a test.
 export type CopyIdentities = {
 	readonly newNodeId: () => NodeId;
 	readonly newStorageKey: () => StorageKey;
@@ -17,7 +17,7 @@ export type PlannedFolder = {
 	readonly color: FolderColor | null;
 };
 
-// A copied file, pending under a key of its own until the worker copies the original object into it.
+// Pending under a key of its own until the worker copies the original object into it.
 export type PlannedFile = {
 	readonly kind: typeof NODE_KIND.file;
 	readonly id: NodeId;
@@ -34,14 +34,10 @@ export type PlannedNode = PlannedFolder | PlannedFile;
 export type FolderCopyPlan = {
 	// Level by level, as the tree came: a node's parent is the copy or is written before it.
 	readonly nodes: ReadonlyArray<PlannedNode>;
-	// The files of `nodes`, one item of the copy's job each.
 	readonly files: ReadonlyArray<PlannedFile>;
 };
 
-/**
- * What the copy of a folder writes under its new folder (`copyId`): each node of the tree, under the
- * copy of its parent and with its own name, which is free there since the new folder starts empty.
- */
+/** Each name is free there, since the new folder starts empty. */
 export function planFolderCopy(tree: FolderTree, copyId: NodeId, identities: CopyIdentities): FolderCopyPlan {
 	const copiedIds = new Map<NodeId, NodeId>([[tree.source.id, copyId]]);
 	const nodes: Array<PlannedNode> = [];
@@ -71,7 +67,16 @@ function copyOf(node: TreeNode, parentId: NodeId, identities: CopyIdentities): P
 
 	const { name, sizeBytes, contentType, storageKey: sourceStorageKey } = node;
 
-	return { kind: NODE_KIND.file, id, parentId, name, sizeBytes, contentType, storageKey: identities.newStorageKey(), sourceStorageKey };
+	return {
+		kind: NODE_KIND.file,
+		id,
+		parentId,
+		name,
+		sizeBytes,
+		contentType,
+		storageKey: identities.newStorageKey(),
+		sourceStorageKey,
+	};
 }
 
 function isPlannedFile(node: PlannedNode): node is PlannedFile {

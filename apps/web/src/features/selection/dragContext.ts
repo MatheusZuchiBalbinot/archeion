@@ -6,7 +6,6 @@ import type { DROP_RESULT } from '@/constants/archeion';
 import type { RelativeFile } from '@/features/uploads/domain/folderUploadPlan/folderUploadPlan';
 import type { UploadDestination } from '@/features/uploads/uploadsContext';
 
-// The folder under the pointer, and what a drop there would do.
 export type DragTarget = {
 	readonly folderId: NodeId;
 	readonly folderName: string;
@@ -21,7 +20,6 @@ export type ItemDrag = {
 	readonly start: (nodes: ReadonlyArray<NodeDto>) => void;
 	readonly end: () => void;
 	readonly point: (target: DragTarget) => void;
-	// The pointer left this folder.
 	readonly leave: (folderId: NodeId) => void;
 	// What a drop does, made once here: every folder row is a drop target, and building these in each
 	// row was a good part of a long list's first render.
@@ -35,9 +33,8 @@ export const ITEM_DRAG_TYPE = 'application/x-archeion-items';
 export const ItemDragContext = createContext<ItemDrag | null>(null);
 
 /**
- * Items dragged within the drive, from a list or grid to a folder anywhere on the page (the list,
- * the grid, My files in the sidebar, the path on top). Dragging only ever moves items into a
- * folder: the lists keep their own order.
+ * From a list or grid to a folder anywhere on the page (the list, the grid, My files in the sidebar, the path on top).
+ * Dragging only ever moves items into a folder: the lists keep their own order.
  */
 export function useItemDrag(): ItemDrag {
 	const drag = useContext(ItemDragContext);

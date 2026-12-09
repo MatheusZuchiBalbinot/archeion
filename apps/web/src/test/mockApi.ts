@@ -1,6 +1,15 @@
 import { vi } from 'vitest';
 
-import { fileSchema, folderSchema, meResponseSchema, MIME_TYPE, nodeIdSchema, type FileDto, type FolderDto, type MeResponse } from '@archeion/shared';
+import {
+	fileSchema,
+	folderSchema,
+	meResponseSchema,
+	MIME_TYPE,
+	nodeIdSchema,
+	type FileDto,
+	type FolderDto,
+	type MeResponse,
+} from '@archeion/shared';
 
 export type MockRequest = {
 	readonly method: string;
@@ -104,7 +113,16 @@ export function rawResponse(content: string | Uint8Array<ArrayBuffer>): MockResp
 }
 
 export function folder(id: string, parentId: string | null, name: string): FolderDto {
-	return folderSchema.parse({ kind: 'folder', id, parentId, name, createdAt: FIXED_DATE, updatedAt: FIXED_DATE, isStarred: false, color: null });
+	return folderSchema.parse({
+		kind: 'folder',
+		id,
+		parentId,
+		name,
+		createdAt: FIXED_DATE,
+		updatedAt: FIXED_DATE,
+		isStarred: false,
+		color: null,
+	});
 }
 
 export function file(id: string, parentId: string, name: string, sizeBytes: number): FileDto {

@@ -71,7 +71,6 @@ export function createAccountEraser(database: Database): AccountEraser {
 		// The account's events go with their deliveries, the addresses in them included.
 		await database.delete(domainEvents).where(ownedBy(ownerId, domainEvents.ownerId));
 		await database.delete(rewindJobs).where(ownedBy(ownerId, rewindJobs.ownerId));
-		// Their items go with them.
 		await database.delete(copyJobs).where(ownedBy(ownerId, copyJobs.ownerId));
 		await database.delete(aiUsage).where(ownedBy(ownerId, aiUsage.ownerId));
 		await database.delete(sessions).where(ownedBy(ownerId, sessions.userId));

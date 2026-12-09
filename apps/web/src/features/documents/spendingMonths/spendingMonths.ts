@@ -6,7 +6,6 @@ export type SpendingMonth = {
 	readonly amountCents: number;
 };
 
-// What the chart draws: one currency, every month from the first to the last.
 export type SpendingSeries = {
 	readonly currency: string;
 	// A month with nothing spent is there too, at zero: the gaps are part of the story.
@@ -23,12 +22,14 @@ const MONTHS_PER_YEAR = 12;
 const NICE_STEPS: ReadonlyArray<number> = [1, 2, 2.5, 5, 10];
 
 /**
- * The spending to chart, in the currency with most spent (amounts in different currencies are never
- * added), or null with fewer than two months: one bar compares nothing.
+ * In the currency with most spent (amounts in different currencies are never added), or null with fewer than two
+ * months: one bar compares nothing.
  */
 export function spendingSeriesOf(spentByMonth: DocumentSummary['spentByMonth']): SpendingSeries | null {
 	const currency = mainCurrencyOf(spentByMonth);
-	const spent = new Map(spentByMonth.filter((entry) => entry.currency === currency).map((entry) => [entry.month, entry.amountCents]));
+	const spent = new Map(
+		spentByMonth.filter((entry) => entry.currency === currency).map((entry) => [entry.month, entry.amountCents]),
+	);
 	const sortedMonths = [...spent.keys()].toSorted();
 	const first = sortedMonths[0];
 	const last = sortedMonths.at(-1);
@@ -41,7 +42,14 @@ export function spendingSeriesOf(spentByMonth: DocumentSummary['spentByMonth']):
 	const totalCents = months.reduce((sum, entry) => sum + entry.amountCents, 0);
 	const peak = months.reduce((largest, entry) => (entry.amountCents > largest.amountCents ? entry : largest));
 
-	return { currency, months, totalCents, averageCents: Math.round(totalCents / months.length), peak, scaleMaxCents: niceCeiling(peak.amountCents) };
+	return {
+		currency,
+		months,
+		totalCents,
+		averageCents: Math.round(totalCents / months.length),
+		peak,
+		scaleMaxCents: niceCeiling(peak.amountCents),
+	};
 }
 
 // How much a month moved from the one before, as a fraction; null when the one before spent nothing.
@@ -65,7 +73,7 @@ export function niceCeiling(value: number): number {
 	return step * magnitude;
 }
 
-// Every "YYYY-MM" from the first to the last, both included.
+// Both included.
 export function monthsBetween(first: string, last: string): ReadonlyArray<string> {
 	const months: string[] = [];
 	const end = indexOfMonth(last);

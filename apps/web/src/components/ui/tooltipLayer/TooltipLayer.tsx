@@ -5,7 +5,6 @@ import { narrowerThan } from '@/theme/breakpoints';
 
 import { isTooltipSide, TOOLTIP_SIDE, tooltipPlacement, type TooltipSide } from './tooltipPlacement';
 
-// What is showing: the element it names and the words, read from its `data-tooltip`.
 type Tip = {
 	readonly target: HTMLElement;
 	readonly text: string;
@@ -23,9 +22,9 @@ const TOOLTIP_SELECTOR = '[data-tooltip]';
 const COLLAPSIBLE_SELECTOR = '.button-collapsible';
 
 /**
- * The one tooltip of the app, for every element with a `data-tooltip`. It lives in the browser's
- * top layer, so no card that clips its content, no panel and no dialog covers it. The element keeps
- * its own accessible name: the tooltip only shows it, and is hidden from screen readers.
+ * For every element with a `data-tooltip`. It lives in the browser's top layer, so no card that clips its content, no
+ * panel and no dialog covers it. The element keeps its own accessible name: the tooltip only shows it, and is hidden
+ * from screen readers.
  */
 export default function TooltipLayer(): ReactElement {
 	const [tip, setTip] = useState<Tip | null>(null);
@@ -68,10 +67,7 @@ export default function TooltipLayer(): ReactElement {
 	);
 }
 
-/**
- * Follows the pointer and the focus over the whole page: one set of listeners for every tooltip,
- * instead of one per element.
- */
+/** One set of listeners for every tooltip, instead of one per element. */
 function useTooltipTriggers(tooltipRef: RefObject<HTMLDivElement | null>, setTip: (tip: Tip | null) => void): void {
 	useEffect(() => {
 		let current: HTMLElement | null = null;

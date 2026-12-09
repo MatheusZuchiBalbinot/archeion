@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, endedSessionsSchema, fillPath, securityEventPageSchema, sessionListSchema, type SessionList } from '@archeion/shared';
+import {
+	API_PATHS,
+	endedSessionsSchema,
+	fillPath,
+	securityEventPageSchema,
+	sessionListSchema,
+	type SessionList,
+} from '@archeion/shared';
 
 import { createApiActions, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
@@ -85,7 +92,9 @@ describe('account security', () => {
 
 		await actions.send(ana, 'DELETE', fillPath(API_PATHS.meSession, { sessionId: other?.id ?? '' }));
 
-		const first = securityEventPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.meSecurityEvents}?limit=2`)).json());
+		const first = securityEventPageSchema.parse(
+			(await actions.send(ana, 'GET', `${API_PATHS.meSecurityEvents}?limit=2`)).json(),
+		);
 		const rest = securityEventPageSchema.parse(
 			(await actions.send(ana, 'GET', `${API_PATHS.meSecurityEvents}?limit=2&cursor=${first.nextCursor ?? ''}`)).json(),
 		);
@@ -95,6 +104,8 @@ describe('account security', () => {
 		expect(rest).toMatchObject({ items: [{ action: 'sign_in' }], nextCursor: null });
 		expect(brunos.items.map((event) => event.action)).toEqual(['sign_in']);
 		expect(otherDevice.id).toBe(ana.id);
-		expect((await actions.send(ana, 'GET', `${API_PATHS.meSecurityEvents}?cursor=nao-e-um-cursor`)).statusCode).toBe(400);
+		expect((await actions.send(ana, 'GET', `${API_PATHS.meSecurityEvents}?cursor=nao-e-um-cursor`)).statusCode).toBe(
+			400,
+		);
 	});
 });

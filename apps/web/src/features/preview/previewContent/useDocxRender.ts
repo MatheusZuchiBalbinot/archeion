@@ -53,10 +53,9 @@ const FRAME_POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src dat
 const STYLE_END = /<\/style/gi;
 
 /**
- * Draws a Word file with docx-preview (loaded the first time a .docx opens) into elements outside
- * the page, where nothing loads and no style applies, sanitizes the result (DOMPurify, then
- * `sanitizeRenderedDocument`) and hands it back as the page of a sandboxed frame: the document's
- * CSS and anything it would draw stay inside that frame, under a policy of its own.
+ * docx-preview (loaded the first time a .docx opens) draws into elements outside the page, where nothing loads and no
+ * style applies; the result is sanitized (DOMPurify, then `sanitizeRenderedDocument`) and handed back as the page of a
+ * sandboxed frame: the document's CSS and anything it would draw stay inside that frame, under a policy of its own.
  */
 export function useDocxRender(bytes: Uint8Array): DocxRender {
 	const [render, setRender] = useState<DocxRender>({ status: 'loading' });
@@ -98,7 +97,10 @@ export function useDocxRender(bytes: Uint8Array): DocxRender {
 	return render;
 }
 
-async function drawDocumentPage(bytes: Uint8Array, [{ renderAsync }, { default: DOMPurify }]: DocxModules): Promise<string> {
+async function drawDocumentPage(
+	bytes: Uint8Array,
+	[{ renderAsync }, { default: DOMPurify }]: DocxModules,
+): Promise<string> {
 	const documentStyles = document.createElement('div');
 	const body = document.createElement('div');
 
@@ -108,7 +110,9 @@ async function drawDocumentPage(bytes: Uint8Array, [{ renderAsync }, { default: 
 	DOMPurify.sanitize(body, { IN_PLACE: true, USE_PROFILES: { html: true, svg: true } });
 	sanitizeRenderedDocument(body);
 
-	const documentCss = Array.from(documentStyles.querySelectorAll('style'), (style) => style.textContent ?? '').join('\n');
+	const documentCss = Array.from(documentStyles.querySelectorAll('style'), (style) => style.textContent ?? '').join(
+		'\n',
+	);
 
 	return [
 		'<!doctype html><html><head><meta charset="utf-8">',

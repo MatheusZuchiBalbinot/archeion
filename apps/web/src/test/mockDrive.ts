@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-import { API_PATHS, fillPath, MIME_TYPE, nodeSchema, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
+import {
+	API_PATHS,
+	fillPath,
+	MIME_TYPE,
+	nodeSchema,
+	type FileDto,
+	type FolderDto,
+	type NodeDto,
+} from '@archeion/shared';
 
 import {
 	ANA,
@@ -94,7 +102,13 @@ export function mockDrive(options: MockDriveOptions = {}): MockApi {
 	function startUpload(request: MockRequest): MockResponse {
 		pendingUpload = startUploadBodySchema.parse(request.body);
 
-		const ticket = { uploadId: UPLOAD_ID, name: pendingUpload.name, url: STORAGE_URL, fields: TICKET_FIELDS, expiresAt: '2026-10-28T12:10:00.000Z' };
+		const ticket = {
+			uploadId: UPLOAD_ID,
+			name: pendingUpload.name,
+			url: STORAGE_URL,
+			fields: TICKET_FIELDS,
+			expiresAt: '2026-10-28T12:10:00.000Z',
+		};
 
 		return { status: 201, body: ticket };
 	}
@@ -128,7 +142,11 @@ export function mockDrive(options: MockDriveOptions = {}): MockApi {
 			return errorResponse(409, 'root_folder_immutable');
 		}
 
-		const updated = nodeSchema.parse({ ...current, name: changes.name ?? current.name, parentId: changes.parentId ?? current.parentId });
+		const updated = nodeSchema.parse({
+			...current,
+			name: changes.name ?? current.name,
+			parentId: changes.parentId ?? current.parentId,
+		});
 
 		byId.set(id, updated);
 

@@ -9,16 +9,13 @@ export const SIDEBAR_MAX_WIDTH = 416;
 const KEY_STEP = 16;
 const LARGE_KEY_STEP = 64;
 
-/**
- * Keeps a width between the narrowest and the widest the sidebar may be, in whole pixels.
- */
 export function clampSidebarWidth(width: number): number {
 	return Math.round(Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, width)));
 }
 
 /**
- * The width a key gives the sidebar from `width`, as a window splitter does: the arrows step it,
- * Home and End take it to the narrowest and the widest. Null for a key it does not answer.
+ * As a window splitter does: the arrows step it, Home and End take it to the narrowest and the widest. Null for a key
+ * it does not answer.
  */
 export function widthAfterKey(width: number, key: string, isLargeStep: boolean): number | null {
 	const step = isLargeStep ? LARGE_KEY_STEP : KEY_STEP;
@@ -37,10 +34,7 @@ export function widthAfterKey(width: number, key: string, isLargeStep: boolean):
 	}
 }
 
-/**
- * The width kept in the browser, or the default when there is none or it is not a number: what is
- * stored is the person's to edit.
- */
+/** What is stored is the person's to edit: anything not a number means the default. */
 export function parseStoredWidth(stored: string | null): number {
 	const width = stored === null ? Number.NaN : Number(stored);
 

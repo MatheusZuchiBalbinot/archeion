@@ -3,7 +3,13 @@ import { z } from 'zod';
 
 import { fileVersionIdSchema, nodeIdSchema, trashBatchIdSchema } from '@archeion/shared';
 
-import type { ContentRewind, RewindItem, RewindQuery, RewindReader, TrashRewind } from '../../application/rewind/rewindReader';
+import type {
+	ContentRewind,
+	RewindItem,
+	RewindQuery,
+	RewindReader,
+	TrashRewind,
+} from '../../application/rewind/rewindReader';
 import { notTrashedIn, ownedIn, reachableIn } from './access';
 import type { Database } from './database';
 
@@ -88,7 +94,6 @@ function toTrashRewind(row: unknown): TrashRewind {
 	return { id: parsed.id, name: parsed.name, kind: parsed.kind, batchId: parsed.batch_id };
 }
 
-// The folder's items outside the trash, all the way down, as the `under` table of the query.
 function subtreeOf(query: RewindQuery): SQL {
 	return sql`
 		with recursive under as (

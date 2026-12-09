@@ -11,8 +11,16 @@ import { isLockNotAvailable } from './postgresErrors';
 
 type Migration = { readonly tag: string; readonly when: number; readonly sql: string };
 
-const CREATE_NOTES: Migration = { tag: '0000_create_notes_table', when: 1_700_000_000_000, sql: 'create table notes (id int primary key);' };
-const ADD_TITLE: Migration = { tag: '0001_add_title_to_notes_table', when: 1_700_000_001_000, sql: 'alter table notes add column title text;' };
+const CREATE_NOTES: Migration = {
+	tag: '0000_create_notes_table',
+	when: 1_700_000_000_000,
+	sql: 'create table notes (id int primary key);',
+};
+const ADD_TITLE: Migration = {
+	tag: '0001_add_title_to_notes_table',
+	when: 1_700_000_001_000,
+	sql: 'alter table notes add column title text;',
+};
 // Every attempt waits the whole lock timeout, with a pause between them.
 const ALL_ATTEMPTS_TIMEOUT_MS = 30_000;
 // Held past the first attempt's wait, and let go before the last one ends.
@@ -43,11 +51,22 @@ describe('runMigrations', () => {
 	});
 
 	async function writeMigrations(migrations: ReadonlyArray<Migration>): Promise<void> {
-		const entries = migrations.map((migration, index) => ({ idx: index, version: '7', when: migration.when, tag: migration.tag, breakpoints: true }));
+		const entries = migrations.map((migration, index) => ({
+			idx: index,
+			version: '7',
+			when: migration.when,
+			tag: migration.tag,
+			breakpoints: true,
+		}));
 
 		await mkdir(path.join(migrationsFolder, 'meta'), { recursive: true });
-		await writeFile(path.join(migrationsFolder, 'meta', '_journal.json'), JSON.stringify({ version: '7', dialect: 'postgresql', entries }));
-		await Promise.all(migrations.map((migration) => writeFile(path.join(migrationsFolder, `${migration.tag}.sql`), migration.sql)));
+		await writeFile(
+			path.join(migrationsFolder, 'meta', '_journal.json'),
+			JSON.stringify({ version: '7', dialect: 'postgresql', entries }),
+		);
+		await Promise.all(
+			migrations.map((migration) => writeFile(path.join(migrationsFolder, `${migration.tag}.sql`), migration.sql)),
+		);
 	}
 
 	async function columnsOfNotes(): Promise<ReadonlyArray<string>> {
@@ -110,25 +129,29 @@ describe('runMigrations', () => {
 		await expect(runMigrations(databaseUrl, migrationsFolder)).rejects.toThrow(AppliedMigrationChangedError);
 	});
 
-	it('gives up on a lock held too long instead of queueing every query behind it', { timeout: ALL_ATTEMPTS_TIMEOUT_MS }, async () => {
-		await writeMigrations([CREATE_NOTES]);
-		await runMigrations(databaseUrl, migrationsFolder);
-		await writeMigrations([CREATE_NOTES, ADD_TITLE]);
+	it(
+		'gives up on a lock held too long instead of queueing every query behind it',
+		{ timeout: ALL_ATTEMPTS_TIMEOUT_MS },
+		async () => {
+			await writeMigrations([CREATE_NOTES]);
+			await runMigrations(databaseUrl, migrationsFolder);
+			await writeMigrations([CREATE_NOTES, ADD_TITLE]);
 
-		const lock = await holdNotes();
-		const startedAt = Date.now();
+			const lock = await holdNotes();
+			const startedAt = Date.now();
 
-		try {
-			const failure: unknown = await runMigrations(databaseUrl, migrationsFolder).catch((error: unknown) => error);
+			try {
+				const failure: unknown = await runMigrations(databaseUrl, migrationsFolder).catch((error: unknown) => error);
 
-			expect(isLockNotAvailable(failure)).toBe(true);
-			expect(Date.now() - startedAt).toBeGreaterThanOrEqual(MIGRATION_ATTEMPTS * MIGRATION_LOCK_TIMEOUT_MS);
-		} finally {
-			await lock.release();
-		}
+				expect(isLockNotAvailable(failure)).toBe(true);
+				expect(Date.now() - startedAt).toBeGreaterThanOrEqual(MIGRATION_ATTEMPTS * MIGRATION_LOCK_TIMEOUT_MS);
+			} finally {
+				await lock.release();
+			}
 
-		expect(await columnsOfNotes()).toEqual(['id']);
-	});
+			expect(await columnsOfNotes()).toEqual(['id']);
+		},
+	);
 
 	it('tries again when the lock comes free', { timeout: ALL_ATTEMPTS_TIMEOUT_MS }, async () => {
 		await writeMigrations([CREATE_NOTES]);

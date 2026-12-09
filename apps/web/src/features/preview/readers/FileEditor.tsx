@@ -20,7 +20,13 @@ type FileEditorProps = {
 };
 
 // The editor once the file's text is in: the same text the preview read, from its cache.
-export default function FileEditor({ file, isMarkdown, onDirtyChange, onSaved, onCancel }: FileEditorProps): ReactElement {
+export default function FileEditor({
+	file,
+	isMarkdown,
+	onDirtyChange,
+	onSaved,
+	onCancel,
+}: FileEditorProps): ReactElement {
 	const { t } = useTranslation();
 	const content = useFileText(previewSourceOf(file), TEXT_PREVIEW_MAX_BYTES);
 

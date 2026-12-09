@@ -13,8 +13,8 @@ type CachedDownload = {
 };
 
 /**
- * Wraps a signer so the same object, under the same name, type and validity, gets the same URL
- * again for a short while. The expiry handed out is the URL's own, never the request's.
+ * The same object, name, type and validity get the same URL again for a short while. The expiry handed out is the URL's
+ * own, never the request's.
  */
 export function createCachingDownloadUrlSigner(inner: DownloadUrlSigner, clock: Clock): DownloadUrlSigner {
 	// A Map keeps insertion order: its first key is the oldest entry.

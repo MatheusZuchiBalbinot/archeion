@@ -22,9 +22,8 @@ export type ConfirmedEmail = {
 export type ConfirmEmail = (input: ConfirmEmailInput) => Promise<ConfirmedEmail>;
 
 /**
- * Opens a new account through the link its address received: the address counts as confirmed and
- * the account takes the password chosen with that link. Every other confirmation stops working. It
- * opens no session: the link proves the inbox, and the password is typed to sign in, as always.
+ * The account takes the password chosen with that link; every other confirmation stops working. It opens no session:
+ * the link proves the inbox, and the password is typed to sign in, as always.
  */
 export function buildConfirmEmail(dependencies: ConfirmEmailDependencies): ConfirmEmail {
 	const { atomically } = dependencies;

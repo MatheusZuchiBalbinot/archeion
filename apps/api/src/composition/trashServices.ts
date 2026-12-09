@@ -13,15 +13,26 @@ import type { Adapters, Repositories } from './repositories';
 
 export type TrashServices = Pick<
 	AppServices,
-	'moveToTrash' | 'moveManyToTrash' | 'listTrash' | 'countTrashTypes' | 'restoreFromTrash' | 'emptyTrash' | 'deleteFromTrash'
+	| 'moveToTrash'
+	| 'moveManyToTrash'
+	| 'listTrash'
+	| 'countTrashTypes'
+	| 'restoreFromTrash'
+	| 'emptyTrash'
+	| 'deleteFromTrash'
 >;
 
 // Taking a folder back in time is made of the steps the trash and the versions already take.
 export type RewindSteps = Pick<AppServices, 'restoreFileVersion' | 'restoreFromTrash' | 'moveToTrash'>;
 
-export type RewindServices = Pick<AppServices, 'requestRewind' | 'getRewindJob'> & { readonly rewindFolder: RewindFolder };
+export type RewindServices = Pick<AppServices, 'requestRewind' | 'getRewindJob'> & {
+	readonly rewindFolder: RewindFolder;
+};
 
-export function buildTrashServices(repositories: Repositories, adapters: Pick<Adapters, 'storage' | 'failureLog'>): TrashServices {
+export function buildTrashServices(
+	repositories: Repositories,
+	adapters: Pick<Adapters, 'storage' | 'failureLog'>,
+): TrashServices {
 	const { trash, deletionQueue, transact } = repositories;
 	const deletion = { transact, deletionQueue, storage: adapters.storage, failureLog: adapters.failureLog };
 
@@ -36,7 +47,11 @@ export function buildTrashServices(repositories: Repositories, adapters: Pick<Ad
 	};
 }
 
-export function buildRewindServices(repositories: Repositories, adapters: Pick<Adapters, 'clock'>, steps: RewindSteps): RewindServices {
+export function buildRewindServices(
+	repositories: Repositories,
+	adapters: Pick<Adapters, 'clock'>,
+	steps: RewindSteps,
+): RewindServices {
 	const { nodes, rewindReader, rewindJobs } = repositories;
 	const { restoreFileVersion, restoreFromTrash, moveToTrash } = steps;
 	const rewindFolder = buildRewindFolder({

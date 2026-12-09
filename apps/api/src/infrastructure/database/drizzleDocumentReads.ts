@@ -27,7 +27,10 @@ export function createDocumentReads(database: Database): DocumentReads {
 
 	async function listDocuments(query: DocumentViewQuery): Promise<ReadonlyArray<DocumentEntry>> {
 		const sortValue = documentSortValue(query.sort);
-		const isAfterCursor = query.after === null ? undefined : sql`(${sortValue}, ${nodes.id}) < (${query.after.value}, ${query.after.id}::uuid)`;
+		const isAfterCursor =
+			query.after === null
+				? undefined
+				: sql`(${sortValue}, ${nodes.id}) < (${query.after.value}, ${query.after.id}::uuid)`;
 		const rows = await database
 			.select({ ...locatedColumns, ...fieldsColumns, sortValue })
 			.from(nodes)
@@ -53,7 +56,9 @@ export function createDocumentReads(database: Database): DocumentReads {
 			.where(and(...filterConditions(query)))
 			.groupBy(fileFields.currency);
 		const totals = rows.flatMap((row) =>
-			row.currency === null || row.amountCents === null ? [] : [{ currency: row.currency, amountCents: Number(row.amountCents) }],
+			row.currency === null || row.amountCents === null
+				? []
+				: [{ currency: row.currency, amountCents: Number(row.amountCents) }],
 		);
 
 		return { count: rows.reduce((total, row) => total + row.count, 0), totals };
@@ -78,7 +83,9 @@ export function createDocumentReads(database: Database): DocumentReads {
 			.groupBy(month, fileFields.currency)
 			.orderBy(asc(month));
 
-		return rows.flatMap((row) => (row.currency === null ? [] : [{ month: row.month, currency: row.currency, amountCents: Number(row.amountCents) }]));
+		return rows.flatMap((row) =>
+			row.currency === null ? [] : [{ month: row.month, currency: row.currency, amountCents: Number(row.amountCents) }],
+		);
 	}
 }
 
@@ -92,7 +99,9 @@ function filterConditions(query: DocumentFilterQuery): ReadonlyArray<SQL | undef
 		query.counterparty === null
 			? undefined
 			: sql`archeion_unaccent(lower(${fileFields.counterparty})) = archeion_unaccent(lower(${query.counterparty}))`,
-		query.dueBetween === null ? undefined : sql`${fileFields.dueDate} between ${query.dueBetween.from}::date and ${query.dueBetween.to}::date`,
+		query.dueBetween === null
+			? undefined
+			: sql`${fileFields.dueDate} between ${query.dueBetween.from}::date and ${query.dueBetween.to}::date`,
 	];
 }
 

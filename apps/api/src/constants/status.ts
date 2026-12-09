@@ -1,5 +1,4 @@
-// The words the use cases and repositories answer with to say how something went. One vocabulary
-// for every outcome union, so a comparison never spells one by hand.
+// One vocabulary for every outcome union, so a comparison never spells one by hand.
 
 export const STATUS = {
 	added: 'added',

@@ -23,9 +23,7 @@ export type DiffTexts =
 const LOADING: DiffTexts = { status: 'loading' };
 const FAILED: DiffTexts = { status: 'failed' };
 
-/**
- * A text file's version and its current content, each read from storage as the preview reads it.
- */
+/** Each read from storage as the preview reads it. */
 export function useFileDiffTexts(file: FileDto, version: FileVersionDto): DiffTexts {
 	const current = useFileText(previewSourceOf(file), TEXT_PREVIEW_MAX_BYTES);
 	const isVersionTooLarge = version.sizeBytes > TEXT_PREVIEW_MAX_BYTES;
@@ -47,9 +45,7 @@ export function useFileDiffTexts(file: FileDto, version: FileVersionDto): DiffTe
 	return { status: 'ready', before, after: current.content };
 }
 
-/**
- * A Word or PDF version and its current content, by the text the indexer read of each.
- */
+/** By the text the indexer read of each. */
 export function useExtractedDiffTexts(file: FileDto, version: FileVersionDto): DiffTexts {
 	const query = useQuery(versionTextsQuery(file.id, version.id));
 

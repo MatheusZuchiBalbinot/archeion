@@ -7,7 +7,7 @@ export type FolderSummary = {
 	readonly totalBytes: number;
 };
 
-// What was read from the file's current content; text is only its start, enough for an excerpt.
+// The text is only its start, enough for an excerpt.
 export type ContentDigest =
 	| { readonly status: 'unread' }
 	| { readonly status: 'unreadable' }
@@ -27,10 +27,7 @@ export type FileSummary = {
 	readonly content: ContentDigest;
 };
 
-/**
- * Aggregates about one item for its details, each null when the item is not the owner's, is in
- * the trash, or is of the other kind.
- */
+/** Each null when the item is not the owner's, is in the trash, or is of the other kind. */
 export interface NodeSummaries {
 	// Everything under the folder, the trash left out.
 	summarizeFolder(ownerId: UserId, folderId: NodeId): Promise<FolderSummary | null>;

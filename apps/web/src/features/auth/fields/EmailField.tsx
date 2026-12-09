@@ -10,10 +10,14 @@ type EmailFieldProps = {
 	readonly ref?: Ref<HTMLInputElement>;
 };
 
-/**
- * An address, with what is wrong with it read beside the field.
- */
-export default function EmailField({ label, value, error, autoComplete, onChange, ref }: EmailFieldProps): ReactElement {
+export default function EmailField({
+	label,
+	value,
+	error,
+	autoComplete,
+	onChange,
+	ref,
+}: EmailFieldProps): ReactElement {
 	const inputId = useId();
 	const errorId = useId();
 	const hasError = error !== null;

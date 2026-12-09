@@ -2,9 +2,6 @@ import { useEffect } from 'react';
 
 import { useLatest } from '@/hooks/useLatest';
 
-/**
- * Calls `onChange` when anything on the page scrolls or the window resizes, while `isActive`.
- */
 export function useViewportChange(isActive: boolean, onChange: () => void): void {
 	const onChangeRef = useLatest(onChange);
 

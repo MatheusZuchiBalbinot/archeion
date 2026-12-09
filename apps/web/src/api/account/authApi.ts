@@ -30,7 +30,12 @@ export function signIn(request: SignInRequest): Promise<ApiResult<null>> {
 }
 
 export function confirmEmail(token: string): Promise<ApiResult<AccountAddress>> {
-	return requestJson({ method: 'POST', path: API_PATHS.emailVerification, schema: accountAddressSchema, body: { token } });
+	return requestJson({
+		method: 'POST',
+		path: API_PATHS.emailVerification,
+		schema: accountAddressSchema,
+		body: { token },
+	});
 }
 
 export function requestPasswordReset(request: AccountEmailRequest): Promise<ApiResult<null>> {
@@ -43,7 +48,12 @@ export function resetPassword(request: PasswordResetRequest): Promise<ApiResult<
 }
 
 export function confirmEmailChange(request: EmailChangeConfirmRequest): Promise<ApiResult<AccountAddress>> {
-	return requestJson({ method: 'POST', path: API_PATHS.emailChangeConfirm, schema: accountAddressSchema, body: request });
+	return requestJson({
+		method: 'POST',
+		path: API_PATHS.emailChangeConfirm,
+		schema: accountAddressSchema,
+		body: request,
+	});
 }
 
 export function reauthenticate(request: ReauthenticateRequest): Promise<ApiResult<null>> {

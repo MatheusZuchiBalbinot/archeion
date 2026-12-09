@@ -19,9 +19,7 @@ type DeleteAccountDialogProps = {
 
 type FormState = { status: 'editing'; hasMismatch: boolean } | { status: 'deleting' };
 
-/**
- * Nothing comes back from this, so the account's email is typed again first; the API checks it too.
- */
+/** The account's email is typed again first; the API checks it too. */
 export default function DeleteAccountDialog({ email, onDeleted, onClose }: DeleteAccountDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
@@ -30,7 +28,6 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 	const inputId = useId();
 	const errorId = useId();
 	const [confirmation, setConfirmation] = useState('');
-	// The button waits for the email typed again: until then there is nothing to confirm.
 	const isConfirmed = confirmation.trim().toLowerCase() === email.toLowerCase();
 	const [formState, setFormState] = useState<FormState>({ status: 'editing', hasMismatch: false });
 	const hasMismatch = formState.status === STATUS.editing && formState.hasMismatch;
@@ -81,7 +78,6 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 	return (
 		<Dialog title={t('session.deleteAccount.title')} onClose={onClose}>
 			<form onSubmit={(event) => void handleSubmit(event)} noValidate>
-				{/* The warning of every confirmation that cannot be undone, with the field under its words. */}
 				<div className="confirm-body">
 					<span className="confirm-icon" aria-hidden="true">
 						<TriangleAlert size={ICON_SIZE.xl} />
@@ -112,7 +108,12 @@ export default function DeleteAccountDialog({ email, onDeleted, onClose }: Delet
 					<button type="button" className="button button-secondary" onClick={onClose}>
 						{t('session.deleteAccount.cancel')}
 					</button>
-					<BusyButton type="submit" className="button button-danger" disabled={!isConfirmed} isBusy={formState.status === STATUS.deleting}>
+					<BusyButton
+						type="submit"
+						className="button button-danger"
+						disabled={!isConfirmed}
+						isBusy={formState.status === STATUS.deleting}
+					>
 						{t('session.deleteAccount.confirm')}
 					</BusyButton>
 				</div>

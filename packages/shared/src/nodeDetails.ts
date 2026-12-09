@@ -4,11 +4,9 @@ export type NodeDetails = z.infer<typeof nodeDetailsSchema>;
 
 export type ContentSummary = z.infer<typeof contentSummarySchema>;
 
-// What reading a file's content gave, as the database keeps it: its text, nothing usable in it, or a
-// failure to reach the bytes, tried again later.
+// `failed`: the bytes were out of reach, tried again later. As the database keeps it.
 export const CONTENT_STATUSES = ['ready', 'unreadable', 'failed'] as const;
 
-// What the indexer made of a file's current content: not read yet, not readable, or read.
 const contentSummarySchema = z.discriminatedUnion('status', [
 	z.object({ status: z.literal('unread') }),
 	z.object({ status: z.literal('unreadable') }),
@@ -25,8 +23,6 @@ const contentSummarySchema = z.discriminatedUnion('status', [
 	}),
 ]);
 
-// What the details panel adds to an item beyond its row: what a folder holds, and for a file its
-// type, versions, links and what was read from it.
 export const nodeDetailsSchema = z.discriminatedUnion('kind', [
 	z.object({
 		kind: z.literal('folder'),

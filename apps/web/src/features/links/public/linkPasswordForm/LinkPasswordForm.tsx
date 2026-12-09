@@ -18,10 +18,15 @@ type LinkPasswordFormProps = {
 };
 
 /**
- * The password of a public link, asked before anything of what it holds shows. The error reads
- * beside the field, which takes the focus back after a wrong try.
+ * Asked before anything of what it holds shows. The error reads beside the field, which takes the focus back after a
+ * wrong try.
  */
-export default function LinkPasswordForm({ submitLabel, error, isBusy, onSubmit }: LinkPasswordFormProps): ReactElement {
+export default function LinkPasswordForm({
+	submitLabel,
+	error,
+	isBusy,
+	onSubmit,
+}: LinkPasswordFormProps): ReactElement {
 	const { t } = useTranslation();
 	const fieldId = useId();
 	const errorId = useId();

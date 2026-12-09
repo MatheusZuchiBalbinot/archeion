@@ -1,9 +1,8 @@
 import type { RelativeFile } from './domain/folderUploadPlan/folderUploadPlan';
 
 /**
- * The files of a drop, with the folders they came in when folders were dropped. The entries must
- * be taken while the drop event runs (the browser empties them after), so this reads them first
- * and walks the folders afterwards.
+ * The entries must be taken while the drop event runs (the browser empties them after), so this reads them first and
+ * walks the folders afterwards.
  */
 export function readDroppedFiles(dataTransfer: DataTransfer): Promise<ReadonlyArray<RelativeFile<File>>> {
 	const entries = Array.from(dataTransfer.items ?? []).map((item) => item.webkitGetAsEntry?.() ?? null);

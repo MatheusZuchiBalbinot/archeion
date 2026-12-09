@@ -46,11 +46,15 @@ describe('the OpenAPI contract', () => {
 const ERROR_RESPONSE_REF = '#/components/schemas/ErrorResponse';
 
 const errorBodySchema = z.object({
-	properties: z.object({ error: z.object({ properties: z.object({ code: z.object({ enum: z.array(z.string()) }) }) }) }),
+	properties: z.object({
+		error: z.object({ properties: z.object({ code: z.object({ enum: z.array(z.string()) }) }) }),
+	}),
 });
 const operationSchema = z.object({
 	responses: z.object({
-		default: z.object({ content: z.object({ 'application/json': z.object({ schema: z.object({ $ref: z.string() }) }) }) }).optional(),
+		default: z
+			.object({ content: z.object({ 'application/json': z.object({ schema: z.object({ $ref: z.string() }) }) }) })
+			.optional(),
 	}),
 });
 const openApiDocumentSchema = z.object({

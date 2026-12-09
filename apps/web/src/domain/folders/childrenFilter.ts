@@ -5,7 +5,7 @@ export type ChildrenFilter = {
 	readonly type: ItemType | null;
 };
 
-// The whole folder: how the tree, the move dialog and the folder recreation list.
+// How the tree, the move dialog and the folder recreation list.
 export const NO_FILTER: ChildrenFilter = { text: null, type: null };
 
 export function isFiltered(filter: ChildrenFilter): boolean {

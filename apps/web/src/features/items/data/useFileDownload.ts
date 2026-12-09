@@ -8,10 +8,7 @@ import { navigateTo } from '@/lib/navigation';
 
 import { useRecordFileAccess } from './useRecordFileAccess';
 
-/**
- * Asks the API for a short-lived link and follows it: the storage answers with an attachment,
- * so the browser saves the file and stays on the page. The download goes into the file's history.
- */
+/** The storage answers with an attachment, so the browser saves the file and stays on the page. */
 export function useFileDownload(): (file: FileDto) => void {
 	const { t } = useTranslation();
 	const { showToast } = useToast();

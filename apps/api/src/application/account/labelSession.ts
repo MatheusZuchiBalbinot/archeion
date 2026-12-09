@@ -13,8 +13,8 @@ export type LabelSessionInput = {
 export type LabelSession = (input: LabelSessionInput) => Promise<void>;
 
 /**
- * Names one of the person's sessions, so the list of where they are signed in says which is which
- * without the app keeping an address or a device. One ended, or someone else's, is the same 404.
+ * So the list says which is which without the app keeping an address or a device. One ended, or someone else's, is the
+ * same 404.
  */
 export function buildLabelSession(sessions: SessionRepository): LabelSession {
 	return async function labelSession(input: LabelSessionInput): Promise<void> {

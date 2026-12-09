@@ -5,7 +5,20 @@ import { MAX_NODE_NAME_LENGTH, nodeNameSchema, normalizeNodeName } from './nodeN
 
 const FORBIDDEN_CHARACTERS = ['/', '\\', '\u0000', '\u001f', '\u007f', '\u009f'];
 // Each bidirectional control: one of them makes "b\u202Egnp.txt" read as "btxt.png".
-const BIDI_CONTROLS = ['\u061c', '\u200e', '\u200f', '\u202a', '\u202b', '\u202c', '\u202d', '\u202e', '\u2066', '\u2067', '\u2068', '\u2069'];
+const BIDI_CONTROLS = [
+	'\u061c',
+	'\u200e',
+	'\u200f',
+	'\u202a',
+	'\u202b',
+	'\u202c',
+	'\u202d',
+	'\u202e',
+	'\u2066',
+	'\u2067',
+	'\u2068',
+	'\u2069',
+];
 
 describe('normalizeNodeName', () => {
 	it('is idempotent', () => {

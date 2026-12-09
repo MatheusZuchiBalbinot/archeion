@@ -18,10 +18,7 @@ type NewTextFileDialogProps = {
 	readonly onClose: () => void;
 };
 
-/**
- * Names a new text file, creates it in the folder open and opens it in the editor. It starts with
- * one line, since the upload refuses an empty file: a title in Markdown, a line break otherwise.
- */
+/** It starts with one line, since the upload refuses an empty file: a title in Markdown, a line break otherwise. */
 export default function NewTextFileDialog({ parentId, format, onClose }: NewTextFileDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();

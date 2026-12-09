@@ -1,5 +1,3 @@
-// How a list or a page can be shown: the choices the person makes and the groupings they get.
-
 export const GROUP_BY = { kind: 'kind', modified: 'modified', none: 'none' } as const;
 
 export const MODIFIED_PERIOD = { month: 'month', week: 'week', year: 'year' } as const;

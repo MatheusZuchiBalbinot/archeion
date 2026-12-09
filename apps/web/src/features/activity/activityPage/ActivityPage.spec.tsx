@@ -48,7 +48,9 @@ describe('ActivityPage', () => {
 
 		expect(within(today).getByText(i18n.t('details.events.moved', { folder: 'Casa' }), { exact: false })).toBeDefined();
 		expect(within(today).getByRole('link', { name: 'Casa' }).getAttribute('href')).toContain(HOME.id);
-		expect(within(yesterday).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'contrato.pdf' }) })).toBeDefined();
+		expect(
+			within(yesterday).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'contrato.pdf' }) }),
+		).toBeDefined();
 		expect(screen.getByRole('link', { name: i18n.t('nav.activity') }).getAttribute('aria-current')).toBe('page');
 		await expectNoAxeViolations();
 	});
@@ -116,7 +118,10 @@ describe('ActivityPage', () => {
 	});
 
 	it('shows every kind of event while nothing is picked, and only a group’s once it is', async () => {
-		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.activity}`]: () => okResponse({ items: [], nextCursor: null }) });
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.activity}`]: () => okResponse({ items: [], nextCursor: null }),
+		});
 		renderRoute(ROUTES.activity);
 
 		const user = userEvent.setup();
@@ -130,7 +135,9 @@ describe('ActivityPage', () => {
 
 		await user.click(within(groups).getByRole('button', { name: i18n.t('activityPage.filters.changes') }));
 
-		expect(eventNames()).toEqual(ACTIVITY_KIND_EVENTS.changes.map((event) => i18n.t(`activityPage.filters.events.${event}`)));
+		expect(eventNames()).toEqual(
+			ACTIVITY_KIND_EVENTS.changes.map((event) => i18n.t(`activityPage.filters.events.${event}`)),
+		);
 	});
 
 	it('says so when nothing has happened yet', async () => {

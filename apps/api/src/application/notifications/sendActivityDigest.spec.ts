@@ -80,7 +80,10 @@ describe('sendActivityDigest', () => {
 	it('tells what happened since the day before and what asks for something soon', async () => {
 		const lastAt = new Date(NOW.getTime() - HOUR_MS);
 		const expiresAt = new Date(NOW.getTime() + HOUR_MS);
-		const { sent, sinceAsked, send } = digestWith({ received: [{ folder: HOME, count: 2, lastAt }], expiring: [{ ...located(), expiresAt }] });
+		const { sent, sinceAsked, send } = digestWith({
+			received: [{ folder: HOME, count: 2, lastAt }],
+			expiring: [{ ...located(), expiresAt }],
+		});
 		const since = new Date(NOW.getTime() - MS_PER_DAY);
 
 		await expect(send()).resolves.toBe(true);

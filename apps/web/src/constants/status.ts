@@ -1,5 +1,4 @@
-// The words the screens use for where something stands (a query, a request, a dialog). One
-// vocabulary for every state union, so a comparison never spells a state by hand.
+// One vocabulary for every state union, so a comparison never spells a state by hand.
 
 export const STATUS = {
 	asking: 'asking',

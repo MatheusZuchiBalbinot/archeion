@@ -4,10 +4,7 @@ import type { MeResponse } from '@archeion/shared';
 
 export const SignedInUserContext = createContext<MeResponse | null>(null);
 
-/**
- * The signed-in person, for pages under RequireSession, which only renders them once the API
- * confirmed the session.
- */
+/** Only for pages under RequireSession, which renders them once the API confirmed the session. */
 export function useSignedInUser(): MeResponse {
 	const user = useContext(SignedInUserContext);
 

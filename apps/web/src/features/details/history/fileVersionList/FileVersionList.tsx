@@ -98,7 +98,15 @@ export default function FileVersionList({ file }: FileVersionListProps): ReactEl
 	);
 }
 
-function VersionRow({ version, date, size, onDownload, onRestore, onDelete, onCompare }: VersionRowProps): ReactElement {
+function VersionRow({
+	version,
+	date,
+	size,
+	onDownload,
+	onRestore,
+	onDelete,
+	onCompare,
+}: VersionRowProps): ReactElement {
 	const { t } = useTranslation();
 
 	return (
@@ -108,9 +116,23 @@ function VersionRow({ version, date, size, onDownload, onRestore, onDelete, onCo
 				<span className={styles.versionSize}>{size}</span>
 			</span>
 			<span className={styles.versionActions}>
-				{onCompare !== null && <IconButton label={t('details.versions.compare', { date })} icon={GitCompare} onClick={() => onCompare(version)} />}
-				<IconButton label={t('details.versions.download', { date })} icon={Download} onClick={() => onDownload(version)} />
-				<IconButton label={t('details.versions.restore', { date })} icon={RotateCcw} onClick={() => onRestore(version)} />
+				{onCompare !== null && (
+					<IconButton
+						label={t('details.versions.compare', { date })}
+						icon={GitCompare}
+						onClick={() => onCompare(version)}
+					/>
+				)}
+				<IconButton
+					label={t('details.versions.download', { date })}
+					icon={Download}
+					onClick={() => onDownload(version)}
+				/>
+				<IconButton
+					label={t('details.versions.restore', { date })}
+					icon={RotateCcw}
+					onClick={() => onRestore(version)}
+				/>
 				<IconButton label={t('details.versions.delete', { date })} icon={Trash2} onClick={() => onDelete(version)} />
 			</span>
 		</li>

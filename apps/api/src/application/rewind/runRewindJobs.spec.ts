@@ -15,7 +15,12 @@ import { buildRunRewindJobs, type RunRewindJobs } from './runRewindJobs';
 const DATABASE_BLIP = 'connection terminated unexpectedly';
 const NO_CHANGES = { versions: 0, restores: 0, removals: 0, skipped: 0 };
 
-type JobRow = { readonly status: string; readonly attempts: number; readonly waitSeconds: number; readonly lastError: string | null };
+type JobRow = {
+	readonly status: string;
+	readonly attempts: number;
+	readonly waitSeconds: number;
+	readonly lastError: string | null;
+};
 
 describe('runRewindJobs', () => {
 	let testApp: TestApp;
@@ -95,7 +100,9 @@ describe('runRewindJobs', () => {
 	async function claimTwice(): Promise<{ readonly expired: ClaimedRewindJob; readonly current: ClaimedRewindJob }> {
 		const expired = await repositories.rewindJobs.claimNext(REWIND_RECLAIM_AFTER_SECONDS);
 
-		await testApp.database.pool.query('update rewind_jobs set claimed_at = now() - make_interval(secs => $1)', [REWIND_RECLAIM_AFTER_SECONDS * 2]);
+		await testApp.database.pool.query('update rewind_jobs set claimed_at = now() - make_interval(secs => $1)', [
+			REWIND_RECLAIM_AFTER_SECONDS * 2,
+		]);
 
 		const current = await repositories.rewindJobs.claimNext(REWIND_RECLAIM_AFTER_SECONDS);
 

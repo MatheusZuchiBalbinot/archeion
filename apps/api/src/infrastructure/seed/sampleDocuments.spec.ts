@@ -11,7 +11,9 @@ describe('sample documents', () => {
 		]);
 		const content = await extractContent('pdf', pdf);
 
-		expect(content.status === 'ready' ? content.text : '').toMatch(/\[page 1\][\s\S]*caução de três aluguéis[\s\S]*\[page 2\][\s\S]*rescisão/);
+		expect(content.status === 'ready' ? content.text : '').toMatch(
+			/\[page 1\][\s\S]*caução de três aluguéis[\s\S]*\[page 2\][\s\S]*rescisão/,
+		);
 	});
 
 	it('makes Word and Excel files the content reader reads', async () => {

@@ -10,9 +10,7 @@ export type UploadList = {
 	readonly removeFinished: () => void;
 };
 
-/**
- * The uploads the dock shows, emptied when the session changes.
- */
+/** Emptied when the session changes. */
 export function useUploadList(sessionKey: string | null): UploadList {
 	const [uploads, setUploads] = useState<ReadonlyArray<Upload>>([]);
 	const [listSession, setListSession] = useState(sessionKey);

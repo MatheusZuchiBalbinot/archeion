@@ -10,9 +10,11 @@ type DetailsToggleProps = {
 	readonly details: DetailsPanel;
 };
 
-// Opens and closes the details panel; its tooltip says the panel stays open across pages.
+// Its tooltip says the panel stays open across pages.
 export default function DetailsToggle({ details }: DetailsToggleProps): ReactElement {
 	const { t } = useTranslation();
 
-	return <IconButton label={t('details.toggle')} icon={PanelRight} isPressed={details.isOpen} onClick={details.toggle} />;
+	return (
+		<IconButton label={t('details.toggle')} icon={PanelRight} isPressed={details.isOpen} onClick={details.toggle} />
+	);
 }

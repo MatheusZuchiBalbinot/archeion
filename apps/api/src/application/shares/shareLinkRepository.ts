@@ -24,42 +24,38 @@ export type NewShareLink = {
 	readonly maxAccesses: number | null;
 };
 
-// An active link as its token finds it: the file, and the password hash to check against.
+// The file, and the password hash to check against.
 export type SharedLink = {
 	readonly id: ShareLinkId;
 	readonly file: StoredFile;
 	readonly passwordHash: string | null;
 };
 
-// What a change to a share link writes in one transaction: the link, and its line of the trail.
 export type ShareLinksWithTrail = LinkTrail & {
 	readonly shares: ShareLinkRepository;
 	readonly events: EventPublisher;
 };
 
-// A browser opening a link, by the digest of its visit cookie, and how long one access lasts it.
+// By the digest of its visit cookie.
 export type RecentVisit = {
 	readonly visitHash: string;
 	readonly quietMs: number;
 };
 
 export interface ShareLinkRepository {
-	// Inside the owner's transaction (the one moving to the trash takes too, so a link cannot be made
-	// for a file on its way to the trash): finds the file, counts its active links and adds this one.
+	// Inside the owner's transaction, which moving to the trash takes too, so no link is made for a file on its way
+	// there.
 	create(link: NewShareLink, maxActive: number): Promise<LinkCreation<ShareLink>>;
 	// Links neither revoked nor expired, newest first.
 	listActive(ownerId: UserId, fileId: NodeId): Promise<ReadonlyArray<ShareLink>>;
 	// What it tells of a link it ended: the file, for its history.
 	revoke(ownerId: UserId, linkId: ShareLinkId): Promise<LinkRevocation<{ readonly fileId: NodeId }>>;
-	// A new end for a link still active (its token unchanged); null when there is no such active
-	// link of the owner.
+	// Its token unchanged. Null when there is no such active link of the owner.
 	extend(ownerId: UserId, linkId: ShareLinkId, expiresInSeconds: number): Promise<ShareLink | null>;
-	// The link behind a token while it is active (not revoked, not expired, accesses left) and its
-	// file a ready file outside the trash. A browser that took an access within the while still finds
-	// a link it used up.
+	// While it is active and its file a ready file outside the trash. A browser that took an access within the while
+	// still finds a link it used up.
 	findSharedLink(tokenHash: string, visit: RecentVisit | null): Promise<SharedLink | null>;
-	// Counts one access, in the statement that checks one is left, unless this browser took one
-	// within the while; one visit at a time, so a double click counts once. False when the link
-	// expired, was revoked or gave its last access meanwhile.
+	// In the statement that checks one is left, unless this browser took one within the while; a double click counts
+	// once. False when the link ended or gave its last access meanwhile.
 	recordAccess(linkId: ShareLinkId, visit: RecentVisit): Promise<boolean>;
 }

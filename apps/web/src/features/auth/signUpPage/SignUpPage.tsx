@@ -25,14 +25,15 @@ import PasswordField from '../fields/PasswordField';
 type FieldErrors = { readonly email: string | null; readonly password: string | null };
 
 // The request stays while the page is open, so "Send it again" needs nothing typed twice.
-type PageState = { readonly status: 'editing'; readonly errors: FieldErrors } | { readonly status: 'sent'; readonly request: SignUpRequest };
+type PageState =
+	| { readonly status: 'editing'; readonly errors: FieldErrors }
+	| { readonly status: 'sent'; readonly request: SignUpRequest };
 
 const NO_ERRORS: FieldErrors = { email: null, password: null };
 
 /**
- * An email and a password, then "check your email": the account opens only from the link sent to
- * the address. The answer is the same for an address that already has an account (its owner gets
- * an email saying so), so the page never tells who signed up.
+ * The account opens only from the link sent to the address. The answer is the same for an address that already has an
+ * account (its owner gets an email saying so), so the page never tells who signed up.
  */
 export default function SignUpPage(): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -126,7 +127,14 @@ export default function SignUpPage(): ReactElement {
 	return (
 		<AuthCard title={t('auth.signUp.title')} lead={t('auth.signUp.lead')}>
 			<form className={authStyles.authForm} onSubmit={(event) => void handleSubmit(event)} noValidate>
-				<EmailField ref={emailRef} label={t('auth.email')} value={email} error={pageState.errors.email} autoComplete="username" onChange={setEmail} />
+				<EmailField
+					ref={emailRef}
+					label={t('auth.email')}
+					value={email}
+					error={pageState.errors.email}
+					autoComplete="username"
+					onChange={setEmail}
+				/>
 				<PasswordField
 					ref={passwordRef}
 					label={t('auth.password')}
@@ -136,7 +144,11 @@ export default function SignUpPage(): ReactElement {
 					autoComplete="new-password"
 					onChange={setPassword}
 				/>
-				<BusyButton type="submit" className={cx('button', 'button-large', authStyles.authSubmit)} isBusy={sending.isRunning}>
+				<BusyButton
+					type="submit"
+					className={cx('button', 'button-large', authStyles.authSubmit)}
+					isBusy={sending.isRunning}
+				>
 					{sending.isRunning ? t('auth.signUp.creating') : t('auth.signUp.action')}
 				</BusyButton>
 			</form>

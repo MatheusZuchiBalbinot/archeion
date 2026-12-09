@@ -79,11 +79,15 @@ describe('rewind', () => {
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: notes.id }));
 		await actions.uploadFile(ana, trip.id, 'novo.txt', NOTES);
 
-		const extra = folderSchema.parse((await actions.send(ana, 'POST', API_PATHS.folders, { parentId: trip.id, name: 'Extra' })).json());
+		const extra = folderSchema.parse(
+			(await actions.send(ana, 'POST', API_PATHS.folders, { parentId: trip.id, name: 'Extra' })).json(),
+		);
 
 		await actions.uploadFile(ana, extra.id, 'dentro.txt', NOTES);
 
-		const planned = rewindPlanSchema.parse((await actions.send(ana, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(at)}`)).json());
+		const planned = rewindPlanSchema.parse(
+			(await actions.send(ana, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(at)}`)).json(),
+		);
 
 		expect(planned.versions.map((item) => item.name)).toEqual(['roteiro.txt']);
 		expect(planned.restores.map((item) => item.name)).toEqual(['notas.txt']);
@@ -95,14 +99,18 @@ describe('rewind', () => {
 		expect(job).toEqual({ status: 'done', result: { versions: 1, restores: 1, removals: 2, skipped: 0 } });
 		expect(await actions.listNames(ana, trip.id)).toEqual(['file:notas.txt', 'file:roteiro.txt']);
 
-		const children = nodePageSchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.folderChildren, { folderId: trip.id }))).json());
+		const children = nodePageSchema.parse(
+			(await actions.send(ana, 'GET', fillPath(API_PATHS.folderChildren, { folderId: trip.id }))).json(),
+		);
 		const roteiro = children.items.find((item) => item.id === plan.id);
 
 		// The first draft is back; the second is a version now, still there to restore.
 		expect(roteiro?.kind === 'file' ? roteiro.sizeBytes : null).toBe(FIRST_DRAFT.length);
 
 		// The folder's history says it was taken back, and to when.
-		const activity = nodeActivitySchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: trip.id }))).json());
+		const activity = nodeActivitySchema.parse(
+			(await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: trip.id }))).json(),
+		);
 
 		expect(activity.items[0]).toMatchObject({ kind: 'rewound', rewoundTo: new Date(at).toISOString() });
 	});
@@ -114,9 +122,15 @@ describe('rewind', () => {
 		const tooOld = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString();
 		const now = new Date().toISOString();
 
-		expect(errorCodeOf(await actions.send(ana, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(future)}`))).toBe('invalid_rewind_date');
-		expect(errorCodeOf(await actions.send(ana, 'POST', rewindPath(trip.id), { at: tooOld, itemIds: [trip.id] }))).toBe('invalid_rewind_date');
-		expect((await actions.send(bruno, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(now)}`)).statusCode).toBe(404);
+		expect(errorCodeOf(await actions.send(ana, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(future)}`))).toBe(
+			'invalid_rewind_date',
+		);
+		expect(errorCodeOf(await actions.send(ana, 'POST', rewindPath(trip.id), { at: tooOld, itemIds: [trip.id] }))).toBe(
+			'invalid_rewind_date',
+		);
+		expect((await actions.send(bruno, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(now)}`)).statusCode).toBe(
+			404,
+		);
 	});
 
 	it('takes one rewind at a time per owner, and the next once the worker ran the first', async () => {
@@ -150,7 +164,9 @@ describe('rewind', () => {
 
 		expect(await tasks.runRewindJobs()).toEqual({ status: 'idle' });
 
-		await testApp.database.pool.query(`update rewind_jobs set claimed_at = now() - make_interval(secs => $1)`, [REWIND_RECLAIM_AFTER_SECONDS * 2]);
+		await testApp.database.pool.query(`update rewind_jobs set claimed_at = now() - make_interval(secs => $1)`, [
+			REWIND_RECLAIM_AFTER_SECONDS * 2,
+		]);
 
 		expect(await tasks.runRewindJobs()).toEqual({ status: 'done', jobId });
 		expect((await actions.send(ana, 'POST', rewindPath(trip.id), request)).statusCode).toBe(202);
@@ -166,7 +182,9 @@ describe('rewind', () => {
 		await pause();
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: notes.id }));
 
-		const confirmed = rewindPlanSchema.parse((await actions.send(ana, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(at)}`)).json());
+		const confirmed = rewindPlanSchema.parse(
+			(await actions.send(ana, 'GET', `${rewindPath(trip.id)}?at=${encodeURIComponent(at)}`)).json(),
+		);
 
 		// Made after the plan was confirmed: the rewind leaves it alone.
 		await actions.uploadFile(ana, trip.id, 'depois.txt', NOTES);

@@ -25,9 +25,8 @@ type CsvRecord = {
 };
 
 /**
- * Reads CSV text into a header and rows, up to `maxRows` rows. Quoted fields may hold the
- * delimiter, line breaks and doubled quotes. The delimiter is the one the first line uses most:
- * a comma, a semicolon (what spreadsheets write where the comma is the decimal mark) or a tab.
+ * Quoted fields may hold the delimiter, line breaks and doubled quotes. The delimiter is the one the first line uses
+ * most: a comma, a semicolon (what spreadsheets write where the comma is the decimal mark) or a tab.
  */
 export function parseCsv(text: string, maxRows: number): CsvTable {
 	const delimiter = detectDelimiter(text);
@@ -144,10 +143,7 @@ function lineBreakLengthAt(text: string, index: number): number {
 // commas or spaces, a decimal part, and an optional percent sign ("-412,37", "R$ 8.500,00", "12%").
 const NUMBER_CELL = /^[-+]?(?:R\$\s?|\$\s?|€\s?)?(?:\d{1,3}(?:[.,\s]\d{3})+|\d+)(?:[.,]\d+)?%?$/;
 
-/**
- * For each column, whether every filled cell holds a number: such a column lines up on the right,
- * as a spreadsheet shows it. An empty column is not a number column.
- */
+/** Such a column lines up on the right, as a spreadsheet shows it. An empty column is not a number column. */
 export function numericColumnsOf(table: CsvTable): ReadonlyArray<boolean> {
 	return table.header.map((_, column) => isNumericColumn(table.rows, column));
 }

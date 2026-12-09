@@ -4,7 +4,7 @@ import type { AccountEmail } from '../../application/auth/accountMailer';
 import { ACCOUNT_EMAIL_KIND } from '../../constants/archeion';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 
-// What an account email says: plain text only, so nothing in it is ever read as markup.
+// Plain text only, so nothing in it is ever read as markup.
 export type AccountEmailMessage = {
 	readonly subject: string;
 	readonly text: string;
@@ -138,10 +138,7 @@ const WORDING: Readonly<Record<Language, Wording>> = {
 	},
 };
 
-/**
- * The subject and the text of an account email, in the person's language. The token goes in the
- * link's fragment (`#token=…`), which a browser never sends to a server.
- */
+/** The token goes in the link's fragment (`#token=…`), which a browser never sends to a server. */
 export function accountEmailMessage(email: AccountEmail, appOrigin: string): AccountEmailMessage {
 	const wording = WORDING[email.language];
 
@@ -149,7 +146,10 @@ export function accountEmailMessage(email: AccountEmail, appOrigin: string): Acc
 		case ACCOUNT_EMAIL_KIND.confirm_email:
 			return wording.confirmEmail(tokenLink(appOrigin, WEB_ROUTES.verifyEmail, email.token));
 		case ACCOUNT_EMAIL_KIND.address_in_use:
-			return wording.addressInUse(pageLink(appOrigin, WEB_ROUTES.signIn), pageLink(appOrigin, WEB_ROUTES.forgotPassword));
+			return wording.addressInUse(
+				pageLink(appOrigin, WEB_ROUTES.signIn),
+				pageLink(appOrigin, WEB_ROUTES.forgotPassword),
+			);
 		case ACCOUNT_EMAIL_KIND.reset_password:
 			return wording.resetPassword(tokenLink(appOrigin, WEB_ROUTES.resetPassword, email.token));
 		case ACCOUNT_EMAIL_KIND.confirm_new_email:

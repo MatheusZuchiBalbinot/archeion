@@ -18,19 +18,17 @@ import { eventToneOf } from '../eventTone';
 import styles from './ActivityFilters.module.css';
 
 type ActivityFiltersProps = {
-	// A group of events, a single kind of event, or null for everything.
+	// Null for everything.
 	readonly kind: ActivityFilter | null;
 	readonly onChange: (kind: ActivityFilter | null) => void;
 };
 
 // Every kind of event, a group after the other, so the colors that go together sit together.
-const EVENTS_BY_GROUP: ReadonlyArray<NodeEventKind> = activityKindSchema.options.flatMap((group) => ACTIVITY_KIND_EVENTS[group]);
+const EVENTS_BY_GROUP: ReadonlyArray<NodeEventKind> = activityKindSchema.options.flatMap(
+	(group) => ACTIVITY_KIND_EVENTS[group],
+);
 
-/**
- * The activity's filter, all of it in sight: the groups on top, and below the kinds of event of the
- * group in view (all of them while nothing is picked), each in the color its lines wear. Picking a
- * kind picks its group too; picking it again goes back to the whole group.
- */
+/** Picking a kind picks its group too; picking it again goes back to the whole group. */
 export default function ActivityFilters({ kind, onChange }: ActivityFiltersProps): ReactElement {
 	const { t } = useTranslation();
 	const event = eventOf(kind);
@@ -50,11 +48,22 @@ export default function ActivityFilters({ kind, onChange }: ActivityFiltersProps
 	return (
 		<div className={styles.activityFilters}>
 			<div role="group" aria-label={t('activityPage.filters.groupsLabel')} className={styles.filterGroups}>
-				<button type="button" className={styles.filterGroup} aria-pressed={group === null} onClick={() => onChange(null)}>
+				<button
+					type="button"
+					className={styles.filterGroup}
+					aria-pressed={group === null}
+					onClick={() => onChange(null)}
+				>
 					{t('activityPage.filters.all')}
 				</button>
 				{activityKindSchema.options.map((option) => (
-					<button key={option} type="button" className={styles.filterGroup} aria-pressed={group === option} onClick={() => handleGroup(option)}>
+					<button
+						key={option}
+						type="button"
+						className={styles.filterGroup}
+						aria-pressed={group === option}
+						onClick={() => handleGroup(option)}
+					>
 						{t(`activityPage.filters.${option}`)}
 					</button>
 				))}

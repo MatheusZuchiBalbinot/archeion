@@ -6,9 +6,16 @@ import { InvalidCursorError } from '../../domain/errors';
 import { decodeCursor, encodeCursor } from '../shared/opaqueCursor';
 import type { ChildrenOrder, ChildrenSortKey } from './nodeRepository';
 
-const cursorPayloadSchema = z.tuple([sortFieldSchema, sortDirectionSchema, z.number().int(), z.string(), z.string(), nodeIdSchema]);
+const cursorPayloadSchema = z.tuple([
+	sortFieldSchema,
+	sortDirectionSchema,
+	z.number().int(),
+	z.string(),
+	z.string(),
+	nodeIdSchema,
+]);
 
-// It carries the order it was made for, so it cannot continue a listing sorted another way.
+// It carries its order, so it cannot continue a listing sorted another way.
 export function encodeChildrenCursor(order: ChildrenOrder, sortKey: ChildrenSortKey): string {
 	return encodeCursor([order.field, order.direction, sortKey.kindOrder, sortKey.value, sortKey.nameKey, sortKey.id]);
 }

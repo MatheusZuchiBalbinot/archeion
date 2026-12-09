@@ -1,10 +1,7 @@
 // The browser's word for a tab in the background or minimized.
 const HIDDEN_TAB: DocumentVisibilityState = 'hidden';
 
-/**
- * Resolves once the tab is visible and the browser has a network: work that repeats on its own
- * (polling) waits here instead of asking in a hidden tab or with no connection.
- */
+/** Polling waits here instead of asking in a hidden tab or with no connection. */
 export function whenPageActive(): Promise<void> {
 	if (isPageActive()) {
 		return Promise.resolve();

@@ -2,7 +2,6 @@ import { createContext, useContext } from 'react';
 
 export type ToastTone = 'success' | 'error';
 
-// One thing the toast offers to do, such as undoing what it reports or going to where it happened.
 export type ToastAction = {
 	readonly label: string;
 	readonly onAction: () => void;
@@ -24,9 +23,7 @@ export type ToastApi = {
 
 export const ToastContext = createContext<ToastApi | null>(null);
 
-/**
- * Where API failures and action results are announced (never `alert` or `console`).
- */
+/** Never `alert` or `console`. */
 export function useToast(): ToastApi {
 	const toastApi = useContext(ToastContext);
 

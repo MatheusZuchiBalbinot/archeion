@@ -8,10 +8,17 @@ import { createDriveChangeHub } from './driveChangeHub';
 const MAX_STREAMS = 2;
 const ANA = userIdSchema.parse('01900000-0000-7000-8000-00000000a0a0');
 const BRUNO = userIdSchema.parse('01900000-0000-7000-8000-00000000b0b0');
-const FOLDER_CREATED: DriveChange = { type: 'folder_created', folderIds: [nodeIdSchema.parse('01900000-0000-7000-8000-0000000f0000')], jobId: null };
+const FOLDER_CREATED: DriveChange = {
+	type: 'folder_created',
+	folderIds: [nodeIdSchema.parse('01900000-0000-7000-8000-0000000f0000')],
+	jobId: null,
+};
 
 describe('createDriveChangeHub', () => {
-	function recorder(): { readonly heard: Array<DriveStreamMessage>; readonly listener: (message: DriveStreamMessage) => void } {
+	function recorder(): {
+		readonly heard: Array<DriveStreamMessage>;
+		readonly listener: (message: DriveStreamMessage) => void;
+	} {
 		const heard: Array<DriveStreamMessage> = [];
 
 		return { heard, listener: (message) => heard.push(message) };

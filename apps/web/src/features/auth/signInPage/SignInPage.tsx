@@ -30,11 +30,7 @@ const FEATURES: ReadonlyArray<Feature> = [
 	{ key: 'find', icon: Search, category: 'spreadsheet' },
 ];
 
-/**
- * What Archeion is, beside the form to sign in, the way to an account, and the demonstration where
- * the server offers one. A step that ends here (a confirmed address, a new password) says so and
- * fills in the email.
- */
+/** A step that ends here (a confirmed address, a new password) says so and fills in the email. */
 export default function SignInPage(): ReactElement {
 	const { t } = useTranslation();
 	const [searchParams] = useSearchParams();

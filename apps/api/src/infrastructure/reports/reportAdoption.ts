@@ -1,9 +1,7 @@
 import pg from 'pg';
 import { z } from 'zod';
 
-// How many owners used each feature at least once, and the AI requests per day: what decides
-// whether a feature earns its upkeep, from the tables alone, with no tracking added. Live accounts
-// only; a deleted one has nothing left to count.
+// What decides whether a feature earns its upkeep, from the tables alone, with no tracking added. Live accounts only.
 const FEATURE_OWNERS = `
 	select 'collections' as feature, count(distinct owner_id)::int as owners from collections
 	union all select 'rules', count(distinct owner_id)::int from upload_rules
@@ -26,8 +24,8 @@ const AI_REQUESTS_BY_DAY = `
 
 const envSchema = z.object({ DATABASE_URL: z.url() });
 
-// `pnpm adoption:report`, with the API's own role: it only reads. A pool of its own, without the
-// requests' statement timeout: counting every table may take longer than a request is allowed.
+// With the API's own role: it only reads. A pool of its own, without the requests' statement timeout: counting every
+// table may take longer than a request is allowed.
 async function report(): Promise<void> {
 	const pool = new pg.Pool({ connectionString: envSchema.parse(process.env).DATABASE_URL, max: 1 });
 

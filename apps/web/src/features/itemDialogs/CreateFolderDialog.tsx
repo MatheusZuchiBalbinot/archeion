@@ -26,7 +26,11 @@ export default function CreateFolderDialog({ parentId, onClose }: CreateFolderDi
 
 		if (result.ok) {
 			onClose();
-			showToast({ tone: 'success', message: t('folders.toasts.created', { name: result.data.name }), actions: [goTo.intoFolder(result.data.id)] });
+			showToast({
+				tone: 'success',
+				message: t('folders.toasts.created', { name: result.data.name }),
+				actions: [goTo.intoFolder(result.data.id)],
+			});
 		}
 
 		return result;

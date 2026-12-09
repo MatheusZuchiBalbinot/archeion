@@ -13,9 +13,7 @@ export type ActiveLinks = z.infer<typeof activeLinksSchema>;
 const linkLifeSchema = { expiresAt: z.iso.datetime(), hasPassword: z.boolean() };
 
 /**
- * Everything the person has made public that still works, in one place: the share links of files,
- * the requests for files into folders, the albums and the folders shared to look through. What each has done so far, to judge whether
- * to give it more time or end it.
+ * What the person made public that still works, with what each did so far, to decide whether to extend it or end it.
  */
 export const activeLinksSchema = z.object({
 	shares: z.array(

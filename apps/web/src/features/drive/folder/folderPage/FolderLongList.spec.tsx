@@ -35,7 +35,9 @@ describe('a long folder', () => {
 		mockDrive({ files: manyFiles() });
 		renderRoute(ROUTES.home);
 
-		const table = await screen.findByRole('table', { name: i18n.t('folders.tableCaption', { name: i18n.t('folders.rootName') }) });
+		const table = await screen.findByRole('table', {
+			name: i18n.t('folders.tableCaption', { name: i18n.t('folders.rootName') }),
+		});
 		const drawnItems = table.querySelectorAll('[data-node-id]');
 
 		expect(table.getAttribute('aria-rowcount')).toBe(String(FILE_COUNT + FOLDER_COUNT + HEADER_ROWS));

@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 const LOADING_ROWS = 6;
 
-// Grey rows where the items will be, so the page keeps its shape while it loads; the words are for
-// screen readers, the bars only for the eye.
+// The words are for screen readers, the bars only for the eye.
 export default function LoadingRows(): ReactElement {
 	const { t } = useTranslation();
 

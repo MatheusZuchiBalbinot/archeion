@@ -11,8 +11,10 @@ export function readyListing(items: ReadonlyArray<DriveItem>): DriveItemsListing
 	return { status: 'ready', items, hasMore: false, isLoadingMore: false, loadMore: () => undefined };
 }
 
-// One list of the page, loading and failing with the whole page.
-export function listingOf(state: StorageInsightsState, pick: (insights: StorageInsights) => ReadonlyArray<LocatedNode>): DriveItemsListing {
+export function listingOf(
+	state: StorageInsightsState,
+	pick: (insights: StorageInsights) => ReadonlyArray<LocatedNode>,
+): DriveItemsListing {
 	if (state.status !== STATUS.ready) {
 		return state;
 	}

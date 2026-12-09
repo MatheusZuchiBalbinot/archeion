@@ -8,9 +8,7 @@ type LoadMoreFooterProps = {
 	readonly onLoadMore: () => void;
 };
 
-/**
- * The button under a list for its next page, for the keyboard and for anyone who does not scroll.
- */
+/** For the keyboard and for anyone who does not scroll. */
 export default function LoadMoreFooter({ isLoading, onLoadMore }: LoadMoreFooterProps): ReactElement {
 	const { t } = useTranslation();
 

@@ -5,11 +5,7 @@ import { useLocation } from 'react-router';
 // moment, past which the person has likely moved on by themselves.
 const HEADING_WAIT_MS = 5000;
 
-/**
- * After a client-side navigation, moves focus to the new page's `h1` inside the container, so
- * keyboard and screen-reader users land on (and hear) the new page. The first load keeps the
- * browser's own focus.
- */
+/** Keyboard and screen-reader users land on (and hear) the new page. The first load keeps the browser's own focus. */
 export function useFocusHeadingOnNavigation(containerRef: RefObject<HTMLElement | null>): void {
 	const { pathname } = useLocation();
 	const previousPathnameRef = useRef(pathname);

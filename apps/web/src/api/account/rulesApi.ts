@@ -35,18 +35,27 @@ export function createRule(request: CreateRuleRequest): Promise<ApiResult<RuleDt
 }
 
 export function updateRule(ruleId: RuleId, request: UpdateRuleRequest): Promise<ApiResult<RuleDto>> {
-	return requestJson({ method: 'PATCH', path: fillPath(API_PATHS.rule, { ruleId }), schema: ruleSchema, body: request });
+	return requestJson({
+		method: 'PATCH',
+		path: fillPath(API_PATHS.rule, { ruleId }),
+		schema: ruleSchema,
+		body: request,
+	});
 }
 
 export function moveRule(ruleId: RuleId, direction: RuleMove): Promise<ApiResult<RuleDto>> {
-	return requestJson({ method: 'POST', path: fillPath(API_PATHS.ruleMove, { ruleId }), schema: ruleSchema, body: { direction } });
+	return requestJson({
+		method: 'POST',
+		path: fillPath(API_PATHS.ruleMove, { ruleId }),
+		schema: ruleSchema,
+		body: { direction },
+	});
 }
 
 export function applyRule(ruleId: RuleId): Promise<ApiResult<RuleApplied>> {
 	return requestJson({ method: 'POST', path: fillPath(API_PATHS.ruleApply, { ruleId }), schema: ruleAppliedSchema });
 }
 
-// How many files in My files a rule with these words (and kind) would move now.
 export function ruleMatchesQuery(nameContains: string, fileType: RuleFileType | null): ApiQuery<RuleMatches> {
 	return apiQuery(QUERY_KEYS.ruleMatches(nameContains, fileType), () =>
 		getJson(API_PATHS.ruleMatches, ruleMatchesSchema, { nameContains, fileType }),

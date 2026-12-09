@@ -10,10 +10,7 @@ type PageHeaderProps = PageHeaderLead & {
 	readonly actions?: ReactNode;
 };
 
-/**
- * A page's opening. The title takes focus after a navigation, so it is always rendered, even while
- * what it names loads.
- */
+/** The title takes focus after a navigation, so it is always rendered, even while what it names loads. */
 export default function PageHeader(props: PageHeaderProps): ReactElement {
 	const { title, description, actions } = props;
 	const hasActions = actions !== undefined && actions !== null;
@@ -21,7 +18,11 @@ export default function PageHeader(props: PageHeaderProps): ReactElement {
 	return (
 		<div className="page-header">
 			<div className="page-heading">
-				{'eyebrow' in props ? <p className="page-eyebrow">{props.eyebrow}</p> : <div className="page-kicker">{props.kicker}</div>}
+				{'eyebrow' in props ? (
+					<p className="page-eyebrow">{props.eyebrow}</p>
+				) : (
+					<div className="page-kicker">{props.kicker}</div>
+				)}
 				<h1 tabIndex={-1} className="page-title">
 					{title}
 				</h1>

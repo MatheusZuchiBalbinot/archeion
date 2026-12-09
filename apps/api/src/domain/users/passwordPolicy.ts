@@ -5,8 +5,8 @@ export type PasswordProblem = 'too_short' | 'too_long' | 'common' | 'repeated' |
 // The local part of an address shorter than this is too often part of an ordinary word to refuse.
 const MIN_EMAIL_NAME_IN_PASSWORD = 4;
 
-// The common passwords long enough to pass the length rule, from the published lists of leaked
-// passwords: the ones a guesser tries first. Lower case; the check lowers the password too.
+// From the published lists of leaked passwords: the ones a guesser tries first. Lower case; the check lowers the
+// password too.
 const COMMON_PASSWORDS: ReadonlySet<string> = new Set([
 	'123456789012',
 	'1234567890123',
@@ -84,9 +84,8 @@ const COMMON_PASSWORDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * What makes a new password unacceptable, or null when it is fine. Length first (the browser and the
- * schema check it too, this is the rule itself), then what a guesser tries first: the common ones,
- * one character over and over, and the account's own address or the name before its `@`.
+ * Null when it is fine. Length first (the browser and the schema check it too; this is the rule itself), then what a
+ * guesser tries first: the common ones, one character repeated, the account's address or the name before its `@`.
  */
 export function passwordProblemOf(password: string, email: string): PasswordProblem | null {
 	if (password.length < MIN_PASSWORD_LENGTH) {

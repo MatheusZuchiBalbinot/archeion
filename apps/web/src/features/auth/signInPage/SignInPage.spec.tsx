@@ -7,7 +7,17 @@ import { API_PATHS, fillPath, RETURN_TO_PARAM, type MeResponse } from '@archeion
 
 import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { ANA, errorResponse, folder, mockApi, okResponse, ROOT_FOLDER_ID, type MockApi, type MockResponse, type MockRoutes } from '@/test/mockApi';
+import {
+	ANA,
+	errorResponse,
+	folder,
+	mockApi,
+	okResponse,
+	ROOT_FOLDER_ID,
+	type MockApi,
+	type MockResponse,
+	type MockRoutes,
+} from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
 
 import type { SignInArrival } from '../domain/signInArrival';
@@ -16,8 +26,10 @@ const SIGNED_OUT = { [`GET ${API_PATHS.me}`]: () => errorResponse(401, 'unauthor
 const NO_CONTENT: MockResponse = { status: 204, body: null };
 const PASSWORD = 'correct horse battery staple';
 const DRIVE: MockRoutes = {
-	[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
-	[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null, childCounts: {} }),
+	[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () =>
+		okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
+	[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () =>
+		okResponse({ items: [], nextCursor: null, childCounts: {} }),
 };
 
 // The API as it answers a sign-in: the session exists once the right password went, not before.
@@ -52,7 +64,9 @@ async function fillIn(user: UserEvent, email: string, password: string): Promise
 }
 
 function signInRequests(api: MockApi): ReadonlyArray<unknown> {
-	return api.requests.filter((request) => request.method === 'POST' && request.path === API_PATHS.signIn).map((request) => request.body);
+	return api.requests
+		.filter((request) => request.method === 'POST' && request.path === API_PATHS.signIn)
+		.map((request) => request.body);
 }
 
 describe('SignInPage', () => {
@@ -118,7 +132,9 @@ describe('SignInPage', () => {
 
 		signInApi();
 
-		const { router } = renderRoute(`${ROUTES.signIn}?${new URLSearchParams({ [RETURN_TO_PARAM]: folderPath }).toString()}`);
+		const { router } = renderRoute(
+			`${ROUTES.signIn}?${new URLSearchParams({ [RETURN_TO_PARAM]: folderPath }).toString()}`,
+		);
 
 		await fillIn(user, 'ana@example.com', PASSWORD);
 

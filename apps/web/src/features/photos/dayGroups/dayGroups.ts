@@ -5,24 +5,25 @@ export type DayGroup<TItem> = {
 	readonly items: ReadonlyArray<TItem>;
 };
 
-/**
- * Splits items already in time order into runs of the same local calendar day, keeping the order.
- */
-export function groupByDay<TItem>(items: ReadonlyArray<TItem>, dateOf: (item: TItem) => Date): ReadonlyArray<DayGroup<TItem>> {
+/** Items already in time order; the order is kept. */
+export function groupByDay<TItem>(
+	items: ReadonlyArray<TItem>,
+	dateOf: (item: TItem) => Date,
+): ReadonlyArray<DayGroup<TItem>> {
 	return groupConsecutive(items, dateOf, dayKeyOf);
 }
 
-/**
- * The same, by local calendar month.
- */
-export function groupByMonth<TItem>(items: ReadonlyArray<TItem>, dateOf: (item: TItem) => Date): ReadonlyArray<DayGroup<TItem>> {
+export function groupByMonth<TItem>(
+	items: ReadonlyArray<TItem>,
+	dateOf: (item: TItem) => Date,
+): ReadonlyArray<DayGroup<TItem>> {
 	return groupConsecutive(items, dateOf, monthKeyOf);
 }
 
-/**
- * The same, by calendar year.
- */
-export function groupByYear<TItem>(items: ReadonlyArray<TItem>, dateOf: (item: TItem) => Date): ReadonlyArray<DayGroup<TItem>> {
+export function groupByYear<TItem>(
+	items: ReadonlyArray<TItem>,
+	dateOf: (item: TItem) => Date,
+): ReadonlyArray<DayGroup<TItem>> {
 	return groupConsecutive(items, dateOf, (date) => String(date.getFullYear()));
 }
 
@@ -49,5 +50,7 @@ function monthKeyOf(date: Date): string {
 }
 
 function dayKeyOf(date: Date): string {
-	return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+	return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+		.map((part) => String(part).padStart(2, '0'))
+		.join('-');
 }

@@ -24,8 +24,7 @@ const ZOOMED_ABOVE = FIT_SCALE + SCALE_ROUNDING;
 const AT_MOST_FROM = MAX_SCALE - SCALE_ROUNDING;
 
 /**
- * While zoomed, the area says so (`data-zoomed`), so a drag to look around is not taken for a swipe
- * to the next photo.
+ * While zoomed, the area says so (`data-zoomed`), so a drag to look around is not taken for a swipe to the next photo.
  */
 export default function ZoomableImage({ src, alt }: ZoomableImageProps): ReactElement {
 	const { t } = useTranslation();
@@ -55,9 +54,24 @@ export default function ZoomableImage({ src, alt }: ZoomableImageProps): ReactEl
 							<img src={src} alt={alt} draggable={false} />
 						</TransformComponent>
 						<div className={styles.zoomableImageControls}>
-							<IconButton label={t('preview.zoomOut')} icon={ZoomOut} isDisabled={!isZoomed} onClick={() => void zoomOut(BUTTON_STEP)} />
-							<IconButton label={t('preview.zoomIn')} icon={ZoomIn} isDisabled={isAtMost} onClick={() => void zoomIn(BUTTON_STEP)} />
-							<IconButton label={t('preview.zoomReset')} icon={RotateCcw} isDisabled={!isZoomed} onClick={() => void resetTransform()} />
+							<IconButton
+								label={t('preview.zoomOut')}
+								icon={ZoomOut}
+								isDisabled={!isZoomed}
+								onClick={() => void zoomOut(BUTTON_STEP)}
+							/>
+							<IconButton
+								label={t('preview.zoomIn')}
+								icon={ZoomIn}
+								isDisabled={isAtMost}
+								onClick={() => void zoomIn(BUTTON_STEP)}
+							/>
+							<IconButton
+								label={t('preview.zoomReset')}
+								icon={RotateCcw}
+								isDisabled={!isZoomed}
+								onClick={() => void resetTransform()}
+							/>
 						</div>
 					</>
 				)}

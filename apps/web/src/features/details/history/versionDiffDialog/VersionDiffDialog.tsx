@@ -48,7 +48,13 @@ type DiffSummaryProps = {
 // Unchanged lines kept around each change, as most diffs show them.
 const CONTEXT_LINES = 3;
 
-export default function VersionDiffDialog({ file, version, versionDate, source, onClose }: VersionDiffDialogProps): ReactElement {
+export default function VersionDiffDialog({
+	file,
+	version,
+	versionDate,
+	source,
+	onClose,
+}: VersionDiffDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const title = t('diff.title', { name: file.name });
 

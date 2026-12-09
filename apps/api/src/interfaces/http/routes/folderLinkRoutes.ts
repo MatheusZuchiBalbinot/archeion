@@ -26,10 +26,6 @@ type FolderRoute = { Params: z.output<typeof folderParamsSchema> };
 type CreateRoute = FolderRoute & { Body: z.output<typeof createFolderLinkRequestSchema> };
 type RevokeRoute = { Params: z.output<typeof folderLinkParamsSchema> };
 
-/**
- * The links that open a folder to look through and download from: make one (its token in the
- * answer, once), list the working ones, revoke one. Registered inside a session scope.
- */
 export async function folderLinkRoutes(app: FastifyInstance, options: FolderLinkRoutesOptions): Promise<void> {
 	const createSchema = {
 		params: folderParamsSchema,
@@ -38,7 +34,11 @@ export async function folderLinkRoutes(app: FastifyInstance, options: FolderLink
 	};
 	const listSchema = { params: folderParamsSchema, response: { 200: folderLinkListSchema } };
 
-	app.post<CreateRoute>(API_PATHS.folderFolderLinks, { schema: createSchema, config: { rateLimit: RATE_LIMITS.createFolderLink } }, handleCreate);
+	app.post<CreateRoute>(
+		API_PATHS.folderFolderLinks,
+		{ schema: createSchema, config: { rateLimit: RATE_LIMITS.createFolderLink } },
+		handleCreate,
+	);
 	app.get<FolderRoute>(API_PATHS.folderFolderLinks, { schema: listSchema }, handleList);
 	app.post<RevokeRoute>(API_PATHS.folderLinkRevoke, { schema: { params: folderLinkParamsSchema } }, handleRevoke);
 

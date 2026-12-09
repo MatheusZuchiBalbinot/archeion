@@ -25,10 +25,15 @@ const FTYP_BOX_BYTES = 24;
 export const SAMPLE_FILES = {
 	pdf: bytesOf('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n'),
 	png: buildOnePixelPng(),
-	jpeg: Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]),
+	jpeg: Uint8Array.from([
+		0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9,
+	]),
 	executable: Uint8Array.from([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0, 4, 0, 0, 0, 0xff, 0xff, 0, 0]),
 	// An MP4's first box, `ftyp` with the `mp42` brand: what the content check reads.
-	mp4: Uint8Array.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0, 0, 0, 0, 0x6d, 0x70, 0x34, 0x32, 0x69, 0x73, 0x6f, 0x6d]),
+	mp4: Uint8Array.from([
+		0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0, 0, 0, 0, 0x6d, 0x70, 0x34, 0x32, 0x69, 0x73, 0x6f,
+		0x6d,
+	]),
 	// The same first box with the brand of each: what the content check reads.
 	m4a: ftypBox('M4A '),
 	mov: ftypBox('qt  '),
@@ -106,7 +111,10 @@ export function pdfWithPages(pages: ReadonlyArray<string>): Uint8Array {
 	const pageIds = pages.map((_page, index) => firstPageId + index * 2);
 	const objects = new Map<number, string>([
 		[1, '<< /Type /Catalog /Pages 2 0 R >>'],
-		[2, `<< /Type /Pages /Kids [${pageIds.map((id) => `${String(id)} 0 R`).join(' ')}] /Count ${String(pages.length)} >>`],
+		[
+			2,
+			`<< /Type /Pages /Kids [${pageIds.map((id) => `${String(id)} 0 R`).join(' ')}] /Count ${String(pages.length)} >>`,
+		],
 		[fontId, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'],
 	]);
 
@@ -144,14 +152,62 @@ export function jpegTakenAt(exifDate: string): Uint8Array {
 	const exifIfdAt = 26;
 	const dateAt = 44;
 	const header = [0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00];
-	const firstIfd = [0x01, 0x00, 0x69, 0x87, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, exifIfdAt, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
-	const exifIfd = [0x01, 0x00, 0x03, 0x90, 0x02, 0x00, date.length, 0x00, 0x00, 0x00, dateAt, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
+	const firstIfd = [
+		0x01,
+		0x00,
+		0x69,
+		0x87,
+		0x04,
+		0x00,
+		0x01,
+		0x00,
+		0x00,
+		0x00,
+		exifIfdAt,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+	];
+	const exifIfd = [
+		0x01,
+		0x00,
+		0x03,
+		0x90,
+		0x02,
+		0x00,
+		date.length,
+		0x00,
+		0x00,
+		0x00,
+		dateAt,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+	];
 	const tiff = [...header, ...firstIfd, ...exifIfd, ...date];
 	const exifHeader = [...Buffer.from('Exif\0\0', 'ascii')];
 	const segmentLength = 2 + exifHeader.length + tiff.length;
 	const [, , ...afterStart] = SAMPLE_FILES.jpeg;
 
-	return Uint8Array.from([0xff, 0xd8, 0xff, 0xe1, segmentLength >> 8, segmentLength & 0xff, ...exifHeader, ...tiff, ...afterStart]);
+	return Uint8Array.from([
+		0xff,
+		0xd8,
+		0xff,
+		0xe1,
+		segmentLength >> 8,
+		segmentLength & 0xff,
+		...exifHeader,
+		...tiff,
+		...afterStart,
+	]);
 }
 
 // A Word document whose body has these paragraphs, as the content index reads them.

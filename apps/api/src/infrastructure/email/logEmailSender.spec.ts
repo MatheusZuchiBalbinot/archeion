@@ -4,7 +4,11 @@ import { nodeIdSchema } from '@archeion/shared';
 
 import { createLogEmailSender } from './logEmailSender';
 
-const HOME = { id: nodeIdSchema.parse('01900000-0000-7000-8000-000000000003'), name: 'Documentos da Ana', isRoot: false };
+const HOME = {
+	id: nodeIdSchema.parse('01900000-0000-7000-8000-000000000003'),
+	name: 'Documentos da Ana',
+	isRoot: false,
+};
 const AT = new Date('2026-11-15T08:00:00.000Z');
 
 describe('the email sender that only logs', () => {

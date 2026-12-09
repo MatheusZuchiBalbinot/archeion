@@ -2,10 +2,7 @@
 const PART_MARKER = /^\[(?:page|slide) \d+\]$/gm;
 const WHITESPACE = /\s+/g;
 
-/**
- * The start of a file's read text as one line, cut at a word near `maxLength` with an ellipsis,
- * without the page and slide markers.
- */
+/** One line, cut at a word near `maxLength` with an ellipsis. */
 export function excerptOf(text: string, maxLength: number): string {
 	const flat = text.replace(PART_MARKER, ' ').replace(WHITESPACE, ' ').trim();
 

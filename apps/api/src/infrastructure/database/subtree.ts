@@ -4,10 +4,7 @@ import type { NodeId, UserId } from '@archeion/shared';
 
 import { notTrashedIn, reachableIn } from './access';
 
-/**
- * The ids of a folder and of everything under it, outside the trash, as a subquery. A folder the
- * person does not reach gives none.
- */
+/** Outside the trash. A folder the person does not reach gives none. */
 export function subtreeIdsOf(ownerId: UserId, folderId: NodeId): SQL {
 	return sql`
 		with recursive subtree as (

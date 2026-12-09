@@ -12,8 +12,8 @@ export type DetailsPanel = {
 };
 
 /**
- * Whether the details panel is open, and on what. Open or closed is the person's choice and holds
- * on every page (and after a reload) until they change it; the item picked is this page's own.
+ * Open or closed is the person's choice and holds on every page (and after a reload) until they change it; the item
+ * picked is this page's own.
  */
 export function useDetailsPanel(): DetailsPanel {
 	const { isDetailsOpen, setDetailsOpen } = useViewMode();

@@ -4,7 +4,6 @@ import type { EventPublisher } from '../shared/domainEvents';
 import type { Transact } from '../shared/transact';
 import type { EmptiedTrash, TrashRepository, TrashTransaction } from './trashRepository';
 
-// What one owner's purge writes in its transaction: the items gone, and how many they were.
 export type TrashPurge = {
 	readonly lockedTrash: Pick<TrashTransaction, 'emptyBefore'>;
 	readonly events: EventPublisher;
@@ -30,9 +29,8 @@ export type ExpiredTrashPurge = {
 export type PurgeExpiredTrash = (now: Date) => Promise<ExpiredTrashPurge>;
 
 /**
- * Deletes for good what has been in the trash longer than the retention, owner by owner, each under
- * the owner's lock like an "Empty trash". The objects of what it deleted wait in the deletion queue,
- * which the daily clean-up empties right after.
+ * Owner by owner, each under the owner's lock like an "Empty trash". The objects wait in the deletion queue, which the
+ * daily clean-up empties right after.
  */
 export function buildPurgeExpiredTrash({ trash, transact }: PurgeExpiredTrashDependencies): PurgeExpiredTrash {
 	return async function purgeExpiredTrash(now: Date): Promise<ExpiredTrashPurge> {

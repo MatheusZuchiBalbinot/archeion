@@ -22,7 +22,12 @@ type TrashPreviewDialogProps = {
  * A file in the trash, looked at before deciding: read only (no editing, no sharing, no links, which
  * the trash revoked), with the two ways out of the trash at hand.
  */
-export default function TrashPreviewDialog({ entry, onRestore, onDelete, onClose }: TrashPreviewDialogProps): ReactElement {
+export default function TrashPreviewDialog({
+	entry,
+	onRestore,
+	onDelete,
+	onClose,
+}: TrashPreviewDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const source = trashedSourceOf(entry);
 

@@ -40,7 +40,13 @@ const ALBUM = albumAccessSchema.parse({
 			url: 'https://storage.test/roteiro.pdf',
 		},
 		// Not followed: only http(s) links are.
-		{ id: '01900000-0000-7000-8000-000000000094', name: 'truque.png', sizeBytes: 1, contentType: 'image/png', url: 'javascript:alert(1)' },
+		{
+			id: '01900000-0000-7000-8000-000000000094',
+			name: 'truque.png',
+			sizeBytes: 1,
+			contentType: 'image/png',
+			url: 'javascript:alert(1)',
+		},
 	],
 });
 
@@ -82,9 +88,11 @@ describe('AlbumPage', () => {
 		const photos = screen.getByRole('list', { name: i18n.t('albums.public.photos') });
 
 		expect(within(photos).getAllByRole('button')).toHaveLength(2);
-		expect(screen.getByRole('link', { name: i18n.t('albums.public.download', { name: 'roteiro.pdf' }) }).getAttribute('href')).toBe(
-			'https://storage.test/roteiro.pdf',
-		);
+		expect(
+			screen
+				.getByRole('link', { name: i18n.t('albums.public.download', { name: 'roteiro.pdf' }) })
+				.getAttribute('href'),
+		).toBe('https://storage.test/roteiro.pdf');
 		expect(screen.queryByText('truque.png')).toBeNull();
 		await expectNoAxeViolations();
 

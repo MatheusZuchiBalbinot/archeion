@@ -1,4 +1,12 @@
-import type { AlbumLinkId, CollectionId, FolderLinkId, NodeId, ShareLinkId, UploadLinkId, UserId } from '@archeion/shared';
+import type {
+	AlbumLinkId,
+	CollectionId,
+	FolderLinkId,
+	NodeId,
+	ShareLinkId,
+	UploadLinkId,
+	UserId,
+} from '@archeion/shared';
 
 import type { NodeLocation } from '../shared/located';
 
@@ -35,7 +43,7 @@ export type ActiveLinkList = {
 	readonly folderLinks: ReadonlyArray<ActiveFolderLink>;
 };
 
-// Each kind of link still working, soonest to end first; of items outside the trash.
+// Soonest to end first; of items outside the trash.
 export interface ActiveLinkReads {
 	listShares(ownerId: UserId): Promise<ReadonlyArray<ActiveShare>>;
 	listUploadLinks(ownerId: UserId): Promise<ReadonlyArray<ActiveUploadLink>>;
@@ -51,13 +59,17 @@ type LinkLife = {
 };
 
 /**
- * Everything the person made public that still works, in one place: to see what is out there and
- * end or extend it, without going file by file, folder by folder. Short lists: the limits on active
- * links per item and on items keep them so.
+ * To end or extend them without going file by file. Short lists: the limits on active links per item and on items keep
+ * them so.
  */
 export function buildListActiveLinks(reads: ActiveLinkReads): ListActiveLinks {
 	return async function listActiveLinks(ownerId: UserId): Promise<ActiveLinkList> {
-		const lists = [reads.listShares(ownerId), reads.listUploadLinks(ownerId), reads.listAlbums(ownerId), reads.listFolderLinks(ownerId)] as const;
+		const lists = [
+			reads.listShares(ownerId),
+			reads.listUploadLinks(ownerId),
+			reads.listAlbums(ownerId),
+			reads.listFolderLinks(ownerId),
+		] as const;
 		const [shares, uploadLinks, albums, folderLinks] = await Promise.all(lists);
 
 		return { shares, uploadLinks, albums, folderLinks };

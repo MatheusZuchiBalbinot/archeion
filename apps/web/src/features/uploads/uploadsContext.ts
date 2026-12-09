@@ -41,9 +41,7 @@ export type ConflictChoice = 'keepBoth' | 'replace';
 
 export const UploadsContext = createContext<Uploads | null>(null);
 
-/**
- * The uploads of this session, whatever page started them.
- */
+/** Whatever page started them. */
 export function useUploads(): Uploads {
 	const uploads = useContext(UploadsContext);
 
@@ -54,7 +52,12 @@ export function useUploads(): Uploads {
 	return uploads;
 }
 
-const FINISHED_STATUSES: ReadonlySet<UploadState['status']> = new Set<UploadState['status']>(['done', 'failed', 'conflict', 'canceled']);
+const FINISHED_STATUSES: ReadonlySet<UploadState['status']> = new Set<UploadState['status']>([
+	'done',
+	'failed',
+	'conflict',
+	'canceled',
+]);
 
 // Nothing more happens on its own: done, failed, canceled, or waiting for a choice about the name.
 export function isFinished(upload: Upload): boolean {

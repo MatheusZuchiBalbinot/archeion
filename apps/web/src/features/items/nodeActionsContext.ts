@@ -6,9 +6,6 @@ import type { NodeActions } from './nodeActions';
 // without each component in between passing them on.
 export const NodeActionsContext = createContext<NodeActions | null>(null);
 
-/**
- * What can be done to an item on this page.
- */
 export function useItemActions(): NodeActions {
 	const actions = useContext(NodeActionsContext);
 

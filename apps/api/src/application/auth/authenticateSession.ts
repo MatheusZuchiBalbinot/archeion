@@ -3,7 +3,6 @@ import { hashToken } from '../secureTokens';
 import type { SessionRepository } from './ports';
 import { SESSION_IDLE_TIMEOUT_SECONDS, SESSION_TOUCH_INTERVAL_SECONDS } from './sessionPolicy';
 
-// The person behind a session, and when they typed their credentials to open it.
 export type AuthenticatedSession = {
 	readonly sessionId: string;
 	readonly user: User;
@@ -12,9 +11,7 @@ export type AuthenticatedSession = {
 
 export type AuthenticateSession = (sessionToken: string) => Promise<AuthenticatedSession | null>;
 
-/**
- * The user behind a session token and when they signed in, or null when the session is unknown, revoked, expired or idle.
- */
+/** Null when the session is unknown, revoked, expired or idle. */
 export function buildAuthenticateSession(sessions: SessionRepository): AuthenticateSession {
 	return async function authenticateSession(sessionToken: string): Promise<AuthenticatedSession | null> {
 		const query = {

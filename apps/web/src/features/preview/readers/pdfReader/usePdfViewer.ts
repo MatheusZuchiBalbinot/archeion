@@ -34,9 +34,7 @@ const MAX_SCALE = 5;
 const NO_MATCHES: PdfMatches = { current: 0, total: 0 };
 
 /**
- * pdf.js's own viewer in the container: pages drawn as they scroll in, with their text layer (so
- * text selects, copies and is read aloud), links, zoom and search. Links leave in a new tab without
- * the referrer, and the document's scripts never run (no scripting manager is given).
+ * Links leave in a new tab without the referrer, and the document's scripts never run (no scripting manager is given).
  */
 export function usePdfViewer({ containerRef, document, module }: PdfViewerInput): PdfViewerControls {
 	const viewerRef = useRef<PDFViewer | null>(null);
@@ -54,10 +52,20 @@ export function usePdfViewer({ containerRef, document, module }: PdfViewerInput)
 
 		const { EventBus, LinkTarget, PDFFindController, PDFLinkService, PDFViewer } = module.viewer;
 		const eventBus = new EventBus();
-		const linkService = new PDFLinkService({ eventBus, externalLinkTarget: LinkTarget.BLANK, externalLinkRel: 'noopener noreferrer nofollow' });
+		const linkService = new PDFLinkService({
+			eventBus,
+			externalLinkTarget: LinkTarget.BLANK,
+			externalLinkRel: 'noopener noreferrer nofollow',
+		});
 		const findController = new PDFFindController({ eventBus, linkService });
 		// Links, but no form fields: a preview is for reading.
-		const viewer = new PDFViewer({ container, eventBus, linkService, findController, annotationMode: module.pdfjs.AnnotationMode.ENABLE });
+		const viewer = new PDFViewer({
+			container,
+			eventBus,
+			linkService,
+			findController,
+			annotationMode: module.pdfjs.AnnotationMode.ENABLE,
+		});
 
 		// "auto" fits the page's width up to 125%, as Firefox opens a PDF: a large screen does not
 		// blow the text up.

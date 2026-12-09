@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillPath, MS_PER_DAY, TRASH_RETENTION_DAYS, trashedNodeResponseSchema, trashPageSchema, type UserId } from '@archeion/shared';
+import {
+	API_PATHS,
+	fillPath,
+	MS_PER_DAY,
+	TRASH_RETENTION_DAYS,
+	trashedNodeResponseSchema,
+	trashPageSchema,
+	type UserId,
+} from '@archeion/shared';
 
 import { buildRepositories } from '../../composition/repositories';
 import { createDatabase } from '../../infrastructure/database/database';
@@ -34,7 +42,10 @@ describe('purgeExpiredTrash', () => {
 		const response = await actions.send(person, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId }));
 		const { batchId } = trashedNodeResponseSchema.parse(response.json());
 
-		await testApp.database.pool.query(`update trash_batches set trashed_at = now() - make_interval(days => $1) where id = $2`, [daysAgo, batchId]);
+		await testApp.database.pool.query(
+			`update trash_batches set trashed_at = now() - make_interval(days => $1) where id = $2`,
+			[daysAgo, batchId],
+		);
 
 		return batchId;
 	}
@@ -64,7 +75,10 @@ describe('purgeExpiredTrash', () => {
 		await trash(old.id, TRASH_RETENTION_DAYS + 1);
 		await purgeExpiredTrash(new Date());
 
-		const deleted = await testApp.database.pool.query(`select payload from domain_events where owner_id = $1 and type = 'items_deleted'`, [ana.id]);
+		const deleted = await testApp.database.pool.query(
+			`select payload from domain_events where owner_id = $1 and type = 'items_deleted'`,
+			[ana.id],
+		);
 
 		expect(deleted.rows).toEqual([{ payload: expect.objectContaining({ count: 2 }) }]);
 	});
@@ -74,7 +88,11 @@ describe('purgeExpiredTrash', () => {
 
 		await trash(folder.id, 1);
 
-		expect(await purgeExpiredTrash(new Date(Date.now() + MS_PER_DAY))).toEqual({ owners: 0, removedItems: 0, failures: [] });
+		expect(await purgeExpiredTrash(new Date(Date.now() + MS_PER_DAY))).toEqual({
+			owners: 0,
+			removedItems: 0,
+			failures: [],
+		});
 	});
 
 	it('goes on with the other owners when one of them fails, and reports that one', async () => {
@@ -87,7 +105,8 @@ describe('purgeExpiredTrash', () => {
 
 		const { trash: trashRepository, transact } = buildRepositories(createDatabase(testApp.database.pool));
 		const failure = new Error('this owner fails');
-		const failingForAna: Transact<TrashPurge> = (ownerId: UserId, work) => (ownerId === ana.id ? Promise.reject(failure) : transact(ownerId, work));
+		const failingForAna: Transact<TrashPurge> = (ownerId: UserId, work) =>
+			ownerId === ana.id ? Promise.reject(failure) : transact(ownerId, work);
 		const result = await buildPurgeExpiredTrash({ trash: trashRepository, transact: failingForAna })(new Date());
 
 		expect(result).toEqual({ owners: 2, removedItems: 1, failures: [{ ownerId: ana.id, error: failure }] });

@@ -35,7 +35,10 @@ describe('CommandPalette', () => {
 	});
 
 	it('finds folders by name through the search', async () => {
-		const found = { items: [{ node: WORK, location: { id: WORK.parentId, name: '', isRoot: true }, sharedUntil: null }], nextCursor: null };
+		const found = {
+			items: [{ node: WORK, location: { id: WORK.parentId, name: '', isRoot: true }, sharedUntil: null }],
+			nextCursor: null,
+		};
 
 		mockDrive({ extraRoutes: { [`GET ${API_PATHS.search}`]: () => okResponse(found) } });
 		renderRoute(ROUTES.home);
@@ -46,7 +49,9 @@ describe('CommandPalette', () => {
 		await user.keyboard('{Control>}k{/Control}');
 		await user.type(screen.getByLabelText(i18n.t('palette.label')), 'trab');
 
-		expect(await screen.findByRole('button', { name: i18n.t('palette.openFolder', { name: 'Trabalho' }) })).toBeDefined();
+		expect(
+			await screen.findByRole('button', { name: i18n.t('palette.openFolder', { name: 'Trabalho' }) }),
+		).toBeDefined();
 	});
 
 	it('offers every page of the sidebar and the account, accents or not', async () => {
@@ -83,7 +88,10 @@ describe('CommandPalette', () => {
 
 	it('finds files too, which open in the preview', async () => {
 		const notes = file('01900000-0000-7000-8000-000000000051', ROOT_FOLDER_ID, 'lembretes.txt', 12);
-		const found = { items: [{ node: notes, location: { id: ROOT_FOLDER_ID, name: '', isRoot: true }, sharedUntil: null }], nextCursor: null };
+		const found = {
+			items: [{ node: notes, location: { id: ROOT_FOLDER_ID, name: '', isRoot: true }, sharedUntil: null }],
+			nextCursor: null,
+		};
 
 		mockDrive({ files: [notes], extraRoutes: { [`GET ${API_PATHS.search}`]: () => okResponse(found) } });
 		renderRoute(ROUTES.home);
@@ -93,7 +101,9 @@ describe('CommandPalette', () => {
 		await screen.findByRole('link', { name: 'Trabalho' });
 		await user.keyboard('{Control>}k{/Control}');
 		await user.type(screen.getByLabelText(i18n.t('palette.label')), 'lembr');
-		await user.click(await screen.findByRole('button', { name: i18n.t('palette.openFile', { name: 'lembretes.txt' }) }));
+		await user.click(
+			await screen.findByRole('button', { name: i18n.t('palette.openFile', { name: 'lembretes.txt' }) }),
+		);
 
 		expect(await screen.findByRole('dialog', { name: 'lembretes.txt' })).toBeDefined();
 	});

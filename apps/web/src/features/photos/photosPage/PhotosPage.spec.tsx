@@ -17,7 +17,11 @@ const SIGNED_URL_BASE = 'https://files.example.test/objects/';
 const SIGNED_LIFETIME_MS = 5 * 60 * 1000;
 
 function photoOf(id: string, name: string, takenAt: string | null): PhotoDto {
-	const item = locatedNodeSchema.parse({ node: file(id, ROOT_FOLDER_ID, name, 2048), location: AT_ROOT, sharedUntil: null });
+	const item = locatedNodeSchema.parse({
+		node: file(id, ROOT_FOLDER_ID, name, 2048),
+		location: AT_ROOT,
+		sharedUntil: null,
+	});
 	const image = { url: `${SIGNED_URL_BASE}${id}`, expiresAt: new Date(Date.now() + SIGNED_LIFETIME_MS).toISOString() };
 
 	return { item, takenAt, image };
@@ -97,7 +101,10 @@ describe('PhotosPage', () => {
 	});
 
 	it('says so when there are no photos yet', async () => {
-		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.photos}`]: () => okResponse({ items: [], nextCursor: null }) });
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.photos}`]: () => okResponse({ items: [], nextCursor: null }),
+		});
 		renderRoute(ROUTES.photos);
 
 		expect(await screen.findByText(i18n.t('photos.empty'))).toBeDefined();
@@ -134,7 +141,14 @@ describe('PhotosPage', () => {
 			contentType: 'image/jpeg',
 			versionCount: 0,
 			activeLinkCount: 0,
-			content: { status: 'ready', excerpt: '', wordCount: 0, pageCount: null, slideCount: null, takenAt: '2019-07-14T10:30:00.000Z' },
+			content: {
+				status: 'ready',
+				excerpt: '',
+				wordCount: 0,
+				pageCount: null,
+				slideCount: null,
+				takenAt: '2019-07-14T10:30:00.000Z',
+			},
 		};
 
 		mockApi({
@@ -146,7 +160,9 @@ describe('PhotosPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'praia.jpg' }) }));
+		await user.click(
+			await screen.findByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'praia.jpg' }) }),
+		);
 		await user.click(screen.getByRole('button', { name: i18n.t('details.title') }));
 
 		const panel = screen.getByRole('region', { name: i18n.t('details.title') });
@@ -177,7 +193,9 @@ describe('PhotosPage', () => {
 
 			const day = await screen.findByRole('region', { name: /16 de julho de 2025/i });
 
-			expect(within(day).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'festa.jpg' }) })).toBeDefined();
+			expect(
+				within(day).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'festa.jpg' }) }),
+			).toBeDefined();
 		});
 	});
 });

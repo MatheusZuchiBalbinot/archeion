@@ -20,7 +20,8 @@
 
 /* No collection yet: what they are for, in line with the links' labels, under the "+" that makes one. */
 .nav-empty {
-	padding: var(--space-1) var(--sidebar-inset) var(--space-2) calc(var(--sidebar-inset) + var(--space-4) + var(--space-0-5) + var(--space-2));
+	padding: var(--space-1) var(--sidebar-inset) var(--space-2)
+		calc(var(--sidebar-inset) + var(--space-4) + var(--space-0-5) + var(--space-2));
 	color: var(--muted);
 	font-size: var(--text-sm);
 	line-height: var(--leading-snug);

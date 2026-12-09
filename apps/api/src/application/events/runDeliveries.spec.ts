@@ -15,7 +15,12 @@ const SMTP_DOWN = 'smtp down';
 // The seconds between the test's clock and the database's, taken as the same moment.
 const CLOCK_SLACK_SECONDS = 5;
 
-type DeliveryRow = { readonly attempts: number; readonly waitSeconds: number; readonly isDead: boolean; readonly lastError: string | null };
+type DeliveryRow = {
+	readonly attempts: number;
+	readonly waitSeconds: number;
+	readonly isDead: boolean;
+	readonly lastError: string | null;
+};
 
 describe('runDeliveries', () => {
 	let testApp: TestApp;
@@ -52,7 +57,10 @@ describe('runDeliveries', () => {
 	}
 
 	function build(): RunDeliveries {
-		const handlers = { account_email: recordingHandler('account_email'), product_metrics: recordingHandler('product_metrics') };
+		const handlers = {
+			account_email: recordingHandler('account_email'),
+			product_metrics: recordingHandler('product_metrics'),
+		};
 
 		return buildRunDeliveries({ deliveries: repositories.deliveries, handlers });
 	}
@@ -78,17 +86,26 @@ describe('runDeliveries', () => {
 		return row;
 	}
 
-	async function readClaim(): Promise<{ readonly attempts: number; readonly isClaimed: boolean; readonly lastError: string | null }> {
-		const result = await testApp.database.pool.query<{ attempts: number; isClaimed: boolean; lastError: string | null }>(
-			`select attempts, claimed_at is not null as "isClaimed", last_error as "lastError" from event_deliveries`,
-		);
+	async function readClaim(): Promise<{
+		readonly attempts: number;
+		readonly isClaimed: boolean;
+		readonly lastError: string | null;
+	}> {
+		const result = await testApp.database.pool.query<{
+			attempts: number;
+			isClaimed: boolean;
+			lastError: string | null;
+		}>(`select attempts, claimed_at is not null as "isClaimed", last_error as "lastError" from event_deliveries`);
 
 		return result.rows[0] ?? { attempts: 0, isClaimed: false, lastError: null };
 	}
 
 	// A runner that takes the given claim, as a worker holding it would.
 	function runnerOf(claim: ClaimedDelivery): RunDeliveries {
-		const handlers = { account_email: recordingHandler('account_email'), product_metrics: recordingHandler('product_metrics') };
+		const handlers = {
+			account_email: recordingHandler('account_email'),
+			product_metrics: recordingHandler('product_metrics'),
+		};
 		const deliveries: DeliveryQueue = { ...repositories.deliveries, claimNext: () => Promise.resolve(claim) };
 
 		return buildRunDeliveries({ deliveries, handlers });
@@ -211,7 +228,9 @@ describe('runDeliveries', () => {
 
 		expect(await runDeliveries()).toEqual({ status: 'done', consumer: 'account_email' });
 
-		const dead = await testApp.database.pool.query<{ last_error: string }>('select last_error from event_deliveries where dead_at is not null');
+		const dead = await testApp.database.pool.query<{ last_error: string }>(
+			'select last_error from event_deliveries where dead_at is not null',
+		);
 
 		expect(dead.rows).toEqual([{ last_error: expect.stringContaining('Unreadable event') }]);
 	});

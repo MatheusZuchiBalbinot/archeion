@@ -113,7 +113,11 @@ export async function buildTestApp(
 		...overrides,
 	};
 	const app = await buildApp({ config, services, logStream });
-	const runDeliveries = buildEventDeliveries(buildRepositories(createDatabase(database.pool)), { mailer, productEvents, failureLog: eventLogger });
+	const runDeliveries = buildEventDeliveries(buildRepositories(createDatabase(database.pool)), {
+		mailer,
+		productEvents,
+		failureLog: eventLogger,
+	});
 
 	function captureLogLine(chunk: Buffer, _encoding: BufferEncoding, callback: () => void): void {
 		logLines.push(chunk.toString());
@@ -132,7 +136,10 @@ export async function buildTestApp(
 		const sessionToken = readCookie(response, SESSION_COOKIE);
 
 		if (typedAt !== undefined) {
-			await database.pool.query('update sessions set authenticated_at = $1 where token_hash = $2', [typedAt, hashToken(sessionToken)]);
+			await database.pool.query('update sessions set authenticated_at = $1 where token_hash = $2', [
+				typedAt,
+				hashToken(sessionToken),
+			]);
 		}
 
 		return `${SESSION_COOKIE}=${sessionToken}`;
@@ -148,7 +155,14 @@ export async function buildTestApp(
 	}
 
 	function workerTasks(contentSigner: DownloadUrlSigner = storage.signer): WorkerTasks {
-		const dependencies = { pool: database.pool, storage: storage.storage, contentSigner, failureLog: QUIET_FAILURE_LOG, mailer, productEvents };
+		const dependencies = {
+			pool: database.pool,
+			storage: storage.storage,
+			contentSigner,
+			failureLog: QUIET_FAILURE_LOG,
+			mailer,
+			productEvents,
+		};
 
 		return buildWorkerTasks(dependencies);
 	}

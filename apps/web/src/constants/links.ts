@@ -1,8 +1,13 @@
 import type { AlbumLinkId, FolderLinkId, ShareLinkId, UploadLinkId } from '@archeion/shared';
 
-export const PUBLIC_LINK_KIND = { share: 'share', uploadLink: 'uploadLink', album: 'album', folderLink: 'folderLink' } as const;
+export const PUBLIC_LINK_KIND = {
+	share: 'share',
+	uploadLink: 'uploadLink',
+	album: 'album',
+	folderLink: 'folderLink',
+} as const;
 
-// One working public link of any kind, by its id: what revoking it from the shared page needs.
+// What revoking a link from the shared page needs.
 export type PublicLinkRef =
 	| { readonly kind: typeof PUBLIC_LINK_KIND.share; readonly id: ShareLinkId }
 	| { readonly kind: typeof PUBLIC_LINK_KIND.uploadLink; readonly id: UploadLinkId }

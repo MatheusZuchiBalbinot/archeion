@@ -27,11 +27,15 @@ export class AppliedMigrationChangedError extends Error {
 }
 
 /**
- * Applies the pending migrations in one transaction, on a pool of its own without the request
- * limits (a migration may take as long as it needs), but never waiting long for a lock.
+ * On a pool of its own without the request limits (a migration may take as long as it needs), but never waiting long
+ * for a lock.
  */
 export async function runMigrations(connectionString: string, migrationsFolder: string): Promise<void> {
-	const pool = new pg.Pool({ connectionString, max: 1, options: `-c lock_timeout=${String(MIGRATION_LOCK_TIMEOUT_MS)}` });
+	const pool = new pg.Pool({
+		connectionString,
+		max: 1,
+		options: `-c lock_timeout=${String(MIGRATION_LOCK_TIMEOUT_MS)}`,
+	});
 
 	try {
 		const migrations = readMigrationFiles({ migrationsFolder });
@@ -44,7 +48,9 @@ export async function runMigrations(connectionString: string, migrationsFolder: 
 }
 
 async function refuseChangedMigrations(pool: pg.Pool, migrations: ReadonlyArray<MigrationMeta>): Promise<void> {
-	const exists = await pool.query<{ table: string | null }>(`select to_regclass('drizzle.__drizzle_migrations') as "table"`);
+	const exists = await pool.query<{ table: string | null }>(
+		`select to_regclass('drizzle.__drizzle_migrations') as "table"`,
+	);
 
 	if (exists.rows[0]?.table === null) {
 		return;

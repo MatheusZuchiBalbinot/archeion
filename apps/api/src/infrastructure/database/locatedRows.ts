@@ -10,8 +10,7 @@ import { nodeColumns } from './nodeRows';
 import { toDriveNode, toNodeId, type NodeRow } from './rowMapping';
 import { nodes, shareLinks } from './schema';
 
-// What every list across folders reads of an item: the item, the folder it sits in, and when its
-// last working share link ends.
+// The item, the folder it sits in, and when its last working share link ends.
 export type LocatedRow = NodeRow & {
 	readonly kindOrder: number;
 	readonly nameKey: string;
@@ -31,7 +30,10 @@ export const locatedColumns = {
 	nameKey: nodes.nameKey,
 	locationName: location.name,
 	locationParentId: location.parentId,
-	sharedUntil: sql<Date | null>`(select max(${shareLinks.expiresAt}) from ${shareLinks} where ${isActiveLinkOfNode})`.mapWith(shareLinks.expiresAt),
+	sharedUntil:
+		sql<Date | null>`(select max(${shareLinks.expiresAt}) from ${shareLinks} where ${isActiveLinkOfNode})`.mapWith(
+			shareLinks.expiresAt,
+		),
 };
 
 // Every node but the root, which sits in no folder: left out before a page is cut, so the join with
@@ -45,7 +47,6 @@ export function isOnPage(pageIds: SQLWrapper): SQL {
 	return inArray(nodes.id, pageIds);
 }
 
-// Nodes with their folder, for a query to narrow, sort and cut.
 export function selectLocated(database: Database): ReturnType<typeof buildLocatedSelect> {
 	return buildLocatedSelect(database);
 }

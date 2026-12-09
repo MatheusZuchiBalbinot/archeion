@@ -14,11 +14,9 @@ import { chunksOf } from '@/lib/chunksOf';
 import { withLinksStayingEnded } from './endedLinks';
 
 export type Undo = {
-	// The toast action that brings these batches back from the trash.
 	readonly undoTrash: (batchIds: ReadonlyArray<string>) => ToastAction;
-	// The toast action that moves these items back to where they were.
 	readonly undoMove: (nodes: ReadonlyArray<NodeDto>) => ToastAction;
-	// The toast action that gives the item back the name it had (`node` as it was before).
+	// `node` as it was before.
 	readonly undoRename: (node: NodeDto) => ToastAction;
 };
 
@@ -26,9 +24,8 @@ export type Undo = {
 const REFRESHED_EITHER_WAY = [QUERY_KEYS.folders, QUERY_KEYS.driveWide, QUERY_KEYS.trash];
 
 /**
- * "Undo" for the toasts of trashing, moving and renaming. Undoing goes through the same endpoints as doing
- * (restore, move), so it follows the same rules; if something took the name meanwhile, it says so. A
- * second click while the first is on its way sends nothing more.
+ * Undoing goes through the same endpoints as doing (restore, move), so it follows the same rules; if something took the
+ * name meanwhile, it says so. A second click while the first is on its way sends nothing more.
  */
 export function useUndo(): Undo {
 	const { t } = useTranslation();
@@ -36,7 +33,9 @@ export function useUndo(): Undo {
 	const label = t('toast.undo');
 
 	function announce(result: ApiResult<null>): void {
-		showToast(result.ok ? { tone: 'success', message: t('toast.undone') } : { tone: 'error', message: t('toast.undoFailed') });
+		showToast(
+			result.ok ? { tone: 'success', message: t('toast.undone') } : { tone: 'error', message: t('toast.undoFailed') },
+		);
 	}
 
 	function announceRestore(result: ApiResult<number>): void {
@@ -53,7 +52,13 @@ export function useUndo(): Undo {
 		call: (input: TInput) => Promise<ApiResult<TData>>,
 		onResult: (result: ApiResult<TData>) => void,
 	): ApiMutationOptions<TInput, TData> {
-		return { call, invalidates: [], invalidatesEitherWay: REFRESHED_EITHER_WAY, failureDisplay: FAILURE_DISPLAY.custom, onResult };
+		return {
+			call,
+			invalidates: [],
+			invalidatesEitherWay: REFRESHED_EITHER_WAY,
+			failureDisplay: FAILURE_DISPLAY.custom,
+			onResult,
+		};
 	}
 
 	const restore = useApiMutation(undoOptions(restoreBatches, announceRestore));

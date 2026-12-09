@@ -12,10 +12,7 @@ export function readStoredTheme(): ThemeChoice {
 	return isThemeChoice(stored) ? stored : 'system';
 }
 
-/**
- * Applies the choice to <html>, where the stylesheet reads it; "system" leaves the attribute off.
- * Called before the first render too, so the page never flashes the other theme.
- */
+/** "system" leaves the attribute off. Called before the first render too, so the page never flashes the other theme. */
 export function applyTheme(choice: ThemeChoice): void {
 	if (choice === THEME_CHOICE.system) {
 		delete document.documentElement.dataset['theme'];

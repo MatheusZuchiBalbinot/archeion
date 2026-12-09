@@ -1,7 +1,5 @@
 const OFFICE_MIME_PREFIX = 'application/vnd.openxmlformats-officedocument';
 
-// Every media type the app names, in one place: the accepted files, what the API and storage send,
-// and the parts inside an Office file.
 export const MIME_TYPE = {
 	pdf: 'application/pdf',
 	png: 'image/png',
@@ -18,7 +16,6 @@ export const MIME_TYPE = {
 	svg: 'image/svg+xml',
 	zip: 'application/zip',
 	json: 'application/json',
-	// Server-sent events: what an assistant turn streams as it runs.
 	eventStream: 'text/event-stream',
 	xml: 'application/xml',
 	octetStream: 'application/octet-stream',
@@ -35,9 +32,7 @@ export const MIME_TYPE = {
 	xlsxSharedStringsPart: `${OFFICE_MIME_PREFIX}.spreadsheetml.sharedStrings+xml`,
 } as const;
 
-/**
- * A text type with its encoding, as the API sends it and storage keeps it.
- */
+/** As the API sends it and storage keeps it. */
 export function utf8ContentType(mime: string): string {
 	return `${mime}; charset=utf-8`;
 }

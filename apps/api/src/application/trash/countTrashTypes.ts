@@ -5,7 +5,7 @@ import type { TrashRepository } from './trashRepository';
 
 export type CountTrashTypesInput = {
 	readonly ownerId: UserId;
-	// Part of the name typed in the trash's filter, or null for all.
+	// Null for all.
 	readonly text: string | null;
 };
 

@@ -33,10 +33,7 @@ type FolderListingProps = {
 	readonly onGone: () => void;
 };
 
-/**
- * A shared folder opened: where one is, from the shared folder down, and what it holds. Folders open
- * in place; a file downloads through a link signed for a few minutes.
- */
+/** Folders open in place; a file downloads through a link signed for a few minutes. */
 export default function FolderListing({ token, password, onGone }: FolderListingProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();
@@ -147,7 +144,11 @@ function EntryRow({ entry, sizeLabel, isDownloading, onOpen, onDownload }: Entry
 		return (
 			<li>
 				<Folder size={ICON_SIZE.md} aria-hidden="true" />
-				<button type="button" className={cx('button button-quiet', styles.folderLinkName)} onClick={() => onOpen(entry.id)}>
+				<button
+					type="button"
+					className={cx('button button-quiet', styles.folderLinkName)}
+					onClick={() => onOpen(entry.id)}
+				>
 					{entry.name}
 				</button>
 			</li>

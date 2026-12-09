@@ -31,18 +31,15 @@ type ReadAttempt = {
 // A few files per round: the round runs on a timer beside the requests, and a PDF can be slow.
 const FILES_PER_ROUND = 4;
 
-// A failure to reach the bytes (a timeout, the storage down) passes; trying again every round would
-// only keep a broken file ahead of the new ones.
+// A failure to reach the bytes (a timeout, the storage down) passes; trying every round would keep a broken file ahead
+// of the new ones.
 export const FAILED_READ_RETRY_SECONDS = 60 * 60;
 
-// A file whose bytes are gone fails on every try: past a few, it waits for new content instead of
-// filling the log each hour for ever.
+// A file whose bytes are gone fails on every try: past a few, it waits for new content instead of filling the log each
+// hour.
 export const MAX_FAILED_READS = 5;
 
-/**
- * Reads the content of files nobody read yet (new uploads, new versions, files from before the
- * index existed), so the search and the assistant can look inside them.
- */
+/** New uploads, new versions, files from before the index existed. */
 export function buildIndexUnreadContents({ contents, reader }: IndexUnreadContentsDependencies): IndexUnreadContents {
 	return async function indexUnreadContents(): Promise<IndexRound> {
 		const query = {

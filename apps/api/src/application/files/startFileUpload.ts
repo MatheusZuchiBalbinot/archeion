@@ -21,7 +21,6 @@ export type NewFileContent = {
 	readonly quotaBytes: number;
 };
 
-// What asking for a new content comes to: the pending upload, or why there is none.
 export type PendingContentCreation =
 	| { readonly status: 'created'; readonly upload: PendingUpload }
 	// The file is not the owner's, or is in the trash.
@@ -31,9 +30,7 @@ export type PendingContentCreation =
 	| ReservationRefusal;
 
 export interface FileUploadRepository {
-	// In one transaction, under the owner's row: takes an item slot, reserves the bytes and inserts
-	// a pending upload that replaces the file when it completes. Changes nothing when it answers
-	// without one.
+	// In one transaction under the owner's row. Changes nothing when it answers without an upload.
 	createPendingContent(content: NewFileContent): Promise<PendingContentCreation>;
 }
 
@@ -53,9 +50,8 @@ export type StartFileUploadInput = {
 export type StartFileUpload = (input: StartFileUploadInput) => Promise<UploadTicket>;
 
 /**
- * A new content for a file named by its id, as the editor saves it, over the version the client
- * read: the file keeps its id, and its place and name are whatever they are when the upload
- * completes. The upload itself completes as any other.
+ * Over the version the client read. The file keeps its id; its place and name are whatever they are when the upload
+ * completes, as any other.
  */
 export function buildStartFileUpload(dependencies: StartFileUploadDependencies): StartFileUpload {
 	const { uploads, fileUploads, storage } = dependencies;
@@ -72,7 +68,11 @@ export function buildStartFileUpload(dependencies: StartFileUploadDependencies):
 			quotaBytes: USER_QUOTA_BYTES,
 		};
 		const pending = uploadOf(await fileUploads.createPendingContent(content));
-		const formInput = { storageKey: pending.storageKey, sizeBytes: pending.sizeBytes, expiresInSeconds: UPLOAD_TICKET_TTL_SECONDS };
+		const formInput = {
+			storageKey: pending.storageKey,
+			sizeBytes: pending.sizeBytes,
+			expiresInSeconds: UPLOAD_TICKET_TTL_SECONDS,
+		};
 		const form = await storage.createUploadForm(formInput);
 
 		return { ...form, uploadId: pending.id, name: pending.name, expiresAt: pending.expiresAt };

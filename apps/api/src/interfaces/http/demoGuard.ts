@@ -7,11 +7,9 @@ import { isDemoAccount } from '../../domain/users/demoAccount';
 
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-// What the shared demonstration may change, by method and route template: the drive itself, which
-// the hourly reset puts back. Anything else that changes state is closed to it, so a new route stays
-// closed until someone decides it is safe here: anything public (it would outlive the visit and be
-// served from the app's name), the links' own settings, and ending the account or touching the
-// other visitors' sessions.
+// The drive itself, which the hourly reset puts back. Anything else that changes state stays closed, so a new route is
+// closed until someone decides it is safe: anything public, the links' settings, ending the account or other visitors'
+// sessions.
 export const OPEN_TO_DEMO: ReadonlySet<string> = new Set([
 	`POST ${API_PATHS.meSamples}`,
 	`POST ${API_PATHS.folders}`,
@@ -58,9 +56,8 @@ export const OPEN_TO_DEMO: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Inside the session scope, after `requireSession`: the demonstration account reads anything, and
- * gets `demo_restricted` for every change outside the list above, whatever the route's own checks
- * would say.
+ * After `requireSession`: `demo_restricted` for every change outside the list, whatever the route's own checks would
+ * say.
  */
 export function refuseClosedToDemo(scope: FastifyInstance): void {
 	scope.addHook('preValidation', checkDemo);

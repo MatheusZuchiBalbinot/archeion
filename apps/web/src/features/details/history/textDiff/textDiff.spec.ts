@@ -35,7 +35,9 @@ describe('diffLines', () => {
 
 				expect(kept.join('\n')).toBe(before);
 				expect(made.join('\n')).toBe(after);
-				expect(lines.filter((line) => line.kind === 'same')).toHaveLength(longestCommonSubsequence(before.split('\n'), after.split('\n')));
+				expect(lines.filter((line) => line.kind === 'same')).toHaveLength(
+					longestCommonSubsequence(before.split('\n'), after.split('\n')),
+				);
 			}),
 		);
 	});

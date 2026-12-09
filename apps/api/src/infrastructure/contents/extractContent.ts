@@ -27,10 +27,7 @@ const EXIF_DATE_FIELDS = ['DateTimeOriginal', 'CreateDate'];
 // "2025:07:16 22:30:00", as EXIF writes it: the camera's clock, with no zone.
 const EXIF_DATE = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/;
 
-/**
- * The text of a file (or the date of a photo), from its bytes and what kind of content it is.
- * Throws on bytes it cannot parse; the reader turns that into "unreadable".
- */
+/** Throws on bytes it cannot parse; the reader turns that into "unreadable". */
 export async function extractContent(kind: ContentKind, bytes: Uint8Array): Promise<ReadContent> {
 	switch (kind) {
 		case CONTENT_KIND.pdf:
@@ -68,9 +65,8 @@ function slidesText(bytes: Uint8Array): string {
 }
 
 /**
- * The camera's clock as if it were UTC: the photo's own time of day, the same whatever the zone of
- * the process that reads it. Clients show it in UTC, so 1 a.m. stays 1 a.m. of that day. The text
- * is read here because exifr would build the date in the process's zone.
+ * Clients show it in UTC, so 1 a.m. stays 1 a.m. of that day. The text is read here because exifr would build the date
+ * in the process's zone.
  */
 async function photoDate(bytes: Uint8Array): Promise<Date | null> {
 	const tags: unknown = await exifr.parse(bytes, { pick: EXIF_DATE_FIELDS, reviveValues: false });
@@ -99,8 +95,7 @@ function wallClockOf(value: unknown): Date | null {
 	return isRealDate ? date : null;
 }
 
-// Only the parts asked for are unpacked, and only when they are sane one by one and together; past
-// that the file is no document, and the reader takes it as unreadable.
+// Only when they are sane one by one and together; past that the file is no document.
 function unpackParts(bytes: Uint8Array, isWanted: (name: string) => boolean): ReadonlyMap<string, string> {
 	let totalBytes = 0;
 	let partCount = 0;
@@ -113,7 +108,10 @@ function unpackParts(bytes: Uint8Array, isWanted: (name: string) => boolean): Re
 		totalBytes += file.originalSize;
 		partCount += 1;
 
-		const isTooBig = file.originalSize > MAX_UNPACKED_PART_BYTES || totalBytes > MAX_UNPACKED_TOTAL_BYTES || partCount > MAX_UNPACKED_PARTS;
+		const isTooBig =
+			file.originalSize > MAX_UNPACKED_PART_BYTES ||
+			totalBytes > MAX_UNPACKED_TOTAL_BYTES ||
+			partCount > MAX_UNPACKED_PARTS;
 
 		if (isTooBig) {
 			throw new Error('The archive unpacks past what a document holds');
@@ -139,7 +137,9 @@ function xmlText(xml: string): string {
 }
 
 function decodeEntities(text: string): string {
-	return text.replace(NUMERIC_ENTITY, decodeNumericEntity).replace(NAMED_ENTITY, (_match, name: string) => XML_ENTITIES[name] ?? '');
+	return text
+		.replace(NUMERIC_ENTITY, decodeNumericEntity)
+		.replace(NAMED_ENTITY, (_match, name: string) => XML_ENTITIES[name] ?? '');
 }
 
 function decodeNumericEntity(_match: string, hexMarker: string, digits: string): string {

@@ -27,9 +27,7 @@ type LiveAnswerProps = {
 	readonly live: LiveTurn;
 };
 
-/**
- * A log: what is added is read out, the rest is not repeated.
- */
+/** What is added is read out, the rest is not repeated. */
 export default function AssistantLog(): ReactElement {
 	const { t } = useTranslation();
 	const { entries, isWaiting, live } = useAssistant();
@@ -46,7 +44,11 @@ export default function AssistantLog(): ReactElement {
 			<div role="log">
 				<ol className={styles.assistantEntries}>
 					{entries.map((entry) =>
-						entry.role === CHAT_ROLE.user ? <Question key={entry.id} content={entry.content} /> : <Answer key={entry.id} entry={entry} />,
+						entry.role === CHAT_ROLE.user ? (
+							<Question key={entry.id} content={entry.content} />
+						) : (
+							<Answer key={entry.id} entry={entry} />
+						),
 					)}
 				</ol>
 			</div>
@@ -112,8 +114,12 @@ function Answer({ entry }: AnswerProps): ReactElement {
 						<MarkdownView text={entry.content} />
 					</div>
 				)}
-				{isEmpty && <p className={cx(markdownStyles.assistantBubble, styles.assistantMuted)}>{t('assistant.emptyReply')}</p>}
-				{uniqueToolNames.length > 0 && <p className={styles.assistantConsulted}>{t('assistant.consulted', { tools: consulted })}</p>}
+				{isEmpty && (
+					<p className={cx(markdownStyles.assistantBubble, styles.assistantMuted)}>{t('assistant.emptyReply')}</p>
+				)}
+				{uniqueToolNames.length > 0 && (
+					<p className={styles.assistantConsulted}>{t('assistant.consulted', { tools: consulted })}</p>
+				)}
 				{entry.proposals.map((proposal) => (
 					<ProposalCard key={proposal.id} entryId={entry.id} entry={proposal} />
 				))}

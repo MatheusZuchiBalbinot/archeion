@@ -1,4 +1,3 @@
-// Every constant of the app, from one place. Each subject keeps its own file; this one gathers them.
 export * from './dialogs';
 export * from './errors';
 export * from './feedback';

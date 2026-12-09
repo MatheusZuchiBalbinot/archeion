@@ -67,9 +67,16 @@ describe('the details of an item', () => {
 		const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', pdfWithPages(pages));
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', pdfWithPages(pages), 'replace');
-		await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: contract.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+		await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: contract.id }), {
+			expiresInSeconds: ONE_DAY_SECONDS,
+		});
 
-		expect(await readDetails(ana, contract.id)).toMatchObject({ kind: 'file', contentType: 'application/pdf', versionCount: 1, activeLinkCount: 1 });
+		expect(await readDetails(ana, contract.id)).toMatchObject({
+			kind: 'file',
+			contentType: 'application/pdf',
+			versionCount: 1,
+			activeLinkCount: 1,
+		});
 		expect(await readDetails(ana, contract.id)).toMatchObject({ content: { status: 'unread' } });
 
 		await indexAll();
@@ -95,7 +102,9 @@ describe('the details of an item', () => {
 		const photoDetails = await readDetails(ana, photo.id);
 
 		expect(photoDetails).toMatchObject({ content: { status: 'ready', excerpt: '', wordCount: 0, pageCount: null } });
-		expect(photoDetails.kind === 'file' && photoDetails.content.status === 'ready' && photoDetails.content.takenAt).not.toBeNull();
+		expect(
+			photoDetails.kind === 'file' && photoDetails.content.status === 'ready' && photoDetails.content.takenAt,
+		).not.toBeNull();
 		expect(await readDetails(ana, archive.id)).toMatchObject({ content: { status: 'unreadable' } });
 	});
 

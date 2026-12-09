@@ -2,7 +2,13 @@ import { and, desc, eq, gt, isNotNull, isNull, lte, ne, or, sql, type Placeholde
 
 import { sessionIdSchema, type SessionId, type UserId } from '@archeion/shared';
 
-import type { ActiveSession, ActiveSessionQuery, NewSession, OpenSession, SessionRepository } from '../../application/auth/ports';
+import type {
+	ActiveSession,
+	ActiveSessionQuery,
+	NewSession,
+	OpenSession,
+	SessionRepository,
+} from '../../application/auth/ports';
 import { isOwnersNode, ownedBy } from './access';
 import type { Database } from './database';
 import { toNodeId, toUserId } from './rowMapping';
@@ -31,7 +37,12 @@ export function createSessionRepository(database: Database): SessionRepository {
 	async function create(session: NewSession): Promise<void> {
 		const expiresAt = sql`now() + make_interval(secs => ${session.maxAgeSeconds})`;
 
-		const row = { userId: session.userId, tokenHash: session.tokenHash, authenticatedAt: session.authenticatedAt, expiresAt };
+		const row = {
+			userId: session.userId,
+			tokenHash: session.tokenHash,
+			authenticatedAt: session.authenticatedAt,
+			expiresAt,
+		};
 
 		await database.insert(sessions).values(row);
 	}

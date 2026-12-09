@@ -18,7 +18,9 @@ function verifyApi(answer: () => MockResponse = () => okResponse({ email: 'nova@
 }
 
 function confirmations(api: MockApi): ReadonlyArray<unknown> {
-	return api.requests.filter((request) => request.method === 'POST' && request.path === API_PATHS.emailVerification).map((request) => request.body);
+	return api.requests
+		.filter((request) => request.method === 'POST' && request.path === API_PATHS.emailVerification)
+		.map((request) => request.body);
 }
 
 describe('VerifyEmailPage', () => {
@@ -53,7 +55,9 @@ describe('VerifyEmailPage', () => {
 		const heading = await screen.findByRole('heading', { level: 1, name: i18n.t('auth.linkInvalid.title') });
 
 		expect(document.activeElement).toBe(heading);
-		expect(screen.getByRole('link', { name: i18n.t('auth.verifyEmail.invalidAction') }).getAttribute('href')).toBe(ROUTES.signUp);
+		expect(screen.getByRole('link', { name: i18n.t('auth.verifyEmail.invalidAction') }).getAttribute('href')).toBe(
+			ROUTES.signUp,
+		);
 		expect(screen.getByRole('link', { name: i18n.t('auth.backToSignIn') }).getAttribute('href')).toBe(ROUTES.signIn);
 	});
 

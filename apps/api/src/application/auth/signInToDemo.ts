@@ -8,10 +8,7 @@ export type SignInToDemoDependencies = {
 
 export type SignInToDemo = (requestId: string) => Promise<SignedIn>;
 
-/**
- * A session for the shared demonstration, opened without a password. It never counts as a recent
- * sign-in, so nothing that asks for one opens to it.
- */
+/** Without a password. It never counts as a recent sign-in, so nothing that asks for one opens to it. */
 export function buildSignInToDemo({ accounts, completeSignIn }: SignInToDemoDependencies): SignInToDemo {
 	return async function signInToDemo(requestId: string): Promise<SignedIn> {
 		const user = await accounts.findOrCreateDemo();

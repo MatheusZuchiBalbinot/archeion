@@ -47,7 +47,6 @@ export function createObjectDeletionQueue(database: Database): ObjectDeletionQue
 			return;
 		}
 
-		// retryDelaySeconds worked out for each row, from its tries before this one.
 		const delaySeconds = sql`least(${QUEUE_RETRY.baseDelaySeconds} * power(2, ${objectDeletions.attempts}), ${QUEUE_RETRY.maxDelaySeconds})`;
 		const postponed = {
 			attempts: sql`${objectDeletions.attempts} + 1`,

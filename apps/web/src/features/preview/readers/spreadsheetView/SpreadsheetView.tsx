@@ -11,10 +11,7 @@ type SpreadsheetViewProps = {
 	readonly sheets: ReadonlyArray<SheetTable>;
 };
 
-/**
- * The tabs follow the WAI-ARIA pattern: one Tab stop for the row, the arrows (and Home, End) move
- * between them.
- */
+/** The tabs follow the WAI-ARIA pattern: one Tab stop for the row, the arrows (and Home, End) move between them. */
 export default function SpreadsheetView({ sheets }: SpreadsheetViewProps): ReactElement {
 	const { t } = useTranslation();
 	const baseId = useId();
@@ -38,7 +35,12 @@ export default function SpreadsheetView({ sheets }: SpreadsheetViewProps): React
 	}
 
 	function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
-		const targets: Readonly<Record<string, number>> = { ArrowRight: activeIndex + 1, ArrowLeft: activeIndex - 1, Home: 0, End: sheets.length - 1 };
+		const targets: Readonly<Record<string, number>> = {
+			ArrowRight: activeIndex + 1,
+			ArrowLeft: activeIndex - 1,
+			Home: 0,
+			End: sheets.length - 1,
+		};
 		const target = targets[event.key];
 
 		if (target === undefined) {

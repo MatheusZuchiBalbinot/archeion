@@ -3,7 +3,14 @@ import { useState } from 'react';
 import { STORAGE_KEYS } from '@/constants/archeion';
 import { readPreference, writePreference } from '@/lib/preferenceStorage';
 
-import { toPhotoGrouping, toPhotoLayout, toPhotoSize, type PhotoGrouping, type PhotoLayout, type PhotoSize } from './photoView';
+import {
+	toPhotoGrouping,
+	toPhotoLayout,
+	toPhotoSize,
+	type PhotoGrouping,
+	type PhotoLayout,
+	type PhotoSize,
+} from './photoView';
 
 export type PhotoView = {
 	readonly grouping: PhotoGrouping;
@@ -14,9 +21,7 @@ export type PhotoView = {
 	readonly setSize: (size: PhotoSize) => void;
 };
 
-/**
- * How the photos page shows the photos, as the person last left it in this browser.
- */
+/** As the person last left it in this browser. */
 export function usePhotoView(): PhotoView {
 	const [grouping, setGroupingState] = useState(() => toPhotoGrouping(readPreference(STORAGE_KEYS.photoGrouping)));
 	const [layout, setLayoutState] = useState(() => toPhotoLayout(readPreference(STORAGE_KEYS.photoLayout)));

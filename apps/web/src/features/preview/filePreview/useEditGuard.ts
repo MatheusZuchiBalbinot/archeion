@@ -19,9 +19,8 @@ export type EditGuard = {
 };
 
 /**
- * Whether the preview is in its editor, and the question asked before unsaved changes are lost:
- * on leaving the file inside the preview, on a navigation of the app (the browser's Back included),
- * and, through the browser's own prompt, on reloading or closing the tab.
+ * Asked on leaving the file inside the preview, on a navigation of the app (the browser's Back included), and, through
+ * the browser's own prompt, on reloading or closing the tab.
  */
 export function useEditGuard(startsEditing: boolean): EditGuard {
 	const [isEditing, setIsEditing] = useState(startsEditing);

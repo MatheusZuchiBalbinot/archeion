@@ -1,8 +1,7 @@
 import type { ApiResult } from '@/api/client';
 
 /**
- * A file's bytes, read from storage through its signed link, for the preview. Never throws. The
- * storage must allow a GET from the app's origin (CORS); when it does not, the browser refuses the
+ * Never throws. The storage must allow a GET from the app's origin (CORS); when it does not, the browser refuses the
  * read and this answers a network error, which the preview shows as "could not open".
  */
 export async function readFromStorage(url: string): Promise<ApiResult<Blob>> {

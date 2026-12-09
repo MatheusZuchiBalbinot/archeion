@@ -1,5 +1,15 @@
 import { Check, ChevronDown } from 'lucide-react';
-import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import {
+	useId,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	type KeyboardEvent,
+	type MouseEvent,
+	type ReactElement,
+	type ReactNode,
+} from 'react';
 
 import { ICON_SIZE, KEY } from '@/constants/archeion';
 import { useOutsidePointerDown } from '@/hooks/useOutsidePointerDown';
@@ -24,16 +34,14 @@ type SelectProps<Value extends string> = {
 	// Inside the box, before the value: an icon and the label itself (carrying `labelId`), for a
 	// toolbar where a label beside the box would only take room.
 	readonly leading?: ReactNode;
-	// A look of the box: "select-toolbar" in a page's bar, "select-facet" for a filter.
 	readonly variant?: 'toolbar' | 'facet';
 	// A filter that narrows the list right now: the facet look lights up.
 	readonly isActive?: boolean;
 };
 
 /**
- * The select-only combobox of the WAI-ARIA practices. Escape stops here, so a menu or a dialog
- * around the select stays open. The list is fixed to the window, so a dialog that scrolls does not
- * cut it.
+ * The select-only combobox of the WAI-ARIA practices. Escape stops here, so a menu or a dialog around the select stays
+ * open. The list is fixed to the window, so a dialog that scrolls does not cut it.
  */
 export default function Select<Value extends string>({
 	labelId,

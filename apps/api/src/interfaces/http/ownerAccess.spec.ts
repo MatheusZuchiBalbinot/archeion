@@ -105,7 +105,13 @@ describe("someone else's things", () => {
 		await testApp.close();
 	});
 
-	async function answerOf(person: Person, method: Method, url: string, body: object | undefined, status: number): Promise<unknown> {
+	async function answerOf(
+		person: Person,
+		method: Method,
+		url: string,
+		body: object | undefined,
+		status: number,
+	): Promise<unknown> {
 		const response = await actions.send(person, method, url, body);
 
 		expect(response.statusCode, `${method} ${url}`).toBe(status);
@@ -155,19 +161,27 @@ describe("someone else's things", () => {
 		const replaced = await actions.uploadFile(ana, work.id, 'notas.txt', SECOND_DRAFT, 'replace');
 		const image = await actions.uploadFile(ana, work.id, 'praia.png', SAMPLE_FILES.png);
 		const old = await actions.uploadFile(ana, work.id, 'velho.txt', FIRST_DRAFT);
-		const trashed = trashedNodesResponseSchema.parse(await answerOf(ana, 'POST', API_PATHS.nodesTrash, { nodeIds: [old.id] }, 200));
+		const trashed = trashedNodesResponseSchema.parse(
+			await answerOf(ana, 'POST', API_PATHS.nodesTrash, { nodeIds: [old.id] }, 200),
+		);
 		const pendingUpload = { parentId: work.id, name: 'pendente.txt', sizeBytes: FIRST_DRAFT.length };
 		const upload = uploadTicketSchema.parse(await answerOf(ana, 'POST', API_PATHS.uploads, pendingUpload, 201));
-		const copy = nodeCopySchema.parse(await answerOf(ana, 'POST', fillPath(API_PATHS.nodeCopy, { nodeId: work.id }), undefined, 202));
+		const copy = nodeCopySchema.parse(
+			await answerOf(ana, 'POST', fillPath(API_PATHS.nodeCopy, { nodeId: work.id }), undefined, 202),
+		);
 		const rewindPath = fillPath(API_PATHS.folderRewind, { folderId: work.id });
-		const plan = rewindPlanSchema.parse(await answerOf(ana, 'GET', `${rewindPath}?at=${encodeURIComponent(rewindAt)}`, undefined, 200));
+		const plan = rewindPlanSchema.parse(
+			await answerOf(ana, 'GET', `${rewindPath}?at=${encodeURIComponent(rewindAt)}`, undefined, 200),
+		);
 		const rewindRequest = { at: rewindAt, itemIds: plan.versions.map((item) => item.id) };
 		const rewind = rewindJobStartedSchema.parse(await answerOf(ana, 'POST', rewindPath, rewindRequest, 202));
 
 		// Her own copy and rewind run now, so what the worker does later is only what Bruno asked for.
 		await runWorker();
 
-		const versions = fileVersionListSchema.parse(await answerOf(ana, 'GET', fillPath(API_PATHS.fileVersions, { fileId: notes.id }), undefined, 200));
+		const versions = fileVersionListSchema.parse(
+			await answerOf(ana, 'GET', fillPath(API_PATHS.fileVersions, { fileId: notes.id }), undefined, 200),
+		);
 		const linkRequest = { expiresInSeconds: MIN_SHARE_LINK_SECONDS };
 		const shareLink = createdLinkSchema.parse(
 			await answerOf(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: notes.id }), linkRequest, 201),
@@ -180,12 +194,22 @@ describe("someone else's things", () => {
 		);
 		const collection = withIdSchema.parse(await answerOf(ana, 'POST', API_PATHS.collections, { name: 'Férias' }, 201));
 
-		await answerOf(ana, 'PUT', fillPath(API_PATHS.collectionItem, { collectionId: collection.id, nodeId: image.id }), undefined, 200);
+		await answerOf(
+			ana,
+			'PUT',
+			fillPath(API_PATHS.collectionItem, { collectionId: collection.id, nodeId: image.id }),
+			undefined,
+			200,
+		);
 
 		const albumLinksPath = fillPath(API_PATHS.collectionAlbumLinks, { collectionId: collection.id });
 		const albumLink = createdLinkSchema.parse(await answerOf(ana, 'POST', albumLinksPath, linkRequest, 201));
-		const note = withIdSchema.parse(await answerOf(ana, 'POST', fillPath(API_PATHS.nodeNotes, { nodeId: notes.id }), { text: 'Revisar' }, 201));
-		const rule = withIdSchema.parse(await answerOf(ana, 'POST', API_PATHS.rules, { nameContains: 'nota', destinationId: work.id }, 201));
+		const note = withIdSchema.parse(
+			await answerOf(ana, 'POST', fillPath(API_PATHS.nodeNotes, { nodeId: notes.id }), { text: 'Revisar' }, 201),
+		);
+		const rule = withIdSchema.parse(
+			await answerOf(ana, 'POST', API_PATHS.rules, { nameContains: 'nota', destinationId: work.id }, 201),
+		);
 		const sessions = sessionListSchema.parse(await answerOf(ana, 'GET', API_PATHS.meSessions, undefined, 200));
 		const [version] = versions.items;
 		const [session] = sessions.items;
@@ -219,8 +243,12 @@ describe("someone else's things", () => {
 	async function buildBrunoDrive(): Promise<BrunoDrive> {
 		const folder = await actions.createFolder(bruno, bruno.rootFolderId, 'Pessoal');
 		const file = await actions.uploadFile(bruno, folder.id, 'meu.png', SAMPLE_FILES.png);
-		const collection = withIdSchema.parse(await answerOf(bruno, 'POST', API_PATHS.collections, { name: 'Minhas' }, 201));
-		const rule = withIdSchema.parse(await answerOf(bruno, 'POST', API_PATHS.rules, { nameContains: 'meu', destinationId: folder.id }, 201));
+		const collection = withIdSchema.parse(
+			await answerOf(bruno, 'POST', API_PATHS.collections, { name: 'Minhas' }, 201),
+		);
+		const rule = withIdSchema.parse(
+			await answerOf(bruno, 'POST', API_PATHS.rules, { nameContains: 'meu', destinationId: folder.id }, 201),
+		);
 
 		return { folderId: folder.id, fileId: file.id, collectionId: collection.id, ruleId: rule.id };
 	}
@@ -245,7 +273,12 @@ describe("someone else's things", () => {
 			attempt('PATCH', API_PATHS.node, { nodeId: his.fileId }, { parentId: her.folderId }),
 			attempt('POST', API_PATHS.nodesMove, {}, { nodeIds: [her.fileId], parentId: his.folderId }),
 			attempt('POST', API_PATHS.nodesMove, {}, { nodeIds: [his.fileId], parentId: her.folderId }),
-			attempt('POST', API_PATHS.uploads, {}, { parentId: her.folderId, name: 'meu.txt', sizeBytes: FIRST_DRAFT.length }),
+			attempt(
+				'POST',
+				API_PATHS.uploads,
+				{},
+				{ parentId: her.folderId, name: 'meu.txt', sizeBytes: FIRST_DRAFT.length },
+			),
 			attempt('POST', API_PATHS.uploadComplete, { uploadId: her.uploadId }),
 			attempt('DELETE', API_PATHS.upload, { uploadId: her.uploadId }),
 			attempt('POST', API_PATHS.fileUploads, file, { sizeBytes: FIRST_DRAFT.length, baseUpdatedAt: her.fileUpdatedAt }),
@@ -415,7 +448,10 @@ async function rowsOf(testApp: TestApp, ownerId: string): Promise<TableRows> {
 			continue;
 		}
 
-		const result = await testApp.database.pool.query(`select row_to_json(t)::text as row from "${table}" t where ${filter} order by 1`, [ownerId]);
+		const result = await testApp.database.pool.query(
+			`select row_to_json(t)::text as row from "${table}" t where ${filter} order by 1`,
+			[ownerId],
+		);
 
 		rows[table] = rowSchema.parse(result.rows).map(({ row }) => row);
 	}

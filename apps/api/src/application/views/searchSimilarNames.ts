@@ -14,7 +14,10 @@ export type SearchSimilarNames = (input: SearchSimilarNamesInput) => Promise<Rea
 const SIMILAR_NAMES_LIMIT = 5;
 
 export function buildSearchSimilarNames(views: DriveViews): SearchSimilarNames {
-	return function searchSimilarNames({ ownerId, text }: SearchSimilarNamesInput): Promise<ReadonlyArray<LocatedEntry<null>>> {
+	return function searchSimilarNames({
+		ownerId,
+		text,
+	}: SearchSimilarNamesInput): Promise<ReadonlyArray<LocatedEntry<null>>> {
 		return views.searchSimilarNames(ownerId, text, SIMILAR_NAMES_LIMIT);
 	};
 }

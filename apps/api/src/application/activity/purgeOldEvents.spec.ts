@@ -10,7 +10,10 @@ import { createAlbumOpeningPurge } from '../../infrastructure/database/drizzleAl
 import { createAssistantConversations } from '../../infrastructure/database/drizzleAssistantConversations';
 import { createFailedSignInPurge } from '../../infrastructure/database/drizzleAuditLog';
 import { createDomainEventPurge } from '../../infrastructure/database/drizzleDomainEventPurge';
-import { createFailedPasswordTries, type FailedPasswordTries } from '../../infrastructure/database/drizzleFailedPasswordTries';
+import {
+	createFailedPasswordTries,
+	type FailedPasswordTries,
+} from '../../infrastructure/database/drizzleFailedPasswordTries';
 import { createNodeEventLog } from '../../infrastructure/database/drizzleNodeEventLog';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../test/buildTestApp';
@@ -59,7 +62,10 @@ describe('purgeOldEvents', () => {
 	});
 
 	async function age(kind: string, days: number): Promise<void> {
-		await testApp.database.pool.query(`update node_events set created_at = now() - make_interval(days => $1) where kind = $2`, [days, kind]);
+		await testApp.database.pool.query(
+			`update node_events set created_at = now() - make_interval(days => $1) where kind = $2`,
+			[days, kind],
+		);
 	}
 
 	async function kindsLeft(): Promise<ReadonlyArray<string>> {
@@ -88,9 +94,10 @@ describe('purgeOldEvents', () => {
 		const pool = testApp.database.pool;
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'relatório.pdf', SAMPLE_FILES.pdf);
-		await pool.query(`update domain_events set occurred_at = now() - make_interval(days => $1) where type = 'file_uploaded'`, [
-			DOMAIN_EVENT_RETENTION_DAYS + 1,
-		]);
+		await pool.query(
+			`update domain_events set occurred_at = now() - make_interval(days => $1) where type = 'file_uploaded'`,
+			[DOMAIN_EVENT_RETENTION_DAYS + 1],
+		);
 		await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
 		await purgeOldEvents(new Date());
 
@@ -109,11 +116,15 @@ describe('purgeOldEvents', () => {
 			`insert into audit_events (action, request_id, client_network, occurred_at) values ('sign_in_failed', 'old', '198.51.100.0/24', now() - make_interval(days => $1))`,
 			[ACCESS_RETENTION_DAYS + 1],
 		);
-		await pool.query(`insert into audit_events (action, request_id, client_network) values ('sign_in_failed', 'new', '198.51.100.0/24')`);
+		await pool.query(
+			`insert into audit_events (action, request_id, client_network) values ('sign_in_failed', 'new', '198.51.100.0/24')`,
+		);
 
 		await purgeOldEvents(new Date());
 
-		const left = await pool.query<{ request_id: string }>(`select request_id from audit_events where action = 'sign_in_failed'`);
+		const left = await pool.query<{ request_id: string }>(
+			`select request_id from audit_events where action = 'sign_in_failed'`,
+		);
 		const signIns = await pool.query(`select 1 from audit_events where action = 'sign_in'`);
 
 		expect(left.rows.map((row) => row.request_id)).toEqual(['new']);
@@ -122,9 +133,10 @@ describe('purgeOldEvents', () => {
 
 	it('deletes the counts of wrong link passwords once they are past any window', async () => {
 		await passwordTries.add('digest-of-an-address', 60);
-		await testApp.database.pool.query('update failed_password_tries set window_start = now() - make_interval(days => $1)', [
-			PASSWORD_TRIES_RETENTION_DAYS + 1,
-		]);
+		await testApp.database.pool.query(
+			'update failed_password_tries set window_start = now() - make_interval(days => $1)',
+			[PASSWORD_TRIES_RETENTION_DAYS + 1],
+		);
 		await passwordTries.add('digest-of-a-link', 3600);
 
 		expect(await purgeOldEvents(new Date())).toBe(1);
@@ -149,11 +161,16 @@ describe('purgeOldEvents', () => {
 		}
 
 		async function ageAccounts(days: number): Promise<void> {
-			await testApp.database.pool.query('update users set created_at = now() - make_interval(days => $1) where email_verified_at is null', [days]);
+			await testApp.database.pool.query(
+				'update users set created_at = now() - make_interval(days => $1) where email_verified_at is null',
+				[days],
+			);
 		}
 
 		async function emailsLeft(): Promise<ReadonlyArray<string>> {
-			const result = await testApp.database.pool.query<{ email: string }>('select email from users where email is not null order by email');
+			const result = await testApp.database.pool.query<{ email: string }>(
+				'select email from users where email is not null order by email',
+			);
 
 			return result.rows.map((row) => row.email);
 		}
@@ -161,9 +178,10 @@ describe('purgeOldEvents', () => {
 		it('go once the address waited past its days, freeing it for whoever owns it', async () => {
 			await signUp('squatted@example.com');
 			await signUp('recent@example.com');
-			await testApp.database.pool.query(`update users set created_at = now() - make_interval(days => $1) where email = 'squatted@example.com'`, [
-				UNCONFIRMED_ACCOUNT_DAYS + 1,
-			]);
+			await testApp.database.pool.query(
+				`update users set created_at = now() - make_interval(days => $1) where email = 'squatted@example.com'`,
+				[UNCONFIRMED_ACCOUNT_DAYS + 1],
+			);
 
 			await purgeOldEvents(new Date());
 

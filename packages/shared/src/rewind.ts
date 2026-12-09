@@ -26,9 +26,7 @@ export const rewindRequestSchema = z.object({ at: z.iso.datetime(), itemIds: rew
 
 const rewindItemSchema = z.object({ id: nodeIdSchema, name: z.string(), kind: nodeKindSchema });
 
-// What going back to a moment would do in a folder and below it: files back to the content they
-// had then, items deleted since back from the trash, items made since sent to the trash. Renames
-// and moves are not undone.
+// Renames and moves are not undone.
 export const rewindPlanSchema = z.object({
 	at: z.iso.datetime(),
 	versions: z.array(rewindItemSchema),
@@ -48,8 +46,7 @@ export type RewindJobId = z.infer<typeof rewindJobIdSchema>;
 
 export type RewindJob = z.infer<typeof rewindJobSchema>;
 
-// A confirmed rewind runs in the background: many items take many steps. As a tuple too: the
-// database's check is built from it.
+// Runs in the background: many items take many steps. A tuple: the database's check is built from it.
 export const REWIND_JOB_STATUSES = ['pending', 'running', 'done', 'failed'] as const;
 
 export const rewindJobIdSchema = z.uuid().brand<'RewindJobId'>();

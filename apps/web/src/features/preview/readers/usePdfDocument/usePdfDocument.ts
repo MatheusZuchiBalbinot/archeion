@@ -14,9 +14,8 @@ export type PdfDocument =
 	| { status: 'ready'; document: PDFDocumentProxy; module: PdfViewerModule };
 
 /**
- * The PDF in these bytes, read by pdf.js (loaded the first time a PDF opens): a file it cannot read
- * (damaged, or not a PDF at all) comes out as 'damaged', for the preview to say so and offer the
- * download.
+ * pdf.js loads the first time a PDF opens. A file it cannot read (damaged, or not a PDF at all) comes out as 'damaged',
+ * for the preview to say so and offer the download.
  */
 export function usePdfDocument(bytes: Uint8Array): PdfDocument {
 	const [state, setState] = useState<PdfDocument>({ status: 'loading' });

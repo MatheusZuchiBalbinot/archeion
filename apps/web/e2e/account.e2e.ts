@@ -75,7 +75,9 @@ async function deleteAccount(page: Page, email: string): Promise<void> {
 	await page.getByRole('button', { name: 'Excluir a conta…' }).click();
 	await page.getByLabel('Para confirmar, digite o seu e-mail').fill(email);
 	await page.getByRole('button', { name: 'Excluir para sempre' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Seus arquivos, organizados em um só lugar.' })).toBeVisible();
+	await expect(
+		page.getByRole('heading', { level: 1, name: 'Seus arquivos, organizados em um só lugar.' }),
+	).toBeVisible();
 }
 
 test('creates an account from the link in its email, signs in with it and deletes it', async ({ page }) => {

@@ -1,7 +1,14 @@
 import { MS_PER_DAY, type NodeLocation } from '@archeion/shared';
 
 import type { LocatedEntry } from '../shared/located';
-import type { AlbumOpenings, DueDocument, EndingUploadLink, ExpiringLink, FilesReceived, LinkOpenings } from './notificationReads';
+import type {
+	AlbumOpenings,
+	DueDocument,
+	EndingUploadLink,
+	ExpiringLink,
+	FilesReceived,
+	LinkOpenings,
+} from './notificationReads';
 
 export type Notification =
 	| { readonly kind: 'linkOpened'; readonly item: LocatedEntry<null>; readonly count: number; readonly at: Date }
@@ -37,17 +44,21 @@ export const EXPIRING_NOTICE_MS = MS_PER_DAY;
 export const DUE_NOTICE_DAYS = 3;
 
 /**
- * The notifications, the links about to end and the bills about to fall due first (they ask for
- * something to be done), then what happened, newest first.
+ * What asks for something to be done comes first (links about to end, bills about to fall due), then what happened,
+ * newest first.
  */
 export function buildNotifications(sources: NotificationSources): ReadonlyArray<Notification> {
 	const ending = sources.endingUploads.map(endingUploadNotice);
 	const due = sources.dueDocuments.map(dueNotice);
-	const expiring = [...sources.expiring.map(expiringNotice), ...ending, ...due].toSorted((left, right) => left.at.getTime() - right.at.getTime());
+	const expiring = [...sources.expiring.map(expiringNotice), ...ending, ...due].toSorted(
+		(left, right) => left.at.getTime() - right.at.getTime(),
+	);
 	const openings = sources.openings.map(openingNotice);
 	const received = sources.received.map(receivedNotice);
 	const albums = sources.albums.map(albumNotice);
-	const happened = [...openings, ...received, ...albums].toSorted((left, right) => right.at.getTime() - left.at.getTime());
+	const happened = [...openings, ...received, ...albums].toSorted(
+		(left, right) => right.at.getTime() - left.at.getTime(),
+	);
 
 	return [...expiring, ...happened];
 }
@@ -56,7 +67,6 @@ function expiringNotice(link: ExpiringLink): Notification {
 	return { kind: 'linkExpiring', item: link, at: link.expiresAt };
 }
 
-// The day it falls due, at the start of the day.
 function dueNotice({ dueDate, ...item }: DueDocument): Notification {
 	const at = new Date(`${dueDate}T00:00:00.000Z`);
 

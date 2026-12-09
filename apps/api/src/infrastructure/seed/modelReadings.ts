@@ -32,19 +32,47 @@ export const SAMPLE_FIELDS: ReadonlyMap<string, ExtractedFields> = new Map([
 	],
 	[
 		'Nota fiscal - celular.pdf',
-		{ documentKind: 'invoice', amountCents: 389_900, currency: 'BRL', documentDate: '2026-10-29', dueDate: null, counterparty: null },
+		{
+			documentKind: 'invoice',
+			amountCents: 389_900,
+			currency: 'BRL',
+			documentDate: '2026-10-29',
+			dueDate: null,
+			counterparty: null,
+		},
 	],
 	[
 		'IRPF 2026 - recibo de entrega.pdf',
-		{ documentKind: 'receipt', amountCents: 183_247, currency: 'BRL', documentDate: '2026-04-22', dueDate: null, counterparty: 'Receita Federal' },
+		{
+			documentKind: 'receipt',
+			amountCents: 183_247,
+			currency: 'BRL',
+			documentDate: '2026-04-22',
+			dueDate: null,
+			counterparty: 'Receita Federal',
+		},
 	],
 	[
 		'Contrato de aluguel.pdf',
-		{ documentKind: 'contract', amountCents: 320_000, currency: 'BRL', documentDate: '2026-01-01', dueDate: null, counterparty: 'Roberto Almeida' },
+		{
+			documentKind: 'contract',
+			amountCents: 320_000,
+			currency: 'BRL',
+			documentDate: '2026-01-01',
+			dueDate: null,
+			counterparty: 'Roberto Almeida',
+		},
 	],
 	[
 		'Contrato de trabalho - Lumen.pdf',
-		{ documentKind: 'contract', amountCents: 980_000, currency: 'BRL', documentDate: null, dueDate: null, counterparty: 'Lumen Tecnologia Ltda.' },
+		{
+			documentKind: 'contract',
+			amountCents: 980_000,
+			currency: 'BRL',
+			documentDate: null,
+			dueDate: null,
+			counterparty: 'Lumen Tecnologia Ltda.',
+		},
 	],
 	[
 		'Holerite setembro 2026.pdf',
@@ -59,7 +87,14 @@ export const SAMPLE_FIELDS: ReadonlyMap<string, ExtractedFields> = new Map([
 	],
 	[
 		'Extrato outubro.csv',
-		{ documentKind: 'statement', amountCents: null, currency: 'BRL', documentDate: '2026-10-31', dueDate: null, counterparty: null },
+		{
+			documentKind: 'statement',
+			amountCents: null,
+			currency: 'BRL',
+			documentDate: '2026-10-31',
+			dueDate: null,
+			counterparty: null,
+		},
 	],
 ]);
 

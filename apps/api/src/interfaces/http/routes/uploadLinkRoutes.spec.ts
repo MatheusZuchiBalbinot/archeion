@@ -64,7 +64,10 @@ describe('upload links', () => {
 		await sleep(secondsLeft * MS_PER_SECOND + WINDOW_TURN_MARGIN_MS);
 	}
 
-	async function createLink(folderId: string, request: Partial<CreateUploadLinkRequest> = {}): Promise<CreatedUploadLink> {
+	async function createLink(
+		folderId: string,
+		request: Partial<CreateUploadLinkRequest> = {},
+	): Promise<CreatedUploadLink> {
 		const response = await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId }), {
 			expiresInSeconds: ONE_DAY_SECONDS,
 			...request,
@@ -76,15 +79,33 @@ describe('upload links', () => {
 	}
 
 	// Someone without a session, from the app's page.
-	function publicRequest(method: 'GET' | 'POST' | 'DELETE', url: string, payload?: object): Promise<LightMyRequestResponse> {
+	function publicRequest(
+		method: 'GET' | 'POST' | 'DELETE',
+		url: string,
+		payload?: object,
+	): Promise<LightMyRequestResponse> {
 		return testApp.app.inject({ method, url, headers: method === 'GET' ? {} : SAME_ORIGIN, payload });
 	}
 
-	function startUpload(token: string, name: string, bytes: Uint8Array, password: string | null = null): Promise<LightMyRequestResponse> {
-		return publicRequest('POST', fillPath(API_PATHS.publicUploadLinkUploads, { token }), { name, sizeBytes: bytes.length, password });
+	function startUpload(
+		token: string,
+		name: string,
+		bytes: Uint8Array,
+		password: string | null = null,
+	): Promise<LightMyRequestResponse> {
+		return publicRequest('POST', fillPath(API_PATHS.publicUploadLinkUploads, { token }), {
+			name,
+			sizeBytes: bytes.length,
+			password,
+		});
 	}
 
-	async function sendFile(token: string, name: string, bytes: Uint8Array, password: string | null = null): Promise<LightMyRequestResponse> {
+	async function sendFile(
+		token: string,
+		name: string,
+		bytes: Uint8Array,
+		password: string | null = null,
+	): Promise<LightMyRequestResponse> {
 		const start = await startUpload(token, name, bytes, password);
 
 		expect(start.statusCode).toBe(201);
@@ -115,13 +136,19 @@ describe('upload links', () => {
 		expect(completed.json()).toEqual({ name: 'recibo (2).pdf' });
 		expect(await actions.listNames(ana, inbox.id)).toEqual(['file:recibo (2).pdf', 'file:recibo.pdf']);
 
-		const listed = uploadLinkListSchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.folderUploadLinks, { folderId: inbox.id }))).json());
+		const listed = uploadLinkListSchema.parse(
+			(await actions.send(ana, 'GET', fillPath(API_PATHS.folderUploadLinks, { folderId: inbox.id }))).json(),
+		);
 
 		expect(listed.items).toEqual([{ ...link, filesReceived: 1 }]);
 
-		const activity = driveActivityPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.activity}?kind=sharing`)).json());
+		const activity = driveActivityPageSchema.parse(
+			(await actions.send(ana, 'GET', `${API_PATHS.activity}?kind=sharing`)).json(),
+		);
 
-		expect(activity.items.map((entry) => [entry.event.kind, entry.event.name])).toEqual([['received', 'recibo (2).pdf']]);
+		expect(activity.items.map((entry) => [entry.event.kind, entry.event.name])).toEqual([
+			['received', 'recibo (2).pdf'],
+		]);
 	});
 
 	it('asks for the password of a link that has one', async () => {
@@ -142,43 +169,63 @@ describe('upload links', () => {
 		const { token } = await createLink(inbox.id, { password: 'confete-2026' });
 		const unlockPath = fillPath(API_PATHS.publicUploadLinkUnlock, { token });
 
-		expect((await publicRequest('GET', fillPath(API_PATHS.publicUploadLink, { token }))).json()).toEqual({ requiresPassword: true });
-		expect(errorCodeOf(await publicRequest('POST', unlockPath, { password: 'serpentina' }))).toBe('share_password_invalid');
-		expect(uploadLinkDetailsSchema.parse((await publicRequest('POST', unlockPath, { password: 'confete-2026' })).json())).toMatchObject({
+		expect((await publicRequest('GET', fillPath(API_PATHS.publicUploadLink, { token }))).json()).toEqual({
+			requiresPassword: true,
+		});
+		expect(errorCodeOf(await publicRequest('POST', unlockPath, { password: 'serpentina' }))).toBe(
+			'share_password_invalid',
+		);
+		expect(
+			uploadLinkDetailsSchema.parse((await publicRequest('POST', unlockPath, { password: 'confete-2026' })).json()),
+		).toMatchObject({
 			folderName: 'Fotos da festa',
 		});
 	});
 
-	it('counts only wrong passwords, and past ten in a minute holds back even the right one', { timeout: WINDOW_TEST_TIMEOUT_MS }, async () => {
-		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Festa');
-		const { token } = await createLink(inbox.id, { password: 'confete-2026', maxFiles: RIGHT_PASSWORD_UPLOADS + 1 });
+	it(
+		'counts only wrong passwords, and past ten in a minute holds back even the right one',
+		{ timeout: WINDOW_TEST_TIMEOUT_MS },
+		async () => {
+			const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Festa');
+			const { token } = await createLink(inbox.id, { password: 'confete-2026', maxFiles: RIGHT_PASSWORD_UPLOADS + 1 });
 
-		// A folder of photos sent with the right password uses none of the tries.
-		for (let index = 0; index < RIGHT_PASSWORD_UPLOADS; index += 1) {
-			expect((await startUpload(token, `foto-${String(index)}.png`, SAMPLE_FILES.png, 'confete-2026')).statusCode).toBe(201);
-		}
+			// A folder of photos sent with the right password uses none of the tries.
+			for (let index = 0; index < RIGHT_PASSWORD_UPLOADS; index += 1) {
+				expect(
+					(await startUpload(token, `foto-${String(index)}.png`, SAMPLE_FILES.png, 'confete-2026')).statusCode,
+				).toBe(201);
+			}
 
-		await waitForRoomInPasswordWindow();
+			await waitForRoomInPasswordWindow();
 
-		for (let index = 0; index < WRONG_PASSWORD_LIMIT; index += 1) {
-			expect(errorCodeOf(await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'serpentina'))).toBe('share_password_invalid');
-		}
+			for (let index = 0; index < WRONG_PASSWORD_LIMIT; index += 1) {
+				expect(errorCodeOf(await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'serpentina'))).toBe(
+					'share_password_invalid',
+				);
+			}
 
-		expect(errorCodeOf(await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'confete-2026'))).toBe('rate_limited');
-	});
+			expect(errorCodeOf(await startUpload(token, 'foto.png', SAMPLE_FILES.png, 'confete-2026'))).toBe('rate_limited');
+		},
+	);
 
-	it('lets wrong passwords sent at once take no more than the tries left', { timeout: WINDOW_TEST_TIMEOUT_MS }, async () => {
-		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Festa');
-		const { token } = await createLink(inbox.id, { password: 'confete-2026' });
+	it(
+		'lets wrong passwords sent at once take no more than the tries left',
+		{ timeout: WINDOW_TEST_TIMEOUT_MS },
+		async () => {
+			const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Festa');
+			const { token } = await createLink(inbox.id, { password: 'confete-2026' });
 
-		await waitForRoomInPasswordWindow();
+			await waitForRoomInPasswordWindow();
 
-		const tries = Array.from({ length: WRONG_PASSWORD_LIMIT * 2 }, () => startUpload(token, 'foto.png', SAMPLE_FILES.png, 'serpentina'));
-		const codes = (await Promise.all(tries)).map(errorCodeOf);
+			const tries = Array.from({ length: WRONG_PASSWORD_LIMIT * 2 }, () =>
+				startUpload(token, 'foto.png', SAMPLE_FILES.png, 'serpentina'),
+			);
+			const codes = (await Promise.all(tries)).map(errorCodeOf);
 
-		expect(codes.filter((code) => code === 'share_password_invalid')).toHaveLength(WRONG_PASSWORD_LIMIT);
-		expect(codes.filter((code) => code === 'rate_limited')).toHaveLength(WRONG_PASSWORD_LIMIT);
-	});
+			expect(codes.filter((code) => code === 'share_password_invalid')).toHaveLength(WRONG_PASSWORD_LIMIT);
+			expect(codes.filter((code) => code === 'rate_limited')).toHaveLength(WRONG_PASSWORD_LIMIT);
+		},
+	);
 
 	it('takes no more files than it says, and is gone once it has them all', async () => {
 		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Um só');
@@ -206,7 +253,9 @@ describe('upload links', () => {
 
 		// Started and never sent: once past its expiry, the next try takes its slot.
 		expect((await startUpload(token, 'esquecido.txt', SAMPLE_FILES.text)).statusCode).toBe(201);
-		await testApp.database.pool.query("update nodes set upload_expires_at = now() - interval '2 hours' where status = 'pending'");
+		await testApp.database.pool.query(
+			"update nodes set upload_expires_at = now() - interval '2 hours' where status = 'pending'",
+		);
 
 		expect((await sendFile(token, 'certo.txt', SAMPLE_FILES.text)).statusCode).toBe(200);
 		expect(await actions.listNames(ana, inbox.id)).toEqual(['file:certo.txt']);
@@ -216,7 +265,10 @@ describe('upload links', () => {
 		const inbox = await actions.createFolder(ana, ana.rootFolderId, 'Um só');
 		const { token } = await createLink(inbox.id, { maxFiles: 1 });
 		const canceled = uploadTicketSchema.parse((await startUpload(token, 'recibo.txt', SAMPLE_FILES.text)).json());
-		const discard = await publicRequest('DELETE', fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId: canceled.uploadId }));
+		const discard = await publicRequest(
+			'DELETE',
+			fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId: canceled.uploadId }),
+		);
 
 		expect(discard.statusCode).toBe(204);
 
@@ -236,12 +288,24 @@ describe('upload links', () => {
 		});
 		const ownTicket = uploadTicketSchema.parse(ownStart.json());
 		const sent = await sendFile(token, 'enviado.txt', SAMPLE_FILES.text);
-		const sentFile = await testApp.database.pool.query<{ id: string }>("select id from nodes where name = 'enviado.txt'");
+		const sentFile = await testApp.database.pool.query<{ id: string }>(
+			"select id from nodes where name = 'enviado.txt'",
+		);
 		const sentId = sentFile.rows[0]?.id ?? '';
 
 		expect(sent.statusCode).toBe(200);
-		expect((await publicRequest('DELETE', fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId: ownTicket.uploadId }))).statusCode).toBe(404);
-		expect((await publicRequest('DELETE', fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId: sentId }))).statusCode).toBe(404);
+		expect(
+			(
+				await publicRequest(
+					'DELETE',
+					fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId: ownTicket.uploadId }),
+				)
+			).statusCode,
+		).toBe(404);
+		expect(
+			(await publicRequest('DELETE', fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId: sentId })))
+				.statusCode,
+		).toBe(404);
 		expect(await actions.listNames(ana, inbox.id)).toEqual(['file:enviado.txt']);
 	});
 
@@ -257,7 +321,10 @@ describe('upload links', () => {
 
 		await testApp.storage.postToStorage(ownTicket, SAMPLE_FILES.text);
 
-		const hijack = await publicRequest('POST', fillPath(API_PATHS.publicUploadLinkComplete, { token, uploadId: ownTicket.uploadId }));
+		const hijack = await publicRequest(
+			'POST',
+			fillPath(API_PATHS.publicUploadLinkComplete, { token, uploadId: ownTicket.uploadId }),
+		);
 
 		expect(hijack.statusCode).toBe(404);
 	});
@@ -271,7 +338,9 @@ describe('upload links', () => {
 		const revokePath = fillPath(API_PATHS.uploadLinkRevoke, { linkId: revoked.link.id });
 
 		expect((await actions.send(bruno, 'POST', revokePath)).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.folderUploadLinks, { folderId: first.id }))).statusCode).toBe(404);
+		expect(
+			(await actions.send(bruno, 'GET', fillPath(API_PATHS.folderUploadLinks, { folderId: first.id }))).statusCode,
+		).toBe(404);
 		expect((await actions.send(ana, 'POST', revokePath)).statusCode).toBe(204);
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: second.id }));
 

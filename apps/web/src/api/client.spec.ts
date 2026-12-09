@@ -34,7 +34,9 @@ describe('getJson', () => {
 	it('tells how long a busy server asked to wait', async () => {
 		const body = JSON.stringify({ error: { code: 'server_busy', message: 'Busy' } });
 
-		vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body, { status: 503, headers: { 'retry-after': '2' } }));
+		vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+			new Response(body, { status: 503, headers: { 'retry-after': '2' } }),
+		);
 
 		const result = await getJson('/api/item', itemSchema);
 
@@ -60,12 +62,22 @@ describe('getJson', () => {
 	it('sends a body as JSON, with the method and the query string', async () => {
 		mockFetchResponse(200, JSON.stringify({ name: 'report.pdf' }));
 
-		await requestJson({ method: 'PATCH', path: '/api/item', schema: itemSchema, body: { name: 'report.pdf' }, query: { cursor: 'abc' } });
+		await requestJson({
+			method: 'PATCH',
+			path: '/api/item',
+			schema: itemSchema,
+			body: { name: 'report.pdf' },
+			query: { cursor: 'abc' },
+		});
 
 		const [url, init] = vi.mocked(fetch).mock.calls[0] ?? [];
 
 		expect(url).toBe('/api/item?cursor=abc');
-		expect(init).toMatchObject({ method: 'PATCH', body: '{"name":"report.pdf"}', headers: { 'content-type': 'application/json' } });
+		expect(init).toMatchObject({
+			method: 'PATCH',
+			body: '{"name":"report.pdf"}',
+			headers: { 'content-type': 'application/json' },
+		});
 	});
 });
 
@@ -91,7 +103,9 @@ describe('streamEvents', () => {
 
 		vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(streamedBody(cut), { status: 200 }));
 
-		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, (event) => events.push(event));
+		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, (event) =>
+			events.push(event),
+		);
 
 		expect(result).toEqual({ ok: true, data: null });
 		expect(events).toEqual([{ name: 'ação.pdf' }, { name: 'b' }]);
@@ -102,7 +116,9 @@ describe('streamEvents', () => {
 
 		mockFetchResponse(200, ': keep-alive\n\ndata: {"name":"a"}\n\n: keep-alive\n\n');
 
-		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, (event) => events.push(event));
+		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, (event) =>
+			events.push(event),
+		);
 
 		expect(result).toEqual({ ok: true, data: null });
 		expect(events).toEqual([{ name: 'a' }]);
@@ -113,14 +129,19 @@ describe('streamEvents', () => {
 
 		mockFetchResponse(200, 'data: {"name":"a"}\n\ndata: {"title":"b"}\n\n');
 
-		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, (event) => events.push(event));
+		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, (event) =>
+			events.push(event),
+		);
 
 		expect(result).toEqual({ ok: false, error: 'invalid_response' });
 		expect(events).toEqual([{ name: 'a' }]);
 	});
 
 	it('returns the failure of a request refused before the stream began', async () => {
-		mockFetchResponse(400, JSON.stringify({ error: { code: 'validation_failed', message: 'Request validation failed' } }));
+		mockFetchResponse(
+			400,
+			JSON.stringify({ error: { code: 'validation_failed', message: 'Request validation failed' } }),
+		);
 
 		const result = await streamEvents({ path: '/api/turn', body: {}, schema: itemSchema }, () => undefined);
 

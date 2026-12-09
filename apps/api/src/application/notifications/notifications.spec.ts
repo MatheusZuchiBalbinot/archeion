@@ -44,7 +44,12 @@ describe('buildNotifications', () => {
 		};
 		const notifications = buildNotifications(sources);
 
-		expect(notifications.map((notice) => notice.kind)).toEqual(['linkExpiring', 'filesReceived', 'albumOpened', 'linkOpened']);
+		expect(notifications.map((notice) => notice.kind)).toEqual([
+			'linkExpiring',
+			'filesReceived',
+			'albumOpened',
+			'linkOpened',
+		]);
 	});
 
 	it('puts a document falling due among what asks for something, on the day it falls due', () => {
@@ -58,6 +63,8 @@ describe('buildNotifications', () => {
 			dueDocuments: [{ ...item, dueDate: '2026-11-10' }],
 		});
 
-		expect(notices).toEqual([{ kind: 'documentDue', item, dueDate: '2026-11-10', at: new Date('2026-11-10T00:00:00.000Z') }]);
+		expect(notices).toEqual([
+			{ kind: 'documentDue', item, dueDate: '2026-11-10', at: new Date('2026-11-10T00:00:00.000Z') },
+		]);
 	});
 });

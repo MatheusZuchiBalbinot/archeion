@@ -44,8 +44,8 @@ export function buildGetStorageInsights({ views, clock }: GetStorageInsightsDepe
 }
 
 /**
- * Groups the rows, which come sorted so the copies of a file sit together. A group the row limit
- * cut down to one file is dropped: alone, it is not a duplicate on the page.
+ * The rows come sorted, so the copies of a file sit together. A group the row limit cut to one file is dropped: alone,
+ * it is not a duplicate.
  */
 function groupCopies(rows: ReadonlyArray<LocatedEntry<CopyKey>>): ReadonlyArray<ReadonlyArray<LocatedEntry<null>>> {
 	const groups = new Map<CopyKey, Array<LocatedEntry<null>>>();

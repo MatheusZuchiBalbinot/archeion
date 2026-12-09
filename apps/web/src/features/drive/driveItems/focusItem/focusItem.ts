@@ -15,9 +15,8 @@ type FocusWatch = {
 };
 
 /**
- * Focuses the item's name, revealing it first when the list has not drawn it. A list drawn a window
- * at a time can draw the row anew as the scroll settles, which drops the focus to the page: until it
- * holds, the focus goes back to the item, unless the person moved it somewhere else meanwhile.
+ * A list drawn a window at a time can draw the row anew as the scroll settles, which drops the focus to the page: until
+ * it holds, the focus goes back to the item, unless the person moved it somewhere else meanwhile.
  */
 export function focusItem(container: HTMLElement, nodeId: string, reveal: (nodeId: string) => void): void {
 	const deadline = Date.now() + SETTLE_TIMEOUT_MS;

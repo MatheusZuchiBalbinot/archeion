@@ -75,7 +75,11 @@ export default function AlbumGallery({ album }: AlbumGalleryProps): ReactElement
 							<FileText size={ICON_SIZE.md} aria-hidden="true" />
 							<span className={styles.albumFileName}>{file.name}</span>
 							<span className={styles.albumFileSize}>{formatBytes(file.sizeBytes, locale)}</span>
-							<a className="button button-secondary" href={file.url} aria-label={t('albums.public.download', { name: file.name })}>
+							<a
+								className="button button-secondary"
+								href={file.url}
+								aria-label={t('albums.public.download', { name: file.name })}
+							>
 								<Download size={ICON_SIZE.md} aria-hidden="true" />
 								{t('shares.public.download')}
 							</a>
@@ -83,7 +87,9 @@ export default function AlbumGallery({ album }: AlbumGalleryProps): ReactElement
 					))}
 				</ul>
 			)}
-			{viewing !== null && <PhotoViewer photos={photos} index={viewing} onIndexChange={setViewing} onClose={() => setViewing(null)} />}
+			{viewing !== null && (
+				<PhotoViewer photos={photos} index={viewing} onIndexChange={setViewing} onClose={() => setViewing(null)} />
+			)}
 		</div>
 	);
 }
@@ -111,9 +117,21 @@ function PhotoViewer({ photos, index, onIndexChange, onClose }: PhotoViewerProps
 	return (
 		<Dialog title={photo.name} size="wide" onClose={onClose}>
 			<div className={cx('viewer-controls', styles.albumViewerControls)}>
-				<IconButton label={t('viewer.previous')} icon={ChevronLeft} isDisabled={!hasPrevious} onClick={() => goTo(index - 1)} />
-				<p className={dialogsStyles.viewerPosition}>{t('viewer.position', { current: index + 1, total: photos.length })}</p>
-				<IconButton label={t('viewer.next')} icon={ChevronRight} isDisabled={!hasNext} onClick={() => goTo(index + 1)} />
+				<IconButton
+					label={t('viewer.previous')}
+					icon={ChevronLeft}
+					isDisabled={!hasPrevious}
+					onClick={() => goTo(index - 1)}
+				/>
+				<p className={dialogsStyles.viewerPosition}>
+					{t('viewer.position', { current: index + 1, total: photos.length })}
+				</p>
+				<IconButton
+					label={t('viewer.next')}
+					icon={ChevronRight}
+					isDisabled={!hasNext}
+					onClick={() => goTo(index + 1)}
+				/>
 				<a className="button button-secondary" href={photo.url}>
 					<Download size={ICON_SIZE.md} aria-hidden="true" />
 					{t('shares.public.download')}

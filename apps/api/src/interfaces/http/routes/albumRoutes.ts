@@ -22,14 +22,13 @@ export type AlbumRoutesOptions = {
 	readonly manageAlbumLinks: ManageAlbumLinks;
 };
 
-type CreateRoute = { Params: z.output<typeof collectionParamsSchema>; Body: z.output<typeof createAlbumLinkRequestSchema> };
+type CreateRoute = {
+	Params: z.output<typeof collectionParamsSchema>;
+	Body: z.output<typeof createAlbumLinkRequestSchema>;
+};
 type ListRoute = { Params: z.output<typeof collectionParamsSchema> };
 type RevokeRoute = { Params: z.output<typeof albumLinkParamsSchema> };
 
-/**
- * The links that share a collection as an album: make one (its token in the answer, once), list the
- * working ones, revoke one. Registered inside a session scope.
- */
 export async function albumRoutes(app: FastifyInstance, options: AlbumRoutesOptions): Promise<void> {
 	const createSchema = {
 		params: collectionParamsSchema,
@@ -38,14 +37,24 @@ export async function albumRoutes(app: FastifyInstance, options: AlbumRoutesOpti
 	};
 	const listSchema = { params: collectionParamsSchema, response: { 200: albumLinkListSchema } };
 
-	app.post<CreateRoute>(API_PATHS.collectionAlbumLinks, { schema: createSchema, config: { rateLimit: RATE_LIMITS.createAlbumLink } }, handleCreate);
+	app.post<CreateRoute>(
+		API_PATHS.collectionAlbumLinks,
+		{ schema: createSchema, config: { rateLimit: RATE_LIMITS.createAlbumLink } },
+		handleCreate,
+	);
 	app.get<ListRoute>(API_PATHS.collectionAlbumLinks, { schema: listSchema }, handleList);
 	app.post<RevokeRoute>(API_PATHS.albumLinkRevoke, { schema: { params: albumLinkParamsSchema } }, handleRevoke);
 
 	async function handleCreate(request: FastifyRequest<CreateRoute>, reply: FastifyReply): Promise<CreatedAlbumLink> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { expiresInSeconds, password } = request.body;
-		const input = { ownerId, collectionId: request.params.collectionId, expiresInSeconds, password, requestId: request.id };
+		const input = {
+			ownerId,
+			collectionId: request.params.collectionId,
+			expiresInSeconds,
+			password,
+			requestId: request.id,
+		};
 		const created = await options.manageAlbumLinks.create(input);
 
 		reply.code(HTTP_STATUS.created);

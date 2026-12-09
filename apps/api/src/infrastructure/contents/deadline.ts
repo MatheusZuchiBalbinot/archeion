@@ -8,14 +8,14 @@ export class DeadlinePassedError extends Error {}
 // The work given up on at its deadline is still running: nothing new starts beside it in time.
 export class StillBusyError extends Error {}
 
-/**
- * Waits for the work up to the deadline, then gives up on it: the work itself goes on unwatched, as
- * a promise cannot be stopped, but whoever waits is free again.
- */
+/** The work goes on unwatched, as a promise cannot be stopped, but whoever waits is free again. */
 export async function withinDeadline<T>(work: Promise<T>, deadlineMs: number): Promise<T> {
 	let timer: NodeJS.Timeout | undefined;
 	const deadline = new Promise<never>((_resolve, reject) => {
-		timer = setTimeout(() => reject(new DeadlinePassedError(`Still running after ${String(deadlineMs)} ms`)), deadlineMs);
+		timer = setTimeout(
+			() => reject(new DeadlinePassedError(`Still running after ${String(deadlineMs)} ms`)),
+			deadlineMs,
+		);
 	});
 
 	try {
@@ -26,9 +26,8 @@ export async function withinDeadline<T>(work: Promise<T>, deadlineMs: number): P
 }
 
 /**
- * Keeps work given up on at its deadline from piling up: the next work waits for it to end (for a
- * deadline of its own) before it starts, and fails with StillBusyError when it does not end in
- * time. A few files that take long to parse then cost one parse at a time, not one per file.
+ * The next work waits for it to end before it starts, and fails with StillBusyError when it does not end in time: a few
+ * slow files cost one parse at a time, not one per file.
  */
 export function createAbandonedWorkGate(deadlineMs: number): AbandonedWorkGate {
 	let leftover: Promise<void> | null = null;

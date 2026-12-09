@@ -18,8 +18,7 @@ export type SummarizeDocumentsDependencies = {
 const SPENDING_MONTHS = 12;
 
 /**
- * What the documents under the filters add up to, beside the spending of the last twelve months
- * (which the filters do not narrow: it is the chart that picks a month).
+ * The spending of the last twelve months goes beside it, not narrowed by the filters: the chart is what picks a month.
  */
 export function buildSummarizeDocuments({ views, clock }: SummarizeDocumentsDependencies): SummarizeDocuments {
 	return async function summarizeDocuments(input: DocumentFilterInput): Promise<DocumentSummaryResult> {

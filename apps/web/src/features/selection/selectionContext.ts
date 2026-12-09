@@ -6,9 +6,7 @@ import type { Selection } from './useSelection';
 // cards reach it without the table or the grid in between passing it on. None outside a list.
 export const SelectionContext = createContext<Selection | null>(null);
 
-/**
- * The selection of the list the item is in, or null where items cannot be selected.
- */
+/** Null where items cannot be selected. */
 export function useListSelection(): Selection | null {
 	return useContext(SelectionContext);
 }

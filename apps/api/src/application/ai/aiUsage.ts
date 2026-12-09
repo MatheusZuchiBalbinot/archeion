@@ -1,7 +1,12 @@
 import { MAX_AI_REQUESTS_PER_DAY, MAX_AI_TOKENS_PER_DAY, type UserId } from '@archeion/shared';
 
 import { AI_BUDGET_PER_DAY, CONVERSATION_ENDING, STATUS } from '../../constants/archeion';
-import { AiQuotaReachedError, AssistantDeclinedError, AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
+import {
+	AiQuotaReachedError,
+	AssistantDeclinedError,
+	AssistantFailedError,
+	AssistantUnavailableError,
+} from '../../domain/errors';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import type { FailureLog } from '../shared/failureLog';
 import type { AiFailureCode, ProductEvents } from '../shared/productEvents';
@@ -12,7 +17,6 @@ export type DailyAiLimits = {
 	readonly maxTokens: number;
 };
 
-// The owner's limits for a day, and the service's budget for everyone together.
 export type AiAllowance = {
 	readonly owner: DailyAiLimits;
 	readonly everyone: DailyAiLimits;
@@ -22,8 +26,7 @@ export type AiAllowance = {
 export type AiTake = typeof STATUS.taken | typeof STATUS.limitReached | typeof STATUS.budgetSpent;
 
 export interface AiUsage {
-	// Counts one of the owner's requests today, in the statements that check the limits, which
-	// either all count it or none does.
+	// In the statements that check the limits, which either all count it or none does.
 	take(ownerId: UserId, allowance: AiAllowance): Promise<AiTake>;
 	addTokens(ownerId: UserId, tokens: TokenUsage): Promise<void>;
 }
@@ -41,12 +44,15 @@ export type MeteredModel = {
 };
 
 /**
- * One request to the model on the owner's daily allowance: refused past it, and its tokens kept. A
- * request that fails still counts, since the provider may have charged for it; without a provider
- * nothing was asked, so nothing counts. Past the service's budget for the day the assistant is off
- * for everyone, as if there were no model, and the log says so for an alarm to pick up.
+ * Refused past the owner's allowance. A request that fails still counts, since the provider may have charged for it;
+ * without a provider nothing counts. Past the service's daily budget the assistant is off for everyone, and the log
+ * says so for an alarm.
  */
-export async function converseFor(metered: MeteredModel, ownerId: UserId, request: ConversationRequest): Promise<ConversationResult> {
+export async function converseFor(
+	metered: MeteredModel,
+	ownerId: UserId,
+	request: ConversationRequest,
+): Promise<ConversationResult> {
 	try {
 		return await converseOnAllowance(metered, ownerId, request);
 	} catch (error) {
@@ -60,7 +66,11 @@ export async function converseFor(metered: MeteredModel, ownerId: UserId, reques
 	}
 }
 
-async function converseOnAllowance(metered: MeteredModel, ownerId: UserId, request: ConversationRequest): Promise<ConversationResult> {
+async function converseOnAllowance(
+	metered: MeteredModel,
+	ownerId: UserId,
+	request: ConversationRequest,
+): Promise<ConversationResult> {
 	if (!metered.model.isAvailable) {
 		throw new AssistantUnavailableError('No model is configured');
 	}
@@ -93,9 +103,8 @@ async function converseOnAllowance(metered: MeteredModel, ownerId: UserId, reque
 	}
 }
 
-// Only an answer goes on: a decline is told apart, and an answer cut off at its length is never
-// passed off as a whole one (a summary that stops mid-sentence, fields missing their end). Either was
-// paid for, and was counted already.
+// A decline is told apart, and an answer cut off at its length never passes for a whole one. Either was paid for, and
+// counted already.
 function answeredOrThrow(result: ConversationResult): ConversationResult {
 	switch (result.ending) {
 		case CONVERSATION_ENDING.answered:

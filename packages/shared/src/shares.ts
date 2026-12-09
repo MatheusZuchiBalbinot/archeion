@@ -45,7 +45,7 @@ export const shareLinkIdSchema = z.uuid().brand<'ShareLinkId'>();
 
 export const sharePasswordSchema = z.string().min(MIN_SHARE_PASSWORD_LENGTH).max(MAX_SHARE_PASSWORD_LENGTH);
 
-// A password and a limit of accesses are each optional: null leaves the link open, or unlimited.
+// Null leaves the link open, or unlimited.
 export const createShareLinkRequestSchema = z.object({
 	expiresInSeconds: z.number().int().min(MIN_SHARE_LINK_SECONDS).max(MAX_SHARE_LINK_SECONDS),
 	password: sharePasswordSchema.nullable().default(null),
@@ -72,10 +72,8 @@ export const shareLinkParamsSchema = z.object({ linkId: shareLinkIdSchema });
 
 export const shareTokenParamsSchema = z.object({ token: shareTokenSchema });
 
-// What the public page shows before anyone opens the file: what it is, and whether it asks for a
-// password. No link to the bytes: handing them out is an access, counted by POST, never by GET.
-// What the shared file is. Behind a password, only the right password tells it: a name can be the
-// secret itself ("resignation-letter.pdf").
+// No link to the bytes: handing them out is an access, counted by POST, never by GET. Behind a password only the right
+// password tells what the file is: a name can be the secret itself ("resignation-letter.pdf").
 export const shareDetailsSchema = z.object({ name: z.string(), sizeBytes: z.number().int(), contentType: z.string() });
 
 export const publicShareSchema = z.discriminatedUnion('requiresPassword', [
@@ -83,8 +81,10 @@ export const publicShareSchema = z.discriminatedUnion('requiresPassword', [
 	shareDetailsSchema.extend({ requiresPassword: z.literal(false) }),
 ]);
 
-// Opening or downloading a shared file, or unlocking what it is: the password when the link has one.
-export const shareAccessRequestSchema = z.object({ password: z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null) });
+// The password when the link has one.
+export const shareAccessRequestSchema = z.object({
+	password: z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null),
+});
 
 // A download link good for a few minutes; the page previews and downloads from it.
 export const shareAccessSchema = z.object({ download: downloadLinkSchema });
@@ -94,7 +94,12 @@ export const EXPIRING_SOON_DAYS = 7;
 
 // Over every shared file, not only the page loaded: how many have a working link, and how many of
 // those stop working within EXPIRING_SOON_DAYS.
-export const sharedSummarySchema = z.object({ items: z.number().int().nonnegative(), expiringSoon: z.number().int().nonnegative() });
+export const sharedSummarySchema = z.object({
+	items: z.number().int().nonnegative(),
+	expiringSoon: z.number().int().nonnegative(),
+});
 
 // More time for a link, counted from now: its address stays, so whoever has it keeps it.
-export const extendShareLinkRequestSchema = z.object({ expiresInSeconds: z.number().int().min(MIN_SHARE_LINK_SECONDS).max(MAX_SHARE_LINK_SECONDS) });
+export const extendShareLinkRequestSchema = z.object({
+	expiresInSeconds: z.number().int().min(MIN_SHARE_LINK_SECONDS).max(MAX_SHARE_LINK_SECONDS),
+});

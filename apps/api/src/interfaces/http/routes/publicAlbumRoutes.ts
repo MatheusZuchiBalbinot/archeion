@@ -29,16 +29,27 @@ type PublicAlbumRoute = { Params: z.output<typeof shareTokenParamsSchema> };
 type AlbumAccessRoute = PublicAlbumRoute & { Body: z.output<typeof albumAccessRequestSchema> };
 
 /**
- * An album for anyone holding its link, without a session: `GET` says its name, or only that it asks
- * for a password, `POST .../access` opens it (the password in the body, never in the address). The
- * same limiters and the same single 404 as a shared file; the token never reaches the logs.
+ * The password goes in the body, never in the address. The same limiters and single 404 as a shared file; the token
+ * never reaches the logs.
  */
 export async function publicAlbumRoutes(app: FastifyInstance, options: PublicAlbumRoutesOptions): Promise<void> {
 	const describeSchema = { params: shareTokenParamsSchema, response: { 200: publicAlbumSchema } };
-	const accessSchema = { params: shareTokenParamsSchema, body: albumAccessRequestSchema, response: { 200: albumAccessSchema } };
+	const accessSchema = {
+		params: shareTokenParamsSchema,
+		body: albumAccessRequestSchema,
+		response: { 200: albumAccessSchema },
+	};
 
-	app.get<PublicAlbumRoute>(API_PATHS.publicAlbum, { schema: describeSchema, config: { rateLimit: RATE_LIMITS.publicShare } }, handleDescribe);
-	app.post<AlbumAccessRoute>(API_PATHS.publicAlbumAccess, { schema: accessSchema, config: { rateLimit: RATE_LIMITS.shareAccess } }, handleAccess);
+	app.get<PublicAlbumRoute>(
+		API_PATHS.publicAlbum,
+		{ schema: describeSchema, config: { rateLimit: RATE_LIMITS.publicShare } },
+		handleDescribe,
+	);
+	app.post<AlbumAccessRoute>(
+		API_PATHS.publicAlbumAccess,
+		{ schema: accessSchema, config: { rateLimit: RATE_LIMITS.shareAccess } },
+		handleAccess,
+	);
 
 	async function handleDescribe(request: FastifyRequest<PublicAlbumRoute>): Promise<PublicAlbum> {
 		const album = await options.describeAlbum(request.params.token);
@@ -57,6 +68,12 @@ export async function publicAlbumRoutes(app: FastifyInstance, options: PublicAlb
 			url,
 		}));
 
-		return { name: album.name, description: album.description, coverId: album.coverId, files, expiresAt: album.expiresAt.toISOString() };
+		return {
+			name: album.name,
+			description: album.description,
+			coverId: album.coverId,
+			files,
+			expiresAt: album.expiresAt.toISOString(),
+		};
 	}
 }

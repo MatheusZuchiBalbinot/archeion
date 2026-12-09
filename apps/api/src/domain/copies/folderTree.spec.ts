@@ -4,7 +4,14 @@ import { nodeIdSchema, type NodeId } from '@archeion/shared';
 
 import { CopyTooLargeError, RootFolderImmutableError } from '../errors';
 import { storageKeySchema } from '../nodes/storageKey';
-import { assertWithinItemLimit, copiedBytes, copiedItemCount, copyDestination, type FolderTree, type TreeNode } from './folderTree';
+import {
+	assertWithinItemLimit,
+	copiedBytes,
+	copiedItemCount,
+	copyDestination,
+	type FolderTree,
+	type TreeNode,
+} from './folderTree';
 
 const ROOT_ID = nodeIdOf(1);
 const TRIP_ID = nodeIdOf(2);
@@ -29,7 +36,11 @@ describe('the tree of a folder to copy', () => {
 	});
 
 	it('reserves a slot for the folder and each item in it, and the bytes of its files', () => {
-		const tree = treeOf([subfolder(PHOTOS_ID, TRIP_ID), file(nodeIdOf(4), PHOTOS_ID, 10), file(nodeIdOf(5), TRIP_ID, 32)]);
+		const tree = treeOf([
+			subfolder(PHOTOS_ID, TRIP_ID),
+			file(nodeIdOf(4), PHOTOS_ID, 10),
+			file(nodeIdOf(5), TRIP_ID, 32),
+		]);
 
 		expect(copiedItemCount(tree)).toBe(4);
 		expect(copiedBytes(tree)).toBe(42);
@@ -47,7 +58,15 @@ function subfolder(id: NodeId, parentId: NodeId): TreeNode {
 function file(id: NodeId, parentId: NodeId, sizeBytes: number): TreeNode {
 	const storageKey = storageKeySchema.parse('01900000-0000-7000-8000-0000000000f1');
 
-	return { kind: 'file', id, parentId, name: `arquivo ${id.slice(-1)}.pdf`, sizeBytes, storageKey, contentType: 'application/pdf' };
+	return {
+		kind: 'file',
+		id,
+		parentId,
+		name: `arquivo ${id.slice(-1)}.pdf`,
+		sizeBytes,
+		storageKey,
+		contentType: 'application/pdf',
+	};
 }
 
 function nodeIdOf(index: number): NodeId {

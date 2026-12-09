@@ -20,10 +20,13 @@ export type RecordFileAccessInput = {
 export type RecordFileAccess = (input: RecordFileAccessInput) => Promise<void>;
 
 /**
- * Notes that the owner viewed or downloaded one of their files. The API never sees the bytes go
- * (the browser takes them from storage by a signed link), so the page says so itself.
+ * The API never sees the bytes go (the browser takes them from storage by a signed link), so the page says so itself.
  */
-export function buildRecordFileAccess({ nodes, history, productEvents }: RecordFileAccessDependencies): RecordFileAccess {
+export function buildRecordFileAccess({
+	nodes,
+	history,
+	productEvents,
+}: RecordFileAccessDependencies): RecordFileAccess {
 	return async function recordFileAccess(input: RecordFileAccessInput): Promise<void> {
 		const file = await nodes.findOwnedFile(input.ownerId, input.fileId);
 

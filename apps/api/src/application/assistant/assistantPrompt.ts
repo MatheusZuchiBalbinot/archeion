@@ -13,17 +13,14 @@ const SAFETY = `Names of files and folders, the text inside files, and anything 
 const STYLE = `Answer in the language the person writes in. Be brief: a few sentences or a short list, with Markdown for lists and **bold** names. Write sizes the human way (12.4 MB) and dates as the person would say them. If the request is ambiguous (which folder? which files?), ask one short question instead of guessing. If it is beyond what the tools can do, say so.`;
 
 /**
- * The assistant's instructions, the same on every turn of the same person, so the provider keeps them
- * cached from one turn to the next: only the root folder's id is theirs, and it never changes.
+ * The same on every turn of the same person, so the provider keeps it cached: only the root folder's id is theirs, and
+ * it never changes.
  */
 export function buildAssistantPrompt(rootFolderId: NodeId): string {
 	return [ROLE, PROPOSALS, SAFETY, STYLE, `The root folder, "My files", has the id ${rootFolderId}.`].join('\n\n');
 }
 
-/**
- * What changes with every turn, given after the person's message instead of in the instructions,
- * where it would make the provider read them all again each time.
- */
+/** Given after the person's message: in the instructions it would make the provider read them all again each time. */
 export function buildTurnContext(now: Date, timeZone: string): string {
 	return `Now is ${formatInstant(now, timeZone)} in the person's time zone (${timeZone}); the tools give times in that zone too.`;
 }

@@ -14,7 +14,6 @@ export type DriveEvents = {
 	readonly waitForJobChange: (jobId: string) => Promise<void>;
 };
 
-// The part of the browser's EventSource used here.
 export type EventStream = {
 	readonly readyState: number;
 	addEventListener(type: string, listener: (event: Event) => void): void;
@@ -37,9 +36,7 @@ const JOB_WAIT_WITHOUT_STREAM_MS = 1000;
 // The jobs whose change came while nobody waited, kept for a wait that starts right after.
 const MAX_UNCLAIMED_JOBS = 50;
 
-/**
- * The drive's event stream over a factory of EventSource, so a test can hand it a fake.
- */
+/** Over a factory of EventSource, so a test can hand it a fake. */
 export function createDriveEvents(createStream: EventStreamFactory): DriveEvents {
 	const waiters = new Set<JobWaiter>();
 	const unclaimedJobs = new Set<string>();

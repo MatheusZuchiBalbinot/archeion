@@ -30,7 +30,6 @@ export const MAX_RULE_TEXT_LENGTH = 100;
 
 export const ruleIdSchema = z.uuid().brand<'RuleId'>();
 
-// The kinds of file a rule may ask for, besides the words in the name.
 export const ruleFileTypeSchema = namedCategorySchema;
 
 // "Files sent to My files whose name has these words (and of this kind) go to that folder."
@@ -40,7 +39,7 @@ export const createRuleRequestSchema = z.object({
 	destinationId: nodeIdSchema,
 });
 
-// Any of its fields: turned off or on, or its words, kind or folder changed (its count stays).
+// Its count stays.
 export const updateRuleRequestSchema = z
 	.object({
 		isEnabled: z.boolean().optional(),
@@ -50,12 +49,11 @@ export const updateRuleRequestSchema = z
 	})
 	.refine((request) => Object.values(request).some((value) => value !== undefined), { message: 'Nothing to change' });
 
-// One place up or down in the order the rules apply.
 export const ruleMoveRequestSchema = z.object({ direction: z.enum(['up', 'down']) });
 
 export const RULE_MOVE = literalsOf(ruleMoveRequestSchema.shape.direction.options);
 
-// What a rule (made or still being typed) would move now: the files in My files it matches.
+// A rule made or still being typed: the files in My files it matches now.
 export const ruleMatchesQuerySchema = z.object({
 	nameContains: z.string().trim().min(1).max(MAX_RULE_TEXT_LENGTH),
 	fileType: ruleFileTypeSchema.optional(),
@@ -63,8 +61,7 @@ export const ruleMatchesQuerySchema = z.object({
 
 export const ruleMatchesSchema = z.object({ count: z.number().int().nonnegative() });
 
-// A rule applied to the files already in My files: what moved (for "Undo") and how many could not
-// (a name taken in the folder).
+// What moved (for "Undo") and how many could not (a name taken in the folder).
 export const ruleAppliedSchema = z.object({ items: z.array(nodeSchema), skipped: z.number().int().nonnegative() });
 
 export const ruleSchema = z.object({
@@ -73,7 +70,6 @@ export const ruleSchema = z.object({
 	fileType: ruleFileTypeSchema.nullable(),
 	destination: nodeLocationSchema,
 	isEnabled: z.boolean(),
-	// How many files it has moved so far.
 	appliedCount: z.number().int().nonnegative(),
 	createdAt: z.iso.datetime(),
 });

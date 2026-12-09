@@ -31,7 +31,9 @@ export default function StarredPage(): ReactElement {
 			caption={t('favorites.title')}
 			source={source}
 			toolbar={<ViewTypeFilterBar view="starred" viewType={viewType} />}
-			empty={() => viewEmptyState(viewType, { icon: Star, title: t('favorites.empty'), text: t('favorites.emptyHint') }, t)}
+			empty={() =>
+				viewEmptyState(viewType, { icon: Star, title: t('favorites.empty'), text: t('favorites.emptyHint') }, t)
+			}
 		/>
 	);
 }

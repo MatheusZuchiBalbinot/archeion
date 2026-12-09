@@ -50,7 +50,12 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 						<dt>{t('details.selection.kinds')}</dt>
 						<dd>
 							{summary.categories
-								.map((entry) => t('details.selection.kindCount', { kind: t(`storage.categories.${entry.category}`), count: entry.count }))
+								.map((entry) =>
+									t('details.selection.kindCount', {
+										kind: t(`storage.categories.${entry.category}`),
+										count: entry.count,
+									}),
+								)
 								.join(', ')}
 						</dd>
 					</>
@@ -68,7 +73,12 @@ export default function SelectionDetails({ nodes }: SelectionDetailsProps): Reac
 			<ul id={listId} className={styles.detailsSelectionList}>
 				{listed.map((node) => (
 					<li key={node.id}>
-						<NodeIcon kind={node.kind} name={node.name} size={ICON_SIZE.md} color={node.kind === NODE_KIND.folder ? node.color : null} />
+						<NodeIcon
+							kind={node.kind}
+							name={node.name}
+							size={ICON_SIZE.md}
+							color={node.kind === NODE_KIND.folder ? node.color : null}
+						/>
 						<span>{node.name}</span>
 					</li>
 				))}

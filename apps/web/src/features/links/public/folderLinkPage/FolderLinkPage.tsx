@@ -33,7 +33,8 @@ export default function FolderLinkPage(): ReactElement {
 	const [isGone, setIsGone] = useState(false);
 	const link = query.data?.ok === true ? query.data.data : null;
 	const opened = link === null ? null : openedFolderOf(link, unlock.state);
-	const isUnavailable = !isWellFormed || query.data?.ok === false || query.isError || unlock.state.status === STATUS.gone || isGone;
+	const isUnavailable =
+		!isWellFormed || query.data?.ok === false || query.isError || unlock.state.status === STATUS.gone || isGone;
 
 	useNoReferrer();
 	useDocumentTitle(titleOf(link, t('folderLinks.public.title')));

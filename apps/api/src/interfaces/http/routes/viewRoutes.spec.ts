@@ -167,11 +167,19 @@ describe('views across folders', () => {
 			const later = await actions.uploadFile(ana, ana.rootFolderId, 'depois.pdf', SAMPLE_FILES.pdf);
 			const his = await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.pdf', SAMPLE_FILES.pdf);
 
-			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: soon.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: soon.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			});
 			// Two links on one file count it once, by the one that lasts longer.
-			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: later.id }), { expiresInSeconds: ONE_DAY_SECONDS });
-			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: later.id }), { expiresInSeconds: 20 * ONE_DAY_SECONDS });
-			await actions.send(bruno, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: his.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: later.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			});
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: later.id }), {
+				expiresInSeconds: 20 * ONE_DAY_SECONDS,
+			});
+			await actions.send(bruno, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: his.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			});
 
 			const response = await actions.send(ana, 'GET', API_PATHS.sharedSummary);
 
@@ -188,7 +196,11 @@ describe('views across folders', () => {
 			await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
 			await actions.uploadFile(bruno, bruno.rootFolderId, 'relatório do bruno.pdf', SAMPLE_FILES.pdf);
 
-			const response = await actions.send(ana, 'GET', `${API_PATHS.searchSimilar}?q=${encodeURIComponent('relatorio')}`);
+			const response = await actions.send(
+				ana,
+				'GET',
+				`${API_PATHS.searchSimilar}?q=${encodeURIComponent('relatorio')}`,
+			);
 			const similar = similarNamesSchema.parse(response.json());
 
 			// Both names hold the text, the accent not counting: they are among the results, not offered again.
@@ -239,7 +251,10 @@ describe('views across folders', () => {
 			await actions.uploadFile(ana, ana.rootFolderId, 'conta antiga.pdf', SAMPLE_FILES.pdf);
 			await actions.send(ana, 'PUT', fillPath(API_PATHS.nodeStar, { nodeId: inside.id }));
 
-			expect(await namesIn(ana, `${API_PATHS.search}?q=conta&scope=folder&folderId=${home.id}`)).toEqual(['Contas', 'conta de luz.pdf']);
+			expect(await namesIn(ana, `${API_PATHS.search}?q=conta&scope=folder&folderId=${home.id}`)).toEqual([
+				'Contas',
+				'conta de luz.pdf',
+			]);
 			expect(await namesIn(ana, `${API_PATHS.search}?q=conta&scope=starred`)).toEqual(['conta de luz.pdf']);
 			// Someone else's folder finds nothing, and a folder search names its folder.
 			expect(await namesIn(bruno, `${API_PATHS.search}?q=conta&scope=folder&folderId=${home.id}`)).toEqual([]);
@@ -259,7 +274,9 @@ describe('views across folders', () => {
 			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&type=folder`)).toEqual(['Viagem']);
 			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&type=spreadsheet`)).toEqual(['viagem.csv']);
 			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&type=document`)).toEqual(['viagem.txt']);
-			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&modifiedSince=${encodeURIComponent(tomorrow)}`)).toEqual([]);
+			expect(await namesIn(ana, `${API_PATHS.search}?q=viagem&modifiedSince=${encodeURIComponent(tomorrow)}`)).toEqual(
+				[],
+			);
 		});
 
 		it('narrows to files of a size, leaving folders out', async () => {
@@ -315,7 +332,9 @@ describe('views across folders', () => {
 			const bruno = await actions.signInPerson('bruno@example.com');
 			const notes = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
 
-			expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: notes.id }))).statusCode).toBe(404);
+			expect(
+				(await actions.send(bruno, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: notes.id }))).statusCode,
+			).toBe(404);
 		});
 
 		it('keeps who opened a file: the owner viewing or downloading it, and someone through its link', async () => {
@@ -370,7 +389,11 @@ describe('views across folders', () => {
 
 			const response = await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: notes.id }));
 
-			expect(nodeActivitySchema.parse(response.json()).items.map((event) => event.kind)).toEqual(['restored', 'trashed', 'created']);
+			expect(nodeActivitySchema.parse(response.json()).items.map((event) => event.kind)).toEqual([
+				'restored',
+				'trashed',
+				'created',
+			]);
 		});
 
 		it('keeps a line for each of many items moved, sent to the trash and brought back at once', async () => {
@@ -393,7 +416,10 @@ describe('views across folders', () => {
 			expect(await kindsOf(contract.id)).toEqual(['restored', 'trashed', 'moved', 'created']);
 			expect(await kindsOf(alreadyThere.id)).toEqual(['created']);
 			// In the trash, the new file has no activity to open: its history is read from the table.
-			const newerEvents = await testApp.database.pool.query('select kind from node_events where node_id = $1 order by created_at desc', [newer.id]);
+			const newerEvents = await testApp.database.pool.query(
+				'select kind from node_events where node_id = $1 order by created_at desc',
+				[newer.id],
+			);
 
 			expect(newerEvents.rows.map((row: { kind: string }) => row.kind)).toEqual(['trashed', 'created']);
 		});
@@ -416,12 +442,16 @@ describe('views across folders', () => {
 			const recipe = await actions.uploadFile(ana, kitchen.id, 'receita.txt', SAMPLE_FILES.text);
 
 			await actions.uploadFile(ana, ana.rootFolderId, 'fora.pdf', SAMPLE_FILES.pdf);
-			await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: recipe.id }), { name: 'receita de bolo.txt' });
+			await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: recipe.id }), {
+				name: 'receita de bolo.txt',
+			});
 
 			async function namesIn(query: string, person: Person = ana): Promise<ReadonlyArray<string>> {
 				const response = await actions.send(person, 'GET', `${API_PATHS.activity}?${query}`);
 
-				return driveActivityPageSchema.parse(response.json()).items.map((entry) => `${entry.event.kind}:${entry.item.node.name}`);
+				return driveActivityPageSchema
+					.parse(response.json())
+					.items.map((entry) => `${entry.event.kind}:${entry.item.node.name}`);
 			}
 
 			expect(await namesIn(`folderId=${home.id}`)).toEqual([
@@ -430,11 +460,16 @@ describe('views across folders', () => {
 				'created:Cozinha',
 				'created:Casa',
 			]);
-			expect(await namesIn(`nodeId=${recipe.id}`)).toEqual(['renamed:receita de bolo.txt', 'created:receita de bolo.txt']);
+			expect(await namesIn(`nodeId=${recipe.id}`)).toEqual([
+				'renamed:receita de bolo.txt',
+				'created:receita de bolo.txt',
+			]);
 			expect(await namesIn(`folderId=${home.id}&kind=renamed`)).toEqual(['renamed:receita de bolo.txt']);
 			expect(await namesIn(`folderId=${home.id}`, bruno)).toEqual([]);
 			expect(await namesIn(`nodeId=${recipe.id}`, bruno)).toEqual([]);
-			expect((await actions.send(ana, 'GET', `${API_PATHS.activity}?folderId=${home.id}&nodeId=${recipe.id}`)).statusCode).toBe(400);
+			expect(
+				(await actions.send(ana, 'GET', `${API_PATHS.activity}?folderId=${home.id}&nodeId=${recipe.id}`)).statusCode,
+			).toBe(400);
 		});
 
 		it('tells what happened across folders, newest first, a page at a time, with each item as it is now', async () => {
@@ -443,7 +478,9 @@ describe('views across folders', () => {
 
 			await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: contract.id }), { parentId: home.id });
 
-			const firstPage = driveActivityPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.activity}?limit=2`)).json());
+			const firstPage = driveActivityPageSchema.parse(
+				(await actions.send(ana, 'GET', `${API_PATHS.activity}?limit=2`)).json(),
+			);
 
 			expect(firstPage.items.map((entry) => [entry.event.kind, entry.item.node.name])).toEqual([
 				['moved', 'contrato.pdf'],
@@ -477,7 +514,9 @@ describe('views across folders', () => {
 			const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
 
 			await actions.send(ana, 'POST', fillPath(API_PATHS.fileAccess, { fileId: contract.id }), { kind: 'viewed' });
-			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: contract.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: contract.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			});
 
 			async function kindsOf(kind: string): Promise<ReadonlyArray<string>> {
 				const response = await actions.send(ana, 'GET', `${API_PATHS.activity}?kind=${kind}`);
@@ -522,7 +561,10 @@ describe('views across folders', () => {
 			expect(namesOf(storage.largest)).toEqual(['relatorio.pdf', 'foto.png', 'notas.txt']);
 			expect(storage.largest[0]?.location).toEqual({ id: reports.id, name: 'Relatórios', isRoot: false });
 			expect(storage.byFolder).toEqual([
-				{ folder: { id: work.id, name: 'Trabalho', isRoot: false }, bytes: SAMPLE_FILES.pdf.byteLength + SAMPLE_FILES.png.byteLength },
+				{
+					folder: { id: work.id, name: 'Trabalho', isRoot: false },
+					bytes: SAMPLE_FILES.pdf.byteLength + SAMPLE_FILES.png.byteLength,
+				},
 				{ folder: null, bytes: SAMPLE_FILES.text.byteLength },
 			]);
 		});
@@ -533,11 +575,18 @@ describe('views across folders', () => {
 			await actions.uploadFile(ana, ana.rootFolderId, 'Contrato.pdf', SAMPLE_FILES.pdf);
 			await actions.uploadFile(ana, backup.id, 'contrato.pdf', SAMPLE_FILES.pdf);
 			await actions.uploadFile(ana, backup.id, 'notas.txt', SAMPLE_FILES.text);
-			await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', new TextEncoder().encode('Outra lista, outro tamanho\n'));
+			await actions.uploadFile(
+				ana,
+				ana.rootFolderId,
+				'notas.txt',
+				new TextEncoder().encode('Outra lista, outro tamanho\n'),
+			);
 
 			const storage = await readStorage(ana);
 
-			expect(storage.duplicates.map((group) => namesOf(group.items).toSorted())).toEqual([['Contrato.pdf', 'contrato.pdf']]);
+			expect(storage.duplicates.map((group) => namesOf(group.items).toSorted())).toEqual([
+				['Contrato.pdf', 'contrato.pdf'],
+			]);
 		});
 
 		// Rounds until every file is read, as the worker's timer would.
@@ -563,7 +612,9 @@ describe('views across folders', () => {
 
 			const storage = await readStorage(ana);
 
-			expect(storage.duplicates.map((group) => namesOf(group.items).toSorted())).toEqual([['IMG_0042.jpg', 'praia.jpg']]);
+			expect(storage.duplicates.map((group) => namesOf(group.items).toSorted())).toEqual([
+				['IMG_0042.jpg', 'praia.jpg'],
+			]);
 			expect(storage.totals).toMatchObject({ copiesBytes: photo.byteLength, copiesFiles: 1 });
 		});
 
@@ -571,7 +622,9 @@ describe('views across folders', () => {
 			const old = await actions.uploadFile(ana, ana.rootFolderId, 'antigo.pdf', SAMPLE_FILES.pdf);
 
 			await actions.uploadFile(ana, ana.rootFolderId, 'novo.txt', SAMPLE_FILES.text);
-			await testApp.database.pool.query(`update nodes set updated_at = now() - interval '200 days' where id = $1`, [old.id]);
+			await testApp.database.pool.query(`update nodes set updated_at = now() - interval '200 days' where id = $1`, [
+				old.id,
+			]);
 
 			const storage = await readStorage(ana);
 
@@ -588,7 +641,9 @@ describe('views across folders', () => {
 			await testApp.database.pool.query(markUnreadable, [scanned.id]);
 			await testApp.database.pool.query(markUnreadable, [fixed.id]);
 			// A new version since: what was said of the old content says nothing of this one.
-			await testApp.database.pool.query('update file_contents set storage_key = gen_random_uuid() where node_id = $1', [fixed.id]);
+			await testApp.database.pool.query('update file_contents set storage_key = gen_random_uuid() where node_id = $1', [
+				fixed.id,
+			]);
 
 			expect(namesOf((await readStorage(ana)).unreadable)).toEqual(['escaneado.pdf']);
 		});
@@ -651,14 +706,21 @@ describe('views across folders', () => {
 
 			expect(await namesIn(ana, `${API_PATHS.starred}?type=image`)).toEqual(['praia.png']);
 			expect(await namesIn(ana, `${API_PATHS.starred}?type=folder`)).toEqual(['Viagem']);
-			expect(await readCounts(ana, API_PATHS.starredTypes)).toEqual({ ...noneOfAnyType(), folder: 1, image: 1, document: 1 });
+			expect(await readCounts(ana, API_PATHS.starredTypes)).toEqual({
+				...noneOfAnyType(),
+				folder: 1,
+				image: 1,
+				document: 1,
+			});
 		});
 
 		it('narrows the recent files and the shared files to a kind, with their counts', async () => {
 			const photo = await actions.uploadFile(ana, ana.rootFolderId, 'praia.png', SAMPLE_FILES.png);
 
 			await actions.uploadFile(ana, ana.rootFolderId, 'roteiro.txt', SAMPLE_FILES.text);
-			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: photo.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: photo.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			});
 
 			expect(await namesIn(ana, `${API_PATHS.recent}?type=document`)).toEqual(['roteiro.txt']);
 			expect(await namesIn(ana, `${API_PATHS.shared}?type=document`)).toEqual([]);

@@ -12,7 +12,7 @@ export type SetManyStarredInput = {
 
 export type SetManyStarred = (input: SetManyStarredInput) => Promise<ReadonlyArray<DriveNode>>;
 
-// All or none, and idempotent like a single star: an item starred again keeps when it was first starred.
+// An item starred again keeps when it was first starred.
 export function buildSetManyStarred(nodes: NodeRepository): SetManyStarred {
 	return async function setManyStarred(input: SetManyStarredInput): Promise<ReadonlyArray<DriveNode>> {
 		const nodeIds = [...new Set(input.nodeIds)];

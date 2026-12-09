@@ -33,8 +33,10 @@ function narrowScreen(query: string): MediaQueryList {
 function signedInRoutes(session: { signedIn: boolean }): MockRoutes {
 	return {
 		[`GET ${API_PATHS.me}`]: () => (session.signedIn ? okResponse(ANA) : errorResponse(401, 'unauthorized')),
-		[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
-		[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () => okResponse({ items: [], nextCursor: null, childCounts: {} }),
+		[`GET ${fillPath(API_PATHS.folderPath, { folderId: ROOT_FOLDER_ID })}`]: () =>
+			okResponse({ items: [folder(ROOT_FOLDER_ID, null, '')] }),
+		[`GET ${fillPath(API_PATHS.folderChildren, { folderId: ROOT_FOLDER_ID })}`]: () =>
+			okResponse({ items: [], nextCursor: null, childCounts: {} }),
 		[`POST ${API_PATHS.signOut}`]: () => {
 			session.signedIn = false;
 
@@ -209,7 +211,11 @@ describe('AppLayout', () => {
 
 		const user = userEvent.setup();
 
-		await chooseOption(user, await screen.findByRole('combobox', { name: i18n.t('layout.languageLabel') }), i18n.t('layout.languages.en'));
+		await chooseOption(
+			user,
+			await screen.findByRole('combobox', { name: i18n.t('layout.languageLabel') }),
+			i18n.t('layout.languages.en'),
+		);
 
 		expect(await screen.findByRole('heading', { level: 1, name: en.notFound.heading })).toBeDefined();
 		expect(document.documentElement.lang).toBe('en');
@@ -245,8 +251,21 @@ describe('AppLayout', () => {
 
 	it('shows how much of the account is taken, the whole card leading to the storage page', async () => {
 		const byContentType = [{ contentType: 'application/pdf', bytes: 1536, files: 1 }];
-		const aiRequests = { aiRequestsToday: 0, aiRequestsPerDay: MAX_AI_REQUESTS_PER_DAY, trashBytes: 0, trashFiles: 0, versionBytes: 0 };
-		const usage = { usedBytes: 1536, quotaBytes: USER_QUOTA_BYTES, itemCount: 3, itemLimit: MAX_ITEMS_PER_USER, byContentType, ...aiRequests };
+		const aiRequests = {
+			aiRequestsToday: 0,
+			aiRequestsPerDay: MAX_AI_REQUESTS_PER_DAY,
+			trashBytes: 0,
+			trashFiles: 0,
+			versionBytes: 0,
+		};
+		const usage = {
+			usedBytes: 1536,
+			quotaBytes: USER_QUOTA_BYTES,
+			itemCount: 3,
+			itemLimit: MAX_ITEMS_PER_USER,
+			byContentType,
+			...aiRequests,
+		};
 
 		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.meUsage}`]: () => okResponse(usage) });
 		renderRoute(ROUTES.home);
@@ -281,7 +300,10 @@ describe('AppLayout', () => {
 	});
 
 	it('stays signed in and says so when signing out fails', async () => {
-		mockApi({ ...signedInRoutes({ signedIn: true }), [`POST ${API_PATHS.signOut}`]: () => errorResponse(500, 'internal_error') });
+		mockApi({
+			...signedInRoutes({ signedIn: true }),
+			[`POST ${API_PATHS.signOut}`]: () => errorResponse(500, 'internal_error'),
+		});
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
@@ -294,7 +316,10 @@ describe('AppLayout', () => {
 	});
 
 	it('keeps the assistant in the sidebar without a model on the server, its page saying what it needs', async () => {
-		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.me}`]: () => okResponse({ ...ANA, isAssistantAvailable: false }) });
+		mockApi({
+			...signedInRoutes({ signedIn: true }),
+			[`GET ${API_PATHS.me}`]: () => okResponse({ ...ANA, isAssistantAvailable: false }),
+		});
 		renderRoute(ROUTES.home);
 
 		const navigation = await screen.findByRole('navigation', { name: i18n.t('nav.label') });
@@ -306,7 +331,10 @@ describe('AppLayout', () => {
 	});
 
 	it('says what collections are for while there is none, under the button that makes one', async () => {
-		mockApi({ ...signedInRoutes({ signedIn: true }), [`GET ${API_PATHS.collections}`]: () => okResponse({ items: [] }) });
+		mockApi({
+			...signedInRoutes({ signedIn: true }),
+			[`GET ${API_PATHS.collections}`]: () => okResponse({ items: [] }),
+		});
 		renderRoute(ROUTES.home);
 
 		const navigation = await screen.findByRole('navigation', { name: i18n.t('nav.label') });

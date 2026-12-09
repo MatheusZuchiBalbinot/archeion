@@ -17,7 +17,6 @@ export type ConfirmEmailChangeInput = {
 	readonly requestId: string;
 };
 
-// The account's new address.
 export type ChangedEmail = {
 	readonly email: string;
 };
@@ -25,16 +24,21 @@ export type ChangedEmail = {
 export type ConfirmEmailChange = (input: ConfirmEmailChangeInput) => Promise<ChangedEmail>;
 
 /**
- * Moves the account to the address whose inbox the link reached. Every other session of the account
- * ends, as with a new password: they were opened under the old address. The old address is told, so
- * a change its owner did not make never goes unnoticed. Fails when another account took the address
- * since the link was sent.
+ * Every other session ends, as with a new password: they were opened under the old address. The old address is told, so
+ * a change its owner did not make never goes unnoticed. Fails when another account took the address since the link was
+ * sent.
  */
 export function buildConfirmEmailChange(dependencies: ConfirmEmailChangeDependencies): ConfirmEmailChange {
 	const { atomically } = dependencies;
 
 	return async function confirmEmailChange(input: ConfirmEmailChangeInput): Promise<ChangedEmail> {
-		async function moveWithTrail({ accounts, accountLinks, sessions, auditLog, events }: AccountTrail): Promise<ChangedEmail> {
+		async function moveWithTrail({
+			accounts,
+			accountLinks,
+			sessions,
+			auditLog,
+			events,
+		}: AccountTrail): Promise<ChangedEmail> {
 			const link = await accountLinks.use(ACCOUNT_LINK_PURPOSE.change_email, hashToken(input.token));
 			const account = link === null ? null : await accounts.findById(link.userId);
 			const newEmail = link?.newEmail ?? null;
@@ -71,7 +75,11 @@ export function buildConfirmEmailChange(dependencies: ConfirmEmailChangeDependen
 
 // A session of another account, in the browser that opened the link, matches none of this
 // account's: every one of them ends.
-async function endSessionsBesides(sessions: SessionRepository, userId: UserId, sessionToken: string | null): Promise<void> {
+async function endSessionsBesides(
+	sessions: SessionRepository,
+	userId: UserId,
+	sessionToken: string | null,
+): Promise<void> {
 	if (sessionToken === null) {
 		await sessions.revokeAllForUser(userId);
 

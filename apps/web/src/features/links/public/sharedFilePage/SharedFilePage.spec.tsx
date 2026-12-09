@@ -34,7 +34,11 @@ describe('SharedFilePage', () => {
 	});
 
 	it('shows the shared file to someone signed out, and downloads it through a counted access', async () => {
-		const api = mockApi({ ...SIGNED_OUT, [`GET ${SHARE_PATH}`]: () => okResponse(SHARE), [`POST ${ACCESS_PATH}`]: () => okResponse(ACCESS) });
+		const api = mockApi({
+			...SIGNED_OUT,
+			[`GET ${SHARE_PATH}`]: () => okResponse(SHARE),
+			[`POST ${ACCESS_PATH}`]: () => okResponse(ACCESS),
+		});
 
 		renderRoute(sharedFileRoute(TOKEN));
 
@@ -75,7 +79,8 @@ describe('SharedFilePage', () => {
 		const api = mockApi({
 			...SIGNED_OUT,
 			[`GET ${SHARE_PATH}`]: () => okResponse(PROTECTED_SHARE),
-			[`POST ${UNLOCK_PATH}`]: (request) => (hasPassword(request.body) ? okResponse(DETAILS) : errorResponse(401, 'share_password_invalid')),
+			[`POST ${UNLOCK_PATH}`]: (request) =>
+				hasPassword(request.body) ? okResponse(DETAILS) : errorResponse(401, 'share_password_invalid'),
 			[`POST ${ACCESS_PATH}`]: () => okResponse(ACCESS),
 		});
 
@@ -101,24 +106,34 @@ describe('SharedFilePage', () => {
 		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.unlock') }));
 
 		// The form that had the focus is gone: the file's heading takes it.
-		await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'relatório.pdf' })));
+		await vi.waitFor(() =>
+			expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'relatório.pdf' })),
+		);
 		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.download') }));
 
 		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));
 		expect(screen.getByRole('heading', { level: 1, name: 'relatório.pdf' })).toBeDefined();
 		// Unlocking counts nothing: the only access is the download, which carries the password again.
-		expect(api.requests.filter((request) => request.path === ACCESS_PATH).map((request) => request.body)).toEqual([{ password: PASSWORD }]);
+		expect(api.requests.filter((request) => request.path === ACCESS_PATH).map((request) => request.body)).toEqual([
+			{ password: PASSWORD },
+		]);
 	});
 
 	it('says the link is unavailable when it is used up while the page is open', async () => {
-		mockApi({ ...SIGNED_OUT, [`GET ${SHARE_PATH}`]: () => okResponse(SHARE), [`POST ${ACCESS_PATH}`]: () => errorResponse(404, 'not_found') });
+		mockApi({
+			...SIGNED_OUT,
+			[`GET ${SHARE_PATH}`]: () => okResponse(SHARE),
+			[`POST ${ACCESS_PATH}`]: () => errorResponse(404, 'not_found'),
+		});
 		renderRoute(sharedFileRoute(TOKEN));
 
 		const user = userEvent.setup();
 
 		await user.click(await screen.findByRole('button', { name: i18n.t('shares.public.download') }));
 
-		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('shares.public.unavailableHeading') })).toBeDefined();
+		expect(
+			await screen.findByRole('heading', { level: 1, name: i18n.t('shares.public.unavailableHeading') }),
+		).toBeDefined();
 	});
 
 	it('keeps the token out of the Referer while the page is open', async () => {
@@ -131,10 +146,15 @@ describe('SharedFilePage', () => {
 	});
 
 	it('says the link is unavailable, whatever the reason', async () => {
-		mockApi({ ...SIGNED_OUT, [`GET ${fillPath(API_PATHS.publicShare, { token: TOKEN })}`]: () => errorResponse(404, 'not_found') });
+		mockApi({
+			...SIGNED_OUT,
+			[`GET ${fillPath(API_PATHS.publicShare, { token: TOKEN })}`]: () => errorResponse(404, 'not_found'),
+		});
 		renderRoute(sharedFileRoute(TOKEN));
 
-		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('shares.public.unavailableHeading') })).toBeDefined();
+		expect(
+			await screen.findByRole('heading', { level: 1, name: i18n.t('shares.public.unavailableHeading') }),
+		).toBeDefined();
 	});
 
 	it('does not even ask the API about a malformed token', async () => {
@@ -142,7 +162,9 @@ describe('SharedFilePage', () => {
 
 		renderRoute(sharedFileRoute('nope'));
 
-		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('shares.public.unavailableHeading') })).toBeDefined();
+		expect(
+			await screen.findByRole('heading', { level: 1, name: i18n.t('shares.public.unavailableHeading') }),
+		).toBeDefined();
 		expect(api.requests.some((request) => request.path.startsWith('/api/public/'))).toBe(false);
 	});
 

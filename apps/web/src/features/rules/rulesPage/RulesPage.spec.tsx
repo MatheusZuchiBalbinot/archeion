@@ -50,7 +50,9 @@ describe('RulesPage', () => {
 				.getByRole('button', { name: i18n.t('rules.chooseConfirm') })
 				.hasAttribute('disabled'),
 		).toBe(true);
-		await user.click(await within(picker).findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'Trabalho' }) }));
+		await user.click(
+			await within(picker).findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'Trabalho' }) }),
+		);
 		await user.click(within(picker).getByRole('button', { name: i18n.t('rules.chooseConfirm') }));
 		await user.click(screen.getByRole('button', { name: i18n.t('rules.create') }));
 
@@ -100,14 +102,20 @@ describe('RulesPage', () => {
 
 		await user.click(screen.getByRole('button', { name: i18n.t('rules.delete', { words: 'nota fiscal' }) }));
 		await user.click(
-			within(screen.getByRole('dialog', { name: i18n.t('rules.deleteTitle') })).getByRole('button', { name: i18n.t('rules.deleteConfirm') }),
+			within(screen.getByRole('dialog', { name: i18n.t('rules.deleteTitle') })).getByRole('button', {
+				name: i18n.t('rules.deleteConfirm'),
+			}),
 		);
 
 		expect(findRequest(api, 'DELETE', RULE_PATH)).toBeDefined();
 	});
 
 	it('orders, edits and applies a rule now, with the count of what it matches while typing', async () => {
-		const second: RuleDto = { ...RULE, id: ruleIdSchema.parse('01900000-0000-7000-8000-0000000000ea'), nameContains: 'recibo' };
+		const second: RuleDto = {
+			...RULE,
+			id: ruleIdSchema.parse('01900000-0000-7000-8000-0000000000ea'),
+			nameContains: 'recibo',
+		};
 		const secondPath = fillPath(API_PATHS.rule, { ruleId: second.id });
 		const moved = { ...file('01900000-0000-7000-8000-0000000000eb', WORK.id, 'recibo 1.pdf', 10) };
 		const api = mockDrive({
@@ -115,7 +123,8 @@ describe('RulesPage', () => {
 				...ruleRoutes([RULE, second]),
 				[`PATCH ${secondPath}`]: () => okResponse({ ...second, nameContains: 'recibos' }),
 				[`POST ${fillPath(API_PATHS.ruleMove, { ruleId: second.id })}`]: () => okResponse(second),
-				[`POST ${fillPath(API_PATHS.ruleApply, { ruleId: second.id })}`]: () => okResponse({ items: [moved], skipped: 0 }),
+				[`POST ${fillPath(API_PATHS.ruleApply, { ruleId: second.id })}`]: () =>
+					okResponse({ items: [moved], skipped: 0 }),
 				[`GET ${API_PATHS.ruleMatches}`]: () => okResponse({ count: 4 }),
 			},
 		});
@@ -124,9 +133,13 @@ describe('RulesPage', () => {
 
 		const user = userEvent.setup();
 
-		expect(await screen.findByRole('button', { name: i18n.t('rules.moveUp', { words: 'nota fiscal' }) })).toHaveProperty('disabled', true);
+		expect(
+			await screen.findByRole('button', { name: i18n.t('rules.moveUp', { words: 'nota fiscal' }) }),
+		).toHaveProperty('disabled', true);
 		await user.click(screen.getByRole('button', { name: i18n.t('rules.moveUp', { words: 'recibo' }) }));
-		expect(findRequest(api, 'POST', fillPath(API_PATHS.ruleMove, { ruleId: second.id }))?.body).toEqual({ direction: 'up' });
+		expect(findRequest(api, 'POST', fillPath(API_PATHS.ruleMove, { ruleId: second.id }))?.body).toEqual({
+			direction: 'up',
+		});
 
 		await user.click(screen.getByRole('button', { name: i18n.t('rules.edit', { words: 'recibo' }) }));
 
@@ -137,7 +150,12 @@ describe('RulesPage', () => {
 		await user.type(words, 's');
 		await user.click(screen.getByRole('button', { name: i18n.t('rules.save') }));
 
-		await vi.waitFor(() => expect(findRequest(api, 'PATCH', secondPath)?.body).toMatchObject({ nameContains: 'recibos', destinationId: WORK.id }));
+		await vi.waitFor(() =>
+			expect(findRequest(api, 'PATCH', secondPath)?.body).toMatchObject({
+				nameContains: 'recibos',
+				destinationId: WORK.id,
+			}),
+		);
 
 		await user.click(screen.getByRole('button', { name: i18n.t('rules.apply', { words: 'recibo' }) }));
 		expect(await screen.findByText(i18n.t('rules.appliedNow', { count: 1, skipped: 0 }))).toBeDefined();

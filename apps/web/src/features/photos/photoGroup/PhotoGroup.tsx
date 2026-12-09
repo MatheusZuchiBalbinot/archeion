@@ -34,8 +34,15 @@ type PhotoTileProps = {
 	readonly onOpen: (file: FileDto) => void;
 };
 
-// One day, month or year of photos: its name and count, then the photos in the chosen layout.
-export default function PhotoGroup({ group, title, layout, size, dateFormat, onOpen, priorityCount }: PhotoGroupProps): ReactElement {
+export default function PhotoGroup({
+	group,
+	title,
+	layout,
+	size,
+	dateFormat,
+	onOpen,
+	priorityCount,
+}: PhotoGroupProps): ReactElement {
 	const { t } = useTranslation();
 	const headingId = useId();
 	const { sectionRef, gridRef, isShown, heldHeight } = useGroupWindow<HTMLElement, HTMLUListElement>();
@@ -49,7 +56,13 @@ export default function PhotoGroup({ group, title, layout, size, dateFormat, onO
 			{isShown ? (
 				<ul ref={gridRef} className={styles.photoGrid} data-layout={layout} data-size={size}>
 					{group.items.map((photo, index) => (
-						<PhotoTile key={photo.item.node.id} photo={photo} isPriority={index < priorityCount} dateFormat={dateFormat} onOpen={onOpen} />
+						<PhotoTile
+							key={photo.item.node.id}
+							photo={photo}
+							isPriority={index < priorityCount}
+							dateFormat={dateFormat}
+							onOpen={onOpen}
+						/>
 					))}
 				</ul>
 			) : (
@@ -60,9 +73,7 @@ export default function PhotoGroup({ group, title, layout, size, dateFormat, onO
 	);
 }
 
-// A photo that opens the viewer, with its name and date over it on hover or focus, and the actions of
-// any item (details, star, collection, rename, move, trash). The caption repeats the button's name,
-// so screen readers skip it.
+// The caption repeats the button's name, so screen readers skip it.
 function PhotoTile({ photo, isPriority, dateFormat, onOpen }: PhotoTileProps): ReactElement | null {
 	const actions = useItemActions();
 	const { t } = useTranslation();
@@ -76,7 +87,12 @@ function PhotoTile({ photo, isPriority, dateFormat, onOpen }: PhotoTileProps): R
 
 	return (
 		<li className={styles.photoItem}>
-			<button type="button" className={styles.photoTile} aria-label={t('viewer.openLabel', { name: node.name })} onClick={() => onOpen(node)}>
+			<button
+				type="button"
+				className={styles.photoTile}
+				aria-label={t('viewer.openLabel', { name: node.name })}
+				onClick={() => onOpen(node)}
+			>
 				<Thumbnail file={node} iconSize={ICON_SIZE.display} signed={photo.image} isPriority={isPriority} />
 			</button>
 			<span className={styles.photoCaption} aria-hidden="true">

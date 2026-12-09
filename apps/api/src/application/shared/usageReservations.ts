@@ -12,24 +12,18 @@ export type ItemReservation = {
 	readonly sizeBytes: number;
 };
 
-// Which limit a reservation would pass: the owner's items, the owner's bytes, or the service's bytes.
-export type ReservationRefusal = { readonly status: 'limitReached' } | { readonly status: 'quotaExceeded' } | { readonly status: 'budgetSpent' };
+export type ReservationRefusal =
+	{ readonly status: 'limitReached' } | { readonly status: 'quotaExceeded' } | { readonly status: 'budgetSpent' };
 
 export type ReservationOutcome = { readonly status: 'reserved' } | ReservationRefusal;
 
-/**
- * The item slots and bytes of the account, taken before the items exist. Inside the owner's
- * transaction: a failure later on gives them back with the rollback.
- */
+/** Taken before the items exist, inside the owner's transaction: a failure later gives them back with the rollback. */
 export interface UsageReservations {
 	// All or none: a refusal takes nothing.
 	reserve(reservation: ItemReservation): Promise<ReservationOutcome>;
 }
 
-/**
- * Throws the domain error of a refused reservation. Thrown inside the owner's transaction, it rolls
- * back whatever the transaction wrote before.
- */
+/** Thrown inside the owner's transaction, it rolls back whatever the transaction wrote before. */
 export function assertReserved(outcome: ReservationOutcome): void {
 	if (outcome.status === STATUS.reserved) {
 		return;

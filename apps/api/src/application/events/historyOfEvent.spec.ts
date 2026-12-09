@@ -31,7 +31,13 @@ describe('historyOfEvent', () => {
 	});
 
 	it('writes a moved line for each item moved, pointing at where it went', () => {
-		const moved = historyOfEvent({ type: 'items_moved', ownerId, nodeIds: [fileId, otherId], fromFolderIds: [parentId], toFolderId: folderId });
+		const moved = historyOfEvent({
+			type: 'items_moved',
+			ownerId,
+			nodeIds: [fileId, otherId],
+			fromFolderIds: [parentId],
+			toFolderId: folderId,
+		});
 
 		expect(moved).toEqual([
 			{ kind: 'moved', ownerId, nodeId: fileId, folderId },
@@ -46,7 +52,13 @@ describe('historyOfEvent', () => {
 	});
 
 	it('writes a restored line for each item back, and a trashed one for each item that was in its way', () => {
-		const restored = historyOfEvent({ type: 'items_restored', ownerId, nodeIds: [fileId], overwrittenIds: [otherId], toFolderIds: [parentId] });
+		const restored = historyOfEvent({
+			type: 'items_restored',
+			ownerId,
+			nodeIds: [fileId],
+			overwrittenIds: [otherId],
+			toFolderIds: [parentId],
+		});
 
 		expect(restored).toEqual([
 			{ kind: 'restored', ownerId, nodeId: fileId },
@@ -56,7 +68,16 @@ describe('historyOfEvent', () => {
 
 	it('tells how a file arrived: created, updated or received, with its name', () => {
 		const arrivals = (['created', 'updated', 'received'] as const).map((arrival) =>
-			historyOfEvent({ type: 'file_uploaded', ownerId, fileId, folderId, name: 'nota.pdf', arrival, category: 'document', sizeBytes: 10 }),
+			historyOfEvent({
+				type: 'file_uploaded',
+				ownerId,
+				fileId,
+				folderId,
+				name: 'nota.pdf',
+				arrival,
+				category: 'document',
+				sizeBytes: 10,
+			}),
 		);
 
 		expect(arrivals).toEqual([
@@ -67,25 +88,36 @@ describe('historyOfEvent', () => {
 	});
 
 	it('writes a created line for a copy, file or folder', () => {
-		expect(historyOfEvent({ type: 'item_copied', ownerId, nodeId: folderId, folderId: parentId, name: 'Viagem (2)', copyJobId })).toEqual([
-			{ kind: 'created', ownerId, nodeId: folderId, name: 'Viagem (2)' },
-		]);
+		expect(
+			historyOfEvent({
+				type: 'item_copied',
+				ownerId,
+				nodeId: folderId,
+				folderId: parentId,
+				name: 'Viagem (2)',
+				copyJobId,
+			}),
+		).toEqual([{ kind: 'created', ownerId, nodeId: folderId, name: 'Viagem (2)' }]);
 	});
 
 	it('writes an updated line for a version brought back, and a rewound one with the moment', () => {
 		const rewoundTo = new Date('2026-12-01T10:00:00Z');
 
-		expect(historyOfEvent({ type: 'file_version_restored', ownerId, fileId, folderId })).toEqual([{ kind: 'updated', ownerId, nodeId: fileId }]);
+		expect(historyOfEvent({ type: 'file_version_restored', ownerId, fileId, folderId })).toEqual([
+			{ kind: 'updated', ownerId, nodeId: fileId },
+		]);
 		expect(historyOfEvent({ type: 'folder_rewound', ownerId, folderId, rewoundTo, rewindJobId })).toEqual([
 			{ kind: 'rewound', ownerId, nodeId: folderId, rewoundTo },
 		]);
 	});
 
 	it('writes shared and unshared lines for a file’s links', () => {
-		expect(historyOfEvent({ type: 'share_link_created', ownerId, fileId, hasPassword: false, expiresInSeconds: 60 })).toEqual([
-			{ kind: 'shared', ownerId, nodeId: fileId },
+		expect(
+			historyOfEvent({ type: 'share_link_created', ownerId, fileId, hasPassword: false, expiresInSeconds: 60 }),
+		).toEqual([{ kind: 'shared', ownerId, nodeId: fileId }]);
+		expect(historyOfEvent({ type: 'share_link_revoked', ownerId, fileId })).toEqual([
+			{ kind: 'unshared', ownerId, nodeId: fileId },
 		]);
-		expect(historyOfEvent({ type: 'share_link_revoked', ownerId, fileId })).toEqual([{ kind: 'unshared', ownerId, nodeId: fileId }]);
 	});
 
 	it('writes nothing for what no item’s history tells', () => {
@@ -94,7 +126,12 @@ describe('historyOfEvent', () => {
 			historyOfEvent({ type: 'copy_progressed', ownerId, copyJobId, folderId }),
 			historyOfEvent({ type: 'copy_finished', ownerId, copyJobId, folderId }),
 			historyOfEvent({ type: 'rewind_failed', ownerId, folderId, rewindJobId }),
-			historyOfEvent({ type: 'account_link_created', ownerId, linkId: accountLinkIdSchema.parse(folderId), language: 'en' }),
+			historyOfEvent({
+				type: 'account_link_created',
+				ownerId,
+				linkId: accountLinkIdSchema.parse(folderId),
+				language: 'en',
+			}),
 			historyOfEvent({ type: 'password_changed', ownerId, language: 'en' }),
 		];
 

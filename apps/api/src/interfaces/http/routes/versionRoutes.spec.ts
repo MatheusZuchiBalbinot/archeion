@@ -81,7 +81,9 @@ describe('versions of a file', () => {
 		expect(await actions.storageKeyOf(file.id)).not.toBe(firstKey);
 		expect(await actions.readUsage(ana)).toEqual({ itemCount: 1, usedBytes: 35, reservedBytes: 0 });
 
-		const activity = nodeActivitySchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: file.id }))).json());
+		const activity = nodeActivitySchema.parse(
+			(await actions.send(ana, 'GET', fillPath(API_PATHS.nodeActivity, { nodeId: file.id }))).json(),
+		);
 
 		expect(activity.items.map((event) => event.kind)).toEqual(['updated', 'created']);
 	});
@@ -114,7 +116,11 @@ describe('versions of a file', () => {
 		await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(20), 'replace');
 		const [oldest] = (await listVersions(ana, file.id)).items;
 
-		const restored = await actions.send(ana, 'POST', versionPath(API_PATHS.fileVersionRestore, file.id, oldest?.id ?? ''));
+		const restored = await actions.send(
+			ana,
+			'POST',
+			versionPath(API_PATHS.fileVersionRestore, file.id, oldest?.id ?? ''),
+		);
 
 		expect(restored.statusCode).toBe(200);
 		expect(fileSchema.parse(restored.json())).toMatchObject({ id: file.id, sizeBytes: 10 });
@@ -128,7 +134,11 @@ describe('versions of a file', () => {
 		await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(20), 'replace');
 		const [version] = (await listVersions(ana, file.id)).items;
 
-		const response = await actions.send(ana, 'GET', versionPath(API_PATHS.fileVersionDownload, file.id, version?.id ?? ''));
+		const response = await actions.send(
+			ana,
+			'GET',
+			versionPath(API_PATHS.fileVersionDownload, file.id, version?.id ?? ''),
+		);
 		const download = await fetch(downloadLinkSchema.parse(response.json()).url);
 
 		expect(download.status).toBe(200);
@@ -173,7 +183,9 @@ describe('versions of a file', () => {
 
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: file.id }));
 
-		expect((await actions.send(ana, 'GET', fillPath(API_PATHS.fileVersions, { fileId: file.id }))).statusCode).toBe(404);
+		expect((await actions.send(ana, 'GET', fillPath(API_PATHS.fileVersions, { fileId: file.id }))).statusCode).toBe(
+			404,
+		);
 
 		await actions.send(ana, 'POST', API_PATHS.trashEmpty);
 
@@ -194,7 +206,9 @@ describe('versions of a file', () => {
 		await testApp.storage.postToStorage(ticket, textOf(20));
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: file.id }));
 
-		const completed = fileSchema.parse((await actions.send(ana, 'POST', fillPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId }))).json());
+		const completed = fileSchema.parse(
+			(await actions.send(ana, 'POST', fillPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId }))).json(),
+		);
 
 		expect(completed.id).not.toBe(file.id);
 		expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['file:notas.txt']);
@@ -209,10 +223,18 @@ describe('versions of a file', () => {
 		const [version] = (await listVersions(ana, file.id)).items;
 		const versionId = version?.id ?? '';
 
-		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.fileVersions, { fileId: file.id }))).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'GET', versionPath(API_PATHS.fileVersionDownload, file.id, versionId))).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'POST', versionPath(API_PATHS.fileVersionRestore, file.id, versionId))).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'DELETE', versionPath(API_PATHS.fileVersion, file.id, versionId))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.fileVersions, { fileId: file.id }))).statusCode).toBe(
+			404,
+		);
+		expect(
+			(await actions.send(bruno, 'GET', versionPath(API_PATHS.fileVersionDownload, file.id, versionId))).statusCode,
+		).toBe(404);
+		expect(
+			(await actions.send(bruno, 'POST', versionPath(API_PATHS.fileVersionRestore, file.id, versionId))).statusCode,
+		).toBe(404);
+		expect(
+			(await actions.send(bruno, 'DELETE', versionPath(API_PATHS.fileVersion, file.id, versionId))).statusCode,
+		).toBe(404);
 		expect((await listVersions(ana, file.id)).items).toHaveLength(1);
 	});
 
@@ -220,14 +242,22 @@ describe('versions of a file', () => {
 		const file = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(10));
 		const archive = await actions.createFolder(ana, ana.rootFolderId, 'Arquivo');
 
-		const moved = await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: file.id }), { name: 'ideias.txt', parentId: archive.id });
+		const moved = await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: file.id }), {
+			name: 'ideias.txt',
+			parentId: archive.id,
+		});
 		// What now holds the old name and folder must not take the text.
 		const newcomer = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', textOf(5));
 
 		const response = await sendNewContent(ana, fileSchema.parse(moved.json()), textOf(20));
 
 		expect(response.statusCode).toBe(200);
-		expect(fileSchema.parse(response.json())).toMatchObject({ id: file.id, name: 'ideias.txt', parentId: archive.id, sizeBytes: 20 });
+		expect(fileSchema.parse(response.json())).toMatchObject({
+			id: file.id,
+			name: 'ideias.txt',
+			parentId: archive.id,
+			sizeBytes: 20,
+		});
 		expect((await listVersions(ana, file.id)).items.map((version) => version.sizeBytes)).toEqual([10]);
 		expect((await listVersions(ana, newcomer.id)).items).toEqual([]);
 		expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['folder:Arquivo', 'file:notas.txt']);
@@ -323,7 +353,10 @@ describe('the text of a version, as the indexer read it', () => {
 		const response = await readTexts(ana, file.id, await onlyVersionOf(file.id));
 
 		expect(response.statusCode).toBe(200);
-		expect(versionTextsSchema.parse(response.json())).toEqual({ earlier: 'Prazo de 30 dias.', current: 'Prazo de 45 dias.' });
+		expect(versionTextsSchema.parse(response.json())).toEqual({
+			earlier: 'Prazo de 30 dias.',
+			current: 'Prazo de 45 dias.',
+		});
 	});
 
 	it('answers no text for a version replaced before it was read, and for a current content not read yet', async () => {

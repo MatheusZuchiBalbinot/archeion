@@ -9,10 +9,7 @@ const NUMERIC_AUTO: Intl.RelativeTimeFormatOptions = { numeric: 'auto' };
 const THIS_YEAR_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 const OTHER_YEAR_DATE: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
 
-/**
- * When something happened, the way people say it: "2 minutes ago", "yesterday", "12 Oct", and the
- * full date once it is from another year.
- */
+/** The full date once it is from another year. */
 export function formatRelativeDate(date: Date, now: Date, locale: string): string {
 	const elapsedMs = now.getTime() - date.getTime();
 	const relative = relativeTimeFormat(locale, NUMERIC_AUTO);

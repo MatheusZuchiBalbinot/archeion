@@ -73,7 +73,10 @@ describe('writeDriveExtras', () => {
 	});
 
 	it('writes a note on the lease', async () => {
-		const notes = await writer.services.manageNotes.list({ ownerId: writer.ownerId, nodeId: idOf('Contrato de aluguel.pdf') });
+		const notes = await writer.services.manageNotes.list({
+			ownerId: writer.ownerId,
+			nodeId: idOf('Contrato de aluguel.pdf'),
+		});
 
 		expect(notes).toHaveLength(1);
 	});

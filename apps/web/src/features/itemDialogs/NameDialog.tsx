@@ -27,10 +27,16 @@ type NameDialogProps = {
 
 type FormState = { status: 'editing'; error: string | null } | { status: 'submitting' };
 
-/**
- * Checks the name with the same rules as the API.
- */
-export default function NameDialog({ title, submitLabel, initialName, currentName, selectionEnd, onSubmit, onClose }: NameDialogProps): ReactElement {
+/** The same rules as the API. */
+export default function NameDialog({
+	title,
+	submitLabel,
+	initialName,
+	currentName,
+	selectionEnd,
+	onSubmit,
+	onClose,
+}: NameDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -114,7 +120,12 @@ export default function NameDialog({ title, submitLabel, initialName, currentNam
 					<button type="button" className="button button-secondary" onClick={onClose}>
 						{t('folders.nameDialog.cancel')}
 					</button>
-					<BusyButton type="submit" className="button" disabled={isPointless} isBusy={formState.status === STATUS.submitting}>
+					<BusyButton
+						type="submit"
+						className="button"
+						disabled={isPointless}
+						isBusy={formState.status === STATUS.submitting}
+					>
 						{submitLabel}
 					</BusyButton>
 				</div>

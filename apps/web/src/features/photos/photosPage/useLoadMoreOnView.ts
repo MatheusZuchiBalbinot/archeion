@@ -5,11 +5,11 @@ import { useLatest } from '@/hooks/useLatest';
 // Starts the next page a little before the end of the grid scrolls in.
 const ROOT_MARGIN = '600px';
 
-/**
- * Calls `loadMore` each time the element comes near the screen while `isEnabled`: the end of a
- * grid that loads its next page as it is reached. The "Load more" button stays for the keyboard.
- */
-export function useLoadMoreOnView<TElement extends Element>(isEnabled: boolean, loadMore: () => void): RefObject<TElement | null> {
+/** The "Load more" button stays for the keyboard. */
+export function useLoadMoreOnView<TElement extends Element>(
+	isEnabled: boolean,
+	loadMore: () => void,
+): RefObject<TElement | null> {
 	const ref = useRef<TElement>(null);
 	const loadMoreRef = useLatest(loadMore);
 

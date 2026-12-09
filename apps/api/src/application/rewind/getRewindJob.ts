@@ -10,7 +10,7 @@ export type GetRewindJobInput = {
 
 export type GetRewindJob = (input: GetRewindJobInput) => Promise<RewindJob>;
 
-// Where a confirmed rewind stands; someone else's is a 404.
+// Someone else's is a 404.
 export function buildGetRewindJob(jobs: RewindJobRepository): GetRewindJob {
 	return async function getRewindJob(input: GetRewindJobInput): Promise<RewindJob> {
 		const job = await jobs.find(input.ownerId, input.jobId);

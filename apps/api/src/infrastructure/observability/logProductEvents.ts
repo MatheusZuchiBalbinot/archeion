@@ -6,14 +6,12 @@ import type { ProductEvent, ProductEvents } from '../../application/shared/produ
 import { PRODUCT_EVENT } from '../../constants/archeion';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 
-// The part of a logger the events go to; pino's fits.
 export type EventLogger = {
 	info(fields: object, message: string): void;
 };
 
 export type LogProductEventsInput = {
 	readonly logger: EventLogger;
-	// The secret each day's salt is drawn from.
 	readonly saltSecret: string;
 	readonly now?: () => Date;
 };
@@ -26,8 +24,8 @@ const MEDIUM_FILE_BYTES = 10_000_000;
 const DAY_SECONDS = 86_400;
 const WEEK_SECONDS = 7 * DAY_SECONDS;
 const MESSAGE = 'product event';
-// CloudWatch's embedded metric format: the log line itself declares the metric, so no SDK call is
-// made. The only dimension is the event's name; the owner's hash would make one metric per person.
+// The log line declares the metric, with no SDK call. The only dimension is the event's name; the owner's hash would
+// make one metric per person.
 const METRIC_NAMESPACE = 'Archeion/Product';
 const METRIC_NAME = 'count';
 const METRIC_DIMENSIONS = [['event']];
@@ -60,7 +58,11 @@ export function createLogProductEvents(input: LogProductEventsInput): ProductEve
 }
 
 function metricOf(at: Date) {
-	const metric = { Namespace: METRIC_NAMESPACE, Dimensions: METRIC_DIMENSIONS, Metrics: [{ Name: METRIC_NAME, Unit: METRIC_UNIT }] };
+	const metric = {
+		Namespace: METRIC_NAMESPACE,
+		Dimensions: METRIC_DIMENSIONS,
+		Metrics: [{ Name: METRIC_NAME, Unit: METRIC_UNIT }],
+	};
 
 	return { Timestamp: at.getTime(), CloudWatchMetrics: [metric] };
 }

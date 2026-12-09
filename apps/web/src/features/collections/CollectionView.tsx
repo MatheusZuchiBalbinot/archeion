@@ -73,8 +73,16 @@ function CollectionActions({ collection, onOpen }: CollectionActionsProps): Reac
 	return (
 		<>
 			<IconButton label={t('albums.share')} icon={Images} onClick={() => onOpen({ type: 'album', collection })} />
-			<IconButton label={t('collections.edit')} icon={PencilLine} onClick={() => onOpen({ type: 'edit', collection })} />
-			<IconButton label={t('collections.delete')} icon={Trash2} onClick={() => onOpen({ type: 'delete', collection })} />
+			<IconButton
+				label={t('collections.edit')}
+				icon={PencilLine}
+				onClick={() => onOpen({ type: 'edit', collection })}
+			/>
+			<IconButton
+				label={t('collections.delete')}
+				icon={Trash2}
+				onClick={() => onOpen({ type: 'delete', collection })}
+			/>
 		</>
 	);
 }

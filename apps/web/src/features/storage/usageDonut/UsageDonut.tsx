@@ -24,9 +24,7 @@ const TOP_OFFSET = 25;
 // A sliver of track between two kinds, left out of arcs too short to spare it.
 const GAP = 0.8;
 
-/**
- * Drawing only: the legend beside it says the same in words.
- */
+/** Drawing only: the legend beside it says the same in words. */
 export default function UsageDonut({ shares, totalBytes }: UsageDonutProps): ReactElement {
 	const segments = segmentsOf(shares, totalBytes);
 

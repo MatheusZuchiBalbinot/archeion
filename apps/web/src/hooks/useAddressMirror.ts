@@ -3,13 +3,12 @@ import { useSearchParams } from 'react-router';
 
 import { useLatest } from './useLatest';
 
-// A parameter's value, or null (or an empty string) for its absence.
+// Null or an empty string for its absence.
 export type AddressValues = Readonly<Record<string, string | null>>;
 
 /**
- * Keeps the address's query parameters following a page's own state, replaced and not pushed:
- * Back leaves the page instead of undoing one change at a time. The page reads the address once,
- * when it mounts, and owns the state after: a write that lands late never brings back an older value.
+ * Replaced, not pushed: Back leaves the page instead of undoing one change at a time. The page reads the address once,
+ * when it mounts, and owns the state after, so a late write never brings back an older value.
  */
 export function useAddressMirror(values: AddressValues): void {
 	const [searchParams, setSearchParams] = useSearchParams();

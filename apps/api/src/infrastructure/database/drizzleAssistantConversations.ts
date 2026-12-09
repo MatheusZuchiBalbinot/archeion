@@ -21,7 +21,11 @@ import { assistantConversations } from './schema';
 const entriesSchema = z.array(assistantEntrySchema);
 const transcriptSchema = z.array(z.unknown());
 
-const claimedColumns = { id: assistantConversations.id, transcript: assistantConversations.transcript, entries: assistantConversations.entries };
+const claimedColumns = {
+	id: assistantConversations.id,
+	transcript: assistantConversations.transcript,
+	entries: assistantConversations.entries,
+};
 
 export function createAssistantConversations(database: Database): AssistantConversations {
 	return { claim, saveTurn, release, findEntries, clear, deleteOlderThan };
@@ -41,11 +45,20 @@ export function createAssistantConversations(database: Database): AssistantConve
 			return null;
 		}
 
-		return { id: row.id, transcript: transcriptSchema.parse(row.transcript), entries: entriesSchema.parse(row.entries) };
+		return {
+			id: row.id,
+			transcript: transcriptSchema.parse(row.transcript),
+			entries: entriesSchema.parse(row.entries),
+		};
 	}
 
 	async function saveTurn(turn: ConversationTurn): Promise<void> {
-		const kept = { transcript: [...turn.transcript], entries: [...turn.entries], turnStartedAt: null, updatedAt: sql`now()` };
+		const kept = {
+			transcript: [...turn.transcript],
+			entries: [...turn.entries],
+			turnStartedAt: null,
+			updatedAt: sql`now()`,
+		};
 
 		await database
 			.update(assistantConversations)
@@ -61,7 +74,10 @@ export function createAssistantConversations(database: Database): AssistantConve
 	}
 
 	async function findEntries(key: ConversationKey): Promise<ReadonlyArray<AssistantEntry>> {
-		const [row] = await database.select({ entries: assistantConversations.entries }).from(assistantConversations).where(keyFilterOf(key));
+		const [row] = await database
+			.select({ entries: assistantConversations.entries })
+			.from(assistantConversations)
+			.where(keyFilterOf(key));
 
 		return row === undefined ? [] : entriesSchema.parse(row.entries);
 	}
@@ -73,7 +89,11 @@ export function createAssistantConversations(database: Database): AssistantConve
 	// A turn on its way keeps its conversation: the retention never takes one from under it.
 	async function deleteOlderThan(before: Date, limit: number): Promise<number> {
 		const isExpired = and(lt(assistantConversations.updatedAt, before), isNull(assistantConversations.turnStartedAt));
-		const batch = database.select({ id: assistantConversations.id }).from(assistantConversations).where(isExpired).limit(limit);
+		const batch = database
+			.select({ id: assistantConversations.id })
+			.from(assistantConversations)
+			.where(isExpired)
+			.limit(limit);
 		const deleted = await database
 			.delete(assistantConversations)
 			.where(and(isExpired, inArray(assistantConversations.id, batch)))

@@ -11,13 +11,15 @@ export type PublicUploadLinkView = {
 
 export type ResolveUploadLink = (token: string) => Promise<PublicUploadLinkView>;
 
-/**
- * What the page of an upload link shows before anything is sent.
- */
 export function buildResolveUploadLink(uploadLinks: UploadLinkRepository): ResolveUploadLink {
 	return async function resolveUploadLink(token: string): Promise<PublicUploadLinkView> {
 		const link = await findUploadLinkTakingFiles(uploadLinks, token);
 
-		return { folderName: link.folder.name, requiresPassword: requiresPassword(link), filesLeft: link.filesLeft, expiresAt: link.expiresAt };
+		return {
+			folderName: link.folder.name,
+			requiresPassword: requiresPassword(link),
+			filesLeft: link.filesLeft,
+			expiresAt: link.expiresAt,
+		};
 	};
 }

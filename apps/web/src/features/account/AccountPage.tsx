@@ -16,7 +16,6 @@ import SessionList from './SessionList';
 
 type ActiveDialog = (typeof ACCOUNT_DIALOG)[keyof typeof ACCOUNT_DIALOG];
 
-// The dialogs the page opens, one at a time.
 const ACCOUNT_DIALOG = { email: 'email', password: 'password', delete: 'delete' } as const;
 
 export default function AccountPage(): ReactElement {
@@ -39,7 +38,11 @@ export default function AccountPage(): ReactElement {
 
 	return (
 		<div className="page-narrow">
-			<PageHeader eyebrow={t('account.eyebrow')} title={t('account.title')} description={t('account.description', { email })} />
+			<PageHeader
+				eyebrow={t('account.eyebrow')}
+				title={t('account.title')}
+				description={t('account.description', { email })}
+			/>
 			<div className={accountStyles.accountPage}>
 				{/* The demonstration has no password: anyone may be in it, and nothing of it is theirs to keep. */}
 				{!user.isDemo && (
@@ -50,7 +53,11 @@ export default function AccountPage(): ReactElement {
 							</h2>
 							<p className={storageSectionStyles.storageSectionDesc}>{t('account.email.description', { email })}</p>
 							<div>
-								<button type="button" className="button button-secondary" onClick={() => setActiveDialog(ACCOUNT_DIALOG.email)}>
+								<button
+									type="button"
+									className="button button-secondary"
+									onClick={() => setActiveDialog(ACCOUNT_DIALOG.email)}
+								>
 									{t('account.email.action')}
 								</button>
 							</div>
@@ -61,7 +68,11 @@ export default function AccountPage(): ReactElement {
 							</h2>
 							<p className={storageSectionStyles.storageSectionDesc}>{t('account.password.description')}</p>
 							<div>
-								<button type="button" className="button button-secondary" onClick={() => setActiveDialog(ACCOUNT_DIALOG.password)}>
+								<button
+									type="button"
+									className="button button-secondary"
+									onClick={() => setActiveDialog(ACCOUNT_DIALOG.password)}
+								>
 									{t('account.password.action')}
 								</button>
 							</div>
@@ -88,7 +99,11 @@ export default function AccountPage(): ReactElement {
 					</h2>
 					<p className={storageSectionStyles.storageSectionDesc}>{t('account.delete.description')}</p>
 					<div>
-						<button type="button" className="button button-danger" onClick={() => setActiveDialog(ACCOUNT_DIALOG.delete)}>
+						<button
+							type="button"
+							className="button button-danger"
+							onClick={() => setActiveDialog(ACCOUNT_DIALOG.delete)}
+						>
 							{t('session.deleteAccount.menu')}
 						</button>
 					</div>
@@ -96,7 +111,9 @@ export default function AccountPage(): ReactElement {
 			</div>
 			{activeDialog === ACCOUNT_DIALOG.email && <ChangeEmailDialog email={email} onClose={closeDialog} />}
 			{activeDialog === ACCOUNT_DIALOG.password && <ChangePasswordDialog email={email} onClose={closeDialog} />}
-			{activeDialog === ACCOUNT_DIALOG.delete && <DeleteAccountDialog email={email} onDeleted={leave} onClose={closeDialog} />}
+			{activeDialog === ACCOUNT_DIALOG.delete && (
+				<DeleteAccountDialog email={email} onDeleted={leave} onClose={closeDialog} />
+			)}
 		</div>
 	);
 }

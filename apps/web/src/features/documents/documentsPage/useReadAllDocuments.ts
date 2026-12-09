@@ -9,22 +9,23 @@ import { STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { aiFailureKeyOf } from '@/features/details/domain/aiFailure/aiFailure';
 
-export type ReadAllState = { readonly status: 'idle' } | { readonly status: 'reading'; readonly done: number; readonly remaining: number };
+export type ReadAllState =
+	{ readonly status: 'idle' } | { readonly status: 'reading'; readonly done: number; readonly remaining: number };
 
 export type ReadAllDocuments = {
-	// The files that read like documents and have no fields yet.
 	readonly pending: number;
 	readonly state: ReadAllState;
 	readonly start: () => Promise<void>;
 };
 
 type ReadOutcome =
-	{ readonly status: 'done'; readonly done: number } | { readonly status: 'failed'; readonly error: ApiErrorCode } | { readonly status: 'stopped' };
+	| { readonly status: 'done'; readonly done: number }
+	| { readonly status: 'failed'; readonly error: ApiErrorCode }
+	| { readonly status: 'stopped' };
 
 /**
- * Reads the fields of every file that looks like a document, a batch per request, until none is
- * left, a batch reads nothing new, or a request fails (the day's allowance, say). Leaving the page
- * stops it: each batch costs money.
+ * A batch per request, until none is left, a batch reads nothing new, or a request fails (the day's allowance, say).
+ * Leaving the page stops it: each batch costs money.
  */
 export function useReadAllDocuments(): ReadAllDocuments {
 	const { t } = useTranslation();

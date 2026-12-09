@@ -97,15 +97,20 @@ describe('StoragePage', () => {
 		const copies = screen.getByRole('region', { name: i18n.t('storagePage.duplicates.title') });
 
 		expect(within(copies).getAllByRole('row')).toHaveLength(3);
-		expect(within(screen.getByRole('region', { name: i18n.t('storagePage.stale.title') })).getByText('viagem.mp4')).toBeDefined();
-		expect(within(screen.getByRole('region', { name: i18n.t('storagePage.unreadable.title') })).getByText('Contrato.pdf')).toBeDefined();
+		expect(
+			within(screen.getByRole('region', { name: i18n.t('storagePage.stale.title') })).getByText('viagem.mp4'),
+		).toBeDefined();
+		expect(
+			within(screen.getByRole('region', { name: i18n.t('storagePage.unreadable.title') })).getByText('Contrato.pdf'),
+		).toBeDefined();
 		await expectNoAxeViolations();
 	});
 
 	it('opens with what the space is made of and what the copies take, and hands the audit to the assistant', async () => {
 		const routes: MockRoutes = {
 			...storageRoutes(),
-			[`POST ${API_PATHS.assistantMessages}`]: () => okResponse({ reply: 'Pronto.', proposals: [], toolCalls: ['storage_summary'] }),
+			[`POST ${API_PATHS.assistantMessages}`]: () =>
+				okResponse({ reply: 'Pronto.', proposals: [], toolCalls: ['storage_summary'] }),
 		};
 		const api = mockApi(routes);
 
@@ -123,7 +128,9 @@ describe('StoragePage', () => {
 
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('assistant.title') })).toBeDefined();
 		await vi.waitFor(() =>
-			expect(JSON.stringify(findRequest(api, 'POST', API_PATHS.assistantMessages)?.body)).toContain(i18n.t('storagePage.audit.prompt')),
+			expect(JSON.stringify(findRequest(api, 'POST', API_PATHS.assistantMessages)?.body)).toContain(
+				i18n.t('storagePage.audit.prompt'),
+			),
 		);
 	});
 
@@ -141,8 +148,12 @@ describe('StoragePage', () => {
 		const largest = screen.getByRole('region', { name: i18n.t('storagePage.largest.title') });
 
 		// The copies are in the largest files too, so they show selected there; the video is not.
-		expect(within(largest).getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'viagem.mp4' }) })).toHaveProperty('checked', false);
-		expect(within(largest).getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'contrato.pdf' }) })).toHaveProperty('checked', true);
+		expect(
+			within(largest).getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'viagem.mp4' }) }),
+		).toHaveProperty('checked', false);
+		expect(
+			within(largest).getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'contrato.pdf' }) }),
+		).toHaveProperty('checked', true);
 
 		await user.click(screen.getByRole('button', { name: i18n.t('details.toggle') }));
 
@@ -170,7 +181,8 @@ describe('StoragePage', () => {
 	it('keeps only the newest of a group of copies, and leads from a figure to its list', async () => {
 		const routes: MockRoutes = {
 			...storageRoutes(),
-			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-000000000098'], revokedLinkCount: 0 }),
+			[`POST ${API_PATHS.nodesTrash}`]: () =>
+				okResponse({ batchIds: ['01900000-0000-7000-8000-000000000098'], revokedLinkCount: 0 }),
 		};
 		const api = mockApi(routes);
 
@@ -179,14 +191,24 @@ describe('StoragePage', () => {
 		const user = userEvent.setup();
 		const copies = await screen.findByRole('region', { name: i18n.t('storagePage.duplicates.title') });
 
-		await user.click(within(copies).getByRole('button', { name: i18n.t('storagePage.duplicates.keepNewestLabel', { name: 'contrato.pdf' }) }));
+		await user.click(
+			within(copies).getByRole('button', {
+				name: i18n.t('storagePage.duplicates.keepNewestLabel', { name: 'contrato.pdf' }),
+			}),
+		);
 
-		await vi.waitFor(() => expect(findRequest(api, 'POST', API_PATHS.nodesTrash)?.body).toEqual({ nodeIds: [CONTRACT_COPY.node.id] }));
+		await vi.waitFor(() =>
+			expect(findRequest(api, 'POST', API_PATHS.nodesTrash)?.body).toEqual({ nodeIds: [CONTRACT_COPY.node.id] }),
+		);
 
-		const staleLink = screen.getByRole('link', { name: new RegExp(i18n.t('storagePage.overview.stale', { count: 1, days: STALE_FILE_DAYS })) });
+		const staleLink = screen.getByRole('link', {
+			name: new RegExp(i18n.t('storagePage.overview.stale', { count: 1, days: STALE_FILE_DAYS })),
+		});
 
 		await user.click(staleLink);
-		expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: i18n.t('storagePage.stale.title') }));
+		expect(document.activeElement).toBe(
+			screen.getByRole('heading', { level: 2, name: i18n.t('storagePage.stale.title') }),
+		);
 	});
 
 	it('counts the trash and the earlier versions apart, with the way to free them', async () => {

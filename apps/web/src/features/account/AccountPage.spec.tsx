@@ -37,7 +37,11 @@ const NO_CONTENT: MockResponse = { status: 204, body: null };
 const NEW_PASSWORD = 'a much better passphrase';
 const TRAIL = {
 	items: [
-		{ id: '01900000-0000-7000-8000-0000000000f2', action: 'share_link_created', occurredAt: '2026-11-03T10:00:00.000Z' },
+		{
+			id: '01900000-0000-7000-8000-0000000000f2',
+			action: 'share_link_created',
+			occurredAt: '2026-11-03T10:00:00.000Z',
+		},
 		{ id: '01900000-0000-7000-8000-0000000000f1', action: 'sign_in', occurredAt: '2026-11-03T09:00:00.000Z' },
 	],
 	nextCursor: null,
@@ -79,16 +83,23 @@ describe('AccountPage', () => {
 		const sessions = await screen.findByRole('region', { name: i18n.t('account.sessions.title') });
 
 		await user.click(
-			await within(sessions).findByRole('button', { name: i18n.t('account.sessions.labelAction', { name: i18n.t('account.sessions.other') }) }),
+			await within(sessions).findByRole('button', {
+				name: i18n.t('account.sessions.labelAction', { name: i18n.t('account.sessions.other') }),
+			}),
 		);
 
 		const dialog = screen.getByRole('dialog', { name: i18n.t('account.sessions.labelDialog.title') });
 
-		await user.type(within(dialog).getByRole('textbox', { name: i18n.t('account.sessions.labelDialog.field') }), 'celular');
+		await user.type(
+			within(dialog).getByRole('textbox', { name: i18n.t('account.sessions.labelDialog.field') }),
+			'celular',
+		);
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('account.sessions.labelDialog.save') }));
 
 		expect(await within(sessions).findByText('celular')).toBeDefined();
-		expect(findRequest(api, 'PATCH', fillPath(API_PATHS.meSession, { sessionId: PHONE.id }))?.body).toEqual({ label: 'celular' });
+		expect(findRequest(api, 'PATCH', fillPath(API_PATHS.meSession, { sessionId: PHONE.id }))?.body).toEqual({
+			label: 'celular',
+		});
 	});
 
 	it('lists the open sessions, ends another one and shows the security trail', async () => {
@@ -127,7 +138,9 @@ describe('AccountPage', () => {
 		const user = userEvent.setup();
 		const sessions = await screen.findByRole('region', { name: i18n.t('account.sessions.title') });
 
-		await user.click(await within(sessions).findByRole('button', { name: i18n.t('account.sessions.endOthers', { count: 2 }) }));
+		await user.click(
+			await within(sessions).findByRole('button', { name: i18n.t('account.sessions.endOthers', { count: 2 }) }),
+		);
 
 		const confirm = screen.getByRole('dialog', { name: i18n.t('account.sessions.endOthersTitle', { count: 2 }) });
 
@@ -165,7 +178,10 @@ describe('AccountPage', () => {
 	});
 
 	it('asks a session opened long ago for the password again before deleting the account, and comes back', async () => {
-		const routes = { ...accountRoutes(), [`DELETE ${API_PATHS.me}`]: () => errorResponse(401, 'reauthentication_required') };
+		const routes = {
+			...accountRoutes(),
+			[`DELETE ${API_PATHS.me}`]: () => errorResponse(401, 'reauthentication_required'),
+		};
 		const api = mockApi(routes);
 		const { router } = renderRoute(ROUTES.account);
 		const user = userEvent.setup();
@@ -182,7 +198,9 @@ describe('AccountPage', () => {
 		await user.click(screen.getByRole('button', { name: i18n.t('session.reauthenticate') }));
 
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('auth.confirmPassword.title') })).toBeDefined();
-		expect(router.state.location.search).toBe(`?${new URLSearchParams({ [RETURN_TO_PARAM]: ROUTES.account }).toString()}`);
+		expect(router.state.location.search).toBe(
+			`?${new URLSearchParams({ [RETURN_TO_PARAM]: ROUTES.account }).toString()}`,
+		);
 
 		await user.type(screen.getByLabelText(i18n.t('auth.password')), 'the password of the suite');
 		await user.click(screen.getByRole('button', { name: i18n.t('auth.confirmPassword.action') }));

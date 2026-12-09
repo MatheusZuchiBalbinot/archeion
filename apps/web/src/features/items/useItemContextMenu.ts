@@ -11,9 +11,8 @@ export type ItemContextMenu = {
 };
 
 /**
- * A right click on a row or a card opens the item's actions menu where the pointer is; the
- * keyboard's context menu key (or Shift+F10) opens it beside its "⋯" button. Shift with the right
- * click leaves the browser's own menu, for "Open in new tab" on the item's name.
+ * The keyboard's context menu key (or Shift+F10) opens it beside its "⋯" button. Shift with the right click leaves the
+ * browser's own menu, for "Open in new tab" on the item's name.
  */
 export function useItemContextMenu(): ItemContextMenu {
 	const menuRef = useRef<MenuHandle>(null);

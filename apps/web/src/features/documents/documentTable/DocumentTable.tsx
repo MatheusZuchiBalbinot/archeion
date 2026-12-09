@@ -34,7 +34,6 @@ type TotalRowProps = {
 
 type DocumentRowProps = Omit<DocumentTableProps, 'entries' | 'summary'> & {
 	readonly entry: DocumentEntry;
-	// From the table: one subscription to the language per list, not one per row.
 	readonly t: TFunction;
 	readonly locale: string;
 };
@@ -45,7 +44,12 @@ type CounterpartyButtonProps = {
 	readonly t: TFunction;
 };
 
-export default function DocumentTable({ entries, summary, selection, onPickCounterparty }: DocumentTableProps): ReactElement {
+export default function DocumentTable({
+	entries,
+	summary,
+	selection,
+	onPickCounterparty,
+}: DocumentTableProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const locale = localeOf(i18n);
 
@@ -84,7 +88,14 @@ export default function DocumentTable({ entries, summary, selection, onPickCount
 				</thead>
 				<tbody>
 					{entries.map((entry) => (
-						<DocumentRow key={entry.item.node.id} entry={entry} selection={selection} onPickCounterparty={onPickCounterparty} t={t} locale={locale} />
+						<DocumentRow
+							key={entry.item.node.id}
+							entry={entry}
+							selection={selection}
+							onPickCounterparty={onPickCounterparty}
+							t={t}
+							locale={locale}
+						/>
 					))}
 				</tbody>
 				{summary !== null && <TotalRow summary={summary} />}
@@ -117,7 +128,9 @@ function DocumentRow({ entry, selection, onPickCounterparty, t, locale }: Docume
 					<span className={nodeNameStyles.nodeNameText}>
 						<ItemName item={fromLocatedNode(entry.item)} t={t} />
 						{/* On narrow screens the kind and date columns give way to this line under the name. */}
-						<span className={cx(nodeNameStyles.nodeMeta, styles.documentsMeta)}>{date === null ? kind : `${kind} · ${date}`}</span>
+						<span className={cx(nodeNameStyles.nodeMeta, styles.documentsMeta)}>
+							{date === null ? kind : `${kind} · ${date}`}
+						</span>
 					</span>
 				</div>
 			</th>
@@ -130,7 +143,11 @@ function DocumentRow({ entry, selection, onPickCounterparty, t, locale }: Docume
 				{fields.amountCents === null ? '—' : formatAmount(fields.amountCents, fields.currency, locale)}
 			</td>
 			<td className={styles.documentsCounterparty}>
-				{fields.counterparty === null ? '—' : <CounterpartyButton counterparty={fields.counterparty} onPick={onPickCounterparty} t={t} />}
+				{fields.counterparty === null ? (
+					'—'
+				) : (
+					<CounterpartyButton counterparty={fields.counterparty} onPick={onPickCounterparty} t={t} />
+				)}
 			</td>
 			<td className={cx(nodeTableStyles.columnLocation, styles.columnLocation)}>
 				<LocationLink location={entry.item.location} t={t} />
@@ -140,7 +157,6 @@ function DocumentRow({ entry, selection, onPickCounterparty, t, locale }: Docume
 	);
 }
 
-// The last line: how many documents the filters keep and what they add up to, under the amounts.
 // Each currency on a line of its own: amounts in different currencies are never added.
 function TotalRow({ summary }: TotalRowProps): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -160,7 +176,9 @@ function TotalRow({ summary }: TotalRowProps): ReactElement {
 				<td className={cx(nodeTableStyles.columnNumeric, styles.columnAmount)}>
 					{summary.totals.length === 0
 						? '—'
-						: summary.totals.map((total) => <span key={total.currency}>{formatAmount(total.amountCents, total.currency, locale)}</span>)}
+						: summary.totals.map((total) => (
+								<span key={total.currency}>{formatAmount(total.amountCents, total.currency, locale)}</span>
+							))}
 				</td>
 				<td className={styles.documentsCounterparty} aria-hidden="true" />
 				<td className={styles.columnLocation} aria-hidden="true" />

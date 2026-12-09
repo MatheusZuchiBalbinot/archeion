@@ -4,7 +4,7 @@ import type { DomainEvent, DomainEventOf } from '../shared/domainEvents';
 
 type ChangeReaders = { readonly [Type in DomainEventType]: (event: DomainEventOf<Type>) => DriveChange | null };
 
-// One for each type: a new event does not compile until it says what the pages hear of it.
+// A new event does not compile until it says what the pages hear of it.
 const CHANGE_READERS: ChangeReaders = {
 	folder_created: (event) => aboutFolders(event.type, [event.parentId]),
 	item_renamed: (event) => aboutFolders(event.type, [event.parentId]),
@@ -28,10 +28,7 @@ const CHANGE_READERS: ChangeReaders = {
 	password_changed: () => null,
 };
 
-/**
- * What the owner's open pages hear of an event: its type, the folders whose listings changed and
- * the job it is about. Null for what happened to the account, which only its emails tell.
- */
+/** Null for what happened to the account, which only its emails tell. */
 export function driveChangeOf(event: DomainEvent): DriveChange | null {
 	return readChange(event.type, event);
 }

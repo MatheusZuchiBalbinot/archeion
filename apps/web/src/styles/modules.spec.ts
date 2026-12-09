@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 // The CSS Modules and the source files, as text, by path from this folder.
 // Keyed from `src/` up (`../styles/…` too), however the glob writes the paths of this folder.
 const MODULES: Readonly<Record<string, string>> = Object.fromEntries(
-	Object.entries(import.meta.glob<string>('../**/*.module.css', { query: '?raw', import: 'default', eager: true })).map(([path, text]) => [
-		path.startsWith('./') ? `../styles/${path.slice(2)}` : path,
-		text,
-	]),
+	Object.entries(import.meta.glob<string>('../**/*.module.css', { query: '?raw', import: 'default', eager: true })).map(
+		([path, text]) => [path.startsWith('./') ? `../styles/${path.slice(2)}` : path, text],
+	),
 );
 const SOURCES: Readonly<Record<string, string>> = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.spec.{ts,tsx}'], {
 	query: '?raw',
@@ -55,7 +54,11 @@ function usesOfModules(): ReadonlyArray<Use> {
 			const [, name = '', specifier = ''] = match;
 			const sheet = sheetPath(source, specifier);
 
-			return Array.from(text.matchAll(new RegExp(`\\b${name}\\.(\\w+)`, 'g')), (use) => ({ source, sheet, key: use[1] ?? '' }));
+			return Array.from(text.matchAll(new RegExp(`\\b${name}\\.(\\w+)`, 'g')), (use) => ({
+				source,
+				sheet,
+				key: use[1] ?? '',
+			}));
 		}),
 	);
 }

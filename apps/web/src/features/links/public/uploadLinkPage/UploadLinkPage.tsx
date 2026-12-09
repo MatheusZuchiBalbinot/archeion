@@ -26,8 +26,8 @@ type OpenedLink = {
 };
 
 /**
- * Nothing of the owner's drive shows. A link that is expired, revoked, full, trashed or made up all
- * look the same: unavailable. Behind a password, not even the folder's name shows before the right one.
+ * Nothing of the owner's drive shows. A link that is expired, revoked, full, trashed or made up all look the same:
+ * unavailable. Behind a password, not even the folder's name shows before the right one.
  */
 export default function UploadLinkPage(): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -37,7 +37,8 @@ export default function UploadLinkPage(): ReactElement {
 	const unlock = useLinkUnlock((password) => unlockUploadLink(token, password));
 	const link = query.data?.ok === true ? query.data.data : null;
 	const opened = link === null ? null : openedLinkOf(link, unlock.state);
-	const isUnavailable = !isWellFormed || query.data?.ok === false || query.isError || unlock.state.status === STATUS.gone;
+	const isUnavailable =
+		!isWellFormed || query.data?.ok === false || query.isError || unlock.state.status === STATUS.gone;
 
 	useNoReferrer();
 	useDocumentTitle(t('uploadLinks.public.title'));
@@ -76,7 +77,9 @@ export default function UploadLinkPage(): ReactElement {
 	}
 
 	const { details } = opened;
-	const until = dateTimeFormat(localeOf(i18n), { dateStyle: 'long', timeStyle: 'short' }).format(new Date(details.expiresAt));
+	const until = dateTimeFormat(localeOf(i18n), { dateStyle: 'long', timeStyle: 'short' }).format(
+		new Date(details.expiresAt),
+	);
 
 	return (
 		<div className={cx('center-page', styles.linkUploadPage)}>

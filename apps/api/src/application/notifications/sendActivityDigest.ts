@@ -30,8 +30,8 @@ const HAPPENED_KINDS: ReadonlySet<NotificationKind> = new Set([
 ]);
 
 /**
- * The owner's day in one email, from the same notices the panel and the assistant read. Nothing to
- * tell sends nothing: an empty digest every day teaches people to ignore it.
+ * From the same notices the panel and the assistant read. Nothing to tell sends nothing: an empty digest every day
+ * teaches people to ignore it.
  */
 export function buildSendActivityDigest({ views, emails, clock }: SendActivityDigestDependencies): SendActivityDigest {
 	return async function sendActivityDigest({ owner }: SendActivityDigestInput): Promise<boolean> {

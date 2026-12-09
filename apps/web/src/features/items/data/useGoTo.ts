@@ -9,23 +9,18 @@ import { useCurrentUser } from '@/features/session/useCurrentUser';
 export type GoTo = {
 	// To the folder an item now is in: after moving or restoring it.
 	readonly toLocation: (folderId: string) => ToastAction;
-	// Into a folder just made.
 	readonly intoFolder: (folderId: string) => ToastAction;
 	readonly intoCollection: (collectionId: string) => ToastAction;
 	// Opens the folder an item is in, the item lit up there once the list shows it.
 	readonly showInFolder: (item: LocatedItem) => void;
 };
 
-// An item and the folder it is in.
 export type LocatedItem = {
 	readonly id: string;
 	readonly parentId: string;
 };
 
-/**
- * The ways to where something is: toast actions after a change, and an item's own folder. My files
- * is the root's own address, not the root folder's.
- */
+/** My files is the root's own address, not the root folder's. */
 export function useGoTo(): GoTo {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -45,8 +40,16 @@ export function useGoTo(): GoTo {
 
 	return {
 		showInFolder,
-		toLocation: (folderId) => ({ label: t('toast.goToFolder'), onAction: () => void navigate(folderAddress(folderId)), isShortcut: true }),
-		intoFolder: (folderId) => ({ label: t('toast.openFolder'), onAction: () => void navigate(folderAddress(folderId)), isShortcut: true }),
+		toLocation: (folderId) => ({
+			label: t('toast.goToFolder'),
+			onAction: () => void navigate(folderAddress(folderId)),
+			isShortcut: true,
+		}),
+		intoFolder: (folderId) => ({
+			label: t('toast.openFolder'),
+			onAction: () => void navigate(folderAddress(folderId)),
+			isShortcut: true,
+		}),
 		intoCollection: (collectionId) => ({
 			label: t('toast.openCollection'),
 			onAction: () => void navigate(collectionRoute(collectionId)),

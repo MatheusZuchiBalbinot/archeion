@@ -3,13 +3,9 @@ import { useEffect, type RefObject } from 'react';
 import { KEY } from '@/constants/archeion';
 import { useLatest } from '@/hooks/useLatest';
 
-// What Tab stops on inside the panel.
 const FOCUSABLE_SELECTOR = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"]), a[href]';
 
-/**
- * Tab out of the panel's last control, or Shift+Tab out of its first, closes the menu and carries
- * on from the trigger, as if the panel sat right after it (it lives at the end of the page).
- */
+/** Carries on from the trigger, as if the panel sat right after it: it lives at the end of the page. */
 export function usePanelTabOut(panelRef: RefObject<HTMLElement | null>, isOpen: boolean, onLeave: () => void): void {
 	const onLeaveRef = useLatest(onLeave);
 

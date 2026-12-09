@@ -16,5 +16,4 @@ export const nodeIdSchema = z.uuid().brand<'NodeId'>();
 // One "move to trash": the item and its whole subtree, restored or deleted together.
 export const trashBatchIdSchema = z.uuid().brand<'TrashBatchId'>();
 
-// An earlier content of a file, kept when a new one replaced it.
 export const fileVersionIdSchema = z.uuid().brand<'FileVersionId'>();

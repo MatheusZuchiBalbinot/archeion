@@ -30,18 +30,22 @@ describe('the S3 client', () => {
 	});
 
 	// Skipped until the client gets its deadline: that code goes with the rest of the AWS code.
-	it.skip('gives up on a storage that does not answer', { timeout: STORAGE_CALL_DEADLINE_MS + TEST_MARGIN_MS }, async () => {
-		const address: AddressInfo | string | null = silentServer.address();
+	it.skip(
+		'gives up on a storage that does not answer',
+		{ timeout: STORAGE_CALL_DEADLINE_MS + TEST_MARGIN_MS },
+		async () => {
+			const address: AddressInfo | string | null = silentServer.address();
 
-		if (address === null || typeof address === 'string') {
-			throw new Error('The silent server listens on no TCP port');
-		}
+			if (address === null || typeof address === 'string') {
+				throw new Error('The silent server listens on no TCP port');
+			}
 
-		const endpoint = new URL(`http://127.0.0.1:${String(address.port)}`);
-		const client = createS3Client({ bucket: 'test-bucket', endpoint, region: 'us-east-1' });
-		const startedAt = Date.now();
+			const endpoint = new URL(`http://127.0.0.1:${String(address.port)}`);
+			const client = createS3Client({ bucket: 'test-bucket', endpoint, region: 'us-east-1' });
+			const startedAt = Date.now();
 
-		await expect(client.send(new HeadObjectCommand({ Bucket: 'test-bucket', Key: 'objects/any' }))).rejects.toThrow();
-		expect(Date.now() - startedAt).toBeLessThan(STORAGE_CALL_DEADLINE_MS);
-	});
+			await expect(client.send(new HeadObjectCommand({ Bucket: 'test-bucket', Key: 'objects/any' }))).rejects.toThrow();
+			expect(Date.now() - startedAt).toBeLessThan(STORAGE_CALL_DEADLINE_MS);
+		},
+	);
 });

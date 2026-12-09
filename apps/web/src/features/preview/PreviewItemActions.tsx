@@ -19,9 +19,8 @@ type PreviewItemActionsProps = {
 };
 
 /**
- * What the list's menu does to a file, from the preview: deciding about each file while looking at
- * it, without closing, finding its row and opening it again. Rename, share and versions open over
- * the preview and give it back when they close.
+ * Deciding about each file while looking at it, without closing, finding its row and opening it again. Rename, share
+ * and versions open over the preview and give it back when they close.
  */
 export default function PreviewItemActions({ file, actions, onTrash, onLeave }: PreviewItemActionsProps): ReactElement {
 	const { t } = useTranslation();
@@ -29,9 +28,21 @@ export default function PreviewItemActions({ file, actions, onTrash, onLeave }: 
 	const showInFolder: ReadonlyArray<MenuItem> =
 		file.parentId === null
 			? []
-			: [{ key: 'showInFolder', label: t('folders.showInFolder'), icon: FolderOpen, onSelect: () => actions.onShowInFolder(file) }];
+			: [
+					{
+						key: 'showInFolder',
+						label: t('folders.showInFolder'),
+						icon: FolderOpen,
+						onSelect: () => actions.onShowInFolder(file),
+					},
+				];
 	const items: ReadonlyArray<MenuItem> = [
-		{ key: 'details', label: t('details.title'), icon: Info, onSelect: () => onLeave(() => actions.onShowDetails(file)) },
+		{
+			key: 'details',
+			label: t('details.title'),
+			icon: Info,
+			onSelect: () => onLeave(() => actions.onShowDetails(file)),
+		},
 		...showInFolder,
 		{ key: 'versions', label: t('folders.versions'), icon: Layers, onSelect: () => actions.onShowVersions(file) },
 		{ key: 'rename', label: t('folders.rename'), icon: PencilLine, onSelect: () => actions.onRename(file) },

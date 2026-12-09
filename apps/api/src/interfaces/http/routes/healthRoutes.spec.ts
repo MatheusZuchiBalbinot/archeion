@@ -27,7 +27,10 @@ describe('GET /api/health', () => {
 	});
 
 	it('answers 503 degraded when the database does not answer', async () => {
-		testApp = await buildTestApp({ checkDatabase: () => Promise.resolve(false), isWorkerAlive: () => Promise.resolve(true) });
+		testApp = await buildTestApp({
+			checkDatabase: () => Promise.resolve(false),
+			isWorkerAlive: () => Promise.resolve(true),
+		});
 
 		const response = await testApp.app.inject({ method: 'GET', url: API_PATHS.health });
 
@@ -39,7 +42,9 @@ describe('GET /api/health', () => {
 	it('answers 200 degraded when the worker has gone silent', async () => {
 		const lastBeatAt = new Date(Date.now() - SILENT_WORKER_MS);
 
-		testApp = await buildTestApp({ isWorkerAlive: buildIsWorkerAlive({ lastBeatAt: () => Promise.resolve(lastBeatAt) }, systemClock) });
+		testApp = await buildTestApp({
+			isWorkerAlive: buildIsWorkerAlive({ lastBeatAt: () => Promise.resolve(lastBeatAt) }, systemClock),
+		});
 
 		const response = await testApp.app.inject({ method: 'GET', url: API_PATHS.health });
 

@@ -32,7 +32,9 @@ describe('request metrics', () => {
 				duration_ms: expect.any(Number),
 				server_errors: 0,
 				_aws: expect.objectContaining({
-					CloudWatchMetrics: [expect.objectContaining({ Namespace: 'Archeion/Api', Dimensions: [['route', 'method']] })],
+					CloudWatchMetrics: [
+						expect.objectContaining({ Namespace: 'Archeion/Api', Dimensions: [['route', 'method']] }),
+					],
 				}),
 			}),
 		]);

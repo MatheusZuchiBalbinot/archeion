@@ -19,9 +19,7 @@ type SearchFormProps = {
 	readonly inputRef: RefObject<HTMLInputElement | null>;
 };
 
-/**
- * The results page keeps the text in its address, so a search can be reloaded or reached with Back.
- */
+/** The results page keeps the text in its address, so a search can be reloaded or reached with Back. */
 export default function SearchForm({ inputRef }: SearchFormProps): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();

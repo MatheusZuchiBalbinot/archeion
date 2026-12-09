@@ -41,12 +41,12 @@ export function listDocuments(filters: DocumentFilters, cursor: string | null): 
 	return getJson(API_PATHS.documents, documentPageSchema, { ...filterParamsOf(filters), sort: filters.sort, cursor });
 }
 
-// How many documents the filters keep and their totals, with the spending by month for the chart.
 export function documentSummaryQuery(filters: DocumentFilters): ApiQuery<DocumentSummary> {
-	return apiQuery(QUERY_KEYS.documentSummary(filters), () => getJson(API_PATHS.documentsSummary, documentSummarySchema, filterParamsOf(filters)));
+	return apiQuery(QUERY_KEYS.documentSummary(filters), () =>
+		getJson(API_PATHS.documentsSummary, documentSummarySchema, filterParamsOf(filters)),
+	);
 }
 
-// What is not set stays out of the address.
 function filterParamsOf(filters: DocumentFilters): QueryParams {
 	return {
 		kind: filters.kind,
@@ -61,7 +61,6 @@ function getFileFields(fileId: NodeId): Promise<ApiResult<FileFieldsResponse>> {
 	return getJson(fillPath(API_PATHS.fileFields, { fileId }), fileFieldsResponseSchema);
 }
 
-// The files that read like documents and have no fields read yet.
 function getPendingDocuments(): Promise<ApiResult<DocumentsPending>> {
 	return getJson(API_PATHS.documentsPending, documentsPendingSchema);
 }

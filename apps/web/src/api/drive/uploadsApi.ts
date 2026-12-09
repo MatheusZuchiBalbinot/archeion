@@ -50,8 +50,8 @@ export function discardUpload(uploadId: string): Promise<ApiResult<null>> {
 }
 
 /**
- * Text written in the app, sent as any upload is: a ticket, the bytes straight to storage, then the
- * API's check. Nothing cancels it once started: the one who writes waits for it.
+ * Sent as any upload is: a ticket, the bytes straight to storage, then the API's check. Nothing cancels it once
+ * started: the one who writes waits for it.
  */
 export async function uploadText({ parentId, name, text, onConflict }: UploadTextInput): Promise<ApiResult<FileDto>> {
 	const blob = new Blob([text], { type: MIME_TYPE.plainText });
@@ -61,7 +61,12 @@ export async function uploadText({ parentId, name, text, onConflict }: UploadTex
 		return ticket;
 	}
 
-	const sent = await sendToStorage({ ticket: ticket.data, file: blob, onProgress: () => undefined, signal: new AbortController().signal });
+	const sent = await sendToStorage({
+		ticket: ticket.data,
+		file: blob,
+		onProgress: () => undefined,
+		signal: new AbortController().signal,
+	});
 
 	if (!sent.ok) {
 		return sent;
@@ -70,10 +75,7 @@ export async function uploadText({ parentId, name, text, onConflict }: UploadTex
 	return completeUpload(ticket.data.uploadId);
 }
 
-/**
- * Posts the file straight to storage with the ticket's form fields. XMLHttpRequest, not fetch:
- * fetch still has no dependable way to report upload progress. Never throws.
- */
+/** XMLHttpRequest, not fetch: fetch still has no dependable way to report upload progress. Never throws. */
 export function sendToStorage(input: SendToStorageInput): Promise<ApiResult<null>> {
 	return new Promise((resolve) => {
 		const request = new XMLHttpRequest();

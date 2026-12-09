@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import type { FileDto, FileVersionDto, FileVersionList } from '@archeion/shared';
 
-import { deleteFileVersion, fileVersionsQuery, getVersionDownloadLink, restoreFileVersion } from '@/api/drive/versionsApi';
+import {
+	deleteFileVersion,
+	fileVersionsQuery,
+	getVersionDownloadLink,
+	restoreFileVersion,
+} from '@/api/drive/versionsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf, type QueryState } from '@/api/queryState';
 import { useToast } from '@/components/toast/toastContext';
@@ -16,10 +21,7 @@ export type FileVersions = {
 	readonly remove: (version: FileVersionDto) => Promise<void>;
 };
 
-/**
- * The earlier contents of a file and what can be done with each. Under the `folders` key: a new
- * version uploaded anywhere lists here, and a restore refreshes the file everywhere.
- */
+/** Under the `folders` key: a new version uploaded anywhere lists here, and a restore refreshes the file everywhere. */
 export function useFileVersions(file: FileDto, formatDate: (iso: string) => string): FileVersions {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
@@ -51,7 +53,10 @@ export function useFileVersions(file: FileDto, formatDate: (iso: string) => stri
 		}
 
 		await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.folders });
-		showToast({ tone: 'success', message: t('details.versions.restored', { date: formatDate(version.createdAt), name: file.name }) });
+		showToast({
+			tone: 'success',
+			message: t('details.versions.restored', { date: formatDate(version.createdAt), name: file.name }),
+		});
 	}
 
 	async function remove(version: FileVersionDto): Promise<void> {
@@ -67,5 +72,10 @@ export function useFileVersions(file: FileDto, formatDate: (iso: string) => stri
 		showToast({ tone: 'success', message: t('details.versions.deleted') });
 	}
 
-	return { versions, download: (version) => void download(version), restore: (version) => void restore(version), remove };
+	return {
+		versions,
+		download: (version) => void download(version),
+		restore: (version) => void restore(version),
+		remove,
+	};
 }

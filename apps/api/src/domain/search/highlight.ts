@@ -1,14 +1,10 @@
 import type { HighlightPart } from '@archeion/shared';
 
-// Control characters the content reader strips from every text it keeps, so a document cannot fake
-// a highlight by containing them.
+// The content reader strips them from every text it keeps, so a document cannot fake a highlight.
 export const HIGHLIGHT_START = '\u0002';
 export const HIGHLIGHT_STOP = '\u0003';
 
-/**
- * A snippet marked by the database as plain parts: what matched and what is around it. A client
- * draws them as elements; no markup ever leaves the API.
- */
+/** A client draws them as elements; no markup ever leaves the API. */
 export function splitHighlights(marked: string): ReadonlyArray<HighlightPart> {
 	const parts = marked
 		.split(HIGHLIGHT_START)
@@ -18,8 +14,7 @@ export function splitHighlights(marked: string): ReadonlyArray<HighlightPart> {
 	return parts.reduce<ReadonlyArray<HighlightPart>>(joinPlainText, []);
 }
 
-// What follows a start marker: the match up to its stop, then plain text. The first chunk, and a
-// start with no stop, are plain text.
+// The first chunk, and a start with no stop, are plain text.
 function partsOfChunk(chunk: string, index: number): ReadonlyArray<HighlightPart> {
 	const stopAt = chunk.indexOf(HIGHLIGHT_STOP);
 

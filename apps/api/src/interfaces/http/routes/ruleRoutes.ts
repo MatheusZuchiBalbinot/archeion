@@ -35,11 +35,6 @@ type UpdateRoute = RuleRoute & { Body: z.output<typeof updateRuleRequestSchema> 
 type MoveRoute = RuleRoute & { Body: z.output<typeof ruleMoveRequestSchema> };
 type MatchesRoute = { Querystring: z.output<typeof ruleMatchesQuerySchema> };
 
-/**
- * The owner's rules for new files in My files: list, create, edit (or turn off or on), order, delete,
- * count what one would move now and apply it to what is already there. Registered
- * inside a session scope.
- */
 export async function ruleRoutes(app: FastifyInstance, options: RuleRoutesOptions): Promise<void> {
 	const updateSchema = { params: ruleParamsSchema, body: updateRuleRequestSchema, response: { 200: ruleSchema } };
 
@@ -60,7 +55,11 @@ export async function ruleRoutes(app: FastifyInstance, options: RuleRoutesOption
 		{ schema: { params: ruleParamsSchema, body: ruleMoveRequestSchema, response: { 200: ruleSchema } } },
 		handleMove,
 	);
-	app.post<RuleRoute>(API_PATHS.ruleApply, { schema: { params: ruleParamsSchema, response: { 200: ruleAppliedSchema } } }, handleApply);
+	app.post<RuleRoute>(
+		API_PATHS.ruleApply,
+		{ schema: { params: ruleParamsSchema, response: { 200: ruleAppliedSchema } } },
+		handleApply,
+	);
 	app.delete<RuleRoute>(API_PATHS.rule, { schema: { params: ruleParamsSchema } }, handleDelete);
 
 	async function handleList(request: FastifyRequest): Promise<{ items: RuleDto[] }> {
@@ -91,7 +90,9 @@ export async function ruleRoutes(app: FastifyInstance, options: RuleRoutesOption
 	async function handleMove(request: FastifyRequest<MoveRoute>): Promise<RuleDto> {
 		const { id: ownerId } = getCurrentUser(request);
 
-		return toRuleDto(await options.manageRules.move({ ownerId, ruleId: request.params.ruleId, direction: request.body.direction }));
+		return toRuleDto(
+			await options.manageRules.move({ ownerId, ruleId: request.params.ruleId, direction: request.body.direction }),
+		);
 	}
 
 	async function handleMatches(request: FastifyRequest<MatchesRoute>): Promise<RuleMatches> {
@@ -129,7 +130,7 @@ function toRuleDto(rule: RuleView): RuleDto {
 	};
 }
 
-// The body's fields that were sent: one left out stays as it was, and `null` (no kind) is a change.
+// One left out stays as it was; `null` (no kind) is a change.
 function withoutUndefined(changes: RuleChanges): RuleChanges {
 	return Object.fromEntries(Object.entries(changes).filter(([, value]) => value !== undefined));
 }

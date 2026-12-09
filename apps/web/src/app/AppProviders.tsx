@@ -12,10 +12,7 @@ type AppProvidersProps = {
 	readonly children: ReactNode;
 };
 
-/**
- * Always mounted, so nothing is rebuilt when the session resolves; the spotlight sits outside the
- * uploads, which point out each file they finish.
- */
+/** The spotlight sits outside the uploads, which point out each file they finish. */
 export default function AppProviders({ sessionKey, children }: AppProvidersProps): ReactElement {
 	return (
 		<SpotlightProvider>

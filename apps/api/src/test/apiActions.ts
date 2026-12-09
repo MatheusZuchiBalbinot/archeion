@@ -47,7 +47,13 @@ export type ApiActions = {
 		payload?: object,
 	) => Promise<LightMyRequestResponse>;
 	readonly createFolder: (person: Person, parentId: string, name: string) => Promise<FolderDto>;
-	readonly uploadFile: (person: Person, parentId: string, name: string, bytes: Uint8Array, onConflict?: NameConflictChoice) => Promise<FileDto>;
+	readonly uploadFile: (
+		person: Person,
+		parentId: string,
+		name: string,
+		bytes: Uint8Array,
+		onConflict?: NameConflictChoice,
+	) => Promise<FileDto>;
 	readonly listNames: (person: Person, folderId: string) => Promise<ReadonlyArray<string>>;
 	readonly readUsage: (person: Person) => Promise<Usage>;
 	readonly storageKeyOf: (fileId: string) => Promise<string>;
@@ -62,12 +68,19 @@ const STORAGE_ACCEPTED = 204;
 export function createApiActions(testApp: TestApp): ApiActions {
 	async function signInPerson(email: string): Promise<Person> {
 		const cookie = await testApp.signIn(email);
-		const me = meResponseSchema.parse((await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie } })).json());
+		const me = meResponseSchema.parse(
+			(await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie } })).json(),
+		);
 
 		return { id: me.id, cookie, rootFolderId: me.rootFolderId };
 	}
 
-	function send(person: Person, method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, payload?: object): Promise<LightMyRequestResponse> {
+	function send(
+		person: Person,
+		method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+		url: string,
+		payload?: object,
+	): Promise<LightMyRequestResponse> {
 		const headers = method === 'GET' ? { cookie: person.cookie } : { ...SAME_ORIGIN, cookie: person.cookie };
 
 		return testApp.app.inject({ method, url, headers, payload });
@@ -88,7 +101,12 @@ export function createApiActions(testApp: TestApp): ApiActions {
 		bytes: Uint8Array,
 		onConflict: NameConflictChoice = 'fail',
 	): Promise<FileDto> {
-		const start = await send(person, 'POST', API_PATHS.uploads, { parentId, name, sizeBytes: bytes.length, onConflict });
+		const start = await send(person, 'POST', API_PATHS.uploads, {
+			parentId,
+			name,
+			sizeBytes: bytes.length,
+			onConflict,
+		});
 		const ticket = uploadTicketSchema.parse(start.json());
 
 		expect(await testApp.storage.postToStorage(ticket, bytes)).toBe(STORAGE_ACCEPTED);
@@ -109,10 +127,17 @@ export function createApiActions(testApp: TestApp): ApiActions {
 	}
 
 	async function readUsage(person: Person): Promise<Usage> {
-		const result = await testApp.database.pool.query('select item_count, used_bytes, reserved_bytes from users where id = $1', [person.id]);
+		const result = await testApp.database.pool.query(
+			'select item_count, used_bytes, reserved_bytes from users where id = $1',
+			[person.id],
+		);
 		const row = result.rows[0];
 
-		return { itemCount: Number(row?.item_count), usedBytes: Number(row?.used_bytes), reservedBytes: Number(row?.reserved_bytes) };
+		return {
+			itemCount: Number(row?.item_count),
+			usedBytes: Number(row?.used_bytes),
+			reservedBytes: Number(row?.reserved_bytes),
+		};
 	}
 
 	async function storageKeyOf(fileId: string): Promise<string> {
@@ -122,7 +147,10 @@ export function createApiActions(testApp: TestApp): ApiActions {
 	}
 
 	async function askAssistant(person: Person, message: string): Promise<AssistantTurnOutcome> {
-		const response = await send(person, 'POST', API_PATHS.assistantMessages, { message, timeZone: 'America/Sao_Paulo' });
+		const response = await send(person, 'POST', API_PATHS.assistantMessages, {
+			message,
+			timeZone: 'America/Sao_Paulo',
+		});
 		const last = response.body
 			.split('\n\n')
 			.filter((chunk) => chunk.startsWith('data: '))

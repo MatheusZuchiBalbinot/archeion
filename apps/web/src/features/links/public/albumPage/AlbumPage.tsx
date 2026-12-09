@@ -49,7 +49,12 @@ export default function AlbumPage(): ReactElement {
 						title={t('albums.public.protectedHeading')}
 						description={t('albums.public.passwordLead')}
 						footer={
-							<LinkPasswordForm submitLabel={t('albums.public.open')} error={passwordErrorOf(state.isWrong)} isBusy={false} onSubmit={state.submit} />
+							<LinkPasswordForm
+								submitLabel={t('albums.public.open')}
+								error={passwordErrorOf(state.isWrong)}
+								isBusy={false}
+								onSubmit={state.submit}
+							/>
 						}
 					/>
 				</div>

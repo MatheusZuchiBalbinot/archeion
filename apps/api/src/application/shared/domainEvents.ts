@@ -1,15 +1,33 @@
-import type { AccountEventType, CopyJobId, DomainEventType, FileCategory, Language, NodeId, RewindJobId, UserId } from '@archeion/shared';
+import type {
+	AccountEventType,
+	CopyJobId,
+	DomainEventType,
+	FileCategory,
+	Language,
+	NodeId,
+	RewindJobId,
+	UserId,
+} from '@archeion/shared';
 
 import type { FILE_ARRIVALS } from '../../constants/archeion';
 import type { AccountLinkId } from '../../domain/users/accountLinkId';
 
 export type FileArrival = (typeof FILE_ARRIVALS)[number];
 
-// What happened to an owner's drive or account, told by the use case that made it happen. Never
-// a token or a password: an event is kept, and read back by whoever hears it.
+// Never a token or a password: an event is kept, and read back by whoever hears it.
 export type DomainEvent =
-	| (Owned & { readonly type: 'folder_created'; readonly folderId: NodeId; readonly parentId: NodeId; readonly name: string })
-	| (Owned & { readonly type: 'item_renamed'; readonly nodeId: NodeId; readonly parentId: NodeId; readonly name: string })
+	| (Owned & {
+			readonly type: 'folder_created';
+			readonly folderId: NodeId;
+			readonly parentId: NodeId;
+			readonly name: string;
+	  })
+	| (Owned & {
+			readonly type: 'item_renamed';
+			readonly nodeId: NodeId;
+			readonly parentId: NodeId;
+			readonly name: string;
+	  })
 	| (Owned & {
 			readonly type: 'items_moved';
 			readonly nodeIds: ReadonlyArray<NodeId>;
@@ -17,7 +35,11 @@ export type DomainEvent =
 			readonly toFolderId: NodeId;
 	  })
 	// Only the items sent: what was inside a folder went along, and its own history does not change.
-	| (Owned & { readonly type: 'items_trashed'; readonly nodeIds: ReadonlyArray<NodeId>; readonly fromFolderIds: ReadonlyArray<NodeId> })
+	| (Owned & {
+			readonly type: 'items_trashed';
+			readonly nodeIds: ReadonlyArray<NodeId>;
+			readonly fromFolderIds: ReadonlyArray<NodeId>;
+	  })
 	// An item in the way of a restored one went to the trash in its place.
 	| (Owned & {
 			readonly type: 'items_restored';
@@ -46,7 +68,12 @@ export type DomainEvent =
 	| (Owned & { readonly type: 'copy_progressed'; readonly copyJobId: CopyJobId; readonly folderId: NodeId })
 	| (Owned & { readonly type: 'copy_finished'; readonly copyJobId: CopyJobId; readonly folderId: NodeId })
 	| (Owned & { readonly type: 'file_version_restored'; readonly fileId: NodeId; readonly folderId: NodeId })
-	| (Owned & { readonly type: 'folder_rewound'; readonly folderId: NodeId; readonly rewoundTo: Date; readonly rewindJobId: RewindJobId })
+	| (Owned & {
+			readonly type: 'folder_rewound';
+			readonly folderId: NodeId;
+			readonly rewoundTo: Date;
+			readonly rewindJobId: RewindJobId;
+	  })
 	| (Owned & { readonly type: 'rewind_failed'; readonly folderId: NodeId; readonly rewindJobId: RewindJobId })
 	| (Owned & {
 			readonly type: 'share_link_created';
@@ -68,9 +95,8 @@ export type DomainEventOf<T extends DomainEventType> = Extract<DomainEvent, { re
 export type AccountEvent = DomainEventOf<AccountEventType>;
 
 /**
- * Tells what happened, in the transaction of the change itself: the event, the item history it
- * makes, a delivery for each consumer that hears it, and a word to the owner's open pages all
- * commit with the change, or none of them does. Only the repositories of a transaction have it.
+ * In the transaction of the change: the event, its item history, a delivery per consumer and the word to the owner's
+ * open pages commit with it, or none does. Only the repositories of a transaction have it.
  */
 export interface EventPublisher {
 	publish(event: DomainEvent): Promise<void>;

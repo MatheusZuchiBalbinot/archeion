@@ -8,7 +8,6 @@ import { idsBetween } from './domain/listNavigation/listNavigation';
 
 export type SelectionState = 'none' | 'some' | 'all';
 
-// What a table or a grid needs to show and change which items are selected.
 export type Selection = {
 	readonly isSelected: (nodeId: string) => boolean;
 	readonly selected: ReadonlyArray<NodeDto>;
@@ -34,9 +33,6 @@ export type SelectionControls = {
 	readonly clear: () => void;
 };
 
-/**
- * Which of the listed items are selected, for actions on several at once.
- */
 export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
 	// Where a shift-click's run starts: the item toggled last.
@@ -136,8 +132,8 @@ export function useSelection(items: ReadonlyArray<NodeDto>): SelectionControls {
 }
 
 /**
- * A row's or a card's checkbox changed: with Shift held it selects the run from the last one
- * toggled, as file managers do; otherwise it toggles this one. Space on the box is a plain toggle.
+ * With Shift held it selects the run from the last one toggled, as file managers do. Space on the box is a plain
+ * toggle.
  */
 export function changeSelection(event: ChangeEvent<HTMLInputElement>, node: NodeDto, selection: Selection): void {
 	const isRange = event.nativeEvent instanceof MouseEvent && event.nativeEvent.shiftKey;

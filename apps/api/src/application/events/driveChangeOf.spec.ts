@@ -27,7 +27,13 @@ describe('driveChangeOf', () => {
 	});
 
 	it('names every folder a move touched, once each', () => {
-		const event = driveChangeOf({ type: 'items_moved', ownerId, nodeIds: [fileId], fromFolderIds: [parentId, parentId], toFolderId: otherFolderId });
+		const event = driveChangeOf({
+			type: 'items_moved',
+			ownerId,
+			nodeIds: [fileId],
+			fromFolderIds: [parentId, parentId],
+			toFolderId: otherFolderId,
+		});
 
 		expect(event).toEqual({ type: 'items_moved', folderIds: [parentId, otherFolderId], jobId: null });
 	});
@@ -46,8 +52,14 @@ describe('driveChangeOf', () => {
 	});
 
 	it('names no folder when the event does not know one', () => {
-		expect(driveChangeOf({ type: 'items_deleted', ownerId, count: 2 })).toEqual({ type: 'items_deleted', folderIds: [], jobId: null });
-		expect(driveChangeOf({ type: 'share_link_created', ownerId, fileId, hasPassword: true, expiresInSeconds: 60 })).toEqual({
+		expect(driveChangeOf({ type: 'items_deleted', ownerId, count: 2 })).toEqual({
+			type: 'items_deleted',
+			folderIds: [],
+			jobId: null,
+		});
+		expect(
+			driveChangeOf({ type: 'share_link_created', ownerId, fileId, hasPassword: true, expiresInSeconds: 60 }),
+		).toEqual({
 			type: 'share_link_created',
 			folderIds: [],
 			jobId: null,
@@ -56,7 +68,12 @@ describe('driveChangeOf', () => {
 
 	it('keeps what happened to the account away from the pages', () => {
 		const accountEvents = [
-			driveChangeOf({ type: 'account_link_created', ownerId, linkId: accountLinkIdSchema.parse(fileId), language: 'en' }),
+			driveChangeOf({
+				type: 'account_link_created',
+				ownerId,
+				linkId: accountLinkIdSchema.parse(fileId),
+				language: 'en',
+			}),
 			driveChangeOf({ type: 'email_changed', ownerId, previousEmail: 'old@example.com', language: 'en' }),
 			driveChangeOf({ type: 'password_changed', ownerId, language: 'pt-BR' }),
 		];

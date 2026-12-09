@@ -20,7 +20,9 @@ describe('parseCsv', () => {
 	});
 
 	it('keeps delimiters, line breaks and doubled quotes inside quoted fields', () => {
-		expect(parseCsv('nome,obs\n"Silva, Ana","disse ""oi""\nduas vezes"', 10).rows).toEqual([['Silva, Ana', 'disse "oi"\nduas vezes']]);
+		expect(parseCsv('nome,obs\n"Silva, Ana","disse ""oi""\nduas vezes"', 10).rows).toEqual([
+			['Silva, Ana', 'disse "oi"\nduas vezes'],
+		]);
 	});
 
 	it('drops the byte order mark some exports start with', () => {

@@ -22,9 +22,8 @@ export type SignInWithPasswordInput = {
 export type SignInWithPassword = (input: SignInWithPasswordInput) => Promise<SignedIn>;
 
 /**
- * Checks the email and the password and opens a session. An unknown address, one still waiting for
- * its confirmation, the shared demonstration and a wrong password all fail alike, and all after an
- * Argon2 check of the same cost, so neither the answer nor its timing tells which.
+ * An unknown address, one still unconfirmed, the shared demonstration and a wrong password fail alike, after an Argon2
+ * check of the same cost, so neither the answer nor its timing tells which.
  */
 export function buildSignInWithPassword(dependencies: SignInWithPasswordDependencies): SignInWithPassword {
 	const { accounts, passwords, completeSignIn, clock } = dependencies;

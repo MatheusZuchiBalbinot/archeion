@@ -10,9 +10,10 @@ export type ActivitySortKey = {
 	readonly eventId: string;
 };
 
-// Whose events: every item, a folder with everything under it, or one item.
 export type ActivityScope =
-	{ readonly kind: 'all' } | { readonly kind: 'folder'; readonly folderId: NodeId } | { readonly kind: 'item'; readonly nodeId: NodeId };
+	| { readonly kind: 'all' }
+	| { readonly kind: 'folder'; readonly folderId: NodeId }
+	| { readonly kind: 'item'; readonly nodeId: NodeId };
 
 export type ActivityViewQuery = ViewQuery<ActivitySortKey> & {
 	// Only these kinds of events; null for all of them.
@@ -20,12 +21,11 @@ export type ActivityViewQuery = ViewQuery<ActivitySortKey> & {
 	readonly scope: ActivityScope;
 };
 
-// What happened, with the item it happened to as it is now.
 export type ActivityEntry = LocatedEntry<ActivitySortKey> & {
 	readonly event: NodeEvent;
 };
 
 export interface ActivityReads {
-	// What happened to the owner's items, newest first; items in the trash are left out.
+	// Newest first; items in the trash are left out.
 	listActivity(query: ActivityViewQuery): Promise<ReadonlyArray<ActivityEntry>>;
 }

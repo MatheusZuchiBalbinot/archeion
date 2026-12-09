@@ -13,7 +13,11 @@ import { renderRoute } from '@/test/renderRoute';
 import { pickRowAction } from '@/test/rowActions';
 
 const CONTRACT = { ...file('01900000-0000-7000-8000-000000000020', HOME.id, 'contrato.pdf', 1536), isStarred: true };
-const STARRED: LocatedNode = { node: CONTRACT, location: { id: HOME.id, name: 'Casa', isRoot: false }, sharedUntil: '2026-11-05T12:00:00.000Z' };
+const STARRED: LocatedNode = {
+	node: CONTRACT,
+	location: { id: HOME.id, name: 'Casa', isRoot: false },
+	sharedUntil: '2026-11-05T12:00:00.000Z',
+};
 
 const COUNTS = { folder: 0, image: 0, video: 0, document: 12, spreadsheet: 0, presentation: 0, archive: 0 };
 
@@ -23,7 +27,8 @@ function starredRoutes(): MockRoutes {
 
 	return {
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
-		[`GET ${API_PATHS.starred}`]: (request) => okResponse({ items: request.query.get('type') === 'folder' ? [] : items, nextCursor: null }),
+		[`GET ${API_PATHS.starred}`]: (request) =>
+			okResponse({ items: request.query.get('type') === 'folder' ? [] : items, nextCursor: null }),
 		[`GET ${API_PATHS.starredTypes}`]: () => okResponse({ counts: COUNTS }),
 		[`DELETE ${fillPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id })}`]: () => {
 			items = [];
@@ -67,7 +72,11 @@ describe('StarredPage', () => {
 		expect(screen.queryByRole('option', { name: new RegExp(i18n.t('search.filters.types.folder')) })).toBeNull();
 		await user.click(screen.getByRole('option', { name: documentsLabel }));
 
-		await vi.waitFor(() => expect(api.requests.findLast((request) => request.path === API_PATHS.starred)?.query.get('type')).toBe('document'));
+		await vi.waitFor(() =>
+			expect(api.requests.findLast((request) => request.path === API_PATHS.starred)?.query.get('type')).toBe(
+				'document',
+			),
+		);
 		expect(await screen.findByText('contrato.pdf')).toBeDefined();
 		expect(screen.getByRole('button', { name: i18n.t('folders.filter.clear') })).toBeDefined();
 	});
@@ -102,7 +111,9 @@ describe('StarredPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'contrato.pdf' }) }));
+		await user.click(
+			await screen.findByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'contrato.pdf' }) }),
+		);
 
 		const favorite = screen.getByRole('button', { name: i18n.t('favorites.menuItem') });
 
@@ -121,7 +132,11 @@ describe('StarredPage', () => {
 		const user = userEvent.setup();
 
 		await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.select', { name: 'contrato.pdf' }) }));
-		await user.click(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('bulk.unstar') }));
+		await user.click(
+			within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', {
+				name: i18n.t('bulk.unstar'),
+			}),
+		);
 
 		expect(await screen.findByText(i18n.t('bulk.toasts.unstarred', { count: 1 }))).toBeDefined();
 		expect(findRequest(api, 'POST', API_PATHS.nodesStar)?.body).toEqual({ nodeIds: [CONTRACT.id], isStarred: false });
@@ -138,7 +153,9 @@ describe('StarredPage', () => {
 
 		expect(screen.queryByRole('table')).toBeNull();
 		expect(screen.getByRole('region', { name: i18n.t('folders.sections.files') })).toBeDefined();
-		expect(screen.getByRole('button', { name: i18n.t('layout.viewMode.grid') }).getAttribute('aria-pressed')).toBe('true');
+		expect(screen.getByRole('button', { name: i18n.t('layout.viewMode.grid') }).getAttribute('aria-pressed')).toBe(
+			'true',
+		);
 		expect(localStorage.getItem(STORAGE_KEYS.viewMode)).toBe('grid');
 		await expectNoAxeViolations();
 	});

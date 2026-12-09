@@ -8,16 +8,13 @@ import type { ProductEvents } from '../application/shared/productEvents';
 import type { Repositories } from './repositories';
 
 export type EventHandlerAdapters = {
-	// Where the account emails go: a mail server, or the log where there is none.
+	// A mail server, or the log where there is none.
 	readonly mailer: AccountMailer;
 	readonly productEvents: ProductEvents;
 	readonly failureLog: FailureLog;
 };
 
-/**
- * Hands the domain events to their consumers: the worker runs it, and the tests the same, with a
- * mailer that keeps what it was given.
- */
+/** The tests run it too, with a mailer that keeps what it was given. */
 export function buildEventDeliveries(repositories: Repositories, adapters: EventHandlerAdapters): RunDeliveries {
 	const { accounts, accountLinks, failedPasswordTries, deliveries } = repositories;
 	const mailer = capEmailsPerAddress(adapters.mailer, failedPasswordTries, adapters.failureLog);

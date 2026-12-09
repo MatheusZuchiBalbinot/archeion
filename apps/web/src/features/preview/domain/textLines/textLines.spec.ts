@@ -4,7 +4,10 @@ import { textLinesOf } from './textLines';
 
 describe('textLinesOf', () => {
 	it('splits on any line break and drops the empty line after the last break', () => {
-		expect(textLinesOf('um\r\ndois\rtrês\n\nquatro\n', 10)).toEqual({ lines: ['um', 'dois', 'três', '', 'quatro'], isTruncated: false });
+		expect(textLinesOf('um\r\ndois\rtrês\n\nquatro\n', 10)).toEqual({
+			lines: ['um', 'dois', 'três', '', 'quatro'],
+			isTruncated: false,
+		});
 	});
 
 	it('keeps a text without breaks as one line, and an empty text as one empty line', () => {

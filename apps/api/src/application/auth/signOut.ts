@@ -23,9 +23,7 @@ export type SignOut = (input: SignOutInput) => Promise<void>;
 
 export type SignOutEverywhere = (input: SignOutEverywhereInput) => Promise<void>;
 
-/**
- * Ends one session. Signing out twice, or with an unknown token, is a no-op.
- */
+/** Signing out twice, or with an unknown token, is a no-op. */
 export function buildSignOut(dependencies: SignOutDependencies): SignOut {
 	const { atomically } = dependencies;
 
@@ -45,9 +43,7 @@ export function buildSignOut(dependencies: SignOutDependencies): SignOut {
 	};
 }
 
-/**
- * Ends every session of the user, the current one included.
- */
+/** The current session included. */
 export function buildSignOutEverywhere(dependencies: SignOutDependencies): SignOutEverywhere {
 	const { transact } = dependencies;
 

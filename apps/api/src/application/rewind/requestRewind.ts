@@ -21,9 +21,8 @@ export type RequestRewindInput = {
 export type RequestRewind = (input: RequestRewindInput) => Promise<RewindJobId>;
 
 /**
- * Takes a confirmed rewind for the worker to run. The moment and the folder are checked now, as the
- * plan checks them, so a request that could never run is refused here and not left to fail later.
- * One per owner at a time: a second one while the first waits or runs is RewindInProgressError.
+ * The moment and the folder are checked now, as the plan checks them, so a request that could never run is refused
+ * here. One per owner at a time: a second one while the first waits or runs is RewindInProgressError.
  */
 export function buildRequestRewind({ jobs, rewindFolder }: RequestRewindDependencies): RequestRewind {
 	return async function requestRewind(input: RequestRewindInput): Promise<RewindJobId> {

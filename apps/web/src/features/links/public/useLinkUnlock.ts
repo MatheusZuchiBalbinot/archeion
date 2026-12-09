@@ -17,10 +17,7 @@ export type LinkUnlock<T> = {
 	readonly submit: (password: string) => void;
 };
 
-/**
- * A public link behind a password, from locked to unlocked: what it holds comes back only for the
- * right password, and its heading takes the focus.
- */
+/** What the link holds comes back only for the right password, and its heading takes the focus. */
 export function useLinkUnlock<T>(unlock: (password: string) => Promise<ApiResult<T>>): LinkUnlock<T> {
 	const [state, setState] = useState<LinkUnlockState<T>>({ status: 'locked', error: null, isUnlocking: false });
 	const isUnlocked = state.status === STATUS.unlocked;

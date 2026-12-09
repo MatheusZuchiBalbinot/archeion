@@ -13,10 +13,7 @@ export type FolderUploadPlan<TFile> = {
 
 const PATH_SEPARATOR = '/';
 
-/**
- * What uploading a folder takes: the folders to create, parents first, and which files go into
- * each. Empty segments ("a//b", a leading "/") are ignored.
- */
+/** Parents first. Empty segments ("a//b", a leading "/") are ignored. */
 export function planFolderUpload<TFile>(files: ReadonlyArray<RelativeFile<TFile>>): FolderUploadPlan<TFile> {
 	const folderKeys = new Set<string>();
 	const folders: Array<ReadonlyArray<string>> = [];

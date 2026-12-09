@@ -16,7 +16,9 @@ import AlbumShareDialog from '@/features/links/AlbumShareDialog';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
 export type CollectionDialog =
-	{ type: 'edit'; collection: CollectionDto } | { type: 'delete'; collection: CollectionDto } | { type: 'album'; collection: CollectionDto };
+	| { type: 'edit'; collection: CollectionDto }
+	| { type: 'delete'; collection: CollectionDto }
+	| { type: 'album'; collection: CollectionDto };
 
 type CollectionDialogsProps = {
 	readonly dialog: CollectionDialog;
@@ -46,7 +48,13 @@ export default function CollectionDialogs({ dialog, onClose }: CollectionDialogs
 
 	switch (dialog.type) {
 		case DIALOG.edit:
-			return <CollectionNameDialog mode={{ type: 'edit', collection: dialog.collection }} onDone={onClose} onClose={onClose} />;
+			return (
+				<CollectionNameDialog
+					mode={{ type: 'edit', collection: dialog.collection }}
+					onDone={onClose}
+					onClose={onClose}
+				/>
+			);
 		case DIALOG.album:
 			return <AlbumShareDialog collection={dialog.collection} onClose={onClose} />;
 		case DIALOG.delete:

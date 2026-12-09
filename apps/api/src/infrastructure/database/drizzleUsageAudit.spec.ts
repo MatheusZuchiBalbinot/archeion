@@ -30,7 +30,10 @@ describe('the usage audit', () => {
 
 	async function readCounters(): Promise<{ readonly itemCount: number; readonly usedBytes: number }> {
 		const database = createDatabase(testApp.database.pool);
-		const [owner] = await database.select({ itemCount: users.itemCount, usedBytes: users.usedBytes }).from(users).where(eq(users.id, ana.id));
+		const [owner] = await database
+			.select({ itemCount: users.itemCount, usedBytes: users.usedBytes })
+			.from(users)
+			.where(eq(users.id, ana.id));
 
 		if (owner === undefined) {
 			throw new Error('Ana has no account row');
@@ -45,7 +48,11 @@ describe('the usage audit', () => {
 		const file = await actions.uploadFile(ana, folder.id, 'lista.txt', new TextEncoder().encode('pão'));
 
 		await actions.uploadFile(ana, folder.id, 'lista.txt', new TextEncoder().encode('pão e leite'), 'replace');
-		await actions.send(ana, 'POST', API_PATHS.uploads, { parentId: ana.rootFolderId, name: 'a caminho.txt', sizeBytes: 7 });
+		await actions.send(ana, 'POST', API_PATHS.uploads, {
+			parentId: ana.rootFolderId,
+			name: 'a caminho.txt',
+			sizeBytes: 7,
+		});
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: file.id }));
 	}
 

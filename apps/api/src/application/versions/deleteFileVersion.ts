@@ -14,10 +14,7 @@ export type DeleteFileVersionDependencies = {
 
 export type DeleteFileVersion = (target: VersionTarget) => Promise<void>;
 
-/**
- * Deletes a version for good, as emptying the trash does: the row first, with its object queued,
- * then the object after the commit.
- */
+/** As emptying the trash does: the row first, with its object queued, then the object after the commit. */
 export function buildDeleteFileVersion(dependencies: DeleteFileVersionDependencies): DeleteFileVersion {
 	const { versions, deletionQueue, storage, failureLog } = dependencies;
 

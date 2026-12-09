@@ -1,2 +1,2 @@
-// A URL's protocol as `URL.protocol` spells it, with the colon.
+// With the colon, as `URL.protocol` spells it.
 export const PROTOCOL = { http: 'http:', https: 'https:' } as const;

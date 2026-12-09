@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-const SHEETS: Readonly<Record<string, string>> = import.meta.glob('../**/*.css', { query: '?raw', import: 'default', eager: true });
+const SHEETS: Readonly<Record<string, string>> = import.meta.glob('../**/*.css', {
+	query: '?raw',
+	import: 'default',
+	eager: true,
+});
 // A bar drawn as a filled span inside its track: the fill is a background, which high contrast drops.
 const FILLED_BAR = /^[^{}@,]*(?:bar|progress) span$/;
 const FORCED_COLORS = '@media (forced-colors: active)';
@@ -14,7 +18,11 @@ type Rule = {
 function rulesOf(path: string, text: string): ReadonlyArray<Rule> {
 	const code = text.replace(/\/\*[\s\S]*?\*\//g, '');
 
-	return Array.from(code.matchAll(/([^{}@]+)\{([^{}]*)\}/g), (match) => ({ at: path, selector: (match[1] ?? '').trim(), body: match[2] ?? '' }));
+	return Array.from(code.matchAll(/([^{}@]+)\{([^{}]*)\}/g), (match) => ({
+		at: path,
+		selector: (match[1] ?? '').trim(),
+		body: match[2] ?? '',
+	}));
 }
 
 // The rules inside the sheet's forced-colors blocks, which run to the end of the sheet at most.

@@ -139,8 +139,18 @@ export function NodeTableHead({ extraColumns, sorting }: NodeTableHeadProps): Re
 						{t('sharedView.until')}
 					</th>
 				)}
-				<SortableHeader field="size" label={t('folders.columns.size')} sorting={sorting} className={nodeTableStyles.columnNumeric} />
-				<SortableHeader field="modified" label={t('folders.columns.modified')} sorting={sorting} className={nodeTableStyles.columnNumeric} />
+				<SortableHeader
+					field="size"
+					label={t('folders.columns.size')}
+					sorting={sorting}
+					className={nodeTableStyles.columnNumeric}
+				/>
+				<SortableHeader
+					field="modified"
+					label={t('folders.columns.modified')}
+					sorting={sorting}
+					className={nodeTableStyles.columnNumeric}
+				/>
 				<th scope="col" className={nodeTableStyles.columnActions}>
 					<span className="visually-hidden">{t('folders.columns.actions')}</span>
 				</th>
@@ -213,15 +223,18 @@ function SelectCell({ node, selection, isSelected, t }: SelectCellProps): ReactE
 	);
 }
 
-// The columns only some views have, in the order of the header's.
 function ExtraCells({ item, extraColumns, format }: ExtraCellsProps): ReactElement {
 	return (
 		<>
 			{extraColumns.includes('location') && (
-				<td className={nodeTableStyles.columnLocation}>{item.location !== null && <LocationLink location={item.location} t={format.t} />}</td>
+				<td className={nodeTableStyles.columnLocation}>
+					{item.location !== null && <LocationLink location={item.location} t={format.t} />}
+				</td>
 			)}
 			{extraColumns.includes('sharedUntil') && (
-				<td className={nodeTableStyles.columnNumeric}>{item.sharedUntil !== null && <SharedUntil until={item.sharedUntil} format={format} />}</td>
+				<td className={nodeTableStyles.columnNumeric}>
+					{item.sharedUntil !== null && <SharedUntil until={item.sharedUntil} format={format} />}
+				</td>
 			)}
 		</>
 	);

@@ -8,7 +8,6 @@ import type { RewindFolder, RewindResult } from './rewindFolder';
 import type { ClaimedRewindJob, RewindJobRepository } from './rewindJobRepository';
 import { MAX_REWIND_ATTEMPTS, REWIND_RECLAIM_AFTER_SECONDS } from './rewindPolicy';
 
-// How a rewind ends, in one transaction: the job closed, and the event that tells the page.
 export type RewindEnding = {
 	readonly rewindJobs: RewindJobRepository;
 	readonly events: EventPublisher;
@@ -27,18 +26,16 @@ export type RewindJobRun =
 			readonly status: 'failed';
 			readonly jobId: RewindJobId;
 			readonly error: unknown;
-			// Past its tries: the job failed for good, and the page heard of it.
+			// Failed for good, and the page heard of it.
 			readonly isGivenUp: boolean;
 	  };
 
-// Runs the oldest waiting rewind, if any; the worker calls it in rounds.
 export type RunRewindJobs = () => Promise<RewindJobRun>;
 
 /**
- * Takes the oldest confirmed rewind and runs it. A failure past the steps a rewind skips on its own
- * (a name taken since, an item gone) puts it back to wait and tries it again, which is safe since
- * each step skips what is done; past its tries, the job fails, and what it did stays done, each step
- * being one the person can undo.
+ * A failure past the steps a rewind skips on its own (a name taken since, an item gone) puts it back to wait, which is
+ * safe since each step skips what is done. Past its tries the job fails, and what it did stays done: each step is one
+ * the person can undo.
  */
 export function buildRunRewindJobs({ jobs, transact, rewindFolder }: RunRewindJobsDependencies): RunRewindJobs {
 	return async function runRewindJobs(): Promise<RewindJobRun> {
@@ -84,7 +81,11 @@ export function buildRunRewindJobs({ jobs, transact, rewindFolder }: RunRewindJo
 }
 
 // A claim that expired, whose job another worker took since, tells the page nothing: that worker will.
-async function finishRewind({ rewindJobs, events }: RewindEnding, job: ClaimedRewindJob, result: RewindResult): Promise<void> {
+async function finishRewind(
+	{ rewindJobs, events }: RewindEnding,
+	job: ClaimedRewindJob,
+	result: RewindResult,
+): Promise<void> {
 	const isEnded = await rewindJobs.finish(job, result);
 
 	if (!isEnded) {
@@ -107,5 +108,10 @@ async function failRewind({ rewindJobs, events }: RewindEnding, job: ClaimedRewi
 		return;
 	}
 
-	await events.publish({ type: DOMAIN_EVENT_TYPE.rewind_failed, ownerId: job.ownerId, folderId: job.folderId, rewindJobId: job.id });
+	await events.publish({
+		type: DOMAIN_EVENT_TYPE.rewind_failed,
+		ownerId: job.ownerId,
+		folderId: job.folderId,
+		rewindJobId: job.id,
+	});
 }

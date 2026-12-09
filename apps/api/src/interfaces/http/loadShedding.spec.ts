@@ -4,7 +4,14 @@ import { connect, type AddressInfo, type Socket } from 'node:net';
 import type { FastifyRequest, LightMyRequestResponse } from 'fastify';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, errorResponseSchema, meResponseSchema, MS_PER_SECOND, nodeIdSchema, userIdSchema } from '@archeion/shared';
+import {
+	API_PATHS,
+	errorResponseSchema,
+	meResponseSchema,
+	MS_PER_SECOND,
+	nodeIdSchema,
+	userIdSchema,
+} from '@archeion/shared';
 
 import { buildListNotifications } from '../../application/notifications/listNotifications';
 import { systemClock } from '../../application/shared/clock';
@@ -60,7 +67,10 @@ describe('load shedding', () => {
 		await testApp.close();
 	});
 
-	function readDriveWide(ownerId: string = randomUUID(), url: string = DRIVE_WIDE_PATH): Promise<LightMyRequestResponse> {
+	function readDriveWide(
+		ownerId: string = randomUUID(),
+		url: string = DRIVE_WIDE_PATH,
+	): Promise<LightMyRequestResponse> {
 		return testApp.app.inject({ method: 'GET', url, headers: { [OWNER_HEADER]: ownerId } });
 	}
 
@@ -124,12 +134,16 @@ describe('load shedding', () => {
 		const { peak: notificationsPeak } = await peakConnectionsDuring(testApp, () => listNotifications({ ownerId }));
 		const plainRead = 1;
 
-		expect(DRIVE_WIDE_READS.running * storagePeak + notificationsPeak + plainRead).toBeLessThanOrEqual(MAX_POOL_CONNECTIONS);
+		expect(DRIVE_WIDE_READS.running * storagePeak + notificationsPeak + plainRead).toBeLessThanOrEqual(
+			MAX_POOL_CONNECTIONS,
+		);
 	});
 
 	// Past the limit the process answers at once, and the health check still tells the truth.
 	it('refuses requests past the limit in flight with server_busy, and still answers the health check', async () => {
-		const held = Array.from({ length: MAX_REQUESTS_IN_FLIGHT }, () => testApp.app.inject({ method: 'GET', url: SLOW_PATH }));
+		const held = Array.from({ length: MAX_REQUESTS_IN_FLIGHT }, () =>
+			testApp.app.inject({ method: 'GET', url: SLOW_PATH }),
+		);
 		const extra = testApp.app.inject({ method: 'GET', url: SLOW_PATH });
 		const first = await Promise.race([...held, extra]);
 		const health = await testApp.app.inject({ method: 'GET', url: API_PATHS.health });
@@ -166,15 +180,19 @@ describe('load shedding', () => {
 		expect(response.statusCode).toBe(200);
 	});
 
-	it('closes a request whose body does not arrive in time', { timeout: REQUEST_TIMEOUT_MS + CLOSE_MARGIN_MS * 2 }, async () => {
-		const port = await listenOnFreePort(testApp);
-		const startedAt = Date.now();
-		const socket = await openSlowBody(port);
+	it(
+		'closes a request whose body does not arrive in time',
+		{ timeout: REQUEST_TIMEOUT_MS + CLOSE_MARGIN_MS * 2 },
+		async () => {
+			const port = await listenOnFreePort(testApp);
+			const startedAt = Date.now();
+			const socket = await openSlowBody(port);
 
-		await once(socket, 'close');
+			await once(socket, 'close');
 
-		expect(Date.now() - startedAt).toBeLessThan(REQUEST_TIMEOUT_MS + CLOSE_MARGIN_MS);
-	});
+			expect(Date.now() - startedAt).toBeLessThan(REQUEST_TIMEOUT_MS + CLOSE_MARGIN_MS);
+		},
+	);
 });
 
 type Arrivals = { readonly until: (count: number) => Promise<void> };
@@ -188,7 +206,10 @@ async function peakConnectionsOf(testApp: TestApp, send: () => Promise<LightMyRe
 	return peak;
 }
 
-async function peakConnectionsDuring<T>(testApp: TestApp, work: () => Promise<T>): Promise<{ readonly peak: number; readonly result: T }> {
+async function peakConnectionsDuring<T>(
+	testApp: TestApp,
+	work: () => Promise<T>,
+): Promise<{ readonly peak: number; readonly result: T }> {
 	const { pool } = testApp.database;
 	let held = 0;
 	let peak = 0;

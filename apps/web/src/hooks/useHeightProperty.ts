@@ -1,11 +1,13 @@
 import { useCallback } from 'react';
 
 /**
- * A ref callback that keeps a CSS property on the page in step with the element's height, plus
- * `gapPx` while it has any, and takes it away when the element goes. What floats over the bottom of
- * the page (the uploads dock, the toasts) tells everything else how much of it is covered.
+ * Plus `gapPx` while it has any height. What floats over the bottom of the page (the uploads dock, the toasts) tells
+ * everything else how much of it is covered.
  */
-export function useHeightProperty(property: string, gapPx: number): (element: HTMLElement | null) => (() => void) | undefined {
+export function useHeightProperty(
+	property: string,
+	gapPx: number,
+): (element: HTMLElement | null) => (() => void) | undefined {
 	return useCallback(
 		(element: HTMLElement | null) => {
 			if (element === null) {

@@ -57,7 +57,10 @@ describe('the drive event stream', () => {
 
 	async function openStream(person: Person): Promise<OpenStream> {
 		const aborter = new AbortController();
-		const response = await fetch(`${origin}${API_PATHS.driveEvents}`, { headers: { cookie: person.cookie }, signal: aborter.signal });
+		const response = await fetch(`${origin}${API_PATHS.driveEvents}`, {
+			headers: { cookie: person.cookie },
+			signal: aborter.signal,
+		});
 		const reader = response.body?.getReader();
 		const decoder = new TextDecoder();
 		let text = '';
@@ -103,7 +106,10 @@ describe('the drive event stream', () => {
 
 		const read = await stream.readUntil((soFar) => soFar.messages.some(isChange));
 
-		expect(read.messages).toEqual([RESYNC, { event: 'change', data: { type: 'folder_created', folderIds: [ana.rootFolderId], jobId: null } }]);
+		expect(read.messages).toEqual([
+			RESYNC,
+			{ event: 'change', data: { type: 'folder_created', folderIds: [ana.rootFolderId], jobId: null } },
+		]);
 	});
 
 	it('opens at once, telling how long to wait before reconnecting', async () => {
@@ -144,7 +150,11 @@ describe('the drive event stream', () => {
 
 		const stream = await openReadyStream(ana);
 
-		await testApp.app.inject({ method: 'POST', url: API_PATHS.signOut, headers: { ...SAME_ORIGIN, cookie: ana.cookie } });
+		await testApp.app.inject({
+			method: 'POST',
+			url: API_PATHS.signOut,
+			headers: { ...SAME_ORIGIN, cookie: ana.cookie },
+		});
 		vi.advanceTimersByTime(DRIVE_STREAM.sessionCheckMs);
 
 		expect((await stream.readUntil(() => false)).hasEnded).toBe(true);

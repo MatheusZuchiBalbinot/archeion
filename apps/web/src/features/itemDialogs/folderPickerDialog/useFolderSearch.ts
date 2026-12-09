@@ -10,10 +10,7 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 // Nothing typed: the picker shows the folder it is in instead.
 export type FolderSearch = { status: 'idle' } | QueryState<ReadonlyArray<LocatedNode>>;
 
-/**
- * Folders anywhere in the drive whose name contains the text, asked for once typing pauses: a
- * folder deep in the tree is found without opening every folder above it.
- */
+/** Asked for once typing pauses: a folder deep in the tree is found without opening every folder above it. */
 export function useFolderSearch(text: string): FolderSearch {
 	const settled = useDebouncedValue(text.trim(), TYPING_DELAY_MS);
 	const isSearching = settled !== '';

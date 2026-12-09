@@ -31,7 +31,13 @@ export default function RequireSession(): ReactElement {
 		case STATUS.signedOut:
 			return <Navigate to={signInRouteFrom(location)} replace />;
 		case STATUS.unavailable:
-			return <StateMessage tone="alert" title={t('session.unavailable')} action={{ label: t('session.retry'), onClick: handleRetry }} />;
+			return (
+				<StateMessage
+					tone="alert"
+					title={t('session.unavailable')}
+					action={{ label: t('session.retry'), onClick: handleRetry }}
+				/>
+			);
 		case STATUS.signedIn:
 			return (
 				<SignedInUserContext value={currentUser.user}>

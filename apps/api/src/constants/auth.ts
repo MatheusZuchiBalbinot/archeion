@@ -1,8 +1,5 @@
 import { SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '@archeion/shared';
 
-// The emails about an account: confirming the address of a new one, telling an address that it
-// already has an account, a link to choose a new password, confirming a new address, telling the
-// old address that the account moved, and telling the address that the password changed.
 export const ACCOUNT_EMAIL_KIND = {
 	confirm_email: 'confirm_email',
 	address_in_use: 'address_in_use',
@@ -12,8 +9,7 @@ export const ACCOUNT_EMAIL_KIND = {
 	password_changed: 'password_changed',
 } as const;
 
-// How long each emailed link works. The confirmation of a new account waits a day for the person to
-// open their inbox; a new password is a door into the account, so it closes soon.
+// A new account's confirmation waits a day for the inbox; a new password opens the account, so its link closes soon.
 export const ACCOUNT_LINK_LIFETIME_SECONDS = {
 	confirm_email: 24 * SECONDS_PER_HOUR,
 	reset_password: 30 * SECONDS_PER_MINUTE,

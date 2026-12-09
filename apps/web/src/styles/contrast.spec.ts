@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { contrastRatio, parseOklch } from '@/test/contrast';
 
 // The tokens' sheet as text (see tokens.spec.ts for why Vitest needs its config to read it).
-const TOKENS: string = Object.values(import.meta.glob('./global/base.css', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const TOKENS: string =
+	Object.values(import.meta.glob('./global/base.css', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 const TEXT_RATIO = 4.5;
 // Borders of controls, icons and the focus ring (WCAG 1.4.11).
 const UI_RATIO = 3;
@@ -34,7 +35,10 @@ const TEXT_PAIRS: ReadonlyArray<Pair> = [
 	['--muted-on-tint', ['--primary-soft', '--nav-current-from', '--nav-current-to']],
 	['--primary', ['--bg', '--surface', '--surface-2', '--surface-hover', '--elevated']],
 	// A filled button's label, in every state it is drawn in: pointed at and pressed too.
-	['--primary-fg', ['--primary', '--primary-hover', '--primary-active', '--danger', '--danger-hover', '--danger-active']],
+	[
+		'--primary-fg',
+		['--primary', '--primary-hover', '--primary-active', '--danger', '--danger-hover', '--danger-active'],
+	],
 	['--primary-on-soft', ['--primary-soft']],
 	['--nav-current-fg', ['--nav-current-from', '--nav-current-to']],
 	['--success', ['--surface', '--success-soft']],
@@ -61,7 +65,11 @@ const DARK = tokensOf(':root {');
 // The light theme only redefines what changes: the rest is the dark theme's.
 const LIGHT = new Map([...DARK, ...tokensOf(":root[data-theme='light'] {")]);
 
-function failingPairs(theme: ReadonlyMap<string, string>, pairs: ReadonlyArray<Pair>, least: number): ReadonlyArray<string> {
+function failingPairs(
+	theme: ReadonlyMap<string, string>,
+	pairs: ReadonlyArray<Pair>,
+	least: number,
+): ReadonlyArray<string> {
 	return pairs.flatMap(([foreground, backgrounds]) =>
 		backgrounds.flatMap((background) => {
 			const front = parseOklch(theme.get(foreground) ?? '');

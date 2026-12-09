@@ -15,8 +15,7 @@ export type NodeLocation = {
 	readonly isRoot: boolean;
 };
 
-// An item of a list that cuts across folders, with the folder it sits in: the drive's views,
-// activity, documents, collections and notifications all list items this way.
+// The drive's views, activity, documents, collections and notifications all list items this way.
 export type LocatedEntry<TSortKey> = {
 	readonly node: DriveNode;
 	readonly location: NodeLocation;

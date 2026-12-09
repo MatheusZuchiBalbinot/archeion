@@ -1,6 +1,6 @@
 /**
- * Loads a reader's code, fetched on demand: null when it does not arrive (offline, or a deploy took
- * the old file away), so the preview says the reader did not load instead of blaming the file.
+ * Null when the code does not arrive (offline, or a deploy took the old file away), so the preview says the reader did
+ * not load instead of blaming the file.
  */
 export async function importReader<T>(load: () => Promise<T>): Promise<T | null> {
 	try {

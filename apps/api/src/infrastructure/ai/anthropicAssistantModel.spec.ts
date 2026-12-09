@@ -15,14 +15,26 @@ type Provider = {
 };
 
 // The failures the adapter logs, kept to be read.
-type RecordingLog = FailureLog & { readonly lines: ReadonlyArray<{ readonly fields: object; readonly message: string }> };
+type RecordingLog = FailureLog & {
+	readonly lines: ReadonlyArray<{ readonly fields: object; readonly message: string }>;
+};
 
 const requestBodySchema = z.record(z.string(), z.unknown());
-const ROUND_USAGE = { input_tokens: 100, output_tokens: 10, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
+const ROUND_USAGE = {
+	input_tokens: 100,
+	output_tokens: 10,
+	cache_read_input_tokens: 0,
+	cache_creation_input_tokens: 0,
+};
 const ROUNDS_IN_A_TURN = 8;
 const SHORT_TURN_MS = 50;
 const TURN_CONTEXT = 'Now is Monday, 9:00 in the person’s time zone.';
-const FIELDS_SCHEMA = { type: 'object', properties: { kind: { type: 'string' } }, required: ['kind'], additionalProperties: false };
+const FIELDS_SCHEMA = {
+	type: 'object',
+	properties: { kind: { type: 'string' } },
+	required: ['kind'],
+	additionalProperties: false,
+};
 
 const SEARCH_TOOL: AssistantTool = {
 	name: 'search',
@@ -34,7 +46,11 @@ const SEARCH_TOOL: AssistantTool = {
 function blockEvents(block: ProviderBlock, index: number): ReadonlyArray<Record<string, unknown>> {
 	if (block.kind === 'tool') {
 		return [
-			{ type: 'content_block_start', index, content_block: { type: 'tool_use', id: block.id, name: SEARCH_TOOL.name, input: {} } },
+			{
+				type: 'content_block_start',
+				index,
+				content_block: { type: 'tool_use', id: block.id, name: SEARCH_TOOL.name, input: {} },
+			},
 			{ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: '{}' } },
 			{ type: 'content_block_stop', index },
 		];
@@ -66,7 +82,11 @@ function streamOf(blocks: ReadonlyArray<ProviderBlock>, stopReason: string): Res
 	const events = [
 		{ type: 'message_start', message: start },
 		...blocks.flatMap(blockEvents),
-		{ type: 'message_delta', delta: { stop_reason: stopReason, stop_sequence: null }, usage: { output_tokens: ROUND_USAGE.output_tokens } },
+		{
+			type: 'message_delta',
+			delta: { stop_reason: stopReason, stop_sequence: null },
+			usage: { output_tokens: ROUND_USAGE.output_tokens },
+		},
 		{ type: 'message_stop' },
 	];
 	const body = events.map((event) => `event: ${String(event.type)}\ndata: ${JSON.stringify(event)}\n\n`).join('');
@@ -141,8 +161,16 @@ function conversation(tools: ReadonlyArray<AssistantTool>): ConversationRequest 
 	};
 }
 
-function modelOn(provider: Provider, log: RecordingLog = recordingLog()): ReturnType<typeof createAnthropicAssistantModel> {
-	return createAnthropicAssistantModel({ apiKey: 'test-key', model: 'claude-test', fetch: provider.fetch, failureLog: log });
+function modelOn(
+	provider: Provider,
+	log: RecordingLog = recordingLog(),
+): ReturnType<typeof createAnthropicAssistantModel> {
+	return createAnthropicAssistantModel({
+		apiKey: 'test-key',
+		model: 'claude-test',
+		fetch: provider.fetch,
+		failureLog: log,
+	});
 }
 
 describe('the assistant on the Messages API', () => {
@@ -158,7 +186,10 @@ describe('the assistant on the Messages API', () => {
 
 	it('tells what it does as it runs: each tool as it starts and the words as they come', async () => {
 		const progress: TurnProgress[] = [];
-		const request: ConversationRequest = { ...conversation([SEARCH_TOOL]), onProgress: (event) => progress.push(event) };
+		const request: ConversationRequest = {
+			...conversation([SEARCH_TOOL]),
+			onProgress: (event) => progress.push(event),
+		};
 
 		await modelOn(createProvider()).converse(request);
 
@@ -182,7 +213,10 @@ describe('the assistant on the Messages API', () => {
 		expect(result.ending).toBe('answered');
 		expect(secondRound).toContain('"is_error":true');
 		expect(secondRound).not.toContain('connection refused');
-		expect(log.lines[0]).toEqual({ fields: { err: databaseDown, tool: SEARCH_TOOL.name }, message: 'a tool of the assistant failed' });
+		expect(log.lines[0]).toEqual({
+			fields: { err: databaseDown, tool: SEARCH_TOOL.name },
+			message: 'a tool of the assistant failed',
+		});
 	});
 
 	// The instructions are the same on every turn, so the provider keeps them cached; the clock
@@ -234,7 +268,10 @@ describe('the assistant on the Messages API', () => {
 	});
 
 	it('refuses a kept conversation that holds something other than messages', async () => {
-		const request: ConversationRequest = { ...conversation([]), transcript: [{ role: 'user', content: 'Oi' }, 'not a message'] };
+		const request: ConversationRequest = {
+			...conversation([]),
+			transcript: [{ role: 'user', content: 'Oi' }, 'not a message'],
+		};
 		const failure = await modelOn(stoppingProvider('end_turn'))
 			.converse(request)
 			.catch((error: unknown) => error);
@@ -251,7 +288,10 @@ describe('the assistant on the Messages API', () => {
 		await model.converse(request);
 		await model.converse(conversation([]));
 
-		expect(provider.requests[0]?.['output_config']).toEqual({ effort: 'medium', format: { type: 'json_schema', schema: FIELDS_SCHEMA } });
+		expect(provider.requests[0]?.['output_config']).toEqual({
+			effort: 'medium',
+			format: { type: 'json_schema', schema: FIELDS_SCHEMA },
+		});
 		expect(provider.requests[1]?.['output_config']).toEqual({ effort: 'medium' });
 	});
 
@@ -267,11 +307,20 @@ describe('the assistant on the Messages API', () => {
 	});
 
 	it('fails a turn whose provider never answers once the turn’s time is up', async () => {
-		const modelInput = { apiKey: 'test-key', model: 'claude-test', fetch: hangingFetch, turnTimeoutMs: SHORT_TURN_MS, failureLog: recordingLog() };
+		const modelInput = {
+			apiKey: 'test-key',
+			model: 'claude-test',
+			fetch: hangingFetch,
+			turnTimeoutMs: SHORT_TURN_MS,
+			failureLog: recordingLog(),
+		};
 		const model = createAnthropicAssistantModel(modelInput);
 		const failure = await model.converse(conversation([SEARCH_TOOL])).catch((error: unknown) => error);
 
 		expect(failure).toBeInstanceOf(AssistantFailedError);
-		expect(failure).toMatchObject({ message: 'The turn ran past its time', spentTokens: { inputTokens: 0, outputTokens: 0 } });
+		expect(failure).toMatchObject({
+			message: 'The turn ran past its time',
+			spentTokens: { inputTokens: 0, outputTokens: 0 },
+		});
 	});
 });

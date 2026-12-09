@@ -1,6 +1,5 @@
 import { crc32, deflateSync } from 'node:zlib';
 
-// The colors of one scene: the sky from top to horizon, the sun, the far and near hills, the water.
 export type Palette = {
 	readonly skyTop: Rgb;
 	readonly skyHorizon: Rgb;
@@ -102,13 +101,14 @@ function skyAt(spec: PhotoSpec, x: number, y: number): Rgb {
 		return palette.sun;
 	}
 
-	// The glow around the sun fades with distance.
 	return mix(base, palette.sun, Math.max(0, 0.55 - distance * 2.2));
 }
 
 // A hill line from a few sines: smooth, never the same twice for different seeds.
 function ridge(x: number, seed: number, height: number): number {
-	return height * (Math.sin(x * 6 + seed) * 0.5 + Math.sin(x * 13 + seed * 2) * 0.3 + Math.sin(x * 29 + seed * 3) * 0.2);
+	return (
+		height * (Math.sin(x * 6 + seed) * 0.5 + Math.sin(x * 13 + seed * 2) * 0.3 + Math.sin(x * 29 + seed * 3) * 0.2)
+	);
 }
 
 function mix(from: Rgb, to: Rgb, amount: number): Rgb {
@@ -146,8 +146,46 @@ function exifWithDate(takenAt: string): Buffer {
 	const exifIfdAt = 26;
 	const dateAt = 44;
 	const header = [0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00];
-	const firstIfd = [0x01, 0x00, 0x69, 0x87, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, exifIfdAt, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
-	const exifIfd = [0x01, 0x00, 0x03, 0x90, 0x02, 0x00, date.length, 0x00, 0x00, 0x00, dateAt, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00];
+	const firstIfd = [
+		0x01,
+		0x00,
+		0x69,
+		0x87,
+		0x04,
+		0x00,
+		0x01,
+		0x00,
+		0x00,
+		0x00,
+		exifIfdAt,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+	];
+	const exifIfd = [
+		0x01,
+		0x00,
+		0x03,
+		0x90,
+		0x02,
+		0x00,
+		date.length,
+		0x00,
+		0x00,
+		0x00,
+		dateAt,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+		0x00,
+	];
 
 	return Buffer.concat([Buffer.from([...header, ...firstIfd, ...exifIfd]), date]);
 }

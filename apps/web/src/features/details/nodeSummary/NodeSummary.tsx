@@ -21,14 +21,18 @@ type NodeSummaryProps = {
 	readonly nodeId: NodeId;
 };
 
-type SummaryState = { status: 'idle' } | { status: 'loading' } | { status: 'ready'; text: string } | { status: 'failed'; error: ApiErrorCode };
+type SummaryState =
+	| { status: 'idle' }
+	| { status: 'loading' }
+	| { status: 'ready'; text: string }
+	| { status: 'failed'; error: ApiErrorCode };
 
 type FailureKey = AiFailureKey | 'details.summary.nothing' | 'details.summary.failed';
 
 /**
- * The summary kept for the content shows at once; a new one only on request, each a paid call, and
- * only when the server has a model. Shown as text, never as HTML. Keyed by the item and its content
- * by the panel, so a new version starts over.
+ * The summary kept for the content shows at once; a new one only on request, each a paid call, and only when the server
+ * has a model. Shown as text, never as HTML. The panel keys it by the item and its content, so a new version starts
+ * over.
  */
 export default function NodeSummary({ nodeId }: NodeSummaryProps): ReactElement | null {
 	const { t, i18n } = useTranslation();

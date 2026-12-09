@@ -42,11 +42,7 @@ type UploadRoute = { Params: z.output<typeof uploadParamsSchema> };
 type DownloadRoute = { Params: z.output<typeof fileParamsSchema> };
 type FileAccessRoute = { Params: z.output<typeof fileParamsSchema>; Body: z.output<typeof fileAccessBodySchema> };
 
-/**
- * The two API halves of an upload (the file itself goes from the browser straight to storage in
- * between) and its discarding when canceled, download links, and the page saying a file was viewed or downloaded by those links.
- * Registered inside a session scope.
- */
+/** The file itself goes from the browser straight to storage between the two halves of an upload. */
 export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOptions): Promise<void> {
 	const startSchema = { body: startUploadRequestSchema, response: { [HTTP_STATUS.created]: uploadTicketSchema } };
 	const completeSchema = { params: uploadParamsSchema, response: { 200: fileSchema } };
@@ -54,17 +50,33 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 	const downloadSchema = { params: fileParamsSchema, response: { 200: downloadLinkSchema } };
 	const accessSchema = { params: fileParamsSchema, body: fileAccessBodySchema };
 
-	app.post<StartUploadRoute>(API_PATHS.uploads, { schema: startSchema, config: { rateLimit: RATE_LIMITS.startUpload } }, handleStart);
+	app.post<StartUploadRoute>(
+		API_PATHS.uploads,
+		{ schema: startSchema, config: { rateLimit: RATE_LIMITS.startUpload } },
+		handleStart,
+	);
 	app.post<UploadRoute>(API_PATHS.uploadComplete, { schema: completeSchema }, handleComplete);
 	app.delete<UploadRoute>(API_PATHS.upload, { schema: discardSchema }, handleDiscard);
-	app.get<DownloadRoute>(API_PATHS.fileDownload, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.download } }, handleDownload);
-	app.get<DownloadRoute>(API_PATHS.fileImage, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.imageLink } }, handleImage);
+	app.get<DownloadRoute>(
+		API_PATHS.fileDownload,
+		{ schema: downloadSchema, config: { rateLimit: RATE_LIMITS.download } },
+		handleDownload,
+	);
+	app.get<DownloadRoute>(
+		API_PATHS.fileImage,
+		{ schema: downloadSchema, config: { rateLimit: RATE_LIMITS.imageLink } },
+		handleImage,
+	);
 	app.get<DownloadRoute>(
 		API_PATHS.trashFileDownload,
 		{ schema: downloadSchema, config: { rateLimit: RATE_LIMITS.trashDownload } },
 		handleTrashDownload,
 	);
-	app.post<FileAccessRoute>(API_PATHS.fileAccess, { schema: accessSchema, config: { rateLimit: RATE_LIMITS.download } }, handleAccess);
+	app.post<FileAccessRoute>(
+		API_PATHS.fileAccess,
+		{ schema: accessSchema, config: { rateLimit: RATE_LIMITS.download } },
+		handleAccess,
+	);
 
 	async function handleStart(request: FastifyRequest<StartUploadRoute>, reply: FastifyReply): Promise<UploadTicket> {
 		const { id: ownerId } = getCurrentUser(request);
@@ -73,7 +85,13 @@ export async function uploadRoutes(app: FastifyInstance, options: UploadRoutesOp
 
 		reply.code(HTTP_STATUS.created);
 
-		return { uploadId: ticket.uploadId, name: ticket.name, url: ticket.url, fields: ticket.fields, expiresAt: ticket.expiresAt.toISOString() };
+		return {
+			uploadId: ticket.uploadId,
+			name: ticket.name,
+			url: ticket.url,
+			fields: ticket.fields,
+			expiresAt: ticket.expiresAt.toISOString(),
+		};
 	}
 
 	async function handleComplete(request: FastifyRequest<UploadRoute>): Promise<FileDto> {

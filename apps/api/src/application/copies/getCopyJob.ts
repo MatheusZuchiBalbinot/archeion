@@ -10,7 +10,6 @@ export type GetCopyJobInput = {
 
 export type GetCopyJob = (input: GetCopyJobInput) => Promise<CopyJob>;
 
-// How far a folder's copy got, for the page that waits on it.
 export function buildGetCopyJob(copyJobs: Pick<CopyJobs, 'find'>): GetCopyJob {
 	return async function getCopyJob({ ownerId, jobId }: GetCopyJobInput): Promise<CopyJob> {
 		const job = await copyJobs.find(ownerId, jobId);

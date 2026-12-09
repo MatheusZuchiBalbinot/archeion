@@ -3,8 +3,8 @@ import type { NodeId, UserId } from '@archeion/shared';
 import type { StoredFile } from '../../domain/nodes/node';
 import type { ReadContent } from './contentReader';
 
-// A failure to reach or read the bytes is recorded too, so the file is not tried on every round: it
-// is tried again once the retry delay has passed, or at once when new content makes the row stale.
+// A failed read is recorded too, so the file is not tried every round: again once the retry delay passed, or at once
+// when new content makes the row stale.
 export type ContentResult = ReadContent | { readonly status: 'failed' };
 
 export type ContentRecord = {
@@ -13,9 +13,10 @@ export type ContentRecord = {
 	readonly sha256: string | null;
 };
 
-// The content of a file as the assistant sees it: read, not read yet, or not readable.
 export type FileContentState =
-	{ readonly status: 'unread' } | { readonly status: 'unreadable' | 'failed' } | { readonly status: 'ready'; readonly text: string };
+	| { readonly status: 'unread' }
+	| { readonly status: 'unreadable' | 'failed' }
+	| { readonly status: 'ready'; readonly text: string };
 
 export type UnreadContentQuery = {
 	readonly contentTypes: ReadonlyArray<string>;
@@ -27,13 +28,14 @@ export type UnreadContentQuery = {
 };
 
 export interface FileContentRepository {
-	// Ready files of these types whose current content was never read, or whose last read failed long
-	// enough ago and not too many times, newest change first, any owner.
+	// Or whose last read failed long enough ago and not too many times; newest change first, any owner.
 	listUnread(query: UnreadContentQuery): Promise<ReadonlyArray<StoredFile>>;
-	// Marks the ready files of any other type as read, so they stop waiting for a reader there is not.
+	// So they stop waiting for a reader there is not.
 	markUnreadableRead(contentTypes: ReadonlyArray<string>): Promise<void>;
-	// Replaces what was read from the file before.
 	save(record: ContentRecord): Promise<void>;
 	// Null when the file is not the owner's or is in the trash.
-	findContent(ownerId: UserId, fileId: NodeId): Promise<{ readonly file: StoredFile; readonly content: FileContentState } | null>;
+	findContent(
+		ownerId: UserId,
+		fileId: NodeId,
+	): Promise<{ readonly file: StoredFile; readonly content: FileContentState } | null>;
 }

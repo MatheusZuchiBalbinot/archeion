@@ -5,7 +5,12 @@ import { groupByDay, groupByYear } from './dayGroups';
 
 describe('groupByDay', () => {
 	it('puts the items of one local day together, in the order given', () => {
-		const items = [new Date(2026, 9, 30, 23, 59), new Date(2026, 9, 30, 0, 1), new Date(2026, 9, 29, 12), new Date(2026, 8, 29, 12)];
+		const items = [
+			new Date(2026, 9, 30, 23, 59),
+			new Date(2026, 9, 30, 0, 1),
+			new Date(2026, 9, 29, 12),
+			new Date(2026, 8, 29, 12),
+		];
 
 		const groups = groupByDay(items, (date) => date);
 

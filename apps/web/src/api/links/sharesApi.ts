@@ -54,27 +54,20 @@ export function revokeShareLink(linkId: ShareLinkId): Promise<ApiResult<null>> {
 	return requestJson({ method: 'POST', path, schema: noContentSchema });
 }
 
-// More time for a working link, at the same address.
 export function extendShareLink(linkId: ShareLinkId, expiresInSeconds: number): Promise<ApiResult<ShareLinkDto>> {
 	const path = fillPath(API_PATHS.shareLinkExtend, { linkId });
 
 	return requestJson({ method: 'POST', path, schema: shareLinkSchema, body: { expiresInSeconds } });
 }
 
-/**
- * Opens a shared file: counts an access and returns a download link of a few minutes. The
- * password goes in the body, never in the address.
- */
+/** Counts an access. The password goes in the body, never in the address. */
 export function requestShareAccess(token: string, password: string | null): Promise<ApiResult<ShareAccess>> {
 	const path = fillPath(API_PATHS.publicShareAccess, { token });
 
 	return requestJson({ method: 'POST', path, schema: shareAccessSchema, body: { password } });
 }
 
-/**
- * What a link behind a password holds, for the right password. Nothing is counted: opening the file
- * is `requestShareAccess`.
- */
+/** Nothing is counted: opening the file is `requestShareAccess`. */
 export function unlockPublicShare(token: string, password: string): Promise<ApiResult<ShareDetails>> {
 	const path = fillPath(API_PATHS.publicShareUnlock, { token });
 

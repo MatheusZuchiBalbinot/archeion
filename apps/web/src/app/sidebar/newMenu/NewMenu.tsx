@@ -45,5 +45,9 @@ export default function NewMenu(): ReactElement | null {
 function NewMenuHeader({ actions }: NewMenuHeaderProps): ReactElement {
 	const { t, i18n } = useTranslation();
 
-	return <p className={menuHeaderStyles.menuHeader}>{t('newMenu.target', { folder: actions.targetName, maxSize: maxFileSizeOf(localeOf(i18n)) })}</p>;
+	return (
+		<p className={menuHeaderStyles.menuHeader}>
+			{t('newMenu.target', { folder: actions.targetName, maxSize: maxFileSizeOf(localeOf(i18n)) })}
+		</p>
+	);
 }

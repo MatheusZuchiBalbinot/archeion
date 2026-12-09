@@ -17,13 +17,9 @@ type ActionsCellProps = {
 	readonly node: NodeDto;
 	// The row's right click opens this menu.
 	readonly menuRef: RefObject<MenuHandle | null>;
-	// From the list: one subscription to the language per list, not one per row.
 	readonly t: TFunction;
 };
 
-/**
- * A row's actions: share and star at hand, everything else in the menu.
- */
 export default function ActionsCell({ node, menuRef, t }: ActionsCellProps): ReactElement {
 	const actions = useItemActions();
 	const actionsLabel = t('folders.actionsLabel', { name: node.name });
@@ -33,7 +29,11 @@ export default function ActionsCell({ node, menuRef, t }: ActionsCellProps): Rea
 			<div className={styles.rowActions}>
 				<span className={styles.rowQuick} data-starred={node.isStarred ? '' : undefined}>
 					{node.kind === NODE_KIND.file && (
-						<IconButton label={t('shares.shareLabel', { name: node.name })} icon={Link2} onClick={() => actions.onShare(node)} />
+						<IconButton
+							label={t('shares.shareLabel', { name: node.name })}
+							icon={Link2}
+							onClick={() => actions.onShare(node)}
+						/>
 					)}
 					<IconButton
 						label={t('favorites.toggle', { name: node.name })}

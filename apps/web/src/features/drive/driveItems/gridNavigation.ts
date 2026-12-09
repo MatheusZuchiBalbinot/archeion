@@ -1,8 +1,7 @@
 import { KEY, VERTICAL_SIDE } from '@/constants/archeion';
 import { listKeyOf, listTargetIndex } from '@/features/selection/domain/listNavigation/listNavigation';
 
-// In a grid, left and right are the neighbours in order; up and down are the cards above and below
-// by where they sit on screen (the folders' and the files' grids can have different column counts).
+// Up and down go by where the cards sit on screen: the folders' and the files' grids can have different column counts.
 export function gridTarget(key: string, elements: ReadonlyArray<HTMLElement>, index: number): HTMLElement | null {
 	const current = elements[index];
 
@@ -32,7 +31,11 @@ export function gridTarget(key: string, elements: ReadonlyArray<HTMLElement>, in
 }
 
 // The nearest card in the next row below (or above), the one most in line with this card.
-function verticalNeighbour(current: HTMLElement, elements: ReadonlyArray<HTMLElement>, direction: 'below' | 'above'): HTMLElement | null {
+function verticalNeighbour(
+	current: HTMLElement,
+	elements: ReadonlyArray<HTMLElement>,
+	direction: 'below' | 'above',
+): HTMLElement | null {
 	const box = current.getBoundingClientRect();
 	const centre = box.left + box.width / 2;
 	const candidates = elements.filter((element) => isInDirection(element.getBoundingClientRect(), box, direction));
@@ -41,10 +44,13 @@ function verticalNeighbour(current: HTMLElement, elements: ReadonlyArray<HTMLEle
 		return null;
 	}
 
-	const rowEdge = direction === VERTICAL_SIDE.below ? Math.min(...candidates.map(topOf)) : Math.max(...candidates.map(topOf));
+	const rowEdge =
+		direction === VERTICAL_SIDE.below ? Math.min(...candidates.map(topOf)) : Math.max(...candidates.map(topOf));
 	const row = candidates.filter((element) => topOf(element) === rowEdge);
 
-	return row.reduce((nearest, element) => (distanceTo(element, centre) < distanceTo(nearest, centre) ? element : nearest));
+	return row.reduce((nearest, element) =>
+		distanceTo(element, centre) < distanceTo(nearest, centre) ? element : nearest,
+	);
 }
 
 function isInDirection(candidate: DOMRect, from: DOMRect, direction: 'below' | 'above'): boolean {

@@ -11,9 +11,6 @@ export type SelectionSummary = {
 	readonly categories: ReadonlyArray<{ readonly category: FileCategory; readonly count: number }>;
 };
 
-/**
- * What a set of selected items amounts to, for the details panel while several are selected.
- */
 export function summarizeSelection(nodes: ReadonlyArray<NodeDto>): SelectionSummary {
 	const files = nodes.filter(isFile);
 	const counts = new Map<FileCategory, number>();
@@ -30,7 +27,9 @@ export function summarizeSelection(nodes: ReadonlyArray<NodeDto>): SelectionSumm
 		fileBytes: files.reduce((total, file) => total + file.sizeBytes, 0),
 		starred: nodes.filter((node) => node.isStarred).length,
 		lastModified: latestOf(nodes.map((node) => new Date(node.updatedAt))),
-		categories: Array.from(counts, ([category, count]) => ({ category, count })).toSorted((left, right) => right.count - left.count),
+		categories: Array.from(counts, ([category, count]) => ({ category, count })).toSorted(
+			(left, right) => right.count - left.count,
+		),
 	};
 }
 

@@ -25,7 +25,10 @@ const STORAGE_PORT = 9000;
  */
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
 	const storageContainer = new GenericContainer(STORAGE_IMAGE)
-		.withEnvironment({ RUSTFS_ACCESS_KEY: TEST_STORAGE_CREDENTIALS.accessKeyId, RUSTFS_SECRET_KEY: TEST_STORAGE_CREDENTIALS.secretAccessKey })
+		.withEnvironment({
+			RUSTFS_ACCESS_KEY: TEST_STORAGE_CREDENTIALS.accessKeyId,
+			RUSTFS_SECRET_KEY: TEST_STORAGE_CREDENTIALS.secretAccessKey,
+		})
 		.withExposedPorts(STORAGE_PORT)
 		.withWaitStrategy(Wait.forHttp('/health', STORAGE_PORT));
 	const [postgres, storage] = await Promise.all([
@@ -34,7 +37,12 @@ export default async function setup(project: TestProject): Promise<() => Promise
 	]);
 	const adminUrl = new URL(postgres.getConnectionUri());
 	const storageEndpoint = `http://${storage.getHost()}:${storage.getMappedPort(STORAGE_PORT)}`;
-	const storageClient = new S3Client({ endpoint: storageEndpoint, region: 'us-east-1', forcePathStyle: true, credentials: TEST_STORAGE_CREDENTIALS });
+	const storageClient = new S3Client({
+		endpoint: storageEndpoint,
+		region: 'us-east-1',
+		forcePathStyle: true,
+		credentials: TEST_STORAGE_CREDENTIALS,
+	});
 
 	await runMigrations(adminUrl.href, MIGRATIONS_FOLDER);
 	await prepareBucket(storageClient, { bucket: TEST_BUCKET, allowedOrigin: TEST_ORIGIN });

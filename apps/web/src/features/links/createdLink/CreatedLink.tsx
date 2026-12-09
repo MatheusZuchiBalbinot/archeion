@@ -16,9 +16,8 @@ type CreatedLinkProps = {
 };
 
 /**
- * It shows once: the API keeps only its hash. So it goes to the clipboard as soon as it exists,
- * and closing the dialog before copying does not lose it; the button stays for a refused clipboard,
- * and takes the focus.
+ * It shows once: the API keeps only its hash. So it goes to the clipboard as soon as it exists, and closing the dialog
+ * before copying does not lose it; the button stays for a refused clipboard, and takes the focus.
  */
 export default function CreatedLink({ url, name }: CreatedLinkProps): ReactElement {
 	const { t } = useTranslation();
@@ -53,7 +52,13 @@ export default function CreatedLink({ url, name }: CreatedLinkProps): ReactEleme
 			<label htmlFor={fieldId}>{t('shares.dialog.newLinkLabel')}</label>
 			<div className="field-row">
 				<input id={fieldId} type="text" readOnly value={url} onFocus={(event) => event.target.select()} />
-				<button ref={copyRef} type="button" className="button button-secondary" aria-describedby={noticeId} onClick={() => void copy()}>
+				<button
+					ref={copyRef}
+					type="button"
+					className="button button-secondary"
+					aria-describedby={noticeId}
+					onClick={() => void copy()}
+				>
 					<Copy size={ICON_SIZE.md} aria-hidden="true" />
 					{t('shares.dialog.copy')}
 				</button>

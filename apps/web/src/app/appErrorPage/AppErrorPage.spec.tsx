@@ -27,7 +27,9 @@ function renderFailing(error: unknown): void {
 		);
 	}
 
-	const router = createMemoryRouter([{ Component: Layout, children: [{ path: '/', Component: Failing, ErrorBoundary: AppErrorPage }] }]);
+	const router = createMemoryRouter([
+		{ Component: Layout, children: [{ path: '/', Component: Failing, ErrorBoundary: AppErrorPage }] },
+	]);
 
 	render(<RouterProvider router={router} />);
 }
@@ -46,7 +48,9 @@ describe('AppErrorPage', () => {
 		expect(screen.getByRole('link', { name: i18n.t('notFound.backHome') })).toBeDefined();
 		expect(screen.getByText('ReferenceError: variant is not defined').closest('details')?.open).toBe(false);
 		// Told to the API once, by its message only.
-		await vi.waitFor(() => expect(api.requests.filter((request) => request.path === API_PATHS.clientErrors)).toHaveLength(1));
+		await vi.waitFor(() =>
+			expect(api.requests.filter((request) => request.path === API_PATHS.clientErrors)).toHaveLength(1),
+		);
 		expect(api.requests.find((request) => request.path === API_PATHS.clientErrors)?.body).toEqual({
 			message: 'ReferenceError: variant is not defined',
 		});

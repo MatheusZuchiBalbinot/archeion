@@ -14,17 +14,12 @@ const KEY_ALIASES: Readonly<Record<string, ListKey>> = {
 	End: 'End',
 };
 
-/**
- * The list key a pressed key stands for (j and k as down and up, as in mail apps), or null.
- */
+/** j and k as down and up, as in mail apps. */
 export function listKeyOf(key: string): ListKey | null {
 	return KEY_ALIASES[key] ?? null;
 }
 
-/**
- * Where a list key moves from `index` in a list of `count` items: one step, or to an end. It stops
- * at the ends rather than wrapping around.
- */
+/** It stops at the ends rather than wrapping around. */
 export function listTargetIndex(key: ListKey, index: number, count: number): number {
 	switch (key) {
 		case KEY.arrowDown:
@@ -40,10 +35,7 @@ export function listTargetIndex(key: ListKey, index: number, count: number): num
 	}
 }
 
-/**
- * The ids from one item to another, both included, in the list's order whichever comes first:
- * what a shift-click selects. Empty when either is no longer listed.
- */
+/** Both included, in the list's order whichever comes first. Empty when either is no longer listed. */
 export function idsBetween(orderedIds: ReadonlyArray<string>, fromId: string, toId: string): ReadonlyArray<string> {
 	const from = orderedIds.indexOf(fromId);
 	const to = orderedIds.indexOf(toId);

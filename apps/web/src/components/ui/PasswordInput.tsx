@@ -16,8 +16,8 @@ type PasswordInputProps = {
 };
 
 /**
- * A password field with a toggle that shows it: whoever sets one checks what they typed, and
- * whoever types one on a phone's keyboard sees the slip before sending it.
+ * Whoever sets a password checks what they typed, and whoever types one on a phone's keyboard sees the slip before
+ * sending it.
  */
 export default function PasswordInput({
 	id,
@@ -45,7 +45,12 @@ export default function PasswordInput({
 				aria-describedby={describedBy}
 				onChange={onChange}
 			/>
-			<IconButton label={t('passwordInput.show')} icon={isShown ? EyeOff : Eye} isPressed={isShown} onClick={() => setIsShown(!isShown)} />
+			<IconButton
+				label={t('passwordInput.show')}
+				icon={isShown ? EyeOff : Eye}
+				isPressed={isShown}
+				onClick={() => setIsShown(!isShown)}
+			/>
 		</div>
 	);
 }

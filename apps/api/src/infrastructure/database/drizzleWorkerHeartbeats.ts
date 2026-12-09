@@ -19,7 +19,10 @@ export function createWorkerHeartbeats(database: Database): WorkerHeartbeats {
 	}
 
 	async function lastBeatAt(): Promise<Date | null> {
-		const [row] = await database.select({ beatAt: workerHeartbeats.beatAt }).from(workerHeartbeats).where(eq(workerHeartbeats.name, WORKER));
+		const [row] = await database
+			.select({ beatAt: workerHeartbeats.beatAt })
+			.from(workerHeartbeats)
+			.where(eq(workerHeartbeats.name, WORKER));
 
 		return row?.beatAt ?? null;
 	}

@@ -41,11 +41,25 @@ export default function RulesPage(): ReactElement {
 	// Turning a rule on or off and deleting it fetch the list again even when they fail: it may be stale.
 	const refetched = [QUERY_KEYS.rules];
 	const creating = useApiMutation({ call: createRule, invalidates: refetched, failureDisplay: 'toast' });
-	const toggling = useApiMutation({ call: toggledRule, invalidates: [], invalidatesEitherWay: refetched, failureDisplay: 'toast' });
+	const toggling = useApiMutation({
+		call: toggledRule,
+		invalidates: [],
+		invalidatesEitherWay: refetched,
+		failureDisplay: 'toast',
+	});
 	const saving = useApiMutation({ call: savedRule, invalidates: refetched, failureDisplay: 'toast' });
-	const moving = useApiMutation({ call: movedRule, invalidates: [], invalidatesEitherWay: refetched, failureDisplay: 'toast' });
+	const moving = useApiMutation({
+		call: movedRule,
+		invalidates: [],
+		invalidatesEitherWay: refetched,
+		failureDisplay: 'toast',
+	});
 	// Applying moves files: the drive under `folders` refreshes with the rules.
-	const applying = useApiMutation({ call: (rule: RuleDto) => applyRule(rule.id), invalidates: [QUERY_KEYS.folders], failureDisplay: 'toast' });
+	const applying = useApiMutation({
+		call: (rule: RuleDto) => applyRule(rule.id),
+		invalidates: [QUERY_KEYS.folders],
+		failureDisplay: 'toast',
+	});
 	const removing = useApiMutation({
 		call: (rule: RuleDto) => deleteRule(rule.id),
 		invalidates: [],
@@ -91,7 +105,11 @@ export default function RulesPage(): ReactElement {
 		const before = result.data.items.map((item): NodeDto => ({ ...item, parentId: rootFolderId }));
 		const actions = before.length > 0 ? [undo.undoMove(before)] : [];
 
-		showToast({ tone: 'success', message: t('rules.appliedNow', { count: before.length, skipped: result.data.skipped }), actions });
+		showToast({
+			tone: 'success',
+			message: t('rules.appliedNow', { count: before.length, skipped: result.data.skipped }),
+			actions,
+		});
 	}
 
 	async function toggle(rule: RuleDto): Promise<void> {
@@ -165,10 +183,26 @@ function toggledRule(rule: RuleDto): ReturnType<typeof updateRule> {
 	return updateRule(rule.id, { isEnabled: !rule.isEnabled });
 }
 
-function savedRule({ rule, request }: { readonly rule: RuleDto; readonly request: CreateRuleRequest }): ReturnType<typeof updateRule> {
-	return updateRule(rule.id, { nameContains: request.nameContains, fileType: request.fileType ?? null, destinationId: request.destinationId });
+function savedRule({
+	rule,
+	request,
+}: {
+	readonly rule: RuleDto;
+	readonly request: CreateRuleRequest;
+}): ReturnType<typeof updateRule> {
+	return updateRule(rule.id, {
+		nameContains: request.nameContains,
+		fileType: request.fileType ?? null,
+		destinationId: request.destinationId,
+	});
 }
 
-function movedRule({ rule, direction }: { readonly rule: RuleDto; readonly direction: RuleMove }): ReturnType<typeof moveRule> {
+function movedRule({
+	rule,
+	direction,
+}: {
+	readonly rule: RuleDto;
+	readonly direction: RuleMove;
+}): ReturnType<typeof moveRule> {
 	return moveRule(rule.id, direction);
 }

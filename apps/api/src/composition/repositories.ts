@@ -21,7 +21,10 @@ import { createActiveLinkReads } from '../infrastructure/database/drizzleActiveL
 import { createActivityReads } from '../infrastructure/database/drizzleActivityReads';
 import { createAiUsage } from '../infrastructure/database/drizzleAiUsage';
 import { createAlbumCatalog } from '../infrastructure/database/drizzleAlbumCatalog';
-import { createAlbumLinkRepository, createAlbumOpeningPurge } from '../infrastructure/database/drizzleAlbumLinkRepository';
+import {
+	createAlbumLinkRepository,
+	createAlbumOpeningPurge,
+} from '../infrastructure/database/drizzleAlbumLinkRepository';
 import { createAssistantConversations } from '../infrastructure/database/drizzleAssistantConversations';
 import { createAuditLog, createFailedSignInPurge } from '../infrastructure/database/drizzleAuditLog';
 import { createCollectionReads } from '../infrastructure/database/drizzleCollectionReads';
@@ -60,7 +63,7 @@ import { createUsageAudit } from '../infrastructure/database/drizzleUsageAudit';
 import { createWorkerHeartbeats } from '../infrastructure/database/drizzleWorkerHeartbeats';
 import { isNameConflict } from '../infrastructure/database/nodeRows';
 
-// Every adapter over the database, made once per process. Each is the port its factory returns.
+// Made once per process.
 export type Repositories = {
 	readonly accounts: ReturnType<typeof createAccountRepository>;
 	readonly accountEraser: ReturnType<typeof createAccountEraser>;
@@ -109,8 +112,8 @@ export type Repositories = {
 	readonly heartbeats: ReturnType<typeof createWorkerHeartbeats>;
 	readonly usageAudit: ReturnType<typeof createUsageAudit>;
 	readonly assistantConversations: ReturnType<typeof createAssistantConversations>;
-	// Every repository above on one transaction, the owner's row locked first: a flow that writes
-	// more than once, the security trail and its events included, commits or rolls back whole.
+	// The owner's row locked first: a flow that writes more than once, its trail and events included, commits or rolls
+	// back whole.
 	readonly transact: Transact<OwnerTransactionRepositories>;
 	readonly atomically: Atomically<TransactionRepositories>;
 };
@@ -126,7 +129,6 @@ export type OwnerTransactionRepositories = TransactionRepositories & {
 	readonly lockedTrash: TrashTransaction;
 };
 
-// The adapters outside the database that several areas share.
 export type Adapters = {
 	readonly storage: FileStorage;
 	readonly signer: DownloadUrlSigner;
@@ -186,8 +188,10 @@ export function buildRepositories(database: Database): Repositories {
 		heartbeats: createWorkerHeartbeats(database),
 		usageAudit: createUsageAudit(database),
 		assistantConversations: createAssistantConversations(database),
-		transact: (ownerId, work) => toldAsConflict(database.transaction((transaction) => inOwnerTransaction(transaction, ownerId, work))),
-		atomically: (work) => toldAsConflict(database.transaction((transaction) => work(transactionRepositories(transaction)))),
+		transact: (ownerId, work) =>
+			toldAsConflict(database.transaction((transaction) => inOwnerTransaction(transaction, ownerId, work))),
+		atomically: (work) =>
+			toldAsConflict(database.transaction((transaction) => work(transactionRepositories(transaction)))),
 	};
 }
 
@@ -198,13 +202,16 @@ async function inOwnerTransaction<T>(
 ): Promise<T> {
 	await lockOwner(transaction, ownerId);
 
-	const locked = { lockedNodes: createNodeTransaction(transaction, ownerId), lockedTrash: createTrashTransaction(transaction, ownerId) };
+	const locked = {
+		lockedNodes: createNodeTransaction(transaction, ownerId),
+		lockedTrash: createTrashTransaction(transaction, ownerId),
+	};
 
 	return work({ ...transactionRepositories(transaction), ...locked });
 }
 
-// A name taken in a folder is the domain's conflict, whatever adapter wrote it: the unique index
-// arbitrates, and its violation ends the transaction, so it is told here once.
+// The unique index arbitrates, whatever adapter wrote the name, and its violation ends the transaction, so it is told
+// here once.
 async function toldAsConflict<T>(transaction: Promise<T>): Promise<T> {
 	try {
 		return await transaction;

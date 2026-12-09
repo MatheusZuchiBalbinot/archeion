@@ -1,12 +1,23 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillPath, keptSummaryResponseSchema, MAX_AI_REQUESTS_PER_DAY, summaryResponseSchema } from '@archeion/shared';
+import {
+	API_PATHS,
+	fillPath,
+	keptSummaryResponseSchema,
+	MAX_AI_REQUESTS_PER_DAY,
+	summaryResponseSchema,
+} from '@archeion/shared';
 
 import { type WorkerTasks } from '../../../composition/workerTasks';
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../../test/sampleFiles';
-import { createScriptedAssistant, SCRIPTED_REPLY, SCRIPTED_TOKENS, type ScriptedAssistant } from '../../../test/scriptedAssistantModel';
+import {
+	createScriptedAssistant,
+	SCRIPTED_REPLY,
+	SCRIPTED_TOKENS,
+	type ScriptedAssistant,
+} from '../../../test/scriptedAssistantModel';
 
 describe('summaries', () => {
 	let testApp: TestApp;
@@ -85,7 +96,9 @@ describe('summaries', () => {
 
 		await summarize(ana, bills.id);
 
-		expect(keptSummaryResponseSchema.parse((await readKept(ana, bills.id)).json())).toEqual({ summary: SCRIPTED_REPLY });
+		expect(keptSummaryResponseSchema.parse((await readKept(ana, bills.id)).json())).toEqual({
+			summary: SCRIPTED_REPLY,
+		});
 		expect(keptSummaryResponseSchema.parse((await readKept(ana, trip.id)).json())).toEqual({ summary: null });
 		expect((await readKept(bruno, bills.id)).statusCode).toBe(404);
 		expect(assistant.callCount()).toBe(1);
@@ -99,9 +112,13 @@ describe('summaries', () => {
 		await actions.uploadFile(ana, trip.id, 'passagens.pdf', SAMPLE_FILES.pdf);
 		await summarize(ana, trip.id);
 
-		const usage = await testApp.database.pool.query('select requests, input_tokens::int as input, output_tokens::int as output from ai_usage');
+		const usage = await testApp.database.pool.query(
+			'select requests, input_tokens::int as input, output_tokens::int as output from ai_usage',
+		);
 
-		expect(usage.rows).toEqual([{ requests: 1, input: SCRIPTED_TOKENS.inputTokens, output: SCRIPTED_TOKENS.outputTokens }]);
+		expect(usage.rows).toEqual([
+			{ requests: 1, input: SCRIPTED_TOKENS.inputTokens, output: SCRIPTED_TOKENS.outputTokens },
+		]);
 
 		await testApp.database.pool.query('update ai_usage set requests = $1', [MAX_AI_REQUESTS_PER_DAY]);
 

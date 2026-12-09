@@ -30,7 +30,16 @@ export type BulkBarProps = {
 	readonly wholeList: WholeListChoice | null;
 };
 
-export default function BulkBar({ selected, onStar, onDownload, onMove, onCollect, onTrash, onClear, wholeList }: BulkBarProps): ReactElement {
+export default function BulkBar({
+	selected,
+	onStar,
+	onDownload,
+	onMove,
+	onCollect,
+	onTrash,
+	onClear,
+	wholeList,
+}: BulkBarProps): ReactElement {
 	const { t } = useTranslation();
 	const isUnstarring = selected.every((node) => node.isStarred);
 	const hasFiles = selected.some((node) => node.kind === NODE_KIND.file);
@@ -44,7 +53,11 @@ export default function BulkBar({ selected, onStar, onDownload, onMove, onCollec
 			<p className={bulkBarStyles.bulkCount}>{t('bulk.selected', { count: selected.length })}</p>
 			<div className={bulkBarStyles.bulkActions}>
 				<button type="button" className="button button-quiet" onClick={onStar}>
-					{isUnstarring ? <StarOff size={ICON_SIZE.md} aria-hidden="true" /> : <Star size={ICON_SIZE.md} aria-hidden="true" />}
+					{isUnstarring ? (
+						<StarOff size={ICON_SIZE.md} aria-hidden="true" />
+					) : (
+						<Star size={ICON_SIZE.md} aria-hidden="true" />
+					)}
 					{t(isUnstarring ? 'bulk.unstar' : 'bulk.star')}
 				</button>
 				{hasFiles && (

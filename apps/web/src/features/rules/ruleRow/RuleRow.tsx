@@ -21,9 +21,17 @@ type RuleRowProps = {
 	readonly onDelete: (rule: RuleDto) => void;
 };
 
-// One rule in a line: what it looks for, where it sends it, how often it did, and its switch; then
-// its place in the order (buttons, not dragging), editing, applying it now and deleting it.
-export default function RuleRow({ rule, isFirst, isLast, onToggle, onMove, onEdit, onApply, onDelete }: RuleRowProps): ReactElement {
+// Its place in the order moves by buttons, not dragging.
+export default function RuleRow({
+	rule,
+	isFirst,
+	isLast,
+	onToggle,
+	onMove,
+	onEdit,
+	onApply,
+	onDelete,
+}: RuleRowProps): ReactElement {
 	const { t } = useTranslation();
 	const switchId = useId();
 	const summary =
@@ -63,9 +71,22 @@ export default function RuleRow({ rule, isFirst, isLast, onToggle, onMove, onEdi
 					isDisabled={isLast}
 					onClick={() => onMove(rule, RULE_MOVE.down)}
 				/>
-				<IconButton label={t('rules.edit', { words: rule.nameContains })} icon={PencilLine} onClick={() => onEdit(rule)} />
-				<IconButton label={t('rules.apply', { words: rule.nameContains })} icon={Wand2} isDisabled={!rule.isEnabled} onClick={() => onApply(rule)} />
-				<IconButton label={t('rules.delete', { words: rule.nameContains })} icon={Trash2} onClick={() => onDelete(rule)} />
+				<IconButton
+					label={t('rules.edit', { words: rule.nameContains })}
+					icon={PencilLine}
+					onClick={() => onEdit(rule)}
+				/>
+				<IconButton
+					label={t('rules.apply', { words: rule.nameContains })}
+					icon={Wand2}
+					isDisabled={!rule.isEnabled}
+					onClick={() => onApply(rule)}
+				/>
+				<IconButton
+					label={t('rules.delete', { words: rule.nameContains })}
+					icon={Trash2}
+					onClick={() => onDelete(rule)}
+				/>
 			</div>
 		</li>
 	);

@@ -29,12 +29,9 @@ export type GrantedAccess = {
 export type GrantShareAccess = (input: ShareAccessInput) => Promise<GrantedAccess>;
 
 /**
- * Hands out a shared file: checks the password when the link has one, counts the access and signs
- * a download link of a few minutes, which the page previews and downloads from. The count and the
- * check of the limit are one statement (`recordAccess`), so two people opening a link with one
- * access left cannot both get it. One browser takes one access for a while: opening again (a
- * reload, a lost answer, a download link that ran out) is free. Each access goes into the file's
- * history, for its owner. A wrong password says so; anything else is the same 404.
+ * The count and the check of the limit are one statement (`recordAccess`), so two people opening a link with one access
+ * left cannot both get it. One browser takes one access for a while: opening again (a reload, a link that ran out) is
+ * free. A wrong password says so; anything else is the same 404.
  */
 export function buildGrantShareAccess(dependencies: GrantShareAccessDependencies): GrantShareAccess {
 	const { shares, passwords, signer, history } = dependencies;
@@ -51,7 +48,12 @@ export function buildGrantShareAccess(dependencies: GrantShareAccessDependencies
 		}
 
 		// The history keeps one line per stretch of time.
-		await history.recordAccess({ kind: 'link_opened', ownerId: link.file.ownerId, nodeId: link.file.id, quietMs: ACCESS_QUIET_MS });
+		await history.recordAccess({
+			kind: 'link_opened',
+			ownerId: link.file.ownerId,
+			nodeId: link.file.id,
+			quietMs: ACCESS_QUIET_MS,
+		});
 
 		return { file: link.file, download: await signer.sign(link.file, DOWNLOAD_URL_TTL_SECONDS) };
 	};

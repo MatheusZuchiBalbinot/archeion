@@ -5,8 +5,8 @@ import { SESSION_IDLE_TIMEOUT_SECONDS, SESSION_TOUCH_INTERVAL_SECONDS } from './
 export type IsSessionActive = (sessionToken: string) => Promise<boolean>;
 
 /**
- * Whether a session still opens the app, for a response that outlives its request (an event stream).
- * It never counts as activity: a tab left open must still go idle.
+ * For a response that outlives its request (an event stream). It never counts as activity: a tab left open must still
+ * go idle.
  */
 export function buildIsSessionActive(sessions: Pick<SessionRepository, 'findActive'>): IsSessionActive {
 	return async function isSessionActive(sessionToken: string): Promise<boolean> {

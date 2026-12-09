@@ -11,7 +11,10 @@ import { FAILURE_DISPLAY, STATUS } from '@/constants/archeion';
 import type { CachePatch } from '@/domain/drive/cachePatch';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
-export type MutationState = { readonly status: 'idle' } | { readonly status: 'running' } | { readonly status: 'failed'; readonly code: ApiErrorCode };
+export type MutationState =
+	| { readonly status: 'idle' }
+	| { readonly status: 'running' }
+	| { readonly status: 'failed'; readonly code: ApiErrorCode };
 
 // A failure the person fixes in the form shows next to the field (`inline`); any other, in a toast;
 // `custom`, in the caller's own words, from `onResult`.
@@ -41,10 +44,6 @@ export type ApiMutation<TInput, TData> = {
 
 const IDLE: MutationState = { status: 'idle' };
 
-/**
- * One change sent to the API: whether it is running or why it failed, and what to fetch again once
- * it worked, declared once instead of by hand in each handler.
- */
 export function useApiMutation<TInput, TData>({
 	call,
 	invalidates,

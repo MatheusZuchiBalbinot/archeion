@@ -13,9 +13,6 @@ const FIELD_ERROR_KEYS = {
 
 type FieldErrorCode = keyof typeof FIELD_ERROR_KEYS;
 
-/**
- * The message to show next to the field, or null when the error is not the person's to fix.
- */
 export function describeFieldError(code: ApiErrorCode, t: TFunction): string | null {
 	if (!isFieldErrorCode(code)) {
 		return null;

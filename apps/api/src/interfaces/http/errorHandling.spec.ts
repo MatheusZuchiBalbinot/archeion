@@ -38,21 +38,36 @@ describe('error handling', () => {
 	});
 
 	it('answers a body that fails its schema with validation_failed', async () => {
-		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers: SAME_ORIGIN, payload: { name: '' } });
+		const response = await testApp.app.inject({
+			method: 'POST',
+			url: ECHO_PATH,
+			headers: SAME_ORIGIN,
+			payload: { name: '' },
+		});
 
 		expect(response.statusCode).toBe(400);
 		expect(readErrorCode(response.json())).toBe('validation_failed');
 	});
 
 	it('answers malformed JSON with bad_request', async () => {
-		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers: JSON_HEADERS, payload: '{"name":' });
+		const response = await testApp.app.inject({
+			method: 'POST',
+			url: ECHO_PATH,
+			headers: JSON_HEADERS,
+			payload: '{"name":',
+		});
 
 		expect(response.statusCode).toBe(400);
 		expect(readErrorCode(response.json())).toBe('bad_request');
 	});
 
 	it('answers a body over the limit with payload_too_large', async () => {
-		const response = await testApp.app.inject({ method: 'POST', url: ECHO_PATH, headers: JSON_HEADERS, payload: OVERSIZED_BODY });
+		const response = await testApp.app.inject({
+			method: 'POST',
+			url: ECHO_PATH,
+			headers: JSON_HEADERS,
+			payload: OVERSIZED_BODY,
+		});
 
 		expect(response.statusCode).toBe(413);
 		expect(readErrorCode(response.json())).toBe('payload_too_large');
@@ -87,7 +102,9 @@ describe('error handling', () => {
 		const loggedErrors = testApp.readLogs().filter(isErrorLog);
 
 		expect(response.statusCode).toBe(500);
-		expect(errorResponseSchema.parse(response.json())).toEqual({ error: { code: 'internal_error', message: 'Internal server error' } });
+		expect(errorResponseSchema.parse(response.json())).toEqual({
+			error: { code: 'internal_error', message: 'Internal server error' },
+		});
 		expect(response.body).not.toContain(INTERNAL_DETAIL);
 		expect(JSON.stringify(loggedErrors)).toContain(INTERNAL_DETAIL);
 	});
@@ -101,7 +118,9 @@ function registerTestRoutes(app: FastifyInstance): void {
 		throw new Error(INTERNAL_DETAIL);
 	});
 	app.get(WRAPPED_BUSY_PATH, () => {
-		throw new Error('A database statement failed', { cause: new domainErrors.ServerBusyError('No connection came free') });
+		throw new Error('A database statement failed', {
+			cause: new domainErrors.ServerBusyError('No connection came free'),
+		});
 	});
 	app.get<{ Params: { name: string } }>(DOMAIN_ERROR_PATH, (request) => {
 		throw domainErrorNamed(request.params.name);

@@ -37,31 +37,53 @@ type PublicShareRoute = { Params: z.output<typeof shareTokenParamsSchema> };
 type ShareAccessRoute = PublicShareRoute & { Body: z.output<typeof shareAccessRequestSchema> };
 
 /**
- * The routes anyone may call without a session. `GET /api/public/shares/:token` says what the link
- * holds, or only that it asks for a password; `POST .../unlock` tells what it holds for the right
- * password, without counting an access; `POST .../access` hands it out. The password, when there is
- * one, goes in the body, never in the address. Any failure but a wrong password is the same 404, and the limiters count per IP:
- * guessing tokens or passwords gets nowhere fast. The token never reaches the logs, which only
- * carry the route template.
+ * The `unlock` POST tells what the link holds without counting an access; `access` hands it out. The password goes in
+ * the body, never in the address. Any failure but a wrong password is the same 404, the limiters count per IP, and the
+ * token never reaches the logs.
  */
 export async function publicShareRoutes(app: FastifyInstance, options: PublicShareRoutesOptions): Promise<void> {
 	const resolveSchema = { params: shareTokenParamsSchema, response: { 200: publicShareSchema } };
-	const accessSchema = { params: shareTokenParamsSchema, body: shareAccessRequestSchema, response: { 200: shareAccessSchema } };
-	const unlockSchema = { params: shareTokenParamsSchema, body: shareAccessRequestSchema, response: { 200: shareDetailsSchema } };
+	const accessSchema = {
+		params: shareTokenParamsSchema,
+		body: shareAccessRequestSchema,
+		response: { 200: shareAccessSchema },
+	};
+	const unlockSchema = {
+		params: shareTokenParamsSchema,
+		body: shareAccessRequestSchema,
+		response: { 200: shareDetailsSchema },
+	};
 
-	app.get<PublicShareRoute>(API_PATHS.publicShare, { schema: resolveSchema, config: { rateLimit: RATE_LIMITS.publicShare } }, handleResolve);
-	app.post<ShareAccessRoute>(API_PATHS.publicShareAccess, { schema: accessSchema, config: { rateLimit: RATE_LIMITS.shareAccess } }, handleAccess);
-	app.post<ShareAccessRoute>(API_PATHS.publicShareUnlock, { schema: unlockSchema, config: { rateLimit: RATE_LIMITS.linkUnlock } }, handleUnlock);
+	app.get<PublicShareRoute>(
+		API_PATHS.publicShare,
+		{ schema: resolveSchema, config: { rateLimit: RATE_LIMITS.publicShare } },
+		handleResolve,
+	);
+	app.post<ShareAccessRoute>(
+		API_PATHS.publicShareAccess,
+		{ schema: accessSchema, config: { rateLimit: RATE_LIMITS.shareAccess } },
+		handleAccess,
+	);
+	app.post<ShareAccessRoute>(
+		API_PATHS.publicShareUnlock,
+		{ schema: unlockSchema, config: { rateLimit: RATE_LIMITS.linkUnlock } },
+		handleUnlock,
+	);
 
 	async function handleResolve(request: FastifyRequest<PublicShareRoute>): Promise<PublicShare> {
-		const { file, requiresPassword } = await options.resolvePublicShare({ token: request.params.token, visitId: visitIdOf(request) });
+		const { file, requiresPassword } = await options.resolvePublicShare({
+			token: request.params.token,
+			visitId: visitIdOf(request),
+		});
 
 		return publicLinkView(requiresPassword, () => detailsOf(file));
 	}
 
 	async function handleUnlock(request: FastifyRequest<ShareAccessRoute>): Promise<ShareDetails> {
 		const unlockInput = { token: request.params.token, password: request.body.password, visitId: visitIdOf(request) };
-		const file = await options.guardLinkPassword(request, request.params.token, () => options.unlockPublicShare(unlockInput));
+		const file = await options.guardLinkPassword(request, request.params.token, () =>
+			options.unlockPublicShare(unlockInput),
+		);
 
 		return detailsOf(file);
 	}
@@ -70,7 +92,9 @@ export async function publicShareRoutes(app: FastifyInstance, options: PublicSha
 	async function handleAccess(request: FastifyRequest<ShareAccessRoute>, reply: FastifyReply): Promise<ShareAccess> {
 		const visitId = visitIdOf(request) ?? generateToken();
 		const accessInput = { token: request.params.token, password: request.body.password, visitId };
-		const { download } = await options.guardLinkPassword(request, request.params.token, () => options.grantShareAccess(accessInput));
+		const { download } = await options.guardLinkPassword(request, request.params.token, () =>
+			options.grantShareAccess(accessInput),
+		);
 
 		reply.setCookie(VISIT_COOKIE, visitId, VISIT_COOKIE_OPTIONS);
 

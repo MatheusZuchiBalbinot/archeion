@@ -8,7 +8,6 @@ export type RestoreFileVersionDependencies = {
 	readonly transact: Transact<VersionRestore>;
 };
 
-// What bringing a version back writes in one transaction: the contents swapped, and the event.
 export type VersionRestore = {
 	readonly versions: FileVersionRepository;
 	readonly events: EventPublisher;
@@ -26,7 +25,12 @@ export function buildRestoreFileVersion({ transact }: RestoreFileVersionDependen
 				throw new NotFoundError('Version not found');
 			}
 
-			await events.publish({ type: 'file_version_restored', ownerId: target.ownerId, fileId: file.id, folderId: file.parentId });
+			await events.publish({
+				type: 'file_version_restored',
+				ownerId: target.ownerId,
+				fileId: file.id,
+				folderId: file.parentId,
+			});
 
 			return file;
 		}

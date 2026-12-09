@@ -22,13 +22,11 @@ type DriverFields = {
 const STACK_FRAME_PREFIX = 'at ';
 const REDACTED_MESSAGE = 'A database statement failed';
 
-// For every logger of the API and the worker: errors go through `serializeError` under the `err` key.
 export const LOG_SERIALIZERS = { err: serializeError };
 
 /**
- * Pino's own error serializer, except for database errors. The query builder's error spells out the
- * statement's parameters in its message and keeps them as a field; the driver's carries a `detail`
- * that quotes the row. Both would put people's names and text in the logs.
+ * Pino's own serializer, except for database errors: the query builder's message and fields carry the statement's
+ * parameters, and the driver's `detail` quotes the row.
  */
 export function serializeError(error: Error): SerializedError | RedactedDatabaseError {
 	const isQueryBuilderError = hasField(error, 'query') && hasField(error, 'params');
@@ -36,7 +34,13 @@ export function serializeError(error: Error): SerializedError | RedactedDatabase
 	if (isQueryBuilderError) {
 		const query = stringOrNull(error.query);
 
-		return { type: error.name, message: REDACTED_MESSAGE, query, driver: driverFieldsOf(error.cause), stack: stackFramesOf(error) };
+		return {
+			type: error.name,
+			message: REDACTED_MESSAGE,
+			query,
+			driver: driverFieldsOf(error.cause),
+			stack: stackFramesOf(error),
+		};
 	}
 
 	const driver = driverFieldsOf(error);
@@ -57,7 +61,12 @@ function driverFieldsOf(value: unknown): DriverFields | null {
 		return null;
 	}
 
-	return { code, constraint: fieldOrNull(value, 'constraint'), table: fieldOrNull(value, 'table'), routine: fieldOrNull(value, 'routine') };
+	return {
+		code,
+		constraint: fieldOrNull(value, 'constraint'),
+		table: fieldOrNull(value, 'table'),
+		routine: fieldOrNull(value, 'routine'),
+	};
 }
 
 // Only the frames: the stack's first line repeats the message, values and all.

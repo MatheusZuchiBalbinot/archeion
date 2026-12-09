@@ -7,21 +7,19 @@ import { clampSidebarWidth, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, widthAfterKey 
 
 type SidebarResizerProps = {
 	readonly width: number;
-	// The sidebar it sizes.
 	readonly controls: string;
 	readonly onResize: (width: number) => void;
 	readonly onReset: () => void;
 };
 
-// Where a drag started: the pointer's x and the width then.
 type DragStart = {
 	readonly x: number;
 	readonly width: number;
 };
 
 /**
- * The window splitter pattern: dragged, stepped with the arrows (Shift for more), sent to its ends
- * with Home and End; a double click puts the default width back.
+ * The window splitter pattern: dragged, stepped with the arrows (Shift for more), sent to its ends with Home and End; a
+ * double click puts the default width back.
  */
 export default function SidebarResizer({ width, controls, onResize, onReset }: SidebarResizerProps): ReactElement {
 	const { t } = useTranslation();

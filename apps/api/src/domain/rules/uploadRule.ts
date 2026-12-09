@@ -15,11 +15,7 @@ export type RuleTarget = {
 
 const DIACRITICS = /\p{Diacritic}/gu;
 
-/**
- * The first enabled rule, in the order given, whose words are in the file's name and whose kind
- * is the file's. Case and accents do not count: "nota fiscal" finds "Nota Fiscal Março.pdf" and
- * "NOTA_FISCAL" does not.
- */
+/** Case and accents do not count: "nota fiscal" finds "Nota Fiscal Março.pdf", "NOTA_FISCAL" does not. */
 export function firstMatchingRule(rules: ReadonlyArray<UploadRule>, file: RuleTarget): UploadRule | null {
 	const name = foldedText(file.name);
 	const category = fileCategoryOfContentType(file.contentType);

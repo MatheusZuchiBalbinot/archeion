@@ -1,4 +1,3 @@
-// The HTTP statuses the app names: the API answers with them and the web reads some of them back.
 export const HTTP_STATUS = {
 	ok: 200,
 	created: 201,

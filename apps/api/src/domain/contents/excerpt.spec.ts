@@ -5,7 +5,9 @@ import { excerptOf } from './excerpt';
 
 describe('excerptOf', () => {
 	it('keeps a short text whole, on one line and without page markers', () => {
-		expect(excerptOf('[page 1]\nContrato de aluguel\n\n[page 2]\nCláusula   primeira', 200)).toBe('Contrato de aluguel Cláusula primeira');
+		expect(excerptOf('[page 1]\nContrato de aluguel\n\n[page 2]\nCláusula   primeira', 200)).toBe(
+			'Contrato de aluguel Cláusula primeira',
+		);
 	});
 
 	it('cuts a long text at a word, with an ellipsis', () => {

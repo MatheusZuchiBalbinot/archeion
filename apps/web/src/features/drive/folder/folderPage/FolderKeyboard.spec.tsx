@@ -22,7 +22,8 @@ async function renderRoot(): Promise<ReturnType<typeof mockDrive>> {
 		extraRoutes: {
 			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: CONTRACT.id })}`]: () =>
 				okResponse({ batchId: '01900000-0000-7000-8000-0000000000aa', revokedLinkCount: 0 }),
-			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'], revokedLinkCount: 0 }),
+			[`POST ${API_PATHS.nodesTrash}`]: () =>
+				okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'], revokedLinkCount: 0 }),
 		},
 	});
 
@@ -203,7 +204,9 @@ describe('the keyboard in a folder’s list', () => {
 
 		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.title', { name: 'contrato.pdf' }) });
 
-		await user.click(await within(dialog).findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: HOME.name }) }));
+		await user.click(
+			await within(dialog).findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: HOME.name }) }),
+		);
 		await within(dialog).findByText(i18n.t('folders.moveDialog.location', { name: HOME.name }));
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('folders.moveDialog.submit') }));
 		await screen.findByText(i18n.t('folders.toasts.moved.file', { name: 'contrato.pdf' }));
@@ -244,10 +247,16 @@ describe('the keyboard in a folder’s list', () => {
 
 	it('sends a selection longer than one request takes in runs, with one toast for all', async () => {
 		const many = Array.from({ length: MAX_BULK_ITEMS + 30 }, (_, index) =>
-			file(`01900000-0000-7000-8000-9${String(index).padStart(11, '0')}`, ROOT_FOLDER_ID, `n${String(index).padStart(3, '0')}.txt`, 1),
+			file(
+				`01900000-0000-7000-8000-9${String(index).padStart(11, '0')}`,
+				ROOT_FOLDER_ID,
+				`n${String(index).padStart(3, '0')}.txt`,
+				1,
+			),
 		);
 		const trashed: MockRoutes = {
-			[`POST ${API_PATHS.nodesTrash}`]: () => okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'], revokedLinkCount: 0 }),
+			[`POST ${API_PATHS.nodesTrash}`]: () =>
+				okResponse({ batchIds: ['01900000-0000-7000-8000-0000000000ab'], revokedLinkCount: 0 }),
 		};
 		const api = mockDrive({ files: many, extraRoutes: trashed });
 

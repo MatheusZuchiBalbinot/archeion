@@ -11,7 +11,8 @@ const RELATIONSHIPS_NS = 'http://schemas.openxmlformats.org/package/2006/relatio
 const OFFICE_RELATIONSHIPS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 // A font name that closes its CSS string and opens a rule of its own: a full-window overlay that
 // also calls home.
-const CRAFTED_FONT = "Arial Black'} .docx-wrapper{position:fixed;inset:0;background:url(http://127.0.0.1:9/beacon)} x{y:z";
+const CRAFTED_FONT =
+	"Arial Black'} .docx-wrapper{position:fixed;inset:0;background:url(http://127.0.0.1:9/beacon)} x{y:z";
 const RENDER_TIMEOUT = { timeout: 5000 };
 
 describe('useDocxRender', () => {

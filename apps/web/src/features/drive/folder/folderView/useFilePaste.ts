@@ -7,8 +7,8 @@ import { useLatest } from '@/hooks/useLatest';
 import { pastedFileName } from '../../domain/pastedFileName/pastedFileName';
 
 /**
- * Uploads the files pasted on the page (copied in the computer's file manager, or a screenshot)
- * into the folder on screen. A paste into a field stays a paste of text, and an open dialog keeps it.
+ * Copied in the computer's file manager, or a screenshot. A paste into a field stays a paste of text, and an open
+ * dialog keeps it.
  */
 export function useFilePaste(destination: UploadDestination): void {
 	const { t } = useTranslation();
@@ -29,7 +29,9 @@ export function useFilePaste(destination: UploadDestination): void {
 	useEffect(() => {
 		function handlePaste(event: ClipboardEvent): void {
 			const files = Array.from(event.clipboardData?.files ?? []);
-			const isInField = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable="true"]') !== null;
+			const isInField =
+				event.target instanceof HTMLElement &&
+				event.target.closest('input, textarea, select, [contenteditable="true"]') !== null;
 			const isDialogOpen = document.querySelector('dialog[open]') !== null;
 			const isForUpload = files.length > 0 && !isInField && !isDialogOpen;
 

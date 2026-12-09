@@ -5,11 +5,15 @@ import { attachmentDisposition } from './contentDisposition';
 
 describe('attachmentDisposition', () => {
 	it('keeps the exact name in UTF-8 and an ASCII fallback', () => {
-		expect(attachmentDisposition('relatório 2026.pdf')).toBe(`attachment; filename="relatorio 2026.pdf"; filename*=UTF-8''relat%C3%B3rio%202026.pdf`);
+		expect(attachmentDisposition('relatório 2026.pdf')).toBe(
+			`attachment; filename="relatorio 2026.pdf"; filename*=UTF-8''relat%C3%B3rio%202026.pdf`,
+		);
 	});
 
 	it('escapes quotes and backslashes in the fallback', () => {
-		expect(attachmentDisposition('a "b" c\\d.txt')).toBe(`attachment; filename="a _b_ c_d.txt"; filename*=UTF-8''a%20%22b%22%20c%5Cd.txt`);
+		expect(attachmentDisposition('a "b" c\\d.txt')).toBe(
+			`attachment; filename="a _b_ c_d.txt"; filename*=UTF-8''a%20%22b%22%20c%5Cd.txt`,
+		);
 	});
 
 	it('falls back to a neutral name when nothing ASCII is left', () => {

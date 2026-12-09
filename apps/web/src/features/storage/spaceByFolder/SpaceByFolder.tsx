@@ -28,7 +28,10 @@ export default function SpaceByFolder({ spaces }: SpaceByFolderProps): ReactElem
 		<ul className={cx('card', styles.folderSpace)}>
 			{spaces.map((space) => (
 				<li key={space.folder?.id ?? 'root'}>
-					<Link className={styles.folderSpaceName} to={space.folder === null ? ROUTES.home : folderRoute(space.folder.id)}>
+					<Link
+						className={styles.folderSpaceName}
+						to={space.folder === null ? ROUTES.home : folderRoute(space.folder.id)}
+					>
 						<FolderClosed size={ICON_SIZE.md} aria-hidden="true" />
 						<span>{space.folder?.name ?? t('storagePage.byFolder.rootFiles')}</span>
 					</Link>

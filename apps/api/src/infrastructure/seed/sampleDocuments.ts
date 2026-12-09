@@ -9,7 +9,6 @@ export type DocumentPage = {
 	readonly paragraphs: ReadonlyArray<string>;
 };
 
-// A sheet: the header row, then rows of text or numbers.
 export type SheetData = {
 	readonly name: string;
 	readonly rows: ReadonlyArray<ReadonlyArray<string | number>>;
@@ -76,7 +75,9 @@ export function wordDocument(title: string, paragraphs: ReadonlyArray<string>): 
 		'[Content_Types].xml': strToU8(
 			`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${OFFICE}/package/2006/content-types"><Default Extension="rels" ContentType="${MIME_TYPE.officeRelationshipsPart}"/><Default Extension="xml" ContentType="${MIME_TYPE.xml}"/><Override PartName="/word/document.xml" ContentType="${MIME_TYPE.docxMainPart}"/></Types>`,
 		),
-		'_rels/.rels': strToU8(relationships([['rId1', 'officeDocument/2006/relationships/officeDocument', 'word/document.xml']])),
+		'_rels/.rels': strToU8(
+			relationships([['rId1', 'officeDocument/2006/relationships/officeDocument', 'word/document.xml']]),
+		),
 		'word/document.xml': strToU8(
 			`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${OFFICE}/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`,
 		),
@@ -98,10 +99,16 @@ export function spreadsheet(sheets: ReadonlyArray<SheetData>): Uint8Array {
 
 	const worksheets = sheets.map((sheet) => worksheetXml(sheet, indexOf));
 	const sheetOverrides = sheets
-		.map((_sheet, index) => `<Override PartName="/xl/worksheets/sheet${String(index + 1)}.xml" ContentType="${MIME_TYPE.xlsxWorksheetPart}"/>`)
+		.map(
+			(_sheet, index) =>
+				`<Override PartName="/xl/worksheets/sheet${String(index + 1)}.xml" ContentType="${MIME_TYPE.xlsxWorksheetPart}"/>`,
+		)
 		.join('');
 	const sheetEntries = sheets
-		.map((sheet, index) => `<sheet name="${escapeXml(sheet.name)}" sheetId="${String(index + 1)}" r:id="rId${String(index + 1)}"/>`)
+		.map(
+			(sheet, index) =>
+				`<sheet name="${escapeXml(sheet.name)}" sheetId="${String(index + 1)}" r:id="rId${String(index + 1)}"/>`,
+		)
 		.join('');
 	const sheetLinks = sheets.map((_sheet, index): readonly [string, string, string] => [
 		`rId${String(index + 1)}`,
@@ -112,12 +119,17 @@ export function spreadsheet(sheets: ReadonlyArray<SheetData>): Uint8Array {
 		'[Content_Types].xml': strToU8(
 			`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${OFFICE}/package/2006/content-types"><Default Extension="rels" ContentType="${MIME_TYPE.officeRelationshipsPart}"/><Default Extension="xml" ContentType="${MIME_TYPE.xml}"/><Override PartName="/xl/workbook.xml" ContentType="${MIME_TYPE.xlsxWorkbookPart}"/>${sheetOverrides}<Override PartName="/xl/sharedStrings.xml" ContentType="${MIME_TYPE.xlsxSharedStringsPart}"/></Types>`,
 		),
-		'_rels/.rels': strToU8(relationships([['rId1', 'officeDocument/2006/relationships/officeDocument', 'xl/workbook.xml']])),
+		'_rels/.rels': strToU8(
+			relationships([['rId1', 'officeDocument/2006/relationships/officeDocument', 'xl/workbook.xml']]),
+		),
 		'xl/workbook.xml': strToU8(
 			`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${OFFICE}/spreadsheetml/2006/main" xmlns:r="${OFFICE}/officeDocument/2006/relationships"><sheets>${sheetEntries}</sheets></workbook>`,
 		),
 		'xl/_rels/workbook.xml.rels': strToU8(
-			relationships([...sheetLinks, [`rId${String(sheets.length + 1)}`, 'officeDocument/2006/relationships/sharedStrings', 'sharedStrings.xml']]),
+			relationships([
+				...sheetLinks,
+				[`rId${String(sheets.length + 1)}`, 'officeDocument/2006/relationships/sharedStrings', 'sharedStrings.xml'],
+			]),
 		),
 	};
 
@@ -157,7 +169,13 @@ function drawParagraph({ page, font, text, y }: ParagraphInput): number {
 	lines.push(line);
 
 	for (const [index, line] of lines.entries()) {
-		page.drawText(line, { x: MARGIN + indent, y: y - index * LINE_HEIGHT, size: BODY_SIZE, font, color: rgb(0.15, 0.16, 0.2) });
+		page.drawText(line, {
+			x: MARGIN + indent,
+			y: y - index * LINE_HEIGHT,
+			size: BODY_SIZE,
+			font,
+			color: rgb(0.15, 0.16, 0.2),
+		});
 	}
 
 	return y - lines.length * LINE_HEIGHT - (isItem ? 4 : 10);
@@ -186,7 +204,9 @@ function run(text: string, isBold: boolean): string {
 }
 
 function relationships(links: ReadonlyArray<readonly [string, string, string]>): string {
-	const entries = links.map(([id, type, target]) => `<Relationship Id="${id}" Type="${OFFICE}/${type}" Target="${target}"/>`).join('');
+	const entries = links
+		.map(([id, type, target]) => `<Relationship Id="${id}" Type="${OFFICE}/${type}" Target="${target}"/>`)
+		.join('');
 
 	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${OFFICE}/package/2006/relationships">${entries}</Relationships>`;
 }

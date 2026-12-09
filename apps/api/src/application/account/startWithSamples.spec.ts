@@ -23,7 +23,12 @@ const SAMPLES_FOLDER: Folder = {
 	starredAt: null,
 	color: null,
 };
-const INPUT = { ownerId: OWNER_ID, rootFolderId: ROOT_ID, folderName: nodeNameSchema.parse('Exemplos'), requestId: 'request-1' };
+const INPUT = {
+	ownerId: OWNER_ID,
+	rootFolderId: ROOT_ID,
+	folderName: nodeNameSchema.parse('Exemplos'),
+	requestId: 'request-1',
+};
 
 describe('startWithSamples', () => {
 	it('deletes a half-written samples folder for good, so it neither holds its name nor counts on the quota', async () => {

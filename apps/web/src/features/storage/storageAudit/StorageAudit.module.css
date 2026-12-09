@@ -7,7 +7,9 @@
 	padding: var(--space-3) var(--space-4);
 	border: 1px solid var(--primary-line);
 	border-radius: var(--radius-lg);
-	background: radial-gradient(circle at 0% 0%, var(--primary-tint), transparent 55%), linear-gradient(120deg, var(--primary-wash), var(--surface));
+	background:
+		radial-gradient(circle at 0% 0%, var(--primary-tint), transparent 55%),
+		linear-gradient(120deg, var(--primary-wash), var(--surface));
 }
 
 .storage-audit-badge {

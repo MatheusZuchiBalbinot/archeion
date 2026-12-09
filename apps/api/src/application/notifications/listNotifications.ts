@@ -41,10 +41,10 @@ export function buildListNotifications({ views, clock }: ListNotificationsDepend
 	};
 }
 
-/**
- * The notices of an owner: what happened since a moment, and what asks for something soon after now.
- */
-export async function readNotifications(views: NotificationReads, query: NotificationQuery): Promise<ReadonlyArray<Notification>> {
+export async function readNotifications(
+	views: NotificationReads,
+	query: NotificationQuery,
+): Promise<ReadonlyArray<Notification>> {
 	const { ownerId, since, now } = query;
 	const endsBefore = new Date(now.getTime() + EXPIRING_NOTICE_MS);
 	const dueWindow = dueWindowOf(now, DUE_NOTICE_DAYS);

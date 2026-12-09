@@ -15,10 +15,7 @@ type LockedLinkProps = {
 	readonly unlock: LinkUnlock<unknown>;
 };
 
-/**
- * A public link behind a password, before the right one: what kind of link it is, and nothing of
- * what it holds.
- */
+/** What kind of link it is, and nothing of what it holds. */
 export default function LockedLink({ eyebrow, heading, lead, unlock }: LockedLinkProps): ReactElement {
 	const { t } = useTranslation();
 	const { state } = unlock;
@@ -33,7 +30,14 @@ export default function LockedLink({ eyebrow, heading, lead, unlock }: LockedLin
 				eyebrow={eyebrow}
 				title={heading}
 				description={lead}
-				footer={<LinkPasswordForm submitLabel={t('shares.public.unlock')} error={error} isBusy={isUnlocking} onSubmit={unlock.submit} />}
+				footer={
+					<LinkPasswordForm
+						submitLabel={t('shares.public.unlock')}
+						error={error}
+						isBusy={isUnlocking}
+						onSubmit={unlock.submit}
+					/>
+				}
 			/>
 		</div>
 	);

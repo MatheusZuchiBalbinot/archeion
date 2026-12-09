@@ -88,8 +88,14 @@ describe('share links', () => {
 		return createdShareLinkSchema.parse(response.json());
 	}
 
-	function createLinkWith(options: { password?: string | null; maxAccesses?: number | null }): Promise<LightMyRequestResponse> {
-		return actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: report.id }), { expiresInSeconds: ONE_DAY, ...options });
+	function createLinkWith(options: {
+		password?: string | null;
+		maxAccesses?: number | null;
+	}): Promise<LightMyRequestResponse> {
+		return actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: report.id }), {
+			expiresInSeconds: ONE_DAY,
+			...options,
+		});
 	}
 
 	function openPublic(token: string, headers: Record<string, string> = {}): Promise<LightMyRequestResponse> {
@@ -97,7 +103,11 @@ describe('share links', () => {
 	}
 
 	// Opening the file from the public page: no session, the page's origin, the password if any.
-	function access(token: string, password: string | null = null, headers: Record<string, string> = {}): Promise<LightMyRequestResponse> {
+	function access(
+		token: string,
+		password: string | null = null,
+		headers: Record<string, string> = {},
+	): Promise<LightMyRequestResponse> {
 		return testApp.app.inject({
 			method: 'POST',
 			url: fillPath(API_PATHS.publicShareAccess, { token }),
@@ -107,10 +117,17 @@ describe('share links', () => {
 	}
 
 	function unlock(token: string, password: string | null): Promise<LightMyRequestResponse> {
-		return testApp.app.inject({ method: 'POST', url: fillPath(API_PATHS.publicShareUnlock, { token }), headers: SAME_ORIGIN, payload: { password } });
+		return testApp.app.inject({
+			method: 'POST',
+			url: fillPath(API_PATHS.publicShareUnlock, { token }),
+			headers: SAME_ORIGIN,
+			payload: { password },
+		});
 	}
 
-	async function linkOf(linkId: string): Promise<ReturnType<typeof shareLinkListSchema.parse>['items'][number] | undefined> {
+	async function linkOf(
+		linkId: string,
+	): Promise<ReturnType<typeof shareLinkListSchema.parse>['items'][number] | undefined> {
 		const response = await actions.send(ana, 'GET', fillPath(API_PATHS.fileShareLinks, { fileId: report.id }));
 
 		return shareLinkListSchema.parse(response.json()).items.find((link) => link.id === linkId);
@@ -127,7 +144,9 @@ describe('share links', () => {
 	}
 
 	function extend(person: Person, linkId: string): Promise<LightMyRequestResponse> {
-		return actions.send(person, 'POST', fillPath(API_PATHS.shareLinkExtend, { linkId }), { expiresInSeconds: ONE_WEEK });
+		return actions.send(person, 'POST', fillPath(API_PATHS.shareLinkExtend, { linkId }), {
+			expiresInSeconds: ONE_WEEK,
+		});
 	}
 
 	async function trash(nodeId: string): Promise<string> {
@@ -152,7 +171,12 @@ describe('share links', () => {
 		const granted = shareAccessSchema.parse((await access(token)).json());
 		const download = await fetch(granted.download.url);
 
-		expect(share).toEqual({ name: 'relatório.pdf', sizeBytes: SAMPLE_FILES.pdf.length, contentType: 'application/pdf', requiresPassword: false });
+		expect(share).toEqual({
+			name: 'relatório.pdf',
+			sizeBytes: SAMPLE_FILES.pdf.length,
+			contentType: 'application/pdf',
+			requiresPassword: false,
+		});
 		expect(new Uint8Array(await download.arrayBuffer())).toEqual(SAMPLE_FILES.pdf);
 	});
 
@@ -170,7 +194,9 @@ describe('share links', () => {
 
 	it('asks for the password of a protected link, and keeps only its Argon2id hash', async () => {
 		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
-		const stored = await testApp.database.pool.query('select password_hash from share_links where id = $1', [created.link.id]);
+		const stored = await testApp.database.pool.query('select password_hash from share_links where id = $1', [
+			created.link.id,
+		]);
 
 		expect(publicShareSchema.parse((await openPublic(created.token)).json()).requiresPassword).toBe(true);
 		expect(created.link.hasPassword).toBe(true);
@@ -200,17 +226,21 @@ describe('share links', () => {
 		expect(errorCodeOf(await access(created.token, PASSWORD))).toBe('not_found');
 	});
 
-	it('counts wrong passwords at unlocking against the same limit as at opening', { timeout: WINDOW_TEST_TIMEOUT_MS }, async () => {
-		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
+	it(
+		'counts wrong passwords at unlocking against the same limit as at opening',
+		{ timeout: WINDOW_TEST_TIMEOUT_MS },
+		async () => {
+			const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
 
-		await waitForRoomInPasswordWindow(ADDRESS_WINDOW_SECONDS);
+			await waitForRoomInPasswordWindow(ADDRESS_WINDOW_SECONDS);
 
-		for (let index = 0; index < WRONG_PASSWORDS_PER_MINUTE; index += 1) {
-			expect(errorCodeOf(await unlock(created.token, 'chute-errado'))).toBe('share_password_invalid');
-		}
+			for (let index = 0; index < WRONG_PASSWORDS_PER_MINUTE; index += 1) {
+				expect(errorCodeOf(await unlock(created.token, 'chute-errado'))).toBe('share_password_invalid');
+			}
 
-		expect(errorCodeOf(await access(created.token, PASSWORD))).toBe('rate_limited');
-	});
+			expect(errorCodeOf(await access(created.token, PASSWORD))).toBe('rate_limited');
+		},
+	);
 
 	// In the database, so a second API instance reads the same count; by digest, so neither the address
 	// nor the token is kept there.
@@ -221,7 +251,9 @@ describe('share links', () => {
 
 		await access(created.token, 'chute-errado', fromViewer);
 
-		const stored = await testApp.database.pool.query<{ key_hash: string; tries: number }>('select key_hash, tries from failed_password_tries');
+		const stored = await testApp.database.pool.query<{ key_hash: string; tries: number }>(
+			'select key_hash, tries from failed_password_tries',
+		);
 
 		expect(stored.rows.map((row) => row.tries)).toEqual([1, 1]);
 		expect(JSON.stringify(stored.rows)).not.toContain(address);
@@ -256,7 +288,10 @@ describe('share links', () => {
 		expect(errorCodeOf(await access(created.token))).toBe('not_found');
 		expect(errorCodeOf(await openPublic(created.token))).toBe('not_found');
 
-		const counted = await testApp.database.pool.query('select access_count as "accessCount" from share_links where id = $1', [created.link.id]);
+		const counted = await testApp.database.pool.query(
+			'select access_count as "accessCount" from share_links where id = $1',
+			[created.link.id],
+		);
 
 		expect(counted.rows).toEqual([{ accessCount: 1 }]);
 	});
@@ -264,14 +299,19 @@ describe('share links', () => {
 	it('counts the same browser again once the while has passed', async () => {
 		const created = createdShareLinkSchema.parse((await createLinkWith({ maxAccesses: 2 })).json());
 		const first = await access(created.token);
-		const sameBrowser = { cookie: `${VISIT_COOKIE}=${first.cookies.find((cookie) => cookie.name === VISIT_COOKIE)?.value ?? ''}` };
+		const sameBrowser = {
+			cookie: `${VISIT_COOKIE}=${first.cookies.find((cookie) => cookie.name === VISIT_COOKIE)?.value ?? ''}`,
+		};
 
 		await testApp.database.pool.query("update share_link_visits set counted_at = now() - interval '1 day'");
 
 		expect((await access(created.token, null, sameBrowser)).statusCode).toBe(200);
 		expect(errorCodeOf(await access(created.token))).toBe('not_found');
 
-		const counted = await testApp.database.pool.query('select access_count as "accessCount" from share_links where id = $1', [created.link.id]);
+		const counted = await testApp.database.pool.query(
+			'select access_count as "accessCount" from share_links where id = $1',
+			[created.link.id],
+		);
 
 		expect(counted.rows).toEqual([{ accessCount: 2 }]);
 	});
@@ -293,21 +333,25 @@ describe('share links', () => {
 		expect(errorCodeOf(await access(created.token, PASSWORD))).toBe('rate_limited');
 	});
 
-	it('limits wrong passwords for one link whatever address they come from', { timeout: WINDOW_TEST_TIMEOUT_MS }, async () => {
-		const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
+	it(
+		'limits wrong passwords for one link whatever address they come from',
+		{ timeout: WINDOW_TEST_TIMEOUT_MS },
+		async () => {
+			const created = createdShareLinkSchema.parse((await createLinkWith({ password: PASSWORD })).json());
 
-		await waitForRoomInPasswordWindow(LINK_WINDOW_SECONDS);
-		const viewer = (index: number): Record<string, string> => ({
-			'x-origin-verify': TEST_ORIGIN_SECRET,
-			'cloudfront-viewer-address': `198.51.100.${String(index)}:40000`,
-		});
+			await waitForRoomInPasswordWindow(LINK_WINDOW_SECONDS);
+			const viewer = (index: number): Record<string, string> => ({
+				'x-origin-verify': TEST_ORIGIN_SECRET,
+				'cloudfront-viewer-address': `198.51.100.${String(index)}:40000`,
+			});
 
-		for (let index = 0; index < WRONG_PASSWORDS_PER_LINK; index += 1) {
-			expect(errorCodeOf(await access(created.token, 'chute-errado', viewer(index)))).toBe('share_password_invalid');
-		}
+			for (let index = 0; index < WRONG_PASSWORDS_PER_LINK; index += 1) {
+				expect(errorCodeOf(await access(created.token, 'chute-errado', viewer(index)))).toBe('share_password_invalid');
+			}
 
-		expect(errorCodeOf(await access(created.token, PASSWORD, viewer(WRONG_PASSWORDS_PER_LINK)))).toBe('rate_limited');
-	});
+			expect(errorCodeOf(await access(created.token, PASSWORD, viewer(WRONG_PASSWORDS_PER_LINK)))).toBe('rate_limited');
+		},
+	);
 
 	it.each([
 		['shorter than an hour', MIN_SHARE_LINK_SECONDS - 1],
@@ -327,7 +371,9 @@ describe('share links', () => {
 		const expired = await createLinkOrFail(report.id);
 		const revoked = await createLinkOrFail(report.id);
 
-		await testApp.database.pool.query(`update share_links set expires_at = now() - interval '1 second' where id = $1`, [expired.link.id]);
+		await testApp.database.pool.query(`update share_links set expires_at = now() - interval '1 second' where id = $1`, [
+			expired.link.id,
+		]);
 		await revoke(ana, revoked.link.id);
 
 		for (const token of [UNKNOWN_TOKEN, expired.token, revoked.token]) {
@@ -352,7 +398,9 @@ describe('share links', () => {
 		const created = await createLinkOrFail(report.id);
 
 		expect((await revoke(bruno, created.link.id)).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.fileShareLinks, { fileId: report.id }))).statusCode).toBe(404);
+		expect(
+			(await actions.send(bruno, 'GET', fillPath(API_PATHS.fileShareLinks, { fileId: report.id }))).statusCode,
+		).toBe(404);
 		expect((await openPublic(created.token)).statusCode).toBe(200);
 	});
 
@@ -405,7 +453,9 @@ describe('share links', () => {
 
 		await revoke(ana, created.link.id);
 
-		const audit = await testApp.database.pool.query(`select action from audit_events where action::text like 'share_link_%' order by occurred_at`);
+		const audit = await testApp.database.pool.query(
+			`select action from audit_events where action::text like 'share_link_%' order by occurred_at`,
+		);
 
 		expect(audit.rows.map((row) => row.action)).toEqual(['share_link_created', 'share_link_revoked']);
 	});
@@ -413,11 +463,15 @@ describe('share links', () => {
 	it('gives a working link more time, keeping its address, and records it', async () => {
 		const created = await createLinkOrFail(report.id);
 
-		await testApp.database.pool.query(`update share_links set expires_at = now() + interval '1 hour' where id = $1`, [created.link.id]);
+		await testApp.database.pool.query(`update share_links set expires_at = now() + interval '1 hour' where id = $1`, [
+			created.link.id,
+		]);
 
 		const response = await extend(ana, created.link.id);
 		const extended = shareLinkSchema.parse(response.json());
-		const audit = await testApp.database.pool.query(`select count(*)::int as total from audit_events where action = 'share_link_extended'`);
+		const audit = await testApp.database.pool.query(
+			`select count(*)::int as total from audit_events where action = 'share_link_extended'`,
+		);
 
 		expect(response.statusCode).toBe(200);
 		expect(Date.parse(extended.expiresAt) - Date.now()).toBeGreaterThan(ONE_WEEK * 1000 - ONE_DAY * 1000);
@@ -444,13 +498,17 @@ describe('share links', () => {
 		const revoked = await createLinkOrFail(report.id);
 
 		await revoke(ana, revoked.link.id);
-		await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: inbox.id }), { expiresInSeconds: ONE_DAY });
+		await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: inbox.id }), {
+			expiresInSeconds: ONE_DAY,
+		});
 		await access(share.token);
 
 		const listed = activeLinksSchema.parse((await actions.send(ana, 'GET', API_PATHS.activeLinks)).json());
 		const othersListed = activeLinksSchema.parse((await actions.send(bruno, 'GET', API_PATHS.activeLinks)).json());
 
-		expect(listed.shares.map((link) => [link.id, link.file.name, link.accessCount])).toEqual([[share.link.id, 'relatório.pdf', 1]]);
+		expect(listed.shares.map((link) => [link.id, link.file.name, link.accessCount])).toEqual([
+			[share.link.id, 'relatório.pdf', 1],
+		]);
 		expect(listed.uploadLinks.map((link) => link.folder.name)).toEqual(['Recebidos']);
 		expect(listed.albums).toEqual([]);
 		expect(othersListed).toEqual({ shares: [], uploadLinks: [], albums: [], folderLinks: [] });

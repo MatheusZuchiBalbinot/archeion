@@ -1,4 +1,4 @@
-// Icon sizes in px, as lucide takes them: one scale for every icon, instead of a size per file.
+// One scale for every icon, in px, as lucide takes them.
 export const ICON_SIZE = {
 	xxs: 12,
 	xs: 13,

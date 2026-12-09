@@ -10,13 +10,12 @@ export type QrCode = {
 // The quiet zone scanners need around the code, in modules.
 const QUIET_ZONE = 2;
 
-/**
- * A QR code for a text (a link), as an SVG path: medium error correction, which survives a printed
- * code getting a little scuffed.
- */
+/** Medium error correction, which survives a printed code getting a little scuffed. */
 export function qrCodeOf(text: string): QrCode {
 	const { data, size } = encode(text, { ecc: 'M', border: QUIET_ZONE });
-	const squares = data.flatMap((row, y) => row.flatMap((isDark, x) => (isDark ? [`M${String(x)} ${String(y)}h1v1h-1z`] : [])));
+	const squares = data.flatMap((row, y) =>
+		row.flatMap((isDark, x) => (isDark ? [`M${String(x)} ${String(y)}h1v1h-1z`] : [])),
+	);
 
 	return { size, path: squares.join('') };
 }

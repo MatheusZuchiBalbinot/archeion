@@ -30,7 +30,11 @@ describe('compression', () => {
 
 	it('compresses a list for a client that accepts it, and the JSON reads back the same', async () => {
 		const plain = await testApp.app.inject({ method: 'GET', url: LIST_PATH });
-		const compressed = await testApp.app.inject({ method: 'GET', url: LIST_PATH, headers: { 'accept-encoding': 'gzip' } });
+		const compressed = await testApp.app.inject({
+			method: 'GET',
+			url: LIST_PATH,
+			headers: { 'accept-encoding': 'gzip' },
+		});
 
 		expect(compressed.headers['content-encoding']).toBe('gzip');
 		expect(compressed.rawPayload.length).toBeLessThan(plain.rawPayload.length);
@@ -38,7 +42,11 @@ describe('compression', () => {
 	});
 
 	it('leaves a small answer as it is', async () => {
-		const response = await testApp.app.inject({ method: 'GET', url: SMALL_PATH, headers: { 'accept-encoding': 'gzip' } });
+		const response = await testApp.app.inject({
+			method: 'GET',
+			url: SMALL_PATH,
+			headers: { 'accept-encoding': 'gzip' },
+		});
 
 		expect(response.headers['content-encoding']).toBeUndefined();
 	});

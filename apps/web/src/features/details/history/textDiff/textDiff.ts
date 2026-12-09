@@ -5,7 +5,8 @@ export type DiffLine =
 	| { readonly kind: 'removed'; readonly text: string; readonly oldNumber: number }
 	| { readonly kind: 'added'; readonly text: string; readonly newNumber: number };
 
-export type TextDiff = { readonly status: 'ready'; readonly lines: ReadonlyArray<DiffLine> } | { readonly status: 'tooDifferent' };
+export type TextDiff =
+	{ readonly status: 'ready'; readonly lines: ReadonlyArray<DiffLine> } | { readonly status: 'tooDifferent' };
 
 // A run of unchanged lines folded away, between the changes and the few lines kept around them.
 export type DiffRow = DiffLine | { readonly kind: 'skipped'; readonly count: number };
@@ -32,23 +33,29 @@ type StepInput = {
 };
 
 /**
- * The lines of `before` and `after` as a shortest list of kept, removed and added lines (Myers'
- * algorithm), numbered as in each text. The lines both texts start and end with are set aside
- * first, so a small change to a long text stays cheap.
+ * Myers' algorithm. The lines both texts start and end with are set aside first, so a small change to a long text stays
+ * cheap.
  */
 export function diffLines(before: string, after: string): TextDiff {
 	const oldLines = splitLines(before);
 	const newLines = splitLines(after);
 	const prefix = commonPrefixLength(oldLines, newLines);
 	const suffix = commonSuffixLength(oldLines.slice(prefix), newLines.slice(prefix));
-	const middle = shortestEdits(oldLines.slice(prefix, oldLines.length - suffix), newLines.slice(prefix, newLines.length - suffix));
+	const middle = shortestEdits(
+		oldLines.slice(prefix, oldLines.length - suffix),
+		newLines.slice(prefix, newLines.length - suffix),
+	);
 
 	if (middle === null) {
 		return { status: 'tooDifferent' };
 	}
 
 	const same = (text: string): Edit => ({ kind: 'same', text });
-	const edits = [...oldLines.slice(0, prefix).map(same), ...middle, ...oldLines.slice(oldLines.length - suffix).map(same)];
+	const edits = [
+		...oldLines.slice(0, prefix).map(same),
+		...middle,
+		...oldLines.slice(oldLines.length - suffix).map(same),
+	];
 
 	return { status: 'ready', lines: numbered(edits) };
 }
@@ -98,7 +105,11 @@ function commonPrefixLength(left: ReadonlyArray<string>, right: ReadonlyArray<st
 function commonSuffixLength(left: ReadonlyArray<string>, right: ReadonlyArray<string>): number {
 	let length = 0;
 
-	while (length < left.length && length < right.length && left[left.length - 1 - length] === right[right.length - 1 - length]) {
+	while (
+		length < left.length &&
+		length < right.length &&
+		left[left.length - 1 - length] === right[right.length - 1 - length]
+	) {
 		length += 1;
 	}
 

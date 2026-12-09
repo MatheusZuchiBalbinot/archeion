@@ -14,9 +14,8 @@ export type CurrentUser =
 	| { status: 'unavailable' };
 
 /**
- * Who is signed in, from `GET /api/me`. The session cookie is HttpOnly, so asking the API is
- * the only way the web knows. Only the API saying so ends a known session: asking again and finding
- * no network keeps the person signed in, and the page they had.
+ * The session cookie is HttpOnly, so asking the API is the only way the web knows. Only the API saying so ends a known
+ * session: asking again and finding no network keeps the person signed in, and the page they had.
  */
 export function useCurrentUser(): CurrentUser {
 	const { data, isError } = useQuery(meQuery);

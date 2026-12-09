@@ -54,15 +54,27 @@ describe('uploads', () => {
 
 	async function signInPerson(email: string): Promise<Person> {
 		const cookie = await testApp.signIn(email);
-		const me = meResponseSchema.parse((await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie } })).json());
+		const me = meResponseSchema.parse(
+			(await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie } })).json(),
+		);
 
 		return { id: me.id, cookie, rootFolderId: me.rootFolderId };
 	}
 
-	function startUpload(person: Person, name: string, sizeBytes: number, parentId = person.rootFolderId): Promise<LightMyRequestResponse> {
+	function startUpload(
+		person: Person,
+		name: string,
+		sizeBytes: number,
+		parentId = person.rootFolderId,
+	): Promise<LightMyRequestResponse> {
 		const headers = { ...SAME_ORIGIN, cookie: person.cookie };
 
-		return testApp.app.inject({ method: 'POST', url: API_PATHS.uploads, headers, payload: { parentId, name, sizeBytes } });
+		return testApp.app.inject({
+			method: 'POST',
+			url: API_PATHS.uploads,
+			headers,
+			payload: { parentId, name, sizeBytes },
+		});
 	}
 
 	async function startUploadOrFail(person: Person, name: string, sizeBytes: number): Promise<UploadTicket> {
@@ -98,16 +110,25 @@ describe('uploads', () => {
 
 	async function listRoot(person: Person): Promise<ReadonlyArray<string>> {
 		const url = fillPath(API_PATHS.folderChildren, { folderId: person.rootFolderId });
-		const page = nodePageSchema.parse((await testApp.app.inject({ method: 'GET', url, headers: { cookie: person.cookie } })).json());
+		const page = nodePageSchema.parse(
+			(await testApp.app.inject({ method: 'GET', url, headers: { cookie: person.cookie } })).json(),
+		);
 
 		return page.items.map((item) => `${item.kind}:${item.name}`);
 	}
 
 	async function readUsage(person: Person): Promise<Usage> {
-		const result = await testApp.database.pool.query('select item_count, used_bytes, reserved_bytes from users where id = $1', [person.id]);
+		const result = await testApp.database.pool.query(
+			'select item_count, used_bytes, reserved_bytes from users where id = $1',
+			[person.id],
+		);
 		const row = result.rows[0];
 
-		return { itemCount: Number(row?.item_count), usedBytes: Number(row?.used_bytes), reservedBytes: Number(row?.reserved_bytes) };
+		return {
+			itemCount: Number(row?.item_count),
+			usedBytes: Number(row?.used_bytes),
+			reservedBytes: Number(row?.reserved_bytes),
+		};
 	}
 
 	async function setUsage(person: Person, usage: Partial<Usage>): Promise<void> {
@@ -148,7 +169,13 @@ describe('uploads', () => {
 			const file = await uploadFileOrFail(ana, name, bytes);
 			const published = await testApp.storage.readPublished(await storageKeyOf(file.id));
 
-			expect(file).toMatchObject({ kind: 'file', name, sizeBytes: bytes.length, contentType, parentId: ana.rootFolderId });
+			expect(file).toMatchObject({
+				kind: 'file',
+				name,
+				sizeBytes: bytes.length,
+				contentType,
+				parentId: ana.rootFolderId,
+			});
 			expect(published?.contentType).toBe(contentType);
 			expect(published?.bytes).toEqual(bytes);
 		});
@@ -224,13 +251,16 @@ describe('uploads', () => {
 	});
 
 	describe('before the file reaches storage', () => {
-		it.each(['pagina.html', 'imagem.svg', 'script.js', 'programa.exe', 'sem-extensao'])('refuses the name %s', async (name) => {
-			const response = await startUpload(ana, name, 10);
+		it.each(['pagina.html', 'imagem.svg', 'script.js', 'programa.exe', 'sem-extensao'])(
+			'refuses the name %s',
+			async (name) => {
+				const response = await startUpload(ana, name, 10);
 
-			expect(response.statusCode).toBe(400);
-			expect(errorCodeOf(response)).toBe('file_type_not_allowed');
-			expect(await readUsage(ana)).toEqual(NO_USAGE);
-		});
+				expect(response.statusCode).toBe(400);
+				expect(errorCodeOf(response)).toBe('file_type_not_allowed');
+				expect(await readUsage(ana)).toEqual(NO_USAGE);
+			},
+		);
 
 		it.each([
 			['over the limit', MAX_FILE_SIZE_BYTES + 1],
@@ -367,7 +397,10 @@ describe('uploads', () => {
 		it('frees what an abandoned upload held when the next one starts', async () => {
 			const abandoned = await startUploadOrFail(ana, 'esquecido.txt', 100);
 
-			await testApp.database.pool.query(`update nodes set upload_expires_at = now() - interval '2 hours' where id = $1`, [abandoned.uploadId]);
+			await testApp.database.pool.query(
+				`update nodes set upload_expires_at = now() - interval '2 hours' where id = $1`,
+				[abandoned.uploadId],
+			);
 			await startUploadOrFail(ana, 'novo.txt', 10);
 
 			expect(await readUsage(ana)).toEqual({ itemCount: 1, usedBytes: 0, reservedBytes: 10 });
@@ -377,7 +410,10 @@ describe('uploads', () => {
 		it('keeps an upload that only just expired, in case its transfer is still running', async () => {
 			const recent = await startUploadOrFail(ana, 'recente.txt', 100);
 
-			await testApp.database.pool.query(`update nodes set upload_expires_at = now() - interval '5 minutes' where id = $1`, [recent.uploadId]);
+			await testApp.database.pool.query(
+				`update nodes set upload_expires_at = now() - interval '5 minutes' where id = $1`,
+				[recent.uploadId],
+			);
 			await startUploadOrFail(ana, 'novo.txt', 10);
 
 			expect((await readUsage(ana)).reservedBytes).toBe(110);
@@ -441,7 +477,11 @@ describe('uploads', () => {
 
 	describe('download links', () => {
 		function getDownload(person: Person, fileId: string): Promise<LightMyRequestResponse> {
-			return testApp.app.inject({ method: 'GET', url: fillPath(API_PATHS.fileDownload, { fileId }), headers: { cookie: person.cookie } });
+			return testApp.app.inject({
+				method: 'GET',
+				url: fillPath(API_PATHS.fileDownload, { fileId }),
+				headers: { cookie: person.cookie },
+			});
 		}
 
 		it('downloads the exact bytes, as an attachment with the original name and the checked type', async () => {
@@ -473,7 +513,11 @@ describe('uploads', () => {
 
 	describe('image links', () => {
 		function getImage(person: Person, fileId: string): Promise<LightMyRequestResponse> {
-			return testApp.app.inject({ method: 'GET', url: fillPath(API_PATHS.fileImage, { fileId }), headers: { cookie: person.cookie } });
+			return testApp.app.inject({
+				method: 'GET',
+				url: fillPath(API_PATHS.fileImage, { fileId }),
+				headers: { cookie: person.cookie },
+			});
 		}
 
 		it('gives the link a thumbnail or the viewer draws an image from', async () => {
@@ -524,7 +568,11 @@ describe('uploads', () => {
 			const kept = await actions.uploadFile(ana, ana.rootFolderId, 'Contrato.pdf', SAMPLE_FILES.pdf, 'keepBoth');
 
 			expect(kept.name).toBe('Contrato (3).pdf');
-			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual(['file:contrato (2).pdf', 'file:Contrato (3).pdf', 'file:contrato.pdf']);
+			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual([
+				'file:contrato (2).pdf',
+				'file:Contrato (3).pdf',
+				'file:contrato.pdf',
+			]);
 		});
 
 		it('replaces the content of a file, which keeps its id and nothing goes to the trash', async () => {
@@ -541,7 +589,12 @@ describe('uploads', () => {
 		it('refuses a replacement when the file changed after it started, and gives everything back', async () => {
 			const lateBytes = new TextEncoder().encode('versão de outra aba\n');
 			const old = await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', SAMPLE_FILES.text);
-			const payload = { parentId: ana.rootFolderId, name: 'notas.txt', sizeBytes: lateBytes.length, onConflict: 'replace' };
+			const payload = {
+				parentId: ana.rootFolderId,
+				name: 'notas.txt',
+				sizeBytes: lateBytes.length,
+				onConflict: 'replace',
+			};
 			const late = uploadTicketSchema.parse((await actions.send(ana, 'POST', API_PATHS.uploads, payload)).json());
 			const lateKey = await storageKeyOf(late.uploadId);
 
@@ -563,7 +616,12 @@ describe('uploads', () => {
 			await actions.createFolder(ana, ana.rootFolderId, 'relatorio.pdf');
 
 			for (const onConflict of ['replace', 'fail'] as const) {
-				const payload = { parentId: ana.rootFolderId, name: 'relatorio.pdf', sizeBytes: SAMPLE_FILES.pdf.length, onConflict };
+				const payload = {
+					parentId: ana.rootFolderId,
+					name: 'relatorio.pdf',
+					sizeBytes: SAMPLE_FILES.pdf.length,
+					onConflict,
+				};
 				const response = await actions.send(ana, 'POST', API_PATHS.uploads, payload);
 
 				expect(response.statusCode).toBe(409);

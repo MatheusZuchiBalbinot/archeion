@@ -30,10 +30,19 @@ describe('the plan of a folder copy', () => {
 	});
 
 	it('gives each copied file a key of its own and an item that copies the original object, and no item to a folder', () => {
-		const plan = planFolderCopy(treeOf([subfolder(PHOTOS_ID, TRIP_ID), file(BEACH_ID, PHOTOS_ID)]), COPY_ID, countingIdentities());
+		const plan = planFolderCopy(
+			treeOf([subfolder(PHOTOS_ID, TRIP_ID), file(BEACH_ID, PHOTOS_ID)]),
+			COPY_ID,
+			countingIdentities(),
+		);
 
 		expect(plan.files).toHaveLength(1);
-		expect(plan.files[0]).toMatchObject({ name: 'praia.png', sourceStorageKey: SOURCE_KEY, sizeBytes: 64, contentType: 'image/png' });
+		expect(plan.files[0]).toMatchObject({
+			name: 'praia.png',
+			sourceStorageKey: SOURCE_KEY,
+			sizeBytes: 64,
+			contentType: 'image/png',
+		});
 		expect(plan.files[0]?.storageKey).not.toBe(SOURCE_KEY);
 	});
 

@@ -19,7 +19,9 @@ function resetApi(answer: () => MockResponse = () => okResponse({ email: 'ana@ex
 }
 
 function resets(api: MockApi): ReadonlyArray<unknown> {
-	return api.requests.filter((request) => request.method === 'POST' && request.path === API_PATHS.passwordReset).map((request) => request.body);
+	return api.requests
+		.filter((request) => request.method === 'POST' && request.path === API_PATHS.passwordReset)
+		.map((request) => request.body);
 }
 
 async function choose(user: UserEvent, password: string): Promise<void> {
@@ -57,7 +59,9 @@ describe('ResetPasswordPage', () => {
 		renderRoute(`${ROUTES.resetPassword}#token=${TOKEN}`);
 		await choose(user, 'short');
 
-		expect(await screen.findByText(i18n.t('auth.passwordProblems.tooShort', { min: MIN_PASSWORD_LENGTH }))).toBeDefined();
+		expect(
+			await screen.findByText(i18n.t('auth.passwordProblems.tooShort', { min: MIN_PASSWORD_LENGTH })),
+		).toBeDefined();
 		expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true');
 		expect(resets(api)).toEqual([]);
 	});
@@ -83,7 +87,9 @@ describe('ResetPasswordPage', () => {
 		const heading = await screen.findByRole('heading', { level: 1, name: i18n.t('auth.linkInvalid.title') });
 
 		expect(document.activeElement).toBe(heading);
-		expect(screen.getByRole('link', { name: i18n.t('auth.resetPassword.invalidAction') }).getAttribute('href')).toBe(ROUTES.forgotPassword);
+		expect(screen.getByRole('link', { name: i18n.t('auth.resetPassword.invalidAction') }).getAttribute('href')).toBe(
+			ROUTES.forgotPassword,
+		);
 	});
 
 	it('says at once that a link without its token does not work', async () => {

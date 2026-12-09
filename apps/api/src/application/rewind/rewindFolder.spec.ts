@@ -47,6 +47,10 @@ describe('rewindFolder against the clock it is given', () => {
 		const aDayBeforeNow = new Date(NOW.getTime() - MS_PER_DAY);
 
 		await expect(rewindFolder.plan({ ...target, at: anHourAfterNow })).rejects.toBeInstanceOf(InvalidRewindDateError);
-		await expect(rewindFolder.plan({ ...target, at: aDayBeforeNow })).resolves.toMatchObject({ versions: [], restores: [], removals: [] });
+		await expect(rewindFolder.plan({ ...target, at: aDayBeforeNow })).resolves.toMatchObject({
+			versions: [],
+			restores: [],
+			removals: [],
+		});
 	});
 });

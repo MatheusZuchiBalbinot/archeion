@@ -61,7 +61,9 @@ describe('runCopyJobs', () => {
 	}
 
 	async function reclaimEveryItem(): Promise<void> {
-		await testApp.database.pool.query(`update copy_job_items set claimed_at = now() - make_interval(secs => $1)`, [COPY_RECLAIM_AFTER_SECONDS * 2]);
+		await testApp.database.pool.query(`update copy_job_items set claimed_at = now() - make_interval(secs => $1)`, [
+			COPY_RECLAIM_AFTER_SECONDS * 2,
+		]);
 	}
 
 	function repositories() {
@@ -169,7 +171,10 @@ describe('runCopyJobs', () => {
 		await reclaimEveryItem();
 
 		const current = await copyItems.claimNext(COPY_RECLAIM_AFTER_SECONDS);
-		const failingStorage = { ...testApp.storage.storage, copyPublished: () => Promise.reject(new Error(TRANSIENT_FAILURE)) };
+		const failingStorage = {
+			...testApp.storage.storage,
+			copyPublished: () => Promise.reject(new Error(TRANSIENT_FAILURE)),
+		};
 		const expiredClaim = { claimNext: () => Promise.resolve(expired) };
 		const currentClaim = { claimNext: () => Promise.resolve(current) };
 		const expiredRun = buildRunCopyJobs({ copyItems: expiredClaim, storage: failingStorage, transact });

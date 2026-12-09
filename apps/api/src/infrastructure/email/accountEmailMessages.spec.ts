@@ -26,15 +26,21 @@ function everyEmail(): ReadonlyArray<AccountEmail> {
 }
 
 describe('accountEmailMessage', () => {
-	it.each(TOKEN_LINKS)('puts the token of a %s email in the fragment of a link to %s, which no server ever gets', (kind, route) => {
-		const { text } = accountEmailMessage({ kind, to: 'ana@example.com', language: 'en', token: TOKEN }, ORIGIN);
+	it.each(TOKEN_LINKS)(
+		'puts the token of a %s email in the fragment of a link to %s, which no server ever gets',
+		(kind, route) => {
+			const { text } = accountEmailMessage({ kind, to: 'ana@example.com', language: 'en', token: TOKEN }, ORIGIN);
 
-		expect(text).toContain(`${ORIGIN}${route}#token=${TOKEN}`);
-		expect(text).not.toContain(`?token=`);
-	});
+			expect(text).toContain(`${ORIGIN}${route}#token=${TOKEN}`);
+			expect(text).not.toContain(`?token=`);
+		},
+	);
 
 	it('links an address that has an account to signing in and to choosing a new password, with no token', () => {
-		const { text } = accountEmailMessage({ kind: ACCOUNT_EMAIL_KIND.address_in_use, to: 'ana@example.com', language: 'pt-BR' }, ORIGIN);
+		const { text } = accountEmailMessage(
+			{ kind: ACCOUNT_EMAIL_KIND.address_in_use, to: 'ana@example.com', language: 'pt-BR' },
+			ORIGIN,
+		);
 
 		expect(text).toContain(`${ORIGIN}${WEB_ROUTES.signIn}`);
 		expect(text).toContain(`${ORIGIN}${WEB_ROUTES.forgotPassword}`);
@@ -42,7 +48,12 @@ describe('accountEmailMessage', () => {
 	});
 
 	it('tells the old address the new one, and links nowhere', () => {
-		const email: AccountEmail = { kind: ACCOUNT_EMAIL_KIND.email_changed, to: 'ana@example.com', language: 'en', newEmail: 'ana.nova@example.com' };
+		const email: AccountEmail = {
+			kind: ACCOUNT_EMAIL_KIND.email_changed,
+			to: 'ana@example.com',
+			language: 'en',
+			newEmail: 'ana.nova@example.com',
+		};
 		const { text } = accountEmailMessage(email, ORIGIN);
 
 		expect(text).toContain('ana.nova@example.com');
@@ -50,7 +61,10 @@ describe('accountEmailMessage', () => {
 	});
 
 	it('points a changed password the person did not choose to a new one, with no token', () => {
-		const { text } = accountEmailMessage({ kind: ACCOUNT_EMAIL_KIND.password_changed, to: 'ana@example.com', language: 'pt-BR' }, ORIGIN);
+		const { text } = accountEmailMessage(
+			{ kind: ACCOUNT_EMAIL_KIND.password_changed, to: 'ana@example.com', language: 'pt-BR' },
+			ORIGIN,
+		);
 
 		expect(text).toContain(`${ORIGIN}${WEB_ROUTES.forgotPassword}`);
 		expect(text).not.toContain('#');
@@ -59,7 +73,9 @@ describe('accountEmailMessage', () => {
 	it('speaks the person’s language', () => {
 		const email = { kind: ACCOUNT_EMAIL_KIND.confirm_email, to: 'ana@example.com', token: TOKEN } as const;
 
-		expect(accountEmailMessage({ ...email, language: 'pt-BR' }, ORIGIN).subject).toBe('Confirme seu e-mail no Archeion');
+		expect(accountEmailMessage({ ...email, language: 'pt-BR' }, ORIGIN).subject).toBe(
+			'Confirme seu e-mail no Archeion',
+		);
 		expect(accountEmailMessage({ ...email, language: 'en' }, ORIGIN).subject).toBe('Confirm your email for Archeion');
 	});
 

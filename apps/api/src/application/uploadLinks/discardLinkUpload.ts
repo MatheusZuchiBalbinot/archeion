@@ -18,10 +18,9 @@ export type DiscardLinkUploadInput = {
 export type DiscardLinkUpload = (input: DiscardLinkUploadInput) => Promise<void>;
 
 /**
- * An upload the sender canceled, or whose bytes never reached the storage: its name, the link's
- * slot and the owner's bytes free at once, instead of after the form expires, so sending the file
- * again finds no invisible item holding them. Only a pending upload into this link's folder; one
- * that became a file stays one.
+ * Its name, the link's slot and the owner's bytes free at once instead of after the form expires, so sending the file
+ * again finds nothing invisible holding them. Only a pending upload into this link's folder; one that became a file
+ * stays one.
  */
 export function buildDiscardLinkUpload(dependencies: DiscardLinkUploadDependencies): DiscardLinkUpload {
 	return async function discardLinkUpload(input: DiscardLinkUploadInput): Promise<void> {

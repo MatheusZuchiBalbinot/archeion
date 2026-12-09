@@ -27,16 +27,21 @@ export type PasswordReset = {
 export type ResetPassword = (input: ResetPasswordInput) => Promise<PasswordReset>;
 
 /**
- * Sets the password through the emailed link. Every session of the account ends, since whoever
- * asked for the link may be locking someone out who knew the old one; the link and any other of
- * its kind stop working, and the address hears of the change. A password the rule refuses leaves
- * the link as it was, to try another.
+ * Every session ends, since whoever asked for the link may be locking out someone who knew the old password; the link
+ * and any other of its kind stop working, and the address hears of the change. A refused password leaves the link as it
+ * was, to try another.
  */
 export function buildResetPassword(dependencies: ResetPasswordDependencies): ResetPassword {
 	const { atomically, passwords } = dependencies;
 
 	return async function resetPassword(input: ResetPasswordInput): Promise<PasswordReset> {
-		async function resetWithTrail({ accounts, accountLinks, sessions, auditLog, events }: AccountTrail): Promise<PasswordReset> {
+		async function resetWithTrail({
+			accounts,
+			accountLinks,
+			sessions,
+			auditLog,
+			events,
+		}: AccountTrail): Promise<PasswordReset> {
 			const link = await accountLinks.use(ACCOUNT_LINK_PURPOSE.reset_password, hashToken(input.token));
 			const account = link === null ? null : await accounts.findById(link.userId);
 

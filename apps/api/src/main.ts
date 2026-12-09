@@ -40,7 +40,11 @@ async function start(): Promise<void> {
 	const assistantModel =
 		config.assistant.apiKey === null
 			? unavailableAssistantModel
-			: createAnthropicAssistantModel({ apiKey: config.assistant.apiKey, model: config.assistant.model, failureLog: eventLogger });
+			: createAnthropicAssistantModel({
+					apiKey: config.assistant.apiKey,
+					model: config.assistant.model,
+					failureLog: eventLogger,
+				});
 	const productEvents = createLogProductEvents({ logger: eventLogger, saltSecret: config.eventsSaltSecret });
 	const services = buildAppServices({
 		pool,

@@ -9,7 +9,6 @@ import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
 import styles from './ActiveLinkList.module.css';
 
-// What every kind of link has: a share link, an upload link, an album link.
 type ActiveLink = {
 	readonly id: string;
 	readonly hasPassword: boolean;

@@ -37,6 +37,8 @@ describe('the selection, after its items go to the trash', () => {
 		await screen.findByText(i18n.t('toast.undone'));
 
 		await waitFor(() => expect(screen.queryByRole('region', { name: i18n.t('bulk.label') })).toBeNull());
-		expect((screen.getByRole('checkbox', { name: i18n.t('bulk.select', { name: HOME.name }) }) as HTMLInputElement).checked).toBe(false);
+		expect(
+			(screen.getByRole('checkbox', { name: i18n.t('bulk.select', { name: HOME.name }) }) as HTMLInputElement).checked,
+		).toBe(false);
 	});
 });

@@ -20,9 +20,8 @@ const UNREADABLE: ReadContent = { status: 'unreadable' };
 const NOT_FETCHED: FileReading = { content: UNREADABLE, sha256: null };
 
 /**
- * Reads a file the way a browser downloads it, through a short-lived signed link, so the API needs
- * no storage call of its own; then hashes the bytes and extracts their text. In production a Lambda
- * takes this over.
+ * Through a short-lived signed link, so the API needs no storage call of its own. In production a Lambda takes this
+ * over.
  */
 export function createFetchingContentReader(signer: DownloadUrlSigner): ContentReader {
 	const extractions = createAbandonedWorkGate(EXTRACT_TIMEOUT_MS);

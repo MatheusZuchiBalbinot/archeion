@@ -4,12 +4,10 @@ import type { StorageInsights } from '@archeion/shared';
 
 import { storageInsightsQuery } from '@/api/drive/viewsApi';
 
-export type StorageInsightsState = { status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'ready'; insights: StorageInsights };
+export type StorageInsightsState =
+	{ status: 'loading' } | { status: 'failed'; retry: () => void } | { status: 'ready'; insights: StorageInsights };
 
-/**
- * Where the space goes. Under the `driveWide` key, so trashing or moving a file from this page lists
- * it again without it.
- */
+/** Under the `driveWide` key, so trashing or moving a file from this page lists it again without it. */
 export function useStorageInsights(): StorageInsightsState {
 	const query = useQuery(storageInsightsQuery);
 

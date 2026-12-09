@@ -14,11 +14,7 @@ export type CellFormat = {
 	readonly boolean: (value: boolean) => string;
 };
 
-/**
- * A workbook's sheets as tables for the sheet view: the first row as the header, up to `maxRows`
- * rows, every value written as the person reads it. Rows shorter than the widest are padded, so the
- * columns line up.
- */
+/** Rows shorter than the widest are padded, so the columns line up. */
 export function sheetTablesOf(
 	sheets: ReadonlyArray<{ readonly name: string; readonly rows: ReadonlyArray<ReadonlyArray<SheetCell>> }>,
 	maxRows: number,

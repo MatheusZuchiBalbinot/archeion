@@ -7,13 +7,22 @@ type BusyButtonProps = ComponentProps<'button'> & {
 	readonly isBusy: boolean;
 };
 
-/**
- * A button that shows its request is on its way, so a slow answer never looks like a click that
- * did nothing.
- */
-export default function BusyButton({ isBusy, disabled, children, type = 'button', ...rest }: BusyButtonProps): ReactElement {
+/** A slow answer never looks like a click that did nothing. */
+export default function BusyButton({
+	isBusy,
+	disabled,
+	children,
+	type = 'button',
+	...rest
+}: BusyButtonProps): ReactElement {
 	return (
-		<button {...rest} type={type} disabled={disabled === true || isBusy} aria-busy={isBusy || undefined} data-busy={isBusy ? '' : undefined}>
+		<button
+			{...rest}
+			type={type}
+			disabled={disabled === true || isBusy}
+			aria-busy={isBusy || undefined}
+			data-busy={isBusy ? '' : undefined}
+		>
 			{isBusy && <Spinner />}
 			{children}
 		</button>

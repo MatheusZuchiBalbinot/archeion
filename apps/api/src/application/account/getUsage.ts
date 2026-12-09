@@ -12,7 +12,6 @@ export type ContentTypeUsage = {
 	readonly files: number;
 };
 
-// The space that can be freed: the trash, and the earlier versions of files.
 export type SpaceApart = {
 	readonly trashBytes: number;
 	readonly trashFiles: number;
@@ -46,7 +45,11 @@ export function buildGetUsage(reader: UsageReader): GetUsage {
 			reader.readSpaceApart(ownerId),
 			reader.readAiRequestsToday(ownerId),
 		]);
-		const limits = { quotaBytes: USER_QUOTA_BYTES, itemLimit: MAX_ITEMS_PER_USER, aiRequestsPerDay: MAX_AI_REQUESTS_PER_DAY };
+		const limits = {
+			quotaBytes: USER_QUOTA_BYTES,
+			itemLimit: MAX_ITEMS_PER_USER,
+			aiRequestsPerDay: MAX_AI_REQUESTS_PER_DAY,
+		};
 
 		return { ...counters, byContentType, ...apart, aiRequestsToday, ...limits };
 	};

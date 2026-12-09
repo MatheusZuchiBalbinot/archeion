@@ -66,7 +66,13 @@ describe('copying a folder', () => {
 			document.dispatchEvent(new Event('visibilitychange'));
 		});
 
-		expect(await screen.findByText(i18n.t('copies.toasts.folderCopied', { name: 'Trabalho (2)' }), {}, { timeout: DONE_TIMEOUT_MS })).toBeDefined();
+		expect(
+			await screen.findByText(
+				i18n.t('copies.toasts.folderCopied', { name: 'Trabalho (2)' }),
+				{},
+				{ timeout: DONE_TIMEOUT_MS },
+			),
+		).toBeDefined();
 		expect(polls).toBe(1);
 	});
 
@@ -96,7 +102,11 @@ describe('copying a folder', () => {
 		const usageBefore = api.requests.filter((request) => request.path === API_PATHS.meUsage).length;
 
 		await pickRowAction(user, 'Trabalho', i18n.t('copies.action'));
-		await screen.findByText(i18n.t('copies.toasts.folderCopied', { name: 'Trabalho (2)' }), {}, { timeout: DONE_TIMEOUT_MS });
+		await screen.findByText(
+			i18n.t('copies.toasts.folderCopied', { name: 'Trabalho (2)' }),
+			{},
+			{ timeout: DONE_TIMEOUT_MS },
+		);
 
 		const usageAfter = api.requests.filter((request) => request.path === API_PATHS.meUsage).length;
 

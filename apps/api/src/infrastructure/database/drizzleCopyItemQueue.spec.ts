@@ -72,7 +72,9 @@ describe('the queue of a folder copy', () => {
 	}
 
 	async function expireClaims(): Promise<void> {
-		await testApp.database.pool.query(`update copy_job_items set claimed_at = now() - make_interval(secs => $1)`, [COPY_RECLAIM_AFTER_SECONDS * 2]);
+		await testApp.database.pool.query(`update copy_job_items set claimed_at = now() - make_interval(secs => $1)`, [
+			COPY_RECLAIM_AFTER_SECONDS * 2,
+		]);
 	}
 
 	async function countsOf(jobId: CopyJobId): Promise<JobCounts> {

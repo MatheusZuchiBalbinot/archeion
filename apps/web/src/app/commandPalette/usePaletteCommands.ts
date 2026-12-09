@@ -50,11 +50,7 @@ type CommandInput = {
 const SEARCH_DELAY_MS = 200;
 const MIN_SEARCH_LENGTH = 2;
 
-/**
- * What the palette offers for the typed text: the sidebar's pages and the account, the actions of
- * "New" and of the view, then the folders and files whose name matches. Accents and case do not
- * count, as in the search.
- */
+/** Accents and case do not count, as in the search. */
 export function usePaletteCommands(text: string, onClose: () => void): ReadonlyArray<Command> {
 	const { t } = useTranslation();
 	const input: CommandInput = { onClose, t };
@@ -76,7 +72,12 @@ function useDestinationCommands({ onClose, t }: CommandInput): ReadonlyArray<Com
 		};
 	}
 
-	const pages = [...library, ...tools, ...apart].map((entry) => ({ key: entry.to, label: entry.label, icon: entry.icon, run: go(entry.to) }));
+	const pages = [...library, ...tools, ...apart].map((entry) => ({
+		key: entry.to,
+		label: entry.label,
+		icon: entry.icon,
+		run: go(entry.to),
+	}));
 
 	return [
 		{ key: 'home', label: t('folders.rootName'), icon: FolderClosed, run: go(ROUTES.home) },
@@ -110,10 +111,20 @@ function useActionCommands({ onClose, t }: CommandInput): ReadonlyArray<Command>
 		newActions === null
 			? []
 			: [
-					{ key: 'newFolder', label: t('palette.actions.newFolder'), icon: FolderPlus, run: closeThen(newActions.createFolder) },
+					{
+						key: 'newFolder',
+						label: t('palette.actions.newFolder'),
+						icon: FolderPlus,
+						run: closeThen(newActions.createFolder),
+					},
 					// Still inside the key press or click, so the browser lets the picker open.
 					{ key: 'upload', label: t('palette.actions.upload'), icon: Upload, run: closeThen(newActions.chooseFiles) },
-					{ key: 'uploadFolder', label: t('palette.actions.uploadFolder'), icon: FolderUp, run: closeThen(newActions.chooseFolder) },
+					{
+						key: 'uploadFolder',
+						label: t('palette.actions.uploadFolder'),
+						icon: FolderUp,
+						run: closeThen(newActions.chooseFolder),
+					},
 					{
 						key: 'newText',
 						label: t('palette.actions.newText'),
@@ -130,16 +141,38 @@ function useActionCommands({ onClose, t }: CommandInput): ReadonlyArray<Command>
 	const goingUp: ReadonlyArray<Command> =
 		parentId === null
 			? []
-			: [{ key: 'up', label: t('palette.actions.up'), icon: ArrowUp, run: closeThen(() => void navigate(folderRoute(parentId))) }];
+			: [
+					{
+						key: 'up',
+						label: t('palette.actions.up'),
+						icon: ArrowUp,
+						run: closeThen(() => void navigate(folderRoute(parentId))),
+					},
+				];
 
 	return [
 		...creating,
 		...goingUp,
 		{ key: 'list', label: t('layout.viewMode.list'), icon: List, run: closeThen(() => setViewMode('list')) },
 		{ key: 'grid', label: t('layout.viewMode.grid'), icon: LayoutGrid, run: closeThen(() => setViewMode('grid')) },
-		{ key: 'themeLight', label: t('palette.actions.theme', { choice: t('theme.choices.light') }), icon: Sun, run: pickTheme('light') },
-		{ key: 'themeDark', label: t('palette.actions.theme', { choice: t('theme.choices.dark') }), icon: Moon, run: pickTheme('dark') },
-		{ key: 'themeSystem', label: t('palette.actions.theme', { choice: t('theme.choices.system') }), icon: SunMoon, run: pickTheme('system') },
+		{
+			key: 'themeLight',
+			label: t('palette.actions.theme', { choice: t('theme.choices.light') }),
+			icon: Sun,
+			run: pickTheme('light'),
+		},
+		{
+			key: 'themeDark',
+			label: t('palette.actions.theme', { choice: t('theme.choices.dark') }),
+			icon: Moon,
+			run: pickTheme('dark'),
+		},
+		{
+			key: 'themeSystem',
+			label: t('palette.actions.theme', { choice: t('theme.choices.system') }),
+			icon: SunMoon,
+			run: pickTheme('system'),
+		},
 		{ key: 'shortcuts', label: t('shortcuts.title'), icon: Keyboard, run: closeThen(openHelp) },
 	];
 }
@@ -153,7 +186,10 @@ function useNameCommands(text: string, { onClose, t }: CommandInput): ReadonlyAr
 
 	function open(item: LocatedNode): () => void {
 		const { node } = item;
-		const path = node.kind === NODE_KIND.folder || node.parentId === null ? folderRoute(node.id) : folderPreviewRoute(node.parentId, node.id, false);
+		const path =
+			node.kind === NODE_KIND.folder || node.parentId === null
+				? folderRoute(node.id)
+				: folderPreviewRoute(node.parentId, node.id, false);
 
 		return () => {
 			onClose();

@@ -14,11 +14,14 @@ type DialogProps = {
 	readonly children: ReactNode;
 };
 
-/**
- * Open while mounted: the parent closes it by not rendering it, and Escape or a click on the
- * backdrop asks it to through `onClose`.
- */
-export default function Dialog({ title, shouldStartOnTitle = false, onClose, children, size = 'regular' }: DialogProps): ReactElement {
+/** The parent closes it by not rendering it, and Escape or a click on the backdrop asks it to through `onClose`. */
+export default function Dialog({
+	title,
+	shouldStartOnTitle = false,
+	onClose,
+	children,
+	size = 'regular',
+}: DialogProps): ReactElement {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const titleRef = useRef<HTMLHeadingElement>(null);
 	const titleId = useId();
@@ -42,7 +45,14 @@ export default function Dialog({ title, shouldStartOnTitle = false, onClose, chi
 	}
 
 	return (
-		<dialog ref={dialogRef} className="app-dialog" data-size={size} aria-modal="true" aria-labelledby={titleId} onCancel={handleCancel}>
+		<dialog
+			ref={dialogRef}
+			className="app-dialog"
+			data-size={size}
+			aria-modal="true"
+			aria-labelledby={titleId}
+			onCancel={handleCancel}
+		>
 			<h2 ref={titleRef} id={titleId} tabIndex={shouldStartOnTitle ? -1 : undefined}>
 				{title}
 			</h2>

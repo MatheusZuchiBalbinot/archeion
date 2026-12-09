@@ -25,18 +25,21 @@ export type StartLinkUploadInput = {
 export type StartLinkUpload = (input: StartLinkUploadInput) => Promise<UploadTicket>;
 
 /**
- * An upload by someone without an account: the same presigned form as the owner's, on the owner's
- * account and into the link's folder only, never replacing a file there. It takes one of the
- * link's slots, which comes back if the upload never becomes a file.
+ * The same presigned form as the owner's, on the owner's account and into the link's folder only, never replacing a
+ * file. It takes one of the link's slots, which comes back if the upload never becomes a file.
  */
-export function buildStartLinkUpload({ uploadLinks, passwords, uploads, startUpload }: StartLinkUploadDependencies): StartLinkUpload {
+export function buildStartLinkUpload({
+	uploadLinks,
+	passwords,
+	uploads,
+	startUpload,
+}: StartLinkUploadDependencies): StartLinkUpload {
 	return async function startLinkUpload(input: StartLinkUploadInput): Promise<UploadTicket> {
 		const find = (tokenHash: string): Promise<OpenUploadLink | null> => uploadLinks.findOpen(tokenHash);
 		// Before anything is written: a wrong password changes nothing.
 		const link = await openPublicLink({ find, passwords, token: input.token, password: input.password });
 
-		// An upload abandoned through the link gives its slot back before one is taken. Taking it is the
-		// check of the slots left, in one statement.
+		// An abandoned upload gives its slot back before one is taken. Taking it checks the slots left, in one statement.
 		await uploads.releaseStale(link.ownerId, STALE_UPLOAD_GRACE_SECONDS);
 
 		const hasSlot = await uploadLinks.takeFileSlot(link.id);

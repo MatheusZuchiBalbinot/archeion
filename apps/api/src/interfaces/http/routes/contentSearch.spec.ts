@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, contentSearchResultSchema, createdShareLinkSchema, fillPath, photoPageSchema, type ContentSearchResult } from '@archeion/shared';
+import {
+	API_PATHS,
+	contentSearchResultSchema,
+	createdShareLinkSchema,
+	fillPath,
+	photoPageSchema,
+	type ContentSearchResult,
+} from '@archeion/shared';
 
 import { FAILED_READ_RETRY_SECONDS, MAX_FAILED_READS } from '../../../application/contents/indexUnreadContents';
 import { type WorkerTasks } from '../../../composition/workerTasks';
@@ -48,7 +55,11 @@ describe('looking inside files', () => {
 	}
 
 	async function searchContent(person: Person, text: string, filters = ''): Promise<ContentSearchResult> {
-		const response = await actions.send(person, 'GET', `${API_PATHS.searchContent}?q=${encodeURIComponent(text)}${filters}`);
+		const response = await actions.send(
+			person,
+			'GET',
+			`${API_PATHS.searchContent}?q=${encodeURIComponent(text)}${filters}`,
+		);
 
 		expect(response.statusCode).toBe(200);
 
@@ -62,7 +73,12 @@ describe('looking inside files', () => {
 
 		await actions.uploadFile(ana, work.id, 'carta.docx', wordDocumentWith(['Ao RH,', RESIGNATION]));
 		await actions.uploadFile(ana, ana.rootFolderId, 'notas.md', new TextEncoder().encode('# Mercado\n- pão\n- café'));
-		await actions.uploadFile(bruno, bruno.rootFolderId, 'dele.txt', new TextEncoder().encode('Outra demissão, de outra pessoa.'));
+		await actions.uploadFile(
+			bruno,
+			bruno.rootFolderId,
+			'dele.txt',
+			new TextEncoder().encode('Outra demissão, de outra pessoa.'),
+		);
 		await indexAll();
 
 		const found = await searchContent(ana, 'demissão');
@@ -148,7 +164,13 @@ describe('looking inside files', () => {
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'lista.txt', new TextEncoder().encode('comprar abacaxi'));
 		await indexAll();
-		await actions.uploadFile(ana, ana.rootFolderId, 'lista.txt', new TextEncoder().encode('comprar laranja'), 'replace');
+		await actions.uploadFile(
+			ana,
+			ana.rootFolderId,
+			'lista.txt',
+			new TextEncoder().encode('comprar laranja'),
+			'replace',
+		);
 
 		expect((await searchContent(ana, 'abacaxi')).items).toEqual([]);
 
@@ -169,8 +191,15 @@ describe('looking inside files', () => {
 			new TextEncoder().encode('Ata: a demissão do gerente foi discutida.'),
 		);
 
-		await actions.uploadFile(ana, ana.rootFolderId, 'avulso.txt', new TextEncoder().encode('Nada sobre demissão aqui, só a palavra.'));
-		const link = await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: shared.id }), { expiresInSeconds: 86_400 });
+		await actions.uploadFile(
+			ana,
+			ana.rootFolderId,
+			'avulso.txt',
+			new TextEncoder().encode('Nada sobre demissão aqui, só a palavra.'),
+		);
+		const link = await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: shared.id }), {
+			expiresInSeconds: 86_400,
+		});
 
 		expect(createdShareLinkSchema.safeParse(link.json()).success).toBe(true);
 		await indexAll();
@@ -205,7 +234,9 @@ describe('looking inside files', () => {
 		await indexAll();
 
 		const first = photoPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.photos}?limit=1`)).json());
-		const second = photoPageSchema.parse((await actions.send(ana, 'GET', `${API_PATHS.photos}?limit=1&cursor=${first.nextCursor ?? ''}`)).json());
+		const second = photoPageSchema.parse(
+			(await actions.send(ana, 'GET', `${API_PATHS.photos}?limit=1&cursor=${first.nextCursor ?? ''}`)).json(),
+		);
 
 		expect(first.items.map((photo) => [photo.item.node.name, photo.takenAt])).toEqual([['print.png', null]]);
 		expect(second.items[0]?.item.node.name).toBe('praia.jpg');
@@ -320,7 +351,11 @@ describe('looking inside files', () => {
 			throw new Error('The file was not waiting to be read');
 		}
 
-		await contents.save({ file: beingRead, result: { status: 'ready', text: 'Primeira versão da carta.', takenAt: null }, sha256: null });
+		await contents.save({
+			file: beingRead,
+			result: { status: 'ready', text: 'Primeira versão da carta.', takenAt: null },
+			sha256: null,
+		});
 		await indexAll();
 
 		expect((await searchContent(ana, 'demissão')).items.map((match) => match.item.node.name)).toEqual(['carta.txt']);

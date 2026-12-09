@@ -11,9 +11,8 @@ import { PAGE_LOADERS, type PageModule } from './pageLoaders';
 
 type LazyPage = { readonly lazy: () => Promise<{ Component: ComponentType }> };
 
-// Shared by the browser router and the memory router of the tests. Every page is fetched when first
-// opened, the folder too: the router asks for it while the app waits for `/api/me`, so landing on the
-// drive costs no more, and whoever opens a public link does not download the drive.
+// Every page is fetched when first opened, the folder too: the router asks for it while the app waits for `/api/me`, so
+// landing on the drive costs no more, and whoever opens a public link does not download the drive.
 export const ROUTE_TREE: RouteObject[] = [
 	{
 		Component: AppLayout,

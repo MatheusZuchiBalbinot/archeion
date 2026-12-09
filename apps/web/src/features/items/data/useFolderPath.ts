@@ -53,7 +53,6 @@ function toFolderPathState(result: ApiResult<FolderPath> | undefined, retry: () 
 	return { status: 'ready', items: result.data.items, folder };
 }
 
-// The parent's cached path with the folder at its end, when both are in the cache.
 function pathFromCache(queryClient: QueryClient, folderId: NodeId): ApiResult<FolderPath> | undefined {
 	const folder = findCachedFolder(queryClient, folderId);
 

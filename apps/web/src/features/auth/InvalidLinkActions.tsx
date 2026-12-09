@@ -9,14 +9,9 @@ import authStyles from './auth.module.css';
 
 type InvalidLinkActionsProps = {
 	readonly label: string;
-	// The page that sends a new link.
 	readonly to: string;
 };
 
-/**
- * What an emailed link that no longer works leaves the person: the way to a new one, or back to
- * signing in.
- */
 export default function InvalidLinkActions({ label, to }: InvalidLinkActionsProps): ReactElement {
 	const { t } = useTranslation();
 

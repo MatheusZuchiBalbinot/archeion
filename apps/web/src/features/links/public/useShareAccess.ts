@@ -22,8 +22,8 @@ export type ShareAccess = {
 };
 
 /**
- * Opening a shared file: one access counted per grant, and the grant reused while its link lasts,
- * so viewing and then downloading cost one access, not two.
+ * One access counted per grant, and the grant reused while its link lasts, so viewing and then downloading cost one
+ * access, not two.
  */
 export function useShareAccess(token: string): ShareAccess {
 	const [state, setState] = useState<ShareAccessState>({ status: 'idle' });

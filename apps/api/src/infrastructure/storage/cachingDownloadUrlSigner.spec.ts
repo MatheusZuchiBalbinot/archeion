@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { DownloadObject, DownloadUrlSigner, SignedDownload } from '../../application/files/downloadUrlSigner';
 import { newStorageKey } from '../../domain/nodes/storageKey';
-import { createCachingDownloadUrlSigner, SIGNED_URL_CACHE_MAX_ENTRIES, SIGNED_URL_REUSE_MS } from './cachingDownloadUrlSigner';
+import {
+	createCachingDownloadUrlSigner,
+	SIGNED_URL_CACHE_MAX_ENTRIES,
+	SIGNED_URL_REUSE_MS,
+} from './cachingDownloadUrlSigner';
 
 const SIGNED_FOR_SECONDS = 300;
 const MILLISECONDS_PER_SECOND = 1000;

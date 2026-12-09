@@ -16,13 +16,16 @@ type DragStatusProps = {
 };
 
 /**
- * While items are dragged, says in words what a drop would do: dragging moves them into a folder,
- * never to another place in the list. Over a folder it names it, or says why it cannot take them.
+ * Dragging moves items into a folder, never to another place in the list. Over a folder it names it, or says why it
+ * cannot take them.
  */
 export default function DragStatus({ dragged, target }: DragStatusProps): ReactElement {
 	const { t } = useTranslation();
 	const [first] = dragged;
-	const subject = dragged.length === 1 && first !== undefined ? t('drag.named', { name: first.name }) : t('drag.items', { count: dragged.length });
+	const subject =
+		dragged.length === 1 && first !== undefined
+			? t('drag.named', { name: first.name })
+			: t('drag.items', { count: dragged.length });
 
 	function messageOf(over: DragTarget | null): string {
 		if (over === null) {

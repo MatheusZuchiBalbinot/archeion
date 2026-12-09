@@ -24,11 +24,12 @@ export type CompletedLinkUpload = {
 
 export type CompleteLinkUpload = (input: CompleteLinkUploadInput) => Promise<CompletedLinkUpload>;
 
-/**
- * The content check of an upload through a link. Only an upload started into this link's folder:
- * the upload id alone opens nothing else.
- */
-export function buildCompleteLinkUpload({ uploadLinks, uploads, completeUpload }: CompleteLinkUploadDependencies): CompleteLinkUpload {
+/** Only an upload started into this link's folder: the upload id alone opens nothing else. */
+export function buildCompleteLinkUpload({
+	uploadLinks,
+	uploads,
+	completeUpload,
+}: CompleteLinkUploadDependencies): CompleteLinkUpload {
 	return async function completeLinkUpload(input: CompleteLinkUploadInput): Promise<CompletedLinkUpload> {
 		const link = await findOpenUploadLink(uploadLinks, input.token);
 		const upload = await uploads.findOwned(link.ownerId, input.uploadId);

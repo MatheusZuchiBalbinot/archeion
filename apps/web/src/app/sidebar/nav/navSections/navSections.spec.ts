@@ -27,13 +27,17 @@ describe('entriesShown', () => {
 describe('shelfOf', () => {
 	it('shows the first few, or all of them when asked', () => {
 		expect(shelfOf({ entries: ENTRIES, limit: LIMIT, keptIds: new Set(), isShowingAll: false })).toHaveLength(LIMIT);
-		expect(shelfOf({ entries: ENTRIES, limit: LIMIT, keptIds: new Set(), isShowingAll: true })).toHaveLength(ENTRIES.length);
+		expect(shelfOf({ entries: ENTRIES, limit: LIMIT, keptIds: new Set(), isShowingAll: true })).toHaveLength(
+			ENTRIES.length,
+		);
 	});
 
 	it('keeps the entries on the way to the open page in sight, in their order', () => {
 		const shown = shelfOf({ entries: ENTRIES, limit: LIMIT, keptIds: new Set(['e7', 'e6']), isShowingAll: false });
 
 		expect(shown.map((entry) => entry.id)).toEqual(['e0', 'e1', 'e2', 'e3', 'e4', 'e6', 'e7']);
-		expect(shelfOf({ entries: ENTRIES, limit: LIMIT, keptIds: new Set(['e2']), isShowingAll: false })).toHaveLength(LIMIT);
+		expect(shelfOf({ entries: ENTRIES, limit: LIMIT, keptIds: new Set(['e2']), isShowingAll: false })).toHaveLength(
+			LIMIT,
+		);
 	});
 });

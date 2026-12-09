@@ -44,15 +44,21 @@ describe('MarkdownView', () => {
 
 	// A link written by the text (or by a model that read it) can say one thing and go elsewhere.
 	it('shows where a web link goes next to its words, once', () => {
-		renderMarkdown('[o contrato](https://evil.example/?d=resumo) e [e-mail](mailto:ana@example.com) e <https://auto.link>');
+		renderMarkdown(
+			'[o contrato](https://evil.example/?d=resumo) e [e-mail](mailto:ana@example.com) e <https://auto.link>',
+		);
 
-		expect(screen.getByRole('link', { name: 'o contrato (evil.example)' }).getAttribute('href')).toBe('https://evil.example/?d=resumo');
+		expect(screen.getByRole('link', { name: 'o contrato (evil.example)' }).getAttribute('href')).toBe(
+			'https://evil.example/?d=resumo',
+		);
 		expect(screen.getByRole('link', { name: 'e-mail' })).toBeDefined();
 		expect(screen.getByRole('link', { name: 'https://auto.link' })).toBeDefined();
 	});
 
 	it('drops raw HTML and shows an image as its description, without loading it', () => {
-		const container = renderMarkdown('<script>alert(1)</script><b onclick="x()">negrito</b>\n\n![foto da praia](https://rastreio.example/pixel.png)');
+		const container = renderMarkdown(
+			'<script>alert(1)</script><b onclick="x()">negrito</b>\n\n![foto da praia](https://rastreio.example/pixel.png)',
+		);
 
 		expect(container.querySelector('script, b, img')).toBeNull();
 		expect(screen.getByText('foto da praia')).toBeDefined();

@@ -68,8 +68,18 @@ export default function PhotosToolbar({ view }: PhotosToolbarProps): ReactElemen
 				/>
 			</div>
 			<div className={viewToggleStyles.viewToggle} role="group" aria-label={t('photos.size.label')}>
-				<IconButton label={t('photos.size.smaller')} icon={ZoomOut} isDisabled={smaller === undefined} onClick={showSmaller} />
-				<IconButton label={t('photos.size.larger')} icon={ZoomIn} isDisabled={larger === undefined} onClick={showLarger} />
+				<IconButton
+					label={t('photos.size.smaller')}
+					icon={ZoomOut}
+					isDisabled={smaller === undefined}
+					onClick={showSmaller}
+				/>
+				<IconButton
+					label={t('photos.size.larger')}
+					icon={ZoomIn}
+					isDisabled={larger === undefined}
+					onClick={showLarger}
+				/>
 			</div>
 		</>
 	);

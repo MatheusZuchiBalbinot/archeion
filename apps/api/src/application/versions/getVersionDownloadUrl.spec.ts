@@ -34,7 +34,10 @@ describe('getVersionDownloadUrl', () => {
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'notas.txt', new TextEncoder().encode('second, longer'), 'replace');
 
-		const versionRow = await testApp.database.pool.query('select id, content_type from file_versions where file_id = $1', [file.id]);
+		const versionRow = await testApp.database.pool.query(
+			'select id, content_type from file_versions where file_id = $1',
+			[file.id],
+		);
 		const versionId = fileVersionIdSchema.parse(versionRow.rows[0]?.id);
 		const versionContentType: unknown = versionRow.rows[0]?.content_type;
 		const signed: DownloadObject[] = [];
@@ -47,7 +50,10 @@ describe('getVersionDownloadUrl', () => {
 
 		const recordingSigner: DownloadUrlSigner = { sign };
 		const repositories = buildRepositories(createDatabase(testApp.database.pool));
-		const getVersionDownloadUrl = buildGetVersionDownloadUrl({ versions: repositories.versions, signer: recordingSigner });
+		const getVersionDownloadUrl = buildGetVersionDownloadUrl({
+			versions: repositories.versions,
+			signer: recordingSigner,
+		});
 		const target = { ownerId: userIdSchema.parse(ana.id), fileId: nodeIdSchema.parse(file.id), versionId };
 
 		await getVersionDownloadUrl(target);

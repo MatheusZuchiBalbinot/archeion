@@ -30,17 +30,21 @@ export function describeUploadState(state: UploadState, t: TFunction, locale: st
 	}
 }
 
-// What the live region says when an upload finishes.
 export function announceFinished(upload: Upload, t: TFunction, locale: string): string {
 	switch (upload.state.status) {
 		case STATUS.failed:
-			return t('uploads.announce.failed', { name: upload.name, reason: describeFailure(upload.state.failure, t, locale) });
+			return t('uploads.announce.failed', {
+				name: upload.name,
+				reason: describeFailure(upload.state.failure, t, locale),
+			});
 		case STATUS.conflict:
 			return t('uploads.announce.conflict', { name: upload.name });
 		case STATUS.canceled:
 			return t('uploads.announce.canceled', { name: upload.name });
 		case STATUS.done:
-			return upload.state.isOrganized ? t('uploads.announce.organized', { name: upload.name }) : t('uploads.announce.done', { name: upload.name });
+			return upload.state.isOrganized
+				? t('uploads.announce.organized', { name: upload.name })
+				: t('uploads.announce.done', { name: upload.name });
 		default:
 			return t('uploads.announce.done', { name: upload.name });
 	}
@@ -52,7 +56,11 @@ export function maxFileSizeOf(locale: string): string {
 }
 
 function describeFailure(failure: UploadFailure, t: TFunction, locale: string): string {
-	const limits = { maxSize: maxFileSizeOf(locale), quota: formatBytes(USER_QUOTA_BYTES, locale), limit: MAX_ITEMS_PER_USER };
+	const limits = {
+		maxSize: maxFileSizeOf(locale),
+		quota: formatBytes(USER_QUOTA_BYTES, locale),
+		limit: MAX_ITEMS_PER_USER,
+	};
 
 	return t(`uploads.failures.${failure}`, { ...limits, types: acceptedTypesOf(locale) });
 }

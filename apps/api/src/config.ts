@@ -15,8 +15,8 @@ const PLACEHOLDER_MARKER = 'change-me';
 // The sender when none is set: a domain nobody owns (RFC 2606), so production must name its own.
 const LOCAL_EMAIL_FROM = 'Archeion <no-reply@archeion.invalid>';
 
-// What both processes read. The worker gets nothing more: a secret it never uses stays out of it,
-// and a change to the API's settings cannot stop it from starting.
+// The worker gets nothing more: a secret it never uses stays out of it, and a change to the API's settings cannot stop
+// it from starting.
 const rawWorkerConfigSchema = z.object({
 	NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 	LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -29,9 +29,8 @@ const rawWorkerConfigSchema = z.object({
 	AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
 	// The app's address: the API checks where requests come from by it, and the emails' links point to it.
 	APP_ORIGIN: z.url({ protocol: /^https?$/ }),
-	// Where the account emails go out, from the worker: Mailpit locally, SES's SMTP endpoint in
-	// production. Unset, each email is only a log line, and nobody can confirm an address: production
-	// refuses to start so.
+	// Mailpit locally, SES's SMTP endpoint in production. Unset, each email is only a log line and nobody can confirm an
+	// address: production refuses to start so.
 	SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
 	EMAIL_FROM: z.string().min(3).default(LOCAL_EMAIL_FROM),
 	// Draws each day's salt for the owner's hash in the product events, which both processes log.
@@ -43,9 +42,8 @@ const rawConfigSchema = rawWorkerConfigSchema.extend({
 	HOST: z.string().min(1).default('127.0.0.1'),
 	PORT: z.coerce.number().int().min(1).max(MAX_PORT).default(DEFAULT_PORT),
 	APP_VERSION: z.string().min(1).default('dev'),
-	// Set when CloudFront stands in front of the API and sends it as a custom origin header: requests
-	// that carry it are counted by the viewer's address. Unset, by the connection's, which behind
-	// CloudFront is the edge's: production refuses to start without it.
+	// Set when CloudFront sends it as a custom origin header: requests carrying it are counted by the viewer's address.
+	// Unset, by the connection's, which behind CloudFront is the edge's: production refuses to start without it.
 	ORIGIN_SECRET: z.string().min(32).optional(),
 	// The assistant's model on the Claude API. Unset, the API runs and the assistant says it is off.
 	ANTHROPIC_API_KEY: z.string().min(1).optional(),
@@ -53,8 +51,8 @@ const rawConfigSchema = rawWorkerConfigSchema.extend({
 	// Files of any other name, kept to be downloaded only. Safe only once the files come from a
 	// domain of their own, apart from the app's: off until then.
 	DOWNLOAD_ONLY_FILES: z.stringbool().default(false),
-	// The shared demonstration account, opened without a password: a dangerous capability, off by
-	// default. Production also asks for DEMO_IN_PRODUCTION, so a copied .env cannot turn it on.
+	// A dangerous capability, off by default. Production also asks for DEMO_IN_PRODUCTION, so a copied .env cannot turn
+	// it on.
 	DEMO_MODE: z.stringbool().default(false),
 	DEMO_IN_PRODUCTION: z.stringbool().default(false),
 });
@@ -67,16 +65,11 @@ const configSchema = rawConfigSchema.superRefine(checkProductionValues).transfor
 
 const workerConfigSchema = rawWorkerConfigSchema.superRefine(checkWorkerProductionValues).transform(toWorkerConfig);
 
-/**
- * Reads the configuration from the environment and fails fast when it is invalid.
- */
+/** Fails fast when it is invalid. */
 export function loadConfig(env: NodeJS.ProcessEnv): Config {
 	return parseEnvironment(configSchema, env);
 }
 
-/**
- * The worker's part of the configuration, read the same way.
- */
 export function loadWorkerConfig(env: NodeJS.ProcessEnv): WorkerConfig {
 	return parseEnvironment(workerConfigSchema, env);
 }
@@ -103,7 +96,11 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 	refusePlaceholders(secrets, context);
 
 	if (env.DEMO_MODE && !env.DEMO_IN_PRODUCTION) {
-		context.addIssue({ code: 'custom', path: ['DEMO_MODE'], message: 'DEMO_MODE in production needs DEMO_IN_PRODUCTION=true as well' });
+		context.addIssue({
+			code: 'custom',
+			path: ['DEMO_MODE'],
+			message: 'DEMO_MODE in production needs DEMO_IN_PRODUCTION=true as well',
+		});
 	}
 
 	if (env.ORIGIN_SECRET === undefined) {
@@ -111,7 +108,6 @@ function checkProductionValues(env: RawConfig, context: z.RefinementCtx): void {
 	}
 }
 
-// Without a mail server nobody could confirm an address, and the account emails would go nowhere.
 // Over TLS from the first byte (`smtps://`, SES's port 465): the links carry tokens that open accounts.
 function checkProductionEmail(env: RawWorkerConfig, context: z.RefinementCtx): void {
 	const isSmtpOverTls = env.SMTP_URL?.startsWith('smtps://') ?? false;
@@ -121,7 +117,11 @@ function checkProductionEmail(env: RawWorkerConfig, context: z.RefinementCtx): v
 	}
 
 	if (env.EMAIL_FROM === LOCAL_EMAIL_FROM) {
-		context.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'EMAIL_FROM must name a sender of your own domain in production' });
+		context.addIssue({
+			code: 'custom',
+			path: ['EMAIL_FROM'],
+			message: 'EMAIL_FROM must name a sender of your own domain in production',
+		});
 	}
 }
 
@@ -168,7 +168,11 @@ function toWorkerConfig(env: RawWorkerConfig) {
 }
 
 function storageOf(env: RawWorkerConfig) {
-	return { bucket: env.S3_BUCKET, endpoint: env.S3_ENDPOINT === undefined ? null : new URL(env.S3_ENDPOINT), region: env.AWS_REGION };
+	return {
+		bucket: env.S3_BUCKET,
+		endpoint: env.S3_ENDPOINT === undefined ? null : new URL(env.S3_ENDPOINT),
+		region: env.AWS_REGION,
+	};
 }
 
 function toConfig(env: RawConfig) {

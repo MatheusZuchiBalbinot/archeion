@@ -25,10 +25,8 @@ export type ChangePasswordInput = {
 export type ChangePassword = (input: ChangePasswordInput) => Promise<void>;
 
 /**
- * A new password, the current one typed first. Every other session ends, as anyone who knew the old
- * password may have one open; this one stays, counted as a fresh sign-in. A link to choose a new
- * password sent before stops working, and the address hears of the change: a session someone else
- * left open is enough to make it.
+ * The current one typed first. Every other session ends, as anyone who knew the old password may have one open; this
+ * one stays, as a fresh sign-in. An earlier reset link stops working, and the address hears of the change.
  */
 export function buildChangePassword(dependencies: ChangePasswordDependencies): ChangePassword {
 	const { passwords, transact, clock } = dependencies;
@@ -42,7 +40,13 @@ export function buildChangePassword(dependencies: ChangePasswordDependencies): C
 		const passwordHash = await passwords.hash(input.newPassword);
 		const currentTokenHash = hashToken(input.sessionToken);
 
-		async function changeWithTrail({ accounts, accountLinks, sessions, auditLog, events }: AccountTrail): Promise<void> {
+		async function changeWithTrail({
+			accounts,
+			accountLinks,
+			sessions,
+			auditLog,
+			events,
+		}: AccountTrail): Promise<void> {
 			await accounts.setPassword(userId, passwordHash);
 			await accountLinks.deleteForUser(userId, ACCOUNT_LINK_PURPOSE.reset_password);
 			await sessions.revokeOthersForUser(userId, currentTokenHash);

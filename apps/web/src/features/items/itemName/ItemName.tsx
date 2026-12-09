@@ -12,7 +12,6 @@ import type { DriveItem } from '../driveItem';
 
 type ItemNameProps = {
 	readonly item: DriveItem;
-	// From the list: one subscription to the language per list, not one per row.
 	readonly t: TFunction;
 };
 

@@ -6,8 +6,7 @@ import { useLatest } from '@/hooks/useLatest';
 export const SLIDE_INTERVAL_MS = 4000;
 
 /**
- * Calls `onNext` every few seconds while `isPlaying`. The interval restarts whenever the slide
- * changes by hand, so a photo picked with the arrows gets its full time too.
+ * The interval restarts whenever the slide changes by hand, so a photo picked with the arrows gets its full time too.
  */
 export function useSlideshow(isPlaying: boolean, slideKey: string, onNext: () => void): void {
 	const onNextRef = useLatest(onNext);

@@ -15,9 +15,7 @@ type LinkQrCodeProps = {
 	readonly name: string;
 };
 
-/**
- * Always dark on white, whatever the theme: scanners need it.
- */
+/** Always dark on white, whatever the theme: scanners need it. */
 export default function LinkQrCode({ url, name }: LinkQrCodeProps): ReactElement {
 	const { t } = useTranslation();
 	const svgRef = useRef<SVGSVGElement>(null);

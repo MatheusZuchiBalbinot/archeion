@@ -17,7 +17,12 @@ const KEPT_ERROR = 'The storage kept the object';
 // The seconds between the test's clock and the database's, taken as the same moment.
 const CLOCK_SLACK_SECONDS = 5;
 
-type QueuedRow = { readonly storageKey: string; readonly attempts: number; readonly isDue: boolean; readonly lastError: string | null };
+type QueuedRow = {
+	readonly storageKey: string;
+	readonly attempts: number;
+	readonly isDue: boolean;
+	readonly lastError: string | null;
+};
 
 describe('purgeObjectDeletions', () => {
 	let testApp: TestApp;
@@ -33,7 +38,9 @@ describe('purgeObjectDeletions', () => {
 
 		storageKeys = [await leaveQueuedObject(ana), await leaveQueuedObject(bruno)];
 		// As queued by an empty, before any try: the failed empty above counted one.
-		await testApp.database.pool.query('update object_deletions set available_at = now(), attempts = 0, last_error = null');
+		await testApp.database.pool.query(
+			'update object_deletions set available_at = now(), attempts = 0, last_error = null',
+		);
 	});
 
 	afterEach(async () => {
@@ -51,7 +58,10 @@ describe('purgeObjectDeletions', () => {
 		const file = await actions.uploadFile(person, person.rootFolderId, 'relatório.pdf', SAMPLE_FILES.pdf);
 		const storageKey = await actions.storageKeyOf(file.id);
 		const repositories = buildRepositories(createDatabase(testApp.database.pool));
-		const failingStorage: FileStorage = { ...testApp.storage.storage, deletePublished: () => Promise.reject(new Error('storage is down')) };
+		const failingStorage: FileStorage = {
+			...testApp.storage.storage,
+			deletePublished: () => Promise.reject(new Error('storage is down')),
+		};
 		const emptyTrashDependencies = {
 			transact: repositories.transact,
 			deletionQueue: repositories.deletionQueue,
@@ -133,9 +143,15 @@ describe('purgeObjectDeletions', () => {
 	});
 
 	it('rejects when the storage fails, keeping the objects queued for later', async () => {
-		const failingStorage: FileStorage = { ...testApp.storage.storage, deletePublished: () => Promise.reject(new Error('storage is down')) };
+		const failingStorage: FileStorage = {
+			...testApp.storage.storage,
+			deletePublished: () => Promise.reject(new Error('storage is down')),
+		};
 
 		await expect(buildWith(failingStorage)()).rejects.toThrow('storage is down');
-		expect((await readQueued()).map((row) => row.lastError)).toEqual(['Error: storage is down', 'Error: storage is down']);
+		expect((await readQueued()).map((row) => row.lastError)).toEqual([
+			'Error: storage is down',
+			'Error: storage is down',
+		]);
 	});
 });

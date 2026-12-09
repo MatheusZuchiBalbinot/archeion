@@ -19,9 +19,7 @@ type SummaryFigureProps = {
 	readonly label: string;
 };
 
-/**
- * Counted by the server over all of them, whatever page of the list is loaded.
- */
+/** Counted by the server over all of them, whatever page of the list is loaded. */
 export default function SharedSummary(): ReactElement | null {
 	const { t } = useTranslation();
 	const { data } = useQuery(sharedSummaryQuery);
@@ -35,7 +33,12 @@ export default function SharedSummary(): ReactElement | null {
 	return (
 		<div className={styles.sharedSummary}>
 			<ul className={styles.sharedFigures}>
-				<SummaryFigure icon={Link2} tone="primary" value={items} label={t('sharedView.summary.active', { count: items })} />
+				<SummaryFigure
+					icon={Link2}
+					tone="primary"
+					value={items}
+					label={t('sharedView.summary.active', { count: items })}
+				/>
 				<SummaryFigure
 					icon={CalendarClock}
 					tone="warning"

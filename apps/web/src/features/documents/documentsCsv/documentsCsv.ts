@@ -18,12 +18,24 @@ const CENTS_PER_UNIT = 100;
 const FORMULA_START = /^[=+\-@\t\r]/;
 
 /**
- * The documents as a CSV file a spreadsheet opens: one line per document, the dates as ISO, the
- * amount as a plain number in the currency's units (a dot before the cents) beside its currency.
+ * Dates as ISO, the amount as a plain number in the currency's units (a dot before the cents) beside its currency.
  * Every cell is quoted; a name read from a file never becomes a formula.
  */
-export function documentsCsv(entries: ReadonlyArray<DocumentEntry>, headers: CsvHeaders, kindLabel: (kind: DocumentKind) => string): string {
-	const header = [headers.name, headers.kind, headers.date, headers.due, headers.amount, headers.currency, headers.counterparty, headers.location];
+export function documentsCsv(
+	entries: ReadonlyArray<DocumentEntry>,
+	headers: CsvHeaders,
+	kindLabel: (kind: DocumentKind) => string,
+): string {
+	const header = [
+		headers.name,
+		headers.kind,
+		headers.date,
+		headers.due,
+		headers.amount,
+		headers.currency,
+		headers.counterparty,
+		headers.location,
+	];
 	const lines = entries.map((entry) => {
 		const { fields, item } = entry;
 

@@ -29,7 +29,9 @@ describe('SearchPage', () => {
 
 		await user.type(await screen.findByRole('searchbox', { name: i18n.t('search.label') }), '  notas {Enter}');
 
-		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('search.resultsTitle', { text: 'notas' }) })).toBeDefined();
+		expect(
+			await screen.findByRole('heading', { level: 1, name: i18n.t('search.resultsTitle', { text: 'notas' }) }),
+		).toBeDefined();
 		expect(await screen.findByText('notas da reunião.txt')).toBeDefined();
 		expect(within(screen.getByRole('table')).getByRole('link', { name: i18n.t('folders.rootName') })).toBeDefined();
 		expect(findRequest(api, 'GET', API_PATHS.search)?.query.get('q')).toBe('notas');
@@ -87,7 +89,9 @@ describe('SearchPage', () => {
 
 		const section = await screen.findByRole('region', { name: i18n.t('search.contentTitle', { count: 1 }) });
 
-		expect(within(section).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'notas da reunião.txt' }) })).toBeDefined();
+		expect(
+			within(section).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'notas da reunião.txt' }) }),
+		).toBeDefined();
 		expect(within(section).getByText('demissão').tagName).toBe('MARK');
 	});
 
@@ -123,7 +127,9 @@ describe('SearchPage', () => {
 
 		const section = await screen.findByRole('region', { name: i18n.t('search.similarTitle') });
 
-		expect(within(section).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'notas da reunião.txt' }) })).toBeDefined();
+		expect(
+			within(section).getByRole('button', { name: i18n.t('viewer.openLabel', { name: 'notas da reunião.txt' }) }),
+		).toBeDefined();
 	});
 
 	it('narrows the search with the facets, which stay in the address, and clears them at once', async () => {
@@ -143,21 +149,30 @@ describe('SearchPage', () => {
 		await user.click(screen.getByRole('combobox', { name: i18n.t('search.filters.size') }));
 		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.sizes.large') }));
 
-		await vi.waitFor(() => expect(api.requests.findLast((request) => request.path === API_PATHS.search)?.query.get('size')).toBe('large'));
+		await vi.waitFor(() =>
+			expect(api.requests.findLast((request) => request.path === API_PATHS.search)?.query.get('size')).toBe('large'),
+		);
 
 		const last = api.requests.findLast((request) => request.path === API_PATHS.search);
 
 		expect(last?.query.get('type')).toBe('document');
 		expect(last?.query.get('size')).toBe('large');
-		expect(screen.getByRole('combobox', { name: i18n.t('search.filters.type') }).textContent).toContain(i18n.t('search.filters.types.document'));
+		expect(screen.getByRole('combobox', { name: i18n.t('search.filters.type') }).textContent).toContain(
+			i18n.t('search.filters.types.document'),
+		);
 
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.filter.clear') }));
 
-		await vi.waitFor(() => expect(api.requests.findLast((request) => request.path === API_PATHS.search)?.query.has('type')).toBe(false));
+		await vi.waitFor(() =>
+			expect(api.requests.findLast((request) => request.path === API_PATHS.search)?.query.has('type')).toBe(false),
+		);
 	});
 
 	it('says when nothing matched', async () => {
-		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.search}`]: () => okResponse({ items: [], nextCursor: null }) });
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.search}`]: () => okResponse({ items: [], nextCursor: null }),
+		});
 		renderRoute(searchRoute('xyz', null));
 
 		expect(await screen.findByText(i18n.t('search.empty', { text: 'xyz' }))).toBeDefined();

@@ -13,10 +13,7 @@ type QueryListProps<TItem> = {
 	readonly children: (items: ReadonlyArray<TItem>) => ReactNode;
 };
 
-/**
- * A list in a small section (a panel, a dialog): loading or failed as an `InlineStatus`, `empty`
- * when nothing came, and the items once there are some.
- */
+/** For a small section (a panel, a dialog): loading or failed as an `InlineStatus`, `empty` when nothing came. */
 export default function QueryList<TItem>({ state, empty, children }: QueryListProps<TItem>): ReactElement {
 	if (state.status !== STATUS.ready) {
 		return <InlineStatus state={state} />;

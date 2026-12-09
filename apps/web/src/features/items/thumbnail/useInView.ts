@@ -6,10 +6,7 @@ const ROOT_MARGIN = '200px';
 // the photos that only flashed by, each of which would cost a link and the original's transfer.
 const DWELL_MS = 150;
 
-/**
- * Whether the element has come near the screen and stayed a moment. Once it has, it stays true:
- * this is for loading something once, not for tracking visibility.
- */
+/** Once it has, it stays true: this is for loading something once, not for tracking visibility. */
 export function useInView<TElement extends Element>(): [RefObject<TElement | null>, boolean] {
 	const ref = useRef<TElement>(null);
 	// Without IntersectionObserver (old browsers, jsdom) everything counts as in view.

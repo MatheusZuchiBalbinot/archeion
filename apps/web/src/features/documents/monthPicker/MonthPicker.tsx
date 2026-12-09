@@ -1,5 +1,15 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type RefObject } from 'react';
+import {
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	type KeyboardEvent,
+	type ReactElement,
+	type RefObject,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import IconButton from '@/components/ui/IconButton';
@@ -24,9 +34,8 @@ type MonthPickerProps = {
 const MONTH_INDEXES = Array.from({ length: 12 }, (_, index) => index);
 
 /**
- * A filter by month, in the look of the other facets: a year at a time, its months in a grid the
- * arrows walk through (the date picker dialog of the WAI-ARIA practices, a month a cell). It opens
- * on the chosen month, or on this one, and gives focus back to its button when it closes.
+ * A year at a time, its months in a grid the arrows walk through (the date picker dialog of the WAI-ARIA practices, a
+ * month a cell). It opens on the chosen month, or on this one, and gives focus back to its button when it closes.
  */
 export default function MonthPicker({ label, value, onChange }: MonthPickerProps): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -43,7 +52,10 @@ export default function MonthPicker({ label, value, onChange }: MonthPickerProps
 	const selected = parseMonth(value);
 	const isOpen = focused !== null;
 	const monthName = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }), [locale]);
-	const monthAndYear = useMemo(() => new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }), [locale]);
+	const monthAndYear = useMemo(
+		() => new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }),
+		[locale],
+	);
 
 	const today = monthOf(useNow());
 
@@ -123,7 +135,13 @@ export default function MonthPicker({ label, value, onChange }: MonthPickerProps
 				{selected !== null && <span className="select-value">{monthAndYear.format(utcDateOf(selected))}</span>}
 			</button>
 			{focused !== null && (
-				<div ref={dialogRef} id={dialogId} role="dialog" aria-labelledby={yearId} className={`select-listbox ${styles.monthPicker}`}>
+				<div
+					ref={dialogRef}
+					id={dialogId}
+					role="dialog"
+					aria-labelledby={yearId}
+					className={`select-listbox ${styles.monthPicker}`}
+				>
 					<div className={styles.monthPickerHeader}>
 						<IconButton label={t('monthPicker.previousYear')} icon={ChevronLeft} onClick={() => shiftYear(-1)} />
 						<h2 id={yearId} className={styles.monthPickerYear} aria-live="polite">

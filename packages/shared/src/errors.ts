@@ -77,4 +77,6 @@ const errorCodeSchema = z.enum([
 export const ERROR_CODE = literalsOf(errorCodeSchema.options);
 
 // `details` carries what a client needs to act on some errors, such as the conflicts of a restore.
-export const errorResponseSchema = z.object({ error: z.object({ code: errorCodeSchema, message: z.string(), details: z.unknown().optional() }) });
+export const errorResponseSchema = z.object({
+	error: z.object({ code: errorCodeSchema, message: z.string(), details: z.unknown().optional() }),
+});

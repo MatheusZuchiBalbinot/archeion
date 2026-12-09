@@ -22,10 +22,6 @@ type ScopeLineProps = {
 	readonly folderId: NodeId;
 };
 
-/**
- * Says whose activity the page shows when an item's "Audit" opened it, with the way back to the
- * whole drive's.
- */
 export default function ActivityScopeBar({ scope, itemName, onClear }: ActivityScopeBarProps): ReactElement {
 	const { t } = useTranslation();
 	const isFolder = 'folderId' in scope;
@@ -34,7 +30,9 @@ export default function ActivityScopeBar({ scope, itemName, onClear }: ActivityS
 	return (
 		<div className={styles.activityScope}>
 			<Icon size={ICON_SIZE.md} aria-hidden="true" />
-			<p className={styles.activityScopeText}>{isFolder ? <FolderScopeLine folderId={scope.folderId} /> : itemLineOf(itemName, t)}</p>
+			<p className={styles.activityScopeText}>
+				{isFolder ? <FolderScopeLine folderId={scope.folderId} /> : itemLineOf(itemName, t)}
+			</p>
 			<button type="button" className="button button-quiet" onClick={onClear}>
 				<X size={ICON_SIZE.sm} aria-hidden="true" />
 				{t('activityPage.scope.clear')}

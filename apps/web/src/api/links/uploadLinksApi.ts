@@ -39,14 +39,21 @@ export function listUploadLinks(folderId: NodeId): Promise<ApiResult<UploadLinkL
 	return getJson(fillPath(API_PATHS.folderUploadLinks, { folderId }), uploadLinkListSchema);
 }
 
-export function createUploadLink(folderId: NodeId, request: CreateUploadLinkRequest): Promise<ApiResult<CreatedUploadLink>> {
+export function createUploadLink(
+	folderId: NodeId,
+	request: CreateUploadLinkRequest,
+): Promise<ApiResult<CreatedUploadLink>> {
 	const path = fillPath(API_PATHS.folderUploadLinks, { folderId });
 
 	return requestJson({ method: 'POST', path, schema: createdUploadLinkSchema, body: request });
 }
 
 export function revokeUploadLink(linkId: UploadLinkId): Promise<ApiResult<null>> {
-	return requestJson({ method: 'POST', path: fillPath(API_PATHS.uploadLinkRevoke, { linkId }), schema: noContentSchema });
+	return requestJson({
+		method: 'POST',
+		path: fillPath(API_PATHS.uploadLinkRevoke, { linkId }),
+		schema: noContentSchema,
+	});
 }
 
 export function startLinkUpload(token: string, request: PublicUploadStartRequest): Promise<ApiResult<UploadTicket>> {
@@ -63,17 +70,20 @@ export function completeLinkUpload(token: string, uploadId: string): Promise<Api
 
 // A canceled upload, or one whose file never reached the storage, gives its name and slot back at once.
 export function discardLinkUpload(token: string, uploadId: string): Promise<ApiResult<null>> {
-	return requestJson({ method: 'DELETE', path: fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId }), schema: noContentSchema });
+	return requestJson({
+		method: 'DELETE',
+		path: fillPath(API_PATHS.publicUploadLinkUpload, { token, uploadId }),
+		schema: noContentSchema,
+	});
 }
 
-// Where a link behind a password sends the files, for the right password.
 export function unlockUploadLink(token: string, password: string): Promise<ApiResult<UploadLinkDetails>> {
 	const path = fillPath(API_PATHS.publicUploadLinkUnlock, { token });
 
 	return requestJson({ method: 'POST', path, schema: uploadLinkDetailsSchema, body: { password } });
 }
 
-// The calls of the public page: no session, the token in the path.
+// No session: the token in the path.
 function getPublicUploadLink(token: string): Promise<ApiResult<PublicUploadLink>> {
 	return getJson(fillPath(API_PATHS.publicUploadLink, { token }), publicUploadLinkSchema);
 }

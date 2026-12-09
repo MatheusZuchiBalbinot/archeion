@@ -26,7 +26,10 @@ const LONG_FOLDER_ITEMS = 130;
 // Well under what the API holds in flight at once: past it, it answers 503 instead of queueing.
 const CREATE_BATCH_SIZE = 10;
 // A real one-pixel PNG: the upload check reads its signature.
-const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const ONE_PIXEL_PNG = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+	'base64',
+);
 
 // The local database keeps what earlier runs made: every name carries this run's mark.
 function unique(name: string): string {
@@ -105,7 +108,9 @@ test.beforeEach(async ({ page }) => {
 	await openWorkspace(page);
 });
 
-test('has no accessibility violations in a real browser, colour contrast included, in both themes', async ({ page }) => {
+test('has no accessibility violations in a real browser, colour contrast included, in both themes', async ({
+	page,
+}) => {
 	await createFolder(page, unique('Acessível'));
 
 	for (const colorScheme of ['light', 'dark'] as const) {
@@ -133,7 +138,9 @@ test('asked for less motion, ends every animation at once, a spinner aside', asy
 	expect(durations.every((duration) => duration <= 1)).toBe(true);
 });
 
-test('shows where the space goes, from the storage card, with no accessibility violations in either theme', async ({ page }) => {
+test('shows where the space goes, from the storage card, with no accessibility violations in either theme', async ({
+	page,
+}) => {
 	await uploadPdf(page, `${unique('espaço')}.pdf`);
 	await page.getByRole('link', { name: 'Ver o que ocupa espaço' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Armazenamento' })).toBeVisible();
@@ -148,7 +155,9 @@ test('shows where the space goes, from the storage card, with no accessibility v
 	}
 });
 
-test('tells what happened in the drive, day by day, with no accessibility violations in either theme', async ({ page }) => {
+test('tells what happened in the drive, day by day, with no accessibility violations in either theme', async ({
+	page,
+}) => {
 	const name = unique('Histórico');
 
 	await createFolder(page, name);
@@ -168,7 +177,11 @@ test('tells what happened in the drive, day by day, with no accessibility violat
 test('can be installed: the page links a manifest whose icons load', async ({ page }) => {
 	const manifestUrl = await page.locator('link[rel="manifest"]').getAttribute('href');
 	const manifest = z
-		.object({ name: z.string(), start_url: z.string(), icons: z.array(z.object({ src: z.string(), sizes: z.string() })).min(1) })
+		.object({
+			name: z.string(),
+			start_url: z.string(),
+			icons: z.array(z.object({ src: z.string(), sizes: z.string() })).min(1),
+		})
 		.parse(await (await page.request.get(manifestUrl ?? '')).json());
 
 	for (const icon of manifest.icons) {
@@ -178,7 +191,9 @@ test('can be installed: the page links a manifest whose icons load', async ({ pa
 	expect(manifest.icons.map((icon) => icon.sizes)).toEqual(['192x192', '512x512']);
 });
 
-test('leaves the assistant out when the server has no model, and says so on its page, with no accessibility violations', async ({ page }) => {
+test('leaves the assistant out when the server has no model, and says so on its page, with no accessibility violations', async ({
+	page,
+}) => {
 	await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Regras' })).toBeVisible();
 	// The link stays, and the page says what is missing.
 	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Assistente' }).click();
@@ -199,7 +214,11 @@ test('finds a file by a word inside it, once the indexer has read it', async ({ 
 	const word = unique('palavra').replace(' ', '');
 	const name = `${unique('nota')}.txt`;
 
-	await filePicker(page).setInputFiles({ name, mimeType: MIME_TYPE.plainText, buffer: Buffer.from(`Lembrete: ${word} na terça.`) });
+	await filePicker(page).setInputFiles({
+		name,
+		mimeType: MIME_TYPE.plainText,
+		buffer: Buffer.from(`Lembrete: ${word} na terça.`),
+	});
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 
 	// The API reads new files a few seconds after they arrive: search again until it has.
@@ -223,7 +242,9 @@ test('reads the folder path to a screen reader without its separators', async ({
 	expect(await folderPath.ariaSnapshot()).not.toMatch(/text: \//);
 });
 
-test('resizes the sidebar by dragging its edge, the page following, and keeps the width on reload', async ({ page }) => {
+test('resizes the sidebar by dragging its edge, the page following, and keeps the width on reload', async ({
+	page,
+}) => {
 	const sidebar = page.getByRole('banner');
 	const edge = page.getByRole('separator', { name: 'Largura da barra lateral' });
 	const before = (await sidebar.boundingBox())?.width ?? 0;
@@ -249,7 +270,9 @@ test('resizes the sidebar by dragging its edge, the page following, and keeps th
 	await expect(edge).toHaveAttribute('aria-valuenow', String(Math.round(after)));
 });
 
-test('keeps the top and the foot of the sidebar in a laptop window, only the views between them scrolling', async ({ page }) => {
+test('keeps the top and the foot of the sidebar in a laptop window, only the views between them scrolling', async ({
+	page,
+}) => {
 	// At My files, with the folder tree closed.
 	await page.getByRole('link', { name: 'Meus arquivos', exact: true }).first().click();
 
@@ -260,7 +283,9 @@ test('keeps the top and the foot of the sidebar in a laptop window, only the vie
 	]) {
 		await page.setViewportSize(size);
 
-		const sidebarOverflow = await page.getByRole('banner').evaluate((element) => element.scrollHeight - element.clientHeight);
+		const sidebarOverflow = await page
+			.getByRole('banner')
+			.evaluate((element) => element.scrollHeight - element.clientHeight);
 
 		expect(sidebarOverflow).toBeLessThanOrEqual(0);
 		await expect(page.getByRole('search')).toBeInViewport();
@@ -268,7 +293,9 @@ test('keeps the top and the foot of the sidebar in a laptop window, only the vie
 		await expect(page.getByRole('link', { name: 'Ver o que ocupa espaço' })).toBeInViewport();
 		await expect(page.getByRole('button', { name: /^Conta de / })).toBeInViewport();
 		// The way back for what was deleted by mistake, in sight without scrolling the sidebar.
-		await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Lixeira' })).toBeInViewport({ ratio: 1 });
+		await expect(
+			page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Lixeira' }),
+		).toBeInViewport({ ratio: 1 });
 	}
 });
 
@@ -293,7 +320,9 @@ test('fits a 320 px wide screen without scrolling sideways', async ({ page }) =>
 	// Polled: right after a resize Chromium can still lay the page out with the wide screen's rules
 	// for a frame; what has to fit is the page once the narrow ones apply. At most 0, not exactly 0:
 	// the scrollbar's reserved gutter (scrollbar-gutter: stable) can leave the content narrower.
-	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+	await expect
+		.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+		.toBeLessThanOrEqual(0);
 });
 
 test('fits the trash in a 320 px wide screen, its restore button down to its icon', async ({ page }) => {
@@ -305,7 +334,9 @@ test('fits the trash in a 320 px wide screen, its restore button down to its ico
 	await page.setViewportSize({ width: 320, height: 640 });
 
 	await expect(page.getByRole('button', { name: `Restaurar ${name}` })).toBeVisible();
-	await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+	await expect
+		.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+		.toBeLessThanOrEqual(0);
 });
 
 test('shows the name of the open file in the viewer on a phone, above its controls', async ({ page }) => {
@@ -333,7 +364,12 @@ test('shows the name of the open file in the viewer on a phone, above its contro
 test('fits the bar of the PDF reader, search and buttons, in a 320 px wide phone', async ({ browser }) => {
 	const name = `${unique('leitor estreito')}.pdf`;
 	// A finger's pointer: the buttons are at their largest.
-	const touch = await browser.newContext({ locale: 'pt-BR', hasTouch: true, isMobile: true, viewport: { width: 320, height: 640 } });
+	const touch = await browser.newContext({
+		locale: 'pt-BR',
+		hasTouch: true,
+		isMobile: true,
+		viewport: { width: 320, height: 640 },
+	});
 	const page = await touch.newPage();
 
 	await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -386,7 +422,12 @@ test('keeps the headings of the trash on one line in a laptop window', async ({ 
 });
 
 test('gives a finger targets of its size in menus and dialogs', async ({ browser }) => {
-	const touch = await browser.newContext({ locale: 'pt-BR', hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+	const touch = await browser.newContext({
+		locale: 'pt-BR',
+		hasTouch: true,
+		isMobile: true,
+		viewport: { width: 390, height: 844 },
+	});
 	const page = await touch.newPage();
 
 	await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -394,7 +435,9 @@ test('gives a finger targets of its size in menus and dialogs', async ({ browser
 	await openWorkspace(page);
 	await page.getByRole('button', { name: 'Novo', exact: true }).first().click();
 
-	const newMenuHeights = await page.getByRole('button', { name: 'Nova pasta' }).evaluate((element) => element.getBoundingClientRect().height);
+	const newMenuHeights = await page
+		.getByRole('button', { name: 'Nova pasta' })
+		.evaluate((element) => element.getBoundingClientRect().height);
 
 	await page.getByRole('button', { name: 'Nova pasta' }).click();
 
@@ -416,7 +459,10 @@ test('keeps the storage bar in high contrast, which drops the colours it is draw
 	const colours = await card.evaluate((element) => {
 		const segment = element.querySelector('[aria-hidden="true"] > span');
 
-		return { card: getComputedStyle(element).backgroundColor, segment: segment === null ? null : getComputedStyle(segment).backgroundColor };
+		return {
+			card: getComputedStyle(element).backgroundColor,
+			segment: segment === null ? null : getComputedStyle(segment).backgroundColor,
+		};
 	});
 
 	expect(colours.segment).not.toBeNull();
@@ -440,7 +486,9 @@ test('keeps a tooltip open while the pointer rests on it', async ({ page }) => {
 	await expect(tooltip).toBeVisible();
 });
 
-test('works from the keyboard: the dialog takes focus, keeps it, closes on Escape and gives it back', async ({ page }) => {
+test('works from the keyboard: the dialog takes focus, keeps it, closes on Escape and gives it back', async ({
+	page,
+}) => {
 	// "New" opens on its first action, "New folder"; picking it hands focus back to "New".
 	const opener = page.getByRole('button', { name: 'Novo', exact: true });
 	const name = unique('Pelo teclado');
@@ -519,7 +567,9 @@ test('opens the actions of an item from the keyboard and gives focus back to the
 	await expect(trigger).toBeFocused();
 });
 
-test('keeps the focus in the list when an item leaves for the trash from its menu, on the heading once it is empty', async ({ page }) => {
+test('keeps the focus in the list when an item leaves for the trash from its menu, on the heading once it is empty', async ({
+	page,
+}) => {
 	const first = unique('Foco 1');
 	const second = unique('Foco 2');
 
@@ -534,7 +584,9 @@ test('keeps the focus in the list when an item leaves for the trash from its men
 	await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 });
 
-test('gives the focus back to the menu button when Escape closes the drawer from one of its links', async ({ page }) => {
+test('gives the focus back to the menu button when Escape closes the drawer from one of its links', async ({
+	page,
+}) => {
 	// Narrower than 54rem: the sidebar is a drawer.
 	await page.setViewportSize({ width: 600, height: 900 });
 
@@ -565,7 +617,9 @@ test('stars an item, which then shows in Favorites, and finds it by search', asy
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test('filters the open folder by name and kind, and groups it by kind, with no accessibility violations', async ({ page }) => {
+test('filters the open folder by name and kind, and groups it by kind, with no accessibility violations', async ({
+	page,
+}) => {
 	await openWorkspace(page);
 	await createFolder(page, 'Contratos');
 	await createFolder(page, 'Viagens');
@@ -651,7 +705,9 @@ test('replaces a file with a new upload, keeps the old content as a version and 
 	// The panel, found by the heading that names it: axe takes a selector, not a role.
 	const panelHeading = await page.getByRole('region', { name: 'Detalhes' }).getAttribute('aria-labelledby');
 
-	expect((await new AxeBuilder({ page }).include(`[aria-labelledby="${panelHeading ?? ''}"]`).analyze()).violations).toEqual([]);
+	expect(
+		(await new AxeBuilder({ page }).include(`[aria-labelledby="${panelHeading ?? ''}"]`).analyze()).violations,
+	).toEqual([]);
 
 	await versions.getByRole('button', { name: /^Restaurar a versão de/ }).click();
 	await expect(page.getByText(/restaurada em/)).toBeVisible();
@@ -673,7 +729,10 @@ test('a share link opens for someone signed out, and downloads the file', async 
 	await strangerPage.goto(shareUrl);
 	await expect(strangerPage.getByRole('heading', { level: 1, name })).toBeVisible();
 
-	const [download] = await Promise.all([strangerPage.waitForEvent('download'), strangerPage.getByRole('button', { name: 'Baixar' }).click()]);
+	const [download] = await Promise.all([
+		strangerPage.waitForEvent('download'),
+		strangerPage.getByRole('button', { name: 'Baixar' }).click(),
+	]);
 
 	expect(download.suggestedFilename()).toBe(name);
 	await stranger.close();
@@ -692,9 +751,13 @@ test('an upload link lets someone signed out send a file into the folder', async
 	const strangerPage = await stranger.newPage();
 
 	await strangerPage.goto(uploadUrl);
-	await expect(strangerPage.getByRole('heading', { level: 1, name: `Envie arquivos para “${folderName}”` })).toBeVisible();
+	await expect(
+		strangerPage.getByRole('heading', { level: 1, name: `Envie arquivos para “${folderName}”` }),
+	).toBeVisible();
 	expect((await new AxeBuilder({ page: strangerPage }).analyze()).violations).toEqual([]);
-	await strangerPage.locator('input[type="file"]').setInputFiles({ name: fileName, mimeType: MIME_TYPE.pdf, buffer: PDF });
+	await strangerPage
+		.locator('input[type="file"]')
+		.setInputFiles({ name: fileName, mimeType: MIME_TYPE.pdf, buffer: PDF });
 	await expect(strangerPage.getByText('Enviado', { exact: true })).toBeVisible();
 	await stranger.close();
 
@@ -708,13 +771,17 @@ test('draws a long folder a window at a time, and End still reaches its last ite
 	// The test's own workspace, opened before each test: its id is the last part of the address.
 	const workspaceId = new URL(page.url()).pathname.split('/').at(-1) ?? '';
 	const workspace = folderSchema.parse(
-		await (await page.request.post(API_PATHS.folders, { headers, data: { parentId: workspaceId, name: 'longa' } })).json(),
+		await (
+			await page.request.post(API_PATHS.folders, { headers, data: { parentId: workspaceId, name: 'longa' } })
+		).json(),
 	);
 	const names = Array.from({ length: LONG_FOLDER_ITEMS }, (_, index) => `pasta ${String(index + 1).padStart(3, '0')}`);
 
 	for (let start = 0; start < names.length; start += CREATE_BATCH_SIZE) {
 		const batch = names.slice(start, start + CREATE_BATCH_SIZE);
-		const created = await Promise.all(batch.map((name) => page.request.post(API_PATHS.folders, { headers, data: { parentId: workspace.id, name } })));
+		const created = await Promise.all(
+			batch.map((name) => page.request.post(API_PATHS.folders, { headers, data: { parentId: workspace.id, name } })),
+		);
 
 		const isEveryCreated = created.every((response) => response.ok());
 
@@ -767,7 +834,9 @@ test('reads a PDF in the viewer, finds a word in it, and says when a PDF is dama
 	const viewer = page.getByRole('dialog', { name: 'aluguel.pdf' });
 
 	await expect(viewer.getByText('Página 1 de 1', { exact: true })).toBeVisible();
-	await expect(viewer.getByRole('region', { name: 'Páginas do PDF' }).getByText('Contrato de aluguel').first()).toBeAttached();
+	await expect(
+		viewer.getByRole('region', { name: 'Páginas do PDF' }).getByText('Contrato de aluguel').first(),
+	).toBeAttached();
 	await viewer.getByRole('searchbox', { name: 'Buscar' }).fill('aluguel');
 	await expect(viewer.getByRole('status').filter({ hasText: '1 de 1' })).toBeVisible();
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -777,13 +846,19 @@ test('reads a PDF in the viewer, finds a word in it, and says when a PDF is dama
 	await expect(page.getByRole('banner')).toHaveCSS('position', 'fixed');
 
 	await viewer.getByRole('button', { name: 'Próxima', exact: true }).click();
-	await expect(page.getByRole('dialog', { name: 'quebrado.pdf' }).getByText(/Não foi possível ler este arquivo/)).toBeVisible();
+	await expect(
+		page.getByRole('dialog', { name: 'quebrado.pdf' }).getByText(/Não foi possível ler este arquivo/),
+	).toBeVisible();
 });
 
 test('edits a Markdown file in the browser and compares the version it replaced', async ({ page }) => {
 	const name = `${unique('roteiro')}.md`;
 
-	await filePicker(page).setInputFiles({ name, mimeType: MIME_TYPE.markdown, buffer: Buffer.from('# Lisboa\n\n- Belém') });
+	await filePicker(page).setInputFiles({
+		name,
+		mimeType: MIME_TYPE.markdown,
+		buffer: Buffer.from('# Lisboa\n\n- Belém'),
+	});
 	await expect(page.getByText(`“${name}” enviado.`)).toBeAttached();
 	await page.getByRole('button', { name: `Abrir ${name}`, exact: true }).click();
 
@@ -834,12 +909,19 @@ test('shows images as photos, month by month, and opens them in the viewer', asy
 	const photo = page.getByRole('dialog', { name }).getByRole('img').first();
 	const photoBox = await photo.boundingBox();
 
-	await page.mouse.move((photoBox?.x ?? 0) + (photoBox?.width ?? 0) / 2, (photoBox?.y ?? 0) + (photoBox?.height ?? 0) / 2);
+	await page.mouse.move(
+		(photoBox?.x ?? 0) + (photoBox?.width ?? 0) / 2,
+		(photoBox?.y ?? 0) + (photoBox?.height ?? 0) / 2,
+	);
 	await page.mouse.wheel(0, -100);
 	await expect
-		.poll(() => photo.evaluate((element) => new DOMMatrix(getComputedStyle(element.parentElement ?? element).transform).a))
+		.poll(() =>
+			photo.evaluate((element) => new DOMMatrix(getComputedStyle(element.parentElement ?? element).transform).a),
+		)
 		.toBeGreaterThan(1.1);
-	expect(await photo.evaluate((element) => new DOMMatrix(getComputedStyle(element.parentElement ?? element).transform).a)).toBeLessThan(1.5);
+	expect(
+		await photo.evaluate((element) => new DOMMatrix(getComputedStyle(element.parentElement ?? element).transform).a),
+	).toBeLessThan(1.5);
 });
 
 test('a rule sends a matching new file from My files to its folder', async ({ page }) => {
@@ -851,7 +933,9 @@ test('a rule sends a matching new file from My files to its folder', async ({ pa
 	const headers = { Origin: new URL(page.url()).origin };
 	const me = meResponseSchema.parse(await (await page.request.get(API_PATHS.me)).json());
 	const folder = folderSchema.parse(
-		await (await page.request.post(API_PATHS.folders, { headers, data: { parentId: me.rootFolderId, name: folderName } })).json(),
+		await (
+			await page.request.post(API_PATHS.folders, { headers, data: { parentId: me.rootFolderId, name: folderName } })
+		).json(),
 	);
 
 	await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Regras' }).click();

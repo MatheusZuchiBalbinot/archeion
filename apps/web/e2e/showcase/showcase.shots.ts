@@ -61,12 +61,24 @@ test('the showcase screenshots', async ({ page }) => {
 	await page.getByRole('button', { name: /detalhes/i, pressed: true }).click();
 
 	await page.goto('/recent');
-	await page.getByRole('row').filter({ hasText: 'Contrato de aluguel.pdf' }).getByRole('rowheader').getByRole('button').first().click();
+	await page
+		.getByRole('row')
+		.filter({ hasText: 'Contrato de aluguel.pdf' })
+		.getByRole('rowheader')
+		.getByRole('button')
+		.first()
+		.click();
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await shot(page, '07-preview-pdf');
 	await page.keyboard.press('Escape');
 
-	await page.getByRole('row').filter({ hasText: 'Roteiro Lisboa 2025.md' }).getByRole('rowheader').getByRole('button').first().click();
+	await page
+		.getByRole('row')
+		.filter({ hasText: 'Roteiro Lisboa 2025.md' })
+		.getByRole('rowheader')
+		.getByRole('button')
+		.first()
+		.click();
 	await expect(page.getByRole('dialog')).toBeVisible();
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await shot(page, '08-preview-markdown-dark');

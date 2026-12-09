@@ -18,10 +18,7 @@ export type UnlockShareInput = {
 
 export type UnlockPublicShare = (input: UnlockShareInput) => Promise<StoredFile>;
 
-/**
- * What a link behind a password holds, told only for the right password. Nothing is handed out and
- * nothing counts against the link's limit: opening the file is still `grantShareAccess`.
- */
+/** Told only for the right password. Nothing is handed out or counted: opening the file is still `grantShareAccess`. */
 export function buildUnlockPublicShare(dependencies: UnlockPublicShareDependencies): UnlockPublicShare {
 	const { shares, passwords } = dependencies;
 

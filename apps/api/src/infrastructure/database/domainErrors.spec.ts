@@ -9,7 +9,10 @@ const POOL_FILE = 'database.ts';
 
 function adaptersThrowingDomainErrors(): ReadonlyArray<string> {
 	return readdirSync(DATABASE_DIR).filter(
-		(name) => name.endsWith('.ts') && !name.endsWith('.spec.ts') && DOMAIN_ERRORS_IMPORT.test(readFileSync(join(DATABASE_DIR, name), 'utf8')),
+		(name) =>
+			name.endsWith('.ts') &&
+			!name.endsWith('.spec.ts') &&
+			DOMAIN_ERRORS_IMPORT.test(readFileSync(join(DATABASE_DIR, name), 'utf8')),
 	);
 }
 

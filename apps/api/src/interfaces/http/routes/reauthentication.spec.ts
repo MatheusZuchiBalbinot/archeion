@@ -29,7 +29,9 @@ describe('actions that cannot be undone', () => {
 	async function ageSessions(): Promise<void> {
 		const longAgo = 'now() - make_interval(secs => $1)';
 
-		await testApp.database.pool.query(`update sessions set created_at = ${longAgo}, authenticated_at = ${longAgo}`, [LONG_AGO_MS / 1000]);
+		await testApp.database.pool.query(`update sessions set created_at = ${longAgo}, authenticated_at = ${longAgo}`, [
+			LONG_AGO_MS / 1000,
+		]);
 	}
 
 	it('need a recent sign-in: an old session cannot delete the account nor end every session', async () => {

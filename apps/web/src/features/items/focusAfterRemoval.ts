@@ -5,10 +5,9 @@ const NAME_SELECTOR = '[data-item-name]';
 const REMOVAL_WAIT_MS = 10_000;
 
 /**
- * For an action that takes the focused item out of its list, as sending it to the trash: once the
- * item leaves the page and the focus falls to the document with it, the focus goes to the nearest
- * item that stays, the next one first, or to the page's heading when none does. Otherwise the
- * keyboard and a screen reader start over at the top of the page.
+ * Once the item leaves the page and the focus falls to the document with it, the focus goes to the nearest item that
+ * stays, the next one first, or to the page's heading when none does. Otherwise the keyboard and a screen reader start
+ * over at the top of the page.
  */
 export function keepFocusThroughRemoval(): void {
 	const item = document.activeElement?.closest<HTMLElement>(ITEM_SELECTOR) ?? null;
@@ -32,10 +31,9 @@ export function keepFocusThroughRemoval(): void {
 }
 
 /**
- * The same for items acted on from outside the list, as the selection bar or the move dialog: the
- * focus is on a control that leaves with them or after them. Once some of the items left the page
- * and the focus is lost, it goes to the nearest item that stays, the one after the first of them
- * first, or to the page's heading.
+ * For items acted on from outside the list (the selection bar, the move dialog), whose control leaves with them or
+ * after them. The focus goes to the nearest item that stays, the one after the first of them first, or to the page's
+ * heading.
  */
 export function keepFocusThroughRemovalOf(nodeIds: ReadonlyArray<string>): void {
 	const leaving = new Set(nodeIds);

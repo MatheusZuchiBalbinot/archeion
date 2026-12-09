@@ -27,7 +27,9 @@ async function setupLocalAccounts(): Promise<void> {
 			await accounts.ensure(email, passwordHash);
 		}
 
-		process.stdout.write(`Contas locais prontas (${Object.values(LOCAL_ACCOUNT_EMAILS).join(', ')}), com a senha ${LOCAL_PASSWORD}.\n`);
+		process.stdout.write(
+			`Contas locais prontas (${Object.values(LOCAL_ACCOUNT_EMAILS).join(', ')}), com a senha ${LOCAL_PASSWORD}.\n`,
+		);
 	} finally {
 		await pool.end();
 	}
@@ -36,6 +38,8 @@ async function setupLocalAccounts(): Promise<void> {
 try {
 	await setupLocalAccounts();
 } catch (error) {
-	process.stderr.write(`As contas locais não foram criadas: ${error instanceof Error ? error.message : String(error)}\n`);
+	process.stderr.write(
+		`As contas locais não foram criadas: ${error instanceof Error ? error.message : String(error)}\n`,
+	);
 	process.exitCode = 1;
 }

@@ -13,9 +13,8 @@ type MyFilesLinkProps = {
 };
 
 /**
- * The way into the drive: its folders are walked from the page itself, beside their files. It
- * stays current inside any folder, which is part of My files, and takes items dropped on it into
- * the root.
+ * Its folders are walked from the page itself, beside their files. It stays current inside any folder, which is part of
+ * My files, and takes items dropped on it into the root.
  */
 export default function MyFilesLink({ rootFolderId }: MyFilesLinkProps): ReactElement {
 	const { t } = useTranslation();

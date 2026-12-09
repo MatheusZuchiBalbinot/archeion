@@ -35,7 +35,11 @@ function renderSummary(): void {
 
 describe('NodeSummary', () => {
 	it('asks for a summary in the person’s language only when asked, and shows it as text, line by line', async () => {
-		const api = mockApi(routesWith({ [`POST ${SUMMARY_PATH}`]: () => okResponse({ summary: '- Contas de outubro\n- <b>luz</b> e água' }) }));
+		const api = mockApi(
+			routesWith({
+				[`POST ${SUMMARY_PATH}`]: () => okResponse({ summary: '- Contas de outubro\n- <b>luz</b> e água' }),
+			}),
+		);
 
 		renderSummary();
 

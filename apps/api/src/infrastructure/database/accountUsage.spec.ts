@@ -21,7 +21,11 @@ describe('the space by content type', () => {
 		);
 
 		expect(result.rows).toEqual([
-			{ indexdef: expect.stringContaining(`WHERE ((kind = 'file'::node_kind) AND (status = 'ready'::file_status) AND (deleted_at IS NULL))`) },
+			{
+				indexdef: expect.stringContaining(
+					`WHERE ((kind = 'file'::node_kind) AND (status = 'ready'::file_status) AND (deleted_at IS NULL))`,
+				),
+			},
 		]);
 	});
 });

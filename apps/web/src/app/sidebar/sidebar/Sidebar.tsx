@@ -36,7 +36,15 @@ type SidebarProps = {
 	readonly searchRef: RefObject<HTMLInputElement | null>;
 };
 
-export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizable, searchRef }: SidebarProps): ReactElement {
+export default function Sidebar({
+	user,
+	id,
+	isDrawer,
+	closeRef,
+	onClose,
+	resizable,
+	searchRef,
+}: SidebarProps): ReactElement {
 	const { t } = useTranslation();
 	// Leaving the results empties the search field; arriving there fills it from the address.
 	const searchFormKey = useMatch(ROUTES.search) === null ? 'elsewhere' : 'results';
@@ -76,7 +84,9 @@ export default function Sidebar({ user, id, isDrawer, closeRef, onClose, resizab
 				<SessionMenu />
 			</div>
 			{/* Last in the sidebar: the Tab order reaches its edge after what it holds. */}
-			{resizable !== null && <SidebarResizer width={resizable.width} controls={id} onResize={resizable.setWidth} onReset={resizable.reset} />}
+			{resizable !== null && (
+				<SidebarResizer width={resizable.width} controls={id} onResize={resizable.setWidth} onReset={resizable.reset} />
+			)}
 		</header>
 	);
 }

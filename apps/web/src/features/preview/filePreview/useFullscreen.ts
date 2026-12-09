@@ -8,10 +8,7 @@ export type Fullscreen = {
 	readonly toggle: (trigger: Element, selector: string) => void;
 };
 
-/**
- * The browser's full screen, for the viewer. Escape leaves it as the browser always does; the
- * state follows the browser, whichever way it is left.
- */
+/** Escape leaves it as the browser always does; the state follows the browser, whichever way it is left. */
 export function useFullscreen(): Fullscreen {
 	const [isFullscreen, setIsFullscreen] = useState(() => document.fullscreenElement !== null);
 

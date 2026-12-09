@@ -3,12 +3,26 @@ import { userEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillPath, folderBrowseRequestSchema, folderLinkDownloadRequestSchema, nodeIdSchema, type FolderBrowse } from '@archeion/shared';
+import {
+	API_PATHS,
+	fillPath,
+	folderBrowseRequestSchema,
+	folderLinkDownloadRequestSchema,
+	nodeIdSchema,
+	type FolderBrowse,
+} from '@archeion/shared';
 
 import { folderLinkRoute } from '@/constants/archeion';
 import { navigateTo } from '@/lib/navigation';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { errorResponse, mockApi, okResponse, type MockRequest, type MockResponse, type MockRoutes } from '@/test/mockApi';
+import {
+	errorResponse,
+	mockApi,
+	okResponse,
+	type MockRequest,
+	type MockResponse,
+	type MockRoutes,
+} from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
 
 vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn(() => true) }));
@@ -26,7 +40,14 @@ const TRIP: FolderBrowse = {
 	path: [{ id: TRIP_ID, name: 'Viagem' }],
 	items: [
 		{ kind: 'folder', id: BEACH_ID, name: 'Praia' },
-		{ kind: 'file', id: PLAN_ID, name: 'roteiro.pdf', sizeBytes: 4096, contentType: 'application/pdf', updatedAt: '2026-11-01T12:00:00.000Z' },
+		{
+			kind: 'file',
+			id: PLAN_ID,
+			name: 'roteiro.pdf',
+			sizeBytes: 4096,
+			contentType: 'application/pdf',
+			updatedAt: '2026-11-01T12:00:00.000Z',
+		},
 	],
 	nextCursor: null,
 };
@@ -86,7 +107,9 @@ describe('FolderLinkPage', () => {
 		const items = screen.getByRole('list', { name: i18n.t('folderLinks.public.items') });
 
 		await expectNoAxeViolations();
-		await user.click(within(items).getByRole('button', { name: i18n.t('folderLinks.public.download', { name: 'roteiro.pdf' }) }));
+		await user.click(
+			within(items).getByRole('button', { name: i18n.t('folderLinks.public.download', { name: 'roteiro.pdf' }) }),
+		);
 		await vi.waitFor(() => expect(navigateTo).toHaveBeenCalledWith(SIGNED_URL));
 
 		await user.click(within(items).getByRole('button', { name: 'Praia' }));
@@ -104,13 +127,20 @@ describe('FolderLinkPage', () => {
 	});
 
 	it('shows nothing of the folder before the right password', async () => {
-		mockApi(linkRoutes({ [`GET ${DESCRIBE_PATH}`]: () => okResponse({ requiresPassword: true }), [`POST ${BROWSE_PATH}`]: browseFor(PASSWORD) }));
+		mockApi(
+			linkRoutes({
+				[`GET ${DESCRIBE_PATH}`]: () => okResponse({ requiresPassword: true }),
+				[`POST ${BROWSE_PATH}`]: browseFor(PASSWORD),
+			}),
+		);
 		renderRoute(folderLinkRoute(TOKEN));
 
 		const user = userEvent.setup();
 		const field = await screen.findByLabelText(i18n.t('shares.public.passwordLabel'));
 
-		expect(screen.getByRole('heading', { level: 1, name: i18n.t('folderLinks.public.protectedHeading') })).toBeDefined();
+		expect(
+			screen.getByRole('heading', { level: 1, name: i18n.t('folderLinks.public.protectedHeading') }),
+		).toBeDefined();
 		expect(screen.queryByText('Viagem')).toBeNull();
 
 		await user.type(field, 'errada123');

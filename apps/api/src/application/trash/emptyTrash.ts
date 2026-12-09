@@ -22,10 +22,8 @@ export type EmptyTrashInput = {
 export type EmptyTrash = (input: EmptyTrashInput) => Promise<EmptiedTrash>;
 
 /**
- * Deletes everything in the trash for good. The rows go first, in one transaction that also
- * queues their objects; the objects are deleted after the commit, and any that fail stay queued
- * for the next empty or the worker's daily clean-up (`purgeObjectDeletions`), so a storage hiccup
- * never leaves a row pointing at a deleted object.
+ * The rows go first, in one transaction that also queues their objects; the objects go after the commit, and any that
+ * fail stay queued for the next empty or the daily clean-up, so a row never points at a deleted object.
  */
 export function buildEmptyTrash(dependencies: EmptyTrashDependencies): EmptyTrash {
 	const { transact } = dependencies;
@@ -37,7 +35,11 @@ export function buildEmptyTrash(dependencies: EmptyTrashDependencies): EmptyTras
 
 			if (removed.removedItems > 0) {
 				await auditLog.record({ actorId: input.ownerId, action: 'trash_emptied', requestId: input.requestId });
-				await events.publish({ type: DOMAIN_EVENT_TYPE.items_deleted, ownerId: input.ownerId, count: removed.removedItems });
+				await events.publish({
+					type: DOMAIN_EVENT_TYPE.items_deleted,
+					ownerId: input.ownerId,
+					count: removed.removedItems,
+				});
 			}
 
 			return removed;

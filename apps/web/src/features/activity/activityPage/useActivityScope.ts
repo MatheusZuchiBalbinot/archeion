@@ -12,8 +12,8 @@ export type ActivityScopeFilter = {
 };
 
 /**
- * Whose activity the page shows, from the address an item's "Audit" opens: a folder with
- * everything under it, or one item. Cleared, the whole drive's again, the kind of event kept.
+ * From the address an item's "Audit" opens: a folder with everything under it, or one item. Cleared, the whole drive's
+ * again, the kind of event kept.
  */
 export function useActivityScope(): ActivityScopeFilter {
 	const [searchParams, setSearchParams] = useSearchParams();

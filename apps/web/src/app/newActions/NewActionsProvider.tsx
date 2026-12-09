@@ -27,8 +27,8 @@ const NEW_FOLDER_SHORTCUT = 'n';
 const UPLOAD_SHORTCUT = 'u';
 
 /**
- * Holds the hidden file pickers and the dialogs of "New" once for the whole app, so the sidebar's
- * menu, the narrow screen's bar and the palette all reach the same actions, into the folder open.
+ * Once for the whole app, so the sidebar's menu, the narrow screen's bar and the palette all reach the same actions,
+ * into the folder open.
  */
 export default function NewActionsProvider({ rootFolderId, children }: NewActionsProviderProps): ReactElement {
 	const { t } = useTranslation();
@@ -74,9 +74,25 @@ export default function NewActionsProvider({ rootFolderId, children }: NewAction
 	return (
 		<NewActionsContext value={actions}>
 			{children}
-			<input ref={fileInputRef} type="file" multiple hidden aria-label={t('uploads.choose')} onChange={handleFilesChosen} />
-			<input ref={folderInputRef} type="file" multiple hidden aria-label={t('uploads.chooseFolder')} onChange={handleFolderChosen} />
-			{openDialog?.type === DIALOG.create && <CreateFolderDialog parentId={targetId} onClose={() => setOpenDialog(null)} />}
+			<input
+				ref={fileInputRef}
+				type="file"
+				multiple
+				hidden
+				aria-label={t('uploads.choose')}
+				onChange={handleFilesChosen}
+			/>
+			<input
+				ref={folderInputRef}
+				type="file"
+				multiple
+				hidden
+				aria-label={t('uploads.chooseFolder')}
+				onChange={handleFolderChosen}
+			/>
+			{openDialog?.type === DIALOG.create && (
+				<CreateFolderDialog parentId={targetId} onClose={() => setOpenDialog(null)} />
+			)}
 			{openDialog?.type === DIALOG.textFile && (
 				<NewTextFileDialog parentId={targetId} format={openDialog.format} onClose={() => setOpenDialog(null)} />
 			)}

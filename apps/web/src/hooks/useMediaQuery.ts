@@ -1,8 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-/**
- * Whether a media query matches now, kept up to date as the window changes.
- */
 export function useMediaQuery(query: string): boolean {
 	function subscribe(onChange: () => void): () => void {
 		const list = window.matchMedia(query);

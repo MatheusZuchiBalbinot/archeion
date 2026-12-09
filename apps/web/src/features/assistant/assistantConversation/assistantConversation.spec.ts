@@ -17,8 +17,17 @@ function question(id: number, content: string): ChatEntry {
 	return { id, role: 'user', content };
 }
 
-function answerWith(id: number, state: Extract<ChatEntry, { role: 'assistant' }>['proposals'][number]['state']): ChatEntry {
-	return { id, role: 'assistant', content: 'Preparei a mudança.', toolCalls: ['propose_move'], proposals: [{ id: id * 10, proposal: MOVE, state }] };
+function answerWith(
+	id: number,
+	state: Extract<ChatEntry, { role: 'assistant' }>['proposals'][number]['state'],
+): ChatEntry {
+	return {
+		id,
+		role: 'assistant',
+		content: 'Preparei a mudança.',
+		toolCalls: ['propose_move'],
+		proposals: [{ id: id * 10, proposal: MOVE, state }],
+	};
 }
 
 describe('proposalOutcomesOf', () => {

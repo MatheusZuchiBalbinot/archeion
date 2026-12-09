@@ -12,8 +12,8 @@ export type FolderMutations = {
 };
 
 /**
- * Creating folders, and renaming and moving folders and files. After a change every folder listing and path is
- * refetched: a move touches two folders and the paths of everything under it.
+ * After a change every folder listing and path is refetched: a move touches two folders and the paths of everything
+ * under it.
  */
 export function useFolderMutations(): FolderMutations {
 	const queryClient = useQueryClient();

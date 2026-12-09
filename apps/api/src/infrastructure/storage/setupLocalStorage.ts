@@ -3,8 +3,7 @@ import { z } from 'zod';
 import { prepareBucket } from './prepareBucket';
 import { createS3Client } from './s3FileStorage';
 
-// `pnpm storage:setup`: creates the local bucket in RustFS. Never for production, where the
-// bucket comes from Terraform, so an endpoint is required.
+// Never for production, where the bucket comes from Terraform, so an endpoint is required.
 const localStorageEnvSchema = z.object({
 	S3_BUCKET: z.string().min(3),
 	S3_ENDPOINT: z.url(),

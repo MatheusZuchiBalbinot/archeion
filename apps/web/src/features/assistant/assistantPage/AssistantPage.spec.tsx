@@ -7,7 +7,16 @@ import { API_PATHS, assistantProposalSchema, assistantTurnRequestSchema, fillPat
 
 import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { ANA, errorResponse, eventStreamResponse, file, mockApi, okResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
+import {
+	ANA,
+	errorResponse,
+	eventStreamResponse,
+	file,
+	mockApi,
+	okResponse,
+	ROOT_FOLDER_ID,
+	type MockRoutes,
+} from '@/test/mockApi';
 import { findRequest, HOME } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
@@ -18,7 +27,11 @@ const MOVE = assistantProposalSchema.parse({
 	nodes: [{ id: CONTRACT.id, name: 'contrato.pdf', kind: 'file' }],
 	destination: { id: HOME.id, name: 'Casa', isRoot: false },
 });
-const REPLY = { reply: 'Achei o **contrato.pdf** solto em Meus arquivos.', proposals: [MOVE], toolCalls: ['search_items', 'propose_move'] };
+const REPLY = {
+	reply: 'Achei o **contrato.pdf** solto em Meus arquivos.',
+	proposals: [MOVE],
+	toolCalls: ['search_items', 'propose_move'],
+};
 
 function assistantRoutes(): MockRoutes {
 	return {
@@ -51,7 +64,9 @@ describe('AssistantPage', () => {
 		expect(await within(log).findByText('contrato.pdf', { selector: 'strong' })).toBeDefined();
 		expect(
 			within(log).getByText(
-				i18n.t('assistant.consulted', { tools: `${i18n.t('assistant.tools.search_items')} e ${i18n.t('assistant.tools.propose_move')}` }),
+				i18n.t('assistant.consulted', {
+					tools: `${i18n.t('assistant.tools.search_items')} e ${i18n.t('assistant.tools.propose_move')}`,
+				}),
 			),
 		).toBeDefined();
 
@@ -60,7 +75,9 @@ describe('AssistantPage', () => {
 		expect(sent.message).toBe(suggestion);
 		expect(sent.proposalOutcomes).toEqual([]);
 
-		const card = within(log).getByRole('article', { name: i18n.t('assistant.proposals.move', { count: 1, destination: '“Casa”' }) });
+		const card = within(log).getByRole('article', {
+			name: i18n.t('assistant.proposals.move', { count: 1, destination: '“Casa”' }),
+		});
 
 		await user.click(within(card).getByRole('button', { name: i18n.t('assistant.proposals.confirm') }));
 
@@ -83,15 +100,29 @@ describe('AssistantPage', () => {
 			reason: 'Como estava',
 			folder: { id: HOME.id, name: 'Casa', isRoot: false },
 			at,
-			itemIds: ['01900000-0000-7000-8000-0000000000e1', '01900000-0000-7000-8000-0000000000e2', '01900000-0000-7000-8000-0000000000e3'],
+			itemIds: [
+				'01900000-0000-7000-8000-0000000000e1',
+				'01900000-0000-7000-8000-0000000000e2',
+				'01900000-0000-7000-8000-0000000000e3',
+			],
 		});
 		const itemPath = fillPath(API_PATHS.collectionItem, { collectionId, nodeId: CONTRACT.id });
 		const rewindPath = fillPath(API_PATHS.folderRewind, { folderId: HOME.id });
-		const collection = { id: collectionId, name: 'Viagem', description: null, coverId: null, itemCount: 1, createdAt: at, updatedAt: at };
+		const collection = {
+			id: collectionId,
+			name: 'Viagem',
+			description: null,
+			coverId: null,
+			itemCount: 1,
+			createdAt: at,
+			updatedAt: at,
+		};
 		const api = mockApi({
 			...assistantRoutes(),
 			[`POST ${API_PATHS.assistantMessages}`]: () =>
-				eventStreamResponse([{ type: 'reply', reply: { reply: 'Pronto.', proposals: [addCard, rewindCard], toolCalls: [] } }]),
+				eventStreamResponse([
+					{ type: 'reply', reply: { reply: 'Pronto.', proposals: [addCard, rewindCard], toolCalls: [] } },
+				]),
 			[`PUT ${itemPath}`]: () => okResponse(collection),
 			[`POST ${rewindPath}`]: () => ({ status: 202, body: { jobId: '01900000-0000-7000-8000-0000000000f1' } }),
 			[`GET ${fillPath(API_PATHS.rewindJob, { jobId: '01900000-0000-7000-8000-0000000000f1' })}`]: () =>
@@ -105,7 +136,9 @@ describe('AssistantPage', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('assistant.suggestions.tidy') }));
 
 		const log = await screen.findByRole('log');
-		const addArticle = await within(log).findByRole('article', { name: i18n.t('assistant.proposals.addToCollection', { count: 1, name: 'Viagem' }) });
+		const addArticle = await within(log).findByRole('article', {
+			name: i18n.t('assistant.proposals.addToCollection', { count: 1, name: 'Viagem' }),
+		});
 		const [, rewindArticle] = within(log).getAllByRole('article');
 
 		await user.click(within(addArticle).getByRole('button', { name: i18n.t('assistant.proposals.confirm') }));
@@ -118,7 +151,10 @@ describe('AssistantPage', () => {
 
 		await user.click(within(rewindArticle).getByRole('button', { name: i18n.t('assistant.proposals.confirm') }));
 		expect(await within(rewindArticle).findByText(i18n.t('assistant.proposals.done'))).toBeDefined();
-		expect(findRequest(api, 'POST', rewindPath)?.body).toEqual({ at, itemIds: rewindCard.kind === 'rewind' ? rewindCard.itemIds : [] });
+		expect(findRequest(api, 'POST', rewindPath)?.body).toEqual({
+			at,
+			itemIds: rewindCard.kind === 'rewind' ? rewindCard.itemIds : [],
+		});
 	});
 
 	it('says how many links stopped working once a card sent items to the trash', async () => {
@@ -166,9 +202,13 @@ describe('AssistantPage', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('assistant.proposals.dismiss') }));
 		await user.type(input, 'Obrigado{Enter}');
 
-		await vi.waitFor(() => expect(api.requests.filter((request) => request.path === API_PATHS.assistantMessages)).toHaveLength(2));
+		await vi.waitFor(() =>
+			expect(api.requests.filter((request) => request.path === API_PATHS.assistantMessages)).toHaveLength(2),
+		);
 
-		const second = assistantTurnRequestSchema.parse(api.requests.findLast((request) => request.path === API_PATHS.assistantMessages)?.body);
+		const second = assistantTurnRequestSchema.parse(
+			api.requests.findLast((request) => request.path === API_PATHS.assistantMessages)?.body,
+		);
 
 		// The API keeps the conversation: only the new message goes, with what became of the last card.
 		expect(second.message).toBe('Obrigado');
@@ -191,7 +231,9 @@ describe('AssistantPage', () => {
 		renderRoute(ROUTES.assistant);
 
 		const log = await screen.findByRole('log');
-		const card = within(log).getByRole('article', { name: i18n.t('assistant.proposals.move', { count: 1, destination: '“Casa”' }) });
+		const card = within(log).getByRole('article', {
+			name: i18n.t('assistant.proposals.move', { count: 1, destination: '“Casa”' }),
+		});
 
 		expect(within(log).getByText('Organize meus contratos')).toBeDefined();
 		expect(within(log).getByText('Achei um contrato solto.')).toBeDefined();
@@ -203,7 +245,9 @@ describe('AssistantPage', () => {
 		mockApi({
 			...assistantRoutes(),
 			[`POST ${API_PATHS.assistantMessages}`]: () =>
-				eventStreamResponse([{ type: 'error', error: { code: 'assistant_declined', message: 'The model declined this request' } }]),
+				eventStreamResponse([
+					{ type: 'error', error: { code: 'assistant_declined', message: 'The model declined this request' } },
+				]),
 		});
 		renderRoute(ROUTES.assistant);
 
@@ -216,7 +260,10 @@ describe('AssistantPage', () => {
 	});
 
 	it('says when the assistant is not set up on the server', async () => {
-		mockApi({ ...assistantRoutes(), [`POST ${API_PATHS.assistantMessages}`]: () => errorResponse(503, 'assistant_unavailable') });
+		mockApi({
+			...assistantRoutes(),
+			[`POST ${API_PATHS.assistantMessages}`]: () => errorResponse(503, 'assistant_unavailable'),
+		});
 		renderRoute(ROUTES.assistant);
 
 		const user = userEvent.setup();
@@ -230,7 +277,10 @@ describe('AssistantPage', () => {
 	});
 
 	it('says the assistant is off instead of offering a conversation that would fail', async () => {
-		const api = mockApi({ ...assistantRoutes(), [`GET ${API_PATHS.me}`]: () => okResponse({ ...ANA, isAssistantAvailable: false }) });
+		const api = mockApi({
+			...assistantRoutes(),
+			[`GET ${API_PATHS.me}`]: () => okResponse({ ...ANA, isAssistantAvailable: false }),
+		});
 
 		renderRoute(ROUTES.assistant);
 

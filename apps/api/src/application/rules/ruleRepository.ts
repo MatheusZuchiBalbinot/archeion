@@ -16,7 +16,7 @@ export type NewRule = {
 	readonly destinationId: NodeId;
 };
 
-// What may change in a rule; what is left out stays as it was.
+// What is left out stays as it was.
 export type RuleChanges = {
 	readonly isEnabled?: boolean;
 	readonly nameContains?: string;
@@ -24,25 +24,23 @@ export type RuleChanges = {
 	readonly destinationId?: NodeId;
 };
 
-// A file in My files, as a rule reads it, and the root it sits in.
 export type RootFile = RuleTarget & { readonly id: NodeId; readonly parentId: NodeId };
 
-// What asking for a new rule comes to: the rule, or why there is none.
 export type RuleCreation =
-	{ readonly status: 'created'; readonly rule: RuleView } | { readonly status: 'targetNotFound' } | { readonly status: 'limitReached' };
+	| { readonly status: 'created'; readonly rule: RuleView }
+	| { readonly status: 'targetNotFound' }
+	| { readonly status: 'limitReached' };
 
 export interface RuleRepository {
 	// In the order they apply; rules whose folder is in the trash are left out.
 	list(ownerId: UserId): Promise<ReadonlyArray<RuleView>>;
-	// Under the owner's lock, so two at once cannot pass the limit together: none when the
-	// destination is not the owner's folder (or is in the trash), or past `maxRules`.
+	// Under the owner's lock, so two at once cannot pass the limit together.
 	create(rule: NewRule, maxRules: number): Promise<RuleCreation>;
 	// Null when there is no such rule of the owner, or the new folder is not the owner's (or in the trash).
 	update(ownerId: UserId, ruleId: RuleId, changes: RuleChanges): Promise<RuleView | null>;
-	// Swaps the rule with its neighbour in the order, under the owner's lock; the rule as it stands
-	// (unmoved at either end), or null when there is no such rule of the owner.
+	// Under the owner's lock; at either end the rule stays. Null when there is no such rule of the owner.
 	move(ownerId: UserId, ruleId: RuleId, direction: RuleMove): Promise<RuleView | null>;
-	// The ready files right in My files (not in its folders), for applying a rule to them now.
+	// Right in My files, not in its folders.
 	listRootFiles(ownerId: UserId): Promise<ReadonlyArray<RootFile>>;
 	// False when there was no such rule of the owner.
 	remove(ownerId: UserId, ruleId: RuleId): Promise<boolean>;

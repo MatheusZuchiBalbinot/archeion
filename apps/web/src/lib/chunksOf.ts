@@ -1,6 +1,4 @@
-/**
- * The items in runs of at most `size`, in order: a long selection sent as requests the API accepts.
- */
+/** In order: a long selection sent as requests the API accepts. */
 export function chunksOf<T>(items: ReadonlyArray<T>, size: number): ReadonlyArray<ReadonlyArray<T>> {
 	const chunks: Array<ReadonlyArray<T>> = [];
 

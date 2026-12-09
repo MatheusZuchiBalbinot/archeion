@@ -3,7 +3,13 @@ import { z } from 'zod';
 import { nodeIdSchema } from './ids';
 import { MAX_FILE_SIZE_BYTES } from './limits';
 import { nodeNameSchema } from './nodeName';
-import { MAX_SHARE_LINK_SECONDS, MAX_SHARE_PASSWORD_LENGTH, MIN_SHARE_LINK_SECONDS, sharePasswordSchema, shareTokenSchema } from './shares';
+import {
+	MAX_SHARE_LINK_SECONDS,
+	MAX_SHARE_PASSWORD_LENGTH,
+	MIN_SHARE_LINK_SECONDS,
+	sharePasswordSchema,
+	shareTokenSchema,
+} from './shares';
 
 export type CreateUploadLinkRequest = z.input<typeof createUploadLinkRequestSchema>;
 
@@ -29,7 +35,7 @@ export const uploadLinkIdSchema = z.uuid().brand<'UploadLinkId'>();
 
 export type UploadLinkId = z.infer<typeof uploadLinkIdSchema>;
 
-// A link anyone can use to send files into one folder, without an account and without seeing it.
+// Anyone sends files into the folder, without an account and without seeing it.
 export const createUploadLinkRequestSchema = z.object({
 	expiresInSeconds: z.number().int().min(MIN_SHARE_LINK_SECONDS).max(MAX_SHARE_LINK_SECONDS),
 	password: sharePasswordSchema.nullable().default(null),
@@ -59,12 +65,9 @@ export const uploadLinkTokenParamsSchema = z.object({ token: shareTokenSchema })
 
 export const uploadLinkUploadParamsSchema = uploadLinkTokenParamsSchema.extend({ uploadId: nodeIdSchema });
 
-// What the sender sees: where the files go, and nothing else of the owner's drive.
-// Where the files go and how many more the link takes. Behind a password, only the right password
-// tells it: the folder's name says whose it is and what for.
+// Behind a password, only the right password tells where the files go: the folder's name says whose it is and what for.
 export const uploadLinkDetailsSchema = z.object({
 	folderName: z.string(),
-	// Files the link still takes.
 	filesLeft: z.number().int().nonnegative(),
 	expiresAt: z.iso.datetime(),
 });
@@ -74,7 +77,9 @@ export const publicUploadLinkSchema = z.discriminatedUnion('requiresPassword', [
 	uploadLinkDetailsSchema.extend({ requiresPassword: z.literal(false) }),
 ]);
 
-export const uploadLinkUnlockRequestSchema = z.object({ password: z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null) });
+export const uploadLinkUnlockRequestSchema = z.object({
+	password: z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null),
+});
 
 export const publicUploadStartRequestSchema = z.object({
 	name: nodeNameSchema,

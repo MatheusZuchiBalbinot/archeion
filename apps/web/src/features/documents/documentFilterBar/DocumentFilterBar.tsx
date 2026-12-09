@@ -20,9 +20,7 @@ export type DocumentFilterInput = {
 	readonly month: string;
 	// As typed, in units: the page turns it into cents once typing pauses.
 	readonly minAmount: string;
-	// Only what came from or went to this party (picked from the table).
 	readonly counterparty: string | null;
-	// Only what falls due in the next days.
 	readonly isDueSoon: boolean;
 };
 
@@ -31,7 +29,6 @@ type DocumentFilterBarProps = {
 	readonly onChange: (input: DocumentFilterInput) => void;
 };
 
-// The kind, the month, a least amount and the order of the documents, with "Clear" while any filters.
 export default function DocumentFilterBar({ input, onChange }: DocumentFilterBarProps): ReactElement {
 	const { t } = useTranslation();
 	const amountId = useId();
@@ -44,7 +41,12 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 		value: sort,
 		label: t(`documents.sorts.${sort}`),
 	}));
-	const isFiltering = input.kind !== null || input.month !== '' || input.minAmount !== '' || input.counterparty !== null || input.isDueSoon;
+	const isFiltering =
+		input.kind !== null ||
+		input.month !== '' ||
+		input.minAmount !== '' ||
+		input.counterparty !== null ||
+		input.isDueSoon;
 
 	function handleMonthChange(month: string): void {
 		onChange({ ...input, month });
@@ -81,7 +83,14 @@ export default function DocumentFilterBar({ input, onChange }: DocumentFilterBar
 					<Coins size={ICON_SIZE.md} aria-hidden="true" />
 					<span>{t('documents.filters.minAmount')}</span>
 				</label>
-				<input id={amountId} type="text" inputMode="decimal" autoComplete="off" value={input.minAmount} onChange={handleAmountChange} />
+				<input
+					id={amountId}
+					type="text"
+					inputMode="decimal"
+					autoComplete="off"
+					value={input.minAmount}
+					onChange={handleAmountChange}
+				/>
 			</div>
 			<button
 				type="button"

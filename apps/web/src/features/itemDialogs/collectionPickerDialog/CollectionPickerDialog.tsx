@@ -26,9 +26,7 @@ type CollectionPickerDialogProps = {
 	readonly onClose: () => void;
 };
 
-/**
- * One request per item, as the other actions on several items do; one toast says how it went.
- */
+/** One toast says how it went. */
 export default function CollectionPickerDialog({ nodes, onClose }: CollectionPickerDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
@@ -41,7 +39,9 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 	const collections = queryStateOf(collectionsResult);
 	const canCreate = busyId === null && name.trim() !== '';
 	const title =
-		nodes.length === 1 ? t('collections.picker.title', { name: nodes[0]?.name ?? '' }) : t('collections.picker.titleMany', { count: nodes.length });
+		nodes.length === 1
+			? t('collections.picker.title', { name: nodes[0]?.name ?? '' })
+			: t('collections.picker.titleMany', { count: nodes.length });
 
 	async function addTo(collection: Pick<CollectionDto, 'id' | 'name'>): Promise<void> {
 		setBusyId(collection.id);
@@ -74,7 +74,10 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 			return;
 		}
 
-		showToast({ tone: 'error', message: t('collections.toasts.someFailed', { count: failed, collection: collectionName }) });
+		showToast({
+			tone: 'error',
+			message: t('collections.toasts.someFailed', { count: failed, collection: collectionName }),
+		});
 	}
 
 	async function handleCreate(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -119,7 +122,9 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 								>
 									<LibraryBig size={ICON_SIZE.md} aria-hidden="true" />
 									<span className={itemDialogsStyles.folderFoundName}>{collection.name}</span>
-									<span className={itemDialogsStyles.folderFoundWhere}>{t('collections.itemCount', { count: collection.itemCount })}</span>
+									<span className={itemDialogsStyles.folderFoundWhere}>
+										{t('collections.itemCount', { count: collection.itemCount })}
+									</span>
 								</BusyButton>
 							</li>
 						))}
@@ -129,9 +134,21 @@ export default function CollectionPickerDialog({ nodes, onClose }: CollectionPic
 			<form className={styles.collectionNew} onSubmit={(event) => void handleCreate(event)}>
 				<div className="field">
 					<label htmlFor={nameId}>{t('collections.picker.newLabel')}</label>
-					<input id={nameId} type="text" value={name} maxLength={MAX_COLLECTION_NAME_LENGTH} autoComplete="off" onChange={handleNameChange} />
+					<input
+						id={nameId}
+						type="text"
+						value={name}
+						maxLength={MAX_COLLECTION_NAME_LENGTH}
+						autoComplete="off"
+						onChange={handleNameChange}
+					/>
 				</div>
-				<BusyButton type="submit" className="button button-secondary" isBusy={busyId === NEW_COLLECTION_MARK} disabled={!canCreate}>
+				<BusyButton
+					type="submit"
+					className="button button-secondary"
+					isBusy={busyId === NEW_COLLECTION_MARK}
+					disabled={!canCreate}
+				>
 					<Plus size={ICON_SIZE.md} aria-hidden="true" />
 					{t('collections.picker.create')}
 				</BusyButton>

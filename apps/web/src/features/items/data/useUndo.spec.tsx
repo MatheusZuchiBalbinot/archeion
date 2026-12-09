@@ -16,7 +16,8 @@ const BATCH_ID = '01900000-0000-7000-8000-0000000000aa';
 describe('Undo in a toast', () => {
 	it('sends one restore and says one thing when clicked twice', async () => {
 		const routes: MockRoutes = {
-			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: HOME.id })}`]: () => okResponse({ batchId: BATCH_ID, revokedLinkCount: 0 }),
+			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: HOME.id })}`]: () =>
+				okResponse({ batchId: BATCH_ID, revokedLinkCount: 0 }),
 			[`POST ${API_PATHS.trashRestore}`]: () => okResponse({ items: [], revokedLinkCount: 0 }),
 		};
 		const api = mockDrive({ extraRoutes: routes });
@@ -37,7 +38,8 @@ describe('Undo in a toast', () => {
 
 	it('says how many links the trash ended, and after undoing that they do not come back', async () => {
 		const routes: MockRoutes = {
-			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: HOME.id })}`]: () => okResponse({ batchId: BATCH_ID, revokedLinkCount: 2 }),
+			[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: HOME.id })}`]: () =>
+				okResponse({ batchId: BATCH_ID, revokedLinkCount: 2 }),
 			[`POST ${API_PATHS.trashRestore}`]: () => okResponse({ items: [], revokedLinkCount: 2 }),
 		};
 
@@ -49,10 +51,14 @@ describe('Undo in a toast', () => {
 		await pickRowAction(user, 'Casa', i18n.t('folders.trash'));
 
 		expect(
-			await screen.findByText(`${i18n.t('trash.toasts.trashed', { name: 'Casa' })} ${i18n.t('trash.toasts.linksEnded', { count: 2 })}`),
+			await screen.findByText(
+				`${i18n.t('trash.toasts.trashed', { name: 'Casa' })} ${i18n.t('trash.toasts.linksEnded', { count: 2 })}`,
+			),
 		).toBeDefined();
 		await user.click(screen.getByRole('button', { name: i18n.t('toast.undo') }));
 
-		expect(await screen.findByText(`${i18n.t('toast.undone')} ${i18n.t('trash.toasts.linksStayEnded', { count: 2 })}`)).toBeDefined();
+		expect(
+			await screen.findByText(`${i18n.t('toast.undone')} ${i18n.t('trash.toasts.linksStayEnded', { count: 2 })}`),
+		).toBeDefined();
 	});
 });

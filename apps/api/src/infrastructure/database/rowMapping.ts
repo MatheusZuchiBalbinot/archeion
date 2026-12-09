@@ -92,7 +92,8 @@ export function readyFileFieldsOf(row: FileFieldsRow): ReadyFileFields {
 }
 
 /**
- * The row of a statement that always yields one: an insert's `returning`, a count.
+ * The row of a statement that always yields one: the `returning` of an insert or of an update that cannot miss, an
+ * aggregate without `group by`.
  */
 export function firstRow<T>(rows: ReadonlyArray<T>, statement: string): T {
 	const [row] = rows;

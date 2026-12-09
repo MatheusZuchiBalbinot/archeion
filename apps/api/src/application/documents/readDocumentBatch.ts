@@ -18,20 +18,15 @@ export type DocumentBatchResult = {
 };
 
 export type ReadDocumentBatch = {
-	// How many files look like documents and have no fields read yet.
 	readonly pending: (ownerId: UserId) => Promise<number>;
-	// Reads the fields of the next few, each a request on the owner's daily allowance (past it, the
-	// whole batch stops with that error).
+	// Each one a request on the owner's daily allowance; past it, the whole batch stops with that error.
 	readonly readNext: (ownerId: UserId) => Promise<DocumentBatchResult>;
 };
 
 // A few per request: each is a call to the model, and the page shows progress between batches.
 const DOCUMENT_BATCH_SIZE = 3;
 
-/**
- * Reading many documents at once, a batch per request, only among the files whose text reads like
- * a document, so the model is not asked about a shopping list.
- */
+/** Only among the files whose text reads like a document, so the model is not asked about a shopping list. */
 export function buildReadDocumentBatch({ fields, readFileFields }: ReadDocumentBatchDependencies): ReadDocumentBatch {
 	async function pending(ownerId: UserId): Promise<number> {
 		return (await fields.listUnread(ownerId, DOCUMENT_HINT_WORDS, 0)).total;
@@ -50,8 +45,7 @@ export function buildReadDocumentBatch({ fields, readFileFields }: ReadDocumentB
 		return { read, failed, remaining: unread.total - unread.fileIds.length };
 	}
 
-	// A provider's failure, or the day's allowance spent, ends the batch with that error: the next
-	// files would fail the same way.
+	// The next files would fail the same way.
 	async function readOne(ownerId: UserId, fileId: NodeId): Promise<boolean> {
 		try {
 			await readFileFields.extract({ ownerId, fileId });

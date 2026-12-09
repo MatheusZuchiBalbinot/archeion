@@ -4,7 +4,7 @@ import { GROUP_BY } from '@/constants/archeion';
 import type { GroupLabel } from '@/features/viewMode/itemGroups/itemGroups';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
-// The heading of a group of items; the single group of an ungrouped list has none.
+// The single group of an ungrouped list has none.
 export function groupTitleOf(label: GroupLabel, t: TFunction): string | null {
 	if (label.by === GROUP_BY.none) {
 		return null;

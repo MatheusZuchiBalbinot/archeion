@@ -16,9 +16,8 @@ export type EventRoutesOptions = {
 };
 
 /**
- * The drive event stream: what changes in the owner's drive, as server-sent events, for the open
- * pages to fetch again what they show. It carries types and ids, never a name. Registered inside a
- * session scope; the session is checked again now and then, since the stream outlives its request.
+ * It carries types and ids, never a name. The session is checked again now and then, since the stream outlives its
+ * request.
  */
 export async function eventRoutes(app: FastifyInstance, options: EventRoutesOptions): Promise<void> {
 	const openStreams = new Set<PassThrough>();

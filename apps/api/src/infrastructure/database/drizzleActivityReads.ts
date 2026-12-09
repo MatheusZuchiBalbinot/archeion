@@ -3,7 +3,12 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import type { NodeEventKind } from '@archeion/shared';
 
-import type { ActivityEntry, ActivityReads, ActivitySortKey, ActivityViewQuery } from '../../application/activity/activityReads';
+import type {
+	ActivityEntry,
+	ActivityReads,
+	ActivitySortKey,
+	ActivityViewQuery,
+} from '../../application/activity/activityReads';
 import type { InstantText } from '../../application/shared/opaqueCursor';
 import { ACTIVITY_SCOPE } from '../../constants/archeion';
 import { assertUnreachable } from '../../lib/assertUnreachable';
@@ -66,7 +71,9 @@ export function createActivityReads(database: Database): ActivityReads {
 function toActivityEntry(row: ActivityRow): ActivityEntry {
 	const { destinationId, destinationName } = row;
 	const folder =
-		destinationId === null || destinationName === null ? null : { id: toNodeId(destinationId), name: destinationName, isRoot: row.destinationIsRoot };
+		destinationId === null || destinationName === null
+			? null
+			: { id: toNodeId(destinationId), name: destinationName, isRoot: row.destinationIsRoot };
 	const event = { kind: row.eventKind, at: row.eventAt, name: row.eventName, folder, rewoundTo: row.eventRewoundTo };
 
 	return { ...toLocatedEntry(row, { at: row.eventAtText, eventId: row.eventId }), event };

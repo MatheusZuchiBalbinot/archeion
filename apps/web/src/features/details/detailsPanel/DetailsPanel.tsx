@@ -5,7 +5,14 @@ import { useEffect, useId, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { fileCategoryOf, fileExtensionOf, NODE_KIND, type NodeDto, type NodeId, type NodeLocation } from '@archeion/shared';
+import {
+	fileCategoryOf,
+	fileExtensionOf,
+	NODE_KIND,
+	type NodeDto,
+	type NodeId,
+	type NodeLocation,
+} from '@archeion/shared';
 
 import { shareLinksQuery } from '@/api/links/sharesApi';
 import { queryStateOf } from '@/api/queryState';
@@ -31,8 +38,7 @@ import NodeSummary from '../nodeSummary/NodeSummary';
 import SelectionDetails from '../selectionDetails/SelectionDetails';
 import styles from './DetailsPanel.module.css';
 
-// What the panel describes: an item and the folder it is in (null for the root), or several selected
-// items at once.
+// The folder is null for the root.
 export type DetailsSubject =
 	| { readonly kind: 'item'; readonly node: NodeDto; readonly location: NodeLocation | null }
 	| { readonly kind: 'selection'; readonly nodes: ReadonlyArray<NodeDto> };
@@ -55,9 +61,6 @@ type FileSharingProps = {
 	readonly onManage: () => void;
 };
 
-/**
- * Focus moves to its heading as it opens.
- */
 export default function DetailsPanel({ subject, onClose }: DetailsPanelProps): ReactElement {
 	const { t } = useTranslation();
 	const headingId = useId();
@@ -116,7 +119,10 @@ function SubjectDetails({ subject }: SubjectDetailsProps): ReactElement {
 
 	return (
 		<>
-			<div className={detailsStyles.detailsPreview} data-category={node.kind === NODE_KIND.folder ? 'folder' : fileCategoryOf(node.name)}>
+			<div
+				className={detailsStyles.detailsPreview}
+				data-category={node.kind === NODE_KIND.folder ? 'folder' : fileCategoryOf(node.name)}
+			>
 				{node.kind === NODE_KIND.file ? (
 					<Thumbnail file={node} iconSize={ICON_SIZE.jumbo} />
 				) : (
@@ -156,7 +162,13 @@ function SubjectDetails({ subject }: SubjectDetailsProps): ReactElement {
 					</>
 				)}
 				<dt>{t('folders.columns.location')}</dt>
-				<dd>{location === null ? <Link to={ROUTES.home}>{t('folders.rootName')}</Link> : <LocationLink location={location} t={t} />}</dd>
+				<dd>
+					{location === null ? (
+						<Link to={ROUTES.home}>{t('folders.rootName')}</Link>
+					) : (
+						<LocationLink location={location} t={t} />
+					)}
+				</dd>
 				<dt>{t('folders.columns.modified')}</dt>
 				<dd>{dateFormat.format(new Date(node.updatedAt))}</dd>
 				<dt>{t('details.created')}</dt>

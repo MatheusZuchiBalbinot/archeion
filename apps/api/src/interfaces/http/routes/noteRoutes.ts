@@ -25,11 +25,12 @@ type NodeRoute = { Params: z.output<typeof nodeParamsSchema> };
 type AddRoute = NodeRoute & { Body: z.output<typeof noteRequestSchema> };
 type NoteRoute = { Params: z.output<typeof noteParamsSchema> };
 
-/**
- * The owner's notes on an item: list, write, delete. Registered inside a session scope.
- */
 export async function noteRoutes(app: FastifyInstance, options: NoteRoutesOptions): Promise<void> {
-	app.get<NodeRoute>(API_PATHS.nodeNotes, { schema: { params: nodeParamsSchema, response: { 200: noteListSchema } } }, handleList);
+	app.get<NodeRoute>(
+		API_PATHS.nodeNotes,
+		{ schema: { params: nodeParamsSchema, response: { 200: noteListSchema } } },
+		handleList,
+	);
 	app.post<AddRoute>(
 		API_PATHS.nodeNotes,
 		{ schema: { params: nodeParamsSchema, body: noteRequestSchema, response: { [HTTP_STATUS.created]: noteSchema } } },
@@ -38,13 +39,20 @@ export async function noteRoutes(app: FastifyInstance, options: NoteRoutesOption
 	app.delete<NoteRoute>(API_PATHS.note, { schema: { params: noteParamsSchema } }, handleRemove);
 
 	async function handleList(request: FastifyRequest<NodeRoute>): Promise<NoteList> {
-		const notes = await options.manageNotes.list({ ownerId: getCurrentUser(request).id, nodeId: request.params.nodeId });
+		const notes = await options.manageNotes.list({
+			ownerId: getCurrentUser(request).id,
+			nodeId: request.params.nodeId,
+		});
 
 		return { items: notes.map(toNoteDto) };
 	}
 
 	async function handleAdd(request: FastifyRequest<AddRoute>, reply: FastifyReply): Promise<NoteDto> {
-		const note = await options.manageNotes.add({ ownerId: getCurrentUser(request).id, nodeId: request.params.nodeId, text: request.body.text });
+		const note = await options.manageNotes.add({
+			ownerId: getCurrentUser(request).id,
+			nodeId: request.params.nodeId,
+			text: request.body.text,
+		});
 
 		reply.code(HTTP_STATUS.created);
 

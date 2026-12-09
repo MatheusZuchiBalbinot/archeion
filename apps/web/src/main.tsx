@@ -1,4 +1,3 @@
-// Every sheet, in the cascade's order: the shared ones and each component's own.
 import '@/styles/global.css';
 
 import { StrictMode } from 'react';

@@ -29,7 +29,9 @@ export function parseOklch(value: string): Color | null {
  * The contrast ratio of a colour over a background, the colour's alpha blended in first.
  */
 export function contrastRatio(foreground: Color, background: Color): number {
-	const blended = foreground.rgb.map((channel, index) => channel * foreground.alpha + (background.rgb[index] ?? 0) * (1 - foreground.alpha));
+	const blended = foreground.rgb.map(
+		(channel, index) => channel * foreground.alpha + (background.rgb[index] ?? 0) * (1 - foreground.alpha),
+	);
 	const lighter = Math.max(luminance(blended), luminance(background.rgb));
 	const darker = Math.min(luminance(blended), luminance(background.rgb));
 
@@ -58,7 +60,9 @@ function encode(linear: number): number {
 }
 
 function luminance(rgb: ReadonlyArray<number>): number {
-	const [red = 0, green = 0, blue = 0] = rgb.map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
+	const [red = 0, green = 0, blue = 0] = rgb.map((channel) =>
+		channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+	);
 
 	return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }

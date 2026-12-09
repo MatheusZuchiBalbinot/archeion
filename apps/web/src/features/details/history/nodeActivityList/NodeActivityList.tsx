@@ -21,9 +21,7 @@ type NodeActivityListProps = {
 	readonly nodeId: NodeId;
 };
 
-/**
- * Under the `folders` query key: any change to the drive refreshes it.
- */
+/** Under the `folders` query key: any change to the drive refreshes it. */
 export default function NodeActivityList({ nodeId }: NodeActivityListProps): ReactElement {
 	const { t, i18n } = useTranslation();
 	const headingId = useId();

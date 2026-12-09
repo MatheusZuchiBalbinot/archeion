@@ -89,7 +89,14 @@ test('the pages look as they did', async ({ page }) => {
 	await shot(page, '30-folder');
 
 	await page.goto('/recent');
-	await page.getByRole('row').filter({ hasText: /\.pdf/ }).first().getByRole('rowheader').getByRole('button').first().click();
+	await page
+		.getByRole('row')
+		.filter({ hasText: /\.pdf/ })
+		.first()
+		.getByRole('rowheader')
+		.getByRole('button')
+		.first()
+		.click();
 	await dialogShot(page, '31-pdf-preview');
 	await page.keyboard.press('Escape');
 

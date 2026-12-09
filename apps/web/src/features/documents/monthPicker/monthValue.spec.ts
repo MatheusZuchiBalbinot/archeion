@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { formatMonth, movedMonthOf, parseMonth, type MonthValue } from './monthValue';
 
 const NOVEMBER_2026: MonthValue = { year: 2026, monthIndex: 10 };
-const monthArbitrary = fc.record({ year: fc.integer({ min: 1000, max: 9999 }), monthIndex: fc.integer({ min: 0, max: 11 }) });
+const monthArbitrary = fc.record({
+	year: fc.integer({ min: 1000, max: 9999 }),
+	monthIndex: fc.integer({ min: 0, max: 11 }),
+});
 
 describe('monthValue', () => {
 	it('reads back any month it writes', () => {

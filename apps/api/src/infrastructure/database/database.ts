@@ -8,7 +8,6 @@ import * as schema from './schema';
 // The pool's database or a transaction of it: a repository built on a transaction joins it.
 export type Database = PgDatabase<NodePgQueryResultHKT, typeof schema>;
 
-// What a query needs to run, inside a transaction or not.
 export type Executor = Pick<Database, 'select' | 'insert' | 'update' | 'delete' | 'execute'>;
 
 type ConnectCallback = Parameters<pg.Pool['connect']>[0];
@@ -61,9 +60,6 @@ class BusyAwarePool extends pg.Pool {
 	}
 }
 
-/**
- * One pool for the whole process, closed on shutdown.
- */
 export function createPool(connectionString: string): pg.Pool {
 	const pool = new BusyAwarePool({
 		connectionString,
@@ -85,9 +81,7 @@ export function createDatabase(pool: pg.Pool): Database {
 	return drizzle(pool, { schema });
 }
 
-/**
- * Whether the database answers a trivial query in time. Never throws: a failure means "down".
- */
+/** Never throws: a failure means "down". */
 export async function isDatabaseReachable(pool: pg.Pool): Promise<boolean> {
 	try {
 		await pool.query('select 1');

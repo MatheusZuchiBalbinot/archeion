@@ -43,12 +43,19 @@ export default function ItemDragProvider({ children }: ItemDragProviderProps): R
 	}, []);
 	const leave = useCallback((folderId: NodeId) => {
 		clearTimeout(leaveTimerRef.current);
-		leaveTimerRef.current = setTimeout(() => setTarget((current) => (current?.folderId === folderId ? null : current)), LEAVE_GRACE_MS);
+		leaveTimerRef.current = setTimeout(
+			() => setTarget((current) => (current?.folderId === folderId ? null : current)),
+			LEAVE_GRACE_MS,
+		);
 	}, []);
 	// Stable, reading the latest actions: a drop is rare, the rows that read the context are many.
-	const moveInto = useCallback((nodes: ReadonlyArray<NodeDto>, folderId: NodeId) => bulkActions.current.moveAll(nodes, folderId), [bulkActions]);
+	const moveInto = useCallback(
+		(nodes: ReadonlyArray<NodeDto>, folderId: NodeId) => bulkActions.current.moveAll(nodes, folderId),
+		[bulkActions],
+	);
 	const uploadInto = useCallback(
-		(files: ReadonlyArray<RelativeFile<File>>, destination: UploadDestination) => uploadEntries.current(files, destination),
+		(files: ReadonlyArray<RelativeFile<File>>, destination: UploadDestination) =>
+			uploadEntries.current(files, destination),
 		[uploadEntries],
 	);
 	const drag = useMemo<ItemDrag>(

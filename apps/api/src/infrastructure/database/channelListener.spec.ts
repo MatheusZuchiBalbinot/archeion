@@ -27,7 +27,12 @@ describe('listenToChannel', () => {
 	});
 
 	function listen(): ChannelListener {
-		const input = { pool: database.pool, channel: CHANNEL, onNotification: (payload: string) => heard.push(payload), failureLog: QUIET_FAILURE_LOG };
+		const input = {
+			pool: database.pool,
+			channel: CHANNEL,
+			onNotification: (payload: string) => heard.push(payload),
+			failureLog: QUIET_FAILURE_LOG,
+		};
 
 		return listenToChannel({ ...input, onListening: () => (listenings += 1), relistenDelayMs: RELISTEN_DELAY_MS });
 	}

@@ -1,7 +1,6 @@
 /**
- * The widths where the layout changes, named by what changes there. The stylesheets write them in
- * their media queries, where CSS cannot read a variable; `styles/tokens.spec.ts` keeps the two in
- * step, so a query never picks a width of its own.
+ * Named by what changes there. The stylesheets write them in their media queries, where CSS cannot read a variable;
+ * `styles/tokens.spec.ts` keeps the two in step.
  */
 export const BREAKPOINTS = {
 	// A phone held upright, at its narrowest.
@@ -17,7 +16,7 @@ export const BREAKPOINTS = {
 
 export type Breakpoint = keyof typeof BREAKPOINTS;
 
-// The media query of a screen narrower than a breakpoint, as the stylesheets write it.
+// As the stylesheets write it.
 export function narrowerThan(breakpoint: Breakpoint): string {
 	return `(max-width: ${BREAKPOINTS[breakpoint]})`;
 }

@@ -18,7 +18,13 @@ const DETAILS = { folderName: 'Documentos do contador', filesLeft: 10, expiresAt
 const OPEN_LINK = { ...DETAILS, requiresPassword: false };
 const PROTECTED_LINK = { requiresPassword: true };
 const PASSWORD = 'confete';
-const TICKET = { uploadId: UPLOAD_ID, name: 'recibo.pdf', url: STORAGE_URL, fields: { key: 'pending/x' }, expiresAt: '2026-10-31T12:00:00.000Z' };
+const TICKET = {
+	uploadId: UPLOAD_ID,
+	name: 'recibo.pdf',
+	url: STORAGE_URL,
+	fields: { key: 'pending/x' },
+	expiresAt: '2026-10-31T12:00:00.000Z',
+};
 const LINK_PATH = fillPath(API_PATHS.publicUploadLink, { token: TOKEN });
 const UNLOCK_PATH = fillPath(API_PATHS.publicUploadLinkUnlock, { token: TOKEN });
 const START_PATH = fillPath(API_PATHS.publicUploadLinkUploads, { token: TOKEN });
@@ -44,7 +50,8 @@ function linkRoutes(overrides: MockRoutes = {}): MockRoutes {
 function protectedLinkRoutes(overrides: MockRoutes = {}): MockRoutes {
 	const unlock: MockRoutes = {
 		[`GET ${LINK_PATH}`]: () => okResponse(PROTECTED_LINK),
-		[`POST ${UNLOCK_PATH}`]: (request) => (hasPassword(request.body, PASSWORD) ? okResponse(DETAILS) : errorResponse(401, 'share_password_invalid')),
+		[`POST ${UNLOCK_PATH}`]: (request) =>
+			hasPassword(request.body, PASSWORD) ? okResponse(DETAILS) : errorResponse(401, 'share_password_invalid'),
 	};
 
 	return linkRoutes({ ...unlock, ...overrides });
@@ -80,7 +87,9 @@ describe('UploadLinkPage', () => {
 		expect(await screen.findByRole('heading', { level: 1, name: HEADING })).toBeDefined();
 		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
 
-		const row = (await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).closest('li');
+		const row = (await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).closest(
+			'li',
+		);
 
 		expect(row).not.toBeNull();
 		expect(within(row as HTMLElement).getByText('recibo.pdf')).toBeDefined();
@@ -98,7 +107,9 @@ describe('UploadLinkPage', () => {
 		const user = userEvent.setup();
 		const field = await screen.findByLabelText(i18n.t('shares.public.passwordLabel'));
 
-		expect(screen.getByRole('heading', { level: 1, name: i18n.t('uploadLinks.public.protectedHeading') })).toBeDefined();
+		expect(
+			screen.getByRole('heading', { level: 1, name: i18n.t('uploadLinks.public.protectedHeading') }),
+		).toBeDefined();
 		expect(screen.queryByText(/Documentos do contador/)).toBeNull();
 		await expectNoAxeViolations();
 
@@ -175,7 +186,9 @@ describe('UploadLinkPage', () => {
 
 		// Said once, at the field, and not again on every file.
 		expect(await screen.findAllByText(i18n.t('uploadLinks.public.errors.password'))).toHaveLength(1);
-		expect(password.getAttribute('aria-describedby')).toBe(screen.getByText(i18n.t('uploadLinks.public.errors.password')).id);
+		expect(password.getAttribute('aria-describedby')).toBe(
+			screen.getByText(i18n.t('uploadLinks.public.errors.password')).id,
+		);
 		expect(password.getAttribute('aria-invalid')).toBe('true');
 		await vi.waitFor(() => expect(document.activeElement).toBe(password));
 		// The second file never left: the line waits for the password.
@@ -272,6 +285,8 @@ describe('UploadLinkPage', () => {
 		mockApi(linkRoutes({ [`GET ${LINK_PATH}`]: () => errorResponse(404, 'not_found') }));
 		renderRoute(uploadLinkRoute(TOKEN));
 
-		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('uploadLinks.public.unavailableHeading') })).toBeDefined();
+		expect(
+			await screen.findByRole('heading', { level: 1, name: i18n.t('uploadLinks.public.unavailableHeading') }),
+		).toBeDefined();
 	});
 });

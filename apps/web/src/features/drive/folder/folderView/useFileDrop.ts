@@ -11,10 +11,7 @@ export type FileDrop = {
 	readonly onDrop: (event: DragEvent<HTMLElement>) => void;
 };
 
-/**
- * Handlers that take files (and folders) dragged onto an element. Dragging is never the only way: the page
- * keeps its "Upload files" button (WCAG 2.5.7).
- */
+/** Dragging is never the only way: the page keeps its "Upload files" button (WCAG 2.5.7). */
 export function useFileDrop(onFiles: (files: ReadonlyArray<RelativeFile<File>>) => void): FileDrop {
 	const [isDragging, setIsDragging] = useState(false);
 	// Entering a child fires dragenter on it before dragleave on the parent: a count, not a flag,
@@ -66,7 +63,13 @@ export function useFileDrop(onFiles: (files: ReadonlyArray<RelativeFile<File>>) 
 		void readDroppedFiles(event.dataTransfer).then(onFiles);
 	}
 
-	return { isDragging, onDragEnter: handleDragEnter, onDragOver: handleDragOver, onDragLeave: handleDragLeave, onDrop: handleDrop };
+	return {
+		isDragging,
+		onDragEnter: handleDragEnter,
+		onDragOver: handleDragOver,
+		onDragLeave: handleDragLeave,
+		onDrop: handleDrop,
+	};
 }
 
 function carriesFiles(event: DragEvent<HTMLElement>): boolean {

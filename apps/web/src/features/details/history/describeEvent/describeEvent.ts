@@ -26,7 +26,6 @@ const DESCRIBERS: Readonly<Record<NodeEventKind, Describe>> = {
 	rewound: describeRewind,
 };
 
-// One line of an item's history, as the details panel and the activity page tell it.
 export function describeEvent(event: NodeEventDto, t: TFunction): string {
 	return DESCRIBERS[event.kind](event, t);
 }

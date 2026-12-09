@@ -4,14 +4,25 @@ import { BREAKPOINTS } from '@/theme/breakpoints';
 
 // Every sheet as text, by its path. Vitest hands a stylesheet over empty unless its config lets it
 // process that file (`test.css` in vite.config.ts): the check below makes sure it did.
-const SHEETS: Readonly<Record<string, string>> = import.meta.glob('../**/*.css', { query: '?raw', import: 'default', eager: true });
+const SHEETS: Readonly<Record<string, string>> = import.meta.glob('../**/*.css', {
+	query: '?raw',
+	import: 'default',
+	eager: true,
+});
 // The tokens are defined here; every other sheet uses them.
 const TOKENS_FILE = './global/base.css';
 const RAW_Z_INDEX = /z-index:\s*-?\d/;
 const RAW_SHADOW_COLOR = /oklch\(0 0 0 \//;
 const SPACING_PROPERTY = /^(margin|padding|gap|row-gap|column-gap|scroll-padding|scroll-margin)(-[a-z-]+)?$/;
 // Properties whose every value comes from a token, apart from a few keywords.
-const TOKEN_ONLY_PROPERTIES = new Set(['font-size', 'font-weight', 'line-height', 'letter-spacing', 'opacity', 'border-radius']);
+const TOKEN_ONLY_PROPERTIES = new Set([
+	'font-size',
+	'font-weight',
+	'line-height',
+	'letter-spacing',
+	'opacity',
+	'border-radius',
+]);
 // What a token-only value may still hold once its var()s are gone: 0 and 1 (opacity), a hairline
 // in a calc() (radius), and keywords.
 const ALLOWED_LEFTOVER = /\b0\b|\b1\b|\b1px\b/g;
@@ -88,7 +99,9 @@ function withoutVars(value: string): string {
 function offendersOf(pattern: RegExp): ReadonlyArray<string> {
 	return Object.entries(SHEETS)
 		.filter(([path]) => path !== TOKENS_FILE)
-		.flatMap(([path, text]) => text.split('\n').flatMap((line, index) => (pattern.test(line) ? [`${path}:${String(index + 1)}`] : [])));
+		.flatMap(([path, text]) =>
+			text.split('\n').flatMap((line, index) => (pattern.test(line) ? [`${path}:${String(index + 1)}`] : [])),
+		);
 }
 
 function blockAfter(text: string, opening: string): string {
@@ -154,9 +167,17 @@ describe('the stylesheets', () => {
 		const offenders = rulesOf(SHEETS)
 			.filter(({ selector }) => CONTROL_SELECTOR.test(selector))
 			.flatMap(({ at, selector, body }) =>
-				Array.from(body.matchAll(/([a-z-]+)\s*:\s*([^;]+);/g), (match) => ({ at, selector, property: match[1] ?? '', value: match[2] ?? '' })),
+				Array.from(body.matchAll(/([a-z-]+)\s*:\s*([^;]+);/g), (match) => ({
+					at,
+					selector,
+					property: match[1] ?? '',
+					value: match[2] ?? '',
+				})),
 			)
-			.filter(({ property, value }) => CONTROL_HEIGHT.test(property) && HAS_LENGTH.test(withoutVars(value).replace(HAIRLINES, '')));
+			.filter(
+				({ property, value }) =>
+					CONTROL_HEIGHT.test(property) && HAS_LENGTH.test(withoutVars(value).replace(HAIRLINES, '')),
+			);
 
 		expect(offenders.map(({ at, selector, property, value }) => `${at} ${selector} ${property}: ${value}`)).toEqual([]);
 	});

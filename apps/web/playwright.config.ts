@@ -1,7 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const WEB_URL = 'http://localhost:5173';
-const DEV_SERVER = { command: 'pnpm --dir ../.. dev', url: `${WEB_URL}/api/health`, reuseExistingServer: true, timeout: 60_000 };
+const DEV_SERVER = {
+	command: 'pnpm --dir ../.. dev',
+	url: `${WEB_URL}/api/health`,
+	reuseExistingServer: true,
+	timeout: 60_000,
+};
 
 // End-to-end in a real browser, against the local stack: `docker compose up -d` and
 // `pnpm local:setup` first; the dev servers start here when they are not running yet. One

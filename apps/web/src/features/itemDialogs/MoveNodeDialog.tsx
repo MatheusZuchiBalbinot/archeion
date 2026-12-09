@@ -16,10 +16,7 @@ type MoveNodeDialogProps = {
 	readonly onClose: () => void;
 };
 
-/**
- * Picks where items go: the folders being moved are not offered, and their own folder cannot be
- * confirmed, since nothing would change.
- */
+/** The folders being moved are not offered, and their own folder cannot be confirmed, since nothing would change. */
 export default function MoveNodeDialog({ nodes, startAt, onMove, onClose }: MoveNodeDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const [firstNode] = nodes;

@@ -33,7 +33,6 @@ export const locatedNodePageSchema = z.object({ items: z.array(locatedNodeSchema
 
 export type ItemTypeCounts = z.infer<typeof itemTypeCountsSchema>;
 
-// A view across folders (favorites, recent, shared), narrowed to a kind of item as a folder is.
 export const viewQuerySchema = pageQuerySchema.extend({ type: itemTypeSchema.optional() });
 
 // How many items of each kind a view holds over every page, whatever kind it is narrowed to: the
@@ -52,11 +51,8 @@ export const SIZE_RANGES: Readonly<Record<SizeRange, { readonly from: number; re
 	large: { from: 10_000_000, upTo: null },
 };
 
-// What a search can be narrowed to: folders, or files of one kind.
 export const searchTypeSchema = itemTypeSchema;
 
-// Where a search looks: the whole drive, a folder with everything under it, the files shared by
-// link, or the favorites.
 export const searchScopeSchema = z.enum(['everywhere', 'folder', 'shared', 'starred']);
 
 export const SEARCH_SCOPE = literalsOf(searchScopeSchema.options);
@@ -64,16 +60,17 @@ export const SEARCH_SCOPE = literalsOf(searchScopeSchema.options);
 const scopeFields = { scope: searchScopeSchema.optional(), folderId: nodeIdSchema.optional() };
 
 // A search in a folder names it; no other scope takes one.
-function isScopeComplete(query: { readonly scope?: SearchScope | undefined; readonly folderId?: string | undefined }): boolean {
+function isScopeComplete(query: {
+	readonly scope?: SearchScope | undefined;
+	readonly folderId?: string | undefined;
+}): boolean {
 	return (query.scope === SEARCH_SCOPE.folder) === (query.folderId !== undefined);
 }
 
 const SCOPE_MESSAGE = { message: 'A folder search names its folder, and only it' };
 
-// What the search by name and the search inside files are both narrowed to.
 const narrowingFields = {
 	type: searchTypeSchema.optional(),
-	// Only what changed since then.
 	modifiedSince: z.iso.datetime().optional(),
 	// Only files of this size (SIZE_RANGES); folders have none.
 	size: sizeRangeSchema.optional(),
@@ -93,10 +90,8 @@ export type ActivityKind = z.infer<typeof activityKindSchema>;
 
 export type ActivityFilter = z.infer<typeof activityFilterSchema>;
 
-// What can happen to an item. "viewed" and "downloaded" are the owner's own opening of a file;
-// "link_opened" is someone without an account getting it through a share link, and "received" a file
-// sent through an upload link. The person behind a link is never known: links are anonymous.
-// As a tuple too: the database's enum is built from the same list.
+// "viewed" and "downloaded" are the owner's own opening of a file; "link_opened" and "received" come through links,
+// whose people are never known. A tuple: the database's enum is built from the same list.
 export const NODE_EVENT_KINDS = [
 	'created',
 	'renamed',
@@ -117,7 +112,6 @@ export const nodeEventKindSchema = z.enum(NODE_EVENT_KINDS);
 
 export const NODE_EVENT_KIND = literalsOf(NODE_EVENT_KINDS);
 
-// The activity page's filter: what changed, who opened what, and the links.
 export const activityKindSchema = z.enum(['changes', 'access', 'sharing']);
 
 export const ACTIVITY_KIND_EVENTS: Readonly<Record<ActivityKind, ReadonlyArray<NodeEventKind>>> = {
@@ -129,16 +123,14 @@ export const ACTIVITY_KIND_EVENTS: Readonly<Record<ActivityKind, ReadonlyArray<N
 // The activity page shows one of the groups above or a single kind of event; their names never meet.
 export const activityFilterSchema = z.union([activityKindSchema, nodeEventKindSchema]);
 
-// Over the whole drive, or only inside a folder (everything under it too), or about one item.
 export const activityQuerySchema = pageQuerySchema
 	.extend({ kind: activityFilterSchema.optional(), folderId: nodeIdSchema.optional(), nodeId: nodeIdSchema.optional() })
-	.refine((query) => query.folderId === undefined || query.nodeId === undefined, { message: 'A folder or an item, not both' });
+	.refine((query) => query.folderId === undefined || query.nodeId === undefined, {
+		message: 'A folder or an item, not both',
+	});
 
 export type FileAccessKind = z.infer<typeof fileAccessKindSchema>;
 
-/**
- * The group a kind of event belongs to.
- */
 export function groupOfEvent(event: NodeEventKind): ActivityKind {
 	const group = activityKindSchema.options.find((candidate) => ACTIVITY_KIND_EVENTS[candidate].includes(event));
 
@@ -149,9 +141,6 @@ export function groupOfEvent(event: NodeEventKind): ActivityKind {
 	return group;
 }
 
-/**
- * The kinds of event a filter of the activity page keeps: a group's, or the one it names.
- */
 export function eventKindsOf(filter: ActivityFilter): ReadonlyArray<NodeEventKind> {
 	const group = activityKindSchema.safeParse(filter);
 
@@ -199,7 +188,7 @@ const storageTotalsSchema = z.object({
 	staleFiles: z.number().int().nonnegative(),
 });
 
-// Where the space goes, for the storage page. Short, bounded lists: no pagination.
+// Short, bounded lists: no pagination.
 export const storageInsightsSchema = z.object({
 	largest: z.array(locatedNodeSchema),
 	// Files not changed for a long while (STALE_FILE_DAYS), largest first.
@@ -224,7 +213,10 @@ export type DriveActivityPage = z.infer<typeof driveActivityPageSchema>;
 const driveEventSchema = z.object({ id: z.uuid(), event: nodeEventSchema, item: locatedNodeSchema });
 
 // Newest first, a page at a time; items in the trash are left out.
-export const driveActivityPageSchema = z.object({ items: z.array(driveEventSchema), nextCursor: z.string().nullable() });
+export const driveActivityPageSchema = z.object({
+	items: z.array(driveEventSchema),
+	nextCursor: z.string().nullable(),
+});
 
 export type HighlightPart = z.infer<typeof highlightPartSchema>;
 
@@ -235,15 +227,15 @@ export type ContentSearchResult = z.infer<typeof contentSearchResultSchema>;
 // A piece of a snippet: what matched, or the words around it. Drawn as elements, never as HTML.
 const highlightPartSchema = z.object({ text: z.string(), isMatch: z.boolean() });
 
-// What a person types into a search box.
 const searchTextSchema = z.string().trim().min(1).max(MAX_SEARCH_LENGTH);
 
-export const contentSearchQuerySchema = z.object({ q: searchTextSchema, ...narrowingFields, ...scopeFields }).refine(isScopeComplete, SCOPE_MESSAGE);
+export const contentSearchQuerySchema = z
+	.object({ q: searchTextSchema, ...narrowingFields, ...scopeFields })
+	.refine(isScopeComplete, SCOPE_MESSAGE);
 
 // Names close to what was typed, for "did you mean": its own contract, though it reads the same text.
 export const similarNamesQuerySchema = z.object({ q: searchTextSchema });
 
-// A file whose text matches the search, with a few words around where it does.
 const contentMatchSchema = z.object({ item: locatedNodeSchema, snippet: z.array(highlightPartSchema) });
 
 // The best matches only, a short list: refining the words beats paging through text matches.
@@ -259,10 +251,12 @@ export type PhotoDto = z.infer<typeof photoSchema>;
 
 export type PhotoPage = z.infer<typeof photoPageSchema>;
 
-// An image of the drive, with the date it was taken when its EXIF says so and the short-lived link
-// its thumbnail is drawn from. `takenAt` is the camera's clock written as UTC (EXIF keeps no zone):
-// read its UTC day and time, never convert it to another zone.
-const photoSchema = z.object({ item: locatedNodeSchema, takenAt: z.iso.datetime().nullable(), image: downloadLinkSchema.nullable() });
+// `takenAt` is the camera's clock written as UTC (EXIF keeps no zone): read its UTC day and time, never convert it.
+const photoSchema = z.object({
+	item: locatedNodeSchema,
+	takenAt: z.iso.datetime().nullable(),
+	image: downloadLinkSchema.nullable(),
+});
 
 // Newest first by the date taken (or, without one, the date it was uploaded), a page at a time.
 export const photoPageSchema = z.object({ items: z.array(photoSchema), nextCursor: z.string().nullable() });

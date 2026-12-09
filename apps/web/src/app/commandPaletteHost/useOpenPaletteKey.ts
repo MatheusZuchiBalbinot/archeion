@@ -4,10 +4,7 @@ import { useLatest } from '@/hooks/useLatest';
 
 const PALETTE_KEY = 'k';
 
-/**
- * Runs `onOpen` on Ctrl+K (Cmd+K on a Mac). A combination, not a single key, so it never gets in
- * the way of text, and it works from inside a field too.
- */
+/** A combination, not a single key, so it never gets in the way of text, and it works from inside a field too. */
 export function useOpenPaletteKey(onOpen: () => void): void {
 	const onOpenRef = useLatest(onOpen);
 

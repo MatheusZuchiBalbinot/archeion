@@ -59,9 +59,17 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 			const recent = transaction
 				.select({ id: nodeEvents.id })
 				.from(nodeEvents)
-				.where(and(eq(nodeEvents.nodeId, event.nodeId), eq(nodeEvents.kind, event.kind), gt(nodeEvents.createdAt, quietSince)));
+				.where(
+					and(
+						eq(nodeEvents.nodeId, event.nodeId),
+						eq(nodeEvents.kind, event.kind),
+						gt(nodeEvents.createdAt, quietSince),
+					),
+				);
 
-			await transaction.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`${event.nodeId}:${event.kind}`}, 0))`);
+			await transaction.execute(
+				sql`select pg_advisory_xact_lock(hashtextextended(${`${event.nodeId}:${event.kind}`}, 0))`,
+			);
 			await transaction.execute(sql`
 				insert into ${nodeEvents} (owner_id, node_id, kind)
 				select ${event.ownerId}::uuid, ${event.nodeId}::uuid, ${event.kind}::node_event_kind
@@ -89,7 +97,10 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 			.from(nodeEvents)
 			.where(and(inArray(nodeEvents.kind, [...kinds]), lt(nodeEvents.createdAt, before)))
 			.limit(limit);
-		const deleted = await database.delete(nodeEvents).where(inArray(nodeEvents.id, batch)).returning({ id: nodeEvents.id });
+		const deleted = await database
+			.delete(nodeEvents)
+			.where(inArray(nodeEvents.id, batch))
+			.returning({ id: nodeEvents.id });
 
 		return deleted.length;
 	}
@@ -97,14 +108,21 @@ export function createNodeEventLog(database: Database): NodeEventLog {
 
 function toNodeEvent(row: EventRow): NodeEvent {
 	const { folderId, folderName } = row;
-	const folder = folderId === null || folderName === null ? null : { id: toNodeId(folderId), name: folderName, isRoot: row.folderIsRoot };
+	const folder =
+		folderId === null || folderName === null
+			? null
+			: { id: toNodeId(folderId), name: folderName, isRoot: row.folderIsRoot };
 
 	return { kind: row.kind, at: row.at, name: row.name, rewoundTo: row.rewoundTo, folder };
 }
 
 function eventRowOf(event: NewNodeEvent): typeof nodeEvents.$inferInsert {
 	const name =
-		event.kind === NODE_EVENT_KIND.created || event.kind === NODE_EVENT_KIND.renamed || event.kind === NODE_EVENT_KIND.received ? event.name : null;
+		event.kind === NODE_EVENT_KIND.created ||
+		event.kind === NODE_EVENT_KIND.renamed ||
+		event.kind === NODE_EVENT_KIND.received
+			? event.name
+			: null;
 	const folderId = event.kind === NODE_EVENT_KIND.moved ? event.folderId : null;
 	const rewoundTo = event.kind === NODE_EVENT_KIND.rewound ? event.rewoundTo : null;
 

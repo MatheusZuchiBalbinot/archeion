@@ -15,8 +15,7 @@ import { useViewType } from '../useViewType';
 import { viewEmptyState } from '../viewEmptyState';
 import ViewTypeFilterBar from '../ViewTypeFilterBar';
 
-// The files the person shared by link, with how many links stop working soon, and below every public
-// link of any kind; the public page of a link is `pages/share`.
+// The public page of a link is `pages/share`.
 export default function SharedPage(): ReactElement {
 	const { t } = useTranslation();
 	const viewType = useViewType();
@@ -40,7 +39,9 @@ export default function SharedPage(): ReactElement {
 			description={t('sharedView.description')}
 			caption={t('sharedView.title')}
 			source={source}
-			empty={() => viewEmptyState(viewType, { icon: Link2, title: t('sharedView.empty'), text: t('sharedView.emptyHint') }, t)}
+			empty={() =>
+				viewEmptyState(viewType, { icon: Link2, title: t('sharedView.empty'), text: t('sharedView.emptyHint') }, t)
+			}
 			toolbar={toolbar}
 			after={<PublicLinks />}
 		/>

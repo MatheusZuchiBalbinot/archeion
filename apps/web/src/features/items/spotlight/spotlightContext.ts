@@ -18,10 +18,7 @@ export type SpotlightApi = {
 
 export const SpotlightContext = createContext<SpotlightApi | null>(null);
 
-/**
- * Points out an item when it shows up in a list: the folder the person came back from, the file
- * they closed in the preview, the file an upload just finished.
- */
+/** The folder the person came back from, the file they closed in the preview, the file an upload just finished. */
 export function useSpotlight(): SpotlightApi {
 	const api = useContext(SpotlightContext);
 

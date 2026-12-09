@@ -26,7 +26,9 @@ describe('notes', () => {
 	}
 
 	async function noteTexts(person: Person, nodeId: string): Promise<ReadonlyArray<string>> {
-		return noteListSchema.parse((await actions.send(person, 'GET', notesPath(nodeId))).json()).items.map((note) => note.text);
+		return noteListSchema
+			.parse((await actions.send(person, 'GET', notesPath(nodeId))).json())
+			.items.map((note) => note.text);
 	}
 
 	it('keeps the owner’s notes on an item, newest first, and deletes one', async () => {
@@ -47,14 +49,17 @@ describe('notes', () => {
 	it('refuses an empty or too long note, and stops at the notes an item may have', async () => {
 		const folder = await actions.createFolder(ana, ana.rootFolderId, 'Casa');
 
-		expect(errorCodeOf(await actions.send(ana, 'POST', notesPath(folder.id), { text: '   ' }))).toBe('validation_failed');
-		expect(errorCodeOf(await actions.send(ana, 'POST', notesPath(folder.id), { text: 'x'.repeat(MAX_NOTE_LENGTH + 1) }))).toBe('validation_failed');
+		expect(errorCodeOf(await actions.send(ana, 'POST', notesPath(folder.id), { text: '   ' }))).toBe(
+			'validation_failed',
+		);
+		expect(
+			errorCodeOf(await actions.send(ana, 'POST', notesPath(folder.id), { text: 'x'.repeat(MAX_NOTE_LENGTH + 1) })),
+		).toBe('validation_failed');
 
-		await testApp.database.pool.query(`insert into node_notes (owner_id, node_id, text) select $1, $2, 'nota' from generate_series(1, $3)`, [
-			ana.id,
-			folder.id,
-			MAX_NOTES_PER_NODE,
-		]);
+		await testApp.database.pool.query(
+			`insert into node_notes (owner_id, node_id, text) select $1, $2, 'nota' from generate_series(1, $3)`,
+			[ana.id, folder.id, MAX_NOTES_PER_NODE],
+		);
 
 		expect(errorCodeOf(await actions.send(ana, 'POST', notesPath(folder.id), { text: 'mais uma' }))).toBe('notes_full');
 	});
@@ -65,9 +70,14 @@ describe('notes', () => {
 
 		await testApp.database.pool.query(fillUpToLast, [ana.id, folder.id, MAX_NOTES_PER_NODE - 1]);
 
-		const sent = await Promise.all([1, 2, 3].map((index) => actions.send(ana, 'POST', notesPath(folder.id), { text: `nota ${String(index)}` })));
+		const sent = await Promise.all(
+			[1, 2, 3].map((index) => actions.send(ana, 'POST', notesPath(folder.id), { text: `nota ${String(index)}` })),
+		);
 		const statuses = sent.map((response) => response.statusCode).sort((first, second) => first - second);
-		const notes = await testApp.database.pool.query('select count(*)::int as count from node_notes where node_id = $1', [folder.id]);
+		const notes = await testApp.database.pool.query(
+			'select count(*)::int as count from node_notes where node_id = $1',
+			[folder.id],
+		);
 
 		expect(statuses).toEqual([201, 409, 409]);
 		expect(notes.rows[0]?.count).toBe(MAX_NOTES_PER_NODE);
@@ -76,11 +86,15 @@ describe('notes', () => {
 	it('keeps an item’s notes to its owner, and away while it is in the trash', async () => {
 		const bruno = await actions.signInPerson('bruno@example.com');
 		const contract = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
-		const created = noteSchema.parse((await actions.send(ana, 'POST', notesPath(contract.id), { text: 'Só minha.' })).json());
+		const created = noteSchema.parse(
+			(await actions.send(ana, 'POST', notesPath(contract.id), { text: 'Só minha.' })).json(),
+		);
 
 		expect((await actions.send(bruno, 'GET', notesPath(contract.id))).statusCode).toBe(404);
 		expect((await actions.send(bruno, 'POST', notesPath(contract.id), { text: 'x' })).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'DELETE', fillPath(API_PATHS.note, { noteId: created.id }))).statusCode).toBe(404);
+		expect((await actions.send(bruno, 'DELETE', fillPath(API_PATHS.note, { noteId: created.id }))).statusCode).toBe(
+			404,
+		);
 
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: contract.id }));
 

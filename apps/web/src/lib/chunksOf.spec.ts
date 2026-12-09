@@ -17,7 +17,9 @@ describe('chunksOf', () => {
 			fc.property(fc.array(fc.integer()), fc.integer({ min: 1, max: 10 }), (items, size) => {
 				const chunks = chunksOf(items, size);
 
-				return chunks.flat().join() === items.join() && chunks.every((chunk) => chunk.length > 0 && chunk.length <= size);
+				return (
+					chunks.flat().join() === items.join() && chunks.every((chunk) => chunk.length > 0 && chunk.length <= size)
+				);
 			}),
 		);
 	});

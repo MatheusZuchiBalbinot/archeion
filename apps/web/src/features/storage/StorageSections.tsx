@@ -34,17 +34,33 @@ export default function StorageSections({ storage, within }: StorageSectionsProp
 	const { t } = useTranslation();
 	const insights = storage.status === STATUS.ready ? storage.insights : null;
 	const hasFolders = insights !== null && insights.byFolder.length > 0;
-	const largestEmpty = { icon: HardDrive, title: t('storagePage.largest.empty'), text: t('storagePage.largest.emptyHint') };
+	const largestEmpty = {
+		icon: HardDrive,
+		title: t('storagePage.largest.empty'),
+		text: t('storagePage.largest.emptyHint'),
+	};
 	// Shown only when there is something to say: most drives have nothing unreadable.
 	const hasUnreadable = insights !== null && insights.unreadable.length > 0;
-	const unreadableEmpty = { icon: FileWarning, title: t('storagePage.unreadable.title'), text: t('storagePage.unreadable.description') };
-	const staleEmpty = { icon: Clock, title: t('storagePage.stale.empty'), text: t('storagePage.stale.emptyHint', { days: STALE_FILE_DAYS }) };
+	const unreadableEmpty = {
+		icon: FileWarning,
+		title: t('storagePage.unreadable.title'),
+		text: t('storagePage.unreadable.description'),
+	};
+	const staleEmpty = {
+		icon: Clock,
+		title: t('storagePage.stale.empty'),
+		text: t('storagePage.stale.emptyHint', { days: STALE_FILE_DAYS }),
+	};
 
 	return (
 		<>
 			{storage.status !== STATUS.failed && <StorageOverview insights={insights} />}
 			{hasFolders && (
-				<StorageSection title={t('storagePage.byFolder.title')} description={t('storagePage.byFolder.description')} anchorId={null}>
+				<StorageSection
+					title={t('storagePage.byFolder.title')}
+					description={t('storagePage.byFolder.description')}
+					anchorId={null}
+				>
 					<SpaceByFolder spaces={insights.byFolder} />
 				</StorageSection>
 			)}
@@ -92,10 +108,25 @@ export default function StorageSections({ storage, within }: StorageSectionsProp
 	);
 }
 
-function FileListSection({ title, description, listing, selection, empty, anchorId }: FileListSectionProps): ReactElement {
+function FileListSection({
+	title,
+	description,
+	listing,
+	selection,
+	empty,
+	anchorId,
+}: FileListSectionProps): ReactElement {
 	return (
 		<StorageSection title={title} description={description} anchorId={anchorId}>
-			<DriveItems caption={title} listing={listing} extraColumns={['location']} sorting={null} selection={selection} empty={empty} groupBy="none" />
+			<DriveItems
+				caption={title}
+				listing={listing}
+				extraColumns={['location']}
+				sorting={null}
+				selection={selection}
+				empty={empty}
+				groupBy="none"
+			/>
 		</StorageSection>
 	);
 }

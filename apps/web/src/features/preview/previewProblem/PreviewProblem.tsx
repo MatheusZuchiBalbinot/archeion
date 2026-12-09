@@ -14,9 +14,7 @@ type PreviewProblemProps = {
 	readonly onDownload: () => void;
 };
 
-/**
- * What the preview cannot show, and why, with the download one click away.
- */
+/** The download stays one click away. */
 export default function PreviewProblem({ icon, message, onDownload }: PreviewProblemProps): ReactElement {
 	const { t } = useTranslation();
 

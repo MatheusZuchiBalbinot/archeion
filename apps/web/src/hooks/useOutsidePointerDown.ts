@@ -2,11 +2,12 @@ import { useEffect, type RefObject } from 'react';
 
 import { useLatest } from '@/hooks/useLatest';
 
-/**
- * Calls `onOutside` when a pointer goes down outside every one of the elements, while `isActive`.
- * More than one when a part lives elsewhere in the page, like a menu's panel in a portal.
- */
-export function useOutsidePointerDown(insideRefs: ReadonlyArray<RefObject<HTMLElement | null>>, isActive: boolean, onOutside: () => void): void {
+/** More than one element when a part lives elsewhere in the page, like a menu's panel in a portal. */
+export function useOutsidePointerDown(
+	insideRefs: ReadonlyArray<RefObject<HTMLElement | null>>,
+	isActive: boolean,
+	onOutside: () => void,
+): void {
 	const onOutsideRef = useLatest(onOutside);
 
 	useEffect(() => {

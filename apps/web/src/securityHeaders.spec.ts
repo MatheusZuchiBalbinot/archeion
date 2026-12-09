@@ -9,7 +9,9 @@ describe('the security headers', () => {
 	it('are the same in the demo’s nginx as the web sends them', () => {
 		const inNginx = Object.fromEntries(Array.from(demoHeaders.matchAll(ADD_HEADER), (match) => [match[1], match[2]]));
 
-		expect(inNginx).toEqual(securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: false, isHttps: false }));
+		expect(inNginx).toEqual(
+			securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: false, isHttps: false }),
+		);
 	});
 
 	it('run no eval nor inline script outside development, and let no page frame the app', () => {

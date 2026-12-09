@@ -71,9 +71,17 @@ describe('trash', () => {
 
 			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual([]);
 			expect(await trashedNames(ana)).toEqual(['Trabalho']);
-			expect((await actions.send(ana, 'GET', fillPath(API_PATHS.folderPath, { folderId: reports.id }))).statusCode).toBe(404);
-			expect((await actions.send(ana, 'GET', fillPath(API_PATHS.fileDownload, { fileId: file.id }))).statusCode).toBe(404);
-			expect(await actions.readUsage(ana)).toEqual({ itemCount: 3, usedBytes: SAMPLE_FILES.pdf.length, reservedBytes: 0 });
+			expect(
+				(await actions.send(ana, 'GET', fillPath(API_PATHS.folderPath, { folderId: reports.id }))).statusCode,
+			).toBe(404);
+			expect((await actions.send(ana, 'GET', fillPath(API_PATHS.fileDownload, { fileId: file.id }))).statusCode).toBe(
+				404,
+			);
+			expect(await actions.readUsage(ana)).toEqual({
+				itemCount: 3,
+				usedBytes: SAMPLE_FILES.pdf.length,
+				reservedBytes: 0,
+			});
 		});
 
 		it('refuses to trash the root folder', async () => {
@@ -88,7 +96,11 @@ describe('trash', () => {
 			await trashNode(ana, work.id);
 
 			const folder = await actions.send(ana, 'POST', API_PATHS.folders, { parentId: work.id, name: 'Nova' });
-			const upload = await actions.send(ana, 'POST', API_PATHS.uploads, { parentId: work.id, name: 'a.txt', sizeBytes: 3 });
+			const upload = await actions.send(ana, 'POST', API_PATHS.uploads, {
+				parentId: work.id,
+				name: 'a.txt',
+				sizeBytes: 3,
+			});
 
 			expect(folder.statusCode).toBe(404);
 			expect(upload.statusCode).toBe(404);
@@ -131,7 +143,11 @@ describe('trash', () => {
 				['nota.txt', SAMPLE_FILES.text.length],
 				['Caixa', SAMPLE_FILES.zip.length],
 			]);
-			expect((await listTrash(ana, '?sort=expiring')).items.map((entry) => entry.node.name)).toEqual(['Caixa', 'nota.txt', 'Vazia']);
+			expect((await listTrash(ana, '?sort=expiring')).items.map((entry) => entry.node.name)).toEqual([
+				'Caixa',
+				'nota.txt',
+				'Vazia',
+			]);
 
 			const firstLargest = await listTrash(ana, '?sort=largest&limit=1');
 			const nextLargest = await listTrash(ana, `?sort=largest&limit=2&cursor=${firstLargest.nextCursor ?? ''}`);
@@ -140,7 +156,10 @@ describe('trash', () => {
 			expect(largest[2]).toBe('Vazia');
 			expect(largest.slice(0, 2).toSorted()).toEqual(['Caixa', 'nota.txt']);
 			// A cursor of one order is no good for another.
-			expect((await actions.send(ana, 'GET', `${API_PATHS.trash}?sort=recent&cursor=${firstLargest.nextCursor ?? ''}`)).statusCode).toBe(400);
+			expect(
+				(await actions.send(ana, 'GET', `${API_PATHS.trash}?sort=recent&cursor=${firstLargest.nextCursor ?? ''}`))
+					.statusCode,
+			).toBe(400);
 		});
 	});
 
@@ -160,7 +179,9 @@ describe('trash', () => {
 			expect((await actions.send(bruno, 'GET', pathOf(trashed.id))).statusCode).toBe(404);
 			expect((await actions.send(ana, 'GET', pathOf(kept.id))).statusCode).toBe(404);
 			// And the drive's own link still refuses it.
-			expect((await actions.send(ana, 'GET', fillPath(API_PATHS.fileDownload, { fileId: trashed.id }))).statusCode).toBe(404);
+			expect(
+				(await actions.send(ana, 'GET', fillPath(API_PATHS.fileDownload, { fileId: trashed.id }))).statusCode,
+			).toBe(404);
 		});
 	});
 
@@ -259,7 +280,9 @@ describe('trash', () => {
 			await actions.send(ana, 'POST', linksPath, { expiresInSeconds: 86_400 });
 			await restore(ana, [{ batchId, resolution: 'overwrite' }]);
 
-			const revoked = await testApp.database.pool.query("select count(*)::int as count from audit_events where action = 'share_link_revoked'");
+			const revoked = await testApp.database.pool.query(
+				"select count(*)::int as count from audit_events where action = 'share_link_revoked'",
+			);
 			// Read in the table: the history route serves items outside the trash only.
 			const history = await testApp.database.pool.query('select kind from node_events where node_id = $1', [newer.id]);
 
@@ -273,13 +296,19 @@ describe('trash', () => {
 			const linksPath = fillPath(API_PATHS.fileShareLinks, { fileId: file.id });
 
 			await actions.send(ana, 'POST', linksPath, { expiresInSeconds: ONE_DAY_SECONDS });
-			await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: work.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: work.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			});
 
-			const revokedByHand = createdShareLinkSchema.parse((await actions.send(ana, 'POST', linksPath, { expiresInSeconds: ONE_DAY_SECONDS })).json());
+			const revokedByHand = createdShareLinkSchema.parse(
+				(await actions.send(ana, 'POST', linksPath, { expiresInSeconds: ONE_DAY_SECONDS })).json(),
+			);
 
 			await actions.send(ana, 'POST', fillPath(API_PATHS.shareLinkRevoke, { linkId: revokedByHand.link.id }));
 
-			const trashed = trashedNodeResponseSchema.parse((await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: work.id }))).json());
+			const trashed = trashedNodeResponseSchema.parse(
+				(await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: work.id }))).json(),
+			);
 			const restored = restoreResponseSchema.parse((await restore(ana, [{ batchId: trashed.batchId }])).json());
 
 			expect(trashed.revokedLinkCount).toBe(2);
@@ -290,9 +319,13 @@ describe('trash', () => {
 			const bare = await actions.createFolder(ana, ana.rootFolderId, 'Vazia');
 			const shared = await actions.uploadFile(ana, ana.rootFolderId, 'contrato.pdf', SAMPLE_FILES.pdf);
 
-			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: shared.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+			await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: shared.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			});
 
-			const bareBatch = trashedNodeResponseSchema.parse((await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: bare.id }))).json());
+			const bareBatch = trashedNodeResponseSchema.parse(
+				(await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: bare.id }))).json(),
+			);
 			const restored = restoreResponseSchema.parse((await restore(ana, [{ batchId: bareBatch.batchId }])).json());
 			const together = trashedNodesResponseSchema.parse(
 				(await actions.send(ana, 'POST', API_PATHS.nodesTrash, { nodeIds: [bare.id, shared.id] })).json(),
@@ -309,7 +342,9 @@ describe('trash', () => {
 			const second = await actions.createFolder(ana, ana.rootFolderId, 'Notas');
 			const secondBatch = await trashNode(ana, second.id);
 			const unresolved = await restore(ana, [{ batchId: firstBatch }, { batchId: secondBatch }]);
-			const conflicts = restoreConflictDetailsSchema.parse(errorResponseSchema.parse(unresolved.json()).error.details).conflicts;
+			const conflicts = restoreConflictDetailsSchema.parse(
+				errorResponseSchema.parse(unresolved.json()).error.details,
+			).conflicts;
 
 			expect(conflicts.map((conflict) => conflict.batchId)).toEqual([secondBatch]);
 			expect(await actions.listNames(ana, ana.rootFolderId)).toEqual([]);
@@ -396,12 +431,18 @@ describe('trash', () => {
 			await trashNode(ana, work.id);
 
 			const response = await actions.send(ana, 'POST', API_PATHS.trashEmpty);
-			const audit = await testApp.database.pool.query(`select count(*)::int as total from audit_events where action = 'trash_emptied'`);
+			const audit = await testApp.database.pool.query(
+				`select count(*)::int as total from audit_events where action = 'trash_emptied'`,
+			);
 			const queued = await testApp.database.pool.query('select count(*)::int as total from object_deletions');
 
 			expect(response.json()).toEqual({ removedItems: 3 });
 			expect(await trashedNames(ana)).toEqual([]);
-			expect(await actions.readUsage(ana)).toEqual({ itemCount: 1, usedBytes: SAMPLE_FILES.text.length, reservedBytes: 0 });
+			expect(await actions.readUsage(ana)).toEqual({
+				itemCount: 1,
+				usedBytes: SAMPLE_FILES.text.length,
+				reservedBytes: 0,
+			});
 			expect(await testApp.storage.readPublished(storageKey)).toBeNull();
 			expect(await testApp.storage.readPublished(await actions.storageKeyOf(kept.id))).not.toBeNull();
 			expect(audit.rows[0]?.total).toBe(1);
@@ -430,12 +471,18 @@ describe('trash', () => {
 
 			const response = await actions.send(ana, 'POST', API_PATHS.trashDelete, { batchIds: [goneBatch] });
 			const again = await actions.send(ana, 'POST', API_PATHS.trashDelete, { batchIds: [goneBatch] });
-			const audit = await testApp.database.pool.query(`select count(*)::int as total from audit_events where action = 'trash_items_deleted'`);
+			const audit = await testApp.database.pool.query(
+				`select count(*)::int as total from audit_events where action = 'trash_items_deleted'`,
+			);
 
 			expect(response.json()).toEqual({ removedItems: 1 });
 			expect(again.json()).toEqual({ removedItems: 0 });
 			expect(await trashedNames(ana)).toEqual(['fica.txt']);
-			expect(await actions.readUsage(ana)).toEqual({ itemCount: 1, usedBytes: SAMPLE_FILES.text.length, reservedBytes: 0 });
+			expect(await actions.readUsage(ana)).toEqual({
+				itemCount: 1,
+				usedBytes: SAMPLE_FILES.text.length,
+				reservedBytes: 0,
+			});
 			expect(await testApp.storage.readPublished(storageKey)).toBeNull();
 			expect(audit.rows[0]?.total).toBe(1);
 		});
@@ -465,7 +512,10 @@ describe('trash', () => {
 
 			const folderBatch = (await listTrash(ana)).items.find((entry) => entry.node.id === work.id)?.batchId ?? '';
 			const response = await actions.send(ana, 'POST', API_PATHS.trashDelete, { batchIds: [folderBatch] });
-			const left = await testApp.database.pool.query(`select count(*)::int as total from nodes where id in ($1, $2)`, [work.id, file.id]);
+			const left = await testApp.database.pool.query(`select count(*)::int as total from nodes where id in ($1, $2)`, [
+				work.id,
+				file.id,
+			]);
 
 			expect(response.json()).toEqual({ removedItems: 2 });
 			expect(left.rows[0]?.total).toBe(0);
@@ -492,7 +542,9 @@ describe('trash', () => {
 			expect(brunoTrashAttempt.statusCode).toBe(404);
 			expect(await trashedNames(bruno)).toEqual([]);
 			expect((await restore(bruno, [{ batchId }])).statusCode).toBe(404);
-			expect((await actions.send(bruno, 'POST', API_PATHS.trashDelete, { batchIds: [batchId] })).json()).toEqual({ removedItems: 0 });
+			expect((await actions.send(bruno, 'POST', API_PATHS.trashDelete, { batchIds: [batchId] })).json()).toEqual({
+				removedItems: 0,
+			});
 			expect(await trashedNames(ana)).toEqual(['Trabalho']);
 		});
 	});

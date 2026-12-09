@@ -24,28 +24,25 @@ export const TEXT_PREVIEW_MAX_BYTES = 2_000_000;
 // moment after, not for the whole session.
 const CONTENT_GC_MS = 60_000;
 
-/**
- * Where an image loads from: the signed link itself (an <img> ignores its "attachment").
- */
+/** The signed link itself: an <img> ignores its "attachment". */
 export function useFileUrl(source: PreviewSource): FileContent<string> {
 	return useFileContent(source, Infinity, 'url', source.signedUrl);
 }
 
-/**
- * A file's text, for the text, Markdown and CSV previews.
- */
 export function useFileText(source: PreviewSource, maxBytes: number): FileContent<string> {
 	return useFileContent(source, maxBytes, 'text', () => readText(source));
 }
 
-/**
- * A file's bytes, for the previews that read them in the page (PDF, Word).
- */
 export function useFileBytes(source: PreviewSource, maxBytes: number): FileContent<Uint8Array> {
 	return useFileContent(source, maxBytes, 'bytes', () => readBytes(source));
 }
 
-function useFileContent<T>(source: PreviewSource, maxBytes: number, form: ContentForm, read: () => Promise<ApiResult<T>>): FileContent<T> {
+function useFileContent<T>(
+	source: PreviewSource,
+	maxBytes: number,
+	form: ContentForm,
+	read: () => Promise<ApiResult<T>>,
+): FileContent<T> {
 	const isTooLarge = source.sizeBytes > maxBytes;
 	const query = useQuery({ ...contentQuery(source, form, read), enabled: !isTooLarge });
 

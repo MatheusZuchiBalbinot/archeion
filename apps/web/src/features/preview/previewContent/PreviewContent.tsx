@@ -76,11 +76,32 @@ export default function PreviewContent({ source, onDownload }: PreviewProps): Re
 		case FILE_PREVIEW.video:
 			return <VideoPreview source={source} onDownload={onDownload} />;
 		case FILE_PREVIEW.pdf:
-			return <BytesPreview source={source} onDownload={onDownload} maxBytes={PDF_PREVIEW_MAX_BYTES} Reader={PdfDocumentPreview} />;
+			return (
+				<BytesPreview
+					source={source}
+					onDownload={onDownload}
+					maxBytes={PDF_PREVIEW_MAX_BYTES}
+					Reader={PdfDocumentPreview}
+				/>
+			);
 		case FILE_PREVIEW.docx:
-			return <BytesPreview source={source} onDownload={onDownload} maxBytes={DOCX_PREVIEW_MAX_BYTES} Reader={DocxDocumentPreview} />;
+			return (
+				<BytesPreview
+					source={source}
+					onDownload={onDownload}
+					maxBytes={DOCX_PREVIEW_MAX_BYTES}
+					Reader={DocxDocumentPreview}
+				/>
+			);
 		case FILE_PREVIEW.spreadsheet:
-			return <BytesPreview source={source} onDownload={onDownload} maxBytes={SPREADSHEET_PREVIEW_MAX_BYTES} Reader={WorkbookPreview} />;
+			return (
+				<BytesPreview
+					source={source}
+					onDownload={onDownload}
+					maxBytes={SPREADSHEET_PREVIEW_MAX_BYTES}
+					Reader={WorkbookPreview}
+				/>
+			);
 		case FILE_PREVIEW.text:
 			return <TextualPreview source={source} onDownload={onDownload} render={renderText} />;
 		case FILE_PREVIEW.markdown:
@@ -144,7 +165,6 @@ function BytesPreview({ source, onDownload, maxBytes, Reader }: BytesPreviewProp
 	return <Reader key={source.cacheKey} bytes={content.content} name={source.name} onDownload={onDownload} />;
 }
 
-// A file shown as text: plain, Markdown or a table.
 function TextualPreview({ source, onDownload, render }: TextualPreviewProps): ReactElement {
 	const content = useFileText(source, TEXT_PREVIEW_MAX_BYTES);
 
@@ -248,7 +268,13 @@ function NoPreview({ source, onDownload }: PreviewProps): ReactElement {
 	const extension = fileExtensionOf(source.name) ?? '';
 	const icon = <NodeIcon kind="file" name={source.name} size={ICON_SIZE.jumbo} />;
 
-	return <PreviewProblem icon={icon} message={t('preview.noPreview', { extension: extension.toUpperCase() })} onDownload={onDownload} />;
+	return (
+		<PreviewProblem
+			icon={icon}
+			message={t('preview.noPreview', { extension: extension.toUpperCase() })}
+			onDownload={onDownload}
+		/>
+	);
 }
 
 // While the content is on its way, or when it will not come: the download stays one click away.
@@ -260,7 +286,10 @@ function ContentState({ onDownload, content, maxBytes }: ContentStateProps): Rea
 		return <PreviewLoading />;
 	}
 
-	const message = content.status === STATUS.tooLarge ? t('preview.tooLarge', { limit: formatBytes(maxBytes, locale) }) : t('preview.failed');
+	const message =
+		content.status === STATUS.tooLarge
+			? t('preview.tooLarge', { limit: formatBytes(maxBytes, locale) })
+			: t('preview.failed');
 
 	return <PreviewProblem icon={PROBLEM_ICON} message={message} onDownload={onDownload} />;
 }

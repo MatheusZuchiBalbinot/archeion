@@ -19,10 +19,7 @@ export type ReadKeptSummaryInput = {
 
 export type ReadKeptSummary = (input: ReadKeptSummaryInput) => Promise<string | null>;
 
-/**
- * The summary already made of a file's current content, without asking the model: what the panel
- * shows on opening, with or without a model set up. A folder's is never kept, so it has none.
- */
+/** Never asks the model: the panel shows it on opening, with or without a model set up. A folder's is never kept. */
 export function buildReadKeptSummary({ nodes, contents, summaries }: ReadKeptSummaryDependencies): ReadKeptSummary {
 	return async function readKeptSummary(input: ReadKeptSummaryInput): Promise<string | null> {
 		if ((await nodes.findOwnedFolder(input.ownerId, input.nodeId)) !== null) {

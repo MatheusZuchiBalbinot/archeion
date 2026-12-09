@@ -31,10 +31,16 @@ describe('several items at once', () => {
 		const target = await actions.createFolder(ana, ana.rootFolderId, 'Arquivo');
 		const first = await actions.createFolder(ana, ana.rootFolderId, 'Contas');
 		const second = await actions.createFolder(ana, ana.rootFolderId, 'Fotos');
-		const response = await actions.send(ana, 'POST', API_PATHS.nodesMove, { nodeIds: [first.id, second.id], parentId: target.id });
+		const response = await actions.send(ana, 'POST', API_PATHS.nodesMove, {
+			nodeIds: [first.id, second.id],
+			parentId: target.id,
+		});
 
 		expect(response.statusCode).toBe(200);
-		expect(movedNodesResponseSchema.parse(response.json()).items.map((item) => item.parentId)).toEqual([target.id, target.id]);
+		expect(movedNodesResponseSchema.parse(response.json()).items.map((item) => item.parentId)).toEqual([
+			target.id,
+			target.id,
+		]);
 		expect(await actions.listNames(ana, target.id)).toEqual(['folder:Contas', 'folder:Fotos']);
 	});
 
@@ -45,7 +51,10 @@ describe('several items at once', () => {
 
 		await actions.createFolder(ana, target.id, 'Fotos');
 
-		const response = await actions.send(ana, 'POST', API_PATHS.nodesMove, { nodeIds: [free.id, taken.id], parentId: target.id });
+		const response = await actions.send(ana, 'POST', API_PATHS.nodesMove, {
+			nodeIds: [free.id, taken.id],
+			parentId: target.id,
+		});
 
 		expect(errorCodeOf(response)).toBe('name_conflict');
 		expect(await actions.listNames(ana, target.id)).toEqual(['folder:Fotos']);
@@ -81,7 +90,10 @@ describe('several items at once', () => {
 	it('stars several items in one request, and takes the stars away the same way', async () => {
 		const first = await actions.createFolder(ana, ana.rootFolderId, 'Contas');
 		const second = await actions.createFolder(ana, ana.rootFolderId, 'Fotos');
-		const response = await actions.send(ana, 'POST', API_PATHS.nodesStar, { nodeIds: [first.id, second.id, first.id], isStarred: true });
+		const response = await actions.send(ana, 'POST', API_PATHS.nodesStar, {
+			nodeIds: [first.id, second.id, first.id],
+			isStarred: true,
+		});
 
 		expect(response.statusCode).toBe(200);
 		expect(starredNodesResponseSchema.parse(response.json()).items.map((item) => item.isStarred)).toEqual([true, true]);
@@ -101,7 +113,10 @@ describe('several items at once', () => {
 		await actions.send(ana, 'POST', API_PATHS.nodesTrash, { nodeIds: [trashed.id] });
 
 		for (const outsider of [other.id, ana.rootFolderId, trashed.id]) {
-			const response = await actions.send(ana, 'POST', API_PATHS.nodesStar, { nodeIds: [own.id, outsider], isStarred: true });
+			const response = await actions.send(ana, 'POST', API_PATHS.nodesStar, {
+				nodeIds: [own.id, outsider],
+				isStarred: true,
+			});
 
 			expect(response.statusCode).toBe(404);
 		}

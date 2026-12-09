@@ -14,16 +14,13 @@ export type ListedSession = {
 
 export type ListSessionsInput = {
 	readonly ownerId: UserId;
-	// The token of the request's own session: it tells which one is this, and is never sent back.
+	// Tells which one is this, and is never sent back.
 	readonly currentToken: string;
 };
 
 export type ListSessions = (input: ListSessionsInput) => Promise<ReadonlyArray<ListedSession>>;
 
-/**
- * Where the person is signed in, by when each session began and was last used, and the name they
- * gave it: no address nor device is kept.
- */
+/** No address nor device is kept. */
 export function buildListSessions(sessions: SessionRepository): ListSessions {
 	return async function listSessions(input: ListSessionsInput): Promise<ReadonlyArray<ListedSession>> {
 		const currentHash = hashToken(input.currentToken);

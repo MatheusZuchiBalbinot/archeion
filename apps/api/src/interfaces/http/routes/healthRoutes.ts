@@ -28,13 +28,13 @@ type CachedCheck = {
 const HEALTH_CACHE_MS = 1000;
 
 /**
- * `GET /api/health`: the running version, which the deploy smoke test checks, whether the database
- * answers and whether the worker beats. A 503 makes the CloudWatch health check alarm. A silent
- * worker is `degraded` with a 200: the API keeps serving, so it must stay in rotation, while the
- * background work waits.
+ * The deploy smoke test checks the version. A 503 makes the CloudWatch health check alarm. A silent worker is
+ * `degraded` with a 200: the API keeps serving, so it must stay in rotation.
  */
 export async function healthRoutes(app: FastifyInstance, options: HealthRoutesOptions): Promise<void> {
-	const schema = { response: { [HTTP_STATUS.ok]: healthResponseSchema, [HTTP_STATUS.serviceUnavailable]: healthResponseSchema } };
+	const schema = {
+		response: { [HTTP_STATUS.ok]: healthResponseSchema, [HTTP_STATUS.serviceUnavailable]: healthResponseSchema },
+	};
 
 	let cached: CachedCheck | null = null;
 

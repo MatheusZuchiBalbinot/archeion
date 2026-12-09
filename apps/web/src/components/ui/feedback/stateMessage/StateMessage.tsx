@@ -9,7 +9,6 @@ import BusyButton from '../../BusyButton';
 export type StateAction = {
 	readonly label: string;
 	readonly onClick: () => void;
-	// While the request it started is on its way.
 	readonly isBusy?: boolean;
 };
 
@@ -31,8 +30,15 @@ type StateMessageProps = {
 	readonly link?: StateLink;
 };
 
-// What a page says instead of its items: empty, or unable to load them.
-export default function StateMessage({ title, text, icon, tone, action, moreActions = [], link }: StateMessageProps): ReactElement {
+export default function StateMessage({
+	title,
+	text,
+	icon,
+	tone,
+	action,
+	moreActions = [],
+	link,
+}: StateMessageProps): ReactElement {
 	const Icon = icon ?? TriangleAlert;
 
 	return (
@@ -53,7 +59,12 @@ export default function StateMessage({ title, text, icon, tone, action, moreActi
 						{action.label}
 					</button>
 					{moreActions.map((more) => (
-						<BusyButton key={more.label} className="button button-secondary" isBusy={more.isBusy === true} onClick={more.onClick}>
+						<BusyButton
+							key={more.label}
+							className="button button-secondary"
+							isBusy={more.isBusy === true}
+							onClick={more.onClick}
+						>
 							{more.label}
 						</BusyButton>
 					))}

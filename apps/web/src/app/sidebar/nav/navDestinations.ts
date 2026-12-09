@@ -12,10 +12,7 @@ export type NavDestinations = {
 	readonly apart: ReadonlyArray<NavEntry>;
 };
 
-/**
- * The pages of the sidebar, in its order: the sidebar draws them and the palette offers them, so a
- * new page shows in both.
- */
+/** The sidebar draws them and the palette offers them, so a new page shows in both. */
 export function useNavDestinations(): NavDestinations {
 	const { t } = useTranslation();
 

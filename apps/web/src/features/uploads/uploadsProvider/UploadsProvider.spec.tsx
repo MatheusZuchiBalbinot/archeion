@@ -109,13 +109,19 @@ describe('uploads', () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 
 		const failure = errorResponse(500, 'internal_error');
-		const api = mockDrive({ extraRoutes: { [`POST ${COMPLETE_PATH}`]: answersInTurn(failure, failure, failure, okResponse(UPLOADED)) } });
+		const api = mockDrive({
+			extraRoutes: { [`POST ${COMPLETE_PATH}`]: answersInTurn(failure, failure, failure, okResponse(UPLOADED)) },
+		});
 
 		renderRoute(ROUTES.home);
 		await chooseFiles(pdfNamed('relatório.pdf'));
 
 		const panel = await findPanel();
-		const retry = await within(panel).findByRole('button', { name: i18n.t('uploads.retryLabel', { name: 'relatório.pdf' }) }, RETRY_TIMEOUT);
+		const retry = await within(panel).findByRole(
+			'button',
+			{ name: i18n.t('uploads.retryLabel', { name: 'relatório.pdf' }) },
+			RETRY_TIMEOUT,
+		);
 
 		await userEvent.setup().click(retry);
 
@@ -135,7 +141,9 @@ describe('uploads', () => {
 		const panel = await findPanel();
 
 		await vi.waitFor(() => expect(storage.sent).toHaveLength(1));
-		await user.click(within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'relatório.pdf' }) }));
+		await user.click(
+			within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'relatório.pdf' }) }),
+		);
 
 		await vi.waitFor(() => expect(countRequests(api, 'DELETE', DISCARD_PATH)).toBe(1));
 		expect(within(panel).getByText(i18n.t('uploads.status.canceled'))).toBeDefined();
@@ -153,7 +161,9 @@ describe('uploads', () => {
 		const panel = await findPanel();
 
 		await within(panel).findByText(i18n.t('uploads.status.checking'));
-		await userEvent.setup().click(within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'relatório.pdf' }) }));
+		await userEvent
+			.setup()
+			.click(within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'relatório.pdf' }) }));
 
 		expect(await within(panel).findByText(i18n.t('uploads.status.canceled'))).toBeDefined();
 		expect(countRequests(api, 'DELETE', DISCARD_PATH)).toBe(1);
@@ -172,7 +182,9 @@ describe('uploads', () => {
 
 		await within(panel).findByText(i18n.t('uploads.status.checking'));
 		release();
-		await userEvent.setup().click(within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'relatório.pdf' }) }));
+		await userEvent
+			.setup()
+			.click(within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'relatório.pdf' }) }));
 
 		expect(await within(panel).findByText(i18n.t('uploads.status.done'))).toBeDefined();
 	});
@@ -185,7 +197,9 @@ describe('uploads', () => {
 
 		const panel = await findPanel();
 
-		expect(await within(panel).findByRole('button', { name: i18n.t('uploads.replaceLabel', { name: 'relatório.pdf' }) })).toBeDefined();
+		expect(
+			await within(panel).findByRole('button', { name: i18n.t('uploads.replaceLabel', { name: 'relatório.pdf' }) }),
+		).toBeDefined();
 	});
 
 	it('says which types are accepted when it refuses one', async () => {
@@ -196,7 +210,9 @@ describe('uploads', () => {
 
 		const panel = await findPanel();
 
-		expect(await within(panel).findByText(/^Este tipo de arquivo não é aceito\. Aceitos: PDF, PNG, .+ e JSON\.$/u)).toBeDefined();
+		expect(
+			await within(panel).findByText(/^Este tipo de arquivo não é aceito\. Aceitos: PDF, PNG, .+ e JSON\.$/u),
+		).toBeDefined();
 	});
 
 	it('gives back the upload a failed send started before starting another', async () => {
@@ -208,7 +224,9 @@ describe('uploads', () => {
 		await chooseFiles(pdfNamed('relatório.pdf'));
 
 		const panel = await findPanel();
-		const retry = await within(panel).findByRole('button', { name: i18n.t('uploads.retryLabel', { name: 'relatório.pdf' }) });
+		const retry = await within(panel).findByRole('button', {
+			name: i18n.t('uploads.retryLabel', { name: 'relatório.pdf' }),
+		});
 
 		await userEvent.setup().click(retry);
 

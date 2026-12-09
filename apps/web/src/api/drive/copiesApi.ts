@@ -1,4 +1,13 @@
-import { API_PATHS, copyJobSchema, fillPath, nodeCopySchema, type CopyJob, type CopyJobId, type NodeCopy, type NodeId } from '@archeion/shared';
+import {
+	API_PATHS,
+	copyJobSchema,
+	fillPath,
+	nodeCopySchema,
+	type CopyJob,
+	type CopyJobId,
+	type NodeCopy,
+	type NodeId,
+} from '@archeion/shared';
 
 import { getJson, requestJson, type ApiResult } from '@/api/client';
 

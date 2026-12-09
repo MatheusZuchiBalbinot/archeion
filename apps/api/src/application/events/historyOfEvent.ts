@@ -4,15 +4,18 @@ import { FILE_ARRIVAL } from '../../constants/archeion';
 import type { DomainEvent, DomainEventOf } from '../shared/domainEvents';
 import type { NewNodeEvent } from '../shared/nodeEventLog';
 
-type HistoryWriters = { readonly [Type in DomainEventType]: (event: DomainEventOf<Type>) => ReadonlyArray<NewNodeEvent> };
+type HistoryWriters = {
+	readonly [Type in DomainEventType]: (event: DomainEventOf<Type>) => ReadonlyArray<NewNodeEvent>;
+};
 
 const NOTHING: ReadonlyArray<NewNodeEvent> = [];
 
-// One for each type: a new event does not compile until it says what it writes in the history.
+// A new event does not compile until it says what it writes in the history.
 const HISTORY_WRITERS: HistoryWriters = {
 	folder_created: ({ ownerId, folderId, name }) => [{ kind: 'created', ownerId, nodeId: folderId, name }],
 	item_renamed: ({ ownerId, nodeId, name }) => [{ kind: 'renamed', ownerId, nodeId, name }],
-	items_moved: ({ ownerId, nodeIds, toFolderId }) => nodeIds.map((nodeId) => ({ kind: 'moved', ownerId, nodeId, folderId: toFolderId })),
+	items_moved: ({ ownerId, nodeIds, toFolderId }) =>
+		nodeIds.map((nodeId) => ({ kind: 'moved', ownerId, nodeId, folderId: toFolderId })),
 	items_trashed: ({ ownerId, nodeIds }) => nodeIds.map((nodeId) => ({ kind: 'trashed', ownerId, nodeId })),
 	items_restored: ({ ownerId, nodeIds, overwrittenIds }) => [
 		...nodeIds.map((nodeId): NewNodeEvent => ({ kind: 'restored', ownerId, nodeId })),
@@ -35,15 +38,15 @@ const HISTORY_WRITERS: HistoryWriters = {
 	password_changed: () => NOTHING,
 };
 
-/**
- * The lines of item history an event writes, in its own transaction: what the activity, the
- * notifications and the rewind read.
- */
+/** In the event's own transaction: what the activity, the notifications and the rewind read. */
 export function historyOfEvent(event: DomainEvent): ReadonlyArray<NewNodeEvent> {
 	return writeHistory(event.type, event);
 }
 
-function writeHistory<Type extends DomainEventType>(type: Type, event: DomainEventOf<Type>): ReadonlyArray<NewNodeEvent> {
+function writeHistory<Type extends DomainEventType>(
+	type: Type,
+	event: DomainEventOf<Type>,
+): ReadonlyArray<NewNodeEvent> {
 	const write: (event: DomainEventOf<Type>) => ReadonlyArray<NewNodeEvent> = HISTORY_WRITERS[type];
 
 	return write(event);

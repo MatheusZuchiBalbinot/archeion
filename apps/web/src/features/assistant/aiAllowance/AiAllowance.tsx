@@ -10,8 +10,8 @@ import styles from './AiAllowance.module.css';
 import { allowanceLevelOf } from './allowanceLevel';
 
 /**
- * How much of today's AI allowance is spent, so the limit is no surprise: near it, a warning in
- * words and an icon, not in color alone. Says nothing until the usage arrives, or if it cannot.
+ * So the limit is no surprise: near it, a warning in words and an icon, not in color alone. Says nothing until the
+ * usage arrives, or if it cannot.
  */
 export default function AiAllowance(): ReactElement | null {
 	const { t } = useTranslation();

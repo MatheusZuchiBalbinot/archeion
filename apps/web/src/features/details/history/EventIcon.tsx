@@ -39,7 +39,7 @@ const EVENT_ICONS: Readonly<Record<NodeEventKind, LucideIcon>> = {
 	rewound: Rewind,
 };
 
-// The picture beside a line of history; the line's words say the same, so screen readers skip it.
+// The line's words say the same, so screen readers skip it.
 export default function EventIcon({ kind, size }: EventIconProps): ReactElement {
 	return createElement(EVENT_ICONS[kind], { size, 'aria-hidden': true });
 }

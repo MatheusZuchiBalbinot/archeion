@@ -27,10 +27,7 @@ export const nodeNameSchema = z
 			.brand<'NodeName'>(),
 	);
 
-/**
- * The stored form of a name: NFC, so that a composed and a decomposed "é" are the same
- * name, and without surrounding whitespace.
- */
+/** NFC, so a composed and a decomposed "é" are the same name, and trimmed. */
 export function normalizeNodeName(rawName: string): string {
 	return rawName.normalize('NFC').trim();
 }

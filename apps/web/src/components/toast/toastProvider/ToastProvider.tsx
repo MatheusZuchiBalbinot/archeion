@@ -122,7 +122,12 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 					{actions.length > 0 && (
 						<div className={styles.toastActions}>
 							{actions.map((action) => (
-								<button key={action.label} type="button" className={cx('button button-quiet', styles.toastAction)} onClick={() => runAction(action)}>
+								<button
+									key={action.label}
+									type="button"
+									className={cx('button button-quiet', styles.toastAction)}
+									onClick={() => runAction(action)}
+								>
 									{action.label}
 								</button>
 							))}
@@ -130,7 +135,13 @@ function ToastItem({ toast, onDismiss }: ToastItemProps): ReactElement {
 					)}
 				</div>
 				<IconButton label={t('toast.dismiss')} icon={X} onClick={() => onDismiss(toast.id)} />
-				{delayMs !== null && <span className={styles.toastTimer} style={{ animationDuration: `${String(delayMs)}ms` }} aria-hidden="true" />}
+				{delayMs !== null && (
+					<span
+						className={styles.toastTimer}
+						style={{ animationDuration: `${String(delayMs)}ms` }}
+						aria-hidden="true"
+					/>
+				)}
 			</div>
 		</div>
 	);

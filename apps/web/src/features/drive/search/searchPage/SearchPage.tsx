@@ -26,7 +26,15 @@ import {
 import LocatedView from '../../LocatedView';
 import ContentMatches from '../contentMatches/ContentMatches';
 import SearchFilters from '../SearchFilters';
-import { sinceNow, toModifiedPeriod, toSearchPlace, toSearchType, toSizeRange, type ModifiedPeriod, type SearchPlaceChoice } from '../searchFilters';
+import {
+	sinceNow,
+	toModifiedPeriod,
+	toSearchPlace,
+	toSearchType,
+	toSizeRange,
+	type ModifiedPeriod,
+	type SearchPlaceChoice,
+} from '../searchFilters';
 import SimilarNames from '../SimilarNames';
 
 type SearchExtrasProps = {

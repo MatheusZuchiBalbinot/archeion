@@ -10,10 +10,7 @@ type TextViewProps = {
 	readonly text: TextLines;
 };
 
-/**
- * The gutter's numbers are left out of a copy. A file's lines never reorder, so their place serves
- * as their key.
- */
+/** The gutter's numbers are left out of a copy. A file's lines never reorder, so their place serves as their key. */
 export default function TextView({ text }: TextViewProps): ReactElement {
 	const { t } = useTranslation();
 
@@ -29,7 +26,9 @@ export default function TextView({ text }: TextViewProps): ReactElement {
 					</span>
 				))}
 			</pre>
-			{text.isTruncated && <p className={previewStyles.previewNote}>{t('preview.textTruncated', { count: text.lines.length })}</p>}
+			{text.isTruncated && (
+				<p className={previewStyles.previewNote}>{t('preview.textTruncated', { count: text.lines.length })}</p>
+			)}
 		</div>
 	);
 }

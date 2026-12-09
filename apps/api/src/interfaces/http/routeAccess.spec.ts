@@ -61,7 +61,10 @@ describe('every route the app serves', () => {
 	}
 
 	// One after another: all at once would pass the process's limit of requests in flight.
-	async function answersOf(chosen: ReadonlyArray<Route>, cookie: string | undefined): Promise<ReadonlyArray<readonly [Route, Answer]>> {
+	async function answersOf(
+		chosen: ReadonlyArray<Route>,
+		cookie: string | undefined,
+	): Promise<ReadonlyArray<readonly [Route, Answer]>> {
 		const answers: Array<readonly [Route, Answer]> = [];
 
 		for (const route of chosen) {
@@ -86,7 +89,9 @@ describe('every route the app serves', () => {
 			routes.filter((route) => !isOpen(route)),
 			undefined,
 		);
-		const letThrough = answers.filter(([, answer]) => answer.status !== 401 || answer.code !== 'unauthorized').map(([route]) => route);
+		const letThrough = answers
+			.filter(([, answer]) => answer.status !== 401 || answer.code !== 'unauthorized')
+			.map(([route]) => route);
 
 		expect(answers.length).toBeGreaterThan(90);
 		expect(letThrough).toEqual([]);

@@ -33,11 +33,14 @@ export type BulkSelection = {
 	readonly bulkBar: BulkBarProps | null;
 };
 
-/**
- * Selecting items on a page and acting on them at once: the same on a folder and on the views
- * across folders. Escape clears the selection.
- */
-export function useBulkSelection({ nodes, isDialogOpen, onMove, onCollect, loadAll }: BulkSelectionInput): BulkSelection {
+/** The same on a folder and on the views across folders. Escape clears the selection. */
+export function useBulkSelection({
+	nodes,
+	isDialogOpen,
+	onMove,
+	onCollect,
+	loadAll,
+}: BulkSelectionInput): BulkSelection {
 	const { selection, within, selected, selectIds, clear } = useSelection(nodes);
 	const [isSelectingAll, setIsSelectingAll] = useState(false);
 	const bulkActions = useBulkActions();

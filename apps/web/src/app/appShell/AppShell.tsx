@@ -41,7 +41,12 @@ export default function AppShell({ user, mainContentId }: AppShellProps): ReactE
 	useDriveEvents(user);
 
 	const shell = (
-		<div className={appStyles.shell} data-layout={user === null ? 'public' : 'app'} data-nav={drawer.isOpen ? 'open' : undefined} style={shellStyle}>
+		<div
+			className={appStyles.shell}
+			data-layout={user === null ? 'public' : 'app'}
+			data-nav={drawer.isOpen ? 'open' : undefined}
+			style={shellStyle}
+		>
 			<Sidebar
 				user={user}
 				id={navId}

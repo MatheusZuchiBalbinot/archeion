@@ -24,8 +24,8 @@ type OpenedShare = {
 };
 
 /**
- * A link that is expired, revoked, used up, trashed or made up all look the same: unavailable. Behind
- * a password, not even the file's name shows before the right password.
+ * A link that is expired, revoked, used up, trashed or made up all look the same: unavailable. Behind a password, not
+ * even the file's name shows before the right password.
  */
 export default function SharedFilePage(): ReactElement {
 	const { t } = useTranslation();

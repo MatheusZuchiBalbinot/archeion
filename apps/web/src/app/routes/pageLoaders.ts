@@ -7,8 +7,8 @@ export type PageModule = { readonly default: ComponentType };
 
 type PageLoader = () => Promise<PageModule>;
 
-// The pages loaded on demand, by route: the route tree loads one when it is opened, and a link to
-// it can ask for it as soon as the pointer or the focus reaches the link.
+// The route tree loads one when it is opened, and a link to it can ask for it as soon as the pointer or the focus
+// reaches the link.
 export const PAGE_LOADERS = {
 	[ROUTES.signIn]: () => import('@/features/auth/signInPage/SignInPage'),
 	[ROUTES.signUp]: () => import('@/features/auth/signUpPage/SignUpPage'),
@@ -38,10 +38,7 @@ export const PAGE_LOADERS = {
 	[ROUTES.documents]: () => import('@/features/documents/documentsPage/DocumentsPage'),
 } as const satisfies Readonly<Record<string, PageLoader>>;
 
-/**
- * Starts fetching the code of the page at `path`, if it is one loaded on demand: by the time the
- * click lands, the page is often there, and opening it waits only for its data.
- */
+/** By the time the click lands, the page is often there, and opening it waits only for its data. */
 export function prefetchPage(path: string): void {
 	const pathname = path.split(/[?#]/)[0] ?? path;
 	const match = Object.entries(PAGE_LOADERS).find(([pattern]) => matchPath(pattern, pathname) !== null);

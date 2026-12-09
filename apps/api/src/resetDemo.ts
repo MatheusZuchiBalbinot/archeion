@@ -14,11 +14,7 @@ import { loadConfig } from './config';
 // The reset writes the sample drive, which is not anyone using the product: it counts nothing.
 const resetProductEvents: ProductEvents = { record: () => undefined };
 
-/**
- * `pnpm demo:reset-account` locally, `node dist/resetDemo.mjs` in the API's image: the shared
- * demonstration starts over, for a schedule to run every hour. Refused where DEMO_MODE is off, so it
- * never runs against a server that offers no demonstration.
- */
+/** Refused where DEMO_MODE is off, so it never runs against a server that offers no demonstration. */
 async function resetDemo(): Promise<void> {
 	const config = loadConfig(process.env);
 	const logger = pino({ level: config.logLevel, serializers: LOG_SERIALIZERS });
@@ -53,6 +49,8 @@ async function resetDemo(): Promise<void> {
 try {
 	await resetDemo();
 } catch (error) {
-	process.stderr.write(`The demonstration reset failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`);
+	process.stderr.write(
+		`The demonstration reset failed: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`,
+	);
 	process.exitCode = 1;
 }

@@ -3,10 +3,7 @@
 const CLIPBOARD_IMAGE_NAME = /^image\.(png|jpe?g|gif|webp)$/i;
 const DATE_PART_LENGTH = 2;
 
-/**
- * The name a pasted file is uploaded under: its own, or "<prefix> 2026-10-30 21.15.03.png" for
- * a clipboard image. Dots, not colons, between the hours: names stay valid on every system.
- */
+/** Dots, not colons, between the hours: names stay valid on every system. */
 export function pastedFileName(name: string, prefix: string, at: Date): string {
 	const extension = CLIPBOARD_IMAGE_NAME.exec(name)?.[1];
 

@@ -1,6 +1,13 @@
 import { useNavigate } from 'react-router';
 
-import { ITEM_MOVE, NODE_KIND, type CollectionMoveRequest, type FileDto, type FolderDto, type NodeDto } from '@archeion/shared';
+import {
+	ITEM_MOVE,
+	NODE_KIND,
+	type CollectionMoveRequest,
+	type FileDto,
+	type FolderDto,
+	type NodeDto,
+} from '@archeion/shared';
 
 import { auditRoute } from '@/constants/archeion';
 
@@ -22,7 +29,6 @@ export type PreviewDialog = {
 	onShow: (fileId: string) => void;
 };
 
-// The actions that need a dialog before they run.
 export type NodeDialog =
 	| { type: 'rename'; node: NodeDto }
 	| { type: 'move'; nodes: ReadonlyArray<NodeDto> }
@@ -54,12 +60,20 @@ export type NodeActionsInput = {
 };
 
 /**
- * Every action on an item, for any page that lists items: the ones that ask first open a dialog
- * through `openDialog`, which the page renders with `NodeDialogs`; details open the page's panel.
+ * The ones that ask first open a dialog through `openDialog`, which the page renders with `NodeDialogs`; details open
+ * the page's panel.
  */
-export function useNodeActions({ openDialog, showDetails, items, collection, listedFolderId, hasMoreItems = false }: NodeActionsInput): NodeActions {
+export function useNodeActions({
+	openDialog,
+	showDetails,
+	items,
+	collection,
+	listedFolderId,
+	hasMoreItems = false,
+}: NodeActionsInput): NodeActions {
 	const collectionActions = useCollectionItemActions(collection ?? null);
-	const inCollection: OrderedCollectionActions | null = collectionActions === null ? null : { ...collectionActions, canMove };
+	const inCollection: OrderedCollectionActions | null =
+		collectionActions === null ? null : { ...collectionActions, canMove };
 	const download = useFileDownload();
 	const trash = useMoveToTrash();
 	const copy = useCopyNode();

@@ -19,9 +19,8 @@ type RequestLog = {
 export const UNMATCHED_ROUTE = 'unmatched';
 
 /**
- * Logger options for Fastify. A request is logged by its route template, never its raw URL,
- * because a path can carry a secret (the token of a share link), and without headers or IP. A
- * database error is logged without the values of its statement.
+ * By the route template, never the raw URL, which can carry a share link's token; without headers or IP. A database
+ * error goes without the values of its statement.
  */
 export function buildLoggerOptions(input: LoggerInput): FastifyServerOptions['logger'] {
 	return { level: input.level, stream: input.stream, serializers: { ...LOG_SERIALIZERS, req: serializeRequest } };

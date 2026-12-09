@@ -7,7 +7,6 @@ import type { CollectionSortKey } from './collectionReads';
 
 const cursorPayloadSchema = z.tuple([z.number().int(), nodeIdSchema]);
 
-// The place of the last item received.
 export function encodeCollectionCursor(sortKey: CollectionSortKey): string {
 	return encodeCursor([sortKey.position, sortKey.id]);
 }

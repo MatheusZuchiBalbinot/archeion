@@ -15,7 +15,11 @@ type RestoreConflictDialogProps = {
 	readonly onCancel: () => void;
 };
 
-export default function RestoreConflictDialog({ conflicts, onResolved, onCancel }: RestoreConflictDialogProps): ReactElement {
+export default function RestoreConflictDialog({
+	conflicts,
+	onResolved,
+	onCancel,
+}: RestoreConflictDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const [index, setIndex] = useState(0);
 	const [answers, setAnswers] = useState<Resolutions>(new Map());
@@ -41,15 +45,27 @@ export default function RestoreConflictDialog({ conflicts, onResolved, onCancel 
 
 	return (
 		<Dialog title={t('trash.conflict.title')} onClose={onCancel}>
-			{conflicts.length > 1 && <p className="muted">{t('trash.conflict.progress', { current: index + 1, total: conflicts.length })}</p>}
-			<p>{t(`trash.conflict.message.${conflict?.existing.kind ?? 'file'}`, { name: conflict?.name ?? '', folder: destinationName })}</p>
+			{conflicts.length > 1 && (
+				<p className="muted">{t('trash.conflict.progress', { current: index + 1, total: conflicts.length })}</p>
+			)}
+			<p>
+				{t(`trash.conflict.message.${conflict?.existing.kind ?? 'file'}`, {
+					name: conflict?.name ?? '',
+					folder: destinationName,
+				})}
+			</p>
 			<ul className={styles.conflictOptions}>
 				<li>{t('trash.conflict.renameHint')}</li>
 				<li>{t('trash.conflict.overwriteHint')}</li>
 			</ul>
 			{remaining > 1 && (
 				// A toggle, as asked: pressed, the next answer settles every conflict left.
-				<button type="button" className="button button-secondary" aria-pressed={isApplyingToAll} onClick={() => setIsApplyingToAll(!isApplyingToAll)}>
+				<button
+					type="button"
+					className="button button-secondary"
+					aria-pressed={isApplyingToAll}
+					onClick={() => setIsApplyingToAll(!isApplyingToAll)}
+				>
 					{t('trash.conflict.applyToAll', { count: remaining })}
 				</button>
 			)}

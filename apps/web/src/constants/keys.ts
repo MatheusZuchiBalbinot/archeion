@@ -1,5 +1,4 @@
-// The keyboard keys the app reacts to, as `KeyboardEvent.key` spells them. The letters are the ones
-// pressed with a modifier or inside a list, named by what they do.
+// As `KeyboardEvent.key` spells them. The letters, pressed with a modifier or inside a list, are named by what they do.
 
 export const KEY = {
 	arrowDown: 'ArrowDown',

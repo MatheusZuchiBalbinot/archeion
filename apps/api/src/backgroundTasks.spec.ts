@@ -101,7 +101,10 @@ describe('startBackgroundTasks', () => {
 
 		await vi.advanceTimersByTimeAsync(DAILY_CLEANUP_INTERVAL_MS);
 
-		expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ err: expect.any(Error) }), 'could not check the usage counters');
+		expect(log.warn).toHaveBeenCalledWith(
+			expect.objectContaining({ err: expect.any(Error) }),
+			'could not check the usage counters',
+		);
 		await stop();
 	});
 
@@ -158,7 +161,9 @@ describe('startBackgroundTasks', () => {
 		const tasks = fakeTasks();
 		const nodeId = nodeIdSchema.parse('01900000-0000-7000-8000-0000000000ab');
 
-		tasks.runCopyJobs.mockResolvedValueOnce({ status: 'done', nodeId }).mockResolvedValueOnce({ status: 'done', nodeId });
+		tasks.runCopyJobs
+			.mockResolvedValueOnce({ status: 'done', nodeId })
+			.mockResolvedValueOnce({ status: 'done', nodeId });
 
 		const { stop } = startBackgroundTasks(tasks, silentLog);
 
@@ -187,7 +192,9 @@ describe('startBackgroundTasks', () => {
 			isSetAside: false,
 		} as const;
 
-		tasks.runDeliveries.mockResolvedValueOnce({ status: 'done', consumer: 'product_metrics' }).mockResolvedValueOnce(failed);
+		tasks.runDeliveries
+			.mockResolvedValueOnce({ status: 'done', consumer: 'product_metrics' })
+			.mockResolvedValueOnce(failed);
 
 		const { stop } = startBackgroundTasks(tasks, silentLog);
 
@@ -226,7 +233,8 @@ describe('startBackgroundTasks', () => {
 
 	it('runs a round woken while it ran once more right after it', async () => {
 		const tasks = fakeTasks();
-		const { promise: roundEnd, resolve: endRound } = Promise.withResolvers<Awaited<ReturnType<WorkerTasks['runDeliveries']>>>();
+		const { promise: roundEnd, resolve: endRound } =
+			Promise.withResolvers<Awaited<ReturnType<WorkerTasks['runDeliveries']>>>();
 
 		tasks.runDeliveries.mockReturnValueOnce(roundEnd);
 

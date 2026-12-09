@@ -12,10 +12,7 @@ type FilterBarProps = {
 	readonly children: ReactNode;
 };
 
-/**
- * A list's filters in one slim bar, as shadcn's data tables have them: the fields and facets, then
- * "Clear" while any of them filters.
- */
+/** As shadcn's data tables have them: the fields and facets, then "Clear" while any of them filters. */
 export default function FilterBar({ onClear, className, children }: FilterBarProps): ReactElement {
 	const { t } = useTranslation();
 

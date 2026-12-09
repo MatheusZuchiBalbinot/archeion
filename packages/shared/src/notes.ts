@@ -15,7 +15,6 @@ export const noteIdSchema = z.uuid().brand<'NoteId'>();
 
 export const noteRequestSchema = z.object({ text: z.string().trim().min(1).max(MAX_NOTE_LENGTH) });
 
-// What the owner wrote down about an item, for themselves.
 export const noteSchema = z.object({ id: noteIdSchema, text: z.string(), createdAt: z.iso.datetime() });
 
 // Newest first.

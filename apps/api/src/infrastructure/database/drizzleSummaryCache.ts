@@ -14,7 +14,13 @@ export function createSummaryCache(database: Database): SummaryCache {
 		const [row] = await database
 			.select({ summary: fileSummaries.summary })
 			.from(fileSummaries)
-			.where(and(eq(fileSummaries.nodeId, file.id), eq(fileSummaries.language, language), eq(fileSummaries.storageKey, file.storageKey)));
+			.where(
+				and(
+					eq(fileSummaries.nodeId, file.id),
+					eq(fileSummaries.language, language),
+					eq(fileSummaries.storageKey, file.storageKey),
+				),
+			);
 
 		return row?.summary ?? null;
 	}
@@ -25,6 +31,9 @@ export function createSummaryCache(database: Database): SummaryCache {
 			set: { storageKey: file.storageKey, summary, createdAt: sql`now()` },
 		};
 
-		await database.insert(fileSummaries).values({ nodeId: file.id, language, storageKey: file.storageKey, summary }).onConflictDoUpdate(replacement);
+		await database
+			.insert(fileSummaries)
+			.values({ nodeId: file.id, language, storageKey: file.storageKey, summary })
+			.onConflictDoUpdate(replacement);
 	}
 }

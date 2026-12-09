@@ -54,10 +54,20 @@ export function createScriptedAssistant(calls: ReadonlyArray<ScriptedToolCall>):
 			request.onProgress?.({ kind: TURN_PROGRESS.text, delta: SCRIPTED_REPLY.slice(0, 2) });
 			request.onProgress?.({ kind: TURN_PROGRESS.text, delta: SCRIPTED_REPLY.slice(2) });
 
-			const transcript = [...(request.transcript ?? []), ...request.messages, { role: 'assistant', content: SCRIPTED_REPLY }];
+			const transcript = [
+				...(request.transcript ?? []),
+				...request.messages,
+				{ role: 'assistant', content: SCRIPTED_REPLY },
+			];
 			const toolCalls = calls.map((call) => call.tool);
 
-			return { text: SCRIPTED_REPLY, ending: CONVERSATION_ENDING.answered, toolCalls, tokens: SCRIPTED_TOKENS, transcript };
+			return {
+				text: SCRIPTED_REPLY,
+				ending: CONVERSATION_ENDING.answered,
+				toolCalls,
+				tokens: SCRIPTED_TOKENS,
+				transcript,
+			};
 		},
 	};
 
@@ -85,6 +95,13 @@ export function createFailingAssistant(): AssistantModel {
 export function createEndingAssistant(ending: ConversationEnding): AssistantModel {
 	return {
 		isAvailable: true,
-		converse: (request) => Promise.resolve({ text: '', ending, toolCalls: [], tokens: SCRIPTED_TOKENS, transcript: request.transcript ?? [] }),
+		converse: (request) =>
+			Promise.resolve({
+				text: '',
+				ending,
+				toolCalls: [],
+				tokens: SCRIPTED_TOKENS,
+				transcript: request.transcript ?? [],
+			}),
 	};
 }

@@ -2,11 +2,10 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIPv4, isIPv6 } from 'node:net';
 import type { FastifyRequest } from 'fastify';
 
-// The address limiters count a request by.
 export type ClientAddressOf = (request: FastifyRequest) => string;
 
-// CloudFront adds both to what it forwards: the secret, from the origin's settings, proves the
-// request came through it, and only then is the viewer's address its word.
+// The secret, from the origin's settings, proves the request came through CloudFront; only then is the viewer's address
+// its word.
 const ORIGIN_SECRET_HEADER = 'x-origin-verify';
 const VIEWER_ADDRESS_HEADER = 'cloudfront-viewer-address';
 const IPV4_KEPT_OCTETS = 3;
@@ -17,9 +16,8 @@ const IPV6_GROUPS = 8;
 const IPV4_MAPPED_PREFIX = '::ffff:';
 
 /**
- * Without a secret the API is reached directly and the connection's address is the client's. With
- * one, a request that proves it came through CloudFront is counted by the viewer's address
- * (`ip:port`, the IPv6 form included), and any other by the connection's.
+ * Without a secret the API is reached directly. With one, a request that proves it came through CloudFront is counted
+ * by the viewer's address (`ip:port`), and any other by the connection's.
  */
 export function buildClientAddressOf(originSecret: string | null): ClientAddressOf {
 	if (originSecret === null) {
@@ -42,10 +40,7 @@ export function buildClientAddressOf(originSecret: string | null): ClientAddress
 	};
 }
 
-/**
- * What a limiter counts an address by: an IPv4 address as it is, an IPv6 one by its /64, since a single
- * line hands out more addresses in it than any limit could count one by one.
- */
+/** An IPv6 address by its /64: a single line hands out more addresses in it than any limit could count one by one. */
 export function limitedAddressOf(address: string): string {
 	const plain = withoutIpv4MappedPrefix(address);
 
@@ -57,8 +52,8 @@ export function limitedAddressOf(address: string): string {
 }
 
 /**
- * The network an address belongs to, as much as a trail may keep of it: the /24 of an IPv4 address,
- * the /48 of an IPv6 one. Enough to see a run of failures from one place, not to point at a person.
+ * The /24 of an IPv4 address, the /48 of an IPv6 one: enough to see a run of failures from one place, not to point at a
+ * person.
  */
 export function networkOf(address: string): string {
 	const plain = withoutIpv4MappedPrefix(address);
@@ -89,7 +84,6 @@ function withoutPort(address: string): string {
 	return portStart === -1 ? address : address.slice(0, portStart);
 }
 
-// The eight groups of an IPv6 address, the `::` filled in.
 function expandedGroups(address: string): ReadonlyArray<string> {
 	const [head = '', tail] = address.split('::');
 	const headGroups = head === '' ? [] : head.split(':');

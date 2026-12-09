@@ -13,14 +13,19 @@ const FALLBACK = { kind: 'item', node: ROOT, location: null } as const;
 
 describe('pickDetailsSubject', () => {
 	it('prefers the item picked from its menu over the selection', () => {
-		expect(pickDetailsSubject({ pickedId: NOTES.id, selected: [CASA, NOTES], items: ITEMS, fallback: FALLBACK })).toMatchObject({
+		expect(
+			pickDetailsSubject({ pickedId: NOTES.id, selected: [CASA, NOTES], items: ITEMS, fallback: FALLBACK }),
+		).toMatchObject({
 			kind: 'item',
 			node: NOTES,
 		});
 	});
 
 	it('takes the one selected item, and sums up several', () => {
-		expect(pickDetailsSubject({ pickedId: null, selected: [CASA], items: ITEMS, fallback: FALLBACK })).toMatchObject({ kind: 'item', node: CASA });
+		expect(pickDetailsSubject({ pickedId: null, selected: [CASA], items: ITEMS, fallback: FALLBACK })).toMatchObject({
+			kind: 'item',
+			node: CASA,
+		});
 		expect(pickDetailsSubject({ pickedId: null, selected: [CASA, NOTES], items: ITEMS, fallback: FALLBACK })).toEqual({
 			kind: 'selection',
 			nodes: [CASA, NOTES],

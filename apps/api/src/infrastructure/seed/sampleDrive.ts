@@ -37,7 +37,10 @@ export function createSampleDrive(services: DriveWriterServices): SampleDrive {
 
 			// One folder at a time each, all of them at once: the request ends in seconds, well within
 			// what a proxy in front waits. Every write is settled before a failure is told.
-			const writes = [...SAMPLE_DRIVE.map((folder) => writeFolders(writer, parentId, [folder])), writeFiles(writer, parentId, SAMPLE_ROOT_FILES)];
+			const writes = [
+				...SAMPLE_DRIVE.map((folder) => writeFolders(writer, parentId, [folder])),
+				writeFiles(writer, parentId, SAMPLE_ROOT_FILES),
+			];
 			const failure = (await Promise.allSettled(writes)).find(isRejected);
 
 			if (failure !== undefined) {
@@ -47,9 +50,17 @@ export function createSampleDrive(services: DriveWriterServices): SampleDrive {
 	};
 }
 
-export async function writeFolders(writer: DriveWriter, parentId: NodeId, folders: ReadonlyArray<SeedFolder>): Promise<void> {
+export async function writeFolders(
+	writer: DriveWriter,
+	parentId: NodeId,
+	folders: ReadonlyArray<SeedFolder>,
+): Promise<void> {
 	for (const folder of folders) {
-		const made = await writer.services.createFolder({ ownerId: writer.ownerId, parentId, name: nodeNameSchema.parse(folder.name) });
+		const made = await writer.services.createFolder({
+			ownerId: writer.ownerId,
+			parentId,
+			name: nodeNameSchema.parse(folder.name),
+		});
 
 		writer.made.set(folder.name, made.id);
 		await writeFolders(writer, made.id, folder.folders);
@@ -95,7 +106,11 @@ export async function uploadSample(writer: DriveWriter, parentId: NodeId, file: 
 		throw new Error(`Storage refused ${file.name}: ${String(response.status)}`);
 	}
 
-	const completed = await writer.services.completeUpload({ ownerId: writer.ownerId, uploadId: ticket.uploadId, source: 'owner' });
+	const completed = await writer.services.completeUpload({
+		ownerId: writer.ownerId,
+		uploadId: ticket.uploadId,
+		source: 'owner',
+	});
 
 	return completed.id;
 }

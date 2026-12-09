@@ -18,15 +18,12 @@ export type RowFormat = {
 
 // The table's own header row, counted in a virtual table's row numbers.
 export const HEADER_ROWS = 1;
-// Name, size, date and actions are always there.
 const FIXED_COLUMNS = 4;
 
-// The columns a row spans: the fixed ones, the extras, and the selection box.
 export function columnCountOf(extraColumns: ReadonlyArray<ExtraColumn>, selection: Selection | null): number {
 	return FIXED_COLUMNS + extraColumns.length + (selection === null ? 0 : 1);
 }
 
-// The words, the clock and the date formats every row of a list shares.
 export function useRowFormat(): RowFormat {
 	const { t, i18n } = useTranslation();
 	const locale = localeOf(i18n);

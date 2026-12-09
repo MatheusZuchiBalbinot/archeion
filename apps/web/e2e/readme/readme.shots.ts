@@ -35,7 +35,13 @@ test('the README screenshots', async ({ page }, testInfo) => {
 	await page.getByRole('button', { name: /detalhes/i, pressed: true }).click();
 
 	await page.goto('/recent');
-	await page.getByRole('row').filter({ hasText: 'Contrato de aluguel.pdf' }).getByRole('rowheader').getByRole('button').first().click();
+	await page
+		.getByRole('row')
+		.filter({ hasText: 'Contrato de aluguel.pdf' })
+		.getByRole('rowheader')
+		.getByRole('button')
+		.first()
+		.click();
 	await shot(page, 'preview', theme);
 	await page.keyboard.press('Escape');
 

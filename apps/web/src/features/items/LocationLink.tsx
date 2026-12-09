@@ -11,11 +11,9 @@ import { displayNameOf } from './folders';
 
 type LocationLinkProps = {
 	readonly location: NodeLocation;
-	// From the list: one subscription to the language per list, not one per row.
 	readonly t: TFunction;
 };
 
-// The folder an item is in, as a link there; the root shows under its own label.
 export default function LocationLink({ location, t }: LocationLinkProps): ReactElement {
 	const target = location.isRoot ? ROUTES.home : folderRoute(location.id);
 

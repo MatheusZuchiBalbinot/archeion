@@ -24,7 +24,8 @@ const RENT_TEXT = new TextEncoder().encode('Recibo de aluguel\nImobiliária Lar\
 
 // Answers by the file in the message, as the model would read it; no provider is called.
 const FIELDS_BY_FILE: Readonly<Record<string, string>> = {
-	'luz.txt': '{"documentKind":"bill","amount":512.34,"currency":"BRL","documentDate":"2026-10-05","dueDate":"2026-10-20","counterparty":"Enel"}',
+	'luz.txt':
+		'{"documentKind":"bill","amount":512.34,"currency":"BRL","documentDate":"2026-10-05","dueDate":"2026-10-20","counterparty":"Enel"}',
 	'aluguel.txt':
 		'{"documentKind":"receipt","amount":2100,"currency":"BRL","documentDate":"2026-09-30","dueDate":null,"counterparty":"Imobiliária Lar"}',
 };
@@ -38,7 +39,8 @@ const fieldsModel: AssistantModel = {
 	isAvailable: true,
 	async converse(request) {
 		const message = request.messages[0]?.content ?? '';
-		const fileName = [...Object.keys(FIELDS_BY_FILE), FAILING_FILE, 'boleto.txt'].find((name) => message.includes(`"${name}"`)) ?? '';
+		const fileName =
+			[...Object.keys(FIELDS_BY_FILE), FAILING_FILE, 'boleto.txt'].find((name) => message.includes(`"${name}"`)) ?? '';
 
 		asked.push(fileName);
 
@@ -90,38 +92,65 @@ describe('document fields', () => {
 
 		await indexAll();
 
-		expect(fileFieldsResponseSchema.parse((await actions.send(ana, 'GET', fieldsPath(bill.id))).json()).fields).toBeNull();
+		expect(
+			fileFieldsResponseSchema.parse((await actions.send(ana, 'GET', fieldsPath(bill.id))).json()).fields,
+		).toBeNull();
 
 		const read = fileFieldsSchema.parse((await actions.send(ana, 'POST', fieldsPath(bill.id))).json());
 
-		expect(read).toMatchObject({ documentKind: 'bill', amountCents: 51_234, currency: 'BRL', documentDate: '2026-10-05', counterparty: 'Enel' });
+		expect(read).toMatchObject({
+			documentKind: 'bill',
+			amountCents: 51_234,
+			currency: 'BRL',
+			documentDate: '2026-10-05',
+			counterparty: 'Enel',
+		});
 		await actions.send(ana, 'POST', fieldsPath(rent.id));
 
 		const byDate = await listDocuments(ana);
 
 		expect(byDate.items.map((entry) => entry.item.node.name)).toEqual(['luz.txt', 'aluguel.txt']);
-		expect((await listDocuments(ana, '?sort=amount')).items.map((entry) => entry.item.node.name)).toEqual(['aluguel.txt', 'luz.txt']);
-		expect((await listDocuments(ana, '?month=2026-10')).items.map((entry) => entry.item.node.name)).toEqual(['luz.txt']);
-		expect((await listDocuments(ana, '?kind=receipt')).items.map((entry) => entry.item.node.name)).toEqual(['aluguel.txt']);
-		expect((await listDocuments(ana, '?minAmountCents=100000')).items.map((entry) => entry.item.node.name)).toEqual(['aluguel.txt']);
+		expect((await listDocuments(ana, '?sort=amount')).items.map((entry) => entry.item.node.name)).toEqual([
+			'aluguel.txt',
+			'luz.txt',
+		]);
+		expect((await listDocuments(ana, '?month=2026-10')).items.map((entry) => entry.item.node.name)).toEqual([
+			'luz.txt',
+		]);
+		expect((await listDocuments(ana, '?kind=receipt')).items.map((entry) => entry.item.node.name)).toEqual([
+			'aluguel.txt',
+		]);
+		expect((await listDocuments(ana, '?minAmountCents=100000')).items.map((entry) => entry.item.node.name)).toEqual([
+			'aluguel.txt',
+		]);
 
 		const firstPage = await listDocuments(ana, '?sort=amount&limit=1');
 		const secondPage = await listDocuments(ana, `?sort=amount&limit=1&cursor=${firstPage.nextCursor ?? ''}`);
 
 		expect(secondPage.items.map((entry) => entry.item.node.name)).toEqual(['luz.txt']);
 		// A cursor of one order is no good for the other.
-		expect((await actions.send(ana, 'GET', `${API_PATHS.documents}?sort=date&cursor=${firstPage.nextCursor ?? ''}`)).statusCode).toBe(400);
+		expect(
+			(await actions.send(ana, 'GET', `${API_PATHS.documents}?sort=date&cursor=${firstPage.nextCursor ?? ''}`))
+				.statusCode,
+		).toBe(400);
 
 		// The nearest due date first, the ones without one last; a party matched without accents or case.
-		expect((await listDocuments(ana, '?sort=due')).items.map((entry) => entry.item.node.name)).toEqual(['luz.txt', 'aluguel.txt']);
-		expect((await listDocuments(ana, `?counterparty=${encodeURIComponent('IMOBILIARIA lar')}`)).items.map((entry) => entry.item.node.name)).toEqual([
+		expect((await listDocuments(ana, '?sort=due')).items.map((entry) => entry.item.node.name)).toEqual([
+			'luz.txt',
 			'aluguel.txt',
 		]);
+		expect(
+			(await listDocuments(ana, `?counterparty=${encodeURIComponent('IMOBILIARIA lar')}`)).items.map(
+				(entry) => entry.item.node.name,
+			),
+		).toEqual(['aluguel.txt']);
 		// Its due date is in the past: nothing falls due in the next days.
 		expect((await listDocuments(ana, '?dueWithinDays=30')).items).toEqual([]);
 
 		const summary = documentSummarySchema.parse((await actions.send(ana, 'GET', API_PATHS.documentsSummary)).json());
-		const firstMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 11, 1)).toISOString().slice(0, 7);
+		const firstMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 11, 1))
+			.toISOString()
+			.slice(0, 7);
 		const spent = [
 			{ month: '2026-09', currency: 'BRL', amountCents: 210_000 },
 			{ month: '2026-10', currency: 'BRL', amountCents: 51_234 },
@@ -129,7 +158,9 @@ describe('document fields', () => {
 
 		expect(summary).toEqual({ count: 2, totals: [{ currency: 'BRL', amountCents: 261_234 }], spentByMonth: spent });
 
-		const receipts = documentSummarySchema.parse((await actions.send(ana, 'GET', `${API_PATHS.documentsSummary}?kind=receipt`)).json());
+		const receipts = documentSummarySchema.parse(
+			(await actions.send(ana, 'GET', `${API_PATHS.documentsSummary}?kind=receipt`)).json(),
+		);
 
 		expect(receipts.totals).toEqual([{ currency: 'BRL', amountCents: 210_000 }]);
 	});
@@ -139,7 +170,12 @@ describe('document fields', () => {
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'luz.txt', BILL_TEXT);
 		await actions.uploadFile(ana, ana.rootFolderId, 'aluguel.txt', RENT_TEXT);
-		await actions.uploadFile(ana, ana.rootFolderId, 'mercado.txt', new TextEncoder().encode('Lista: arroz, feijão, café\n'));
+		await actions.uploadFile(
+			ana,
+			ana.rootFolderId,
+			'mercado.txt',
+			new TextEncoder().encode('Lista: arroz, feijão, café\n'),
+		);
 		await actions.uploadFile(ana, ana.rootFolderId, 'boleto.txt', new TextEncoder().encode('Boleto ilegível\n'));
 		await indexAll();
 
@@ -151,7 +187,10 @@ describe('document fields', () => {
 		const batch = documentBatchSchema.parse((await actions.send(ana, 'POST', API_PATHS.documentsRead)).json());
 
 		expect(batch).toEqual({ read: 2, failed: 1, remaining: 0 });
-		expect((await listDocuments(ana)).items.map((entry) => entry.item.node.name).toSorted()).toEqual(['aluguel.txt', 'luz.txt']);
+		expect((await listDocuments(ana)).items.map((entry) => entry.item.node.name).toSorted()).toEqual([
+			'aluguel.txt',
+			'luz.txt',
+		]);
 
 		// Asked again, the file the model could not read is not paid for a second time.
 		const again = documentBatchSchema.parse((await actions.send(ana, 'POST', API_PATHS.documentsRead)).json());
@@ -180,7 +219,12 @@ describe('document fields', () => {
 	it('ends the batch when the provider fails, says so, and still counts the request', async () => {
 		const ana = await start();
 
-		await actions.uploadFile(ana, ana.rootFolderId, FAILING_FILE, new TextEncoder().encode('Fatura de outubro\nTotal R$ 80,00\n'));
+		await actions.uploadFile(
+			ana,
+			ana.rootFolderId,
+			FAILING_FILE,
+			new TextEncoder().encode('Fatura de outubro\nTotal R$ 80,00\n'),
+		);
 		await indexAll();
 
 		const response = await actions.send(ana, 'POST', API_PATHS.documentsRead);
@@ -192,7 +236,9 @@ describe('document fields', () => {
 		expect(usage.rows).toEqual([{ requests: 1 }]);
 		expect(failures).toMatchObject([{ code: 'assistant_failed' }]);
 		// Not kept as unreadable: once the provider is back, the file is read.
-		expect(documentsPendingSchema.parse((await actions.send(ana, 'GET', API_PATHS.documentsPending)).json())).toEqual({ count: 1 });
+		expect(documentsPendingSchema.parse((await actions.send(ana, 'GET', API_PATHS.documentsPending)).json())).toEqual({
+			count: 1,
+		});
 	});
 
 	it('says when there is no text to read, keeps fields to their owner, and drops them with a new version', async () => {
@@ -204,7 +250,9 @@ describe('document fields', () => {
 
 		await indexAll();
 
-		expect(errorCodeOf(await actions.send(ana, 'POST', fillPath(API_PATHS.fileFields, { fileId: photo.id })))).toBe('nothing_to_read');
+		expect(errorCodeOf(await actions.send(ana, 'POST', fillPath(API_PATHS.fileFields, { fileId: photo.id })))).toBe(
+			'nothing_to_read',
+		);
 		expect((await actions.send(bruno, 'POST', fieldsPath)).statusCode).toBe(404);
 		expect((await actions.send(bruno, 'GET', fieldsPath)).statusCode).toBe(404);
 

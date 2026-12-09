@@ -35,7 +35,9 @@ describe('discardUpload', () => {
 			failureLog,
 		};
 
-		await expect(buildDiscardUpload(dependencies)({ ownerId: OWNER_ID, uploadId: UPLOAD_ID })).rejects.toThrow(NotFoundError);
+		await expect(buildDiscardUpload(dependencies)({ ownerId: OWNER_ID, uploadId: UPLOAD_ID })).rejects.toThrow(
+			NotFoundError,
+		);
 		expect(storage.deletePending).not.toHaveBeenCalled();
 	});
 });

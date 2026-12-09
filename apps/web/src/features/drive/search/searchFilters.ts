@@ -32,12 +32,14 @@ export function toSizeRange(value: string | null): SizeRange | null {
 }
 
 export function toModifiedPeriod(value: string | null): ModifiedPeriod | null {
-	return value === MODIFIED_PERIOD.week || value === MODIFIED_PERIOD.month || value === MODIFIED_PERIOD.year ? value : null;
+	return value === MODIFIED_PERIOD.week || value === MODIFIED_PERIOD.month || value === MODIFIED_PERIOD.year
+		? value
+		: null;
 }
 
 /**
- * Where the address says to look; a folder search without a valid folder looks everywhere. The
- * folder stays in the address while another place is picked, so it can be picked again.
+ * A folder search without a valid folder looks everywhere. The folder stays in the address while another place is
+ * picked, so it can be picked again.
  */
 export function toSearchPlace(scope: string | null, folderId: string | null): SearchPlace {
 	const parsedScope = searchScopeSchema.safeParse(scope);
@@ -51,10 +53,11 @@ export function toSearchPlace(scope: string | null, folderId: string | null): Se
 		return { scope: parsedScope.data };
 	}
 
-	return parsedFolder.success ? { scope: SEARCH_SCOPE.folder, folderId: parsedFolder.data } : { scope: SEARCH_SCOPE.everywhere };
+	return parsedFolder.success
+		? { scope: SEARCH_SCOPE.folder, folderId: parsedFolder.data }
+		: { scope: SEARCH_SCOPE.everywhere };
 }
 
-// The same, counted from the moment of the request.
 export function sinceNow(period: ModifiedPeriod): string {
 	return sinceOf(period, new Date());
 }

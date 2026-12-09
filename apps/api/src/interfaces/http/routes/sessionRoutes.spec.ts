@@ -102,8 +102,12 @@ describe('usage', () => {
 
 			expect((await withModelActions.askAssistant(carla, QUESTION)).reply).not.toBeNull();
 
-			const carlaUsage = usageResponseSchema.parse((await withModelActions.send(carla, 'GET', API_PATHS.meUsage)).json());
-			const danielUsage = usageResponseSchema.parse((await withModelActions.send(daniel, 'GET', API_PATHS.meUsage)).json());
+			const carlaUsage = usageResponseSchema.parse(
+				(await withModelActions.send(carla, 'GET', API_PATHS.meUsage)).json(),
+			);
+			const danielUsage = usageResponseSchema.parse(
+				(await withModelActions.send(daniel, 'GET', API_PATHS.meUsage)).json(),
+			);
 
 			expect(carlaUsage.aiRequestsToday).toBe(1);
 			expect(danielUsage.aiRequestsToday).toBe(0);

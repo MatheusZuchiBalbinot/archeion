@@ -45,7 +45,9 @@ describe('collections', () => {
 	async function itemNames(collectionId: string): Promise<ReadonlyArray<string>> {
 		const response = await actions.send(ana, 'GET', fillPath(API_PATHS.collectionItems, { collectionId }));
 
-		return locatedNodePageSchema.parse(response.json()).items.map((item) => `${item.node.name} @ ${item.location.name}`);
+		return locatedNodePageSchema
+			.parse(response.json())
+			.items.map((item) => `${item.node.name} @ ${item.location.name}`);
 	}
 
 	it('gathers files and folders from different places, leaving them where they are', async () => {
@@ -88,7 +90,10 @@ describe('collections', () => {
 		expect(album).toMatchObject({ name: 'Viagem', itemCount: 2, coverId: beach.id });
 		expect(await itemNames(album.id)).toEqual(['bilhetes.pdf @ Viagem', 'praia.png @ Viagem']);
 		expect((await actions.send(bruno, 'POST', path)).statusCode).toBe(404);
-		expect((await actions.send(ana, 'POST', fillPath(API_PATHS.folderCollection, { folderId: ana.rootFolderId }))).statusCode).toBe(404);
+		expect(
+			(await actions.send(ana, 'POST', fillPath(API_PATHS.folderCollection, { folderId: ana.rootFolderId })))
+				.statusCode,
+		).toBe(404);
 	});
 
 	it('keeps the person’s order, new items last, and moves one up or down past the hidden ones', async () => {
@@ -96,7 +101,8 @@ describe('collections', () => {
 		const second = await actions.uploadFile(ana, ana.rootFolderId, 'a.pdf', SAMPLE_FILES.pdf);
 		const third = await actions.uploadFile(ana, ana.rootFolderId, 'c.pdf', SAMPLE_FILES.pdf);
 		const trip = await createCollection(ana, 'Viagem');
-		const movePath = (nodeId: string): string => fillPath(API_PATHS.collectionItemMove, { collectionId: trip.id, nodeId });
+		const movePath = (nodeId: string): string =>
+			fillPath(API_PATHS.collectionItemMove, { collectionId: trip.id, nodeId });
 
 		for (const item of [first, second, third]) {
 			await actions.send(ana, 'PUT', itemPath(trip.id, item.id));
@@ -130,10 +136,14 @@ describe('collections', () => {
 		});
 
 		expect(collectionSchema.parse(edited.json())).toMatchObject({ name: 'Viagem 2026', description: 'Lisboa e Porto' });
-		expect(collectionSchema.parse((await actions.send(ana, 'PUT', coverPath, { nodeId: photo.id })).json()).coverId).toBe(photo.id);
+		expect(
+			collectionSchema.parse((await actions.send(ana, 'PUT', coverPath, { nodeId: photo.id })).json()).coverId,
+		).toBe(photo.id);
 		expect((await actions.send(ana, 'PUT', coverPath, { nodeId: notes.id })).statusCode).toBe(404);
 		expect((await actions.send(ana, 'PUT', coverPath, { nodeId: outside.id })).statusCode).toBe(404);
-		expect(collectionSchema.parse((await actions.send(ana, 'PUT', coverPath, { nodeId: null })).json()).coverId).toBeNull();
+		expect(
+			collectionSchema.parse((await actions.send(ana, 'PUT', coverPath, { nodeId: null })).json()).coverId,
+		).toBeNull();
 	});
 
 	it('hides an item while it is in the trash, renames and deletes a collection without touching its items', async () => {
@@ -148,11 +158,17 @@ describe('collections', () => {
 		expect(listed.items).toMatchObject([{ id: house.id, itemCount: 0 }]);
 		expect(await itemNames(house.id)).toEqual([]);
 
-		const renamed = await actions.send(ana, 'PATCH', fillPath(API_PATHS.collection, { collectionId: house.id }), { name: '  Apartamento ' });
+		const renamed = await actions.send(ana, 'PATCH', fillPath(API_PATHS.collection, { collectionId: house.id }), {
+			name: '  Apartamento ',
+		});
 
 		expect(collectionSchema.parse(renamed.json()).name).toBe('Apartamento');
-		expect((await actions.send(ana, 'DELETE', fillPath(API_PATHS.collection, { collectionId: house.id }))).statusCode).toBe(204);
-		expect(collectionListSchema.parse((await actions.send(ana, 'GET', API_PATHS.collections)).json()).items).toEqual([]);
+		expect(
+			(await actions.send(ana, 'DELETE', fillPath(API_PATHS.collection, { collectionId: house.id }))).statusCode,
+		).toBe(204);
+		expect(collectionListSchema.parse((await actions.send(ana, 'GET', API_PATHS.collections)).json()).items).toEqual(
+			[],
+		);
 	});
 
 	it('keeps collections to their owner, and stops at the limit', async () => {
@@ -161,7 +177,9 @@ describe('collections', () => {
 		const house = await createCollection(ana, 'Casa');
 		const his = await createCollection(bruno, 'Dele');
 
-		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.collectionItems, { collectionId: house.id }))).statusCode).toBe(404);
+		expect(
+			(await actions.send(bruno, 'GET', fillPath(API_PATHS.collectionItems, { collectionId: house.id }))).statusCode,
+		).toBe(404);
 		expect((await actions.send(bruno, 'PUT', itemPath(house.id, rent.id))).statusCode).toBe(404);
 		// His collection, her file: still no.
 		expect((await actions.send(bruno, 'PUT', itemPath(his.id, rent.id))).statusCode).toBe(404);
@@ -171,13 +189,15 @@ describe('collections', () => {
 			await createCollection(ana, `Coleção ${String(index)}`);
 		}
 
-		expect(errorCodeOf(await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Uma a mais' }))).toBe('collection_limit_reached');
+		expect(errorCodeOf(await actions.send(ana, 'POST', API_PATHS.collections, { name: 'Uma a mais' }))).toBe(
+			'collection_limit_reached',
+		);
 
 		const trip = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
 
-		expect(errorCodeOf(await actions.send(ana, 'POST', fillPath(API_PATHS.folderCollection, { folderId: trip.id })))).toBe(
-			'collection_limit_reached',
-		);
+		expect(
+			errorCodeOf(await actions.send(ana, 'POST', fillPath(API_PATHS.folderCollection, { folderId: trip.id }))),
+		).toBe('collection_limit_reached');
 	});
 
 	it('counts the items it shows, and takes again one already in a full collection as a no-op', async () => {

@@ -9,7 +9,7 @@ export type Folder = NodeFields & {
 	readonly color: FolderColor | null;
 };
 
-// A file whose content was checked. Uploads still pending are not nodes of the drive yet.
+// Uploads still pending are not nodes of the drive yet.
 export type StoredFile = NodeFields & {
 	readonly kind: 'file';
 	readonly parentId: NodeId;

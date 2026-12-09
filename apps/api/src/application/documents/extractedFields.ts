@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
-import { calendarDateSchema, CENTS_PER_UNIT, DOCUMENT_KINDS, documentKindSchema, MAX_COUNTERPARTY_LENGTH, type DocumentKind } from '@archeion/shared';
+import {
+	calendarDateSchema,
+	CENTS_PER_UNIT,
+	DOCUMENT_KINDS,
+	documentKindSchema,
+	MAX_COUNTERPARTY_LENGTH,
+	type DocumentKind,
+} from '@archeion/shared';
 
 import type { OutputSchema } from '../ai/assistantModel';
 
@@ -21,9 +28,8 @@ const NULLABLE_STRING = { anyOf: [{ type: 'string' }, { type: 'null' }] };
 const NULLABLE_DATE = { anyOf: [{ type: 'string', format: 'date' }, { type: 'null' }] };
 
 /**
- * The shape the provider holds the answer to, key by key: only JSON of this form comes back. The
- * ranges (no negative amount, a three-letter currency) are not something it enforces, so the schema
- * below still checks every value.
+ * The provider holds the answer to this shape, but not to its ranges (no negative amount, a three-letter currency), so
+ * the schema below still checks every value.
  */
 export const EXTRACTED_FIELDS_OUTPUT_SCHEMA: OutputSchema = {
 	type: 'object',
@@ -39,7 +45,7 @@ export const EXTRACTED_FIELDS_OUTPUT_SCHEMA: OutputSchema = {
 	additionalProperties: false,
 };
 
-// What the model is asked to answer. A field it gets wrong falls back to "not said", never to a guess.
+// A field the model gets wrong falls back to "not said", never to a guess.
 const answerSchema = z.object({
 	documentKind: documentKindSchema.catch('other'),
 	amount: z.number().nonnegative().max(MAX_AMOUNT).nullable().catch(null),
@@ -54,8 +60,8 @@ const answerSchema = z.object({
 });
 
 /**
- * The fields out of the model's answer: the JSON object in it, checked field by field. Null when
- * the answer holds no such object: the model's words are data, and only this shape gets through.
+ * Checked field by field. Null when the answer holds no such object: the model's words are data, and only this shape
+ * gets through.
  */
 export function parseExtractedFields(answer: string): ExtractedFields | null {
 	const start = answer.indexOf('{');

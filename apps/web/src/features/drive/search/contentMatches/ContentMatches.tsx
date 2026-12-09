@@ -31,13 +31,10 @@ type ContentMatchesProps = {
 
 type MatchRowProps = {
 	readonly match: ContentMatchDto;
-	// From the list: one subscription to the language per list, not one per row.
 	readonly t: TFunction;
 };
 
-/**
- * Files are read a few seconds after they arrive, so a new one may not show yet.
- */
+/** Files are read a few seconds after they arrive, so a new one may not show yet. */
 export default function ContentMatches({ search }: ContentMatchesProps): ReactElement | null {
 	const { t } = useTranslation();
 	const titleId = useId();

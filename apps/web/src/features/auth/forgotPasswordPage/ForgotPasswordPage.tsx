@@ -19,19 +19,22 @@ import { emailProblemOf } from '../domain/credentialChecks';
 import { emailErrorText } from '../fields/credentialErrors';
 import EmailField from '../fields/EmailField';
 
-type PageState = { readonly status: 'editing'; readonly emailError: string | null } | { readonly status: 'sent'; readonly email: string };
+type PageState =
+	| { readonly status: 'editing'; readonly emailError: string | null }
+	| { readonly status: 'sent'; readonly email: string };
 
-/**
- * Asks for a link to choose a new password. The answer is the same whether the address has an
- * account, so the page says "if", and never tells who has one.
- */
+/** The answer is the same whether the address has an account, so the page says "if", and never tells who has one. */
 export default function ForgotPasswordPage(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const currentUser = useCurrentUser();
 	const emailRef = useRef<HTMLInputElement>(null);
 	const [email, setEmail] = useState('');
 	const [pageState, setPageState] = useState<PageState>({ status: 'editing', emailError: null });
-	const sending = useApiMutation({ call: requestPasswordReset, invalidates: [], failureDisplay: FAILURE_DISPLAY.toast });
+	const sending = useApiMutation({
+		call: requestPasswordReset,
+		invalidates: [],
+		failureDisplay: FAILURE_DISPLAY.toast,
+	});
 
 	useDocumentTitle(t('auth.forgotPassword.title'));
 
@@ -65,10 +68,17 @@ export default function ForgotPasswordPage(): ReactElement {
 
 	if (pageState.status === STATUS.sent) {
 		return (
-			<AuthCard title={t('auth.forgotPassword.sent.title')} lead={t('auth.forgotPassword.sent.text', { email: pageState.email })}>
+			<AuthCard
+				title={t('auth.forgotPassword.sent.title')}
+				lead={t('auth.forgotPassword.sent.text', { email: pageState.email })}
+			>
 				<p className={authStyles.authAside}>{t('auth.checkInbox')}</p>
 				<div className={authStyles.authActions}>
-					<button type="button" className="button button-secondary" onClick={() => setPageState({ status: 'editing', emailError: null })}>
+					<button
+						type="button"
+						className="button button-secondary"
+						onClick={() => setPageState({ status: 'editing', emailError: null })}
+					>
 						{t('auth.forgotPassword.sent.otherAddress')}
 					</button>
 				</div>
@@ -82,8 +92,19 @@ export default function ForgotPasswordPage(): ReactElement {
 	return (
 		<AuthCard title={t('auth.forgotPassword.title')} lead={t('auth.forgotPassword.lead')}>
 			<form className={authStyles.authForm} onSubmit={(event) => void handleSubmit(event)} noValidate>
-				<EmailField ref={emailRef} label={t('auth.email')} value={email} error={pageState.emailError} autoComplete="email" onChange={setEmail} />
-				<BusyButton type="submit" className={cx('button', 'button-large', authStyles.authSubmit)} isBusy={sending.isRunning}>
+				<EmailField
+					ref={emailRef}
+					label={t('auth.email')}
+					value={email}
+					error={pageState.emailError}
+					autoComplete="email"
+					onChange={setEmail}
+				/>
+				<BusyButton
+					type="submit"
+					className={cx('button', 'button-large', authStyles.authSubmit)}
+					isBusy={sending.isRunning}
+				>
 					{sending.isRunning ? t('auth.forgotPassword.sending') : t('auth.forgotPassword.action')}
 				</BusyButton>
 			</form>

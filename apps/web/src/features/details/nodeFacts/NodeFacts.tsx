@@ -44,8 +44,12 @@ export default function NodeFacts({ node }: NodeFactsProps): ReactElement {
 				{t(node.kind === NODE_KIND.folder ? 'details.facts.folderTitle' : 'details.facts.fileTitle')}
 			</h3>
 			{state.status !== STATUS.ready && <InlineStatus state={state} />}
-			{state.status === STATUS.ready && state.data.kind === NODE_KIND.folder && <FolderFacts details={state.data} locale={locale} />}
-			{state.status === STATUS.ready && state.data.kind === NODE_KIND.file && <FileFacts details={state.data} locale={locale} />}
+			{state.status === STATUS.ready && state.data.kind === NODE_KIND.folder && (
+				<FolderFacts details={state.data} locale={locale} />
+			)}
+			{state.status === STATUS.ready && state.data.kind === NODE_KIND.file && (
+				<FileFacts details={state.data} locale={locale} />
+			)}
 		</section>
 	);
 }

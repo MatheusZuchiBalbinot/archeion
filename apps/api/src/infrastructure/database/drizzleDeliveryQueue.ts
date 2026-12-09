@@ -62,13 +62,21 @@ export function createDeliveryQueue(database: Database): DeliveryQueue {
 			.update(eventDeliveries)
 			.set({ claimedAt: sql`now()`, attempts: sql`${eventDeliveries.attempts} + 1` })
 			.where(sql`(${eventDeliveries.eventId}, ${eventDeliveries.consumer}) in (${next})`)
-			.returning({ eventId: eventDeliveries.eventId, consumer: eventDeliveries.consumer, attempts: eventDeliveries.attempts });
+			.returning({
+				eventId: eventDeliveries.eventId,
+				consumer: eventDeliveries.consumer,
+				attempts: eventDeliveries.attempts,
+			});
 
 		if (claimed === undefined) {
 			return null;
 		}
 
-		return { eventId: domainEventIdSchema.parse(claimed.eventId), consumer: claimed.consumer, attempts: claimed.attempts };
+		return {
+			eventId: domainEventIdSchema.parse(claimed.eventId),
+			consumer: claimed.consumer,
+			attempts: claimed.attempts,
+		};
 	}
 
 	// Any claim that handed it over takes it out: the event reached the consumer.
@@ -77,7 +85,11 @@ export function createDeliveryQueue(database: Database): DeliveryQueue {
 	}
 
 	async function retryLater(delivery: ClaimedDelivery, delaySeconds: number, error: string): Promise<void> {
-		const released = { claimedAt: null, availableAt: sql`now() + make_interval(secs => ${delaySeconds})`, lastError: error };
+		const released = {
+			claimedAt: null,
+			availableAt: sql`now() + make_interval(secs => ${delaySeconds})`,
+			lastError: error,
+		};
 
 		await database.update(eventDeliveries).set(released).where(isLatestClaim(delivery));
 	}

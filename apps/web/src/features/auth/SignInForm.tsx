@@ -34,9 +34,8 @@ type FormState = EditingState | { readonly status: 'submitting' };
 const EDITING: EditingState = { status: 'editing', emailError: null, passwordError: null, failure: null };
 
 /**
- * The email and the password. A wrong one of either reads the same, as the API answers: the page
- * never tells whether an address has an account. Once the session is set, asking who is there again
- * is what takes the page on.
+ * A wrong email or password reads the same, as the API answers: the page never tells whether an address has an account.
+ * Once the session is set, asking who is there again is what takes the page on.
  */
 export default function SignInForm({ initialEmail }: SignInFormProps): ReactElement {
 	const { t } = useTranslation();
@@ -86,7 +85,14 @@ export default function SignInForm({ initialEmail }: SignInFormProps): ReactElem
 
 	return (
 		<form className={authStyles.authForm} onSubmit={(event) => void handleSubmit(event)} noValidate>
-			<EmailField ref={emailRef} label={t('auth.email')} value={email} error={editing.emailError} autoComplete="username" onChange={setEmail} />
+			<EmailField
+				ref={emailRef}
+				label={t('auth.email')}
+				value={email}
+				error={editing.emailError}
+				autoComplete="username"
+				onChange={setEmail}
+			/>
 			<PasswordField
 				ref={passwordRef}
 				label={t('auth.password')}
@@ -103,7 +109,11 @@ export default function SignInForm({ initialEmail }: SignInFormProps): ReactElem
 					{editing.failure}
 				</p>
 			)}
-			<BusyButton type="submit" className={cx('button', 'button-large', authStyles.authSubmit)} isBusy={formState.status === STATUS.submitting}>
+			<BusyButton
+				type="submit"
+				className={cx('button', 'button-large', authStyles.authSubmit)}
+				isBusy={formState.status === STATUS.submitting}
+			>
 				<LogIn size={ICON_SIZE.mdPlus} aria-hidden="true" />
 				{formState.status === STATUS.submitting ? t('signIn.signingIn') : t('signIn.action')}
 			</BusyButton>

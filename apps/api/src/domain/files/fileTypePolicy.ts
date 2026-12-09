@@ -5,8 +5,7 @@ import { FILE_TYPE_POLICY } from '../../constants/archeion';
 export type FileTypePolicy = (typeof FILE_TYPE_POLICY)[keyof typeof FILE_TYPE_POLICY];
 
 /**
- * What the content of a file with this name must be under the policy, or null when the name is
- * refused. A name the registry knows is always checked against its type, whatever the policy: a
+ * Null when the name is refused. A name the registry knows is always checked against its type, whatever the policy: a
  * `.pdf` must still be a PDF.
  */
 export function expectedContentOf(name: string, policy: FileTypePolicy): ExpectedContent | null {

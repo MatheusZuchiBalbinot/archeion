@@ -17,7 +17,9 @@ function reauthenticationApi(answer: () => MockResponse = () => NO_CONTENT): Moc
 }
 
 function tries(api: MockApi): ReadonlyArray<unknown> {
-	return api.requests.filter((request) => request.method === 'POST' && request.path === API_PATHS.reauthenticate).map((request) => request.body);
+	return api.requests
+		.filter((request) => request.method === 'POST' && request.path === API_PATHS.reauthenticate)
+		.map((request) => request.body);
 }
 
 async function confirm(user: UserEvent, password: string): Promise<void> {
@@ -47,7 +49,9 @@ describe('ConfirmPasswordPage', () => {
 
 		await confirm(user, 'the password');
 
-		await waitFor(() => expect(`${router.state.location.pathname}${router.state.location.search}`).toBe(`${ROUTES.account}?from=menu`));
+		await waitFor(() =>
+			expect(`${router.state.location.pathname}${router.state.location.search}`).toBe(`${ROUTES.account}?from=menu`),
+		);
 		expect(await screen.findByText(i18n.t('auth.confirmPassword.confirmed'))).toBeDefined();
 		expect(tries(api)).toEqual([{ password: 'the password' }]);
 	});
@@ -57,7 +61,9 @@ describe('ConfirmPasswordPage', () => {
 
 		reauthenticationApi();
 
-		const { router } = renderRoute(`${ROUTES.confirmPassword}?${RETURN_TO_PARAM}=${encodeURIComponent('https://evil.example')}`);
+		const { router } = renderRoute(
+			`${ROUTES.confirmPassword}?${RETURN_TO_PARAM}=${encodeURIComponent('https://evil.example')}`,
+		);
 
 		await confirm(user, 'the password');
 
@@ -104,7 +110,9 @@ describe('ConfirmPasswordPage', () => {
 		reauthenticationApi();
 		renderRoute(confirmPasswordRoute(ROUTES.trash));
 
-		expect((await screen.findByRole('link', { name: i18n.t('auth.confirmPassword.cancel') })).getAttribute('href')).toBe(ROUTES.trash);
+		expect(
+			(await screen.findByRole('link', { name: i18n.t('auth.confirmPassword.cancel') })).getAttribute('href'),
+		).toBe(ROUTES.trash);
 	});
 
 	it('is only for a signed-in person', async () => {

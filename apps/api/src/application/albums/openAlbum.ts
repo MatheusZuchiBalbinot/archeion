@@ -41,8 +41,8 @@ export type AlbumAccessInput = {
 export type OpenAlbum = (input: AlbumAccessInput) => Promise<OpenedAlbum>;
 
 /**
- * An album as whoever holds its link sees it: the password checked, the visit counted, a short
- * link signed for each file. A wrong password says so; anything else is the same 404.
+ * The password checked, the visit counted, a short link signed for each file. A wrong password says so; anything else
+ * is the same 404.
  */
 export function buildOpenAlbum({ albumLinks, catalog, passwords, signer, clock }: OpenAlbumDependencies): OpenAlbum {
 	return async function openAlbum(input: AlbumAccessInput): Promise<OpenedAlbum> {
@@ -57,7 +57,11 @@ export function buildOpenAlbum({ albumLinks, catalog, passwords, signer, clock }
 			throw new NotFoundError('Album not found');
 		}
 
-		const contents = await catalog.contentsOf({ ownerId: album.ownerId, collectionId: album.collectionId, maxFiles: MAX_ALBUM_FILES });
+		const contents = await catalog.contentsOf({
+			ownerId: album.ownerId,
+			collectionId: album.collectionId,
+			maxFiles: MAX_ALBUM_FILES,
+		});
 
 		if (contents === null) {
 			throw new NotFoundError('Album not found');
@@ -65,11 +69,20 @@ export function buildOpenAlbum({ albumLinks, catalog, passwords, signer, clock }
 
 		const files = await Promise.all(contents.files.map((file) => signFile(signer, file)));
 
-		return { name: contents.name, description: contents.description, coverId: contents.coverId, files, expiresAt: earliestExpiry(files, clock()) };
+		return {
+			name: contents.name,
+			description: contents.description,
+			coverId: contents.coverId,
+			files,
+			expiresAt: earliestExpiry(files, clock()),
+		};
 	};
 }
 
-async function signFile(signer: DownloadUrlSigner, file: StoredFile): Promise<SignedAlbumFile & { readonly expiresAt: Date }> {
+async function signFile(
+	signer: DownloadUrlSigner,
+	file: StoredFile,
+): Promise<SignedAlbumFile & { readonly expiresAt: Date }> {
 	const download = await signer.sign(file, DOWNLOAD_URL_TTL_SECONDS);
 
 	return { file, url: download.url, expiresAt: download.expiresAt };

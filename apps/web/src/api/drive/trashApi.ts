@@ -36,16 +36,19 @@ export type RestoreOutcome =
 
 export type TrashPageRequest = {
 	readonly cursor: string | null;
-	// Part of the name of what was trashed, or null for all.
 	readonly text: string | null;
-	// The kind of what was trashed, or null for all.
 	readonly type: ItemType | null;
 	readonly sort: TrashSort;
 };
 
 // Several items to the trash at once, each in a batch of its own: all of them, or none.
 export function moveManyToTrash(nodeIds: ReadonlyArray<NodeId>): Promise<ApiResult<TrashedNodesResponse>> {
-	return requestJson({ method: 'POST', path: API_PATHS.nodesTrash, schema: trashedNodesResponseSchema, body: { nodeIds } });
+	return requestJson({
+		method: 'POST',
+		path: API_PATHS.nodesTrash,
+		schema: trashedNodesResponseSchema,
+		body: { nodeIds },
+	});
 }
 
 export function moveToTrash(nodeId: NodeId): Promise<ApiResult<TrashedNodeResponse>> {
@@ -65,10 +68,18 @@ export function trashTypesQuery(text: string | null): ApiQuery<ItemTypeCounts> {
 }
 
 export async function restoreFromTrash(request: RestoreRequest): Promise<ApiResult<RestoreOutcome>> {
-	const result = await requestJson({ method: 'POST', path: API_PATHS.trashRestore, schema: restoreResponseSchema, body: request });
+	const result = await requestJson({
+		method: 'POST',
+		path: API_PATHS.trashRestore,
+		schema: restoreResponseSchema,
+		body: request,
+	});
 
 	if (result.ok) {
-		return { ok: true, data: { status: 'restored', items: result.data.items, revokedLinkCount: result.data.revokedLinkCount } };
+		return {
+			ok: true,
+			data: { status: 'restored', items: result.data.items, revokedLinkCount: result.data.revokedLinkCount },
+		};
 	}
 
 	const details = restoreConflictDetailsSchema.safeParse(result.details);
@@ -85,7 +96,6 @@ export function deleteFromTrash(request: DeleteFromTrashRequest): Promise<ApiRes
 	return requestJson({ method: 'POST', path: API_PATHS.trashDelete, schema: emptyTrashResponseSchema, body: request });
 }
 
-// A short link to a file in the trash, for looking at it before restoring it.
 export function getTrashedFileLink(fileId: NodeId): Promise<ApiResult<DownloadLink>> {
 	return getJson(fillPath(API_PATHS.trashFileDownload, { fileId }), downloadLinkSchema);
 }

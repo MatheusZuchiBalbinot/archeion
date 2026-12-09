@@ -25,7 +25,9 @@ describe('worker heartbeats', () => {
 		await heartbeats.record();
 
 		const lastBeatAt = await heartbeats.lastBeatAt();
-		const rows = await testApp.database.pool.query<{ total: number }>('select count(*)::int as total from worker_heartbeats');
+		const rows = await testApp.database.pool.query<{ total: number }>(
+			'select count(*)::int as total from worker_heartbeats',
+		);
 
 		expect(rows.rows[0]?.total).toBe(1);
 		expect(Date.now() - (lastBeatAt?.getTime() ?? 0)).toBeLessThan(60_000);

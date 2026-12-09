@@ -59,7 +59,9 @@ describe('discardLinkUpload', () => {
 			failureLog: { warn: vi.fn() },
 		};
 
-		await expect(buildDiscardLinkUpload(dependencies)({ token: 'token', uploadId: UPLOAD_ID })).rejects.toThrow(NotFoundError);
+		await expect(buildDiscardLinkUpload(dependencies)({ token: 'token', uploadId: UPLOAD_ID })).rejects.toThrow(
+			NotFoundError,
+		);
 		expect(storage.deletePending).not.toHaveBeenCalled();
 	});
 });

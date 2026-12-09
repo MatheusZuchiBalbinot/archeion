@@ -15,10 +15,14 @@ type StatusIntroProps = {
 	readonly footer?: ReactNode;
 };
 
-/**
- * The heading takes focus after a navigation, like every page's.
- */
-export default function StatusIntro({ tone, icon: Icon, eyebrow, title, description, footer }: StatusIntroProps): ReactElement {
+export default function StatusIntro({
+	tone,
+	icon: Icon,
+	eyebrow,
+	title,
+	description,
+	footer,
+}: StatusIntroProps): ReactElement {
 	return (
 		<div className="status-intro" data-tone={tone}>
 			<span className="status-intro-signal" aria-hidden="true">

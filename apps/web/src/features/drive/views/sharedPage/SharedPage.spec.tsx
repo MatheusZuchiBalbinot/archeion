@@ -18,7 +18,8 @@ describe('SharedPage', () => {
 	it('sums up every shared file from the server, more than the page of the list it loaded', async () => {
 		mockDrive({
 			extraRoutes: {
-				[`GET ${API_PATHS.shared}`]: () => okResponse({ items: [{ node: RENT, location: IN_HOME, sharedUntil: UNTIL }], nextCursor: 'more' }),
+				[`GET ${API_PATHS.shared}`]: () =>
+					okResponse({ items: [{ node: RENT, location: IN_HOME, sharedUntil: UNTIL }], nextCursor: 'more' }),
 				[`GET ${API_PATHS.sharedSummary}`]: () => okResponse({ items: 42, expiringSoon: 3 }),
 				[`GET ${API_PATHS.activeLinks}`]: () => okResponse(NO_LINKS),
 			},
@@ -26,7 +27,9 @@ describe('SharedPage', () => {
 		renderRoute(ROUTES.shared);
 
 		const active = (await screen.findByText(i18n.t('sharedView.summary.active', { count: 42 }))).closest('li');
-		const expiring = screen.getByText(i18n.t('sharedView.summary.expiringSoon', { count: 3, days: EXPIRING_SOON_DAYS })).closest('li');
+		const expiring = screen
+			.getByText(i18n.t('sharedView.summary.expiringSoon', { count: 3, days: EXPIRING_SOON_DAYS }))
+			.closest('li');
 
 		expect(active === null ? null : within(active).getByText('42')).toBeDefined();
 		expect(expiring === null ? null : within(expiring).getByText('3')).toBeDefined();

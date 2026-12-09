@@ -18,7 +18,8 @@ describe('parseExtractedFields', () => {
 	});
 
 	it('turns a field it cannot trust into "not said", and an unknown kind into "other"', () => {
-		const answer = '{"documentKind":"poem","amount":-3,"currency":"reais","documentDate":"5 de outubro","dueDate":null,"counterparty":""}';
+		const answer =
+			'{"documentKind":"poem","amount":-3,"currency":"reais","documentDate":"5 de outubro","dueDate":null,"counterparty":""}';
 
 		expect(parseExtractedFields(answer)).toEqual({
 			documentKind: 'other',

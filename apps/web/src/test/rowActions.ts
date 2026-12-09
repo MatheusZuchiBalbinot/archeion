@@ -6,8 +6,15 @@ import i18n from 'i18next';
  * Opens the actions menu of the item called `itemName` and picks the action labelled `actionLabel`.
  * `scope` narrows the search to one part of a page that lists the same item twice.
  */
-export async function pickRowAction(user: UserEvent, itemName: string, actionLabel: string, scope: HTMLElement = document.body): Promise<void> {
-	const trigger = await within(scope).findByRole('button', { name: i18n.t('folders.actionsLabel', { name: itemName }) });
+export async function pickRowAction(
+	user: UserEvent,
+	itemName: string,
+	actionLabel: string,
+	scope: HTMLElement = document.body,
+): Promise<void> {
+	const trigger = await within(scope).findByRole('button', {
+		name: i18n.t('folders.actionsLabel', { name: itemName }),
+	});
 
 	await user.click(trigger);
 

@@ -24,8 +24,7 @@ type FoundFolderProps = {
 	readonly onOpen: (folderId: NodeId) => void;
 };
 
-// The folders found, each with the folder it is in; opening one shows it in the picker, to confirm
-// or to go further down.
+// Opening one shows it in the picker, to confirm or to go further down.
 export default function FolderSearchResults({ search, hiddenIds, onOpen }: FolderSearchResultsProps): ReactElement {
 	const { t } = useTranslation();
 

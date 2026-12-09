@@ -4,8 +4,8 @@ import type { EmailLogger } from './logEmailSender';
 const MESSAGE = 'account email not sent: no mail server set up';
 
 /**
- * Stands in for a mail server where none is set up: each email becomes a log line with its kind
- * and language. Never the address nor the link, whose token opens the account.
+ * Each email becomes a log line with its kind and language; never the address nor the link, whose token opens the
+ * account.
  */
 export function createLogAccountMailer(logger: EmailLogger): AccountMailer {
 	return {

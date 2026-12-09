@@ -20,10 +20,7 @@ export type StaleUploadsRelease = {
 
 export type ReleaseStaleUploads = () => Promise<StaleUploadsRelease>;
 
-/**
- * Gives back the slots and bytes that uploads abandoned long ago hold, owner by owner. Starting an
- * upload already frees the owner's on the way; this reaches the owners who never upload again.
- */
+/** Starting an upload already frees the owner's on the way; this reaches the owners who never upload again. */
 export function buildReleaseStaleUploads({ uploads }: ReleaseStaleUploadsDependencies): ReleaseStaleUploads {
 	return async function releaseStaleUploads(): Promise<StaleUploadsRelease> {
 		const owners = await uploads.listOwnersWithStaleUploads(STALE_UPLOAD_GRACE_SECONDS);

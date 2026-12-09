@@ -12,9 +12,8 @@ export type GroupWindow<TSection extends Element, TGrid extends HTMLElement> = {
 };
 
 /**
- * Draws a group of photos only while it is near the screen: a library scrolled through would
- * otherwise keep every photo it passed in the page. A group far away keeps the height it had when
- * last drawn, so the page does not jump; one never drawn yet (the newest at the end) is drawn.
+ * A library scrolled through would otherwise keep every photo it passed in the page. A group far away keeps the height
+ * it had when last drawn, so the page does not jump; one never drawn yet (the newest at the end) is drawn.
  */
 export function useGroupWindow<TSection extends Element, TGrid extends HTMLElement>(): GroupWindow<TSection, TGrid> {
 	const sectionRef = useRef<TSection>(null);

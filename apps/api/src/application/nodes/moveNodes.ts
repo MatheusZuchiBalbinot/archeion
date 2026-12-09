@@ -17,10 +17,7 @@ export type MoveNodesInput = {
 
 export type MoveNodes = (input: MoveNodesInput) => Promise<ReadonlyArray<DriveNode>>;
 
-/**
- * Moves several items into one folder in one transaction, under the same rules as moving one: all
- * of them, or none when any one cannot go (a name taken there, a folder into itself).
- */
+/** All of them, or none when any one cannot go (a name taken there, a folder into itself). */
 export function buildMoveNodes({ transact }: MoveNodesDependencies): MoveNodes {
 	return async function moveNodes(input: MoveNodesInput): Promise<ReadonlyArray<DriveNode>> {
 		const nodeIds = [...new Set(input.nodeIds)];
@@ -44,7 +41,13 @@ export function buildMoveNodes({ transact }: MoveNodesDependencies): MoveNodes {
 				const fromFolderIds = moved.flatMap(({ before }) => (before.parentId === null ? [] : [before.parentId]));
 				const nodeIds = moved.map(({ after }) => after.id);
 
-				await events.publish({ type: 'items_moved', ownerId: input.ownerId, nodeIds, fromFolderIds, toFolderId: input.parentId });
+				await events.publish({
+					type: 'items_moved',
+					ownerId: input.ownerId,
+					nodeIds,
+					fromFolderIds,
+					toFolderId: input.parentId,
+				});
 			}
 
 			return updates;

@@ -11,7 +11,6 @@ export type ContentRewind = RewindItem & {
 	readonly versionId: FileVersionId;
 };
 
-// An item of the folder sent to the trash after the moment.
 export type TrashRewind = RewindItem & {
 	readonly batchId: TrashBatchId;
 };
@@ -23,10 +22,7 @@ export type RewindQuery = {
 	readonly limit: number;
 };
 
-/**
- * What changed in a folder and below it since a moment, read from the versions, the trash and the
- * dates of the items. Each list is short and bounded.
- */
+/** Read from the versions, the trash and the dates of the items. Each list is short and bounded. */
 export interface RewindReader {
 	// Files there at the moment whose content changed since, each with the version current then.
 	listContentChanges(query: RewindQuery): Promise<ReadonlyArray<ContentRewind>>;

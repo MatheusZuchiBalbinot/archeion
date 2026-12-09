@@ -23,10 +23,7 @@ export type SignedIn = {
 
 export type CompleteSignIn = (input: CompleteSignInInput) => Promise<SignedIn>;
 
-/**
- * Opens a session for an account whose credentials checked out: a new random token, of which the
- * database keeps only the digest, and its line in the trail.
- */
+/** A new random token, of which the database keeps only the digest, and its line in the trail. */
 export function buildCompleteSignIn(dependencies: CompleteSignInDependencies): CompleteSignIn {
 	const { transact } = dependencies;
 

@@ -17,7 +17,6 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 
 const noContentSchema = z.null();
 
-// How long a signed link lasts, as the API signs it.
 const SIGNED_LINK_LIFETIME_MS = 5 * 60 * MS_PER_SECOND;
 
 // One a minute from its end is asked again before it is used.

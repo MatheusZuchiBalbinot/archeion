@@ -7,7 +7,10 @@ import { decodeTimeCursor, encodeTimeCursor } from './timeCursor';
 
 describe('time cursor', () => {
 	it('reads back what it wrote, microseconds included', () => {
-		const sortKey = { at: '2026-10-29 10:00:00.123456+00', id: nodeIdSchema.parse('01900000-0000-7000-8000-000000000001') };
+		const sortKey = {
+			at: '2026-10-29 10:00:00.123456+00',
+			id: nodeIdSchema.parse('01900000-0000-7000-8000-000000000001'),
+		};
 
 		expect(decodeTimeCursor(encodeTimeCursor(sortKey))).toEqual(sortKey);
 	});

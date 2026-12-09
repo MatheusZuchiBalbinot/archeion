@@ -42,7 +42,14 @@ export default function ShortcutsDialog({ onClose }: ShortcutsDialogProps): Reac
 	return (
 		<Dialog title={t('shortcuts.title')} onClose={onClose}>
 			<div className={styles.shortcutsToggle}>
-				<input id={toggleId} type="checkbox" role="switch" aria-checked={isEnabled} checked={isEnabled} onChange={handleToggle} />
+				<input
+					id={toggleId}
+					type="checkbox"
+					role="switch"
+					aria-checked={isEnabled}
+					checked={isEnabled}
+					onChange={handleToggle}
+				/>
 				<label htmlFor={toggleId}>{t('shortcuts.enable')}</label>
 			</div>
 			<dl className={styles.shortcutsList} data-disabled={isEnabled ? undefined : ''}>

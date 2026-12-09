@@ -29,7 +29,9 @@ describe('dropInto', () => {
 	});
 
 	it('refuses the whole drop when any one of the dragged folders would go into itself', () => {
-		expect(dropInto([NOTES, LISBON], target(PHOTOS, [ROOT_FOLDER_ID, TRIPS.id, LISBON.id]))).toEqual({ kind: 'refused' });
+		expect(dropInto([NOTES, LISBON], target(PHOTOS, [ROOT_FOLDER_ID, TRIPS.id, LISBON.id]))).toEqual({
+			kind: 'refused',
+		});
 	});
 
 	it('takes a folder up into one of its ancestors', () => {

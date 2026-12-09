@@ -23,7 +23,8 @@ type TextEditorProps = {
 	readonly onCancel: () => void;
 };
 
-type SaveStatusKey = 'editor.saving' | 'editor.failed' | 'editor.conflict' | 'editor.restored' | 'editor.unsaved' | 'editor.hint';
+type SaveStatusKey =
+	'editor.saving' | 'editor.failed' | 'editor.conflict' | 'editor.restored' | 'editor.unsaved' | 'editor.hint';
 
 type SaveStatusInput = {
 	readonly state: MutationState;
@@ -31,7 +32,14 @@ type SaveStatusInput = {
 	readonly isRestored: boolean;
 };
 
-export default function TextEditor({ file, initialText, isMarkdown, onDirtyChange, onSaved, onCancel }: TextEditorProps): ReactElement {
+export default function TextEditor({
+	file,
+	initialText,
+	isMarkdown,
+	onDirtyChange,
+	onSaved,
+	onCancel,
+}: TextEditorProps): ReactElement {
 	const { t } = useTranslation();
 	const editorId = useId();
 	const statusId = useId();
@@ -101,7 +109,12 @@ export default function TextEditor({ file, initialText, isMarkdown, onDirtyChang
 					{t('editor.cancel')}
 				</button>
 				{isMarkdown && (
-					<button type="button" className="button button-secondary" aria-pressed={isPreviewShown} onClick={() => setIsPreviewShown(!isPreviewShown)}>
+					<button
+						type="button"
+						className="button button-secondary"
+						aria-pressed={isPreviewShown}
+						onClick={() => setIsPreviewShown(!isPreviewShown)}
+					>
 						<Eye size={ICON_SIZE.md} aria-hidden="true" />
 						{t('editor.preview')}
 					</button>

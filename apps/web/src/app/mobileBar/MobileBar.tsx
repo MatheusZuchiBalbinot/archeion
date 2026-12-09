@@ -24,10 +24,17 @@ type MobileBarProps = {
 };
 
 /**
- * A landmark of its own: the way to the navigation on a narrow screen, with what is done there most
- * a tap away: searching, and "New" (sending a photo).
+ * A landmark of its own on a narrow screen, with what is done there most a tap away: searching, and "New" (sending a
+ * photo).
  */
-export default function MobileBar({ toggleRef, isOpen, navId, isNarrow, onOpen, onSearch }: MobileBarProps): ReactElement {
+export default function MobileBar({
+	toggleRef,
+	isOpen,
+	navId,
+	isNarrow,
+	onOpen,
+	onSearch,
+}: MobileBarProps): ReactElement {
 	const { t } = useTranslation();
 
 	return (

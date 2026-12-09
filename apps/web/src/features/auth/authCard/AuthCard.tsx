@@ -11,10 +11,8 @@ type AuthCardProps = {
 };
 
 /**
- * The page of one step of an account (signing up, a link from an email, a password typed again):
- * the title, what the step does, and its form or its outcome. When the step moves on in the same
- * page (the form gives way to "check your email"), the new title takes the focus, so whoever uses a
- * screen reader hears where they are instead of a button that vanished.
+ * When the step moves on in the same page (the form gives way to "check your email"), the new title takes the focus, so
+ * whoever uses a screen reader hears where they are instead of a button that vanished.
  */
 export default function AuthCard({ title, lead, children }: AuthCardProps): ReactElement {
 	const titleRef = useRef<HTMLHeadingElement>(null);

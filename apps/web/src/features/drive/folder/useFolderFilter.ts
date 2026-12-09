@@ -12,7 +12,6 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 export type FolderFilter = {
 	// What the listing asks the server for: the text once typing pauses.
 	readonly filter: ChildrenFilter;
-	// What the field shows, as typed.
 	readonly text: string;
 	readonly type: ItemType | null;
 	readonly setText: (text: string) => void;
@@ -21,9 +20,9 @@ export type FolderFilter = {
 };
 
 /**
- * The filter of the open folder, kept in the address so a reload keeps it, and dropped by opening
- * another folder, whose link carries no filter. The text reaches the server and the address only
- * once typing pauses, so each key redraws the field alone; emptying the field applies at once.
+ * Kept in the address so a reload keeps it, and dropped by opening another folder, whose link carries no filter. The
+ * text reaches the server and the address only once typing pauses, so each key redraws the field alone; emptying the
+ * field applies at once.
  */
 export function useFolderFilter(): FolderFilter {
 	const [searchParams] = useSearchParams();

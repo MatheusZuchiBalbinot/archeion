@@ -12,9 +12,8 @@ export type FolderContextMenu = {
 const OWN_MENU_TARGETS = 'input, textarea, select, a[href], [contenteditable="true"]';
 
 /**
- * A right click on the folder's free space, outside any item, opens the folder's menu where the
- * pointer is: New, select all, details, its history. An item's own right click comes first and
- * keeps its menu; Shift leaves the browser's.
+ * Outside any item, the folder's menu opens where the pointer is. An item's own right click comes first and keeps its
+ * menu; Shift leaves the browser's.
  */
 export function useFolderContextMenu(): FolderContextMenu {
 	const menuRef = useRef<MenuHandle>(null);

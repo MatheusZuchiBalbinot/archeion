@@ -10,10 +10,9 @@ const FIRST_HEADING_LEVEL = 3;
 const LAST_HEADING_LEVEL = 6;
 
 /**
- * Makes a document drawn by a third-party renderer safe and readable in place: active elements and
- * event attributes go, links keep only http(s) and mailto (opening in a new tab without the
- * referrer; any other link stays text), and paragraphs styled as headings are announced as headings.
- * It changes the DOM it is given: that is its job, on a tree the page has not shown yet.
+ * Active elements and event attributes go, links keep only http(s) and mailto (opening in a new tab without the
+ * referrer; any other link stays text), and paragraphs styled as headings are announced as headings. It changes the DOM
+ * it is given: that is its job, on a tree the page has not shown yet.
  */
 export function sanitizeRenderedDocument(root: ParentNode): void {
 	root.querySelectorAll(ACTIVE_ELEMENTS).forEach((element) => element.remove());

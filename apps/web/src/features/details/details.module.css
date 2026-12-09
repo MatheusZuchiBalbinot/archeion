@@ -6,7 +6,11 @@
 	border: 1px solid var(--border);
 	border-radius: var(--radius-lg);
 	background:
-		radial-gradient(circle at 50% 120%, color-mix(in oklch, var(--category-color, var(--muted)) var(--mix-medium), transparent), transparent 70%),
+		radial-gradient(
+			circle at 50% 120%,
+			color-mix(in oklch, var(--category-color, var(--muted)) var(--mix-medium), transparent),
+			transparent 70%
+		),
 		var(--bg);
 }
 

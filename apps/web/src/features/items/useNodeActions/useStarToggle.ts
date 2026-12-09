@@ -12,9 +12,8 @@ import { useToast } from '@/components/toast/toastContext';
 import { starred, updateNodes } from '@/domain/drive/cachePatch';
 
 /**
- * Stars an item that is not a favorite and unstars one that is. The star changes at once, before the
- * API answers; a failure takes it back with a toast. Not a `useApiMutation`: that one sends a single
- * change at a time, and stars on several rows go one after another.
+ * The star changes at once, before the API answers; a failure takes it back with a toast. Not a `useApiMutation`: that
+ * one sends a single change at a time, and stars on several rows go one after another.
  */
 export function useStarToggle(): (node: NodeDto) => void {
 	const { t } = useTranslation();

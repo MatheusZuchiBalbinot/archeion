@@ -9,7 +9,6 @@ import Dialog from '../dialog/Dialog';
 
 type ConfirmDialogProps = {
 	readonly title: string;
-	// What will happen, naming what it happens to.
 	readonly children: ReactNode;
 	readonly confirmLabel: string;
 	readonly onConfirm: () => Promise<void> | void;
@@ -17,10 +16,16 @@ type ConfirmDialogProps = {
 };
 
 /**
- * "Cancel" comes first, so focus lands there: an Enter pressed out of habit does not go ahead. The
- * confirm button waits while the action runs, so a second click does not repeat it.
+ * "Cancel" comes first, so focus lands there: an Enter pressed out of habit does not go ahead. The confirm button waits
+ * while the action runs, so a second click does not repeat it.
  */
-export default function ConfirmDialog({ title, children, confirmLabel, onConfirm, onClose }: ConfirmDialogProps): ReactElement {
+export default function ConfirmDialog({
+	title,
+	children,
+	confirmLabel,
+	onConfirm,
+	onClose,
+}: ConfirmDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const [isWorking, setIsWorking] = useState(false);
 

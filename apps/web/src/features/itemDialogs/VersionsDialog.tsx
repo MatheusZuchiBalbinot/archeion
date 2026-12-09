@@ -10,8 +10,7 @@ type VersionsDialogProps = {
 	readonly onClose: () => void;
 };
 
-// A file's earlier contents straight from its menu, without opening the details panel: download,
-// restore, delete or compare each.
+// Straight from the file's menu, without opening the details panel.
 export default function VersionsDialog({ file, onClose }: VersionsDialogProps): ReactElement {
 	return (
 		<Dialog title={file.name} onClose={onClose}>

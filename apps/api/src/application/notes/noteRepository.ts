@@ -6,7 +6,8 @@ export type Note = {
 	readonly createdAt: Date;
 };
 
-export type AddedNote = { readonly status: 'added'; readonly note: Note } | { readonly status: 'nodeNotFound' } | { readonly status: 'full' };
+export type AddedNote =
+	{ readonly status: 'added'; readonly note: Note } | { readonly status: 'nodeNotFound' } | { readonly status: 'full' };
 
 export interface NoteRepository {
 	// Newest first; null when the item is not the owner's, outside the trash.

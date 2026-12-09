@@ -51,7 +51,14 @@ function ThemeOption({ choice, groupName, isPicked, onPick }: ThemeOptionProps):
 
 	return (
 		<label className={styles.themeSwitchOption} data-tooltip={label}>
-			<input type="radio" className={styles.themeSwitchInput} name={groupName} value={choice} checked={isPicked} onChange={() => onPick(choice)} />
+			<input
+				type="radio"
+				className={styles.themeSwitchInput}
+				name={groupName}
+				value={choice}
+				checked={isPicked}
+				onChange={() => onPick(choice)}
+			/>
 			<Icon size={ICON_SIZE.smPlus} aria-hidden="true" />
 			<span className="visually-hidden">{label}</span>
 		</label>

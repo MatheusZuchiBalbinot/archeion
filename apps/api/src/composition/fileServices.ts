@@ -31,7 +31,6 @@ import { newStorageKey } from '../domain/nodes/storageKey';
 import type { AppServices } from '../interfaces/http/appServices';
 import type { Adapters, Repositories } from './repositories';
 
-// A file's bytes in and out, the rules that place a new file, and its earlier versions.
 export type FileServices = Pick<
 	AppServices,
 	| 'startUpload'
@@ -52,7 +51,6 @@ export type FileServices = Pick<
 	| 'getCopyJob'
 >;
 
-// Sending files without an account: through the owner's own upload, under the link's terms.
 export type UploadLinkServices = Pick<
 	AppServices,
 	| 'createUploadLink'

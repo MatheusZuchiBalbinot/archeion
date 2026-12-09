@@ -2,7 +2,6 @@ import { allowedFileTypeOf, MAX_FILE_SIZE_BYTES, nodeNameSchema, type ErrorCode 
 
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
-// Why a file was not uploaded, in terms the person can act on.
 export type UploadFailure =
 	| 'typeNotAllowed'
 	| 'empty'
@@ -40,9 +39,8 @@ const FAILURE_BY_ERROR_CODE: ReadonlyMap<ApiErrorCode, UploadFailure> = new Map<
 ]);
 
 /**
- * The checks the browser can make before asking the API, with the same rules: a file that fails
- * here never leaves the computer. Null when the file may be sent. Where the server keeps
- * download-only files, any name goes; a known one is still checked by the API against its content.
+ * Same rules as the API: a file that fails here never leaves the computer. Null when the file may be sent. Where the
+ * server keeps download- only files, any name goes; a known one is still checked by the API against its content.
  */
 export function checkBeforeUpload(file: File, acceptsDownloadOnlyFiles: boolean): LocalUploadFailure | null {
 	const isTypeRefused = !acceptsDownloadOnlyFiles && allowedFileTypeOf(file.name) === null;

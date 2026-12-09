@@ -28,10 +28,19 @@ describe('the signed-in person’s password and email', () => {
 	});
 
 	function signIn(email: string, password: string): Promise<LightMyRequestResponse> {
-		return testApp.app.inject({ method: 'POST', url: API_PATHS.signIn, headers: SAME_ORIGIN, payload: { email, password } });
+		return testApp.app.inject({
+			method: 'POST',
+			url: API_PATHS.signIn,
+			headers: SAME_ORIGIN,
+			payload: { email, password },
+		});
 	}
 
-	function changePassword(person: Person, currentPassword: string, newPassword: string): Promise<LightMyRequestResponse> {
+	function changePassword(
+		person: Person,
+		currentPassword: string,
+		newPassword: string,
+	): Promise<LightMyRequestResponse> {
 		return actions.send(person, 'PUT', API_PATHS.mePassword, { currentPassword, newPassword, language: 'en' });
 	}
 
@@ -40,11 +49,19 @@ describe('the signed-in person’s password and email', () => {
 	}
 
 	function confirmEmailChange(token: string): Promise<LightMyRequestResponse> {
-		return testApp.app.inject({ method: 'POST', url: API_PATHS.emailChangeConfirm, headers: SAME_ORIGIN, payload: { token, language: 'en' } });
+		return testApp.app.inject({
+			method: 'POST',
+			url: API_PATHS.emailChangeConfirm,
+			headers: SAME_ORIGIN,
+			payload: { token, language: 'en' },
+		});
 	}
 
 	async function countAuditEvents(action: string): Promise<number> {
-		const result = await testApp.database.pool.query('select count(*)::int as total from audit_events where action = $1', [action]);
+		const result = await testApp.database.pool.query(
+			'select count(*)::int as total from audit_events where action = $1',
+			[action],
+		);
 
 		return Number(result.rows[0]?.total);
 	}
@@ -147,7 +164,12 @@ describe('the signed-in person’s password and email', () => {
 
 			const notice = await testApp.mailer.take(ANA_EMAIL, ACCOUNT_EMAIL_KIND.email_changed);
 
-			expect(notice).toEqual({ kind: ACCOUNT_EMAIL_KIND.email_changed, to: ANA_EMAIL, language: 'en', newEmail: NEW_EMAIL });
+			expect(notice).toEqual({
+				kind: ACCOUNT_EMAIL_KIND.email_changed,
+				to: ANA_EMAIL,
+				language: 'en',
+				newEmail: NEW_EMAIL,
+			});
 		});
 
 		it('ends the account’s other sessions once the new address is confirmed, and keeps the one confirming it', async () => {
@@ -177,7 +199,9 @@ describe('the signed-in person’s password and email', () => {
 
 			const token = await testApp.mailer.takeToken(NEW_EMAIL, ACCOUNT_EMAIL_KIND.confirm_new_email);
 
-			expect((await actions.send(bruno, 'POST', API_PATHS.emailChangeConfirm, { token, language: 'en' })).statusCode).toBe(200);
+			expect(
+				(await actions.send(bruno, 'POST', API_PATHS.emailChangeConfirm, { token, language: 'en' })).statusCode,
+			).toBe(200);
 			expect((await actions.send(ana, 'GET', API_PATHS.me)).statusCode).toBe(401);
 			expect((await actions.send(bruno, 'GET', API_PATHS.me)).statusCode).toBe(200);
 		});

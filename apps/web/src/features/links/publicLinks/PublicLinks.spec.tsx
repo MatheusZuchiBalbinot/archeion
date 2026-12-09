@@ -24,8 +24,22 @@ const SHARED_FOLDER = '01900000-0000-7000-8000-0000000000a8';
 
 const LINKS = {
 	shares: [
-		{ id: SHARE_SOON, file: { id: FILE, name: 'aluguel.pdf' }, accessCount: 3, maxAccesses: 10, expiresAt: SOON, hasPassword: true },
-		{ id: SHARE_LATER, file: { id: FILE, name: 'contrato.pdf' }, accessCount: 1, maxAccesses: null, expiresAt: LATER, hasPassword: false },
+		{
+			id: SHARE_SOON,
+			file: { id: FILE, name: 'aluguel.pdf' },
+			accessCount: 3,
+			maxAccesses: 10,
+			expiresAt: SOON,
+			hasPassword: true,
+		},
+		{
+			id: SHARE_LATER,
+			file: { id: FILE, name: 'contrato.pdf' },
+			accessCount: 1,
+			maxAccesses: null,
+			expiresAt: LATER,
+			hasPassword: false,
+		},
 	],
 	uploadLinks: [
 		{
@@ -37,9 +51,23 @@ const LINKS = {
 			hasPassword: false,
 		},
 	],
-	albums: [{ id: ALBUM_LINK, collection: { id: COLLECTION, name: 'Viagem' }, accessCount: 5, expiresAt: LATER, hasPassword: false }],
+	albums: [
+		{
+			id: ALBUM_LINK,
+			collection: { id: COLLECTION, name: 'Viagem' },
+			accessCount: 5,
+			expiresAt: LATER,
+			hasPassword: false,
+		},
+	],
 	folderLinks: [
-		{ id: FOLDER_LINK, folder: { id: SHARED_FOLDER, name: 'Fotos da festa', isRoot: false }, accessCount: 4, expiresAt: LATER, hasPassword: true },
+		{
+			id: FOLDER_LINK,
+			folder: { id: SHARED_FOLDER, name: 'Fotos da festa', isRoot: false },
+			accessCount: 4,
+			expiresAt: LATER,
+			hasPassword: true,
+		},
 	],
 };
 
@@ -76,15 +104,29 @@ describe('PublicLinks', () => {
 	it('offers more time only to a file link that ends soon, at the same address', async () => {
 		const api = mockShared(LINKS, {
 			[`POST ${fillPath(API_PATHS.shareLinkExtend, { linkId: SHARE_SOON })}`]: () =>
-				okResponse({ id: SHARE_SOON, expiresAt: LATER, createdAt: SOON, hasPassword: true, maxAccesses: 10, accessCount: 3, lastAccessedAt: null }),
+				okResponse({
+					id: SHARE_SOON,
+					expiresAt: LATER,
+					createdAt: SOON,
+					hasPassword: true,
+					maxAccesses: 10,
+					accessCount: 3,
+					lastAccessedAt: null,
+				}),
 		});
 
 		renderRoute(ROUTES.shared);
-		await userEvent.click(await screen.findByRole('button', { name: i18n.t('sharedView.links.extendLabel', { name: 'aluguel.pdf' }) }));
+		await userEvent.click(
+			await screen.findByRole('button', { name: i18n.t('sharedView.links.extendLabel', { name: 'aluguel.pdf' }) }),
+		);
 
-		expect(screen.queryByRole('button', { name: i18n.t('sharedView.links.extendLabel', { name: 'contrato.pdf' }) })).toBeNull();
+		expect(
+			screen.queryByRole('button', { name: i18n.t('sharedView.links.extendLabel', { name: 'contrato.pdf' }) }),
+		).toBeNull();
 		await waitFor(() =>
-			expect(api.requests.find((request) => request.path.endsWith('/extend'))?.body).toEqual({ expiresInSeconds: SHARE_LINK_EXTENSION_SECONDS }),
+			expect(api.requests.find((request) => request.path.endsWith('/extend'))?.body).toEqual({
+				expiresInSeconds: SHARE_LINK_EXTENSION_SECONDS,
+			}),
 		);
 	});
 
@@ -93,7 +135,9 @@ describe('PublicLinks', () => {
 		const api = mockShared(LINKS, { [`POST ${revokePath}`]: () => ({ status: 204, body: null }) });
 
 		renderRoute(ROUTES.shared);
-		await userEvent.click(await screen.findByRole('button', { name: i18n.t('sharedView.links.revokeLabel', { name: HOME.name }) }));
+		await userEvent.click(
+			await screen.findByRole('button', { name: i18n.t('sharedView.links.revokeLabel', { name: HOME.name }) }),
+		);
 		await userEvent.click(screen.getByRole('button', { name: i18n.t('shares.revokeConfirm.confirm') }));
 
 		await waitFor(() => expect(api.requests.some((request) => request.path === revokePath)).toBe(true));
@@ -104,7 +148,9 @@ describe('PublicLinks', () => {
 		const api = mockShared(LINKS, { [`POST ${revokePath}`]: () => ({ status: 204, body: null }) });
 
 		renderRoute(ROUTES.shared);
-		await userEvent.click(await screen.findByRole('button', { name: i18n.t('sharedView.links.revokeLabel', { name: 'Fotos da festa' }) }));
+		await userEvent.click(
+			await screen.findByRole('button', { name: i18n.t('sharedView.links.revokeLabel', { name: 'Fotos da festa' }) }),
+		);
 
 		await userEvent.click(screen.getByRole('button', { name: i18n.t('shares.revokeConfirm.confirm') }));
 

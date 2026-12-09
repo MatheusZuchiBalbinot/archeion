@@ -41,7 +41,9 @@ function harness(): Harness {
 function renderMutation(result: ApiResult<string>, failureDisplay: FailureDisplay, setup: Harness) {
 	const call = (): Promise<ApiResult<string>> => Promise.resolve(result);
 
-	return renderHook(() => useApiMutation({ call, invalidates: [WATCHED_KEY], failureDisplay }), { wrapper: setup.wrapper });
+	return renderHook(() => useApiMutation({ call, invalidates: [WATCHED_KEY], failureDisplay }), {
+		wrapper: setup.wrapper,
+	});
 }
 
 function renderOptimistic(answer: Promise<ApiResult<string>>, setup: Harness) {
@@ -68,7 +70,9 @@ describe('useApiMutation', () => {
 			running = result.current.run(undefined);
 		});
 
-		await vi.waitFor(() => expect(setup.queryClient.getQueryData(LISTING_KEY)).toEqual({ items: [{ ...TRIP, isStarred: true }] }));
+		await vi.waitFor(() =>
+			expect(setup.queryClient.getQueryData(LISTING_KEY)).toEqual({ items: [{ ...TRIP, isStarred: true }] }),
+		);
 
 		resolve({ ok: true, data: 'done' });
 		await act(() => running);
@@ -97,7 +101,9 @@ describe('useApiMutation', () => {
 		act(() => {
 			running = result.current.run(undefined);
 		});
-		await vi.waitFor(() => expect(setup.queryClient.getQueryData(LISTING_KEY)).toEqual({ items: [{ ...TRIP, isStarred: true }] }));
+		await vi.waitFor(() =>
+			expect(setup.queryClient.getQueryData(LISTING_KEY)).toEqual({ items: [{ ...TRIP, isStarred: true }] }),
+		);
 		void whenNoPendingChanges().then(() => (isSettled = true));
 		await Promise.resolve();
 
@@ -152,7 +158,12 @@ describe('useApiMutation', () => {
 		let finish: (result: ApiResult<string>) => void = () => undefined;
 		const call = vi.fn(() => new Promise<ApiResult<string>>((resolve) => (finish = resolve)));
 		const onResult = vi.fn();
-		const options: ApiMutationOptions<undefined, string> = { call, invalidates: [WATCHED_KEY], failureDisplay: 'toast', onResult };
+		const options: ApiMutationOptions<undefined, string> = {
+			call,
+			invalidates: [WATCHED_KEY],
+			failureDisplay: 'toast',
+			onResult,
+		};
 		const { result } = renderHook(() => useApiMutation(options), { wrapper: setup.wrapper });
 
 		let first: Promise<ApiResult<string>> = Promise.resolve({ ok: true, data: '' });

@@ -2,7 +2,7 @@ import type { UserId } from '@archeion/shared';
 
 import type { AuditLog } from '../shared/auditLog';
 
-// What sending items to the trash cut: their links stop working at once.
+// They stop working at once.
 export type EndedLinks = {
 	readonly shareLinks: number;
 	readonly uploadLinks: number;
@@ -19,10 +19,7 @@ export function endedLinkCount(ended: EndedLinks): number {
 	return ended.shareLinks + ended.uploadLinks + ended.folderLinks;
 }
 
-/**
- * Ending a link is a security event wherever it happens, the same as revoking it by hand: one line
- * of the trail for each link the trash ended.
- */
+/** Ending a link is a security event wherever it happens, as revoking it by hand is. */
 export async function recordEndedLinks(auditLog: AuditLog, record: EndedLinksRecord): Promise<void> {
 	const { actorId, requestId, ended } = record;
 

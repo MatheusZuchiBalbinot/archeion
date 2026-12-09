@@ -3,18 +3,12 @@
 let pendingCount = 0;
 const waiters = new Set<() => void>();
 
-/**
- * Counts a change while it is on its way; gives back the same answer.
- */
 export function trackPendingChange<T>(change: Promise<T>): Promise<T> {
 	pendingCount += 1;
 
 	return change.finally(settle);
 }
 
-/**
- * Resolves once none of the page's changes is on its way.
- */
 export function whenNoPendingChanges(): Promise<void> {
 	if (pendingCount === 0) {
 		return Promise.resolve();

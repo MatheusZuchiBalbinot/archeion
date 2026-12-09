@@ -51,11 +51,15 @@ const { tree: treeArbitrary } = fc.letrec<{ tree: unknown }>((tie) => ({
 	),
 }));
 
-const idsArbitrary = fc.uniqueArray(fc.constantFrom(...IDS), { maxLength: IDS.length }).map((ids) => new Set<NodeId>(ids));
+const idsArbitrary = fc
+	.uniqueArray(fc.constantFrom(...IDS), { maxLength: IDS.length })
+	.map((ids) => new Set<NodeId>(ids));
 
 const patchArbitrary: fc.Arbitrary<(ids: ReadonlySet<NodeId>) => CachePatch> = fc.oneof(
 	fc.boolean().map((isStarred) => (ids: ReadonlySet<NodeId>) => updateNodes(ids, starred(isStarred))),
-	fc.constantFrom(null, 'green' as const).map((color) => (ids: ReadonlySet<NodeId>) => updateNodes(ids, colored(color))),
+	fc
+		.constantFrom(null, 'green' as const)
+		.map((color) => (ids: ReadonlySet<NodeId>) => updateNodes(ids, colored(color))),
 	fc.constant((ids: ReadonlySet<NodeId>) => removeNodes(ids)),
 );
 
@@ -64,10 +68,16 @@ describe('cache patches', () => {
 		const first = folder(FIRST_ID);
 		const second = folder(SECOND_ID);
 		const listing = { pages: [{ items: [first, second], nextCursor: null }], pageParams: [null] };
-		const view = { items: [{ node: first, location: { id: SECOND_ID, name: 'Docs', isRoot: false } }], nextCursor: null };
+		const view = {
+			items: [{ node: first, location: { id: SECOND_ID, name: 'Docs', isRoot: false } }],
+			nextCursor: null,
+		};
 		const patch = updateNodes(new Set([FIRST_ID]), starred(true));
 
-		expect(patch(listing)).toEqual({ pages: [{ items: [{ ...first, isStarred: true }, second], nextCursor: null }], pageParams: [null] });
+		expect(patch(listing)).toEqual({
+			pages: [{ items: [{ ...first, isStarred: true }, second], nextCursor: null }],
+			pageParams: [null],
+		});
 		expect(patch(view)).toMatchObject({ items: [{ node: { id: FIRST_ID, isStarred: true } }] });
 	});
 
@@ -75,7 +85,10 @@ describe('cache patches', () => {
 		const first = folder(FIRST_ID);
 		const second = folder(SECOND_ID);
 		const listing = { pages: [{ items: [first, second], nextCursor: null }], pageParams: [null] };
-		const view = { items: [{ node: first, location: { id: SECOND_ID, name: 'Docs', isRoot: false } }], nextCursor: null };
+		const view = {
+			items: [{ node: first, location: { id: SECOND_ID, name: 'Docs', isRoot: false } }],
+			nextCursor: null,
+		};
 		const patch = removeNodes(new Set([FIRST_ID]));
 
 		expect(patch(listing)).toEqual({ pages: [{ items: [second], nextCursor: null }], pageParams: [null] });
@@ -91,7 +104,9 @@ describe('cache patches', () => {
 	it('does as the plain rewrite of the same data does', () => {
 		fc.assert(
 			fc.property(treeArbitrary, idsArbitrary, fc.boolean(), (tree, ids, isStarred) => {
-				expect(updateNodes(ids, starred(isStarred))(tree)).toEqual(reviveNodes(tree, (node) => (ids.has(node.id) ? { ...node, isStarred } : node)));
+				expect(updateNodes(ids, starred(isStarred))(tree)).toEqual(
+					reviveNodes(tree, (node) => (ids.has(node.id) ? { ...node, isStarred } : node)),
+				);
 				expect(removeNodes(ids)(tree)).toEqual(reviveLists(tree, ids));
 			}),
 		);
@@ -136,7 +151,16 @@ function nodeIdOf(letter: string): NodeId {
 }
 
 function folder(id: NodeId): FolderDto {
-	return { kind: 'folder', id, parentId: null, name: 'Viagem', createdAt: DATE, updatedAt: DATE, isStarred: false, color: null };
+	return {
+		kind: 'folder',
+		id,
+		parentId: null,
+		name: 'Viagem',
+		createdAt: DATE,
+		updatedAt: DATE,
+		isStarred: false,
+		color: null,
+	};
 }
 
 // The oracle: JSON's own walk, bottom up, over a copy.

@@ -54,13 +54,20 @@ export default function CollectionsNav({ pathname, fold }: CollectionsNavProps):
 				})}
 				{hasMore && (
 					<li>
-						<button type="button" className={styles.navMore} aria-expanded={isShowingAll} onClick={() => setIsShowingAll(!isShowingAll)}>
+						<button
+							type="button"
+							className={styles.navMore}
+							aria-expanded={isShowingAll}
+							onClick={() => setIsShowingAll(!isShowingAll)}
+						>
 							{isShowingAll ? t('collections.showFewer') : t('collections.showAll', { count: collections.length })}
 						</button>
 					</li>
 				)}
 			</NavSection>
-			{isCreating && <CollectionNameDialog mode={{ type: 'create' }} onDone={openCreated} onClose={() => setIsCreating(false)} />}
+			{isCreating && (
+				<CollectionNameDialog mode={{ type: 'create' }} onDone={openCreated} onClose={() => setIsCreating(false)} />
+			)}
 		</>
 	);
 }

@@ -2,7 +2,12 @@ import { and, asc, eq, inArray, isNull, lt, notExists, or, sql } from 'drizzle-o
 
 import { COPY_JOB_STATUS, copyJobIdSchema, type CopyJobId } from '@archeion/shared';
 
-import type { ClaimedCopyItem, CopyItemFinish, CopyItemOutcome, CopyItemQueue } from '../../application/copies/copyPorts';
+import type {
+	ClaimedCopyItem,
+	CopyItemFinish,
+	CopyItemOutcome,
+	CopyItemQueue,
+} from '../../application/copies/copyPorts';
 import { STATUS } from '../../constants/archeion';
 import { storageKeySchema } from '../../domain/nodes/storageKey';
 import { notTrashed } from './access';
@@ -38,7 +43,10 @@ export function createCopyItemQueue(executor: Executor): CopyItemQueue {
 	return { claimNext, finish };
 
 	async function claimNext(reclaimAfterSeconds: number): Promise<ClaimedCopyItem | null> {
-		const isClaimable = or(isNull(copyJobItems.claimedAt), lt(copyJobItems.claimedAt, sql`now() - make_interval(secs => ${reclaimAfterSeconds})`));
+		const isClaimable = or(
+			isNull(copyJobItems.claimedAt),
+			lt(copyJobItems.claimedAt, sql`now() - make_interval(secs => ${reclaimAfterSeconds})`),
+		);
 		// Oldest job first (its id is time-ordered); another worker's claim in progress is skipped. A file
 		// in the trash waits there, pending, until it is restored or the trash takes it.
 		const next = executor
@@ -114,13 +122,18 @@ async function releaseItem(executor: Executor, item: ClaimedCopyItem): Promise<b
 }
 
 async function countOutcome(executor: Executor, jobId: CopyJobId, outcome: CopyItemOutcome): Promise<void> {
-	const counter = outcome === STATUS.copied ? { copiedFiles: sql`${copyJobs.copiedFiles} + 1` } : { failedFiles: sql`${copyJobs.failedFiles} + 1` };
+	const counter =
+		outcome === STATUS.copied
+			? { copiedFiles: sql`${copyJobs.copiedFiles} + 1` }
+			: { failedFiles: sql`${copyJobs.failedFiles} + 1` };
 
 	await executor.update(copyJobs).set(counter).where(eq(copyJobs.id, jobId));
 }
 
 async function closeJobIfEmpty(executor: Executor, jobId: CopyJobId): Promise<boolean> {
-	const hasNoItemLeft = notExists(executor.select({ nodeId: copyJobItems.nodeId }).from(copyJobItems).where(eq(copyJobItems.jobId, jobId)));
+	const hasNoItemLeft = notExists(
+		executor.select({ nodeId: copyJobItems.nodeId }).from(copyJobItems).where(eq(copyJobItems.jobId, jobId)),
+	);
 	const closed = await executor
 		.update(copyJobs)
 		.set({ status: COPY_JOB_STATUS.done, finishedAt: sql`now()` })

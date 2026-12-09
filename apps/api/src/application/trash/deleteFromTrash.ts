@@ -12,11 +12,7 @@ export type DeleteFromTrashInput = {
 
 export type DeleteFromTrash = (input: DeleteFromTrashInput) => Promise<EmptiedTrash>;
 
-/**
- * Deletes the chosen items of the trash for good, the same way as emptying it: the rows in one
- * transaction under the owner's lock, then their objects. Asking again for an item already gone
- * removes nothing and is no error.
- */
+/** As emptying the trash does. An item already gone removes nothing and is no error. */
 export function buildDeleteFromTrash(dependencies: EmptyTrashDependencies): DeleteFromTrash {
 	const { transact } = dependencies;
 
@@ -26,7 +22,11 @@ export function buildDeleteFromTrash(dependencies: EmptyTrashDependencies): Dele
 
 			if (removed.removedItems > 0) {
 				await auditLog.record({ actorId: input.ownerId, action: 'trash_items_deleted', requestId: input.requestId });
-				await events.publish({ type: DOMAIN_EVENT_TYPE.items_deleted, ownerId: input.ownerId, count: removed.removedItems });
+				await events.publish({
+					type: DOMAIN_EVENT_TYPE.items_deleted,
+					ownerId: input.ownerId,
+					count: removed.removedItems,
+				});
 			}
 
 			return removed;

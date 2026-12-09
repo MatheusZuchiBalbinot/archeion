@@ -11,14 +11,12 @@ import type { ObjectDeletionQueue } from '../trash/objectDeletionQueue';
 
 export interface AccountEraser {
 	/**
-	 * Inside the owner's transaction: every row the owner has goes (items, versions,
-	 * links, collections, rules, notes, history, sessions), their objects are queued for deletion,
-	 * and the user's row stays without its email nor its sign-in subject.
+	 * Inside the owner's transaction; the objects are queued for deletion, and the user's row stays without its email nor
+	 * its password.
 	 */
 	erase(ownerId: UserId): Promise<void>;
 }
 
-// What erasing writes in one transaction: every row of the owner, and the line of the trail that says so.
 export type ErasureWithTrail = {
 	readonly accountEraser: AccountEraser;
 	readonly auditLog: AuditLog;
@@ -41,10 +39,8 @@ export type DeleteAccountInput = {
 export type DeleteAccount = (input: DeleteAccountInput) => Promise<void>;
 
 /**
- * Deletes the account for good, as the person's right to have their data erased asks: not a soft
- * delete. The security trail keeps its lines, naming a row with nothing personal left; the next
- * sign-in with the same identity starts a new, empty account. The objects go after the commit,
- * and any that fail stay queued for the next purge.
+ * Not a soft delete: the right to have one's data erased. The security trail keeps its lines, naming a row with nothing
+ * personal left. The objects go after the commit; any that fail stay queued for the next purge.
  */
 export function buildDeleteAccount(dependencies: DeleteAccountDependencies): DeleteAccount {
 	return async function deleteAccount(input: DeleteAccountInput): Promise<void> {

@@ -38,6 +38,10 @@ describe('sheetTablesOf', () => {
 	});
 
 	it('reads an empty sheet as an empty table', () => {
-		expect(sheetTablesOf([{ name: 'Vazia', rows: [] }], 10, PT_BR)[0]?.table).toEqual({ header: [], rows: [], isTruncated: false });
+		expect(sheetTablesOf([{ name: 'Vazia', rows: [] }], 10, PT_BR)[0]?.table).toEqual({
+			header: [],
+			rows: [],
+			isTruncated: false,
+		});
 	});
 });

@@ -3,7 +3,6 @@ import type { ReactElement, Ref } from 'react';
 
 import { ICON_SIZE } from '@/constants/archeion';
 
-// For a button that shows and hides a region next to it.
 type ExpandedControls = {
 	readonly isExpanded: boolean;
 	readonly controls: string;
@@ -14,7 +13,6 @@ type IconButtonProps = {
 	readonly label: string;
 	readonly icon: LucideIcon;
 	readonly expandedControls?: ExpandedControls;
-	// For a toggle: whether it is on.
 	readonly isPressed?: boolean;
 	readonly isDisabled?: boolean;
 	readonly onClick: () => void;
@@ -22,7 +20,15 @@ type IconButtonProps = {
 	readonly ref?: Ref<HTMLButtonElement>;
 };
 
-export default function IconButton({ label, icon: Icon, expandedControls, isPressed, isDisabled, onClick, ref }: IconButtonProps): ReactElement {
+export default function IconButton({
+	label,
+	icon: Icon,
+	expandedControls,
+	isPressed,
+	isDisabled,
+	onClick,
+	ref,
+}: IconButtonProps): ReactElement {
 	return (
 		<button
 			ref={ref}

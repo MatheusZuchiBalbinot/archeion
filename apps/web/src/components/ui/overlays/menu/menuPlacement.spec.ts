@@ -29,7 +29,11 @@ describe('menuPlacement', () => {
 	});
 
 	it('flips above when the trigger is near the foot of the window', () => {
-		expect(placed({ anchor: { top: 700, bottom: 732, left: 600, right: 632 } })).toEqual({ top: 700 - 4 - PANEL.height, left: 412, side: 'above' });
+		expect(placed({ anchor: { top: 700, bottom: 732, left: 600, right: 632 } })).toEqual({
+			top: 700 - 4 - PANEL.height,
+			left: 412,
+			side: 'above',
+		});
 	});
 
 	it('opens above when asked and there is room, and flips below when there is not', () => {
@@ -38,21 +42,29 @@ describe('menuPlacement', () => {
 	});
 
 	it('pulls the panel back inside the window at the edges', () => {
-		expect(placed({ align: 'start', anchor: { top: 100, bottom: 132, left: 1250, right: 1270 } }).left).toBe(1280 - PANEL.width - 8);
+		expect(placed({ align: 'start', anchor: { top: 100, bottom: 132, left: 1250, right: 1270 } }).left).toBe(
+			1280 - PANEL.width - 8,
+		);
 		expect(placed({ align: 'end', anchor: { top: 100, bottom: 132, left: 2, right: 30 } }).left).toBe(8);
 	});
 
 	it('never leaves the window, wherever the trigger is', () => {
 		fc.assert(
-			fc.property(fc.integer({ min: 0, max: 800 }), fc.integer({ min: 0, max: 1280 }), fc.boolean(), fc.boolean(), (top, left, isBelow, isStart) => {
-				const anchor = { top, bottom: top + 32, left, right: left + 32 };
-				const position = placed({ anchor, side: isBelow ? 'below' : 'above', align: isStart ? 'start' : 'end' });
+			fc.property(
+				fc.integer({ min: 0, max: 800 }),
+				fc.integer({ min: 0, max: 1280 }),
+				fc.boolean(),
+				fc.boolean(),
+				(top, left, isBelow, isStart) => {
+					const anchor = { top, bottom: top + 32, left, right: left + 32 };
+					const position = placed({ anchor, side: isBelow ? 'below' : 'above', align: isStart ? 'start' : 'end' });
 
-				expect(position.left).toBeGreaterThanOrEqual(8);
-				expect(position.left + PANEL.width).toBeLessThanOrEqual(VIEWPORT.width - 8);
-				expect(position.top).toBeGreaterThanOrEqual(8);
-				expect(position.top + PANEL.height).toBeLessThanOrEqual(VIEWPORT.height - 8);
-			}),
+					expect(position.left).toBeGreaterThanOrEqual(8);
+					expect(position.left + PANEL.width).toBeLessThanOrEqual(VIEWPORT.width - 8);
+					expect(position.top).toBeGreaterThanOrEqual(8);
+					expect(position.top + PANEL.height).toBeLessThanOrEqual(VIEWPORT.height - 8);
+				},
+			),
 		);
 	});
 });

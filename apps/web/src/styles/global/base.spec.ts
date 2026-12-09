@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 // The sheet as text (see tokens.spec.ts for why Vitest needs its config to read it).
-const BASE: string = Object.values(import.meta.glob('./base.css', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
+const BASE: string =
+	Object.values(import.meta.glob('./base.css', { query: '?raw', import: 'default', eager: true }))[0] ?? '';
 // The browser gives form controls their own font and spacing instead of the page's.
 const CONTROLS: ReadonlyArray<string> = ['button', 'input', 'select', 'textarea'];
 
@@ -20,7 +21,9 @@ function rulesOf(sheet: string): ReadonlyArray<Rule> {
 }
 
 function controlsRuleHas(declaration: RegExp): boolean {
-	return rulesOf(BASE).some(({ selectors, body }) => CONTROLS.every((control) => selectors.includes(control)) && declaration.test(body));
+	return rulesOf(BASE).some(
+		({ selectors, body }) => CONTROLS.every((control) => selectors.includes(control)) && declaration.test(body),
+	);
 }
 
 describe('base.css', () => {

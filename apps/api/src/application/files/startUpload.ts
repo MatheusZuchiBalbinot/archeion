@@ -18,7 +18,6 @@ import type { FileStorage, UploadForm } from './fileStorage';
 import { STALE_UPLOAD_GRACE_SECONDS, UPLOAD_TICKET_TTL_SECONDS } from './uploadPolicy';
 import type { PendingUpload, PendingUploadCreation, UploadRepository } from './uploadRepository';
 
-// What starting an upload writes in the owner's transaction: the pending upload, its slot and bytes.
 export type UploadStart = {
 	readonly uploads: Pick<UploadRepository, 'createPending'>;
 };
@@ -49,8 +48,7 @@ export type UploadTicket = UploadForm & {
 export type StartUpload = (input: StartUploadInput) => Promise<UploadTicket>;
 
 /**
- * Checks the name and the limits, holds the slot and the bytes, and hands out a presigned form
- * for the browser to send the file straight to storage.
+ * Holds the slot and the bytes, and hands out a presigned form for the browser to send the file straight to storage.
  */
 export function buildStartUpload(dependencies: StartUploadDependencies): StartUpload {
 	const { transact, storage, fileTypes } = dependencies;
@@ -78,7 +76,11 @@ export function buildStartUpload(dependencies: StartUploadDependencies): StartUp
 		}
 
 		const pending = await transact(input.ownerId, createPending);
-		const formInput = { storageKey: pending.storageKey, sizeBytes: pending.sizeBytes, expiresInSeconds: UPLOAD_TICKET_TTL_SECONDS };
+		const formInput = {
+			storageKey: pending.storageKey,
+			sizeBytes: pending.sizeBytes,
+			expiresInSeconds: UPLOAD_TICKET_TTL_SECONDS,
+		};
 		const form = await storage.createUploadForm(formInput);
 
 		return { ...form, uploadId: pending.id, name: pending.name, expiresAt: pending.expiresAt };

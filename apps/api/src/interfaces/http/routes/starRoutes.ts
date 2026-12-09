@@ -1,7 +1,14 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 
-import { API_PATHS, nodeParamsSchema, nodeSchema, starNodesRequestSchema, starredNodesResponseSchema, type NodeDto } from '@archeion/shared';
+import {
+	API_PATHS,
+	nodeParamsSchema,
+	nodeSchema,
+	starNodesRequestSchema,
+	starredNodesResponseSchema,
+	type NodeDto,
+} from '@archeion/shared';
 
 import type { SetManyStarred } from '../../../application/nodes/setManyStarred';
 import type { SetStarred } from '../../../application/nodes/setStarred';
@@ -16,10 +23,7 @@ export type StarRoutesOptions = {
 type NodeRoute = { Params: z.output<typeof nodeParamsSchema> };
 type StarNodesRoute = { Body: z.output<typeof starNodesRequestSchema> };
 
-/**
- * Starring and unstarring an item: PUT and DELETE, so repeating either is harmless; several items at
- * once go in one POST that says which, as harmless to repeat. Registered inside a session scope.
- */
+/** PUT and DELETE, so repeating either is harmless; the POST for several items is as harmless to repeat. */
 export async function starRoutes(app: FastifyInstance, options: StarRoutesOptions): Promise<void> {
 	const starSchema = { params: nodeParamsSchema, response: { 200: nodeSchema } };
 
@@ -38,7 +42,9 @@ export async function starRoutes(app: FastifyInstance, options: StarRoutesOption
 		return toNodeDto(node);
 	}
 
-	async function handleStarMany(request: FastifyRequest<StarNodesRoute>): Promise<z.output<typeof starredNodesResponseSchema>> {
+	async function handleStarMany(
+		request: FastifyRequest<StarNodesRoute>,
+	): Promise<z.output<typeof starredNodesResponseSchema>> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { nodeIds, isStarred } = request.body;
 		const changed = await options.setManyStarred({ ownerId, nodeIds, isStarred });

@@ -70,7 +70,9 @@ function organizeIn(drive: Drive): {
 	const transaction: NodeTransaction = {
 		findOwnedNode: (nodeId) => Promise.resolve(drive.visibleUnderLock.find((node) => node.id === nodeId) ?? null),
 		findOwnedFolder: (folderId) =>
-			Promise.resolve(drive.visibleUnderLock.find((node): node is Folder => node.kind === 'folder' && node.id === folderId) ?? null),
+			Promise.resolve(
+				drive.visibleUnderLock.find((node): node is Folder => node.kind === 'folder' && node.id === folderId) ?? null,
+			),
 		isSelfOrDescendant: notUsed,
 		update: (nodeId, changes) => {
 			moves.push(`${nodeId} -> ${String(changes.parentId)}`);
@@ -120,7 +122,9 @@ describe('organizeUpload', () => {
 
 		expect(organized.parentId).toBe(CONTRACTS_ID);
 		expect(moves).toEqual([`${UPLOADED.id} -> ${CONTRACTS_ID}`]);
-		expect(events).toMatchObject([{ type: 'items_moved', nodeIds: [UPLOADED.id], fromFolderIds: [ROOT_ID], toFolderId: CONTRACTS_ID }]);
+		expect(events).toMatchObject([
+			{ type: 'items_moved', nodeIds: [UPLOADED.id], fromFolderIds: [ROOT_ID], toFolderId: CONTRACTS_ID },
+		]);
 	});
 
 	it('leaves the file where it is when the destination went to the trash after the rules were read', async () => {

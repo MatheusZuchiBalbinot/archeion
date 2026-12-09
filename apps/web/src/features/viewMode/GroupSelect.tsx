@@ -12,7 +12,10 @@ export default function GroupSelect(): ReactElement {
 	const { t } = useTranslation();
 	const { groupBy, setGroupBy } = useViewMode();
 	const labelId = useId();
-	const options: ReadonlyArray<SelectOption<GroupBy>> = GROUP_BY_OPTIONS.map((value) => ({ value, label: t(`grouping.options.${value}`) }));
+	const options: ReadonlyArray<SelectOption<GroupBy>> = GROUP_BY_OPTIONS.map((value) => ({
+		value,
+		label: t(`grouping.options.${value}`),
+	}));
 
 	const leading = (
 		<>
@@ -21,5 +24,14 @@ export default function GroupSelect(): ReactElement {
 		</>
 	);
 
-	return <Select labelId={labelId} value={groupBy} options={options} onChange={setGroupBy} leading={leading} variant="toolbar" />;
+	return (
+		<Select
+			labelId={labelId}
+			value={groupBy}
+			options={options}
+			onChange={setGroupBy}
+			leading={leading}
+			variant="toolbar"
+		/>
+	);
 }

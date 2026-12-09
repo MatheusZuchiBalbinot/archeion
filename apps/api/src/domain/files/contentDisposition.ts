@@ -6,9 +6,8 @@ const RESERVED_IN_EXT_VALUE = /['()*]/g;
 const FALLBACK_NAME = 'download';
 
 /**
- * `Content-Disposition: attachment` with the file's own name: an ASCII-only `filename` for old
- * clients, and the exact name, in UTF-8, as `filename*` (RFC 6266 and RFC 5987). Names never hold
- * control characters (the name rules refuse them), so the header cannot be split.
+ * An ASCII-only `filename` for old clients and the exact name as `filename*` (RFC 6266 and 5987). Names never hold
+ * control characters, so the header cannot be split.
  */
 export function attachmentDisposition(fileName: string): string {
 	const asciiName = fileName.normalize('NFKD').replace(NON_PRINTABLE_ASCII, '').replace(UNSAFE_IN_QUOTES, '_');

@@ -9,7 +9,6 @@ import type { ChildrenOrder } from '@/domain/folders/childrenOrder';
 
 import styles from './SortableHeader.module.css';
 
-// A table that sorts: the order on screen and what to do when a header is picked.
 export type TableSorting = {
 	readonly order: ChildrenOrder;
 	readonly onSort: (field: SortField) => void;
@@ -27,9 +26,7 @@ type SortArrowProps = {
 	readonly order: ChildrenOrder;
 };
 
-/**
- * `aria-sort` says which column orders the table, and which way, without extra words.
- */
+/** `aria-sort` says which column orders the table, and which way, without extra words. */
 export default function SortableHeader({ field, label, sorting, className }: SortableHeaderProps): ReactElement {
 	const { t } = useTranslation();
 

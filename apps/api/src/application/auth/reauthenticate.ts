@@ -19,9 +19,8 @@ export type ReauthenticateInput = {
 export type Reauthenticate = (input: ReauthenticateInput) => Promise<void>;
 
 /**
- * The password typed again in this session, so that an action that cannot be undone (deleting the
- * account, ending every session) may follow in the next few minutes. Only this session: one left
- * open elsewhere gains nothing.
+ * An action that cannot be undone (deleting the account, ending every session) may follow in the next few minutes. Only
+ * this session: one left open elsewhere gains nothing.
  */
 export function buildReauthenticate(dependencies: ReauthenticateDependencies): Reauthenticate {
 	const { sessions, clock } = dependencies;

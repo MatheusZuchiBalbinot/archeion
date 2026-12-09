@@ -39,8 +39,8 @@ type SpaceApartProps = {
 };
 
 /**
- * Until its figures arrive, empty cards of the same size stand in for it, so the lists under it do
- * not jump down when they do.
+ * Until its figures arrive, empty cards of the same size stand in for it, so the lists under it do not jump down when
+ * they do.
  */
 export default function StorageOverview({ insights }: StorageOverviewProps): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -79,13 +79,17 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 						</p>
 					</div>
 					<div className={styles.storageLegend}>
-						{shares.length === 0 && <p className={storageSectionStyles.storageSectionDesc}>{t('storagePage.overview.noFiles')}</p>}
+						{shares.length === 0 && (
+							<p className={storageSectionStyles.storageSectionDesc}>{t('storagePage.overview.noFiles')}</p>
+						)}
 						{shares.length > 0 && (
 							<ul className={styles.storageKinds}>
 								{shares.map((share) => (
 									<li key={share.category} data-category={share.category}>
 										<span className={styles.storageKindName}>{t(`storage.categories.${share.category}`)}</span>
-										<span className={styles.storageKindFiles}>{t('storagePage.overview.files', { count: share.files })}</span>
+										<span className={styles.storageKindFiles}>
+											{t('storagePage.overview.files', { count: share.files })}
+										</span>
 										<span className={styles.storageKindBytes}>{formatBytes(share.bytes, locale)}</span>
 									</li>
 								))}
@@ -100,7 +104,10 @@ export default function StorageOverview({ insights }: StorageOverviewProps): Rea
 					icon={Files}
 					tone="primary"
 					value={countFormat.format(usage.itemCount)}
-					label={t('storagePage.overview.items', { count: usage.itemCount, limit: countFormat.format(usage.itemLimit) })}
+					label={t('storagePage.overview.items', {
+						count: usage.itemCount,
+						limit: countFormat.format(usage.itemLimit),
+					})}
 					anchorId={null}
 				/>
 				<StatTile
@@ -148,7 +155,9 @@ function SpaceApart({ trashBytes, trashFiles, versionBytes }: SpaceApartProps): 
 				<li>
 					<span className={styles.storageKindName}>{t('storagePage.overview.versions')}</span>
 					<span className={styles.storageKindBytes}>{formatBytes(versionBytes, locale)}</span>
-					<span className={styles.storageApartHint}>{t('storagePage.overview.versionsHint', { count: MAX_FILE_VERSIONS })}</span>
+					<span className={styles.storageApartHint}>
+						{t('storagePage.overview.versionsHint', { count: MAX_FILE_VERSIONS })}
+					</span>
 				</li>
 			)}
 		</ul>

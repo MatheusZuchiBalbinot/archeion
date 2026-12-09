@@ -31,7 +31,6 @@ import { dateTimeFormat, localeOf } from '@/lib/locale';
 
 import styles from './PublicLinks.module.css';
 
-// One working link as the page shows it, whatever its kind.
 type PublicLinkRow = {
 	readonly ref: PublicLinkRef;
 	readonly name: string;
@@ -58,9 +57,8 @@ type PublicLinkItemProps = {
 const DAY_MS = 86_400_000;
 
 /**
- * What is public right now, every kind together: files by link, folders to look through, requests
- * for files into a folder, albums. A file's link that ends soon gets more time here, at the same address; any of them ends
- * here. Nothing shows while nothing is public.
+ * Every kind together. A file's link that ends soon gets more time here, at the same address; any of them ends here.
+ * Nothing shows while nothing is public.
  */
 export default function PublicLinks(): ReactElement | null {
 	const { t, i18n } = useTranslation();
@@ -68,8 +66,17 @@ export default function PublicLinks(): ReactElement | null {
 	const now = useNow();
 	const links = queryStateOf(useQuery(activeLinksQuery));
 	const [revoking, setRevoking] = useState<PublicLinkRow | null>(null);
-	const extension = useApiMutation({ call: extendOne, invalidates: [QUERY_KEYS.activeLinks, QUERY_KEYS.shared], failureDisplay: 'toast' });
-	const revocation = useApiMutation({ call: revokePublicLink, invalidates: [], invalidatesEitherWay: [QUERY_KEYS.shared], failureDisplay: 'toast' });
+	const extension = useApiMutation({
+		call: extendOne,
+		invalidates: [QUERY_KEYS.activeLinks, QUERY_KEYS.shared],
+		failureDisplay: 'toast',
+	});
+	const revocation = useApiMutation({
+		call: revokePublicLink,
+		invalidates: [],
+		invalidatesEitherWay: [QUERY_KEYS.shared],
+		failureDisplay: 'toast',
+	});
 	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'short', timeStyle: 'short' });
 
 	function formatExpiry(row: PublicLinkRow): string {
@@ -91,7 +98,10 @@ export default function PublicLinks(): ReactElement | null {
 		if (result.ok) {
 			showToast({
 				tone: 'success',
-				message: t('sharedView.links.extended', { name: row.name, date: dateFormat.format(new Date(result.data.expiresAt)) }),
+				message: t('sharedView.links.extended', {
+					name: row.name,
+					date: dateFormat.format(new Date(result.data.expiresAt)),
+				}),
 			});
 		}
 	}
@@ -165,7 +175,11 @@ function PublicLinkItem({ row, expiry, canExtend, onExtend, onRevoke }: PublicLi
 	return (
 		<li className={styles.publicLink}>
 			<span className={styles.publicLinkText}>
-				{row.to === null ? <span className={styles.publicLinkName}>{row.name}</span> : <Link to={row.to}>{row.name}</Link>}
+				{row.to === null ? (
+					<span className={styles.publicLinkName}>{row.name}</span>
+				) : (
+					<Link to={row.to}>{row.name}</Link>
+				)}
 				<span className={styles.publicLinkMeta}>
 					<span>{t('shares.dialog.expires', { date: expiry })}</span>
 					<span>{row.usage}</span>

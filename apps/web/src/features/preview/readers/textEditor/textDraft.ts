@@ -12,12 +12,16 @@ export type TextDraft = {
 // Long enough to sign in again, short enough that the text does not wait in a shared computer's tab.
 const DRAFT_KEEP_MS = 30 * 60_000;
 
-const keptDraftSchema = z.object({ fileId: z.string(), baseUpdatedAt: z.iso.datetime(), text: z.string(), keptAt: z.number() });
+const keptDraftSchema = z.object({
+	fileId: z.string(),
+	baseUpdatedAt: z.iso.datetime(),
+	text: z.string(),
+	keptAt: z.number(),
+});
 
 /**
- * Keeps the editor's text for the sign-in that follows a session's end. sessionStorage, not
- * localStorage: it never outlives the tab, and it is written only then, never while typing. It is
- * dropped past half an hour and by signing out. With blocked storage the text is lost as before.
+ * sessionStorage, not localStorage: it never outlives the tab, and it is written only when the session ends, never
+ * while typing. It is dropped past half an hour and by signing out. With blocked storage the text is lost as before.
  */
 export function keepTextDraft(draft: TextDraft): void {
 	try {

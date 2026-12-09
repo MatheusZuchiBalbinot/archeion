@@ -31,23 +31,38 @@ export default function StorageMeter(): ReactElement | null {
 	const usage = data.data;
 	const shares = sharesByCategory(usage);
 	const isNearlyFull = usage.usedBytes / usage.quotaBytes >= NEARLY_FULL_RATIO;
-	const bytes = t('storage.bytes', { used: formatBytes(usage.usedBytes, locale), quota: formatBytes(usage.quotaBytes, locale) });
+	const bytes = t('storage.bytes', {
+		used: formatBytes(usage.usedBytes, locale),
+		quota: formatBytes(usage.quotaBytes, locale),
+	});
 	const percentFormat = numberFormat(locale, { style: 'percent', maximumFractionDigits: MAX_PERCENT_DIGITS });
 	const usedShare = shareLabelOf(usage.usedBytes / usage.quotaBytes, percentFormat, t);
 	const action = t('storage.manage');
 
 	return (
-		<Link className="storage" to={ROUTES.storage} data-tooltip={action} data-nearly-full={isNearlyFull ? '' : undefined}>
+		<Link
+			className="storage"
+			to={ROUTES.storage}
+			data-tooltip={action}
+			data-nearly-full={isNearlyFull ? '' : undefined}
+		>
 			<span className={styles.storageHead}>
 				<span>{t('storage.label')}</span>
 				<span className={styles.storageShare}>{usedShare}</span>
 			</span>
 			<span className={styles.storageBar} aria-hidden="true">
 				{shares.map((share) => (
-					<span key={share.category} data-category={share.category} style={{ width: `${(share.bytes / usage.quotaBytes) * PERCENT}%` }} />
+					<span
+						key={share.category}
+						data-category={share.category}
+						style={{ width: `${(share.bytes / usage.quotaBytes) * PERCENT}%` }}
+					/>
 				))}
 				{/* The trash and the earlier versions take space too: drawn last, in a quiet tone. */}
-				<span data-category="apart" style={{ width: `${((usage.trashBytes + usage.versionBytes) / usage.quotaBytes) * PERCENT}%` }} />
+				<span
+					data-category="apart"
+					style={{ width: `${((usage.trashBytes + usage.versionBytes) / usage.quotaBytes) * PERCENT}%` }}
+				/>
 			</span>
 			<span className={styles.storageBytes}>{bytes}</span>
 			{/* Where it leads, after what it shows, in its name: the tooltip says the same to the eye. */}
@@ -60,5 +75,7 @@ export default function StorageMeter(): ReactElement | null {
 function shareLabelOf(ratio: number, percentFormat: Intl.NumberFormat, t: TFunction): string {
 	const isUnderOnePercent = ratio > 0 && ratio < ONE_PERCENT;
 
-	return isUnderOnePercent ? t('storage.underShare', { share: percentFormat.format(ONE_PERCENT) }) : percentFormat.format(ratio);
+	return isUnderOnePercent
+		? t('storage.underShare', { share: percentFormat.format(ONE_PERCENT) })
+		: percentFormat.format(ratio);
 }

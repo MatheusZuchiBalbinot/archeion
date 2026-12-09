@@ -12,9 +12,7 @@ export type SidebarWidth = {
 	readonly reset: () => void;
 };
 
-/**
- * The sidebar's width the person chose, kept in the browser for the next visit.
- */
+/** Kept in the browser for the next visit. */
 export function useSidebarWidth(): SidebarWidth {
 	const [width, setStateWidth] = useState(() => parseStoredWidth(readPreference(STORAGE_KEYS.sidebarWidth)));
 

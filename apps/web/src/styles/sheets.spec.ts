@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 // Every stylesheet of the app and every source file, as text, by path from this folder.
-const SHEETS: Readonly<Record<string, string>> = import.meta.glob('../**/*.css', { query: '?raw', import: 'default', eager: true });
+const SHEETS: Readonly<Record<string, string>> = import.meta.glob('../**/*.css', {
+	query: '?raw',
+	import: 'default',
+	eager: true,
+});
 const SOURCES: Readonly<Record<string, string>> = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.spec.{ts,tsx}'], {
 	query: '?raw',
 	import: 'default',
@@ -33,7 +37,9 @@ describe('the stylesheets', () => {
 		const unimported = ownModules.filter((sheet) => {
 			const name = sheet.slice(sheet.lastIndexOf('/') + 1);
 
-			return !Object.entries(SOURCES).some(([path, text]) => folderOf(path) === folderOf(sheet) && text.includes(`'./${name}'`));
+			return !Object.entries(SOURCES).some(
+				([path, text]) => folderOf(path) === folderOf(sheet) && text.includes(`'./${name}'`),
+			);
 		});
 
 		expect(unimported).toEqual([]);
@@ -51,7 +57,9 @@ describe('the stylesheets', () => {
 	});
 
 	it('that are shared are never imported by a component, which would let the build reorder them', () => {
-		const imports = Object.values(SOURCES).flatMap((text) => Array.from(text.matchAll(CSS_IMPORT), (match) => match[1] ?? ''));
+		const imports = Object.values(SOURCES).flatMap((text) =>
+			Array.from(text.matchAll(CSS_IMPORT), (match) => match[1] ?? ''),
+		);
 
 		expect(imports.filter((path) => !MODULE.test(path) && !ALLOWED_PLAIN_IMPORTS.includes(path))).toEqual([]);
 	});

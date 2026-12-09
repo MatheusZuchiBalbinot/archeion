@@ -31,9 +31,9 @@ export function monthOf(date: Date): MonthValue {
 }
 
 /**
- * Where a key moves the focus in the grid of a year's months, three a row: the arrows by one and
- * by a row, Home and End to the year's ends, Page Up and Page Down to the same month a year away.
- * Moving past either end of the year crosses into the next or the last one. Null for other keys.
+ * Three months a row: the arrows by one and by a row, Home and End to the year's ends, Page Up and Page Down to the
+ * same month a year away. Moving past either end of the year crosses into the next or the last one. Null for other
+ * keys.
  */
 export function movedMonthOf(key: string, month: MonthValue): MonthValue | null {
 	const step = stepOf(key, month.monthIndex);

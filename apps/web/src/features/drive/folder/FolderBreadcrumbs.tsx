@@ -20,7 +20,6 @@ type CrumbLinkProps = {
 };
 
 type FolderBreadcrumbsProps = {
-	// From the root down to the current folder.
 	readonly path: ReadonlyArray<FolderDto>;
 };
 
@@ -48,7 +47,12 @@ export default function FolderBreadcrumbs({ path }: FolderBreadcrumbsProps): Rea
 						{index === lastIndex ? (
 							<span aria-current="page">{labelOf(folder)}</span>
 						) : (
-							<CrumbLink folder={folder} to={linkOf(folder)} label={labelOf(folder)} ancestorIds={ancestorIdsAt(index)} />
+							<CrumbLink
+								folder={folder}
+								to={linkOf(folder)}
+								label={labelOf(folder)}
+								ancestorIds={ancestorIdsAt(index)}
+							/>
 						)}
 					</li>
 				))}

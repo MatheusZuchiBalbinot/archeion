@@ -10,29 +10,27 @@ export type NewRewindJob = {
 	readonly requestId: string;
 };
 
-// What asking for a job comes to: the job, or none while another of the owner's is still active.
-export type RewindJobCreation = { readonly status: 'created'; readonly jobId: RewindJobId } | { readonly status: 'alreadyActive' };
+export type RewindJobCreation =
+	{ readonly status: 'created'; readonly jobId: RewindJobId } | { readonly status: 'alreadyActive' };
 
-// A job the worker took: it is `running` until it is finished, failed or put back to wait.
+// `running` until it is finished, failed or put back to wait.
 export type ClaimedRewindJob = NewRewindJob & {
 	readonly id: RewindJobId;
 	// The tries so far, this one counted.
 	readonly attempts: number;
 };
 
-// Which claim of a job the worker holds: only the latest may end it.
+// Only the latest claim may end the job.
 export type RewindClaim = Pick<ClaimedRewindJob, 'id' | 'attempts'>;
 
 export interface RewindJobRepository {
 	create(job: NewRewindJob): Promise<RewindJobCreation>;
 	// Null when it is not the owner's.
 	find(ownerId: UserId, jobId: RewindJobId): Promise<RewindJob | null>;
-	// The oldest pending job whose wait is over, or a running one claimed longer ago than
-	// `reclaimAfterSeconds` (its worker stopped), now running; one another worker holds is skipped.
-	// Null when none waits.
+	// Or a running one claimed longer ago than `reclaimAfterSeconds` (its worker stopped); one another worker holds is
+	// skipped.
 	claimNext(reclaimAfterSeconds: number): Promise<ClaimedRewindJob | null>;
-	// These change the job only while the claim is its latest and it is still running: false, and
-	// nothing changed, when another claim took it since.
+	// Only while the claim is the latest and the job still runs: false, and nothing changed, otherwise.
 	finish(claim: RewindClaim, result: RewindResult): Promise<boolean>;
 	fail(claim: RewindClaim): Promise<boolean>;
 	// Pending again, to be taken once `delaySeconds` have passed.

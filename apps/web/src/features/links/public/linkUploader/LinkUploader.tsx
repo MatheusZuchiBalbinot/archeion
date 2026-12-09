@@ -1,5 +1,14 @@
 import { CircleAlert, CircleCheck, FileUp, LoaderCircle, LockKeyhole } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent, type ReactElement } from 'react';
+import {
+	useEffect,
+	useId,
+	useRef,
+	useState,
+	type ChangeEvent,
+	type DragEvent,
+	type FormEvent,
+	type ReactElement,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { UploadLinkDetails } from '@archeion/shared';
@@ -123,7 +132,14 @@ export default function LinkUploader({ token, link, unlockedWith }: LinkUploader
 				<button type="button" className="button" onClick={() => inputRef.current?.click()}>
 					{t('uploadLinks.public.choose')}
 				</button>
-				<input ref={inputRef} type="file" multiple hidden aria-label={t('uploadLinks.public.choose')} onChange={handlePick} />
+				<input
+					ref={inputRef}
+					type="file"
+					multiple
+					hidden
+					aria-label={t('uploadLinks.public.choose')}
+					onChange={handlePick}
+				/>
 			</div>
 			{uploader.items.length > 0 && (
 				<>
@@ -148,7 +164,9 @@ function SendRow({ item, onRetry }: SendRowProps): ReactElement {
 	return (
 		<li className={styles.linkSend} data-status={state.status}>
 			<span className={styles.linkSendName}>{item.name}</span>
-			{state.status === STATUS.waiting && <span className={styles.linkSendState}>{t('uploadLinks.public.waiting')}</span>}
+			{state.status === STATUS.waiting && (
+				<span className={styles.linkSendState}>{t('uploadLinks.public.waiting')}</span>
+			)}
 			{state.status === STATUS.sending && (
 				<span className={styles.linkSendState}>
 					<LoaderCircle className="spin" size={ICON_SIZE.md} aria-hidden="true" />
@@ -158,7 +176,9 @@ function SendRow({ item, onRetry }: SendRowProps): ReactElement {
 			{state.status === STATUS.done && (
 				<span className={cx(styles.linkSendState, styles.linkSendDone)}>
 					<CircleCheck size={ICON_SIZE.md} aria-hidden="true" />
-					{state.savedAs === item.name ? t('uploadLinks.public.done') : t('uploadLinks.public.doneAs', { name: state.savedAs })}
+					{state.savedAs === item.name
+						? t('uploadLinks.public.done')
+						: t('uploadLinks.public.doneAs', { name: state.savedAs })}
 				</span>
 			)}
 			{state.status === STATUS.failed && (

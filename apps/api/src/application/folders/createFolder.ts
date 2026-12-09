@@ -25,7 +25,13 @@ export function buildCreateFolder({ transact }: CreateFolderDependencies): Creat
 			const creation = await nodes.createFolder({ ...input, itemLimit: MAX_ITEMS_PER_USER });
 			const folder = createdOrRefused(creation);
 
-			await events.publish({ type: 'folder_created', ownerId: input.ownerId, folderId: folder.id, parentId: input.parentId, name: folder.name });
+			await events.publish({
+				type: 'folder_created',
+				ownerId: input.ownerId,
+				folderId: folder.id,
+				parentId: input.parentId,
+				name: folder.name,
+			});
 
 			return folder;
 		}

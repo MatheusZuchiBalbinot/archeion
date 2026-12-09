@@ -30,8 +30,12 @@ export function createUsageAudit(database: Database): UsageAudit {
 			.select({
 				ownerId: nodes.ownerId,
 				items: sql<number>`count(*) filter (where ${nodes.parentId} is not null)`.as('items'),
-				readyBytes: sql<number>`coalesce(sum(${nodes.sizeBytes}) filter (where ${nodes.status} = 'ready'), 0)`.as('ready_bytes'),
-				pendingBytes: sql<number>`coalesce(sum(${nodes.sizeBytes}) filter (where ${nodes.status} = 'pending'), 0)`.as('pending_bytes'),
+				readyBytes: sql<number>`coalesce(sum(${nodes.sizeBytes}) filter (where ${nodes.status} = 'ready'), 0)`.as(
+					'ready_bytes',
+				),
+				pendingBytes: sql<number>`coalesce(sum(${nodes.sizeBytes}) filter (where ${nodes.status} = 'pending'), 0)`.as(
+					'pending_bytes',
+				),
 			})
 			.from(nodes)
 			.groupBy(nodes.ownerId)
@@ -42,9 +46,16 @@ export function createUsageAudit(database: Database): UsageAudit {
 			.groupBy(fileVersions.ownerId)
 			.as('version_totals');
 		const actualItems = sql<number>`coalesce(${nodeTotals.items}, 0)::bigint`.mapWith(Number);
-		const actualUsedBytes = sql<number>`(coalesce(${nodeTotals.readyBytes}, 0) + coalesce(${versionTotals.bytes}, 0))::bigint`.mapWith(Number);
+		const actualUsedBytes =
+			sql<number>`(coalesce(${nodeTotals.readyBytes}, 0) + coalesce(${versionTotals.bytes}, 0))::bigint`.mapWith(
+				Number,
+			);
 		const actualReservedBytes = sql<number>`coalesce(${nodeTotals.pendingBytes}, 0)::bigint`.mapWith(Number);
-		const isDrifted = or(ne(users.itemCount, actualItems), ne(users.usedBytes, actualUsedBytes), ne(users.reservedBytes, actualReservedBytes));
+		const isDrifted = or(
+			ne(users.itemCount, actualItems),
+			ne(users.usedBytes, actualUsedBytes),
+			ne(users.reservedBytes, actualReservedBytes),
+		);
 		const rows = await database
 			.select({
 				ownerId: users.id,

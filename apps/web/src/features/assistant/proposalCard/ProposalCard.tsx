@@ -1,8 +1,23 @@
-import { CircleCheck, FolderInput, FolderPlus, History, LibraryBig, PencilLine, Trash2, Wand2, type LucideIcon } from 'lucide-react';
+import {
+	CircleCheck,
+	FolderInput,
+	FolderPlus,
+	History,
+	LibraryBig,
+	PencilLine,
+	Trash2,
+	Wand2,
+	type LucideIcon,
+} from 'lucide-react';
 import { useId, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { PROPOSAL_KIND, type AssistantFolderRef, type AssistantNodeRef, type AssistantProposal } from '@archeion/shared';
+import {
+	PROPOSAL_KIND,
+	type AssistantFolderRef,
+	type AssistantNodeRef,
+	type AssistantProposal,
+} from '@archeion/shared';
 
 import { describeApiError } from '@/api/describeApiError';
 import { ICON_SIZE, STATUS } from '@/constants/archeion';
@@ -37,9 +52,6 @@ const KIND_ICONS: Readonly<Record<AssistantProposal['kind'], LucideIcon>> = {
 	rewind: History,
 };
 
-/**
- * Confirming calls the usual endpoint.
- */
 export default function ProposalCard({ entryId, entry }: ProposalCardProps): ReactElement {
 	const { t } = useTranslation();
 	const titleId = useId();
@@ -103,7 +115,9 @@ export default function ProposalCard({ entryId, entry }: ProposalCardProps): Rea
 						</button>
 					</>
 				)}
-				{state.status === STATUS.dismissed && <p className={styles.proposalState}>{t('assistant.proposals.dismissed')}</p>}
+				{state.status === STATUS.dismissed && (
+					<p className={styles.proposalState}>{t('assistant.proposals.dismissed')}</p>
+				)}
 				{state.status === STATUS.earlier && <p className={styles.proposalState}>{t('assistant.proposals.earlier')}</p>}
 			</div>
 		</article>
@@ -138,7 +152,10 @@ function useProposalTitle(proposal: AssistantProposal): string {
 		case PROPOSAL_KIND.rename:
 			return t('assistant.proposals.rename', { name: proposal.node.name, newName: proposal.newName });
 		case PROPOSAL_KIND.move:
-			return t('assistant.proposals.move', { count: proposal.nodes.length, destination: folderName(proposal.destination) });
+			return t('assistant.proposals.move', {
+				count: proposal.nodes.length,
+				destination: folderName(proposal.destination),
+			});
 		case PROPOSAL_KIND.trash:
 			return t('assistant.proposals.trash', { count: proposal.nodes.length });
 		case PROPOSAL_KIND.addToCollection:
@@ -150,7 +167,10 @@ function useProposalTitle(proposal: AssistantProposal): string {
 				count: proposal.itemIds.length,
 			});
 		case PROPOSAL_KIND.createRule:
-			return t('assistant.proposals.createRule', { words: proposal.nameContains, destination: folderName(proposal.destination) });
+			return t('assistant.proposals.createRule', {
+				words: proposal.nameContains,
+				destination: folderName(proposal.destination),
+			});
 		default:
 			return assertUnreachable(proposal);
 	}

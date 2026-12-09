@@ -14,9 +14,7 @@ export type CollapsedNavSections = {
 	readonly foldOf: (key: NavSectionKey) => NavSectionFold;
 };
 
-/**
- * Which of the sidebar's sections the person folded, kept in the browser for the next visit.
- */
+/** Kept in the browser for the next visit. */
 export function useCollapsedNavSections(): CollapsedNavSections {
 	const [collapsed, setCollapsed] = useState(() => parseCollapsedSections(readPreference(STORAGE_KEYS.navCollapsed)));
 

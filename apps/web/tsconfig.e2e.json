@@ -4,5 +4,11 @@
 		"lib": ["ES2024", "DOM"],
 		"types": ["node"]
 	},
-	"include": ["playwright.config.ts", "playwright.visual.config.ts", "playwright.readme.config.ts", "playwright.showcase.config.ts", "e2e"]
+	"include": [
+		"playwright.config.ts",
+		"playwright.visual.config.ts",
+		"playwright.readme.config.ts",
+		"playwright.showcase.config.ts",
+		"e2e"
+	]
 }

@@ -20,8 +20,7 @@ import SessionLabelDialog from './SessionLabelDialog';
 type Session = SessionListDto['items'][number];
 
 /**
- * Where the person is signed in, by when each session began and was last used: no address nor
- * device is kept, only a name the person may give each. This one stays; "Sign out" in the menu ends it.
+ * No address nor device is kept, only a name the person may give each. This one stays; "Sign out" in the menu ends it.
  */
 export default function SessionList(): ReactElement {
 	const { t, i18n } = useTranslation();

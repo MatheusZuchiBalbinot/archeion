@@ -39,14 +39,17 @@ describe('releaseStaleUploads', () => {
 	it('gives back what an upload abandoned long ago holds, and leaves a recent one alone', async () => {
 		await startUpload('abandonado.pdf');
 		await startUpload('recente.pdf');
-		await testApp.database.pool.query(`update nodes set upload_expires_at = now() - make_interval(secs => $1) where name = 'abandonado.pdf'`, [
-			STALE_UPLOAD_GRACE_SECONDS * 2,
-		]);
+		await testApp.database.pool.query(
+			`update nodes set upload_expires_at = now() - make_interval(secs => $1) where name = 'abandonado.pdf'`,
+			[STALE_UPLOAD_GRACE_SECONDS * 2],
+		);
 
 		expect((await actions.readUsage(ana)).reservedBytes).toBe(SIZE_BYTES * 2);
 
 		const released = await tasks().releaseStaleUploads();
-		const pending = await testApp.database.pool.query<{ name: string }>(`select name from nodes where status = 'pending'`);
+		const pending = await testApp.database.pool.query<{ name: string }>(
+			`select name from nodes where status = 'pending'`,
+		);
 
 		expect(released).toEqual({ owners: 1, failures: [] });
 		expect((await actions.readUsage(ana)).reservedBytes).toBe(SIZE_BYTES);

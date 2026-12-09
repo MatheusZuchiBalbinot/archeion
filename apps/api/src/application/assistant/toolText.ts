@@ -7,7 +7,7 @@ import { formatInstant } from './formatInstant';
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB'] as const;
 
-// One line per item: what the model needs to name it, find it again and propose a change to it.
+// What the model needs to name it, find it again and propose a change to it.
 export function describeNode(node: DriveNode, timeZone: string): string {
 	const changed = formatInstant(node.updatedAt, timeZone);
 
@@ -22,7 +22,6 @@ export function describeLocation(location: NodeLocation): string {
 	return location.isRoot ? 'My files' : `${quoted(location.name)} (id ${location.id})`;
 }
 
-// An item with the folder it sits in, for the lists that cut across folders.
 export function describeLocatedEntry(entry: LocatedEntry<unknown>, timeZone: string): string {
 	return `${describeNode(entry.node, timeZone)} in ${describeLocation(entry.location)}`;
 }
@@ -41,7 +40,7 @@ export function formatSize(bytes: number): string {
 	return `${value.toFixed(digits)} ${BYTE_UNITS[unitIndex] ?? 'B'}`;
 }
 
-// The list, or a line saying it is empty, so the model never reads silence as a failure.
+// So the model never reads silence as a failure.
 export function linesOr(lines: ReadonlyArray<string>, whenEmpty: string): string {
 	return lines.length === 0 ? whenEmpty : lines.join('\n');
 }

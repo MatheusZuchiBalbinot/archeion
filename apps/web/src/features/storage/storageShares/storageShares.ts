@@ -6,9 +6,7 @@ export type CategoryShare = {
 	readonly files: number;
 };
 
-/**
- * The bytes and files of each kind of file, largest first.
- */
+/** Largest first. */
 export function sharesByCategory(usage: UsageResponse): ReadonlyArray<CategoryShare> {
 	const totals = new Map<FileCategory, { bytes: number; files: number }>();
 
@@ -19,5 +17,7 @@ export function sharesByCategory(usage: UsageResponse): ReadonlyArray<CategorySh
 		totals.set(category, { bytes: current.bytes + entry.bytes, files: current.files + entry.files });
 	}
 
-	return Array.from(totals, ([category, total]) => ({ category, ...total })).toSorted((left, right) => right.bytes - left.bytes);
+	return Array.from(totals, ([category, total]) => ({ category, ...total })).toSorted(
+		(left, right) => right.bytes - left.bytes,
+	);
 }

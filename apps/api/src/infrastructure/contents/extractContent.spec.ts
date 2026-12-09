@@ -14,7 +14,10 @@ const CONTROL_CHARACTER = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 
 function wordDocument(paragraph: string): Uint8Array {
 	return buildZip([
-		{ name: 'word/document.xml', content: `<w:document><w:body><w:p><w:r><w:t>${paragraph}</w:t></w:r></w:p></w:body></w:document>` },
+		{
+			name: 'word/document.xml',
+			content: `<w:document><w:body><w:p><w:r><w:t>${paragraph}</w:t></w:r></w:p></w:body></w:document>`,
+		},
 	]);
 }
 
@@ -41,7 +44,11 @@ describe('extractContent', () => {
 	it('reads a text without the control characters the search uses to mark its highlights', async () => {
 		const bytes = new TextEncoder().encode('Fatura \u0002paga\u0003 em outubro\tok\n');
 
-		expect(await extractContent('text', bytes)).toEqual({ status: 'ready', text: 'Fatura paga em outubro\tok\n', takenAt: null });
+		expect(await extractContent('text', bytes)).toEqual({
+			status: 'ready',
+			text: 'Fatura paga em outubro\tok\n',
+			takenAt: null,
+		});
 	});
 
 	it('reads the slides of a deck in their order', async () => {
@@ -55,7 +62,10 @@ describe('extractContent', () => {
 	});
 
 	it('refuses an archive of more parts than any document has, before unpacking them', async () => {
-		const parts = Array.from({ length: 1001 }, (_, index) => ({ name: `ppt/slides/slide${String(index + 1)}.xml`, content: SLIDE }));
+		const parts = Array.from({ length: 1001 }, (_, index) => ({
+			name: `ppt/slides/slide${String(index + 1)}.xml`,
+			content: SLIDE,
+		}));
 
 		await expect(extractContent('presentation', buildZip(parts))).rejects.toThrow(/past what a document holds/);
 	});
@@ -67,13 +77,18 @@ describe('extractContent', () => {
 	});
 
 	it('reads named and numeric entities, drops a code point past Unicode, and keeps an unknown name as written', async () => {
-		const text = await textOf('wordDocument', wordDocument('Caf&#233; &amp; ch&#xE1; &#x1F600; &lt;ok&gt; &#99999999;&nada;'));
+		const text = await textOf(
+			'wordDocument',
+			wordDocument('Caf&#233; &amp; ch&#xE1; &#x1F600; &lt;ok&gt; &#99999999;&nada;'),
+		);
 
 		expect(text).toBe('Café & chá 😀 <ok> &nada;');
 	});
 
 	it('gives back any text it was given escaped, whatever its characters', async () => {
-		const printable = fc.string({ unit: 'grapheme', maxLength: 60 }).filter((text) => !CONTROL_CHARACTER.test(text) && !text.includes('\n'));
+		const printable = fc
+			.string({ unit: 'grapheme', maxLength: 60 })
+			.filter((text) => !CONTROL_CHARACTER.test(text) && !text.includes('\n'));
 
 		await fc.assert(
 			fc.asyncProperty(printable, async (text) => {
@@ -91,14 +106,17 @@ describe('extractContent', () => {
 
 		// EXIF keeps the camera's clock with no zone: read in the process's own zone, a server in UTC
 		// and one in São Paulo would store hours apart, and a photo of 1 a.m. would fall on the day before.
-		it.each(['UTC', 'America/Sao_Paulo', 'Asia/Tokyo'])('keeps the clock of the camera as UTC, with the process in %s', async (zone) => {
-			process.env.TZ = zone;
+		it.each(['UTC', 'America/Sao_Paulo', 'Asia/Tokyo'])(
+			'keeps the clock of the camera as UTC, with the process in %s',
+			async (zone) => {
+				process.env.TZ = zone;
 
-			const png = landscapePng({ palette: PALETTE, sunAt: [0.5, 0.5], seed: 1, takenAt: '2025:07:16 01:00:00' });
-			const content = await extractContent('photo', png);
+				const png = landscapePng({ palette: PALETTE, sunAt: [0.5, 0.5], seed: 1, takenAt: '2025:07:16 01:00:00' });
+				const content = await extractContent('photo', png);
 
-			expect(content.status === 'ready' ? content.takenAt?.toISOString() : null).toBe('2025-07-16T01:00:00.000Z');
-		});
+				expect(content.status === 'ready' ? content.takenAt?.toISOString() : null).toBe('2025-07-16T01:00:00.000Z');
+			},
+		);
 
 		it('has no date when the EXIF one is not a date', async () => {
 			const png = landscapePng({ palette: PALETTE, sunAt: [0.5, 0.5], seed: 1, takenAt: '0000:00:00 00:00:00' });

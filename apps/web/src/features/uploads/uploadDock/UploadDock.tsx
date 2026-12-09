@@ -79,10 +79,16 @@ export default function UploadDock(): ReactElement | null {
 						<NodeIcon kind="file" name={upload.name} />
 						<div className={styles.uploadBody}>
 							<p className={styles.uploadName}>{upload.name}</p>
-							<p className={styles.uploadDestination}>{t('uploads.destination', { folder: upload.destination.folderName })}</p>
+							<p className={styles.uploadDestination}>
+								{t('uploads.destination', { folder: upload.destination.folderName })}
+							</p>
 							<div className={styles.uploadState}>
 								{upload.state.status === STATUS.sending && (
-									<progress value={upload.state.progress} max={1} aria-label={t('uploads.progressLabel', { name: upload.name })} />
+									<progress
+										value={upload.state.progress}
+										max={1}
+										aria-label={t('uploads.progressLabel', { name: upload.name })}
+									/>
 								)}
 								<span className={upload.state.status === STATUS.failed ? 'error-text' : undefined}>
 									{describeUploadState(upload.state, t, locale)}
@@ -142,7 +148,8 @@ function summarize(uploads: ReadonlyArray<Upload>, t: TFunction): string {
 function RowControls({ upload, onCancel, onRetry }: RowControlsProps): ReactElement | null {
 	const { t } = useTranslation();
 	const { state } = upload;
-	const canCancel = state.status === STATUS.waiting || state.status === STATUS.sending || state.status === STATUS.checking;
+	const canCancel =
+		state.status === STATUS.waiting || state.status === STATUS.sending || state.status === STATUS.checking;
 	const canRetry = state.status === STATUS.canceled || (state.status === STATUS.failed && isRetryable(state.failure));
 
 	if (canCancel) {

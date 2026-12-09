@@ -17,11 +17,7 @@ export type ExtendShareLinkInput = {
 
 export type ExtendShareLink = (input: ExtendShareLinkInput) => Promise<ShareLink>;
 
-/**
- * Gives a link more time, its address unchanged: whoever already has it keeps it, rather than the
- * owner making and sending a new one. Only a link still working; a revoked one stays revoked. In
- * the trail, as making one is.
- */
+/** Its address unchanged, so whoever has it keeps it. Only a link still working; a revoked one stays revoked. */
 export function buildExtendShareLink({ transact }: ExtendShareLinkDependencies): ExtendShareLink {
 	return async function extendShareLink(input: ExtendShareLinkInput): Promise<ShareLink> {
 		async function extendWithTrail({ shares, auditLog }: ShareLinksWithTrail): Promise<ShareLink> {

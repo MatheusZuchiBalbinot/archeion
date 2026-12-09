@@ -6,7 +6,12 @@ import type { CONVERSATION_ENDING, TURN_PROGRESS } from '../../constants/archeio
 export type ToolProperty =
 	| { readonly type: 'string'; readonly description: string; readonly enum?: ReadonlyArray<string> }
 	| { readonly type: 'integer'; readonly description: string; readonly minimum: number }
-	| { readonly type: 'array'; readonly description: string; readonly items: { readonly type: 'string' }; readonly maxItems: number };
+	| {
+			readonly type: 'array';
+			readonly description: string;
+			readonly items: { readonly type: 'string' };
+			readonly maxItems: number;
+	  };
 
 export type ToolInputSchema = {
 	readonly type: 'object';
@@ -27,13 +32,13 @@ export type AssistantTool = {
 // A JSON Schema the whole answer must match, for an answer that is data rather than words.
 export type OutputSchema = Readonly<Record<string, unknown>>;
 
-// The provider's own record of a conversation, every turn as it went: kept as it came and handed back
-// as it was, since the provider checks that a conversation only grows at its end. Only the adapter
-// reads inside it.
+// Kept as it came and handed back as it was: the provider checks that a conversation only grows at its end. Only the
+// adapter reads inside it.
 export type ModelTranscript = ReadonlyArray<unknown>;
 
 export type TurnProgress =
-	{ readonly kind: typeof TURN_PROGRESS.text; readonly delta: string } | { readonly kind: typeof TURN_PROGRESS.tool; readonly name: string };
+	| { readonly kind: typeof TURN_PROGRESS.text; readonly delta: string }
+	| { readonly kind: typeof TURN_PROGRESS.tool; readonly name: string };
 
 export type ConversationRequest = {
 	// The same on every turn, so the provider keeps it cached: nothing in it may change per request.
@@ -68,10 +73,7 @@ export type ConversationResult = {
 	readonly transcript: ModelTranscript;
 };
 
-/**
- * A language model that converses and calls tools until it has its answer. Throws
- * AssistantUnavailableError when it cannot be used at all, AssistantFailedError when a turn failed.
- */
+/** Throws AssistantUnavailableError when it cannot be used at all, AssistantFailedError when a turn failed. */
 export interface AssistantModel {
 	// False when no provider is set up: nothing is asked of it, and nothing counts on the quota.
 	readonly isAvailable: boolean;

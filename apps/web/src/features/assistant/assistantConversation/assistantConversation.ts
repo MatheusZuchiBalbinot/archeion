@@ -38,9 +38,8 @@ export type ChatEntry =
 	  };
 
 /**
- * What became of the cards of the last answer, a note on each, sent with the next message so the
- * model knows what was confirmed, dismissed or failed. The API keeps the conversation; only this, the
- * page's to know, goes along.
+ * Sent with the next message so the model knows what was confirmed, dismissed or failed. The API keeps the
+ * conversation; only this, the page's to know, goes along.
  */
 export function proposalOutcomesOf(entries: ReadonlyArray<ChatEntry>): ReadonlyArray<string> {
 	const lastAnswer = entries.findLast((entry) => entry.role === CHAT_ROLE.assistant);
@@ -55,16 +54,18 @@ export function proposalOutcomesOf(entries: ReadonlyArray<ChatEntry>): ReadonlyA
 		.map((entry) => noteOf(entry).slice(0, MAX_PROPOSAL_OUTCOME_LENGTH));
 }
 
-/**
- * The conversation the API kept, as the page shows it: its cards are only to be read.
- */
+/** Its cards are only to be read. */
 export function chatEntriesOf(entries: ReadonlyArray<AssistantEntry>, nextId: () => number): ReadonlyArray<ChatEntry> {
 	return entries.map((entry): ChatEntry => {
 		if (entry.role === CHAT_ROLE.user) {
 			return { id: nextId(), role: CHAT_ROLE.user, content: entry.content };
 		}
 
-		const proposals = entry.proposals.map((proposal) => ({ id: nextId(), proposal, state: { status: STATUS.earlier } }));
+		const proposals = entry.proposals.map((proposal) => ({
+			id: nextId(),
+			proposal,
+			state: { status: STATUS.earlier },
+		}));
 
 		return { id: nextId(), role: CHAT_ROLE.assistant, content: entry.content, toolCalls: [], proposals };
 	});

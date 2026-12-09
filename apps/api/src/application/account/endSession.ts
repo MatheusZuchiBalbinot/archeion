@@ -16,10 +16,7 @@ export type EndSessionInput = {
 
 export type EndSession = (input: EndSessionInput) => Promise<void>;
 
-/**
- * Ends one of the person's sessions. One already ended, or someone else's, is the same 404: the id
- * says nothing of others.
- */
+/** One already ended, or someone else's, is the same 404: the id says nothing of others. */
 export function buildEndSession({ transact }: EndSessionDependencies): EndSession {
 	return async function endSession(input: EndSessionInput): Promise<void> {
 		async function endWithTrail({ sessions, auditLog }: SessionTrail): Promise<void> {

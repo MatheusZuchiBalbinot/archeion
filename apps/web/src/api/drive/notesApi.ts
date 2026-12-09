@@ -1,6 +1,15 @@
 import { z } from 'zod';
 
-import { API_PATHS, fillPath, noteListSchema, noteSchema, type NodeId, type NoteDto, type NoteId, type NoteList } from '@archeion/shared';
+import {
+	API_PATHS,
+	fillPath,
+	noteListSchema,
+	noteSchema,
+	type NodeId,
+	type NoteDto,
+	type NoteId,
+	type NoteList,
+} from '@archeion/shared';
 
 import { apiQuery, type ApiQuery } from '@/api/apiQuery';
 import { getJson, requestJson, type ApiResult } from '@/api/client';
@@ -13,7 +22,12 @@ export function notesQuery(nodeId: NodeId): ApiQuery<NoteList> {
 const noContentSchema = z.null();
 
 export function addNote(nodeId: NodeId, text: string): Promise<ApiResult<NoteDto>> {
-	return requestJson({ method: 'POST', path: fillPath(API_PATHS.nodeNotes, { nodeId }), schema: noteSchema, body: { text } });
+	return requestJson({
+		method: 'POST',
+		path: fillPath(API_PATHS.nodeNotes, { nodeId }),
+		schema: noteSchema,
+		body: { text },
+	});
 }
 
 export function deleteNote(noteId: NoteId): Promise<ApiResult<null>> {

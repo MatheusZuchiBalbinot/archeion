@@ -21,7 +21,11 @@ describe('the S3 file storage', () => {
 	describe('an upload form', () => {
 		it('takes a file of exactly the size it was made for', async () => {
 			const storageKey = newStorageKey();
-			const form = await storage.createUploadForm({ storageKey, sizeBytes: SAMPLE_FILES.png.length, expiresInSeconds: FORM_VALIDITY_SECONDS });
+			const form = await storage.createUploadForm({
+				storageKey,
+				sizeBytes: SAMPLE_FILES.png.length,
+				expiresInSeconds: FORM_VALIDITY_SECONDS,
+			});
 
 			expect(await storage.getPendingSize(storageKey)).toBeNull();
 			expect(await postToStorage(form, SAMPLE_FILES.png)).toBe(STORAGE_ACCEPTED);
@@ -30,7 +34,11 @@ describe('the S3 file storage', () => {
 
 		it('refuses a file of another size', async () => {
 			const storageKey = newStorageKey();
-			const form = await storage.createUploadForm({ storageKey, sizeBytes: SAMPLE_FILES.png.length + 1, expiresInSeconds: FORM_VALIDITY_SECONDS });
+			const form = await storage.createUploadForm({
+				storageKey,
+				sizeBytes: SAMPLE_FILES.png.length + 1,
+				expiresInSeconds: FORM_VALIDITY_SECONDS,
+			});
 
 			expect(await postToStorage(form, SAMPLE_FILES.png)).not.toBe(STORAGE_ACCEPTED);
 			expect(await storage.getPendingSize(storageKey)).toBeNull();
@@ -38,7 +46,11 @@ describe('the S3 file storage', () => {
 
 		it('refuses a file once it runs out', async () => {
 			const storageKey = newStorageKey();
-			const form = await storage.createUploadForm({ storageKey, sizeBytes: SAMPLE_FILES.png.length, expiresInSeconds: SHORTEST_VALIDITY_SECONDS });
+			const form = await storage.createUploadForm({
+				storageKey,
+				sizeBytes: SAMPLE_FILES.png.length,
+				expiresInSeconds: SHORTEST_VALIDITY_SECONDS,
+			});
 
 			await wait(PAST_THE_VALIDITY_MS);
 
@@ -50,7 +62,11 @@ describe('the S3 file storage', () => {
 	describe('a pending upload', () => {
 		it('gives its first bytes and the type its content shows', async () => {
 			const storageKey = await uploadPending(SAMPLE_FILES.png);
-			const sample = await storage.samplePendingContent({ storageKey, sizeBytes: SAMPLE_FILES.png.length, headBytes: HEAD_BYTES });
+			const sample = await storage.samplePendingContent({
+				storageKey,
+				sizeBytes: SAMPLE_FILES.png.length,
+				headBytes: HEAD_BYTES,
+			});
 
 			expect(sample).toEqual({ detectedMime: MIME_TYPE.png, head: SAMPLE_FILES.png.slice(0, HEAD_BYTES) });
 		});

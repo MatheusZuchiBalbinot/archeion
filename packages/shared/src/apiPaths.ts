@@ -1,12 +1,10 @@
-// Fastify route patterns; clients fill the `:params` with `fillPath`.
+// Clients fill the `:params` with `fillPath`.
 export const API_PATHS = {
 	health: '/api/health',
 	clientErrors: '/api/client-errors',
 	signUp: '/api/auth/sign-up',
 	signIn: '/api/auth/sign-in',
 	signOut: '/api/auth/logout',
-	// What the links of the account emails open: confirming the address of a new account, choosing a
-	// new password (asked for at the first path), and moving the account to a new address.
 	emailVerification: '/api/auth/email-verification',
 	passwordResetRequest: '/api/auth/password-reset',
 	passwordReset: '/api/auth/password-reset/confirm',
@@ -14,7 +12,7 @@ export const API_PATHS = {
 	// The password typed again, for an action that needs a recent sign-in.
 	reauthenticate: '/api/auth/reauthenticate',
 	signOutEverywhere: '/api/auth/logout-all',
-	// Whether this server offers the shared demonstration (GET), and opening it (POST).
+	// GET says whether this server offers it; POST opens it.
 	demo: '/api/auth/demo',
 	me: '/api/me',
 	meUsage: '/api/me/usage',
@@ -46,7 +44,6 @@ export const API_PATHS = {
 	note: '/api/notes/:noteId',
 	folderColor: '/api/folders/:folderId/color',
 	starred: '/api/starred',
-	// How many items of each kind a view holds, for the counts on its filter.
 	starredTypes: '/api/starred/types',
 	recent: '/api/recent',
 	recentTypes: '/api/recent/types',
@@ -66,7 +63,7 @@ export const API_PATHS = {
 	upload: '/api/uploads/:uploadId',
 	uploadComplete: '/api/uploads/:uploadId/complete',
 	fileDownload: '/api/files/:fileId/download',
-	// The link an image is drawn from (a thumbnail, the viewer), under a limit of its own.
+	// Under a limit of its own.
 	fileImage: '/api/files/:fileId/image',
 	fileAccess: '/api/files/:fileId/access',
 	fileFields: '/api/files/:fileId/fields',
@@ -94,7 +91,6 @@ export const API_PATHS = {
 	publicShareUnlock: '/api/public/shares/:token/unlock',
 	storageInsights: '/api/me/storage',
 	activity: '/api/activity',
-	// Server-sent events: what changes in the drive, as it happens.
 	driveEvents: '/api/events',
 	documents: '/api/documents',
 	documentsPending: '/api/documents/pending',
@@ -127,17 +123,18 @@ export const API_PATHS = {
 
 const PATH_PARAM = /:([A-Za-z]+)/g;
 
-// The `:params` a route pattern names, so a missing or misspelled one fails to compile.
+// A missing or misspelled one fails to compile.
 export type PathParams<TPattern extends string> = TPattern extends `${string}:${infer Name}/${infer Rest}`
 	? Name | PathParams<`/${Rest}`>
 	: TPattern extends `${string}:${infer Name}`
 		? Name
 		: never;
 
-/**
- * Replaces each `:param` of a route pattern with its URL-encoded value.
- */
-export function fillPath<TPattern extends string>(pattern: TPattern, params: Readonly<Record<PathParams<TPattern>, string>>): string {
+/** URL-encoded. */
+export function fillPath<TPattern extends string>(
+	pattern: TPattern,
+	params: Readonly<Record<PathParams<TPattern>, string>>,
+): string {
 	return pattern.replace(PATH_PARAM, buildParamReplacer(params));
 }
 

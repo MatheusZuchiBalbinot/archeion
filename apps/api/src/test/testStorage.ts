@@ -58,7 +58,11 @@ export function createTestStorage(): TestStorage {
 
 	async function uploadPending(bytes: Uint8Array): Promise<StorageKey> {
 		const storageKey = newStorageKey();
-		const form = await storage.createUploadForm({ storageKey, sizeBytes: bytes.length, expiresInSeconds: FORM_VALIDITY_SECONDS });
+		const form = await storage.createUploadForm({
+			storageKey,
+			sizeBytes: bytes.length,
+			expiresInSeconds: FORM_VALIDITY_SECONDS,
+		});
 		const status = await postToStorage(form, bytes);
 
 		if (status !== STORAGE_ACCEPTED) {
@@ -87,7 +91,11 @@ export function createTestStorage(): TestStorage {
 
 			return { contentType: head.ContentType, bytes };
 		} catch (error) {
-			const isMissing = typeof error === 'object' && error !== null && '$metadata' in error && hasStatus(error.$metadata, HTTP_NOT_FOUND);
+			const isMissing =
+				typeof error === 'object' &&
+				error !== null &&
+				'$metadata' in error &&
+				hasStatus(error.$metadata, HTTP_NOT_FOUND);
 
 			if (isMissing) {
 				return null;
@@ -107,5 +115,10 @@ export function createTestStorage(): TestStorage {
 }
 
 function hasStatus(metadata: unknown, status: number): boolean {
-	return typeof metadata === 'object' && metadata !== null && 'httpStatusCode' in metadata && metadata.httpStatusCode === status;
+	return (
+		typeof metadata === 'object' &&
+		metadata !== null &&
+		'httpStatusCode' in metadata &&
+		metadata.httpStatusCode === status
+	);
 }

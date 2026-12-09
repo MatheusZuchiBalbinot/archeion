@@ -20,7 +20,13 @@ const ANY = '';
 /**
  * Picking the value that is on turns the filter off again, and so does "any".
  */
-export default function FacetSelect<TValue extends string>({ label, value, options, anyLabel, onChange }: FacetSelectProps<TValue>): ReactElement {
+export default function FacetSelect<TValue extends string>({
+	label,
+	value,
+	options,
+	anyLabel,
+	onChange,
+}: FacetSelectProps<TValue>): ReactElement {
 	const labelId = useId();
 	const allOptions: ReadonlyArray<SelectOption<TValue | typeof ANY>> = [{ value: ANY, label: anyLabel }, ...options];
 

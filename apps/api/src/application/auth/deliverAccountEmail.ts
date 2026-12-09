@@ -17,11 +17,14 @@ export type DeliverAccountEmailDependencies = {
 };
 
 /**
- * Sends the email an account event asks for, to the address the account has when it goes out. A
- * link's token is made here, at the send: an email sent again carries a new one, and only the newest
- * email's link works. An account or a link gone since (deleted, used, replaced, expired) gets nothing.
+ * To the address the account has when it goes out. The token is made at the send: an email sent again carries a new
+ * one, and only the newest link works. An account or a link gone since gets nothing.
  */
-export function buildDeliverAccountEmail({ accounts, accountLinks, mailer }: DeliverAccountEmailDependencies): EventHandler {
+export function buildDeliverAccountEmail({
+	accounts,
+	accountLinks,
+	mailer,
+}: DeliverAccountEmailDependencies): EventHandler {
 	return async function deliverAccountEmail(event: DomainEvent): Promise<void> {
 		if (!isAccountEvent(event)) {
 			return;
@@ -62,7 +65,11 @@ export function buildDeliverAccountEmail({ accounts, accountLinks, mailer }: Del
 	}
 
 	// A new address hears of its link there; the other links go to the account's own address.
-	async function linkEmail(linkId: AccountLinkId, accountEmail: string, language: Language): Promise<AccountEmail | null> {
+	async function linkEmail(
+		linkId: AccountLinkId,
+		accountEmail: string,
+		language: Language,
+	): Promise<AccountEmail | null> {
 		const token = generateToken();
 		const link = await accountLinks.issueToken(linkId, hashToken(token));
 

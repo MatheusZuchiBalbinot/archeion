@@ -15,20 +15,15 @@ export type CollectionRef = {
 	readonly coverId: string | null;
 };
 
-// What an item's menu can do on its collection's page.
 export type CollectionItemActions = {
 	readonly coverId: string | null;
 	// Out of the collection, the item staying where it is: nothing to confirm.
 	readonly remove: (node: NodeDto) => void;
 	readonly move: (node: NodeDto, direction: CollectionMoveRequest['direction']) => void;
-	// The image as the album's cover, or none.
 	readonly setCover: (node: NodeDto | null) => void;
 };
 
-/**
- * The actions on an item of the collection on screen, each right away and refreshing the
- * collection after. Null when no collection is on screen.
- */
+/** Each right away, refreshing the collection after. Null when no collection is on screen. */
 export function useCollectionItemActions(collection: CollectionRef | null): CollectionItemActions | null {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
@@ -56,7 +51,10 @@ export function useCollectionItemActions(collection: CollectionRef | null): Coll
 	}
 
 	async function remove(node: NodeDto): Promise<void> {
-		await settle(await removeFromCollection(id, node.id), t('collections.toasts.removed', { name: node.name, collection: name }));
+		await settle(
+			await removeFromCollection(id, node.id),
+			t('collections.toasts.removed', { name: node.name, collection: name }),
+		);
 	}
 
 	async function move(node: NodeDto, direction: CollectionMoveRequest['direction']): Promise<void> {
@@ -64,7 +62,8 @@ export function useCollectionItemActions(collection: CollectionRef | null): Coll
 	}
 
 	async function setCover(node: NodeDto | null): Promise<void> {
-		const message = node === null ? t('collections.toasts.coverCleared') : t('collections.toasts.coverSet', { name: node.name });
+		const message =
+			node === null ? t('collections.toasts.coverCleared') : t('collections.toasts.coverSet', { name: node.name });
 
 		await settle(await setCollectionCover(id, node?.id ?? null), message);
 	}

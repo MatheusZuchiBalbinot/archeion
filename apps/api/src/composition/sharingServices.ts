@@ -21,7 +21,6 @@ import { buildUnlockPublicShare } from '../application/shares/unlockPublicShare'
 import type { AppServices } from '../interfaces/http/appServices';
 import type { Adapters, Repositories } from './repositories';
 
-// A file shared by link, a folder shared to look through, and collections shared as albums.
 export type SharingServices = Pick<
 	AppServices,
 	| 'createShareLink'
@@ -45,7 +44,10 @@ export type SharingServices = Pick<
 	| 'downloadFromFolderLink'
 >;
 
-export function buildSharingServices(repositories: Repositories, adapters: Pick<Adapters, 'passwords' | 'signer' | 'clock'>): SharingServices {
+export function buildSharingServices(
+	repositories: Repositories,
+	adapters: Pick<Adapters, 'passwords' | 'signer' | 'clock'>,
+): SharingServices {
 	const { nodes, shares, history, collections, albumLinks, folderLinks, transact } = repositories;
 	const { passwords, signer, clock } = adapters;
 
@@ -67,7 +69,12 @@ export function buildSharingServices(repositories: Repositories, adapters: Pick<
 		openAlbum: buildOpenAlbum({ albumLinks, catalog: repositories.albumCatalog, passwords, signer, clock }),
 		manageFolderLinks: buildManageFolderLinks({ nodes, folderLinks, transact, passwords }),
 		describeFolderLink: buildDescribeFolderLink(folderLinks),
-		browseFolderLink: buildBrowseFolderLink({ folderLinks, passwords, nodes, listFolderChildren: buildListFolderChildren(nodes) }),
+		browseFolderLink: buildBrowseFolderLink({
+			folderLinks,
+			passwords,
+			nodes,
+			listFolderChildren: buildListFolderChildren(nodes),
+		}),
 		downloadFromFolderLink: buildDownloadFromFolderLink({ folderLinks, passwords, nodes, signer, history }),
 	};
 }

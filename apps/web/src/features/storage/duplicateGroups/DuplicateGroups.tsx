@@ -19,7 +19,6 @@ type DuplicateGroup = StorageInsights['duplicates'][number];
 
 type DuplicateGroupsProps = {
 	readonly groups: ReadonlyArray<DuplicateGroup>;
-	// The page's selection, kept to one group's files.
 	readonly selectionOf: (group: DuplicateGroup) => Selection;
 };
 
@@ -31,11 +30,25 @@ type DuplicateGroupItemsProps = {
 
 export default function DuplicateGroups({ groups, selectionOf }: DuplicateGroupsProps): ReactElement {
 	const { t } = useTranslation();
-	const emptyState: EmptyState = { icon: Copy, title: t('storagePage.duplicates.empty'), text: t('storagePage.duplicates.emptyHint') };
+	const emptyState: EmptyState = {
+		icon: Copy,
+		title: t('storagePage.duplicates.empty'),
+		text: t('storagePage.duplicates.emptyHint'),
+	};
 	const empty = (): EmptyState => emptyState;
 
 	if (groups.length === 0) {
-		return <DriveItems caption="" listing={readyListing([])} extraColumns={[]} sorting={null} selection={null} empty={empty} groupBy="none" />;
+		return (
+			<DriveItems
+				caption=""
+				listing={readyListing([])}
+				extraColumns={[]}
+				sorting={null}
+				selection={null}
+				empty={empty}
+				groupBy="none"
+			/>
+		);
 	}
 
 	return (
@@ -73,14 +86,25 @@ function DuplicateGroupItems({ group, selection, empty }: DuplicateGroupItemsPro
 					{t('storagePage.duplicates.keepNewest')}
 				</button>
 			</div>
-			<DriveItems caption={caption} listing={listing} extraColumns={['location']} sorting={null} selection={selection} empty={empty} groupBy="none" />
+			<DriveItems
+				caption={caption}
+				listing={listing}
+				extraColumns={['location']}
+				sorting={null}
+				selection={selection}
+				empty={empty}
+				groupBy="none"
+			/>
 		</div>
 	);
 }
 
 // Every copy but the one changed last, which is the one most likely kept up to date.
 function olderCopiesOf(nodes: ReadonlyArray<NodeDto>): ReadonlyArray<NodeDto> {
-	const newest = nodes.reduce<NodeDto | null>((kept, node) => (kept === null || node.updatedAt > kept.updatedAt ? node : kept), null);
+	const newest = nodes.reduce<NodeDto | null>(
+		(kept, node) => (kept === null || node.updatedAt > kept.updatedAt ? node : kept),
+		null,
+	);
 
 	return nodes.filter((node) => node !== newest);
 }

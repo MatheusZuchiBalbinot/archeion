@@ -11,13 +11,25 @@ const ADDRESS_IN_USE = { kind: ACCOUNT_EMAIL_KIND.address_in_use, to: 'ana@examp
 describe('the mailer over a mail transport', () => {
 	it('hands the transport the sender, the address and the text in the person’s language', async () => {
 		const handed: Array<OutgoingMail> = [];
-		const transport: MailTransport = { sendMail: (message) => Promise.resolve(handed.push(message)), close: () => undefined };
+		const transport: MailTransport = {
+			sendMail: (message) => Promise.resolve(handed.push(message)),
+			close: () => undefined,
+		};
 		const mailer = createTransportAccountMailer({ transport, from: FROM, appOrigin: ORIGIN });
 
-		await mailer.send({ kind: ACCOUNT_EMAIL_KIND.reset_password, to: 'ana@example.com', language: 'pt-BR', token: 'the-token' });
+		await mailer.send({
+			kind: ACCOUNT_EMAIL_KIND.reset_password,
+			to: 'ana@example.com',
+			language: 'pt-BR',
+			token: 'the-token',
+		});
 
 		expect(handed).toHaveLength(1);
-		expect(handed[0]).toMatchObject({ from: FROM, to: 'ana@example.com', subject: 'Escolha uma nova senha no Archeion' });
+		expect(handed[0]).toMatchObject({
+			from: FROM,
+			to: 'ana@example.com',
+			subject: 'Escolha uma nova senha no Archeion',
+		});
 		expect(handed[0]?.text).toContain(`${ORIGIN}/reset-password#token=the-token`);
 	});
 
@@ -48,7 +60,10 @@ describe('the mailer over a mail transport', () => {
 	});
 
 	it('lets a failure of the transport reach the caller, which logs it', async () => {
-		const transport: MailTransport = { sendMail: () => Promise.reject(new Error('connection refused')), close: () => undefined };
+		const transport: MailTransport = {
+			sendMail: () => Promise.reject(new Error('connection refused')),
+			close: () => undefined,
+		};
 		const mailer = createTransportAccountMailer({ transport, from: FROM, appOrigin: ORIGIN });
 		const email = { kind: ACCOUNT_EMAIL_KIND.address_in_use, to: 'ana@example.com', language: 'en' } as const;
 

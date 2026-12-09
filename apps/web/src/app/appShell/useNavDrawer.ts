@@ -10,7 +10,6 @@ export type NavDrawer = {
 	// The narrow layout, where the sidebar is a drawer; elsewhere it is always on screen.
 	readonly isDrawer: boolean;
 	readonly open: () => void;
-	// Opens it with the focus in the search field: the narrow screen's search button.
 	readonly openToSearch: () => void;
 	readonly close: () => void;
 	readonly toggleRef: RefObject<HTMLButtonElement | null>;
@@ -21,10 +20,9 @@ export type NavDrawer = {
 const DRAWER_QUERY = narrowerThan('drawer');
 
 /**
- * The sidebar as a drawer on a narrow screen: the menu button opens it with the focus inside (the
- * search button, in its search field), and
- * Escape, the backdrop or its close button shut it with the focus back on the menu button. Opening
- * a page from it shuts it too, as does the window growing past the narrow layout.
+ * The menu button opens it with the focus inside (the search button, in its search field), and Escape, the backdrop or
+ * its close button shut it with the focus back on the menu button. Opening a page from it shuts it too, as does the
+ * window growing past the narrow layout.
  */
 export function useNavDrawer(): NavDrawer {
 	const { pathname } = useLocation();

@@ -1,4 +1,14 @@
-import { File, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, Folder, Presentation, type LucideIcon } from 'lucide-react';
+import {
+	File,
+	FileArchive,
+	FileImage,
+	FileSpreadsheet,
+	FileText,
+	FileVideo,
+	Folder,
+	Presentation,
+	type LucideIcon,
+} from 'lucide-react';
 import type { ReactElement } from 'react';
 
 import { fileCategoryOf, NODE_KIND, type FileCategory, type FolderColor } from '@archeion/shared';
@@ -9,7 +19,6 @@ type NodeIconProps = {
 	readonly kind: 'folder' | 'file';
 	readonly name: string;
 	readonly size?: number;
-	// A folder's own color, when it has one.
 	readonly color?: FolderColor | null;
 };
 

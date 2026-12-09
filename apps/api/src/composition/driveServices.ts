@@ -29,15 +29,14 @@ import { buildSummarizeShared } from '../application/views/summarizeShared';
 import type { AppServices } from '../interfaces/http/appServices';
 import type { Adapters, Repositories } from './repositories';
 
-// The searches themselves, for the assistant's tools: the pages search through `searchDrive` and
-// `searchDriveContents`, which also count the search. The notices too: only the assistant reads them.
+// The pages search through `searchDrive` and `searchDriveContents`, which also count the search. Only the assistant
+// reads the notices.
 export type DriveSearches = {
 	readonly searchNodes: SearchNodes;
 	readonly searchFileContents: SearchFileContents;
 	readonly listNotifications: ListNotifications;
 };
 
-// Folders and items, what is said about them (notes, activity, notices), and the views over the drive.
 export type DriveServices = DriveSearches &
 	Pick<
 		AppServices,
@@ -68,7 +67,10 @@ export type DriveServices = DriveSearches &
 		| 'getStorageInsights'
 	>;
 
-export function buildDriveServices(repositories: Repositories, adapters: Pick<Adapters, 'productEvents' | 'clock' | 'signer'>): DriveServices {
+export function buildDriveServices(
+	repositories: Repositories,
+	adapters: Pick<Adapters, 'productEvents' | 'clock' | 'signer'>,
+): DriveServices {
 	const { nodes, history, views, transact } = repositories;
 	const { productEvents, clock, signer } = adapters;
 	const searchNodes = buildSearchNodes(views);

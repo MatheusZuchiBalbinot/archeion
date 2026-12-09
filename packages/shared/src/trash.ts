@@ -28,7 +28,7 @@ export type TrashedNodesResponse = z.infer<typeof trashedNodesResponseSchema>;
 
 export type EmptyTrashResponse = z.infer<typeof emptyTrashResponseSchema>;
 
-// The item the person trashed; what was inside it comes back with it.
+// What was inside it comes back with it.
 export const trashEntrySchema = z.object({
 	batchId: trashBatchIdSchema,
 	node: nodeSchema,
@@ -39,7 +39,7 @@ export const trashEntrySchema = z.object({
 	origin: nodeLocationSchema.nullable(),
 });
 
-// Most recently trashed first; the next to be deleted for good first; the largest first.
+// `expiring`: the next to be deleted for good first.
 export const trashSortSchema = z.enum(['recent', 'expiring', 'largest']);
 
 export const TRASH_SORT = literalsOf(trashSortSchema.options);
@@ -50,8 +50,10 @@ const trashFilterFields = {
 	type: itemTypeSchema.optional(),
 };
 
-// The trash's own filters, part of the name and the kind of what was trashed, and its order.
-export const trashQuerySchema = pageQuerySchema.extend({ ...trashFilterFields, sort: trashSortSchema.default('recent') });
+export const trashQuerySchema = pageQuerySchema.extend({
+	...trashFilterFields,
+	sort: trashSortSchema.default('recent'),
+});
 
 // The counts by kind follow the name typed, and not the kind picked.
 export const trashTypesQuerySchema = z.object({ q: trashFilterFields.q });
@@ -62,10 +64,12 @@ export const trashPageSchema = z.object({ items: z.array(trashEntrySchema), next
 // The links that going to the trash ended, and that a restore does not bring back.
 const revokedLinkCountSchema = z.number().int().nonnegative();
 
-export const trashedNodeResponseSchema = z.object({ batchId: trashBatchIdSchema, revokedLinkCount: revokedLinkCountSchema });
+export const trashedNodeResponseSchema = z.object({
+	batchId: trashBatchIdSchema,
+	revokedLinkCount: revokedLinkCountSchema,
+});
 
-// What to do when the name is taken in the destination: take the first free "name (2)", or send
-// the item that holds the name to the trash.
+// When the name is taken: `overwrite` sends the item that holds it to the trash.
 const restoreResolutionSchema = z.enum(['rename', 'overwrite']);
 
 export const RESTORE_RESOLUTION = literalsOf(restoreResolutionSchema.options);
@@ -92,11 +96,16 @@ export const restoreConflictDetailsSchema = z.object({ conflicts: z.array(restor
 
 export const emptyTrashResponseSchema = z.object({ removedItems: z.number().int().nonnegative() });
 
-// Some of what is in the trash, deleted for good; the rest stays. As many as one restore carries.
-export const deleteFromTrashRequestSchema = z.object({ batchIds: z.array(trashBatchIdSchema).min(1).max(MAX_BULK_ITEMS) });
+// As many as one restore carries.
+export const deleteFromTrashRequestSchema = z.object({
+	batchIds: z.array(trashBatchIdSchema).min(1).max(MAX_BULK_ITEMS),
+});
 
-// Several items to the trash at once, all or none: each its own batch, restored on its own.
+// All or none; each its own batch, restored on its own.
 export const trashNodesRequestSchema = z.object({ nodeIds: z.array(nodeIdSchema).min(1).max(MAX_BULK_ITEMS) });
 
 // In the order the items were sent.
-export const trashedNodesResponseSchema = z.object({ batchIds: z.array(trashBatchIdSchema), revokedLinkCount: revokedLinkCountSchema });
+export const trashedNodesResponseSchema = z.object({
+	batchIds: z.array(trashBatchIdSchema),
+	revokedLinkCount: revokedLinkCountSchema,
+});

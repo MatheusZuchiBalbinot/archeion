@@ -19,7 +19,6 @@ export type NodePage = z.infer<typeof nodePageSchema>;
 
 export type FolderPath = z.infer<typeof folderPathSchema>;
 
-// What a client sends, before the API normalizes the name.
 export type CreateFolderRequest = z.input<typeof createFolderRequestSchema>;
 
 export type UpdateNodeRequest = z.input<typeof updateNodeRequestSchema>;
@@ -28,7 +27,7 @@ export type SortField = z.infer<typeof sortFieldSchema>;
 
 export type SortDirection = z.infer<typeof sortDirectionSchema>;
 
-// An item of the drive is a folder or a file. As a tuple too: the database's enum is built from it.
+// A tuple: the database's enum is built from it.
 export const NODE_KINDS = ['folder', 'file'] as const;
 
 export const nodeKindSchema = z.enum(NODE_KINDS);
@@ -47,11 +46,10 @@ const nodeFields = {
 	name: z.string(),
 	createdAt: z.iso.datetime(),
 	updatedAt: z.iso.datetime(),
-	// Starred by its owner, for the Favorites view.
 	isStarred: z.boolean(),
 };
 
-// The colors a folder can wear, as the known drives offer them; null is the default look.
+// As the known drives offer them; null is the default look.
 export const folderColorSchema = z.enum(['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink']);
 
 export const setFolderColorRequestSchema = z.object({ color: folderColorSchema.nullable() });
@@ -60,7 +58,12 @@ export const setFolderColorRequestSchema = z.object({ color: folderColorSchema.n
 export const folderSchema = z.object({ kind: z.literal('folder'), ...nodeFields, color: folderColorSchema.nullable() });
 
 // Only files whose content was checked: a pending upload never shows up in a listing.
-export const fileSchema = z.object({ kind: z.literal('file'), ...nodeFields, sizeBytes: z.number().int().nonnegative(), contentType: z.string() });
+export const fileSchema = z.object({
+	kind: z.literal('file'),
+	...nodeFields,
+	sizeBytes: z.number().int().nonnegative(),
+	contentType: z.string(),
+});
 
 export const nodeSchema = z.discriminatedUnion('kind', [folderSchema, fileSchema]);
 
@@ -70,9 +73,7 @@ export const sortDirectionSchema = z.enum(['asc', 'desc']);
 
 export const SORT_DIRECTION = literalsOf(sortDirectionSchema.options);
 
-// The order of a folder's listing, and what it is narrowed to: part of the name, a kind of item.
-// Folders always come first, then the field asked for (by name unless told otherwise), name and id
-// breaking ties.
+// Folders always come first, then the field asked for (by name unless told otherwise), name and id breaking ties.
 export const childrenQuerySchema = pageQuerySchema.extend({
 	sort: sortFieldSchema.default('name'),
 	direction: sortDirectionSchema.default('asc'),
@@ -80,8 +81,8 @@ export const childrenQuerySchema = pageQuerySchema.extend({
 	type: itemTypeSchema.optional(),
 });
 
-// A folder's items, a page at a time, with how many items each folder of the page holds itself
-// (its subfolders' not counted): an empty folder shows as such without opening it.
+// With how many items each folder of the page holds itself, its subfolders' not counted: an empty folder shows as such
+// without opening it.
 export const nodePageSchema = z.object({
 	items: z.array(nodeSchema),
 	nextCursor: z.string().nullable(),
@@ -99,28 +100,33 @@ export const createFolderRequestSchema = z.object({ parentId: nodeIdSchema, name
 
 export type StartWithSamplesRequest = z.input<typeof startWithSamplesRequestSchema>;
 
-// The folder the samples go in, named in the person's language.
+// Named in the person's language.
 export const startWithSamplesRequestSchema = z.object({ folderName: nodeNameSchema });
 
-// Several items into one folder at once, all or none.
-export const moveNodesRequestSchema = z.object({ nodeIds: z.array(nodeIdSchema).min(1).max(MAX_BULK_ITEMS), parentId: nodeIdSchema });
+// All or none.
+export const moveNodesRequestSchema = z.object({
+	nodeIds: z.array(nodeIdSchema).min(1).max(MAX_BULK_ITEMS),
+	parentId: nodeIdSchema,
+});
 
 export type MoveNodesRequest = z.input<typeof moveNodesRequestSchema>;
 
-// The items as they are after the move, in the order they were sent.
+// In the order they were sent.
 export const movedNodesResponseSchema = z.object({ items: z.array(nodeSchema) });
 
-// Stars or unstars several items at once, all or none.
-export const starNodesRequestSchema = z.object({ nodeIds: z.array(nodeIdSchema).min(1).max(MAX_BULK_ITEMS), isStarred: z.boolean() });
+// All or none.
+export const starNodesRequestSchema = z.object({
+	nodeIds: z.array(nodeIdSchema).min(1).max(MAX_BULK_ITEMS),
+	isStarred: z.boolean(),
+});
 
 export type StarNodesRequest = z.input<typeof starNodesRequestSchema>;
 
-// The items as they are after the change, once each.
+// Once each.
 export const starredNodesResponseSchema = z.object({ items: z.array(nodeSchema) });
 
 export type StarredNodesResponse = z.infer<typeof starredNodesResponseSchema>;
 
-// Renames and/or moves a folder or a file.
 export const updateNodeRequestSchema = z
 	.object({ name: nodeNameSchema.optional(), parentId: nodeIdSchema.optional() })
 	.refine(hasSomeChange, { message: 'Send a new name, a new parent or both' });

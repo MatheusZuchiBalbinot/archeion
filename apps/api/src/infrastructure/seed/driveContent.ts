@@ -4,9 +4,26 @@ import type { Palette, PhotoSpec } from './samplePhotos';
 // A file of the sample drive, by what makes it, and how many days ago it last changed.
 export type SeedFile =
 	| { readonly kind: 'text'; readonly name: string; readonly text: string; readonly daysAgo: number }
-	| { readonly kind: 'pdf'; readonly name: string; readonly title: string; readonly pages: ReadonlyArray<DocumentPage>; readonly daysAgo: number }
-	| { readonly kind: 'word'; readonly name: string; readonly title: string; readonly paragraphs: ReadonlyArray<string>; readonly daysAgo: number }
-	| { readonly kind: 'sheet'; readonly name: string; readonly sheets: ReadonlyArray<SheetData>; readonly daysAgo: number }
+	| {
+			readonly kind: 'pdf';
+			readonly name: string;
+			readonly title: string;
+			readonly pages: ReadonlyArray<DocumentPage>;
+			readonly daysAgo: number;
+	  }
+	| {
+			readonly kind: 'word';
+			readonly name: string;
+			readonly title: string;
+			readonly paragraphs: ReadonlyArray<string>;
+			readonly daysAgo: number;
+	  }
+	| {
+			readonly kind: 'sheet';
+			readonly name: string;
+			readonly sheets: ReadonlyArray<SheetData>;
+			readonly daysAgo: number;
+	  }
 	| { readonly kind: 'photo'; readonly name: string; readonly photo: PhotoSpec; readonly daysAgo: number };
 
 export type SeedFolder = {
@@ -83,7 +100,13 @@ export const SAMPLE_DRIVE: ReadonlyArray<SeedFolder> = [
 						paragraphs: ['Escrevo para me candidatar à vaga de Coordenadora de Dados.', 'Experiência a detalhar.'],
 						daysAgo: 5,
 					},
-					{ kind: 'word', name: 'Carta de apresentação - Ana Souza.docx', title: 'Carta de apresentação', paragraphs: COVER_LETTER, daysAgo: 3 },
+					{
+						kind: 'word',
+						name: 'Carta de apresentação - Ana Souza.docx',
+						title: 'Carta de apresentação',
+						paragraphs: COVER_LETTER,
+						daysAgo: 3,
+					},
 					{
 						kind: 'pdf',
 						name: 'Contrato de trabalho - Lumen.pdf',
@@ -425,7 +448,12 @@ export const SAMPLE_ROOT_FILES: ReadonlyArray<SeedFile> = [
 
 // Kept in the trash, to show what it looks like.
 export const SAMPLE_TRASHED: ReadonlyArray<SeedFile> = [
-	{ kind: 'text', name: 'Rascunho antigo da carta.txt', daysAgo: 10, text: 'Escrevo para me candidatar à vaga... (rascunho, não usar)\n' },
+	{
+		kind: 'text',
+		name: 'Rascunho antigo da carta.txt',
+		daysAgo: 10,
+		text: 'Escrevo para me candidatar à vaga... (rascunho, não usar)\n',
+	},
 ];
 
 // Sent to My files after the rule exists: the rule takes it to Finanças/2026 on its own.
@@ -450,5 +478,10 @@ export const BRUNO_FILES: ReadonlyArray<SeedFile> = [
 		daysAgo: 40,
 		text: '# Férias de janeiro\n\nPraia do Rosa, 10 dias. Reservar pousada até novembro.\n',
 	},
-	{ kind: 'text', name: 'Lista para a mudança.txt', daysAgo: 8, text: 'Caixas, fita e plástico bolha.\nAvisar o condomínio da mudança no dia 20.\n' },
+	{
+		kind: 'text',
+		name: 'Lista para a mudança.txt',
+		daysAgo: 8,
+		text: 'Caixas, fita e plástico bolha.\nAvisar o condomínio da mudança no dia 20.\n',
+	},
 ];

@@ -43,7 +43,13 @@ describe('loadConfig', () => {
 	it('applies the defaults around the required variables', () => {
 		const config = loadConfig(REQUIRED_ENV);
 
-		expect(config).toMatchObject({ nodeEnv: 'development', host: '127.0.0.1', port: 3000, logLevel: 'info', version: 'dev' });
+		expect(config).toMatchObject({
+			nodeEnv: 'development',
+			host: '127.0.0.1',
+			port: 3000,
+			logLevel: 'info',
+			version: 'dev',
+		});
 	});
 
 	it('keeps only the origin of the app, where the links of the emails point', () => {
@@ -57,7 +63,11 @@ describe('loadConfig', () => {
 	});
 
 	it('takes a mail server over smtp or smtps, and nothing else', () => {
-		const config = loadConfig({ ...REQUIRED_ENV, SMTP_URL: 'smtp://127.0.0.1:1025', EMAIL_FROM: 'Drive <drive@example.com>' });
+		const config = loadConfig({
+			...REQUIRED_ENV,
+			SMTP_URL: 'smtp://127.0.0.1:1025',
+			EMAIL_FROM: 'Drive <drive@example.com>',
+		});
 
 		expect(config.email.smtpUrl?.href).toBe('smtp://127.0.0.1:1025');
 		expect(config.email.from).toBe('Drive <drive@example.com>');
@@ -136,11 +146,15 @@ describe('loadConfig', () => {
 		['AWS_SECRET_ACCESS_KEY', 'change-me-local-storage-secret'],
 		['EVENTS_SALT_SECRET', 'change-me-local-events-salt-secret-0000'],
 	])('refuses the placeholder of %s in production', (name, value) => {
-		expect(() => loadConfig({ ...PRODUCTION_ENV, [name]: value })).toThrow(new RegExp(`${name} still has a placeholder`));
+		expect(() => loadConfig({ ...PRODUCTION_ENV, [name]: value })).toThrow(
+			new RegExp(`${name} still has a placeholder`),
+		);
 	});
 
 	it('refuses plain http for the app in production', () => {
-		expect(() => loadConfig({ ...PRODUCTION_ENV, APP_ORIGIN: 'http://d123.cloudfront.net' })).toThrow(/APP_ORIGIN must use https/);
+		expect(() => loadConfig({ ...PRODUCTION_ENV, APP_ORIGIN: 'http://d123.cloudfront.net' })).toThrow(
+			/APP_ORIGIN must use https/,
+		);
 	});
 });
 
@@ -176,7 +190,9 @@ describe('loadWorkerConfig', () => {
 		['AWS_SECRET_ACCESS_KEY', 'change-me-local-storage-secret'],
 		['EVENTS_SALT_SECRET', 'change-me-local-events-salt-secret-0000'],
 	])('refuses the placeholder of %s in production', (name, value) => {
-		expect(() => loadWorkerConfig({ ...PRODUCTION_WORKER_ENV, [name]: value })).toThrow(new RegExp(`${name} still has a placeholder`));
+		expect(() => loadWorkerConfig({ ...PRODUCTION_WORKER_ENV, [name]: value })).toThrow(
+			new RegExp(`${name} still has a placeholder`),
+		);
 	});
 
 	it('refuses to send the emails without a mail server over smtps in production', () => {

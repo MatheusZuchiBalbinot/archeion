@@ -7,7 +7,15 @@ import { API_PATHS } from '@archeion/shared';
 
 import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { ANA, errorResponse, mockApi, okResponse, type MockApi, type MockResponse, type MockRoutes } from '@/test/mockApi';
+import {
+	ANA,
+	errorResponse,
+	mockApi,
+	okResponse,
+	type MockApi,
+	type MockResponse,
+	type MockRoutes,
+} from '@/test/mockApi';
 import { renderRoute } from '@/test/renderRoute';
 
 const SIGNED_OUT: MockRoutes = { [`GET ${API_PATHS.me}`]: () => errorResponse(401, 'unauthorized') };
@@ -19,7 +27,9 @@ function confirmApi(session: MockRoutes, answer: () => MockResponse = () => okRe
 }
 
 function confirmations(api: MockApi): ReadonlyArray<unknown> {
-	return api.requests.filter((request) => request.method === 'POST' && request.path === API_PATHS.emailChangeConfirm).map((request) => request.body);
+	return api.requests
+		.filter((request) => request.method === 'POST' && request.path === API_PATHS.emailChangeConfirm)
+		.map((request) => request.body);
 }
 
 describe('ConfirmEmailPage', () => {
@@ -66,7 +76,9 @@ describe('ConfirmEmailPage', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('auth.confirmEmail.action') }));
 
 		expect(await screen.findByRole('heading', { level: 1, name: i18n.t('auth.linkInvalid.title') })).toBeDefined();
-		expect(screen.getByRole('link', { name: i18n.t('auth.confirmEmail.invalidAction') }).getAttribute('href')).toBe(ROUTES.account);
+		expect(screen.getByRole('link', { name: i18n.t('auth.confirmEmail.invalidAction') }).getAttribute('href')).toBe(
+			ROUTES.account,
+		);
 	});
 
 	it('says at once that a link without its token does not work', async () => {

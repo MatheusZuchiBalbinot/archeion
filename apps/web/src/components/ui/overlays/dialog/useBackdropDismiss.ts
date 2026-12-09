@@ -3,9 +3,9 @@ import { useEffect, type RefObject } from 'react';
 import { useLatest } from '@/hooks/useLatest';
 
 /**
- * Closes a modal dialog when the backdrop around it is clicked, as shadcn's dialogs do, through the
- * same `onDismiss` as Escape. Only a press that starts and ends outside the dialog's box counts: a
- * text selection dragged out of it, or Enter on a button (a click with no pointer), never closes it.
+ * As shadcn's dialogs do, through the same `onDismiss` as Escape. Only a press that starts and ends outside the
+ * dialog's box counts: a text selection dragged out of it, or Enter on a button (a click with no pointer), never closes
+ * it.
  */
 export function useBackdropDismiss(dialogRef: RefObject<HTMLDialogElement | null>, onDismiss: () => void): void {
 	const onDismissRef = useLatest(onDismiss);
@@ -26,7 +26,9 @@ export function useBackdropDismiss(dialogRef: RefObject<HTMLDialogElement | null
 				return false;
 			}
 
-			return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+			return (
+				event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom
+			);
 		}
 
 		function handlePointerDown(event: PointerEvent): void {

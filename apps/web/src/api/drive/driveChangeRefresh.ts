@@ -37,7 +37,6 @@ const REFRESHED_BY: Readonly<Record<DriveEventType, ReadonlyArray<QueryKey>>> = 
 // The changes that come this close together (a folder's copy, a batch of uploads) refresh once.
 const FLUSH_DELAY_MS = 1000;
 
-// Everything shown, for when changes may have gone unheard.
 export const RESYNC_KEYS = EVERYTHING;
 
 export function refreshKeysOf(change: DriveChange): ReadonlyArray<QueryKey> {
@@ -45,8 +44,8 @@ export function refreshKeysOf(change: DriveChange): ReadonlyArray<QueryKey> {
 }
 
 /**
- * Refreshes what the drive's changes leave stale, a batch at a time, once the page's own changes on
- * their way have their answer. A fetch already under way is left to finish instead of starting over.
+ * A batch at a time, once the page's own changes on their way have their answer. A fetch already under way is left to
+ * finish instead of starting over.
  */
 export function createDriveRefresher(queryClient: QueryClient): DriveRefresher {
 	const waiting = new Map<string, QueryKey>();
@@ -74,7 +73,9 @@ export function createDriveRefresher(queryClient: QueryClient): DriveRefresher {
 			return;
 		}
 
-		await Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false })));
+		await Promise.all(
+			queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey }, { cancelRefetch: false })),
+		);
 	}
 
 	function stop(): void {

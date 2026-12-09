@@ -42,7 +42,9 @@ describe('serializeError', () => {
 	it('leaves out the row a driver error quotes', () => {
 		const serialized = serializeError(driverError());
 
-		expect(serialized).toMatchObject({ driver: { code: '23505', constraint: 'nodes_unique_name_in_parent', table: 'nodes' } });
+		expect(serialized).toMatchObject({
+			driver: { code: '23505', constraint: 'nodes_unique_name_in_parent', table: 'nodes' },
+		});
 		expect(JSON.stringify(serialized)).not.toContain(FILE_NAME);
 	});
 

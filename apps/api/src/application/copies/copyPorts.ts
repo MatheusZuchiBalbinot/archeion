@@ -5,7 +5,6 @@ import type { FolderTree } from '../../domain/copies/folderTree';
 import type { Folder, StoredFile } from '../../domain/nodes/node';
 import type { StorageKey } from '../../domain/nodes/storageKey';
 
-// A ready file outside the trash: what a file's copy copies.
 export type CopyableFile = Pick<StoredFile, 'parentId' | 'name' | 'sizeBytes' | 'contentType' | 'storageKey'>;
 
 export type FolderTreeQuery = {
@@ -15,7 +14,6 @@ export type FolderTreeQuery = {
 	readonly maxItems: number;
 };
 
-// Where a name is looked for: a folder of one owner.
 export type NamePlace = {
 	readonly ownerId: UserId;
 	readonly parentId: NodeId;
@@ -33,32 +31,26 @@ export type PlannedNodes = {
 	readonly expiresInSeconds: number;
 };
 
-// A file of a folder's copy the worker took: its pending copy, and the object to copy into it. A
-// worker that stopped between making the file ready and recording it leaves it ready, to record.
+// A worker that stopped between making the file ready and recording it leaves it ready, to record.
 export type ClaimedCopyItem = {
 	readonly ownerId: UserId;
 	readonly jobId: CopyJobId;
 	readonly nodeId: NodeId;
-	// Where the copy appears, for the word to the owner's open pages.
 	readonly folderId: NodeId;
 	readonly sourceStorageKey: StorageKey;
 	readonly storageKey: StorageKey;
 	readonly contentType: string;
 	readonly isReady: boolean;
-	// The times it was taken, this one included: only the latest claim may finish it.
+	// This one included: only the latest claim may finish it.
 	readonly attempts: number;
 };
 
 export type CopyItemOutcome = 'copied' | 'failed';
 
-// What finishing a claimed item did: nothing, when another worker took the item since (`stale`); or
-// counted it in its job, the last one closing the job (`done`).
+// `stale`: another worker took the item since, and nothing changed. `done`: the last item closed its job.
 export type CopyItemFinish = 'stale' | 'counted' | 'done';
 
-/**
- * The drive's nodes as a copy reads and writes them, inside the owner's transaction. A name taken
- * fails the transaction with NameConflictError.
- */
+/** Inside the owner's transaction. A name taken fails the transaction with NameConflictError. */
 export interface CopyNodes {
 	// Null unless it is a ready file of the owner's, outside the trash.
 	findCopyableFile(ownerId: UserId, fileId: NodeId): Promise<CopyableFile | null>;
@@ -70,22 +62,20 @@ export interface CopyNodes {
 	insertNodes(planned: PlannedNodes): Promise<void>;
 }
 
-// The jobs that copy a folder's files in the background, as the person sees them.
 export interface CopyJobs {
-	// Done as it is made when there is no file to copy.
+	// With `totalFiles` 0 the job is created already done.
 	create(ownerId: UserId, totalFiles: number): Promise<CopyJob>;
-	// Queues the files for the worker, and wakes it at the commit.
+	// Wakes the worker at the commit.
 	addItems(jobId: CopyJobId, files: ReadonlyArray<PlannedFile>): Promise<void>;
 	// Null when it is not the owner's.
 	find(ownerId: UserId, jobId: CopyJobId): Promise<CopyJob | null>;
 }
 
-// The worker's side of the jobs: one file at a time.
+// One file at a time.
 export interface CopyItemQueue {
-	// The oldest file waiting, claimed, with one more attempt counted; one claimed longer ago than
-	// `reclaimAfterSeconds` (a worker that stopped) is taken again. Null when none waits.
+	// With one more attempt counted; one claimed longer ago than `reclaimAfterSeconds` (a worker that stopped) is taken
+	// again.
 	claimNext(reclaimAfterSeconds: number): Promise<ClaimedCopyItem | null>;
-	// Inside the owner's transaction: counts the file in its job and lets it go, only while the claim
-	// is the item's latest; the job is done with its last file.
+	// Inside the owner's transaction, and only while the claim is the item's latest; the last file closes the job.
 	finish(item: ClaimedCopyItem, outcome: CopyItemOutcome): Promise<CopyItemFinish>;
 }

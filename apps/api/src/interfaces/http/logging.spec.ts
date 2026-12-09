@@ -38,7 +38,9 @@ describe('request logging', () => {
 		await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie: ana.cookie } });
 
 		const requestId = lastRequestIdOf(testApp, API_PATHS.me);
-		const completion = testApp.readLogs().find((line) => line['msg'] === 'request completed' && line['reqId'] === requestId);
+		const completion = testApp
+			.readLogs()
+			.find((line) => line['msg'] === 'request completed' && line['reqId'] === requestId);
 
 		expect(completion?.['userId']).toBe(ana.id);
 		expect(JSON.stringify(testApp.readLogs())).not.toContain('ana@example.com');
@@ -57,7 +59,9 @@ function hasRequestField(line: Record<string, unknown>): boolean {
 
 // The id of the last request logged on this route: the completion line carries the id, not the route.
 function lastRequestIdOf(testApp: TestApp, route: string): unknown {
-	const incoming = testApp.readLogs().filter((line) => hasRequestField(line) && JSON.stringify(line['req']).includes(route));
+	const incoming = testApp
+		.readLogs()
+		.filter((line) => hasRequestField(line) && JSON.stringify(line['req']).includes(route));
 
 	return incoming.at(-1)?.['reqId'];
 }

@@ -82,7 +82,12 @@ export async function writeDriveExtras(writer: ExtrasWriter): Promise<void> {
 	await services.createShareLink(curriculum);
 	await services.createShareLink(itinerary);
 	await services.createUploadLink(accountantInbox);
-	await services.manageRules.create({ ownerId, nameContains: 'nota fiscal', fileType: 'document', destinationId: idOf('2026') });
+	await services.manageRules.create({
+		ownerId,
+		nameContains: 'nota fiscal',
+		fileType: 'document',
+		destinationId: idOf('2026'),
+	});
 	await writeFiles(writer, writer.rootFolderId, [RULED_INVOICE]);
 
 	for (const file of SAMPLE_TRASHED) {
@@ -96,7 +101,13 @@ export async function writeDriveExtras(writer: ExtrasWriter): Promise<void> {
 	// Collected from the folder, the collection takes its first photo as the cover.
 	const lisbon = await services.collectFolder({ ownerId, folderId: idOf('Lisboa 2025') });
 	// Like the file links, it ends in a week: a drive seeded long ago shows it expired.
-	const album = { ownerId, collectionId: lisbon.id, expiresInSeconds: ONE_WEEK_SECONDS, password: null, requestId: SEED_REQUEST_ID };
+	const album = {
+		ownerId,
+		collectionId: lisbon.id,
+		expiresInSeconds: ONE_WEEK_SECONDS,
+		password: null,
+		requestId: SEED_REQUEST_ID,
+	};
 
 	await services.manageAlbumLinks.create(album);
 }

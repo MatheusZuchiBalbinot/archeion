@@ -31,13 +31,19 @@ const TEXT_CONTENT_TYPE = `${MIME_TYPE.plainText}; charset=utf-8`;
  * The behavior every download signer keeps: the URL serves the object under the name and type it
  * was signed with, as an attachment, for as long as it says, and never an object still pending.
  */
-export function describeDownloadUrlSignerContract(adapterName: string, makeSubject: () => DownloadUrlSignerSubject): void {
+export function describeDownloadUrlSignerContract(
+	adapterName: string,
+	makeSubject: () => DownloadUrlSignerSubject,
+): void {
 	describe(`${adapterName}, as a download signer`, () => {
 		const subject = makeSubject();
 
 		it('serves the object as an attachment under the name and type it was signed with', async () => {
 			const storageKey = await subject.publishObject(CONTENT, TEXT_CONTENT_TYPE);
-			const signed = await subject.signer.sign({ storageKey, name: 'relatório (1).txt', contentType: TEXT_CONTENT_TYPE }, SIGNED_FOR_SECONDS);
+			const signed = await subject.signer.sign(
+				{ storageKey, name: 'relatório (1).txt', contentType: TEXT_CONTENT_TYPE },
+				SIGNED_FOR_SECONDS,
+			);
 			const response = await fetch(signed.url);
 
 			expect(response.status).toBe(200);
@@ -51,7 +57,10 @@ export function describeDownloadUrlSignerContract(adapterName: string, makeSubje
 		it('says when the URL runs out', async () => {
 			const storageKey = await subject.publishObject(CONTENT, TEXT_CONTENT_TYPE);
 			const signedAt = Date.now();
-			const signed = await subject.signer.sign({ storageKey, name: 'notas.txt', contentType: TEXT_CONTENT_TYPE }, SIGNED_FOR_SECONDS);
+			const signed = await subject.signer.sign(
+				{ storageKey, name: 'notas.txt', contentType: TEXT_CONTENT_TYPE },
+				SIGNED_FOR_SECONDS,
+			);
 			const expectedExpiry = signedAt + SIGNED_FOR_SECONDS * MILLISECONDS_PER_SECOND;
 
 			expect(Math.abs(signed.expiresAt.getTime() - expectedExpiry)).toBeLessThan(CLOCK_TOLERANCE_MS);
@@ -59,7 +68,10 @@ export function describeDownloadUrlSignerContract(adapterName: string, makeSubje
 
 		it('stops serving the object once the URL runs out', async () => {
 			const storageKey = await subject.publishObject(CONTENT, TEXT_CONTENT_TYPE);
-			const signed = await subject.signer.sign({ storageKey, name: 'notas.txt', contentType: TEXT_CONTENT_TYPE }, SHORTEST_VALIDITY_SECONDS);
+			const signed = await subject.signer.sign(
+				{ storageKey, name: 'notas.txt', contentType: TEXT_CONTENT_TYPE },
+				SHORTEST_VALIDITY_SECONDS,
+			);
 
 			await wait(PAST_THE_VALIDITY_MS);
 
@@ -70,7 +82,10 @@ export function describeDownloadUrlSignerContract(adapterName: string, makeSubje
 		// CloudFront signer gets it, and nosniff, from the distribution's response headers policy.
 		it.skip('keeps the download out of shared caches', async () => {
 			const storageKey = await subject.publishObject(CONTENT, TEXT_CONTENT_TYPE);
-			const signed = await subject.signer.sign({ storageKey, name: 'notas.txt', contentType: TEXT_CONTENT_TYPE }, SIGNED_FOR_SECONDS);
+			const signed = await subject.signer.sign(
+				{ storageKey, name: 'notas.txt', contentType: TEXT_CONTENT_TYPE },
+				SIGNED_FOR_SECONDS,
+			);
 			const response = await fetch(signed.url);
 
 			expect(response.headers.get('cache-control')).toBe('private, no-store');
@@ -78,7 +93,10 @@ export function describeDownloadUrlSignerContract(adapterName: string, makeSubje
 
 		it('never serves an object that is still pending its check', async () => {
 			const storageKey = await subject.uploadPending(CONTENT);
-			const signed = await subject.signer.sign({ storageKey, name: 'notas.txt', contentType: TEXT_CONTENT_TYPE }, SIGNED_FOR_SECONDS);
+			const signed = await subject.signer.sign(
+				{ storageKey, name: 'notas.txt', contentType: TEXT_CONTENT_TYPE },
+				SIGNED_FOR_SECONDS,
+			);
 
 			expect((await fetch(signed.url)).ok).toBe(false);
 		});

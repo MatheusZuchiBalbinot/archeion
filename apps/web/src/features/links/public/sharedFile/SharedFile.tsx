@@ -104,7 +104,10 @@ export default function SharedFile({ token, share, password, access }: SharedFil
 			/>
 			{isPreviewing && access.state.status === STATUS.granted && (
 				<section className={styles.sharedPreview} aria-label={share.name}>
-					<PreviewContent source={sharedSourceOf(token, share, access.state.grant)} onDownload={() => void handleDownload()} />
+					<PreviewContent
+						source={sharedSourceOf(token, share, access.state.grant)}
+						onDownload={() => void handleDownload()}
+					/>
 				</section>
 			)}
 		</div>

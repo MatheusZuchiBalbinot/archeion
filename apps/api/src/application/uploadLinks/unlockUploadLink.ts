@@ -16,10 +16,7 @@ export type UnlockUploadLinkInput = {
 
 export type UnlockUploadLink = (input: UnlockUploadLinkInput) => Promise<PublicUploadLinkView>;
 
-/**
- * Where an upload link behind a password sends the files, told only for the right password. Each
- * file still carries the password when it is sent.
- */
+/** Told only for the right password. Each file still carries the password when it is sent. */
 export function buildUnlockUploadLink(dependencies: UnlockUploadLinkDependencies): UnlockUploadLink {
 	const { uploadLinks, passwords } = dependencies;
 
@@ -28,6 +25,11 @@ export function buildUnlockUploadLink(dependencies: UnlockUploadLinkDependencies
 
 		await checkLinkPassword(passwords, link.passwordHash, input.password);
 
-		return { folderName: link.folder.name, requiresPassword: requiresPassword(link), filesLeft: link.filesLeft, expiresAt: link.expiresAt };
+		return {
+			folderName: link.folder.name,
+			requiresPassword: requiresPassword(link),
+			filesLeft: link.filesLeft,
+			expiresAt: link.expiresAt,
+		};
 	};
 }

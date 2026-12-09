@@ -55,13 +55,23 @@ describe('folder links', () => {
 	function browse(token: string, options: BrowseOptions = {}): Promise<LightMyRequestResponse> {
 		const payload = { password: options.password ?? null, folderId: options.folderId ?? null };
 
-		return testApp.app.inject({ method: 'POST', url: fillPath(API_PATHS.publicFolderLinkBrowse, { token }), headers: SAME_ORIGIN, payload });
+		return testApp.app.inject({
+			method: 'POST',
+			url: fillPath(API_PATHS.publicFolderLinkBrowse, { token }),
+			headers: SAME_ORIGIN,
+			payload,
+		});
 	}
 
 	function download(token: string, fileId: string, password: string | null = null): Promise<LightMyRequestResponse> {
 		const payload = { password, fileId };
 
-		return testApp.app.inject({ method: 'POST', url: fillPath(API_PATHS.publicFolderLinkDownload, { token }), headers: SAME_ORIGIN, payload });
+		return testApp.app.inject({
+			method: 'POST',
+			url: fillPath(API_PATHS.publicFolderLinkDownload, { token }),
+			headers: SAME_ORIGIN,
+			payload,
+		});
 	}
 
 	async function browsed(token: string, options: BrowseOptions = {}): Promise<FolderBrowse> {
@@ -79,7 +89,10 @@ describe('folder links', () => {
 		const photo = await actions.uploadFile(ana, beach.id, 'mar.png', SAMPLE_FILES.png);
 		const { token, link } = await shareFolder(trip.id);
 
-		expect(publicFolderSchema.parse((await describeFolder(token)).json())).toEqual({ requiresPassword: false, name: 'Viagem' });
+		expect(publicFolderSchema.parse((await describeFolder(token)).json())).toEqual({
+			requiresPassword: false,
+			name: 'Viagem',
+		});
 
 		const top = await browsed(token);
 
@@ -102,15 +115,25 @@ describe('folder links', () => {
 		const handedOut = await download(token, photo.id);
 
 		expect(handedOut.statusCode).toBe(200);
-		expect(folderLinkDownloadSchema.parse(handedOut.json()).download.url).toContain(await actions.storageKeyOf(photo.id));
+		expect(folderLinkDownloadSchema.parse(handedOut.json()).download.url).toContain(
+			await actions.storageKeyOf(photo.id),
+		);
 
 		// Going from folder to folder and downloading is one visit.
-		const listed = folderLinkListSchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.folderFolderLinks, { folderId: trip.id }))).json());
+		const listed = folderLinkListSchema.parse(
+			(await actions.send(ana, 'GET', fillPath(API_PATHS.folderFolderLinks, { folderId: trip.id }))).json(),
+		);
 		const active = activeLinksSchema.parse((await actions.send(ana, 'GET', API_PATHS.activeLinks)).json());
 
 		expect(listed.items).toEqual([{ ...link, accessCount: 1, lastAccessedAt: expect.any(String) }]);
 		expect(active.folderLinks).toEqual([
-			{ id: link.id, folder: { id: trip.id, name: 'Viagem', isRoot: false }, accessCount: 1, expiresAt: link.expiresAt, hasPassword: false },
+			{
+				id: link.id,
+				folder: { id: trip.id, name: 'Viagem', isRoot: false },
+				accessCount: 1,
+				expiresAt: link.expiresAt,
+				hasPassword: false,
+			},
 		]);
 	});
 
@@ -155,15 +178,21 @@ describe('folder links', () => {
 		const revoked = await shareFolder(first.id);
 		const trashed = await shareFolder(second.id);
 
-		expect((await actions.send(ana, 'POST', fillPath(API_PATHS.folderLinkRevoke, { linkId: revoked.link.id }))).statusCode).toBe(204);
+		expect(
+			(await actions.send(ana, 'POST', fillPath(API_PATHS.folderLinkRevoke, { linkId: revoked.link.id }))).statusCode,
+		).toBe(204);
 		// Revoking again is a no-op.
-		expect((await actions.send(ana, 'POST', fillPath(API_PATHS.folderLinkRevoke, { linkId: revoked.link.id }))).statusCode).toBe(204);
+		expect(
+			(await actions.send(ana, 'POST', fillPath(API_PATHS.folderLinkRevoke, { linkId: revoked.link.id }))).statusCode,
+		).toBe(204);
 
 		const sentToTrash = await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: second.id }));
 
 		expect(trashedNodeResponseSchema.parse(sentToTrash.json()).revokedLinkCount).toBe(1);
 
-		await actions.send(ana, 'POST', API_PATHS.trashRestore, { items: [{ batchId: trashedNodeResponseSchema.parse(sentToTrash.json()).batchId }] });
+		await actions.send(ana, 'POST', API_PATHS.trashRestore, {
+			items: [{ batchId: trashedNodeResponseSchema.parse(sentToTrash.json()).batchId }],
+		});
 
 		for (const token of [MADE_UP_TOKEN, revoked.token, trashed.token]) {
 			const answers = [await describeFolder(token), await browse(token)];
@@ -181,11 +210,25 @@ describe('folder links', () => {
 		const { link } = await shareFolder(trip.id);
 		const linkRequest = { expiresInSeconds: ONE_DAY_SECONDS };
 
-		expect((await actions.send(bruno, 'POST', fillPath(API_PATHS.folderFolderLinks, { folderId: trip.id }), linkRequest)).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'GET', fillPath(API_PATHS.folderFolderLinks, { folderId: trip.id }))).statusCode).toBe(404);
-		expect((await actions.send(bruno, 'POST', fillPath(API_PATHS.folderLinkRevoke, { linkId: link.id }))).statusCode).toBe(404);
-		expect((await actions.send(ana, 'POST', fillPath(API_PATHS.folderFolderLinks, { folderId: ana.rootFolderId }), linkRequest)).statusCode).toBe(
-			404,
-		);
+		expect(
+			(await actions.send(bruno, 'POST', fillPath(API_PATHS.folderFolderLinks, { folderId: trip.id }), linkRequest))
+				.statusCode,
+		).toBe(404);
+		expect(
+			(await actions.send(bruno, 'GET', fillPath(API_PATHS.folderFolderLinks, { folderId: trip.id }))).statusCode,
+		).toBe(404);
+		expect(
+			(await actions.send(bruno, 'POST', fillPath(API_PATHS.folderLinkRevoke, { linkId: link.id }))).statusCode,
+		).toBe(404);
+		expect(
+			(
+				await actions.send(
+					ana,
+					'POST',
+					fillPath(API_PATHS.folderFolderLinks, { folderId: ana.rootFolderId }),
+					linkRequest,
+				)
+			).statusCode,
+		).toBe(404);
 	});
 });

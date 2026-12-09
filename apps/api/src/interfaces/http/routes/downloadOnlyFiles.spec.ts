@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, createdUploadLinkSchema, downloadLinkSchema, fileSchema, fillPath, meResponseSchema, uploadTicketSchema } from '@archeion/shared';
+import {
+	API_PATHS,
+	createdUploadLinkSchema,
+	downloadLinkSchema,
+	fileSchema,
+	fillPath,
+	meResponseSchema,
+	uploadTicketSchema,
+} from '@archeion/shared';
 
 import { createApiActions, errorCodeOf, type ApiActions, type Person } from '../../../test/apiActions';
 import { buildTestApp, SAME_ORIGIN, type TestApp } from '../../../test/buildTestApp';
@@ -27,7 +35,11 @@ describe('files the app has no type for', () => {
 		});
 
 		it('refuses them before anything is uploaded, and says so in /api/me', async () => {
-			const start = await actions.send(ana, 'POST', API_PATHS.uploads, { parentId: ana.rootFolderId, name: 'pagina.html', sizeBytes: 10 });
+			const start = await actions.send(ana, 'POST', API_PATHS.uploads, {
+				parentId: ana.rootFolderId,
+				name: 'pagina.html',
+				sizeBytes: 10,
+			});
 			const me = meResponseSchema.parse((await actions.send(ana, 'GET', API_PATHS.me)).json());
 
 			expect(errorCodeOf(start)).toBe('file_type_not_allowed');
@@ -44,7 +56,9 @@ describe('files the app has no type for', () => {
 
 		it('keeps one as bytes with no type, downloaded only as an attachment', async () => {
 			const file = await actions.uploadFile(ana, ana.rootFolderId, 'pagina.html', UNKNOWN_BYTES);
-			const link = downloadLinkSchema.parse((await actions.send(ana, 'GET', fillPath(API_PATHS.fileDownload, { fileId: file.id }))).json());
+			const link = downloadLinkSchema.parse(
+				(await actions.send(ana, 'GET', fillPath(API_PATHS.fileDownload, { fileId: file.id }))).json(),
+			);
 			const download = await fetch(link.url);
 			const me = meResponseSchema.parse((await actions.send(ana, 'GET', API_PATHS.me)).json());
 
@@ -67,7 +81,11 @@ describe('files the app has no type for', () => {
 
 			await testApp.storage.postToStorage(ticket, UNKNOWN_BYTES);
 
-			const complete = await actions.send(ana, 'POST', fillPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId }));
+			const complete = await actions.send(
+				ana,
+				'POST',
+				fillPath(API_PATHS.uploadComplete, { uploadId: ticket.uploadId }),
+			);
 
 			expect(errorCodeOf(complete)).toBe('file_content_rejected');
 		});
@@ -83,9 +101,14 @@ describe('files the app has no type for', () => {
 		});
 
 		it('keeps refusing them through an upload link, from someone without an account', async () => {
-			const created = await actions.send(ana, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: ana.rootFolderId }), {
-				expiresInSeconds: ONE_DAY_SECONDS,
-			});
+			const created = await actions.send(
+				ana,
+				'POST',
+				fillPath(API_PATHS.folderUploadLinks, { folderId: ana.rootFolderId }),
+				{
+					expiresInSeconds: ONE_DAY_SECONDS,
+				},
+			);
 			const { token } = createdUploadLinkSchema.parse(created.json());
 			const url = fillPath(API_PATHS.publicUploadLinkUploads, { token });
 			const payload = { name: 'pagina.html', sizeBytes: UNKNOWN_BYTES.length, password: null };

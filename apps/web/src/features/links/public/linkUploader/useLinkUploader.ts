@@ -35,12 +35,10 @@ export type LinkUploader = {
 const WAITING: SendState = { status: 'waiting' };
 
 /**
- * The files someone sends through an upload link, one after the other: each asks the API for a
- * form (with the password, when the link has one), goes straight to storage, and is checked. The
- * page keeps no session, so everything rides on the link's token. A wrong password stops the line
- * at the first file, instead of failing every file in turn for the same reason. A file that never
- * reached the storage gives its upload back; one whose check failed for a moment is only checked
- * again on retry, without sending it twice.
+ * One after the other. The page keeps no session, so everything rides on the link's token. A wrong password stops the
+ * line at the first file, instead of failing every file in turn for the same reason. A file that never reached the
+ * storage gives its upload back; one whose check failed for a moment is only checked again on retry, without sending it
+ * twice.
  */
 export function useLinkUploader(token: string, password: string): LinkUploader {
 	const [items, setItems] = useState<ReadonlyArray<SendItem>>([]);
@@ -94,7 +92,11 @@ export function useLinkUploader(token: string, password: string): LinkUploader {
 			return { status: 'failed', error: 'validation_failed' };
 		}
 
-		const startRequest = { name: name.data, sizeBytes: file.size, password: passwordRef.current === '' ? null : passwordRef.current };
+		const startRequest = {
+			name: name.data,
+			sizeBytes: file.size,
+			password: passwordRef.current === '' ? null : passwordRef.current,
+		};
 		const ticket = await startLinkUpload(token, startRequest);
 
 		if (!ticket.ok) {

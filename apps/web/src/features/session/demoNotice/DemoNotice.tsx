@@ -7,8 +7,8 @@ import { ICON_SIZE } from '@/constants/archeion';
 import styles from './DemoNotice.module.css';
 
 /**
- * Over every page of the shared demonstration: what visitors leave there, others see, and it all
- * starts over soon. A status, read once, never a dialog in the way.
+ * What visitors leave in the shared demonstration others see, and it all starts over soon. A status, read once, never a
+ * dialog in the way.
  */
 export default function DemoNotice(): ReactElement {
 	const { t } = useTranslation();

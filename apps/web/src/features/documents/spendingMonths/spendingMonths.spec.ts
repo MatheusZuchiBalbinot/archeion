@@ -38,7 +38,9 @@ describe('spendingSeriesOf', () => {
 
 describe('changeFromPrevious', () => {
 	it('says how much a month moved, and nothing after a month without spending', () => {
-		expect(changeFromPrevious({ month: '2026-01', amountCents: 200 }, { month: '2026-02', amountCents: 250 })).toBe(0.25);
+		expect(changeFromPrevious({ month: '2026-01', amountCents: 200 }, { month: '2026-02', amountCents: 250 })).toBe(
+			0.25,
+		);
 		expect(changeFromPrevious({ month: '2026-01', amountCents: 0 }, { month: '2026-02', amountCents: 250 })).toBeNull();
 		expect(changeFromPrevious(undefined, { month: '2026-02', amountCents: 250 })).toBeNull();
 	});

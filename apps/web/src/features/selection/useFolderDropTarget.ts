@@ -21,8 +21,7 @@ export type FolderDropTarget = {
 type Hover = 'none' | 'over' | 'refused';
 
 /**
- * Lets dragged items be dropped on a folder, which moves them there; files dragged from the
- * computer are uploaded into it. A drop that would put a folder inside itself or its own
+ * Files dragged from the computer are uploaded into it. A drop that would put a folder inside itself or its own
  * subfolder is refused before it happens (`dropInto`), and shown as such under the pointer.
  */
 export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
@@ -73,7 +72,9 @@ export function useFolderDropTarget(target: DropFolder): FolderDropTarget {
 		event.stopPropagation();
 
 		if (carriesFiles(event)) {
-			void readDroppedFiles(event.dataTransfer).then((files) => drag.uploadInto(files, { folderId: target.id, folderName: target.name }));
+			void readDroppedFiles(event.dataTransfer).then((files) =>
+				drag.uploadInto(files, { folderId: target.id, folderName: target.name }),
+			);
 
 			return;
 		}

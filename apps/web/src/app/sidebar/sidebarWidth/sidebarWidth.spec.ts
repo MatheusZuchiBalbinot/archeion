@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { clampSidebarWidth, parseStoredWidth, SIDEBAR_DEFAULT_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, widthAfterKey } from './sidebarWidth';
+import {
+	clampSidebarWidth,
+	parseStoredWidth,
+	SIDEBAR_DEFAULT_WIDTH,
+	SIDEBAR_MAX_WIDTH,
+	SIDEBAR_MIN_WIDTH,
+	widthAfterKey,
+} from './sidebarWidth';
 
 describe('clampSidebarWidth', () => {
 	it('keeps a width within the limits, in whole pixels', () => {

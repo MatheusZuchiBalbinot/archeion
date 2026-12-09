@@ -34,7 +34,9 @@ describe('domain events', () => {
 		return result.rows;
 	}
 
-	async function deliveriesOf(person: Person): Promise<ReadonlyArray<{ readonly type: string; readonly consumer: string }>> {
+	async function deliveriesOf(
+		person: Person,
+	): Promise<ReadonlyArray<{ readonly type: string; readonly consumer: string }>> {
 		const result = await testApp.database.pool.query<{ type: string; consumer: string }>(
 			`select e.type, d.consumer from event_deliveries d join domain_events e on e.id = d.event_id where e.owner_id = $1 order by e.occurred_at, e.id`,
 			[person.id],
@@ -79,9 +81,10 @@ describe('domain events', () => {
 
 	it('writes the item history in the same transaction as the event', async () => {
 		const folder = await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
-		const history = await testApp.database.pool.query<{ kind: string; name: string }>(`select kind, name from node_events where node_id = $1`, [
-			folder.id,
-		]);
+		const history = await testApp.database.pool.query<{ kind: string; name: string }>(
+			`select kind, name from node_events where node_id = $1`,
+			[folder.id],
+		);
 
 		expect(history.rows).toEqual([{ kind: 'created', name: 'Viagem' }]);
 	});
@@ -90,7 +93,9 @@ describe('domain events', () => {
 		const file = await actions.uploadFile(ana, ana.rootFolderId, 'roteiro.pdf', SAMPLE_FILES.pdf);
 
 		await actions.createFolder(ana, ana.rootFolderId, 'Viagem');
-		await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: file.id }), { expiresInSeconds: ONE_DAY_SECONDS });
+		await actions.send(ana, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: file.id }), {
+			expiresInSeconds: ONE_DAY_SECONDS,
+		});
 
 		expect(await deliveriesOf(ana)).toEqual([
 			{ type: 'file_uploaded', consumer: 'product_metrics' },
@@ -103,7 +108,9 @@ describe('domain events', () => {
 
 		await actions.uploadFile(ana, ana.rootFolderId, 'mapa.pdf', SAMPLE_FILES.pdf);
 
-		const response = await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: file.id }), { name: 'mapa.pdf' });
+		const response = await actions.send(ana, 'PATCH', fillPath(API_PATHS.node, { nodeId: file.id }), {
+			name: 'mapa.pdf',
+		});
 
 		expect(response.statusCode).toBe(409);
 		expect((await eventsOf(ana)).map((event) => event.type)).toEqual(['file_uploaded', 'file_uploaded']);

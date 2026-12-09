@@ -18,9 +18,8 @@ import InvalidLinkActions from '../InvalidLinkActions';
 import { useLinkToken } from '../linkToken';
 
 /**
- * Where the link that confirms a new account's address lands. It waits for a click: a mail scanner
- * that opens every link would otherwise use it up before the person. Confirmed, the account opens
- * and the person signs in with the password they chose; the link never signs anyone in.
+ * It waits for a click: a mail scanner that opens every link would otherwise use it up before the person. Confirmed,
+ * the account opens and the person signs in with the password they chose; the link never signs anyone in.
  */
 export default function VerifyEmailPage(): ReactElement {
 	const { t } = useTranslation();

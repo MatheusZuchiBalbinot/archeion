@@ -32,7 +32,12 @@ describe('emptyTrash when the storage fails', () => {
 
 	function buildWith(storage: FileStorage): EmptyTrash {
 		const repositories = buildRepositories(createDatabase(testApp.database.pool));
-		const emptyTrashDependencies = { transact: repositories.transact, deletionQueue: repositories.deletionQueue, storage, failureLog };
+		const emptyTrashDependencies = {
+			transact: repositories.transact,
+			deletionQueue: repositories.deletionQueue,
+			storage,
+			failureLog,
+		};
 
 		return buildEmptyTrash(emptyTrashDependencies);
 	}
@@ -46,7 +51,10 @@ describe('emptyTrash when the storage fails', () => {
 	it('empties the trash anyway, keeps the objects queued, and deletes them on an empty after their wait', async () => {
 		const file = await actions.uploadFile(ana, ana.rootFolderId, 'relatório.pdf', SAMPLE_FILES.pdf);
 		const storageKey = await actions.storageKeyOf(file.id);
-		const failingStorage: FileStorage = { ...testApp.storage.storage, deletePublished: () => Promise.reject(new Error('storage is down')) };
+		const failingStorage: FileStorage = {
+			...testApp.storage.storage,
+			deletePublished: () => Promise.reject(new Error('storage is down')),
+		};
 
 		await actions.send(ana, 'POST', fillPath(API_PATHS.nodeTrash, { nodeId: file.id }));
 

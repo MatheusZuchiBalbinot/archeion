@@ -64,14 +64,19 @@ describe('signing up, in and out', () => {
 	}
 
 	async function countAuditEvents(action: string): Promise<number> {
-		const result = await testApp.database.pool.query('select count(*)::int as total from audit_events where action = $1', [action]);
+		const result = await testApp.database.pool.query(
+			'select count(*)::int as total from audit_events where action = $1',
+			[action],
+		);
 
 		return Number(result.rows[0]?.total);
 	}
 
 	async function signUpAndConfirm(email: string, password: string): Promise<void> {
 		expect((await signUp(email, password)).statusCode).toBe(202);
-		expect((await confirm(await testApp.mailer.takeToken(email, ACCOUNT_EMAIL_KIND.confirm_email))).statusCode).toBe(200);
+		expect((await confirm(await testApp.mailer.takeToken(email, ACCOUNT_EMAIL_KIND.confirm_email))).statusCode).toBe(
+			200,
+		);
 	}
 
 	describe('sign-up', () => {
@@ -108,7 +113,9 @@ describe('signing up, in and out', () => {
 			await signUpAndConfirm(ANA_EMAIL, CHOSEN_PASSWORD);
 
 			const me = meResponseSchema.parse((await getMe(cookieOf(await signIn(ANA_EMAIL, CHOSEN_PASSWORD)))).json());
-			const result = await testApp.database.pool.query('select id, parent_id, name from nodes where owner_id = $1', [me.id]);
+			const result = await testApp.database.pool.query('select id, parent_id, name from nodes where owner_id = $1', [
+				me.id,
+			]);
 
 			expect(result.rows).toEqual([{ id: me.rootFolderId, parent_id: null, name: '' }]);
 		});
@@ -155,7 +162,10 @@ describe('signing up, in and out', () => {
 			['a password too short', { email: ANA_EMAIL, password: 'short', language: 'en' }],
 			['a password too long', { email: ANA_EMAIL, password: 'x'.repeat(129), language: 'en' }],
 			['an address that is not one', { email: 'ana', password: CHOSEN_PASSWORD, language: 'en' }],
-			['an address with spaces around it, which the browser trims', { email: ' ana@example.com ', password: CHOSEN_PASSWORD, language: 'en' }],
+			[
+				'an address with spaces around it, which the browser trims',
+				{ email: ' ana@example.com ', password: CHOSEN_PASSWORD, language: 'en' },
+			],
 			['a language the app does not speak', { email: ANA_EMAIL, password: CHOSEN_PASSWORD, language: 'fr' }],
 		])('refuses %s', async (_case, payload) => {
 			const response = await post(API_PATHS.signUp, payload);
@@ -168,11 +178,16 @@ describe('signing up, in and out', () => {
 			const statuses: Array<number> = [];
 
 			for (const index of [1, 2, 3, 4, 5, 6]) {
-				statuses.push((await signUp(`person${String(index)}@example.com`, CHOSEN_PASSWORD, { remoteAddress: HOME_ADDRESS })).statusCode);
+				statuses.push(
+					(await signUp(`person${String(index)}@example.com`, CHOSEN_PASSWORD, { remoteAddress: HOME_ADDRESS }))
+						.statusCode,
+				);
 			}
 
 			expect(statuses).toEqual([202, 202, 202, 202, 202, 429]);
-			expect((await signUp('person7@example.com', CHOSEN_PASSWORD, { remoteAddress: OTHER_ADDRESS })).statusCode).toBe(202);
+			expect((await signUp('person7@example.com', CHOSEN_PASSWORD, { remoteAddress: OTHER_ADDRESS })).statusCode).toBe(
+				202,
+			);
 		});
 	});
 
@@ -204,9 +219,10 @@ describe('signing up, in and out', () => {
 			const delivery = await testApp.database.pool.query<{ event_id: string }>('select event_id from event_deliveries');
 			const firstToken = await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.confirm_email);
 
-			await testApp.database.pool.query(`insert into event_deliveries (event_id, consumer) values ($1, 'account_email')`, [
-				delivery.rows[0]?.event_id,
-			]);
+			await testApp.database.pool.query(
+				`insert into event_deliveries (event_id, consumer) values ($1, 'account_email')`,
+				[delivery.rows[0]?.event_id],
+			);
 
 			const secondToken = await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.confirm_email);
 
@@ -239,7 +255,10 @@ describe('signing up, in and out', () => {
 			const resetToken = await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.reset_password);
 
 			expect(errorCodeOf(await confirm(resetToken))).toBe('account_link_invalid');
-			expect((await post(API_PATHS.passwordReset, { token: resetToken, password: OTHER_PASSWORD, language: 'en' })).statusCode).toBe(200);
+			expect(
+				(await post(API_PATHS.passwordReset, { token: resetToken, password: OTHER_PASSWORD, language: 'en' }))
+					.statusCode,
+			).toBe(200);
 		});
 	});
 
@@ -251,7 +270,13 @@ describe('signing up, in and out', () => {
 			const sessionCookie = response.cookies.find((candidate) => candidate.name === SESSION_COOKIE);
 
 			expect(response.statusCode).toBe(204);
-			expect(sessionCookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict', path: '/', maxAge: SEVEN_DAYS_IN_SECONDS });
+			expect(sessionCookie).toMatchObject({
+				httpOnly: true,
+				secure: true,
+				sameSite: 'Strict',
+				path: '/',
+				maxAge: SEVEN_DAYS_IN_SECONDS,
+			});
 			expect((await getMe(cookieOf(response))).statusCode).toBe(200);
 		});
 
@@ -279,7 +304,10 @@ describe('signing up, in and out', () => {
 		it('keeps each failure in the trail with only the network it came from', async () => {
 			await signIn('nobody@example.com', CHOSEN_PASSWORD, { remoteAddress: HOME_ADDRESS });
 
-			const rows = await testApp.database.pool.query('select actor_id, client_network from audit_events where action = $1', ['sign_in_failed']);
+			const rows = await testApp.database.pool.query(
+				'select actor_id, client_network from audit_events where action = $1',
+				['sign_in_failed'],
+			);
 
 			expect(rows.rows).toEqual([{ actor_id: null, client_network: '198.51.100.0/24' }]);
 		});
@@ -298,7 +326,9 @@ describe('signing up, in and out', () => {
 			await testApp.signIn(ANA_EMAIL);
 
 			for (const _try of Array.from({ length: WRONG_PER_ACCOUNT_AND_ADDRESS })) {
-				expect(errorCodeOf(await signIn(ANA_EMAIL, CHOSEN_PASSWORD, { remoteAddress: HOME_ADDRESS }))).toBe('invalid_credentials');
+				expect(errorCodeOf(await signIn(ANA_EMAIL, CHOSEN_PASSWORD, { remoteAddress: HOME_ADDRESS }))).toBe(
+					'invalid_credentials',
+				);
 			}
 
 			const held = await signIn(ANA_EMAIL, TEST_PASSWORD, { remoteAddress: HOME_ADDRESS });
@@ -327,11 +357,19 @@ describe('signing up, in and out', () => {
 				await signIn(ANA_EMAIL, CHOSEN_PASSWORD, { remoteAddress: HOME_ADDRESS });
 			}
 
-			await post(API_PATHS.passwordResetRequest, { email: ANA_EMAIL, language: 'pt-BR' }, { remoteAddress: HOME_ADDRESS });
+			await post(
+				API_PATHS.passwordResetRequest,
+				{ email: ANA_EMAIL, language: 'pt-BR' },
+				{ remoteAddress: HOME_ADDRESS },
+			);
 
 			const token = await testApp.mailer.takeToken(ANA_EMAIL, ACCOUNT_EMAIL_KIND.reset_password);
 
-			await post(API_PATHS.passwordReset, { token, password: OTHER_PASSWORD, language: 'pt-BR' }, { remoteAddress: HOME_ADDRESS });
+			await post(
+				API_PATHS.passwordReset,
+				{ token, password: OTHER_PASSWORD, language: 'pt-BR' },
+				{ remoteAddress: HOME_ADDRESS },
+			);
 
 			expect((await signIn(ANA_EMAIL, OTHER_PASSWORD, { remoteAddress: HOME_ADDRESS })).statusCode).toBe(204);
 		});
@@ -339,7 +377,9 @@ describe('signing up, in and out', () => {
 		it('keeps the wrong passwords counted by digest only: neither the address nor the email reach the table', async () => {
 			await signIn(ANA_EMAIL, CHOSEN_PASSWORD, { remoteAddress: HOME_ADDRESS });
 
-			const rows = await testApp.database.pool.query<{ key_hash: string }>('select key_hash from failed_password_tries');
+			const rows = await testApp.database.pool.query<{ key_hash: string }>(
+				'select key_hash from failed_password_tries',
+			);
 			const keys = rows.rows.map((row) => row.key_hash).join(' ');
 
 			expect(rows.rows).toHaveLength(3);
@@ -524,7 +564,9 @@ describe('signing up, in and out', () => {
 			await testApp.database.pool.query(`update sessions set last_seen_at = now() - interval '1 hour'`);
 			await getMe(cookie);
 
-			const result = await testApp.database.pool.query(`select last_seen_at > now() - interval '1 minute' as recent from sessions`);
+			const result = await testApp.database.pool.query(
+				`select last_seen_at > now() - interval '1 minute' as recent from sessions`,
+			);
 
 			expect(result.rows[0]?.recent).toBe(true);
 		});

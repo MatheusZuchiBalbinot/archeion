@@ -7,7 +7,16 @@ import { API_PATHS, documentPageSchema } from '@archeion/shared';
 
 import { ROUTES } from '@/constants/archeion';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
-import { ANA, errorResponse, file, mockApi, okResponse, type MockApi, type MockRequest, type MockResponse } from '@/test/mockApi';
+import {
+	ANA,
+	errorResponse,
+	file,
+	mockApi,
+	okResponse,
+	type MockApi,
+	type MockRequest,
+	type MockResponse,
+} from '@/test/mockApi';
 import { HOME } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 
@@ -146,11 +155,15 @@ describe('DocumentsPage', () => {
 
 		await user.click(screen.getByRole('button', { name: i18n.t('documents.export') }));
 		await vi.waitFor(() => expect(saved).toHaveLength(1));
-		expect(await saved[0]?.text()).toContain('"luz.pdf","Conta","2026-10-05","2026-10-20","512.34","BRL","Enel","Casa"');
+		expect(await saved[0]?.text()).toContain(
+			'"luz.pdf","Conta","2026-10-05","2026-10-20","512.34","BRL","Enel","Casa"',
+		);
 
 		await user.click(within(table).getByRole('checkbox', { name: i18n.t('bulk.select', { name: 'luz.pdf' }) }));
 		expect(screen.getByRole('region', { name: i18n.t('bulk.label') })).toBeDefined();
-		expect(within(table).getByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'luz.pdf' }) })).toBeDefined();
+		expect(
+			within(table).getByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'luz.pdf' }) }),
+		).toBeDefined();
 	});
 
 	it('adds up what the filters keep, charts the months, and filters by a party or a month picked there', async () => {
@@ -172,12 +185,16 @@ describe('DocumentsPage', () => {
 
 		const user = userEvent.setup();
 		// The table's last line: every document the filters keep, under the amounts.
-		const totalRow = (await screen.findByRole('rowheader', { name: i18n.t('documents.summary.total', { count: 2 }) })).closest('tr');
+		const totalRow = (
+			await screen.findByRole('rowheader', { name: i18n.t('documents.summary.total', { count: 2 }) })
+		).closest('tr');
 
 		expect(totalRow?.parentElement?.tagName).toBe('TFOOT');
 		expect(totalRow === null ? null : within(totalRow).getByText('R$ 2.612,34')).toBeDefined();
 
-		await user.click(screen.getByRole('button', { name: i18n.t('documents.filters.byCounterparty', { name: 'Enel' }) }));
+		await user.click(
+			screen.getByRole('button', { name: i18n.t('documents.filters.byCounterparty', { name: 'Enel' }) }),
+		);
 		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('counterparty')).toBe('Enel'));
 
 		await user.click(screen.getByRole('button', { name: i18n.t('documents.filters.dueSoon', { days: 30 }) }));
@@ -211,7 +228,9 @@ describe('DocumentsPage', () => {
 		// The month with nothing spent is there, at zero.
 		expect(within(chart).getByRole('button', { name: /^setembro de 2026/ })).toBeDefined();
 		await user.hover(october);
-		expect(within(chart).getByRole('tooltip').textContent).toContain(i18n.t('documents.spending.share', { share: '75%' }));
+		expect(within(chart).getByRole('tooltip').textContent).toContain(
+			i18n.t('documents.spending.share', { share: '75%' }),
+		);
 
 		await user.click(october);
 		await vi.waitFor(() => expect(lastDocumentsQuery(api)?.get('month')).toBe('2026-10'));
@@ -289,7 +308,9 @@ describe('DocumentsPage', () => {
 
 		renderRoute(ROUTES.documents);
 
-		await userEvent.setup().click(await screen.findByRole('button', { name: i18n.t('documents.readAll.start', { count: 4 }) }));
+		await userEvent
+			.setup()
+			.click(await screen.findByRole('button', { name: i18n.t('documents.readAll.start', { count: 4 }) }));
 
 		expect(await screen.findByText(i18n.t('assistant.errors.quotaReached'))).toBeDefined();
 		expect(screen.queryByText(i18n.t('documents.readAll.done', { count: 0 }))).toBeNull();

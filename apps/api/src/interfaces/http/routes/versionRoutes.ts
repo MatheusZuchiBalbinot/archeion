@@ -42,27 +42,36 @@ export type VersionRoutesOptions = {
 
 type FileRoute = { Params: z.output<typeof fileParamsSchema> };
 type VersionRoute = { Params: z.output<typeof fileVersionParamsSchema> };
-type FileUploadRoute = { Params: z.output<typeof fileParamsSchema>; Body: z.output<typeof startFileUploadRequestSchema> };
+type FileUploadRoute = {
+	Params: z.output<typeof fileParamsSchema>;
+	Body: z.output<typeof startFileUploadRequestSchema>;
+};
 
-/**
- * The contents of a file: start an upload of a new one (completed as any upload), and the earlier
- * ones: list them, download one, read its text beside the current one's, make one the current
- * content again, or delete one for good.
- * Registered inside a session scope.
- */
 export async function versionRoutes(app: FastifyInstance, options: VersionRoutesOptions): Promise<void> {
 	const listSchema = { params: fileParamsSchema, response: { 200: fileVersionListSchema } };
 	const downloadSchema = { params: fileVersionParamsSchema, response: { 200: downloadLinkSchema } };
 	const textsSchema = { params: fileVersionParamsSchema, response: { 200: versionTextsSchema } };
 	const restoreSchema = { params: fileVersionParamsSchema, response: { 200: fileSchema } };
-	const uploadSchema = { params: fileParamsSchema, body: startFileUploadRequestSchema, response: { [HTTP_STATUS.created]: uploadTicketSchema } };
+	const uploadSchema = {
+		params: fileParamsSchema,
+		body: startFileUploadRequestSchema,
+		response: { [HTTP_STATUS.created]: uploadTicketSchema },
+	};
 
 	app.get<FileRoute>(API_PATHS.fileVersions, { schema: listSchema }, handleList);
-	app.get<VersionRoute>(API_PATHS.fileVersionDownload, { schema: downloadSchema, config: { rateLimit: RATE_LIMITS.download } }, handleDownload);
+	app.get<VersionRoute>(
+		API_PATHS.fileVersionDownload,
+		{ schema: downloadSchema, config: { rateLimit: RATE_LIMITS.download } },
+		handleDownload,
+	);
 	app.get<VersionRoute>(API_PATHS.fileVersionTexts, { schema: textsSchema }, handleTexts);
 	app.post<VersionRoute>(API_PATHS.fileVersionRestore, { schema: restoreSchema }, handleRestore);
 	app.delete<VersionRoute>(API_PATHS.fileVersion, { schema: { params: fileVersionParamsSchema } }, handleDelete);
-	app.post<FileUploadRoute>(API_PATHS.fileUploads, { schema: uploadSchema, config: { rateLimit: RATE_LIMITS.startFileUpload } }, handleUpload);
+	app.post<FileUploadRoute>(
+		API_PATHS.fileUploads,
+		{ schema: uploadSchema, config: { rateLimit: RATE_LIMITS.startFileUpload } },
+		handleUpload,
+	);
 
 	async function handleUpload(request: FastifyRequest<FileUploadRoute>, reply: FastifyReply): Promise<UploadTicket> {
 		const { id: ownerId } = getCurrentUser(request);
@@ -72,7 +81,13 @@ export async function versionRoutes(app: FastifyInstance, options: VersionRoutes
 
 		reply.code(HTTP_STATUS.created);
 
-		return { uploadId: ticket.uploadId, name: ticket.name, url: ticket.url, fields: ticket.fields, expiresAt: ticket.expiresAt.toISOString() };
+		return {
+			uploadId: ticket.uploadId,
+			name: ticket.name,
+			url: ticket.url,
+			fields: ticket.fields,
+			expiresAt: ticket.expiresAt.toISOString(),
+		};
 	}
 
 	async function handleList(request: FastifyRequest<FileRoute>): Promise<FileVersionList> {
@@ -115,5 +130,10 @@ export async function versionRoutes(app: FastifyInstance, options: VersionRoutes
 }
 
 function toFileVersionDto(version: FileVersion): FileVersionDto {
-	return { id: version.id, sizeBytes: version.sizeBytes, contentType: version.contentType, createdAt: version.createdAt.toISOString() };
+	return {
+		id: version.id,
+		sizeBytes: version.sizeBytes,
+		contentType: version.contentType,
+		createdAt: version.createdAt.toISOString(),
+	};
 }

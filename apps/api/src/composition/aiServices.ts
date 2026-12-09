@@ -11,7 +11,12 @@ import type { Adapters, Repositories } from './repositories';
 
 export type AiServices = Pick<
 	AppServices,
-	'respondToAssistant' | 'manageAssistantConversation' | 'summarizeNode' | 'readKeptSummary' | 'readFileFields' | 'readDocumentBatch'
+	| 'respondToAssistant'
+	| 'manageAssistantConversation'
+	| 'summarizeNode'
+	| 'readKeptSummary'
+	| 'readFileFields'
+	| 'readDocumentBatch'
 >;
 
 export type AiDependencies = {
@@ -26,7 +31,12 @@ export function buildAiServices(
 	dependencies: AiDependencies,
 ): AiServices {
 	const { nodes, contents, fileFields, summaries, assistantConversations: conversations } = repositories;
-	const metered = { model: dependencies.model, usage: repositories.aiUsage, productEvents: adapters.productEvents, failureLog: adapters.failureLog };
+	const metered = {
+		model: dependencies.model,
+		usage: repositories.aiUsage,
+		productEvents: adapters.productEvents,
+		failureLog: adapters.failureLog,
+	};
 	const readFileFields = buildReadFileFields({ nodes, contents, fields: fileFields, metered });
 	const reads = assistantReadsOf(repositories, dependencies.sources);
 
@@ -41,8 +51,8 @@ export function buildAiServices(
 }
 
 /**
- * Each method taken out on its own, so the tools hold that function and not the repository it came
- * from: none of the repositories' writes reaches them, whatever a later tool asks for.
+ * Each method taken out on its own, so the tools hold that function and not the repository: none of its writes reaches
+ * them, whatever a later tool asks for.
  */
 function assistantReadsOf(repositories: Repositories, sources: AssistantUseCaseReads): AssistantReads {
 	const { nodes, contents, collectionReads } = repositories;

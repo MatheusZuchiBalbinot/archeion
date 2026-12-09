@@ -27,13 +27,10 @@ type SimilarNamesProps = {
 
 type SimilarRowProps = {
 	readonly item: LocatedNode;
-	// From the list: one subscription to the language per list, not one per row.
 	readonly t: TFunction;
 };
 
-/**
- * A failure leaves the hint out: the results above are what matters.
- */
+/** A failure leaves the hint out: the results above are what matters. */
 export default function SimilarNames({ text }: SimilarNamesProps): ReactElement | null {
 	const { t } = useTranslation();
 	const titleId = useId();

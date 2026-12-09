@@ -26,8 +26,8 @@ type FieldErrors = { readonly email: string | null; readonly password: string | 
 const NO_ERRORS: FieldErrors = { email: null, password: null };
 
 /**
- * A new address and the password. Nothing changes yet: the new address gets a link, and the
- * account moves only once it is opened, so a slip of the keyboard never locks the person out.
+ * Nothing changes yet: the new address gets a link, and the account moves only once it is opened, so a slip of the
+ * keyboard never locks the person out.
  */
 export default function ChangeEmailDialog({ email, onClose }: ChangeEmailDialogProps): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -57,7 +57,10 @@ export default function ChangeEmailDialog({ email, onClose }: ChangeEmailDialogP
 	async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
 		event.preventDefault();
 
-		const fieldErrors: FieldErrors = { email: emailErrorOf(newEmail), password: password === '' ? t('auth.passwordMissing') : null };
+		const fieldErrors: FieldErrors = {
+			email: emailErrorOf(newEmail),
+			password: password === '' ? t('auth.passwordMissing') : null,
+		};
 		const hasErrors = fieldErrors.email !== null || fieldErrors.password !== null;
 
 		if (hasErrors) {
@@ -66,7 +69,11 @@ export default function ChangeEmailDialog({ email, onClose }: ChangeEmailDialogP
 			return;
 		}
 
-		const request: EmailChangeRequest = { email: newEmail.trim(), password, language: toLanguage(i18n.resolvedLanguage) };
+		const request: EmailChangeRequest = {
+			email: newEmail.trim(),
+			password,
+			language: toLanguage(i18n.resolvedLanguage),
+		};
 		const result = await sending.run(request);
 
 		if (result.ok) {

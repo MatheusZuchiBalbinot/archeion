@@ -22,8 +22,8 @@ type FolderAlbumDialogProps = {
 type AlbumState = { status: 'asking' } | { status: 'making' } | { status: 'made'; album: CollectionDto };
 
 /**
- * An album is a collection: sharing a folder as one makes a collection of its files first, asked
- * before, since it stays among the collections and does not follow the folder afterwards.
+ * Sharing a folder as an album makes a collection of its files first, asked before, since it stays among the
+ * collections and does not follow the folder afterwards.
  */
 export default function FolderAlbumDialog({ folder, onClose }: FolderAlbumDialogProps): ReactElement {
 	const { t } = useTranslation();

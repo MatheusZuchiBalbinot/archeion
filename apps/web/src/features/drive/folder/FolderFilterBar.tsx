@@ -17,9 +17,7 @@ type FolderFilterBarProps = {
 
 const TYPES: ReadonlyArray<ItemType> = itemTypeSchema.options;
 
-/**
- * The server filters, so the filter holds across every page of a long folder.
- */
+/** The server filters, so the filter holds across every page of a long folder. */
 export default function FolderFilterBar({ folderFilter }: FolderFilterBarProps): ReactElement {
 	const { t } = useTranslation();
 	const inputId = useId();
@@ -37,7 +35,14 @@ export default function FolderFilterBar({ folderFilter }: FolderFilterBarProps):
 					<ListFilter size={ICON_SIZE.md} aria-hidden="true" />
 					<span>{t('folders.filter.label')}</span>
 				</label>
-				<input id={inputId} type="search" value={folderFilter.text} maxLength={MAX_FILTER_LENGTH} autoComplete="off" onChange={handleChange} />
+				<input
+					id={inputId}
+					type="search"
+					value={folderFilter.text}
+					maxLength={MAX_FILTER_LENGTH}
+					autoComplete="off"
+					onChange={handleChange}
+				/>
 			</div>
 			<FacetSelect
 				label={t('search.filters.type')}

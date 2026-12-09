@@ -13,9 +13,8 @@ type SpotlightRevealInput = {
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /**
- * When the list holds the item to point out, lights it up and scrolls it to the middle of the
- * screen if it is not already in sight. Arriving on the page (Back, the way up, "Show in folder"),
- * the focus goes to it too, so the keyboard carries on from the item instead of the page's top.
+ * Scrolled to the middle of the screen if it is not already in sight. Arriving on the page (Back, the way up, "Show in
+ * folder"), the focus goes to it too, so the keyboard carries on from the item instead of the page's top.
  */
 export function useSpotlightReveal({ containerRef, listedIds, revealRef }: SpotlightRevealInput): void {
 	const { mark, light } = useSpotlight();

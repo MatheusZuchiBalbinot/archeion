@@ -9,7 +9,6 @@ export type MoveToTrashDependencies = {
 	readonly transact: Transact<TrashWithTrail>;
 };
 
-// A trashed item the person could see, and the folder it left.
 export type TrashedVisible = TrashedSubtree & {
 	readonly fromFolderId: NodeId;
 };
@@ -29,18 +28,26 @@ export type TrashedItem = {
 export type MoveToTrash = (input: MoveToTrashInput) => Promise<TrashedItem>;
 
 /**
- * Sends a folder or a file, with everything inside it, to the trash. Nothing is deleted: the
- * items still count in the quota until the trash is emptied. Their links end, and each one ended
- * goes to the security trail.
+ * Nothing is deleted: the items count in the quota until the trash is emptied. Their links end, each one ended in the
+ * security trail.
  */
 export function buildMoveToTrash({ transact }: MoveToTrashDependencies): MoveToTrash {
 	return async function moveToTrash(input: MoveToTrashInput): Promise<TrashedItem> {
-		// The links it ends go to the trail in the same transaction: the trail never misses one.
+		// In the same transaction: the trail never misses a link it ended.
 		async function trashWithTrail({ lockedTrash, auditLog, events }: TrashWithTrail): Promise<TrashedVisible> {
 			const trashed = await trashVisible(lockedTrash, input.nodeId);
 
-			await recordEndedLinks(auditLog, { actorId: input.ownerId, requestId: input.requestId, ended: trashed.endedLinks });
-			await events.publish({ type: 'items_trashed', ownerId: input.ownerId, nodeIds: [input.nodeId], fromFolderIds: [trashed.fromFolderId] });
+			await recordEndedLinks(auditLog, {
+				actorId: input.ownerId,
+				requestId: input.requestId,
+				ended: trashed.endedLinks,
+			});
+			await events.publish({
+				type: 'items_trashed',
+				ownerId: input.ownerId,
+				nodeIds: [input.nodeId],
+				fromFolderIds: [trashed.fromFolderId],
+			});
 
 			return trashed;
 		}
@@ -51,7 +58,7 @@ export function buildMoveToTrash({ transact }: MoveToTrashDependencies): MoveToT
 	};
 }
 
-// Sends one item the person can see to the trash, under the owner's lock; never the root.
+// Under the owner's lock; never the root.
 export async function trashVisible(transaction: TrashTransaction, nodeId: NodeId): Promise<TrashedVisible> {
 	const node = await transaction.findOwnedNode(nodeId);
 

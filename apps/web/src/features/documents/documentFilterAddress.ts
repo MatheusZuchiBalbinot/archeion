@@ -16,10 +16,7 @@ import type { DocumentFilterInput } from './documentFilterBar/DocumentFilterBar'
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const AMOUNT = /^\d+([.,]\d{0,2})?$/;
 
-/**
- * The documents' filters as the address keeps them. The address is the person's to edit: a value
- * that is not a known kind, month or amount means no filter.
- */
+/** The address is the person's to edit: a value that is not a known kind, month or amount means no filter. */
 export function documentFilterInputOf(params: URLSearchParams): DocumentFilterInput {
 	const kind = documentKindSchema.safeParse(params.get(DOCUMENT_KIND_PARAM));
 	const sort = documentSortSchema.safeParse(params.get(DOCUMENT_SORT_PARAM));

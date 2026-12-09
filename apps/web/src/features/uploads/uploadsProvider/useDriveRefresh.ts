@@ -9,8 +9,8 @@ import { QUERY_KEYS } from '@/api/queryKeys';
 export const DRIVE_REFRESH_INTERVAL_MS = 1000;
 
 /**
- * Shows the drive as it is after a file arrives: at once for a file on its own, and for a batch at
- * most once per interval, with a last refresh at its end for what landed in between.
+ * At once for a file on its own, and for a batch at most once per interval, with a last refresh at its end for what
+ * landed in between.
  */
 export function useDriveRefresh(): () => void {
 	const queryClient = useQueryClient();

@@ -6,8 +6,8 @@ import type { DomainEvent } from '../shared/domainEvents';
 import type { ClaimedDelivery, DeliveryQueue } from './deliveryQueue';
 import type { EventConsumer } from './subscriptions';
 
-// What one consumer does with an event. It may run more than once for the same event: a worker can
-// stop after handing it over and before the queue hears of it.
+// It may run more than once for the same event: a worker can stop after handing it over and before the queue hears of
+// it.
 export type EventHandler = (event: DomainEvent) => Promise<void>;
 
 export type EventHandlers = Readonly<Record<EventConsumer, EventHandler>>;
@@ -29,12 +29,11 @@ export type DeliveryRun =
 			readonly isSetAside: boolean;
 	  };
 
-// Hands over the oldest delivery due, if any; the worker calls it in rounds.
 export type RunDeliveries = () => Promise<DeliveryRun>;
 
 /**
- * Hands each event to the consumers that hear it, one delivery at a time. One that fails is tried
- * again later, waiting longer after each failure, and set aside past its tries; the others go on.
+ * One at a time. One that fails is tried again later, waiting longer after each failure, and set aside past its tries;
+ * the others go on.
  */
 export function buildRunDeliveries({ deliveries, handlers }: RunDeliveriesDependencies): RunDeliveries {
 	return async function runDeliveries(): Promise<DeliveryRun> {
@@ -63,7 +62,13 @@ export function buildRunDeliveries({ deliveries, handlers }: RunDeliveriesDepend
 	async function fail(delivery: ClaimedDelivery, error: unknown): Promise<DeliveryRun> {
 		const message = lastErrorOf(error);
 		const isSetAside = delivery.attempts >= MAX_DELIVERY_ATTEMPTS;
-		const failed: DeliveryRun = { status: 'failed', consumer: delivery.consumer, eventId: delivery.eventId, error, isSetAside };
+		const failed: DeliveryRun = {
+			status: 'failed',
+			consumer: delivery.consumer,
+			eventId: delivery.eventId,
+			error,
+			isSetAside,
+		};
 
 		if (isSetAside) {
 			await deliveries.setAside(delivery, message);

@@ -16,9 +16,7 @@ export type ItemDragSource = {
 // Where the pointer holds the chip: just inside its top left corner.
 const DRAG_PREVIEW_OFFSET = 14;
 
-/**
- * Makes a row or a card draggable. Dragging a selected item takes the whole selection along.
- */
+/** Dragging a selected item takes the whole selection along. */
 export function useItemDragSource(node: NodeDto, selection: Selection | null): ItemDragSource {
 	const { t } = useTranslation();
 	const drag = useItemDrag();

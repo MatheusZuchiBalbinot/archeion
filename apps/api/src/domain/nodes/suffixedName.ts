@@ -1,9 +1,7 @@
 import { fileExtensionOf, MAX_NODE_NAME_LENGTH, NODE_KIND } from '@archeion/shared';
 
 /**
- * The name tried for the nth copy: `relatório (2).pdf` for a file, the suffix before the
- * extension, and `Fotos (2)` for a folder. The base is shortened when needed so the name stays
- * within the length limit.
+ * The suffix goes before the extension. The base is shortened when needed so the name stays within the length limit.
  */
 export function suffixedName(name: string, kind: 'folder' | 'file', attempt: number): string {
 	const extension = kind === NODE_KIND.file ? fileExtensionOf(name) : null;

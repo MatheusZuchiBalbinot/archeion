@@ -58,7 +58,13 @@ function entriesOfType(type: string | null): ReadonlyArray<TrashEntry> {
 function conflictOf(batchId: string, name: string): RestoreConflict {
 	const destination = { id: ROOT_FOLDER_ID, name: '', isRoot: true };
 
-	return restoreConflictSchema.parse({ batchId, name, kind: 'folder', destination, existing: { id: WORK.id, kind: 'folder' } });
+	return restoreConflictSchema.parse({
+		batchId,
+		name,
+		kind: 'folder',
+		destination,
+		existing: { id: WORK.id, kind: 'folder' },
+	});
 }
 
 const BOTH_CONFLICTS = [conflictOf(NOTES_BATCH, 'Notas'), conflictOf(REPORT_BATCH, 'relatório.pdf')];
@@ -80,18 +86,27 @@ const USAGE = {
 function mockTrash(conflicts: ReadonlyArray<RestoreConflict> = [], extraRoutes: MockRoutes = {}): MockApi {
 	function restore(request: MockRequest): MockResponse {
 		const body = restoreRequestSchema.parse(request.body);
-		const unresolved = conflicts.filter((conflict) => body.items.find((item) => item.batchId === conflict.batchId)?.resolution === undefined);
+		const unresolved = conflicts.filter(
+			(conflict) => body.items.find((item) => item.batchId === conflict.batchId)?.resolution === undefined,
+		);
 
 		if (unresolved.length > 0) {
-			return { status: 409, body: { error: { code: 'restore_conflict', message: 'conflict', details: { conflicts: unresolved } } } };
+			return {
+				status: 409,
+				body: { error: { code: 'restore_conflict', message: 'conflict', details: { conflicts: unresolved } } },
+			};
 		}
 
-		return okResponse({ items: body.items.map((item) => (item.batchId === NOTES_BATCH ? NOTES : REPORT)), revokedLinkCount: 0 });
+		return okResponse({
+			items: body.items.map((item) => (item.batchId === NOTES_BATCH ? NOTES : REPORT)),
+			revokedLinkCount: 0,
+		});
 	}
 
 	return mockApi({
 		[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
-		[`GET ${API_PATHS.trash}`]: (request) => okResponse({ items: entriesOfType(request.query.get('type')), nextCursor: null }),
+		[`GET ${API_PATHS.trash}`]: (request) =>
+			okResponse({ items: entriesOfType(request.query.get('type')), nextCursor: null }),
 		[`GET ${API_PATHS.trashTypes}`]: () => okResponse({ counts: TRASH_COUNTS }),
 		[`GET ${API_PATHS.meUsage}`]: () => okResponse(USAGE),
 		[`POST ${API_PATHS.trashRestore}`]: restore,
@@ -155,7 +170,11 @@ describe('TrashPage', () => {
 
 		await screen.findByRole('row', { name: /Notas/ });
 		await user.click(screen.getByRole('combobox', { name: i18n.t('search.filters.type') }));
-		await user.click(screen.getByRole('option', { name: i18n.t('search.filters.typeCount', { type: i18n.t('search.filters.types.folder'), n: 1 }) }));
+		await user.click(
+			screen.getByRole('option', {
+				name: i18n.t('search.filters.typeCount', { type: i18n.t('search.filters.types.folder'), n: 1 }),
+			}),
+		);
 
 		await vi.waitFor(() => expect(router.state.location.search).toBe('?type=folder'));
 		expect(
@@ -174,7 +193,10 @@ describe('TrashPage', () => {
 		const api = mockTrash();
 		const { router } = renderRoute(`${ROUTES.trash}?filter=rel`);
 
-		expect(await screen.findByRole('searchbox', { name: i18n.t('folders.filter.label') })).toHaveProperty('value', 'rel');
+		expect(await screen.findByRole('searchbox', { name: i18n.t('folders.filter.label') })).toHaveProperty(
+			'value',
+			'rel',
+		);
 		await vi.waitFor(() =>
 			expect(
 				api.requests
@@ -221,14 +243,18 @@ describe('TrashPage', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('trash.previewLabel', { name: 'relatório.pdf' }) }));
+		await user.click(
+			await screen.findByRole('button', { name: i18n.t('trash.previewLabel', { name: 'relatório.pdf' }) }),
+		);
 
 		const dialog = screen.getByRole('dialog', { name: 'relatório.pdf' });
 
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('trash.restore') }));
 
 		expect(screen.queryByRole('dialog', { name: 'relatório.pdf' })).toBeNull();
-		await vi.waitFor(() => expect(findRequest(api, 'POST', API_PATHS.trashRestore)?.body).toEqual({ items: [{ batchId: REPORT_BATCH }] }));
+		await vi.waitFor(() =>
+			expect(findRequest(api, 'POST', API_PATHS.trashRestore)?.body).toEqual({ items: [{ batchId: REPORT_BATCH }] }),
+		);
 	});
 
 	it('restores one item from its own button', async () => {
@@ -247,7 +273,9 @@ describe('TrashPage', () => {
 	});
 
 	it('says, once restored, that the links the trash ended do not come back', async () => {
-		const restored: MockRoutes = { [`POST ${API_PATHS.trashRestore}`]: () => okResponse({ items: [NOTES], revokedLinkCount: 1 }) };
+		const restored: MockRoutes = {
+			[`POST ${API_PATHS.trashRestore}`]: () => okResponse({ items: [NOTES], revokedLinkCount: 1 }),
+		};
 
 		mockTrash([], restored);
 		renderRoute(ROUTES.trash);
@@ -257,7 +285,9 @@ describe('TrashPage', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('trash.restoreLabel', { name: 'Notas' }) }));
 
 		expect(
-			await screen.findByText(`${i18n.t('trash.toasts.restored', { count: 1 })} ${i18n.t('trash.toasts.linksStayEnded', { count: 1 })}`),
+			await screen.findByText(
+				`${i18n.t('trash.toasts.restored', { count: 1 })} ${i18n.t('trash.toasts.linksStayEnded', { count: 1 })}`,
+			),
 		).toBeDefined();
 	});
 
@@ -270,7 +300,9 @@ describe('TrashPage', () => {
 
 		await user.click(await screen.findByRole('checkbox', { name: /Notas/ }));
 		await user.click(
-			within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('trash.deleteForever.open') }),
+			within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', {
+				name: i18n.t('trash.deleteForever.open'),
+			}),
 		);
 
 		const dialog = await screen.findByRole('dialog', { name: i18n.t('trash.deleteForever.title', { count: 1 }) });
@@ -279,9 +311,9 @@ describe('TrashPage', () => {
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('trash.deleteForever.confirm') }));
 
 		expect(await screen.findByText(i18n.t('trash.toasts.deleted', { count: 1 }))).toBeDefined();
-		expect(api.requests.filter((request) => request.path === API_PATHS.trashDelete).map((request) => request.body)).toEqual([
-			{ batchIds: [NOTES_BATCH] },
-		]);
+		expect(
+			api.requests.filter((request) => request.path === API_PATHS.trashDelete).map((request) => request.body),
+		).toEqual([{ batchIds: [NOTES_BATCH] }]);
 		expect(screen.queryByRole('region', { name: i18n.t('bulk.label') })).toBeNull();
 	});
 
@@ -307,13 +339,21 @@ describe('TrashPage', () => {
 
 		await user.click(await screen.findByRole('checkbox', { name: /Notas/ }));
 		await user.click(screen.getByRole('checkbox', { name: /relatório\.pdf/ }));
-		await user.click(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('trash.restore') }));
+		await user.click(
+			within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', {
+				name: i18n.t('trash.restore'),
+			}),
+		);
 
 		const dialog = await screen.findByRole('dialog', { name: i18n.t('trash.conflict.title') });
 		const applyToAll = within(dialog).getByRole('button', { name: i18n.t('trash.conflict.applyToAll', { count: 2 }) });
 
 		expect(within(dialog).getByText(i18n.t('trash.conflict.progress', { current: 1, total: 2 }))).toBeDefined();
-		expect(within(dialog).getByText(i18n.t('trash.conflict.message.folder', { name: 'Notas', folder: i18n.t('folders.rootName') }))).toBeDefined();
+		expect(
+			within(dialog).getByText(
+				i18n.t('trash.conflict.message.folder', { name: 'Notas', folder: i18n.t('folders.rootName') }),
+			),
+		).toBeDefined();
 
 		await user.click(applyToAll);
 		expect(applyToAll.getAttribute('aria-pressed')).toBe('true');
@@ -338,7 +378,11 @@ describe('TrashPage', () => {
 
 		await user.click(await screen.findByRole('checkbox', { name: /Notas/ }));
 		await user.click(screen.getByRole('checkbox', { name: /relatório\.pdf/ }));
-		await user.click(within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('trash.restore') }));
+		await user.click(
+			within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', {
+				name: i18n.t('trash.restore'),
+			}),
+		);
 		await user.click(await screen.findByRole('button', { name: i18n.t('trash.conflict.rename') }));
 
 		expect(await screen.findByText(i18n.t('trash.conflict.progress', { current: 2, total: 2 }))).toBeDefined();
@@ -394,13 +438,17 @@ describe('TrashPage', () => {
 
 		await user.click(await screen.findByRole('checkbox', { name: /Notas/ }));
 		await user.click(
-			within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', { name: i18n.t('trash.deleteForever.open') }),
+			within(screen.getByRole('region', { name: i18n.t('bulk.label') })).getByRole('button', {
+				name: i18n.t('trash.deleteForever.open'),
+			}),
 		);
 
 		const dialog = await screen.findByRole('dialog', { name: i18n.t('trash.deleteForever.title', { count: 1 }) });
 
 		// Both clicks land before the first answer, as a real double click does on a real network.
-		await userEvent.setup({ delay: null }).dblClick(within(dialog).getByRole('button', { name: i18n.t('trash.deleteForever.confirm') }));
+		await userEvent
+			.setup({ delay: null })
+			.dblClick(within(dialog).getByRole('button', { name: i18n.t('trash.deleteForever.confirm') }));
 
 		expect(await screen.findByText(i18n.t('trash.toasts.deleted', { count: 1 }))).toBeDefined();
 		expect(api.requests.filter((request) => request.path === API_PATHS.trashDelete)).toHaveLength(1);
@@ -416,14 +464,19 @@ describe('TrashPage', () => {
 
 		const dialog = screen.getByRole('dialog', { name: i18n.t('trash.empty.title') });
 
-		await userEvent.setup({ delay: null }).dblClick(within(dialog).getByRole('button', { name: i18n.t('trash.empty.confirm') }));
+		await userEvent
+			.setup({ delay: null })
+			.dblClick(within(dialog).getByRole('button', { name: i18n.t('trash.empty.confirm') }));
 
 		expect(await screen.findByText(i18n.t('trash.toasts.emptied', { count: 3 }))).toBeDefined();
 		expect(api.requests.filter((request) => request.path === API_PATHS.trashEmpty)).toHaveLength(1);
 	});
 
 	it('says when the trash is empty', async () => {
-		mockApi({ [`GET ${API_PATHS.me}`]: () => okResponse(ANA), [`GET ${API_PATHS.trash}`]: () => okResponse({ items: [], nextCursor: null }) });
+		mockApi({
+			[`GET ${API_PATHS.me}`]: () => okResponse(ANA),
+			[`GET ${API_PATHS.trash}`]: () => okResponse({ items: [], nextCursor: null }),
+		});
 		renderRoute(ROUTES.trash);
 
 		expect(await screen.findByText(i18n.t('trash.isEmpty'))).toBeDefined();
@@ -445,7 +498,8 @@ describe('moving to the trash from a folder', () => {
 	it('sends the item to the trash and says so', async () => {
 		const api = mockDrive({
 			extraRoutes: {
-				[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => okResponse({ batchId: NOTES_BATCH, revokedLinkCount: 0 }),
+				[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () =>
+					okResponse({ batchId: NOTES_BATCH, revokedLinkCount: 0 }),
 			},
 		});
 
@@ -456,13 +510,19 @@ describe('moving to the trash from a folder', () => {
 		await pickRowAction(user, 'Trabalho', i18n.t('folders.trash'));
 
 		expect(await screen.findByText(i18n.t('trash.toasts.trashed', { name: 'Trabalho' }))).toBeDefined();
-		expect(api.requests.some((request) => request.method === 'POST' && request.path === fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id }))).toBe(
-			true,
-		);
+		expect(
+			api.requests.some(
+				(request) => request.method === 'POST' && request.path === fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id }),
+			),
+		).toBe(true);
 	});
 
 	it('reports a failure in a toast', async () => {
-		mockDrive({ extraRoutes: { [`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => errorResponse(500, 'internal_error') } });
+		mockDrive({
+			extraRoutes: {
+				[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => errorResponse(500, 'internal_error'),
+			},
+		});
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
@@ -473,7 +533,11 @@ describe('moving to the trash from a folder', () => {
 	});
 
 	it('takes the item out of the list before the API answers, and brings it back when the API refuses', async () => {
-		mockDrive({ extraRoutes: { [`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => errorResponse(404, 'not_found') } });
+		mockDrive({
+			extraRoutes: {
+				[`POST ${fillPath(API_PATHS.nodeTrash, { nodeId: WORK.id })}`]: () => errorResponse(404, 'not_found'),
+			},
+		});
 
 		const releaseTrash = holdRequests('POST');
 

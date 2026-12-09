@@ -37,7 +37,9 @@ function allFiles(dir: string): ReadonlyArray<string> {
 function unexplainedDirectivesOf(path: string): ReadonlyArray<string> {
 	const directives = readFileSync(path, 'utf8').match(LINT_DIRECTIVE) ?? [];
 
-	return directives.filter((directive) => !DIRECTIVE_REASON.test(directive)).map((directive) => `${relative(SOURCE_DIR, path)}: ${directive}`);
+	return directives
+		.filter((directive) => !DIRECTIVE_REASON.test(directive))
+		.map((directive) => `${relative(SOURCE_DIR, path)}: ${directive}`);
 }
 
 // A file's module: the folder under its layer (`application/trash`), or the layer for a file at its top.
@@ -138,7 +140,9 @@ describe('the API modules', () => {
 	});
 
 	it('keep sign-in to its own area: the security trail is shared, not a part of it', () => {
-		const reachingAuth = [...moduleGraph()].filter(([module, targets]) => isUseCaseReachingAuth(module, targets)).map(([module]) => module);
+		const reachingAuth = [...moduleGraph()]
+			.filter(([module, targets]) => isUseCaseReachingAuth(module, targets))
+			.map(([module]) => module);
 
 		expect(reachingAuth.toSorted()).toEqual([]);
 	});

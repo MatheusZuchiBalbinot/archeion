@@ -70,9 +70,9 @@ type OpenPanel = {
 type MenuState = { isOpen: false } | { isOpen: true; host: HTMLElement; at: MenuPoint | null };
 
 /**
- * The disclosure pattern, with buttons inside, so Tab walks through them as usual. The panel floats
- * in a portal, so no card or scrolling box clips it. Picking an action gives focus back to the
- * trigger first, so a dialog the action opens returns focus there when it closes.
+ * The disclosure pattern, with buttons inside, so Tab walks through them as usual. The panel floats in a portal, so no
+ * card or scrolling box clips it. Picking an action gives focus back to the trigger first, so a dialog the action opens
+ * returns focus there when it closes.
  */
 export default function Menu({
 	label,
@@ -196,7 +196,14 @@ export default function Menu({
 			{state.isOpen &&
 				createPortal(
 					// A region named by its trigger: the portal puts the panel outside the page's landmarks.
-					<div ref={panelRef} id={panelId} role="region" aria-labelledby={triggerId} data-menu-panel className={cx('menu-panel', panelClassName)}>
+					<div
+						ref={panelRef}
+						id={panelId}
+						role="region"
+						aria-labelledby={triggerId}
+						data-menu-panel
+						className={cx('menu-panel', panelClassName)}
+					>
 						{header}
 						<ul ref={listRef}>
 							{items().map((item) => (
@@ -211,7 +218,9 @@ export default function Menu({
 									>
 										<item.icon size={ICON_SIZE.md} aria-hidden="true" />
 										{item.label}
-										{item.isChecked === true && <Check className="menu-item-check" size={ICON_SIZE.md} aria-hidden="true" />}
+										{item.isChecked === true && (
+											<Check className="menu-item-check" size={ICON_SIZE.md} aria-hidden="true" />
+										)}
 									</button>
 								</li>
 							))}
@@ -224,7 +233,6 @@ export default function Menu({
 	);
 }
 
-// Where an open panel goes: at the point it opened at, or beside its trigger.
 function placeOpenPanel({ trigger, panel, at, placement }: OpenPanel): void {
 	if (at !== null) {
 		placePanelAt(at, panel);

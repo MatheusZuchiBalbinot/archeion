@@ -3,10 +3,10 @@ import type { AssistantEntry, UserId } from '@archeion/shared';
 import type { CONVERSATION_SCOPE } from '../../constants/archeion';
 import type { ModelTranscript } from '../ai/assistantModel';
 
-// Whose conversation: the person's own, or, for the shared demonstration, one session's, so its
-// visitors never read each other's.
+// The shared demonstration's is one session's, so its visitors never read each other's.
 export type ConversationScope =
-	{ readonly kind: typeof CONVERSATION_SCOPE.account } | { readonly kind: typeof CONVERSATION_SCOPE.session; readonly sessionId: string };
+	| { readonly kind: typeof CONVERSATION_SCOPE.account }
+	| { readonly kind: typeof CONVERSATION_SCOPE.session; readonly sessionId: string };
 
 export type ConversationKey = {
 	readonly ownerId: UserId;
@@ -27,12 +27,12 @@ export type ConversationTurn = {
 };
 
 export interface AssistantConversations {
-	// Marks a turn as on its way, making the conversation if there is none, in one statement: null
-	// while another turn holds it. A mark older than `staleAfterSeconds` was left by a turn that died.
+	// In one statement, making the conversation if there is none: null while another turn holds it. A mark older than
+	// `staleAfterSeconds` was left by a turn that died.
 	claim(key: ConversationKey, staleAfterSeconds: number): Promise<ClaimedConversation | null>;
 	// Keeps what the turn added and lets the conversation take the next one.
 	saveTurn(turn: ConversationTurn): Promise<void>;
-	// Lets the conversation go without changing it, after a turn that failed.
+	// After a turn that failed: the conversation stays as it was.
 	release(id: string, ownerId: UserId): Promise<void>;
 	findEntries(key: ConversationKey): Promise<ReadonlyArray<AssistantEntry>>;
 	clear(key: ConversationKey): Promise<void>;

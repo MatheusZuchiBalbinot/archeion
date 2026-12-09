@@ -29,8 +29,7 @@ import type { ViewRoutesOptions } from './routes/viewRoutes';
 import type { PasswordTriesServices } from './rateLimits';
 import type { SessionScopeServices } from './session';
 
-// What the HTTP layer needs from the rest of the app: exactly what its routes and the session scope
-// declare, so a use case is named once, where it is served.
+// Exactly what the routes and the session scope declare, so a use case is named once, where it is served.
 export type AppServices = HealthServices &
 	PasswordTriesServices &
 	AuthServices &

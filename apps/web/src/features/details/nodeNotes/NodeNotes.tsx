@@ -41,8 +41,16 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 	const notesResult = useQuery(notesQuery(nodeId));
 	const notes = queryStateOf(notesResult);
 	const invalidates = [QUERY_KEYS.nodeNotes(nodeId)];
-	const adding = useApiMutation({ call: (noteText: string) => addNote(nodeId, noteText), invalidates, failureDisplay: 'toast' });
-	const removing = useApiMutation({ call: (note: NoteDto) => deleteNote(note.id), invalidates, failureDisplay: 'toast' });
+	const adding = useApiMutation({
+		call: (noteText: string) => addNote(nodeId, noteText),
+		invalidates,
+		failureDisplay: 'toast',
+	});
+	const removing = useApiMutation({
+		call: (note: NoteDto) => deleteNote(note.id),
+		invalidates,
+		failureDisplay: 'toast',
+	});
 	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'medium', timeStyle: 'short' });
 
 	async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -89,7 +97,12 @@ export default function NodeNotes({ nodeId }: NodeNotesProps): ReactElement {
 					placeholder={t('details.notes.placeholder')}
 					onChange={(event) => setText(event.target.value)}
 				/>
-				<BusyButton type="submit" className="button button-secondary" isBusy={adding.isRunning} disabled={text.trim() === ''}>
+				<BusyButton
+					type="submit"
+					className="button button-secondary"
+					isBusy={adding.isRunning}
+					disabled={text.trim() === ''}
+				>
 					{t('details.notes.add')}
 				</BusyButton>
 			</form>

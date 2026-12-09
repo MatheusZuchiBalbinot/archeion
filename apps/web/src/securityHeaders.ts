@@ -30,7 +30,6 @@ export function contentSecurityPolicy(input: SecurityHeadersInput): string {
 		"worker-src 'self' blob:",
 		"style-src 'self' 'unsafe-inline'",
 		`img-src 'self' data: blob: ${input.storageOrigin}`,
-		// Videos play from their signed link, straight from the storage.
 		`media-src 'self' ${input.storageOrigin}`,
 		"font-src 'self' data:",
 		`connect-src 'self' ${input.storageOrigin}${devConnections}`,

@@ -31,8 +31,7 @@ const PUBLISHED_PREFIX = 'objects/';
 const UPLOAD_CONTENT_TYPE = MIME_TYPE.octetStream;
 
 /**
- * One client for the process. Credentials come from the SDK's default chain: the instance role
- * in production, the AWS_* variables of .env locally.
+ * Credentials come from the SDK's default chain: the instance role in production, the AWS_* variables of .env locally.
  */
 export function createS3Client(settings: StorageSettings): S3Client {
 	const endpointOptions = settings.endpoint === null ? {} : { endpoint: settings.endpoint.href, forcePathStyle: true };
@@ -41,7 +40,15 @@ export function createS3Client(settings: StorageSettings): S3Client {
 }
 
 export function createS3FileStorage(client: S3Client, bucket: string): FileStorage {
-	return { createUploadForm, getPendingSize, samplePendingContent, publish, deletePending, deletePublished, copyPublished };
+	return {
+		createUploadForm,
+		getPendingSize,
+		samplePendingContent,
+		publish,
+		deletePending,
+		deletePublished,
+		copyPublished,
+	};
 
 	async function createUploadForm(input: UploadFormInput): Promise<UploadForm> {
 		// A POST, not a PUT: its policy makes the storage itself refuse any other size.
@@ -78,7 +85,9 @@ export function createS3FileStorage(client: S3Client, bucket: string): FileStora
 	async function samplePendingContent(input: SampleInput): Promise<ContentSample> {
 		const key = pendingKey(input.storageKey);
 		const lastHeadByte = Math.min(input.headBytes, input.sizeBytes) - 1;
-		const headObject = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: `bytes=0-${lastHeadByte}` }));
+		const headObject = await client.send(
+			new GetObjectCommand({ Bucket: bucket, Key: key, Range: `bytes=0-${lastHeadByte}` }),
+		);
 		const head = (await headObject.Body?.transformToByteArray()) ?? new Uint8Array();
 		const detectedMime = await detectMime(key);
 
@@ -91,7 +100,9 @@ export function createS3FileStorage(client: S3Client, bucket: string): FileStora
 		const abortController = new AbortController();
 
 		try {
-			const object = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: abortController.signal });
+			const object = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }), {
+				abortSignal: abortController.signal,
+			});
 			const stream = object.Body?.transformToWebStream();
 
 			if (stream === undefined) {
@@ -118,8 +129,8 @@ export function createS3FileStorage(client: S3Client, bucket: string): FileStora
 		await client.send(new CopyObjectCommand(copyInput));
 	}
 
-	// Within the bucket, from objects/ to objects/: the copy keeps the original's content type, already
-	// checked when it was published. Up to 5 GB in one call, far above the largest file accepted.
+	// The copy keeps the original's content type, checked when it was published. Up to 5 GB in one call, far above the
+	// largest file accepted.
 	async function copyPublished(source: StorageKey, target: StorageKey): Promise<void> {
 		const copyInput = {
 			Bucket: bucket,
@@ -141,7 +152,9 @@ export function createS3FileStorage(client: S3Client, bucket: string): FileStora
 		}
 
 		const objects = storageKeys.map((storageKey) => ({ Key: publishedKey(storageKey) }));
-		const result = await client.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: objects, Quiet: false } }));
+		const result = await client.send(
+			new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: objects, Quiet: false } }),
+		);
 
 		return (result.Deleted ?? []).flatMap(toStorageKey);
 	}

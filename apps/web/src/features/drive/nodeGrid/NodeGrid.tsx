@@ -177,10 +177,14 @@ function Tile({ item, format }: TileProps): ReactElement {
 				</div>
 			)}
 			<div className={driveStyles.tileBody}>
-				{node.kind === NODE_KIND.folder && <NodeIcon kind="folder" name={node.name} size={ICON_SIZE.lg} color={node.color} />}
+				{node.kind === NODE_KIND.folder && (
+					<NodeIcon kind="folder" name={node.name} size={ICON_SIZE.lg} color={node.color} />
+				)}
 				<div className={driveStyles.tileText}>
 					<ItemName item={item} t={t} />
-					<span className={styles.tileMeta}>{item.location === null ? details : <LocationLink location={item.location} t={t} />}</span>
+					<span className={styles.tileMeta}>
+						{item.location === null ? details : <LocationLink location={item.location} t={t} />}
+					</span>
 				</div>
 				<Menu
 					ref={menuRef}

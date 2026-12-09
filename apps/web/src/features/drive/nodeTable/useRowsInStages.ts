@@ -7,9 +7,8 @@ const FIRST_ROWS = 20;
 const FIRST_ENTRY_KEY = 'default';
 
 /**
- * How many of a list's rows to draw now. With the data, the ones on screen; the rest follows at a
- * lower priority, which React renders in short slices, so a long list's first render never holds
- * the page (50 rows at once were most of a phone's blocking time). Back and forward draw them all at
+ * The rows past the screen follow at a lower priority, which React renders in short slices, so a long list's first
+ * render never holds the page (50 rows at once were most of a phone's blocking time). Back and forward draw them all at
  * once: the browser puts the scroll back right away, and needs the whole list to do it.
  */
 export function useRowsInStages(total: number): number {

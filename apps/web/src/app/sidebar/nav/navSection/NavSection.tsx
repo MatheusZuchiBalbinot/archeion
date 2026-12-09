@@ -30,8 +30,7 @@ type NavLinkItemProps = {
 	readonly isCurrent: boolean;
 };
 
-// A group of links under a small label that names it, for screen readers too; a section that
-// folds makes its label the disclosure button.
+// Its label names the group for screen readers too; a section that folds makes its label the disclosure button.
 export function NavSection({ label, children, action, fold }: NavSectionProps): ReactElement {
 	const labelId = useId();
 	const listId = useId();
@@ -75,7 +74,12 @@ export function NavLinkItem({ entry, isCurrent }: NavLinkItemProps): ReactElemen
 
 	return (
 		<li>
-			<Link to={entry.to} aria-current={isCurrent ? 'page' : undefined} onPointerEnter={handleIntent} onFocus={handleIntent}>
+			<Link
+				to={entry.to}
+				aria-current={isCurrent ? 'page' : undefined}
+				onPointerEnter={handleIntent}
+				onFocus={handleIntent}
+			>
 				<entry.icon size={ICON_SIZE.lg} aria-hidden="true" />
 				{entry.label}
 			</Link>

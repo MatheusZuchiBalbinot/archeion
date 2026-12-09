@@ -5,7 +5,9 @@ import { nodeIdSchema } from '@archeion/shared';
 import { QUERY_KEYS } from './queryKeys';
 
 // The file as text, read the way the architecture tests read the sources.
-const [queryKeysSource = ''] = Object.values(import.meta.glob<string>('./queryKeys.ts', { query: '?raw', import: 'default', eager: true }));
+const [queryKeysSource = ''] = Object.values(
+	import.meta.glob<string>('./queryKeys.ts', { query: '?raw', import: 'default', eager: true }),
+);
 const NODE_ID = nodeIdSchema.parse('01900000-0000-7000-8000-000000000001');
 
 describe('QUERY_KEYS', () => {
@@ -17,7 +19,9 @@ describe('QUERY_KEYS', () => {
 	it('gives a folder listing a key under its folder alone, for a refresh of that listing only', () => {
 		const listing = QUERY_KEYS.folderChildren(NODE_ID, { field: 'name', direction: 'asc' }, { text: '', type: null });
 
-		expect(listing.slice(0, QUERY_KEYS.folderListings(NODE_ID).length)).toEqual([...QUERY_KEYS.folderListings(NODE_ID)]);
+		expect(listing.slice(0, QUERY_KEYS.folderListings(NODE_ID).length)).toEqual([
+			...QUERY_KEYS.folderListings(NODE_ID),
+		]);
 	});
 
 	it('depends on no data client: the keys are below them', () => {

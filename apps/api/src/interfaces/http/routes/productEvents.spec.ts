@@ -33,7 +33,12 @@ describe('product events', () => {
 		await actions.askAssistant(ana, 'Oi');
 
 		expect(productEvents()).toEqual([
-			expect.objectContaining({ event: 'file_uploaded', category: 'document', size_bucket: 'under_1mb', by_link: false }),
+			expect.objectContaining({
+				event: 'file_uploaded',
+				category: 'document',
+				size_bucket: 'under_1mb',
+				by_link: false,
+			}),
 			expect.objectContaining({ event: 'search_performed', scope: 'name', has_results: true }),
 			expect.objectContaining({ event: 'ai_request_failed', code: 'assistant_unavailable' }),
 		]);

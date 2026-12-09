@@ -5,9 +5,7 @@ export type ProposalCollector = {
 	readonly list: () => ReadonlyArray<AssistantProposal>;
 };
 
-/**
- * The proposals of one turn. A proposal made twice (models do call a tool again) is kept once.
- */
+/** A proposal made twice (models do call a tool again) is kept once. */
 export function createProposalCollector(): ProposalCollector {
 	const proposals: AssistantProposal[] = [];
 

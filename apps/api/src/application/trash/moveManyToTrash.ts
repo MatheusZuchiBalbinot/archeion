@@ -23,10 +23,7 @@ export type TrashedItems = {
 
 export type MoveManyToTrash = (input: MoveManyToTrashInput) => Promise<TrashedItems>;
 
-/**
- * Sends several items to the trash in one transaction, each in a batch of its own (each comes back
- * on its own), and the links they end to the trail with them: all of them, or none.
- */
+/** Each in a batch of its own, so each comes back on its own; all of them, or none. */
 export function buildMoveManyToTrash({ transact }: MoveManyToTrashDependencies): MoveManyToTrash {
 	return async function moveManyToTrash(input: MoveManyToTrashInput): Promise<TrashedItems> {
 		const nodeIds = [...new Set(input.nodeIds)];
@@ -41,11 +38,19 @@ export function buildMoveManyToTrash({ transact }: MoveManyToTrashDependencies):
 			return trashed;
 		}
 
-		async function trashWithTrail({ lockedTrash, auditLog, events }: TrashWithTrail): Promise<ReadonlyArray<TrashedVisible>> {
+		async function trashWithTrail({
+			lockedTrash,
+			auditLog,
+			events,
+		}: TrashWithTrail): Promise<ReadonlyArray<TrashedVisible>> {
 			const trashed = await trashAll(lockedTrash);
 
 			for (const subtree of trashed) {
-				await recordEndedLinks(auditLog, { actorId: input.ownerId, requestId: input.requestId, ended: subtree.endedLinks });
+				await recordEndedLinks(auditLog, {
+					actorId: input.ownerId,
+					requestId: input.requestId,
+					ended: subtree.endedLinks,
+				});
 			}
 
 			const fromFolderIds = trashed.map((subtree) => subtree.fromFolderId);

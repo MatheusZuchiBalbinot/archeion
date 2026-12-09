@@ -18,7 +18,10 @@ describe('checkSentUpload', () => {
 	});
 
 	it('asks again after a failure that may pass, until the check answers', async () => {
-		const check = vi.fn<() => Promise<ApiResult<string>>>().mockResolvedValueOnce(BUSY).mockResolvedValueOnce(PUBLISHED);
+		const check = vi
+			.fn<() => Promise<ApiResult<string>>>()
+			.mockResolvedValueOnce(BUSY)
+			.mockResolvedValueOnce(PUBLISHED);
 		const result = checkSentUpload(check, new AbortController().signal);
 
 		await vi.runAllTimersAsync();

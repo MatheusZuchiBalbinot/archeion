@@ -13,10 +13,15 @@ type PasswordFieldProps = {
 	readonly ref?: Ref<HTMLInputElement>;
 };
 
-/**
- * A password with the toggle that shows it, its hint, and what is wrong with it beside the field.
- */
-export default function PasswordField({ label, value, error, hint, autoComplete, onChange, ref }: PasswordFieldProps): ReactElement {
+export default function PasswordField({
+	label,
+	value,
+	error,
+	hint,
+	autoComplete,
+	onChange,
+	ref,
+}: PasswordFieldProps): ReactElement {
 	const inputId = useId();
 	const hintId = useId();
 	const errorId = useId();
@@ -54,7 +59,6 @@ export default function PasswordField({ label, value, error, hint, autoComplete,
 	);
 }
 
-// What `aria-describedby` reads, in order; nothing when there is nothing to read.
 function idListOf(ids: ReadonlyArray<string | null>): string | undefined {
 	const present = ids.filter((id) => id !== null);
 

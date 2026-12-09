@@ -1,7 +1,13 @@
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, assistantConversationSchema, demoAvailabilitySchema, fillPath, meResponseSchema } from '@archeion/shared';
+import {
+	API_PATHS,
+	assistantConversationSchema,
+	demoAvailabilitySchema,
+	fillPath,
+	meResponseSchema,
+} from '@archeion/shared';
 
 import { buildResetDemo } from '../../../composition';
 import { FILE_TYPE_POLICY } from '../../../constants/archeion';
@@ -47,7 +53,9 @@ describe('the shared demonstration', () => {
 		expect(response.statusCode).toBe(204);
 
 		const cookie = `${SESSION_COOKIE}=${readCookie(response, SESSION_COOKIE)}`;
-		const me = meResponseSchema.parse((await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie } })).json());
+		const me = meResponseSchema.parse(
+			(await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie } })).json(),
+		);
 
 		expect(me.isDemo).toBe(true);
 
@@ -60,7 +68,9 @@ describe('the shared demonstration', () => {
 		const availability = await testApp.app.inject({ method: 'GET', url: API_PATHS.demo });
 		const response = await startDemo();
 		const ana = await createApiActions(testApp).signInPerson('ana@example.com');
-		const me = meResponseSchema.parse((await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie: ana.cookie } })).json());
+		const me = meResponseSchema.parse(
+			(await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie: ana.cookie } })).json(),
+		);
 
 		expect(demoAvailabilitySchema.parse(availability.json())).toEqual({ isAvailable: false });
 		expect(response.statusCode).toBe(404);
@@ -82,7 +92,11 @@ describe('the shared demonstration', () => {
 	it('refuses a start from another site', async () => {
 		testApp = await buildTestApp({}, undefined, DEMO_ON);
 
-		const response = await testApp.app.inject({ method: 'POST', url: API_PATHS.demo, headers: { origin: 'https://evil.example' } });
+		const response = await testApp.app.inject({
+			method: 'POST',
+			url: API_PATHS.demo,
+			headers: { origin: 'https://evil.example' },
+		});
 
 		expect(response.statusCode).toBe(403);
 	});
@@ -94,10 +108,18 @@ describe('the shared demonstration', () => {
 		const demo = await openDemo();
 		const folder = await actions.createFolder(demo, demo.rootFolderId, 'Caixa de entrada');
 		const refused = [
-			await actions.send(demo, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: folder.id }), { expiresInSeconds: ONE_DAY_SECONDS }),
-			await actions.send(demo, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: folder.id }), { expiresInSeconds: ONE_DAY_SECONDS }),
-			await actions.send(demo, 'POST', fillPath(API_PATHS.collectionAlbumLinks, { collectionId: folder.id }), { expiresInSeconds: ONE_DAY_SECONDS }),
-			await actions.send(demo, 'POST', fillPath(API_PATHS.folderFolderLinks, { folderId: folder.id }), { expiresInSeconds: ONE_DAY_SECONDS }),
+			await actions.send(demo, 'POST', fillPath(API_PATHS.folderUploadLinks, { folderId: folder.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			}),
+			await actions.send(demo, 'POST', fillPath(API_PATHS.fileShareLinks, { fileId: folder.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			}),
+			await actions.send(demo, 'POST', fillPath(API_PATHS.collectionAlbumLinks, { collectionId: folder.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			}),
+			await actions.send(demo, 'POST', fillPath(API_PATHS.folderFolderLinks, { folderId: folder.id }), {
+				expiresInSeconds: ONE_DAY_SECONDS,
+			}),
 			await actions.send(demo, 'DELETE', API_PATHS.me, { confirmation: 'x' }),
 			await actions.send(demo, 'POST', API_PATHS.signOutEverywhere),
 			await actions.send(demo, 'DELETE', API_PATHS.meOtherSessions),
@@ -140,10 +162,17 @@ describe('the shared demonstration', () => {
 		const first = await openDemo();
 		const second = await openDemo();
 
-		await actions.send(first, 'POST', API_PATHS.assistantMessages, { message: 'Onde está meu contrato?', timeZone: 'UTC' });
+		await actions.send(first, 'POST', API_PATHS.assistantMessages, {
+			message: 'Onde está meu contrato?',
+			timeZone: 'UTC',
+		});
 
-		const firstSees = assistantConversationSchema.parse((await actions.send(first, 'GET', API_PATHS.assistantConversation)).json());
-		const secondSees = assistantConversationSchema.parse((await actions.send(second, 'GET', API_PATHS.assistantConversation)).json());
+		const firstSees = assistantConversationSchema.parse(
+			(await actions.send(first, 'GET', API_PATHS.assistantConversation)).json(),
+		);
+		const secondSees = assistantConversationSchema.parse(
+			(await actions.send(second, 'GET', API_PATHS.assistantConversation)).json(),
+		);
 
 		expect(firstSees.entries.map((entry) => entry.content)).toEqual(['Onde está meu contrato?', SCRIPTED_REPLY]);
 		expect(secondSees.entries).toEqual([]);
@@ -172,7 +201,9 @@ describe('the shared demonstration', () => {
 		const next = await openDemo();
 		const names = await actions.listNames(next, next.rootFolderId);
 
-		expect((await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie: visitor.cookie } })).statusCode).toBe(401);
+		expect(
+			(await testApp.app.inject({ method: 'GET', url: API_PATHS.me, headers: { cookie: visitor.cookie } })).statusCode,
+		).toBe(401);
 		expect(next.id).toBe(fresh.id);
 		expect(next.id).not.toBe(visitor.id);
 		expect(names).not.toContain('folder:Coisas de um visitante');

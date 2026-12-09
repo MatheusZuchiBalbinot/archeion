@@ -3,10 +3,7 @@ import { useEffect } from 'react';
 import { KEY } from '@/constants/archeion';
 import { useLatest } from '@/hooks/useLatest';
 
-/**
- * The left and right arrows, anywhere on the page, while the component is mounted: the preview is
- * modal, so nothing else gets the keys. A field that takes arrows keeps them.
- */
+/** Anywhere on the page: the preview is modal, so nothing else gets the keys. A field that takes arrows keeps them. */
 export function useArrowKeys(onPrevious: () => void, onNext: () => void): void {
 	const handlersRef = useLatest({ onPrevious, onNext });
 

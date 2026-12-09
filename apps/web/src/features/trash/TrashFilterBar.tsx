@@ -18,14 +18,16 @@ type TrashFilterBarProps = {
 	readonly filters: TrashFilterState;
 };
 
-// Part of a name and the kind of what was trashed, to find one item among many; the server filters
-// every page, and counts the kinds under the name typed.
+// The server filters every page, and counts the kinds under the name typed.
 export default function TrashFilterBar({ filters }: TrashFilterBarProps): ReactElement {
 	const { t } = useTranslation();
 	const inputId = useId();
 	const sortLabelId = useId();
 	const { data } = useQuery(trashTypesQuery(filters.applied.text));
-	const sortOptions: ReadonlyArray<SelectOption<TrashSort>> = trashSortSchema.options.map((value) => ({ value, label: t(`trash.sorts.${value}`) }));
+	const sortOptions: ReadonlyArray<SelectOption<TrashSort>> = trashSortSchema.options.map((value) => ({
+		value,
+		label: t(`trash.sorts.${value}`),
+	}));
 	const sortLeading = (
 		<>
 			<ArrowUpDown size={ICON_SIZE.md} aria-hidden="true" />
@@ -44,9 +46,20 @@ export default function TrashFilterBar({ filters }: TrashFilterBarProps): ReactE
 					<ListFilter size={ICON_SIZE.md} aria-hidden="true" />
 					<span>{t('folders.filter.label')}</span>
 				</label>
-				<input id={inputId} type="search" value={filters.typedText} maxLength={MAX_SEARCH_LENGTH} autoComplete="off" onChange={handleChange} />
+				<input
+					id={inputId}
+					type="search"
+					value={filters.typedText}
+					maxLength={MAX_SEARCH_LENGTH}
+					autoComplete="off"
+					onChange={handleChange}
+				/>
 			</div>
-			<ItemTypeFacet value={filters.applied.type} counts={data?.ok === true ? data.data.counts : null} onChange={filters.setType} />
+			<ItemTypeFacet
+				value={filters.applied.type}
+				counts={data?.ok === true ? data.data.counts : null}
+				onChange={filters.setType}
+			/>
 			<Select
 				labelId={sortLabelId}
 				value={filters.applied.sort}

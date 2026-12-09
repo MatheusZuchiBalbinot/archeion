@@ -21,10 +21,8 @@ export type ResolvePublicShareInput = {
 export type ResolvePublicShare = (input: ResolvePublicShareInput) => Promise<ResolvedShare>;
 
 /**
- * What anyone holding a token sees before opening the file: what it is, and whether it asks for a
- * password. Nothing changes here (it answers a GET); handing out the file is `grantShareAccess`.
- * Expired, revoked, used up, trashed or unknown all answer the same NotFoundError, so a token
- * tells nothing about why it does not work.
+ * Nothing changes here (a GET); handing out the file is `grantShareAccess`. Expired, revoked, used up, trashed or
+ * unknown all answer the same NotFoundError, so a token tells nothing about why it does not work.
  */
 export function buildResolvePublicShare(dependencies: ResolvePublicShareDependencies): ResolvePublicShare {
 	const { shares } = dependencies;

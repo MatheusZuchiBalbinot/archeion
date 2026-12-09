@@ -22,7 +22,9 @@ describe('splitHighlights', () => {
 
 		fc.assert(
 			fc.property(segments, (pieces) => {
-				const marked = pieces.map(([piece, isMatch]) => (isMatch ? `${HIGHLIGHT_START}${piece}${HIGHLIGHT_STOP}` : piece)).join('');
+				const marked = pieces
+					.map(([piece, isMatch]) => (isMatch ? `${HIGHLIGHT_START}${piece}${HIGHLIGHT_STOP}` : piece))
+					.join('');
 				const parts = splitHighlights(marked);
 
 				expect(parts.map((part) => part.text).join('')).toBe(pieces.map(([piece]) => piece).join(''));

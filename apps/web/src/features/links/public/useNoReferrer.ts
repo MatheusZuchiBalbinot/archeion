@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 
 /**
- * While the page is open, the browser sends no Referer: the token is in this page's URL, and the
- * download goes to another origin. Production also sets the header for /s/*, /u/* and /f/*.
+ * The token is in this page's URL, and the download goes to another origin. Production also sets the header for /s/*,
+ * /u/* and /f/*.
  */
 export function useNoReferrer(): void {
 	useEffect(() => {

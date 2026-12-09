@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import indexHtml from '../index.html?raw';
 
-const THEME_COLOR = /<meta name="theme-color" media="\(prefers-color-scheme: (dark|light)\)" content="(#[0-9a-f]{6})" \/>/g;
+const THEME_COLOR =
+	/<meta name="theme-color" media="\(prefers-color-scheme: (dark|light)\)" content="(#[0-9a-f]{6})" \/>/g;
 const INLINE_STYLE = /<style>([\s\S]*?)<\/style>/;
 const LIGHT_SCHEME_BLOCK = /@media \(prefers-color-scheme: light\) \{([\s\S]*?)\}\s*\}/;
 const BACKGROUND = /background: (#[0-9a-f]{6});/;

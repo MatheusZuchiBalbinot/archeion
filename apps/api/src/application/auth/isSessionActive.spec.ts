@@ -33,7 +33,9 @@ describe('isSessionActive', () => {
 	}
 
 	async function lastSeen(secondsAgo: number): Promise<void> {
-		await testApp.database.pool.query('update sessions set last_seen_at = now() - make_interval(secs => $1)', [secondsAgo]);
+		await testApp.database.pool.query('update sessions set last_seen_at = now() - make_interval(secs => $1)', [
+			secondsAgo,
+		]);
 	}
 
 	it('answers yes for a session in use, without counting the question as activity', async () => {
