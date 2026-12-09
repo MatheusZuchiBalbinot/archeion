@@ -3,7 +3,7 @@ import { ACCOUNT_LINK_PURPOSE, DOMAIN_EVENT_TYPE, type Language, type UserId } f
 import { AccountLinkInvalidError } from '../../domain/errors';
 import { hashToken } from '../shared/secureTokens';
 import type { Atomically } from '../shared/transact';
-import type { AccountTrail, SessionRepository } from './ports';
+import type { AccountTrail, SessionRepository } from './authPorts';
 
 export type ConfirmEmailChangeDependencies = {
 	readonly atomically: Atomically<AccountTrail>;

@@ -13,7 +13,7 @@ import { createLocalAccounts } from '../database/drizzleLocalAccounts';
 import { createArgon2PasswordHasher } from '../security/argon2PasswordHasher';
 import { SAMPLE_DRIVE, SAMPLE_ROOT_FILES } from './driveContent';
 import { writeDriveExtras, type ExtrasWriter } from './driveExtras';
-import { writeFiles, writeFolders } from './sampleDrive';
+import { writeFiles, writeFolders } from './driveWriter';
 
 const LISBON_PHOTOS = 4;
 

@@ -2,7 +2,12 @@ import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 
 import { ACCOUNT_LINK_PURPOSE, type AccountLinkPurpose, type UserId } from '@archeion/shared';
 
-import type { AccountLinks, IssuedAccountLink, NewAccountLink, UsedAccountLink } from '../../application/auth/ports';
+import type {
+	AccountLinks,
+	IssuedAccountLink,
+	NewAccountLink,
+	UsedAccountLink,
+} from '../../application/auth/authPorts';
 import { accountLinkIdSchema, type AccountLinkId } from '../../domain/users/accountLinkId';
 import { ownedBy } from './access';
 import type { Database } from './database';

@@ -4,10 +4,7 @@ import type { Folder } from '../../domain/nodes/node';
 import type { CreateFolder } from '../folders/createFolder';
 import type { DeleteFromTrash } from '../trash/deleteFromTrash';
 import type { MoveToTrash } from '../trash/moveToTrash';
-
-export interface SampleDrive {
-	write(ownerId: UserId, parentId: NodeId): Promise<void>;
-}
+import type { SampleDrive } from './sampleDrive';
 
 export type StartWithSamplesDependencies = {
 	readonly createFolder: CreateFolder;

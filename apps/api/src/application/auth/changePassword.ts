@@ -4,7 +4,7 @@ import type { User } from '../../domain/users/user';
 import type { Clock } from '../shared/clock';
 import { hashToken } from '../shared/secureTokens';
 import type { Transact } from '../shared/transact';
-import type { AccountTrail } from './ports';
+import type { AccountTrail } from './authPorts';
 import { refuseWeakPassword } from './refuseWeakPassword';
 import { verifyAccountPassword, type PasswordCheck } from './verifyAccountPassword';
 

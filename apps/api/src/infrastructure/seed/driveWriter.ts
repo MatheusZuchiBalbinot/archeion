@@ -1,6 +1,6 @@
 import { assertUnreachable, nodeNameSchema, type NodeId, type UserId } from '@archeion/shared';
 
-import type { SampleDrive } from '../../application/account/startWithSamples';
+import type { SampleDrive } from '../../application/account/sampleDrive';
 import type { CompleteUpload } from '../../application/files/completeUpload';
 import type { StartUpload } from '../../application/files/startUpload';
 import type { CreateFolder } from '../../application/folders/createFolder';

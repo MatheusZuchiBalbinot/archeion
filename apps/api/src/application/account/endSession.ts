@@ -1,7 +1,7 @@
 import type { SessionId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
-import type { SessionTrail } from '../auth/ports';
+import type { SessionTrail } from '../auth/authPorts';
 import type { Transact } from '../shared/transact';
 
 export type EndSessionDependencies = {

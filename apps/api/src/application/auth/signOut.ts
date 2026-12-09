@@ -2,7 +2,7 @@ import type { UserId } from '@archeion/shared';
 
 import { hashToken } from '../shared/secureTokens';
 import type { Atomically, Transact } from '../shared/transact';
-import type { SessionTrail } from './ports';
+import type { SessionTrail } from './authPorts';
 
 export type SignOutDependencies = {
 	readonly transact: Transact<SessionTrail>;

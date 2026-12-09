@@ -4,7 +4,7 @@ import { ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
 import { normalizeEmail } from '../../domain/users/email';
 import type { User } from '../../domain/users/user';
 import type { Transact } from '../shared/transact';
-import type { AccountRepository, AccountTrail } from './ports';
+import type { AccountRepository, AccountTrail } from './authPorts';
 import { verifyAccountPassword, type PasswordCheck } from './verifyAccountPassword';
 
 export type RequestEmailChangeDependencies = PasswordCheck & {

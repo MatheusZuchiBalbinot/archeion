@@ -4,7 +4,7 @@ import { ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
 import { normalizeEmail } from '../../domain/users/email';
 import type { PasswordHasher } from '../shared/passwordHasher';
 import type { Transact } from '../shared/transact';
-import type { AccountRepository, AccountTrail } from './ports';
+import type { AccountRepository, AccountTrail } from './authPorts';
 import { refuseWeakPassword } from './refuseWeakPassword';
 
 export type SignUpDependencies = {

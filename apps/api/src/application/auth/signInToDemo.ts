@@ -1,5 +1,5 @@
+import type { AccountRepository } from './authPorts';
 import type { CompleteSignIn, SignedIn } from './completeSignIn';
-import type { AccountRepository } from './ports';
 
 export type SignInToDemoDependencies = {
 	readonly accounts: Pick<AccountRepository, 'findOrCreateDemo'>;

@@ -8,7 +8,7 @@ import type {
 	NewSession,
 	OpenSession,
 	SessionRepository,
-} from '../../application/auth/ports';
+} from '../../application/auth/authPorts';
 import { isOwnersNode, ownedBy } from './access';
 import type { Database } from './database';
 import { toNodeId, toUserId } from './rowMapping';

@@ -2,7 +2,7 @@ import type { UserId } from '@archeion/shared';
 
 import type { Clock } from '../shared/clock';
 import { hashToken } from '../shared/secureTokens';
-import type { SessionRepository } from './ports';
+import type { SessionRepository } from './authPorts';
 import { verifyAccountPassword, type PasswordCheck } from './verifyAccountPassword';
 
 export type ReauthenticateDependencies = PasswordCheck & {

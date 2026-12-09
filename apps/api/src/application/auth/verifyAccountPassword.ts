@@ -2,7 +2,7 @@ import type { UserId } from '@archeion/shared';
 
 import { InvalidCredentialsError } from '../../domain/errors';
 import type { PasswordHasher } from '../shared/passwordHasher';
-import type { AccountCredentials, AccountRepository } from './ports';
+import type { AccountCredentials, AccountRepository } from './authPorts';
 
 export type PasswordCheck = {
 	readonly accounts: Pick<AccountRepository, 'findById'>;

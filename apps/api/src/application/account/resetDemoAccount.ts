@@ -1,7 +1,7 @@
 import type { User } from '../../domain/users/user';
-import type { AccountRepository } from '../auth/ports';
+import type { AccountRepository } from '../auth/authPorts';
 import type { DeleteAccount } from './deleteAccount';
-import type { SampleDrive } from './startWithSamples';
+import type { SampleDrive } from './sampleDrive';
 
 export type ResetDemoAccountDependencies = {
 	readonly accounts: Pick<AccountRepository, 'findOrCreateDemo'>;

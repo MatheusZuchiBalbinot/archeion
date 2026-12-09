@@ -15,7 +15,7 @@ import type {
 	ActiveLinkReads,
 	ActiveShare,
 	ActiveUploadLink,
-} from '../../application/links/listActiveLinks';
+} from '../../application/links/activeLinkReads';
 import { isVisible, ownedBy } from './access';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';

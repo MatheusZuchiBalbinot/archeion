@@ -4,7 +4,7 @@ import type {
 	FileUploadRepository,
 	NewFileContent,
 	PendingContentCreation,
-} from '../../application/files/startFileUpload';
+} from '../../application/files/fileUploadRepository';
 import { STATUS } from '../../constants/archeion';
 import { lockOwner, reserveUpload } from './accountUsage';
 import type { Database } from './database';

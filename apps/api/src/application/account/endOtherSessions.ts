@@ -1,6 +1,6 @@
 import type { UserId } from '@archeion/shared';
 
-import type { SessionTrail } from '../auth/ports';
+import type { SessionTrail } from '../auth/authPorts';
 import { hashToken } from '../shared/secureTokens';
 import type { Transact } from '../shared/transact';
 

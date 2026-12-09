@@ -1,5 +1,3 @@
-import type { UserId } from '@archeion/shared';
-
 import { AccountConfirmationMismatchError } from '../../domain/errors';
 import type { User } from '../../domain/users/user';
 import type { FileStorage } from '../files/fileStorage';
@@ -8,14 +6,7 @@ import type { FailureLog } from '../shared/failureLog';
 import type { Transact } from '../shared/transact';
 import { deleteQueuedObjectsOf } from '../trash/deleteQueuedObjects';
 import type { ObjectDeletionQueue } from '../trash/objectDeletionQueue';
-
-export interface AccountEraser {
-	/**
-	 * Inside the owner's transaction; the objects are queued for deletion, and the user's row stays without its email nor
-	 * its password.
-	 */
-	erase(ownerId: UserId): Promise<void>;
-}
+import type { AccountEraser } from './accountEraser';
 
 export type ErasureWithTrail = {
 	readonly accountEraser: AccountEraser;
