@@ -49,3 +49,17 @@ resource "aws_iam_role_policy" "instance_pull" {
   role   = aws_iam_role.instance.id
   policy = data.aws_iam_policy_document.instance_pull.json
 }
+
+# The release that is live, which the machine records after each one and reads at boot.
+data "aws_iam_policy_document" "instance_release" {
+  statement {
+    actions   = ["ssm:GetParameter", "ssm:PutParameter"]
+    resources = ["arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/archeion/api/release"]
+  }
+}
+
+resource "aws_iam_role_policy" "instance_release" {
+  name   = "live-release"
+  role   = aws_iam_role.instance.id
+  policy = data.aws_iam_policy_document.instance_release.json
+}
