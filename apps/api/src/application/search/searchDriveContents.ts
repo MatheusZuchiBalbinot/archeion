@@ -1,5 +1,5 @@
 import type { ProductEvents } from '../shared/productEvents';
-import type { ContentMatch, ContentSearchQuery } from './driveViews';
+import type { ContentMatch, ContentSearchQuery } from '../views/driveViews';
 import type { SearchFileContents } from './searchFileContents';
 
 export type SearchDriveContentsDependencies = {

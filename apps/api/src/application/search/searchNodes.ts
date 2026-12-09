@@ -2,7 +2,7 @@ import type { SearchType, SizeRange, UserId } from '@archeion/shared';
 
 import { decodeNodeCursor, encodeNodeCursor } from '../nodes/nodeCursor';
 import { readPage, type LocatedPage } from '../shared/locatedPage';
-import type { DriveViews, SearchArea } from './driveViews';
+import type { DriveViews, SearchArea } from '../views/driveViews';
 
 export type SearchNodesInput = {
 	readonly ownerId: UserId;
