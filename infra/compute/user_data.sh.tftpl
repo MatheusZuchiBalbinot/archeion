@@ -1,0 +1,70 @@
+#!/bin/bash
+# Prepares the machine and starts the API from release ${app_ref}.
+# No secret comes through here: the passwords are drawn on the machine with openssl and stay in /opt/archeion
+# (root only, 0600). No "set -x", so none of them reaches the cloud-init log.
+set -euo pipefail
+
+echo "== 2 GB of swap, for the image build"
+fallocate -l 2G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+echo "== docker and git"
+dnf install -y docker git
+systemctl enable --now docker
+
+echo "== API image from ${app_ref}"
+install -d -m 700 /opt/archeion
+git clone --depth 1 --branch '${app_ref}' '${repository}' /opt/archeion/src
+cd /opt/archeion/src
+# The legacy builder: the Dockerfile needs nothing of BuildKit's, so no plugin is downloaded for it.
+docker build -f apps/api/Dockerfile --build-arg APP_VERSION='${app_ref}' -t archeion-api .
+
+echo "== secrets, on this machine only"
+umask 077
+PG_PASS=$(openssl rand -hex 24)
+MIGRATOR_PASS=$(openssl rand -hex 24)
+APP_PASS=$(openssl rand -hex 24)
+install -d -m 700 -o 999 -g 999 /opt/archeion/initdb
+sed -e "s/change-me-local-migrator-password/$MIGRATOR_PASS/" -e "s/change-me-local-app-password/$APP_PASS/" \
+  deploy/local/postgres/01-roles.sql > /opt/archeion/initdb/01-roles.sql
+chown 999:999 /opt/archeion/initdb/01-roles.sql
+printf 'POSTGRES_USER=postgres\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=archeion\n' "$PG_PASS" > /opt/archeion/postgres.env
+printf 'MIGRATION_DATABASE_URL=postgres://archeion_migrator:%s@postgres:5432/archeion\n' "$MIGRATOR_PASS" \
+  > /opt/archeion/migrate.env
+# Placeholders where production asks for something that does not exist yet: the address (CloudFront), the email
+# (SES) and the bucket. The email transport only connects when it sends, so the API starts.
+cat > /opt/archeion/api.env <<EOF
+NODE_ENV=production
+DATABASE_URL=postgres://archeion_app:$APP_PASS@postgres:5432/archeion
+APP_ORIGIN=https://example.com
+SMTP_URL=smtps://placeholder.invalid:465
+EMAIL_FROM=Archeion <no-reply@example.com>
+S3_BUCKET=archeion-files-placeholder
+AWS_REGION=${region}
+EVENTS_SALT_SECRET=$(openssl rand -hex 32)
+ORIGIN_SECRET=$(openssl rand -hex 32)
+EOF
+
+echo "== postgres"
+docker network create archeion
+# Pinned by digest, like the Node image in the Dockerfile.
+docker run -d --name postgres --network archeion --restart unless-stopped \
+  --env-file /opt/archeion/postgres.env \
+  -v archeion-pg:/var/lib/postgresql \
+  -v /opt/archeion/initdb:/docker-entrypoint-initdb.d:ro \
+  postgres:18.6@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
+# Over TCP: the server that runs the init scripts listens on the socket only, so this answers once they are done.
+timeout 300 bash -c 'until docker exec postgres pg_isready --host 127.0.0.1 --username postgres --dbname archeion; do sleep 2; done'
+# The roles exist now, and the file with their passwords is not needed again.
+shred -u /opt/archeion/initdb/01-roles.sql
+
+echo "== migrations and API"
+docker run --rm --network archeion --env-file /opt/archeion/migrate.env archeion-api node dist/migrate.mjs
+docker run -d --name api --network archeion --restart unless-stopped --env-file /opt/archeion/api.env -p 80:3000 \
+  archeion-api
+timeout 120 bash -c 'until curl -fs http://127.0.0.1/api/health; do sleep 2; done' || true
+echo
+echo "== ARCHEION ${app_ref} UP"
