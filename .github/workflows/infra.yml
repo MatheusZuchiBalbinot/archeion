@@ -11,6 +11,7 @@ on:
         type: choice
         options:
           - base
+          - edge
           - compute
       apply:
         description: Apply the plan
