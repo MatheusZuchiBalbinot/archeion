@@ -1,4 +1,13 @@
-import { MAX_RULES, nodeIdSchema, ruleIdSchema, type NodeId, type RuleFileType, type RuleId, type RuleMove, type UserId } from '@archeion/shared';
+import {
+	MAX_RULES,
+	nodeIdSchema,
+	ruleIdSchema,
+	type NodeId,
+	type RuleFileType,
+	type RuleId,
+	type RuleMove,
+	type UserId,
+} from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
 import { NotFoundError, RuleLimitReachedError } from '../../domain/errors';
@@ -44,10 +53,7 @@ export type ManageRules = {
 	readonly remove: (input: RuleTargetInput) => Promise<void>;
 };
 
-/**
- * The owner's rules: list them, make one for one of their folders, turn one off or on, delete one.
- * Anything of someone else is a 404.
- */
+/** Anything of someone else is a 404. */
 export function buildManageRules(rules: RuleRepository): ManageRules {
 	async function create(input: CreateRuleInput): Promise<RuleView> {
 		const created = await rules.create(input, MAX_RULES);
@@ -102,8 +108,8 @@ export function buildManageRules(rules: RuleRepository): ManageRules {
 	return { list: (ownerId) => rules.list(ownerId), create, update, move, countMatches, remove };
 }
 
-// A rule as typed, before it exists: matched as an enabled one would be.
-export function candidateRuleOf(input: RuleMatchesInput): UploadRule {
+// Matched as an enabled one would be.
+function candidateRuleOf(input: RuleMatchesInput): UploadRule {
 	return {
 		id: ruleIdSchema.parse(CANDIDATE_RULE_ID),
 		nameContains: input.nameContains,

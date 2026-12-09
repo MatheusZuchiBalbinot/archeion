@@ -33,13 +33,8 @@ export function getVersionDownloadLink(fileId: NodeId, versionId: FileVersionId)
 	return getJson(fillPath(API_PATHS.fileVersionDownload, { fileId, versionId }), downloadLinkSchema);
 }
 
-// What the indexer read of the version and of the current content, for a Word or PDF comparison.
 export function versionTextsQuery(fileId: NodeId, versionId: FileVersionId): ApiQuery<VersionTexts> {
 	return apiQuery(QUERY_KEYS.versionTexts(fileId, versionId), () => getVersionTexts(fileId, versionId));
-}
-
-export function getVersionTexts(fileId: NodeId, versionId: FileVersionId): Promise<ApiResult<VersionTexts>> {
-	return getJson(fillPath(API_PATHS.fileVersionTexts, { fileId, versionId }), versionTextsSchema);
 }
 
 // The content the file had becomes a version in turn.
@@ -53,4 +48,8 @@ export function deleteFileVersion(fileId: NodeId, versionId: FileVersionId): Pro
 	const path = fillPath(API_PATHS.fileVersion, { fileId, versionId });
 
 	return requestJson({ method: 'DELETE', path, schema: noContentSchema });
+}
+
+function getVersionTexts(fileId: NodeId, versionId: FileVersionId): Promise<ApiResult<VersionTexts>> {
+	return getJson(fillPath(API_PATHS.fileVersionTexts, { fileId, versionId }), versionTextsSchema);
 }

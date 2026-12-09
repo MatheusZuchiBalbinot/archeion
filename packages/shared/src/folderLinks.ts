@@ -3,7 +3,13 @@ import { z } from 'zod';
 import { NODE_KIND } from './folders';
 import { nodeIdSchema } from './ids';
 import { pageQuerySchema } from './pagination';
-import { MAX_SHARE_LINK_SECONDS, MAX_SHARE_PASSWORD_LENGTH, MIN_SHARE_LINK_SECONDS, sharePasswordSchema, shareTokenSchema } from './shares';
+import {
+	MAX_SHARE_LINK_SECONDS,
+	MAX_SHARE_PASSWORD_LENGTH,
+	MIN_SHARE_LINK_SECONDS,
+	sharePasswordSchema,
+	shareTokenSchema,
+} from './shares';
 import { downloadLinkSchema } from './uploads';
 
 export type FolderLinkId = z.infer<typeof folderLinkIdSchema>;
@@ -24,20 +30,16 @@ export type PublicFolderEntry = z.infer<typeof publicFolderEntrySchema>;
 
 export type FolderBrowse = z.infer<typeof folderBrowseSchema>;
 
-export type FolderLinkDownloadRequest = z.input<typeof folderLinkDownloadRequestSchema>;
-
 export type FolderLinkDownload = z.infer<typeof folderLinkDownloadSchema>;
 
 // Keeps a folder's list of links short enough to show whole.
 export const MAX_ACTIVE_FOLDER_LINKS_PER_FOLDER = 10;
 
-// The items of a folder a page of the public listing shows at once.
 export const FOLDER_LINK_PAGE_SIZE = 100;
 
 export const folderLinkIdSchema = z.uuid().brand<'FolderLinkId'>();
 
-// A folder shared by link, to look through and download from, never to change: it expires like any
-// link, and a password is optional.
+// Read-only. It expires like any link; the password is optional.
 export const createFolderLinkRequestSchema = z.object({
 	expiresInSeconds: z.number().int().min(MIN_SHARE_LINK_SECONDS).max(MAX_SHARE_LINK_SECONDS),
 	password: sharePasswordSchema.nullable().default(null),
@@ -60,7 +62,6 @@ export const folderLinkListSchema = z.object({ items: z.array(folderLinkSchema) 
 
 export const folderLinkParamsSchema = z.object({ linkId: folderLinkIdSchema });
 
-// What the public page shows before the folder opens: its name, and whether it asks for a password.
 // Behind a password the name stays unsaid too: it says whose the folder is and what for.
 export const publicFolderSchema = z.discriminatedUnion('requiresPassword', [
 	z.object({ requiresPassword: z.literal(true) }),
@@ -69,17 +70,15 @@ export const publicFolderSchema = z.discriminatedUnion('requiresPassword', [
 
 const linkPasswordSchema = z.string().max(MAX_SHARE_PASSWORD_LENGTH).nullable().default(null);
 
-// A folder of the shared one (null for the shared one itself), a page at a time. The password goes
-// with every request: the page keeps no session.
+// Null for the shared folder itself. The password goes with every request: the page keeps no session.
 export const folderBrowseRequestSchema = z.object({
 	password: linkPasswordSchema,
 	folderId: nodeIdSchema.nullable().default(null),
 	cursor: pageQuerySchema.shape.cursor,
 });
 
-// What anyone with the link sees of an item: its name, and for a file what it is. Nothing of who
-// made it, when it was starred or where else it sits.
-export const publicFolderEntrySchema = z.discriminatedUnion('kind', [
+// Nothing of who made it, when it was starred or where else it sits.
+const publicFolderEntrySchema = z.discriminatedUnion('kind', [
 	z.object({ kind: z.literal(NODE_KIND.folder), id: nodeIdSchema, name: z.string() }),
 	z.object({
 		kind: z.literal(NODE_KIND.file),

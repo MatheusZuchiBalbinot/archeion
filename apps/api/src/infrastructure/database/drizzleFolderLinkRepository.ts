@@ -2,17 +2,21 @@ import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import { folderLinkIdSchema, MS_PER_SECOND, type FolderLinkId, type NodeId, type UserId } from '@archeion/shared';
 
-import type { FolderLink, FolderLinkRepository, NewFolderLink, SharedFolder } from '../../application/folderLinks/folderLinkRepository';
+import type {
+	FolderLink,
+	FolderLinkRepository,
+	NewFolderLink,
+	SharedFolder,
+} from '../../application/folderLinks/folderLinkRepository';
 import type { LinkCreation, LinkRevocation } from '../../application/links/linkLifecycle';
 import { isOpenFolder, ownedBy } from './access';
 import type { Database } from './database';
 import { isOpenLink } from './linkRows';
 import { findOwnedFolder, nodeColumns } from './nodeRows';
-import { toFolder, toNodeId, toUserId } from './rowMapping';
+import { firstRow, toFolder, toNodeId, toUserId } from './rowMapping';
 import { folderLinks, nodes } from './schema';
 
-// A link works until it expires or is revoked.
-export const isActiveFolderLink = isOpenLink(folderLinks);
+const isActiveFolderLink = isOpenLink(folderLinks);
 
 type FolderLinkRow = {
 	readonly id: string;
@@ -45,12 +49,15 @@ export function createFolderLinkRepository(database: Database): FolderLinkReposi
 			return { status: 'targetNotFound' };
 		}
 
-		const [active] = await database
-			.select({ total: count() })
-			.from(folderLinks)
-			.where(and(eq(folderLinks.folderId, folder.id), isActiveFolderLink));
+		const active = firstRow(
+			await database
+				.select({ total: count() })
+				.from(folderLinks)
+				.where(and(eq(folderLinks.folderId, folder.id), isActiveFolderLink)),
+			'Counting the active folder links',
+		);
 
-		if ((active?.total ?? 0) >= maxActive) {
+		if (active.total >= maxActive) {
 			return { status: 'limitReached' };
 		}
 
@@ -61,11 +68,10 @@ export function createFolderLinkRepository(database: Database): FolderLinkReposi
 			expiresAt: sql`now() + make_interval(secs => ${link.expiresInSeconds})`,
 			passwordHash: link.passwordHash,
 		};
-		const [row] = await database.insert(folderLinks).values(values).returning(linkColumns);
-
-		if (row === undefined) {
-			throw new Error('Creating the folder link returned no row');
-		}
+		const row = firstRow(
+			await database.insert(folderLinks).values(values).returning(linkColumns),
+			'Creating the folder link',
+		);
 
 		return { status: 'created', link: toFolderLink(row) };
 	}
@@ -100,7 +106,12 @@ export function createFolderLinkRepository(database: Database): FolderLinkReposi
 
 	async function findShared(tokenHash: string): Promise<SharedFolder | null> {
 		// The folder's own columns, and the link's under names of their own: both have an id.
-		const columns = { ...nodeColumns, linkId: folderLinks.id, linkOwnerId: folderLinks.ownerId, passwordHash: folderLinks.passwordHash };
+		const columns = {
+			...nodeColumns,
+			linkId: folderLinks.id,
+			linkOwnerId: folderLinks.ownerId,
+			passwordHash: folderLinks.passwordHash,
+		};
 		const [row] = await database
 			.select(columns)
 			.from(folderLinks)

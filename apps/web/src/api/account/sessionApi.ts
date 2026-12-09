@@ -44,10 +44,6 @@ export function getMe(): Promise<ApiResult<MeResponse>> {
 	return getJson(API_PATHS.me, meResponseSchema);
 }
 
-export function getDemoAvailability(): Promise<ApiResult<DemoAvailability>> {
-	return getJson(API_PATHS.demo, demoAvailabilitySchema);
-}
-
 // A session in the shared demonstration account, set as the cookie: the next `getMe` is its.
 export function startDemo(): Promise<ApiResult<null>> {
 	return requestJson({ method: 'POST', path: API_PATHS.demo, schema: noContentSchema });
@@ -78,12 +74,16 @@ export function endSession(sessionId: SessionId): Promise<ApiResult<null>> {
 	return requestJson({ method: 'DELETE', path: fillPath(API_PATHS.meSession, { sessionId }), schema: noContentSchema });
 }
 
-// A name for one of the person's sessions, or null to take it away.
+// Null takes the name away.
 export function labelSession(sessionId: SessionId, request: SessionLabelRequest): Promise<ApiResult<null>> {
-	return requestJson({ method: 'PATCH', path: fillPath(API_PATHS.meSession, { sessionId }), schema: noContentSchema, body: request });
+	return requestJson({
+		method: 'PATCH',
+		path: fillPath(API_PATHS.meSession, { sessionId }),
+		schema: noContentSchema,
+		body: request,
+	});
 }
 
-// Every other session of the person; this one stays.
 export function endOtherSessions(): Promise<ApiResult<EndedSessions>> {
 	return requestJson({ method: 'DELETE', path: API_PATHS.meOtherSessions, schema: endedSessionsSchema });
 }
@@ -92,7 +92,10 @@ export function listSecurityEvents(cursor: string | null): Promise<ApiResult<Sec
 	return getJson(API_PATHS.meSecurityEvents, securityEventPageSchema, cursor === null ? undefined : { cursor });
 }
 
-// The sample drive, in a folder of its own with the given name.
 export function startWithSamples(request: StartWithSamplesRequest): Promise<ApiResult<FolderDto>> {
 	return requestJson({ method: 'POST', path: API_PATHS.meSamples, schema: folderSchema, body: request });
+}
+
+function getDemoAvailability(): Promise<ApiResult<DemoAvailability>> {
+	return getJson(API_PATHS.demo, demoAvailabilitySchema);
 }

@@ -1,13 +1,18 @@
 import { and, count, desc, eq, isNotNull, lt, sql } from 'drizzle-orm';
 
-import type { UserId } from '@archeion/shared';
+import { NODE_KIND, type UserId } from '@archeion/shared';
 
 import type { AccountCounters, ContentTypeUsage, SpaceApart, UsageReader } from '../../application/account/getUsage';
-import type { ReservationOutcome, ReservationRefusal, UsageReservations } from '../../application/shared/usageReservations';
+import type {
+	ReservationOutcome,
+	ReservationRefusal,
+	UsageReservations,
+} from '../../application/shared/usageReservations';
 import { STATUS, STORAGE_BUDGET_BYTES } from '../../constants/archeion';
 import { inTrash, notTrashed, ownedBy } from './access';
 import type { Executor } from './database';
 import { utcToday } from './drizzleAiUsage';
+import { firstRow } from './rowMapping';
 import { aiUsage, fileVersions, nodes, users } from './schema';
 
 export type Reservation = {
@@ -60,17 +65,106 @@ export async function takeItemSlot(executor: Executor, ownerId: UserId, itemLimi
 	return owner !== undefined;
 }
 
-/**
- * Takes one item slot and reserves the bytes of a new upload.
- */
 export function reserveUpload(executor: Executor, reservation: Reservation): Promise<ReservationOutcome> {
 	return reserveItems(executor, { ...reservation, items: 1 });
 }
 
-/**
- * Takes several item slots and reserves their bytes at once: a folder's copy, all or nothing.
- */
-export async function reserveItems(executor: Executor, reservation: Reservation & { readonly items: number }): Promise<ReservationOutcome> {
+export function createUsageReservations(executor: Executor): UsageReservations {
+	return { reserve: (reservation) => reserveItems(executor, reservation) };
+}
+
+export async function releaseUploads(executor: Executor, release: Release): Promise<void> {
+	if (release.items === 0) {
+		return;
+	}
+
+	const counters = {
+		itemCount: sql`${users.itemCount} - ${release.items}`,
+		reservedBytes: sql`${users.reservedBytes} - ${release.reservedBytes}`,
+	};
+
+	await executor.update(users).set(counters).where(eq(users.id, release.ownerId));
+}
+
+export function createUsageReader(executor: Executor): UsageReader {
+	return {
+		async readCounters(ownerId: UserId): Promise<AccountCounters> {
+			const [owner] = await executor
+				.select({
+					itemCount: users.itemCount,
+					usedBytes: sql<number>`${users.usedBytes} + ${users.reservedBytes}`.mapWith(Number),
+				})
+				.from(users)
+				.where(eq(users.id, ownerId));
+
+			// The session that called this belongs to the user, so the row is there.
+			if (owner === undefined) {
+				throw new Error('The signed-in user has no account row');
+			}
+
+			return owner;
+		},
+
+		async readContentTypes(ownerId: UserId): Promise<ReadonlyArray<ContentTypeUsage>> {
+			const bytes = sql<number>`sum(${nodes.sizeBytes})`.mapWith(Number);
+			const isOwnReadyFile = and(
+				ownedBy(ownerId),
+				eq(nodes.kind, NODE_KIND.file),
+				eq(nodes.status, STATUS.ready),
+				isNotNull(nodes.contentType),
+				notTrashed(),
+			);
+			const rows = await executor
+				.select({ contentType: nodes.contentType, bytes, files: count() })
+				.from(nodes)
+				.where(isOwnReadyFile)
+				.groupBy(nodes.contentType)
+				.orderBy(desc(bytes));
+
+			return rows.map(toContentTypeUsage);
+		},
+
+		async readSpaceApart(ownerId: UserId): Promise<SpaceApart> {
+			const isTrashedFile = and(
+				ownedBy(ownerId),
+				eq(nodes.kind, NODE_KIND.file),
+				eq(nodes.status, STATUS.ready),
+				inTrash(),
+			);
+			const trash = firstRow(
+				await executor
+					.select({ bytes: sql<number>`coalesce(sum(${nodes.sizeBytes}), 0)`.mapWith(Number), files: count() })
+					.from(nodes)
+					.where(isTrashedFile),
+				'Summing the trash',
+			);
+			const versions = firstRow(
+				await executor
+					.select({ bytes: sql<number>`coalesce(sum(${fileVersions.sizeBytes}), 0)`.mapWith(Number) })
+					.from(fileVersions)
+					.where(ownedBy(ownerId, fileVersions.ownerId)),
+				'Summing the versions',
+			);
+
+			return { trashBytes: trash.bytes, trashFiles: trash.files, versionBytes: versions.bytes };
+		},
+
+		async readAiRequestsToday(ownerId: UserId): Promise<number> {
+			const [today] = await executor
+				.select({ requests: aiUsage.requests })
+				.from(aiUsage)
+				.where(and(ownedBy(ownerId, aiUsage.ownerId), eq(aiUsage.day, utcToday)));
+
+			return today?.requests ?? 0;
+		},
+	};
+}
+
+/** A folder's copy, all or nothing. */
+async function reserveItems(
+	executor: Executor,
+	reservation: Reservation & { readonly items: number },
+): Promise<ReservationOutcome> {
 	const { ownerId, itemLimit, quotaBytes, sizeBytes, items } = reservation;
 
 	await lockServiceBytes(executor);
@@ -94,85 +188,17 @@ export async function reserveItems(executor: Executor, reservation: Reservation 
 	return refusalOf(executor, reservation);
 }
 
-export function createUsageReservations(executor: Executor): UsageReservations {
-	return { reserve: (reservation) => reserveItems(executor, reservation) };
-}
-
-/**
- * Gives back the slots and reserved bytes of uploads that will not become files.
- */
-export async function releaseUploads(executor: Executor, release: Release): Promise<void> {
-	if (release.items === 0) {
-		return;
-	}
-
-	const counters = { itemCount: sql`${users.itemCount} - ${release.items}`, reservedBytes: sql`${users.reservedBytes} - ${release.reservedBytes}` };
-
-	await executor.update(users).set(counters).where(eq(users.id, release.ownerId));
-}
-
-/**
- * Reads the counters the limits are checked against, for showing them.
- */
-export function createUsageReader(executor: Executor): UsageReader {
-	return {
-		async readCounters(ownerId: UserId): Promise<AccountCounters> {
-			const [owner] = await executor
-				.select({ itemCount: users.itemCount, usedBytes: sql<number>`${users.usedBytes} + ${users.reservedBytes}`.mapWith(Number) })
-				.from(users)
-				.where(eq(users.id, ownerId));
-
-			// The session that called this belongs to the user, so the row is there.
-			if (owner === undefined) {
-				throw new Error('The signed-in user has no account row');
-			}
-
-			return owner;
-		},
-
-		async readContentTypes(ownerId: UserId): Promise<ReadonlyArray<ContentTypeUsage>> {
-			const bytes = sql<number>`sum(${nodes.sizeBytes})`.mapWith(Number);
-			const isOwnReadyFile = and(ownedBy(ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), isNotNull(nodes.contentType), notTrashed());
-			const rows = await executor
-				.select({ contentType: nodes.contentType, bytes, files: count() })
-				.from(nodes)
-				.where(isOwnReadyFile)
-				.groupBy(nodes.contentType)
-				.orderBy(desc(bytes));
-
-			return rows.map(toContentTypeUsage);
-		},
-
-		async readSpaceApart(ownerId: UserId): Promise<SpaceApart> {
-			const isTrashedFile = and(ownedBy(ownerId), eq(nodes.kind, 'file'), eq(nodes.status, 'ready'), inTrash());
-			const [trash] = await executor
-				.select({ bytes: sql<number>`coalesce(sum(${nodes.sizeBytes}), 0)`.mapWith(Number), files: count() })
-				.from(nodes)
-				.where(isTrashedFile);
-			const [versions] = await executor
-				.select({ bytes: sql<number>`coalesce(sum(${fileVersions.sizeBytes}), 0)`.mapWith(Number) })
-				.from(fileVersions)
-				.where(ownedBy(ownerId, fileVersions.ownerId));
-
-			return { trashBytes: trash?.bytes ?? 0, trashFiles: trash?.files ?? 0, versionBytes: versions?.bytes ?? 0 };
-		},
-
-		async readAiRequestsToday(ownerId: UserId): Promise<number> {
-			const [today] = await executor
-				.select({ requests: aiUsage.requests })
-				.from(aiUsage)
-				.where(and(ownedBy(ownerId, aiUsage.ownerId), eq(aiUsage.day, utcToday)));
-
-			return today?.requests ?? 0;
-		},
-	};
-}
-
 // Refused: read the counters only to tell which limit it was.
-async function refusalOf(executor: Executor, reservation: Reservation & { readonly items: number }): Promise<ReservationRefusal> {
+async function refusalOf(
+	executor: Executor,
+	reservation: Reservation & { readonly items: number },
+): Promise<ReservationRefusal> {
 	const { ownerId, itemLimit, quotaBytes, sizeBytes, items } = reservation;
 	const ownerBytes = sql<number>`${users.usedBytes} + ${users.reservedBytes}`.mapWith(Number);
-	const [current] = await executor.select({ itemCount: users.itemCount, bytes: ownerBytes }).from(users).where(eq(users.id, ownerId));
+	const [current] = await executor
+		.select({ itemCount: users.itemCount, bytes: ownerBytes })
+		.from(users)
+		.where(eq(users.id, ownerId));
 
 	if (current !== undefined && current.itemCount + items > itemLimit) {
 		return { status: STATUS.limitReached };

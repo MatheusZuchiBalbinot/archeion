@@ -45,27 +45,28 @@ export type HistoryPurges = {
 	readonly domainEvents: DomainEventPurge;
 };
 
-// Who opened what, and where a failed sign-in came from, matter for a few months; what changed, and what was shared, for a year. Both
-// are longer than a folder can be taken back in time, which reads the changes.
+// Who opened what, and where a failed sign-in came from, matter for a few months; what changed, and what was shared,
+// for a year. Both outlast how far a rewind reaches.
 export const ACCESS_RETENTION_DAYS = 90;
 export const CHANGE_RETENTION_DAYS = 365;
 // The wrong passwords (of links, of sign-ins) only count within their window, an hour at most: a day is ample.
 export const PASSWORD_TRIES_RETENTION_DAYS = 1;
 // A conversation with the assistant left alone this long goes: it holds the drive's words.
-export const CONVERSATION_RETENTION_DAYS = 30;
-// The events are told and delivered within the hour; a month leaves time to look into a delivery set
-// aside. The item history they wrote has its own retention.
+const CONVERSATION_RETENTION_DAYS = 30;
+
+// The events are delivered within the hour; a month leaves time to look into a delivery set aside. The item history has
+// its own retention.
 export const DOMAIN_EVENT_RETENTION_DAYS = 30;
 const DELETE_BATCH = 5000;
 
 const ACCESS_KINDS = ACTIVITY_KIND_EVENTS.access;
-const OTHER_KINDS: ReadonlyArray<NodeEventKind> = nodeEventKindSchema.options.filter((kind) => !ACCESS_KINDS.includes(kind));
+const OTHER_KINDS: ReadonlyArray<NodeEventKind> = nodeEventKindSchema.options.filter(
+	(kind) => !ACCESS_KINDS.includes(kind),
+);
 
 /**
- * Deletes the history past its retention, the openings (of files and of albums) and the failed
- * sign-ins sooner than the changes, and the counts of wrong passwords soonest, a batch at a time
- * until nothing is left; with them the emailed links past their time, the accounts whose address
- * was never confirmed and the domain events past their month. Returns how many went.
+ * A batch at a time until nothing is left: the history past its retention, the wrong-password counts, the emailed links
+ * past their time, the never confirmed accounts and the old domain events. Returns how many went.
  */
 export function buildPurgeOldEvents({
 	history,
@@ -87,14 +88,26 @@ export function buildPurgeOldEvents({
 		const triesBefore = new Date(now.getTime() - PASSWORD_TRIES_RETENTION_DAYS * MS_PER_DAY);
 		const passwordTries = await deleteAll((limit) => failedPasswordTries.deleteOlderThan(triesBefore, limit));
 		const conversationsBefore = new Date(now.getTime() - CONVERSATION_RETENTION_DAYS * MS_PER_DAY);
-		const conversations = await deleteAll((limit) => assistantConversations.deleteOlderThan(conversationsBefore, limit));
+		const conversations = await deleteAll((limit) =>
+			assistantConversations.deleteOlderThan(conversationsBefore, limit),
+		);
 		const expiredLinks = await deleteAll((limit) => accountLinks.deleteExpired(limit));
 		const unconfirmedBefore = new Date(now.getTime() - UNCONFIRMED_ACCOUNT_DAYS * MS_PER_DAY);
 		const unconfirmed = await deleteAll((limit) => accounts.deleteUnconfirmedOlderThan(unconfirmedBefore, limit));
 		const eventsBefore = new Date(now.getTime() - DOMAIN_EVENT_RETENTION_DAYS * MS_PER_DAY);
 		const events = await deleteAll((limit) => domainEvents.deleteOlderThan(eventsBefore, limit));
 
-		return accesses + changes + albumAccesses + signInFailures + passwordTries + conversations + expiredLinks + unconfirmed + events;
+		return (
+			accesses +
+			changes +
+			albumAccesses +
+			signInFailures +
+			passwordTries +
+			conversations +
+			expiredLinks +
+			unconfirmed +
+			events
+		);
 	};
 }
 

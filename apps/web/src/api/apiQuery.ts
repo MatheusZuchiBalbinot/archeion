@@ -16,7 +16,7 @@ export type ApiQuery<T> = UndefinedInitialDataOptions<ApiResult<T>, Error, ApiRe
  * A failure that may pass on its own: thrown to the TanStack Query, which keeps the answer it had,
  * tries again and marks the query failed only once the tries run out.
  */
-export class ApiQueryError extends Error {
+class ApiQueryError extends Error {
 	readonly code: ApiErrorCode;
 	readonly retryAfterMs: number | undefined;
 
@@ -40,16 +40,10 @@ const TRANSIENT_ERRORS: ReadonlySet<ApiErrorCode> = new Set([
 const MAX_QUERY_RETRIES = 3;
 const MAX_RETRY_DELAY_MS = 30 * MS_PER_SECOND;
 
-/**
- * The options of a query to the API, kept by `queryKey` (one of `QUERY_KEYS`).
- */
 export function apiQuery<T>(queryKey: QueryKey, queryFn: () => Promise<ApiResult<T>>): ApiQuery<T> {
 	return queryOptions({ queryKey, queryFn: () => throwingTransient(queryFn()), retry: shouldRetryQuery });
 }
 
-/**
- * Answers the result, or throws it as an `ApiQueryError` when the failure may pass on its own.
- */
 export async function throwingTransient<T>(pending: Promise<ApiResult<T>>): Promise<ApiResult<T>> {
 	const result = await pending;
 
@@ -60,17 +54,11 @@ export async function throwingTransient<T>(pending: Promise<ApiResult<T>>): Prom
 	return result;
 }
 
-/**
- * Tries a query again only after a failure that may pass, a few times.
- */
 export function shouldRetryQuery(failureCount: number, error: Error): boolean {
 	return error instanceof ApiQueryError && failureCount < MAX_QUERY_RETRIES;
 }
 
-/**
- * How long to wait before trying a query again: what the server asked (Retry-After), or a wait
- * that doubles at each try.
- */
+/** What the server asked (Retry-After), or a wait that doubles at each try. */
 export function queryRetryDelay(failureCount: number, error: Error): number {
 	const serverDelay = error instanceof ApiQueryError ? error.retryAfterMs : undefined;
 

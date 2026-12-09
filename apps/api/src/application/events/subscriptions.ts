@@ -4,8 +4,8 @@ import { EVENT_CONSUMERS } from '../../constants/archeion';
 
 export type EventConsumer = (typeof EVENT_CONSUMERS)[number];
 
-// The events each consumer hears: publishing one makes a delivery for each consumer listed here.
-export const CONSUMER_EVENTS: Readonly<Record<EventConsumer, ReadonlyArray<DomainEventType>>> = {
+// Publishing an event makes a delivery for each consumer listed for it.
+const CONSUMER_EVENTS: Readonly<Record<EventConsumer, ReadonlyArray<DomainEventType>>> = {
 	account_email: [
 		DOMAIN_EVENT_TYPE.account_link_created,
 		DOMAIN_EVENT_TYPE.sign_up_address_taken,

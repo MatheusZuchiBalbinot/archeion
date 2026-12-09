@@ -52,7 +52,10 @@ const assistantMessageSchema = z.object({
 export const assistantTurnRequestSchema = z.object({
 	message: z.string().trim().min(1).max(MAX_ASSISTANT_MESSAGE_LENGTH),
 	// Since the last turn: which cards the person confirmed, dismissed or saw fail, so the model knows.
-	proposalOutcomes: z.array(z.string().trim().min(1).max(MAX_PROPOSAL_OUTCOME_LENGTH)).max(MAX_PROPOSAL_OUTCOMES).default([]),
+	proposalOutcomes: z
+		.array(z.string().trim().min(1).max(MAX_PROPOSAL_OUTCOME_LENGTH))
+		.max(MAX_PROPOSAL_OUTCOMES)
+		.default([]),
 	// The person's IANA time zone, from the browser, to read "yesterday" and show times right.
 	timeZone: z.string().min(1).max(64).default('UTC'),
 });
@@ -64,8 +67,8 @@ const assistantNodeRefSchema = z.object({ id: nodeIdSchema, name: z.string(), ki
 const assistantFolderRefSchema = nodeLocationSchema;
 
 /**
- * A change the assistant prepared and never made. The web shows it as a card; confirming it calls
- * the same endpoints as the rest of the app, with their checks.
+ * A change the assistant prepared and never made. Confirming it calls the same endpoints as the rest of the app, with
+ * their checks.
  */
 export const assistantProposalSchema = z.discriminatedUnion('kind', [
 	z.object({ kind: z.literal('createFolder'), reason: z.string(), parent: assistantFolderRefSchema, name: z.string() }),
@@ -76,7 +79,11 @@ export const assistantProposalSchema = z.discriminatedUnion('kind', [
 		nodes: z.array(assistantNodeRefSchema).min(1).max(MAX_ASSISTANT_PROPOSAL_ITEMS),
 		destination: assistantFolderRefSchema,
 	}),
-	z.object({ kind: z.literal('trash'), reason: z.string(), nodes: z.array(assistantNodeRefSchema).min(1).max(MAX_ASSISTANT_PROPOSAL_ITEMS) }),
+	z.object({
+		kind: z.literal('trash'),
+		reason: z.string(),
+		nodes: z.array(assistantNodeRefSchema).min(1).max(MAX_ASSISTANT_PROPOSAL_ITEMS),
+	}),
 	z.object({
 		kind: z.literal('addToCollection'),
 		reason: z.string(),
@@ -110,15 +117,14 @@ export const PROPOSAL_KIND = {
 	createRule: 'createRule',
 } as const satisfies Literals<AssistantProposal['kind']>;
 
-export const assistantReplySchema = z.object({
+const assistantReplySchema = z.object({
 	reply: z.string(),
 	proposals: z.array(assistantProposalSchema),
 	// The tools the model called this turn, in order, so the person sees what it looked at.
 	toolCalls: z.array(z.string()),
 });
 
-// One message of the conversation as the page shows it. Proposals of earlier turns come back to be
-// read: whether they were confirmed was the page's to know, so none is offered again.
+// Proposals of earlier turns come back only to be read.
 export const assistantEntrySchema = z.discriminatedUnion('role', [
 	z.object({ role: z.literal(CHAT_ROLE.user), content: z.string() }),
 	z.object({ role: z.literal(CHAT_ROLE.assistant), content: z.string(), proposals: z.array(assistantProposalSchema) }),
@@ -130,11 +136,7 @@ const streamEventKindSchema = z.enum(['text', 'tool', 'reply', 'error']);
 
 export const STREAM_EVENT = literalsOf(streamEventKindSchema.options);
 
-/**
- * What a turn sends while it runs, one server-sent event each: the answer's text as it is written, the
- * tool the model is using, then the whole reply, or the error that ended the turn instead, in the
- * same shape as any error of the API.
- */
+/** One server-sent event each; an error ends the turn, in the same shape as any error of the API. */
 export const assistantStreamEventSchema = z.discriminatedUnion('type', [
 	z.object({ type: z.literal(STREAM_EVENT.text), delta: z.string() }),
 	z.object({ type: z.literal(STREAM_EVENT.tool), name: z.string() }),
