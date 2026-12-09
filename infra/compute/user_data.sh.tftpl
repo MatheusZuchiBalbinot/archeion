@@ -1,26 +1,21 @@
 #!/bin/bash
-# Prepares the machine and starts the API from release ${app_ref}.
+# Prepares the machine and starts the API release that is live, as the Deploy workflow left it in Parameter Store
+# (${default_release} when none was recorded yet). The image comes ready from ECR: nothing is built here.
 # No secret comes through here: the passwords are drawn on the machine with openssl and stay in /opt/archeion
 # (root only, 0600). No "set -x", so none of them reaches the cloud-init log.
 set -euo pipefail
 
-echo "== 2 GB of swap, for the image build"
+echo "== 2 GB of swap, as headroom for the API and Postgres"
 fallocate -l 2G /swapfile
 chmod 600 /swapfile
 mkswap /swapfile
 swapon /swapfile
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
-echo "== docker and git"
-dnf install -y docker git
+echo "== docker and the ECR credential helper"
+dnf install -y docker amazon-ecr-credential-helper
 systemctl enable --now docker
-
-echo "== API image from ${app_ref}"
 install -d -m 700 /opt/archeion
-git clone --depth 1 --branch '${app_ref}' '${repository}' /opt/archeion/src
-cd /opt/archeion/src
-# The legacy builder: the Dockerfile needs nothing of BuildKit's, so no plugin is downloaded for it.
-docker build -f apps/api/Dockerfile --build-arg APP_VERSION='${app_ref}' -t archeion-api .
 
 echo "== secrets, on this machine only"
 umask 077
@@ -28,8 +23,13 @@ PG_PASS=$(openssl rand -hex 24)
 MIGRATOR_PASS=$(openssl rand -hex 24)
 APP_PASS=$(openssl rand -hex 24)
 install -d -m 700 -o 999 -g 999 /opt/archeion/initdb
+# The same roles as deploy/local/postgres/01-roles.sql, with passwords of this machine.
+cat > /opt/archeion/initdb/01-roles.sql.template <<'SQL'
+${roles_sql}
+SQL
 sed -e "s/change-me-local-migrator-password/$MIGRATOR_PASS/" -e "s/change-me-local-app-password/$APP_PASS/" \
-  deploy/local/postgres/01-roles.sql > /opt/archeion/initdb/01-roles.sql
+  /opt/archeion/initdb/01-roles.sql.template > /opt/archeion/initdb/01-roles.sql
+rm /opt/archeion/initdb/01-roles.sql.template
 chown 999:999 /opt/archeion/initdb/01-roles.sql
 printf 'POSTGRES_USER=postgres\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=archeion\n' "$PG_PASS" > /opt/archeion/postgres.env
 printf 'MIGRATION_DATABASE_URL=postgres://archeion_migrator:%s@postgres:5432/archeion\n' "$MIGRATOR_PASS" \
@@ -61,10 +61,12 @@ timeout 300 bash -c 'until docker exec postgres pg_isready --host 127.0.0.1 --us
 # The roles exist now, and the file with their passwords is not needed again.
 shred -u /opt/archeion/initdb/01-roles.sql
 
-echo "== migrations and API"
-docker run --rm --network archeion --env-file /opt/archeion/migrate.env archeion-api node dist/migrate.mjs
-docker run -d --name api --network archeion --restart unless-stopped --env-file /opt/archeion/api.env -p 80:3000 \
-  archeion-api
-timeout 120 bash -c 'until curl -fs http://127.0.0.1/api/health; do sleep 2; done' || true
-echo
-echo "== ARCHEION ${app_ref} UP"
+echo "== the live release"
+release=$(aws ssm get-parameter --region '${region}' --name /archeion/api/release --query Parameter.Value \
+  --output text 2> /dev/null || echo '${default_release}')
+# The same script the Deploy workflow sends: migrations, the API container, and its health check.
+cat > /opt/archeion/release-api.sh <<'SCRIPT'
+${release_script}
+SCRIPT
+IMAGE="${repository_url}:$release" bash /opt/archeion/release-api.sh
+echo "== ARCHEION $release UP"

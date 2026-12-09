@@ -12,3 +12,8 @@ output "instance_profile_name" {
   description = "The profile that gives the API machine its role."
   value       = aws_iam_instance_profile.instance.name
 }
+
+output "api_repository_url" {
+  description = "Where the API's release images are, for the machine to pull from at boot."
+  value       = aws_ecr_repository.api.repository_url
+}

@@ -4,19 +4,13 @@ variable "region" {
   default     = "us-east-2"
 }
 
-variable "repository" {
-  description = "The public repository the machine clones the API from."
+variable "default_release" {
+  description = "The release a new machine boots with when Parameter Store has none recorded yet."
   type        = string
-  default     = "https://github.com/MatheusZuchiBalbinot/archeion.git"
-}
-
-variable "app_ref" {
-  description = "The release tag the machine builds. Changing it replaces the machine, and its data with it."
-  type        = string
-  default     = "v0.1.0"
+  default     = "v0.2.0"
 
   validation {
-    condition     = can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$", var.app_ref))
-    error_message = "app_ref must be a release tag such as v1.2.3."
+    condition     = can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$", var.default_release))
+    error_message = "default_release must be a release tag such as v1.2.3."
   }
 }

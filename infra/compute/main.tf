@@ -49,17 +49,21 @@ resource "aws_instance" "api" {
   vpc_security_group_ids = [aws_security_group.api.id]
   iam_instance_profile   = data.terraform_remote_state.base.outputs.instance_profile_name
 
+  # The release script and the database roles come from the repository, so the boot and the Deploy workflow run the
+  # same steps.
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {
-    repository = var.repository
-    app_ref    = var.app_ref
-    region     = var.region
+    region          = var.region
+    default_release = var.default_release
+    repository_url  = data.terraform_remote_state.base.outputs.api_repository_url
+    roles_sql       = file("${path.module}/../../deploy/local/postgres/01-roles.sql")
+    release_script  = file("${path.module}/../../deploy/aws/release-api.sh")
   })
   user_data_replace_on_change = true
 
-  # The machine builds the image at boot until CI builds it, and a t4g in standard mode starts with no credits,
-  # which would stretch the build to most of an hour. Back to standard once the image comes ready-made.
+  # Standard: the image comes built from CI, so the machine never needs more than its baseline for long, and a
+  # runaway process slows down instead of running up a bill.
   credit_specification {
-    cpu_credits = "unlimited"
+    cpu_credits = "standard"
   }
 
   # Tokens only (IMDSv2), and two hops so the containers can reach the role's credentials.
