@@ -1,15 +1,19 @@
 import stylistic from '@stylistic/eslint-plugin';
 import perfectionist from 'eslint-plugin-perfectionist';
+import { builtinRules } from 'eslint/use-at-your-own-risk';
 import tseslint from 'typescript-eslint';
 
-// Layout rules only, the ones Prettier cannot do (it never adds braces or
-// blank lines). Correctness is oxlint's job (.oxlintrc.json).
+// The same rule under a second name, so the selectors the code still breaks warn while the rest refuse.
+const archeion = { rules: { 'restricted-syntax-to-fix': builtinRules.get('no-restricted-syntax') } };
+
+// Layout and shape rules oxlint does not have (Prettier never adds braces or blank lines). Correctness is
+// oxlint's job (.oxlintrc.json).
 export default tseslint.config(
 	{ ignores: ['**/dist', '**/coverage', '**/node_modules'] },
 	{
 		files: ['**/*.{ts,tsx}'],
 		languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
-		plugins: { '@stylistic': stylistic, perfectionist },
+		plugins: { '@stylistic': stylistic, perfectionist, archeion },
 		linterOptions: { reportUnusedDisableDirectives: 'error' },
 		rules: {
 			// Every if has braces, early returns included.
@@ -30,7 +34,13 @@ export default tseslint.config(
 					selector: "SwitchStatement:not([discriminant.operator='typeof']) > SwitchCase > Literal.test[raw=/^'[^']/]",
 					message: 'Switch on a constant (constants/archeion.ts or @archeion/shared), not a string literal.',
 				},
+				{
+					selector: "CallExpression[callee.name=/^(eq|ne)$/] > Literal[raw=/^'[^']/]",
+					message: 'Compare a column with a constant (NODE_KIND, STATUS), not a string literal.',
+				},
 			],
+			'no-console': 'error',
+			'no-warning-comments': ['error', { terms: ['todo', 'fixme', 'hack', 'xxx'], location: 'start' }],
 			// One blank line between the blocks of a function: after the
 			// declarations, around every block statement, before the return.
 			'@stylistic/padding-line-between-statements': [
@@ -59,6 +69,54 @@ export default tseslint.config(
 					],
 				},
 			],
+		},
+	},
+	{
+		// The shape of production code. Warnings where the code still breaks them: each turns into an error once
+		// its area is clean. Fixtures, the schema and the seed are data, not logic.
+		files: ['apps/*/src/**/*.{ts,tsx}', 'packages/shared/src/**/*.ts'],
+		ignores: ['**/*.spec.{ts,tsx}', '**/test/**', '**/infrastructure/database/schema.ts', '**/infrastructure/seed/**'],
+		rules: {
+			'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
+			'max-lines-per-function': ['warn', { max: 30, skipBlankLines: true, skipComments: true }],
+			'max-depth': ['warn', 2],
+			'max-params': ['warn', 3],
+			// oxlint refuses past 15; this asks for a split well before.
+			complexity: ['warn', 8],
+			'@stylistic/max-len': [
+				'warn',
+				{
+					code: 120,
+					tabWidth: 2,
+					ignoreUrls: true,
+					ignoreStrings: true,
+					ignoreTemplateLiterals: true,
+					ignoreRegExpLiterals: true,
+					// A lint directive carries its reason on the same line.
+					ignorePattern: '(oxlint|eslint)-disable',
+				},
+			],
+			'archeion/restricted-syntax-to-fix': [
+				'warn',
+				{
+					selector: 'IfStatement > LogicalExpression.test',
+					message: 'Name a compound condition in a boolean (is/has/should/can) before the if.',
+				},
+			],
+		},
+	},
+	{
+		// A terminal report: the tables it prints are its output.
+		files: ['apps/api/src/infrastructure/reports/**'],
+		rules: { 'no-console': 'off' },
+	},
+	{
+		// The JSX counts as lines: a component is measured by what it decides, not by its markup.
+		files: ['apps/web/src/**/*.tsx'],
+		ignores: ['**/*.spec.tsx'],
+		rules: {
+			'max-lines-per-function': ['warn', { max: 120, skipBlankLines: true, skipComments: true }],
+			complexity: ['warn', 10],
 		},
 	},
 	{
