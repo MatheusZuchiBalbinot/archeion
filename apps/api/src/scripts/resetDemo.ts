@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { pino } from 'pino';
 
-import type { ProductEvents } from './application/shared/productEvents';
-import { unavailableAssistantModel } from './infrastructure/ai/unavailableAssistantModel';
-import { createPool } from './infrastructure/database/database';
-import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
-import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
-import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
-import { LOG_SERIALIZERS } from './lib/logSerializers';
-import { buildResetDemo } from './composition';
-import { loadConfig } from './config';
+import type { ProductEvents } from '../application/shared/productEvents';
+import { buildResetDemo } from '../composition';
+import { loadConfig } from '../config';
+import { unavailableAssistantModel } from '../infrastructure/ai/unavailableAssistantModel';
+import { createPool } from '../infrastructure/database/database';
+import { createArgon2PasswordHasher } from '../infrastructure/security/argon2PasswordHasher';
+import { createS3DownloadUrlSigner } from '../infrastructure/storage/s3DownloadUrlSigner';
+import { createS3Client, createS3FileStorage } from '../infrastructure/storage/s3FileStorage';
+import { LOG_SERIALIZERS } from '../lib/logSerializers';
 
 // The reset writes the sample drive, which is not anyone using the product: it counts nothing.
 const resetProductEvents: ProductEvents = { record: () => undefined };

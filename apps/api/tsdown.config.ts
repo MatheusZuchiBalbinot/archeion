@@ -8,8 +8,8 @@ export default defineConfig({
 	entry: {
 		main: 'src/main.ts',
 		worker: 'src/worker.ts',
-		migrate: 'src/infrastructure/database/migrate.ts',
-		resetDemo: 'src/resetDemo.ts',
+		migrate: 'src/scripts/migrate.ts',
+		resetDemo: 'src/scripts/resetDemo.ts',
 	},
 	format: 'esm',
 	platform: 'node',
