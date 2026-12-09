@@ -37,7 +37,12 @@ locals {
         permissions = "0600"
         content     = join("", [for name, value in local.boot_settings : "${name}=${value}\n"])
       }],
-      [for script in ["boot.sh", "release-api.sh", "backup.sh"] : {
+      [{
+        path        = "/opt/archeion/compose.yaml"
+        permissions = "0600"
+        content     = file("${local.deploy_dir}/aws/compose.yaml")
+      }],
+      [for script in ["boot.sh", "settings.sh", "release.sh", "backup.sh"] : {
         path        = "/opt/archeion/bin/${script}"
         permissions = "0700"
         content     = file("${local.deploy_dir}/aws/${script}")
@@ -56,6 +61,32 @@ locals {
     )
     runcmd = [["/opt/archeion/bin/boot.sh"]]
   })])
+}
+
+# Portainer's admin password, which the machine reads at each release. Read it in the console, under Parameter Store.
+resource "random_password" "portainer" {
+  length  = 32
+  special = false
+}
+
+resource "aws_ssm_parameter" "portainer_password" {
+  name        = "/archeion/api/portainer-password"
+  description = "The admin password of Portainer on the API machine"
+  type        = "SecureString"
+  value       = random_password.portainer.result
+}
+
+# The emails' sender, which SES must have verified. Its value is set in the console, so no address is written in this
+# public repository or in a workflow's log; until then the emails fail in the worker's log.
+resource "aws_ssm_parameter" "email_from" {
+  name        = "/archeion/api/email-from"
+  description = "The sender of the account emails, an identity verified in SES"
+  type        = "String"
+  value       = "Archeion <no-reply@example.com>"
+
+  lifecycle {
+    ignore_changes = [value]
+  }
 }
 
 data "aws_subnet" "api" {
@@ -136,6 +167,9 @@ resource "aws_instance" "api" {
   lifecycle {
     ignore_changes = [ami]
   }
+
+  # The boot reads them.
+  depends_on = [aws_ssm_parameter.portainer_password, aws_ssm_parameter.email_from]
 }
 
 # The database's files and the machine's secrets, on a disk of their own: a new machine picks them up as the last one

@@ -1,0 +1,93 @@
+# The API machine's containers, in /opt/archeion beside the scripts that run them. settings.sh writes every file this
+# one reads before each release: .env with the image and the Region (no secret in it), and the env files with the
+# settings, root's alone (0600). release.sh then runs the migrations and moves the API and the worker to the new image.
+#
+#   cd /opt/archeion && docker compose ps          what runs, and since when
+#   docker compose logs --tail 100 worker          the worker's last lines (also in CloudWatch Logs)
+name: archeion
+
+# One image for the API, the worker and the migrations: the release's.
+x-release: &release
+  image: ${ARCHEION_IMAGE_REPOSITORY}:${ARCHEION_RELEASE}
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+# Without blocking: a slow CloudWatch must not stall the API.
+x-cloudwatch: &cloudwatch
+  awslogs-region: ${ARCHEION_REGION}
+  mode: non-blocking
+
+services:
+  # Its files on the data disk, which outlives the machine. The roles go in on the disk's first machine only:
+  # Postgres runs the init scripts into an empty data directory alone.
+  postgres:
+    image: postgres:18.6@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
+    restart: unless-stopped
+    env_file: postgres.env
+    volumes:
+      - /data/postgres:/var/lib/postgresql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    # Over TCP: the server that runs the init scripts listens on the socket only, so this answers once they are done.
+    healthcheck:
+      test: [CMD, pg_isready, --host, 127.0.0.1, --username, postgres, --dbname, archeion]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5m
+    logging:
+      driver: local
+
+  # Once per release, by release.sh, as the role that owns the schema.
+  migrate:
+    <<: *release
+    command: [node, dist/migrate.mjs]
+    env_file: migrate.env
+    restart: 'no'
+    profiles: [release]
+    logging:
+      driver: local
+
+  # Port 80, which the security group opens to CloudFront alone.
+  api:
+    <<: *release
+    command: [node, dist/main.mjs]
+    env_file: api.env
+    ports:
+      - 80:3000
+    logging:
+      driver: awslogs
+      options:
+        <<: *cloudwatch
+        awslogs-group: /archeion/api
+
+  worker:
+    <<: *release
+    command: [node, dist/worker.mjs]
+    env_file: worker.env
+    logging:
+      driver: awslogs
+      options:
+        <<: *cloudwatch
+        awslogs-group: /archeion/worker
+
+  # The containers' panel: their state, logs and settings. On the machine's loopback alone, so it is reached only
+  # through a Session Manager tunnel; the admin password comes from Parameter Store. It holds Docker's socket, which is
+  # root on the machine: that is why it is never published.
+  portainer:
+    image: portainer/portainer-ce:2.45.4@sha256:18616fff2998f8ca0e8ebe7f028658ae1682859cf43f212f81a849c1093ad639
+    restart: unless-stopped
+    command: [--admin-password-file, /run/secrets/portainer-password]
+    secrets: [portainer-password]
+    ports:
+      - 127.0.0.1:9443:9443
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /data/portainer:/data
+    logging:
+      driver: local
+
+secrets:
+  portainer-password:
+    file: portainer.password
