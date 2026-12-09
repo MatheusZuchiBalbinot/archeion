@@ -196,7 +196,7 @@ jobs:
       # Without the backend: checking the stacks needs no AWS account.
       - name: Validate
         run: |
-          for stack in infra/bootstrap infra/base infra/compute; do
+          for stack in infra/bootstrap infra/base infra/edge infra/compute; do
             terraform -chdir="$stack" init -backend=false -input=false
             terraform -chdir="$stack" validate
           done
