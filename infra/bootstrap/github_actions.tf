@@ -113,6 +113,13 @@ data "aws_iam_policy_document" "infra" {
     resources = ["arn:aws:iam::${local.account_id}:role/archeion-*"]
   }
 
+  # The project's image registries.
+  statement {
+    sid       = "ProjectRegistries"
+    actions   = ["ecr:*"]
+    resources = ["arn:aws:ecr:${var.region}:${local.account_id}:repository/archeion-*"]
+  }
+
   statement {
     sid       = "ProjectInstanceProfiles"
     actions   = ["iam:*InstanceProfile*"]
