@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { API_PATHS, fillPath, nodeIdSchema, userIdSchema } from '@archeion/shared';
+import { API_PATHS, fillPath } from '@archeion/shared';
 
 import { buildRepositories } from '../../composition/repositories';
 import { NOTIFY_CHANNEL, WORK_QUEUE } from '../../constants/archeion';
@@ -9,6 +9,7 @@ import { buildTestApp, QUIET_FAILURE_LOG, type TestApp } from '../../test/buildT
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import { listenToChannel, type ChannelListener } from './channelListener';
 import { createDatabase } from './database';
+import { toNodeId, toUserId } from './rowMapping';
 
 const WAIT = { timeout: 5000, interval: 20 };
 
@@ -25,11 +26,22 @@ describe('waking the worker', () => {
 		ana = await actions.signInPerson('ana@example.com');
 		heard = [];
 
-		const input = { pool: testApp.database.pool, channel: NOTIFY_CHANNEL.work, onNotification: (queue: string) => heard.push(queue) };
+		const input = {
+			pool: testApp.database.pool,
+			channel: NOTIFY_CHANNEL.work,
+			onNotification: (queue: string) => heard.push(queue),
+		};
 
-		listener = listenToChannel({ ...input, onListening: () => undefined, failureLog: QUIET_FAILURE_LOG, relistenDelayMs: 20 });
+		listener = listenToChannel({
+			...input,
+			onListening: () => undefined,
+			failureLog: QUIET_FAILURE_LOG,
+			relistenDelayMs: 20,
+		});
 		await vi.waitFor(async () => {
-			const result = await testApp.database.pool.query(`select 1 from pg_stat_activity where datname = current_database() and query like 'listen %'`);
+			const result = await testApp.database.pool.query(
+				`select 1 from pg_stat_activity where datname = current_database() and query like 'listen %'`,
+			);
 
 			expect(result.rowCount).toBe(1);
 		}, WAIT);
@@ -52,8 +64,8 @@ describe('waking the worker', () => {
 	it('tells the worker of a confirmed rewind', async () => {
 		const { rewindJobs } = buildRepositories(createDatabase(testApp.database.pool));
 		const job = {
-			ownerId: userIdSchema.parse(ana.id),
-			folderId: nodeIdSchema.parse(ana.rootFolderId),
+			ownerId: toUserId(ana.id),
+			folderId: toNodeId(ana.rootFolderId),
 			at: new Date(),
 			itemIds: [],
 			requestId: 'request-1',

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, fillPath, nodeCopySchema, nodeIdSchema, userIdSchema } from '@archeion/shared';
+import { API_PATHS, fillPath, nodeCopySchema } from '@archeion/shared';
 
 import type { FolderTreeQuery } from '../../application/copies/copyPorts';
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
@@ -8,6 +8,7 @@ import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { SAMPLE_FILES } from '../../test/sampleFiles';
 import { createDatabase } from './database';
 import { createCopyNodes } from './drizzleCopyNodes';
+import { toNodeId, toUserId } from './rowMapping';
 
 // More than one insert's worth of rows, so the copy writes its nodes in more than one command.
 const MANY_SUBFOLDERS = 600;
@@ -94,7 +95,11 @@ describe('the nodes of a folder copy', () => {
 		}
 
 		const copyNodes = createCopyNodes(createDatabase(testApp.database.pool));
-		const query: FolderTreeQuery = { ownerId: userIdSchema.parse(ana.id), folderId: nodeIdSchema.parse(trip.id), maxItems: 2 };
+		const query: FolderTreeQuery = {
+			ownerId: toUserId(ana.id),
+			folderId: toNodeId(trip.id),
+			maxItems: 2,
+		};
 		const tree = await copyNodes.readFolderTree(query);
 
 		expect(tree?.descendants).toHaveLength(3);

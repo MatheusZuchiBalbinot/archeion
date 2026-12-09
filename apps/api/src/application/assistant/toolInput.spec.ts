@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { nodeIdSchema } from '@archeion/shared';
 
-import { toolInputSchemaOf } from './toolInput';
+import { parseToolInput, toolInputSchemaOf } from './toolInput';
 
 describe('toolInputSchemaOf', () => {
 	it('tells the model the shape the tool validates, from the same schema', () => {
@@ -33,5 +33,19 @@ describe('toolInputSchemaOf', () => {
 
 	it('refuses a field the model cannot be told about', () => {
 		expect(() => toolInputSchemaOf(z.object({ at: z.date().describe('When.') }))).toThrow(/at/);
+	});
+});
+
+describe('parseToolInput', () => {
+	const schema = z.object({ part: z.number().int().min(1) });
+
+	it('hands the tool what the schema read', () => {
+		expect(parseToolInput(schema, { part: 2 })).toEqual({ success: true, data: { part: 2 } });
+	});
+
+	it('tells the model what was wrong, so it can call again', () => {
+		const parsed = parseToolInput(schema, { part: 0 });
+
+		expect(parsed).toEqual({ success: false, problem: expect.stringMatching(/^invalid input: .*part/s) });
 	});
 });

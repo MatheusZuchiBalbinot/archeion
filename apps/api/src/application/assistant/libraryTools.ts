@@ -8,7 +8,6 @@ import {
 	MAX_REWIND_DAYS,
 	nodeIdSchema,
 	NOTIFICATION_KIND,
-	type AssistantProposal,
 	type CollectionId,
 } from '@archeion/shared';
 
@@ -25,7 +24,7 @@ import type { LocatedEntry } from '../shared/located';
 import { formatInstant } from './formatInstant';
 import { nodeIdsSchema, nodeRefOf, notProposed, reasonSchema } from './proposalParts';
 import type { ToolContext } from './toolContext';
-import { NO_INPUT, toolInputSchemaOf } from './toolInput';
+import { NO_INPUT, parseToolInput, toolInputSchemaOf } from './toolInput';
 import { describeLocatedEntry, describeLocation, linesOr } from './toolText';
 
 // Enough to answer with; a longer list is narrowed by its filters instead of paged.
@@ -50,14 +49,15 @@ const addToCollectionInputSchema = z.object({
 });
 const rewindInputSchema = z.object({
 	folderId: nodeIdSchema.describe('The id of the folder.'),
-	at: z.iso.datetime({ offset: true }).describe('The moment, as an ISO 8601 date and time with its offset, such as "2026-10-20T18:00:00-03:00".'),
+	at: z.iso
+		.datetime({ offset: true })
+		.describe('The moment, as an ISO 8601 date and time with its offset, such as "2026-10-20T18:00:00-03:00".'),
 	reason: reasonSchema,
 });
 
 /**
- * The tools over what gathers the drive across folders: collections, the documents whose fields were
- * read, the notifications, and the two changes that go with them (adding to a collection, taking a
- * folder back in time), proposed for the person to confirm like every other change.
+ * The two changes among them (adding to a collection, a rewind) are proposed for the person to confirm, like every
+ * other.
  */
 export function buildLibraryTools(context: ToolContext): ReadonlyArray<AssistantTool> {
 	const { ownerId, timeZone, reads, collector } = context;
@@ -76,23 +76,26 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 		const collections = await reads.manageCollections.list(ownerId);
 
 		return linesOr(
-			collections.map((collection) => `- collection ${quoted(collection.name)} (id ${collection.id}, ${String(collection.itemCount)} items)`),
+			collections.map(
+				(collection) =>
+					`- collection ${quoted(collection.name)} (id ${collection.id}, ${String(collection.itemCount)} items)`,
+			),
 			'There are no collections yet.',
 		);
 	}
 
 	async function listCollectionItems(input: unknown): Promise<string> {
-		const parsed = collectionInputSchema.safeParse(input);
+		const parsed = parseToolInput(collectionInputSchema, input);
 
 		if (!parsed.success) {
-			return `Invalid input: ${z.prettifyError(parsed.error)}`;
+			return parsed.problem;
 		}
 
 		try {
 			const page = await reads.listCollectionItems({
 				ownerId,
 				collectionId: parsed.data.collectionId,
-				cursor: undefined,
+				cursor: null,
 				limit: COLLECTION_ITEMS_LIMIT,
 			});
 
@@ -110,10 +113,10 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 	}
 
 	async function listDocuments(input: unknown): Promise<string> {
-		const parsed = documentsInputSchema.safeParse(input);
+		const parsed = parseToolInput(documentsInputSchema, input);
 
 		if (!parsed.success) {
-			return `Invalid input: ${z.prettifyError(parsed.error)}`;
+			return parsed.problem;
 		}
 
 		const { kind, month, minAmount } = parsed.data;
@@ -125,7 +128,7 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 			minAmountCents: minAmount === 0 ? null : minAmount * CENTS_PER_UNIT,
 			counterparty: null,
 			dueWithinDays: null,
-			cursor: undefined,
+			cursor: null,
 			limit: DOCUMENTS_LIMIT,
 		} as const;
 		const page = await reads.listDocuments(query);
@@ -136,7 +139,10 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 
 	function describeDocument(entry: DocumentEntry): string {
 		const { fields } = entry;
-		const amount = fields.amountCents === null ? 'no amount' : `${(fields.amountCents / CENTS_PER_UNIT).toFixed(2)} ${fields.currency ?? ''}`.trim();
+		const amount =
+			fields.amountCents === null
+				? 'no amount'
+				: `${(fields.amountCents / CENTS_PER_UNIT).toFixed(2)} ${fields.currency ?? ''}`.trim();
 		const dated = fields.documentDate === null ? '' : `, dated ${fields.documentDate}`;
 		const due = fields.dueDate === null ? '' : `, due ${fields.dueDate}`;
 		const party = fields.counterparty === null ? '' : `, other party ${quoted(fields.counterparty)}`;
@@ -172,10 +178,10 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 	}
 
 	async function proposeAddToCollection(input: unknown): Promise<string> {
-		const parsed = addToCollectionInputSchema.safeParse(input);
+		const parsed = parseToolInput(addToCollectionInputSchema, input);
 
 		if (!parsed.success) {
-			return notProposed(`invalid input: ${z.prettifyError(parsed.error)}`);
+			return notProposed(parsed.problem);
 		}
 
 		const collection = await findCollection(parsed.data.collectionId);
@@ -203,23 +209,21 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 			return notProposed(`a collection holds at most ${String(MAX_COLLECTION_ITEMS)} items`);
 		}
 
-		const proposal: AssistantProposal = {
+		collector.add({
 			kind: 'addToCollection',
 			reason: parsed.data.reason,
 			nodes: adding.map(nodeRefOf),
 			collection: { id: collection.id, name: collection.name },
-		};
-
-		collector.add(proposal);
+		});
 
 		return `Proposed: add ${String(adding.length)} items to the collection ${quoted(collection.name)}.`;
 	}
 
 	async function proposeRewind(input: unknown): Promise<string> {
-		const parsed = rewindInputSchema.safeParse(input);
+		const parsed = parseToolInput(rewindInputSchema, input);
 
 		if (!parsed.success) {
-			return notProposed(`invalid input: ${z.prettifyError(parsed.error)}`);
+			return notProposed(parsed.problem);
 		}
 
 		const folder = await reads.nodes.findOwnedFolder(ownerId, parsed.data.folderId);
@@ -241,7 +245,13 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 
 			const folderRef = { id: folder.id, name: folder.name, isRoot: isRootFolder(folder) };
 
-			collector.add({ kind: 'rewind', reason: parsed.data.reason, folder: folderRef, at: at.toISOString(), itemIds: [...itemIds] });
+			collector.add({
+				kind: 'rewind',
+				reason: parsed.data.reason,
+				folder: folderRef,
+				at: at.toISOString(),
+				itemIds: [...itemIds],
+			});
 
 			return `Proposed: take ${isRootFolder(folder) ? 'My files' : quoted(folder.name)} back to ${formatInstant(at, timeZone)}, ${String(changes)} items changing (renames and moves are not undone).`;
 		} catch (error) {
@@ -256,7 +266,8 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 	return [
 		{
 			name: 'list_collections',
-			description: 'The person’s collections (items gathered under a name from anywhere, without moving them), with their ids and sizes.',
+			description:
+				'The person’s collections (items gathered under a name from anywhere, without moving them), with their ids and sizes.',
 			inputSchema: NO_INPUT,
 			run: listCollections,
 		},
@@ -282,7 +293,8 @@ export function buildLibraryTools(context: ToolContext): ReadonlyArray<Assistant
 		},
 		{
 			name: 'propose_add_to_collection',
-			description: 'Prepares adding folders and files to one of the person’s collections, for the person to confirm. Nothing is moved.',
+			description:
+				'Prepares adding folders and files to one of the person’s collections, for the person to confirm. Nothing is moved.',
 			inputSchema: toolInputSchemaOf(addToCollectionInputSchema),
 			run: proposeAddToCollection,
 		},

@@ -2,12 +2,13 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { SEARCH_SCOPE, userIdSchema, type UserId } from '@archeion/shared';
+import { SEARCH_SCOPE, type UserId } from '@archeion/shared';
 
 import type { DriveViews } from '../../application/views/driveViews';
 import { createApiActions } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { createDriveViews } from './drizzleDriveViews';
+import { toUserId } from './rowMapping';
 import * as schema from './schema';
 
 type CapturedQuery = { readonly sql: string; readonly params: ReadonlyArray<unknown> };
@@ -47,7 +48,7 @@ describe('the drive views across folders', () => {
 
 	beforeEach(async () => {
 		testApp = await buildTestApp();
-		ownerId = userIdSchema.parse((await createApiActions(testApp).signInPerson('ana@example.com')).id);
+		ownerId = toUserId((await createApiActions(testApp).signInPerson('ana@example.com')).id);
 		lastQuery = null;
 		views = createDriveViews(drizzle(testApp.database.pool, { schema, logger: { logQuery: captureQuery } }));
 	});
@@ -65,7 +66,10 @@ describe('the drive views across folders', () => {
 			throw new Error('No query ran');
 		}
 
-		const result = await testApp.database.pool.query({ text: `explain (format json) ${lastQuery.sql}`, values: [...lastQuery.params] });
+		const result = await testApp.database.pool.query({
+			text: `explain (format json) ${lastQuery.sql}`,
+			values: [...lastQuery.params],
+		});
 
 		return explainRowSchema.parse(result.rows[0])['QUERY PLAN'][0].Plan;
 	}
@@ -92,7 +96,15 @@ describe('the drive views across folders', () => {
 		[
 			'search inside files',
 			(driveViews, owner) =>
-				driveViews.searchContent({ ownerId: owner, text: 'relat', scope: EVERYWHERE, limit: PAGE_SIZE, type: null, modifiedSince: null, size: null }),
+				driveViews.searchContent({
+					ownerId: owner,
+					text: 'relat',
+					scope: EVERYWHERE,
+					limit: PAGE_SIZE,
+					type: null,
+					modifiedSince: null,
+					size: null,
+				}),
 		],
 	])('cuts the page of %s before reading where each item sits', async (_name, readView) => {
 		await readView(views, ownerId);
@@ -107,6 +119,8 @@ describe('the drive views across folders', () => {
 			`select indexdef from pg_indexes where tablename = 'nodes' and indexdef like '%gin_trgm_ops%'`,
 		);
 
-		expect(result.rows.map((row) => row.indexdef)).toEqual([expect.stringContaining('USING gin (owner_id, search_key gin_trgm_ops)')]);
+		expect(result.rows.map((row) => row.indexdef)).toEqual([
+			expect.stringContaining('USING gin (owner_id, search_key gin_trgm_ops)'),
+		]);
 	});
 });

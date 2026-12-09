@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { API_PATHS, locatedNodePageSchema, nodeIdSchema, userIdSchema } from '@archeion/shared';
+import { API_PATHS, locatedNodePageSchema } from '@archeion/shared';
 
 import { createApiActions, type ApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { createDatabase } from './database';
 import { createNodeRepository } from './drizzleNodeRepository';
+import { toNodeId, toUserId } from './rowMapping';
 
 // Letters JavaScript folds otherwise than the database does: 'İ' keeps a combining dot, and a final
 // 'Σ' becomes 'ς' in JavaScript and 'σ' in the database.
@@ -48,7 +49,7 @@ describe('names compared without case, the way the database folds it', () => {
 	it('takes a name as taken exactly when the unique index would refuse it', async () => {
 		const nodes = createNodeRepository(createDatabase(testApp.database.pool));
 		const candidates = ['İSTANBUL 2026', 'Σίσυφοσ', 'σίσυφος', 'Livre'];
-		const taken = await nodes.findTakenNames(userIdSchema.parse(ana.id), nodeIdSchema.parse(ana.rootFolderId), candidates);
+		const taken = await nodes.findTakenNames(toUserId(ana.id), toNodeId(ana.rootFolderId), candidates);
 
 		expect([...taken].sort()).toEqual(['Σίσυφοσ', 'İSTANBUL 2026'].sort());
 	});

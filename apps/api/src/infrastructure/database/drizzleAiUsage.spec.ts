@@ -1,13 +1,12 @@
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { userIdSchema } from '@archeion/shared';
-
 import { createApiActions, type Person } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { createUsageReader } from './accountUsage';
 import { createDatabase } from './database';
 import { createAiUsage } from './drizzleAiUsage';
+import { toUserId } from './rowMapping';
 
 const LIMITS = { maxRequests: 10, maxTokens: 1000 };
 const ALLOWANCE = { owner: LIMITS, everyone: LIMITS };
@@ -31,9 +30,11 @@ describe('the day an AI request counts on', () => {
 		const pool = new pg.Pool({ connectionString: testApp.database.url, options: `-c TimeZone=${timeZone}`, max: 1 });
 
 		try {
-			await createAiUsage(createDatabase(pool)).take(userIdSchema.parse(ana.id), ALLOWANCE);
+			await createAiUsage(createDatabase(pool)).take(toUserId(ana.id), ALLOWANCE);
 
-			const stored = await pool.query<{ isUtcDay: boolean }>(`select day = (now() at time zone 'utc')::date as "isUtcDay" from ai_usage`);
+			const stored = await pool.query<{ isUtcDay: boolean }>(
+				`select day = (now() at time zone 'utc')::date as "isUtcDay" from ai_usage`,
+			);
 
 			expect(stored.rows).toEqual([{ isUtcDay: true }]);
 		} finally {
@@ -43,7 +44,7 @@ describe('the day an AI request counts on', () => {
 
 	it.each(FAR_TIME_ZONES)('is the day the usage page reads, even for a session in %s', async (timeZone) => {
 		const pool = new pg.Pool({ connectionString: testApp.database.url, options: `-c TimeZone=${timeZone}`, max: 1 });
-		const ownerId = userIdSchema.parse(ana.id);
+		const ownerId = toUserId(ana.id);
 
 		try {
 			const database = createDatabase(pool);

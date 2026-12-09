@@ -4,18 +4,24 @@ import {
 	albumLinkIdSchema,
 	collectionIdSchema,
 	MS_PER_SECOND,
-	userIdSchema,
 	type AlbumLinkId,
 	type CollectionId,
 	type UserId,
 } from '@archeion/shared';
 
 import type { AlbumOpeningPurge } from '../../application/activity/purgeOldEvents';
-import type { AlbumAccessOutcome, AlbumLink, AlbumLinkRepository, NewAlbumLink, SharedAlbum } from '../../application/albums/albumLinkRepository';
+import type {
+	AlbumAccessOutcome,
+	AlbumLink,
+	AlbumLinkRepository,
+	NewAlbumLink,
+	SharedAlbum,
+} from '../../application/albums/albumLinkRepository';
 import type { LinkCreation, LinkRevocation } from '../../application/links/linkLifecycle';
 import { ownedBy } from './access';
 import type { Database } from './database';
 import { isOpenLink } from './linkRows';
+import { firstRow, toUserId } from './rowMapping';
 import { albumLinks, albumOpenings, collections } from './schema';
 
 // A link works until it expires or is revoked.
@@ -52,18 +58,25 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 
 	async function create(link: NewAlbumLink, maxActive: number): Promise<LinkCreation<AlbumLink>> {
 		const isOwnCollection = and(eq(collections.id, link.collectionId), ownedBy(link.ownerId, collections.ownerId));
-		const [collection] = await database.select({ id: collections.id }).from(collections).where(isOwnCollection).for('update');
+		const [collection] = await database
+			.select({ id: collections.id })
+			.from(collections)
+			.where(isOwnCollection)
+			.for('update');
 
 		if (collection === undefined) {
 			return { status: 'targetNotFound' };
 		}
 
-		const [active] = await database
-			.select({ total: count() })
-			.from(albumLinks)
-			.where(and(eq(albumLinks.collectionId, link.collectionId), isActiveAlbumLink));
+		const active = firstRow(
+			await database
+				.select({ total: count() })
+				.from(albumLinks)
+				.where(and(eq(albumLinks.collectionId, link.collectionId), isActiveAlbumLink)),
+			'Counting the active album links',
+		);
 
-		const isAtLimit = (active?.total ?? 0) >= maxActive;
+		const isAtLimit = active.total >= maxActive;
 
 		if (isAtLimit) {
 			return { status: 'limitReached' };
@@ -76,11 +89,10 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 			expiresAt: sql`now() + make_interval(secs => ${link.expiresInSeconds})`,
 			passwordHash: link.passwordHash,
 		};
-		const [row] = await database.insert(albumLinks).values(values).returning(linkColumns);
-
-		if (row === undefined) {
-			throw new Error('Inserting the album link returned no row');
-		}
+		const row = firstRow(
+			await database.insert(albumLinks).values(values).returning(linkColumns),
+			'Inserting the album link',
+		);
 
 		return { status: 'created', link: toAlbumLink(row) };
 	}
@@ -137,7 +149,7 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 			linkId: albumLinkIdSchema.parse(row.linkId),
 			collectionId: collectionIdSchema.parse(row.collectionId),
 			name: row.name,
-			ownerId: userIdSchema.parse(row.ownerId),
+			ownerId: toUserId(row.ownerId),
 			passwordHash: row.passwordHash,
 		};
 	}
@@ -172,15 +184,19 @@ export function createAlbumLinkRepository(database: Database): AlbumLinkReposito
 	}
 }
 
-/**
- * Deletes the album openings from before the date, a batch at a time.
- */
 export function createAlbumOpeningPurge(database: Database): AlbumOpeningPurge {
 	return { deleteOlderThan };
 
 	async function deleteOlderThan(before: Date, limit: number): Promise<number> {
-		const batch = database.select({ id: albumOpenings.id }).from(albumOpenings).where(lt(albumOpenings.openedAt, before)).limit(limit);
-		const deleted = await database.delete(albumOpenings).where(inArray(albumOpenings.id, batch)).returning({ id: albumOpenings.id });
+		const batch = database
+			.select({ id: albumOpenings.id })
+			.from(albumOpenings)
+			.where(lt(albumOpenings.openedAt, before))
+			.limit(limit);
+		const deleted = await database
+			.delete(albumOpenings)
+			.where(inArray(albumOpenings.id, batch))
+			.returning({ id: albumOpenings.id });
 
 		return deleted.length;
 	}

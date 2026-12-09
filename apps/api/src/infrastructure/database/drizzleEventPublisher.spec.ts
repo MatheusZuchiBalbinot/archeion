@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { nodeIdSchema, userIdSchema, type NodeId, type UserId } from '@archeion/shared';
+import { type NodeId, type UserId } from '@archeion/shared';
 
 import type { DomainEventOf } from '../../application/shared/domainEvents';
 import { buildRepositories, type Repositories } from '../../composition/repositories';
@@ -10,6 +10,7 @@ import { NOTIFY_CHANNEL } from '../../constants/archeion';
 import { createApiActions } from '../../test/apiActions';
 import { buildTestApp, type TestApp } from '../../test/buildTestApp';
 import { createDatabase } from './database';
+import { toNodeId, toUserId } from './rowMapping';
 
 const ROLLED_BACK = 'rolled back on purpose';
 // Enough folders to pass what a notification carries.
@@ -33,8 +34,8 @@ describe('the event publisher', () => {
 
 		const ana = await createApiActions(testApp).signInPerson('ana@example.com');
 
-		ownerId = userIdSchema.parse(ana.id);
-		rootFolderId = nodeIdSchema.parse(ana.rootFolderId);
+		ownerId = toUserId(ana.id);
+		rootFolderId = toNodeId(ana.rootFolderId);
 		repositories = buildRepositories(createDatabase(testApp.database.pool));
 		client = new pg.Client({ connectionString: testApp.database.url });
 		await client.connect();
@@ -82,7 +83,9 @@ describe('the event publisher', () => {
 		await listener.flush();
 
 		expect(heardBeforeCommit).toBe(0);
-		expect(listener.messages).toEqual([{ ownerId, change: { type: 'item_renamed', folderIds: [rootFolderId], jobId: null } }]);
+		expect(listener.messages).toEqual([
+			{ ownerId, change: { type: 'item_renamed', folderIds: [rootFolderId], jobId: null } },
+		]);
 	});
 
 	it('keeps nothing and tells nobody when the change rolls back', async () => {
@@ -104,10 +107,12 @@ describe('the event publisher', () => {
 
 	it('sends a change too large to carry its folders without them, for the pages to fetch everything', async () => {
 		const listener = await listen();
-		const fromFolderIds = Array.from({ length: MANY_FOLDERS }, () => nodeIdSchema.parse(randomUUID()));
+		const fromFolderIds = Array.from({ length: MANY_FOLDERS }, () => toNodeId(randomUUID()));
 
 		await repositories.transact(ownerId, ({ events }) => events.publish({ type: 'items_deleted', ownerId, count: 1 }));
-		await repositories.transact(ownerId, ({ events }) => events.publish({ type: 'items_trashed', ownerId, nodeIds: [], fromFolderIds }));
+		await repositories.transact(ownerId, ({ events }) =>
+			events.publish({ type: 'items_trashed', ownerId, nodeIds: [], fromFolderIds }),
+		);
 		await listener.flush();
 
 		expect(listener.messages).toEqual([

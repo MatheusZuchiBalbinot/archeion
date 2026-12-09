@@ -1,10 +1,16 @@
 import { z } from 'zod';
 
-import { nodeIdSchema, SEARCH_SCOPE, searchTypeSchema, STALE_FILE_DAYS, TRASH_RETENTION_DAYS, TRASH_SORT } from '@archeion/shared';
+import {
+	nodeIdSchema,
+	SEARCH_SCOPE,
+	searchTypeSchema,
+	STALE_FILE_DAYS,
+	TRASH_RETENTION_DAYS,
+	TRASH_SORT,
+} from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
 import type { ActivityEntry } from '../activity/activityReads';
-import type { ListDriveActivityInput } from '../activity/listDriveActivity';
 import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import { BY_NAME, WHOLE_FOLDER } from '../nodes/nodeRepository';
@@ -12,7 +18,7 @@ import type { LocatedEntry } from '../shared/located';
 import type { SearchArea } from '../views/driveViews';
 import { formatInstant } from './formatInstant';
 import type { ToolContext } from './toolContext';
-import { NO_INPUT, toolInputSchemaOf } from './toolInput';
+import { NO_INPUT, parseToolInput, toolInputSchemaOf } from './toolInput';
 import { describeLocatedEntry, describeLocation, describeNode, formatSize, linesOr } from './toolText';
 
 // Enough to answer and to act on; the model can narrow a search instead of paging.
@@ -30,10 +36,7 @@ const searchInputSchema = z.object({
 });
 const folderInputSchema = z.object({ folderId: nodeIdSchema.describe('The id of the folder.') });
 
-/**
- * The tools that only read the person's drive. They answer in short lines of text, with each
- * item's id so a proposal can name it.
- */
+/** Each item comes with its id, so a proposal can name it. */
 export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantTool> {
 	const { ownerId, timeZone, reads } = context;
 
@@ -50,10 +53,10 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 	}
 
 	async function searchItems(input: unknown): Promise<string> {
-		const parsed = searchInputSchema.safeParse(input);
+		const parsed = parseToolInput(searchInputSchema, input);
 
 		if (!parsed.success) {
-			return `Invalid input: ${z.prettifyError(parsed.error)}`;
+			return parsed.problem;
 		}
 
 		const { query, type } = parsed.data;
@@ -64,7 +67,7 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 			type: type === ANY_TYPE ? null : type,
 			modifiedSince: null,
 			size: null,
-			cursor: undefined,
+			cursor: null,
 			limit: SEARCH_LIMIT,
 		};
 		const page = await reads.searchNodes(searchInput);
@@ -74,14 +77,21 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 	}
 
 	async function listFolder(input: unknown): Promise<string> {
-		const parsed = folderInputSchema.safeParse(input);
+		const parsed = parseToolInput(folderInputSchema, input);
 
 		if (!parsed.success) {
-			return `Invalid input: ${z.prettifyError(parsed.error)}`;
+			return parsed.problem;
 		}
 
 		try {
-			const listInput = { ownerId, folderId: parsed.data.folderId, order: BY_NAME, filter: WHOLE_FOLDER, cursor: undefined, limit: FOLDER_LIMIT };
+			const listInput = {
+				ownerId,
+				folderId: parsed.data.folderId,
+				order: BY_NAME,
+				filter: WHOLE_FOLDER,
+				cursor: null,
+				limit: FOLDER_LIMIT,
+			};
 			const page = await reads.listFolderChildren(listInput);
 			const more = page.nextCursor === null ? '' : `\n(the folder has more items than these ${String(FOLDER_LIMIT)})`;
 
@@ -103,7 +113,8 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 	async function storageOverview(): Promise<string> {
 		const [usage, insights] = await Promise.all([reads.getUsage(ownerId), reads.getStorageInsights(ownerId)]);
 		const byFolder = insights.byFolder.map(
-			(space) => `- ${space.folder === null ? 'files at the root' : quoted(space.folder.name)}: ${formatSize(space.bytes)}`,
+			(space) =>
+				`- ${space.folder === null ? 'files at the root' : quoted(space.folder.name)}: ${formatSize(space.bytes)}`,
 		);
 		const copies = insights.duplicates.map((group) => `- ${group.map(describeLocated).join(' | ')}`);
 
@@ -123,25 +134,33 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 	}
 
 	async function recentActivity(): Promise<string> {
-		// The whole drive, every kind of event: what the person did lately.
-		const query: ListDriveActivityInput = {
+		// What the person did lately.
+		const page = await reads.listDriveActivity({
 			ownerId,
-			cursor: undefined,
+			cursor: null,
 			limit: ACTIVITY_LIMIT,
 			kind: undefined,
 			folderId: undefined,
 			nodeId: undefined,
-		};
-		const page = await reads.listDriveActivity(query);
+		});
 
 		return linesOr(page.items.map(describeActivity), 'Nothing happened yet.');
 	}
 
 	async function listTrash(): Promise<string> {
-		const page = await reads.listTrash({ ownerId, text: null, type: null, sort: TRASH_SORT.recent, cursor: undefined, limit: TRASH_LIMIT });
+		const page = await reads.listTrash({
+			ownerId,
+			text: null,
+			type: null,
+			sort: TRASH_SORT.recent,
+			cursor: null,
+			limit: TRASH_LIMIT,
+		});
 
 		return linesOr(
-			page.items.map((batch) => `- ${describeNode(batch.root, timeZone)}, trashed ${formatInstant(batch.trashedAt, timeZone)}`),
+			page.items.map(
+				(batch) => `- ${describeNode(batch.root, timeZone)}, trashed ${formatInstant(batch.trashedAt, timeZone)}`,
+			),
 			'The trash is empty.',
 		);
 	}
@@ -156,7 +175,8 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 		},
 		{
 			name: 'list_folder',
-			description: 'Lists what a folder holds, folders first and by name. Use the root id from the instructions for "My files".',
+			description:
+				'Lists what a folder holds, folders first and by name. Use the root id from the instructions for "My files".',
 			inputSchema: toolInputSchemaOf(folderInputSchema),
 			run: listFolder,
 		},
@@ -168,7 +188,8 @@ export function buildReadTools(context: ToolContext): ReadonlyArray<AssistantToo
 		},
 		{
 			name: 'list_recent_activity',
-			description: 'What happened lately across the drive, newest first: items created, renamed, moved, restored, shared or given new content.',
+			description:
+				'What happened lately across the drive, newest first: items created, renamed, moved, restored, shared or given new content.',
 			inputSchema: NO_INPUT,
 			run: recentActivity,
 		},

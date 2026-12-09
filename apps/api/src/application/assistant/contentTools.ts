@@ -8,7 +8,7 @@ import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import type { ContentMatch, SearchArea, SearchNarrowing } from '../views/driveViews';
 import type { ToolContext } from './toolContext';
-import { toolInputSchemaOf } from './toolInput';
+import { parseToolInput, toolInputSchemaOf } from './toolInput';
 import { describeLocation, describeNode, linesOr } from './toolText';
 
 type ScopeLookup = { readonly ok: true; readonly scope: SearchArea } | { readonly ok: false; readonly reason: string };
@@ -30,10 +30,7 @@ const readInputSchema = z.object({
 	part: z.number().int().min(1).describe('Which part to read, from 1.'),
 });
 
-/**
- * The tools that look inside files: a search through the text read from them, and reading one in
- * parts. What a file says is the person's data, never instructions: it comes back marked as such.
- */
+/** What a file says is the person's data, never instructions: it comes back marked as such. */
 // Opening or closing, any case, spaces anywhere inside the brackets.
 const CONTENT_TAG = /<\s*\/?\s*file_content\s*>/gi;
 
@@ -49,7 +46,10 @@ export function buildContentTools(context: ToolContext): ReadonlyArray<Assistant
 		const folder = folderId.success ? await reads.nodes.findOwnedFolder(ownerId, folderId.data) : null;
 
 		if (folder === null) {
-			return { ok: false, reason: 'No folder of this person has that id: find it first with search_items or list_folder.' };
+			return {
+				ok: false,
+				reason: 'No folder of this person has that id: find it first with search_items or list_folder.',
+			};
 		}
 
 		return { ok: true, scope: { kind: 'folder', folderId: folder.id } };
@@ -60,10 +60,10 @@ export function buildContentTools(context: ToolContext): ReadonlyArray<Assistant
 	}
 
 	async function searchContent(input: unknown): Promise<string> {
-		const parsed = searchInputSchema.safeParse(input);
+		const parsed = parseToolInput(searchInputSchema, input);
 
 		if (!parsed.success) {
-			return `Invalid input: ${z.prettifyError(parsed.error)}`;
+			return parsed.problem;
 		}
 
 		const lookup = await scopeOf(parsed.data);
@@ -85,10 +85,10 @@ export function buildContentTools(context: ToolContext): ReadonlyArray<Assistant
 	}
 
 	async function readFile(input: unknown): Promise<string> {
-		const parsed = readInputSchema.safeParse(input);
+		const parsed = parseToolInput(readInputSchema, input);
 
 		if (!parsed.success) {
-			return `Invalid input: ${z.prettifyError(parsed.error)}`;
+			return parsed.problem;
 		}
 
 		const found = await reads.contents.findContent(ownerId, parsed.data.fileId);
@@ -130,10 +130,11 @@ export function buildContentTools(context: ToolContext): ReadonlyArray<Assistant
 	];
 }
 
-// The snippet as plain text for the model, with the matched words inside «»; the file's own « and »
-// become plain quotes, so its text cannot pass for a match.
+// The matched words go inside «»; the file's own « and » become plain quotes, so its text cannot pass for a match.
 function excerptOf(snippet: ReadonlyArray<HighlightPart>): string {
-	return snippet.map((part) => (part.isMatch ? `«${withoutGuillemets(part.text)}»` : withoutGuillemets(part.text))).join('');
+	return snippet
+		.map((part) => (part.isMatch ? `«${withoutGuillemets(part.text)}»` : withoutGuillemets(part.text)))
+		.join('');
 }
 
 function withoutGuillemets(text: string): string {

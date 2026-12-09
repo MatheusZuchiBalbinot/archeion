@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { copyJobIdSchema, nodeIdSchema, rewindJobIdSchema, userIdSchema, type DomainEventType } from '@archeion/shared';
+import { copyJobIdSchema, rewindJobIdSchema, type DomainEventType } from '@archeion/shared';
 
 import type { DomainEvent, DomainEventOf } from '../../application/shared/domainEvents';
 import { accountLinkIdSchema } from '../../domain/users/accountLinkId';
 import { toDomainEvent } from './domainEventRows';
+import { toNodeId, toUserId } from './rowMapping';
 
-const ownerId = userIdSchema.parse('0193a1b2-0000-7000-8000-000000000001');
-const fileId = nodeIdSchema.parse('0193a1b2-0000-7000-8000-000000000002');
-const folderId = nodeIdSchema.parse('0193a1b2-0000-7000-8000-000000000003');
+const ownerId = toUserId('0193a1b2-0000-7000-8000-000000000001');
+const fileId = toNodeId('0193a1b2-0000-7000-8000-000000000002');
+const folderId = toNodeId('0193a1b2-0000-7000-8000-000000000003');
 const copyJobId = copyJobIdSchema.parse('0193a1b2-0000-7000-8000-000000000004');
 const rewindJobId = rewindJobIdSchema.parse('0193a1b2-0000-7000-8000-000000000005');
 const linkId = accountLinkIdSchema.parse('0193a1b2-0000-7000-8000-000000000006');
@@ -21,12 +22,27 @@ const SAMPLES: { readonly [T in DomainEventType]: DomainEventOf<T> } = {
 	items_trashed: { type: 'items_trashed', ownerId, nodeIds: [fileId], fromFolderIds: [folderId] },
 	items_restored: { type: 'items_restored', ownerId, nodeIds: [fileId], overwrittenIds: [], toFolderIds: [folderId] },
 	items_deleted: { type: 'items_deleted', ownerId, count: 3 },
-	file_uploaded: { type: 'file_uploaded', ownerId, fileId, folderId, name: 'nota.pdf', arrival: 'received', category: 'document', sizeBytes: 10 },
+	file_uploaded: {
+		type: 'file_uploaded',
+		ownerId,
+		fileId,
+		folderId,
+		name: 'nota.pdf',
+		arrival: 'received',
+		category: 'document',
+		sizeBytes: 10,
+	},
 	item_copied: { type: 'item_copied', ownerId, nodeId: folderId, folderId, name: 'Viagem (2)', copyJobId },
 	copy_progressed: { type: 'copy_progressed', ownerId, copyJobId, folderId },
 	copy_finished: { type: 'copy_finished', ownerId, copyJobId, folderId },
 	file_version_restored: { type: 'file_version_restored', ownerId, fileId, folderId },
-	folder_rewound: { type: 'folder_rewound', ownerId, folderId, rewoundTo: new Date('2026-12-01T10:00:00.000Z'), rewindJobId },
+	folder_rewound: {
+		type: 'folder_rewound',
+		ownerId,
+		folderId,
+		rewoundTo: new Date('2026-12-01T10:00:00.000Z'),
+		rewindJobId,
+	},
 	rewind_failed: { type: 'rewind_failed', ownerId, folderId, rewindJobId },
 	share_link_created: { type: 'share_link_created', ownerId, fileId, hasPassword: true, expiresInSeconds: 60 },
 	share_link_revoked: { type: 'share_link_revoked', ownerId, fileId },

@@ -17,9 +17,8 @@ import type { AssistantTool } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import { nodeIdsSchema, nodeRefOf, notProposed, reasonSchema } from './proposalParts';
 import type { ToolContext } from './toolContext';
-import { toolInputSchemaOf } from './toolInput';
+import { parseToolInput, toolInputSchemaOf } from './toolInput';
 
-// Either what was found, or why the proposal is not made, in words for the model.
 type Lookup<TValue> = { readonly ok: true; readonly value: TValue } | { readonly ok: false; readonly reason: string };
 
 const createFolderInputSchema = z.object({
@@ -40,16 +39,20 @@ const moveInputSchema = z.object({
 const trashInputSchema = z.object({ nodeIds: nodeIdsSchema, reason: reasonSchema });
 const ANY_FILE_TYPE = 'any';
 const ruleInputSchema = z.object({
-	nameContains: z.string().trim().min(1).max(MAX_RULE_TEXT_LENGTH).describe('Words the file name must contain; case and accents do not count.'),
+	nameContains: z
+		.string()
+		.trim()
+		.min(1)
+		.max(MAX_RULE_TEXT_LENGTH)
+		.describe('Words the file name must contain; case and accents do not count.'),
 	fileType: z.enum([ANY_FILE_TYPE, ...ruleFileTypeSchema.options]).describe('The kind of file, or "any".'),
 	destinationId: nodeIdSchema.describe('The id of the folder the files go to.'),
 	reason: reasonSchema,
 });
 
 /**
- * The tools that prepare a change. Each checks the drive as it is now and records a proposal only
- * when it would work and change something; otherwise it tells the model why. Nothing here changes
- * the drive: the person confirms the card, and the web calls the usual endpoint.
+ * Each records a proposal only when it would work and change something, and otherwise tells the model why. Nothing here
+ * changes the drive: the person confirms the card, and the web calls the usual endpoint.
  */
 export function buildProposalTools(context: ToolContext): ReadonlyArray<AssistantTool> {
 	const { ownerId, rootFolderId, reads, collector } = context;
@@ -75,14 +78,16 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 	async function findFolder(folderId: NodeId): Promise<Lookup<Folder>> {
 		const folder = await reads.nodes.findOwnedFolder(ownerId, folderId);
 
-		return folder === null ? { ok: false, reason: `no folder of this person has the id ${folderId}` } : { ok: true, value: folder };
+		return folder === null
+			? { ok: false, reason: `no folder of this person has the id ${folderId}` }
+			: { ok: true, value: folder };
 	}
 
 	async function proposeCreateFolder(input: unknown): Promise<string> {
-		const parsed = createFolderInputSchema.safeParse(input);
+		const parsed = parseToolInput(createFolderInputSchema, input);
 
 		if (!parsed.success) {
-			return notProposed(`invalid input: ${z.prettifyError(parsed.error)}`);
+			return notProposed(parsed.problem);
 		}
 
 		const name = nodeNameSchema.safeParse(parsed.data.name);
@@ -103,16 +108,21 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 			return notProposed(`${describeFolder(parent.value)} already has an item named ${quoted(name.data)}`);
 		}
 
-		collector.add({ kind: 'createFolder', reason: parsed.data.reason, parent: folderRefOf(parent.value), name: name.data });
+		collector.add({
+			kind: 'createFolder',
+			reason: parsed.data.reason,
+			parent: folderRefOf(parent.value),
+			name: name.data,
+		});
 
 		return `Proposed: create the folder ${quoted(name.data)} in ${describeFolder(parent.value)}.`;
 	}
 
 	async function proposeRename(input: unknown): Promise<string> {
-		const parsed = renameInputSchema.safeParse(input);
+		const parsed = parseToolInput(renameInputSchema, input);
 
 		if (!parsed.success) {
-			return notProposed(`invalid input: ${z.prettifyError(parsed.error)}`);
+			return notProposed(parsed.problem);
 		}
 
 		const name = nodeNameSchema.safeParse(parsed.data.newName);
@@ -146,7 +156,9 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 		// Another case of the same name is a new name; another item with it is a conflict.
 		const isOnlyCaseChange = node.name.toLowerCase() === name.data.toLowerCase();
 		const taken =
-			isOnlyCaseChange || node.parentId === null ? new Set<string>() : await reads.nodes.findTakenNames(ownerId, node.parentId, [name.data]);
+			isOnlyCaseChange || node.parentId === null
+				? new Set<string>()
+				: await reads.nodes.findTakenNames(ownerId, node.parentId, [name.data]);
 
 		if (taken.size > 0) {
 			return notProposed(`the folder already has an item named ${quoted(name.data)}`);
@@ -158,13 +170,16 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 	}
 
 	async function proposeMove(input: unknown): Promise<string> {
-		const parsed = moveInputSchema.safeParse(input);
+		const parsed = parseToolInput(moveInputSchema, input);
 
 		if (!parsed.success) {
-			return notProposed(`invalid input: ${z.prettifyError(parsed.error)}`);
+			return notProposed(parsed.problem);
 		}
 
-		const [found, destination] = await Promise.all([findChangeableNodes(parsed.data.nodeIds), findFolder(parsed.data.destinationId)]);
+		const [found, destination] = await Promise.all([
+			findChangeableNodes(parsed.data.nodeIds),
+			findFolder(parsed.data.destinationId),
+		]);
 
 		if (!found.ok) {
 			return notProposed(found.reason);
@@ -200,16 +215,21 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 			return notProposed(`${describeFolder(destination.value)} already has an item named ${quoted(conflicting.name)}`);
 		}
 
-		collector.add({ kind: 'move', reason: parsed.data.reason, nodes: moving.map(nodeRefOf), destination: folderRefOf(destination.value) });
+		collector.add({
+			kind: 'move',
+			reason: parsed.data.reason,
+			nodes: moving.map(nodeRefOf),
+			destination: folderRefOf(destination.value),
+		});
 
 		return `Proposed: move ${String(moving.length)} item(s) to ${describeFolder(destination.value)}.`;
 	}
 
 	async function proposeTrash(input: unknown): Promise<string> {
-		const parsed = trashInputSchema.safeParse(input);
+		const parsed = parseToolInput(trashInputSchema, input);
 
 		if (!parsed.success) {
-			return notProposed(`invalid input: ${z.prettifyError(parsed.error)}`);
+			return notProposed(parsed.problem);
 		}
 
 		const found = await findChangeableNodes(parsed.data.nodeIds);
@@ -224,10 +244,10 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 	}
 
 	async function proposeRule(input: unknown): Promise<string> {
-		const parsed = ruleInputSchema.safeParse(input);
+		const parsed = parseToolInput(ruleInputSchema, input);
 
 		if (!parsed.success) {
-			return notProposed(`invalid input: ${z.prettifyError(parsed.error)}`);
+			return notProposed(parsed.problem);
 		}
 
 		const destination = await findFolder(parsed.data.destinationId);
@@ -264,13 +284,15 @@ export function buildProposalTools(context: ToolContext): ReadonlyArray<Assistan
 	return [
 		{
 			name: 'propose_create_folder',
-			description: 'Prepares creating a folder, for the person to confirm. Checks that the parent folder exists and the name is valid.',
+			description:
+				'Prepares creating a folder, for the person to confirm. Checks that the parent folder exists and the name is valid.',
 			inputSchema: toolInputSchemaOf(createFolderInputSchema),
 			run: proposeCreateFolder,
 		},
 		{
 			name: 'propose_rename',
-			description: 'Prepares renaming a folder or file, for the person to confirm. A file keeps an extension of its own type.',
+			description:
+				'Prepares renaming a folder or file, for the person to confirm. A file keeps an extension of its own type.',
 			inputSchema: toolInputSchemaOf(renameInputSchema),
 			run: proposeRename,
 		},
