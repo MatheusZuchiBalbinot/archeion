@@ -30,3 +30,22 @@ resource "aws_iam_instance_profile" "instance" {
   name = "archeion-instance"
   role = aws_iam_role.instance.name
 }
+
+# The machine pulls the release images and nothing else from the registry.
+data "aws_iam_policy_document" "instance_pull" {
+  statement {
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  statement {
+    actions   = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
+    resources = [aws_ecr_repository.api.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "instance_pull" {
+  name   = "pull-api-image"
+  role   = aws_iam_role.instance.id
+  policy = data.aws_iam_policy_document.instance_pull.json
+}
