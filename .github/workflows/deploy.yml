@@ -1,7 +1,8 @@
 name: Deploy
 
 # A release tag (v1.2.3) builds the API image once, keeps it in ECR under that tag, and has the machine run it through
-# Session Manager. The production environment accepts nothing but v* tags, and only an admin can create one.
+# Session Manager; then the web app of the same tag goes to its bucket behind CloudFront. The production environment
+# accepts nothing but v* tags, and only an admin can create one.
 on:
   push:
     tags:
@@ -87,10 +88,6 @@ jobs:
           instance=$(aws ec2 describe-instances \
             --filters Name=tag:Name,Values=archeion-api Name=instance-state-name,Values=running \
             --query 'Reservations[0].Instances[0].InstanceId' --output text)
-          address=$(aws ec2 describe-instances --instance-ids "$instance" \
-            --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
-          echo "::add-mask::$address"
-          echo "ADDRESS=$address" >> "$GITHUB_ENV"
 
           parameters=$(jq -n --arg image "$image" --rawfile script deploy/aws/release-api.sh \
             '{commands: ["export IMAGE=\($image | @sh)", $script]}')
@@ -106,8 +103,64 @@ jobs:
           echo "The machine finished with $status"
           [ "$status" = Success ]
 
-      # From outside, as a visitor reaches it: the API answers with the version just released.
+  web:
+    name: Web
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      # Kept in Parameter Store by the edge stack.
+      - name: Where the site goes
+        run: |
+          read_parameter() {
+            aws ssm get-parameter --name "/archeion/web/$1" --query Parameter.Value --output text
+          }
+          {
+            echo "APP_ORIGIN=$(read_parameter app-origin)"
+            echo "WEB_BUCKET=$(read_parameter bucket)"
+            echo "DISTRIBUTION_ID=$(read_parameter distribution-id)"
+            echo "FILES_ORIGIN=$(read_parameter files-origin)"
+          } >> "$GITHUB_ENV"
+
+      - name: Install
+        run: pnpm install --frozen-lockfile --filter @archeion/web...
+
+      # The page's content security policy and the signed links point at the files' bucket.
+      - name: Build
+        run: ARCHEION_FILES_ORIGIN="$FILES_ORIGIN" pnpm --filter @archeion/web... build
+
+      # The hashed assets are kept for a year and never deleted, so a page opened before the release still loads its
+      # chunks; everything else is checked on every visit.
+      - name: Publish
+        run: |
+          aws s3 sync apps/web/dist/assets "s3://$WEB_BUCKET/assets" \
+            --cache-control 'public, max-age=31536000, immutable' --only-show-errors
+          aws s3 sync apps/web/dist "s3://$WEB_BUCKET" --exclude 'assets/*' --cache-control no-cache --delete \
+            --only-show-errors
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/*' \
+            --query Invalidation.Id --output text
+
+      # From outside, as a visitor reaches it: the page, and the API answering with the version just released.
       - name: Smoke test
         run: |
-          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "http://$ADDRESS/api/health" \
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$APP_ORIGIN/" | grep -q '<div id="root">'
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$APP_ORIGIN/api/health" \
             | jq -e --arg version "$VERSION" '.version == $version'
