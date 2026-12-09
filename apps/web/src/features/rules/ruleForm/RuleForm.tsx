@@ -3,12 +3,19 @@ import { Folder, Save, Wand2 } from 'lucide-react';
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_RULE_TEXT_LENGTH, ruleFileTypeSchema, type CreateRuleRequest, type RuleDto, type RuleFileType } from '@archeion/shared';
+import {
+	MAX_RULE_TEXT_LENGTH,
+	ruleFileTypeSchema,
+	type CreateRuleRequest,
+	type RuleDto,
+	type RuleFileType,
+} from '@archeion/shared';
 
 import { ruleMatchesQuery } from '@/api/account/rulesApi';
 import Select, { type SelectOption } from '@/components/ui/select/Select';
 import { EMPTY_SUCCESS, ICON_SIZE, TYPE_CHOICE, TYPING_DELAY_MS } from '@/constants/archeion';
-import FolderPickerDialog, { type PickedFolder } from '@/features/itemDialogs/folderPickerDialog/FolderPickerDialog';
+import FolderPickerDialog from '@/features/itemDialogs/folderPickerDialog/FolderPickerDialog';
+import type { PickedFolder } from '@/features/itemDialogs/folderPickerDialog/useFolderPick';
 import { useSignedInUser } from '@/features/session/signedInUser';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { cx } from '@/lib/cx';
@@ -16,7 +23,7 @@ import { cx } from '@/lib/cx';
 import styles from './RuleForm.module.css';
 
 type RuleFormProps = {
-	// The rule being edited, or null for a new one.
+	// Null for a new one.
 	readonly editing: RuleDto | null;
 	readonly onSubmit: (request: CreateRuleRequest) => Promise<boolean>;
 	readonly onCancel: () => void;
@@ -31,9 +38,7 @@ type RuleFormActionsProps = {
 };
 
 /**
- * Makes a rule, or edits one (keeping how many files it moved). My files itself is no
- * destination: that is where the files already land. While typing, it says how many files in My
- * files the rule would match now.
+ * Editing keeps how many files the rule moved. My files itself is no destination: that is where the files already land.
  */
 export default function RuleForm({ editing, onSubmit, onCancel }: RuleFormProps): ReactElement {
 	const { t } = useTranslation();
@@ -46,10 +51,12 @@ export default function RuleForm({ editing, onSubmit, onCancel }: RuleFormProps)
 	const [type, setType] = useState<TypeChoice>(editing?.fileType ?? 'any');
 	const [destination, setDestination] = useState<PickedFolder | null>(editing === null ? null : pickedOf(editing));
 	const [isPicking, setIsPicking] = useState(false);
-	const typeOptions: ReadonlyArray<SelectOption<TypeChoice>> = (['any', ...ruleFileTypeSchema.options] as const).map((value) => ({
-		value,
-		label: t(`rules.types.${value}`),
-	}));
+	const typeOptions: ReadonlyArray<SelectOption<TypeChoice>> = (['any', ...ruleFileTypeSchema.options] as const).map(
+		(value) => ({
+			value,
+			label: t(`rules.types.${value}`),
+		}),
+	);
 	const trimmed = words.trim();
 	const canSubmit = trimmed !== '' && destination !== null;
 	const fileType = type === TYPE_CHOICE.any ? null : type;
@@ -87,7 +94,14 @@ export default function RuleForm({ editing, onSubmit, onCancel }: RuleFormProps)
 		<form className={cx('card', styles.ruleForm)} onSubmit={(event) => void handleSubmit(event)}>
 			<div className="field">
 				<label htmlFor={nameId}>{t('rules.nameLabel')}</label>
-				<input id={nameId} type="text" maxLength={MAX_RULE_TEXT_LENGTH} value={words} aria-describedby={nameHintId} onChange={handleWordsChange} />
+				<input
+					id={nameId}
+					type="text"
+					maxLength={MAX_RULE_TEXT_LENGTH}
+					value={words}
+					aria-describedby={nameHintId}
+					onChange={handleWordsChange}
+				/>
 				<p id={nameHintId} className="field-hint">
 					{t('rules.nameHint')}
 				</p>

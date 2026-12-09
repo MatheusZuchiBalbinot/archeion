@@ -1,13 +1,12 @@
-import { useContext, useEffect, useState, type MouseEvent, type ReactElement } from 'react';
+import { useContext, useState, type MouseEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { FileDto, PreviewKind } from '@archeion/shared';
+import type { FileDto } from '@archeion/shared';
 
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { FILE_PREVIEW } from '@/constants/archeion';
-import { useRecordFileAccess } from '@/features/items/data/useRecordFileAccess';
 import type { NodeActions } from '@/features/items/nodeActions';
 import { NodeActionsContext } from '@/features/items/nodeActionsContext';
 import { useSpotlight } from '@/features/items/spotlight/spotlightContext';
@@ -16,17 +15,17 @@ import { formatBytes } from '@/lib/formatBytes';
 import { localeOf } from '@/lib/locale';
 import previewStyles from '@/styles/modules/preview.module.css';
 
-import { nextImageIndexOf, previewKindOf } from '../domain/previewKind/previewKind';
 import PreviewContent from '../previewContent/PreviewContent';
 import PreviewItemActions from '../PreviewItemActions';
 import { previewSourceOf } from '../previewSource';
 import PreviewToolbar from '../previewToolbar/PreviewToolbar';
 import FileEditor from '../readers/FileEditor';
 import { useArrowKeys } from '../useArrowKeys';
-import { TEXT_PREVIEW_MAX_BYTES } from '../useFileContent';
 import { useEditGuard } from './useEditGuard';
 import { useFullscreen } from './useFullscreen';
+import { usePreviewedFile } from './usePreviewedFile';
 import { usePreviewTrashKey } from './usePreviewTrashKey';
+import { useRecordView } from './useRecordView';
 import { useSlideshow } from './useSlideshow';
 import { useSwipe } from './useSwipe';
 
@@ -36,8 +35,6 @@ type FilePreviewProps = {
 	readonly onDownload: (file: FileDto) => void;
 	readonly onClose: () => void;
 };
-
-const EDITABLE_KINDS: ReadonlySet<PreviewKind | 'none'> = new Set(['text', 'markdown', 'csv']);
 
 type ItemActionsInput = {
 	readonly file: FileDto;
@@ -50,44 +47,18 @@ export default function FilePreview({ dialog, onDownload, onClose }: FilePreview
 	const { t, i18n } = useTranslation();
 	const { showToast } = useToast();
 	const { markItems } = useSpotlight();
-	const recordAccess = useRecordFileAccess();
-	const { files, onShow } = dialog;
-	// By id, not position: a file leaving the list (to the trash) does not shift what is on screen.
-	const [currentId, setCurrentId] = useState(files[dialog.startIndex]?.id);
-	const index = Math.max(
-		0,
-		files.findIndex((candidate) => candidate.id === currentId),
-	);
 	const itemActions = useContext(NodeActionsContext);
-	// Files saved from the editor here: the page's list catches up on its own, the preview at once.
-	const [savedFiles, setSavedFiles] = useState<ReadonlyMap<string, FileDto>>(new Map());
 	const [isPlaying, setIsPlaying] = useState(false);
 	const editGuard = useEditGuard(dialog.isEditing);
 	const fullscreen = useFullscreen();
-	const listed = files[index];
-	const file = listed === undefined ? undefined : (savedFiles.get(listed.id) ?? listed);
-	const locale = localeOf(i18n);
-	const kind = file === undefined ? 'none' : previewKindOf(file.name);
-	const nextImageIndex = nextImageIndexOf(
-		files.map((candidate) => candidate.name),
-		index,
-	);
-	const isEditable = file !== undefined && EDITABLE_KINDS.has(kind) && file.sizeBytes <= TEXT_PREVIEW_MAX_BYTES;
+	const previewed = usePreviewedFile(dialog);
+	const { index, listedId, file, nextImageIndex, neighbour, show } = previewed;
 
-	const listedId = listed?.id;
-
-	// Each file shown goes into its history as viewed; the API keeps one line per stretch of time.
-	useEffect(() => {
-		if (listedId === undefined) {
-			return;
-		}
-
-		recordAccess(listedId, 'viewed');
-	}, [listedId, recordAccess]);
+	useRecordView(listedId);
 
 	// The list behind points out the file seen last, which the arrows may have moved away from the one opened.
 	function close(): void {
-		if (listedId !== undefined) {
+		if (listedId !== null) {
 			markItems([listedId]);
 		}
 
@@ -101,28 +72,23 @@ export default function FilePreview({ dialog, onDownload, onClose }: FilePreview
 		});
 	}
 
-	function show(target: FileDto): void {
-		setCurrentId(target.id);
-		onShow(target.id);
-	}
-
 	function goTo(next: number): void {
-		const target = files[Math.min(files.length - 1, Math.max(0, next))];
+		const target = dialog.files[Math.min(dialog.files.length - 1, Math.max(0, next))];
 
 		if (target !== undefined) {
 			editGuard.leave(() => show(target));
 		}
 	}
 
-	// The next file takes its place (the one before, at the end); the last one closes the preview.
+	// The last file closes the preview.
 	function trashShown(): void {
-		if (file === undefined || itemActions === null) {
+		const canTrash = file !== null && itemActions !== null;
+
+		if (!canTrash) {
 			return;
 		}
 
-		const neighbour = files[index + 1] ?? files[index - 1];
-
-		if (neighbour === undefined) {
+		if (neighbour === null) {
 			onClose();
 		} else {
 			show(neighbour);
@@ -132,10 +98,7 @@ export default function FilePreview({ dialog, onDownload, onClose }: FilePreview
 	}
 
 	function handleSaved(saved: FileDto): void {
-		if (listedId !== undefined) {
-			setSavedFiles((current) => new Map(current).set(listedId, saved));
-		}
-
+		previewed.keepSaved(saved);
 		editGuard.finishEditing();
 		showToast({ tone: 'success', message: t('editor.saved', { name: saved.name }) });
 	}
@@ -167,19 +130,19 @@ export default function FilePreview({ dialog, onDownload, onClose }: FilePreview
 	useSlideshow(isPlaying && !editGuard.isEditing, String(index), playNext);
 	usePreviewTrashKey(!editGuard.isEditing && itemActions !== null, trashShown);
 
-	if (file === undefined) {
+	if (file === null) {
 		return null;
 	}
 
 	return (
 		<>
 			<Dialog title={file.name} size="wide" shouldStartOnTitle onClose={() => editGuard.leave(close)}>
-				<p className={previewStyles.previewMeta}>{formatBytes(file.sizeBytes, locale)}</p>
+				<p className={previewStyles.previewMeta}>{formatBytes(file.sizeBytes, localeOf(i18n))}</p>
 				<PreviewToolbar
 					index={index}
-					total={files.length}
-					isImage={kind === FILE_PREVIEW.image}
-					canEdit={isEditable && !editGuard.isEditing}
+					total={dialog.files.length}
+					isImage={previewed.kind === FILE_PREVIEW.image}
+					canEdit={previewed.isEditable && !editGuard.isEditing}
 					isPlaying={isPlaying}
 					hasNextImage={nextImageIndex !== null}
 					fullscreen={fullscreen}
@@ -189,13 +152,17 @@ export default function FilePreview({ dialog, onDownload, onClose }: FilePreview
 					onEdit={editGuard.startEditing}
 					onDownload={() => onDownload(file)}
 					onClose={() => editGuard.leave(close)}
-					itemActions={editGuard.isEditing ? null : itemActionsOf({ file, actions: itemActions, onTrash: trashShown, onLeave: closeThen })}
+					itemActions={
+						editGuard.isEditing
+							? null
+							: itemActionsOf({ file, actions: itemActions, onTrash: trashShown, onLeave: closeThen })
+					}
 				/>
 				{editGuard.isEditing ? (
 					<FileEditor
 						key={file.id}
 						file={file}
-						isMarkdown={kind === FILE_PREVIEW.markdown}
+						isMarkdown={previewed.kind === FILE_PREVIEW.markdown}
 						onDirtyChange={editGuard.setIsDirty}
 						onSaved={handleSaved}
 						onCancel={() => editGuard.leave(() => undefined)}
@@ -219,7 +186,8 @@ export default function FilePreview({ dialog, onDownload, onClose }: FilePreview
 	);
 }
 
-// Only where the page gives the actions of its items.
 function itemActionsOf({ file, actions, onTrash, onLeave }: ItemActionsInput): ReactElement | null {
-	return actions === null ? null : <PreviewItemActions file={file} actions={actions} onTrash={onTrash} onLeave={onLeave} />;
+	return actions === null ? null : (
+		<PreviewItemActions file={file} actions={actions} onTrash={onTrash} onLeave={onLeave} />
+	);
 }

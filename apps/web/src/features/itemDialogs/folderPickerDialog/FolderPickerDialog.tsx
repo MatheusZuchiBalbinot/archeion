@@ -5,8 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { NODE_KIND, type FolderDto, type NodeDto, type NodeId, type NodeName } from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
-import { describeApiError } from '@/api/describeApiError';
-import { useToast } from '@/components/toast/toastContext';
 import BusyButton from '@/components/ui/BusyButton';
 import InlineStatus from '@/components/ui/feedback/InlineStatus';
 import Dialog from '@/components/ui/overlays/dialog/Dialog';
@@ -22,18 +20,11 @@ import { cx } from '@/lib/cx';
 import breadcrumbsStyles from '@/styles/modules/breadcrumbs.module.css';
 import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
-import { describeFieldError } from '../folderErrors';
 import FolderSearchResults from '../FolderSearchResults';
 import NameDialog from '../NameDialog';
 import styles from './FolderPickerDialog.module.css';
+import { useFolderPick, type PickedFolder } from './useFolderPick';
 import { useFolderSearch } from './useFolderSearch';
-
-// The folder picked, with what the picker shows of it.
-export type PickedFolder = {
-	readonly id: NodeId;
-	readonly name: string;
-	readonly isRoot: boolean;
-};
 
 type FolderPickerDialogProps = {
 	readonly title: string;
@@ -47,7 +38,19 @@ type FolderPickerDialogProps = {
 	readonly onClose: () => void;
 };
 
-type PickState = { status: 'browsing'; error: string | null } | { status: 'submitting' };
+type FolderBreadcrumbsProps = {
+	readonly ancestors: ReadonlyArray<FolderDto>;
+	readonly labelOf: (folder: FolderDto) => string;
+	readonly onOpen: (folderId: NodeId) => void;
+};
+
+type DestinationListProps = {
+	readonly destinations: ReadonlyArray<FolderDto>;
+	readonly hasMore: boolean;
+	readonly isLoadingMore: boolean;
+	readonly onLoadMore: () => void;
+	readonly onOpen: (folderId: NodeId) => void;
+};
 
 export default function FolderPickerDialog({
 	title,
@@ -59,9 +62,7 @@ export default function FolderPickerDialog({
 	onClose,
 }: FolderPickerDialogProps): ReactElement {
 	const { t } = useTranslation();
-	const { showToast } = useToast();
 	const [destinationId, setDestinationId] = useState(startAt);
-	const [pickState, setPickState] = useState<PickState>({ status: 'browsing', error: null });
 	const [searchText, setSearchText] = useState('');
 	const [isCreating, setIsCreating] = useState(false);
 	const folderMutations = useFolderMutations();
@@ -70,10 +71,8 @@ export default function FolderPickerDialog({
 	const search = useFolderSearch(searchText);
 	const path = useFolderPath(destinationId);
 	const children = useFolderChildren(destinationId, DEFAULT_ORDER, NO_FILTER);
-	const error = pickState.status === STATUS.browsing ? pickState.error : null;
+	const folderPick = useFolderPick(onPick);
 	const destinationName = path.status === STATUS.ready ? labelOf(path.folder) : '';
-	const destinations = children.status === STATUS.ready ? children.nodes.filter(isDestination) : [];
-	// The folders above the destination: none at the root, and then no navigation to announce.
 	const ancestors = path.status === STATUS.ready ? path.items.slice(0, -1) : [];
 
 	// The button that was clicked is gone after opening a folder; focus lands on where the person is now.
@@ -90,7 +89,7 @@ export default function FolderPickerDialog({
 	}
 
 	function openFolder(folderId: NodeId): void {
-		setPickState({ status: 'browsing', error: null });
+		folderPick.clearError();
 		setSearchText('');
 		setDestinationId(folderId);
 	}
@@ -116,25 +115,8 @@ export default function FolderPickerDialog({
 	}
 
 	async function handlePick(): Promise<void> {
-		if (path.status !== STATUS.ready) {
-			return;
-		}
-
-		setPickState({ status: 'submitting' });
-
-		const folder = path.folder;
-		const result = await onPick({ id: folder.id, name: folder.name, isRoot: isRootFolder(folder) });
-
-		if (result.ok) {
-			return;
-		}
-
-		const fieldError = describeFieldError(result.error, t);
-
-		setPickState({ status: 'browsing', error: fieldError });
-
-		if (fieldError === null) {
-			showToast({ tone: 'error', message: describeApiError(result.error, t) });
+		if (path.status === STATUS.ready) {
+			await folderPick.pick(path.folder);
 		}
 	}
 
@@ -147,53 +129,31 @@ export default function FolderPickerDialog({
 			<p ref={locationRef} tabIndex={-1} className={styles.moveLocation}>
 				{t('folders.moveDialog.location', { name: destinationName })}
 			</p>
-			{ancestors.length > 0 && (
-				<nav aria-label={t('folders.moveDialog.pathLabel')} className={cx(breadcrumbsStyles.breadcrumbs, styles.movePath)}>
-					<ol>
-						{ancestors.map((ancestor) => (
-							<li key={ancestor.id}>
-								<button type="button" className="button button-quiet" onClick={() => openFolder(ancestor.id)}>
-									{labelOf(ancestor)}
-								</button>
-							</li>
-						))}
-					</ol>
-				</nav>
+			<FolderBreadcrumbs ancestors={ancestors} labelOf={labelOf} onOpen={openFolder} />
+			{search.status !== STATUS.idle && (
+				<FolderSearchResults search={search} hiddenIds={hiddenIds} onOpen={openFolder} />
 			)}
-			{search.status !== STATUS.idle && <FolderSearchResults search={search} hiddenIds={hiddenIds} onOpen={openFolder} />}
 			{search.status === STATUS.idle && children.status !== STATUS.ready && <InlineStatus state={children} />}
 			{search.status === STATUS.idle && children.status === STATUS.ready && (
-				<>
-					<ul className={dialogsStyles.dialogList}>
-						{destinations.map((child) => (
-							<li key={child.id}>
-								<button
-									type="button"
-									className={cx('button button-quiet', itemDialogsStyles.folderChoice)}
-									aria-label={t('folders.moveDialog.open', { name: child.name })}
-									onClick={() => openFolder(child.id)}
-								>
-									<Folder size={ICON_SIZE.md} aria-hidden="true" />
-									{child.name}
-								</button>
-							</li>
-						))}
-					</ul>
-					{destinations.length === 0 && <p className="muted">{t('folders.moveDialog.noSubfolders')}</p>}
-					{children.hasMore && (
-						<BusyButton className="button button-secondary" isBusy={children.isLoadingMore} onClick={children.loadMore}>
-							{t('folders.loadMore')}
-						</BusyButton>
-					)}
-				</>
+				<DestinationList
+					destinations={children.items.filter(isDestination)}
+					hasMore={children.hasMore}
+					isLoadingMore={children.isLoadingMore}
+					onLoadMore={children.loadMore}
+					onOpen={openFolder}
+				/>
 			)}
-			{error !== null && (
+			{folderPick.error !== null && (
 				<p role="alert" className="error-text">
-					{error}
+					{folderPick.error}
 				</p>
 			)}
 			<div className="dialog-actions">
-				<button type="button" className={cx('button button-quiet', styles.newFolderHere)} onClick={() => setIsCreating(true)}>
+				<button
+					type="button"
+					className={cx('button button-quiet', styles.newFolderHere)}
+					onClick={() => setIsCreating(true)}
+				>
 					<FolderPlus size={ICON_SIZE.md} aria-hidden="true" />
 					{t('folders.moveDialog.newFolder')}
 				</button>
@@ -203,7 +163,7 @@ export default function FolderPickerDialog({
 				<BusyButton
 					className="button"
 					disabled={isUnchanged(destinationId)}
-					isBusy={pickState.status === STATUS.submitting}
+					isBusy={folderPick.isSubmitting}
 					onClick={() => void handlePick()}
 				>
 					{confirmLabel}
@@ -221,5 +181,64 @@ export default function FolderPickerDialog({
 				/>
 			)}
 		</Dialog>
+	);
+}
+
+// The folders above the destination: none at the root, and then no navigation to announce.
+function FolderBreadcrumbs({ ancestors, labelOf, onOpen }: FolderBreadcrumbsProps): ReactElement | null {
+	const { t } = useTranslation();
+
+	if (ancestors.length === 0) {
+		return null;
+	}
+
+	return (
+		<nav aria-label={t('folders.moveDialog.pathLabel')} className={cx(breadcrumbsStyles.breadcrumbs, styles.movePath)}>
+			<ol>
+				{ancestors.map((ancestor) => (
+					<li key={ancestor.id}>
+						<button type="button" className="button button-quiet" onClick={() => onOpen(ancestor.id)}>
+							{labelOf(ancestor)}
+						</button>
+					</li>
+				))}
+			</ol>
+		</nav>
+	);
+}
+
+function DestinationList({
+	destinations,
+	hasMore,
+	isLoadingMore,
+	onLoadMore,
+	onOpen,
+}: DestinationListProps): ReactElement {
+	const { t } = useTranslation();
+
+	return (
+		<>
+			<ul className={dialogsStyles.dialogList}>
+				{destinations.map((child) => (
+					<li key={child.id}>
+						<button
+							type="button"
+							className={cx('button button-quiet', itemDialogsStyles.folderChoice)}
+							aria-label={t('folders.moveDialog.open', { name: child.name })}
+							onClick={() => onOpen(child.id)}
+						>
+							<Folder size={ICON_SIZE.md} aria-hidden="true" />
+							{child.name}
+						</button>
+					</li>
+				))}
+			</ul>
+			{destinations.length === 0 && <p className="muted">{t('folders.moveDialog.noSubfolders')}</p>}
+			{hasMore && (
+				<BusyButton className="button button-secondary" isBusy={isLoadingMore} onClick={onLoadMore}>
+					{t('folders.loadMore')}
+				</BusyButton>
+			)}
+		</>
 	);
 }
