@@ -33,12 +33,12 @@ The screenshots come from `pnpm readme:screenshots` (and the showcase's from `pn
 
 ## Architecture
 
-The target on AWS, in `us-east-1`. Locally, Mailpit plays SES and RustFS plays S3, behind the same interfaces.
+The target on AWS, in `us-east-2` ([infra](infra/README.md) has how it is built). Locally, Mailpit plays SES and RustFS plays S3, behind the same interfaces.
 
 ```mermaid
 flowchart LR
     U[Browser]
-    subgraph AWS["AWS us-east-1"]
+    subgraph AWS["AWS us-east-2"]
         CFA["App CloudFront"]
         WEB[(S3: web app)]
         SES[SES: account emails]
