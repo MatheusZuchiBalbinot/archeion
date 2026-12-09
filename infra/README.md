@@ -11,7 +11,7 @@ Each stack keeps its state in the bucket the bootstrap creates, and reads what i
 | `bootstrap` | The state bucket, GitHub's OIDC provider, the roles the workflows assume and the ceiling of every project role                | Hand, from a terminal |
 | `base`      | The network, the machine's role, the image registry, the buckets (site, files, backups), the fixed address and the log groups | The `Infra` workflow  |
 | `edge`      | CloudFront in front of the site and the API, its security headers, and the origin secret                                      | The `Infra` workflow  |
-| `compute`   | The API machine, its data disk and its alarms                                                                                 | The `Infra` workflow  |
+| `compute`   | The API machine, its data disk, its alarms and its settings in Parameter Store                                                | The `Infra` workflow  |
 
 The order is `base`, `edge`, `compute`. The bootstrap stays out of the workflows on purpose: it holds the roles they assume, so no job can widen its own permissions.
 
@@ -33,17 +33,26 @@ terraform apply
 Publishing a release with a `v*` tag runs the `Deploy` workflow, with no approval: only an admin can create those tags.
 
 1. **Image:** the API image is built on an ARM runner and pushed to ECR under the tag. Tags are immutable.
-2. **Release:** Session Manager runs `deploy/aws/release-api.sh` on the machine. It pulls the image, runs the migrations and swaps the API container; if the new API does not answer its health check with its version, the previous one comes back. Then the worker moves to the new image, and the version is recorded in Parameter Store.
+2. **Release:** Session Manager runs `/opt/archeion/bin/release.sh <tag>` on the machine. It writes the settings, pulls the image, runs the migrations and moves the API to the new image; if the new API does not answer its health check with its version, the previous one comes back. Then the worker follows, and the version is recorded in Parameter Store.
 3. **Web:** the web app of the same tag is built and synced to the site's bucket, and CloudFront's cache is cleared.
 
 The workflow's logs are public, so the account id and the machine's output stay out of them.
 
 ## The machine
 
-- **Boot:** cloud-init writes the scripts from `deploy/aws` and `/opt/archeion/boot.env`, which holds only what Terraform knows (buckets, addresses, the registry). Then `boot.sh` mounts the data disk, starts Postgres and runs the live release.
-- **Data:** Postgres and the machine's secrets live on their own disk, mounted at `/data`. A new machine picks it up as the last one left it.
-- **Secrets:** the database passwords are drawn on the machine the first time and never leave `/data`. The origin secret comes from Parameter Store. Nothing secret goes through Terraform's user data, GitHub or the image.
+- **Containers:** [`deploy/aws/compose.yaml`](../deploy/aws/compose.yaml) runs Postgres, the API, the worker and Portainer from `/opt/archeion`. A release is that file with a new image tag: `release.sh` writes the tag to `.env` and runs `docker compose up`.
+- **Boot:** cloud-init writes the scripts and `compose.yaml` from `deploy/aws`, and `/opt/archeion/boot.env`, which holds only what Terraform knows (buckets, addresses, the registry). Then `boot.sh` installs Docker and Compose (pinned by checksum), mounts the data disk, starts Postgres and runs the live release. A change to any of these files replaces the machine when `compute` is applied.
+- **Data:** Postgres, Portainer's data and the machine's passwords live on their own disk, mounted at `/data`. A new machine picks it up as the last one left it.
+- **Settings:** `settings.sh` writes them before each release, from the passwords drawn on the disk's first machine and from Parameter Store (`/archeion/api/*`): the origin secret, the emails' sender and Portainer's password. Changing one there takes effect with the next release. Nothing secret goes through Terraform's user data, GitHub or the image.
+- **Emails:** through SES's API with the machine's role, so there is no mail password. The sender must be an identity verified in SES, written to `/archeion/api/email-from` as `Archeion <address>`. While the account is in SES's sandbox, the emails reach verified addresses only.
 - **Getting in:** Session Manager, from the console or `aws ssm start-session`. There is no SSH.
+- **Portainer:** listens on the machine's loopback alone. Open a tunnel with the [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) and go to `https://localhost:9443` (its certificate is self-signed). The user is `admin`; the password is in Parameter Store, `/archeion/api/portainer-password`.
+
+  ```sh
+  aws ssm start-session --target <instance id> --document-name AWS-StartPortForwardingSession \
+    --parameters portNumber=9443,localPortNumber=9443
+  ```
+
 - **Logs:** the API and the worker write to the `/archeion/api` and `/archeion/worker` log groups in CloudWatch. A release's own output is in `/var/log/archeion-release.log`.
-- **Backups:** a `pg_dump` every night at 3 in Brasília, kept for two weeks in the backups bucket.
+- **Backups:** a `pg_dump` every night at 3 in Brasília, kept for two weeks in the backups bucket. `systemctl start archeion-backup` takes one now.
 - **Alarms:** a failed system check moves the machine to another host; a failed instance check reboots it.
