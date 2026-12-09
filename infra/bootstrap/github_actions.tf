@@ -63,7 +63,7 @@ data "aws_iam_policy_document" "infra" {
   statement {
     sid       = "StateObjects"
     actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = ["${aws_s3_bucket.state.arn}/base/*", "${aws_s3_bucket.state.arn}/compute/*"]
+    resources = [for stack in ["base", "edge", "compute"] : "${aws_s3_bucket.state.arn}/${stack}/*"]
   }
 
   # The public parameter that names the latest Amazon Linux image.
@@ -118,6 +118,75 @@ data "aws_iam_policy_document" "infra" {
     sid       = "ProjectRegistries"
     actions   = ["ecr:*"]
     resources = ["arn:aws:ecr:${var.region}:${local.account_id}:repository/archeion-*"]
+  }
+
+  # The site's, the files' and the backups' buckets; the state's bucket matches none of these names.
+  statement {
+    sid     = "ProjectBuckets"
+    actions = ["s3:*"]
+    resources = flatten([
+      for bucket in ["archeion-web-*", "archeion-files-*", "archeion-backups-*"] :
+      ["arn:aws:s3:::${bucket}", "arn:aws:s3:::${bucket}/*"]
+    ])
+  }
+
+  # The distribution in front of the site and the API, with its policies and function.
+  statement {
+    sid       = "Cdn"
+    actions   = ["cloudfront:*"]
+    resources = ["*"]
+  }
+
+  # The settings the machine and the release read at run time: the origin secret, the site's bucket.
+  statement {
+    sid = "ProjectParameters"
+    actions = [
+      "ssm:PutParameter",
+      "ssm:GetParameter",
+      "ssm:GetParameters",
+      "ssm:DeleteParameter",
+      "ssm:AddTagsToResource",
+      "ssm:RemoveTagsFromResource",
+      "ssm:ListTagsForResource",
+    ]
+    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter/archeion/*"]
+  }
+
+  statement {
+    sid       = "ListProjectResources"
+    actions   = ["ssm:DescribeParameters", "logs:DescribeLogGroups", "cloudwatch:DescribeAlarms"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "ProjectLogs"
+    actions   = ["logs:*"]
+    resources = ["arn:aws:logs:${var.region}:${local.account_id}:log-group:/archeion/*"]
+  }
+
+  statement {
+    sid = "ProjectAlarms"
+    actions = [
+      "cloudwatch:PutMetricAlarm",
+      "cloudwatch:DeleteAlarms",
+      "cloudwatch:TagResource",
+      "cloudwatch:UntagResource",
+      "cloudwatch:ListTagsForResource",
+    ]
+    resources = ["arn:aws:cloudwatch:${var.region}:${local.account_id}:alarm:archeion-*"]
+  }
+
+  # An alarm that reboots or recovers the machine acts through this role, which AWS creates the first time.
+  statement {
+    sid       = "AlarmActionsRole"
+    actions   = ["iam:CreateServiceLinkedRole"]
+    resources = ["arn:aws:iam::${local.account_id}:role/aws-service-role/events.amazonaws.com/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "iam:AWSServiceName"
+      values   = ["events.amazonaws.com"]
+    }
   }
 
   statement {
