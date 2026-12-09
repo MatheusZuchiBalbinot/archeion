@@ -107,7 +107,7 @@ export default tseslint.config(
 	},
 	{
 		// A terminal report: the tables it prints are its output.
-		files: ['apps/api/src/infrastructure/reports/**'],
+		files: ['apps/api/src/scripts/reportAdoption.ts'],
 		rules: { 'no-console': 'off' },
 	},
 	{

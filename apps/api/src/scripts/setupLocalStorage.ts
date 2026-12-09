@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { prepareBucket } from './prepareBucket';
-import { createS3Client } from './s3FileStorage';
+import { prepareBucket } from '../infrastructure/storage/prepareBucket';
+import { createS3Client } from '../infrastructure/storage/s3FileStorage';
 
 // Never for production, where the bucket comes from Terraform, so an endpoint is required.
 const localStorageEnvSchema = z.object({

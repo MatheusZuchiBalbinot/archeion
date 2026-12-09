@@ -1,9 +1,9 @@
-import { NODE_ENV } from './constants/archeion';
-import { createDatabase, createPool } from './infrastructure/database/database';
-import { createLocalAccounts } from './infrastructure/database/drizzleLocalAccounts';
-import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
-import { LOCAL_ACCOUNT_EMAILS, LOCAL_PASSWORD } from './infrastructure/seed/localAccounts';
-import { loadConfig } from './config';
+import { loadConfig } from '../config';
+import { NODE_ENV } from '../constants/archeion';
+import { createDatabase, createPool } from '../infrastructure/database/database';
+import { createLocalAccounts } from '../infrastructure/database/drizzleLocalAccounts';
+import { createArgon2PasswordHasher } from '../infrastructure/security/argon2PasswordHasher';
+import { LOCAL_ACCOUNT_EMAILS, LOCAL_PASSWORD } from '../infrastructure/seed/localAccounts';
 
 /**
  * `pnpm local:accounts`, part of `pnpm local:setup`: the people of the local stack, already

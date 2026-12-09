@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { MIGRATIONS_FOLDER, runMigrations } from './migrator';
+import { MIGRATIONS_FOLDER, runMigrations } from '../infrastructure/database/migrator';
 
 // Migrations run as the role that owns the schema, never as the API's role.
 const migrationEnvSchema = z.object({ MIGRATION_DATABASE_URL: z.url() });
