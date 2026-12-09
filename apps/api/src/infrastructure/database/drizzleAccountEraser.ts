@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import type { UserId } from '@archeion/shared';
 
-import type { AccountEraser } from '../../application/account/deleteAccount';
+import type { AccountEraser } from '../../application/account/accountEraser';
 import { ownedBy, ownedIn } from './access';
 import type { Database, Executor } from './database';
 import { removeVersions } from './fileVersionRows';

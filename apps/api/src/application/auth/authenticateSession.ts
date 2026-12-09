@@ -1,6 +1,6 @@
 import type { User } from '../../domain/users/user';
 import { hashToken } from '../shared/secureTokens';
-import type { SessionRepository } from './ports';
+import type { SessionRepository } from './authPorts';
 import { SESSION_IDLE_TIMEOUT_SECONDS, SESSION_TOUCH_INTERVAL_SECONDS } from './sessionPolicy';
 
 export type AuthenticatedSession = {

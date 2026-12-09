@@ -1,6 +1,6 @@
 import type { SessionId, UserId } from '@archeion/shared';
 
-import type { SessionRepository } from '../auth/ports';
+import type { SessionRepository } from '../auth/authPorts';
 import { SESSION_IDLE_TIMEOUT_SECONDS } from '../auth/sessionPolicy';
 import { hashToken } from '../shared/secureTokens';
 

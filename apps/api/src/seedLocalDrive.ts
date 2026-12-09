@@ -15,9 +15,9 @@ import { createSummaryCache } from './infrastructure/database/drizzleSummaryCach
 import { createArgon2PasswordHasher } from './infrastructure/security/argon2PasswordHasher';
 import { BRUNO_FILES, SAMPLE_DRIVE, SAMPLE_ROOT_FILES } from './infrastructure/seed/driveContent';
 import { writeDriveExtras, type ExtrasWriter } from './infrastructure/seed/driveExtras';
+import { writeFiles, writeFolders } from './infrastructure/seed/driveWriter';
 import { LOCAL_ACCOUNT_EMAILS, LOCAL_PASSWORD } from './infrastructure/seed/localAccounts';
 import { SAMPLE_FIELDS, SAMPLE_SUMMARIES } from './infrastructure/seed/modelReadings';
-import { writeFiles, writeFolders } from './infrastructure/seed/sampleDrive';
 import { createS3DownloadUrlSigner } from './infrastructure/storage/s3DownloadUrlSigner';
 import { createS3Client, createS3FileStorage } from './infrastructure/storage/s3FileStorage';
 import { buildAppServices } from './composition';

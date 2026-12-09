@@ -1,7 +1,7 @@
 import type { SessionId, UserId } from '@archeion/shared';
 
 import { NotFoundError } from '../../domain/errors';
-import type { SessionRepository } from '../auth/ports';
+import type { SessionRepository } from '../auth/authPorts';
 
 export type LabelSessionInput = {
 	readonly ownerId: UserId;

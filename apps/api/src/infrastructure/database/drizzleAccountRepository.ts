@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 
 import type { UserId } from '@archeion/shared';
 
-import type { AccountCredentials, AccountRepository } from '../../application/auth/ports';
+import type { AccountCredentials, AccountRepository } from '../../application/auth/authPorts';
 import { DEMO_EMAIL } from '../../domain/users/demoAccount';
 import type { User } from '../../domain/users/user';
 import { isOwnersNode } from './access';

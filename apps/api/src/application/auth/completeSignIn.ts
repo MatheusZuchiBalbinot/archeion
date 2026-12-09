@@ -1,7 +1,7 @@
 import type { User } from '../../domain/users/user';
 import { generateToken, hashToken } from '../shared/secureTokens';
 import type { Transact } from '../shared/transact';
-import type { SessionTrail } from './ports';
+import type { SessionTrail } from './authPorts';
 import { SESSION_MAX_AGE_SECONDS } from './sessionPolicy';
 
 export type CompleteSignInDependencies = {

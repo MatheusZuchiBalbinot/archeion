@@ -3,8 +3,8 @@ import { normalizeEmail } from '../../domain/users/email';
 import type { Clock } from '../shared/clock';
 import type { PasswordHasher } from '../shared/passwordHasher';
 import { generateToken } from '../shared/secureTokens';
+import type { AccountRepository } from './authPorts';
 import type { CompleteSignIn, SignedIn } from './completeSignIn';
-import type { AccountRepository } from './ports';
 
 export type SignInWithPasswordDependencies = {
 	readonly accounts: Pick<AccountRepository, 'findByEmail'>;

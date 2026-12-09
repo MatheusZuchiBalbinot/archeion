@@ -12,7 +12,7 @@ import type { EventHandler } from '../events/runDeliveries';
 import type { AccountEvent, DomainEvent } from '../shared/domainEvents';
 import { generateToken, hashToken } from '../shared/secureTokens';
 import type { AccountEmail, AccountMailer } from './accountMailer';
-import type { AccountLinks, AccountRepository } from './ports';
+import type { AccountLinks, AccountRepository } from './authPorts';
 
 export type DeliverAccountEmailDependencies = {
 	readonly accounts: Pick<AccountRepository, 'findById'>;

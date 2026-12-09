@@ -23,7 +23,7 @@ import type { FileTypePolicy } from './domain/files/fileTypePolicy';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
 import { createDriveChangeFeed } from './infrastructure/realtime/postgresDriveChangeFeed';
-import { createSampleDrive } from './infrastructure/seed/sampleDrive';
+import { createSampleDrive } from './infrastructure/seed/driveWriter';
 import type { AppServices } from './interfaces/http/appServices';
 
 export type ServiceDependencies = {

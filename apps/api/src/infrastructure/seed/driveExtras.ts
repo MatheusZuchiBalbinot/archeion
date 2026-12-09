@@ -10,7 +10,7 @@ import type { CreateShareLink } from '../../application/shares/createShareLink';
 import type { MoveToTrash } from '../../application/trash/moveToTrash';
 import type { CreateUploadLink } from '../../application/uploadLinks/createUploadLink';
 import { RULED_INVOICE, SAMPLE_TRASHED } from './driveContent';
-import { uploadSample, writeFiles, type DriveWriter, type DriveWriterServices } from './sampleDrive';
+import { uploadSample, writeFiles, type DriveWriter, type DriveWriterServices } from './driveWriter';
 
 export type ExtrasServices = DriveWriterServices & {
 	readonly setStarred: SetStarred;

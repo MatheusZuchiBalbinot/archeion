@@ -5,7 +5,8 @@ import { nodeIdSchema, nodeNameSchema, trashBatchIdSchema, userIdSchema } from '
 import type { Folder } from '../../domain/nodes/node';
 import type { DeleteFromTrash } from '../trash/deleteFromTrash';
 import type { MoveToTrash } from '../trash/moveToTrash';
-import { buildStartWithSamples, type SampleDrive } from './startWithSamples';
+import { type SampleDrive } from './sampleDrive';
+import { buildStartWithSamples } from './startWithSamples';
 
 const OWNER_ID = userIdSchema.parse('01900000-0000-7000-8000-000000000001');
 const ROOT_ID = nodeIdSchema.parse('01900000-0000-7000-8000-000000000002');

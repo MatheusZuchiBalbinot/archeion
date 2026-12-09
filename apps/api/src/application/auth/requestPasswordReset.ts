@@ -4,7 +4,7 @@ import { ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
 import { isDemoAccount } from '../../domain/users/demoAccount';
 import { normalizeEmail } from '../../domain/users/email';
 import type { Transact } from '../shared/transact';
-import type { AccountRepository, AccountTrail } from './ports';
+import type { AccountRepository, AccountTrail } from './authPorts';
 
 export type RequestPasswordResetDependencies = {
 	readonly accounts: Pick<AccountRepository, 'findByEmail'>;
