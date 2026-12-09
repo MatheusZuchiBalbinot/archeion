@@ -38,12 +38,7 @@ const seedFailureLog: FailureLog = {
 	},
 };
 
-/**
- * `pnpm local:seed`: a drive with real files for the local users (PDFs, Word and Excel files,
- * Markdown, CSV, photos with their dates), made through the app's own use cases, so every check
- * runs on them; then versions, favorites, links, a rule, the trash, a note and an album, and the
- * content index read through. Only on an empty drive: `pnpm local:reset` starts over.
- */
+/** Through the app's own use cases, so every check runs on the files. */
 async function seed(): Promise<void> {
 	const config = loadConfig(process.env);
 	const pool = createPool(config.databaseUrl);
@@ -68,17 +63,37 @@ async function seed(): Promise<void> {
 		const passwordHash = await passwords.hash(LOCAL_PASSWORD);
 		const ana = await accounts.ensure(LOCAL_ACCOUNT_EMAILS.ana, passwordHash);
 		const bruno = await accounts.ensure(LOCAL_ACCOUNT_EMAILS.bruno, passwordHash);
-		const firstItemQuery = { ownerId: ana.id, folderId: ana.rootFolderId, order: NAME_ORDER, filter: WHOLE_FOLDER, cursor: undefined, limit: 1 };
-		const existing = await services.listFolderChildren(firstItemQuery);
+		const existing = await services.listFolderChildren({
+			ownerId: ana.id,
+			folderId: ana.rootFolderId,
+			order: NAME_ORDER,
+			filter: WHOLE_FOLDER,
+			cursor: null,
+			limit: 1,
+		});
 
 		if (existing.items.length > 0) {
-			log('A Ana já tem arquivos: nada foi criado. Para recomeçar do zero, rode pnpm local:reset e depois pnpm local:seed.');
+			log(
+				'A Ana já tem arquivos: nada foi criado. Para recomeçar do zero, rode pnpm local:reset e depois pnpm local:seed.',
+			);
 
 			return;
 		}
 
-		const anaSeeder: ExtrasWriter = { services, ownerId: ana.id, rootFolderId: ana.rootFolderId, made: new Map(), ages: new Map() };
-		const brunoSeeder: ExtrasWriter = { services, ownerId: bruno.id, rootFolderId: bruno.rootFolderId, made: new Map(), ages: new Map() };
+		const anaSeeder: ExtrasWriter = {
+			services,
+			ownerId: ana.id,
+			rootFolderId: ana.rootFolderId,
+			made: new Map(),
+			ages: new Map(),
+		};
+		const brunoSeeder: ExtrasWriter = {
+			services,
+			ownerId: bruno.id,
+			rootFolderId: bruno.rootFolderId,
+			made: new Map(),
+			ages: new Map(),
+		};
 
 		log('Criando o drive da Ana…');
 		await writeFolders(anaSeeder, ana.rootFolderId, SAMPLE_DRIVE);
@@ -101,23 +116,28 @@ async function seed(): Promise<void> {
 		await readAllContents(workerTasks);
 		log('Gravando o que o modelo teria lido…');
 		await keepModelReadings(database, anaSeeder);
-		log(`Pronto. Entre como ${ana.email} (senha "${LOCAL_PASSWORD}") e explore; ${bruno.email} tem um drive pequeno à parte.`);
+		log(
+			`Pronto. Entre como ${ana.email} (senha "${LOCAL_PASSWORD}") e explore; ${bruno.email} tem um drive pequeno à parte.`,
+		);
 	} finally {
 		await pool.end();
 	}
 }
 
 // The files were all made today: each gets the date it would have in a drive used for years.
-async function setAges(pool: ReturnType<typeof createPool>, ages: ReadonlyArray<readonly [NodeId, number]>): Promise<void> {
+async function setAges(
+	pool: ReturnType<typeof createPool>,
+	ages: ReadonlyArray<readonly [NodeId, number]>,
+): Promise<void> {
 	for (const [nodeId, daysAgo] of ages) {
 		await pool.query(
 			`update nodes set created_at = now() - make_interval(days => $2), updated_at = now() - make_interval(days => $2) where id = $1`,
 			[nodeId, daysAgo],
 		);
-		await pool.query(`update node_events set created_at = now() - make_interval(days => $2) where node_id = $1 and kind = 'created'`, [
-			nodeId,
-			daysAgo,
-		]);
+		await pool.query(
+			`update node_events set created_at = now() - make_interval(days => $2) where node_id = $1 and kind = 'created'`,
+			[nodeId, daysAgo],
+		);
 	}
 }
 

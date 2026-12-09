@@ -65,14 +65,22 @@ describe('folders', () => {
 		return testApp.app.inject({ method: 'PATCH', url: fillPath(API_PATHS.node, { nodeId }), headers, payload });
 	}
 
-	function getChildren(person: Person, folderId: string, query: Record<string, string> = {}): Promise<LightMyRequestResponse> {
+	function getChildren(
+		person: Person,
+		folderId: string,
+		query: Record<string, string> = {},
+	): Promise<LightMyRequestResponse> {
 		const url = fillPath(API_PATHS.folderChildren, { folderId });
 
 		return testApp.app.inject({ method: 'GET', url, query, headers: { cookie: person.cookie } });
 	}
 
 	function getPath(person: Person, folderId: string): Promise<LightMyRequestResponse> {
-		return testApp.app.inject({ method: 'GET', url: fillPath(API_PATHS.folderPath, { folderId }), headers: { cookie: person.cookie } });
+		return testApp.app.inject({
+			method: 'GET',
+			url: fillPath(API_PATHS.folderPath, { folderId }),
+			headers: { cookie: person.cookie },
+		});
 	}
 
 	function errorCodeOf(response: LightMyRequestResponse): string {
@@ -164,7 +172,8 @@ describe('folders', () => {
 			let cursor: string | null = null;
 
 			do {
-				const pageQuery: Record<string, string> = cursor === null ? { ...query, limit: '2' } : { ...query, limit: '2', cursor };
+				const pageQuery: Record<string, string> =
+					cursor === null ? { ...query, limit: '2' } : { ...query, limit: '2', cursor };
 				const page = nodePageSchema.parse((await getChildren(ana, ana.rootFolderId, pageQuery)).json());
 
 				listed.push(...page.items.map((item) => item.name));
@@ -183,8 +192,20 @@ describe('folders', () => {
 		});
 
 		it('sorts by last change, newest first, and by name backwards', async () => {
-			expect(await listAll({ sort: 'modified', direction: 'desc' })).toEqual(['alfa', 'Zulu', 'medio.pdf', 'grande.zip', 'pequeno.txt']);
-			expect(await listAll({ sort: 'name', direction: 'desc' })).toEqual(['Zulu', 'alfa', 'pequeno.txt', 'medio.pdf', 'grande.zip']);
+			expect(await listAll({ sort: 'modified', direction: 'desc' })).toEqual([
+				'alfa',
+				'Zulu',
+				'medio.pdf',
+				'grande.zip',
+				'pequeno.txt',
+			]);
+			expect(await listAll({ sort: 'name', direction: 'desc' })).toEqual([
+				'Zulu',
+				'alfa',
+				'pequeno.txt',
+				'medio.pdf',
+				'grande.zip',
+			]);
 		});
 
 		it('narrows the listing to part of the name and to a kind of item', async () => {
@@ -194,7 +215,9 @@ describe('folders', () => {
 			await actions.uploadFile(ana, ana.rootFolderId, 'foto.png', SAMPLE_FILES.png);
 
 			async function names(query: Record<string, string>): Promise<ReadonlyArray<string>> {
-				return nodePageSchema.parse((await getChildren(ana, ana.rootFolderId, query)).json()).items.map((item) => item.name);
+				return nodePageSchema
+					.parse((await getChildren(ana, ana.rootFolderId, query)).json())
+					.items.map((item) => item.name);
 			}
 
 			expect(await names({ q: 'NOTA' })).toEqual(['Notas antigas', 'nota.pdf', 'notas.txt']);
@@ -204,8 +227,14 @@ describe('folders', () => {
 		});
 
 		it('refuses a cursor made for another order', async () => {
-			const firstPage = nodePageSchema.parse((await getChildren(ana, ana.rootFolderId, { sort: 'size', direction: 'desc', limit: '2' })).json());
-			const response = await getChildren(ana, ana.rootFolderId, { sort: 'name', limit: '2', cursor: firstPage.nextCursor ?? '' });
+			const firstPage = nodePageSchema.parse(
+				(await getChildren(ana, ana.rootFolderId, { sort: 'size', direction: 'desc', limit: '2' })).json(),
+			);
+			const response = await getChildren(ana, ana.rootFolderId, {
+				sort: 'name',
+				limit: '2',
+				cursor: firstPage.nextCursor ?? '',
+			});
 
 			expect(response.statusCode).toBe(400);
 			expect(errorCodeOf(response)).toBe('invalid_cursor');
@@ -236,10 +265,17 @@ describe('folders', () => {
 		const work = await createFolder(ana, ana.rootFolderId, 'Trabalho');
 		const headers = { ...SAME_ORIGIN, cookie: ana.cookie };
 		const paint = (folderId: string, color: string | null): Promise<LightMyRequestResponse> =>
-			testApp.app.inject({ method: 'PUT', url: fillPath(API_PATHS.folderColor, { folderId }), headers, payload: { color } });
+			testApp.app.inject({
+				method: 'PUT',
+				url: fillPath(API_PATHS.folderColor, { folderId }),
+				headers,
+				payload: { color },
+			});
 
 		expect(folderSchema.parse((await paint(work.id, 'teal')).json()).color).toBe('teal');
-		expect(nodePageSchema.parse((await getChildren(ana, ana.rootFolderId)).json()).items[0]).toMatchObject({ color: 'teal' });
+		expect(nodePageSchema.parse((await getChildren(ana, ana.rootFolderId)).json()).items[0]).toMatchObject({
+			color: 'teal',
+		});
 		expect(folderSchema.parse((await paint(work.id, null)).json()).color).toBeNull();
 		expect((await paint(work.id, 'gold')).statusCode).toBe(400);
 		expect((await paint(ana.rootFolderId, 'red')).statusCode).toBe(404);
@@ -257,7 +293,9 @@ describe('folders', () => {
 		const work = await createFolder(ana, ana.rootFolderId, 'Trabalho');
 		const draft = await createFolder(ana, ana.rootFolderId, 'Rascunho');
 		const renamed = folderSchema.parse((await patchNode(ana, draft.id, { name: 'Propostas' })).json());
-		const moved = folderSchema.parse((await patchNode(ana, draft.id, { parentId: work.id, name: 'Propostas 2026' })).json());
+		const moved = folderSchema.parse(
+			(await patchNode(ana, draft.id, { parentId: work.id, name: 'Propostas 2026' })).json(),
+		);
 
 		expect(renamed).toMatchObject({ name: 'Propostas', parentId: ana.rootFolderId });
 		expect(moved).toMatchObject({ name: 'Propostas 2026', parentId: work.id });
@@ -301,7 +339,10 @@ describe('folders', () => {
 	it('keeps the tree free of cycles when two crossed moves arrive at the same time', async () => {
 		const first = await createFolder(ana, ana.rootFolderId, 'Primeira');
 		const second = await createFolder(ana, ana.rootFolderId, 'Segunda');
-		const responses = await Promise.all([patchNode(ana, first.id, { parentId: second.id }), patchNode(ana, second.id, { parentId: first.id })]);
+		const responses = await Promise.all([
+			patchNode(ana, first.id, { parentId: second.id }),
+			patchNode(ana, second.id, { parentId: first.id }),
+		]);
 		const statusCodes = responses.map((response) => response.statusCode).toSorted((first, second) => first - second);
 
 		expect(statusCodes).toEqual([200, 409]);
@@ -314,7 +355,10 @@ describe('folders', () => {
 	});
 
 	it('needs a session', async () => {
-		const response = await testApp.app.inject({ method: 'GET', url: fillPath(API_PATHS.folderChildren, { folderId: ana.rootFolderId }) });
+		const response = await testApp.app.inject({
+			method: 'GET',
+			url: fillPath(API_PATHS.folderChildren, { folderId: ana.rootFolderId }),
+		});
 
 		expect(response.statusCode).toBe(401);
 	});
@@ -366,7 +410,10 @@ describe('folders', () => {
 		it('lets only one of two folders through the last free slot', async () => {
 			await setItemCount(ana, MAX_ITEMS_PER_USER - 1);
 
-			const responses = await Promise.all([postFolder(ana, ana.rootFolderId, 'Primeira'), postFolder(ana, ana.rootFolderId, 'Segunda')]);
+			const responses = await Promise.all([
+				postFolder(ana, ana.rootFolderId, 'Primeira'),
+				postFolder(ana, ana.rootFolderId, 'Segunda'),
+			]);
 			const statusCodes = responses.map((response) => response.statusCode).toSorted((first, second) => first - second);
 
 			expect(statusCodes).toEqual([201, 409]);

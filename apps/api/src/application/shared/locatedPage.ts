@@ -8,21 +8,17 @@ export type Page<TEntry> = {
 export type LocatedPage<TEntry = LocatedEntry<unknown>> = Page<TEntry>;
 
 export type PageRequest<TEntry, TKey> = {
-	// What the client sent back from the previous page, if any.
-	readonly cursor: string | undefined;
+	readonly cursor: string | null;
 	readonly limit: number;
 	readonly decode: (cursor: string) => TKey;
-	// Reads up to `limit` entries after the key, or from the start when it is null.
+	// From the start when the key is null.
 	readonly fetch: (after: TKey | null, limit: number) => Promise<ReadonlyArray<TEntry>>;
 	readonly cursorOf: (last: TEntry) => string;
 };
 
-/**
- * One page of a keyset listing. It reads one entry more than the page holds, on purpose: the extra
- * one only says whether another page exists, without a count query. The cursor is the last item's.
- */
+/** Reads one entry more than the page holds: the extra one says whether another page exists, without a count query. */
 export async function readPage<TEntry, TKey>(request: PageRequest<TEntry, TKey>): Promise<Page<TEntry>> {
-	const after = request.cursor === undefined ? null : request.decode(request.cursor);
+	const after = request.cursor === null ? null : request.decode(request.cursor);
 	const entries = await request.fetch(after, request.limit + 1);
 	const items = entries.slice(0, request.limit);
 	const lastEntry = items.at(-1);

@@ -43,15 +43,19 @@ type MoveRoute = ItemRoute & { Body: z.output<typeof collectionMoveRequestSchema
 type CoverRoute = CollectionRoute & { Body: z.output<typeof collectionCoverRequestSchema> };
 type FolderRoute = { Params: z.output<typeof folderParamsSchema> };
 
-/**
- * The owner's collections: list, create, edit, delete, list one's items, PUT or DELETE an item in
- * one (repeating either is harmless), move an item in its order and pick its cover, and make one
- * of a folder's files. Registered inside a session scope.
- */
+/** Repeating a PUT or DELETE of an item is harmless. */
 export async function collectionRoutes(app: FastifyInstance, options: CollectionRoutesOptions): Promise<void> {
 	const createSchema = { body: collectionRequestSchema, response: { [HTTP_STATUS.created]: collectionSchema } };
-	const renameSchema = { params: collectionParamsSchema, body: collectionRequestSchema, response: { 200: collectionSchema } };
-	const itemsSchema = { params: collectionParamsSchema, querystring: pageQuerySchema, response: { 200: locatedNodePageSchema } };
+	const renameSchema = {
+		params: collectionParamsSchema,
+		body: collectionRequestSchema,
+		response: { 200: collectionSchema },
+	};
+	const itemsSchema = {
+		params: collectionParamsSchema,
+		querystring: pageQuerySchema,
+		response: { 200: locatedNodePageSchema },
+	};
 	const itemSchema = { params: collectionItemParamsSchema, response: { 200: collectionSchema } };
 
 	app.get(API_PATHS.collections, { schema: { response: { 200: collectionListSchema } } }, handleList);
@@ -66,8 +70,16 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 	app.get<ItemsRoute>(API_PATHS.collectionItems, { schema: itemsSchema }, handleItems);
 	app.put<ItemRoute>(API_PATHS.collectionItem, { schema: itemSchema }, handleAddItem);
 	app.delete<ItemRoute>(API_PATHS.collectionItem, { schema: itemSchema }, handleRemoveItem);
-	app.post<MoveRoute>(API_PATHS.collectionItemMove, { schema: { ...itemSchema, body: collectionMoveRequestSchema } }, handleMoveItem);
-	app.put<CoverRoute>(API_PATHS.collectionCover, { schema: { ...renameSchema, body: collectionCoverRequestSchema } }, handleSetCover);
+	app.post<MoveRoute>(
+		API_PATHS.collectionItemMove,
+		{ schema: { ...itemSchema, body: collectionMoveRequestSchema } },
+		handleMoveItem,
+	);
+	app.put<CoverRoute>(
+		API_PATHS.collectionCover,
+		{ schema: { ...renameSchema, body: collectionCoverRequestSchema } },
+		handleSetCover,
+	);
 
 	async function handleList(request: FastifyRequest): Promise<CollectionList> {
 		const collections = await options.manageCollections.list(getCurrentUser(request).id);
@@ -84,7 +96,10 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 		return toCollectionDto(collection);
 	}
 
-	async function handleCollectFolder(request: FastifyRequest<FolderRoute>, reply: FastifyReply): Promise<CollectionDto> {
+	async function handleCollectFolder(
+		request: FastifyRequest<FolderRoute>,
+		reply: FastifyReply,
+	): Promise<CollectionDto> {
 		const { id: ownerId } = getCurrentUser(request);
 		const collection = await options.collectFolder({ ownerId, folderId: request.params.folderId });
 
@@ -103,7 +118,11 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 	async function handleDelete(request: FastifyRequest<CollectionRoute>, reply: FastifyReply): Promise<FastifyReply> {
 		const { id: ownerId } = getCurrentUser(request);
 
-		await options.manageCollections.remove({ ownerId, collectionId: request.params.collectionId, requestId: request.id });
+		await options.manageCollections.remove({
+			ownerId,
+			collectionId: request.params.collectionId,
+			requestId: request.id,
+		});
 
 		return reply.code(HTTP_STATUS.noContent).send();
 	}
@@ -111,7 +130,12 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 	async function handleItems(request: FastifyRequest<ItemsRoute>): Promise<LocatedNodePage> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { cursor, limit } = request.query;
-		const page = await options.listCollectionItems({ ownerId, collectionId: request.params.collectionId, cursor, limit });
+		const page = await options.listCollectionItems({
+			ownerId,
+			collectionId: request.params.collectionId,
+			cursor: cursor ?? null,
+			limit,
+		});
 
 		return { items: page.items.map(toLocatedNodeDto), nextCursor: page.nextCursor };
 	}
@@ -127,7 +151,9 @@ export async function collectionRoutes(app: FastifyInstance, options: Collection
 		const { id: ownerId } = getCurrentUser(request);
 		const { collectionId, nodeId } = request.params;
 
-		return toCollectionDto(await options.manageCollectionItems.moveItem({ ownerId, collectionId, nodeId, move: request.body.direction }));
+		return toCollectionDto(
+			await options.manageCollectionItems.moveItem({ ownerId, collectionId, nodeId, move: request.body.direction }),
+		);
 	}
 
 	async function handleSetCover(request: FastifyRequest<CoverRoute>): Promise<CollectionDto> {

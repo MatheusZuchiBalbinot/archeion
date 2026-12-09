@@ -33,10 +33,6 @@ export type ActivityRoutesOptions = {
 type NodeRoute = { Params: z.output<typeof nodeParamsSchema> };
 type DriveActivityRoute = { Querystring: z.output<typeof activityQuerySchema> };
 
-/**
- * What an item is and what happened to it, which the details panel reads together, and what happened
- * across the drive. Registered inside a session scope.
- */
 export async function activityRoutes(app: FastifyInstance, options: ActivityRoutesOptions): Promise<void> {
 	const detailsSchema = { params: nodeParamsSchema, response: { 200: nodeDetailsSchema } };
 	const detailsConfig = { rateLimit: RATE_LIMITS.nodeDetails, isDriveWide: true };
@@ -63,7 +59,7 @@ export async function activityRoutes(app: FastifyInstance, options: ActivityRout
 	async function handleDriveActivity(request: FastifyRequest<DriveActivityRoute>): Promise<DriveActivityPage> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { cursor, limit, kind, folderId, nodeId } = request.query;
-		const page = await options.listDriveActivity({ ownerId, cursor, limit, kind, folderId, nodeId });
+		const page = await options.listDriveActivity({ ownerId, cursor: cursor ?? null, limit, kind, folderId, nodeId });
 
 		return { items: page.items.map(toDriveEventDto), nextCursor: page.nextCursor };
 	}
@@ -74,5 +70,11 @@ function toDriveEventDto(entry: ActivityEntry): DriveEvent {
 }
 
 function toNodeEventDto(event: NodeEvent): NodeEventDto {
-	return { kind: event.kind, at: event.at.toISOString(), name: event.name, folder: event.folder, rewoundTo: event.rewoundTo?.toISOString() ?? null };
+	return {
+		kind: event.kind,
+		at: event.at.toISOString(),
+		name: event.name,
+		folder: event.folder,
+		rewoundTo: event.rewoundTo?.toISOString() ?? null,
+	};
 }

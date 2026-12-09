@@ -43,11 +43,7 @@ type DocumentSummaryRoute = { Querystring: z.output<typeof documentSummaryQueryS
 
 type FilterQuery = z.output<typeof documentSummaryQuerySchema>;
 
-/**
- * The fields of a document: what was read (GET), and reading them now with the model (POST, a paid
- * call, under the summary's limiter). And the documents read, filtered and sorted. Registered inside
- * a session scope.
- */
+/** Reading the fields is a paid call, under the summary's limiter. */
 export async function documentRoutes(app: FastifyInstance, options: DocumentRoutesOptions): Promise<void> {
 	const findSchema = { params: fileParamsSchema, response: { 200: fileFieldsResponseSchema } };
 	const extractSchema = { params: fileParamsSchema, response: { 200: fileFieldsSchema } };
@@ -55,7 +51,11 @@ export async function documentRoutes(app: FastifyInstance, options: DocumentRout
 	const summarySchema = { querystring: documentSummaryQuerySchema, response: { 200: documentSummarySchema } };
 
 	app.get<FieldsRoute>(API_PATHS.fileFields, { schema: findSchema }, handleFind);
-	app.post<FieldsRoute>(API_PATHS.fileFields, { schema: extractSchema, config: { rateLimit: RATE_LIMITS.summary } }, handleExtract);
+	app.post<FieldsRoute>(
+		API_PATHS.fileFields,
+		{ schema: extractSchema, config: { rateLimit: RATE_LIMITS.summary } },
+		handleExtract,
+	);
 	app.get<DocumentsRoute>(API_PATHS.documents, { schema: listSchema }, handleList);
 	app.get<DocumentSummaryRoute>(API_PATHS.documentsSummary, { schema: summarySchema }, handleSummary);
 	app.get(API_PATHS.documentsPending, { schema: { response: { 200: documentsPendingSchema } } }, handlePending);
@@ -96,7 +96,12 @@ export async function documentRoutes(app: FastifyInstance, options: DocumentRout
 	async function handleList(request: FastifyRequest<DocumentsRoute>): Promise<DocumentPage> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { cursor, limit, sort } = request.query;
-		const page = await options.listDocuments({ ...filterInputOf(ownerId, request.query), sort, cursor, limit });
+		const page = await options.listDocuments({
+			...filterInputOf(ownerId, request.query),
+			sort,
+			cursor: cursor ?? null,
+			limit,
+		});
 		const items = page.items.map((entry) => ({ item: toLocatedNodeDto(entry), fields: toFieldsDto(entry.fields) }));
 
 		return { items, nextCursor: page.nextCursor };

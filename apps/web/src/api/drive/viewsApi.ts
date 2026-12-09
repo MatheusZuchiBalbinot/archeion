@@ -55,7 +55,6 @@ export function nodeDetailsQuery(nodeId: NodeId): ApiQuery<NodeDetails> {
 	return { ...apiQuery(QUERY_KEYS.nodeDetails(nodeId), () => getNodeDetails(nodeId)), staleTime: DRIVE_WIDE_STALE_MS };
 }
 
-// The first page of the recent files, as many as asked.
 export function recentQuery(limit: number): ApiQuery<LocatedNodePage> {
 	return apiQuery(QUERY_KEYS.recent(limit), () => listRecent({ cursor: null, limit, type: null }));
 }
@@ -97,9 +96,11 @@ export function placeKeyOf(place: SearchPlace): string | null {
 
 export const sharedSummaryQuery = apiQuery(QUERY_KEYS.sharedSummary, getSharedSummary);
 
-export const storageInsightsQuery = { ...apiQuery(QUERY_KEYS.storage, getStorageInsights), staleTime: DRIVE_WIDE_STALE_MS };
+export const storageInsightsQuery = {
+	...apiQuery(QUERY_KEYS.storage, getStorageInsights),
+	staleTime: DRIVE_WIDE_STALE_MS,
+};
 
-// Where a search looks: everywhere, a folder with everything under it, the shared files, the favorites.
 export type SearchPlace =
 	| { readonly scope: 'everywhere' }
 	| { readonly scope: 'folder'; readonly folderId: NodeId }
@@ -143,7 +144,6 @@ function getSharedSummary(): Promise<ApiResult<SharedSummaryDto>> {
 const EVERYWHERE: SearchPlace = { scope: 'everywhere' };
 const FOLDERS_ONLY: SearchFilters = { type: 'folder', modifiedSince: null, size: null, place: EVERYWHERE };
 
-// The folders whose name matches, for the pickers that only lead to a folder.
 export function folderSearchQuery(text: string): ApiQuery<LocatedNodePage> {
 	const key = QUERY_KEYS.search(text, { type: FOLDERS_ONLY.type, modified: null, size: null, place: null });
 
@@ -152,24 +152,25 @@ export function folderSearchQuery(text: string): ApiQuery<LocatedNodePage> {
 
 const ANY_TYPE: SearchFilters = { type: null, modifiedSince: null, size: null, place: EVERYWHERE };
 
-// Folders and files whose name matches, for the palette.
 export function nameSearchQuery(text: string): ApiQuery<LocatedNodePage> {
 	const key = QUERY_KEYS.search(text, { type: null, modified: null, size: null, place: null });
 
 	return apiQuery(key, () => searchNodes(text, ANY_TYPE, null));
 }
 
-export function searchNodes(text: string, filters: SearchFilters, cursor: string | null): Promise<ApiResult<LocatedNodePage>> {
-	const query: QueryParams = {
+export function searchNodes(
+	text: string,
+	filters: SearchFilters,
+	cursor: string | null,
+): Promise<ApiResult<LocatedNodePage>> {
+	return getJson(API_PATHS.search, locatedNodePageSchema, {
 		cursor,
 		type: filters.type,
 		modifiedSince: filters.modifiedSince,
 		size: filters.size,
 		q: text,
 		...placeParamsOf(filters.place),
-	};
-
-	return getJson(API_PATHS.search, locatedNodePageSchema, query);
+	});
 }
 
 // PUT stars and DELETE unstars: repeating either changes nothing.
@@ -179,7 +180,6 @@ export function setStarred(nodeId: NodeId, isStarred: boolean): Promise<ApiResul
 	return requestJson({ method: isStarred ? 'PUT' : 'DELETE', path, schema: nodeSchema });
 }
 
-// Several at once, all or none.
 export function setManyStarred(request: StarNodesRequest): Promise<ApiResult<StarredNodesResponse>> {
 	return requestJson({ method: 'POST', path: API_PATHS.nodesStar, schema: starredNodesResponseSchema, body: request });
 }
@@ -189,15 +189,13 @@ export function getNodeDetails(nodeId: NodeId): Promise<ApiResult<NodeDetails>> 
 }
 
 export function searchContent(text: string, filters: SearchFilters): Promise<ApiResult<ContentSearchResult>> {
-	const query: QueryParams = {
+	return getJson(API_PATHS.searchContent, contentSearchResultSchema, {
 		q: text,
 		type: filters.type,
 		modifiedSince: filters.modifiedSince,
 		size: filters.size,
 		...placeParamsOf(filters.place),
-	};
-
-	return getJson(API_PATHS.searchContent, contentSearchResultSchema, query);
+	});
 }
 
 export function listPhotos(cursor: string | null): Promise<ApiResult<PhotoPage>> {
@@ -209,9 +207,7 @@ export function listDriveActivity(
 	kind: ActivityFilter | null,
 	scope: ActivityScope | null,
 ): Promise<ApiResult<DriveActivityPage>> {
-	const query: QueryParams = { cursor, kind, ...scope };
-
-	return getJson(API_PATHS.activity, driveActivityPageSchema, query);
+	return getJson(API_PATHS.activity, driveActivityPageSchema, { cursor, kind, ...scope });
 }
 
 export function getStorageInsights(): Promise<ApiResult<StorageInsights>> {

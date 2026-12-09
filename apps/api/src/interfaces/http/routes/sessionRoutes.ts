@@ -59,16 +59,17 @@ type SessionRoute = { Params: z.output<typeof sessionParamsSchema> };
 type LabelSessionRoute = SessionRoute & { Body: z.output<typeof sessionLabelRequestSchema> };
 type SecurityEventsRoute = { Querystring: z.output<typeof pageQuerySchema> };
 
-/**
- * Routes about the signed-in person. Registered inside a session scope.
- */
 export async function sessionRoutes(app: FastifyInstance, options: SessionRoutesOptions): Promise<void> {
 	app.get(API_PATHS.me, { schema: { response: { 200: meResponseSchema } } }, handleMe);
 	app.get(API_PATHS.meUsage, { schema: { response: { 200: usageResponseSchema } } }, handleUsage);
 	app.post(API_PATHS.signOutEverywhere, handleSignOutEverywhere);
 	app.get(API_PATHS.meSessions, { schema: { response: { 200: sessionListSchema } } }, handleSessions);
 	app.delete<SessionRoute>(API_PATHS.meSession, { schema: { params: sessionParamsSchema } }, handleEndSession);
-	app.patch<LabelSessionRoute>(API_PATHS.meSession, { schema: { params: sessionParamsSchema, body: sessionLabelRequestSchema } }, handleLabelSession);
+	app.patch<LabelSessionRoute>(
+		API_PATHS.meSession,
+		{ schema: { params: sessionParamsSchema, body: sessionLabelRequestSchema } },
+		handleLabelSession,
+	);
 	app.delete(API_PATHS.meOtherSessions, { schema: { response: { 200: endedSessionsSchema } } }, handleEndOtherSessions);
 	app.get<SecurityEventsRoute>(
 		API_PATHS.meSecurityEvents,
@@ -110,9 +111,16 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 		return reply.code(HTTP_STATUS.noContent).send();
 	}
 
-	async function handleDeleteAccount(request: FastifyRequest<DeleteAccountRoute>, reply: FastifyReply): Promise<FastifyReply> {
+	async function handleDeleteAccount(
+		request: FastifyRequest<DeleteAccountRoute>,
+		reply: FastifyReply,
+	): Promise<FastifyReply> {
 		requireRecentSignIn(request);
-		await options.deleteAccount({ user: getCurrentUser(request), confirmation: request.body.confirmation, requestId: request.id });
+		await options.deleteAccount({
+			user: getCurrentUser(request),
+			confirmation: request.body.confirmation,
+			requestId: request.id,
+		});
 		reply.clearCookie(SESSION_COOKIE, CLEAR_COOKIE_OPTIONS);
 
 		return reply.code(HTTP_STATUS.noContent).send();
@@ -134,34 +142,59 @@ export async function sessionRoutes(app: FastifyInstance, options: SessionRoutes
 	}
 
 	async function handleEndSession(request: FastifyRequest<SessionRoute>, reply: FastifyReply): Promise<void> {
-		await options.endSession({ ownerId: getCurrentUser(request).id, sessionId: request.params.sessionId, requestId: request.id });
+		await options.endSession({
+			ownerId: getCurrentUser(request).id,
+			sessionId: request.params.sessionId,
+			requestId: request.id,
+		});
 		reply.code(HTTP_STATUS.noContent);
 	}
 
 	async function handleLabelSession(request: FastifyRequest<LabelSessionRoute>, reply: FastifyReply): Promise<void> {
-		await options.labelSession({ ownerId: getCurrentUser(request).id, sessionId: request.params.sessionId, label: request.body.label });
+		await options.labelSession({
+			ownerId: getCurrentUser(request).id,
+			sessionId: request.params.sessionId,
+			label: request.body.label,
+		});
 		reply.code(HTTP_STATUS.noContent);
 	}
 
 	async function handleEndOtherSessions(request: FastifyRequest): Promise<EndedSessions> {
-		const input = { ownerId: getCurrentUser(request).id, currentToken: getSessionToken(request), requestId: request.id };
+		const input = {
+			ownerId: getCurrentUser(request).id,
+			currentToken: getSessionToken(request),
+			requestId: request.id,
+		};
 
 		return { ended: await options.endOtherSessions(input) };
 	}
 
 	async function handleSecurityEvents(request: FastifyRequest<SecurityEventsRoute>): Promise<SecurityEventPage> {
 		const { cursor, limit } = request.query;
-		const page = await options.listSecurityEvents({ ownerId: getCurrentUser(request).id, cursor, limit });
+		const page = await options.listSecurityEvents({
+			ownerId: getCurrentUser(request).id,
+			cursor: cursor ?? null,
+			limit,
+		});
 
 		return {
-			items: page.items.map((event) => ({ id: event.id, action: event.action, occurredAt: event.occurredAt.toISOString() })),
+			items: page.items.map((event) => ({
+				id: event.id,
+				action: event.action,
+				occurredAt: event.occurredAt.toISOString(),
+			})),
 			nextCursor: page.nextCursor,
 		};
 	}
 
 	async function handleSamples(request: FastifyRequest<SamplesRoute>, reply: FastifyReply): Promise<FolderDto> {
 		const { id: ownerId, rootFolderId } = getCurrentUser(request);
-		const folder = await options.startWithSamples({ ownerId, rootFolderId, folderName: request.body.folderName, requestId: request.id });
+		const folder = await options.startWithSamples({
+			ownerId,
+			rootFolderId,
+			folderName: request.body.folderName,
+			requestId: request.id,
+		});
 
 		reply.code(HTTP_STATUS.created);
 

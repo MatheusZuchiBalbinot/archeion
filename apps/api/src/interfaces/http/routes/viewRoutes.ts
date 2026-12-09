@@ -45,10 +45,6 @@ export type ViewRoutesOptions = {
 type PageRoute = { Querystring: z.output<typeof pageQuerySchema> };
 type ViewRoute = { Querystring: z.output<typeof viewQuerySchema> };
 
-/**
- * Favorites, recent files, shared files, photos and where the space goes: views of the signed-in
- * person's drive across folders, all of them reads. Registered inside a session scope.
- */
 export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOptions): Promise<void> {
 	const viewSchema = { querystring: viewQuerySchema, response: { 200: locatedNodePageSchema } };
 	const typesSchema = { response: { 200: itemTypeCountsSchema } };
@@ -66,11 +62,14 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 	app.get<PageRoute>(API_PATHS.photos, { schema: photosSchema }, handlePhotos);
 	app.get(API_PATHS.storageInsights, { schema: storageSchema, config: storageConfig }, handleStorage);
 
-	async function handlePage(request: FastifyRequest<ViewRoute>, listPage: ListStarred | ListRecent | ListShared): Promise<LocatedNodePage> {
+	async function handlePage(
+		request: FastifyRequest<ViewRoute>,
+		listPage: ListStarred | ListRecent | ListShared,
+	): Promise<LocatedNodePage> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { type, cursor, limit } = request.query;
 
-		return toPageDto(await listPage({ ownerId, type: type ?? null, cursor, limit }));
+		return toPageDto(await listPage({ ownerId, type: type ?? null, cursor: cursor ?? null, limit }));
 	}
 
 	async function handleTypes(request: FastifyRequest, view: TypedView): Promise<ItemTypeCounts> {
@@ -84,7 +83,7 @@ export async function viewRoutes(app: FastifyInstance, options: ViewRoutesOption
 	async function handlePhotos(request: FastifyRequest<PageRoute>): Promise<PhotoPage> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { cursor, limit } = request.query;
-		const page = await options.listPhotos({ ownerId, cursor, limit });
+		const page = await options.listPhotos({ ownerId, cursor: cursor ?? null, limit });
 
 		return { items: page.items.map(toPhotoDto), nextCursor: page.nextCursor };
 	}

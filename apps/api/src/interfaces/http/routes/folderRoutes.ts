@@ -40,23 +40,33 @@ export type FolderRoutesOptions = {
 	readonly setFolderColor: SetFolderColor;
 };
 
-// Fastify validates with these schemas before the handler runs, and hands it the parsed values.
 type CreateFolderRoute = { Body: z.output<typeof createFolderRequestSchema> };
-type ListChildrenRoute = { Params: z.output<typeof folderParamsSchema>; Querystring: z.output<typeof childrenQuerySchema> };
+type ListChildrenRoute = {
+	Params: z.output<typeof folderParamsSchema>;
+	Querystring: z.output<typeof childrenQuerySchema>;
+};
 type FolderPathRoute = { Params: z.output<typeof folderParamsSchema> };
-type FolderColorRoute = { Params: z.output<typeof folderParamsSchema>; Body: z.output<typeof setFolderColorRequestSchema> };
+type FolderColorRoute = {
+	Params: z.output<typeof folderParamsSchema>;
+	Body: z.output<typeof setFolderColorRequestSchema>;
+};
 type MoveNodesRoute = { Body: z.output<typeof moveNodesRequestSchema> };
 type UpdateNodeRoute = { Params: z.output<typeof nodeParamsSchema>; Body: z.output<typeof updateNodeRequestSchema> };
 
-/**
- * Folders, and the files listed in them, of the signed-in person. Registered inside a session scope; every use case is scoped
- * to the current user, so someone else's folder answers 404, never 403.
- */
+/** Every use case is scoped to the current user, so someone else's folder answers 404, never 403. */
 export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOptions): Promise<void> {
 	const createSchema = { body: createFolderRequestSchema, response: { [HTTP_STATUS.created]: folderSchema } };
-	const listSchema = { params: folderParamsSchema, querystring: childrenQuerySchema, response: { 200: nodePageSchema } };
+	const listSchema = {
+		params: folderParamsSchema,
+		querystring: childrenQuerySchema,
+		response: { 200: nodePageSchema },
+	};
 	const pathSchema = { params: folderParamsSchema, response: { 200: folderPathSchema } };
-	const colorSchema = { params: folderParamsSchema, body: setFolderColorRequestSchema, response: { 200: folderSchema } };
+	const colorSchema = {
+		params: folderParamsSchema,
+		body: setFolderColorRequestSchema,
+		response: { 200: folderSchema },
+	};
 	const updateSchema = { params: nodeParamsSchema, body: updateNodeRequestSchema, response: { 200: nodeSchema } };
 
 	app.post<CreateFolderRoute>(API_PATHS.folders, { schema: createSchema }, handleCreate);
@@ -73,7 +83,11 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 
 	async function handleColor(request: FastifyRequest<FolderColorRoute>): Promise<FolderDto> {
 		const { id: ownerId } = getCurrentUser(request);
-		const folder = await options.setFolderColor({ ownerId, folderId: request.params.folderId, color: request.body.color });
+		const folder = await options.setFolderColor({
+			ownerId,
+			folderId: request.params.folderId,
+			color: request.body.color,
+		});
 
 		return toFolderDto(folder);
 	}
@@ -91,10 +105,21 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 		const { id: ownerId } = getCurrentUser(request);
 		const { cursor, limit, sort, direction, q, type } = request.query;
 		const filter = { text: q ?? null, type: type ?? null };
-		const listInput = { ownerId, folderId: request.params.folderId, order: { field: sort, direction }, filter, cursor, limit };
+		const listInput = {
+			ownerId,
+			folderId: request.params.folderId,
+			order: { field: sort, direction },
+			filter,
+			cursor: cursor ?? null,
+			limit,
+		};
 		const page = await options.listFolderChildren(listInput);
 
-		return { items: page.items.map(toNodeDto), nextCursor: page.nextCursor, childCounts: Object.fromEntries(page.childCounts) };
+		return {
+			items: page.items.map(toNodeDto),
+			nextCursor: page.nextCursor,
+			childCounts: Object.fromEntries(page.childCounts),
+		};
 	}
 
 	async function handlePath(request: FastifyRequest<FolderPathRoute>): Promise<FolderPath> {
@@ -106,13 +131,20 @@ export async function folderRoutes(app: FastifyInstance, options: FolderRoutesOp
 
 	async function handleUpdate(request: FastifyRequest<UpdateNodeRoute>): Promise<NodeDto> {
 		const { id: ownerId } = getCurrentUser(request);
-		const updateInput = { ownerId, nodeId: request.params.nodeId, name: request.body.name, parentId: request.body.parentId };
+		const updateInput = {
+			ownerId,
+			nodeId: request.params.nodeId,
+			name: request.body.name,
+			parentId: request.body.parentId,
+		};
 		const node = await options.updateNode(updateInput);
 
 		return toNodeDto(node);
 	}
 
-	async function handleMoveMany(request: FastifyRequest<MoveNodesRoute>): Promise<z.output<typeof movedNodesResponseSchema>> {
+	async function handleMoveMany(
+		request: FastifyRequest<MoveNodesRoute>,
+	): Promise<z.output<typeof movedNodesResponseSchema>> {
 		const { id: ownerId } = getCurrentUser(request);
 		const moved = await options.moveNodes({ ownerId, nodeIds: request.body.nodeIds, parentId: request.body.parentId });
 

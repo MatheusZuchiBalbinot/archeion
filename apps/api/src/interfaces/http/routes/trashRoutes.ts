@@ -46,23 +46,32 @@ type TrashTypesRoute = { Querystring: z.output<typeof trashTypesQuerySchema> };
 type RestoreRoute = { Body: z.output<typeof restoreRequestSchema> };
 type DeleteRoute = { Body: z.output<typeof deleteFromTrashRequestSchema> };
 
-/**
- * The trash of the signed-in person. Registered inside a session scope.
- */
 export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOptions): Promise<void> {
 	app.post<TrashNodesRoute>(
 		API_PATHS.nodesTrash,
 		{ schema: { body: trashNodesRequestSchema, response: { 200: trashedNodesResponseSchema } } },
 		handleTrashMany,
 	);
-	app.post<TrashNodeRoute>(API_PATHS.nodeTrash, { schema: { params: nodeParamsSchema, response: { 200: trashedNodeResponseSchema } } }, handleTrash);
-	app.get<ListTrashRoute>(API_PATHS.trash, { schema: { querystring: trashQuerySchema, response: { 200: trashPageSchema } } }, handleList);
+	app.post<TrashNodeRoute>(
+		API_PATHS.nodeTrash,
+		{ schema: { params: nodeParamsSchema, response: { 200: trashedNodeResponseSchema } } },
+		handleTrash,
+	);
+	app.get<ListTrashRoute>(
+		API_PATHS.trash,
+		{ schema: { querystring: trashQuerySchema, response: { 200: trashPageSchema } } },
+		handleList,
+	);
 	app.get<TrashTypesRoute>(
 		API_PATHS.trashTypes,
 		{ schema: { querystring: trashTypesQuerySchema, response: { 200: itemTypeCountsSchema } } },
 		handleTypes,
 	);
-	app.post<RestoreRoute>(API_PATHS.trashRestore, { schema: { body: restoreRequestSchema, response: { 200: restoreResponseSchema } } }, handleRestore);
+	app.post<RestoreRoute>(
+		API_PATHS.trashRestore,
+		{ schema: { body: restoreRequestSchema, response: { 200: restoreResponseSchema } } },
+		handleRestore,
+	);
 	app.post(API_PATHS.trashEmpty, { schema: { response: { 200: emptyTrashResponseSchema } } }, handleEmpty);
 	app.post<DeleteRoute>(
 		API_PATHS.trashDelete,
@@ -70,15 +79,23 @@ export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOpti
 		handleDelete,
 	);
 
-	async function handleTrash(request: FastifyRequest<TrashNodeRoute>): Promise<z.output<typeof trashedNodeResponseSchema>> {
+	async function handleTrash(
+		request: FastifyRequest<TrashNodeRoute>,
+	): Promise<z.output<typeof trashedNodeResponseSchema>> {
 		const { id: ownerId } = getCurrentUser(request);
 
 		return options.moveToTrash({ ownerId, nodeId: request.params.nodeId, requestId: request.id });
 	}
 
-	async function handleTrashMany(request: FastifyRequest<TrashNodesRoute>): Promise<z.output<typeof trashedNodesResponseSchema>> {
+	async function handleTrashMany(
+		request: FastifyRequest<TrashNodesRoute>,
+	): Promise<z.output<typeof trashedNodesResponseSchema>> {
 		const { id: ownerId } = getCurrentUser(request);
-		const { batchIds, revokedLinkCount } = await options.moveManyToTrash({ ownerId, nodeIds: request.body.nodeIds, requestId: request.id });
+		const { batchIds, revokedLinkCount } = await options.moveManyToTrash({
+			ownerId,
+			nodeIds: request.body.nodeIds,
+			requestId: request.id,
+		});
 
 		return { batchIds: [...batchIds], revokedLinkCount };
 	}
@@ -86,7 +103,14 @@ export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOpti
 	async function handleList(request: FastifyRequest<ListTrashRoute>): Promise<TrashPage> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { q, type, sort, cursor, limit } = request.query;
-		const listing = await options.listTrash({ ownerId, text: q ?? null, type: type ?? null, sort, cursor, limit });
+		const listing = await options.listTrash({
+			ownerId,
+			text: q ?? null,
+			type: type ?? null,
+			sort,
+			cursor: cursor ?? null,
+			limit,
+		});
 		const items = listing.items.map((batch) => ({
 			batchId: batch.id,
 			node: toNodeDto(batch.root),
@@ -106,7 +130,11 @@ export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOpti
 
 	async function handleRestore(request: FastifyRequest<RestoreRoute>): Promise<z.output<typeof restoreResponseSchema>> {
 		const { id: ownerId } = getCurrentUser(request);
-		const { items, revokedLinkCount } = await options.restoreFromTrash({ ownerId, items: request.body.items, requestId: request.id });
+		const { items, revokedLinkCount } = await options.restoreFromTrash({
+			ownerId,
+			items: request.body.items,
+			requestId: request.id,
+		});
 
 		return { items: items.map(toNodeDto), revokedLinkCount };
 	}
@@ -117,7 +145,9 @@ export async function trashRoutes(app: FastifyInstance, options: TrashRoutesOpti
 		return options.emptyTrash({ ownerId, requestId: request.id });
 	}
 
-	async function handleDelete(request: FastifyRequest<DeleteRoute>): Promise<z.output<typeof emptyTrashResponseSchema>> {
+	async function handleDelete(
+		request: FastifyRequest<DeleteRoute>,
+	): Promise<z.output<typeof emptyTrashResponseSchema>> {
 		const { id: ownerId } = getCurrentUser(request);
 
 		return options.deleteFromTrash({ ownerId, batchIds: request.body.batchIds, requestId: request.id });

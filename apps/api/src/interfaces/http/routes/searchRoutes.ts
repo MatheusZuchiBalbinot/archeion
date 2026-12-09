@@ -39,10 +39,6 @@ type SearchRoute = { Querystring: z.output<typeof searchQuerySchema> };
 type ContentSearchRoute = { Querystring: z.output<typeof contentSearchQuerySchema> };
 type SimilarNamesRoute = { Querystring: z.output<typeof similarNamesQuerySchema> };
 
-/**
- * The search page: by name with its filters, inside the files' text, and the names close to what was
- * typed. Registered inside a session scope.
- */
 export async function searchRoutes(app: FastifyInstance, options: SearchRoutesOptions): Promise<void> {
 	const searchSchema = { querystring: searchQuerySchema, response: { 200: locatedNodePageSchema } };
 	const contentSchema = { querystring: contentSearchQuerySchema, response: { 200: contentSearchResultSchema } };
@@ -51,8 +47,16 @@ export async function searchRoutes(app: FastifyInstance, options: SearchRoutesOp
 	const similarConfig = { rateLimit: RATE_LIMITS.similarSearch, isDriveWide: true };
 
 	app.get<SearchRoute>(API_PATHS.search, { schema: searchSchema }, handleSearch);
-	app.get<ContentSearchRoute>(API_PATHS.searchContent, { schema: contentSchema, config: contentConfig }, handleContentSearch);
-	app.get<SimilarNamesRoute>(API_PATHS.searchSimilar, { schema: similarSchema, config: similarConfig }, handleSimilarNames);
+	app.get<ContentSearchRoute>(
+		API_PATHS.searchContent,
+		{ schema: contentSchema, config: contentConfig },
+		handleContentSearch,
+	);
+	app.get<SimilarNamesRoute>(
+		API_PATHS.searchSimilar,
+		{ schema: similarSchema, config: similarConfig },
+		handleSimilarNames,
+	);
 
 	async function handleSearch(request: FastifyRequest<SearchRoute>): Promise<LocatedNodePage> {
 		const { id: ownerId } = getCurrentUser(request);
@@ -64,7 +68,7 @@ export async function searchRoutes(app: FastifyInstance, options: SearchRoutesOp
 			type: type ?? null,
 			modifiedSince: modifiedSince === undefined ? null : new Date(modifiedSince),
 			size: size ?? null,
-			cursor,
+			cursor: cursor ?? null,
 			limit,
 		};
 
@@ -96,8 +100,8 @@ export async function searchRoutes(app: FastifyInstance, options: SearchRoutesOp
 	}
 }
 
-// The schema already refused a folder search without its folder. Someone else's folder finds
-// nothing: the subtree is read from the owner's items only.
+// The schema already refused a folder search without its folder. Someone else's folder finds nothing: the subtree is
+// read from the owner's items only.
 function areaOf(scope: SearchScope | undefined, folderId: NodeId | undefined): SearchArea {
 	if (scope === SEARCH_SCOPE.folder && folderId !== undefined) {
 		return { kind: SEARCH_SCOPE.folder, folderId };

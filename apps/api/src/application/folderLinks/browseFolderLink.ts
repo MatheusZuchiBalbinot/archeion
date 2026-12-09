@@ -14,7 +14,7 @@ export type BrowseFolderLinkInput = {
 	readonly password: string | null;
 	// Null for the shared folder itself.
 	readonly folderId: NodeId | null;
-	readonly cursor: string | undefined;
+	readonly cursor: string | null;
 };
 
 export type BrowsedFolder = {
@@ -26,9 +26,8 @@ export type BrowsedFolder = {
 export type BrowseFolderLink = (input: BrowseFolderLinkInput) => Promise<BrowsedFolder>;
 
 /**
- * A shared folder, or one under it, as anyone holding the link sees it: by name, folders first, a
- * page at a time, the same listing its owner gets. Going from folder to folder is one visit. A wrong
- * password says so; anything else is the same 404.
+ * The same listing its owner gets. Going from folder to folder is one visit. A wrong password says so; anything else is
+ * the same 404.
  */
 export function buildBrowseFolderLink(dependencies: BrowseFolderLinkDependencies): BrowseFolderLink {
 	const { nodes, listFolderChildren } = dependencies;
