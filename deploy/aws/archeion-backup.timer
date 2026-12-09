@@ -1,0 +1,11 @@
+[Unit]
+Description=Dump the Archeion database every night
+
+[Timer]
+# 3 in the morning in Brasília.
+OnCalendar=*-*-* 06:00:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

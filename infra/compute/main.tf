@@ -15,6 +15,47 @@ data "terraform_remote_state" "stack" {
 locals {
   base = data.terraform_remote_state.stack["base"].outputs
   edge = data.terraform_remote_state.stack["edge"].outputs
+
+  deploy_dir = "${path.module}/../../deploy"
+
+  # What the machine's scripts read from /opt/archeion/boot.env. None of it is a secret.
+  boot_settings = {
+    ARCHEION_REGION           = var.region
+    ARCHEION_PUBLIC_IP        = local.base.address.public_ip
+    ARCHEION_DATA_VOLUME      = replace(aws_ebs_volume.data.id, "-", "")
+    ARCHEION_APP_ORIGIN       = local.edge.app_origin
+    ARCHEION_FILES_BUCKET     = local.base.buckets["files"].name
+    ARCHEION_BACKUPS_BUCKET   = local.base.buckets["backups"].name
+    ARCHEION_IMAGE_REPOSITORY = local.base.api_repository_url
+    ARCHEION_DEFAULT_RELEASE  = var.default_release
+  }
+
+  cloud_config = join("\n", ["#cloud-config", yamlencode({
+    write_files = concat(
+      [{
+        path        = "/opt/archeion/boot.env"
+        permissions = "0600"
+        content     = join("", [for name, value in local.boot_settings : "${name}=${value}\n"])
+      }],
+      [for script in ["boot.sh", "release-api.sh", "backup.sh"] : {
+        path        = "/opt/archeion/bin/${script}"
+        permissions = "0700"
+        content     = file("${local.deploy_dir}/aws/${script}")
+      }],
+      [for unit in ["archeion-backup.service", "archeion-backup.timer"] : {
+        path        = "/etc/systemd/system/${unit}"
+        permissions = "0644"
+        content     = file("${local.deploy_dir}/aws/${unit}")
+      }],
+      # The same roles as locally, whose placeholder passwords boot.sh replaces.
+      [{
+        path        = "/opt/archeion/roles.sql.template"
+        permissions = "0600"
+        content     = file("${local.deploy_dir}/local/postgres/01-roles.sql")
+      }],
+    )
+    runcmd = [["/opt/archeion/bin/boot.sh"]]
+  })])
 }
 
 data "aws_subnet" "api" {
@@ -64,20 +105,9 @@ resource "aws_instance" "api" {
   vpc_security_group_ids = [aws_security_group.api.id]
   iam_instance_profile   = local.base.instance_profile_name
 
-  # The release script and the database roles come from the repository, so the boot and the Deploy workflow run the
-  # same steps.
-  user_data = templatefile("${path.module}/user_data.sh.tftpl", {
-    region             = var.region
-    default_release    = var.default_release
-    repository_url     = local.base.api_repository_url
-    public_ip          = local.base.address.public_ip
-    data_volume_serial = replace(aws_ebs_volume.data.id, "-", "")
-    app_origin         = local.edge.app_origin
-    files_bucket       = local.base.buckets["files"].name
-    backups_bucket     = local.base.buckets["backups"].name
-    roles_sql          = file("${path.module}/../../deploy/local/postgres/01-roles.sql")
-    release_script     = file("${path.module}/../../deploy/aws/release-api.sh")
-  })
+  # cloud-init writes the machine's scripts from deploy/aws and the values Terraform knows, then runs boot.sh.
+  # Compressed: AWS takes 16 KB of user data at most.
+  user_data_base64            = base64gzip(local.cloud_config)
   user_data_replace_on_change = true
 
   # Standard: the image comes built from CI, so the machine never needs more than its baseline for long, and a
