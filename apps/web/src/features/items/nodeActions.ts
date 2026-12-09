@@ -78,10 +78,7 @@ export type NodeActions = {
 	readonly listedFolderId: string | null;
 };
 
-/**
- * The actions menu of one item: what reads it first (download, share), then what changes it, and
- * the trash last, in red.
- */
+/** What reads the item first (download, share), then what changes it, and the trash last, in red. */
 export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): ReadonlyArray<MenuItem> {
 	const star: MenuItem = {
 		key: 'star',
@@ -90,7 +87,12 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		isChecked: node.isStarred,
 		onSelect: () => actions.onToggleStar(node),
 	};
-	const details: MenuItem = { key: 'details', label: t('details.title'), icon: Info, onSelect: () => actions.onShowDetails(node) };
+	const details: MenuItem = {
+		key: 'details',
+		label: t('details.title'),
+		icon: Info,
+		onSelect: () => actions.onShowDetails(node),
+	};
 	const isElsewhere = node.parentId !== null && node.parentId !== actions.listedFolderId;
 	const showInFolder: MenuItem = {
 		key: 'showInFolder',
@@ -98,9 +100,19 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		icon: FolderOpen,
 		onSelect: () => actions.onShowInFolder(node),
 	};
-	const audit: MenuItem = { key: 'audit', label: t('folders.audit'), icon: ScrollText, onSelect: () => actions.onAudit(node) };
+	const audit: MenuItem = {
+		key: 'audit',
+		label: t('folders.audit'),
+		icon: ScrollText,
+		onSelect: () => actions.onAudit(node),
+	};
 	const reads = isElsewhere ? [details, showInFolder, audit] : [details, audit];
-	const collect: MenuItem = { key: 'collect', label: t('collections.addTo'), icon: LibraryBig, onSelect: () => actions.onCollect([node]) };
+	const collect: MenuItem = {
+		key: 'collect',
+		label: t('collections.addTo'),
+		icon: LibraryBig,
+		onSelect: () => actions.onCollect([node]),
+	};
 	const uncollect = actions.inCollection === null ? [] : collectionItemsOf(node, actions.inCollection, t);
 	const changes: ReadonlyArray<MenuItem> = [
 		star,
@@ -109,15 +121,46 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 		{ key: 'rename', label: t('folders.rename'), icon: PencilLine, onSelect: () => actions.onRename(node) },
 		{ key: 'move', label: t('folders.move'), icon: FolderInput, onSelect: () => actions.onMove(node) },
 		{ key: 'copy', label: t('copies.action'), icon: Copy, onSelect: () => actions.onCopy(node) },
-		{ key: 'trash', label: t('folders.trash'), icon: Trash2, tone: 'danger', onSelect: () => leaving(() => actions.onTrash(node)) },
+		{
+			key: 'trash',
+			label: t('folders.trash'),
+			icon: Trash2,
+			tone: 'danger',
+			onSelect: () => leaving(() => actions.onTrash(node)),
+		},
 	];
 
 	if (node.kind === NODE_KIND.folder) {
-		const color: MenuItem = { key: 'color', label: t('folderColor.action'), icon: Palette, onSelect: () => actions.onPickColor(node) };
-		const requestFiles: MenuItem = { key: 'requestFiles', label: t('uploadLinks.action'), icon: Inbox, onSelect: () => actions.onRequestFiles(node) };
-		const shareFolder: MenuItem = { key: 'shareFolder', label: t('folderLinks.share'), icon: Link2, onSelect: () => actions.onShareFolder(node) };
-		const album: MenuItem = { key: 'shareAsAlbum', label: t('albums.share'), icon: Images, onSelect: () => actions.onShareAsAlbum(node) };
-		const rewind: MenuItem = { key: 'rewind', label: t('rewind.action'), icon: History, onSelect: () => actions.onRewind(node) };
+		const color: MenuItem = {
+			key: 'color',
+			label: t('folderColor.action'),
+			icon: Palette,
+			onSelect: () => actions.onPickColor(node),
+		};
+		const requestFiles: MenuItem = {
+			key: 'requestFiles',
+			label: t('uploadLinks.action'),
+			icon: Inbox,
+			onSelect: () => actions.onRequestFiles(node),
+		};
+		const shareFolder: MenuItem = {
+			key: 'shareFolder',
+			label: t('folderLinks.share'),
+			icon: Link2,
+			onSelect: () => actions.onShareFolder(node),
+		};
+		const album: MenuItem = {
+			key: 'shareAsAlbum',
+			label: t('albums.share'),
+			icon: Images,
+			onSelect: () => actions.onShareAsAlbum(node),
+		};
+		const rewind: MenuItem = {
+			key: 'rewind',
+			label: t('rewind.action'),
+			icon: History,
+			onSelect: () => actions.onRewind(node),
+		};
 
 		return [...reads, shareFolder, requestFiles, album, color, ...changes.slice(0, -1), rewind, ...changes.slice(-1)];
 	}
@@ -133,17 +176,29 @@ export function menuItemsOf(node: NodeDto, actions: NodeActions, t: TFunction): 
 
 // On a collection's page: the keyboard's way to order it (no dragging needed), the cover for an
 // image, and taking it out.
-function collectionItemsOf(node: NodeDto, inCollection: OrderedCollectionActions, t: TFunction): ReadonlyArray<MenuItem> {
+function collectionItemsOf(
+	node: NodeDto,
+	inCollection: OrderedCollectionActions,
+	t: TFunction,
+): ReadonlyArray<MenuItem> {
 	const isImage = node.kind === NODE_KIND.file && fileCategoryOf(node.name) === FILE_CATEGORY.image;
 	const isCover = inCollection.coverId === node.id;
-	const moveUp: MenuItem = { key: 'moveUp', label: t('collections.moveUp'), icon: ArrowUp, onSelect: () => inCollection.move(node, ITEM_MOVE.up) };
+	const moveUp: MenuItem = {
+		key: 'moveUp',
+		label: t('collections.moveUp'),
+		icon: ArrowUp,
+		onSelect: () => inCollection.move(node, ITEM_MOVE.up),
+	};
 	const moveDown: MenuItem = {
 		key: 'moveDown',
 		label: t('collections.moveDown'),
 		icon: ArrowDown,
 		onSelect: () => inCollection.move(node, ITEM_MOVE.down),
 	};
-	const order = [...(inCollection.canMove(node, ITEM_MOVE.up) ? [moveUp] : []), ...(inCollection.canMove(node, ITEM_MOVE.down) ? [moveDown] : [])];
+	const order = [
+		...(inCollection.canMove(node, ITEM_MOVE.up) ? [moveUp] : []),
+		...(inCollection.canMove(node, ITEM_MOVE.down) ? [moveDown] : []),
+	];
 	const coverItem: MenuItem = isCover
 		? { key: 'cover', label: t('collections.clearCover'), icon: ImageOff, onSelect: () => inCollection.setCover(null) }
 		: { key: 'cover', label: t('collections.setCover'), icon: Image, onSelect: () => inCollection.setCover(node) };

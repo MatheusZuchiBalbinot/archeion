@@ -4,7 +4,7 @@ import { ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
 import { normalizeEmail } from '../../domain/users/email';
 import type { User } from '../../domain/users/user';
 import type { Transact } from '../shared/transact';
-import type { AccountRepository, AccountTrail, NewAccountLink } from './ports';
+import type { AccountRepository, AccountTrail } from './ports';
 import { verifyAccountPassword, type PasswordCheck } from './verifyAccountPassword';
 
 export type RequestEmailChangeDependencies = PasswordCheck & {
@@ -22,9 +22,8 @@ export type RequestEmailChangeInput = {
 export type RequestEmailChange = (input: RequestEmailChangeInput) => Promise<void>;
 
 /**
- * Sends the new address a link that moves the account to it; nothing changes until it is opened, so
- * a typo never takes the account to an inbox nobody reads. The current password comes first. An
- * address that has an account already gets a word saying so instead, and the answer is the same.
+ * Nothing changes until the link is opened, so a typo never takes the account to an inbox nobody reads. An address that
+ * has an account already gets a word saying so instead, and the answer is the same.
  */
 export function buildRequestEmailChange(dependencies: RequestEmailChangeDependencies): RequestEmailChange {
 	const { accounts, transact } = dependencies;
@@ -43,28 +42,35 @@ export function buildRequestEmailChange(dependencies: RequestEmailChangeDependen
 
 		if (holder !== null) {
 			const holderId = holder.user.id;
-			const taken = { type: DOMAIN_EVENT_TYPE.email_change_address_taken, ownerId: holderId, language: input.language } as const;
+			const taken = {
+				type: DOMAIN_EVENT_TYPE.email_change_address_taken,
+				ownerId: holderId,
+				language: input.language,
+			} as const;
 
 			await transact(holderId, ({ events }) => events.publish(taken));
 
 			return;
 		}
 
-		const link: NewAccountLink = {
-			userId,
-			purpose: ACCOUNT_LINK_PURPOSE.change_email,
-			lifetimeSeconds: ACCOUNT_LINK_LIFETIME_SECONDS.change_email,
-			passwordHash: null,
-			newEmail,
-		};
-
-		// Only the newest request works: an earlier one, maybe to a mistyped address, stops.
+		// An earlier request, maybe to a mistyped address, stops working.
 		async function replaceLink({ accountLinks, events }: AccountTrail): Promise<void> {
 			await accountLinks.deleteForUser(userId, ACCOUNT_LINK_PURPOSE.change_email);
 
-			const linkId = await accountLinks.create(link);
+			const linkId = await accountLinks.create({
+				userId,
+				purpose: ACCOUNT_LINK_PURPOSE.change_email,
+				lifetimeSeconds: ACCOUNT_LINK_LIFETIME_SECONDS.change_email,
+				passwordHash: null,
+				newEmail,
+			});
 
-			await events.publish({ type: DOMAIN_EVENT_TYPE.account_link_created, ownerId: userId, linkId, language: input.language });
+			await events.publish({
+				type: DOMAIN_EVENT_TYPE.account_link_created,
+				ownerId: userId,
+				linkId,
+				language: input.language,
+			});
 		}
 
 		await transact(userId, replaceLink);

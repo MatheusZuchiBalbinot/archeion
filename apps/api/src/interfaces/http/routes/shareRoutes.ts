@@ -18,8 +18,8 @@ import {
 } from '@archeion/shared';
 
 import type { ListActiveLinks } from '../../../application/links/listActiveLinks';
-import type { CreateShareLink, CreateShareLinkInput } from '../../../application/shares/createShareLink';
-import type { ExtendShareLink, ExtendShareLinkInput } from '../../../application/shares/extendShareLink';
+import type { CreateShareLink } from '../../../application/shares/createShareLink';
+import type { ExtendShareLink } from '../../../application/shares/extendShareLink';
 import type { ListShareLinks } from '../../../application/shares/listShareLinks';
 import type { RevokeShareLink } from '../../../application/shares/revokeShareLink';
 import type { ShareLink } from '../../../application/shares/shareLinkRepository';
@@ -37,35 +37,46 @@ export type ShareRoutesOptions = {
 type CreateRoute = { Params: z.output<typeof fileParamsSchema>; Body: z.output<typeof createShareLinkRequestSchema> };
 type ListRoute = { Params: z.output<typeof fileParamsSchema> };
 type RevokeRoute = { Params: z.output<typeof shareLinkParamsSchema> };
-type ExtendRoute = { Params: z.output<typeof shareLinkParamsSchema>; Body: z.output<typeof extendShareLinkRequestSchema> };
+type ExtendRoute = {
+	Params: z.output<typeof shareLinkParamsSchema>;
+	Body: z.output<typeof extendShareLinkRequestSchema>;
+};
 
-/**
- * The share links of the signed-in person's files. Registered inside a session scope.
- */
 export async function shareRoutes(app: FastifyInstance, options: ShareRoutesOptions): Promise<void> {
-	const createSchema = { params: fileParamsSchema, body: createShareLinkRequestSchema, response: { [HTTP_STATUS.created]: createdShareLinkSchema } };
+	const createSchema = {
+		params: fileParamsSchema,
+		body: createShareLinkRequestSchema,
+		response: { [HTTP_STATUS.created]: createdShareLinkSchema },
+	};
 	const listSchema = { params: fileParamsSchema, response: { 200: shareLinkListSchema } };
 
-	app.post<CreateRoute>(API_PATHS.fileShareLinks, { schema: createSchema, config: { rateLimit: RATE_LIMITS.createShareLink } }, handleCreate);
+	app.post<CreateRoute>(
+		API_PATHS.fileShareLinks,
+		{ schema: createSchema, config: { rateLimit: RATE_LIMITS.createShareLink } },
+		handleCreate,
+	);
 	app.get<ListRoute>(API_PATHS.fileShareLinks, { schema: listSchema }, handleList);
 	app.post<RevokeRoute>(API_PATHS.shareLinkRevoke, { schema: { params: shareLinkParamsSchema } }, handleRevoke);
 	app.post<ExtendRoute>(
 		API_PATHS.shareLinkExtend,
-		{ schema: { params: shareLinkParamsSchema, body: extendShareLinkRequestSchema, response: { 200: shareLinkSchema } } },
+		{
+			schema: { params: shareLinkParamsSchema, body: extendShareLinkRequestSchema, response: { 200: shareLinkSchema } },
+		},
 		handleExtend,
 	);
 	app.get(API_PATHS.activeLinks, { schema: { response: { 200: activeLinksSchema } } }, handleActiveLinks);
 
 	async function handleExtend(request: FastifyRequest<ExtendRoute>): Promise<ShareLinkDto> {
 		const { id: ownerId } = getCurrentUser(request);
-		const extendInput: ExtendShareLinkInput = {
-			ownerId,
-			linkId: request.params.linkId,
-			expiresInSeconds: request.body.expiresInSeconds,
-			requestId: request.id,
-		};
 
-		return toShareLinkDto(await options.extendShareLink(extendInput));
+		return toShareLinkDto(
+			await options.extendShareLink({
+				ownerId,
+				linkId: request.params.linkId,
+				expiresInSeconds: request.body.expiresInSeconds,
+				requestId: request.id,
+			}),
+		);
 	}
 
 	async function handleActiveLinks(request: FastifyRequest): Promise<ActiveLinks> {
@@ -82,15 +93,14 @@ export async function shareRoutes(app: FastifyInstance, options: ShareRoutesOpti
 	async function handleCreate(request: FastifyRequest<CreateRoute>, reply: FastifyReply): Promise<CreatedShareLink> {
 		const { id: ownerId } = getCurrentUser(request);
 		const { expiresInSeconds, password, maxAccesses } = request.body;
-		const createInput: CreateShareLinkInput = {
+		const created = await options.createShareLink({
 			ownerId,
 			fileId: request.params.fileId,
 			expiresInSeconds,
 			password,
 			maxAccesses,
 			requestId: request.id,
-		};
-		const created = await options.createShareLink(createInput);
+		});
 
 		reply.code(HTTP_STATUS.created);
 

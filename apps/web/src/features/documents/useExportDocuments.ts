@@ -9,20 +9,18 @@ import { useToast } from '@/components/toast/toastContext';
 import type { DocumentFilters } from '@/domain/documents/documentFilters';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 
-import { documentsCsv, type CsvHeaders } from './documentsCsv/documentsCsv';
+import { documentsCsv } from './documentsCsv/documentsCsv';
 
 export type ExportDocuments = {
 	readonly isExporting: boolean;
 	readonly start: () => Promise<void>;
 };
 
-type Collected = { readonly ok: true; readonly entries: ReadonlyArray<DocumentEntry> } | { readonly ok: false; readonly error: ApiErrorCode };
+type Collected =
+	| { readonly ok: true; readonly entries: ReadonlyArray<DocumentEntry> }
+	| { readonly ok: false; readonly error: ApiErrorCode };
 
-/**
- * Every document under the page's filters, every page of them, saved as a CSV file: what goes into
- * a spreadsheet or the yearly tax return. Built in the browser from what the API lists; no file's
- * bytes are involved.
- */
+/** Built in the browser from what the API lists, every page of it; no file's bytes are involved. */
 export function useExportDocuments(filters: DocumentFilters): ExportDocuments {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
@@ -41,17 +39,20 @@ export function useExportDocuments(filters: DocumentFilters): ExportDocuments {
 			return;
 		}
 
-		const headers: CsvHeaders = {
-			name: t('documents.columns.name'),
-			kind: t('documents.columns.kind'),
-			date: t('documents.columns.date'),
-			due: t('documents.columns.due'),
-			amount: t('documents.columns.amount'),
-			currency: t('documents.columns.currency'),
-			counterparty: t('documents.columns.counterparty'),
-			location: t('documents.columns.location'),
-		};
-		const csv = documentsCsv(collected.entries, headers, (kind) => t(`documents.kinds.${kind}`));
+		const csv = documentsCsv(
+			collected.entries,
+			{
+				name: t('documents.columns.name'),
+				kind: t('documents.columns.kind'),
+				date: t('documents.columns.date'),
+				due: t('documents.columns.due'),
+				amount: t('documents.columns.amount'),
+				currency: t('documents.columns.currency'),
+				counterparty: t('documents.columns.counterparty'),
+				location: t('documents.columns.location'),
+			},
+			(kind) => t(`documents.kinds.${kind}`),
+		);
 
 		save(csv, `${t('documents.exportFileName')}.csv`);
 	}

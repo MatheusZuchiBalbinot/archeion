@@ -27,9 +27,9 @@ type PreviewTarget = { readonly fileId: string; readonly isEditing: boolean };
 type PreviewState = { readonly previewOwner: string };
 
 /**
- * The dialog of a page that lists items. The preview lives in the address (`?preview=<id>`): opening
- * it pushes a history entry, so the browser's Back (or Android's back gesture) closes it instead of
- * leaving the page, and a reload opens it again. The other dialogs stay in memory.
+ * The preview lives in the address (`?preview=<id>`): opening it pushes a history entry, so the browser's Back (or
+ * Android's back gesture) closes it instead of leaving the page, and a reload opens it again. The other dialogs stay in
+ * memory.
  */
 export function usePageDialog({ items, claimsUnowned }: PageDialogInput): PageDialog {
 	const ownerId = useId();
@@ -142,7 +142,12 @@ function previewDialogOf(
 }
 
 function previewOwnerOf(state: unknown): string | null {
-	if (typeof state !== 'object' || state === null || !('previewOwner' in state) || typeof state.previewOwner !== 'string') {
+	if (
+		typeof state !== 'object' ||
+		state === null ||
+		!('previewOwner' in state) ||
+		typeof state.previewOwner !== 'string'
+	) {
 		return null;
 	}
 

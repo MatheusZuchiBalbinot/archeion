@@ -42,7 +42,12 @@ export default function StoragePage(): ReactElement {
 		loadAll: null,
 	};
 	const { within, selected, bulkBar } = useBulkSelection(bulkSelectionInput);
-	const detailsSubject = pickDetailsSubject({ pickedId: details.pickedId, selected, items: located.map(fromLocatedNode), fallback: null });
+	const detailsSubject = pickDetailsSubject({
+		pickedId: details.pickedId,
+		selected,
+		items: located.map(fromLocatedNode),
+		fallback: null,
+	});
 
 	useDocumentTitle(t('storagePage.title'));
 	useEscapeKey(details.isOpen && dialog === null, details.close);

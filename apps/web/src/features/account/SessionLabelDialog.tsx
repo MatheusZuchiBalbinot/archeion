@@ -16,9 +16,7 @@ type SessionLabelDialogProps = {
 
 type LabelInput = { readonly sessionId: SessionId; readonly request: SessionLabelRequest };
 
-/**
- * A name for a session, only the person's to read; an empty one takes the name away.
- */
+/** Only the person's to read; an empty one takes the name away. */
 export default function SessionLabelDialog({ session, onClose }: SessionLabelDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const inputId = useId();
@@ -30,8 +28,7 @@ export default function SessionLabelDialog({ session, onClose }: SessionLabelDia
 		event.preventDefault();
 
 		const trimmed = label.trim();
-		const input: LabelInput = { sessionId: session.id, request: { label: trimmed === '' ? null : trimmed } };
-		const result = await saving.run(input);
+		const result = await saving.run({ sessionId: session.id, request: { label: trimmed === '' ? null : trimmed } });
 
 		if (result.ok) {
 			onClose();

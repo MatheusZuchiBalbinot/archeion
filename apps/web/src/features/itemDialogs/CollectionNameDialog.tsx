@@ -2,7 +2,12 @@ import type { TFunction } from 'i18next';
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_COLLECTION_DESCRIPTION_LENGTH, MAX_COLLECTION_NAME_LENGTH, type CollectionDto, type CollectionRequest } from '@archeion/shared';
+import {
+	MAX_COLLECTION_DESCRIPTION_LENGTH,
+	MAX_COLLECTION_NAME_LENGTH,
+	type CollectionDto,
+	type CollectionRequest,
+} from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
@@ -15,7 +20,8 @@ import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { DIALOG, STATUS } from '@/constants/archeion';
 
 // Making a collection, or editing one: the same name and description.
-export type CollectionNameMode = { type: 'create' } | { type: 'edit'; collection: Pick<CollectionDto, 'id' | 'name' | 'description'> };
+export type CollectionNameMode =
+	{ type: 'create' } | { type: 'edit'; collection: Pick<CollectionDto, 'id' | 'name' | 'description'> };
 
 type CollectionNameDialogProps = {
 	readonly mode: CollectionNameMode;
@@ -23,9 +29,7 @@ type CollectionNameDialogProps = {
 	readonly onClose: () => void;
 };
 
-/**
- * A failure the person can fix (the limit of collections) shows under the field.
- */
+/** A failure the person can fix (the limit of collections) shows under the field. */
 export default function CollectionNameDialog({ mode, onDone, onClose }: CollectionNameDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
@@ -38,10 +42,15 @@ export default function CollectionNameDialog({ mode, onDone, onClose }: Collecti
 	const trimmed = name.trim();
 	const error = errorOf(saving.state, t);
 	// Nothing to send: no name yet, or, editing, the name and the description it already has.
-	const isUnchanged = mode.type === DIALOG.edit && trimmed === mode.collection.name && description.trim() === (mode.collection.description ?? '');
+	const isUnchanged =
+		mode.type === DIALOG.edit &&
+		trimmed === mode.collection.name &&
+		description.trim() === (mode.collection.description ?? '');
 	const isPointless = trimmed === '' || isUnchanged;
 	const title =
-		mode.type === DIALOG.edit ? t('collections.nameDialog.editTitle', { name: mode.collection.name }) : t('collections.nameDialog.createTitle');
+		mode.type === DIALOG.edit
+			? t('collections.nameDialog.editTitle', { name: mode.collection.name })
+			: t('collections.nameDialog.createTitle');
 
 	function save(request: CollectionRequest): Promise<ApiResult<CollectionDto>> {
 		return mode.type === DIALOG.edit ? updateCollection(mode.collection.id, request) : createCollection(request);
@@ -55,8 +64,10 @@ export default function CollectionNameDialog({ mode, onDone, onClose }: Collecti
 		}
 
 		const trimmedDescription = description.trim();
-		const request: CollectionRequest = { name: trimmed, description: trimmedDescription === '' ? null : trimmedDescription };
-		const result = await saving.run(request);
+		const result = await saving.run({
+			name: trimmed,
+			description: trimmedDescription === '' ? null : trimmedDescription,
+		});
 
 		if (!result.ok) {
 			return;

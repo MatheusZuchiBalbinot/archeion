@@ -4,12 +4,11 @@ import { useEffect } from 'react';
 import type { MeResponse } from '@archeion/shared';
 
 import { createDriveRefresher, refreshKeysOf, RESYNC_KEYS } from '@/api/drive/driveChangeRefresh';
-import { driveEvents, type DriveEventHandlers } from '@/api/drive/driveEventsApi';
+import { driveEvents } from '@/api/drive/driveEventsApi';
 
 /**
- * Keeps what the page shows in step with the drive whatever changes it (another tab, the worker
- * copying a folder, the assistant's confirmed proposals), through the API's event stream: one stream
- * per signed-in person, none signed out.
+ * Whatever changes the drive (another tab, the worker copying a folder, the assistant's confirmed proposals): one
+ * stream per signed-in person, none signed out.
  */
 export function useDriveEvents(user: MeResponse | null): void {
 	const queryClient = useQueryClient();
@@ -22,11 +21,10 @@ export function useDriveEvents(user: MeResponse | null): void {
 		}
 
 		const refresher = createDriveRefresher(queryClient);
-		const handlers: DriveEventHandlers = {
+		const disconnect = driveEvents.connect({
 			onChange: (change) => refresher.refresh(refreshKeysOf(change)),
 			onResync: () => refresher.refresh(RESYNC_KEYS),
-		};
-		const disconnect = driveEvents.connect(handlers);
+		});
 
 		return () => {
 			disconnect();

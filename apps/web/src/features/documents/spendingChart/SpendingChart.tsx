@@ -11,7 +11,12 @@ import type { DocumentFilters } from '@/domain/documents/documentFilters';
 import { formatAmount } from '@/features/details/domain/documentFields/documentFields';
 import { dateTimeFormat, localeOf } from '@/lib/locale';
 
-import { changeFromPrevious, spendingSeriesOf, type SpendingMonth, type SpendingSeries } from '../spendingMonths/spendingMonths';
+import {
+	changeFromPrevious,
+	spendingSeriesOf,
+	type SpendingMonth,
+	type SpendingSeries,
+} from '../spendingMonths/spendingMonths';
 import styles from './SpendingChart.module.css';
 
 type SpendingChartProps = {
@@ -46,10 +51,8 @@ type Formats = {
 const GRID_SHARES: ReadonlyArray<number> = [1, 0.5];
 
 /**
- * What was spent month by month (notes, receipts and bills), with every month the other filters keep:
- * picking a month filters the list and keeps the chart, its bar marked. Each bar is a button with its
- * month and amount in words; hover or focus adds the share of the period and the change from the
- * month before.
+ * Picking a month filters the list and keeps the chart, its bar marked. Each bar is a button with its month and amount
+ * in words; hover or focus adds the share of the period and the change from the month before.
  */
 export default function SpendingChart({ filters, onPickMonth }: SpendingChartProps): ReactElement | null {
 	const { t } = useTranslation();
@@ -121,14 +124,20 @@ export default function SpendingChart({ filters, onPickMonth }: SpendingChartPro
 				</ol>
 				<div className={styles.spendingArea}>
 					{GRID_SHARES.map((share) => (
-						<span key={share} className={styles.spendingGrid} style={{ bottom: `${String(share * PERCENT)}%` }} aria-hidden="true" />
+						<span
+							key={share}
+							className={styles.spendingGrid}
+							style={{ bottom: `${String(share * PERCENT)}%` }}
+							aria-hidden="true"
+						/>
 					))}
 					<span className={styles.spendingAverage} style={{ bottom: `${String(averageShare)}%` }} aria-hidden="true" />
 					<ol className={styles.spendingBars}>
 						{series.months.map((entry, index) => {
 							const isPicked = entry.month === pickedMonth;
 							const isActive = index === activeIndex;
-							const isDimmed = (activeIndex !== null && !isActive) || (pickedMonth !== null && !isPicked && activeIndex === null);
+							const isDimmed =
+								(activeIndex !== null && !isActive) || (pickedMonth !== null && !isPicked && activeIndex === null);
 
 							return (
 								<li key={entry.month}>
@@ -136,7 +145,10 @@ export default function SpendingChart({ filters, onPickMonth }: SpendingChartPro
 										type="button"
 										className={styles.spendingBar}
 										aria-pressed={isPicked}
-										aria-label={t('documents.summary.monthBar', { month: formats.longMonth(entry.month), amount: formats.amount(entry.amountCents) })}
+										aria-label={t('documents.summary.monthBar', {
+											month: formats.longMonth(entry.month),
+											amount: formats.amount(entry.amountCents),
+										})}
 										aria-describedby={isActive ? tooltipId : undefined}
 										data-dimmed={isDimmed ? '' : undefined}
 										onMouseEnter={() => setActiveIndex(index)}
@@ -146,7 +158,10 @@ export default function SpendingChart({ filters, onPickMonth }: SpendingChartPro
 										onKeyDown={handleKeyDown}
 										onClick={() => pick(entry.month)}
 									>
-										<span className={styles.spendingFill} style={{ height: `${String((entry.amountCents / scale) * PERCENT)}%` }} />
+										<span
+											className={styles.spendingFill}
+											style={{ height: `${String((entry.amountCents / scale) * PERCENT)}%` }}
+										/>
 									</button>
 									{/* Beside the button, not in it: the button is named by the month and its exact amount, and a
 									    rounded figure inside it would not be part of that name (WCAG 2.5.3). */}
@@ -164,14 +179,21 @@ export default function SpendingChart({ filters, onPickMonth }: SpendingChartPro
 						})}
 					</ol>
 					{activeIndex !== null && (
-						<MonthTooltip id={tooltipId} series={series} index={activeIndex} isPicked={series.months[activeIndex]?.month === pickedMonth} />
+						<MonthTooltip
+							id={tooltipId}
+							series={series}
+							index={activeIndex}
+							isPicked={series.months[activeIndex]?.month === pickedMonth}
+						/>
 					)}
 				</div>
 				<ol className={styles.spendingMonths} aria-hidden="true">
 					{series.months.map((entry, index) => (
 						<li key={entry.month}>
 							{formats.shortMonth(entry.month)}
-							{(index === 0 || entry.month.endsWith('-01')) && <span className={styles.spendingYear}>{formats.year(entry.month)}</span>}
+							{(index === 0 || entry.month.endsWith('-01')) && (
+								<span className={styles.spendingYear}>{formats.year(entry.month)}</span>
+							)}
 						</li>
 					))}
 				</ol>
@@ -206,8 +228,12 @@ function MonthTooltip({ id, series, index, isPicked }: MonthTooltipProps): React
 			<p className={styles.spendingTooltipMonth}>{formats.longMonth(entry.month)}</p>
 			<p className={styles.spendingTooltipAmount}>{formats.amount(entry.amountCents)}</p>
 			<p>{t('documents.spending.share', { share: formats.percent(share) })}</p>
-			{change !== null && previous !== undefined && <ChangeLine change={change} previousMonth={formats.longMonth(previous.month)} />}
-			<p className={styles.spendingTooltipHint}>{t(isPicked ? 'documents.spending.unpick' : 'documents.spending.pick')}</p>
+			{change !== null && previous !== undefined && (
+				<ChangeLine change={change} previousMonth={formats.longMonth(previous.month)} />
+			)}
+			<p className={styles.spendingTooltipHint}>
+				{t(isPicked ? 'documents.spending.unpick' : 'documents.spending.pick')}
+			</p>
 		</div>
 	);
 }
@@ -253,7 +279,9 @@ function useFormats(currency: string | null | undefined): Formats {
 	const currencyCode = currency ?? null;
 	const compactFormat = new Intl.NumberFormat(
 		locale,
-		currencyCode === null ? { notation: 'compact' } : { style: 'currency', currency: currencyCode, notation: 'compact' },
+		currencyCode === null
+			? { notation: 'compact' }
+			: { style: 'currency', currency: currencyCode, notation: 'compact' },
 	);
 	const percentFormat = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
 	const shortMonthFormat = dateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });

@@ -10,7 +10,7 @@ import filterFieldStyles from '@/styles/modules/filterField.module.css';
 
 import type { PdfViewerModule } from '../usePdfDocument/usePdfDocument';
 import styles from './PdfReader.module.css';
-import { usePdfViewer, type PdfViewerInput } from './usePdfViewer';
+import { usePdfViewer } from './usePdfViewer';
 
 type PdfReaderProps = {
 	readonly document: PDFDocumentProxy;
@@ -23,8 +23,7 @@ export default function PdfReader({ document, module }: PdfReaderProps): ReactEl
 	const { t } = useTranslation();
 	const searchId = useId();
 	const containerRef = useRef<HTMLDivElement>(null);
-	const viewerInput: PdfViewerInput = { containerRef, document, module };
-	const pdf = usePdfViewer(viewerInput);
+	const pdf = usePdfViewer({ containerRef, document, module });
 	const [query, setQuery] = useState('');
 	const settledQuery = useDebouncedValue(query.trim(), SEARCH_DELAY_MS);
 	const { find } = pdf;
@@ -66,21 +65,46 @@ export default function PdfReader({ document, module }: PdfReaderProps): ReactEl
 							<Search size={ICON_SIZE.md} aria-hidden="true" />
 							<span>{t('preview.searchLabel')}</span>
 						</label>
-						<input id={searchId} type="search" value={query} autoComplete="off" onChange={handleQueryChange} onKeyDown={handleQueryKeyDown} />
+						<input
+							id={searchId}
+							type="search"
+							value={query}
+							autoComplete="off"
+							onChange={handleQueryChange}
+							onKeyDown={handleQueryKeyDown}
+						/>
 					</div>
 					{settledQuery !== '' && (
 						<span className={styles.pdfSearchCount} role="status">
-							{hasMatches ? t('preview.matches', { current: pdf.matches.current, total: pdf.matches.total }) : t('preview.noMatches')}
+							{hasMatches
+								? t('preview.matches', { current: pdf.matches.current, total: pdf.matches.total })
+								: t('preview.noMatches')}
 						</span>
 					)}
-					<IconButton label={t('preview.previousMatch')} icon={ChevronUp} isDisabled={!hasMatches} onClick={() => find(query.trim(), 'previous')} />
-					<IconButton label={t('preview.nextMatch')} icon={ChevronDown} isDisabled={!hasMatches} onClick={() => find(query.trim(), 'next')} />
+					<IconButton
+						label={t('preview.previousMatch')}
+						icon={ChevronUp}
+						isDisabled={!hasMatches}
+						onClick={() => find(query.trim(), 'previous')}
+					/>
+					<IconButton
+						label={t('preview.nextMatch')}
+						icon={ChevronDown}
+						isDisabled={!hasMatches}
+						onClick={() => find(query.trim(), 'next')}
+					/>
 				</div>
 			</div>
 			<div className={styles.pdfStage}>
 				{/* pdf.js needs its container absolutely placed, with the pages' box as its child. */}
-				{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the pages scroll in this box: it takes focus so the keyboard alone can scroll them. */}
-				<div ref={containerRef} className={styles.pdfContainer} tabIndex={0} role="region" aria-label={t('preview.pdfPages')}>
+				<div
+					ref={containerRef}
+					className={styles.pdfContainer}
+					// oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the pages scroll in this box: it takes focus so the keyboard alone can scroll them.
+					tabIndex={0}
+					role="region"
+					aria-label={t('preview.pdfPages')}
+				>
 					<div className="pdfViewer" />
 				</div>
 			</div>

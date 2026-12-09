@@ -1,7 +1,7 @@
 import type pg from 'pg';
 
 import { buildResetDemoAccount, type ResetDemoAccount } from './application/account/resetDemoAccount';
-import { buildStartWithSamples, type StartWithSamplesDependencies } from './application/account/startWithSamples';
+import { buildStartWithSamples } from './application/account/startWithSamples';
 import type { AssistantModel } from './application/ai/assistantModel';
 import type { AssistantUseCaseReads } from './application/assistant/toolContext';
 import type { DownloadUrlSigner } from './application/files/downloadUrlSigner';
@@ -22,7 +22,7 @@ import { DRIVE_STREAM, FILE_TYPE_POLICY, LISTENER_RELISTEN_DELAY_MS } from './co
 import type { FileTypePolicy } from './domain/files/fileTypePolicy';
 import { createDatabase, isDatabaseReachable } from './infrastructure/database/database';
 import { createAccountRepository } from './infrastructure/database/drizzleAccountRepository';
-import { createDriveChangeFeed, type DriveChangeFeedInput } from './infrastructure/realtime/driveChangeFeed';
+import { createDriveChangeFeed } from './infrastructure/realtime/driveChangeFeed';
 import { createSampleDrive } from './infrastructure/seed/sampleDrive';
 import type { AppServices } from './interfaces/http/appServices';
 
@@ -34,15 +34,13 @@ export type ServiceDependencies = {
 	readonly signer: DownloadUrlSigner;
 	readonly assistantModel: AssistantModel;
 	readonly productEvents: ProductEvents;
-	// Where failures that must not fail a request are told.
 	readonly failureLog: FailureLog;
 	readonly fileTypes: FileTypePolicy;
 };
 
 /**
- * Wires the use cases to their real adapters, one area at a time: what an area takes from another is
- * a parameter of its builder. The tests call it too, with the storage container of the test run.
- * The account emails go from the worker, which hears the events (`buildEventDeliveries`).
+ * What an area takes from another is a parameter of its builder. The tests call it too, with the storage container of
+ * the test run. The account emails go from the worker (`buildEventDeliveries`).
  */
 export function buildAppServices(dependencies: ServiceDependencies): AppServices {
 	const { pool, assistantModel, productEvents } = dependencies;
@@ -62,17 +60,24 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	const uploadLinks = buildUploadLinkServices(repositories, adapters, files);
 	const trash = buildTrashServices(repositories, adapters);
 	const sharing = buildSharingServices(repositories, adapters);
-	const rewindSteps = { restoreFileVersion: files.restoreFileVersion, restoreFromTrash: trash.restoreFromTrash, moveToTrash: trash.moveToTrash };
+	const rewindSteps = {
+		restoreFileVersion: files.restoreFileVersion,
+		restoreFromTrash: trash.restoreFromTrash,
+		moveToTrash: trash.moveToTrash,
+	};
 	const rewind = buildRewindServices(repositories, adapters, rewindSteps);
 	// Written through the browser's own use cases; a write that fails half way is deleted for good.
-	const sampleDrive = createSampleDrive({ createFolder: drive.createFolder, startUpload: files.startUpload, completeUpload: files.completeUpload });
-	const samplesDependencies: StartWithSamplesDependencies = {
+	const sampleDrive = createSampleDrive({
+		createFolder: drive.createFolder,
+		startUpload: files.startUpload,
+		completeUpload: files.completeUpload,
+	});
+	const startWithSamples = buildStartWithSamples({
 		createFolder: drive.createFolder,
 		moveToTrash: trash.moveToTrash,
 		deleteFromTrash: trash.deleteFromTrash,
 		samples: sampleDrive,
-	};
-	const startWithSamples = buildStartWithSamples(samplesDependencies);
+	});
 	const assistantSources: AssistantUseCaseReads = {
 		searchNodes: drive.searchNodes,
 		listFolderChildren: drive.listFolderChildren,
@@ -90,19 +95,18 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 		rewindFolder: { plan: rewind.rewindFolder.plan },
 	};
 	const ai = buildAiServices(repositories, adapters, { model: assistantModel, sources: assistantSources });
-	const driveChangeInput: DriveChangeFeedInput = {
-		pool,
-		failureLog: dependencies.failureLog,
-		maxStreamsPerOwner: DRIVE_STREAM.maxPerOwner,
-		relistenDelayMs: LISTENER_RELISTEN_DELAY_MS,
-	};
 
 	return {
 		checkDatabase: () => isDatabaseReachable(pool),
 		isWorkerAlive: buildIsWorkerAlive(repositories.heartbeats, systemClock),
 		failedPasswordTries: repositories.failedPasswordTries,
 		isAssistantAvailable: assistantModel.isAvailable,
-		driveChanges: createDriveChangeFeed(driveChangeInput),
+		driveChanges: createDriveChangeFeed({
+			pool,
+			failureLog: dependencies.failureLog,
+			maxStreamsPerOwner: DRIVE_STREAM.maxPerOwner,
+			relistenDelayMs: LISTENER_RELISTEN_DELAY_MS,
+		}),
 		acceptsDownloadOnlyFiles: dependencies.fileTypes === FILE_TYPE_POLICY.downloadOnlyToo,
 		...account,
 		...drive,
@@ -116,10 +120,7 @@ export function buildAppServices(dependencies: ServiceDependencies): AppServices
 	};
 }
 
-/**
- * The reset of the shared demonstration, for the command a schedule runs: the same use cases as the
- * API's, so the account is erased and its drive written as any other.
- */
+/** The same use cases as the API's, so the account is erased and its drive written as any other. */
 export function buildResetDemo(dependencies: ServiceDependencies): ResetDemoAccount {
 	const services = buildAppServices(dependencies);
 	const accounts = createAccountRepository(createDatabase(dependencies.pool));

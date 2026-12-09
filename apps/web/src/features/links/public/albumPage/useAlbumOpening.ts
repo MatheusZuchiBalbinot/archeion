@@ -36,10 +36,7 @@ type StateInput = {
 // password after a wrong one is a new request.
 type Opening = { status: 'waiting' } | { status: 'open'; password: string | null; attempt: number };
 
-/**
- * An album's link from description to opening: the description first, then its password when it
- * asks for one, then the opening, counted once per visit.
- */
+/** The description first, then its password when it asks for one, then the opening, counted once per visit. */
 export function useAlbumOpening(token: string): AlbumOpening {
 	const isWellFormed = shareTokenSchema.safeParse(token).success;
 	const [opening, setOpening] = useState<Opening>({ status: 'waiting' });

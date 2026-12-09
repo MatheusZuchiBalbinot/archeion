@@ -1,7 +1,7 @@
 import type { NodeId, ShareLinkId, UserId } from '@archeion/shared';
 
 import { STATUS } from '../../constants/archeion';
-import { revokeLinkWithTrail, type LinkRevocation, type RevokeLinkFlow } from '../links/linkLifecycle';
+import { revokeLinkWithTrail, type LinkRevocation } from '../links/linkLifecycle';
 import type { Transact } from '../shared/transact';
 import type { ShareLinksWithTrail } from './shareLinkRepository';
 
@@ -19,22 +19,18 @@ export type RevokeShareLink = (input: RevokeShareLinkInput) => Promise<void>;
 
 type Revoked = { readonly fileId: NodeId };
 
-/**
- * Ends a link at once. Revoking a link twice is a no-op, not an error.
- */
+/** Revoking twice is a no-op, not an error. */
 export function buildRevokeShareLink(dependencies: RevokeShareLinkDependencies): RevokeShareLink {
 	const { transact } = dependencies;
 
 	return async function revokeShareLink(input: RevokeShareLinkInput): Promise<void> {
-		const flow: RevokeLinkFlow<ShareLinksWithTrail, Revoked> = {
+		await revokeLinkWithTrail({
 			transact,
 			ownerId: input.ownerId,
 			requestId: input.requestId,
 			revokedAction: 'share_link_revoked',
 			revoke: revokeAndTell,
-		};
-
-		await revokeLinkWithTrail(flow);
+		});
 
 		async function revokeAndTell({ shares, events }: ShareLinksWithTrail): Promise<LinkRevocation<Revoked>> {
 			const revocation = await shares.revoke(input.ownerId, input.linkId);

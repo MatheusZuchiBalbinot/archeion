@@ -1,8 +1,15 @@
-import { CHAT_ROLE, MAX_ASSISTANT_TURNS, type AssistantEntry, type AssistantProposal, type NodeId, type UserId } from '@archeion/shared';
+import {
+	CHAT_ROLE,
+	MAX_ASSISTANT_TURNS,
+	type AssistantEntry,
+	type AssistantProposal,
+	type NodeId,
+	type UserId,
+} from '@archeion/shared';
 
 import { AssistantBusyError, ConversationFullError } from '../../domain/errors';
 import { converseFor, type MeteredModel } from '../ai/aiUsage';
-import type { ConversationRequest, TurnProgress } from '../ai/assistantModel';
+import type { TurnProgress } from '../ai/assistantModel';
 import type { Clock } from '../shared/clock';
 import type { AssistantConversations, ClaimedConversation, ConversationScope } from './assistantConversations';
 import { buildAssistantPrompt, buildTurnContext } from './assistantPrompt';
@@ -25,9 +32,9 @@ export type AssistantTurnInput = {
 	readonly ownerId: UserId;
 	readonly rootFolderId: NodeId;
 	readonly scope: ConversationScope;
-	// The person's new message; the conversation before it is kept here, not sent by the page.
+	// The conversation before it is kept here, not sent by the page.
 	readonly message: string;
-	// What became of the last turn's cards, for the model only: the conversation shows the message alone.
+	// For the model only: the conversation shows the message alone.
 	readonly proposalOutcomes: ReadonlyArray<string>;
 	readonly timeZone: string;
 	readonly onProgress: (progress: TurnProgress) => void;
@@ -46,11 +53,15 @@ const FALLBACK_TIME_ZONE = 'UTC';
 const STALE_TURN_SECONDS = 600;
 
 /**
- * One turn of the assistant: the model reads the person's drive through tools scoped to them and
- * may prepare changes, which come back as proposals and are never carried out here. The conversation
- * is kept here, whole, and one turn runs at a time on it; a turn that fails leaves it as it was.
+ * The tools are scoped to the person, and the changes the model prepares come back as proposals, never carried out
+ * here. One turn runs at a time on a conversation; one that fails leaves it as it was.
  */
-export function buildRespondToAssistant({ metered, reads, conversations, clock }: RespondToAssistantDependencies): RespondToAssistant {
+export function buildRespondToAssistant({
+	metered,
+	reads,
+	conversations,
+	clock,
+}: RespondToAssistantDependencies): RespondToAssistant {
 	return async function respondToAssistant(input: AssistantTurnInput): Promise<AssistantTurn> {
 		const key = { ownerId: input.ownerId, scope: input.scope };
 		const conversation = await conversations.claim(key, STALE_TURN_SECONDS);
@@ -75,9 +86,20 @@ export function buildRespondToAssistant({ metered, reads, conversations, clock }
 
 		const timeZone = knownTimeZoneOr(input.timeZone, FALLBACK_TIME_ZONE);
 		const collector = createProposalCollector();
-		const context: ToolContext = { ownerId: input.ownerId, rootFolderId: input.rootFolderId, timeZone, reads, collector };
-		const tools = [...buildReadTools(context), ...buildContentTools(context), ...buildLibraryTools(context), ...buildProposalTools(context)];
-		const request: ConversationRequest = {
+		const context: ToolContext = {
+			ownerId: input.ownerId,
+			rootFolderId: input.rootFolderId,
+			timeZone,
+			reads,
+			collector,
+		};
+		const tools = [
+			...buildReadTools(context),
+			...buildContentTools(context),
+			...buildLibraryTools(context),
+			...buildProposalTools(context),
+		];
+		const result = await converseFor(metered, input.ownerId, {
 			systemPrompt: buildAssistantPrompt(input.rootFolderId),
 			messages: [{ role: CHAT_ROLE.user, content: modelMessageOf(input) }],
 			tools,
@@ -85,14 +107,18 @@ export function buildRespondToAssistant({ metered, reads, conversations, clock }
 			outputSchema: null,
 			transcript: conversation.transcript,
 			onProgress: input.onProgress,
-		};
-		const result = await converseFor(metered, input.ownerId, request);
+		});
 		const proposals = collector.list();
 		const newEntries: ReadonlyArray<AssistantEntry> = [
 			{ role: CHAT_ROLE.user, content: input.message },
 			{ role: CHAT_ROLE.assistant, content: result.text, proposals: [...proposals] },
 		];
-		const turn = { id: conversation.id, ownerId: input.ownerId, transcript: result.transcript, entries: [...conversation.entries, ...newEntries] };
+		const turn = {
+			id: conversation.id,
+			ownerId: input.ownerId,
+			transcript: result.transcript,
+			entries: [...conversation.entries, ...newEntries],
+		};
 
 		await conversations.saveTurn(turn);
 

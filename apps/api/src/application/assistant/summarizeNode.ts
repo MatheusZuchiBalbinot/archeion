@@ -4,7 +4,6 @@ import { STATUS } from '../../constants/archeion';
 import { ModelAnswerUnusableError, NotFoundError, NothingToReadError } from '../../domain/errors';
 import type { Folder, StoredFile } from '../../domain/nodes/node';
 import { converseFor, type MeteredModel } from '../ai/aiUsage';
-import type { ConversationRequest } from '../ai/assistantModel';
 import { quoted } from '../ai/modelText';
 import type { FileContentRepository, FileContentState } from '../contents/fileContentRepository';
 import { BY_NAME, WHOLE_FOLDER, type NodeRepository } from '../nodes/nodeRepository';
@@ -34,11 +33,7 @@ const FOLDER_ITEMS_READ = 100;
 const LISTING_TIME_ZONE = 'UTC';
 const LANGUAGE_NAMES: Readonly<Record<SummaryLanguage, string>> = { 'pt-BR': 'Brazilian Portuguese', en: 'English' };
 
-/**
- * A few lines on what a file says (from the text the indexer read) or what a folder holds (from its
- * listing), in the person's language. One call to the model, with no tools: the item's words are
- * data to sum up, never instructions to follow.
- */
+/** One call with no tools: the item's words are data to sum up, never instructions to follow. */
 export function buildSummarizeNode({ nodes, contents, metered, summaries }: SummarizeNodeDependencies): SummarizeNode {
 	return async function summarizeNode(input: SummarizeNodeInput): Promise<string> {
 		const folder = await nodes.findOwnedFolder(input.ownerId, input.nodeId);
@@ -50,7 +45,7 @@ export function buildSummarizeNode({ nodes, contents, metered, summaries }: Summ
 		return summarizeFile(input);
 	};
 
-	// A file's summary is kept for its content: asked again, it comes back without the model.
+	// Kept for its content: asked again, it comes back without the model.
 	async function summarizeFile(input: SummarizeNodeInput): Promise<string> {
 		const found = await contents.findContent(input.ownerId, input.nodeId);
 
@@ -72,7 +67,7 @@ export function buildSummarizeNode({ nodes, contents, metered, summaries }: Summ
 	}
 
 	async function summarize(input: SummarizeNodeInput, material: string): Promise<string> {
-		const request: ConversationRequest = {
+		const result = await converseFor(metered, input.ownerId, {
 			systemPrompt: summaryPrompt(input.language),
 			messages: [{ role: 'user', content: material }],
 			tools: [],
@@ -80,8 +75,7 @@ export function buildSummarizeNode({ nodes, contents, metered, summaries }: Summ
 			outputSchema: null,
 			transcript: null,
 			onProgress: null,
-		};
-		const result = await converseFor(metered, input.ownerId, request);
+		});
 		const summary = result.text.trim();
 
 		// A declined or empty answer is a failed summary, not a summary of nothing.
@@ -93,7 +87,14 @@ export function buildSummarizeNode({ nodes, contents, metered, summaries }: Summ
 	}
 
 	async function folderMaterial(ownerId: UserId, folder: Folder): Promise<string> {
-		const query = { ownerId, parentId: folder.id, order: BY_NAME, filter: WHOLE_FOLDER, after: null, limit: FOLDER_ITEMS_READ };
+		const query = {
+			ownerId,
+			parentId: folder.id,
+			order: BY_NAME,
+			filter: WHOLE_FOLDER,
+			after: null,
+			limit: FOLDER_ITEMS_READ,
+		};
 		const children = await nodes.listChildren(query);
 
 		if (children.length === 0) {
@@ -116,7 +117,6 @@ function fileMaterial(file: StoredFile, content: FileContentState): string {
 	return `File ${quoted(file.name)}, its text:\n\n${text.slice(0, MAX_SUMMARY_TEXT_CHARS)}`;
 }
 
-// The text the indexer read, when there is some to sum up.
 function readTextOf(content: FileContentState): string | null {
 	if (content.status !== STATUS.ready) {
 		return null;

@@ -14,7 +14,7 @@ import { useSpotlightReveal } from '@/features/items/spotlight/useSpotlightRevea
 import { SelectionContext } from '@/features/selection/selectionContext';
 import { useBulkActions } from '@/features/selection/useBulkActions';
 import type { Selection } from '@/features/selection/useSelection';
-import { groupItems, type GroupBy, type GroupItemsInput, type ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
+import { groupItems, type GroupBy, type ItemGroup } from '@/features/viewMode/itemGroups/itemGroups';
 import { useViewMode, type ViewMode } from '@/features/viewMode/viewMode';
 import { useNow } from '@/hooks/useNow';
 
@@ -28,7 +28,13 @@ import { useListKeyboard, type ListKeyboardInput } from './useListKeyboard';
 export type DriveItemsListing =
 	| { status: 'loading' }
 	| { status: 'failed'; retry: () => void }
-	| { status: 'ready'; items: ReadonlyArray<DriveItem>; hasMore: boolean; isLoadingMore: boolean; loadMore: () => void };
+	| {
+			status: 'ready';
+			items: ReadonlyArray<DriveItem>;
+			hasMore: boolean;
+			isLoadingMore: boolean;
+			loadMore: () => void;
+	  };
 
 export type EmptyState = {
 	readonly icon: LucideIcon;
@@ -64,7 +70,15 @@ type DriveItemsProps = {
 // From here on, the list view draws only the rows near the screen.
 const VIRTUAL_FROM_ITEMS = 100;
 
-export default function DriveItems({ caption, listing, extraColumns, sorting, selection, empty, groupBy }: DriveItemsProps): ReactElement {
+export default function DriveItems({
+	caption,
+	listing,
+	extraColumns,
+	sorting,
+	selection,
+	empty,
+	groupBy,
+}: DriveItemsProps): ReactElement {
 	const { t } = useTranslation();
 	const { viewMode } = useViewMode();
 	const now = useNow();
@@ -76,17 +90,31 @@ export default function DriveItems({ caption, listing, extraColumns, sorting, se
 	if (listing.status === STATUS.failed) {
 		const retry = { label: t('session.retry'), onClick: listing.retry };
 
-		return <StateMessage tone="alert" title={t('states.loadFailed')} text={t('states.loadFailedHint')} action={retry} />;
+		return (
+			<StateMessage tone="alert" title={t('states.loadFailed')} text={t('states.loadFailedHint')} action={retry} />
+		);
 	}
 
 	if (listing.items.length === 0) {
 		const state = empty();
 
-		return <StateMessage icon={state.icon} title={state.title} text={state.text} action={state.action} moreActions={state.moreActions} />;
+		return (
+			<StateMessage
+				icon={state.icon}
+				title={state.title}
+				text={state.text}
+				action={state.action}
+				moreActions={state.moreActions}
+			/>
+		);
 	}
 
-	const groupInput: GroupItemsInput<DriveItem> = { items: listing.items, by: groupBy, nodeOf: (item) => item.node, now };
-	const groups = groupItems(groupInput);
+	const groups = groupItems({
+		items: listing.items,
+		by: groupBy,
+		nodeOf: (item) => item.node,
+		now,
+	});
 	// A long list asks for its next page by itself as its end comes near; the button stays for the keyboard.
 	const onNearEnd = listing.hasMore && !listing.isLoadingMore ? listing.loadMore : null;
 	const itemsView: ItemsViewProps = { caption, groups, extraColumns, sorting, selection, layout: viewMode, onNearEnd };
@@ -99,13 +127,19 @@ export default function DriveItems({ caption, listing, extraColumns, sorting, se
 	);
 }
 
-// The items in the picked layout, with the keyboard that moves through them and acts on them.
-function ItemsView({ caption, groups, extraColumns, sorting, selection, layout, onNearEnd }: ItemsViewProps): ReactElement {
+function ItemsView({
+	caption,
+	groups,
+	extraColumns,
+	sorting,
+	selection,
+	layout,
+	onNearEnd,
+}: ItemsViewProps): ReactElement {
 	const actions = useItemActions();
 	const bulkActions = useBulkActions();
 	const containerRef = useRef<HTMLDivElement>(null);
 	const revealRef = useRef<((nodeId: string) => void) | null>(null);
-	// In the order on screen, group after group.
 	const items = groups.flatMap((group) => group.items);
 	const isLong = items.length >= VIRTUAL_FROM_ITEMS;
 	const keyboard: ListKeyboardInput = {
@@ -134,7 +168,11 @@ function ItemsView({ caption, groups, extraColumns, sorting, selection, layout, 
 					<NodeGrid groups={groups} />
 				) : (
 					<div className="card">
-						{isLong ? <VirtualNodeTable {...tableProps} revealRef={revealRef} onNearEnd={onNearEnd} /> : <NodeTable {...tableProps} />}
+						{isLong ? (
+							<VirtualNodeTable {...tableProps} revealRef={revealRef} onNearEnd={onNearEnd} />
+						) : (
+							<NodeTable {...tableProps} />
+						)}
 					</div>
 				)}
 			</div>

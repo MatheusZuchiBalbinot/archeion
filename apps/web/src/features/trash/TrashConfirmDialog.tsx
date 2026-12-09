@@ -6,13 +6,13 @@ import type { EmptyTrashResponse, TrashEntry } from '@archeion/shared';
 import type { ApiResult } from '@/api/client';
 import { deleteFromTrash, emptyTrash } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
+import { useApiMutation } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
 import { DIALOG, FAILURE_DISPLAY } from '@/constants/archeion';
 
-// What waits for a confirmation: emptying the whole trash, or deleting the chosen items for good.
-export type Confirming = { readonly type: 'empty' } | { readonly type: 'delete'; readonly entries: ReadonlyArray<TrashEntry> };
+export type Confirming =
+	{ readonly type: 'empty' } | { readonly type: 'delete'; readonly entries: ReadonlyArray<TrashEntry> };
 
 type TrashConfirmDialogProps = {
 	readonly confirming: Confirming;
@@ -24,26 +24,27 @@ type TrashConfirmDialogProps = {
 
 const REFRESHED = [QUERY_KEYS.trash, QUERY_KEYS.usage, QUERY_KEYS.driveWide];
 
-/**
- * The dialog stays open, its button waiting, until the request answers.
- */
-export default function TrashConfirmDialog({ confirming, total, onDeleted, onClose }: TrashConfirmDialogProps): ReactElement {
+/** The button waits until the request answers. */
+export default function TrashConfirmDialog({
+	confirming,
+	total,
+	onDeleted,
+	onClose,
+}: TrashConfirmDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
-	const emptyOptions: ApiMutationOptions<null, EmptyTrashResponse> = {
+	const emptying = useApiMutation({
 		call: emptyTrash,
 		invalidates: REFRESHED,
 		failureDisplay: FAILURE_DISPLAY.toast,
 		onResult: announceEmptied,
-	};
-	const deleteOptions: ApiMutationOptions<ReadonlyArray<TrashEntry>, EmptyTrashResponse> = {
+	});
+	const deleting = useApiMutation({
 		call: deleteEntries,
 		invalidates: REFRESHED,
 		failureDisplay: FAILURE_DISPLAY.toast,
 		onResult: announceDeleted,
-	};
-	const emptying = useApiMutation(emptyOptions);
-	const deleting = useApiMutation(deleteOptions);
+	});
 
 	function announceEmptied(result: ApiResult<EmptyTrashResponse>): void {
 		onClose();
@@ -73,7 +74,12 @@ export default function TrashConfirmDialog({ confirming, total, onDeleted, onClo
 
 	if (confirming.type === DIALOG.empty) {
 		return (
-			<ConfirmDialog title={t('trash.empty.title')} confirmLabel={t('trash.empty.confirm')} onConfirm={confirmEmpty} onClose={onClose}>
+			<ConfirmDialog
+				title={t('trash.empty.title')}
+				confirmLabel={t('trash.empty.confirm')}
+				onConfirm={confirmEmpty}
+				onClose={onClose}
+			>
 				<p>{t('trash.empty.warning', { count: total })}</p>
 			</ConfirmDialog>
 		);

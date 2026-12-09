@@ -24,7 +24,7 @@ import {
 } from '@archeion/shared';
 
 import { apiQuery, type ApiQuery } from '@/api/apiQuery';
-import { getJson, requestJson, type ApiResult, type QueryParams } from '@/api/client';
+import { getJson, requestJson, type ApiResult } from '@/api/client';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { STATUS } from '@/constants/archeion';
 import type { ChildrenFilter } from '@/domain/folders/childrenFilter';
@@ -58,9 +58,14 @@ export function listFolderChildren(
 	cursor: string | null,
 ): Promise<ApiResult<NodePage>> {
 	const path = fillPath(API_PATHS.folderChildren, { folderId });
-	const query: QueryParams = { sort: order.field, direction: order.direction, q: filter.text, type: filter.type, cursor };
 
-	return getJson(path, nodePageSchema, query);
+	return getJson(path, nodePageSchema, {
+		sort: order.field,
+		direction: order.direction,
+		q: filter.text,
+		type: filter.type,
+		cursor,
+	});
 }
 
 export function getFolderPath(folderId: NodeId): Promise<ApiResult<FolderPath>> {
@@ -78,7 +83,6 @@ export function moveNodes(request: MoveNodesRequest): Promise<ApiResult<{ readon
 	return requestJson({ method: 'POST', path: API_PATHS.nodesMove, schema: movedNodesResponseSchema, body: request });
 }
 
-// Renames and/or moves a folder or a file.
 export function updateNode(nodeId: NodeId, request: UpdateNodeRequest): Promise<ApiResult<NodeDto>> {
 	const path = fillPath(API_PATHS.node, { nodeId });
 
@@ -91,7 +95,6 @@ export function setFolderColor(folderId: NodeId, color: FolderColor | null): Pro
 	return requestJson({ method: 'PUT', path, schema: folderSchema, body: { color } });
 }
 
-// What going back to a moment would change in the folder and below it, changing nothing.
 function getRewindPlan(folderId: NodeId, at: string): Promise<ApiResult<RewindPlan>> {
 	return getJson(fillPath(API_PATHS.folderRewind, { folderId }), rewindPlanSchema, { at });
 }
@@ -100,10 +103,7 @@ function getRewindPlan(folderId: NodeId, at: string): Promise<ApiResult<RewindPl
 // asks at each change the drive's stream tells of the job, or after a while without one.
 const REWIND_MAX_POLLS = 600;
 
-/**
- * Takes the folder back to the moment, through the plan confirmed. The API answers at once and runs
- * it in the background; this waits for the end and answers with what it did.
- */
+/** The API answers at once and runs it in the background; this waits for the end and answers with what it did. */
 export async function applyRewind(request: RewindRequest): Promise<ApiResult<RewindResult>> {
 	const path = fillPath(API_PATHS.folderRewind, { folderId: request.folderId });
 	const body = { at: request.at, itemIds: request.itemIds };

@@ -6,7 +6,7 @@ import type { FolderColor, FolderDto, NodeDto, NodeId, NodeName } from '@archeio
 import type { ApiResult } from '@/api/client';
 import { setFolderColor } from '@/api/drive/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
+import { useApiMutation } from '@/api/useApiMutation';
 import { useToast, type ToastInput } from '@/components/toast/toastContext';
 import { DIALOG, FAILURE_DISPLAY } from '@/constants/archeion';
 import { colored, updateNodes } from '@/domain/drive/cachePatch';
@@ -56,13 +56,12 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 	const undo = useUndo();
 	const goTo = useGoTo();
 	const download = useFileDownload();
-	const paintOptions: ApiMutationOptions<ColorInput, FolderDto> = {
+	const paint = useApiMutation({
 		call: paintFolder,
 		invalidates: [QUERY_KEYS.folders],
 		failureDisplay: FAILURE_DISPLAY.toast,
 		optimistic: ({ folder, color }) => updateNodes(new Set([folder.id]), colored(color)),
-	};
-	const paint = useApiMutation(paintOptions);
+	});
 
 	usePreloadOnFirstInteraction(loadFilePreview);
 
@@ -153,7 +152,13 @@ export default function NodeDialogs({ dialog, onClose }: NodeDialogsProps): Reac
 		case DIALOG.shareFolder:
 			return <FolderLinkDialog folder={dialog.folder} onClose={onClose} />;
 		case DIALOG.color:
-			return <FolderColorDialog folder={dialog.folder} onApply={(color) => applyColor(dialog.folder, color)} onClose={onClose} />;
+			return (
+				<FolderColorDialog
+					folder={dialog.folder}
+					onApply={(color) => applyColor(dialog.folder, color)}
+					onClose={onClose}
+				/>
+			);
 		case DIALOG.rewind:
 			return <RewindDialog folder={rewindTargetOf(dialog.folder, t('folders.rootName'))} onClose={onClose} />;
 		case DIALOG.collect:

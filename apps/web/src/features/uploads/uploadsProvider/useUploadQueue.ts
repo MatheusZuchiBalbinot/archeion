@@ -2,21 +2,20 @@ import { useEffect, useRef } from 'react';
 
 import { isFinished, type ConflictChoice, type Upload, type UploadDestination, type Uploads } from '../uploadsContext';
 import { useUploadList } from './useUploadList';
-import { CANCELED_BY_PERSON, useUploadSender, type QueuedFile, type UploadSenderInput, type UploadTask } from './useUploadSender';
+import { CANCELED_BY_PERSON, useUploadSender, type QueuedFile, type UploadTask } from './useUploadSender';
 
 // A few at once fill the connection without one big file holding the rest back; the API's limit
 // on starts per minute stays far away.
 const MAX_PARALLEL_UPLOADS = 3;
 
 /**
- * Sends files a few at a time. Each can be canceled while it waits or sends, and tried again after
- * a failure a second try can fix. A new session (signing out, someone else signing in) or
- * unmounting cancels what is still in flight and empties the list; the API frees those later on.
+ * Each can be canceled while it waits or sends, and tried again after a failure a second try can fix. A new session
+ * (signing out, someone else signing in) or unmounting cancels what is still in flight and empties the list; the API
+ * frees those later on.
  */
 export function useUploadQueue(sessionKey: string | null): Uploads {
 	const { uploads, add, updateState, rename, removeFinished } = useUploadList(sessionKey);
-	const senderInput: UploadSenderInput = { sessionKey, updateState, rename };
-	const { send, discardStarted } = useUploadSender(senderInput);
+	const { send, discardStarted } = useUploadSender({ sessionKey, updateState, rename });
 	const nextIdRef = useRef(0);
 	const filesRef = useRef(new Map<number, QueuedFile>());
 	const pendingRef = useRef<UploadTask[]>([]);
@@ -87,7 +86,12 @@ export function useUploadQueue(sessionKey: string | null): Uploads {
 
 	function enqueue(files: ReadonlyArray<File>, destination: UploadDestination): void {
 		const added = files.map((file) => ({ id: takeId(), file }));
-		const waiting: ReadonlyArray<Upload> = added.map(({ id, file }) => ({ id, name: file.name, destination, state: { status: 'waiting' } }));
+		const waiting: ReadonlyArray<Upload> = added.map(({ id, file }) => ({
+			id,
+			name: file.name,
+			destination,
+			state: { status: 'waiting' },
+		}));
 
 		add(waiting);
 

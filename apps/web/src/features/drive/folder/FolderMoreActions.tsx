@@ -25,9 +25,8 @@ type FolderMoreActionsProps = {
 const LEFT_OUT_KEYS: ReadonlySet<string> = new Set(['showInFolder']);
 
 /**
- * The menu of the folder open: first what goes into it (New) and selecting all of it, then the same
- * actions as its row's menu one level up, so renaming, moving or coloring it needs no going up
- * first. The root, the whole drive, only takes files, shows its details and history and goes back in
+ * After New and selecting all, the same actions as its row's menu one level up, so renaming, moving or coloring it
+ * needs no going up first. The root, the whole drive, only takes files, shows its details and history and goes back in
  * time.
  */
 export default function FolderMoreActions({ folder, isRoot, onSelectAll, ref }: FolderMoreActionsProps): ReactElement {
@@ -52,7 +51,9 @@ export default function FolderMoreActions({ folder, isRoot, onSelectAll, ref }: 
 		: menuItemsOf(folder, openFolderActions, t).filter((item) => !LEFT_OUT_KEYS.has(item.key));
 	const createItems = newActions === null ? [] : newActionItems(newActions, t);
 	const selectAll: ReadonlyArray<MenuItem> =
-		onSelectAll === null ? [] : [{ key: 'selectAll', label: t('bulk.selectAll'), icon: ListChecks, onSelect: onSelectAll }];
+		onSelectAll === null
+			? []
+			: [{ key: 'selectAll', label: t('bulk.selectAll'), icon: ListChecks, onSelect: onSelectAll }];
 
 	return (
 		<Menu

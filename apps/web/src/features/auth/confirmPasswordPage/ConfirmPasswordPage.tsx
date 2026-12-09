@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
-import { RETURN_TO_PARAM, safeReturnPath, type ReauthenticateRequest } from '@archeion/shared';
+import { RETURN_TO_PARAM, safeReturnPath } from '@archeion/shared';
 
 import { reauthenticate } from '@/api/account/authApi';
 import { describeApiError } from '@/api/describeApiError';
@@ -18,9 +18,8 @@ import AuthCard from '../authCard/AuthCard';
 import PasswordField from '../fields/PasswordField';
 
 /**
- * The password typed again, in the same session, before an action that cannot be undone (deleting
- * the account, ending every session). Then back to the page that asked, where the person does it
- * again; nothing runs here on their behalf.
+ * Before an action that cannot be undone (deleting the account, ending every session). Then back to the page that
+ * asked, where the person does it again; nothing runs here on their behalf.
  */
 export default function ConfirmPasswordPage(): ReactElement {
 	const { t } = useTranslation();
@@ -52,8 +51,7 @@ export default function ConfirmPasswordPage(): ReactElement {
 			return;
 		}
 
-		const request: ReauthenticateRequest = { password };
-		const result = await confirming.run(request);
+		const result = await confirming.run({ password });
 
 		if (result.ok) {
 			showToast({ tone: TONE.success, message: t('auth.confirmPassword.confirmed') });

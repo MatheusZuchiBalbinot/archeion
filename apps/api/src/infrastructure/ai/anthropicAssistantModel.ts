@@ -10,7 +10,14 @@ import type {
 	TokenUsage,
 } from '../../application/ai/assistantModel';
 import type { FailureLog } from '../../application/shared/failureLog';
-import { CONVERSATION_ENDING, MODEL_BLOCK, MODEL_DELTA, MODEL_STREAM_EVENT, STOP_REASON, TURN_PROGRESS } from '../../constants/archeion';
+import {
+	CONVERSATION_ENDING,
+	MODEL_BLOCK,
+	MODEL_DELTA,
+	MODEL_STREAM_EVENT,
+	STOP_REASON,
+	TURN_PROGRESS,
+} from '../../constants/archeion';
 import { AssistantFailedError, AssistantUnavailableError } from '../../domain/errors';
 
 export type AnthropicAssistantConfig = {
@@ -18,23 +25,21 @@ export type AnthropicAssistantConfig = {
 	readonly model: string;
 	// Where a tool that failed on our side is told; the model only hears that it failed.
 	readonly failureLog: FailureLog;
-	// Where the SDK sends its requests; the tests answer in the provider's place.
+	// The tests answer in the provider's place.
 	readonly fetch?: typeof fetch;
-	// How long a whole turn may take; the tests shorten it.
+	// The tests shorten it.
 	readonly turnTimeoutMs?: number;
 };
 
 type Message = Anthropic.Beta.BetaMessageParam;
 
-// One request of the turn. `spentTokens`: what its earlier rounds were charged, carried by a failure
-// so it still counts.
+// `spentTokens`: what its earlier rounds were charged, carried by a failure so it still counts.
 type Step = {
 	readonly request: ConversationRequest;
 	readonly tools: ReadonlyArray<Anthropic.Beta.BetaTool>;
 	readonly messages: ReadonlyArray<Message>;
 	readonly spentTokens: TokenUsage;
 	readonly isLastRound: boolean;
-	// Fires when the turn's time is up, ending the request in flight.
 	readonly deadline: AbortSignal;
 };
 
@@ -49,26 +54,32 @@ const MAX_RETRIES = 1;
 // The whole turn, every round and tool included: past it the person gets a failure, not a spinner.
 const TURN_TIMEOUT_MS = 300_000;
 // What the model reads when one of our tools fails: enough to say so, nothing of the cause.
-const TOOL_FAILED = 'This tool failed on the server. Tell the person you could not check this right now, and do not guess the answer.';
+const TOOL_FAILED =
+	'This tool failed on the server. Tell the person you could not check this right now, and do not guess the answer.';
 // A long conversation is summed up by the provider once its input reaches this many tokens (the
 // lowest it allows): the turns stay cheap, and well below the size where Haiku's price per token rises.
 const COMPACTION_BETA = 'compact-2026-01-12';
 const COMPACTION_TRIGGER_TOKENS = 50_000;
 const CONVERSATION_ROLES: ReadonlySet<unknown> = new Set(['user', 'assistant', 'system']);
 
-/**
- * The assistant on Claude, through the Messages API: a loop that runs the tools the model asks for
- * and sends their results back until it answers, streaming each round so the person sees the answer
- * as it is written. Only this file knows the SDK.
- */
+/** Streams each round so the person sees the answer as it is written. Only this file knows the SDK. */
 export function createAnthropicAssistantModel(config: AnthropicAssistantConfig): AssistantModel {
-	const client = new Anthropic({ apiKey: config.apiKey, fetch: config.fetch, timeout: REQUEST_TIMEOUT_MS, maxRetries: MAX_RETRIES });
+	const client = new Anthropic({
+		apiKey: config.apiKey,
+		fetch: config.fetch,
+		timeout: REQUEST_TIMEOUT_MS,
+		maxRetries: MAX_RETRIES,
+	});
 	const turnTimeoutMs = config.turnTimeoutMs ?? TURN_TIMEOUT_MS;
 
 	async function converse(request: ConversationRequest): Promise<ConversationResult> {
 		const tools = request.tools.map(toAnthropicTool);
 		// The conversation only grows at its end: what was kept, the new message, then the turn's context.
-		const messages: Message[] = [...transcriptOf(request.transcript), ...request.messages.map(toMessage), ...turnContextOf(request)];
+		const messages: Message[] = [
+			...transcriptOf(request.transcript),
+			...request.messages.map(toMessage),
+			...turnContextOf(request),
+		];
 		const toolCalls: string[] = [];
 		let text = '';
 		let tokens: TokenUsage = { inputTokens: 0, outputTokens: 0 };
@@ -76,8 +87,7 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 
 		for (let round = 0; round < MAX_TOOL_ROUNDS; round += 1) {
 			const isLastRound = round === MAX_TOOL_ROUNDS - 1;
-			const step: Step = { request, tools, messages, spentTokens: tokens, isLastRound, deadline };
-			const response = await streamMessage(step);
+			const response = await streamMessage({ request, tools, messages, spentTokens: tokens, isLastRound, deadline });
 			const toolUses = response.content.filter(isToolUse);
 
 			text = textOf(response);
@@ -140,7 +150,9 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 		const outputSchema = step.request.outputSchema;
 		// The default depth on Haiku, set here since it differs between models.
 		const outputConfig: Anthropic.Beta.BetaOutputConfig =
-			outputSchema === null ? { effort: 'medium' } : { effort: 'medium', format: { type: 'json_schema', schema: { ...outputSchema } } };
+			outputSchema === null
+				? { effort: 'medium' }
+				: { effort: 'medium', format: { type: 'json_schema', schema: { ...outputSchema } } };
 		const base: Anthropic.Beta.MessageCreateParamsStreaming = {
 			model: config.model,
 			max_tokens: MAX_OUTPUT_TOKENS,
@@ -171,7 +183,6 @@ export function createAnthropicAssistantModel(config: AnthropicAssistantConfig):
 	return { isAvailable: true, converse };
 }
 
-// The tool a streamed event starts using, if it starts one.
 function toolStartedIn(event: Anthropic.Beta.BetaRawMessageStreamEvent): string | null {
 	if (event.type !== MODEL_STREAM_EVENT.content_block_start || event.content_block.type !== MODEL_BLOCK.tool_use) {
 		return null;
@@ -180,7 +191,6 @@ function toolStartedIn(event: Anthropic.Beta.BetaRawMessageStreamEvent): string 
 	return event.content_block.name;
 }
 
-// The piece of the answer's text a streamed event carries, if it carries one.
 function textDeltaIn(event: Anthropic.Beta.BetaRawMessageStreamEvent): string | null {
 	if (event.type !== MODEL_STREAM_EVENT.content_block_delta || event.delta.type !== MODEL_DELTA.text_delta) {
 		return null;
@@ -189,8 +199,7 @@ function textDeltaIn(event: Anthropic.Beta.BetaRawMessageStreamEvent): string | 
 	return event.delta.text;
 }
 
-// The kept conversation, as this file wrote it: anything else is a row from another shape, which must
-// not reach the provider.
+// Anything but what this file wrote is a row from another shape, which must not reach the provider.
 function transcriptOf(transcript: ModelTranscript | null): ReadonlyArray<Message> {
 	return (transcript ?? []).map((message) => {
 		if (!isMessage(message)) {
@@ -211,8 +220,7 @@ function isMessage(value: unknown): value is Message {
 	return CONVERSATION_ROLES.has(value.role) && hasContent;
 }
 
-// The turn's context goes after the person's last message, as an operator message of its own: the
-// system prompt before it stays the same, and cached, from one turn to the next.
+// As an operator message after the person's last one: the system prompt before it stays the same, and cached.
 function turnContextOf(request: ConversationRequest): ReadonlyArray<Message> {
 	return request.turnContext === null ? [] : [{ role: 'system', content: request.turnContext }];
 }
@@ -222,8 +230,7 @@ function toMessage(message: ConversationRequest['messages'][number]): Message {
 }
 
 /**
- * Runs one tool the model asked for. The model's input is untrusted: each tool validates it and
- * answers in words. A tool that throws is a fault of ours (the database, say): the model is told it
+ * The model's input is untrusted: each tool validates it. A tool that throws is a fault of ours: the model is told it
  * failed, so it can say so instead of guessing, and the cause goes to the logs.
  */
 async function runTool(
@@ -234,7 +241,12 @@ async function runTool(
 	const tool = tools.find((candidate) => candidate.name === toolUse.name);
 
 	if (tool === undefined) {
-		return { type: 'tool_result', tool_use_id: toolUse.id, content: `There is no tool named ${toolUse.name}.`, is_error: true };
+		return {
+			type: 'tool_result',
+			tool_use_id: toolUse.id,
+			content: `There is no tool named ${toolUse.name}.`,
+			is_error: true,
+		};
 	}
 
 	try {
@@ -256,8 +268,7 @@ function toAnthropicTool(tool: AssistantTool): Anthropic.Beta.BetaTool {
 	};
 }
 
-// A decline under the provider's safety rules, an answer cut off at its length (or at the context's),
-// or a whole answer.
+// Cut off at its length or at the context's.
 function endingOf(stopReason: Anthropic.Beta.BetaStopReason | null): ConversationEnding {
 	if (stopReason === STOP_REASON.refusal) {
 		return CONVERSATION_ENDING.declined;
@@ -269,7 +280,8 @@ function endingOf(stopReason: Anthropic.Beta.BetaStopReason | null): Conversatio
 }
 
 function translateProviderError(error: unknown, spentTokens: TokenUsage): unknown {
-	const isRefusedCredential = error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError;
+	const isRefusedCredential =
+		error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError;
 
 	if (isRefusedCredential) {
 		return new AssistantUnavailableError('The model provider refused the API key');
@@ -285,7 +297,10 @@ function translateProviderError(error: unknown, spentTokens: TokenUsage): unknow
 function addUsage(total: TokenUsage, usage: Anthropic.Beta.BetaUsage): TokenUsage {
 	const cached = (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
 
-	return { inputTokens: total.inputTokens + usage.input_tokens + cached, outputTokens: total.outputTokens + usage.output_tokens };
+	return {
+		inputTokens: total.inputTokens + usage.input_tokens + cached,
+		outputTokens: total.outputTokens + usage.output_tokens,
+	};
 }
 
 function isToolUse(block: Anthropic.Beta.BetaContentBlock): block is Anthropic.Beta.BetaToolUseBlock {

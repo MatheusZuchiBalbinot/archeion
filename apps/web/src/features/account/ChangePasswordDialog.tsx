@@ -1,8 +1,6 @@
 import { useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { PasswordChangeRequest } from '@archeion/shared';
-
 import { changePassword } from '@/api/account/authApi';
 import { describeApiError } from '@/api/describeApiError';
 import { QUERY_KEYS } from '@/api/queryKeys';
@@ -28,8 +26,8 @@ const NO_ERRORS: FieldErrors = { current: null, next: null };
 const CHANGED_WITH_PASSWORD = [QUERY_KEYS.sessions, QUERY_KEYS.securityEvents];
 
 /**
- * The current password and a new one. The other sessions end with the change, since a password
- * someone else learned is the usual reason for it; this one stays open.
+ * The other sessions end with the change, since a password someone else learned is the usual reason for it; this one
+ * stays open.
  */
 export default function ChangePasswordDialog({ email, onClose }: ChangePasswordDialogProps): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -39,7 +37,11 @@ export default function ChangePasswordDialog({ email, onClose }: ChangePasswordD
 	const [currentPassword, setCurrentPassword] = useState('');
 	const [newPassword, setNewPassword] = useState('');
 	const [errors, setErrors] = useState<FieldErrors>(NO_ERRORS);
-	const saving = useApiMutation({ call: changePassword, invalidates: CHANGED_WITH_PASSWORD, failureDisplay: FAILURE_DISPLAY.custom });
+	const saving = useApiMutation({
+		call: changePassword,
+		invalidates: CHANGED_WITH_PASSWORD,
+		failureDisplay: FAILURE_DISPLAY.custom,
+	});
 
 	function showErrors(fieldErrors: FieldErrors): void {
 		setErrors(fieldErrors);
@@ -61,8 +63,11 @@ export default function ChangePasswordDialog({ email, onClose }: ChangePasswordD
 			return;
 		}
 
-		const request: PasswordChangeRequest = { currentPassword, newPassword, language: toLanguage(i18n.resolvedLanguage) };
-		const result = await saving.run(request);
+		const result = await saving.run({
+			currentPassword,
+			newPassword,
+			language: toLanguage(i18n.resolvedLanguage),
+		});
 
 		if (result.ok) {
 			showToast({ tone: TONE.success, message: t('account.password.changed') });

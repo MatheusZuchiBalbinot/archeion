@@ -7,7 +7,13 @@ import { KEY, VIEW_MODE } from '@/constants/archeion';
 import type { DriveItem } from '@/features/items/driveItem';
 import type { NodeActions } from '@/features/items/nodeActions';
 import { listKeyOf, listTargetIndex } from '@/features/selection/domain/listNavigation/listNavigation';
-import { isTyping, NO_PREFIX, typeAheadTarget, typedPrefixAfter, type TypedPrefix } from '@/features/selection/domain/typeAhead/typeAhead';
+import {
+	isTyping,
+	NO_PREFIX,
+	typeAheadTarget,
+	typedPrefixAfter,
+	type TypedPrefix,
+} from '@/features/selection/domain/typeAhead/typeAhead';
 import type { Selection } from '@/features/selection/useSelection';
 import type { ViewMode } from '@/features/viewMode/viewMode';
 import { useLatest } from '@/hooks/useLatest';
@@ -26,7 +32,6 @@ export type ListKeyboardInput = {
 	readonly trashMany: (nodes: ReadonlyArray<NodeDto>) => void;
 };
 
-// The item under focus and what a key may do to it.
 type KeyContext = {
 	readonly event: KeyboardEvent;
 	readonly item: DriveItem;
@@ -47,13 +52,10 @@ const CHARACTER_KEY = /^.$/u;
 const TRASH_KEYS: ReadonlySet<string> = new Set([KEY.delete, KEY.backspace]);
 
 /**
- * The keyboard on a list or grid of items, while focus is inside it: the arrows (or j and k) move
- * from item to item, Home and End to the ends; Space previews a file, Delete (or Backspace) sends
- * the selection to the trash, or the item when nothing is selected (the toast can undo it), F2 renames it, x selects it, Ctrl+A selects them all. The keys only
- * act inside the list, so they never take over the rest of the page, and the letters follow the
- * setting that turns single-key shortcuts off (WCAG 2.1.4). With them off, typing jumps to the item
- * whose name starts with what was typed, as in the system's file explorer: the letters are either
- * shortcuts or a name, never both, so "j" never moves down in one list and finds "janeiro" in another.
+ * The keys only act inside the list, so they never take over the rest of the page, and the letters follow the setting
+ * that turns single-key shortcuts off (WCAG 2.1.4). With them off, typing jumps to the item whose name starts with what
+ * was typed, as in the system's file explorer: the letters are either shortcuts or a name, never both, so "j" never
+ * moves down in one list and finds "janeiro" in another.
  */
 export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, input: ListKeyboardInput): void {
 	const inputRef = useLatest(input);
@@ -120,9 +122,7 @@ export function useListKeyboard(containerRef: RefObject<HTMLElement | null>, inp
 				return;
 			}
 
-			const context: KeyContext = { event, item, elements, index, input: current };
-
-			act(context);
+			act({ event, item, elements, index, input: current });
 		}
 
 		// A character with the letters off, and a space only in the middle of a name: alone, it previews.
@@ -187,7 +187,6 @@ function hasModifier(event: KeyboardEvent): boolean {
 	return event.ctrlKey || event.metaKey || event.altKey;
 }
 
-// The keys that act on the item under focus.
 function act(context: KeyContext): void {
 	const { event, item, input } = context;
 	const { node } = item;
@@ -256,7 +255,11 @@ function trash({ item, elements, index, input }: KeyContext): void {
 	input.actions.onTrash(item.node);
 }
 
-function nearestStaying(elements: ReadonlyArray<HTMLElement>, index: number, leavingIds: ReadonlySet<string>): HTMLElement | undefined {
+function nearestStaying(
+	elements: ReadonlyArray<HTMLElement>,
+	index: number,
+	leavingIds: ReadonlySet<string>,
+): HTMLElement | undefined {
 	const isStaying = (element: HTMLElement): boolean => !leavingIds.has(element.dataset['nodeId'] ?? '');
 	const after = elements.slice(index + 1).find(isStaying);
 

@@ -3,13 +3,23 @@ import { useCallback, useRef, useState, type ReactElement, type ReactNode } from
 
 import { CHAT_ROLE, STREAM_EVENT, type AssistantReply } from '@archeion/shared';
 
-import { getAssistantConversation, startAssistantConversationOver, streamAssistantTurn, type TurnProgressEvent } from '@/api/assistantApi';
+import {
+	getAssistantConversation,
+	startAssistantConversationOver,
+	streamAssistantTurn,
+	type TurnProgressEvent,
+} from '@/api/assistantApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { STATUS } from '@/constants/archeion';
 import type { ApiErrorCode } from '@/domain/errors/apiErrorCode';
 import { assertUnreachable } from '@/lib/assertUnreachable';
 
-import { chatEntriesOf, proposalOutcomesOf, type ChatEntry, type ProposalState } from './assistantConversation/assistantConversation';
+import {
+	chatEntriesOf,
+	proposalOutcomesOf,
+	type ChatEntry,
+	type ProposalState,
+} from './assistantConversation/assistantConversation';
 import { AssistantContext, type AssistantConversation, type LiveTurn } from './assistantContext';
 
 type AssistantProviderProps = {
@@ -23,7 +33,6 @@ type ProposalUpdate = {
 	readonly state: ProposalState;
 };
 
-// What the last message sent was, to send it again after a failure.
 type Question = {
 	readonly message: string;
 	readonly proposalOutcomes: ReadonlyArray<string>;
@@ -32,9 +41,8 @@ type Question = {
 const NO_LIVE_TURN: LiveTurn = { text: '', tool: null };
 
 /**
- * Holds the conversation for the signed-in session (the layout remounts it for another person). The
- * API keeps it too: the page asks for it once, to pick up where it was. An answer that arrives after
- * the person started over belongs to the old conversation and is dropped.
+ * The layout remounts it for another person. An answer that arrives after the person started over belongs to the old
+ * conversation and is dropped.
  */
 export default function AssistantProvider({ children }: AssistantProviderProps): ReactElement {
 	const queryClient = useQueryClient();
@@ -124,16 +132,18 @@ export default function AssistantProvider({ children }: AssistantProviderProps):
 	}
 
 	function toAnswer(reply: AssistantReply): ChatEntry {
-		const proposals = reply.proposals.map((proposal) => ({ id: nextId(), proposal, state: { status: STATUS.pending } as const }));
+		const proposals = reply.proposals.map((proposal) => ({
+			id: nextId(),
+			proposal,
+			state: { status: STATUS.pending } as const,
+		}));
 
 		return { id: nextId(), role: CHAT_ROLE.assistant, content: reply.reply, toolCalls: reply.toolCalls, proposals };
 	}
 
 	function send(text: string): void {
-		const question: Question = { message: text, proposalOutcomes: proposalOutcomesOf(entries) };
-
 		setEntries((current) => [...current, { id: nextId(), role: CHAT_ROLE.user, content: text }]);
-		void ask(question);
+		void ask({ message: text, proposalOutcomes: proposalOutcomesOf(entries) });
 	}
 
 	// The API kept nothing of a turn that failed: the same message goes again.
@@ -184,7 +194,9 @@ function withProposalState({ entry, entryId, proposalId, state }: ProposalUpdate
 		return entry;
 	}
 
-	const proposals = entry.proposals.map((proposalEntry) => (proposalEntry.id === proposalId ? { ...proposalEntry, state } : proposalEntry));
+	const proposals = entry.proposals.map((proposalEntry) =>
+		proposalEntry.id === proposalId ? { ...proposalEntry, state } : proposalEntry,
+	);
 
 	return { ...entry, proposals };
 }

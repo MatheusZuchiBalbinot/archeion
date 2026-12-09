@@ -4,7 +4,7 @@ import { ACCOUNT_LINK_LIFETIME_SECONDS } from '../../constants/archeion';
 import { normalizeEmail } from '../../domain/users/email';
 import type { PasswordHasher } from '../shared/passwordHasher';
 import type { Transact } from '../shared/transact';
-import type { AccountRepository, AccountTrail, NewAccountLink } from './ports';
+import type { AccountRepository, AccountTrail } from './ports';
 import { refuseWeakPassword } from './refuseWeakPassword';
 
 export type SignUpDependencies = {
@@ -28,12 +28,10 @@ type Confirmation = {
 };
 
 /**
- * Starts an account. The answer is the same whatever the address: a new one, or one waiting for its
- * confirmation, gets a link to confirm it; one with an account already gets a word saying so, and
- * the way to sign in or choose a new password. The password chosen here waits inside the link, and
- * the account takes it only when the address is confirmed: whoever signs up with an address that is
- * not theirs never sets the password of the account its owner will confirm. The emails go out from
- * the events, after the answer.
+ * The answer is the same whatever the address: a new or unconfirmed one gets a link to confirm it; one with an account
+ * gets a word saying so. The password waits inside the link, and the account takes it only when the address is
+ * confirmed: whoever signs up with someone else's address never sets the password of the account its owner will
+ * confirm.
  */
 export function buildSignUp(dependencies: SignUpDependencies): SignUp {
 	const { accounts, passwords, transact } = dependencies;
@@ -68,22 +66,23 @@ export function buildSignUp(dependencies: SignUpDependencies): SignUp {
 
 		const ownerId = existing.user.id;
 
-		await transact(ownerId, ({ events }) => events.publish({ type: DOMAIN_EVENT_TYPE.sign_up_address_taken, ownerId, language: input.language }));
+		await transact(ownerId, ({ events }) =>
+			events.publish({ type: DOMAIN_EVENT_TYPE.sign_up_address_taken, ownerId, language: input.language }),
+		);
 	};
 
 	// Earlier confirmations of the address keep working: each sets the password it was sent with.
 	async function sendConfirmation(confirmation: Confirmation): Promise<void> {
 		const { userId, language } = confirmation;
-		const link: NewAccountLink = {
-			userId,
-			purpose: ACCOUNT_LINK_PURPOSE.confirm_email,
-			lifetimeSeconds: ACCOUNT_LINK_LIFETIME_SECONDS.confirm_email,
-			passwordHash: confirmation.passwordHash,
-			newEmail: null,
-		};
 
 		async function createAndTell({ accountLinks, events }: AccountTrail): Promise<void> {
-			const linkId = await accountLinks.create(link);
+			const linkId = await accountLinks.create({
+				userId,
+				purpose: ACCOUNT_LINK_PURPOSE.confirm_email,
+				lifetimeSeconds: ACCOUNT_LINK_LIFETIME_SECONDS.confirm_email,
+				passwordHash: confirmation.passwordHash,
+				newEmail: null,
+			});
 
 			await events.publish({ type: DOMAIN_EVENT_TYPE.account_link_created, ownerId: userId, linkId, language });
 		}

@@ -1,7 +1,19 @@
 import { fileCategoryOf, MAX_FILE_VERSIONS, type NodeId, type UserId } from '@archeion/shared';
 
-import { FILE_ARRIVAL, FILE_TYPE_POLICY, SETTLED, STATUS, UPLOAD_OUTCOME, UPLOAD_SOURCE } from '../../constants/archeion';
-import { FileContentRejectedError, NotFoundError, UploadNotReceivedError, VersionConflictError } from '../../domain/errors';
+import {
+	FILE_ARRIVAL,
+	FILE_TYPE_POLICY,
+	SETTLED,
+	STATUS,
+	UPLOAD_OUTCOME,
+	UPLOAD_SOURCE,
+} from '../../constants/archeion';
+import {
+	FileContentRejectedError,
+	NotFoundError,
+	UploadNotReceivedError,
+	VersionConflictError,
+} from '../../domain/errors';
 import { checkContent, TEXT_SAMPLE_BYTES } from '../../domain/files/contentCheck';
 import { expectedContentOf, type FileTypePolicy } from '../../domain/files/fileTypePolicy';
 import type { StoredFile } from '../../domain/nodes/node';
@@ -12,7 +24,13 @@ import type { FailureLog } from '../shared/failureLog';
 import type { Transact } from '../shared/transact';
 import { discardPending } from './discardUpload';
 import type { FileStorage } from './fileStorage';
-import type { MarkReadyInput, PendingUpload, PublishedUpload, UploadRecord, UploadRepository } from './uploadRepository';
+import type {
+	MarkReadyInput,
+	PendingUpload,
+	PublishedUpload,
+	UploadRecord,
+	UploadRepository,
+} from './uploadRepository';
 
 export type CompleteUploadDependencies = {
 	readonly uploads: UploadRepository;
@@ -25,14 +43,12 @@ export type CompleteUploadDependencies = {
 	readonly fileTypes: FileTypePolicy;
 };
 
-// What a file made ready writes in one transaction: the file, and the event that it arrived, which
-// the history and the notifications read.
+// The history and the notifications read the event.
 export type UploadCompletion = {
 	readonly uploads: UploadRepository;
 	readonly events: EventPublisher;
 };
 
-// Who sent the file: the owner, or someone without an account through one of their upload links.
 export type UploadSource = 'owner' | 'uploadLink';
 
 export type CompleteUploadInput = {
@@ -44,10 +60,8 @@ export type CompleteUploadInput = {
 export type CompleteUpload = (input: CompleteUploadInput) => Promise<StoredFile>;
 
 /**
- * Checks what the browser sent against the extension and, if it passes, publishes it: as a file of
- * its own, or as the new content of the file it replaces. Calling it again for a file already
- * published returns that file, also while the first call is still running: a retried request is
- * harmless.
+ * As a file of its own, or as the new content of the file it replaces. Called again for a file already published, also
+ * while the first call runs, it returns that file: a retried request is harmless.
  */
 export function buildCompleteUpload(dependencies: CompleteUploadDependencies): CompleteUpload {
 	const { uploads, storage, organize, transact, failureLog, fileTypes } = dependencies;
@@ -66,13 +80,13 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		}
 
 		// A new version stays where its file is; only a new file is sorted by the rules.
-		return published.kind === UPLOAD_OUTCOME.created ? organize({ ownerId: input.ownerId, file: published.file }) : published.file;
+		return published.kind === UPLOAD_OUTCOME.created
+			? organize({ ownerId: input.ownerId, file: published.file })
+			: published.file;
 	};
 
-	// The content checked and published, or null when another request published it first. Two
-	// completions of one upload at once (a retry sent while the first was still running): the first
-	// publishes and deletes the pending object, and the second then finds it gone. Only this step is
-	// read that way; a failure after it is a failure.
+	// Null when another request published it first: of two completions at once, the first publishes and deletes the
+	// pending object, and the second finds it gone. Only this step is read that way; a failure after it is a failure.
 	async function publishOnce(input: CompleteUploadInput, upload: PendingUpload): Promise<PublishedUpload | null> {
 		try {
 			return await publishChecked(input, upload);
@@ -110,13 +124,25 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		return published;
 	}
 
-	// A replacement the file outran is given up whole, as refused content is: the person chooses
-	// again, against the file as it is now.
-	async function markReadyOrDiscard(input: CompleteUploadInput, upload: PendingUpload, contentType: string): Promise<PublishedUpload | null> {
+	// Given up whole, as refused content is: the person chooses again, against the file as it is now.
+	async function markReadyOrDiscard(
+		input: CompleteUploadInput,
+		upload: PendingUpload,
+		contentType: string,
+	): Promise<PublishedUpload | null> {
 		try {
-			const markInput: MarkReadyInput = { ownerId: input.ownerId, uploadId: input.uploadId, contentType, maxVersions: MAX_FILE_VERSIONS };
-
-			return await transact(input.ownerId, (ports) => readyWithEvent(ports, markInput, input.source));
+			return await transact(input.ownerId, (ports) =>
+				readyWithEvent(
+					ports,
+					{
+						ownerId: input.ownerId,
+						uploadId: input.uploadId,
+						contentType,
+						maxVersions: MAX_FILE_VERSIONS,
+					},
+					input.source,
+				),
+			);
 		} catch (error) {
 			if (!(error instanceof VersionConflictError)) {
 				throw error;
@@ -140,9 +166,9 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		return upload;
 	}
 
-	// Another request completed it first, its history line with it; or the upload went out of reach
-	// (its folder to the trash) after its bytes were copied to objects/, and that copy is queued unless
-	// a row still holds the key. Without this, the copy would outlive every quota and every purge.
+	// Another request completed it first; or the upload went out of reach (its folder to the trash) after its bytes
+	// reached objects/, and that copy is queued unless a row still holds the key, or it would outlive every quota and
+	// purge.
 	async function findReadyFileOrRelease(input: CompleteUploadInput, upload: PendingUpload): Promise<StoredFile> {
 		const latest = await uploads.findOwned(input.ownerId, input.uploadId);
 
@@ -155,12 +181,15 @@ export function buildCompleteUpload(dependencies: CompleteUploadDependencies): C
 		throw new NotFoundError('Upload not found');
 	}
 
-	// The content type to publish with, or null when the bytes are not what the name promised.
+	// Null when the bytes are not what the name promised.
 	async function checkReceivedContent(upload: PendingUpload, policy: FileTypePolicy): Promise<string | null> {
 		const sampleInput = { storageKey: upload.storageKey, sizeBytes: upload.sizeBytes, headBytes: TEXT_SAMPLE_BYTES };
 		// Both at once, one round trip to storage instead of two: reading the sample of an object that
 		// never arrived fails, and then only the missing object counts.
-		const [size, sample] = await Promise.allSettled([storage.getPendingSize(upload.storageKey), storage.samplePendingContent(sampleInput)]);
+		const [size, sample] = await Promise.allSettled([
+			storage.getPendingSize(upload.storageKey),
+			storage.samplePendingContent(sampleInput),
+		]);
 
 		if (size.status === SETTLED.rejected) {
 			throw size.reason;

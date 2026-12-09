@@ -3,7 +3,7 @@ import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import type { AccountAddress, EmailChangeConfirmRequest } from '@archeion/shared';
+import type { AccountAddress } from '@archeion/shared';
 
 import { confirmEmailChange } from '@/api/account/authApi';
 import { describeApiError } from '@/api/describeApiError';
@@ -24,9 +24,8 @@ import InvalidLinkActions from '../InvalidLinkActions';
 import { useLinkToken } from '../linkToken';
 
 /**
- * Where the link sent to a new address lands. It waits for a click, as every emailed link does.
- * The account moves to the address then; a person signed in here goes back to the account, anyone
- * else signs in with the new address.
+ * It waits for a click, as every emailed link does. The account moves to the address then; a person signed in here goes
+ * back to the account, anyone else signs in with the new address.
  */
 export default function ConfirmEmailPage(): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -36,7 +35,11 @@ export default function ConfirmEmailPage(): ReactElement {
 	const currentUser = useCurrentUser();
 	const token = useLinkToken();
 	const [isRefused, setIsRefused] = useState(false);
-	const confirming = useApiMutation({ call: confirmEmailChange, invalidates: [], failureDisplay: FAILURE_DISPLAY.custom });
+	const confirming = useApiMutation({
+		call: confirmEmailChange,
+		invalidates: [],
+		failureDisplay: FAILURE_DISPLAY.custom,
+	});
 	const isInvalid = token === null || isRefused;
 
 	useDocumentTitle(t('auth.confirmEmail.title'));
@@ -56,8 +59,7 @@ export default function ConfirmEmailPage(): ReactElement {
 	}
 
 	async function handleConfirm(linkToken: string): Promise<void> {
-		const request: EmailChangeConfirmRequest = { token: linkToken, language: toLanguage(i18n.resolvedLanguage) };
-		const result = await confirming.run(request);
+		const result = await confirming.run({ token: linkToken, language: toLanguage(i18n.resolvedLanguage) });
 
 		if (result.ok) {
 			await goOn(result.data);

@@ -25,9 +25,6 @@ export type VirtualNodeTableProps = {
 	readonly onNearEnd: (() => void) | null;
 };
 
-// What the list tells the virtualizer; the rest keeps its defaults.
-type VirtualizerOptions = Parameters<typeof useWindowVirtualizer>[0];
-
 type Row =
 	| { readonly kind: 'group'; readonly key: string; readonly group: ItemGroup<DriveItem> }
 	| { readonly kind: 'item'; readonly key: string; readonly item: DriveItem };
@@ -36,7 +33,6 @@ type Row =
 const ESTIMATED_ROW_PX = 50;
 // Rows drawn past each edge of the screen: scrolling and the arrow keys find them already there.
 const OVERSCAN_ROWS = 8;
-// How near the end the next page is asked for.
 const NEAR_END_ROWS = 10;
 
 /**
@@ -44,7 +40,14 @@ const NEAR_END_ROWS = 10;
  * spacer rows keep its height, and every row says its place (aria-rowindex, out of aria-rowcount)
  * for screen readers.
  */
-export default function VirtualNodeTable({ caption, groups, extraColumns, sorting, revealRef, onNearEnd }: VirtualNodeTableProps): ReactElement {
+export default function VirtualNodeTable({
+	caption,
+	groups,
+	extraColumns,
+	sorting,
+	revealRef,
+	onNearEnd,
+}: VirtualNodeTableProps): ReactElement {
 	const selection = useListSelection();
 	const { t } = useTranslation();
 	const format = useRowFormat();
@@ -52,15 +55,14 @@ export default function VirtualNodeTable({ caption, groups, extraColumns, sortin
 	const rows = rowsOf(groups, t);
 	const columnCount = columnCountOf(extraColumns, selection);
 	const scrollMargin = useDocumentOffset(bodyRef);
-	const virtualizerOptions: VirtualizerOptions = {
+	// oxlint-disable-next-line react/incompatible-library -- the virtualizer hands back fresh functions on every scroll, so the compiler leaves this component unmemoized; the rows read it each render, never a stale copy.
+	const virtualizer = useWindowVirtualizer({
 		count: rows.length,
 		estimateSize: () => ESTIMATED_ROW_PX,
 		overscan: OVERSCAN_ROWS,
 		scrollMargin,
 		getItemKey: (index) => rows[index]?.key ?? index,
-	};
-	// oxlint-disable-next-line react/incompatible-library -- the virtualizer hands back fresh functions on every scroll, so the compiler leaves this component unmemoized; the rows read it each render, never a stale copy.
-	const virtualizer = useWindowVirtualizer(virtualizerOptions);
+	});
 	const virtualRows = virtualizer.getVirtualItems();
 	const first = virtualRows[0];
 	const last = virtualRows.at(-1);
@@ -124,7 +126,9 @@ export default function VirtualNodeTable({ caption, groups, extraColumns, sortin
 						);
 					}
 
-					return <NodeRow key={row.key} item={row.item} extraColumns={extraColumns} format={format} virtualRow={placement} />;
+					return (
+						<NodeRow key={row.key} item={row.item} extraColumns={extraColumns} format={format} virtualRow={placement} />
+					);
 				})}
 				{spaceAfter > 0 && <SpacerRow height={spaceAfter} />}
 			</tbody>
@@ -137,10 +141,13 @@ function SpacerRow({ height }: { readonly height: number }): ReactElement {
 	return <tr className={nodeTableStyles.virtualSpacer} aria-hidden="true" style={{ height }} />;
 }
 
-// Headings and items in screen order, one row each; an ungrouped list has items only.
-function rowsOf(groups: ReadonlyArray<ItemGroup<DriveItem>>, t: Parameters<typeof groupTitleOf>[1]): ReadonlyArray<Row> {
+function rowsOf(
+	groups: ReadonlyArray<ItemGroup<DriveItem>>,
+	t: Parameters<typeof groupTitleOf>[1],
+): ReadonlyArray<Row> {
 	return groups.flatMap((group) => {
-		const heading: ReadonlyArray<Row> = groupTitleOf(group.label, t) === null ? [] : [{ kind: 'group', key: `group:${group.key}`, group }];
+		const heading: ReadonlyArray<Row> =
+			groupTitleOf(group.label, t) === null ? [] : [{ kind: 'group', key: `group:${group.key}`, group }];
 		const items: ReadonlyArray<Row> = group.items.map((item) => ({ kind: 'item', key: item.node.id, item }));
 
 		return [...heading, ...items];

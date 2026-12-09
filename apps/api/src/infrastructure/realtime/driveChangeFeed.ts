@@ -6,7 +6,7 @@ import { driveChangeSchema, userIdSchema, type UserId } from '@archeion/shared';
 import type { DriveChangeFeed, DriveStreamListener, Unsubscribe } from '../../application/events/driveChangeFeed';
 import type { FailureLog } from '../../application/shared/failureLog';
 import { NOTIFY_CHANNEL } from '../../constants/archeion';
-import { listenToChannel, type ChannelListener, type ChannelListenerInput } from '../database/channelListener';
+import { listenToChannel, type ChannelListener } from '../database/channelListener';
 import { createDriveChangeHub } from './driveChangeHub';
 
 export type DriveChangeFeedInput = {
@@ -20,12 +20,15 @@ export type DriveChangeFeedInput = {
 const ownerChangeSchema = z.object({ ownerId: userIdSchema, change: driveChangeSchema });
 
 /**
- * The changes to each owner's drive, heard from the database channel the transactions tell at their
- * commit. It starts listening with the first stream, so a process that never serves one (a script)
- * holds no connection; each time it starts, the streams open hear a resync, since what was said
- * before went unheard.
+ * It starts listening with the first stream, so a process that never serves one (a script) holds no connection; each
+ * time it starts, the open streams hear a resync, since what was said before went unheard.
  */
-export function createDriveChangeFeed({ pool, failureLog, maxStreamsPerOwner, relistenDelayMs }: DriveChangeFeedInput): DriveChangeFeed {
+export function createDriveChangeFeed({
+	pool,
+	failureLog,
+	maxStreamsPerOwner,
+	relistenDelayMs,
+}: DriveChangeFeedInput): DriveChangeFeed {
 	const hub = createDriveChangeHub(maxStreamsPerOwner);
 	let listener: ChannelListener | null = null;
 
@@ -40,16 +43,14 @@ export function createDriveChangeFeed({ pool, failureLog, maxStreamsPerOwner, re
 	}
 
 	function startListening(): ChannelListener {
-		const input: ChannelListenerInput = {
+		return listenToChannel({
 			pool,
 			channel: NOTIFY_CHANNEL.changes,
 			onNotification: publish,
 			onListening: hub.resyncAll,
 			failureLog,
 			relistenDelayMs,
-		};
-
-		return listenToChannel(input);
+		});
 	}
 
 	function publish(payload: string): void {

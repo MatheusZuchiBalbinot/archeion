@@ -42,46 +42,62 @@ export type AssistantRoutesOptions = {
 
 type TurnRoute = { Body: z.output<typeof assistantTurnRequestSchema> };
 type SummaryRoute = { Params: z.output<typeof nodeParamsSchema>; Body: z.output<typeof summaryRequestSchema> };
-type KeptSummaryRoute = { Params: z.output<typeof nodeParamsSchema>; Querystring: z.output<typeof summaryRequestSchema> };
+type KeptSummaryRoute = {
+	Params: z.output<typeof nodeParamsSchema>;
+	Querystring: z.output<typeof summaryRequestSchema>;
+};
 
 /**
- * The assistant. A turn takes the person's new message and streams back, as server-sent events, the
- * answer as it is written, each tool the model uses, and at the end the reply with the proposed
- * changes, or the error that stopped it: the conversation itself is kept by the API. A POST that
- * changes nothing on the drive: proposals are carried out by the person, through the usual
- * endpoints. The conversation can be read back and started over. And a summary of one item, a POST
- * for being a paid call, not for changing anything; the GET reads the one kept, with no call.
- * Registered inside a session scope.
+ * A turn changes nothing on the drive: proposals are carried out by the person, through the usual endpoints. The
+ * summary is a POST for being a paid call; its GET reads the one kept, with no call.
  */
 export async function assistantRoutes(app: FastifyInstance, options: AssistantRoutesOptions): Promise<void> {
 	const turnSchema = { body: assistantTurnRequestSchema };
 	const conversationSchema = { response: { 200: assistantConversationSchema } };
-	const summarySchema = { params: nodeParamsSchema, body: summaryRequestSchema, response: { 200: summaryResponseSchema } };
-	const keptSummarySchema = { params: nodeParamsSchema, querystring: summaryRequestSchema, response: { 200: keptSummaryResponseSchema } };
+	const summarySchema = {
+		params: nodeParamsSchema,
+		body: summaryRequestSchema,
+		response: { 200: summaryResponseSchema },
+	};
+	const keptSummarySchema = {
+		params: nodeParamsSchema,
+		querystring: summaryRequestSchema,
+		response: { 200: keptSummaryResponseSchema },
+	};
 
 	// Not compressed: a compressor holds the events back until it has enough to squeeze.
-	app.post<TurnRoute>(API_PATHS.assistantMessages, { schema: turnSchema, compress: false, config: { rateLimit: RATE_LIMITS.assistant } }, handleTurn);
+	app.post<TurnRoute>(
+		API_PATHS.assistantMessages,
+		{ schema: turnSchema, compress: false, config: { rateLimit: RATE_LIMITS.assistant } },
+		handleTurn,
+	);
 	app.get(API_PATHS.assistantConversation, { schema: conversationSchema }, handleConversation);
 	app.delete(API_PATHS.assistantConversation, handleStartOver);
-	app.post<SummaryRoute>(API_PATHS.nodeSummary, { schema: summarySchema, config: { rateLimit: RATE_LIMITS.summary } }, handleSummary);
+	app.post<SummaryRoute>(
+		API_PATHS.nodeSummary,
+		{ schema: summarySchema, config: { rateLimit: RATE_LIMITS.summary } },
+		handleSummary,
+	);
 	app.get<KeptSummaryRoute>(API_PATHS.nodeSummary, { schema: keptSummarySchema }, handleKeptSummary);
 
-	// The response starts at once and the turn writes into it as it runs: past this point a failure
-	// is an event of its own, since the status was already sent.
+	// Past this point a failure is an event of its own: the status was already sent.
 	async function handleTurn(request: FastifyRequest<TurnRoute>, reply: FastifyReply): Promise<FastifyReply> {
 		const { id: ownerId, rootFolderId } = getCurrentUser(request);
 		const events = new PassThrough();
-		const turnInput: AssistantTurnInput = {
-			ownerId,
-			rootFolderId,
-			scope: conversationKeyOf(request).scope,
-			message: request.body.message,
-			proposalOutcomes: request.body.proposalOutcomes,
-			timeZone: request.body.timeZone,
-			onProgress: (progress) => send(events, eventOf(progress)),
-		};
 
-		void streamTurn(turnInput, events, request.log);
+		void streamTurn(
+			{
+				ownerId,
+				rootFolderId,
+				scope: conversationKeyOf(request).scope,
+				message: request.body.message,
+				proposalOutcomes: request.body.proposalOutcomes,
+				timeZone: request.body.timeZone,
+				onProgress: (progress) => send(events, eventOf(progress)),
+			},
+			events,
+			request.log,
+		);
 
 		return reply.type(MIME_TYPE.eventStream).headers(NO_PROXY_BUFFERING).send(events);
 	}
@@ -117,24 +133,33 @@ export async function assistantRoutes(app: FastifyInstance, options: AssistantRo
 
 	async function handleSummary(request: FastifyRequest<SummaryRoute>): Promise<SummaryResponse> {
 		const { id: ownerId } = getCurrentUser(request);
-		const summary = await options.summarizeNode({ ownerId, nodeId: request.params.nodeId, language: request.body.language });
+		const summary = await options.summarizeNode({
+			ownerId,
+			nodeId: request.params.nodeId,
+			language: request.body.language,
+		});
 
 		return { summary };
 	}
 
 	async function handleKeptSummary(request: FastifyRequest<KeptSummaryRoute>): Promise<KeptSummaryResponse> {
 		const { id: ownerId } = getCurrentUser(request);
-		const summary = await options.readKeptSummary({ ownerId, nodeId: request.params.nodeId, language: request.query.language });
+		const summary = await options.readKeptSummary({
+			ownerId,
+			nodeId: request.params.nodeId,
+			language: request.query.language,
+		});
 
 		return { summary };
 	}
 }
 
-// The person's conversation; on the shared demonstration, the session's, so visitors never read each
-// other's.
+// On the shared demonstration, the session's, so visitors never read each other's.
 function conversationKeyOf(request: FastifyRequest): ConversationKey {
 	const user = getCurrentUser(request);
-	const scope = isDemoAccount(user) ? { kind: CONVERSATION_SCOPE.session, sessionId: getSessionId(request) } : { kind: CONVERSATION_SCOPE.account };
+	const scope = isDemoAccount(user)
+		? { kind: CONVERSATION_SCOPE.session, sessionId: getSessionId(request) }
+		: { kind: CONVERSATION_SCOPE.account };
 
 	return { ownerId: user.id, scope };
 }

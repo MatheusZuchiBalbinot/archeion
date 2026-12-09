@@ -20,10 +20,10 @@ import { folderLinkRoutes } from './routes/folderLinkRoutes';
 import { folderRoutes } from './routes/folderRoutes';
 import { healthRoutes } from './routes/healthRoutes';
 import { noteRoutes } from './routes/noteRoutes';
-import { publicAlbumRoutes, type PublicAlbumRoutesOptions } from './routes/publicAlbumRoutes';
-import { publicFolderLinkRoutes, type PublicFolderLinkRoutesOptions } from './routes/publicFolderLinkRoutes';
-import { publicShareRoutes, type PublicShareRoutesOptions } from './routes/publicShareRoutes';
-import { publicUploadLinkRoutes, type PublicUploadLinkRoutesOptions } from './routes/publicUploadLinkRoutes';
+import { publicAlbumRoutes } from './routes/publicAlbumRoutes';
+import { publicFolderLinkRoutes } from './routes/publicFolderLinkRoutes';
+import { publicShareRoutes } from './routes/publicShareRoutes';
+import { publicUploadLinkRoutes } from './routes/publicUploadLinkRoutes';
 import { rewindRoutes } from './routes/rewindRoutes';
 import { ruleRoutes } from './routes/ruleRoutes';
 import { searchRoutes } from './routes/searchRoutes';
@@ -52,7 +52,7 @@ import { registerCurrentUser, requireSession } from './session';
 export type BuildAppInput = {
 	readonly config: Config;
 	readonly services: AppServices;
-	// Where the JSON logs go; stdout when absent. Tests pass a stream to read them.
+	// Stdout when absent; tests pass a stream to read the logs.
 	readonly logStream?: Writable;
 };
 
@@ -63,11 +63,9 @@ type SessionScopeOptions = AppServices & {
 // The API only exchanges small JSON: files go straight between the browser and S3.
 const BODY_LIMIT_BYTES = 64 * 1024;
 
-// A request has this long to arrive whole, head and body: 64 KB of JSON take far less. Without it
-// a client sending a byte now and then holds its connection, and its slot, for as long as it likes.
+// Without it a client sending a byte now and then holds its connection, and its slot, for as long as it likes.
 export const REQUEST_TIMEOUT_MS = 10_000;
-// No idle timeout on the socket (`connectionTimeout`): an assistant turn writes nothing for minutes
-// before it answers. Between requests, the keep-alive timeout closes the connection.
+// No idle timeout on the socket (`connectionTimeout`): an assistant turn writes nothing for minutes before it answers.
 // Node looks for requests past their deadline only this often (30 s by default).
 const TIMEOUT_CHECK_INTERVAL_MS = 1000;
 const SERVER_TIMEOUTS = {
@@ -75,9 +73,6 @@ const SERVER_TIMEOUTS = {
 	http: { headersTimeout: REQUEST_TIMEOUT_MS, connectionsCheckingInterval: TIMEOUT_CHECK_INTERVAL_MS },
 };
 
-/**
- * Builds the Fastify app with every route registered, ready to listen or to be injected in tests.
- */
 export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	const { config, services, logStream } = input;
 	const loggerInput = { level: config.logLevel, stream: logStream };
@@ -120,41 +115,44 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 		signOut: services.signOut,
 		recordFailedSignIn: services.recordFailedSignIn,
 	};
-	const publicShareOptions: PublicShareRoutesOptions = {
+
+	await app.register(healthRoutes, {
+		version: config.version,
+		checkDatabase: services.checkDatabase,
+		isWorkerAlive: services.isWorkerAlive,
+	});
+	await app.register(clientErrorRoutes);
+	await app.register(authRoutes, authOptions);
+	await app.register(publicShareRoutes, {
 		guardLinkPassword,
 		resolvePublicShare: services.resolvePublicShare,
 		grantShareAccess: services.grantShareAccess,
 		unlockPublicShare: services.unlockPublicShare,
-	};
-	const publicUploadLinkOptions: PublicUploadLinkRoutesOptions = {
+	});
+	await app.register(publicUploadLinkRoutes, {
 		guardLinkPassword,
 		resolveUploadLink: services.resolveUploadLink,
 		unlockUploadLink: services.unlockUploadLink,
 		startLinkUpload: services.startLinkUpload,
 		completeLinkUpload: services.completeLinkUpload,
 		discardLinkUpload: services.discardLinkUpload,
-	};
-	const publicAlbumOptions: PublicAlbumRoutesOptions = { guardLinkPassword, describeAlbum: services.describeAlbum, openAlbum: services.openAlbum };
-	const publicFolderLinkOptions: PublicFolderLinkRoutesOptions = {
+	});
+	await app.register(publicAlbumRoutes, {
+		guardLinkPassword,
+		describeAlbum: services.describeAlbum,
+		openAlbum: services.openAlbum,
+	});
+	await app.register(publicFolderLinkRoutes, {
 		guardLinkPassword,
 		describeFolderLink: services.describeFolderLink,
 		browseFolderLink: services.browseFolderLink,
 		downloadFromFolderLink: services.downloadFromFolderLink,
-	};
-
-	await app.register(healthRoutes, { version: config.version, checkDatabase: services.checkDatabase, isWorkerAlive: services.isWorkerAlive });
-	await app.register(clientErrorRoutes);
-	await app.register(authRoutes, authOptions);
-	await app.register(publicShareRoutes, publicShareOptions);
-	await app.register(publicUploadLinkRoutes, publicUploadLinkOptions);
-	await app.register(publicAlbumRoutes, publicAlbumOptions);
-	await app.register(publicFolderLinkRoutes, publicFolderLinkOptions);
+	});
 	await app.register(registerSessionScope, { ...services, guardAccountPassword });
 
 	return app;
 }
 
-// Everything registered here needs a signed-in person.
 async function registerSessionScope(scope: FastifyInstance, services: SessionScopeOptions): Promise<void> {
 	requireSession(scope, services.authenticateSession);
 	refuseClosedToDemo(scope);

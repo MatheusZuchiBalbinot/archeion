@@ -3,8 +3,6 @@ import { useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
-import type { PasswordResetRequest } from '@archeion/shared';
-
 import { resetPassword } from '@/api/account/authApi';
 import { describeApiError } from '@/api/describeApiError';
 import { useApiMutation } from '@/api/useApiMutation';
@@ -25,8 +23,8 @@ import InvalidLinkActions from '../InvalidLinkActions';
 import { useLinkToken } from '../linkToken';
 
 /**
- * Where the link to choose a new password lands. Saving it ends every session of the account, this
- * browser's too, so the person signs in afresh with it; the link never signs anyone in.
+ * Saving it ends every session of the account, this browser's too, so the person signs in afresh with it; the link
+ * never signs anyone in.
  */
 export default function ResetPasswordPage(): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -59,8 +57,7 @@ export default function ResetPasswordPage(): ReactElement {
 			return;
 		}
 
-		const request: PasswordResetRequest = { token: linkToken, password, language: toLanguage(i18n.resolvedLanguage) };
-		const result = await saving.run(request);
+		const result = await saving.run({ token: linkToken, password, language: toLanguage(i18n.resolvedLanguage) });
 
 		if (result.ok) {
 			// Every session ended: nothing of one that was open in this tab may stay in the cache.
@@ -108,7 +105,11 @@ export default function ResetPasswordPage(): ReactElement {
 					autoComplete="new-password"
 					onChange={setPassword}
 				/>
-				<BusyButton type="submit" className={cx('button', 'button-large', authStyles.authSubmit)} isBusy={saving.isRunning}>
+				<BusyButton
+					type="submit"
+					className={cx('button', 'button-large', authStyles.authSubmit)}
+					isBusy={saving.isRunning}
+				>
 					{saving.isRunning ? t('auth.resetPassword.saving') : t('auth.resetPassword.action')}
 				</BusyButton>
 			</form>

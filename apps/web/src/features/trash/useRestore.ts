@@ -6,7 +6,7 @@ import type { NodeDto, RestoreConflict, RestoreResolution } from '@archeion/shar
 import type { ApiResult } from '@/api/client';
 import { restoreFromTrash, type RestoreOutcome } from '@/api/drive/trashApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
+import { useApiMutation } from '@/api/useApiMutation';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
 import { FAILURE_DISPLAY, STATUS } from '@/constants/archeion';
 import { withLinksStayingEnded } from '@/features/items/data/endedLinks';
@@ -35,27 +35,23 @@ type PendingRestore = {
 };
 
 /**
- * Restores trashed items. The API restores all of them or none, so on a conflict nothing changed
- * yet: the dialog asks what to do, and the same request goes again with the answers. A second click
- * while one is on its way sends nothing more.
+ * The API restores all of them or none, so on a conflict nothing changed yet: the dialog asks what to do, and the same
+ * request goes again with the answers. A second click while one is on its way sends nothing more.
  */
 export function useRestore(): RestoreControls {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const goTo = useGoTo();
 	const [pending, setPending] = useState<PendingRestore | null>(null);
-	const restoreOptions: ApiMutationOptions<RestoreInput, RestoreOutcome> = {
+	const restoreMutation = useApiMutation({
 		call: sendRestore,
 		invalidates: [QUERY_KEYS.trash, QUERY_KEYS.folders, QUERY_KEYS.driveWide],
 		failureDisplay: FAILURE_DISPLAY.toast,
 		onResult: settle,
-	};
-	const restoreMutation = useApiMutation(restoreOptions);
+	});
 
 	function send(batchIds: ReadonlyArray<string>, resolutions: Resolutions): void {
-		const input: RestoreInput = { batchIds, resolutions };
-
-		void restoreMutation.run(input);
+		void restoreMutation.run({ batchIds, resolutions });
 	}
 
 	function settle(result: ApiResult<RestoreOutcome>, { batchIds, resolutions }: RestoreInput): void {
@@ -73,7 +69,11 @@ export function useRestore(): RestoreControls {
 
 		setPending(null);
 
-		const message = withLinksStayingEnded(t('trash.toasts.restored', { count: result.data.items.length }), result.data.revokedLinkCount, t);
+		const message = withLinksStayingEnded(
+			t('trash.toasts.restored', { count: result.data.items.length }),
+			result.data.revokedLinkCount,
+			t,
+		);
 
 		showToast({ tone: 'success', message, actions: locationActionsOf(result.data.items) });
 	}
@@ -97,7 +97,12 @@ export function useRestore(): RestoreControls {
 		send(pending.batchIds, merged);
 	}
 
-	return { restore: (batchIds) => send(batchIds, new Map()), conflicts: pending?.conflicts ?? null, resolve, cancel: () => setPending(null) };
+	return {
+		restore: (batchIds) => send(batchIds, new Map()),
+		conflicts: pending?.conflicts ?? null,
+		resolve,
+		cancel: () => setPending(null),
+	};
 }
 
 function sendRestore({ batchIds, resolutions }: RestoreInput): Promise<ApiResult<RestoreOutcome>> {

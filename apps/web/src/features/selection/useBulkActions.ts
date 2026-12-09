@@ -1,6 +1,12 @@
 import { useTranslation } from 'react-i18next';
 
-import { MAX_BULK_ITEMS, type NodeDto, type NodeId, type StarredNodesResponse, type TrashedNodesResponse } from '@archeion/shared';
+import {
+	MAX_BULK_ITEMS,
+	type NodeDto,
+	type NodeId,
+	type StarredNodesResponse,
+	type TrashedNodesResponse,
+} from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { describeApiError } from '@/api/describeApiError';
@@ -8,7 +14,7 @@ import { moveNodes } from '@/api/drive/foldersApi';
 import { moveManyToTrash } from '@/api/drive/trashApi';
 import { setManyStarred } from '@/api/drive/viewsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
+import { useApiMutation } from '@/api/useApiMutation';
 import { useToast, type ToastAction } from '@/components/toast/toastContext';
 import { FAILURE_DISPLAY } from '@/constants/archeion';
 import { removeNodes, starred, updateNodes } from '@/domain/drive/cachePatch';
@@ -44,40 +50,35 @@ type SuccessKey = 'bulk.toasts.starred' | 'bulk.toasts.unstarred' | 'bulk.toasts
 const REFRESHED = [QUERY_KEYS.folders, QUERY_KEYS.driveWide, QUERY_KEYS.trash];
 
 /**
- * Actions on several selected items, then one refresh and one toast that says how many worked and
- * why the rest did not, with "Undo" where there is a way back. Stars and the trash show at once,
- * before the API answers: the refresh after it brings back whatever did not go. Each goes a request per run of as
- * many items as the API takes at once, each all or none. A second click while one is on its way
- * sends nothing more.
+ * Stars and the trash show at once, before the API answers: the refresh after it brings back whatever did not go. Each
+ * goes a request per run of as many items as the API takes at once, each all or none. A second click while one is on
+ * its way sends nothing more.
  */
 export function useBulkActions(): BulkActions {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
 	const undo = useUndo();
 	const goTo = useGoTo();
-	const starOptions: ApiMutationOptions<ReadonlyArray<NodeDto>, ChunkedOutcome<StarredNodesResponse>> = {
+	const star = useApiMutation({
 		call: starInChunks,
 		invalidates: REFRESHED,
 		failureDisplay: FAILURE_DISPLAY.custom,
 		optimistic: (nodes) => updateNodes(idsOf(nodes), starred(!isUnstarringAll(nodes))),
 		onResult: reportStars,
-	};
-	const trashOptions: ApiMutationOptions<ReadonlyArray<NodeDto>, ChunkedOutcome<TrashedNodesResponse>> = {
+	});
+	const trash = useApiMutation({
 		call: trashInChunks,
 		invalidates: REFRESHED,
 		failureDisplay: FAILURE_DISPLAY.custom,
 		optimistic: (nodes) => removeNodes(idsOf(nodes)),
 		onResult: reportTrash,
-	};
-	const moveOptions: ApiMutationOptions<MoveInput, ChunkedOutcome<MovedNodes>> = {
+	});
+	const move = useApiMutation({
 		call: moveInChunks,
 		invalidates: REFRESHED,
 		failureDisplay: FAILURE_DISPLAY.custom,
 		onResult: reportMove,
-	};
-	const star = useApiMutation(starOptions);
-	const trash = useApiMutation(trashOptions);
-	const move = useApiMutation(moveOptions);
+	});
 
 	function report(done: number, successKey: SuccessKey, actions: ReadonlyArray<ToastAction> = []): void {
 		if (done > 0) {
@@ -163,7 +164,6 @@ function moveInChunks({ nodes, destinationId }: MoveInput): Promise<ApiResult<Ch
 	return runInChunks(nodes, (chunk) => moveNodes({ nodeIds: chunk.map((node) => node.id), parentId: destinationId }));
 }
 
-// Always an answer: what went and the first reason something did not, for one toast each.
 async function runInChunks<TData>(
 	nodes: ReadonlyArray<NodeDto>,
 	request: (chunk: ReadonlyArray<NodeDto>) => Promise<ApiResult<TData>>,

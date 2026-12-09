@@ -121,7 +121,14 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 				)}
 				<NodeDialogs dialog={page.dialog} onClose={page.closeDialog} />
 				{isCreatingFolder && <CreateFolderDialog parentId={folderId} onClose={() => setIsCreatingFolder(false)} />}
-				<input ref={pickerRef} type="file" multiple hidden aria-label={t('uploads.chooseInto', { name: page.title })} onChange={onPicked} />
+				<input
+					ref={pickerRef}
+					type="file"
+					multiple
+					hidden
+					aria-label={t('uploads.chooseInto', { name: page.title })}
+					onChange={onPicked}
+				/>
 			</>
 		</NodeActionsContext>
 	);
@@ -129,12 +136,30 @@ export default function FolderView({ folderId }: FolderViewProps): ReactElement 
 
 // An empty folder offers the first upload; an empty drive, its first steps; one emptied by the
 // filter, a way out of it.
-function describeEmpty({ page, searchBelow, pickFiles, createFolder, openHelp, samples, locale, t }: EmptyInput): EmptyState {
+function describeEmpty({
+	page,
+	searchBelow,
+	pickFiles,
+	createFolder,
+	openHelp,
+	samples,
+	locale,
+	t,
+}: EmptyInput): EmptyState {
 	if (page.isFiltering) {
 		const action = { label: t('folders.filter.clear'), onClick: page.folderFilter.clear };
-		const moreActions = searchBelow === null ? [] : [{ label: t('folders.filter.searchBelow', { name: page.title }), onClick: searchBelow }];
+		const moreActions =
+			searchBelow === null
+				? []
+				: [{ label: t('folders.filter.searchBelow', { name: page.title }), onClick: searchBelow }];
 
-		return { icon: ListFilter, title: t('folders.filter.empty'), text: t('folders.filter.emptyHint'), action, moreActions };
+		return {
+			icon: ListFilter,
+			title: t('folders.filter.empty'),
+			text: t('folders.filter.emptyHint'),
+			action,
+			moreActions,
+		};
 	}
 
 	const maxSize = maxFileSizeOf(locale);

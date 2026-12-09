@@ -1,13 +1,21 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { COPY_JOB_STATUS, NODE_KIND, type CopyJob, type CopyJobId, type FolderDto, type NodeCopy, type NodeDto } from '@archeion/shared';
+import {
+	COPY_JOB_STATUS,
+	NODE_KIND,
+	type CopyJob,
+	type CopyJobId,
+	type FolderDto,
+	type NodeCopy,
+	type NodeDto,
+} from '@archeion/shared';
 
 import type { ApiResult } from '@/api/client';
 import { copyNode, getCopyJob } from '@/api/drive/copiesApi';
 import { driveEvents } from '@/api/drive/driveEventsApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
-import { useApiMutation, type ApiMutationOptions } from '@/api/useApiMutation';
+import { useApiMutation } from '@/api/useApiMutation';
 import { useToast } from '@/components/toast/toastContext';
 import { API_ERROR_CODE, FAILURE_DISPLAY } from '@/constants/archeion';
 import { whenPageActive } from '@/lib/pageActivity';
@@ -18,22 +26,20 @@ import { whenPageActive } from '@/lib/pageActivity';
 const MAX_COPY_POLLS = 600;
 
 /**
- * A copy beside the item, as "name (2)". A file's is there at once; a folder's is there at once with
- * its subfolders, its files arriving as they are copied, and a last toast says when all are. A
- * second click while the copy is asked for makes no second copy.
+ * A file's is there at once; a folder's is there at once with its subfolders, its files arriving as they are copied,
+ * and a last toast says when all are. A second click while the copy is asked for makes no second copy.
  */
 export function useCopyNode(): (node: NodeDto) => void {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const { showToast } = useToast();
 
-	const copyOptions: ApiMutationOptions<NodeDto, NodeCopy> = {
+	const copy = useApiMutation({
 		call: copyOf,
 		invalidates: [QUERY_KEYS.folders],
 		failureDisplay: FAILURE_DISPLAY.toast,
 		onResult: (result) => void announce(result),
-	};
-	const copy = useApiMutation(copyOptions);
+	});
 
 	// The rest of the drive (usage, details, views) once the copy is done, not at every poll.
 	async function refreshDrive(): Promise<void> {

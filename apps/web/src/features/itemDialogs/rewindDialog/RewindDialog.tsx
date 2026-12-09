@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { MAX_REWIND_DAYS, MS_PER_DAY, type NodeId, type RewindPlan } from '@archeion/shared';
 
-import { applyRewind, rewindPlanQuery, type RewindRequest } from '@/api/drive/foldersApi';
+import { applyRewind, rewindPlanQuery } from '@/api/drive/foldersApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
 import { useApiMutation } from '@/api/useApiMutation';
@@ -37,9 +37,7 @@ type PlanListProps = {
 // The names shown under each kind of change; the count says the rest.
 const NAMES_SHOWN = 5;
 
-/**
- * Renames and moves are not undone, and everything it does can be undone.
- */
+/** Renames and moves are not undone, and everything it does can be undone. */
 export default function RewindDialog({ folder, onClose }: RewindDialogProps): ReactElement {
 	const { t } = useTranslation();
 	const { showToast } = useToast();
@@ -68,14 +66,16 @@ export default function RewindDialog({ folder, onClose }: RewindDialogProps): Re
 
 	async function apply(at: string, confirmed: RewindPlan): Promise<void> {
 		const itemIds = [...confirmed.versions, ...confirmed.restores, ...confirmed.removals].map((item) => item.id);
-		const request: RewindRequest = { folderId: folder.id, at, itemIds };
-		const result = await applying.run(request);
+		const result = await applying.run({ folderId: folder.id, at, itemIds });
 
 		if (!result.ok) {
 			return;
 		}
 
-		showToast({ tone: 'success', message: t('rewind.done', { count: result.data.versions + result.data.restores + result.data.removals }) });
+		showToast({
+			tone: 'success',
+			message: t('rewind.done', { count: result.data.versions + result.data.restores + result.data.removals }),
+		});
 		onClose();
 	}
 
@@ -85,7 +85,15 @@ export default function RewindDialog({ folder, onClose }: RewindDialogProps): Re
 			<form className={styles.rewindMoment} onSubmit={handlePlan}>
 				<div className="field">
 					<label htmlFor={momentId}>{t('rewind.momentLabel')}</label>
-					<input id={momentId} type="datetime-local" value={moment} min={earliest} max={toLocalMinute(now)} onChange={handleMomentChange} required />
+					<input
+						id={momentId}
+						type="datetime-local"
+						value={moment}
+						min={earliest}
+						max={toLocalMinute(now)}
+						onChange={handleMomentChange}
+						required
+					/>
 				</div>
 				<button type="submit" className="button button-secondary">
 					{t('rewind.preview')}
@@ -122,13 +130,22 @@ function PlanSummary({ plan }: PlanSummaryProps): ReactElement {
 	return (
 		<div role="status" className={styles.rewindPlan}>
 			{plan.versions.length > 0 && (
-				<PlanList title={t('rewind.versions', { count: plan.versions.length })} names={plan.versions.map((item) => item.name)} />
+				<PlanList
+					title={t('rewind.versions', { count: plan.versions.length })}
+					names={plan.versions.map((item) => item.name)}
+				/>
 			)}
 			{plan.restores.length > 0 && (
-				<PlanList title={t('rewind.restores', { count: plan.restores.length })} names={plan.restores.map((item) => item.name)} />
+				<PlanList
+					title={t('rewind.restores', { count: plan.restores.length })}
+					names={plan.restores.map((item) => item.name)}
+				/>
 			)}
 			{plan.removals.length > 0 && (
-				<PlanList title={t('rewind.removals', { count: plan.removals.length })} names={plan.removals.map((item) => item.name)} />
+				<PlanList
+					title={t('rewind.removals', { count: plan.removals.length })}
+					names={plan.removals.map((item) => item.name)}
+				/>
 			)}
 			<p className="field-hint">{t('rewind.notUndone')}</p>
 		</div>

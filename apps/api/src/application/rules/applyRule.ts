@@ -4,7 +4,7 @@ import { NameConflictError, NotFoundError } from '../../domain/errors';
 import type { DriveNode } from '../../domain/nodes/node';
 import { firstMatchingRule } from '../../domain/rules/uploadRule';
 import type { Transact } from '../shared/transact';
-import { moveByRule, type RuleMove, type RuleMoveInput } from './organizeUpload';
+import { moveByRule, type RuleMove } from './organizeUpload';
 import type { RuleRepository } from './ruleRepository';
 
 export type ApplyRuleDependencies = {
@@ -26,9 +26,8 @@ export type RuleApplication = {
 export type ApplyRule = (input: ApplyRuleInput) => Promise<RuleApplication>;
 
 /**
- * Applies a rule to the files already in My files, as it applies to new ones, when the person asks
- * (the rule alone never reaches back). One move at a time, each under the owner's lock: a name taken
- * in the folder leaves that file where it is, as for an upload.
+ * Only when the person asks: the rule alone never reaches back. One move at a time, each under the owner's lock; a name
+ * taken in the folder leaves that file where it is, as for an upload.
  */
 export function buildApplyRule({ rules, transact }: ApplyRuleDependencies): ApplyRule {
 	return async function applyRule({ ownerId, ruleId }: ApplyRuleInput): Promise<RuleApplication> {
@@ -38,12 +37,23 @@ export function buildApplyRule({ rules, transact }: ApplyRuleDependencies): Appl
 			throw new NotFoundError('Rule not found');
 		}
 
-		const matching = (await rules.listRootFiles(ownerId)).filter((file) => firstMatchingRule([{ ...rule, isEnabled: true }], file) !== null);
+		const matching = (await rules.listRootFiles(ownerId)).filter(
+			(file) => firstMatchingRule([{ ...rule, isEnabled: true }], file) !== null,
+		);
 		const moved: Array<DriveNode> = [];
 
 		for (const file of matching) {
-			const move: RuleMoveInput = { ownerId, ruleId: rule.id, fileId: file.id, fromFolderId: file.parentId, destinationId: rule.destinationId };
-			const result = await moveOrSkip(() => transact(ownerId, (ports) => moveByRule(ports, move)));
+			const result = await moveOrSkip(() =>
+				transact(ownerId, (ports) =>
+					moveByRule(ports, {
+						ownerId,
+						ruleId: rule.id,
+						fileId: file.id,
+						fromFolderId: file.parentId,
+						destinationId: rule.destinationId,
+					}),
+				),
+			);
 
 			if (result !== null) {
 				moved.push(result);

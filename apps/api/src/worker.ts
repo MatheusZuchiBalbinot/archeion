@@ -1,8 +1,14 @@
 import { pino } from 'pino';
 
 import { buildWorkerTasks } from './composition/workerTasks';
-import { LISTENER_RELISTEN_DELAY_MS, NOTIFY_CHANNEL, SHUTDOWN_SIGNALS, SHUTDOWN_TIMEOUT_MS, WORK_QUEUES } from './constants/archeion';
-import { listenToChannel, type ChannelListenerInput } from './infrastructure/database/channelListener';
+import {
+	LISTENER_RELISTEN_DELAY_MS,
+	NOTIFY_CHANNEL,
+	SHUTDOWN_SIGNALS,
+	SHUTDOWN_TIMEOUT_MS,
+	WORK_QUEUES,
+} from './constants/archeion';
+import { listenToChannel } from './infrastructure/database/channelListener';
 import { createPool } from './infrastructure/database/database';
 import { workQueueOf } from './infrastructure/database/notifications';
 import { createAccountMailer } from './infrastructure/email/accountMailerFromConfig';
@@ -20,10 +26,7 @@ try {
 	process.exitCode = 1;
 }
 
-/**
- * The background work, in its own process: the API only serves requests, and one worker runs the
- * tasks however many API processes there are.
- */
+/** The API only serves requests, and one worker runs the tasks however many API processes there are. */
 function start(): void {
 	const config = loadWorkerConfig(process.env);
 	const log = pino({ level: config.logLevel, serializers: LOG_SERIALIZERS });
@@ -36,15 +39,14 @@ function start(): void {
 	const productEvents = createLogProductEvents({ logger: log, saltSecret: config.eventsSaltSecret });
 	const tasks = buildWorkerTasks({ pool, storage, contentSigner, failureLog: log, mailer, productEvents });
 	const background = startBackgroundTasks(tasks, log);
-	const listenerInput: ChannelListenerInput = {
+	const workListener = listenToChannel({
 		pool,
 		channel: NOTIFY_CHANNEL.work,
 		onNotification: wakeFor,
 		onListening: wakeAll,
 		failureLog: log,
 		relistenDelayMs: LISTENER_RELISTEN_DELAY_MS,
-	};
-	const workListener = listenToChannel(listenerInput);
+	});
 
 	for (const signal of SHUTDOWN_SIGNALS) {
 		process.once(signal, () => void shutDown(signal));

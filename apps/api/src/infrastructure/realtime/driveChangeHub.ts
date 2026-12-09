@@ -8,16 +8,13 @@ export type DriveChangeHub = {
 	readonly publish: (ownerId: UserId, change: DriveChange) => void;
 	// Every stream fetches everything again: the changes said meanwhile went unheard.
 	readonly resyncAll: () => void;
-	// The owners with a stream open: an owner leaves the map with their last stream.
+	// An owner leaves the map with their last stream.
 	readonly ownerCount: () => number;
 };
 
 const RESYNC: DriveStreamMessage = { type: DRIVE_STREAM_EVENT.resync };
 
-/**
- * The streams open in this process, by owner. Each API process keeps its own, all fed by the same
- * database channel.
- */
+/** Each API process keeps its own, all fed by the same database channel. */
 export function createDriveChangeHub(maxStreamsPerOwner: number): DriveChangeHub {
 	const streams = new Map<UserId, Set<DriveStreamListener>>();
 

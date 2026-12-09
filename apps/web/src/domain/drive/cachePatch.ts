@@ -1,7 +1,7 @@
 import { NODE_KIND, type FolderColor, type NodeDto, type NodeId } from '@archeion/shared';
 
-// A change to what a query holds, made on the page before the API answers. It never changes the data
-// it is given, and gives back the same object wherever nothing changed, so React redraws only that.
+// Made on the page before the API answers. It never changes the data it is given, and gives back the same object
+// wherever nothing changed, so React redraws only that.
 export type CachePatch = (data: unknown) => unknown;
 
 export type NodeUpdate = (node: NodeDto) => NodeDto;
@@ -12,23 +12,22 @@ type Rewrite = {
 	readonly isKept: (item: unknown) => boolean;
 };
 
-/**
- * Every node of the ids, wherever the query holds it (a listing's pages, a view's located nodes, a
- * search), updated.
- */
+/** Wherever the query holds it: a listing's pages, a view's located nodes, a search. */
 export function updateNodes(nodeIds: ReadonlySet<NodeId>, update: NodeUpdate): CachePatch {
-	const rewrite: Rewrite = { replace: (value) => (isNodeIn(value, nodeIds) ? update(value) : null), isKept: () => true };
-
-	return (data) => rewriteValue(data, rewrite);
+	return (data) =>
+		rewriteValue(data, {
+			replace: (value) => (isNodeIn(value, nodeIds) ? update(value) : null),
+			isKept: () => true,
+		});
 }
 
-/**
- * Every node of the ids taken out of the lists that hold it, alone or as a view's located node.
- */
+/** Alone or as a view's located node. */
 export function removeNodes(nodeIds: ReadonlySet<NodeId>): CachePatch {
-	const rewrite: Rewrite = { replace: () => null, isKept: (item) => !isNodeIn(item, nodeIds) && !isNodeIn(wrappedNodeOf(item), nodeIds) };
-
-	return (data) => rewriteValue(data, rewrite);
+	return (data) =>
+		rewriteValue(data, {
+			replace: () => null,
+			isKept: (item) => !isNodeIn(item, nodeIds) && !isNodeIn(wrappedNodeOf(item), nodeIds),
+		});
 }
 
 export function starred(isStarred: boolean): NodeUpdate {
@@ -93,7 +92,12 @@ function isNode(value: unknown): value is NodeDto {
 
 	const isKind = value['kind'] === NODE_KIND.folder || value['kind'] === NODE_KIND.file;
 
-	return isKind && typeof value['id'] === 'string' && typeof value['name'] === 'string' && typeof value['isStarred'] === 'boolean';
+	return (
+		isKind &&
+		typeof value['id'] === 'string' &&
+		typeof value['name'] === 'string' &&
+		typeof value['isStarred'] === 'boolean'
+	);
 }
 
 // A view's item carries its node with where it is.

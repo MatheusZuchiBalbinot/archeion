@@ -46,9 +46,7 @@ const EXPIRY_SECONDS: Readonly<Record<ExpiryKey, number>> = {
 };
 const DEFAULT_EXPIRY: ExpiryKey = 'week';
 
-/**
- * A password too short is said beside its field, which takes the focus, before anything is sent.
- */
+/** A password too short is said beside its field, which takes the focus, before anything is sent. */
 export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps): ReactElement {
 	const { t } = useTranslation();
 	const expiryLabelId = useId();
@@ -60,8 +58,14 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 	const [password, setPassword] = useState('');
 	const [isPasswordShort, setIsPasswordShort] = useState(false);
 	const passwordRef = useRef<HTMLInputElement>(null);
-	const expiryOptions: ReadonlyArray<SelectOption<ExpiryKey>> = EXPIRY_KEYS.map((key) => ({ value: key, label: t(`shares.dialog.expiry.${key}`) }));
-	const limitOptions: ReadonlyArray<SelectOption<string>> = limits.map((choice) => ({ value: choice.key, label: choice.label }));
+	const expiryOptions: ReadonlyArray<SelectOption<ExpiryKey>> = EXPIRY_KEYS.map((key) => ({
+		value: key,
+		label: t(`shares.dialog.expiry.${key}`),
+	}));
+	const limitOptions: ReadonlyArray<SelectOption<string>> = limits.map((choice) => ({
+		value: choice.key,
+		label: choice.label,
+	}));
 
 	function handlePasswordChange(event: ChangeEvent<HTMLInputElement>): void {
 		setPassword(event.target.value);
@@ -81,13 +85,11 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 			return;
 		}
 
-		const values: LinkFormValues = {
+		await onCreate({
 			expiresInSeconds: EXPIRY_SECONDS[expiry],
 			password: password === '' ? null : password,
 			limit: limits.find((choice) => choice.key === limitKey)?.value ?? null,
-		};
-
-		await onCreate(values);
+		});
 		setPassword('');
 	}
 
@@ -121,7 +123,9 @@ export default function LinkForm({ limitLabel, limits, onCreate }: LinkFormProps
 					onChange={handlePasswordChange}
 				/>
 				<p id={passwordHintId} className={isPasswordShort ? 'error-text' : 'field-hint'}>
-					{t(isPasswordShort ? 'shares.dialog.passwordShort' : 'shares.dialog.passwordHint', { count: MIN_SHARE_PASSWORD_LENGTH })}
+					{t(isPasswordShort ? 'shares.dialog.passwordShort' : 'shares.dialog.passwordHint', {
+						count: MIN_SHARE_PASSWORD_LENGTH,
+					})}
 				</p>
 			</div>
 			<button type="submit" className={cx('button', styles.shareFormSubmit)}>

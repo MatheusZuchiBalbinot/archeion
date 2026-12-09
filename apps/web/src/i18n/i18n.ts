@@ -12,7 +12,7 @@ export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
 type Messages = typeof ptBR;
 
-// The languages the app speaks, the same the API writes summaries in.
+// The same the API writes summaries in.
 export const SUPPORTED_LANGUAGES = summaryLanguageSchema.options;
 
 // Each language is a chunk of its own, fetched when used: together they were a sixth of the JavaScript
@@ -25,9 +25,7 @@ const MESSAGES: Readonly<Record<Language, () => Promise<{ readonly default: Mess
 // A browser tag like `en-GB` or `pt-PT` maps to the closest supported language by its first subtag.
 const LANGUAGE_BY_PRIMARY_SUBTAG: Readonly<Record<string, Language>> = { pt: 'pt-BR', en: 'en' };
 
-/**
- * Starts i18next in the stored language, else the browser's, and keeps `<html lang>` in sync.
- */
+/** In the stored language, else the browser's; keeps `<html lang>` in sync. */
 export async function initI18n(): Promise<void> {
 	const language = detectLanguage();
 	const { default: messages } = await MESSAGES[language]();
@@ -39,9 +37,6 @@ export async function initI18n(): Promise<void> {
 	await i18n.use(initReactI18next).init(options);
 }
 
-/**
- * Switches the language and remembers the choice in this browser.
- */
 export async function changeLanguage(language: Language): Promise<void> {
 	storeLanguage(language);
 
@@ -54,9 +49,7 @@ export async function changeLanguage(language: Language): Promise<void> {
 	await i18n.changeLanguage(language);
 }
 
-/**
- * The supported language i18next resolved to, or the default before it has resolved one.
- */
+/** Or the default before i18next has resolved one. */
 export function toLanguage(value: string | undefined): Language {
 	if (isLanguage(value)) {
 		return value;

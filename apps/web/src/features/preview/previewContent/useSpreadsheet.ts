@@ -9,7 +9,10 @@ import { importReader } from '../importReader';
 
 // 'unavailable': the reader itself did not load, which says nothing about the file.
 export type Spreadsheet =
-	{ status: 'loading' } | { status: 'damaged' } | { status: 'unavailable' } | { status: 'ready'; sheets: ReadonlyArray<SheetTable> };
+	| { status: 'loading' }
+	| { status: 'damaged' }
+	| { status: 'unavailable' }
+	| { status: 'ready'; sheets: ReadonlyArray<SheetTable> };
 
 // A look at each sheet, not the whole workbook.
 const SHEET_PREVIEW_ROWS = 300;
@@ -17,9 +20,8 @@ const SHEET_PREVIEW_ROWS = 300;
 const MAX_EXPANDED_BYTES = 200_000_000;
 
 /**
- * The workbook in these bytes, read by read-excel-file (loaded the first time a .xlsx opens) into
- * tables for the sheet view. A file that is not a workbook, or would unpack to far more than any
- * sheet needs, comes out as 'damaged'.
+ * read-excel-file loads the first time a .xlsx opens. A file that is not a workbook, or would unpack to far more than
+ * any sheet needs, comes out as 'damaged'.
  */
 export function useSpreadsheet(bytes: Uint8Array): Spreadsheet {
 	const { t, i18n } = useTranslation();
@@ -56,7 +58,10 @@ export function useSpreadsheet(bytes: Uint8Array): Spreadsheet {
 
 			try {
 				const workbook = await reader.default(bytes.slice().buffer);
-				const sheets = workbook.map(({ sheet, data }) => ({ name: sheet, rows: data.map((row) => row.map(toSheetCell)) }));
+				const sheets = workbook.map(({ sheet, data }) => ({
+					name: sheet,
+					rows: data.map((row) => row.map(toSheetCell)),
+				}));
 
 				if (isCurrent) {
 					setState({ status: 'ready', sheets: sheetTablesOf(sheets, SHEET_PREVIEW_ROWS, format) });
