@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ACTIVITY_KIND_EVENTS, activityKindSchema, eventKindsOf, groupOfEvent, NODE_EVENT_KINDS } from './views';
+import { ACTIVITY_KIND_EVENTS, activityKindSchema, eventKindsOf, groupOfEvent, NODE_EVENT_KINDS } from './activity';
 
 describe('eventKindsOf', () => {
 	it('takes a group to its kinds of event, and a kind of event to itself', () => {

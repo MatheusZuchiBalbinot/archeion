@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { NODE_KIND, type StorageTotals, type UserId } from '@archeion/shared';
 
 import type { LocatedEntry } from '../../application/shared/located';
-import type { CopyKey, FolderSpace, StorageReads } from '../../application/views/storageReads';
+import type { CopyKey, FolderSpace, StorageReads } from '../../application/storage/storageReads';
 import { STATUS } from '../../constants/archeion';
 import { isVisible, notTrashedIn, ownedBy, ownedIn } from './access';
 import type { Database } from './database';

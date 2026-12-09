@@ -6,7 +6,8 @@ import { nodeIdSchema, trashBatchIdSchema } from './ids';
 import { MAX_BULK_ITEMS } from './limits';
 import { literalsOf } from './literals';
 import { pageQuerySchema } from './pagination';
-import { MAX_SEARCH_LENGTH, nodeLocationSchema } from './views';
+import { MAX_SEARCH_LENGTH } from './search';
+import { nodeLocationSchema } from './views';
 
 export type TrashEntry = z.infer<typeof trashEntrySchema>;
 

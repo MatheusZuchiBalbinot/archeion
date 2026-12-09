@@ -17,10 +17,10 @@ import {
 	type SimilarNames,
 } from '@archeion/shared';
 
+import type { SearchDrive } from '../../../application/search/searchDrive';
+import type { SearchDriveContents } from '../../../application/search/searchDriveContents';
+import type { SearchSimilarNames } from '../../../application/search/searchSimilarNames';
 import type { SearchArea } from '../../../application/views/driveViews';
-import type { SearchDrive } from '../../../application/views/searchDrive';
-import type { SearchDriveContents } from '../../../application/views/searchDriveContents';
-import type { SearchSimilarNames } from '../../../application/views/searchSimilarNames';
 import { toLocatedNodeDto } from '../nodeDto';
 import { RATE_LIMITS } from '../rateLimits';
 import { getCurrentUser } from '../session';

@@ -1,4 +1,4 @@
-import type { ContentMatch, ContentSearchQuery, DriveViews } from './driveViews';
+import type { ContentMatch, ContentSearchQuery, DriveViews } from '../views/driveViews';
 
 export type SearchFileContents = (query: ContentSearchQuery) => Promise<ReadonlyArray<ContentMatch>>;
 

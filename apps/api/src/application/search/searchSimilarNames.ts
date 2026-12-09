@@ -1,7 +1,7 @@
 import type { UserId } from '@archeion/shared';
 
 import type { LocatedEntry } from '../shared/located';
-import type { DriveViews } from './driveViews';
+import type { DriveViews } from '../views/driveViews';
 
 export type SearchSimilarNamesInput = {
 	readonly ownerId: UserId;

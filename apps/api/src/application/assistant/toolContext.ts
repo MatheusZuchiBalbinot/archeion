@@ -11,10 +11,10 @@ import type { ListFolderChildren } from '../folders/listFolderChildren';
 import type { NodeRepository } from '../nodes/nodeRepository';
 import type { ListNotifications } from '../notifications/listNotifications';
 import type { RewindFolder } from '../rewind/rewindFolder';
+import type { SearchFileContents } from '../search/searchFileContents';
+import type { SearchNodes } from '../search/searchNodes';
+import type { GetStorageInsights } from '../storage/getStorageInsights';
 import type { ListTrash } from '../trash/listTrash';
-import type { GetStorageInsights } from '../views/getStorageInsights';
-import type { SearchFileContents } from '../views/searchFileContents';
-import type { SearchNodes } from '../views/searchNodes';
 import type { ProposalCollector } from './proposalCollector';
 
 // So the same owner filter applies. One that also changes something (collections, rewind) comes as its reading part

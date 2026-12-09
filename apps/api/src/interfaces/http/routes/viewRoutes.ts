@@ -18,9 +18,9 @@ import {
 	type StorageInsights,
 } from '@archeion/shared';
 
+import type { GetStorageInsights } from '../../../application/storage/getStorageInsights';
 import type { CountViewTypes } from '../../../application/views/countViewTypes';
 import type { TypedView } from '../../../application/views/driveViews';
-import type { GetStorageInsights } from '../../../application/views/getStorageInsights';
 import type { ListPhotos, SignedPhoto } from '../../../application/views/listPhotos';
 import type { ListRecent } from '../../../application/views/listRecent';
 import type { ListShared } from '../../../application/views/listShared';
