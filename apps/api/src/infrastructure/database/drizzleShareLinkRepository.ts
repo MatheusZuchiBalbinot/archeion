@@ -1,14 +1,27 @@
 import { and, count, desc, eq, isNull, lt, or, sql, type SQL } from 'drizzle-orm';
 
-import { MS_PER_SECOND, shareLinkIdSchema, type NodeId, type ShareLinkId, type UserId } from '@archeion/shared';
+import {
+	MS_PER_SECOND,
+	NODE_KIND,
+	shareLinkIdSchema,
+	type NodeId,
+	type ShareLinkId,
+	type UserId,
+} from '@archeion/shared';
 
 import type { LinkCreation, LinkRevocation } from '../../application/links/linkLifecycle';
-import type { NewShareLink, RecentVisit, SharedLink, ShareLink, ShareLinkRepository } from '../../application/shares/shareLinkRepository';
+import type {
+	NewShareLink,
+	RecentVisit,
+	SharedLink,
+	ShareLink,
+	ShareLinkRepository,
+} from '../../application/shares/shareLinkRepository';
 import { isVisible, ownedBy, reachableBy } from './access';
 import type { Database, Executor } from './database';
 import { isOpenLink } from './linkRows';
 import { findOwnedFile, nodeColumns } from './nodeRows';
-import { toNodeId, toStoredFile } from './rowMapping';
+import { firstRow, toNodeId, toStoredFile } from './rowMapping';
 import { nodes, shareLinks, shareLinkVisits } from './schema';
 
 type ShareLinkRow = {
@@ -37,7 +50,10 @@ const linkColumns = {
  * A link that still works: not revoked, not expired, and with an access left when it is limited.
  * The one definition, for the links of a file, the public route and the Shared view alike.
  */
-export const isActiveShareLink = and(isOpenLink(shareLinks), or(isNull(shareLinks.maxAccesses), lt(shareLinks.accessCount, shareLinks.maxAccesses)));
+export const isActiveShareLink = and(
+	isOpenLink(shareLinks),
+	or(isNull(shareLinks.maxAccesses), lt(shareLinks.accessCount, shareLinks.maxAccesses)),
+);
 
 // Thrown inside the transaction only to undo the visit's row; never leaves this file.
 class NoAccessLeft extends Error {}
@@ -52,12 +68,15 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 			return { status: 'targetNotFound' };
 		}
 
-		const [active] = await database
-			.select({ total: count() })
-			.from(shareLinks)
-			.where(and(eq(shareLinks.nodeId, file.id), isActiveShareLink));
+		const active = firstRow(
+			await database
+				.select({ total: count() })
+				.from(shareLinks)
+				.where(and(eq(shareLinks.nodeId, file.id), isActiveShareLink)),
+			'Counting the active share links',
+		);
 
-		if ((active?.total ?? 0) >= maxActive) {
+		if (active.total >= maxActive) {
 			return { status: 'limitReached' };
 		}
 
@@ -69,11 +88,10 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 			passwordHash: link.passwordHash,
 			maxAccesses: link.maxAccesses,
 		};
-		const [row] = await database.insert(shareLinks).values(values).returning(linkColumns);
-
-		if (row === undefined) {
-			throw new Error('Inserting the share link returned no row');
-		}
+		const row = firstRow(
+			await database.insert(shareLinks).values(values).returning(linkColumns),
+			'Inserting the share link',
+		);
 
 		return { status: 'created', link: toShareLink(row) };
 	}
@@ -119,10 +137,20 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 	}
 
 	async function findSharedLink(tokenHash: string, visit: RecentVisit | null): Promise<SharedLink | null> {
-		const isWorking = visit === null ? isActiveShareLink : or(isActiveShareLink, and(isOpenLink(shareLinks), hasRecentVisit(visit)));
-		const isSharedReadyFile = and(eq(shareLinks.tokenHash, tokenHash), isWorking, eq(nodes.kind, 'file'), isVisible);
+		const isWorking =
+			visit === null ? isActiveShareLink : or(isActiveShareLink, and(isOpenLink(shareLinks), hasRecentVisit(visit)));
+		const isSharedReadyFile = and(
+			eq(shareLinks.tokenHash, tokenHash),
+			isWorking,
+			eq(nodes.kind, NODE_KIND.file),
+			isVisible,
+		);
 		const columns = { ...nodeColumns, linkId: shareLinks.id, passwordHash: shareLinks.passwordHash };
-		const [row] = await database.select(columns).from(shareLinks).innerJoin(nodes, eq(nodes.id, shareLinks.nodeId)).where(isSharedReadyFile);
+		const [row] = await database
+			.select(columns)
+			.from(shareLinks)
+			.innerJoin(nodes, eq(nodes.id, shareLinks.nodeId))
+			.where(isSharedReadyFile);
 
 		if (row === undefined) {
 			return null;
@@ -152,7 +180,9 @@ export function createShareLinkRepository(database: Database): ShareLinkReposito
 					throw new NoAccessLeft();
 				}
 
-				await transaction.delete(shareLinkVisits).where(and(eq(shareLinkVisits.shareLinkId, linkId), isPastTheWhile(visit)));
+				await transaction
+					.delete(shareLinkVisits)
+					.where(and(eq(shareLinkVisits.shareLinkId, linkId), isPastTheWhile(visit)));
 
 				return true;
 			});

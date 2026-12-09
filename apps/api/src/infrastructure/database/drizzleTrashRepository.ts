@@ -3,7 +3,14 @@ import { and, asc, count, desc, eq, inArray, isNull, lt, sql, type SQL } from 'd
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
-import { TRASH_SORT, trashBatchIdSchema, type NodeId, type TrashBatchId, type TrashSort, type UserId } from '@archeion/shared';
+import {
+	TRASH_SORT,
+	trashBatchIdSchema,
+	type NodeId,
+	type TrashBatchId,
+	type TrashSort,
+	type UserId,
+} from '@archeion/shared';
 
 import type { ItemTypeCounts } from '../../application/shared/itemTypeCounts';
 import type { NodeLocation } from '../../application/shared/located';
@@ -24,19 +31,18 @@ import { inTrash, notTrashed, notTrashedIn, ownedBy, ownedIn, reachableIn, trash
 import type { Database, Executor } from './database';
 import { closeEmptiedCopyJobs } from './drizzleCopyJobs';
 import { dropVersionsOf } from './fileVersionRows';
-import { firstCounts, itemTypeCountColumns } from './itemTypeCounts';
+import { itemTypeCountColumns } from './itemTypeCounts';
 import { instantText } from './locatedRows';
 import { findNameHolder } from './nameHolders';
 import { itemTypeIs, nameContains } from './nodeFilters';
 import { findOwnedFolder, findOwnedNode, nodeColumns } from './nodeRows';
 import { queueStoredObjects } from './objectDeletionRows';
-import { toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
+import { firstRow, toDriveNode, toFolder, toNodeId, toUserId, type NodeRow } from './rowMapping';
 import { nodes, shareLinks, trashBatches, users } from './schema';
 
-// Everything in the owner's trash, or only some batches of it.
-type TrashScope = { readonly kind: 'all' } | { readonly kind: 'batches'; readonly batchIds: ReadonlyArray<TrashBatchId> };
+type TrashScope =
+	{ readonly kind: 'all' } | { readonly kind: 'batches'; readonly batchIds: ReadonlyArray<TrashBatchId> };
 
-// The folder a trashed item was in.
 const origin = alias(nodes, 'origin');
 const batchColumns = { batchId: trashBatches.id, trashedAt: trashBatches.trashedAt, ...nodeColumns };
 // The ready files trashed with the batch, its root included; read through the batch index.
@@ -74,7 +80,10 @@ export function createTrashRepository(database: Database): TrashRepository {
 	return { listBatches, countBatchTypes, listOwnersWithBatchesBefore };
 
 	async function listOwnersWithBatchesBefore(cutoff: Date): Promise<ReadonlyArray<UserId>> {
-		const rows = await database.selectDistinct({ ownerId: trashBatches.ownerId }).from(trashBatches).where(lt(trashBatches.trashedAt, cutoff));
+		const rows = await database
+			.selectDistinct({ ownerId: trashBatches.ownerId })
+			.from(trashBatches)
+			.where(lt(trashBatches.trashedAt, cutoff));
 
 		return rows.map((row) => toUserId(row.ownerId));
 	}
@@ -101,7 +110,12 @@ export function createTrashRepository(database: Database): TrashRepository {
 			.orderBy(inOrder(sortValue), inOrder(trashBatches.id))
 			.limit(query.limit);
 
-		return rows.map((row) => ({ ...toTrashBatch(row), origin: originOf(row), sizeBytes: row.sizeBytes, sortValue: row.sortValue }));
+		return rows.map((row) => ({
+			...toTrashBatch(row),
+			origin: originOf(row),
+			sizeBytes: row.sizeBytes,
+			sortValue: row.sortValue,
+		}));
 	}
 
 	async function countBatchTypes(ownerId: UserId, text: string | null): Promise<ItemTypeCounts> {
@@ -111,7 +125,7 @@ export function createTrashRepository(database: Database): TrashRepository {
 			.innerJoin(nodes, eq(nodes.id, trashBatches.rootNodeId))
 			.where(isOwnedAndNamed(ownerId, text));
 
-		return firstCounts(rows);
+		return firstRow(rows, 'Counting the item types');
 	}
 }
 
@@ -134,7 +148,6 @@ export function createTrashTransaction(executor: Executor, ownerId: UserId): Tra
 	};
 }
 
-// The owner's batches whose trashed item holds the text in its name, the listing's and the counts' alike.
 function isOwnedAndNamed(ownerId: UserId, text: string | null): SQL | undefined {
 	return and(ownedBy(ownerId, trashBatches.ownerId), text === null ? undefined : nameContains(text));
 }
@@ -254,13 +267,21 @@ async function emptyBefore(executor: Executor, ownerId: UserId, cutoff: Date): P
 	return removeOwnBatches(executor, ownerId, lt(trashBatches.trashedAt, cutoff));
 }
 
-async function emptyBatches(executor: Executor, ownerId: UserId, batchIds: ReadonlyArray<TrashBatchId>): Promise<EmptiedTrash> {
+async function emptyBatches(
+	executor: Executor,
+	ownerId: UserId,
+	batchIds: ReadonlyArray<TrashBatchId>,
+): Promise<EmptiedTrash> {
 	return removeOwnBatches(executor, ownerId, inArray(trashBatches.id, [...batchIds]));
 }
 
 // The batches go to `removeTrashed` only once they are known to be the owner's: its batch scope
 // trusts the ids it is given.
-async function removeOwnBatches(executor: Executor, ownerId: UserId, condition: SQL | undefined): Promise<EmptiedTrash> {
+async function removeOwnBatches(
+	executor: Executor,
+	ownerId: UserId,
+	condition: SQL | undefined,
+): Promise<EmptiedTrash> {
 	const own = await executor
 		.select({ id: trashBatches.id })
 		.from(trashBatches)
@@ -282,7 +303,11 @@ async function removeOwnBatches(executor: Executor, ownerId: UserId, condition: 
 // A file trashed on its own before its folder keeps a batch of its own inside the folder's. Deleting
 // the folder for good takes that batch too: a folder can only go once its children are gone, and left
 // behind it would have no batch to show it, purge it or count it.
-async function withBatchesInside(executor: Executor, ownerId: UserId, batchIds: ReadonlyArray<TrashBatchId>): Promise<ReadonlyArray<TrashBatchId>> {
+async function withBatchesInside(
+	executor: Executor,
+	ownerId: UserId,
+	batchIds: ReadonlyArray<TrashBatchId>,
+): Promise<ReadonlyArray<TrashBatchId>> {
 	const requested = sql.join(
 		batchIds.map((batchId) => sql`${batchId}::uuid`),
 		sql`, `,
@@ -304,30 +329,42 @@ async function withBatchesInside(executor: Executor, ownerId: UserId, batchIds: 
 	return [...new Set([...batchIds, ...inside])];
 }
 
-// Deletes the trashed rows in scope with their files' versions, queues their objects for deletion
-// and gives the slots and bytes back.
 async function removeTrashed(executor: Executor, ownerId: UserId, scope: TrashScope): Promise<EmptiedTrash> {
 	const isInScope = scope.kind === TRASH_SCOPE.all ? undefined : inArray(nodes.deletedBatchId, [...scope.batchIds]);
 	const isOwnTrashed = and(ownedBy(ownerId), inTrash(), isInScope);
-	const isScopedBatch = scope.kind === TRASH_SCOPE.all ? ownedBy(ownerId, trashBatches.ownerId) : inArray(trashBatches.id, [...scope.batchIds]);
-	const [trashed] = await executor
-		.select({
-			items: count(),
-			readyBytes: sql<number>`coalesce(sum(${nodes.sizeBytes}) filter (where ${nodes.status} = 'ready'), 0)::bigint`.mapWith(Number),
-			pendingBytes: sql<number>`coalesce(sum(${nodes.sizeBytes}) filter (where ${nodes.status} = 'pending'), 0)::bigint`.mapWith(Number),
-		})
-		.from(nodes)
-		.where(isOwnTrashed);
-
-	if (trashed === undefined) {
-		throw new Error('Counting the trashed items returned no row');
-	}
+	const isScopedBatch =
+		scope.kind === TRASH_SCOPE.all
+			? ownedBy(ownerId, trashBatches.ownerId)
+			: inArray(trashBatches.id, [...scope.batchIds]);
+	const trashed = firstRow(
+		await executor
+			.select({
+				items: count(),
+				readyBytes:
+					sql<number>`coalesce(sum(${nodes.sizeBytes}) filter (where ${nodes.status} = 'ready'), 0)::bigint`.mapWith(
+						Number,
+					),
+				pendingBytes:
+					sql<number>`coalesce(sum(${nodes.sizeBytes}) filter (where ${nodes.status} = 'pending'), 0)::bigint`.mapWith(
+						Number,
+					),
+			})
+			.from(nodes)
+			.where(isOwnTrashed),
+		'Counting the trashed items',
+	);
 
 	await queueStoredObjects(executor, ownerId, isOwnTrashed);
 	await executor.delete(trashBatches).where(isScopedBatch);
-	await executor.delete(shareLinks).where(inArray(shareLinks.nodeId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed)));
+	await executor
+		.delete(shareLinks)
+		.where(inArray(shareLinks.nodeId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed)));
 
-	const versionBytes = await dropVersionsOf(executor, ownerId, executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed));
+	const versionBytes = await dropVersionsOf(
+		executor,
+		ownerId,
+		executor.select({ id: nodes.id }).from(nodes).where(isOwnTrashed),
+	);
 	const counters = {
 		itemCount: sql`${users.itemCount} - ${trashed.items}`,
 		usedBytes: sql`${users.usedBytes} - ${trashed.readyBytes + versionBytes}`,

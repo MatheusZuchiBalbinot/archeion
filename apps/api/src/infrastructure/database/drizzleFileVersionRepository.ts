@@ -9,13 +9,14 @@ import type {
 	VersionTarget,
 	VersionTexts,
 } from '../../application/versions/fileVersionRepository';
+import { STATUS } from '../../constants/archeion';
 import type { StoredFile } from '../../domain/nodes/node';
 import { storageKeySchema, type StorageKey } from '../../domain/nodes/storageKey';
 import { lockOwner } from './accountUsage';
 import type { Database, Executor } from './database';
 import { removeVersions } from './fileVersionRows';
 import { findOwnedFile, nodeColumns } from './nodeRows';
-import { toStoredFile } from './rowMapping';
+import { firstRow, toStoredFile } from './rowMapping';
 import { fileContents, fileVersions, nodes, users } from './schema';
 
 type VersionRow = {
@@ -44,7 +45,11 @@ export function createFileVersionRepository(database: Database): FileVersionRepo
 			return null;
 		}
 
-		const rows = await database.select(versionColumns).from(fileVersions).where(eq(fileVersions.fileId, file.id)).orderBy(desc(fileVersions.id));
+		const rows = await database
+			.select(versionColumns)
+			.from(fileVersions)
+			.where(eq(fileVersions.fileId, file.id))
+			.orderBy(desc(fileVersions.id));
 
 		return rows.map(toFileVersion);
 	}
@@ -64,7 +69,11 @@ export function createFileVersionRepository(database: Database): FileVersionRepo
 		}
 
 		// Read from the current content only: a row left from an older one says nothing of this.
-		const isCurrentReading = and(eq(fileContents.nodeId, file.id), eq(fileContents.storageKey, file.storageKey), eq(fileContents.status, 'ready'));
+		const isCurrentReading = and(
+			eq(fileContents.nodeId, file.id),
+			eq(fileContents.storageKey, file.storageKey),
+			eq(fileContents.status, STATUS.ready),
+		);
 		const [current] = await database.select({ text: fileContents.text }).from(fileContents).where(isCurrentReading);
 
 		return { earlier: version.text, current: current?.text ?? null };
@@ -142,12 +151,16 @@ async function swapContent(executor: Executor, { file, version }: FileWithVersio
 
 	await executor.insert(fileVersions).values(pushedAside);
 
-	const restored = { storageKey: version.storageKey, sizeBytes: version.sizeBytes, contentType: version.contentType, updatedAt: sql`now()` };
-	const [row] = await executor.update(nodes).set(restored).where(eq(nodes.id, file.id)).returning(nodeColumns);
-
-	if (row === undefined) {
-		throw new Error('Restoring the version returned no row');
-	}
+	const restored = {
+		storageKey: version.storageKey,
+		sizeBytes: version.sizeBytes,
+		contentType: version.contentType,
+		updatedAt: sql`now()`,
+	};
+	const row = firstRow(
+		await executor.update(nodes).set(restored).where(eq(nodes.id, file.id)).returning(nodeColumns),
+		'Restoring the version',
+	);
 
 	return toStoredFile(row);
 }

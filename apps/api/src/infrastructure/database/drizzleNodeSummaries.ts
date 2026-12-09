@@ -1,7 +1,7 @@
 import { and, count, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
-import type { NodeId, UserId } from '@archeion/shared';
+import { NODE_KIND, type NodeId, type UserId } from '@archeion/shared';
 
 import type { ContentDigest, FileSummary, FolderSummary, NodeSummaries } from '../../application/views/nodeSummaries';
 import { STATUS } from '../../constants/archeion';
@@ -9,6 +9,7 @@ import { isVisible, notTrashedIn, reachableBy } from './access';
 import { withoutPageMarkers } from './contentText';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
+import { firstRow } from './rowMapping';
 import { fileContents, fileVersions, nodes, shareLinks } from './schema';
 
 // Enough of the text for an excerpt, without carrying a whole book out of the database.
@@ -39,7 +40,7 @@ export function createNodeSummaries(database: Database): NodeSummaries {
 		const [folder] = await database
 			.select({ id: nodes.id })
 			.from(nodes)
-			.where(and(eq(nodes.id, folderId), reachableBy(ownerId), eq(nodes.kind, 'folder'), isVisible));
+			.where(and(eq(nodes.id, folderId), reachableBy(ownerId), eq(nodes.kind, NODE_KIND.folder), isVisible));
 
 		if (folder === undefined) {
 			return null;
@@ -72,7 +73,12 @@ export function createNodeSummaries(database: Database): NodeSummaries {
 		`);
 		const row = folderSummaryRowSchema.parse(result.rows[0]);
 
-		return { childCount: row.child_count, folderCount: row.folder_count, fileCount: row.file_count, totalBytes: row.total_bytes };
+		return {
+			childCount: row.child_count,
+			folderCount: row.folder_count,
+			fileCount: row.file_count,
+			totalBytes: row.total_bytes,
+		};
 	}
 
 	async function summarizeFile(ownerId: UserId, fileId: NodeId): Promise<FileSummary | null> {
@@ -91,20 +97,26 @@ export function createNodeSummaries(database: Database): NodeSummaries {
 			.select(columns)
 			.from(nodes)
 			.leftJoin(fileContents, isCurrentContent)
-			.where(and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible));
+			.where(and(eq(nodes.id, fileId), reachableBy(ownerId), eq(nodes.kind, NODE_KIND.file), isVisible));
 
 		if (row === undefined || row.contentType === null) {
 			return null;
 		}
 
-		const [versions] = await database.select({ total: count() }).from(fileVersions).where(eq(fileVersions.fileId, fileId));
-		const [links] = await database
-			.select({ total: count() })
-			.from(shareLinks)
-			.where(and(eq(shareLinks.nodeId, fileId), isActiveShareLink));
+		const versions = firstRow(
+			await database.select({ total: count() }).from(fileVersions).where(eq(fileVersions.fileId, fileId)),
+			'Counting the versions',
+		);
+		const links = firstRow(
+			await database
+				.select({ total: count() })
+				.from(shareLinks)
+				.where(and(eq(shareLinks.nodeId, fileId), isActiveShareLink)),
+			'Counting the active share links',
+		);
 		const content = toContentDigest(row);
 
-		return { contentType: row.contentType, versionCount: versions?.total ?? 0, activeLinkCount: links?.total ?? 0, content };
+		return { contentType: row.contentType, versionCount: versions.total, activeLinkCount: links.total, content };
 	}
 }
 

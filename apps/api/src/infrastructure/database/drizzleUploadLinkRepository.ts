@@ -3,12 +3,17 @@ import { and, count, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { uploadLinkIdSchema, type NodeId, type UploadLinkId, type UserId } from '@archeion/shared';
 
 import type { LinkCreation, LinkRevocation } from '../../application/links/linkLifecycle';
-import type { NewUploadLink, OpenUploadLink, UploadLink, UploadLinkRepository } from '../../application/uploadLinks/uploadLinkRepository';
+import type {
+	NewUploadLink,
+	OpenUploadLink,
+	UploadLink,
+	UploadLinkRepository,
+} from '../../application/uploadLinks/uploadLinkRepository';
 import { isOpenFolder, ownedBy } from './access';
 import type { Database } from './database';
 import { isOpenLink } from './linkRows';
 import { findOwnedFolder, nodeColumns } from './nodeRows';
-import { toFolder, toNodeId, toUserId } from './rowMapping';
+import { firstRow, toFolder, toNodeId, toUserId } from './rowMapping';
 import { nodes, uploadLinks } from './schema';
 
 type UploadLinkRow = {
@@ -45,12 +50,15 @@ export function createUploadLinkRepository(database: Database): UploadLinkReposi
 			return { status: 'targetNotFound' };
 		}
 
-		const [active] = await database
-			.select({ total: count() })
-			.from(uploadLinks)
-			.where(and(eq(uploadLinks.folderId, folder.id), isOpenUploadLink, hasFilesLeft));
+		const active = firstRow(
+			await database
+				.select({ total: count() })
+				.from(uploadLinks)
+				.where(and(eq(uploadLinks.folderId, folder.id), isOpenUploadLink, hasFilesLeft)),
+			'Counting the open upload links',
+		);
 
-		if ((active?.total ?? 0) >= maxActive) {
+		if (active.total >= maxActive) {
 			return { status: 'limitReached' };
 		}
 
@@ -62,11 +70,10 @@ export function createUploadLinkRepository(database: Database): UploadLinkReposi
 			passwordHash: link.passwordHash,
 			maxFiles: link.maxFiles,
 		};
-		const [row] = await database.insert(uploadLinks).values(values).returning(linkColumns);
-
-		if (row === undefined) {
-			throw new Error('Creating the upload link returned no row');
-		}
+		const row = firstRow(
+			await database.insert(uploadLinks).values(values).returning(linkColumns),
+			'Creating the upload link',
+		);
 
 		return { status: 'created', link: toUploadLink(row) };
 	}
@@ -75,7 +82,9 @@ export function createUploadLinkRepository(database: Database): UploadLinkReposi
 		const rows = await database
 			.select(linkColumns)
 			.from(uploadLinks)
-			.where(and(eq(uploadLinks.folderId, folderId), ownedBy(ownerId, uploadLinks.ownerId), isOpenUploadLink, hasFilesLeft))
+			.where(
+				and(eq(uploadLinks.folderId, folderId), ownedBy(ownerId, uploadLinks.ownerId), isOpenUploadLink, hasFilesLeft),
+			)
 			.orderBy(desc(uploadLinks.createdAt));
 
 		return rows.map(toUploadLink);

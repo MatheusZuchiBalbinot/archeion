@@ -1,6 +1,14 @@
 import { and, asc, count, desc, eq, gt, isNotNull, like, lt, max, sql } from 'drizzle-orm';
 
-import { collectionIdSchema, IMAGE_TYPE_PREFIX, ITEM_MOVE, type CollectionId, type NodeId, type UserId } from '@archeion/shared';
+import {
+	collectionIdSchema,
+	IMAGE_TYPE_PREFIX,
+	ITEM_MOVE,
+	NODE_KIND,
+	type CollectionId,
+	type NodeId,
+	type UserId,
+} from '@archeion/shared';
 
 import type {
 	CollectionAddition,
@@ -18,7 +26,7 @@ import { isVisible, ownedBy, reachableBy } from './access';
 import { lockOwner } from './accountUsage';
 import type { Database, Executor } from './database';
 import { isActiveAlbumLink } from './drizzleAlbumLinkRepository';
-import { toNodeId } from './rowMapping';
+import { firstRow, toNodeId } from './rowMapping';
 import { albumLinks, collectionItems, collections, nodes } from './schema';
 
 // The items outside the trash: the joins keep only those, and count() skips the rows without one.
@@ -61,9 +69,12 @@ export function createCollectionRepository(database: Database): CollectionReposi
 		return database.transaction(async (transaction) => {
 			await lockOwner(transaction, ownerId);
 
-			const [existing] = await transaction.select({ total: count() }).from(collections).where(ownedBy(ownerId, collections.ownerId));
+			const existing = firstRow(
+				await transaction.select({ total: count() }).from(collections).where(ownedBy(ownerId, collections.ownerId)),
+				'Counting the collections',
+			);
 
-			if ((existing?.total ?? 0) >= maxCollections) {
+			if (existing.total >= maxCollections) {
 				return { status: STATUS.limitReached };
 			}
 
@@ -71,7 +82,8 @@ export function createCollectionRepository(database: Database): CollectionReposi
 				.insert(collections)
 				.values({ ownerId, ...details })
 				.returning({ id: collections.id });
-			const created = inserted === undefined ? null : await findIn(transaction, ownerId, collectionIdSchema.parse(inserted.id));
+			const created =
+				inserted === undefined ? null : await findIn(transaction, ownerId, collectionIdSchema.parse(inserted.id));
 
 			if (created === null) {
 				throw new Error('The collection was not created');
@@ -81,27 +93,40 @@ export function createCollectionRepository(database: Database): CollectionReposi
 		});
 	}
 
-	function createFromFolder(ownerId: UserId, folderId: NodeId, limits: CollectionLimits): Promise<FolderCollectionCreation> {
+	function createFromFolder(
+		ownerId: UserId,
+		folderId: NodeId,
+		limits: CollectionLimits,
+	): Promise<FolderCollectionCreation> {
 		return database.transaction(async (transaction) => {
 			await lockOwner(transaction, ownerId);
 
-			const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), isVisible, eq(nodes.kind, 'folder'), isNotNull(nodes.parentId));
+			const isOwnFolder = and(
+				eq(nodes.id, folderId),
+				reachableBy(ownerId),
+				isVisible,
+				eq(nodes.kind, NODE_KIND.folder),
+				isNotNull(nodes.parentId),
+			);
 			const [folder] = await transaction.select({ name: nodes.name }).from(nodes).where(isOwnFolder);
 
 			if (folder === undefined) {
 				return { status: STATUS.targetNotFound };
 			}
 
-			const [existing] = await transaction.select({ total: count() }).from(collections).where(ownedBy(ownerId, collections.ownerId));
+			const existing = firstRow(
+				await transaction.select({ total: count() }).from(collections).where(ownedBy(ownerId, collections.ownerId)),
+				'Counting the collections',
+			);
 
-			if ((existing?.total ?? 0) >= limits.maxCollections) {
+			if (existing.total >= limits.maxCollections) {
 				return { status: STATUS.limitReached };
 			}
 
 			const files = await transaction
 				.select({ id: nodes.id, contentType: nodes.contentType })
 				.from(nodes)
-				.where(and(eq(nodes.parentId, folderId), reachableBy(ownerId), isVisible, eq(nodes.kind, 'file')))
+				.where(and(eq(nodes.parentId, folderId), reachableBy(ownerId), isVisible, eq(nodes.kind, NODE_KIND.file)))
 				.orderBy(asc(nodes.nameKey), asc(nodes.id))
 				.limit(limits.maxItems);
 			const cover = files.find((file) => file.contentType?.startsWith(IMAGE_TYPE_PREFIX) === true) ?? null;
@@ -117,14 +142,20 @@ export function createCollectionRepository(database: Database): CollectionReposi
 			const collectionId = collectionIdSchema.parse(inserted.id);
 
 			if (files.length > 0) {
-				await transaction.insert(collectionItems).values(files.map((file, index) => ({ collectionId, nodeId: file.id, position: index + 1 })));
+				await transaction
+					.insert(collectionItems)
+					.values(files.map((file, index) => ({ collectionId, nodeId: file.id, position: index + 1 })));
 			}
 
 			return { status: STATUS.created, collection: await foundIn(transaction, ownerId, collectionId) };
 		});
 	}
 
-	async function update(ownerId: UserId, collectionId: CollectionId, details: CollectionDetails): Promise<CollectionView | null> {
+	async function update(
+		ownerId: UserId,
+		collectionId: CollectionId,
+		details: CollectionDetails,
+	): Promise<CollectionView | null> {
 		const updated = await database
 			.update(collections)
 			.set({ ...details, updatedAt: sql`now()` })
@@ -137,25 +168,39 @@ export function createCollectionRepository(database: Database): CollectionReposi
 	// The links go with the collection (CASCADE); the ones that still worked are counted first, in the
 	// same transaction, so their end can be told.
 	async function remove(ownerId: UserId, collectionId: CollectionId): Promise<RemovedCollection | null> {
-		const [ended] = await database
-			.select({ total: count() })
-			.from(albumLinks)
-			.innerJoin(collections, eq(collections.id, albumLinks.collectionId))
-			.where(and(eq(albumLinks.collectionId, collectionId), ownedBy(ownerId, collections.ownerId), isActiveAlbumLink));
+		const ended = firstRow(
+			await database
+				.select({ total: count() })
+				.from(albumLinks)
+				.innerJoin(collections, eq(collections.id, albumLinks.collectionId))
+				.where(
+					and(eq(albumLinks.collectionId, collectionId), ownedBy(ownerId, collections.ownerId), isActiveAlbumLink),
+				),
+			'Counting the ended album links',
+		);
 		const removed = await database
 			.delete(collections)
 			.where(and(eq(collections.id, collectionId), ownedBy(ownerId, collections.ownerId)))
 			.returning({ id: collections.id });
 
-		return removed.length === 0 ? null : { endedAlbumLinks: ended?.total ?? 0 };
+		return removed.length === 0 ? null : { endedAlbumLinks: ended.total };
 	}
 
 	// The collection's row is held while it is checked and filled, so two adds at once cannot pass
 	// the item limit together.
-	function addItem(ownerId: UserId, collectionId: CollectionId, nodeId: NodeId, maxItems: number): Promise<CollectionAddition> {
+	function addItem(
+		ownerId: UserId,
+		collectionId: CollectionId,
+		nodeId: NodeId,
+		maxItems: number,
+	): Promise<CollectionAddition> {
 		return database.transaction(async (transaction) => {
 			const isOwnCollection = and(eq(collections.id, collectionId), ownedBy(ownerId, collections.ownerId));
-			const [collection] = await transaction.select({ id: collections.id }).from(collections).where(isOwnCollection).for('update');
+			const [collection] = await transaction
+				.select({ id: collections.id })
+				.from(collections)
+				.where(isOwnCollection)
+				.for('update');
 			// The root is not an item to collect: it is the whole drive.
 			const isOwnVisibleItem = and(eq(nodes.id, nodeId), reachableBy(ownerId), isVisible, isNotNull(nodes.parentId));
 			const [node] = await transaction.select({ id: nodes.id }).from(nodes).where(isOwnVisibleItem);
@@ -167,7 +212,10 @@ export function createCollectionRepository(database: Database): CollectionReposi
 
 			// Adding again what is already there is a no-op, even in a full collection.
 			const isItem = and(eq(collectionItems.collectionId, collectionId), eq(collectionItems.nodeId, nodeId));
-			const [present] = await transaction.select({ nodeId: collectionItems.nodeId }).from(collectionItems).where(isItem);
+			const [present] = await transaction
+				.select({ nodeId: collectionItems.nodeId })
+				.from(collectionItems)
+				.where(isItem);
 
 			if (present !== undefined) {
 				return { status: STATUS.added, collection: await foundIn(transaction, ownerId, collectionId) };
@@ -175,23 +223,29 @@ export function createCollectionRepository(database: Database): CollectionReposi
 
 			// Counted as the collection shows them: an item in the trash leaves its place free, and
 			// restoring it may take the collection past the limit.
-			const [held] = await transaction
-				.select({ total: count() })
-				.from(collectionItems)
-				.innerJoin(nodes, and(eq(nodes.id, collectionItems.nodeId), isVisible))
-				.where(eq(collectionItems.collectionId, collectionId));
-			const isFull = (held?.total ?? 0) >= maxItems;
+			const held = firstRow(
+				await transaction
+					.select({ total: count() })
+					.from(collectionItems)
+					.innerJoin(nodes, and(eq(nodes.id, collectionItems.nodeId), isVisible))
+					.where(eq(collectionItems.collectionId, collectionId)),
+				'Counting the collection items',
+			);
+			const isFull = held.total >= maxItems;
 
 			if (isFull) {
 				return { status: STATUS.full };
 			}
 
 			// Last in the person's order; the row lock above keeps two adds from taking the same place.
-			const [last] = await transaction
-				.select({ position: max(collectionItems.position) })
-				.from(collectionItems)
-				.where(eq(collectionItems.collectionId, collectionId));
-			const position = (last?.position ?? 0) + 1;
+			const last = firstRow(
+				await transaction
+					.select({ position: max(collectionItems.position) })
+					.from(collectionItems)
+					.where(eq(collectionItems.collectionId, collectionId)),
+				'Reading the last position',
+			);
+			const position = (last.position ?? 0) + 1;
 
 			await transaction.insert(collectionItems).values({ collectionId, nodeId, position }).onConflictDoNothing();
 			await touch(transaction, collectionId);
@@ -200,23 +254,38 @@ export function createCollectionRepository(database: Database): CollectionReposi
 		});
 	}
 
-	async function removeItem(ownerId: UserId, collectionId: CollectionId, nodeId: NodeId): Promise<CollectionView | null> {
+	async function removeItem(
+		ownerId: UserId,
+		collectionId: CollectionId,
+		nodeId: NodeId,
+	): Promise<CollectionView | null> {
 		const collection = await find(ownerId, collectionId);
 
 		if (collection === null) {
 			return null;
 		}
 
-		await database.delete(collectionItems).where(and(eq(collectionItems.collectionId, collectionId), eq(collectionItems.nodeId, nodeId)));
+		await database
+			.delete(collectionItems)
+			.where(and(eq(collectionItems.collectionId, collectionId), eq(collectionItems.nodeId, nodeId)));
 		await touch(database, collectionId);
 
 		return find(ownerId, collectionId);
 	}
 
-	function moveItem(ownerId: UserId, collectionId: CollectionId, nodeId: NodeId, move: ItemMove): Promise<CollectionView | null> {
+	function moveItem(
+		ownerId: UserId,
+		collectionId: CollectionId,
+		nodeId: NodeId,
+		move: ItemMove,
+	): Promise<CollectionView | null> {
 		return database.transaction(async (transaction) => {
 			const isOwnCollection = and(eq(collections.id, collectionId), ownedBy(ownerId, collections.ownerId));
-			const [collection] = await transaction.select({ id: collections.id }).from(collections).where(isOwnCollection).for('update');
+			const [collection] = await transaction
+				.select({ id: collections.id })
+				.from(collections)
+				.where(isOwnCollection)
+				.for('update');
 			const [item] = await transaction
 				.select({ position: collectionItems.position })
 				.from(collectionItems)
@@ -248,7 +317,11 @@ export function createCollectionRepository(database: Database): CollectionReposi
 		});
 	}
 
-	async function setCover(ownerId: UserId, collectionId: CollectionId, nodeId: NodeId | null): Promise<CollectionView | null> {
+	async function setCover(
+		ownerId: UserId,
+		collectionId: CollectionId,
+		nodeId: NodeId | null,
+	): Promise<CollectionView | null> {
 		const collection = await find(ownerId, collectionId);
 
 		if (collection === null) {
@@ -275,14 +348,23 @@ export function createCollectionRepository(database: Database): CollectionReposi
 			.from(collectionItems)
 			.innerJoin(nodes, and(eq(nodes.id, collectionItems.nodeId), isVisible))
 			.where(
-				and(eq(collectionItems.collectionId, collectionId), eq(collectionItems.nodeId, nodeId), like(nodes.contentType, `${IMAGE_TYPE_PREFIX}%`)),
+				and(
+					eq(collectionItems.collectionId, collectionId),
+					eq(collectionItems.nodeId, nodeId),
+					like(nodes.contentType, `${IMAGE_TYPE_PREFIX}%`),
+				),
 			);
 
 		return row !== undefined;
 	}
 }
 
-async function placeItem(executor: Executor, collectionId: CollectionId, nodeId: NodeId, position: number): Promise<void> {
+async function placeItem(
+	executor: Executor,
+	collectionId: CollectionId,
+	nodeId: NodeId,
+	position: number,
+): Promise<void> {
 	await executor
 		.update(collectionItems)
 		.set({ position })
@@ -308,7 +390,9 @@ async function foundIn(executor: Executor, ownerId: UserId, collectionId: Collec
 }
 
 async function findIn(executor: Executor, ownerId: UserId, collectionId: CollectionId): Promise<CollectionView | null> {
-	const [row] = await selectCollections(executor).where(and(eq(collections.id, collectionId), ownedBy(ownerId, collections.ownerId)));
+	const [row] = await selectCollections(executor).where(
+		and(eq(collections.id, collectionId), ownedBy(ownerId, collections.ownerId)),
+	);
 
 	return row === undefined ? null : toCollectionView(row);
 }
@@ -324,5 +408,9 @@ function selectCollections(executor: Executor) {
 }
 
 function toCollectionView(row: CollectionRow): CollectionView {
-	return { ...row, id: collectionIdSchema.parse(row.id), coverNodeId: row.coverNodeId === null ? null : toNodeId(row.coverNodeId) };
+	return {
+		...row,
+		id: collectionIdSchema.parse(row.id),
+		coverNodeId: row.coverNodeId === null ? null : toNodeId(row.coverNodeId),
+	};
 }

@@ -6,6 +6,7 @@ import { WORK_QUEUE } from '../../constants/archeion';
 import type { Executor } from './database';
 import { insertNodeEvents } from './drizzleNodeEventLog';
 import { notifyChange, wakeWorker } from './notifications';
+import { firstRow } from './rowMapping';
 import { domainEvents, eventDeliveries } from './schema';
 
 /**
@@ -16,11 +17,10 @@ export function createEventPublisher(executor: Executor): EventPublisher {
 	return {
 		async publish(event: DomainEvent): Promise<void> {
 			const { type, ownerId, ...payload } = event;
-			const [row] = await executor.insert(domainEvents).values({ ownerId, type, payload }).returning({ id: domainEvents.id });
-
-			if (row === undefined) {
-				throw new Error('Inserting the event returned no row');
-			}
+			const row = firstRow(
+				await executor.insert(domainEvents).values({ ownerId, type, payload }).returning({ id: domainEvents.id }),
+				'Inserting the event',
+			);
 
 			await insertNodeEvents(executor, historyOfEvent(event));
 			await queueDeliveries(row.id, event);

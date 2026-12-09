@@ -5,6 +5,7 @@ import { noteIdSchema, type NodeId, type NoteId, type UserId } from '@archeion/s
 import type { AddedNote, Note, NoteRepository } from '../../application/notes/noteRepository';
 import { isVisible, ownedBy, reachableBy } from './access';
 import type { Database } from './database';
+import { firstRow } from './rowMapping';
 import { nodeNotes, nodes } from './schema';
 
 export function createNoteRepository(database: Database): NoteRepository {
@@ -35,21 +36,23 @@ export function createNoteRepository(database: Database): NoteRepository {
 				return { status: 'nodeNotFound' };
 			}
 
-			const [notes] = await transaction.select({ total: count() }).from(nodeNotes).where(eq(nodeNotes.nodeId, nodeId));
-			const isFull = (notes?.total ?? 0) >= maxNotes;
+			const notes = firstRow(
+				await transaction.select({ total: count() }).from(nodeNotes).where(eq(nodeNotes.nodeId, nodeId)),
+				'Counting the notes',
+			);
+			const isFull = notes.total >= maxNotes;
 
 			if (isFull) {
 				return { status: 'full' };
 			}
 
-			const [row] = await transaction
-				.insert(nodeNotes)
-				.values({ ownerId, nodeId, text })
-				.returning({ id: nodeNotes.id, text: nodeNotes.text, createdAt: nodeNotes.createdAt });
-
-			if (row === undefined) {
-				throw new Error('Inserting the note returned no row');
-			}
+			const row = firstRow(
+				await transaction
+					.insert(nodeNotes)
+					.values({ ownerId, nodeId, text })
+					.returning({ id: nodeNotes.id, text: nodeNotes.text, createdAt: nodeNotes.createdAt }),
+				'Inserting the note',
+			);
 
 			return { status: 'added', note: { ...row, id: noteIdSchema.parse(row.id) } };
 		});

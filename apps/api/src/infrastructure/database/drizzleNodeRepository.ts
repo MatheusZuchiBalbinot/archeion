@@ -21,7 +21,7 @@ import { takeItemSlot } from './accountUsage';
 import type { Database, Executor } from './database';
 import { itemTypeIs, nameContains } from './nodeFilters';
 import { findOwnedFile, findOwnedFolder, findOwnedNode, findOwnedTrashedFile, nodeColumns } from './nodeRows';
-import { toDriveNode, toFolder, type NodeRow } from './rowMapping';
+import { firstRow, toDriveNode, toFolder, type NodeRow } from './rowMapping';
 import { nodes } from './schema';
 
 // Rows of the recursive query, which Drizzle returns untyped and in snake_case.
@@ -53,7 +53,12 @@ const CURSOR_VALUE_CASTS: Readonly<Record<SortField, (value: string) => SQL>> = 
 	size: (value) => sql`${value}::bigint`,
 };
 
-type ChildRow = NodeRow & { readonly kindOrder: number; readonly nameKey: string; readonly sortValue: string; readonly childCount: number | null };
+type ChildRow = NodeRow & {
+	readonly kindOrder: number;
+	readonly nameKey: string;
+	readonly sortValue: string;
+	readonly childCount: number | null;
+};
 
 export function createNodeRepository(database: Database): NodeRepository {
 	return {
@@ -72,9 +77,7 @@ export function createNodeRepository(database: Database): NodeRepository {
 	};
 }
 
-/**
- * The owner's nodes on the owner's transaction, whose lock (`lockOwner`) is held already.
- */
+/** The owner's lock (`lockOwner`) is held already. */
 export function createNodeTransaction(executor: Executor, ownerId: UserId): NodeTransaction {
 	return {
 		findOwnedNode: (nodeId) => findOwnedNode(executor, ownerId, nodeId),
@@ -84,7 +87,11 @@ export function createNodeTransaction(executor: Executor, ownerId: UserId): Node
 	};
 }
 
-async function findOwnedNodes(executor: Executor, ownerId: UserId, nodeIds: ReadonlyArray<NodeId>): Promise<ReadonlyArray<DriveNode>> {
+async function findOwnedNodes(
+	executor: Executor,
+	ownerId: UserId,
+	nodeIds: ReadonlyArray<NodeId>,
+): Promise<ReadonlyArray<DriveNode>> {
 	if (nodeIds.length === 0) {
 		return [];
 	}
@@ -100,7 +107,12 @@ async function findOwnedNodes(executor: Executor, ownerId: UserId, nodeIds: Read
 // The same test as the unique index: pending uploads hold their name too, the trash does not. Case is
 // folded by the database, as `name_key` is: JavaScript's lowercase differs for some letters ('İ', a
 // final 'Σ'), and a name it folds otherwise would look free and then hit the index.
-async function findTakenNames(executor: Executor, ownerId: UserId, folderId: NodeId, names: ReadonlyArray<string>): Promise<ReadonlySet<string>> {
+async function findTakenNames(
+	executor: Executor,
+	ownerId: UserId,
+	folderId: NodeId,
+	names: ReadonlyArray<string>,
+): Promise<ReadonlySet<string>> {
 	if (names.length === 0) {
 		return new Set();
 	}
@@ -133,11 +145,7 @@ async function createFolder(database: Database, folder: NewFolder): Promise<Fold
 		return { status: STATUS.targetNotFound };
 	}
 
-	const [row] = await database.insert(nodes).values(values).returning(nodeColumns);
-
-	if (row === undefined) {
-		throw new Error('Inserting the folder returned no row');
-	}
+	const row = firstRow(await database.insert(nodes).values(values).returning(nodeColumns), 'Inserting the folder');
 
 	return { status: STATUS.created, folder: toFolder(row) };
 }
@@ -148,7 +156,13 @@ async function listChildren(executor: Executor, query: ListChildrenQuery): Promi
 	const isAfterCursor = query.after === null ? undefined : comesAfter(query.order, query.after);
 	const { text, type } = query.filter;
 	const isFiltered = and(text === null ? undefined : nameContains(text), type === null ? undefined : itemTypeIs(type));
-	const isListedChild = and(reachableBy(query.ownerId), eq(nodes.parentId, query.parentId), isVisible, isFiltered, isAfterCursor);
+	const isListedChild = and(
+		reachableBy(query.ownerId),
+		eq(nodes.parentId, query.parentId),
+		isVisible,
+		isFiltered,
+		isAfterCursor,
+	);
 	const rows = await executor
 		.select({
 			...nodeColumns,
@@ -183,7 +197,12 @@ async function listAncestry(executor: Executor, ownerId: UserId, folderId: NodeI
 	return result.rows.map(parseAncestryRow);
 }
 
-async function setStarred(executor: Executor, ownerId: UserId, nodeId: NodeId, isStarred: boolean): Promise<DriveNode | null> {
+async function setStarred(
+	executor: Executor,
+	ownerId: UserId,
+	nodeId: NodeId,
+	isStarred: boolean,
+): Promise<DriveNode | null> {
 	// One UPDATE, so no lock: starring never breaks a rule another request relies on.
 	const starredAt = isStarred ? sql`coalesce(${nodes.starredAt}, now())` : null;
 	const isOwnStarrableNode = and(eq(nodes.id, nodeId), reachableBy(ownerId), isVisible, isNotNull(nodes.parentId));
@@ -209,7 +228,12 @@ async function setManyStarred(
 	);
 	const isEveryNodeStarrable = sql`(select count(*) from ${starrable}) = ${nodeIds.length}`;
 	const isStarrable = inArray(nodes.id, database.select({ id: starrable.id }).from(starrable));
-	const rows = await database.with(starrable).update(nodes).set({ starredAt }).where(and(isStarrable, isEveryNodeStarrable)).returning(nodeColumns);
+	const rows = await database
+		.with(starrable)
+		.update(nodes)
+		.set({ starredAt })
+		.where(and(isStarrable, isEveryNodeStarrable))
+		.returning(nodeColumns);
 
 	if (rows.length !== nodeIds.length) {
 		return null;
@@ -220,7 +244,12 @@ async function setManyStarred(
 	return nodeIds.flatMap((nodeId) => changed.get(nodeId) ?? []);
 }
 
-async function setFolderColor(executor: Executor, ownerId: UserId, folderId: NodeId, color: FolderColor | null): Promise<Folder | null> {
+async function setFolderColor(
+	executor: Executor,
+	ownerId: UserId,
+	folderId: NodeId,
+	color: FolderColor | null,
+): Promise<Folder | null> {
 	const isOwnFolder = and(eq(nodes.id, folderId), reachableBy(ownerId), isOpenFolder, isNotNull(nodes.parentId));
 	const [row] = await executor.update(nodes).set({ color }).where(isOwnFolder).returning(nodeColumns);
 
@@ -242,18 +271,22 @@ async function isSelfOrDescendant(executor: Executor, candidateId: NodeId, ances
 	return existsRowSchema.parse(row).found;
 }
 
-async function updateNode(executor: Executor, ownerId: UserId, nodeId: NodeId, changes: NodeChanges): Promise<DriveNode> {
+async function updateNode(
+	executor: Executor,
+	ownerId: UserId,
+	nodeId: NodeId,
+	changes: NodeChanges,
+): Promise<DriveNode> {
 	const values = { name: changes.name, parentId: changes.parentId, updatedAt: sql`now()` };
 
-	const [row] = await executor
-		.update(nodes)
-		.set(values)
-		.where(and(eq(nodes.id, nodeId), reachableBy(ownerId)))
-		.returning(nodeColumns);
-
-	if (row === undefined) {
-		throw new Error('Updating the node returned no row');
-	}
+	const row = firstRow(
+		await executor
+			.update(nodes)
+			.set(values)
+			.where(and(eq(nodes.id, nodeId), reachableBy(ownerId)))
+			.returning(nodeColumns),
+		'Updating the node',
+	);
 
 	return toDriveNode(row);
 }
@@ -281,7 +314,11 @@ function childCountOf(): SQL<number | null> {
 function toChildEntry(row: ChildRow): ChildEntry {
 	const node = toDriveNode(row);
 
-	return { node, sortKey: { kindOrder: row.kindOrder, value: row.sortValue, nameKey: row.nameKey, id: node.id }, childCount: row.childCount };
+	return {
+		node,
+		sortKey: { kindOrder: row.kindOrder, value: row.sortValue, nameKey: row.nameKey, id: node.id },
+		childCount: row.childCount,
+	};
 }
 
 function parseAncestryRow(row: unknown): Folder {

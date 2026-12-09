@@ -25,10 +25,9 @@ import { dropVersionsBeyond } from './fileVersionRows';
 import { findNameHolder, type NameHolderRow, type NamePlace } from './nameHolders';
 import { findOwnedFile, findOwnedFolder, nodeColumns } from './nodeRows';
 import { queueStoredObjects, queueUnheldObject } from './objectDeletionRows';
-import { toNodeId, toStoredFile, toUserId } from './rowMapping';
+import { firstRow, toNodeId, toStoredFile, toUserId } from './rowMapping';
 import { fileVersions, nodes, uploadLinks, users } from './schema';
 
-// The name a new upload takes, and the file it will replace when it completes.
 type NameSettlement = {
 	readonly name: string;
 	readonly replacesId: NodeId | null;
@@ -76,7 +75,15 @@ type ReleasedUpload = {
 const releasedColumns = { sizeBytes: nodes.sizeBytes, uploadLinkId: nodes.uploadLinkId };
 
 export function createUploadRepository(database: Database): UploadRepository {
-	return { createPending, findOwned, markReady, discard, releaseStale, listOwnersWithStaleUploads, releaseUnheldObject };
+	return {
+		createPending,
+		findOwned,
+		markReady,
+		discard,
+		releaseStale,
+		listOwnersWithStaleUploads,
+		releaseUnheldObject,
+	};
 
 	async function releaseUnheldObject(ownerId: UserId, storageKey: StorageKey): Promise<void> {
 		await queueUnheldObject(database, ownerId, storageKey);
@@ -86,13 +93,18 @@ export function createUploadRepository(database: Database): UploadRepository {
 		const rows = await database
 			.selectDistinct({ ownerId: nodes.ownerId })
 			.from(nodes)
-			.where(and(eq(nodes.status, 'pending'), isPastGrace(staleAfterSeconds)));
+			.where(and(eq(nodes.status, STATUS.pending), isPastGrace(staleAfterSeconds)));
 
 		return rows.map((row) => toUserId(row.ownerId));
 	}
 
 	async function createPending(upload: NewUpload): Promise<PendingUploadCreation> {
-		const reservation = { ownerId: upload.ownerId, itemLimit: upload.itemLimit, quotaBytes: upload.quotaBytes, sizeBytes: upload.sizeBytes };
+		const reservation = {
+			ownerId: upload.ownerId,
+			itemLimit: upload.itemLimit,
+			quotaBytes: upload.quotaBytes,
+			sizeBytes: upload.sizeBytes,
+		};
 		const values = {
 			ownerId: upload.ownerId,
 			parentId: upload.parentId,
@@ -127,20 +139,19 @@ export function createUploadRepository(database: Database): UploadRepository {
 			return { status: STATUS.taken };
 		}
 
-		const [row] = await database
-			.insert(nodes)
-			.values({ ...values, ...settlement })
-			.returning(pendingColumns);
-
-		if (row === undefined) {
-			throw new Error('Inserting the upload returned no row');
-		}
+		const row = firstRow(
+			await database
+				.insert(nodes)
+				.values({ ...values, ...settlement })
+				.returning(pendingColumns),
+			'Inserting the upload',
+		);
 
 		return { status: STATUS.created, upload: toPendingUpload(row) };
 	}
 
 	async function findOwned(ownerId: UserId, uploadId: NodeId): Promise<UploadRecord | null> {
-		const isOwnFile = and(eq(nodes.id, uploadId), reachableBy(ownerId), eq(nodes.kind, 'file'), notTrashed());
+		const isOwnFile = and(eq(nodes.id, uploadId), reachableBy(ownerId), eq(nodes.kind, NODE_KIND.file), notTrashed());
 		const [row] = await database
 			.select({ ...nodeColumns, ...pendingColumns, status: nodes.status })
 			.from(nodes)
@@ -174,7 +185,7 @@ export function createUploadRepository(database: Database): UploadRepository {
 	}
 
 	async function discard(ownerId: UserId, uploadId: NodeId): Promise<boolean> {
-		const isOwnPending = and(eq(nodes.id, uploadId), ownedBy(ownerId), eq(nodes.status, 'pending'));
+		const isOwnPending = and(eq(nodes.id, uploadId), ownedBy(ownerId), eq(nodes.status, STATUS.pending));
 
 		await queueStoredObjects(database, ownerId, isOwnPending);
 
@@ -225,7 +236,12 @@ function readyAs(kind: PublishedUpload['kind'], file: StoredFile): ReadyMarking 
 
 // Locked, so a second completion of the same upload waits and then finds it no longer pending.
 async function lockPending(executor: Executor, input: MarkReadyInput): Promise<LockedPending | null> {
-	const isOwnPending = and(eq(nodes.id, input.uploadId), ownedBy(input.ownerId), eq(nodes.status, 'pending'), notTrashed());
+	const isOwnPending = and(
+		eq(nodes.id, input.uploadId),
+		ownedBy(input.ownerId),
+		eq(nodes.status, STATUS.pending),
+		notTrashed(),
+	);
 	const [row] = await executor
 		.select({ ...pendingColumns, replacesId: nodes.replacesId, startedAt: nodes.createdAt })
 		.from(nodes)
@@ -245,7 +261,15 @@ async function lockPending(executor: Executor, input: MarkReadyInput): Promise<L
 
 	const replacesId = row.replacesId === null ? null : toNodeId(row.replacesId);
 
-	return { id: toNodeId(row.id), parentId: toNodeId(parentId), name: row.name, sizeBytes, storageKey, replacesId, startedAt: row.startedAt };
+	return {
+		id: toNodeId(row.id),
+		parentId: toNodeId(parentId),
+		name: row.name,
+		sizeBytes,
+		storageKey,
+		replacesId,
+		startedAt: row.startedAt,
+	};
 }
 
 async function publishAsFile(executor: Executor, input: MarkReadyInput, name: string): Promise<StoredFile> {
@@ -260,14 +284,16 @@ async function publishAsFile(executor: Executor, input: MarkReadyInput, name: st
 		updatedAt: sql`now()`,
 	};
 
-	const [row] = await executor.update(nodes).set(readyValues).where(eq(nodes.id, input.uploadId)).returning(nodeColumns);
-
-	if (row === undefined) {
-		throw new Error('Publishing the upload returned no row');
-	}
+	const row = firstRow(
+		await executor.update(nodes).set(readyValues).where(eq(nodes.id, input.uploadId)).returning(nodeColumns),
+		'Publishing the upload',
+	);
 
 	const file = toStoredFile(row);
-	const counters = { usedBytes: sql`${users.usedBytes} + ${file.sizeBytes}`, reservedBytes: sql`${users.reservedBytes} - ${file.sizeBytes}` };
+	const counters = {
+		usedBytes: sql`${users.usedBytes} + ${file.sizeBytes}`,
+		reservedBytes: sql`${users.reservedBytes} - ${file.sizeBytes}`,
+	};
 
 	await executor.update(users).set(counters).where(eq(users.id, input.ownerId));
 
@@ -301,14 +327,22 @@ async function replaceContent(executor: Executor, { input, pending, file }: Repl
 	// Before the file takes the upload's storage key, which is unique.
 	await executor.delete(nodes).where(eq(nodes.id, pending.id));
 
-	const newContent = { storageKey: pending.storageKey, sizeBytes: pending.sizeBytes, contentType: input.contentType, updatedAt: sql`now()` };
-	const [row] = await executor.update(nodes).set(newContent).where(eq(nodes.id, file.id)).returning(nodeColumns);
+	const newContent = {
+		storageKey: pending.storageKey,
+		sizeBytes: pending.sizeBytes,
+		contentType: input.contentType,
+		updatedAt: sql`now()`,
+	};
+	const row = firstRow(
+		await executor.update(nodes).set(newContent).where(eq(nodes.id, file.id)).returning(nodeColumns),
+		'Replacing the content',
+	);
 
-	if (row === undefined) {
-		throw new Error('Replacing the content returned no row');
-	}
-
-	const droppedBytes = await dropVersionsBeyond(executor, { ownerId: input.ownerId, fileId: file.id, keep: input.maxVersions });
+	const droppedBytes = await dropVersionsBeyond(executor, {
+		ownerId: input.ownerId,
+		fileId: file.id,
+		keep: input.maxVersions,
+	});
 	const counters = {
 		itemCount: sql`${users.itemCount} - 1`,
 		usedBytes: sql`${users.usedBytes} + ${pending.sizeBytes - droppedBytes}`,
@@ -323,7 +357,7 @@ async function replaceContent(executor: Executor, { input, pending, file }: Repl
 // Frees what abandoned uploads hold. Their bytes under pending/ are left to the lifecycle rule that
 // deletes them after a day; a copy a completion may have left under objects/ is queued.
 async function releaseStaleUploads(executor: Executor, ownerId: UserId, staleAfterSeconds: number): Promise<void> {
-	const isStale = and(ownedBy(ownerId), eq(nodes.status, 'pending'), isPastGrace(staleAfterSeconds));
+	const isStale = and(ownedBy(ownerId), eq(nodes.status, STATUS.pending), isPastGrace(staleAfterSeconds));
 
 	await queueStoredObjects(executor, ownerId, isStale);
 
@@ -396,7 +430,8 @@ async function freeNameFor(executor: Executor, place: NamePlace, name: string): 
 }
 
 function firstFreeFileName(executor: Executor, place: NamePlace, name: string): Promise<string> {
-	const isTaken = async (candidate: string): Promise<boolean> => (await findNameHolder(executor, place, candidate)) !== null;
+	const isTaken = async (candidate: string): Promise<boolean> =>
+		(await findNameHolder(executor, place, candidate)) !== null;
 
 	return firstFreeName({ name, kind: 'file', isTaken });
 }

@@ -9,7 +9,7 @@ import { isOwnersNode } from './access';
 import { inSavepoint, type Database, type Executor } from './database';
 import { isUniqueViolation } from './postgresErrors';
 import { ensureRootFolder } from './rootFolder';
-import { toNodeId, toUserId } from './rowMapping';
+import { firstRow, toNodeId, toUserId } from './rowMapping';
 import { nodes, users } from './schema';
 
 const UNIQUE_EMAIL = 'users_email_unique';
@@ -45,7 +45,11 @@ export function createAccountRepository(database: Database): AccountRepository {
 	// The unique address lets Postgres arbitrate: two sign-ups at once make one account.
 	function createUnconfirmed(email: string): Promise<UserId | null> {
 		return database.transaction(async (transaction) => {
-			const [user] = await transaction.insert(users).values({ email }).onConflictDoNothing({ target: users.email }).returning({ id: users.id });
+			const [user] = await transaction
+				.insert(users)
+				.values({ email })
+				.onConflictDoNothing({ target: users.email })
+				.returning({ id: users.id });
 
 			if (user === undefined) {
 				return null;
@@ -81,7 +85,11 @@ export function createAccountRepository(database: Database): AccountRepository {
 	}
 
 	async function setPassword(userId: UserId, passwordHash: string): Promise<void> {
-		const changed = { passwordHash, emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())`, updatedAt: sql`now()` };
+		const changed = {
+			passwordHash,
+			emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())`,
+			updatedAt: sql`now()`,
+		};
 
 		await database.update(users).set(changed).where(eq(users.id, userId));
 	}
@@ -110,15 +118,14 @@ export function createAccountRepository(database: Database): AccountRepository {
 	function findOrCreateDemo(): Promise<User> {
 		return database.transaction(async (transaction) => {
 			const demo = { email: DEMO_EMAIL, emailVerifiedAt: sql`now()` };
-			const [user] = await transaction
-				.insert(users)
-				.values(demo)
-				.onConflictDoUpdate({ target: users.email, set: { updatedAt: sql`now()` } })
-				.returning({ id: users.id });
-
-			if (user === undefined) {
-				throw new Error('Upserting the demonstration returned no row');
-			}
+			const user = firstRow(
+				await transaction
+					.insert(users)
+					.values(demo)
+					.onConflictDoUpdate({ target: users.email, set: { updatedAt: sql`now()` } })
+					.returning({ id: users.id }),
+				'Upserting the demonstration',
+			);
 
 			const userId = toUserId(user.id);
 			const rootFolderId = await ensureRootFolder(transaction, userId);

@@ -1,7 +1,14 @@
 import { and, asc, desc, eq, gte, isNotNull, not, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { IMAGE_TYPE_PREFIX, SEARCH_SCOPE, type ItemType, type SharedSummary, type UserId } from '@archeion/shared';
+import {
+	IMAGE_TYPE_PREFIX,
+	NODE_KIND,
+	SEARCH_SCOPE,
+	type ItemType,
+	type SharedSummary,
+	type UserId,
+} from '@archeion/shared';
 
 import type { NodeSortKey } from '../../application/nodes/nodeRepository';
 import type { ItemTypeCounts } from '../../application/shared/itemTypeCounts';
@@ -17,14 +24,14 @@ import type {
 	TypedView,
 	TypedViewQuery,
 } from '../../application/views/driveViews';
-import { TYPED_VIEW } from '../../constants/archeion';
+import { STATUS, TYPED_VIEW } from '../../constants/archeion';
 import { HIGHLIGHT_START, HIGHLIGHT_STOP, splitHighlights } from '../../domain/search/highlight';
 import { assertUnreachable } from '../../lib/assertUnreachable';
 import { isVisible, ownedBy, reachableBy } from './access';
 import { withoutPageMarkers } from './contentText';
 import type { Database } from './database';
 import { isActiveShareLink } from './drizzleShareLinkRepository';
-import { firstCounts, itemTypeCountColumns } from './itemTypeCounts';
+import { itemTypeCountColumns } from './itemTypeCounts';
 import {
 	comesAfterByName,
 	comesBefore,
@@ -41,7 +48,7 @@ import {
 	type LocatedRow,
 } from './locatedRows';
 import { itemTypeIs, nameContains, sizeIn } from './nodeFilters';
-import { toNodeId } from './rowMapping';
+import { firstRow, toNodeId } from './rowMapping';
 import { fileContents, nodes, shareLinks } from './schema';
 import { subtreeIdsOf } from './subtree';
 
@@ -56,7 +63,17 @@ const SNIPPET_SCAN_CHARACTERS = 200_000;
 const sharedSummaryRowSchema = z.object({ items: z.coerce.number(), expiring_soon: z.coerce.number() });
 
 export function createDriveViews(database: Database): DriveViews {
-	return { listStarred, listRecentFiles, listShared, countTypes, summarizeShared, listPhotos, search, searchSimilarNames, searchContent };
+	return {
+		listStarred,
+		listRecentFiles,
+		listShared,
+		countTypes,
+		summarizeShared,
+		listPhotos,
+		search,
+		searchSimilarNames,
+		searchContent,
+	};
 
 	async function listStarred(query: TypedViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesBefore(nodes.starredAt, query.after);
@@ -71,7 +88,9 @@ export function createDriveViews(database: Database): DriveViews {
 		return rows.map(toStarredEntry);
 	}
 
-	async function listRecentFiles(query: TypedViewQuery<TimeSortKey>): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
+	async function listRecentFiles(
+		query: TypedViewQuery<TimeSortKey>,
+	): Promise<ReadonlyArray<LocatedEntry<TimeSortKey>>> {
 		const isAfterCursor = query.after === null ? undefined : comesBefore(nodes.updatedAt, query.after);
 		const rows = await database
 			.select({ ...locatedColumns, sortAt: instantText(nodes.updatedAt) })
@@ -97,7 +116,7 @@ export function createDriveViews(database: Database): DriveViews {
 	async function countTypes(ownerId: UserId, view: TypedView): Promise<ItemTypeCounts> {
 		const rows = await database.select(itemTypeCountColumns()).from(nodes).where(isInView(ownerId, view));
 
-		return firstCounts(rows);
+		return firstRow(rows, 'Counting the item types');
 	}
 
 	async function summarizeShared(ownerId: UserId, soon: Date): Promise<SharedSummary> {
@@ -126,7 +145,9 @@ export function createDriveViews(database: Database): DriveViews {
 			.select({ id: nodes.id })
 			.from(nodes)
 			.leftJoin(fileContents, isCurrentContent)
-			.where(and(reachableBy(query.ownerId), eq(nodes.kind, 'file'), isVisible, hasFolder, isImage, isAfterCursor))
+			.where(
+				and(reachableBy(query.ownerId), eq(nodes.kind, NODE_KIND.file), isVisible, hasFolder, isImage, isAfterCursor),
+			)
 			.orderBy(...order)
 			.limit(query.limit);
 		const rows = await database
@@ -150,7 +171,19 @@ export function createDriveViews(database: Database): DriveViews {
 		const pageIds = database
 			.select({ id: nodes.id })
 			.from(nodes)
-			.where(and(reachableBy(query.ownerId), isVisible, hasFolder, isMatch, isOfType(query.type), isRecentEnough, isOfSize, isInScope, isAfterCursor))
+			.where(
+				and(
+					reachableBy(query.ownerId),
+					isVisible,
+					hasFolder,
+					isMatch,
+					isOfType(query.type),
+					isRecentEnough,
+					isOfSize,
+					isInScope,
+					isAfterCursor,
+				),
+			)
 			.orderBy(...order)
 			.limit(query.limit);
 		const rows = await selectLocated(database)
@@ -160,7 +193,11 @@ export function createDriveViews(database: Database): DriveViews {
 		return rows.map(toNameSortedEntry);
 	}
 
-	async function searchSimilarNames(ownerId: UserId, text: string, limit: number): Promise<ReadonlyArray<LocatedEntry<null>>> {
+	async function searchSimilarNames(
+		ownerId: UserId,
+		text: string,
+		limit: number,
+	): Promise<ReadonlyArray<LocatedEntry<null>>> {
 		// How much of the name's closest stretch the typed text matches, by its letter triples. Folded by
 		// the database, as `search_key` is.
 		const closeness = sql<number>`word_similarity(archeion_unaccent(lower(${text})), ${nodes.searchKey})`;
@@ -168,7 +205,15 @@ export function createDriveViews(database: Database): DriveViews {
 		const pageIds = database
 			.select({ id: nodes.id })
 			.from(nodes)
-			.where(and(reachableBy(ownerId), isVisible, hasFolder, sql`${closeness} >= ${MIN_NAME_CLOSENESS}`, not(nameContains(text))))
+			.where(
+				and(
+					reachableBy(ownerId),
+					isVisible,
+					hasFolder,
+					sql`${closeness} >= ${MIN_NAME_CLOSENESS}`,
+					not(nameContains(text)),
+				),
+			)
 			.orderBy(...order)
 			.limit(limit);
 		const rows = await selectLocated(database)
@@ -180,7 +225,7 @@ export function createDriveViews(database: Database): DriveViews {
 
 	async function searchContent(query: ContentSearchQuery): Promise<ReadonlyArray<ContentMatch>> {
 		const terms = sql`websearch_to_tsquery('archeion_search', ${query.text})`;
-		const isCurrentText = and(eq(fileContents.storageKey, nodes.storageKey), eq(fileContents.status, 'ready'));
+		const isCurrentText = and(eq(fileContents.storageKey, nodes.storageKey), eq(fileContents.status, STATUS.ready));
 		// Only the start of a long text is scanned for the snippet: the match itself is found in full.
 		const scanned = withoutPageMarkers(sql`left(${fileContents.text}, ${SNIPPET_SCAN_CHARACTERS})`);
 		const snippet = sql<string>`ts_headline('archeion_search', ${scanned}, ${terms}, ${HEADLINE_OPTIONS})`;
@@ -223,9 +268,14 @@ function isInView(ownerId: UserId, view: TypedView): SQL | undefined {
 		case TYPED_VIEW.starred:
 			return and(reachableBy(ownerId), isVisible, hasFolder, isNotNull(nodes.starredAt));
 		case TYPED_VIEW.recent:
-			return and(reachableBy(ownerId), eq(nodes.kind, 'file'), isVisible, hasFolder);
+			return and(reachableBy(ownerId), eq(nodes.kind, NODE_KIND.file), isVisible, hasFolder);
 		case TYPED_VIEW.shared:
-			return and(reachableBy(ownerId), isVisible, hasFolder, sql`exists (select 1 from ${shareLinks} where ${isActiveLinkOfNode})`);
+			return and(
+				reachableBy(ownerId),
+				isVisible,
+				hasFolder,
+				sql`exists (select 1 from ${shareLinks} where ${isActiveLinkOfNode})`,
+			);
 		default:
 			return assertUnreachable(view);
 	}

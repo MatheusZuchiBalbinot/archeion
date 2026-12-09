@@ -1,18 +1,27 @@
 import { sql } from 'drizzle-orm';
 
-import type { FileUploadRepository, NewFileContent, PendingContentCreation } from '../../application/files/startFileUpload';
+import type {
+	FileUploadRepository,
+	NewFileContent,
+	PendingContentCreation,
+} from '../../application/files/startFileUpload';
 import { STATUS } from '../../constants/archeion';
 import { lockOwner, reserveUpload } from './accountUsage';
 import type { Database } from './database';
 import { findOwnedFile } from './nodeRows';
-import { toNodeId } from './rowMapping';
+import { firstRow, toNodeId } from './rowMapping';
 import { nodes } from './schema';
 
 export function createFileUploadRepository(database: Database): FileUploadRepository {
 	return { createPendingContent };
 
 	function createPendingContent(content: NewFileContent): Promise<PendingContentCreation> {
-		const reservation = { ownerId: content.ownerId, itemLimit: content.itemLimit, quotaBytes: content.quotaBytes, sizeBytes: content.sizeBytes };
+		const reservation = {
+			ownerId: content.ownerId,
+			itemLimit: content.itemLimit,
+			quotaBytes: content.quotaBytes,
+			sizeBytes: content.sizeBytes,
+		};
 
 		return database.transaction(async (transaction) => {
 			// The owner's row first, as every change to the drive takes it: the file cannot go to the
@@ -49,12 +58,15 @@ export function createFileUploadRepository(database: Database): FileUploadReposi
 				uploadExpiresAt: sql`now() + make_interval(secs => ${content.expiresInSeconds})`,
 				replacesId: file.id,
 			};
-			const [row] = await transaction.insert(nodes).values(values).returning({ id: nodes.id, uploadExpiresAt: nodes.uploadExpiresAt });
+			const returned = await transaction
+				.insert(nodes)
+				.values(values)
+				.returning({ id: nodes.id, uploadExpiresAt: nodes.uploadExpiresAt });
+			const row = firstRow(returned, 'Inserting the upload');
+			const expiresAt = row.uploadExpiresAt;
 
-			const expiresAt = row?.uploadExpiresAt ?? null;
-
-			if (row === undefined || expiresAt === null) {
-				throw new Error('Inserting the upload returned no row');
+			if (expiresAt === null) {
+				throw new Error('The inserted upload has no expiry');
 			}
 
 			const upload = {

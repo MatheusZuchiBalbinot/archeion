@@ -6,7 +6,7 @@ import type { AccountLinks, IssuedAccountLink, NewAccountLink, UsedAccountLink }
 import { accountLinkIdSchema, type AccountLinkId } from '../../domain/users/accountLinkId';
 import { ownedBy } from './access';
 import type { Database } from './database';
-import { toUserId } from './rowMapping';
+import { firstRow, toUserId } from './rowMapping';
 import { accountLinks } from './schema';
 
 // Every time comparison uses the database clock, as the sessions do.
@@ -22,11 +22,10 @@ export function createAccountLinks(database: Database): AccountLinks {
 			expiresAt: sql`now() + make_interval(secs => ${link.lifetimeSeconds})`,
 		};
 
-		const [created] = await database.insert(accountLinks).values(row).returning({ id: accountLinks.id });
-
-		if (created === undefined) {
-			throw new Error('Inserting the account link returned no row');
-		}
+		const created = firstRow(
+			await database.insert(accountLinks).values(row).returning({ id: accountLinks.id }),
+			'Inserting the account link',
+		);
 
 		return accountLinkIdSchema.parse(created.id);
 	}
@@ -48,11 +47,16 @@ export function createAccountLinks(database: Database): AccountLinks {
 
 	// One statement takes the link: the same token sent twice at once is used once.
 	async function use(purpose: AccountLinkPurpose, tokenHash: string): Promise<UsedAccountLink | null> {
-		const isLive = and(eq(accountLinks.tokenHash, tokenHash), eq(accountLinks.purpose, purpose), gt(accountLinks.expiresAt, sql`now()`));
-		const [row] = await database
-			.delete(accountLinks)
-			.where(isLive)
-			.returning({ userId: accountLinks.userId, passwordHash: accountLinks.passwordHash, newEmail: accountLinks.newEmail });
+		const isLive = and(
+			eq(accountLinks.tokenHash, tokenHash),
+			eq(accountLinks.purpose, purpose),
+			gt(accountLinks.expiresAt, sql`now()`),
+		);
+		const [row] = await database.delete(accountLinks).where(isLive).returning({
+			userId: accountLinks.userId,
+			passwordHash: accountLinks.passwordHash,
+			newEmail: accountLinks.newEmail,
+		});
 
 		if (row === undefined) {
 			return null;
@@ -62,7 +66,9 @@ export function createAccountLinks(database: Database): AccountLinks {
 	}
 
 	async function deleteForUser(userId: UserId, purpose: AccountLinkPurpose): Promise<void> {
-		await database.delete(accountLinks).where(and(ownedBy(userId, accountLinks.userId), eq(accountLinks.purpose, purpose)));
+		await database
+			.delete(accountLinks)
+			.where(and(ownedBy(userId, accountLinks.userId), eq(accountLinks.purpose, purpose)));
 	}
 
 	async function deleteExpired(limit: number): Promise<number> {

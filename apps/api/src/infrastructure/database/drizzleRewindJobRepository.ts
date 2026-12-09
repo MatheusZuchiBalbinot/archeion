@@ -1,7 +1,14 @@
 import { and, asc, eq, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
-import { nodeIdSchema, rewindJobIdSchema, rewindResultSchema, type RewindJob, type RewindJobId, type UserId } from '@archeion/shared';
+import {
+	nodeIdSchema,
+	rewindJobIdSchema,
+	rewindResultSchema,
+	type RewindJob,
+	type RewindJobId,
+	type UserId,
+} from '@archeion/shared';
 
 import type { RewindResult } from '../../application/rewind/rewindFolder';
 import type {
@@ -16,7 +23,7 @@ import { ownedBy } from './access';
 import type { Database } from './database';
 import { wakeWorker } from './notifications';
 import { isUniqueViolation } from './postgresErrors';
-import { toNodeId, toUserId } from './rowMapping';
+import { firstRow, toNodeId, toUserId } from './rowMapping';
 import { rewindJobs } from './schema';
 
 const itemIdsSchema = z.array(nodeIdSchema);
@@ -27,14 +34,19 @@ export function createRewindJobRepository(database: Database): RewindJobReposito
 	return { create, find, claimNext, finish, fail, retryLater };
 
 	async function create(job: NewRewindJob): Promise<RewindJobCreation> {
-		const values = { ownerId: job.ownerId, folderId: job.folderId, rewindTo: job.at, itemIds: [...job.itemIds], requestId: job.requestId };
+		const values = {
+			ownerId: job.ownerId,
+			folderId: job.folderId,
+			rewindTo: job.at,
+			itemIds: [...job.itemIds],
+			requestId: job.requestId,
+		};
 
 		try {
-			const [row] = await database.insert(rewindJobs).values(values).returning({ id: rewindJobs.id });
-
-			if (row === undefined) {
-				throw new Error('Inserting the rewind job returned no row');
-			}
+			const row = firstRow(
+				await database.insert(rewindJobs).values(values).returning({ id: rewindJobs.id }),
+				'Inserting the rewind job',
+			);
 
 			await wakeWorker(database, WORK_QUEUE.rewinds);
 
@@ -58,13 +70,18 @@ export function createRewindJobRepository(database: Database): RewindJobReposito
 			return null;
 		}
 
-		return row.status === STATUS.done ? { status: 'done', result: rewindResultSchema.parse(row.result) } : { status: row.status };
+		return row.status === STATUS.done
+			? { status: 'done', result: rewindResultSchema.parse(row.result) }
+			: { status: row.status };
 	}
 
 	// One statement takes it: a second worker skips the row the first has locked.
 	async function claimNext(reclaimAfterSeconds: number): Promise<ClaimedRewindJob | null> {
-		const isAbandoned = and(eq(rewindJobs.status, 'running'), lt(rewindJobs.claimedAt, sql`now() - make_interval(secs => ${reclaimAfterSeconds})`));
-		const isWaiting = and(eq(rewindJobs.status, 'pending'), lte(rewindJobs.availableAt, sql`now()`));
+		const isAbandoned = and(
+			eq(rewindJobs.status, STATUS.running),
+			lt(rewindJobs.claimedAt, sql`now() - make_interval(secs => ${reclaimAfterSeconds})`),
+		);
+		const isWaiting = and(eq(rewindJobs.status, STATUS.pending), lte(rewindJobs.availableAt, sql`now()`));
 		const oldestClaimable = database
 			.select({ id: rewindJobs.id })
 			.from(rewindJobs)
@@ -128,5 +145,9 @@ export function createRewindJobRepository(database: Database): RewindJobReposito
 // A job taken again by another round may have ended there first, or still run there: a claim that
 // expired never ends it nor sends it back.
 function isLatestClaim(claim: RewindClaim): SQL | undefined {
-	return and(eq(rewindJobs.id, claim.id), eq(rewindJobs.status, 'running'), eq(rewindJobs.attempts, claim.attempts));
+	return and(
+		eq(rewindJobs.id, claim.id),
+		eq(rewindJobs.status, STATUS.running),
+		eq(rewindJobs.attempts, claim.attempts),
+	);
 }
