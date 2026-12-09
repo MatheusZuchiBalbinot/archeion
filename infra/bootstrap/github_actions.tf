@@ -2,8 +2,10 @@
 # person applies, so a job cannot widen its own permissions.
 
 locals {
-  repository = "MatheusZuchiBalbinot/archeion"
-  account_id = data.aws_caller_identity.current.account_id
+  # GitHub names the repository in its tokens with the owner's and the repository's ids as well, so a repository
+  # created later under the same name cannot assume these roles.
+  github_subject = "repo:MatheusZuchiBalbinot@104937774/archeion@1448814133"
+  account_id     = data.aws_caller_identity.current.account_id
 }
 
 # Lets GitHub Actions trade its job token for AWS credentials. AWS checks GitHub's certificate itself, so no
@@ -32,7 +34,7 @@ data "aws_iam_policy_document" "infra_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.repository}:environment:infra"]
+      values   = ["${local.github_subject}:environment:infra"]
     }
   }
 }
