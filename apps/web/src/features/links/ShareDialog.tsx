@@ -7,17 +7,14 @@ import type { CreateShareLinkRequest, FileDto, ShareLinkDto } from '@archeion/sh
 import { createShareLink, revokeShareLink, shareLinksQuery } from '@/api/links/sharesApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
-import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
-import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { sharedFileRoute } from '@/constants/archeion';
-import { useLinkLifecycle, type LinkLifecycleOptions } from '@/features/links/useLinkLifecycle';
 import { useNow } from '@/hooks/useNow';
 import { formatRelativeDate } from '@/lib/formatRelativeDate';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
+import { localeOf } from '@/lib/locale';
 
-import ActiveLinkList from './activeLinkList/ActiveLinkList';
-import CreatedLink from './createdLink/CreatedLink';
-import LinkForm, { type LinkFormValues, type LinkLimitChoice } from './linkForm/LinkForm';
+import type { LinkFormValues, LinkLimitChoice } from './linkForm/LinkForm';
+import LinkDialog from './LinkDialog';
+import type { LinkLifecycleOptions } from './useLinkLifecycle';
 
 type ShareDialogProps = {
 	readonly file: FileDto;
@@ -39,60 +36,41 @@ const ACCESS_LIMITS = [
 ] as const;
 
 export default function ShareDialog({ file, onClose }: ShareDialogProps): ReactElement {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const now = useNow();
 	const links = useQuery(shareLinksQuery(file.id));
-	const lifecycleOptions: LinkLifecycleOptions<ShareLinkDto, CreateShareLinkRequest> = {
+	const lifecycle: LinkLifecycleOptions<ShareLinkDto, CreateShareLinkRequest> = {
 		create: (request) => createShareLink(file.id, request),
 		revoke: revokeShareLink,
 		invalidates: [QUERY_KEYS.shareLinks(file.id), QUERY_KEYS.shared],
 		routeOf: sharedFileRoute,
 		limitReachedText: t('shares.errors.limitReached'),
 	};
-	const lifecycle = useLinkLifecycle(lifecycleOptions);
-	const linkState = queryStateOf(links);
-	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'short', timeStyle: 'short' });
-	const limits: ReadonlyArray<LinkLimitChoice> = ACCESS_LIMITS.map(([key, value]) => ({ key, label: t(`shares.dialog.limit.${key}`), value }));
+	const limits: ReadonlyArray<LinkLimitChoice> = ACCESS_LIMITS.map(([key, value]) => ({
+		key,
+		label: t(`shares.dialog.limit.${key}`),
+		value,
+	}));
 
-	async function create(values: LinkFormValues): Promise<void> {
-		const request: CreateShareLinkRequest = { expiresInSeconds: values.expiresInSeconds, password: values.password, maxAccesses: values.limit };
-
-		await lifecycle.create(request);
-	}
-
-	function formatExpiry(link: ShareLinkDto): string {
-		return dateFormat.format(new Date(link.expiresAt));
+	function requestOf(values: LinkFormValues): CreateShareLinkRequest {
+		return { expiresInSeconds: values.expiresInSeconds, password: values.password, maxAccesses: values.limit };
 	}
 
 	return (
-		<>
-			<Dialog title={t('shares.dialog.title', { name: file.name })} onClose={onClose}>
-				<LinkForm limitLabel={t('shares.dialog.limitLabel')} limits={limits} onCreate={create} />
-				{lifecycle.createdUrl !== null && <CreatedLink url={lifecycle.createdUrl} name={file.name} />}
-				<ActiveLinkList
-					state={linkState}
-					emptyText={t('shares.dialog.none')}
-					expiryOf={formatExpiry}
-					usageOf={(link) => <LinkStatus link={link} now={now} />}
-					onRevoke={lifecycle.askToRevoke}
-				/>
-				<div className="dialog-actions">
-					<button type="button" className="button button-secondary" onClick={onClose}>
-						{t('shares.dialog.close')}
-					</button>
-				</div>
-			</Dialog>
-			{lifecycle.revoking !== null && (
-				<ConfirmDialog
-					title={t('shares.revokeConfirm.title')}
-					confirmLabel={t('shares.revokeConfirm.confirm')}
-					onConfirm={lifecycle.revoke}
-					onClose={() => lifecycle.askToRevoke(null)}
-				>
-					<p>{t('shares.revokeConfirm.text', { name: file.name, date: formatExpiry(lifecycle.revoking) })}</p>
-				</ConfirmDialog>
-			)}
-		</>
+		<LinkDialog
+			title={t('shares.dialog.title', { name: file.name })}
+			lead={null}
+			itemName={file.name}
+			links={queryStateOf(links)}
+			lifecycle={lifecycle}
+			limitLabel={t('shares.dialog.limitLabel')}
+			limits={limits}
+			requestOf={requestOf}
+			emptyText={t('shares.dialog.none')}
+			usageOf={(link) => <LinkStatus link={link} now={now} />}
+			revokeTextOf={(expiry) => t('shares.revokeConfirm.text', { name: file.name, date: expiry })}
+			onClose={onClose}
+		/>
 	);
 }
 
@@ -104,7 +82,8 @@ function LinkStatus({ link, now }: LinkStatusProps): ReactElement {
 		link.maxAccesses === null
 			? t('shares.dialog.accesses', { count: link.accessCount })
 			: t('shares.dialog.accessesOf', { count: link.accessCount, limit: link.maxAccesses });
-	const lastAccess = link.lastAccessedAt === null ? null : formatRelativeDate(new Date(link.lastAccessedAt), now, locale);
+	const lastAccess =
+		link.lastAccessedAt === null ? null : formatRelativeDate(new Date(link.lastAccessedAt), now, locale);
 
 	return (
 		<>

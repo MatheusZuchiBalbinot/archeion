@@ -13,7 +13,16 @@ import { chooseOption } from '@/test/chooseOption';
 import { expectNoAxeViolations } from '@/test/expectNoAxeViolations';
 import { installFakeStorage, installHeldStorage } from '@/test/fakeStorage';
 import { loadPagesFirst } from '@/test/loadPagesFirst';
-import { ANA, errorResponse, file, holdRequests, okResponse, rawResponse, ROOT_FOLDER_ID, type MockRoutes } from '@/test/mockApi';
+import {
+	ANA,
+	errorResponse,
+	file,
+	holdRequests,
+	okResponse,
+	rawResponse,
+	ROOT_FOLDER_ID,
+	type MockRoutes,
+} from '@/test/mockApi';
 import { CREATED_FOLDER_ID, findRequest, HOME, mockDrive, STORAGE_URL, UPLOAD_ID, WORK } from '@/test/mockDrive';
 import { renderRoute } from '@/test/renderRoute';
 import { pickRowAction } from '@/test/rowActions';
@@ -152,7 +161,9 @@ describe('files in a folder', () => {
 
 		const { name } = startUploadRequestSchema.parse(findRequest(api, 'POST', API_PATHS.uploads)?.body);
 
-		expect(name).toMatch(new RegExp(`^${i18n.t('uploads.pastedImage')} \\d{4}-\\d{2}-\\d{2} \\d{2}\\.\\d{2}\\.\\d{2}\\.png$`));
+		expect(name).toMatch(
+			new RegExp(`^${i18n.t('uploads.pastedImage')} \\d{4}-\\d{2}-\\d{2} \\d{2}\\.\\d{2}\\.\\d{2}\\.png$`),
+		);
 	});
 
 	it('leaves a paste into a field alone', async () => {
@@ -177,14 +188,20 @@ describe('files in a folder', () => {
 		await chooseFiles(pdfNamed('relatório.pdf'));
 
 		const user = userEvent.setup();
-		const keepBoth = await screen.findByRole('button', { name: i18n.t('uploads.keepBothLabel', { name: 'relatório.pdf' }) });
+		const keepBoth = await screen.findByRole('button', {
+			name: i18n.t('uploads.keepBothLabel', { name: 'relatório.pdf' }),
+		});
 
 		await expectAnnouncement(i18n.t('uploads.announce.conflict', { name: 'relatório.pdf' }));
-		expect(screen.getByRole('button', { name: i18n.t('uploads.replaceLabel', { name: 'relatório.pdf' }) })).toBeDefined();
+		expect(
+			screen.getByRole('button', { name: i18n.t('uploads.replaceLabel', { name: 'relatório.pdf' }) }),
+		).toBeDefined();
 		await user.click(keepBoth);
 
 		await vi.waitFor(() =>
-			expect(api.requests.filter((request) => request.path === API_PATHS.uploads).at(-1)?.body).toMatchObject({ onConflict: 'keepBoth' }),
+			expect(api.requests.filter((request) => request.path === API_PATHS.uploads).at(-1)?.body).toMatchObject({
+				onConflict: 'keepBoth',
+			}),
 		);
 	});
 
@@ -202,7 +219,9 @@ describe('files in a folder', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('uploads.replaceAll', { count: 2 }) }));
 
 		await vi.waitFor(() => {
-			const replaced = api.requests.filter((request) => request.path === API_PATHS.uploads && JSON.stringify(request.body).includes('"replace"'));
+			const replaced = api.requests.filter(
+				(request) => request.path === API_PATHS.uploads && JSON.stringify(request.body).includes('"replace"'),
+			);
 
 			expect(replaced).toHaveLength(2);
 		});
@@ -229,7 +248,10 @@ describe('files in a folder', () => {
 
 		await expectAnnouncement(i18n.t('uploads.announce.done', { name: 'relatório.pdf' }));
 		expect(findRequest(api, 'POST', API_PATHS.folders)?.body).toEqual({ parentId: ROOT_FOLDER_ID, name: 'Viagem' });
-		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({ parentId: CREATED_FOLDER_ID, name: 'relatório.pdf' });
+		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({
+			parentId: CREATED_FOLDER_ID,
+			name: 'relatório.pdf',
+		});
 	});
 
 	it('sends three at a time; one still waiting can be canceled and tried again', async () => {
@@ -243,7 +265,9 @@ describe('files in a folder', () => {
 		const panel = await screen.findByRole('region', { name: i18n.t('uploads.heading') });
 
 		await vi.waitFor(() => expect(storage.sent).toHaveLength(3));
-		await user.click(within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'quatro.pdf' }) }));
+		await user.click(
+			within(panel).getByRole('button', { name: i18n.t('uploads.cancelLabel', { name: 'quatro.pdf' }) }),
+		);
 
 		expect(within(panel).getByText(i18n.t('uploads.status.canceled'))).toBeDefined();
 		await user.click(within(panel).getByRole('button', { name: i18n.t('uploads.retryLabel', { name: 'quatro.pdf' }) }));
@@ -324,7 +348,10 @@ describe('files in a folder', () => {
 
 	it('stars a file from its row, which the API is asked to keep', async () => {
 		const starPath = fillPath(API_PATHS.nodeStar, { nodeId: CONTRACT.id });
-		const api = mockDrive({ files: [CONTRACT], extraRoutes: { [`PUT ${starPath}`]: () => okResponse({ ...CONTRACT, isStarred: true }) } });
+		const api = mockDrive({
+			files: [CONTRACT],
+			extraRoutes: { [`PUT ${starPath}`]: () => okResponse({ ...CONTRACT, isStarred: true }) },
+		});
 
 		renderRoute(ROUTES.home);
 
@@ -350,16 +377,24 @@ describe('files in a folder', () => {
 		const user = userEvent.setup();
 
 		await user.click(await screen.findByRole('button', { name: starLabel }));
-		await vi.waitFor(() => expect(screen.getByRole('button', { name: starLabel }).getAttribute('aria-pressed')).toBe('true'));
+		await vi.waitFor(() =>
+			expect(screen.getByRole('button', { name: starLabel }).getAttribute('aria-pressed')).toBe('true'),
+		);
 		releaseStar();
 
 		expect(await screen.findByText(i18n.t('apiErrors.not_found'))).toBeDefined();
-		await vi.waitFor(() => expect(screen.getByRole('button', { name: starLabel }).getAttribute('aria-pressed')).toBe('false'));
+		await vi.waitFor(() =>
+			expect(screen.getByRole('button', { name: starLabel }).getAttribute('aria-pressed')).toBe('false'),
+		);
 	});
 
 	it('shows a file’s details beside the list, and gives focus back to its menu on Escape', async () => {
-		const activity = { items: [{ kind: 'renamed', at: '2026-10-28T12:00:00.000Z', name: 'contrato.pdf', folder: null, rewoundTo: null }] };
-		const activityRoute: MockRoutes = { [`GET ${fillPath(API_PATHS.nodeActivity, { nodeId: CONTRACT.id })}`]: () => okResponse(activity) };
+		const activity = {
+			items: [{ kind: 'renamed', at: '2026-10-28T12:00:00.000Z', name: 'contrato.pdf', folder: null, rewoundTo: null }],
+		};
+		const activityRoute: MockRoutes = {
+			[`GET ${fillPath(API_PATHS.nodeActivity, { nodeId: CONTRACT.id })}`]: () => okResponse(activity),
+		};
 
 		mockDrive({ files: [CONTRACT], extraRoutes: activityRoute });
 		renderRoute(ROUTES.home);
@@ -381,17 +416,32 @@ describe('files in a folder', () => {
 		await user.keyboard('{Escape}');
 
 		expect(screen.queryByRole('region', { name: i18n.t('details.title') })).toBeNull();
-		expect(document.activeElement).toBe(screen.getByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'contrato.pdf' }) }));
+		expect(document.activeElement).toBe(
+			screen.getByRole('button', { name: i18n.t('folders.actionsLabel', { name: 'contrato.pdf' }) }),
+		);
 	});
 
 	it('keeps notes on a file in its details: adds one, and deletes one after asking', async () => {
 		const notesPath = fillPath(API_PATHS.nodeNotes, { nodeId: CONTRACT.id });
 		const notePath = fillPath(API_PATHS.note, { noteId: '01900000-0000-7000-8000-0000000000b9' });
-		let notes = [{ id: '01900000-0000-7000-8000-0000000000b9', text: 'Assinado em outubro.', createdAt: '2026-10-28T12:00:00.000Z' }];
+		let notes = [
+			{
+				id: '01900000-0000-7000-8000-0000000000b9',
+				text: 'Assinado em outubro.',
+				createdAt: '2026-10-28T12:00:00.000Z',
+			},
+		];
 		const notesRoutes: MockRoutes = {
 			[`GET ${notesPath}`]: () => okResponse({ items: notes }),
 			[`POST ${notesPath}`]: () => {
-				notes = [{ id: '01900000-0000-7000-8000-0000000000ba', text: 'Renovar em 2027.', createdAt: '2026-10-29T12:00:00.000Z' }, ...notes];
+				notes = [
+					{
+						id: '01900000-0000-7000-8000-0000000000ba',
+						text: 'Renovar em 2027.',
+						createdAt: '2026-10-29T12:00:00.000Z',
+					},
+					...notes,
+				];
 
 				return { status: 201, body: notes[0] };
 			},
@@ -451,7 +501,8 @@ describe('files in a folder', () => {
 		const restorePath = fillPath(API_PATHS.fileVersionRestore, { fileId: CONTRACT.id, versionId: older.id });
 		const deletePath = fillPath(API_PATHS.fileVersion, { fileId: CONTRACT.id, versionId: oldest.id });
 		const versionRoutes: MockRoutes = {
-			[`GET ${fillPath(API_PATHS.fileVersions, { fileId: CONTRACT.id })}`]: () => okResponse({ items: [older, oldest] }),
+			[`GET ${fillPath(API_PATHS.fileVersions, { fileId: CONTRACT.id })}`]: () =>
+				okResponse({ items: [older, oldest] }),
 			[`POST ${restorePath}`]: () => okResponse({ ...CONTRACT, sizeBytes: 900 }),
 			[`DELETE ${deletePath}`]: () => new Response(null, { status: 204 }),
 		};
@@ -468,12 +519,18 @@ describe('files in a folder', () => {
 			.getAllByRole('time')
 			.map((time) => time.textContent ?? '');
 
-		await user.click(within(versions).getByRole('button', { name: i18n.t('details.versions.restore', { date: olderDate }) }));
+		await user.click(
+			within(versions).getByRole('button', { name: i18n.t('details.versions.restore', { date: olderDate }) }),
+		);
 
-		expect(await screen.findByText(i18n.t('details.versions.restored', { date: olderDate, name: 'contrato.pdf' }))).toBeDefined();
+		expect(
+			await screen.findByText(i18n.t('details.versions.restored', { date: olderDate, name: 'contrato.pdf' })),
+		).toBeDefined();
 		expect(findRequest(api, 'POST', restorePath)).toBeDefined();
 
-		await user.click(within(versions).getByRole('button', { name: i18n.t('details.versions.delete', { date: oldestDate }) }));
+		await user.click(
+			within(versions).getByRole('button', { name: i18n.t('details.versions.delete', { date: oldestDate }) }),
+		);
 
 		const confirm = screen.getByRole('dialog', { name: i18n.t('details.versions.confirmTitle') });
 
@@ -497,7 +554,10 @@ describe('files in a folder', () => {
 			},
 			token: 'b'.repeat(43),
 		};
-		const routes: MockRoutes = { [`GET ${linkPath}`]: () => okResponse({ items: [] }), [`POST ${linkPath}`]: () => okResponse(created) };
+		const routes: MockRoutes = {
+			[`GET ${linkPath}`]: () => okResponse({ items: [] }),
+			[`POST ${linkPath}`]: () => okResponse(created),
+		};
 		const api = mockDrive({ extraRoutes: routes });
 
 		renderRoute(ROUTES.home);
@@ -510,9 +570,11 @@ describe('files in a folder', () => {
 
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
 
-		expect((await within(dialog).findByRole('textbox', { name: i18n.t('shares.dialog.newLinkLabel') })).getAttribute('value')).toContain(
-			`/u/${created.token}`,
-		);
+		expect(
+			(await within(dialog).findByRole('textbox', { name: i18n.t('shares.dialog.newLinkLabel') })).getAttribute(
+				'value',
+			),
+		).toContain(`/u/${created.token}`);
 		expect(findRequest(api, 'POST', linkPath)?.body).toMatchObject({ maxFiles: null, password: null });
 		expect(within(dialog).getByRole('img', { name: i18n.t('shares.qr.label') })).toBeDefined();
 		expect(within(dialog).getByRole('button', { name: i18n.t('shares.qr.save') })).toBeDefined();
@@ -535,7 +597,10 @@ describe('files in a folder', () => {
 			},
 			token: 'c'.repeat(43),
 		};
-		const routes: MockRoutes = { [`GET ${linkPath}`]: () => okResponse({ items: [] }), [`POST ${linkPath}`]: () => okResponse(created) };
+		const routes: MockRoutes = {
+			[`GET ${linkPath}`]: () => okResponse({ items: [] }),
+			[`POST ${linkPath}`]: () => okResponse(created),
+		};
 		const api = mockDrive({ extraRoutes: routes });
 
 		renderRoute(ROUTES.home);
@@ -548,10 +613,52 @@ describe('files in a folder', () => {
 
 		await user.click(within(dialog).getByRole('button', { name: i18n.t('shares.dialog.create') }));
 
-		expect((await within(dialog).findByRole('textbox', { name: i18n.t('shares.dialog.newLinkLabel') })).getAttribute('value')).toContain(
-			`/f/${created.token}`,
-		);
+		expect(
+			(await within(dialog).findByRole('textbox', { name: i18n.t('shares.dialog.newLinkLabel') })).getAttribute(
+				'value',
+			),
+		).toContain(`/f/${created.token}`);
 		expect(findRequest(api, 'POST', linkPath)?.body).toMatchObject({ password: null });
+	});
+
+	it('revokes a folder link after asking, naming the folder in the question', async () => {
+		const linkPath = fillPath(API_PATHS.folderFolderLinks, { folderId: WORK.id });
+		const linkId = '01900000-0000-7000-8000-0000000000b3';
+		const revokePath = fillPath(API_PATHS.folderLinkRevoke, { linkId });
+		const active = {
+			id: linkId,
+			folderId: WORK.id,
+			createdAt: '2026-10-31T12:00:00.000Z',
+			expiresAt: '2026-11-07T12:00:00.000Z',
+			hasPassword: true,
+			accessCount: 3,
+			lastAccessedAt: null,
+		};
+		const routes: MockRoutes = {
+			[`GET ${linkPath}`]: () => okResponse({ items: [active] }),
+			[`POST ${revokePath}`]: () => ({ status: 204, body: null }),
+		};
+		const api = mockDrive({ extraRoutes: routes });
+		const revokePrefix = i18n.t('shares.dialog.revokeLabel', { date: '' });
+
+		renderRoute(ROUTES.home);
+
+		const user = userEvent.setup();
+
+		await pickRowAction(user, 'Trabalho', i18n.t('folderLinks.share'));
+
+		const dialog = screen.getByRole('dialog', { name: i18n.t('folderLinks.dialog.title', { name: 'Trabalho' }) });
+
+		expect(await within(dialog).findByText(i18n.t('folderLinks.dialog.opened', { count: 3 }))).toBeDefined();
+		await user.click(within(dialog).getByRole('button', { name: (name) => name.startsWith(revokePrefix) }));
+
+		const confirm = screen.getByRole('dialog', { name: i18n.t('shares.revokeConfirm.title') });
+
+		expect(confirm.textContent).toContain('Trabalho');
+		await user.click(within(confirm).getByRole('button', { name: i18n.t('shares.revokeConfirm.confirm') }));
+
+		expect(await screen.findByText(i18n.t('shares.toasts.revoked'))).toBeDefined();
+		expect(findRequest(api, 'POST', revokePath)).toBeDefined();
 	});
 
 	it('compares an earlier version of a text file with the current one, line by line', async () => {
@@ -567,7 +674,8 @@ describe('files in a folder', () => {
 			[`GET ${fillPath(API_PATHS.fileVersions, { fileId: notes.id })}`]: () => okResponse({ items: [version] }),
 			[`GET ${fillPath(API_PATHS.fileVersionDownload, { fileId: notes.id, versionId: version.id })}`]: () =>
 				okResponse({ url: versionUrl, expiresAt: '2026-10-28T12:05:00.000Z' }),
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(versionUrl).pathname}`]: () => rawResponse('pão\nleite'),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('pão\nleite\ncafé'),
 		};
@@ -601,7 +709,8 @@ describe('files in a folder', () => {
 		const texts = { earlier: 'Prazo de 30 dias.\nAssinado.', current: 'Prazo de 45 dias.\nAssinado.' };
 		const routes: MockRoutes = {
 			[`GET ${fillPath(API_PATHS.fileVersions, { fileId: letter.id })}`]: () => okResponse({ items: [version] }),
-			[`GET ${fillPath(API_PATHS.fileVersionTexts, { fileId: letter.id, versionId: version.id })}`]: () => okResponse(texts),
+			[`GET ${fillPath(API_PATHS.fileVersionTexts, { fileId: letter.id, versionId: version.id })}`]: () =>
+				okResponse(texts),
 		};
 
 		mockDrive({ files: [letter], extraRoutes: routes });
@@ -700,7 +809,9 @@ describe('files in a folder', () => {
 		expect(within(panel).getByText(i18n.t('details.facts.items', { count: 3 }))).toBeDefined();
 		expect(localStorage.getItem(STORAGE_KEYS.detailsOpen)).toBe('true');
 		await user.click(
-			within(screen.getByRole('navigation', { name: i18n.t('folders.breadcrumbLabel') })).getByRole('link', { name: i18n.t('folders.rootName') }),
+			within(screen.getByRole('navigation', { name: i18n.t('folders.breadcrumbLabel') })).getByRole('link', {
+				name: i18n.t('folders.rootName'),
+			}),
 		);
 		await user.click(await screen.findByRole('link', { name: 'Casa' }));
 
@@ -716,12 +827,21 @@ describe('files in a folder', () => {
 			contentType: 'application/pdf',
 			versionCount: 0,
 			activeLinkCount: 0,
-			content: { status: 'ready', excerpt: 'Contrato de locação entre as partes.', wordCount: 312, pageCount: 2, slideCount: null, takenAt: null },
+			content: {
+				status: 'ready',
+				excerpt: 'Contrato de locação entre as partes.',
+				wordCount: 312,
+				pageCount: 2,
+				slideCount: null,
+				takenAt: null,
+			},
 		};
 
 		mockDrive({
 			files: [CONTRACT],
-			extraRoutes: { [`GET ${fillPath(API_PATHS.nodeDetails, { nodeId: CONTRACT.id })}`]: () => okResponse(contractDetails) },
+			extraRoutes: {
+				[`GET ${fillPath(API_PATHS.nodeDetails, { nodeId: CONTRACT.id })}`]: () => okResponse(contractDetails),
+			},
 		});
 		renderRoute(ROUTES.home);
 
@@ -744,7 +864,9 @@ describe('files in a folder', () => {
 			contentType: 'application/pdf',
 			createdAt: '2026-10-01T12:00:00.000Z',
 		};
-		const versionRoutes: MockRoutes = { [`GET ${fillPath(API_PATHS.fileVersions, { fileId: CONTRACT.id })}`]: () => okResponse({ items: [older] }) };
+		const versionRoutes: MockRoutes = {
+			[`GET ${fillPath(API_PATHS.fileVersions, { fileId: CONTRACT.id })}`]: () => okResponse({ items: [older] }),
+		};
 
 		mockDrive({ files: [CONTRACT], extraRoutes: versionRoutes });
 		renderRoute(ROUTES.home);
@@ -766,7 +888,13 @@ describe('files in a folder', () => {
 
 		const fileRow = await screen.findByRole('row', { name: /contrato\.pdf/ });
 		const folderRow = screen.getByRole('row', { name: /Trabalho/ });
-		const dataTransfer = { setData: vi.fn(), setDragImage: vi.fn(), types: [ITEM_DRAG_TYPE], effectAllowed: 'none', dropEffect: 'none' };
+		const dataTransfer = {
+			setData: vi.fn(),
+			setDragImage: vi.fn(),
+			types: [ITEM_DRAG_TYPE],
+			effectAllowed: 'none',
+			dropEffect: 'none',
+		};
 
 		const subject = i18n.t('drag.named', { name: 'contrato.pdf' });
 
@@ -799,7 +927,9 @@ describe('files in a folder', () => {
 
 		const dialog = await screen.findByRole('dialog', { name: 'praia.png' });
 
-		expect(within(dialog).getByRole('button', { name: i18n.t('favorites.toggle', { name: 'praia.png' }) })).toBeDefined();
+		expect(
+			within(dialog).getByRole('button', { name: i18n.t('favorites.toggle', { name: 'praia.png' }) }),
+		).toBeDefined();
 		// The modal takes the focus in a browser; jsdom's stand-in for it does not.
 		within(dialog)
 			.getByRole('button', { name: i18n.t('shares.share') })
@@ -808,19 +938,24 @@ describe('files in a folder', () => {
 
 		expect(await screen.findByRole('dialog', { name: 'serra.png' })).toBeDefined();
 		expect(router.state.location.search).toBe(`?${PREVIEW_PARAM}=${mountain.id}`);
-		expect(api.requests.filter((request) => request.path === fillPath(API_PATHS.nodeTrash, { nodeId: beach.id }))).toHaveLength(1);
+		expect(
+			api.requests.filter((request) => request.path === fillPath(API_PATHS.nodeTrash, { nodeId: beach.id })),
+		).toHaveLength(1);
 	});
 
 	it('plays a video in the preview from its signed link, never autoplaying', async () => {
 		const trip = file('01900000-0000-7000-8000-00000000004b', ROOT_FOLDER_ID, 'viagem.mp4', 4096);
 		const routes = {
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: trip.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: trip.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 		};
 
 		mockDrive({ files: [trip], extraRoutes: routes });
 		renderRoute(ROUTES.home);
 
-		await userEvent.setup().click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'viagem.mp4' }) }));
+		await userEvent
+			.setup()
+			.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'viagem.mp4' }) }));
 
 		const video = await screen.findByLabelText<HTMLVideoElement>(i18n.t('preview.videoLabel', { name: 'viagem.mp4' }));
 
@@ -890,9 +1025,15 @@ describe('files in a folder', () => {
 		const preview = screen.getByRole('dialog', { name: 'praia.png' });
 
 		// It opens on the file's name, not on a button an Enter or a Space would press.
-		await vi.waitFor(() => expect(document.activeElement).toBe(within(preview).getByRole('heading', { level: 2, name: 'praia.png' })));
+		await vi.waitFor(() =>
+			expect(document.activeElement).toBe(within(preview).getByRole('heading', { level: 2, name: 'praia.png' })),
+		);
 		// The API cannot see the bytes leave storage: the page writes the view into the file's history.
-		await vi.waitFor(() => expect(findRequest(api, 'POST', fillPath(API_PATHS.fileAccess, { fileId: beach.id }))?.body).toEqual({ kind: 'viewed' }));
+		await vi.waitFor(() =>
+			expect(findRequest(api, 'POST', fillPath(API_PATHS.fileAccess, { fileId: beach.id }))?.body).toEqual({
+				kind: 'viewed',
+			}),
+		);
 		expect(screen.getByText(i18n.t('viewer.filePosition', { current: 2, total: 3 }))).toBeDefined();
 		await user.keyboard('{ArrowRight}');
 		expect(screen.getByRole('dialog', { name: 'serra.png' })).toBeDefined();
@@ -911,7 +1052,8 @@ describe('files in a folder', () => {
 	it('zooms a photo with buttons too, for one finger and the keyboard, which only zoom in at the fit', async () => {
 		const beach = file('01900000-0000-7000-8000-000000000041', ROOT_FOLDER_ID, 'praia.png', 2048);
 		const routes = {
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: beach.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: beach.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 		};
 
 		mockDrive({ files: [beach], extraRoutes: routes });
@@ -944,8 +1086,10 @@ describe('files in a folder', () => {
 	it('shows a Markdown file as a page, read from storage through its signed link', async () => {
 		const notes = file('01900000-0000-7000-8000-000000000043', ROOT_FOLDER_ID, 'roteiro.md', 64);
 		const routes = {
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
-			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('# Lisboa\n\n- **Belém** de manhã\n- [mapa](https://exemplo.com)'),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${new URL(SIGNED_URL).pathname}`]: () =>
+				rawResponse('# Lisboa\n\n- **Belém** de manhã\n- [mapa](https://exemplo.com)'),
 		};
 
 		mockDrive({ files: [notes], extraRoutes: routes });
@@ -958,16 +1102,25 @@ describe('files in a folder', () => {
 		const dialog = screen.getByRole('dialog', { name: 'roteiro.md' });
 
 		expect(await within(dialog).findByRole('heading', { level: 3, name: 'Lisboa' })).toBeDefined();
-		expect(within(dialog).getByRole('link', { name: 'mapa (exemplo.com)' }).getAttribute('rel')).toBe('noopener noreferrer');
+		expect(within(dialog).getByRole('link', { name: 'mapa (exemplo.com)' }).getAttribute('rel')).toBe(
+			'noopener noreferrer',
+		);
 	});
 
 	it('edits a text file in place and saves it by its id as a new version of the same file', async () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 
 		const notes = file('01900000-0000-7000-8000-000000000045', ROOT_FOLDER_ID, 'roteiro.md', 64);
-		const ticket = { uploadId: UPLOAD_ID, name: 'roteiro.md', url: STORAGE_URL, fields: {}, expiresAt: '2026-10-28T12:10:00.000Z' };
+		const ticket = {
+			uploadId: UPLOAD_ID,
+			name: 'roteiro.md',
+			url: STORAGE_URL,
+			fields: {},
+			expiresAt: '2026-10-28T12:10:00.000Z',
+		};
 		const routes = {
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('# Lisboa'),
 			[`POST ${fillPath(API_PATHS.fileUploads, { fileId: notes.id })}`]: () => ({ status: 201, body: ticket }),
 			[`POST ${COMPLETE_PATH}`]: () => okResponse({ ...notes, sizeBytes: 17 }),
@@ -1004,7 +1157,8 @@ describe('files in a folder', () => {
 	it('keeps the text and says so when the file changed since the editor read it', async () => {
 		const notes = file('01900000-0000-7000-8000-000000000048', ROOT_FOLDER_ID, 'diario.txt', 16);
 		const routes = {
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('segunda'),
 			[`POST ${fillPath(API_PATHS.fileUploads, { fileId: notes.id })}`]: () => errorResponse(409, 'version_conflict'),
 		};
@@ -1017,7 +1171,9 @@ describe('files in a folder', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'diario.txt' }) }));
 		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
 
-		const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: i18n.t('editor.label', { name: 'diario.txt' }) });
+		const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+			name: i18n.t('editor.label', { name: 'diario.txt' }),
+		});
 
 		await user.type(editor, ', terça');
 		await user.click(screen.getByRole('button', { name: i18n.t('editor.save') }));
@@ -1030,10 +1186,17 @@ describe('files in a folder', () => {
 		installFakeStorage(STORAGE_ACCEPTED);
 
 		const notes = file('01900000-0000-7000-8000-000000000049', ROOT_FOLDER_ID, 'pauta.txt', 16);
-		const ticket = { uploadId: UPLOAD_ID, name: 'pauta.txt', url: STORAGE_URL, fields: {}, expiresAt: '2026-10-28T12:10:00.000Z' };
+		const ticket = {
+			uploadId: UPLOAD_ID,
+			name: 'pauta.txt',
+			url: STORAGE_URL,
+			fields: {},
+			expiresAt: '2026-10-28T12:10:00.000Z',
+		};
 		const uploadPath = fillPath(API_PATHS.fileUploads, { fileId: notes.id });
 		const routes = {
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('item'),
 			[`POST ${uploadPath}`]: () => ({ status: 201, body: ticket }),
 			[`POST ${COMPLETE_PATH}`]: () => okResponse(notes),
@@ -1064,7 +1227,8 @@ describe('files in a folder', () => {
 		const uploadPath = fillPath(API_PATHS.fileUploads, { fileId: notes.id });
 		const routes = {
 			[`GET ${API_PATHS.me}`]: () => (isSessionOpen ? okResponse(ANA) : errorResponse(401, 'unauthorized')),
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('Querida Ana'),
 			[`POST ${uploadPath}`]: () => {
 				// Expired while the person wrote.
@@ -1079,7 +1243,10 @@ describe('files in a folder', () => {
 		renderRoute(ROUTES.home);
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'carta.txt' }) }));
 		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
-		await user.type(await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'carta.txt' }) }), ', tudo bem?');
+		await user.type(
+			await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'carta.txt' }) }),
+			', tudo bem?',
+		);
 		await user.click(screen.getByRole('button', { name: i18n.t('editor.save') }));
 
 		expect(await screen.findByRole('button', { name: i18n.t('signIn.action') })).toBeDefined();
@@ -1091,7 +1258,9 @@ describe('files in a folder', () => {
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'carta.txt' }) }));
 		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
 
-		const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: i18n.t('editor.label', { name: 'carta.txt' }) });
+		const editor = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+			name: i18n.t('editor.label', { name: 'carta.txt' }),
+		});
 
 		expect(editor.value).toBe('Querida Ana, tudo bem?');
 		expect(screen.getByText(i18n.t('editor.restored'))).toBeDefined();
@@ -1102,7 +1271,8 @@ describe('files in a folder', () => {
 	it('asks before closing an editor with unsaved changes', async () => {
 		const notes = file('01900000-0000-7000-8000-000000000046', ROOT_FOLDER_ID, 'lista.txt', 16);
 		const routes = {
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('pão'),
 		};
 
@@ -1113,7 +1283,10 @@ describe('files in a folder', () => {
 
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'lista.txt' }) }));
 		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
-		await user.type(await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'lista.txt' }) }), ', café');
+		await user.type(
+			await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'lista.txt' }) }),
+			', café',
+		);
 		await user.click(screen.getByRole('button', { name: i18n.t('viewer.close') }));
 
 		const confirm = screen.getByRole('dialog', { name: i18n.t('editor.discardTitle') });
@@ -1150,13 +1323,18 @@ describe('files in a folder', () => {
 		await user.click(screen.getByRole('button', { name: i18n.t('folders.nameDialog.submitCreate') }));
 
 		expect(await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'compras.txt' }) })).toBeDefined();
-		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({ parentId: ROOT_FOLDER_ID, name: 'compras.txt', onConflict: 'fail' });
+		expect(findRequest(api, 'POST', API_PATHS.uploads)?.body).toMatchObject({
+			parentId: ROOT_FOLDER_ID,
+			name: 'compras.txt',
+			onConflict: 'fail',
+		});
 	});
 
 	it('guards unsaved changes from a reload and from leaving the page', async () => {
 		const notes = file('01900000-0000-7000-8000-000000000047', ROOT_FOLDER_ID, 'mercado.txt', 16);
 		const routes = {
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: notes.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('pão'),
 		};
 
@@ -1167,7 +1345,10 @@ describe('files in a folder', () => {
 
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'mercado.txt' }) }));
 		await user.click(screen.getByRole('button', { name: i18n.t('editor.edit') }));
-		await user.type(await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'mercado.txt' }) }), ', leite');
+		await user.type(
+			await screen.findByRole('textbox', { name: i18n.t('editor.label', { name: 'mercado.txt' }) }),
+			', leite',
+		);
 
 		const reload = new Event('beforeunload', { cancelable: true });
 
@@ -1186,7 +1367,8 @@ describe('files in a folder', () => {
 	it('shows a CSV file as a numbered table, its size above and its numbers to the right', async () => {
 		const sheet = file('01900000-0000-7000-8000-000000000044', ROOT_FOLDER_ID, 'gastos.csv', 32);
 		const routes = {
-			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: sheet.id })}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+			[`GET ${fillPath(API_PATHS.fileDownload, { fileId: sheet.id })}`]: () =>
+				okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
 			[`GET ${new URL(SIGNED_URL).pathname}`]: () => rawResponse('mes;valor\nout;120,50'),
 		};
 
@@ -1197,13 +1379,17 @@ describe('files in a folder', () => {
 
 		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'gastos.csv' }) }));
 
-		const table = await within(screen.getByRole('dialog', { name: 'gastos.csv' })).findByRole('table', { name: 'gastos.csv' });
+		const table = await within(screen.getByRole('dialog', { name: 'gastos.csv' })).findByRole('table', {
+			name: 'gastos.csv',
+		});
 
 		expect(within(table).getByRole('columnheader', { name: 'valor' })).toBeDefined();
 		expect(within(table).getByRole('cell', { name: '120,50' }).hasAttribute('data-numeric')).toBe(true);
 		expect(within(table).getByRole('cell', { name: 'out' }).hasAttribute('data-numeric')).toBe(false);
 		expect(within(table).getByRole('rowheader', { name: '1' })).toBeDefined();
-		expect(screen.getByText(`${i18n.t('preview.rows', { count: 1 })} · ${i18n.t('preview.columns', { count: 2 })}`)).toBeDefined();
+		expect(
+			screen.getByText(`${i18n.t('preview.rows', { count: 1 })} · ${i18n.t('preview.columns', { count: 2 })}`),
+		).toBeDefined();
 	});
 
 	it('draws a Word file as itself, with its headings announced and no way for it to run script', async () => {
@@ -1233,7 +1419,9 @@ describe('files in a folder', () => {
 		// No scripts nor the app's origin inside the frame, and nothing it may fetch from outside.
 		expect(sandbox).not.toContain('allow-scripts');
 		expect(sandbox).not.toContain('allow-same-origin');
-		expect(page.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content')).toContain("default-src 'none'");
+		expect(page.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content')).toContain(
+			"default-src 'none'",
+		);
 	});
 
 	it('shows a workbook one sheet at a time, its tabs moved through with the arrow keys', async () => {
@@ -1249,7 +1437,9 @@ describe('files in a folder', () => {
 
 		const user = userEvent.setup();
 
-		await user.click(await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'orcamento.xlsx' }) }));
+		await user.click(
+			await screen.findByRole('button', { name: i18n.t('viewer.openLabel', { name: 'orcamento.xlsx' }) }),
+		);
 
 		const dialog = screen.getByRole('dialog', { name: 'orcamento.xlsx' });
 		const outubro = await within(dialog).findByRole('tab', { name: 'Outubro' });
@@ -1267,7 +1457,10 @@ describe('files in a folder', () => {
 	});
 
 	it('offers the download when the preview cannot read the file', async () => {
-		mockDrive({ files: [CONTRACT], extraRoutes: { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => errorResponse(404, 'not_found') } });
+		mockDrive({
+			files: [CONTRACT],
+			extraRoutes: { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => errorResponse(404, 'not_found') },
+		});
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
@@ -1281,7 +1474,9 @@ describe('files in a folder', () => {
 	});
 
 	it('follows the download link the API signs', async () => {
-		const routes = { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }) };
+		const routes = {
+			[`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => okResponse({ url: SIGNED_URL, expiresAt: '2026-10-28T12:05:00.000Z' }),
+		};
 
 		mockDrive({ files: [CONTRACT], extraRoutes: routes });
 		renderRoute(ROUTES.home);
@@ -1311,11 +1506,16 @@ describe('files in a folder', () => {
 		await user.click(await screen.findByRole('checkbox', { name: i18n.t('bulk.selectAll') }));
 		await user.click(screen.getByRole('button', { name: i18n.t('bulk.downloadFilesOnly') }));
 
-		await vi.waitFor(() => expect(vi.mocked(navigateTo).mock.calls.map(([url]) => url)).toEqual([SIGNED_URL, notesUrl]));
+		await vi.waitFor(() =>
+			expect(vi.mocked(navigateTo).mock.calls.map(([url]) => url)).toEqual([SIGNED_URL, notesUrl]),
+		);
 	});
 
 	it('says so when a download link cannot be had', async () => {
-		mockDrive({ files: [CONTRACT], extraRoutes: { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => errorResponse(404, 'not_found') } });
+		mockDrive({
+			files: [CONTRACT],
+			extraRoutes: { [`GET ${CONTRACT_DOWNLOAD_PATH}`]: () => errorResponse(404, 'not_found') },
+		});
 		renderRoute(ROUTES.home);
 
 		const user = userEvent.setup();
@@ -1394,8 +1594,14 @@ describe('files in a folder', () => {
 			const copy = within(dialog).getByRole('button', { name: i18n.t('shares.dialog.copy') });
 
 			expect(document.activeElement).toBe(copy);
-			expect(document.getElementById(copy.getAttribute('aria-describedby') ?? '')?.textContent).toBe(i18n.t('shares.dialog.shownOnce'));
-			expect(findRequest(api, 'POST', LINKS_PATH)?.body).toEqual({ expiresInSeconds: 86_400, password: 'lisboa2026', maxAccesses: 5 });
+			expect(document.getElementById(copy.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+				i18n.t('shares.dialog.shownOnce'),
+			);
+			expect(findRequest(api, 'POST', LINKS_PATH)?.body).toEqual({
+				expiresInSeconds: 86_400,
+				password: 'lisboa2026',
+				maxAccesses: 5,
+			});
 			expect(await within(dialog).findByRole('button', { name: /Revogar o link que expira em/ })).toBeDefined();
 			// How the link is used: protected, two of its five accesses given.
 			expect(within(dialog).getByText(i18n.t('shares.dialog.withPassword'))).toBeDefined();
@@ -1470,7 +1676,10 @@ describe('files in a folder', () => {
 	it('renames a file, and explains why another type of extension is refused', async () => {
 		mockDrive({
 			files: [CONTRACT],
-			extraRoutes: { [`PATCH ${fillPath(API_PATHS.node, { nodeId: CONTRACT.id })}`]: () => errorResponse(400, 'file_type_not_allowed') },
+			extraRoutes: {
+				[`PATCH ${fillPath(API_PATHS.node, { nodeId: CONTRACT.id })}`]: () =>
+					errorResponse(400, 'file_type_not_allowed'),
+			},
 		});
 		renderRoute(ROUTES.home);
 
@@ -1499,8 +1708,12 @@ describe('files in a folder', () => {
 
 		const dialog = screen.getByRole('dialog', { name: i18n.t('folders.moveDialog.title', { name: 'contrato.pdf' }) });
 
-		expect(await within(dialog).findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'Trabalho' }) })).toBeDefined();
-		expect(within(dialog).queryByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'outro.pdf' }) })).toBeNull();
+		expect(
+			await within(dialog).findByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'Trabalho' }) }),
+		).toBeDefined();
+		expect(
+			within(dialog).queryByRole('button', { name: i18n.t('folders.moveDialog.open', { name: 'outro.pdf' }) }),
+		).toBeNull();
 	});
 
 	it('has no automatically detectable accessibility violations with the upload panel open', async () => {
@@ -1563,7 +1776,9 @@ function budgetXlsx(): Uint8Array<ArrayBuffer> {
 	const sheetType = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet';
 	const mainNs = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 	const cell = (ref: string, value: string | number): string =>
-		typeof value === 'number' ? `<c r="${ref}"><v>${String(value)}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t>${value}</t></is></c>`;
+		typeof value === 'number'
+			? `<c r="${ref}"><v>${String(value)}</v></c>`
+			: `<c r="${ref}" t="inlineStr"><is><t>${value}</t></is></c>`;
 	const sheet = (rows: ReadonlyArray<readonly [string, string | number]>): string =>
 		`<?xml version="1.0"?><worksheet xmlns="${mainNs}"><sheetData>` +
 		rows

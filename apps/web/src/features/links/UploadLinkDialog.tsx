@@ -7,17 +7,12 @@ import type { CreateUploadLinkRequest, FolderDto, UploadLinkDto } from '@archeio
 import { createUploadLink, revokeUploadLink, uploadLinksQuery } from '@/api/links/uploadLinksApi';
 import { QUERY_KEYS } from '@/api/queryKeys';
 import { queryStateOf } from '@/api/queryState';
-import ConfirmDialog from '@/components/ui/overlays/confirmDialog/ConfirmDialog';
-import Dialog from '@/components/ui/overlays/dialog/Dialog';
 import { uploadLinkRoute } from '@/constants/archeion';
 import { displayNameOf } from '@/features/items/folders';
-import { useLinkLifecycle, type LinkLifecycleOptions } from '@/features/links/useLinkLifecycle';
-import { dateTimeFormat, localeOf } from '@/lib/locale';
-import dialogsStyles from '@/styles/modules/dialogs.module.css';
 
-import ActiveLinkList from './activeLinkList/ActiveLinkList';
-import CreatedLink from './createdLink/CreatedLink';
-import LinkForm, { type LinkFormValues, type LinkLimitChoice } from './linkForm/LinkForm';
+import type { LinkFormValues, LinkLimitChoice } from './linkForm/LinkForm';
+import LinkDialog from './LinkDialog';
+import type { LinkLifecycleOptions } from './useLinkLifecycle';
 
 type UploadLinkDialogProps = {
 	readonly folder: FolderDto;
@@ -34,60 +29,40 @@ const FILE_LIMITS = [
 ] as const;
 
 export default function UploadLinkDialog({ folder, onClose }: UploadLinkDialogProps): ReactElement {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const links = useQuery(uploadLinksQuery(folder.id));
-	const lifecycleOptions: LinkLifecycleOptions<UploadLinkDto, CreateUploadLinkRequest> = {
+	const folderName = displayNameOf(folder, t);
+	const lifecycle: LinkLifecycleOptions<UploadLinkDto, CreateUploadLinkRequest> = {
 		create: (request) => createUploadLink(folder.id, request),
 		revoke: revokeUploadLink,
 		invalidates: [QUERY_KEYS.uploadLinks(folder.id), QUERY_KEYS.activeLinks],
 		routeOf: uploadLinkRoute,
 		limitReachedText: t('uploadLinks.errors.limitReached'),
 	};
-	const lifecycle = useLinkLifecycle(lifecycleOptions);
-	const linkState = queryStateOf(links);
-	const folderName = displayNameOf(folder, t);
-	const dateFormat = dateTimeFormat(localeOf(i18n), { dateStyle: 'short', timeStyle: 'short' });
-	const limits: ReadonlyArray<LinkLimitChoice> = FILE_LIMITS.map(([key, value]) => ({ key, label: t(`uploadLinks.limit.${key}`), value }));
+	const limits: ReadonlyArray<LinkLimitChoice> = FILE_LIMITS.map(([key, value]) => ({
+		key,
+		label: t(`uploadLinks.limit.${key}`),
+		value,
+	}));
 
-	async function create(values: LinkFormValues): Promise<void> {
-		const request: CreateUploadLinkRequest = { expiresInSeconds: values.expiresInSeconds, password: values.password, maxFiles: values.limit };
-
-		await lifecycle.create(request);
-	}
-
-	function formatExpiry(link: UploadLinkDto): string {
-		return dateFormat.format(new Date(link.expiresAt));
+	function requestOf(values: LinkFormValues): CreateUploadLinkRequest {
+		return { expiresInSeconds: values.expiresInSeconds, password: values.password, maxFiles: values.limit };
 	}
 
 	return (
-		<>
-			<Dialog title={t('uploadLinks.dialog.title', { name: folderName })} onClose={onClose}>
-				<p className={dialogsStyles.dialogLead}>{t('uploadLinks.dialog.lead')}</p>
-				<LinkForm limitLabel={t('uploadLinks.dialog.limitLabel')} limits={limits} onCreate={create} />
-				{lifecycle.createdUrl !== null && <CreatedLink url={lifecycle.createdUrl} name={folderName} />}
-				<ActiveLinkList
-					state={linkState}
-					emptyText={t('uploadLinks.dialog.none')}
-					expiryOf={formatExpiry}
-					usageOf={(link) => t('uploadLinks.dialog.received', { count: link.filesReceived, limit: link.maxFiles })}
-					onRevoke={lifecycle.askToRevoke}
-				/>
-				<div className="dialog-actions">
-					<button type="button" className="button button-secondary" onClick={onClose}>
-						{t('shares.dialog.close')}
-					</button>
-				</div>
-			</Dialog>
-			{lifecycle.revoking !== null && (
-				<ConfirmDialog
-					title={t('shares.revokeConfirm.title')}
-					confirmLabel={t('shares.revokeConfirm.confirm')}
-					onConfirm={lifecycle.revoke}
-					onClose={() => lifecycle.askToRevoke(null)}
-				>
-					<p>{t('uploadLinks.revokeText', { name: folderName, date: formatExpiry(lifecycle.revoking) })}</p>
-				</ConfirmDialog>
-			)}
-		</>
+		<LinkDialog
+			title={t('uploadLinks.dialog.title', { name: folderName })}
+			lead={t('uploadLinks.dialog.lead')}
+			itemName={folderName}
+			links={queryStateOf(links)}
+			lifecycle={lifecycle}
+			limitLabel={t('uploadLinks.dialog.limitLabel')}
+			limits={limits}
+			requestOf={requestOf}
+			emptyText={t('uploadLinks.dialog.none')}
+			usageOf={(link) => t('uploadLinks.dialog.received', { count: link.filesReceived, limit: link.maxFiles })}
+			revokeTextOf={(expiry) => t('uploadLinks.revokeText', { name: folderName, date: expiry })}
+			onClose={onClose}
+		/>
 	);
 }
