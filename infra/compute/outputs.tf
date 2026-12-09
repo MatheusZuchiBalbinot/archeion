@@ -3,12 +3,12 @@ output "instance_id" {
   value       = aws_instance.api.id
 }
 
-output "public_ip" {
-  description = "The machine's address, which changes when the machine is replaced."
-  value       = aws_instance.api.public_ip
+output "data_volume_id" {
+  description = "The disk with the database and the machine's secrets, which outlives the machine."
+  value       = aws_ebs_volume.data.id
 }
 
 output "health_url" {
-  description = "The API's health check, over plain HTTP until CloudFront."
-  value       = "http://${aws_instance.api.public_ip}/api/health"
+  description = "The API's health check, through CloudFront: the machine itself only answers CloudFront."
+  value       = "${local.edge.app_origin}/api/health"
 }

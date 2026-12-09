@@ -1,70 +1,153 @@
 #!/bin/bash
-# Prepares the machine and starts the API release that is live, as the Deploy workflow left it in Parameter Store
+# Prepares the machine and starts the release that is live, as the Deploy workflow left it in Parameter Store
 # (${default_release} when none was recorded yet). The image comes ready from ECR: nothing is built here.
-# No secret comes through here: the passwords are drawn on the machine with openssl and stay in /opt/archeion
-# (root only, 0600). No "set -x", so none of them reaches the cloud-init log.
+# The database and the machine's secrets live on a disk of their own (/data), which a new machine picks up as the last
+# one left it. No secret comes through here: they are drawn on the machine with openssl or read from Parameter Store,
+# and stay root's (0600). No "set -x", so none of them reaches the cloud-init log.
 set -euo pipefail
 
-echo "== 2 GB of swap, as headroom for the API and Postgres"
+imds() {
+  local token
+  token=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')
+  curl -fsS -H "X-aws-ec2-metadata-token: $token" "http://169.254.169.254/latest/meta-data/$1"
+}
+
+echo "== the fixed address"
+# CloudFront reaches the machine by it. It arrives a few seconds after the machine starts, and a download running when
+# the address changes would break.
+for _ in $(seq 60); do
+  [ "$(imds public-ipv4 || true)" = '${public_ip}' ] && break
+  sleep 3
+done
+
+echo "== 2 GB of swap, as headroom for the API, the worker and Postgres"
 fallocate -l 2G /swapfile
 chmod 600 /swapfile
 mkswap /swapfile
 swapon /swapfile
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
+echo "== the data disk"
+device=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${data_volume_serial}
+for _ in $(seq 100); do
+  [ -e "$device" ] && break
+  sleep 3
+done
+# Formatted on its first machine only; afterwards it holds the database and the secrets.
+if ! blkid "$device" > /dev/null; then
+  mkfs.ext4 -q -L archeion-data "$device"
+fi
+install -d /data
+echo 'LABEL=archeion-data /data ext4 defaults,nofail 0 2' >> /etc/fstab
+mount /data
+
 echo "== docker and the ECR credential helper"
 dnf install -y docker amazon-ecr-credential-helper
 systemctl enable --now docker
-install -d -m 700 /opt/archeion
 
-echo "== secrets, on this machine only"
+echo "== secrets"
 umask 077
-PG_PASS=$(openssl rand -hex 24)
-MIGRATOR_PASS=$(openssl rand -hex 24)
-APP_PASS=$(openssl rand -hex 24)
-install -d -m 700 -o 999 -g 999 /opt/archeion/initdb
-# The same roles as deploy/local/postgres/01-roles.sql, with passwords of this machine.
-cat > /opt/archeion/initdb/01-roles.sql.template <<'SQL'
-${roles_sql}
-SQL
-sed -e "s/change-me-local-migrator-password/$MIGRATOR_PASS/" -e "s/change-me-local-app-password/$APP_PASS/" \
-  /opt/archeion/initdb/01-roles.sql.template > /opt/archeion/initdb/01-roles.sql
-rm /opt/archeion/initdb/01-roles.sql.template
-chown 999:999 /opt/archeion/initdb/01-roles.sql
+install -d -m 700 /data/secrets /opt/archeion
+secrets=/data/secrets/archeion.env
+# Drawn on the disk's first machine. The database keeps these passwords, so every later machine uses the same ones.
+if [ ! -f "$secrets" ]; then
+  {
+    echo "PG_PASS=$(openssl rand -hex 24)"
+    echo "MIGRATOR_PASS=$(openssl rand -hex 24)"
+    echo "APP_PASS=$(openssl rand -hex 24)"
+    echo "EVENTS_SALT_SECRET=$(openssl rand -hex 32)"
+  } > "$secrets"
+fi
+# shellcheck source=/dev/null
+source "$secrets"
+# The header CloudFront sends, kept by the edge stack.
+ORIGIN_SECRET=$(aws ssm get-parameter --region '${region}' --name /archeion/api/origin-secret --with-decryption \
+  --query Parameter.Value --output text)
+
 printf 'POSTGRES_USER=postgres\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=archeion\n' "$PG_PASS" > /opt/archeion/postgres.env
 printf 'MIGRATION_DATABASE_URL=postgres://archeion_migrator:%s@postgres:5432/archeion\n' "$MIGRATOR_PASS" \
   > /opt/archeion/migrate.env
-# Placeholders where production asks for something that does not exist yet: the address (CloudFront), the email
-# (SES) and the bucket. The email transport only connects when it sends, so the API starts.
-cat > /opt/archeion/api.env <<EOF
+# No email yet: the transport only connects when it sends, so both processes start, and an email that should go out
+# fails in the worker's log.
+cat > /opt/archeion/worker.env <<EOF
 NODE_ENV=production
 DATABASE_URL=postgres://archeion_app:$APP_PASS@postgres:5432/archeion
-APP_ORIGIN=https://example.com
+APP_ORIGIN=${app_origin}
 SMTP_URL=smtps://placeholder.invalid:465
 EMAIL_FROM=Archeion <no-reply@example.com>
-S3_BUCKET=archeion-files-placeholder
+S3_BUCKET=${files_bucket}
 AWS_REGION=${region}
-EVENTS_SALT_SECRET=$(openssl rand -hex 32)
-ORIGIN_SECRET=$(openssl rand -hex 32)
+EVENTS_SALT_SECRET=$EVENTS_SALT_SECRET
 EOF
+{
+  cat /opt/archeion/worker.env
+  echo "ORIGIN_SECRET=$ORIGIN_SECRET"
+} > /opt/archeion/api.env
 
 echo "== postgres"
 docker network create archeion
+install -d -m 700 -o 999 -g 999 /data/postgres /opt/archeion/initdb
+# The roles go in on the disk's first machine only: Postgres runs the init scripts into an empty data directory alone.
+if [ -z "$(ls -A /data/postgres)" ]; then
+  cat > /opt/archeion/initdb/01-roles.sql.template <<'SQL'
+${roles_sql}
+SQL
+  sed -e "s/change-me-local-migrator-password/$MIGRATOR_PASS/" -e "s/change-me-local-app-password/$APP_PASS/" \
+    /opt/archeion/initdb/01-roles.sql.template > /opt/archeion/initdb/01-roles.sql
+  rm /opt/archeion/initdb/01-roles.sql.template
+  chown 999:999 /opt/archeion/initdb/01-roles.sql
+fi
 # Pinned by digest, like the Node image in the Dockerfile.
 docker run -d --name postgres --network archeion --restart unless-stopped \
   --env-file /opt/archeion/postgres.env \
-  -v archeion-pg:/var/lib/postgresql \
+  -v /data/postgres:/var/lib/postgresql \
   -v /opt/archeion/initdb:/docker-entrypoint-initdb.d:ro \
   postgres:18.6@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
 # Over TCP: the server that runs the init scripts listens on the socket only, so this answers once they are done.
 timeout 300 bash -c 'until docker exec postgres pg_isready --host 127.0.0.1 --username postgres --dbname archeion; do sleep 2; done'
 # The roles exist now, and the file with their passwords is not needed again.
-shred -u /opt/archeion/initdb/01-roles.sql
+if [ -f /opt/archeion/initdb/01-roles.sql ]; then
+  shred -u /opt/archeion/initdb/01-roles.sql
+fi
+
+echo "== the nightly backup"
+cat > /usr/local/bin/archeion-backup <<'SCRIPT'
+#!/bin/bash
+# The database in Postgres' custom format, straight to the backups bucket, which keeps two weeks of them.
+# Restore with pg_restore into an empty database.
+set -euo pipefail
+docker exec postgres pg_dump --username postgres --format custom archeion \
+  | aws s3 cp - "s3://${backups_bucket}/archeion-$(date -u +%Y-%m-%dT%H%MZ).dump" --region '${region}' --only-show-errors
+SCRIPT
+chmod 700 /usr/local/bin/archeion-backup
+cat > /etc/systemd/system/archeion-backup.service <<'UNIT'
+[Unit]
+Description=Dump the Archeion database to S3
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/archeion-backup
+UNIT
+cat > /etc/systemd/system/archeion-backup.timer <<'UNIT'
+[Unit]
+Description=Dump the Archeion database every night
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now archeion-backup.timer
 
 echo "== the live release"
 release=$(aws ssm get-parameter --region '${region}' --name /archeion/api/release --query Parameter.Value \
   --output text 2> /dev/null || echo '${default_release}')
-# The same script the Deploy workflow sends: migrations, the API container, and its health check.
+# The same script the Deploy workflow sends: migrations, then the API and the worker, with the API's health check.
 cat > /opt/archeion/release-api.sh <<'SCRIPT'
 ${release_script}
 SCRIPT
