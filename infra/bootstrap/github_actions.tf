@@ -6,9 +6,11 @@ locals {
   account_id = data.aws_caller_identity.current.account_id
 }
 
-# Created by hand in phase 0.
-data "aws_iam_openid_connect_provider" "github" {
-  url = "https://token.actions.githubusercontent.com"
+# Lets GitHub Actions trade its job token for AWS credentials. AWS checks GitHub's certificate itself, so no
+# thumbprint is kept here.
+resource "aws_iam_openid_connect_provider" "github" {
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
 }
 
 data "aws_iam_policy_document" "infra_assume" {
@@ -17,7 +19,7 @@ data "aws_iam_policy_document" "infra_assume" {
 
     principals {
       type        = "Federated"
-      identifiers = [data.aws_iam_openid_connect_provider.github.arn]
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
     }
 
     condition {
