@@ -55,12 +55,6 @@ async function chooseFiles(...files: File[]): Promise<void> {
 	await user.upload(fileInput(), files);
 }
 
-function liveAnnouncement(): string {
-	const regions = screen.getAllByRole('status').filter((region) => region.classList.contains('visually-hidden'));
-
-	return regions[0]?.textContent ?? '';
-}
-
 describe('files in a folder', () => {
 	loadPagesFirst([ROUTES.folder]);
 
@@ -1736,10 +1730,11 @@ function isLeavingThePageQuestioned(): boolean {
 	return event.defaultPrevented;
 }
 
+// Checks the region holding the text, not the first one: the next page may still show its own loading status.
 async function expectAnnouncement(text: string): Promise<void> {
-	await screen.findByText(text, { selector: '.visually-hidden' });
+	const announcement = await screen.findByText(text, { selector: '.visually-hidden' });
 
-	expect(liveAnnouncement()).toBe(text);
+	expect(announcement.getAttribute('role')).toBe('status');
 }
 
 // A small but complete .docx: a title, a paragraph, and a link whose target is a script.
