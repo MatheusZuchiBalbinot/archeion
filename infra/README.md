@@ -54,5 +54,5 @@ The workflow's logs are public, so the account id and the machine's output stay 
   ```
 
 - **Logs:** the API and the worker write to the `/archeion/api` and `/archeion/worker` log groups in CloudWatch. A release's own output is in `/var/log/archeion-release.log`.
-- **Backups:** a `pg_dump` every night at 3 in Brasília, kept for two weeks in the backups bucket. `systemctl start archeion-backup` takes one now, and `/opt/archeion/bin/restore.sh` proves the newest one restores: it loads it into a database of its own, `archeion_restore`, lists the rows per table and drops it.
+- **Backups:** a `pg_dump` every night at 3 in Brasília, kept for two weeks in the backups bucket, versioned and under an object lock, so not even the machine can write over or delete one before then. `systemctl start archeion-backup` takes one now, and `/opt/archeion/bin/restore.sh` proves the newest one restores: it loads it into a database of its own, `archeion_restore`, lists the rows per table and drops it.
 - **Alarms:** a failed system check moves the machine to another host; a failed instance check reboots it.
