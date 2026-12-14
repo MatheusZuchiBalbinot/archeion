@@ -76,8 +76,8 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
           mask-aws-account-id: true
 
-      # The machine's own release.sh (deploy/aws, written by its boot) takes only the version; only the lines it echoes
-      # come back here.
+      # The machine's own release.sh (deploy/aws/opt/archeion/bin) takes only the version; only the lines it echoes come
+      # back here.
       - name: Put the release on the machine
         run: |
           instance=$(aws ec2 describe-instances \

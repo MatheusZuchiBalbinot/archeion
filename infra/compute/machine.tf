@@ -10,7 +10,8 @@ resource "aws_instance" "api" {
   vpc_security_group_ids = [aws_security_group.api.id]
   iam_instance_profile   = local.base.instance_profile_name
 
-  # cloud-init writes the machine's scripts from deploy/aws and the values Terraform knows, then runs boot.sh.
+  # cloud-init writes the files of deploy/aws to the same paths here and the values Terraform knows, then runs boot.sh
+  # (cloud_init.tf).
   # Compressed: AWS takes 16 KB of user data at most.
   user_data_base64            = base64gzip(local.cloud_config)
   user_data_replace_on_change = true
