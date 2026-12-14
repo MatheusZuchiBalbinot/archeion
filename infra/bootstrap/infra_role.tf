@@ -1,19 +1,5 @@
-# The role GitHub Actions assumes to plan and apply the base and compute stacks. It lives in this stack, which only a
-# person applies, so a job cannot widen its own permissions.
-
-locals {
-  # GitHub names the repository in its tokens with the owner's and the repository's ids as well, so a repository
-  # created later under the same name cannot assume these roles.
-  github_subject = "repo:MatheusZuchiBalbinot@104937774/archeion@1448814133"
-  account_id     = data.aws_caller_identity.current.account_id
-}
-
-# Lets GitHub Actions trade its job token for AWS credentials. AWS checks GitHub's certificate itself, so no
-# thumbprint is kept here.
-resource "aws_iam_openid_connect_provider" "github" {
-  url            = "https://token.actions.githubusercontent.com"
-  client_id_list = ["sts.amazonaws.com"]
-}
+# The role GitHub Actions assumes to plan and apply the base, edge and compute stacks. It lives in this stack, which
+# only a person applies, so a job cannot widen its own permissions.
 
 data "aws_iam_policy_document" "infra_assume" {
   statement {
@@ -41,7 +27,7 @@ data "aws_iam_policy_document" "infra_assume" {
 
 resource "aws_iam_role" "infra" {
   name                 = "github-actions-archeion-infra"
-  description          = "Assumed by GitHub Actions to apply the base and compute stacks"
+  description          = "Assumed by GitHub Actions to apply the base, edge and compute stacks"
   assume_role_policy   = data.aws_iam_policy_document.infra_assume.json
   max_session_duration = 3600
 }

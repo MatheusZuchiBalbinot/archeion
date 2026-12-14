@@ -209,3 +209,16 @@ jobs:
         run: |
           tflint --init --config "$PWD/.tflint.hcl"
           tflint --recursive --config "$PWD/.tflint.hcl"
+
+      # The machine's scripts, which cloud-init copies to it, and the bootstrap's.
+      - name: Shell scripts
+        run: shellcheck --external-sources deploy/aws/opt/archeion/bin/*.sh infra/bootstrap/*.sh
+
+      # Beside stand-ins for the files settings.sh writes before each release.
+      - name: Machine compose file
+        run: |
+          project=$(mktemp -d)
+          cp deploy/aws/opt/archeion/compose.yaml "$project"
+          touch "$project"/{postgres,migrate,api,worker}.env "$project/portainer.password"
+          printf 'ARCHEION_IMAGE_REPOSITORY=example\nARCHEION_RELEASE=v0.0.0\nARCHEION_REGION=us-east-2\n' > "$project/.env"
+          docker compose --project-directory "$project" --profile release config --quiet
