@@ -22,6 +22,7 @@ main() {
 	local release
 
 	wait_for_fixed_address
+	turn_off_ssh
 	add_swap
 	mount_data_disk
 	install_docker
@@ -125,6 +126,13 @@ start_postgres() {
 	if [ -f "$HOME_DIR/initdb/01-roles.sql" ]; then
 		shred -u "$HOME_DIR/initdb/01-roles.sql"
 	fi
+}
+
+# Session Manager is the way in, through the SSM agent: no key pair exists and the security group opens no SSH port, so
+# a listening sshd would only be one more service to patch.
+turn_off_ssh() {
+	echo "== no sshd"
+	systemctl disable --now sshd.service sshd.socket 2> /dev/null || true
 }
 
 schedule_backup() {
