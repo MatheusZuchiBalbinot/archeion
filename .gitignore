@@ -12,6 +12,7 @@ coverage
 *.tfstate
 *.tfstate.*
 *.tfplan
+tfplan
 
 # Playwright output
 test-results
