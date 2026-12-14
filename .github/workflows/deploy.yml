@@ -84,8 +84,9 @@ jobs:
             --filters Name=tag:Name,Values=archeion-api Name=instance-state-name,Values=running \
             --query 'Reservations[0].Instances[0].InstanceId' --output text)
 
-          parameters=$(jq -n --arg version "$VERSION" '{commands: ["/opt/archeion/bin/release.sh \($version | @sh)"]}')
-          command=$(aws ssm send-command --instance-ids "$instance" --document-name AWS-RunShellScript \
+          # archeion-release (infra/bootstrap) runs the machine's release.sh with the version, and nothing else.
+          parameters=$(jq -n --arg version "$VERSION" '{version: [$version]}')
+          command=$(aws ssm send-command --instance-ids "$instance" --document-name archeion-release \
             --comment "Release $VERSION" --timeout-seconds 900 --parameters "$parameters" \
             --query Command.CommandId --output text)
 

@@ -33,7 +33,7 @@ terraform apply
 Publishing a release with a `v*` tag runs the `Deploy` workflow, with no approval: only an admin can create those tags.
 
 1. **Image:** the API image is built on an ARM runner and pushed to ECR under the tag. Tags are immutable.
-2. **Release:** Session Manager runs `/opt/archeion/bin/release.sh <tag>` on the machine. It writes the settings, pulls the image, runs the migrations and moves the API to the new image; if the new API does not answer its health check with its version, the previous one comes back. Then the worker follows, and the version is recorded in Parameter Store.
+2. **Release:** Session Manager runs the `archeion-release` document on the machine, which runs `/opt/archeion/bin/release.sh <tag>` and nothing else: the Deploy role can send no other command. It writes the settings, pulls the image, runs the migrations and moves the API to the new image; if the new API does not answer its health check with its version, the previous one comes back. Then the worker follows, and the version is recorded in Parameter Store.
 3. **Web:** the web app of the same tag is built and synced to the site's bucket, and CloudFront's cache is cleared.
 
 The workflow's logs are public, so the account id and the machine's output stay out of them.
