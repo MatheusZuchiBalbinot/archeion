@@ -1,5 +1,6 @@
 # The role the Deploy workflow assumes when a release tag is pushed: it pushes the API image to ECR, has the machine
-# run it through Session Manager, and publishes the web app behind CloudFront. Like the infra role, it lives in this stack, out of reach of any job.
+# run it through Session Manager, and publishes the web app behind CloudFront. Like the infra role, it lives in this
+# stack, out of reach of any job.
 
 data "aws_iam_policy_document" "deploy_assume" {
   statement {
@@ -60,11 +61,11 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["*"]
   }
 
-  # Shell commands, and only on the API machine.
+  # The release document alone, and only on the API machine: no other command can be sent with this role.
   statement {
-    sid       = "RunShellScript"
+    sid       = "RunTheRelease"
     actions   = ["ssm:SendCommand"]
-    resources = ["arn:aws:ssm:${var.region}::document/AWS-RunShellScript"]
+    resources = [aws_ssm_document.release.arn]
   }
 
   statement {
@@ -110,6 +111,34 @@ data "aws_iam_policy_document" "deploy" {
     actions   = ["ssm:GetCommandInvocation", "ssm:ListCommandInvocations"]
     resources = ["*"]
   }
+}
+
+# The one thing the Deploy workflow may have the machine do: run its release script with a version, which Session
+# Manager checks against the pattern before anything runs.
+resource "aws_ssm_document" "release" {
+  name            = "archeion-release"
+  document_type   = "Command"
+  document_format = "YAML"
+
+  content = yamlencode({
+    schemaVersion = "2.2"
+    description   = "Puts a release of Archeion on the API machine"
+    parameters = {
+      version = {
+        type           = "String"
+        description    = "The release tag, like v1.2.3"
+        allowedPattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+      }
+    }
+    mainSteps = [{
+      action = "aws:runShellScript"
+      name   = "release"
+      inputs = {
+        timeoutSeconds = "900"
+        runCommand     = ["/opt/archeion/bin/release.sh {{ version }}"]
+      }
+    }]
+  })
 }
 
 resource "aws_iam_role_policy" "deploy" {
