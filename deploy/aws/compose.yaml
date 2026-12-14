@@ -74,12 +74,14 @@ services:
 
   # The containers' panel: their state, logs and settings. On the machine's loopback alone, so it is reached only
   # through a Session Manager tunnel; the admin password comes from Parameter Store. It holds Docker's socket, which is
-  # root on the machine: that is why it is never published.
+  # root on the machine: that is why it is never published, and why it has a network of its own, which the API and the
+  # worker cannot reach even if one of them ran someone else's code.
   portainer:
     image: portainer/portainer-ce:2.45.4@sha256:18616fff2998f8ca0e8ebe7f028658ae1682859cf43f212f81a849c1093ad639
     restart: unless-stopped
     command: [--admin-password-file, /run/secrets/portainer-password]
     secrets: [portainer-password]
+    networks: [panel]
     ports:
       - 127.0.0.1:9443:9443
     volumes:
@@ -87,6 +89,9 @@ services:
       - /data/portainer:/data
     logging:
       driver: local
+
+networks:
+  panel:
 
 secrets:
   portainer-password:
