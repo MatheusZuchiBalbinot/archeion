@@ -1,5 +1,3 @@
-data "aws_caller_identity" "current" {}
-
 # Every stack's state, this one's included.
 resource "aws_s3_bucket" "state" {
   bucket = "archeion-tfstate-${data.aws_caller_identity.current.account_id}"

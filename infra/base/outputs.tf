@@ -14,7 +14,7 @@ output "instance_profile_name" {
 }
 
 output "api_repository_url" {
-  description = "Where the API's release images are, for the machine to pull from at boot."
+  description = "Where the API's release images are, for the machine to pull from at each release."
   value       = aws_ecr_repository.api.repository_url
 }
 
