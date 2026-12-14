@@ -1,6 +1,24 @@
 # Infrastructure
 
-Everything Archeion runs on in AWS (`us-east-2`), as Terraform. The scripts that run on the machine itself are in [`deploy/aws`](../deploy/aws).
+Everything Archeion runs on in AWS (`us-east-2`), as Terraform. The files the machine runs are in [`deploy/aws`](../deploy/aws).
+
+## Layout
+
+```text
+infra/
+├── .tflint.hcl             the lint rules of every stack
+├── bootstrap/              state.tf · boundary.tf · github_oidc.tf · infra_role.tf · deploy_role.tf · release_document.tf
+├── base/                   network.tf · address.tf · machine_role.tf · registry.tf · buckets.tf · files.tf · backups.tf · logs.tf
+├── edge/                   stacks.tf · api_origin.tf · site.tf · security_headers.tf · distribution.tf · files.tf · parameters.tf
+└── compute/                stacks.tf · settings.tf · firewall.tf · machine.tf · data_disk.tf · cloud_init.tf · alarms.tf
+deploy/aws/                 the machine's file system, file for file
+├── etc/systemd/system/     archeion-backup.service · archeion-backup.timer
+└── opt/archeion/           compose.yaml · bin/{boot,settings,release,backup,restore}.sh
+```
+
+- **The same skeleton in every stack:** `versions.tf` (Terraform, the providers and the tags), `backend.tf`, `variables.tf`, `outputs.tf`, and then one file per concern, named after it. Whatever a stack reads from the ones before it is in its `stacks.tf`.
+- **Tags:** every resource carries `Project`, `ManagedBy` and `Stack`, so the console tells which folder to change it in.
+- **The machine's files:** a file at `deploy/aws/opt/archeion/bin/release.sh` is `/opt/archeion/bin/release.sh` on the machine. `compute/cloud_init.tf` writes every one of them, with one mode per folder; a new folder needs its mode there first.
 
 ## The stacks
 
@@ -17,15 +35,15 @@ The order is `base`, `edge`, `compute`. The bootstrap stays out of the workflows
 
 ## Changing the infrastructure
 
-1. Open a pull request. CI checks the formatting, validates every stack and runs tflint.
+1. Open a pull request. CI checks the formatting, validates every stack, runs tflint, and checks the machine's scripts with shellcheck and its compose file with `docker compose config`.
 2. Once it is merged, run the `Infra` workflow for the stack, first with `apply` off to read the plan.
 3. The `infra` environment waits for an approval, then the job assumes its role through OIDC. No AWS key is stored anywhere.
 
-The bootstrap, from `infra/bootstrap` with a logged-in AWS profile:
+The bootstrap, with a logged-in AWS profile, through its script. It reads the account id from the credentials, so the id never lands in the repository:
 
-```sh
-terraform init -backend-config="bucket=archeion-tfstate-<account id>"
-terraform apply
+```powershell
+$env:AWS_PROFILE = "archeion-tf"
+powershell -NoProfile -ExecutionPolicy Bypass -File infra/bootstrap/apply.ps1   # or infra/bootstrap/apply.sh
 ```
 
 ## Releasing
@@ -40,8 +58,8 @@ The workflow's logs are public, so the account id and the machine's output stay 
 
 ## The machine
 
-- **Containers:** [`deploy/aws/compose.yaml`](../deploy/aws/compose.yaml) runs Postgres, the API, the worker and Portainer from `/opt/archeion`. A release is that file with a new image tag: `release.sh` writes the tag to `.env` and runs `docker compose up`.
-- **Boot:** cloud-init writes the scripts and `compose.yaml` from `deploy/aws`, and `/opt/archeion/boot.env`, which holds only what Terraform knows (buckets, addresses, the registry). Then `boot.sh` installs Docker and Compose (pinned by checksum), mounts the data disk, starts Postgres and runs the live release. A change to any of these files replaces the machine when `compute` is applied.
+- **Containers:** [`compose.yaml`](../deploy/aws/opt/archeion/compose.yaml) runs Postgres, the API, the worker and Portainer from `/opt/archeion`. A release is that file with a new image tag: `release.sh` writes the tag to `.env` and runs `docker compose up`.
+- **Boot:** cloud-init writes the files of `deploy/aws` to the same paths, and `/opt/archeion/boot.env`, which holds only what Terraform knows (buckets, addresses, the registry). Then `boot.sh` installs Docker and Compose (pinned by checksum), mounts the data disk, starts Postgres and runs the live release. A change to any of these files replaces the machine when `compute` is applied.
 - **Data:** Postgres, Portainer's data and the machine's passwords live on their own disk, mounted at `/data`. A new machine picks it up as the last one left it.
 - **Settings:** `settings.sh` writes them before each release, from the passwords drawn on the disk's first machine and from Parameter Store (`/archeion/api/*`): the origin secret, the emails' sender and Portainer's password. Changing one there takes effect with the next release. Nothing secret goes through Terraform's user data, GitHub or the image.
 - **Emails:** through SES's API with the machine's role, so there is no mail password. The sender must be an identity verified in SES, written to `/archeion/api/email-from` as `Archeion <address>`. While the account is in SES's sandbox, the emails reach verified addresses only.
