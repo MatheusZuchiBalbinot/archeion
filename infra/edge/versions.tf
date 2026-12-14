@@ -16,9 +16,11 @@ terraform {
 provider "aws" {
   region = var.region
 
+  # Every resource says which stack owns it, and so which folder to change it in.
   default_tags {
     tags = {
       Project   = "archeion"
+      Stack     = "edge"
       ManagedBy = "terraform"
     }
   }
