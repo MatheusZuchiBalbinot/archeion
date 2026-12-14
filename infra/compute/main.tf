@@ -42,7 +42,7 @@ locals {
         permissions = "0600"
         content     = file("${local.deploy_dir}/aws/compose.yaml")
       }],
-      [for script in ["boot.sh", "settings.sh", "release.sh", "backup.sh"] : {
+      [for script in ["boot.sh", "settings.sh", "release.sh", "backup.sh", "restore.sh"] : {
         path        = "/opt/archeion/bin/${script}"
         permissions = "0700"
         content     = file("${local.deploy_dir}/aws/${script}")
