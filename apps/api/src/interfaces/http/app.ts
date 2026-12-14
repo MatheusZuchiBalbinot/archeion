@@ -37,6 +37,7 @@ import { versionRoutes } from './routes/versionRoutes';
 import { viewRoutes } from './routes/viewRoutes';
 import type { AppServices } from './appServices';
 import { buildClientAddressOf } from './clientAddress';
+import { requireCloudFront } from './cloudFrontOnly';
 import { registerCompression } from './compression';
 import { refuseClosedToDemo } from './demoGuard';
 import { registerErrorHandling } from './errorHandling';
@@ -83,6 +84,7 @@ export async function buildApp(input: BuildAppInput): Promise<FastifyInstance> {
 	app.setValidatorCompiler(validatorCompiler);
 	app.setSerializerCompiler(serializerCompiler);
 	registerErrorHandling(app);
+	requireCloudFront(app, config);
 	registerSecurityHeaders(app);
 	registerRequestMetrics(app);
 	registerCurrentUser(app);

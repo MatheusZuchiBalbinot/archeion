@@ -1,12 +1,11 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIPv4, isIPv6 } from 'node:net';
 import type { FastifyRequest } from 'fastify';
 
+import { buildOriginProof } from './originProof';
+
 export type ClientAddressOf = (request: FastifyRequest) => string;
 
-// The secret, from the origin's settings, proves the request came through CloudFront; only then is the viewer's address
-// its word.
-const ORIGIN_SECRET_HEADER = 'x-origin-verify';
+// Only a request that proves it came through CloudFront has its viewer's address taken at its word.
 const VIEWER_ADDRESS_HEADER = 'cloudfront-viewer-address';
 const IPV4_KEPT_OCTETS = 3;
 const IPV6_KEPT_GROUPS = 3;
@@ -24,13 +23,11 @@ export function buildClientAddressOf(originSecret: string | null): ClientAddress
 		return (request) => request.ip;
 	}
 
-	const secretDigest = digestOf(originSecret);
+	const isThroughCloudFront = buildOriginProof(originSecret);
 
 	return function clientAddressOf(request: FastifyRequest): string {
-		const sentSecret = request.headers[ORIGIN_SECRET_HEADER];
 		const viewerAddress = request.headers[VIEWER_ADDRESS_HEADER];
-		const isThroughCloudFront = typeof sentSecret === 'string' && timingSafeEqual(digestOf(sentSecret), secretDigest);
-		const hasViewerAddress = isThroughCloudFront && typeof viewerAddress === 'string';
+		const hasViewerAddress = isThroughCloudFront(request) && typeof viewerAddress === 'string';
 
 		if (!hasViewerAddress) {
 			return request.ip;
@@ -71,11 +68,6 @@ export function networkOf(address: string): string {
 
 function withoutIpv4MappedPrefix(address: string): string {
 	return address.toLowerCase().startsWith(IPV4_MAPPED_PREFIX) ? address.slice(IPV4_MAPPED_PREFIX.length) : address;
-}
-
-// Compared as digests, which have the same length whatever was sent.
-function digestOf(value: string): Buffer {
-	return createHash('sha256').update(value).digest();
 }
 
 function withoutPort(address: string): string {
