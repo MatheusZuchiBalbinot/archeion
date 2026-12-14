@@ -154,6 +154,16 @@ describe('loadConfig', () => {
 		expect(loadConfig({ ...withoutSmtp, SES_REGION: 'us-east-2' }).email.sesRegion).toBe('us-east-2');
 	});
 
+	it('answers only what comes through CloudFront in production', () => {
+		expect(loadConfig(PRODUCTION_ENV).isCloudFrontOnly).toBe(true);
+	});
+
+	it('refuses CloudFront-only without the secret that proves it', () => {
+		expect(() => loadConfig({ ...REQUIRED_ENV, CLOUDFRONT_ONLY: 'true' })).toThrow(
+			/CLOUDFRONT_ONLY needs ORIGIN_SECRET/,
+		);
+	});
+
 	it('refuses the local sender in production', () => {
 		const { EMAIL_FROM: _emailFrom, ...withoutSender } = PRODUCTION_ENV;
 

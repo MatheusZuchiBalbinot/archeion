@@ -46,6 +46,9 @@ const rawConfigSchema = rawWorkerConfigSchema.extend({
 	// Set when CloudFront sends it as a custom origin header: requests carrying it are counted by the viewer's address.
 	// Unset, by the connection's, which behind CloudFront is the edge's: production refuses to start without it.
 	ORIGIN_SECRET: z.string().min(32).optional(),
+	// Whether a request without the secret is refused: the machine's port is open to every CloudFront edge, and so to
+	// anyone's distribution pointed at it. On by default in production, which has the secret.
+	CLOUDFRONT_ONLY: z.stringbool().optional(),
 	// The assistant's model on the Claude API. Unset, the API runs and the assistant says it is off.
 	ANTHROPIC_API_KEY: z.string().min(1).optional(),
 	ASSISTANT_MODEL: z.string().min(1).default('claude-haiku-5-5'),
@@ -64,6 +67,7 @@ type RawConfig = z.infer<typeof rawConfigSchema>;
 
 const configSchema = rawConfigSchema
 	.superRefine(checkMailServer)
+	.superRefine(checkCloudFrontOnly)
 	.superRefine(checkProductionValues)
 	.transform(toConfig);
 
@@ -97,6 +101,15 @@ function checkMailServer(env: RawWorkerConfig, context: z.RefinementCtx): void {
 
 	if (hasBothMailServers) {
 		context.addIssue({ code: 'custom', path: ['SES_REGION'], message: 'Set SES_REGION or SMTP_URL, not both' });
+	}
+}
+
+// Without the secret, no request could prove it came through CloudFront.
+function checkCloudFrontOnly(env: RawConfig, context: z.RefinementCtx): void {
+	const isMissingSecret = env.CLOUDFRONT_ONLY === true && env.ORIGIN_SECRET === undefined;
+
+	if (isMissingSecret) {
+		context.addIssue({ code: 'custom', path: ['CLOUDFRONT_ONLY'], message: 'CLOUDFRONT_ONLY needs ORIGIN_SECRET' });
 	}
 }
 
@@ -203,6 +216,7 @@ function toConfig(env: RawConfig) {
 		version: env.APP_VERSION,
 		assistant: { apiKey: env.ANTHROPIC_API_KEY ?? null, model: env.ASSISTANT_MODEL },
 		originSecret: env.ORIGIN_SECRET ?? null,
+		isCloudFrontOnly: env.CLOUDFRONT_ONLY ?? env.NODE_ENV === NODE_ENV.production,
 		isDemoMode: env.DEMO_MODE,
 		fileTypes: env.DOWNLOAD_ONLY_FILES ? FILE_TYPE_POLICY.downloadOnlyToo : FILE_TYPE_POLICY.knownOnly,
 	};
