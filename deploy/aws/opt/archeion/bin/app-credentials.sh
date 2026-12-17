@@ -15,7 +15,7 @@ readonly CREDENTIALS_NAME=credentials.json
 readonly CREDENTIALS_FILE="$APP_CREDENTIALS_DIR/$CREDENTIALS_NAME"
 readonly CONFIG_FILE="$APP_CREDENTIALS_DIR/config"
 readonly READABLE_BY_THE_CONTAINERS=640
-readonly SHARED_WITH_THE_CONTAINERS="root:$APP_CONTAINER_GROUP"
+readonly SHARED_WITH_THE_CONTAINERS="root:$APP_CREDENTIALS_GROUP"
 
 # The CLI answers straight in credential_process's format, so no key goes through a variable of its own. The backticks
 # are JMESPath's literal: Version has to be the number 1.
@@ -34,7 +34,7 @@ main() {
 		"credential_process = cat $APP_CREDENTIALS_MOUNT/$CREDENTIALS_NAME"
 	)
 
-	install -d -m 750 -o root -g "$APP_CONTAINER_GROUP" "$APP_CREDENTIALS_DIR"
+	install -d -m 750 -o root -g "$APP_CREDENTIALS_GROUP" "$APP_CREDENTIALS_DIR"
 	credentials=$(assume_app_role)
 	if [[ ! $credentials =~ $EXPIRATION_FIELD ]]; then
 		echo "STS answered without an expiration" >&2

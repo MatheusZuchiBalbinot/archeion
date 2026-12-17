@@ -13,10 +13,10 @@ readonly SECRETS="$DATA_DIR/secrets/archeion.env"
 readonly RELEASE_LOG=/var/log/archeion-release.log
 
 # The app role's credentials for the API and the worker (app-credentials.sh), in memory only, and where they see them.
-# The group is the API image's node user's.
+# Their group is one no user of the machine is in (ec2-user is 1000), which compose adds to those two containers alone.
 readonly APP_CREDENTIALS_DIR=/run/archeion/aws
 readonly APP_CREDENTIALS_MOUNT=/run/aws
-readonly APP_CONTAINER_GROUP=1000
+readonly APP_CREDENTIALS_GROUP=61000
 
 # Who may log in to Postgres over the network, written by settings.sh and read by the postgres container.
 readonly DATABASE_ACCESS="$HOME_DIR/postgres/pg_hba.conf"
@@ -45,18 +45,21 @@ compose() {
 	docker compose --project-directory "$HOME_DIR" "$@"
 }
 
-# `write_file <path> <mode> <owner> <line>...`: the lines replace the file at once, its mode and owner set before
-# anything is in it. They go straight to the file, never to the output.
+# `write_file <path> <mode> <owner> <line>...`: the lines go straight to the file, never to the output. They are
+# written beside it, readable only by root until its mode and owner are set, and replace it in one rename, so a reader
+# sees the old file or the new one, whole. If any step fails, the file stays as it was and the partial one is removed.
 write_file() {
 	local path=$1 mode=$2 owner=$3
 	local partial
 	shift 3
 
 	partial=$(mktemp "$(dirname "$path")/.partial.XXXXXX")
-	chmod "$mode" "$partial"
-	chown "$owner" "$partial"
-	printf '%s\n' "$@" > "$partial"
-	mv -f "$partial" "$path"
+	if chmod "$mode" "$partial" && chown "$owner" "$partial" && printf '%s\n' "$@" > "$partial"; then
+		mv -f "$partial" "$path"
+	else
+		rm -f "$partial"
+		return 1
+	fi
 }
 
 # `api_parameter origin-secret`, decrypted.
