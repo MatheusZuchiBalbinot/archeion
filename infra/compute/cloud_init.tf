@@ -17,7 +17,9 @@ locals {
     ARCHEION_PUBLIC_IP        = local.base.address.public_ip
     ARCHEION_DATA_VOLUME      = replace(aws_ebs_volume.data.id, "-", "")
     ARCHEION_APP_ORIGIN       = local.edge.app_origin
+    ARCHEION_SITE_BUCKET      = local.base.buckets["web"].name
     ARCHEION_FILES_BUCKET     = local.base.buckets["files"].name
+    ARCHEION_FILES_ORIGIN     = "https://${local.base.buckets["files"].regional_domain_name}"
     ARCHEION_BACKUPS_BUCKET   = local.base.buckets["backups"].name
     ARCHEION_IMAGE_REPOSITORY = local.base.api_repository_url
     ARCHEION_DEFAULT_RELEASE  = var.default_release

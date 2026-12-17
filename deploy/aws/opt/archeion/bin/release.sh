@@ -3,8 +3,9 @@
 # (Run Command), and the machine's boot runs it with the live release.
 #
 # It writes the settings, runs the release's migrations, then moves the API to the new image. If the API does not
-# answer its health check with the new version, the previous one comes back. If it does, the worker and Portainer
-# follow, and the version is recorded in Parameter Store, for a new machine to boot with.
+# answer its health check with the new version, the previous one comes back. If it does, the version is recorded in
+# Parameter Store, for a new machine to boot with; the site the Deploy workflow published goes to Caddy; and the worker,
+# Caddy and Portainer follow.
 #
 # Only the lines echoed here reach the workflow's log, which is public. Docker's output and the migrations' go to
 # /var/log/archeion-release.log on the machine, and the API's and the worker's to CloudWatch Logs.
@@ -53,6 +54,12 @@ main() {
 	echo "$version is live"
 	record "$version"
 
+	echo "publishing its site"
+	if ! publish_site >> "$LOG" 2>&1; then
+		echo "the API runs $version, but its site could not be copied from the web bucket" >&2
+		exit 1
+	fi
+
 	compose up -d --remove-orphans >> "$LOG" 2>&1
 	echo "the worker runs $version"
 	# The images no container uses, the previous release's among them: ECR keeps it, for a release back to it.
@@ -71,12 +78,23 @@ use_registry() {
 	printf '{"credHelpers":{"%s":"ecr-login"}}\n' "$registry" > /root/.docker/config.json
 }
 
-# The new container, answering its health check with its own version within a minute and a half.
+# The new container, answering its health check with its own version within a minute and a half, on the loopback
+# port compose.yaml gives it.
 starts_as() {
 	local expected="\"version\":\"$1\""
 
 	compose up -d api >> "$LOG" 2>&1 \
-		&& timeout 90 bash -c "until curl -fs http://127.0.0.1/api/health | grep -qF '$expected'; do sleep 2; done"
+		&& timeout 90 bash -c "until curl -fs http://127.0.0.1:3000/api/health | grep -qF '$expected'; do sleep 2; done"
+}
+
+# The web bucket as the Deploy workflow left it, copied in place for Caddy: the hashed assets first and never deleted,
+# so a page opened before the release still finds its chunks, then the rest, which index.html points at them with.
+publish_site() {
+	local site="$HOME_DIR/site"
+
+	aws s3 sync "s3://$ARCHEION_SITE_BUCKET/assets" "$site/assets" --region "$ARCHEION_REGION" --only-show-errors
+	aws s3 sync "s3://$ARCHEION_SITE_BUCKET" "$site" --exclude 'assets/*' --delete --region "$ARCHEION_REGION" \
+		--only-show-errors
 }
 
 # The settings go back to the previous release too, so the next `docker compose up` runs it.

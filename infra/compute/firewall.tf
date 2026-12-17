@@ -1,8 +1,3 @@
-# The addresses CloudFront reaches origins from, kept up to date by AWS.
-data "aws_ec2_managed_prefix_list" "cloudfront" {
-  name = "com.amazonaws.global.cloudfront.origin-facing"
-}
-
 resource "aws_security_group" "api" {
   name        = "archeion-api"
   description = "The API machine"
@@ -11,14 +6,24 @@ resource "aws_security_group" "api" {
   tags = { Name = "archeion-api" }
 }
 
-# Plain HTTP, from CloudFront only. No port 22: Session Manager reaches the machine from the inside.
+# Caddy, the front door: HTTPS for everyone, and HTTP for Let's Encrypt's challenge and the redirect to HTTPS. Nothing
+# else listens outside the machine, and no port 22: Session Manager reaches it from the inside.
+resource "aws_vpc_security_group_ingress_rule" "api_https" {
+  security_group_id = aws_security_group.api.id
+  description       = "HTTPS to Caddy"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
 resource "aws_vpc_security_group_ingress_rule" "api_http" {
   security_group_id = aws_security_group.api.id
-  description       = "HTTP from CloudFront"
+  description       = "HTTP to Caddy, for the certificate and the redirect"
   ip_protocol       = "tcp"
   from_port         = 80
   to_port           = 80
-  prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
+  cidr_ipv4         = "0.0.0.0/0"
 }
 
 # Packages, base images, the repository and the AWS endpoints, Session Manager's among them.

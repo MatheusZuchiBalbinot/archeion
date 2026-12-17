@@ -29,6 +29,7 @@ main() {
 	draw_secrets
 	release=$(live_release)
 	"$HOME_DIR/bin/settings.sh" "$release"
+	make_folders
 	start_postgres
 	schedule_backup
 	echo "== the live release"
@@ -108,10 +109,15 @@ live_release() {
 		--output text 2> /dev/null || echo "$ARCHEION_DEFAULT_RELEASE"
 }
 
+# The containers' own folders: Portainer's and Caddy's data on the data disk, and the site Caddy serves.
+make_folders() {
+	install -d -m 700 /data/portainer /data/caddy
+	install -d -m 755 "$HOME_DIR/site"
+}
+
 start_postgres() {
 	echo "== postgres"
 	install -d -m 700 -o 999 -g 999 /data/postgres "$HOME_DIR/initdb"
-	install -d -m 700 /data/portainer
 	# The roles go in on the disk's first machine only: Postgres runs the init scripts into an empty data directory
 	# alone.
 	if [ -z "$(ls -A /data/postgres)" ]; then

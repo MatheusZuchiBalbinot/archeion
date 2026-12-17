@@ -98,6 +98,25 @@ resource "aws_iam_role_policy" "instance_storage" {
   policy = data.aws_iam_policy_document.instance_storage.json
 }
 
+# The site of each release, which the Deploy workflow publishes to the web bucket and the machine copies for Caddy.
+data "aws_iam_policy_document" "instance_site" {
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.project["web"].arn]
+  }
+
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.project["web"].arn}/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "instance_site" {
+  name   = "site-releases"
+  role   = aws_iam_role.instance.id
+  policy = data.aws_iam_policy_document.instance_site.json
+}
+
 data "aws_iam_policy_document" "instance_logs" {
   statement {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
