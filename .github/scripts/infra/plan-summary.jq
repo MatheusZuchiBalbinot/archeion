@@ -20,10 +20,15 @@ def changed_attributes:
 def forced_by:
   [.change.replace_paths // [] | .[][0] | tostring] | unique;
 
+# An update whose values are all known only after apply: Terraform reads them again once what they cite exists.
+def attributes:
+  (changed_attributes | join(", ")) as $names
+  | if $names == "" then "values known after apply" else $names end;
+
 def describe:
   (.change.actions | verb) as $verb
   | "\($verb) \(.address)"
-    + (if $verb == "update" or $verb == "replace" then " (\(changed_attributes | join(", ")))" else "" end)
+    + (if $verb == "update" or $verb == "replace" then " (\(attributes))" else "" end)
     + (if $verb == "replace" and (forced_by | length) > 0 then ", forced by \(forced_by | join(", "))" else "" end);
 
 def count(action):
