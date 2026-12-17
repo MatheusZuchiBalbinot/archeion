@@ -6,7 +6,7 @@ data "terraform_remote_state" "base" {
   backend = "s3"
 
   config = {
-    bucket = "archeion-tfstate-${data.aws_caller_identity.current.account_id}"
+    bucket = "${module.names.state_bucket_prefix}-${data.aws_caller_identity.current.account_id}"
     key    = "base/terraform.tfstate"
     region = var.region
   }

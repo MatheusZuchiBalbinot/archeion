@@ -12,24 +12,24 @@ data "aws_iam_policy_document" "infra_assume" {
 
     condition {
       test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:aud"
-      values   = ["sts.amazonaws.com"]
+      variable = "${local.github_token_host}:aud"
+      values   = [local.github_token_audience]
     }
 
     # Only jobs of the infra environment, which runs from main and waits for an approval.
     condition {
       test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:sub"
+      variable = "${local.github_token_host}:sub"
       values   = ["${local.github_subject}:environment:infra"]
     }
   }
 }
 
 resource "aws_iam_role" "infra" {
-  name                 = "github-actions-archeion-infra"
+  name                 = "github-actions-${local.project}-infra"
   description          = "Assumed by GitHub Actions to apply the base, edge and compute stacks"
   assume_role_policy   = data.aws_iam_policy_document.infra_assume.json
-  max_session_duration = 3600
+  max_session_duration = local.workflow_session_seconds
 }
 
 # The network and the machines.
@@ -49,14 +49,14 @@ data "aws_iam_policy_document" "infra" {
   statement {
     sid       = "StateObjects"
     actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = [for stack in ["base", "edge", "compute"] : "${aws_s3_bucket.state.arn}/${stack}/*"]
+    resources = [for stack in local.workflow_stacks : "${aws_s3_bucket.state.arn}/${stack}/*"]
   }
 
   # The public parameter that names the latest Amazon Linux image.
   statement {
     sid       = "ImageParameter"
     actions   = ["ssm:GetParameter", "ssm:GetParameters"]
-    resources = ["arn:aws:ssm:${var.region}::parameter/aws/service/ami-amazon-linux-latest/*"]
+    resources = ["arn:aws:ssm:${var.region}::parameter${module.names.machine_image_parameters}/*"]
   }
 
   # The project's roles, always with the boundary on them.
@@ -70,7 +70,7 @@ data "aws_iam_policy_document" "infra" {
       "iam:PutRolePolicy",
       "iam:DeleteRolePolicy",
     ]
-    resources = ["arn:aws:iam::${local.account_id}:role/archeion-*"]
+    resources = ["arn:aws:iam::${local.account_id}:role/${local.project}-*"]
 
     condition {
       test     = "StringEquals"
@@ -96,14 +96,14 @@ data "aws_iam_policy_document" "infra" {
       "iam:DeleteRole",
       "iam:PassRole",
     ]
-    resources = ["arn:aws:iam::${local.account_id}:role/archeion-*"]
+    resources = ["arn:aws:iam::${local.account_id}:role/${local.project}-*"]
   }
 
   # The project's image registries.
   statement {
     sid       = "ProjectRegistries"
     actions   = ["ecr:*"]
-    resources = ["arn:aws:ecr:${var.region}:${local.account_id}:repository/archeion-*"]
+    resources = ["arn:aws:ecr:${var.region}:${local.account_id}:repository/${local.project}-*"]
   }
 
   # The site's, the files' and the backups' buckets; the state's bucket matches none of these names.
@@ -111,8 +111,8 @@ data "aws_iam_policy_document" "infra" {
     sid     = "ProjectBuckets"
     actions = ["s3:*"]
     resources = flatten([
-      for bucket in ["archeion-web-*", "archeion-files-*", "archeion-backups-*"] :
-      ["arn:aws:s3:::${bucket}", "arn:aws:s3:::${bucket}/*"]
+      for role in ["web", "files", "backups"] :
+      ["arn:aws:s3:::${module.names.bucket_prefixes[role]}-*", "arn:aws:s3:::${module.names.bucket_prefixes[role]}-*/*"]
     ])
   }
 
@@ -136,7 +136,7 @@ data "aws_iam_policy_document" "infra" {
       "ssm:RemoveTagsFromResource",
       "ssm:ListTagsForResource",
     ]
-    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter/archeion/*"]
+    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter${module.names.parameter_paths.project}/*"]
   }
 
   statement {
@@ -148,7 +148,7 @@ data "aws_iam_policy_document" "infra" {
   statement {
     sid       = "ProjectLogs"
     actions   = ["logs:*"]
-    resources = ["arn:aws:logs:${var.region}:${local.account_id}:log-group:/archeion/*"]
+    resources = ["arn:aws:logs:${var.region}:${local.account_id}:log-group:${module.names.log_group_path}/*"]
   }
 
   statement {
@@ -160,7 +160,7 @@ data "aws_iam_policy_document" "infra" {
       "cloudwatch:UntagResource",
       "cloudwatch:ListTagsForResource",
     ]
-    resources = ["arn:aws:cloudwatch:${var.region}:${local.account_id}:alarm:archeion-*"]
+    resources = ["arn:aws:cloudwatch:${var.region}:${local.account_id}:alarm:${local.project}-*"]
   }
 
   # An alarm that reboots or recovers the machine acts through this role, which AWS creates the first time.
@@ -179,7 +179,7 @@ data "aws_iam_policy_document" "infra" {
   statement {
     sid       = "ProjectInstanceProfiles"
     actions   = ["iam:*InstanceProfile*"]
-    resources = ["arn:aws:iam::${local.account_id}:instance-profile/archeion-*"]
+    resources = ["arn:aws:iam::${local.account_id}:instance-profile/${local.project}-*"]
   }
 
   statement {

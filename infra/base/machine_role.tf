@@ -11,13 +11,19 @@ data "aws_iam_policy_document" "instance_assume" {
 
 data "aws_caller_identity" "current" {}
 
+locals {
+  account_id         = data.aws_caller_identity.current.account_id
+  account_arn        = "arn:aws:iam::${local.account_id}"
+  api_parameters_arn = "arn:aws:ssm:${var.region}:${local.account_id}:parameter${module.names.parameter_paths.api}"
+}
+
 resource "aws_iam_role" "instance" {
-  name               = "archeion-instance"
+  name               = "${local.project}-instance"
   description        = "The API machine's role"
   assume_role_policy = data.aws_iam_policy_document.instance_assume.json
 
   # The bootstrap stack's ceiling, without which GitHub Actions may not change the role.
-  permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/permissions-boundary-archeion"
+  permissions_boundary = "${local.account_arn}:policy/${module.names.permissions_boundary}"
 }
 
 # Session Manager instead of SSH: no port 22 and no key pair to lose.
@@ -27,7 +33,7 @@ resource "aws_iam_role_policy_attachment" "instance_ssm" {
 }
 
 resource "aws_iam_instance_profile" "instance" {
-  name = "archeion-instance"
+  name = "${local.project}-instance"
   role = aws_iam_role.instance.name
 }
 
@@ -50,21 +56,17 @@ resource "aws_iam_role_policy" "instance_pull" {
   policy = data.aws_iam_policy_document.instance_pull.json
 }
 
-locals {
-  parameters_arn = "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter/archeion"
-}
-
 # The machine's settings from Parameter Store, read at each release: the origin secret, the emails' sender and
 # Portainer's password. And the live release, which it also records after each one.
 data "aws_iam_policy_document" "instance_release" {
   statement {
     actions   = ["ssm:GetParameter"]
-    resources = ["${local.parameters_arn}/api/*"]
+    resources = ["${local.api_parameters_arn}/*"]
   }
 
   statement {
     actions   = ["ssm:PutParameter"]
-    resources = ["${local.parameters_arn}/api/release"]
+    resources = ["${local.api_parameters_arn}/release"]
   }
 }
 
@@ -135,7 +137,7 @@ resource "aws_iam_role_policy" "instance_logs" {
 data "aws_iam_policy_document" "instance_email" {
   statement {
     actions   = ["ses:SendEmail", "ses:SendRawEmail"]
-    resources = ["arn:aws:ses:${var.region}:${data.aws_caller_identity.current.account_id}:identity/*"]
+    resources = ["arn:aws:ses:${var.region}:${local.account_id}:identity/*"]
   }
 }
 

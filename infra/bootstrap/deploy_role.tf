@@ -1,6 +1,6 @@
-# The role the Deploy workflow assumes when a release tag is pushed: it pushes the API image to ECR, has the machine
-# run it through Session Manager, and publishes the web app behind CloudFront. Like the infra role, it lives in this
-# stack, out of reach of any job.
+# The role the Deploy workflow assumes when a release tag is pushed: it pushes the API image to ECR, publishes the web
+# app for the machine to serve, and has the machine run both through Session Manager. Like the infra role, it lives in
+# this stack, out of reach of any job.
 
 data "aws_iam_policy_document" "deploy_assume" {
   statement {
@@ -13,24 +13,24 @@ data "aws_iam_policy_document" "deploy_assume" {
 
     condition {
       test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:aud"
-      values   = ["sts.amazonaws.com"]
+      variable = "${local.github_token_host}:aud"
+      values   = [local.github_token_audience]
     }
 
     # Only jobs of the production environment, which accepts nothing but release tags.
     condition {
       test     = "StringEquals"
-      variable = "token.actions.githubusercontent.com:sub"
+      variable = "${local.github_token_host}:sub"
       values   = ["${local.github_subject}:environment:production"]
     }
   }
 }
 
 resource "aws_iam_role" "deploy" {
-  name                 = "github-actions-archeion-deploy"
+  name                 = "github-actions-${local.project}-deploy"
   description          = "Assumed by GitHub Actions to release a tag of the API"
   assume_role_policy   = data.aws_iam_policy_document.deploy_assume.json
-  max_session_duration = 3600
+  max_session_duration = local.workflow_session_seconds
 }
 
 data "aws_iam_policy_document" "deploy" {
@@ -52,7 +52,7 @@ data "aws_iam_policy_document" "deploy" {
       "ecr:PutImage",
       "ecr:UploadLayerPart",
     ]
-    resources = ["arn:aws:ecr:${var.region}:${local.account_id}:repository/archeion-api"]
+    resources = ["arn:aws:ecr:${var.region}:${local.account_id}:repository/${module.names.api_repository}"]
   }
 
   statement {
@@ -76,7 +76,7 @@ data "aws_iam_policy_document" "deploy" {
     condition {
       test     = "StringEquals"
       variable = "ssm:resourceTag/Name"
-      values   = ["archeion-api"]
+      values   = [module.names.api_machine]
     }
   }
 
@@ -84,20 +84,20 @@ data "aws_iam_policy_document" "deploy" {
   statement {
     sid       = "ListTheSite"
     actions   = ["s3:ListBucket"]
-    resources = ["arn:aws:s3:::archeion-web-*"]
+    resources = ["arn:aws:s3:::${module.names.bucket_prefixes.web}-*"]
   }
 
   statement {
     sid       = "PublishTheSite"
     actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = ["arn:aws:s3:::archeion-web-*/*"]
+    resources = ["arn:aws:s3:::${module.names.bucket_prefixes.web}-*/*"]
   }
 
   # Where to publish it, the files' origin it is built with and the app's address to check it at, kept by Terraform.
   statement {
     sid       = "SiteParameters"
     actions   = ["ssm:GetParameter", "ssm:GetParameters"]
-    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter/archeion/web/*"]
+    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter${module.names.parameter_paths.web}/*"]
   }
 
   statement {

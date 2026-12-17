@@ -1,7 +1,7 @@
-# The containers' output, sent by Docker's awslogs driver. Two weeks are enough to look into a problem.
+# The containers' output, sent by Docker's awslogs driver. Kept for log_retention_days.
 resource "aws_cloudwatch_log_group" "containers" {
-  for_each = toset(["api", "worker"])
+  for_each = toset(local.logged_containers)
 
-  name              = "/archeion/${each.key}"
-  retention_in_days = 14
+  name              = "${module.names.log_group_path}/${each.key}"
+  retention_in_days = local.log_retention_days
 }

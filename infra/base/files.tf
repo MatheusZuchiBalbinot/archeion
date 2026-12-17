@@ -7,11 +7,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "files" {
     status = "Enabled"
 
     filter {
-      prefix = "pending/"
+      prefix = local.pending_upload_prefix
     }
 
     expiration {
-      days = 1
+      days = local.pending_upload_days
     }
   }
 
@@ -22,7 +22,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "files" {
     filter {}
 
     abort_incomplete_multipart_upload {
-      days_after_initiation = 1
+      days_after_initiation = local.incomplete_upload_abort_days
     }
   }
 }

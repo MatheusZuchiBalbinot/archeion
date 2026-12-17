@@ -1,7 +1,7 @@
 # The API's release images, one per tag. A tag cannot be pushed twice, so what runs as v1.2.3 is always the image CI
 # built for v1.2.3.
 resource "aws_ecr_repository" "api" {
-  name                 = "archeion-api"
+  name                 = module.names.api_repository
   image_tag_mutability = "IMMUTABLE"
 
   image_scanning_configuration {
@@ -13,7 +13,7 @@ resource "aws_ecr_repository" "api" {
   }
 }
 
-# The last ten releases stay, for a rollback; layers no tag uses go after a day.
+# The last kept_release_images releases stay, for a rollback; layers no tag uses go after untagged_image_days.
 resource "aws_ecr_lifecycle_policy" "api" {
   repository = aws_ecr_repository.api.name
 
@@ -26,18 +26,18 @@ resource "aws_ecr_lifecycle_policy" "api" {
           tagStatus   = "untagged"
           countType   = "sinceImagePushed"
           countUnit   = "days"
-          countNumber = 1
+          countNumber = local.untagged_image_days
         }
         action = { type = "expire" }
       },
       {
         rulePriority = 2
-        description  = "The last ten releases"
+        description  = "The last ${local.kept_release_images} releases"
         selection = {
           tagStatus      = "tagged"
-          tagPatternList = ["v*"]
+          tagPatternList = [local.release_tag_glob]
           countType      = "imageCountMoreThan"
-          countNumber    = 10
+          countNumber    = local.kept_release_images
         }
         action = { type = "expire" }
       },

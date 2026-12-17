@@ -7,18 +7,21 @@ Everything Archeion runs on in AWS (`us-east-2`), as Terraform. The files the ma
 ```text
 infra/
 ├── .tflint.hcl             the lint rules of every stack
-├── bootstrap/              state.tf · boundary.tf · github_oidc.tf · infra_role.tf · deploy_role.tf · release_document.tf
-├── base/                   network.tf · address.tf · machine_role.tf · registry.tf · buckets.tf · files.tf · backups.tf · logs.tf
-├── edge/                   stacks.tf · origin_secret.tf · files.tf · parameters.tf
-└── compute/                stacks.tf · settings.tf · firewall.tf · machine.tf · data_disk.tf · cloud_init.tf · alarms.tf
+├── modules/names/          the names every stack has to agree on
+├── bootstrap/              constants.tf · account.tf · state.tf · boundary.tf · github_oidc.tf · infra_role.tf · deploy_role.tf · release_document.tf
+├── base/                   constants.tf · network.tf · address.tf · machine_role.tf · registry.tf · buckets.tf · files.tf · backups.tf · logs.tf
+├── edge/                   constants.tf · stacks.tf · origin_secret.tf · files.tf · parameters.tf
+└── compute/                constants.tf · stacks.tf · settings.tf · firewall.tf · machine.tf · data_disk.tf · cloud_init.tf · alarms.tf
 deploy/aws/                 the machine's file system, file for file
 ├── etc/systemd/system/     archeion-backup.service · archeion-backup.timer
-└── opt/archeion/           compose.yaml · Caddyfile · bin/{boot,settings,release,backup,restore}.sh
+└── opt/archeion/           compose.yaml · Caddyfile · lib/machine.sh · bin/{boot,settings,release,backup,restore}.sh
 ```
 
-- **The same skeleton in every stack:** `versions.tf` (Terraform, the providers and the tags), `backend.tf`, `variables.tf`, `outputs.tf`, and then one file per concern, named after it. Whatever a stack reads from the ones before it is in its `stacks.tf`.
+- **The same skeleton in every stack:** `versions.tf` (Terraform, the providers and the tags), `backend.tf`, `variables.tf`, `outputs.tf`, `constants.tf`, and then one file per concern, named after it. Whatever a stack reads from the ones before it is in its `stacks.tf`.
+- **No value without a name:** every size, port, period, count and range a stack uses is a constant in its `constants.tf`, with a line on what it is for, so a change is made there and nowhere else. The names that cross stacks (the machine's tag, the buckets' prefixes, the paths in Parameter Store, the release document) come from `modules/names`, which each `constants.tf` loads; the workflows and the bootstrap's scripts repeat the few they need and point back to it.
+- **The machine's scripts** share `lib/machine.sh`: its folders, the database's names, the API's port, the dumps' names, and the way in to compose and to Parameter Store. Each script keeps its own waits and sizes as named constants at its top.
 - **Tags:** every resource carries `Project`, `ManagedBy` and `Stack`, so the console tells which folder to change it in.
-- **The machine's files:** a file at `deploy/aws/opt/archeion/bin/release.sh` is `/opt/archeion/bin/release.sh` on the machine. `compute/cloud_init.tf` writes every one of them, with one mode per folder; a new folder needs its mode there first.
+- **The machine's files:** a file at `deploy/aws/opt/archeion/bin/release.sh` is `/opt/archeion/bin/release.sh` on the machine. `compute/cloud_init.tf` writes every one of them, with one mode per folder (`folder_modes` in `compute/constants.tf`); a new folder needs its mode there first. A change to any of them replaces the machine at the next `compute` apply, and the data disk carries the database over.
 
 ## The stacks
 

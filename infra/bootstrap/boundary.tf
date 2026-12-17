@@ -25,7 +25,7 @@ data "aws_iam_policy_document" "boundary" {
   statement {
     sid       = "ProjectBuckets"
     actions   = ["s3:*"]
-    resources = ["arn:aws:s3:::archeion-*", "arn:aws:s3:::archeion-*/*"]
+    resources = ["arn:aws:s3:::${local.project}-*", "arn:aws:s3:::${local.project}-*/*"]
   }
 
   statement {
@@ -37,7 +37,7 @@ data "aws_iam_policy_document" "boundary" {
 }
 
 resource "aws_iam_policy" "boundary" {
-  name        = "permissions-boundary-archeion"
-  description = "The ceiling of every archeion-* role"
+  name        = module.names.permissions_boundary
+  description = "The ceiling of every ${local.project}-* role"
   policy      = data.aws_iam_policy_document.boundary.json
 }

@@ -1,6 +1,6 @@
 # Every stack's state, this one's included.
 resource "aws_s3_bucket" "state" {
-  bucket = "archeion-tfstate-${data.aws_caller_identity.current.account_id}"
+  bucket = "${module.names.state_bucket_prefix}-${local.account_id}"
 
   lifecycle {
     prevent_destroy = true
@@ -53,11 +53,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "state" {
     filter {}
 
     noncurrent_version_expiration {
-      noncurrent_days = 90
+      noncurrent_days = local.state_version_retention_days
     }
 
     abort_incomplete_multipart_upload {
-      days_after_initiation = 1
+      days_after_initiation = local.incomplete_upload_abort_days
     }
   }
 
