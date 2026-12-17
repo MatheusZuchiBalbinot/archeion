@@ -1,8 +1,8 @@
 name: AWS session
 description: >-
-  Short-lived credentials for an AWS role through GitHub's OIDC token, for the steps after it. Unlike
-  aws-actions/configure-aws-credentials, it prints nothing about the session: that action logs the role's id, which
-  encodes the account id.
+  Short-lived credentials for an AWS role through GitHub's OIDC token, for the steps after it, kept in a file rather
+  than in the environment the log lists. Unlike aws-actions/configure-aws-credentials, it prints nothing about the
+  session: that action logs the role's id, which encodes the account id.
 inputs:
   role-arn:
     description: The role to assume, from a secret

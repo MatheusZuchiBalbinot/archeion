@@ -3,9 +3,12 @@
 # machine's Caddy asks Let's Encrypt for its certificate as it starts, so the page gets more tries than the API.
 set -euo pipefail
 
+# shellcheck source=SCRIPTDIR/parameters.sh
+source "$(dirname "$0")/parameters.sh"
+
 main() {
 	local app_origin
-	app_origin=$(aws ssm get-parameter --name "$WEB_PARAMETERS/app-origin" --query Parameter.Value --output text)
+	read_web_parameter app-origin app_origin
 
 	fetch "$PAGE_TRIES" "$app_origin/" | grep -q '<div id="root">'
 	fetch "$HEALTH_TRIES" "$app_origin/api/health" | jq -e --arg version "$VERSION" '.version == $version'

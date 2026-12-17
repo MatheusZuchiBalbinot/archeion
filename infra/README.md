@@ -18,8 +18,9 @@ deploy/aws/                 the machine's file system, file for file
 ├── etc/systemd/system/     archeion-backup.service · archeion-backup.timer · archeion-metadata-guard.service
 └── opt/archeion/           compose.yaml · Caddyfile · lib/machine.sh · bin/{boot,settings,release,backup,restore,guard-metadata}.sh
 .github/
-├── actions/aws-session/    OIDC to AWS credentials, masked before anything can print them
-└── scripts/                ci/ · infra/ · deploy/: the steps of each workflow, one script per step
+├── workflows/              app.yml · security.yml · infra-checks.yml on every pull request; infra.yml · deploy.yml
+├── actions/                aws-session (OIDC to AWS credentials, in a file) · install (pnpm and the dependencies)
+└── scripts/                ci/ · infra/ · deploy/: the workflows' steps, one script each
 ```
 
 - **The same skeleton in every stack:** `versions.tf` (Terraform, the providers and the tags), `backend.tf`, `variables.tf`, `outputs.tf`, `constants.tf`, and then one file per concern, named after it. Whatever a stack reads from the ones before it is in its `stacks.tf`. A role is two files: `<role>.tf` says who may assume it, `<role>_permissions.tf` what it may do.
@@ -45,7 +46,7 @@ CloudFront is parked: the account still has to be verified before it may create 
 
 ## Changing the infrastructure
 
-1. Open a pull request. CI checks the formatting, validates every stack, runs tflint, and checks the machine's scripts with shellcheck, its compose file with `docker compose config` and its Caddyfile with `caddy validate`.
+1. Open a pull request. The `Infra checks` workflow checks the formatting, validates every stack, runs tflint, and checks every shell script with shellcheck, the machine's compose file with `docker compose config` and its Caddyfile with `caddy validate`.
 2. Once it is merged, run the `Infra` workflow for the stack, first with `apply` off to read the plan.
 3. The `infra` environment waits for an approval, then the job assumes its role through OIDC. No AWS key is stored anywhere.
 
@@ -64,7 +65,7 @@ Publishing a release with a `v*` tag runs the `Deploy` workflow, with no approva
 2. **Release:** Session Manager runs the `archeion-release` document on the machine, which runs `/opt/archeion/bin/release.sh <tag>` and nothing else: the Deploy role can send no other command. It writes the settings, pulls the image, runs the migrations and moves the API to the new image; if the new API does not answer its health check with its version, the previous one comes back. Then the version is recorded in Parameter Store, the site is copied from the web bucket for Caddy, and the worker follows.
 3. **Smoke test:** from outside, as a visitor reaches it, the page loads and the API answers with the new version.
 
-The workflows' logs are public, so nothing is printed that is not meant to be read: Terraform's output goes to a file and only a summary of the plan reaches the log (resource addresses and the names of the attributes that change, never their values), the credentials and the account id are masked as they are created, and the machine echoes only its own progress lines.
+The workflows' logs are public, so nothing is printed that is not meant to be read: Terraform's output goes to a file and only a summary of the plan reaches the log (resource addresses and the names of the attributes that change, never their values), the AWS credentials live in a file rather than in the environment every step lists, the site's settings and the registry's address stay in the scripts' own variables, and the machine echoes only its own progress lines. Everything sensitive is masked as well, for a tool that prints it anyway.
 
 ## The machine
 
