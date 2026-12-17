@@ -212,7 +212,7 @@ jobs:
 
       # The machine's scripts, which cloud-init copies to it, and the bootstrap's.
       - name: Shell scripts
-        run: shellcheck --external-sources deploy/aws/opt/archeion/{bin,lib}/*.sh infra/bootstrap/*.sh
+        run: shellcheck --external-sources deploy/aws/opt/archeion/{bin,lib}/*.sh infra/bootstrap/*.sh .github/scripts/*.sh
 
       # Beside stand-ins for the files settings.sh writes before each release. Caddy reads its file in its own image,
       # as on the machine.
