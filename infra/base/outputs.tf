@@ -33,7 +33,7 @@ output "address" {
 }
 
 output "buckets" {
-  description = "The project's buckets by role: web, files and backups."
+  description = "The project's buckets by role: web, files, backups and machine."
   value = {
     for name, bucket in aws_s3_bucket.project : name => {
       name                 = bucket.bucket
@@ -46,4 +46,9 @@ output "buckets" {
 output "log_groups" {
   description = "Where each container's output goes."
   value       = { for name, group in aws_cloudwatch_log_group.containers : name => group.name }
+}
+
+output "machine_bucket" {
+  description = "Where the Infra workflow publishes the machine files, for the machine to fetch."
+  value       = aws_s3_bucket.project["machine"].bucket
 }

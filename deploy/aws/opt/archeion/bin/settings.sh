@@ -42,7 +42,7 @@ write_compose_variables() {
 		"ARCHEION_APP_CREDENTIALS_DIR=$APP_CREDENTIALS_DIR"
 		"ARCHEION_APP_CREDENTIALS_MOUNT=$APP_CREDENTIALS_MOUNT"
 		"ARCHEION_APP_CREDENTIALS_GROUP=$APP_CREDENTIALS_GROUP"
-		"ARCHEION_DATABASE_ACCESS=$DATABASE_ACCESS"
+		"ARCHEION_DATABASE_ACCESS_DIR=$DATABASE_ACCESS_DIR"
 	)
 	write_file "$COMPOSE_SETTINGS" "$ROOT_ONLY" "$ROOT" "${compose_variables[@]}"
 }
@@ -66,7 +66,7 @@ write_database_access() {
 	local health_check_inside_the_container="host all all 127.0.0.1/32 trust"
 	local app_and_migrations_from_their_network="host $DATABASE_NAME $APP_ROLE,$MIGRATOR_ROLE samenet scram-sha-256"
 
-	install -d -m 755 "$(dirname "$DATABASE_ACCESS")"
+	install -d -m 755 "$DATABASE_ACCESS_DIR"
 	write_file "$DATABASE_ACCESS" "$READABLE_BY_ALL" "$ROOT" \
 		"$backups_inside_the_container" "$health_check_inside_the_container" "$app_and_migrations_from_their_network"
 }

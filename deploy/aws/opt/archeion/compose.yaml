@@ -14,6 +14,8 @@ x-release: &release
   <<: *locked-down
   image: ${ARCHEION_IMAGE_REPOSITORY}:${ARCHEION_RELEASE}
   restart: unless-stopped
+  # Longer than the 10 seconds the API and the worker give themselves to finish what they are doing.
+  stop_grace_period: 20s
   read_only: true
   tmpfs: [/tmp]
   networks: [app]
@@ -39,6 +41,8 @@ services:
     image: postgres:18.6@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
     restart: unless-stopped
     command: [postgres, -c, hba_file=/etc/postgresql/pg_hba.conf]
+    # Time to finish its transactions and checkpoint, rather than recover at the next start.
+    stop_grace_period: 1m
     # What its entrypoint needs to own the data directory and step down to the postgres user.
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     env_file: postgres.env
@@ -46,7 +50,7 @@ services:
     volumes:
       - /data/postgres:/var/lib/postgresql
       - ./initdb:/docker-entrypoint-initdb.d:ro
-      - ${ARCHEION_DATABASE_ACCESS}:/etc/postgresql/pg_hba.conf:ro
+      - ${ARCHEION_DATABASE_ACCESS_DIR}:/etc/postgresql:ro
     # Over TCP, which answers only once the init scripts are done.
     healthcheck:
       test: [CMD-SHELL, 'pg_isready --host 127.0.0.1 --username "$${POSTGRES_USER}" --dbname "$${POSTGRES_DB}"']
@@ -105,7 +109,8 @@ services:
       - 80:80
       - 443:443
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Folders rather than files: a file replaced on the machine shows here too, for a reload.
+      - ./caddy:/etc/caddy:ro
       - ./site:/srv/site:ro
       - /data/caddy:/data
     logging:

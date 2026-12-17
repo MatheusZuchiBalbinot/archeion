@@ -35,17 +35,33 @@ output "release_document" {
   value       = "${local.project}-release"
 }
 
+output "machine_update_document" {
+  description = "The Session Manager document that puts the latest machine files into effect on the API machine."
+  value       = "${local.project}-machine-update"
+}
+
+output "machine_files_script" {
+  description = "The one script Terraform writes to the machine: it fetches the machine files and applies them."
+  value       = "/usr/local/sbin/${local.project}-machine-files.sh"
+}
+
+output "machine_files_bundle" {
+  description = "The key, in the machine bucket, of the bundle of the machine files the Infra workflow published last."
+  value       = "current.tar.gz"
+}
+
 output "machine_home" {
   description = "The API machine's folder of compose, scripts and settings, as deploy/aws/opt/archeion mirrors it."
   value       = "/opt/${local.project}"
 }
 
 output "bucket_prefixes" {
-  description = "The buckets' names before their random suffix, by role: the site, the uploads and the dumps."
+  description = "The buckets' names before their random suffix, by role: site, uploads, dumps and machine files."
   value = {
     web     = "${local.project}-web"
     files   = "${local.project}-files"
     backups = "${local.project}-backups"
+    machine = "${local.project}-machine"
   }
 }
 
