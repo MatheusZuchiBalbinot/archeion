@@ -16,6 +16,8 @@ export const MIGRATION_ATTEMPTS = 3;
 const MIGRATION_RETRY_DELAY_MS = 1000;
 
 type AppliedMigration = { readonly hash: string; readonly created_at: string };
+type AppliedMigrations = ReadonlyArray<AppliedMigration>;
+type MigrationFiles = ReadonlyArray<MigrationMeta>;
 
 /**
  * A migration already applied whose file changed or went away. Drizzle only applies files newer
@@ -24,6 +26,14 @@ type AppliedMigration = { readonly hash: string; readonly created_at: string };
  */
 export class AppliedMigrationChangedError extends Error {
 	override readonly name = 'AppliedMigrationChangedError';
+}
+
+/**
+ * A migration not applied yet whose time comes before the last one applied, as when two branches each add one and
+ * the older one merges last. Drizzle only applies files newer than the last one applied, so it would never run it.
+ */
+export class SkippedMigrationError extends Error {
+	override readonly name = 'SkippedMigrationError';
 }
 
 /**
@@ -39,27 +49,35 @@ export async function runMigrations(connectionString: string, migrationsFolder: 
 
 	try {
 		const migrations = readMigrationFiles({ migrationsFolder });
+		const applied = await readAppliedMigrations(pool);
 
-		await refuseChangedMigrations(pool, migrations);
+		refuseChangedMigrations(applied, migrations);
+		refuseSkippedMigrations(applied, migrations);
 		await migrateRetryingLocks(pool, migrationsFolder);
 	} finally {
 		await pool.end();
 	}
 }
 
-async function refuseChangedMigrations(pool: pg.Pool, migrations: ReadonlyArray<MigrationMeta>): Promise<void> {
+// None on a database that never ran a migration.
+async function readAppliedMigrations(pool: pg.Pool): Promise<AppliedMigrations> {
 	const exists = await pool.query<{ table: string | null }>(
 		`select to_regclass('drizzle.__drizzle_migrations') as "table"`,
 	);
 
 	if (exists.rows[0]?.table === null) {
-		return;
+		return [];
 	}
 
 	const applied = await pool.query<AppliedMigration>('select hash, created_at from drizzle.__drizzle_migrations');
-	const hashByTime = new Map(migrations.map((migration) => [migration.folderMillis, migration.hash]));
 
-	for (const row of applied.rows) {
+	return applied.rows;
+}
+
+function refuseChangedMigrations(applied: AppliedMigrations, files: MigrationFiles): void {
+	const hashByTime = new Map(files.map((file) => [file.folderMillis, file.hash]));
+
+	for (const row of applied) {
 		const fileHash = hashByTime.get(Number(row.created_at));
 
 		if (fileHash === undefined) {
@@ -71,6 +89,25 @@ async function refuseChangedMigrations(pool: pg.Pool, migrations: ReadonlyArray<
 				`The migration applied at ${row.created_at} was edited after it ran: add a new migration instead, or reset the local database`,
 			);
 		}
+	}
+}
+
+function refuseSkippedMigrations(applied: AppliedMigrations, files: MigrationFiles): void {
+	const appliedTimes = new Set(applied.map((row) => Number(row.created_at)));
+	const lastAppliedTime = Math.max(...appliedTimes);
+
+	for (const file of files) {
+		const isApplied = appliedTimes.has(file.folderMillis);
+		const isBeforeLastApplied = file.folderMillis < lastAppliedTime;
+		const isSkippedByDrizzle = !isApplied && isBeforeLastApplied;
+
+		if (!isSkippedByDrizzle) {
+			continue;
+		}
+
+		throw new SkippedMigrationError(
+			`The migration of ${String(file.folderMillis)} comes before the last one applied and would never run: generate it again so it comes after`,
+		);
 	}
 }
 
