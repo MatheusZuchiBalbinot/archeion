@@ -21,6 +21,13 @@ data "aws_iam_policy_document" "boundary" {
     resources = ["*"]
   }
 
+  # The machine's role hands the API and the worker a narrower one.
+  statement {
+    sid       = "AssumeProjectRoles"
+    actions   = ["sts:AssumeRole"]
+    resources = ["arn:aws:iam::${local.account_id}:role/${local.project}-*"]
+  }
+
   statement {
     sid       = "ProjectBuckets"
     actions   = ["s3:*"]

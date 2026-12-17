@@ -25,10 +25,13 @@ resource "aws_vpc_security_group_ingress_rule" "api_http" {
   cidr_ipv4         = local.every_ipv4_address
 }
 
-# Packages, images and the AWS endpoints, Session Manager's among them.
-resource "aws_vpc_security_group_egress_rule" "api_all" {
+# HTTPS out only: packages, images, Let's Encrypt and the AWS endpoints, Session Manager's among them. The VPC's DNS
+# and Amazon's time service answer on addresses the group does not filter.
+resource "aws_vpc_security_group_egress_rule" "api_https_out" {
   security_group_id = aws_security_group.api.id
-  description       = "Everything out"
-  ip_protocol       = "-1"
+  description       = "HTTPS out"
+  ip_protocol       = "tcp"
+  from_port         = local.https_port
+  to_port           = local.https_port
   cidr_ipv4         = local.every_ipv4_address
 }

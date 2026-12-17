@@ -1,22 +1,15 @@
 #!/bin/bash
-# Only the API and the worker may reach the instance metadata service, which hands out the role's credentials.
-# archeion-metadata-guard.service runs this whenever Docker starts, before any container.
+# No container reaches the instance metadata service, which hands out the machine role's credentials: the API and the
+# worker get the narrower app role's from app-credentials.sh instead. In the raw table, which Docker leaves alone, so
+# archeion-metadata-guard.service puts the rule in before Docker starts any container. The machine's own processes
+# reach the service through OUTPUT, which this does not touch.
 set -euo pipefail
 
-# shellcheck source=SCRIPTDIR/../lib/machine.sh
-source "$(dirname "$0")/../lib/machine.sh"
-
 readonly METADATA_ADDRESS=169.254.169.254
-readonly CHAIN=ARCHEION-METADATA
 
 main() {
-	iptables -N "$CHAIN" 2> /dev/null || iptables -F "$CHAIN"
-	iptables -A "$CHAIN" -s "$API_ADDRESS" -j RETURN
-	iptables -A "$CHAIN" -s "$WORKER_ADDRESS" -j RETURN
-	iptables -A "$CHAIN" -j DROP
-
-	if ! iptables -C DOCKER-USER -d "$METADATA_ADDRESS" -j "$CHAIN" 2> /dev/null; then
-		iptables -I DOCKER-USER -d "$METADATA_ADDRESS" -j "$CHAIN"
+	if ! iptables -t raw -C PREROUTING -d "$METADATA_ADDRESS" -j DROP 2> /dev/null; then
+		iptables -t raw -I PREROUTING -d "$METADATA_ADDRESS" -j DROP
 	fi
 }
 

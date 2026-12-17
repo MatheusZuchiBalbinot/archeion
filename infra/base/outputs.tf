@@ -13,6 +13,11 @@ output "instance_profile_name" {
   value       = aws_iam_instance_profile.instance.name
 }
 
+output "app_role_arn" {
+  description = "The API's and the worker's role, which the machine assumes for them."
+  value       = aws_iam_role.app.arn
+}
+
 output "api_repository_url" {
   description = "Where the API's release images are, for the machine to pull from at each release."
   value       = aws_ecr_repository.api.repository_url

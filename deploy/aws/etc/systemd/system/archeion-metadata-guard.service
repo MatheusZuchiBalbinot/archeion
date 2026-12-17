@@ -1,7 +1,6 @@
 [Unit]
-Description=Only the API and the worker reach the instance metadata service
-After=docker.service
-PartOf=docker.service
+Description=No container reaches the instance metadata service
+Before=docker.service
 
 [Service]
 Type=oneshot
