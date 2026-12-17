@@ -1,6 +1,7 @@
 # The API machine's containers, in /opt/archeion beside the scripts that run them. settings.sh writes every file this
-# one reads before each release: .env with the image and the Region (no secret in it), and the env files with the
-# settings, root's alone (0600). release.sh then runs the migrations and moves the API and the worker to the new image.
+# one reads before each release: .env with the image, the Region, the log groups and the API's port (no secret in
+# it), and the env files with the settings, root's alone (0600). release.sh then runs the migrations and moves the API
+# and the worker to the new image.
 #
 #   cd /opt/archeion && docker compose ps          what runs, and since when
 #   docker compose logs --tail 100 worker          the worker's last lines (also in CloudWatch Logs)
@@ -30,8 +31,9 @@ services:
       - /data/postgres:/var/lib/postgresql
       - ./initdb:/docker-entrypoint-initdb.d:ro
     # Over TCP: the server that runs the init scripts listens on the socket only, so this answers once they are done.
+    # As the superuser and into the database postgres.env names, read in the container.
     healthcheck:
-      test: [CMD, pg_isready, --host, 127.0.0.1, --username, postgres, --dbname, archeion]
+      test: [CMD-SHELL, 'pg_isready --host 127.0.0.1 --username "$${POSTGRES_USER}" --dbname "$${POSTGRES_DB}"']
       interval: 10s
       timeout: 3s
       retries: 3
@@ -55,12 +57,12 @@ services:
     command: [node, dist/main.mjs]
     env_file: api.env
     ports:
-      - 127.0.0.1:3000:3000
+      - 127.0.0.1:${ARCHEION_API_PORT}:${ARCHEION_API_PORT}
     logging:
       driver: awslogs
       options:
         <<: *cloudwatch
-        awslogs-group: /archeion/api
+        awslogs-group: ${ARCHEION_API_LOG_GROUP}
 
   worker:
     <<: *release
@@ -70,7 +72,7 @@ services:
       driver: awslogs
       options:
         <<: *cloudwatch
-        awslogs-group: /archeion/worker
+        awslogs-group: ${ARCHEION_WORKER_LOG_GROUP}
 
   # The front door, on ports 80 and 443 (Caddyfile): the site of the live release, which release.sh copies to ./site,
   # and /api to the API. Its certificates and ACME account live on the data disk, so a new machine asks Let's Encrypt
@@ -99,6 +101,7 @@ services:
     command: [--admin-password-file, /run/secrets/portainer-password]
     secrets: [portainer-password]
     networks: [panel]
+    # Portainer's own HTTPS port, on the loopback alone.
     ports:
       - 127.0.0.1:9443:9443
     volumes:
