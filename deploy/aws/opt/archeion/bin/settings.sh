@@ -15,6 +15,7 @@ main() {
 	origin_secret=$(api_parameter origin-secret)
 	write_compose_variables "$release"
 	write_database_settings
+	write_database_access
 	write_app_settings
 	write_front_door_settings
 	api_parameter portainer-password > "$HOME_DIR/portainer.password"
@@ -26,10 +27,9 @@ write_compose_variables() {
 		cat "$BOOT_SETTINGS"
 		echo "ARCHEION_RELEASE=$1"
 		echo "ARCHEION_API_PORT=$API_PORT"
-		echo "ARCHEION_CONTAINER_SUBNET=$CONTAINER_SUBNET"
-		echo "ARCHEION_CONTAINER_DYNAMIC_RANGE=$CONTAINER_DYNAMIC_RANGE"
-		echo "ARCHEION_API_ADDRESS=$API_ADDRESS"
-		echo "ARCHEION_WORKER_ADDRESS=$WORKER_ADDRESS"
+		echo "ARCHEION_APP_CREDENTIALS_DIR=$APP_CREDENTIALS_DIR"
+		echo "ARCHEION_APP_CREDENTIALS_MOUNT=$APP_CREDENTIALS_MOUNT"
+		echo "ARCHEION_DATABASE_ACCESS=$DATABASE_ACCESS"
 	} > "$COMPOSE_SETTINGS"
 }
 
@@ -40,6 +40,19 @@ write_database_settings() {
 		POSTGRES_DB=$DATABASE_NAME
 	EOF
 	echo "MIGRATION_DATABASE_URL=$(database_url "$MIGRATOR_ROLE" "$MIGRATOR_PASS")" > "$HOME_DIR/migrate.env"
+}
+
+# Inside the container, for backups and its health check; over the network, only the app's and the migrations' roles,
+# only into the app's database and only from the containers on its own network. Not a secret, and read by the
+# container's postgres user.
+write_database_access() {
+	install -d -m 755 "$(dirname "$DATABASE_ACCESS")"
+	cat > "$DATABASE_ACCESS" <<- EOF
+		local all all trust
+		host all all 127.0.0.1/32 trust
+		host $DATABASE_NAME $APP_ROLE,$MIGRATOR_ROLE samenet scram-sha-256
+	EOF
+	chmod 644 "$DATABASE_ACCESS"
 }
 
 # Each container gets only what it reads. Single quotes keep compose from reading a `$` in a value.
@@ -55,6 +68,8 @@ write_app_settings() {
 		EMAIL_FROM='$email_from'
 		S3_BUCKET=$ARCHEION_FILES_BUCKET
 		AWS_REGION=$ARCHEION_REGION
+		AWS_CONFIG_FILE=$APP_CREDENTIALS_MOUNT/config
+		AWS_EC2_METADATA_DISABLED=true
 		EVENTS_SALT_SECRET=$EVENTS_SALT_SECRET
 	EOF
 	{

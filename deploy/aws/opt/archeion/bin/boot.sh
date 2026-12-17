@@ -45,6 +45,7 @@ main() {
 	mount_data_disk
 	install_docker
 	guard_metadata
+	start_app_credentials
 	draw_secrets
 	release=$(live_release)
 	"$HOME_DIR/bin/settings.sh" "$release"
@@ -106,9 +107,15 @@ install_docker() {
 }
 
 guard_metadata() {
-	echo "== only the API and the worker reach the instance metadata service"
+	echo "== no container reaches the instance metadata service"
 	systemctl daemon-reload
 	systemctl enable --now archeion-metadata-guard.service
+}
+
+start_app_credentials() {
+	echo "== the app role's credentials"
+	systemctl start archeion-app-credentials.service
+	systemctl enable --now archeion-app-credentials.timer
 }
 
 # Drawn on the disk's first machine; every later machine uses the same.

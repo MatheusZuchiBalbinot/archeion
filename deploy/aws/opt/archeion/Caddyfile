@@ -19,6 +19,9 @@ https://{$ARCHEION_PUBLIC_IP} {
 
 	encode zstd gzip
 
+	# Nothing to tell a visitor which server or version answers.
+	header -Server
+
 	# Set over whatever the browser sent: the API answers only requests with the origin secret.
 	handle /api/* {
 		reverse_proxy api:{$ARCHEION_API_PORT} {

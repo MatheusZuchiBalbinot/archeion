@@ -17,6 +17,7 @@ locals {
     ARCHEION_FILES_ORIGIN     = "https://${local.base.buckets["files"].regional_domain_name}"
     ARCHEION_BACKUPS_BUCKET   = local.base.buckets["backups"].name
     ARCHEION_IMAGE_REPOSITORY = local.base.api_repository_url
+    ARCHEION_APP_ROLE_ARN     = local.base.app_role_arn
     ARCHEION_DEFAULT_RELEASE  = var.default_release
   }
 

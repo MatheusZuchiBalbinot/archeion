@@ -11,12 +11,13 @@ infra/
 ├── bootstrap/              constants.tf · account.tf · state.tf · boundary.tf · github_oidc.tf · release_document.tf
 │                           infra_role.tf · infra_role_permissions.tf · deploy_role.tf · deploy_role_permissions.tf
 ├── base/                   constants.tf · network.tf · address.tf · registry.tf · buckets.tf · files.tf · backups.tf · logs.tf
-│                           machine_role.tf · machine_role_permissions.tf
+│                           machine_role.tf · machine_role_permissions.tf · app_role.tf · app_role_permissions.tf
 ├── edge/                   constants.tf · stacks.tf · origin_secret.tf · files.tf · parameters.tf
 └── compute/                constants.tf · stacks.tf · settings.tf · firewall.tf · machine.tf · data_disk.tf · cloud_init.tf · alarms.tf
 deploy/aws/                 the machine's file system, file for file
-├── etc/systemd/system/     archeion-backup.service · archeion-backup.timer · archeion-metadata-guard.service
-└── opt/archeion/           compose.yaml · Caddyfile · lib/machine.sh · bin/{boot,settings,release,backup,restore,guard-metadata}.sh
+├── etc/systemd/system/     archeion-{backup,app-credentials}.{service,timer} · archeion-metadata-guard.service
+└── opt/archeion/           compose.yaml · Caddyfile · lib/machine.sh
+                            bin/{boot,settings,release,backup,restore,guard-metadata,app-credentials}.sh
 .github/
 ├── workflows/              app.yml · security.yml · infra-checks.yml on every pull request; infra.yml · deploy.yml
 ├── actions/                aws-session (OIDC to AWS credentials, in a file) · install (pnpm and the dependencies)
@@ -69,14 +70,15 @@ The workflows' logs are public, so nothing is printed that is not meant to be re
 
 ## The machine
 
-- **Front door:** [Caddy](../deploy/aws/opt/archeion/Caddyfile) answers on ports 80 and 443, the only ones open, at `https://<the fixed address>`. Let's Encrypt certifies the address itself with six-day certificates, which Caddy renews on its own and keeps on the data disk. It serves the site with the same security headers as `apps/web/src/securityHeaders.ts` (its test compares them), and passes `/api` to the API with the origin secret and the visitor's address.
-- **Containers:** [`compose.yaml`](../deploy/aws/opt/archeion/compose.yaml) runs Postgres, the API, the worker, Caddy and Portainer from `/opt/archeion`. A release is that file with a new image tag: `release.sh` writes the tag to `.env` and runs `docker compose up`.
+- **Front door:** [Caddy](../deploy/aws/opt/archeion/Caddyfile) answers on ports 80 and 443, the only ones open, at `https://<the fixed address>`. The machine may only reach out over HTTPS. Let's Encrypt certifies the address itself with six-day certificates, which Caddy renews on its own and keeps on the data disk. It serves the site with the same security headers as `apps/web/src/securityHeaders.ts` (its test compares them), and passes `/api` to the API with the origin secret and the visitor's address.
+- **Containers:** [`compose.yaml`](../deploy/aws/opt/archeion/compose.yaml) runs Postgres, the API, the worker, Caddy and Portainer from `/opt/archeion`. A release is that file with a new image tag: `release.sh` writes the tag to `.env` and runs `docker compose up`. No container gains a privilege after it starts, each keeps only the Linux capabilities it needs (none, for the API and the worker, which run as a user of their own on a read-only file system), and they sit on three networks: Caddy and the API on one, the API, the worker and Postgres on another, Portainer alone on the third.
+- **Database access:** over the network, Postgres lets in only the app's and the migrations' roles, only into the app's database, and only from its own network. The app's role reads and writes rows and nothing more; the migrations' role owns the schema. The superuser logs in only from inside the container, for the backups.
 - **Boot:** cloud-init writes the files of `deploy/aws` to the same paths, and `/opt/archeion/boot.env`, which holds only what Terraform knows (buckets, addresses, the registry). Then `boot.sh` installs Docker and Compose (pinned by checksum), mounts the data disk, starts Postgres and runs the live release. A change to any of these files replaces the machine when `compute` is applied.
 - **Data:** Postgres, Caddy's certificates, Portainer's data and the machine's passwords live on their own disk, mounted at `/data`. A new machine picks it up as the last one left it.
 - **Settings:** `settings.sh` writes them before each release, from the passwords drawn on the disk's first machine and from Parameter Store (`/archeion/api/*`): the origin secret Caddy sends the API, the emails' sender and Portainer's password. Changing one there takes effect with the next release. Nothing secret goes through Terraform's user data, GitHub or the image.
-- **Emails:** through SES's API with the machine's role, so there is no mail password. The sender must be an identity verified in SES, written to `/archeion/api/email-from` as `Archeion <address>`. While the account is in SES's sandbox, the emails reach verified addresses only.
+- **Emails:** through SES's API with the app role, so there is no mail password. The sender must be an identity verified in SES, written to `/archeion/api/email-from` as `Archeion <address>`. While the account is in SES's sandbox, the emails reach verified addresses only.
 - **Getting in:** Session Manager, from the console or `aws ssm start-session`. There is no SSH.
-- **The role's credentials:** only the API and the worker, at fixed addresses on the containers' network, can reach the instance metadata service. `guard-metadata.sh` drops everyone else's packets to it, Caddy's and Postgres' among them, and runs whenever Docker starts.
+- **AWS credentials:** no container reaches the instance metadata service, and so the machine's role: `guard-metadata.sh` drops their packets to it before Docker starts. The API and the worker get the app role instead, which may only use the files' bucket and send email. `app-credentials.sh` assumes it every 10 minutes and leaves its credentials in memory, under `/run`, where their AWS SDK reads them. The machine's own role, for the releases, the settings, the site and the backups, stays with the machine's scripts.
 - **Portainer:** listens on the machine's loopback alone. Open a tunnel with the [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) and go to `https://localhost:9443` (its certificate is self-signed). The user is `admin`; the password is in Parameter Store, `/archeion/api/portainer-password`.
 
   ```sh

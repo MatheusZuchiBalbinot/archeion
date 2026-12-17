@@ -12,11 +12,14 @@ readonly DATA_DIR=/data
 readonly SECRETS="$DATA_DIR/secrets/archeion.env"
 readonly RELEASE_LOG=/var/log/archeion-release.log
 
-# Every container but the API and the worker gets an address in the upper half.
-readonly CONTAINER_SUBNET=172.30.0.0/24
-readonly CONTAINER_DYNAMIC_RANGE=172.30.0.128/25
-readonly API_ADDRESS=172.30.0.10
-readonly WORKER_ADDRESS=172.30.0.11
+# The app role's credentials for the API and the worker (app-credentials.sh), in memory only, and where they see them.
+# The group is the API image's node user's.
+readonly APP_CREDENTIALS_DIR=/run/archeion/aws
+readonly APP_CREDENTIALS_MOUNT=/run/aws
+readonly APP_CONTAINER_GROUP=1000
+
+# Who may log in to Postgres over the network, written by settings.sh and read by the postgres container.
+readonly DATABASE_ACCESS="$HOME_DIR/postgres/pg_hba.conf"
 
 readonly LIVE_RELEASE_PARAMETER=release
 

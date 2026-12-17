@@ -37,6 +37,9 @@ main() {
 	fi
 	use_registry
 	"$HOME_DIR/bin/settings.sh" "$version"
+	if ! systemctl start archeion-app-credentials.service >> "$RELEASE_LOG" 2>&1; then
+		give_up "$previous" "the app role's credentials could not be refreshed; the running API was not touched"
+	fi
 
 	echo "pulling $version"
 	if ! compose pull --quiet api >> "$RELEASE_LOG" 2>&1; then
