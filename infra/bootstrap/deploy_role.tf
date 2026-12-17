@@ -80,7 +80,7 @@ data "aws_iam_policy_document" "deploy" {
     }
   }
 
-  # The web app's files, and the distribution's cache of them.
+  # The web app's files, which the machine copies for Caddy at the release.
   statement {
     sid       = "ListTheSite"
     actions   = ["s3:ListBucket"]
@@ -93,13 +93,7 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["arn:aws:s3:::archeion-web-*/*"]
   }
 
-  statement {
-    sid       = "RefreshTheSite"
-    actions   = ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"]
-    resources = ["arn:aws:cloudfront::${local.account_id}:distribution/*"]
-  }
-
-  # Where to publish it: the site's bucket, the distribution and the files' origin, kept by Terraform.
+  # Where to publish it, the files' origin it is built with and the app's address to check it at, kept by Terraform.
   statement {
     sid       = "SiteParameters"
     actions   = ["ssm:GetParameter", "ssm:GetParameters"]

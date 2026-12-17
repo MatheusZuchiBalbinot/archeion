@@ -116,7 +116,8 @@ data "aws_iam_policy_document" "infra" {
     ])
   }
 
-  # The distribution in front of the site and the API, with its policies and function.
+  # CloudFront, parked until the account is verified: the edge stack had a distribution with its policies and function,
+  # and needs this to take down what is left of them.
   statement {
     sid       = "Cdn"
     actions   = ["cloudfront:*"]
