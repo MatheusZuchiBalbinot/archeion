@@ -88,9 +88,14 @@ jobs:
           read_parameter() {
             aws ssm get-parameter --name "$WEB_PARAMETERS/$1" --query Parameter.Value --output text
           }
+          bucket=$(read_parameter bucket)
+          files_origin=$(read_parameter files-origin)
+          # Masked first: every later step lists the job's environment in this public log.
+          echo "::add-mask::$bucket"
+          echo "::add-mask::$files_origin"
           {
-            echo "WEB_BUCKET=$(read_parameter bucket)"
-            echo "FILES_ORIGIN=$(read_parameter files-origin)"
+            echo "WEB_BUCKET=$bucket"
+            echo "FILES_ORIGIN=$files_origin"
           } >> "$GITHUB_ENV"
 
       - name: Install
