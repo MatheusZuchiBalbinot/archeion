@@ -19,8 +19,11 @@ https://{$ARCHEION_PUBLIC_IP} {
 
 	encode zstd gzip
 
-	# Nothing to tell a visitor which server or version answers.
-	header -Server
+	# Nothing to tell a visitor which server answers, the API's responses included.
+	header {
+		-Server
+		-Via
+	}
 
 	# Set over whatever the browser sent: the API answers only requests with the origin secret.
 	handle /api/* {
