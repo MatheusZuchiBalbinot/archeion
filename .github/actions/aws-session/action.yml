@@ -1,0 +1,48 @@
+name: AWS session
+description: >-
+  Short-lived credentials for an AWS role through GitHub's OIDC token, for the steps after it. It does what
+  aws-actions/configure-aws-credentials does without printing anything about the session: that action logs the
+  assumed role's id, from which the account id can be decoded, in this public log.
+inputs:
+  role-arn:
+    description: The role to assume, from a secret
+    required: true
+  region:
+    description: The AWS region of the steps after it
+    required: true
+runs:
+  using: composite
+  steps:
+    # Every value is masked before anything could print it: the OIDC token, the three credentials and the account id,
+    # which the ARNs, ECR's address and Terraform's plans carry. The role's trust policy decides which repository,
+    # tags and environments may assume it.
+    - name: Assume the role
+      shell: bash
+      env:
+        ROLE_ARN: ${{ inputs.role-arn }}
+        REGION: ${{ inputs.region }}
+      run: |
+        token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+          "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+        echo "::add-mask::$token"
+
+        credentials=$(aws sts assume-role-with-web-identity --region "$REGION" --role-arn "$ROLE_ARN" \
+          --role-session-name GitHubActions --web-identity-token "$token" --duration-seconds 3600 \
+          --query 'Credentials.[AccessKeyId, SecretAccessKey, SessionToken]' --output text)
+        read -r key secret session <<< "$credentials"
+        for value in "$key" "$secret" "$session"; do
+          echo "::add-mask::$value"
+        done
+
+        account=$(AWS_ACCESS_KEY_ID=$key AWS_SECRET_ACCESS_KEY=$secret AWS_SESSION_TOKEN=$session \
+          aws sts get-caller-identity --region "$REGION" --query Account --output text)
+        echo "::add-mask::$account"
+
+        {
+          echo "AWS_REGION=$REGION"
+          echo "AWS_DEFAULT_REGION=$REGION"
+          echo "AWS_ACCESS_KEY_ID=$key"
+          echo "AWS_SECRET_ACCESS_KEY=$secret"
+          echo "AWS_SESSION_TOKEN=$session"
+        } >> "$GITHUB_ENV"
+        echo "Assumed the role for this job, for an hour"
