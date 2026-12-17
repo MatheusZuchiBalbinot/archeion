@@ -33,12 +33,12 @@ main() {
 	start_postgres
 	schedule_backup
 	echo "== the live release"
-	"$HOME_DIR/bin/release.sh" "$release"
+	ARCHEION_BOOTING=1 "$HOME_DIR/bin/release.sh" "$release"
 	echo "== ARCHEION $release UP"
 }
 
-# CloudFront reaches the machine by its fixed address, which arrives a few seconds after the machine starts. A download
-# running when the address changes would break, so nothing downloads before it.
+# Visitors and Let's Encrypt reach the machine by its fixed address, which arrives a few seconds after the machine
+# starts. A download running when the address changes would break, so nothing downloads before it.
 wait_for_fixed_address() {
 	echo "== the fixed address"
 	for _ in $(seq 60); do

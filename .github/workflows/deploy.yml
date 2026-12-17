@@ -151,10 +151,11 @@ jobs:
           echo "The machine finished with $status"
           [ "$status" = Success ]
 
-      # From outside, as a visitor reaches it: the page, and the API answering with the version just released.
+      # From outside, as a visitor reaches it: the page, and the API answering with the version just released. A new
+      # machine's Caddy asks Let's Encrypt for its certificate as it starts, so the first tries can meet none.
       - name: Smoke test
         run: |
           app_origin=$(aws ssm get-parameter --name /archeion/web/app-origin --query Parameter.Value --output text)
-          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$app_origin/" | grep -q '<div id="root">'
+          curl -fsS --retry 20 --retry-delay 3 --retry-all-errors "$app_origin/" | grep -q '<div id="root">'
           curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$app_origin/api/health" \
             | jq -e --arg version "$VERSION" '.version == $version'
