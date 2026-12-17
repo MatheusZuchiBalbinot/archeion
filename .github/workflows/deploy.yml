@@ -19,7 +19,11 @@ concurrency:
 
 env:
   AWS_REGION: us-east-2
+  # The names the stacks give them (infra/modules/names).
   REPOSITORY: archeion-api
+  API_MACHINE: archeion-api
+  RELEASE_DOCUMENT: archeion-release
+  WEB_PARAMETERS: /archeion/web
 
 jobs:
   image:
@@ -82,7 +86,7 @@ jobs:
       - name: Where the site goes
         run: |
           read_parameter() {
-            aws ssm get-parameter --name "/archeion/web/$1" --query Parameter.Value --output text
+            aws ssm get-parameter --name "$WEB_PARAMETERS/$1" --query Parameter.Value --output text
           }
           {
             echo "WEB_BUCKET=$(read_parameter bucket)"
@@ -107,13 +111,23 @@ jobs:
     name: Release
     needs: [image, web]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The machine's fifteen minutes, and the smoke test after them.
+    timeout-minutes: 20
     environment: production
     permissions:
       contents: read
       id-token: write
     env:
       VERSION: ${{ github.ref_name }}
+      # How long the machine may take: the release document's own limit (release_timeout_seconds in
+      # infra/bootstrap/constants.tf), asked about every few seconds.
+      RELEASE_TIMEOUT_SECONDS: 900
+      RELEASE_CHECK_INTERVAL_SECONDS: 5
+      # A new machine's Caddy asks Let's Encrypt for its certificate as it starts: the page gets a minute of tries,
+      # three seconds apart, and the API, once the page answers, a few more.
+      PAGE_TRIES: 20
+      HEALTH_TRIES: 5
+      RETRY_DELAY_SECONDS: 3
     steps:
       - uses: $/.github/actions/aws-session
         with:
@@ -125,21 +139,21 @@ jobs:
       - name: Put the release on the machine
         run: |
           instance=$(aws ec2 describe-instances \
-            --filters Name=tag:Name,Values=archeion-api Name=instance-state-name,Values=running \
+            --filters "Name=tag:Name,Values=$API_MACHINE" Name=instance-state-name,Values=running \
             --query 'Reservations[0].Instances[0].InstanceId' --output text)
 
-          # archeion-release (infra/bootstrap) runs the machine's release.sh with the version, and nothing else.
+          # The release document (infra/bootstrap) runs the machine's release.sh with the version, and nothing else.
           parameters=$(jq -n --arg version "$VERSION" '{version: [$version]}')
-          command=$(aws ssm send-command --instance-ids "$instance" --document-name archeion-release \
-            --comment "Release $VERSION" --timeout-seconds 900 --parameters "$parameters" \
+          command=$(aws ssm send-command --instance-ids "$instance" --document-name "$RELEASE_DOCUMENT" \
+            --comment "Release $VERSION" --timeout-seconds "$RELEASE_TIMEOUT_SECONDS" --parameters "$parameters" \
             --query Command.CommandId --output text)
 
-          # Until the machine is done, up to the command's 15 minutes: the waiter of the CLI gives up after 100 seconds.
-          for _ in $(seq 180); do
+          # Until the machine is done, up to the document's limit: the waiter of the CLI gives up after 100 seconds.
+          for _ in $(seq $((RELEASE_TIMEOUT_SECONDS / RELEASE_CHECK_INTERVAL_SECONDS))); do
             status=$(aws ssm get-command-invocation --command-id "$command" --instance-id "$instance" \
               --query Status --output text 2> /dev/null || echo Pending)
             case "$status" in
-              Pending | InProgress | Delayed) sleep 5 ;;
+              Pending | InProgress | Delayed) sleep "$RELEASE_CHECK_INTERVAL_SECONDS" ;;
               *) break ;;
             esac
           done
@@ -148,11 +162,12 @@ jobs:
           echo "The machine finished with $status"
           [ "$status" = Success ]
 
-      # From outside, as a visitor reaches it: the page, and the API answering with the version just released. A new
-      # machine's Caddy asks Let's Encrypt for its certificate as it starts, so the first tries can meet none.
+      # From outside, as a visitor reaches it: the page, and the API answering with the version just released.
       - name: Smoke test
         run: |
-          app_origin=$(aws ssm get-parameter --name /archeion/web/app-origin --query Parameter.Value --output text)
-          curl -fsS --retry 20 --retry-delay 3 --retry-all-errors "$app_origin/" | grep -q '<div id="root">'
-          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$app_origin/api/health" \
+          app_origin=$(aws ssm get-parameter --name "$WEB_PARAMETERS/app-origin" --query Parameter.Value --output text)
+          curl -fsS --retry "$PAGE_TRIES" --retry-delay "$RETRY_DELAY_SECONDS" --retry-all-errors "$app_origin/" \
+            | grep -q '<div id="root">'
+          curl -fsS --retry "$HEALTH_TRIES" --retry-delay "$RETRY_DELAY_SECONDS" --retry-all-errors \
+            "$app_origin/api/health" \
             | jq -e --arg version "$VERSION" '.version == $version'
