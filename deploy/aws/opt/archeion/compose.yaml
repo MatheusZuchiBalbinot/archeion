@@ -56,6 +56,9 @@ services:
     <<: *release
     command: [node, dist/main.mjs]
     env_file: api.env
+    networks:
+      default:
+        ipv4_address: ${ARCHEION_API_ADDRESS}
     ports:
       - 127.0.0.1:${ARCHEION_API_PORT}:${ARCHEION_API_PORT}
     logging:
@@ -68,6 +71,9 @@ services:
     <<: *release
     command: [node, dist/worker.mjs]
     env_file: worker.env
+    networks:
+      default:
+        ipv4_address: ${ARCHEION_WORKER_ADDRESS}
     logging:
       driver: awslogs
       options:
@@ -111,6 +117,12 @@ services:
       driver: local
 
 networks:
+  # The API and the worker at fixed addresses, which guard-metadata.sh lets reach the role's credentials.
+  default:
+    ipam:
+      config:
+        - subnet: ${ARCHEION_CONTAINER_SUBNET}
+          ip_range: ${ARCHEION_CONTAINER_DYNAMIC_RANGE}
   panel:
 
 secrets:

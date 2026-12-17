@@ -24,12 +24,17 @@ main() {
 	api_parameter portainer-password > "$HOME_DIR/portainer.password"
 }
 
-# What compose.yaml itself reads: the image, the Region, the log groups and the API's port. None of them is a secret.
+# What compose.yaml itself reads: the image, the Region, the log groups, the API's port and the containers' addresses.
+# None of them is a secret.
 write_compose_variables() {
 	{
 		cat "$BOOT_SETTINGS"
 		echo "ARCHEION_RELEASE=$1"
 		echo "ARCHEION_API_PORT=$API_PORT"
+		echo "ARCHEION_CONTAINER_SUBNET=$CONTAINER_SUBNET"
+		echo "ARCHEION_CONTAINER_DYNAMIC_RANGE=$CONTAINER_DYNAMIC_RANGE"
+		echo "ARCHEION_API_ADDRESS=$API_ADDRESS"
+		echo "ARCHEION_WORKER_ADDRESS=$WORKER_ADDRESS"
 	} > "$COMPOSE_SETTINGS"
 }
 
