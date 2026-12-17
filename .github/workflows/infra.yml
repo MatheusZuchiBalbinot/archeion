@@ -60,16 +60,12 @@ jobs:
           terraform_version: ${{ env.TERRAFORM_VERSION }}
           terraform_wrapper: false
 
-      # The account id names the state bucket. Masked, so the public log never shows it.
       - name: Init
-        run: |
-          account=$(aws sts get-caller-identity --query Account --output text)
-          echo "::add-mask::$account"
-          terraform -chdir="$STACK_DIR" init -input=false -backend-config="bucket=$STATE_BUCKET_PREFIX-$account"
+        run: .github/scripts/terraform.sh init
 
       - name: Plan
-        run: terraform -chdir="$STACK_DIR" plan -input=false -out=tfplan
+        run: .github/scripts/terraform.sh plan
 
       - name: Apply
         if: ${{ inputs.apply }}
-        run: terraform -chdir="$STACK_DIR" apply -input=false tfplan
+        run: .github/scripts/terraform.sh apply
