@@ -6,7 +6,13 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, inject, it } from 'vitest';
 
-import { AppliedMigrationChangedError, MIGRATION_ATTEMPTS, MIGRATION_LOCK_TIMEOUT_MS, runMigrations } from './migrator';
+import {
+	AppliedMigrationChangedError,
+	MIGRATION_ATTEMPTS,
+	MIGRATION_LOCK_TIMEOUT_MS,
+	runMigrations,
+	SkippedMigrationError,
+} from './migrator';
 import { isLockNotAvailable } from './postgresErrors';
 
 type Migration = { readonly tag: string; readonly when: number; readonly sql: string };
@@ -20,6 +26,11 @@ const ADD_TITLE: Migration = {
 	tag: '0001_add_title_to_notes_table',
 	when: 1_700_000_001_000,
 	sql: 'alter table notes add column title text;',
+};
+const ADD_BODY: Migration = {
+	tag: '0002_add_body_to_notes_table',
+	when: 1_700_000_002_000,
+	sql: 'alter table notes add column body text;',
 };
 // Every attempt waits the whole lock timeout, with a pause between them.
 const ALL_ATTEMPTS_TIMEOUT_MS = 30_000;
@@ -127,6 +138,15 @@ describe('runMigrations', () => {
 		await writeMigrations([CREATE_NOTES]);
 
 		await expect(runMigrations(databaseUrl, migrationsFolder)).rejects.toThrow(AppliedMigrationChangedError);
+	});
+
+	it('refuses a migration older than the last one applied, instead of never running it', async () => {
+		await writeMigrations([CREATE_NOTES, ADD_BODY]);
+		await runMigrations(databaseUrl, migrationsFolder);
+		await writeMigrations([CREATE_NOTES, ADD_TITLE, ADD_BODY]);
+
+		await expect(runMigrations(databaseUrl, migrationsFolder)).rejects.toThrow(SkippedMigrationError);
+		expect(await columnsOfNotes()).toEqual(['body', 'id']);
 	});
 
 	it(
