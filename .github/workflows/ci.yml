@@ -210,23 +210,10 @@ jobs:
           tflint --init --config "$PWD/.tflint.hcl"
           tflint --recursive --config "$PWD/.tflint.hcl"
 
-      # The machine's scripts, which cloud-init copies to it, and the bootstrap's.
       - name: Shell scripts
-        run: shellcheck --external-sources deploy/aws/opt/archeion/{bin,lib}/*.sh infra/bootstrap/*.sh .github/scripts/*.sh
-
-      # Beside stand-ins for the files settings.sh writes before each release. Caddy reads its file in its own image,
-      # as on the machine.
-      - name: Machine compose file and Caddyfile
         run: |
-          project=$(mktemp -d)
-          cp deploy/aws/opt/archeion/compose.yaml deploy/aws/opt/archeion/Caddyfile "$project"
-          touch "$project"/{postgres,migrate,api,worker}.env "$project/portainer.password"
-          printf '%s\n' ARCHEION_IMAGE_REPOSITORY=example ARCHEION_RELEASE=v0.0.0 ARCHEION_REGION=us-east-2 \
-            ARCHEION_API_LOG_GROUP=/archeion/api ARCHEION_WORKER_LOG_GROUP=/archeion/worker ARCHEION_API_PORT=3000 \
-            ARCHEION_CONTAINER_SUBNET=172.30.0.0/24 ARCHEION_CONTAINER_DYNAMIC_RANGE=172.30.0.128/25 \
-            ARCHEION_API_ADDRESS=172.30.0.10 ARCHEION_WORKER_ADDRESS=172.30.0.11 > "$project/.env"
-          printf '%s\n' ARCHEION_PUBLIC_IP=192.0.2.1 ARCHEION_API_PORT=3000 ARCHEION_FILES_ORIGIN=https://files.example \
-            ARCHEION_ORIGIN_SECRET=example > "$project/caddy.env"
-          docker compose --project-directory "$project" --profile release config --quiet
-          docker compose --project-directory "$project" run --rm --no-deps -T caddy \
-            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          shellcheck --external-sources deploy/aws/opt/archeion/{bin,lib}/*.sh infra/bootstrap/*.sh \
+            .github/scripts/*/*.sh .github/actions/*/*.sh
+
+      - name: Machine compose file and Caddyfile
+        run: .github/scripts/ci/check-machine-files.sh

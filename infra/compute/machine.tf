@@ -1,4 +1,3 @@
-# Amazon Linux 2023 for Graviton, whose latest image AWS publishes under this name.
 data "aws_ssm_parameter" "al2023_arm64" {
   name = "${module.names.machine_image_parameters}/${module.names.machine_image}"
 }
@@ -10,19 +9,15 @@ resource "aws_instance" "api" {
   vpc_security_group_ids = [aws_security_group.api.id]
   iam_instance_profile   = local.base.instance_profile_name
 
-  # cloud-init writes the files of deploy/aws to the same paths here and the values Terraform knows, then runs boot.sh
-  # (cloud_init.tf).
   # Compressed: AWS takes 16 KB of user data at most.
   user_data_base64            = base64gzip(local.cloud_config)
   user_data_replace_on_change = true
 
-  # Standard: the image comes built from CI, so the machine never needs more than its baseline for long, and a
-  # runaway process slows down instead of running up a bill.
   credit_specification {
     cpu_credits = local.machine_credits
   }
 
-  # Tokens only (IMDSv2), and two hops so the containers can reach the role's credentials.
+  # Tokens only (IMDSv2).
   metadata_options {
     http_endpoint               = "enabled"
     http_tokens                 = "required"
@@ -43,7 +38,6 @@ resource "aws_instance" "api" {
     ignore_changes = [ami]
   }
 
-  # The boot reads them.
   depends_on = [aws_ssm_parameter.portainer_password, aws_ssm_parameter.email_from]
 }
 

@@ -1,14 +1,8 @@
 #!/bin/bash
-# Puts a release on the API machine, as root: `release.sh v1.2.3`. The Deploy workflow runs it through Session Manager
-# (Run Command), and the machine's boot runs it with the live release.
+# Puts a release on the machine: `release.sh v1.2.3`. Settings, migrations, then the API; if the new API fails its
+# health check, the previous release comes back.
 #
-# It writes the settings, runs the release's migrations, then moves the API to the new image. If the API does not
-# answer its health check with the new version, the previous one comes back. If it does, the version is recorded in
-# Parameter Store, for a new machine to boot with; the site the Deploy workflow published goes to Caddy; and the worker,
-# Caddy and Portainer follow.
-#
-# Only the lines echoed here reach the workflow's log, which is public. Docker's output and the migrations' go to the
-# release log on the machine, and the API's and the worker's to CloudWatch Logs.
+# Only the lines echoed here reach the workflow's public log. Docker's and the migrations' output go to RELEASE_LOG.
 set -euo pipefail
 
 # shellcheck source=SCRIPTDIR/../lib/machine.sh
@@ -18,15 +12,12 @@ readonly RELEASE_PATTERN='^v[0-9]+\.[0-9]+\.[0-9]+$'
 readonly LOCK=/run/archeion-release.lock
 readonly REGISTRY_CONFIG=/root/.docker/config.json
 
-# The waits, which together stay within the 15 minutes Session Manager gives this script (release_timeout_seconds in
-# infra/bootstrap/constants.tf): a new machine's boot, which takes about seven minutes from its start; another release
-# still running; and the new API answering its health check, tried every two seconds.
+# Together within release_timeout_seconds (infra/bootstrap/constants.tf). A new machine's boot takes about 7 minutes.
 readonly BOOT_WAIT_SECONDS=480
 readonly LOCK_WAIT_SECONDS=60
 readonly HEALTH_CHECK_SECONDS=90
 readonly HEALTH_CHECK_INTERVAL_SECONDS=2
 
-# What `timeout` exits with when the time ran out.
 readonly TIMED_OUT=124
 
 main() {
@@ -74,13 +65,11 @@ main() {
 
 	compose up -d --remove-orphans >> "$RELEASE_LOG" 2>&1
 	echo "the worker runs $version"
-	# The images no container uses, the previous release's among them: ECR keeps it, for a release back to it.
+	# ECR keeps the previous release's image, for a rollback.
 	docker image prune -af >> "$RELEASE_LOG" 2>&1 || true
 }
 
-# A new machine's boot installs Docker and then runs the live release itself, so a release from the Deploy workflow
-# waits for it to end: two at once would overwrite each other's settings and race on the migrations. The boot says
-# when it is the one running this.
+# A new machine's boot runs the live release itself: a release from the Deploy workflow waits for it to end.
 wait_for_boot() {
 	local status=0
 
@@ -94,7 +83,6 @@ wait_for_boot() {
 	fi
 }
 
-# One release at a time, whoever asked for it.
 take_the_lock() {
 	exec 9> "$LOCK"
 	if ! flock -w "$LOCK_WAIT_SECONDS" 9; then
@@ -103,13 +91,12 @@ take_the_lock() {
 	fi
 }
 
-# The release record() kept, the last one that answered its health check: the one a failed release goes back to. A
-# machine that never had one goes back to none.
+# The last release that passed its health check, which a failed one goes back to.
 recorded_release() {
 	api_parameter "$LIVE_RELEASE_PARAMETER" 2> /dev/null || true
 }
 
-# The instance role pulls through the credential helper, so no registry password is written to disk.
+# Through the credential helper, so no registry password is written to disk.
 use_registry() {
 	local registry=${ARCHEION_IMAGE_REPOSITORY%%/*}
 
@@ -117,7 +104,6 @@ use_registry() {
 	printf '{"credHelpers":{"%s":"ecr-login"}}\n' "$registry" > "$REGISTRY_CONFIG"
 }
 
-# The new container, answering its health check with its own version, on the loopback port compose.yaml gives it.
 starts_as() {
 	local expected="\"version\":\"$1\""
 	local check="until curl -fs $API_HEALTH_URL | grep -qF '$expected'; do sleep $HEALTH_CHECK_INTERVAL_SECONDS; done"
@@ -125,8 +111,7 @@ starts_as() {
 	compose up -d api >> "$RELEASE_LOG" 2>&1 && timeout "$HEALTH_CHECK_SECONDS" bash -c "$check"
 }
 
-# The web bucket as the Deploy workflow left it, copied in place for Caddy: the hashed assets first and never deleted,
-# so a page opened before the release still finds its chunks, then the rest, which index.html points at them with.
+# Hashed assets first and never deleted, so a page opened before the release still finds its chunks.
 publish_site() {
 	local bucket="s3://$ARCHEION_SITE_BUCKET"
 
@@ -134,7 +119,6 @@ publish_site() {
 	aws s3 sync "$bucket" "$SITE_DIR" --exclude 'assets/*' --delete --region "$ARCHEION_REGION" --only-show-errors
 }
 
-# The settings go back to the previous release too, so the next `docker compose up` runs it.
 give_up() {
 	local previous=$1
 
@@ -145,7 +129,7 @@ give_up() {
 	exit 1
 }
 
-# Before any release went live there is none to go back to: the failed API stops instead of restarting forever.
+# With no release to go back to, the failed API stops instead of restarting forever.
 roll_back() {
 	local previous=$1
 

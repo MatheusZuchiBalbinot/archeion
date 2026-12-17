@@ -1,4 +1,4 @@
-# A failure of AWS's hardware: the machine moves to another host, with its disks and its address.
+# AWS's hardware failed: the machine moves to another host, with its disks and its address.
 resource "aws_cloudwatch_metric_alarm" "system_check" {
   alarm_name          = "${module.names.api_machine}-system-check"
   alarm_description   = "AWS's side of the API machine failed; it is recovered onto another host"
@@ -13,7 +13,7 @@ resource "aws_cloudwatch_metric_alarm" "system_check" {
   alarm_actions       = ["arn:aws:automate:${var.region}:ec2:recover"]
 }
 
-# The machine itself stopped answering (out of memory, a stuck kernel): a reboot.
+# The machine stopped answering (out of memory, a stuck kernel): a reboot.
 resource "aws_cloudwatch_metric_alarm" "instance_check" {
   alarm_name          = "${module.names.api_machine}-instance-check"
   alarm_description   = "The API machine stopped answering its status check; it is rebooted"

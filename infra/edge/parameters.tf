@@ -1,4 +1,4 @@
-# What the Deploy workflow needs to build the site, publish it for the machine and check it from outside.
+# What the Deploy workflow reads to build, publish and check the site.
 resource "aws_ssm_parameter" "web" {
   for_each = {
     app-origin   = local.app_origin

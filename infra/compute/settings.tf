@@ -1,4 +1,4 @@
-# Portainer's admin password, which the machine reads at each release. Read it in the console, under Parameter Store.
+# Portainer's admin password: read it in the console, under Parameter Store.
 resource "random_password" "portainer" {
   length  = local.portainer_password_length
   special = false
@@ -11,8 +11,7 @@ resource "aws_ssm_parameter" "portainer_password" {
   value       = random_password.portainer.result
 }
 
-# The emails' sender, which SES must have verified. Its value is set in the console, so no address is written in this
-# public repository or in a workflow's log; until then the emails fail in the worker's log.
+# The emails' sender, which SES must have verified. Set in the console, so no address lands in the repository or a log.
 resource "aws_ssm_parameter" "email_from" {
   name        = "${module.names.parameter_paths.api}/email-from"
   description = "The sender of the account emails, an identity verified in SES"

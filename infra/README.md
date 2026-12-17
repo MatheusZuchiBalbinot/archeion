@@ -8,17 +8,22 @@ Everything Archeion runs on in AWS (`us-east-2`), as Terraform. The files the ma
 infra/
 ├── .tflint.hcl             the lint rules of every stack
 ├── modules/names/          the names every stack has to agree on
-├── bootstrap/              constants.tf · account.tf · state.tf · boundary.tf · github_oidc.tf · infra_role.tf · deploy_role.tf · release_document.tf
-├── base/                   constants.tf · network.tf · address.tf · machine_role.tf · registry.tf · buckets.tf · files.tf · backups.tf · logs.tf
+├── bootstrap/              constants.tf · account.tf · state.tf · boundary.tf · github_oidc.tf · release_document.tf
+│                           infra_role.tf · infra_role_permissions.tf · deploy_role.tf · deploy_role_permissions.tf
+├── base/                   constants.tf · network.tf · address.tf · registry.tf · buckets.tf · files.tf · backups.tf · logs.tf
+│                           machine_role.tf · machine_role_permissions.tf
 ├── edge/                   constants.tf · stacks.tf · origin_secret.tf · files.tf · parameters.tf
 └── compute/                constants.tf · stacks.tf · settings.tf · firewall.tf · machine.tf · data_disk.tf · cloud_init.tf · alarms.tf
 deploy/aws/                 the machine's file system, file for file
-├── etc/systemd/system/     archeion-backup.service · archeion-backup.timer
-└── opt/archeion/           compose.yaml · Caddyfile · lib/machine.sh · bin/{boot,settings,release,backup,restore}.sh
+├── etc/systemd/system/     archeion-backup.service · archeion-backup.timer · archeion-metadata-guard.service
+└── opt/archeion/           compose.yaml · Caddyfile · lib/machine.sh · bin/{boot,settings,release,backup,restore,guard-metadata}.sh
+.github/
+├── actions/aws-session/    OIDC to AWS credentials, masked before anything can print them
+└── scripts/                ci/ · infra/ · deploy/: the steps of each workflow, one script per step
 ```
 
-- **The same skeleton in every stack:** `versions.tf` (Terraform, the providers and the tags), `backend.tf`, `variables.tf`, `outputs.tf`, `constants.tf`, and then one file per concern, named after it. Whatever a stack reads from the ones before it is in its `stacks.tf`.
-- **No value without a name:** every size, port, period, count and range a stack uses is a constant in its `constants.tf`, with a line on what it is for, so a change is made there and nowhere else. The names that cross stacks (the machine's tag, the buckets' prefixes, the paths in Parameter Store, the release document) come from `modules/names`, which each `constants.tf` loads; the workflows and the bootstrap's scripts repeat the few they need and point back to it.
+- **The same skeleton in every stack:** `versions.tf` (Terraform, the providers and the tags), `backend.tf`, `variables.tf`, `outputs.tf`, `constants.tf`, and then one file per concern, named after it. Whatever a stack reads from the ones before it is in its `stacks.tf`. A role is two files: `<role>.tf` says who may assume it, `<role>_permissions.tf` what it may do.
+- **No value without a name:** every size, port, period, count and range a stack uses is a constant in its `constants.tf`, grouped by what it is for, with a comment only where the name does not say it all. The names that cross stacks (the machine's tag, the buckets' prefixes, the paths in Parameter Store, the release document) come from `modules/names`, which each `constants.tf` loads; the workflows and the bootstrap's scripts repeat the few they need and point back to it.
 - **The machine's scripts** share `lib/machine.sh`: its folders, the database's names, the API's port, the dumps' names, and the way in to compose and to Parameter Store. Each script keeps its own waits and sizes as named constants at its top.
 - **Tags:** every resource carries `Project`, `ManagedBy` and `Stack`, so the console tells which folder to change it in.
 - **The machine's files:** a file at `deploy/aws/opt/archeion/bin/release.sh` is `/opt/archeion/bin/release.sh` on the machine. `compute/cloud_init.tf` writes every one of them, with one mode per folder (`folder_modes` in `compute/constants.tf`); a new folder needs its mode there first. A change to any of them replaces the machine at the next `compute` apply, and the data disk carries the database over.
@@ -59,7 +64,7 @@ Publishing a release with a `v*` tag runs the `Deploy` workflow, with no approva
 2. **Release:** Session Manager runs the `archeion-release` document on the machine, which runs `/opt/archeion/bin/release.sh <tag>` and nothing else: the Deploy role can send no other command. It writes the settings, pulls the image, runs the migrations and moves the API to the new image; if the new API does not answer its health check with its version, the previous one comes back. Then the version is recorded in Parameter Store, the site is copied from the web bucket for Caddy, and the worker follows.
 3. **Smoke test:** from outside, as a visitor reaches it, the page loads and the API answers with the new version.
 
-The workflow's logs are public, so the account id and the machine's output stay out of them.
+The workflows' logs are public, so nothing is printed that is not meant to be read: Terraform's output goes to a file and only a summary of the plan reaches the log (resource addresses and the names of the attributes that change, never their values), the credentials and the account id are masked as they are created, and the machine echoes only its own progress lines.
 
 ## The machine
 
@@ -70,6 +75,7 @@ The workflow's logs are public, so the account id and the machine's output stay 
 - **Settings:** `settings.sh` writes them before each release, from the passwords drawn on the disk's first machine and from Parameter Store (`/archeion/api/*`): the origin secret Caddy sends the API, the emails' sender and Portainer's password. Changing one there takes effect with the next release. Nothing secret goes through Terraform's user data, GitHub or the image.
 - **Emails:** through SES's API with the machine's role, so there is no mail password. The sender must be an identity verified in SES, written to `/archeion/api/email-from` as `Archeion <address>`. While the account is in SES's sandbox, the emails reach verified addresses only.
 - **Getting in:** Session Manager, from the console or `aws ssm start-session`. There is no SSH.
+- **The role's credentials:** only the API and the worker, at fixed addresses on the containers' network, can reach the instance metadata service. `guard-metadata.sh` drops everyone else's packets to it, Caddy's and Postgres' among them, and runs whenever Docker starts.
 - **Portainer:** listens on the machine's loopback alone. Open a tunnel with the [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) and go to `https://localhost:9443` (its certificate is self-signed). The user is `admin`; the password is in Parameter Store, `/archeion/api/portainer-password`.
 
   ```sh

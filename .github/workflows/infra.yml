@@ -1,8 +1,7 @@
 name: Infra
 
-# Plans one Terraform stack, and applies that plan when asked. The infra environment runs only from main and waits for
-# an approval before the job gets its AWS credentials. The bootstrap stack, which holds this job's own role, is applied
-# by hand.
+# Plans one stack and applies that plan when asked, after an approval in the infra environment. The bootstrap stack,
+# which holds this job's own role, is applied by hand.
 on:
   workflow_dispatch:
     inputs:
@@ -27,7 +26,6 @@ env:
   # The state bucket's name before the account id (infra/modules/names).
   STATE_BUCKET_PREFIX: archeion-tfstate
 
-# One run at a time, never cancelled halfway through an apply.
 concurrency:
   group: infra
   cancel-in-progress: false
@@ -48,8 +46,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # Short-lived credentials through OIDC: no AWS key is stored anywhere, and nothing about the session or the
-      # account reaches this public log.
       - uses: $/.github/actions/aws-session
         with:
           role-arn: ${{ secrets.AWS_ROLE_ARN }}
@@ -61,11 +57,11 @@ jobs:
           terraform_wrapper: false
 
       - name: Init
-        run: .github/scripts/terraform.sh init
+        run: .github/scripts/infra/terraform.sh init
 
       - name: Plan
-        run: .github/scripts/terraform.sh plan
+        run: .github/scripts/infra/terraform.sh plan
 
       - name: Apply
         if: ${{ inputs.apply }}
-        run: .github/scripts/terraform.sh apply
+        run: .github/scripts/infra/terraform.sh apply

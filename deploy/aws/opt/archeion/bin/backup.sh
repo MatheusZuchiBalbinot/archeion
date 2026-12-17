@@ -1,6 +1,5 @@
 #!/bin/bash
-# The database in Postgres' custom format, straight to the backups bucket, which keeps two weeks of dumps. Run every
-# night by archeion-backup.timer, or by hand with `systemctl start archeion-backup`. Restore.sh proves one restores.
+# The database, straight to the backups bucket. Nightly by archeion-backup.timer, or `systemctl start archeion-backup`.
 set -euo pipefail
 
 # shellcheck source=SCRIPTDIR/../lib/machine.sh

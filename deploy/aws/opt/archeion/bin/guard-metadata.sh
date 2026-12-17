@@ -1,7 +1,6 @@
 #!/bin/bash
-# Only the API and the worker may reach the instance metadata service, which hands out the machine role's credentials:
-# any other container, Caddy first among them, is refused. Run by archeion-metadata-guard.service whenever Docker
-# starts, so the rule is there before any container is.
+# Only the API and the worker may reach the instance metadata service, which hands out the role's credentials.
+# archeion-metadata-guard.service runs this whenever Docker starts, before any container.
 set -euo pipefail
 
 # shellcheck source=SCRIPTDIR/../lib/machine.sh

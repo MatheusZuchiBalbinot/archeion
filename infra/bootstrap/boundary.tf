@@ -1,6 +1,5 @@
-# The most any project role can ever do, whatever policies it gets later. GitHub Actions creates and changes the
-# project's roles, and it can only do so with this boundary on them, so a change merged by mistake cannot turn one
-# into an administrator. The name stays outside the archeion-* pattern that job may touch.
+# The most any project role can ever do. The Infra workflow can only create or change a role with this boundary on it,
+# so a bad merge cannot make an administrator; its name stays outside the pattern of the roles that workflow touches.
 data "aws_iam_policy_document" "boundary" {
   statement {
     sid = "MachineAgentsAndServices"

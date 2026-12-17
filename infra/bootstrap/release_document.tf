@@ -1,5 +1,4 @@
-# The one thing the Deploy workflow may have the machine do: run its release script with a version, which Session
-# Manager checks against the pattern before anything runs.
+# The one thing the Deploy workflow may have the machine do: run release.sh with a version matching the pattern.
 resource "aws_ssm_document" "release" {
   name            = module.names.release_document
   document_type   = "Command"

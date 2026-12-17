@@ -1,7 +1,5 @@
-# The names the stacks have to agree on, in one place: one stack creates a resource under a name and another grants a
-# role on it, or the machine and the workflows find it by it. Every stack reads them through `module "names"`, so a
-# name changed here changes in each stack's next plan. The backends keep their own literals, which Terraform requires,
-# and the workflows and the machine's scripts repeat the few they use, each pointing back here.
+# The names the stacks, the workflows and the machine have to agree on. The backends keep their own literals, which
+# Terraform requires, and the scripts repeat the few they use, each pointing back here.
 
 locals {
   project = "archeion"

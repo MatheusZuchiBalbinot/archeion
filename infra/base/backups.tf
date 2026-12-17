@@ -1,6 +1,5 @@
-# The nightly dumps, kept for backup_retention_days. The machine writes them, so whoever took it could write over them.
-# Versioned, a dump written over keeps the one before it; locked, no version goes before its time, except for a role
-# allowed to bypass governance, which the machine's is not. Once on, the lock cannot be turned off.
+# The machine writes the dumps, so whoever took it could write over them: versioned and locked, none goes before its
+# time. Once on, the lock cannot be turned off.
 resource "aws_s3_bucket_versioning" "backups" {
   bucket = aws_s3_bucket.project["backups"].id
 

@@ -1,17 +1,15 @@
 #!/bin/bash
-# Proves a backup restores, without touching the live database: it loads a dump from the backups bucket into a database
-# of its own, archeion_restore, and lists how many rows each table got. As root, through Session Manager:
+# Proves a backup restores: loads a dump into archeion_restore, beside the live database, and counts each table's rows.
 #
 #   /opt/archeion/bin/restore.sh                                     the newest dump
 #   /opt/archeion/bin/restore.sh archeion-2026-12-20T0600Z.dump      that one
 #
-# archeion_restore is dropped first if a previous test left it, and dropped again at the end unless KEEP=1.
+# KEEP=1 leaves archeion_restore in place.
 set -euo pipefail
 
 # shellcheck source=SCRIPTDIR/../lib/machine.sh
 source "$(dirname "$0")/../lib/machine.sh"
 
-# The database the dump goes into, beside the live one and never it.
 readonly TARGET="${DATABASE_NAME}_restore"
 
 main() {
@@ -24,7 +22,7 @@ main() {
 	echo "== $dump into $TARGET"
 	postgres dropdb --username "$DATABASE_SUPERUSER" --if-exists "$TARGET"
 	postgres createdb --username "$DATABASE_SUPERUSER" "$TARGET"
-	# The roles of the dump already exist in this cluster; the ownership is not what is being tested.
+	# The roles already exist in this cluster.
 	aws s3 cp "s3://$ARCHEION_BACKUPS_BUCKET/$dump" - --region "$ARCHEION_REGION" --only-show-errors \
 		| postgres pg_restore --username "$DATABASE_SUPERUSER" --dbname "$TARGET" --no-owner --no-privileges \
 			--exit-on-error

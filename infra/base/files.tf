@@ -1,4 +1,4 @@
-# An upload the API never confirmed is gone after a day, as prepareBucket does locally.
+# Uploads the API never confirmed, as prepareBucket does locally.
 resource "aws_s3_bucket_lifecycle_configuration" "files" {
   bucket = aws_s3_bucket.project["files"].id
 

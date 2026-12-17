@@ -1,5 +1,3 @@
-# What the stacks before this one hand over: the base's network, role, registry, buckets and address, and the edge's
-# address of the app.
 
 data "aws_caller_identity" "current" {}
 
