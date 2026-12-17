@@ -21,10 +21,10 @@ locals {
 
   # The machine's time to put a release in place: release.sh's waits fit in it, and the Deploy workflow waits as long.
   release_timeout_seconds = 900
+  release_tag_pattern     = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
 
   # A new machine's boot, then the update itself.
   machine_update_timeout_seconds = 1200
-  release_tag_pattern     = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
 
   state_version_retention_days = 90
   incomplete_upload_abort_days = 1
