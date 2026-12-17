@@ -6,8 +6,11 @@
 # Terraform shows the plan and waits for a yes.
 set -euo pipefail
 
+# The state bucket's name before the account id (infra/modules/names).
+readonly STATE_BUCKET_PREFIX=archeion-tfstate
+
 stack_dir=$(dirname "$0")
 account=$(aws sts get-caller-identity --query Account --output text)
 
-terraform -chdir="$stack_dir" init -input=false -backend-config="bucket=archeion-tfstate-$account"
+terraform -chdir="$stack_dir" init -input=false -backend-config="bucket=$STATE_BUCKET_PREFIX-$account"
 terraform -chdir="$stack_dir" apply

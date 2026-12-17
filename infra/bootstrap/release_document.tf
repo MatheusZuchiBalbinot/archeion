@@ -1,7 +1,7 @@
 # The one thing the Deploy workflow may have the machine do: run its release script with a version, which Session
 # Manager checks against the pattern before anything runs.
 resource "aws_ssm_document" "release" {
-  name            = "archeion-release"
+  name            = module.names.release_document
   document_type   = "Command"
   document_format = "YAML"
 
@@ -12,15 +12,15 @@ resource "aws_ssm_document" "release" {
       version = {
         type           = "String"
         description    = "The release tag, like v1.2.3"
-        allowedPattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+        allowedPattern = local.release_tag_pattern
       }
     }
     mainSteps = [{
       action = "aws:runShellScript"
       name   = "release"
       inputs = {
-        timeoutSeconds = "900"
-        runCommand     = ["/opt/archeion/bin/release.sh {{ version }}"]
+        timeoutSeconds = tostring(local.release_timeout_seconds)
+        runCommand     = ["${module.names.machine_home}/bin/release.sh {{ version }}"]
       }
     }]
   })

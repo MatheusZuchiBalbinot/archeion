@@ -19,7 +19,7 @@ output "api_repository_url" {
 }
 
 output "address" {
-  description = "The machine's fixed address: its allocation, and the name CloudFront reaches it by."
+  description = "The machine's fixed address: its allocation, the address itself and the name AWS gives it."
   value = {
     allocation_id = aws_eip.api.allocation_id
     public_ip     = aws_eip.api.public_ip

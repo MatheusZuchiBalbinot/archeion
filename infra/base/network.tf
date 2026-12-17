@@ -5,31 +5,33 @@ data "aws_availability_zones" "available" {
 locals {
   # Public only, with no NAT gateway: the machine reaches the internet through its own public address. The
   # second subnet, in another zone, is for a managed database later, which asks for two.
+  zones = data.aws_availability_zones.available.names
+
   public_subnets = {
-    a = { cidr = "10.0.0.0/24", zone = data.aws_availability_zones.available.names[0] }
-    b = { cidr = "10.0.1.0/24", zone = data.aws_availability_zones.available.names[1] }
+    a = { cidr = cidrsubnet(local.vpc_cidr, local.subnet_additional_bits, 0), zone = local.zones[0] }
+    b = { cidr = cidrsubnet(local.vpc_cidr, local.subnet_additional_bits, 1), zone = local.zones[1] }
   }
 }
 
 resource "aws_vpc" "main" {
-  cidr_block           = "10.0.0.0/16"
+  cidr_block           = local.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
 
-  tags = { Name = "archeion" }
+  tags = { Name = local.project }
 }
 
 # Without rules: nothing uses the default group, so nothing gets in or out through it by accident.
 resource "aws_default_security_group" "main" {
   vpc_id = aws_vpc.main.id
 
-  tags = { Name = "archeion-default-closed" }
+  tags = { Name = "${local.project}-default-closed" }
 }
 
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
-  tags = { Name = "archeion" }
+  tags = { Name = local.project }
 }
 
 resource "aws_subnet" "public" {
@@ -40,18 +42,18 @@ resource "aws_subnet" "public" {
   availability_zone       = each.value.zone
   map_public_ip_on_launch = true
 
-  tags = { Name = "archeion-public-${each.key}" }
+  tags = { Name = "${local.project}-public-${each.key}" }
 }
 
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
   route {
-    cidr_block = "0.0.0.0/0"
+    cidr_block = local.every_ipv4_address
     gateway_id = aws_internet_gateway.main.id
   }
 
-  tags = { Name = "archeion-public" }
+  tags = { Name = "${local.project}-public" }
 }
 
 resource "aws_route_table_association" "public" {

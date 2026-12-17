@@ -6,7 +6,7 @@ resource "aws_ssm_parameter" "web" {
     files-origin = local.files_origin
   }
 
-  name  = "/archeion/web/${each.key}"
+  name  = "${module.names.parameter_paths.web}/${each.key}"
   type  = "String"
   value = each.value
 }

@@ -7,12 +7,15 @@
 # Terraform shows the plan and waits for a yes.
 $ErrorActionPreference = 'Stop'
 
+# The state bucket's name before the account id (infra/modules/names).
+$StateBucketPrefix = 'archeion-tfstate'
+
 $account = aws sts get-caller-identity --query Account --output text
 if ($LASTEXITCODE -ne 0) {
 	throw 'No AWS credentials: run "aws login --profile archeion" and try again.'
 }
 
-terraform "-chdir=$PSScriptRoot" init -input=false "-backend-config=bucket=archeion-tfstate-$account"
+terraform "-chdir=$PSScriptRoot" init -input=false "-backend-config=bucket=$StateBucketPrefix-$account"
 if ($LASTEXITCODE -ne 0) {
 	throw 'terraform init failed.'
 }
