@@ -28,8 +28,7 @@ readonly API_HEALTH_URL="http://127.0.0.1:$API_PORT/api/health"
 
 # The roles come from deploy/local/postgres/01-roles.sql.
 readonly DATABASE_NAME=archeion
-readonly DATABASE_HOST=postgres
-readonly DATABASE_PORT=5432
+readonly DATABASE_ADDRESS=postgres:5432
 readonly DATABASE_SUPERUSER=postgres
 readonly MIGRATOR_ROLE=archeion_migrator
 readonly APP_ROLE=archeion_app
@@ -44,6 +43,20 @@ source "$BOOT_SETTINGS"
 
 compose() {
 	docker compose --project-directory "$HOME_DIR" "$@"
+}
+
+# `write_file <path> <mode> <owner> <line>...`: the lines replace the file at once, its mode and owner set before
+# anything is in it. They go straight to the file, never to the output.
+write_file() {
+	local path=$1 mode=$2 owner=$3
+	local partial
+	shift 3
+
+	partial=$(mktemp "$(dirname "$path")/.partial.XXXXXX")
+	chmod "$mode" "$partial"
+	chown "$owner" "$partial"
+	printf '%s\n' "$@" > "$partial"
+	mv -f "$partial" "$path"
 }
 
 # `api_parameter origin-secret`, decrypted.

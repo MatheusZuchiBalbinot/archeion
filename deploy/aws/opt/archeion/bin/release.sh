@@ -37,7 +37,7 @@ main() {
 	fi
 	use_registry
 	"$HOME_DIR/bin/settings.sh" "$version"
-	if ! systemctl start archeion-app-credentials.service >> "$RELEASE_LOG" 2>&1; then
+	if ! refresh_app_credentials; then
 		give_up "$previous" "the app role's credentials could not be refreshed; the running API was not touched"
 	fi
 
@@ -100,6 +100,10 @@ recorded_release() {
 }
 
 # Through the credential helper, so no registry password is written to disk.
+refresh_app_credentials() {
+	systemctl start archeion-app-credentials.service >> "$RELEASE_LOG" 2>&1
+}
+
 use_registry() {
 	local registry=${ARCHEION_IMAGE_REPOSITORY%%/*}
 
