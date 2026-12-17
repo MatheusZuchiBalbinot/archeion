@@ -21,8 +21,11 @@ x-release: &release
     postgres:
       condition: service_healthy
 
-# The app role's credentials, the only AWS ones a container gets (bin/app-credentials.sh).
-x-app-credentials: &app-credentials ${ARCHEION_APP_CREDENTIALS_DIR}:${ARCHEION_APP_CREDENTIALS_MOUNT}:ro
+# The app role's credentials, the only AWS ones a container gets (bin/app-credentials.sh), readable through a group
+# only these containers are given.
+x-app-credentials: &app-credentials
+  volumes: ['${ARCHEION_APP_CREDENTIALS_DIR}:${ARCHEION_APP_CREDENTIALS_MOUNT}:ro']
+  group_add: ['${ARCHEION_APP_CREDENTIALS_GROUP}']
 
 # Non-blocking: a slow CloudWatch must not stall the API.
 x-cloudwatch: &cloudwatch
@@ -66,11 +69,10 @@ services:
 
   # Reached through Caddy; the loopback port is for release.sh's health check.
   api:
-    <<: *release
+    <<: [*release, *app-credentials]
     command: [node, dist/main.mjs]
     env_file: api.env
     networks: [app, edge]
-    volumes: [*app-credentials]
     ports:
       - 127.0.0.1:${ARCHEION_API_PORT}:${ARCHEION_API_PORT}
     logging:
@@ -80,10 +82,9 @@ services:
         awslogs-group: ${ARCHEION_API_LOG_GROUP}
 
   worker:
-    <<: *release
+    <<: [*release, *app-credentials]
     command: [node, dist/worker.mjs]
     env_file: worker.env
-    volumes: [*app-credentials]
     logging:
       driver: awslogs
       options:
