@@ -14,6 +14,13 @@ readonly DATA_DIR=/data
 readonly SECRETS="$DATA_DIR/secrets/archeion.env"
 readonly RELEASE_LOG=/var/log/archeion-release.log
 
+# The containers' network: the API and the worker at fixed addresses, the only ones guard-metadata.sh lets reach the
+# instance metadata service, and every other container somewhere in the upper half.
+readonly CONTAINER_SUBNET=172.30.0.0/24
+readonly CONTAINER_DYNAMIC_RANGE=172.30.0.128/25
+readonly API_ADDRESS=172.30.0.10
+readonly WORKER_ADDRESS=172.30.0.11
+
 # The parameter where release.sh records the release that went live, for a new machine to boot with.
 readonly LIVE_RELEASE_PARAMETER=release
 

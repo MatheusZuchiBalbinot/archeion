@@ -54,6 +54,7 @@ main() {
 	add_swap
 	mount_data_disk
 	install_docker
+	guard_metadata
 	draw_secrets
 	release=$(live_release)
 	"$HOME_DIR/bin/settings.sh" "$release"
@@ -113,6 +114,13 @@ install_docker() {
 		"https://github.com/docker/compose/releases/download/$COMPOSE_VERSION/docker-compose-linux-aarch64"
 	echo "$COMPOSE_SHA256  $COMPOSE_PLUGIN" | sha256sum --check --quiet
 	chmod 755 "$COMPOSE_PLUGIN"
+}
+
+# On before any container starts, and again whenever Docker does.
+guard_metadata() {
+	echo "== only the API and the worker reach the instance metadata service"
+	systemctl daemon-reload
+	systemctl enable --now archeion-metadata-guard.service
 }
 
 # The passwords are drawn on the disk's first machine. The database keeps them, so every later machine uses the same.
