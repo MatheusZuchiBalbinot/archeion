@@ -2,6 +2,10 @@
 # address itself with six-day certificates, which Caddy renews on its own and keeps on the data disk with its account.
 # The values in {$...} come from caddy.env, which settings.sh writes before each release.
 {
+	# A browser sends no server name to an address, and behind Docker's NAT Caddy cannot tell which address it was
+	# reached on: this names the certificate such a handshake gets.
+	default_sni {$ARCHEION_PUBLIC_IP}
+
 	# HTTP/1.1 and HTTP/2 over TCP: no UDP port opens for HTTP/3.
 	servers {
 		protocols h1 h2

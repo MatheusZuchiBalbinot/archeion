@@ -7,7 +7,7 @@ variable "region" {
 variable "default_release" {
   description = "The release a new machine boots with when Parameter Store has none recorded yet."
   type        = string
-  default     = "v0.2.0"
+  default     = "v0.3.0"
 
   validation {
     condition     = can(regex("^v[0-9]+\\.[0-9]+\\.[0-9]+$", var.default_release))

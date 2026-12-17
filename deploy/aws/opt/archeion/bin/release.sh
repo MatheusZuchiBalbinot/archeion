@@ -13,6 +13,7 @@ set -euo pipefail
 
 readonly HOME_DIR=/opt/archeion
 readonly LOG=/var/log/archeion-release.log
+readonly LOCK=/run/archeion-release.lock
 readonly RELEASE_PATTERN='^v[0-9]+\.[0-9]+\.[0-9]+$'
 
 # shellcheck source=/dev/null
@@ -26,9 +27,10 @@ main() {
 		echo "usage: release.sh v1.2.3" >&2
 		exit 2
 	fi
+	wait_for_boot
+	take_the_lock
 	echo "== $version: $(date -u +%FT%TZ)" >> "$LOG"
-	# The boot writes the settings of the release it runs before running it, so there is no previous one then.
-	previous=$(sed -n 's/^ARCHEION_RELEASE=//p' "$HOME_DIR/.env" 2> /dev/null || true)
+	previous=$(recorded_release)
 	if [ "$previous" = "$version" ]; then
 		previous=""
 	fi
@@ -68,6 +70,38 @@ main() {
 
 compose() {
 	docker compose --project-directory "$HOME_DIR" "$@"
+}
+
+# A new machine's boot installs Docker and then runs the live release itself, so a release from the Deploy workflow
+# waits for it to end: two at once would overwrite each other's settings and race on the migrations. The boot says
+# when it is the one running this.
+wait_for_boot() {
+	local status=0
+
+	if [ "${ARCHEION_BOOTING:-}" = 1 ]; then
+		return
+	fi
+	timeout 600 cloud-init status --wait > /dev/null 2>&1 || status=$?
+	if [ "$status" = 124 ]; then
+		echo "the machine is still booting after 10 minutes; nothing was touched" >&2
+		exit 1
+	fi
+}
+
+# One release at a time, whoever asked for it.
+take_the_lock() {
+	exec 9> "$LOCK"
+	if ! flock -w 600 9; then
+		echo "another release has been running for 10 minutes; nothing was touched" >&2
+		exit 1
+	fi
+}
+
+# The release record() kept, the last one that answered its health check: the one a failed release goes back to. A
+# machine that never had one goes back to none.
+recorded_release() {
+	aws ssm get-parameter --region "$ARCHEION_REGION" --name /archeion/api/release --query Parameter.Value \
+		--output text 2> /dev/null || true
 }
 
 # The instance role pulls through the credential helper, so no registry password is written to disk.
