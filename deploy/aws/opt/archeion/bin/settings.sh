@@ -2,8 +2,8 @@
 # Writes every file compose.yaml reads, for the release given (`settings.sh v1.2.3`): run by boot.sh and by release.sh
 # before each release, so a setting changed in Parameter Store goes live with the next one.
 #
-# The passwords this disk's first machine drew (/data/secrets), and what Parameter Store keeps: the header CloudFront
-# sends, the emails' sender and Portainer's password. The files are root's alone (0600), and nothing here is echoed,
+# The passwords this disk's first machine drew (/data/secrets), and what Parameter Store keeps: the origin secret Caddy
+# sends the API, the emails' sender and Portainer's password. The files are root's alone (0600), and nothing here is echoed,
 # so none of it reaches a log.
 set -euo pipefail
 
@@ -19,9 +19,11 @@ main() {
 
 	# shellcheck source=/dev/null
 	source "$SECRETS"
+	origin_secret=$(parameter origin-secret)
 	write_compose_variables "$release"
 	write_database_settings
 	write_app_settings
+	write_front_door_settings
 	parameter portainer-password > "$HOME_DIR/portainer.password"
 }
 
@@ -47,9 +49,8 @@ write_database_settings() {
 # The worker gets only what it reads; the API, the origin secret as well. The emails go through SES's API with the
 # machine's role, so no mail password exists. Single quotes keep compose from reading a `$` in a value.
 write_app_settings() {
-	local email_from origin_secret
+	local email_from
 	email_from=$(parameter email-from)
-	origin_secret=$(parameter origin-secret)
 
 	cat > "$HOME_DIR/worker.env" <<- EOF
 		NODE_ENV=production
@@ -65,6 +66,16 @@ write_app_settings() {
 		cat "$HOME_DIR/worker.env"
 		echo "ORIGIN_SECRET=$origin_secret"
 	} > "$HOME_DIR/api.env"
+}
+
+# Caddy's: the address it gets a certificate for, the files' origin its content security policy allows, and the
+# origin secret it adds to every request for the API.
+write_front_door_settings() {
+	cat > "$HOME_DIR/caddy.env" <<- EOF
+		ARCHEION_PUBLIC_IP=$ARCHEION_PUBLIC_IP
+		ARCHEION_FILES_ORIGIN=$ARCHEION_FILES_ORIGIN
+		ARCHEION_ORIGIN_SECRET=$origin_secret
+	EOF
 }
 
 main "$@"

@@ -1,0 +1,58 @@
+# The machine's front door: HTTPS on its fixed address, the site, and /api to the API. Let's Encrypt certifies the
+# address itself with six-day certificates, which Caddy renews on its own and keeps on the data disk with its account.
+# The values in {$...} come from caddy.env, which settings.sh writes before each release.
+{
+	# HTTP/1.1 and HTTP/2 over TCP: no UDP port opens for HTTP/3.
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://{$ARCHEION_PUBLIC_IP} {
+	# Let's Encrypt certifies an IP address only under its short-lived profile.
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+
+	encode zstd gzip
+
+	# The API answers, in production, only what carries the origin secret, and takes the viewer's address from the
+	# header CloudFront would send. Caddy sets both, over whatever the browser sent.
+	handle /api/* {
+		reverse_proxy api:3000 {
+			header_up X-Origin-Verify {$ARCHEION_ORIGIN_SECRET}
+			header_up CloudFront-Viewer-Address {remote_host}:{remote_port}
+		}
+	}
+
+	# The site of the live release. The hashed assets keep for a year, every other file is checked on each visit, and a
+	# path that is no file is the app's own page, whose router takes it from there.
+	handle {
+		root * /srv/site
+
+		# The same headers as securityHeaders.ts sends for HTTPS (securityHeaders.spec.ts compares them).
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$ARCHEION_FILES_ORIGIN}; media-src 'self' {$ARCHEION_FILES_ORIGIN}; font-src 'self' data:; connect-src 'self' {$ARCHEION_FILES_ORIGIN}; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+			Cross-Origin-Opener-Policy "same-origin"
+			Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		}
+
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@pages not path /assets/*
+		header @pages Cache-Control "no-cache"
+
+		# A missing asset stays a 404, so no page is ever cached as one.
+		@app {
+			not path /assets/*
+			not file
+		}
+		rewrite @app /index.html
+		file_server
+	}
+}

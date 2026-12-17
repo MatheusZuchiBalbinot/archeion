@@ -9,6 +9,6 @@ output "data_volume_id" {
 }
 
 output "health_url" {
-  description = "The API's health check, through CloudFront: the machine itself only answers CloudFront."
+  description = "The API's health check, from outside, through Caddy."
   value       = "${local.edge.app_origin}/api/health"
 }

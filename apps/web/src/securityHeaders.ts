@@ -1,6 +1,6 @@
 // The headers every page of the web goes out with, in one place: the Vite server (development and
-// preview) sends them, the demo's nginx carries the same lines (`securityHeaders.spec.ts` compares
-// them), and CloudFront's response headers policy takes them in production.
+// preview) sends them, and the demo's nginx and the production machine's Caddy carry the same lines
+// (`securityHeaders.spec.ts` compares them).
 
 export type SecurityHeadersInput = {
 	// Where signed links point: previews fetch from it and uploads post to it.

@@ -49,13 +49,13 @@ services:
     logging:
       driver: local
 
-  # Port 80, which the security group opens to CloudFront alone.
+  # Reached through Caddy alone; the loopback port is the machine's own, for release.sh to check a release on.
   api:
     <<: *release
     command: [node, dist/main.mjs]
     env_file: api.env
     ports:
-      - 80:3000
+      - 127.0.0.1:3000:3000
     logging:
       driver: awslogs
       options:
@@ -71,6 +71,23 @@ services:
       options:
         <<: *cloudwatch
         awslogs-group: /archeion/worker
+
+  # The front door, on ports 80 and 443 (Caddyfile): the site of the live release, which release.sh copies to ./site,
+  # and /api to the API. Its certificates and ACME account live on the data disk, so a new machine asks Let's Encrypt
+  # for nothing it already has.
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    env_file: caddy.env
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/srv/site:ro
+      - /data/caddy:/data
+    logging:
+      driver: local
 
   # The containers' panel: their state, logs and settings. On the machine's loopback alone, so it is reached only
   # through a Session Manager tunnel; the admin password comes from Parameter Store. It holds Docker's socket, which is

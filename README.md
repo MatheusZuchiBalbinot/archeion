@@ -39,24 +39,24 @@ The target on AWS, in `us-east-2` ([infra](infra/README.md) has how it is built)
 flowchart LR
     U[Browser]
     subgraph AWS["AWS us-east-2"]
-        CFA["App CloudFront"]
         WEB[(S3: web app)]
         SES[SES: account emails]
         subgraph EC2["EC2"]
-            API[Fastify API] --> PG[(Postgres)]
+            CADDY["Caddy: HTTPS and the site"] -->|"/api/*"| API[Fastify API]
+            API --> PG[(Postgres)]
             WORKER[Background worker] --> PG
         end
         FILES[("S3: files<br/>pending/ and objects/")]
-        CFF["Files CloudFront"]
     end
-    U -->|"pages and /api"| CFA
-    CFA -->|"/*"| WEB
-    CFA -->|"/api/*"| API
-    API -->|"links to confirm, SMTP over TLS"| SES
+    U -->|"pages and /api"| CADDY
+    WEB -->|"copied at each release"| CADDY
+    WORKER -->|"links to confirm, SES API"| SES
     U -->|"direct upload, signed POST"| FILES
     API -->|"checks and publishes"| FILES
-    U -->|"download, signed URL"| CFF --> FILES
+    U -->|"download, signed URL"| FILES
 ```
+
+CloudFront is parked until AWS verifies the account: then it goes in front of Caddy (phase 4) and serves the downloads (phase 8).
 
 The repository is a pnpm workspace:
 
@@ -93,7 +93,7 @@ Each phase ends with something working, and the AWS code (Terraform, IAM policie
 1. A first deploy by hand on EC2
 2. The same with Terraform and Session Manager
 3. Images in ECR, deployed by GitHub Actions through OIDC
-4. CloudFront in front of the app and the API
+4. CloudFront in front of the app and the API (parked until the account is verified; Caddy serves HTTPS meanwhile)
 5. Logs and alarms in CloudWatch
 6. Account emails through SES, and Postgres backed up
 7. Uploads straight to S3

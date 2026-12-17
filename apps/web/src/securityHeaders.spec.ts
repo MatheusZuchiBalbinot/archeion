@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import productionCaddyfile from '../../../deploy/aws/opt/archeion/Caddyfile?raw';
 import demoHeaders from '../../../deploy/demo/securityHeaders.conf?raw';
 import { contentSecurityPolicy, LOCAL_STORAGE_ORIGIN, securityHeaders } from './securityHeaders';
 
 const ADD_HEADER = /^add_header ([\w-]+) "(.*)" always;$/gm;
+// The lines of the site's `header { ... }` block: a name, then its value in quotes.
+const CADDY_HEADER = /^\t{3}([\w-]+) "(.*)"$/gm;
+// Caddy fills it in from caddy.env, with the files' bucket.
+const CADDY_FILES_ORIGIN = '{$ARCHEION_FILES_ORIGIN}';
 
 describe('the security headers', () => {
 	it('are the same in the demo’s nginx as the web sends them', () => {
@@ -11,6 +16,16 @@ describe('the security headers', () => {
 
 		expect(inNginx).toEqual(
 			securityHeaders({ storageOrigin: LOCAL_STORAGE_ORIGIN, isDevelopment: false, isHttps: false }),
+		);
+	});
+
+	it('are the same in the production machine’s Caddy as the web sends them over HTTPS', () => {
+		const inCaddy = Object.fromEntries(
+			Array.from(productionCaddyfile.matchAll(CADDY_HEADER), (match) => [match[1], match[2]]),
+		);
+
+		expect(inCaddy).toEqual(
+			securityHeaders({ storageOrigin: CADDY_FILES_ORIGIN, isDevelopment: false, isHttps: true }),
 		);
 	});
 
