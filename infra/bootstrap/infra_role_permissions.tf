@@ -71,9 +71,34 @@ data "aws_iam_policy_document" "infra" {
     sid     = "ProjectBuckets"
     actions = ["s3:*"]
     resources = flatten([
-      for role in ["web", "files", "backups"] :
-      ["arn:aws:s3:::${module.names.bucket_prefixes[role]}-*", "arn:aws:s3:::${module.names.bucket_prefixes[role]}-*/*"]
+      for prefix in values(module.names.bucket_prefixes) :
+      ["arn:aws:s3:::${prefix}-*", "arn:aws:s3:::${prefix}-*/*"]
     ])
+  }
+
+  # The update document alone, and only on the API machine.
+  statement {
+    sid       = "UpdateTheMachineFiles"
+    actions   = ["ssm:SendCommand"]
+    resources = [aws_ssm_document.machine_update.arn]
+  }
+
+  statement {
+    sid       = "OnTheApiMachine"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:aws:ec2:${var.region}:${local.account_id}:instance/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ssm:resourceTag/Name"
+      values   = [module.names.api_machine]
+    }
+  }
+
+  statement {
+    sid       = "FollowTheUpdate"
+    actions   = ["ssm:GetCommandInvocation"]
+    resources = ["*"]
   }
 
   statement {

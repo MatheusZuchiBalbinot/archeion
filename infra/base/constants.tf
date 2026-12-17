@@ -20,6 +20,9 @@ locals {
   pending_upload_prefix = "pending/"
   pending_upload_days   = 1
 
+  # Earlier bundles of the machine files stay a while, to go back to by hand.
+  machine_bundle_history_days = 30
+
   release_tag_glob    = "v*"
   kept_release_images = 10
   untagged_image_days = 1

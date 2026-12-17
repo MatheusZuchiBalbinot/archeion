@@ -1,5 +1,5 @@
-# What the API machine itself may do: pull its images, read its settings, take the site, write the backups and the
-# containers' logs, and hand the API and the worker the app role. No container reaches this role (guard-metadata.sh).
+# What the API machine itself may do: pull its images, read its settings, fetch its files, take the site, write the
+# backups and the containers' logs, and hand the API and the worker the app role. No container reaches this role (guard-metadata.sh).
 
 data "aws_iam_policy_document" "instance_pull" {
   statement {
@@ -48,6 +48,20 @@ data "aws_iam_policy_document" "instance_backups" {
     actions   = ["s3:GetObject", "s3:PutObject", "s3:AbortMultipartUpload"]
     resources = ["${aws_s3_bucket.project["backups"].arn}/*"]
   }
+}
+
+# The bundle of the machine files, by version, as the machine's update fetches it.
+data "aws_iam_policy_document" "instance_machine_files" {
+  statement {
+    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+    resources = ["${aws_s3_bucket.project["machine"].arn}/${module.names.machine_files_bundle}"]
+  }
+}
+
+resource "aws_iam_role_policy" "instance_machine_files" {
+  name   = "machine-files"
+  role   = aws_iam_role.instance.id
+  policy = data.aws_iam_policy_document.instance_machine_files.json
 }
 
 resource "aws_iam_role_policy" "instance_backups" {

@@ -1,5 +1,6 @@
 # A Terraform plan as one line per resource it changes: what happens to it and, for an update or a replacement, the
-# names of the attributes that change. Never a value: the Infra workflow's log is public.
+# names of the attributes whose value changes, leaving out the ones AWS only computes. Never a value: the Infra
+# workflow's log is public.
 
 def verb:
   if . == ["create"] then "create"
@@ -13,7 +14,7 @@ def changed_attributes:
   (.change.before // {}) as $before
   | (.change.after // {}) as $after
   | (.change.after_unknown // {}) as $unknown
-  | [($before + $after) | keys[] | select($before[.] != $after[.] or $unknown[.] == true)]
+  | [($before + $after) | keys[] | select($before[.] != $after[.] and $unknown[.] != true)]
   | unique;
 
 def forced_by:

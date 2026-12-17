@@ -29,7 +29,7 @@ readonly SALT_BYTES=32
 readonly POSTGRES_UID=999
 readonly POSTGRES_START_SECONDS=300
 
-# Terraform writes it with the local passwords, which start_postgres swaps for the ones drawn here.
+# The machine files carry it with the local passwords, which start_postgres swaps for the ones drawn here.
 readonly ROLES_TEMPLATE="$HOME_DIR/roles.sql.template"
 readonly INIT_SCRIPTS="$HOME_DIR/initdb"
 readonly ROLES_FILE="$INIT_SCRIPTS/01-roles.sql"
@@ -44,14 +44,12 @@ main() {
 	add_swap
 	mount_data_disk
 	install_docker
-	guard_metadata
-	start_app_credentials
+	start_units
 	draw_secrets
 	release=$(live_release)
 	"$HOME_DIR/bin/settings.sh" "$release"
 	make_folders
 	start_postgres
-	schedule_backup
 	echo "== the live release"
 	ARCHEION_BOOTING=1 "$HOME_DIR/bin/release.sh" "$release"
 	echo "== ARCHEION $release UP"
@@ -106,34 +104,33 @@ install_docker() {
 	chmod 755 "$COMPOSE_PLUGIN"
 }
 
-guard_metadata() {
-	echo "== no container reaches the instance metadata service"
-	systemctl daemon-reload
-	systemctl enable --now archeion-metadata-guard.service
-}
-
-start_app_credentials() {
-	echo "== the app role's credentials"
-	systemctl start archeion-app-credentials.service
-	systemctl enable --now archeion-app-credentials.timer
+# The metadata guard before any container starts, the app role's credentials before the release, the nightly backup.
+start_units() {
+	echo "== the machine's services"
+	start_machine_units
 }
 
 # Drawn on the disk's first machine; every later machine uses the same.
 draw_secrets() {
+	local postgres_password migrator_password app_password events_salt
+
 	echo "== secrets"
 	install -d -m 700 "$(dirname "$SECRETS")" "$HOME_DIR"
-	if [ ! -f "$SECRETS" ]; then
-		{
-			echo "PG_PASS=$(openssl rand -hex "$PASSWORD_BYTES")"
-			echo "MIGRATOR_PASS=$(openssl rand -hex "$PASSWORD_BYTES")"
-			echo "APP_PASS=$(openssl rand -hex "$PASSWORD_BYTES")"
-			echo "EVENTS_SALT_SECRET=$(openssl rand -hex "$SALT_BYTES")"
-		} > "$SECRETS"
+	if [ -f "$SECRETS" ]; then
+		return
 	fi
-}
+	postgres_password=$(openssl rand -hex "$PASSWORD_BYTES")
+	migrator_password=$(openssl rand -hex "$PASSWORD_BYTES")
+	app_password=$(openssl rand -hex "$PASSWORD_BYTES")
+	events_salt=$(openssl rand -hex "$SALT_BYTES")
 
-live_release() {
-	api_parameter "$LIVE_RELEASE_PARAMETER" 2> /dev/null || echo "$ARCHEION_DEFAULT_RELEASE"
+	local secrets=(
+		"PG_PASS=$postgres_password"
+		"MIGRATOR_PASS=$migrator_password"
+		"APP_PASS=$app_password"
+		"EVENTS_SALT_SECRET=$events_salt"
+	)
+	write_file "$SECRETS" 600 root:root "${secrets[@]}"
 }
 
 make_folders() {
@@ -170,12 +167,6 @@ write_roles() {
 turn_off_ssh() {
 	echo "== no sshd"
 	systemctl disable --now sshd.service sshd.socket 2> /dev/null || true
-}
-
-schedule_backup() {
-	echo "== the nightly backup"
-	systemctl daemon-reload
-	systemctl enable --now archeion-backup.timer
 }
 
 main "$@"

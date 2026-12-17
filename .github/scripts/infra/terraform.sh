@@ -5,6 +5,8 @@
 set -euo pipefail
 
 readonly PLAN_FILE=tfplan
+# The plan job's role only reads, so it plans without taking the state's lock.
+readonly LOCK=${TERRAFORM_LOCK:-true}
 readonly OUTPUT="${RUNNER_TEMP:-/tmp}/terraform.log"
 PLAN_SUMMARY="$(dirname "$0")/plan-summary.jq"
 readonly PLAN_SUMMARY
@@ -32,7 +34,7 @@ init() {
 }
 
 plan() {
-	run_quietly plan -input=false -out="$PLAN_FILE"
+	run_quietly plan -input=false -lock="$LOCK" -out="$PLAN_FILE"
 	terraform -chdir="$STACK_DIR" show -json "$PLAN_FILE" | jq -r -f "$PLAN_SUMMARY"
 }
 

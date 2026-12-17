@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import productionCaddyfile from '../../../deploy/aws/opt/archeion/Caddyfile?raw';
+import productionCaddyfile from '../../../deploy/aws/opt/archeion/caddy/Caddyfile?raw';
 import demoHeaders from '../../../deploy/demo/securityHeaders.conf?raw';
 import { contentSecurityPolicy, LOCAL_STORAGE_ORIGIN, securityHeaders } from './securityHeaders';
 

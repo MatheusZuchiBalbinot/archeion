@@ -88,7 +88,6 @@ jobs:
     env:
       # The release document's own limit (release_timeout_seconds in infra/bootstrap/constants.tf).
       RELEASE_TIMEOUT_SECONDS: 900
-      RELEASE_CHECK_INTERVAL_SECONDS: 5
       PAGE_TRIES: 20
       HEALTH_TRIES: 5
       RETRY_DELAY_SECONDS: 3
@@ -96,7 +95,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts/deploy
+          sparse-checkout: |
+            .github/scripts/deploy
+            .github/scripts/lib
 
       - uses: $/.github/actions/aws-session
         with:

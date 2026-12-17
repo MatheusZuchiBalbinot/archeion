@@ -15,7 +15,7 @@ readonly COMPOSE_STAND_INS=(
 	ARCHEION_APP_CREDENTIALS_DIR=/run/archeion/aws
 	ARCHEION_APP_CREDENTIALS_MOUNT=/run/aws
 	ARCHEION_APP_CREDENTIALS_GROUP=61000
-	ARCHEION_DATABASE_ACCESS=/opt/archeion/postgres/pg_hba.conf
+	ARCHEION_DATABASE_ACCESS_DIR=/opt/archeion/postgres
 )
 
 readonly CADDY_STAND_INS=(
@@ -37,7 +37,7 @@ main() {
 }
 
 copy_machine_files() {
-	cp "$MACHINE_HOME/compose.yaml" "$MACHINE_HOME/Caddyfile" "$1"
+	cp -r "$MACHINE_HOME/compose.yaml" "$MACHINE_HOME/caddy" "$1"
 	touch "$1"/{postgres,migrate,api,worker}.env "$1/portainer.password"
 }
 

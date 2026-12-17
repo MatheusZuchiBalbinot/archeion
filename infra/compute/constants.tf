@@ -15,8 +15,8 @@ locals {
   data_disk_gb     = 10
   data_disk_device = "/dev/sdf"
 
-  # Two hops, so the api and the worker reach the role's credentials from their containers.
-  metadata_hop_limit = 2
+  # One hop: a container's request, a hop further, never gets the machine's token (guard-metadata.sh drops it before).
+  metadata_hop_limit = 1
 
   # HTTP stays open for Let's Encrypt's challenge and the redirect to HTTPS.
   https_port         = 443
@@ -35,12 +35,6 @@ locals {
   # Until the real sender is set in the console, which this public repository never sees.
   placeholder_email_sender = "Archeion <no-reply@example.com>"
 
-  # One mode per folder of deploy/aws. A file in a folder missing here stops the plan.
-  folder_modes = {
-    "etc/systemd/system" = "0644"
-    "opt/archeion"       = "0600"
-    "opt/archeion/bin"   = "0700"
-    "opt/archeion/lib"   = "0600"
-  }
-  boot_settings_mode = "0600"
+  boot_settings_mode        = "0600"
+  machine_files_script_mode = "0700"
 }

@@ -11,6 +11,12 @@ readonly SITE_DIR="$HOME_DIR/site"
 readonly DATA_DIR=/data
 readonly SECRETS="$DATA_DIR/secrets/archeion.env"
 readonly RELEASE_LOG=/var/log/archeion-release.log
+# Held by a release and by an update of the machine files (archeion-machine-files.sh), so they never run together.
+readonly MACHINE_LOCK=/run/archeion-release.lock
+
+# The machine's own services: the metadata guard before Docker, the app credentials' refresh and the nightly backup.
+readonly MACHINE_UNITS=(archeion-metadata-guard.service archeion-app-credentials.timer archeion-backup.timer)
+readonly APP_CREDENTIALS_SERVICE=archeion-app-credentials.service
 
 # The app role's credentials for the API and the worker (app-credentials.sh), in memory only, and where they see them.
 # Their group is one no user of the machine is in (ec2-user is 1000), which compose adds to those two containers alone.
@@ -18,13 +24,17 @@ readonly APP_CREDENTIALS_DIR=/run/archeion/aws
 readonly APP_CREDENTIALS_MOUNT=/run/aws
 readonly APP_CREDENTIALS_GROUP=61000
 
-# Who may log in to Postgres over the network, written by settings.sh and read by the postgres container.
-readonly DATABASE_ACCESS="$HOME_DIR/postgres/pg_hba.conf"
+# Who may log in to Postgres over the network, written by settings.sh and read by the postgres container, which gets
+# the folder: a file replaced there shows in the container too.
+readonly DATABASE_ACCESS_DIR="$HOME_DIR/postgres"
+readonly DATABASE_ACCESS="$DATABASE_ACCESS_DIR/pg_hba.conf"
 
 readonly LIVE_RELEASE_PARAMETER=release
 
 readonly API_PORT=3000
 readonly API_HEALTH_URL="http://127.0.0.1:$API_PORT/api/health"
+readonly HEALTH_CHECK_SECONDS=90
+readonly HEALTH_CHECK_INTERVAL_SECONDS=2
 
 # The roles come from deploy/local/postgres/01-roles.sql.
 readonly DATABASE_NAME=archeion
@@ -60,6 +70,25 @@ write_file() {
 		rm -f "$partial"
 		return 1
 	fi
+}
+
+# The release the Deploy workflow recorded last, or Terraform's default before the first one.
+live_release() {
+	api_parameter "$LIVE_RELEASE_PARAMETER" 2> /dev/null || echo "$ARCHEION_DEFAULT_RELEASE"
+}
+
+start_machine_units() {
+	systemctl daemon-reload
+	systemctl enable --now "${MACHINE_UNITS[@]}"
+	systemctl start "$APP_CREDENTIALS_SERVICE"
+}
+
+# `api_answers_as v1.2.3`: the API on the loopback, answering its health check with that version.
+api_answers_as() {
+	local expected="\"version\":\"$1\""
+	local check="until curl -fs $API_HEALTH_URL | grep -qF '$expected'; do sleep $HEALTH_CHECK_INTERVAL_SECONDS; done"
+
+	timeout "$HEALTH_CHECK_SECONDS" bash -c "$check"
 }
 
 # `api_parameter origin-secret`, decrypted.

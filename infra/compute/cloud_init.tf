@@ -1,8 +1,4 @@
 locals {
-  # deploy/aws mirrors the machine's file system: each file there lands at the same path on the machine.
-  machine_files_dir = "${path.module}/../../deploy/aws"
-  machine_files     = fileset(local.machine_files_dir, "**")
-
   # boot.env: none of it is a secret.
   boot_settings = {
     ARCHEION_REGION           = var.region
@@ -16,30 +12,31 @@ locals {
     ARCHEION_FILES_BUCKET     = local.base.buckets["files"].name
     ARCHEION_FILES_ORIGIN     = "https://${local.base.buckets["files"].regional_domain_name}"
     ARCHEION_BACKUPS_BUCKET   = local.base.buckets["backups"].name
+    ARCHEION_MACHINE_BUCKET   = local.base.buckets["machine"].name
+    ARCHEION_MACHINE_BUNDLE   = module.names.machine_files_bundle
     ARCHEION_IMAGE_REPOSITORY = local.base.api_repository_url
     ARCHEION_APP_ROLE_ARN     = local.base.app_role_arn
     ARCHEION_DEFAULT_RELEASE  = var.default_release
   }
 
+  # Only boot.env and the script that fetches the rest: the machine files come from the bundle the Infra workflow
+  # publishes, so changing them updates this machine in place instead of replacing it.
   cloud_config = join("\n", ["#cloud-config", yamlencode({
-    write_files = concat(
-      [{
+    write_files = [
+      {
         path        = "${module.names.machine_home}/boot.env"
         permissions = local.boot_settings_mode
         content     = join("", [for name, value in local.boot_settings : "${name}=${value}\n"])
-      }],
-      [for entry in local.machine_files : {
-        path        = "/${entry}"
-        permissions = local.folder_modes[dirname(entry)]
-        content     = file("${local.machine_files_dir}/${entry}")
-      }],
-      # Placeholder passwords, which boot.sh replaces.
-      [{
-        path        = "${module.names.machine_home}/roles.sql.template"
-        permissions = local.boot_settings_mode
-        content     = file("${path.module}/../../deploy/local/postgres/01-roles.sql")
-      }],
-    )
-    runcmd = [["${module.names.machine_home}/bin/boot.sh"]]
+      },
+      {
+        path        = module.names.machine_files_script
+        permissions = local.machine_files_script_mode
+        content     = file("${path.module}/../../deploy/aws-boot${module.names.machine_files_script}")
+      },
+    ]
+    runcmd = [
+      [module.names.machine_files_script, "install"],
+      ["${module.names.machine_home}/bin/boot.sh"],
+    ]
   })])
 }

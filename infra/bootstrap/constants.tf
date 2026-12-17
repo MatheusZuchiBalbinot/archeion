@@ -13,11 +13,17 @@ locals {
   # The stacks the Infra workflow applies; this one is not among them.
   workflow_stacks = ["base", "edge", "compute"]
 
+  # The Infra workflow's plan runs on main, before any approval.
+  plan_subject = "${local.github_subject}:ref:refs/heads/main"
+
   # An hour covers the longest job, a release waiting on the machine.
   workflow_session_seconds = 3600
 
   # The machine's time to put a release in place: release.sh's waits fit in it, and the Deploy workflow waits as long.
   release_timeout_seconds = 900
+
+  # A new machine's boot, then the update itself.
+  machine_update_timeout_seconds = 1200
   release_tag_pattern     = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
 
   state_version_retention_days = 90

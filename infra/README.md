@@ -8,27 +8,31 @@ Everything Archeion runs on in AWS (`us-east-2`), as Terraform. The files the ma
 infra/
 ├── .tflint.hcl             the lint rules of every stack
 ├── modules/names/          the names every stack has to agree on
-├── bootstrap/              constants.tf · account.tf · state.tf · boundary.tf · github_oidc.tf · release_document.tf
-│                           infra_role.tf · infra_role_permissions.tf · deploy_role.tf · deploy_role_permissions.tf
-├── base/                   constants.tf · network.tf · address.tf · registry.tf · buckets.tf · files.tf · backups.tf · logs.tf
+├── bootstrap/              constants.tf · account.tf · state.tf · boundary.tf · github_oidc.tf
+│                           release_document.tf · machine_update_document.tf
+│                           infra_role.tf · infra_role_permissions.tf · plan_role.tf · plan_role_permissions.tf
+│                           deploy_role.tf · deploy_role_permissions.tf
+├── base/                   constants.tf · network.tf · address.tf · registry.tf · buckets.tf · files.tf · backups.tf
+│                           machine_files.tf · logs.tf
 │                           machine_role.tf · machine_role_permissions.tf · app_role.tf · app_role_permissions.tf
 ├── edge/                   constants.tf · stacks.tf · origin_secret.tf · files.tf · parameters.tf
 └── compute/                constants.tf · stacks.tf · settings.tf · firewall.tf · machine.tf · data_disk.tf · cloud_init.tf · alarms.tf
-deploy/aws/                 the machine's file system, file for file
+deploy/aws/                 the machine files, file for file: published as one bundle, fetched by the machine
 ├── etc/systemd/system/     archeion-{backup,app-credentials}.{service,timer} · archeion-metadata-guard.service
-└── opt/archeion/           compose.yaml · Caddyfile · lib/machine.sh
-                            bin/{boot,settings,release,backup,restore,guard-metadata,app-credentials}.sh
+└── opt/archeion/           compose.yaml · caddy/Caddyfile · lib/machine.sh
+                            bin/{boot,update,settings,release,backup,restore,guard-metadata,app-credentials}.sh
+deploy/aws-boot/            the one file Terraform writes to the machine: the script that fetches the bundle
 .github/
 ├── workflows/              app.yml · security.yml · infra-checks.yml on every pull request; infra.yml · deploy.yml
 ├── actions/                aws-session (OIDC to AWS credentials, in a file) · install (pnpm and the dependencies)
-└── scripts/                ci/ · infra/ · deploy/: the workflows' steps, one script each
+└── scripts/                ci/ · infra/ · deploy/: the workflows' steps, one script each · lib/: what they share
 ```
 
 - **The same skeleton in every stack:** `versions.tf` (Terraform, the providers and the tags), `backend.tf`, `variables.tf`, `outputs.tf`, `constants.tf`, and then one file per concern, named after it. Whatever a stack reads from the ones before it is in its `stacks.tf`. A role is two files: `<role>.tf` says who may assume it, `<role>_permissions.tf` what it may do.
 - **No value without a name:** every size, port, period, count and range a stack uses is a constant in its `constants.tf`, grouped by what it is for, with a comment only where the name does not say it all. The names that cross stacks (the machine's tag, the buckets' prefixes, the paths in Parameter Store, the release document) come from `modules/names`, which each `constants.tf` loads; the workflows and the bootstrap's scripts repeat the few they need and point back to it.
 - **The machine's scripts** share `lib/machine.sh`: its folders, the database's names, the API's port, the dumps' names, and the way in to compose and to Parameter Store. Each script keeps its own waits and sizes as named constants at its top.
 - **Tags:** every resource carries `Project`, `ManagedBy` and `Stack`, so the console tells which folder to change it in.
-- **The machine's files:** a file at `deploy/aws/opt/archeion/bin/release.sh` is `/opt/archeion/bin/release.sh` on the machine. `compute/cloud_init.tf` writes every one of them, with one mode per folder (`folder_modes` in `compute/constants.tf`); a new folder needs its mode there first. A change to any of them replaces the machine at the next `compute` apply, and the data disk carries the database over.
+- **The machine files:** a file at `deploy/aws/opt/archeion/bin/release.sh` is `/opt/archeion/bin/release.sh` on the machine. The `Infra` workflow packs `deploy/aws` into one bundle, with one mode per folder (`FOLDER_MODES` in `.github/scripts/infra/machine-files.sh`; a new folder needs its mode there first), and publishes it to the machine bucket. A new machine fetches it at its boot; the running one through the `archeion-machine-update` document, which puts it into effect without replacing anything. Terraform writes only `boot.env` and the fetching script, so the machine is replaced only when its own definition changes, and the data disk carries the database over.
 
 ## The stacks
 
@@ -37,7 +41,7 @@ Each stack keeps its state in the bucket the bootstrap creates, and reads what i
 | Stack       | What it holds                                                                                                                 | Applied by            |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | `bootstrap` | The state bucket, GitHub's OIDC provider, the roles the workflows assume and the ceiling of every project role                | Hand, from a terminal |
-| `base`      | The network, the machine's role, the image registry, the buckets (site, files, backups), the fixed address and the log groups | The `Infra` workflow  |
+| `base`      | The network, the roles, the image registry, the buckets (site, files, backups, machine files), the address and the log groups | The `Infra` workflow  |
 | `edge`      | How the browser reaches the app: its address, the origin secret, the files' CORS and what the Deploy workflow reads           | The `Infra` workflow  |
 | `compute`   | The API machine, its data disk, its alarms and its settings in Parameter Store                                                | The `Infra` workflow  |
 
@@ -48,8 +52,10 @@ CloudFront is parked: the account still has to be verified before it may create 
 ## Changing the infrastructure
 
 1. Open a pull request. The `Infra checks` workflow checks the formatting, validates every stack, runs tflint, and checks every shell script with shellcheck, the machine's compose file with `docker compose config` and its Caddyfile with `caddy validate`.
-2. Once it is merged, run the `Infra` workflow for the stack, first with `apply` off to read the plan.
-3. The `infra` environment waits for an approval, then the job assumes its role through OIDC. No AWS key is stored anywhere.
+2. Merge it. The `Infra` workflow starts by itself when the merge touches `infra/`, `deploy/aws/` or its own scripts (or by hand, from the Actions tab). Its `Plan` job plans `base`, `edge` and `compute` in that order and checks whether the machine files changed, with a read-only role that only a job running from `main` may assume; the run's page shows the result. A stack after one with changes is planned again once those exist.
+3. If anything would change, the `Apply` job waits for an approval in the `infra` environment, then applies the stacks in order, publishes the machine files before `compute`, and puts them into effect on the running machine. It refuses a plan that differs from the one approved. Both jobs assume their roles through OIDC: no AWS key is stored anywhere.
+
+The read-only role reads everything but the uploaded files, the backups and the bootstrap's state; its ARN is the `AWS_PLAN_ROLE_ARN` repository secret. The apply role's is the `infra` environment's `AWS_ROLE_ARN`.
 
 The bootstrap, with a logged-in AWS profile, through its script. It reads the account id from the credentials, so the id never lands in the repository:
 
@@ -70,10 +76,11 @@ The workflows' logs are public, so nothing is printed that is not meant to be re
 
 ## The machine
 
-- **Front door:** [Caddy](../deploy/aws/opt/archeion/Caddyfile) answers on ports 80 and 443, the only ones open, at `https://<the fixed address>`. The machine may only reach out over HTTPS. Let's Encrypt certifies the address itself with six-day certificates, which Caddy renews on its own and keeps on the data disk. It serves the site with the same security headers as `apps/web/src/securityHeaders.ts` (its test compares them), and passes `/api` to the API with the origin secret and the visitor's address.
+- **Front door:** [Caddy](../deploy/aws/opt/archeion/caddy/Caddyfile) answers on ports 80 and 443, the only ones open, at `https://<the fixed address>`. The machine may only reach out over HTTPS. Let's Encrypt certifies the address itself with six-day certificates, which Caddy renews on its own and keeps on the data disk. It serves the site with the same security headers as `apps/web/src/securityHeaders.ts` (its test compares them), and passes `/api` to the API with the origin secret and the visitor's address.
 - **Containers:** [`compose.yaml`](../deploy/aws/opt/archeion/compose.yaml) runs Postgres, the API, the worker, Caddy and Portainer from `/opt/archeion`. A release is that file with a new image tag: `release.sh` writes the tag to `.env` and runs `docker compose up`. No container gains a privilege after it starts, each keeps only the Linux capabilities it needs (none, for the API and the worker, which run as a user of their own on a read-only file system), and they sit on three networks: Caddy and the API on one, the API, the worker and Postgres on another, Portainer alone on the third.
 - **Database access:** over the network, Postgres lets in only the app's and the migrations' roles, only into the app's database, and only from its own network. The app's role reads and writes rows and nothing more; the migrations' role owns the schema. The superuser logs in only from inside the container, for the backups.
-- **Boot:** cloud-init writes the files of `deploy/aws` to the same paths, and `/opt/archeion/boot.env`, which holds only what Terraform knows (buckets, addresses, the registry). Then `boot.sh` installs Docker and Compose (pinned by checksum), mounts the data disk, starts Postgres and runs the live release. A change to any of these files replaces the machine when `compute` is applied.
+- **Boot:** cloud-init writes `/opt/archeion/boot.env`, which holds only what Terraform knows (buckets, addresses, the registry), and the fetching script, which unpacks the machine files the `Infra` workflow published last. Then `boot.sh` installs Docker and Compose (pinned by checksum), mounts the data disk, starts Postgres and runs the live release.
+- **Updates in place:** `update.sh` puts newly fetched machine files into effect: the services, the settings, the containers whose definition changed, and a reload of Caddy and of Postgres' access rules, with the live release kept running. It holds the release's lock, so a release and an update never run together.
 - **Data:** Postgres, Caddy's certificates, Portainer's data and the machine's passwords live on their own disk, mounted at `/data`. A new machine picks it up as the last one left it.
 - **Settings:** `settings.sh` writes them before each release, from the passwords drawn on the disk's first machine and from Parameter Store (`/archeion/api/*`): the origin secret Caddy sends the API, the emails' sender and Portainer's password. Changing one there takes effect with the next release. Nothing secret goes through Terraform's user data, GitHub or the image.
 - **Emails:** through SES's API with the app role, so there is no mail password. The sender must be an identity verified in SES, written to `/archeion/api/email-from` as `Archeion <address>`. While the account is in SES's sandbox, the emails reach verified addresses only.

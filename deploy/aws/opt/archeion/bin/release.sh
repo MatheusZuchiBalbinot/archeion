@@ -9,14 +9,11 @@ set -euo pipefail
 source "$(dirname "$0")/../lib/machine.sh"
 
 readonly RELEASE_PATTERN='^v[0-9]+\.[0-9]+\.[0-9]+$'
-readonly LOCK=/run/archeion-release.lock
 readonly REGISTRY_CONFIG=/root/.docker/config.json
 
 # Together within release_timeout_seconds (infra/bootstrap/constants.tf). A new machine's boot takes about 7 minutes.
 readonly BOOT_WAIT_SECONDS=480
 readonly LOCK_WAIT_SECONDS=60
-readonly HEALTH_CHECK_SECONDS=90
-readonly HEALTH_CHECK_INTERVAL_SECONDS=2
 
 readonly TIMED_OUT=124
 
@@ -87,7 +84,7 @@ wait_for_boot() {
 }
 
 take_the_lock() {
-	exec 9> "$LOCK"
+	exec 9> "$MACHINE_LOCK"
 	if ! flock -w "$LOCK_WAIT_SECONDS" 9; then
 		echo "another release is still running after $LOCK_WAIT_SECONDS seconds; nothing was touched" >&2
 		exit 1
@@ -101,7 +98,7 @@ recorded_release() {
 
 # Through the credential helper, so no registry password is written to disk.
 refresh_app_credentials() {
-	systemctl start archeion-app-credentials.service >> "$RELEASE_LOG" 2>&1
+	systemctl start "$APP_CREDENTIALS_SERVICE" >> "$RELEASE_LOG" 2>&1
 }
 
 use_registry() {
@@ -112,10 +109,7 @@ use_registry() {
 }
 
 starts_as() {
-	local expected="\"version\":\"$1\""
-	local check="until curl -fs $API_HEALTH_URL | grep -qF '$expected'; do sleep $HEALTH_CHECK_INTERVAL_SECONDS; done"
-
-	compose up -d api >> "$RELEASE_LOG" 2>&1 && timeout "$HEALTH_CHECK_SECONDS" bash -c "$check"
+	compose up -d api >> "$RELEASE_LOG" 2>&1 && api_answers_as "$1"
 }
 
 # Hashed assets first and never deleted, so a page opened before the release still finds its chunks.
