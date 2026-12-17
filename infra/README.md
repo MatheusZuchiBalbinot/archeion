@@ -9,11 +9,11 @@ infra/
 ├── .tflint.hcl             the lint rules of every stack
 ├── bootstrap/              state.tf · boundary.tf · github_oidc.tf · infra_role.tf · deploy_role.tf · release_document.tf
 ├── base/                   network.tf · address.tf · machine_role.tf · registry.tf · buckets.tf · files.tf · backups.tf · logs.tf
-├── edge/                   stacks.tf · api_origin.tf · site.tf · security_headers.tf · distribution.tf · files.tf · parameters.tf
+├── edge/                   stacks.tf · origin_secret.tf · files.tf · parameters.tf
 └── compute/                stacks.tf · settings.tf · firewall.tf · machine.tf · data_disk.tf · cloud_init.tf · alarms.tf
 deploy/aws/                 the machine's file system, file for file
 ├── etc/systemd/system/     archeion-backup.service · archeion-backup.timer
-└── opt/archeion/           compose.yaml · bin/{boot,settings,release,backup,restore}.sh
+└── opt/archeion/           compose.yaml · Caddyfile · bin/{boot,settings,release,backup,restore}.sh
 ```
 
 - **The same skeleton in every stack:** `versions.tf` (Terraform, the providers and the tags), `backend.tf`, `variables.tf`, `outputs.tf`, and then one file per concern, named after it. Whatever a stack reads from the ones before it is in its `stacks.tf`.
@@ -28,14 +28,16 @@ Each stack keeps its state in the bucket the bootstrap creates, and reads what i
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | `bootstrap` | The state bucket, GitHub's OIDC provider, the roles the workflows assume and the ceiling of every project role                | Hand, from a terminal |
 | `base`      | The network, the machine's role, the image registry, the buckets (site, files, backups), the fixed address and the log groups | The `Infra` workflow  |
-| `edge`      | CloudFront in front of the site and the API, its security headers, and the origin secret                                      | The `Infra` workflow  |
+| `edge`      | How the browser reaches the app: its address, the origin secret, the files' CORS and what the Deploy workflow reads           | The `Infra` workflow  |
 | `compute`   | The API machine, its data disk, its alarms and its settings in Parameter Store                                                | The `Infra` workflow  |
 
 The order is `base`, `edge`, `compute`. The bootstrap stays out of the workflows on purpose: it holds the roles they assume, so no job can widen its own permissions.
 
+CloudFront is parked: the account still has to be verified before it may create a distribution. Until then Caddy, on the machine, is the front door. When CloudFront comes back, it goes in front of Caddy, with a domain of its own so the path to the machine is HTTPS as well.
+
 ## Changing the infrastructure
 
-1. Open a pull request. CI checks the formatting, validates every stack, runs tflint, and checks the machine's scripts with shellcheck and its compose file with `docker compose config`.
+1. Open a pull request. CI checks the formatting, validates every stack, runs tflint, and checks the machine's scripts with shellcheck, its compose file with `docker compose config` and its Caddyfile with `caddy validate`.
 2. Once it is merged, run the `Infra` workflow for the stack, first with `apply` off to read the plan.
 3. The `infra` environment waits for an approval, then the job assumes its role through OIDC. No AWS key is stored anywhere.
 
@@ -50,18 +52,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File infra/bootstrap/apply.ps1   
 
 Publishing a release with a `v*` tag runs the `Deploy` workflow, with no approval: only an admin can create those tags.
 
-1. **Image:** the API image is built on an ARM runner and pushed to ECR under the tag. Tags are immutable.
-2. **Release:** Session Manager runs the `archeion-release` document on the machine, which runs `/opt/archeion/bin/release.sh <tag>` and nothing else: the Deploy role can send no other command. It writes the settings, pulls the image, runs the migrations and moves the API to the new image; if the new API does not answer its health check with its version, the previous one comes back. Then the worker follows, and the version is recorded in Parameter Store.
-3. **Web:** the web app of the same tag is built and synced to the site's bucket, and CloudFront's cache is cleared.
+1. **Image and web, side by side:** the API image is built on an ARM runner and pushed to ECR under the tag (tags are immutable), and the web app of the same tag is built and synced to the web bucket, where nothing serves it.
+2. **Release:** Session Manager runs the `archeion-release` document on the machine, which runs `/opt/archeion/bin/release.sh <tag>` and nothing else: the Deploy role can send no other command. It writes the settings, pulls the image, runs the migrations and moves the API to the new image; if the new API does not answer its health check with its version, the previous one comes back. Then the version is recorded in Parameter Store, the site is copied from the web bucket for Caddy, and the worker follows.
+3. **Smoke test:** from outside, as a visitor reaches it, the page loads and the API answers with the new version.
 
 The workflow's logs are public, so the account id and the machine's output stay out of them.
 
 ## The machine
 
-- **Containers:** [`compose.yaml`](../deploy/aws/opt/archeion/compose.yaml) runs Postgres, the API, the worker and Portainer from `/opt/archeion`. A release is that file with a new image tag: `release.sh` writes the tag to `.env` and runs `docker compose up`.
+- **Front door:** [Caddy](../deploy/aws/opt/archeion/Caddyfile) answers on ports 80 and 443, the only ones open, at `https://<the fixed address>`. Let's Encrypt certifies the address itself with six-day certificates, which Caddy renews on its own and keeps on the data disk. It serves the site with the same security headers as `apps/web/src/securityHeaders.ts` (its test compares them), and passes `/api` to the API with the origin secret and the visitor's address.
+- **Containers:** [`compose.yaml`](../deploy/aws/opt/archeion/compose.yaml) runs Postgres, the API, the worker, Caddy and Portainer from `/opt/archeion`. A release is that file with a new image tag: `release.sh` writes the tag to `.env` and runs `docker compose up`.
 - **Boot:** cloud-init writes the files of `deploy/aws` to the same paths, and `/opt/archeion/boot.env`, which holds only what Terraform knows (buckets, addresses, the registry). Then `boot.sh` installs Docker and Compose (pinned by checksum), mounts the data disk, starts Postgres and runs the live release. A change to any of these files replaces the machine when `compute` is applied.
-- **Data:** Postgres, Portainer's data and the machine's passwords live on their own disk, mounted at `/data`. A new machine picks it up as the last one left it.
-- **Settings:** `settings.sh` writes them before each release, from the passwords drawn on the disk's first machine and from Parameter Store (`/archeion/api/*`): the origin secret, the emails' sender and Portainer's password. Changing one there takes effect with the next release. Nothing secret goes through Terraform's user data, GitHub or the image.
+- **Data:** Postgres, Caddy's certificates, Portainer's data and the machine's passwords live on their own disk, mounted at `/data`. A new machine picks it up as the last one left it.
+- **Settings:** `settings.sh` writes them before each release, from the passwords drawn on the disk's first machine and from Parameter Store (`/archeion/api/*`): the origin secret Caddy sends the API, the emails' sender and Portainer's password. Changing one there takes effect with the next release. Nothing secret goes through Terraform's user data, GitHub or the image.
 - **Emails:** through SES's API with the machine's role, so there is no mail password. The sender must be an identity verified in SES, written to `/archeion/api/email-from` as `Archeion <address>`. While the account is in SES's sandbox, the emails reach verified addresses only.
 - **Getting in:** Session Manager, from the console or `aws ssm start-session`. There is no SSH.
 - **Portainer:** listens on the machine's loopback alone. Open a tunnel with the [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) and go to `https://localhost:9443` (its certificate is self-signed). The user is `admin`; the password is in Parameter Store, `/archeion/api/portainer-password`.
