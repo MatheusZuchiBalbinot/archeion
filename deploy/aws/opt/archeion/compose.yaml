@@ -1,13 +1,9 @@
-# The API machine's containers, in /opt/archeion beside the scripts that run them. settings.sh writes every file this
-# one reads before each release: .env with the image, the Region, the log groups and the API's port (no secret in
-# it), and the env files with the settings, root's alone (0600). release.sh then runs the migrations and moves the API
-# and the worker to the new image.
+# settings.sh writes every file this one reads, before each release; release.sh then moves the containers to it.
 #
 #   cd /opt/archeion && docker compose ps          what runs, and since when
 #   docker compose logs --tail 100 worker          the worker's last lines (also in CloudWatch Logs)
 name: archeion
 
-# One image for the API, the worker and the migrations: the release's.
 x-release: &release
   image: ${ARCHEION_IMAGE_REPOSITORY}:${ARCHEION_RELEASE}
   restart: unless-stopped
@@ -15,14 +11,13 @@ x-release: &release
     postgres:
       condition: service_healthy
 
-# Without blocking: a slow CloudWatch must not stall the API.
+# Non-blocking: a slow CloudWatch must not stall the API.
 x-cloudwatch: &cloudwatch
   awslogs-region: ${ARCHEION_REGION}
   mode: non-blocking
 
 services:
-  # Its files on the data disk, which outlives the machine. The roles go in on the disk's first machine only:
-  # Postgres runs the init scripts into an empty data directory alone.
+  # On the data disk. Postgres runs the init scripts into an empty data directory only, on the disk's first machine.
   postgres:
     image: postgres:18.6@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42
     restart: unless-stopped
@@ -30,8 +25,7 @@ services:
     volumes:
       - /data/postgres:/var/lib/postgresql
       - ./initdb:/docker-entrypoint-initdb.d:ro
-    # Over TCP: the server that runs the init scripts listens on the socket only, so this answers once they are done.
-    # As the superuser and into the database postgres.env names, read in the container.
+    # Over TCP, which answers only once the init scripts are done.
     healthcheck:
       test: [CMD-SHELL, 'pg_isready --host 127.0.0.1 --username "$${POSTGRES_USER}" --dbname "$${POSTGRES_DB}"']
       interval: 10s
@@ -41,7 +35,7 @@ services:
     logging:
       driver: local
 
-  # Once per release, by release.sh, as the role that owns the schema.
+  # Run by release.sh, as the role that owns the schema.
   migrate:
     <<: *release
     command: [node, dist/migrate.mjs]
@@ -51,7 +45,7 @@ services:
     logging:
       driver: local
 
-  # Reached through Caddy alone; the loopback port is the machine's own, for release.sh to check a release on.
+  # Reached through Caddy; the loopback port is for release.sh's health check.
   api:
     <<: *release
     command: [node, dist/main.mjs]
@@ -80,9 +74,7 @@ services:
         <<: *cloudwatch
         awslogs-group: ${ARCHEION_WORKER_LOG_GROUP}
 
-  # The front door, on ports 80 and 443 (Caddyfile): the site of the live release, which release.sh copies to ./site,
-  # and /api to the API. Its certificates and ACME account live on the data disk, so a new machine asks Let's Encrypt
-  # for nothing it already has.
+  # Its certificates live on the data disk, so a new machine asks Let's Encrypt for nothing it already has.
   caddy:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
@@ -97,17 +89,14 @@ services:
     logging:
       driver: local
 
-  # The containers' panel: their state, logs and settings. On the machine's loopback alone, so it is reached only
-  # through a Session Manager tunnel; the admin password comes from Parameter Store. It holds Docker's socket, which is
-  # root on the machine: that is why it is never published, and why it has a network of its own, which the API and the
-  # worker cannot reach even if one of them ran someone else's code.
+  # Docker's socket is root on the machine: Portainer is on the loopback alone, reached through a Session Manager
+  # tunnel, and on a network of its own, out of the API's and the worker's reach.
   portainer:
     image: portainer/portainer-ce:2.45.4@sha256:18616fff2998f8ca0e8ebe7f028658ae1682859cf43f212f81a849c1093ad639
     restart: unless-stopped
     command: [--admin-password-file, /run/secrets/portainer-password]
     secrets: [portainer-password]
     networks: [panel]
-    # Portainer's own HTTPS port, on the loopback alone.
     ports:
       - 127.0.0.1:9443:9443
     volumes:
@@ -117,7 +106,7 @@ services:
       driver: local
 
 networks:
-  # The API and the worker at fixed addresses, which guard-metadata.sh lets reach the role's credentials.
+  # guard-metadata.sh lets only the API's and the worker's fixed addresses reach the role's credentials.
   default:
     ipam:
       config:

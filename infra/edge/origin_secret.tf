@@ -1,6 +1,5 @@
-# Proves to the API that a request came through the front door, Caddy on the machine: only then does it answer, in
-# production, and take the viewer's address at its word for the rate limits. Caddy sends it as a header, read from
-# Parameter Store before each release.
+# Caddy sends it with every request, so the API answers only what came through Caddy and trusts the client address it
+# passes on for the rate limits.
 resource "random_password" "origin_secret" {
   length  = local.origin_secret_length
   special = false

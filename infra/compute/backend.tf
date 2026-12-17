@@ -1,5 +1,4 @@
-# The bucket comes from `-backend-config="bucket=archeion-tfstate-<account id>"`, so the account id stays out of
-# the repository.
+# The bucket comes from -backend-config, so the account id stays out of the repository.
 terraform {
   backend "s3" {
     key          = "compute/terraform.tfstate"

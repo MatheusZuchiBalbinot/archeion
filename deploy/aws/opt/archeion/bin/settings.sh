@@ -1,10 +1,6 @@
 #!/bin/bash
-# Writes every file compose.yaml reads, for the release given (`settings.sh v1.2.3`): run by boot.sh and by release.sh
-# before each release, so a setting changed in Parameter Store goes live with the next one.
-#
-# The passwords this disk's first machine drew (/data/secrets), and what Parameter Store keeps: the origin secret Caddy
-# sends the API, the emails' sender and Portainer's password. The files are root's alone (0600), and nothing here is
-# echoed, so none of it reaches a log.
+# Writes every file compose.yaml reads, for a release: `settings.sh v1.2.3`. The files are root's alone (0600), and
+# nothing here is echoed, so no value reaches a log.
 set -euo pipefail
 
 # shellcheck source=SCRIPTDIR/../lib/machine.sh
@@ -24,8 +20,7 @@ main() {
 	api_parameter portainer-password > "$HOME_DIR/portainer.password"
 }
 
-# What compose.yaml itself reads: the image, the Region, the log groups, the API's port and the containers' addresses.
-# None of them is a secret.
+# None of these is a secret.
 write_compose_variables() {
 	{
 		cat "$BOOT_SETTINGS"
@@ -47,8 +42,7 @@ write_database_settings() {
 	echo "MIGRATION_DATABASE_URL=$(database_url "$MIGRATOR_ROLE" "$MIGRATOR_PASS")" > "$HOME_DIR/migrate.env"
 }
 
-# The worker gets only what it reads; the API, its port and the origin secret as well. The emails go through SES's API
-# with the machine's role, so no mail password exists. Single quotes keep compose from reading a `$` in a value.
+# Each container gets only what it reads. Single quotes keep compose from reading a `$` in a value.
 write_app_settings() {
 	local email_from
 	email_from=$(api_parameter email-from)
@@ -70,8 +64,6 @@ write_app_settings() {
 	} > "$HOME_DIR/api.env"
 }
 
-# Caddy's: the address it gets a certificate for, the API's port it passes /api to, the files' origin its content
-# security policy allows, and the origin secret it adds to every request for the API.
 write_front_door_settings() {
 	cat > "$HOME_DIR/caddy.env" <<- EOF
 		ARCHEION_PUBLIC_IP=$ARCHEION_PUBLIC_IP
@@ -81,7 +73,6 @@ write_front_door_settings() {
 	EOF
 }
 
-# A role's address of the database, inside compose's network.
 database_url() {
 	echo "postgres://$1:$2@$DATABASE_HOST:$DATABASE_PORT/$DATABASE_NAME"
 }

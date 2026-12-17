@@ -1,8 +1,8 @@
 name: AWS session
 description: >-
-  Short-lived credentials for an AWS role through GitHub's OIDC token, for the steps after it. It does what
-  aws-actions/configure-aws-credentials does without printing anything about the session: that action logs the
-  assumed role's id, from which the account id can be decoded, in this public log.
+  Short-lived credentials for an AWS role through GitHub's OIDC token, for the steps after it, kept in a file rather
+  than in the environment the log lists. Unlike aws-actions/configure-aws-credentials, it prints nothing about the
+  session: that action logs the role's id, which encodes the account id.
 inputs:
   role-arn:
     description: The role to assume, from a secret
@@ -13,42 +13,9 @@ inputs:
 runs:
   using: composite
   steps:
-    # Every value is masked before anything could print it: the OIDC token, the three credentials and the account id,
-    # which the ARNs, ECR's address and Terraform's plans carry. The role's trust policy decides which repository,
-    # tags and environments may assume it.
     - name: Assume the role
       shell: bash
       env:
         ROLE_ARN: ${{ inputs.role-arn }}
         REGION: ${{ inputs.region }}
-        # The audience AWS accepts GitHub's token for, as the OIDC provider of infra/bootstrap names it.
-        TOKEN_AUDIENCE: sts.amazonaws.com
-        # How the session shows in CloudTrail, and how long it lasts: an hour, the roles' longest session
-        # (workflow_session_seconds in infra/bootstrap/constants.tf).
-        SESSION_NAME: GitHubActions
-        SESSION_SECONDS: 3600
-      run: |
-        token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-          "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$TOKEN_AUDIENCE" | jq -r .value)
-        echo "::add-mask::$token"
-
-        credentials=$(aws sts assume-role-with-web-identity --region "$REGION" --role-arn "$ROLE_ARN" \
-          --role-session-name "$SESSION_NAME" --web-identity-token "$token" --duration-seconds "$SESSION_SECONDS" \
-          --query 'Credentials.[AccessKeyId, SecretAccessKey, SessionToken]' --output text)
-        read -r key secret session <<< "$credentials"
-        for value in "$key" "$secret" "$session"; do
-          echo "::add-mask::$value"
-        done
-
-        account=$(AWS_ACCESS_KEY_ID=$key AWS_SECRET_ACCESS_KEY=$secret AWS_SESSION_TOKEN=$session \
-          aws sts get-caller-identity --region "$REGION" --query Account --output text)
-        echo "::add-mask::$account"
-
-        {
-          echo "AWS_REGION=$REGION"
-          echo "AWS_DEFAULT_REGION=$REGION"
-          echo "AWS_ACCESS_KEY_ID=$key"
-          echo "AWS_SECRET_ACCESS_KEY=$secret"
-          echo "AWS_SESSION_TOKEN=$session"
-        } >> "$GITHUB_ENV"
-        echo "Assumed the role for this job, for $SESSION_SECONDS seconds"
+      run: bash "$GITHUB_ACTION_PATH/assume-role.sh"

@@ -3,7 +3,7 @@ locals {
   machine_files_dir = "${path.module}/../../deploy/aws"
   machine_files     = fileset(local.machine_files_dir, "**")
 
-  # What the machine's scripts read from /opt/archeion/boot.env. None of it is a secret.
+  # boot.env: none of it is a secret.
   boot_settings = {
     ARCHEION_REGION           = var.region
     ARCHEION_API_PARAMETERS   = module.names.parameter_paths.api
@@ -32,7 +32,7 @@ locals {
         permissions = local.folder_modes[dirname(entry)]
         content     = file("${local.machine_files_dir}/${entry}")
       }],
-      # The same roles as locally, whose placeholder passwords boot.sh replaces.
+      # Placeholder passwords, which boot.sh replaces.
       [{
         path        = "${module.names.machine_home}/roles.sql.template"
         permissions = local.boot_settings_mode

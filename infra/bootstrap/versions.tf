@@ -12,7 +12,7 @@ terraform {
 provider "aws" {
   region = var.region
 
-  # Every resource says which stack owns it, and so which folder to change it in.
+  # Which folder to change a resource in.
   default_tags {
     tags = {
       Project   = local.project

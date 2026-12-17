@@ -1,5 +1,4 @@
-# A fixed address for the machine, which stays the same when the machine is replaced: the app's address, and the one
-# Let's Encrypt certifies.
+# The app's address, which Let's Encrypt certifies and which outlives the machine.
 resource "aws_eip" "api" {
   domain = "vpc"
 

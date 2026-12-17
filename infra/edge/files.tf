@@ -1,4 +1,4 @@
-# The browser posts uploads and fetches files straight from the bucket, from the app's pages only.
+# Uploads and downloads go straight between the browser and the bucket, from the app's pages only.
 resource "aws_s3_bucket_cors_configuration" "files" {
   bucket = local.files.name
 

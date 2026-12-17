@@ -1,5 +1,4 @@
-# Bucket names are global, so each one ends in a random suffix. Not the account id: the files' bucket shows up in the
-# links the browser follows.
+# A random suffix rather than the account id: the files' bucket shows in the browser's links.
 resource "random_id" "buckets" {
   byte_length = local.bucket_suffix_bytes
 }
@@ -8,7 +7,6 @@ locals {
   buckets = { for role, prefix in module.names.bucket_prefixes : role => "${prefix}-${random_id.buckets.hex}" }
 }
 
-# web: the built site, which the machine copies for Caddy. files: what people upload. backups: the nightly dumps.
 resource "aws_s3_bucket" "project" {
   for_each = local.buckets
 
@@ -52,7 +50,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "project" {
   }
 }
 
-# TLS only. The site's bucket gets none: only the machine's and the Deploy workflow's roles reach it, over the API.
+# TLS only. The site's bucket is left out: only the machine's and the Deploy workflow's roles reach it.
 data "aws_iam_policy_document" "tls_only" {
   for_each = { for name, bucket in aws_s3_bucket.project : name => bucket if name != "web" }
 

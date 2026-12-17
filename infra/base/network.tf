@@ -3,8 +3,7 @@ data "aws_availability_zones" "available" {
 }
 
 locals {
-  # Public only, with no NAT gateway: the machine reaches the internet through its own public address. The
-  # second subnet, in another zone, is for a managed database later, which asks for two.
+  # Public only, with no NAT gateway. The second zone is for a managed database later, which asks for two.
   zones = data.aws_availability_zones.available.names
 
   public_subnets = {
@@ -21,7 +20,7 @@ resource "aws_vpc" "main" {
   tags = { Name = local.project }
 }
 
-# Without rules: nothing uses the default group, so nothing gets in or out through it by accident.
+# No rules: nothing gets in or out through the default group by accident.
 resource "aws_default_security_group" "main" {
   vpc_id = aws_vpc.main.id
 
