@@ -44,7 +44,7 @@ jobs:
 
       # Short-lived credentials through OIDC: no AWS key is stored anywhere, and nothing about the session or the
       # account reaches this public log.
-      - uses: ./.github/actions/aws-session
+      - uses: $/.github/actions/aws-session
         with:
           role-arn: ${{ secrets.AWS_ROLE_ARN }}
           region: us-east-2
