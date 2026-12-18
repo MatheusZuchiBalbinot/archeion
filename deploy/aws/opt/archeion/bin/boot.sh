@@ -134,7 +134,7 @@ draw_secrets() {
 }
 
 make_folders() {
-	install -d -m 700 "$DATA_DIR/portainer" "$DATA_DIR/caddy"
+	install -d -m 700 "$DATA_DIR/caddy"
 	install -d -m 755 "$SITE_DIR"
 }
 

@@ -13,20 +13,18 @@ readonly ROOT=root:root
 
 main() {
 	local release=${1:?usage: settings.sh v1.2.3}
-	local origin_secret email_from portainer_password
+	local origin_secret email_from
 
 	# shellcheck source=/dev/null
 	source "$SECRETS"
 	origin_secret=$(api_parameter origin-secret)
 	email_from=$(api_parameter email-from)
-	portainer_password=$(api_parameter portainer-password)
 
 	write_compose_variables "$release"
 	write_database_settings
 	write_database_access
 	write_app_settings "$email_from" "$origin_secret"
 	write_front_door_settings "$origin_secret"
-	write_file "$HOME_DIR/portainer.password" "$ROOT_ONLY" "$ROOT" "$portainer_password"
 }
 
 # None of these is a secret.

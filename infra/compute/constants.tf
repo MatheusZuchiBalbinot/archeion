@@ -29,9 +29,6 @@ locals {
   system_check_failures       = 2
   instance_check_failures     = 3
 
-  # Letters and digits only, so it goes in a file as it is.
-  portainer_password_length = 32
-
   # Until the real sender is set in the console, which this public repository never sees.
   placeholder_email_sender = "Archeion <no-reply@example.com>"
 

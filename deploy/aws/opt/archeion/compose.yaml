@@ -116,29 +116,7 @@ services:
     logging:
       driver: local
 
-  # Docker's socket is root on the machine: Portainer is on the loopback alone, reached through a Session Manager
-  # tunnel, and on a network of its own.
-  portainer:
-    image: portainer/portainer-ce:2.45.4@sha256:18616fff2998f8ca0e8ebe7f028658ae1682859cf43f212f81a849c1093ad639
-    restart: unless-stopped
-    security_opt: [no-new-privileges:true]
-    command: [--admin-password-file, /run/secrets/portainer-password]
-    secrets: [portainer-password]
-    networks: [panel]
-    ports:
-      - 127.0.0.1:9443:9443
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - /data/portainer:/data
-    logging:
-      driver: local
-
 # Caddy reaches the API and nothing else; Postgres is reached only from the app's own network.
 networks:
   edge:
   app:
-  panel:
-
-secrets:
-  portainer-password:
-    file: portainer.password
