@@ -17,15 +17,19 @@ Then `sudo -i` and `cd /opt/archeion`. `docker compose ps` lists the containers,
 
 ## Alarms and notices
 
-| Notice                                  | Page                                                             |
-| --------------------------------------- | ---------------------------------------------------------------- |
-| `archeion-api-system-check` alarm       | [AWS's side of the machine failed](archeion-api-system-check.md) |
-| `archeion-api-instance-check` alarm     | [The machine stopped answering](archeion-api-instance-check.md)  |
-| `archeion-backup.service failed`        | [The nightly backup failed](archeion-backup.md)                  |
-| `archeion-os-updates.service failed`    | [The security updates failed](archeion-os-updates.md)            |
-| `archeion-restore-check.service failed` | [The weekly restore test failed](archeion-restore-check.md)      |
-| An issue labelled `infra-drift`         | [The AWS account differs from the Terraform](infra-drift.md)     |
-| A budget notice from AWS Budgets        | [Spending passed a share of the monthly budget](budget.md)       |
+| Notice                                                       | Page                                                             |
+| ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `archeion-api-system-check` alarm                            | [AWS's side of the machine failed](archeion-api-system-check.md) |
+| `archeion-api-instance-check` alarm                          | [The machine stopped answering](archeion-api-instance-check.md)  |
+| `archeion-api-errors` alarm                                  | [The API answers with server errors](archeion-api-errors.md)     |
+| `archeion-api-latency` alarm                                 | [The API is slow](archeion-api-latency.md)                       |
+| `archeion-api-disk-system` or `archeion-api-disk-data` alarm | [A disk is filling up](archeion-api-disk.md)                     |
+| A failed `Uptime` run, emailed by GitHub                     | [The site does not answer from outside](site-down.md)            |
+| `archeion-backup.service failed`                             | [The nightly backup failed](archeion-backup.md)                  |
+| `archeion-os-updates.service failed`                         | [The security updates failed](archeion-os-updates.md)            |
+| `archeion-restore-check.service failed`                      | [The weekly restore test failed](archeion-restore-check.md)      |
+| An issue labelled `infra-drift`                              | [The AWS account differs from the Terraform](infra-drift.md)     |
+| A budget notice from AWS Budgets                             | [Spending passed a share of the monthly budget](budget.md)       |
 
 ## Rare tasks
 
@@ -37,6 +41,13 @@ Then `sudo -i` and `cd /opt/archeion`. `docker compose ps` lists the containers,
 ## After an incident
 
 Write a postmortem from the [template](postmortem-template.md) for anything that reached a visitor or lost data.
+
+## Service levels
+
+- **Availability:** 99.5% of the API's requests without a server error, over a month. The `archeion-api-errors` alarm fires when an hour spends the budget 14.4 times too fast.
+- **Latency:** 95% of the API's requests under 500 ms. The `archeion-api-latency` alarm fires after 15 minutes above it.
+
+Both come from the API's own request lines, which CloudWatch turns into metrics (`apps/api/src/interfaces/http/requestMetrics.ts`), and show on the `archeion` dashboard.
 
 ## Recovery targets
 

@@ -29,6 +29,24 @@ locals {
   system_check_failures       = 2
   instance_check_failures     = 3
 
+  # The service levels: 99.5% of the requests without a server error, and 95% of them under half a second. The error
+  # alarm fires when an hour burns the month's error budget 14.4 times as fast (a 7.2% error rate), and only once
+  # enough requests came in for a rate to mean something.
+  error_budget_percent      = 0.5
+  fast_burn_rate            = 14.4
+  burn_window_seconds       = 3600
+  minimum_requests_per_hour = 20
+  latency_target_ms         = 500
+  latency_percentile        = "p95"
+  latency_period_seconds    = 300
+  slow_periods              = 3
+
+  # The disks: a notice with a fifth of the disk still free, after two readings in a row.
+  disk_metric_period_seconds = 300
+  disk_full_percent          = 80
+  disk_full_readings         = 2
+  watched_mounts             = ["/", "/data"]
+
   # Each alarm's notice links to its page here (docs/runbooks).
   runbooks_url = "https://github.com/MatheusZuchiBalbinot/archeion/blob/main/docs/runbooks"
 

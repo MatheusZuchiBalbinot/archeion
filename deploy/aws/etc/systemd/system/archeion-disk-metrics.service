@@ -1,0 +1,8 @@
+[Unit]
+Description=Send how full the Archeion machine's disks are to CloudWatch
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/archeion/bin/disk-metrics.sh

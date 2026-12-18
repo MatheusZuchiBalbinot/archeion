@@ -1,0 +1,31 @@
+name: Uptime
+
+# From outside AWS every 30 minutes, as a visitor reaches the app. A failed run is emailed by GitHub; what to do is in
+# docs/runbooks/site-down.md.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  uptime:
+    name: Page and API from outside
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts/ci
+
+      - name: Page and health
+        env:
+          APP_ORIGIN: ${{ secrets.APP_ORIGIN }}
+        run: .github/scripts/ci/check-uptime.sh

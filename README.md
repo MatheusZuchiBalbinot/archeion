@@ -234,6 +234,7 @@ The diagrams above show the pieces; [infra/README.md](infra/README.md) has how e
 - Nightly `pg_dump` backups to a bucket with object lock, and a restore test every Sunday that loads the newest dump and compares the row count of every table.
 - Daily security updates of the OS, rebooting only when a package needs it.
 - CloudWatch logs and alarms (the machine's status checks recover or reboot it), and an email through SNS when an alarm fires or clears, or when a backup or an update fails.
+- Two service levels from the API's own request lines (99.5% without a server error, 95% under 500 ms), with alarms when they burn too fast, a CloudWatch dashboard kept in Terraform, a disk alarm fed by the machine every five minutes, and a check from outside AWS every 30 minutes.
 - [Runbooks](docs/runbooks/README.md) for every alarm and notice, which each one links to, with the recovery targets (RPO 24 hours, RTO under an hour) and a postmortem template.
 - A daily drift check: the Infra plan runs with the read-only role, and an issue opens if the account moved away from the Terraform.
 

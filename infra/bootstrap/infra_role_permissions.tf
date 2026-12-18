@@ -144,6 +144,13 @@ data "aws_iam_policy_document" "infra" {
     resources = ["arn:aws:cloudwatch:${var.region}:${local.account_id}:alarm:${local.project}-*"]
   }
 
+  # Dashboards are global: their ARN has no Region.
+  statement {
+    sid       = "ProjectDashboards"
+    actions   = ["cloudwatch:PutDashboard", "cloudwatch:GetDashboard", "cloudwatch:DeleteDashboards"]
+    resources = ["arn:aws:cloudwatch::${local.account_id}:dashboard/${local.project}*"]
+  }
+
   # The topic the alarms and the machine's failed jobs notify; whoever reads them subscribes by hand.
   statement {
     sid = "ProjectTopics"

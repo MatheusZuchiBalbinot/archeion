@@ -98,3 +98,11 @@ output "machine_image" {
   description = "The image of the API machine under that path: Amazon Linux 2023 for Graviton."
   value       = "al2023-ami-kernel-default-arm64"
 }
+
+output "metric_namespaces" {
+  description = "The CloudWatch namespaces of the project's own metrics: the API's request lines (requestMetrics.ts) and the machine's disks (disk-metrics.sh)."
+  value = {
+    api     = "${title(local.project)}/Api"
+    machine = "${title(local.project)}/Machine"
+  }
+}
