@@ -23,9 +23,35 @@ data "aws_iam_policy_document" "alarms_topic" {
   }
 }
 
+data "aws_iam_policy_document" "budget_notices" {
+  statement {
+    sid       = "BudgetsOfThisAccount"
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.alarms.arn]
+
+    principals {
+      type        = "Service"
+      identifiers = ["budgets.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "alarms_topic_access" {
+  source_policy_documents = [
+    data.aws_iam_policy_document.alarms_topic.json,
+    data.aws_iam_policy_document.budget_notices.json,
+  ]
+}
+
 resource "aws_sns_topic_policy" "alarms" {
   arn    = aws_sns_topic.alarms.arn
-  policy = data.aws_iam_policy_document.alarms_topic.json
+  policy = data.aws_iam_policy_document.alarms_topic_access.json
 }
 
 # The machine reads the topic from here, beside its other settings, so its boot settings never change for it.

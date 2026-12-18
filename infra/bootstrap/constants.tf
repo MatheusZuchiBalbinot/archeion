@@ -26,6 +26,9 @@ locals {
   # A new machine's boot, then the update itself.
   machine_update_timeout_seconds = 1200
 
+  budget_spent_percentages   = [50, 80, 100]
+  budget_forecast_percentage = 100
+
   state_version_retention_days = 90
   incomplete_upload_abort_days = 1
 }
