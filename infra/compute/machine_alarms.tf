@@ -1,6 +1,6 @@
 locals {
-  system_check_runbook   = "${local.system_check_runbook}"
-  instance_check_runbook = "${local.instance_check_runbook}"
+  system_check_runbook   = "${local.runbooks_url}/archeion-api-system-check.md"
+  instance_check_runbook = "${local.runbooks_url}/archeion-api-instance-check.md"
 }
 
 # AWS's hardware failed: the machine moves to another host, with its disks and its address. Both alarms also tell the
