@@ -69,7 +69,7 @@ describe('AppLayout', () => {
 
 		const heading = await screen.findByRole('heading', { level: 1, name: i18n.t('folders.rootName') });
 
-		expect(document.activeElement).toBe(heading);
+		await vi.waitFor(() => expect(document.activeElement).toBe(heading));
 	});
 
 	it('keeps the browser focus on the first load', () => {

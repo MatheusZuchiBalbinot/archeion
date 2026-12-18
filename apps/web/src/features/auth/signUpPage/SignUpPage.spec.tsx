@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, fillPath, MIN_PASSWORD_LENGTH } from '@archeion/shared';
 
@@ -58,7 +58,7 @@ describe('SignUpPage', () => {
 		const heading = await screen.findByRole('heading', { level: 1, name: i18n.t('auth.signUp.sent.title') });
 
 		expect(screen.getByText(i18n.t('auth.signUp.sent.text', { email: 'nova@example.com' }))).toBeDefined();
-		expect(document.activeElement).toBe(heading);
+		await vi.waitFor(() => expect(document.activeElement).toBe(heading));
 		expect(signUpBodies(api)).toEqual([
 			{ email: 'nova@example.com', password: PASSWORD, language: i18n.resolvedLanguage },
 		]);
