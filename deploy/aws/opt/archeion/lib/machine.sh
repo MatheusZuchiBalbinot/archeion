@@ -11,12 +11,20 @@ readonly SITE_DIR="$HOME_DIR/site"
 readonly DATA_DIR=/data
 readonly SECRETS="$DATA_DIR/secrets/archeion.env"
 readonly RELEASE_LOG=/var/log/archeion-release.log
-# Held by a release and by an update of the machine files (archeion-machine-files.sh), so they never run together.
+# Held by a release, an update of the machine files (archeion-machine-files.sh) and the security updates (os-updates.sh),
+# so none of them runs during another.
 readonly MACHINE_LOCK=/run/archeion-release.lock
 
-# The machine's own services: the metadata guard before Docker, the app credentials' refresh and the nightly backup.
-readonly MACHINE_UNITS=(archeion-metadata-guard.service archeion-app-credentials.timer archeion-backup.timer)
 readonly APP_CREDENTIALS_SERVICE=archeion-app-credentials.service
+# The machine's own services: the metadata guard and the app credentials before Docker, the credentials' refresh, the
+# nightly backup and the morning's security updates.
+readonly MACHINE_UNITS=(
+	archeion-metadata-guard.service
+	"$APP_CREDENTIALS_SERVICE"
+	archeion-app-credentials.timer
+	archeion-backup.timer
+	archeion-os-updates.timer
+)
 
 # The app role's credentials for the API and the worker (app-credentials.sh), in memory only, and where they see them.
 # Their group is one no user of the machine is in (ec2-user is 1000), which compose adds to those two containers alone.
@@ -77,10 +85,10 @@ live_release() {
 	api_parameter "$LIVE_RELEASE_PARAMETER" 2> /dev/null || echo "$ARCHEION_DEFAULT_RELEASE"
 }
 
+# Enabled for every boot and started now; the credentials are drawn again on the way.
 start_machine_units() {
 	systemctl daemon-reload
 	systemctl enable --now "${MACHINE_UNITS[@]}"
-	systemctl start "$APP_CREDENTIALS_SERVICE"
 }
 
 # `api_answers_as v1.2.3`: the API on the loopback, answering its health check with that version.

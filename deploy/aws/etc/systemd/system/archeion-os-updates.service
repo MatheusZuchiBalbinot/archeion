@@ -1,0 +1,8 @@
+[Unit]
+Description=Install the machine's security updates, rebooting only if one needs it
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/archeion/bin/os-updates.sh

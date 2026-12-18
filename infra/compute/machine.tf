@@ -38,7 +38,7 @@ resource "aws_instance" "api" {
     ignore_changes = [ami]
   }
 
-  depends_on = [aws_ssm_parameter.portainer_password, aws_ssm_parameter.email_from]
+  depends_on = [aws_ssm_parameter.email_from]
 }
 
 resource "aws_eip_association" "api" {

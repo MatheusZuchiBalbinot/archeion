@@ -1,16 +1,3 @@
-# Portainer's admin password: read it in the console, under Parameter Store.
-resource "random_password" "portainer" {
-  length  = local.portainer_password_length
-  special = false
-}
-
-resource "aws_ssm_parameter" "portainer_password" {
-  name        = "${module.names.parameter_paths.api}/portainer-password"
-  description = "The admin password of Portainer on the API machine"
-  type        = "SecureString"
-  value       = random_password.portainer.result
-}
-
 # The emails' sender, which SES must have verified. Set in the console, so no address lands in the repository or a log.
 resource "aws_ssm_parameter" "email_from" {
   name        = "${module.names.parameter_paths.api}/email-from"

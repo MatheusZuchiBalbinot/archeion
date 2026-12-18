@@ -24,6 +24,7 @@ readonly NOTHING_PUBLISHED=none
 # One mode per folder on the machine. A file in a folder missing here stops the build.
 declare -rA FOLDER_MODES=(
 	[etc/systemd/system]=644
+	[etc/systemd/system/docker.service.d]=644
 	[opt/archeion]=600
 	[opt/archeion/bin]=700
 	[opt/archeion/lib]=600

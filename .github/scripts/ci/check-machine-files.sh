@@ -38,7 +38,7 @@ main() {
 
 copy_machine_files() {
 	cp -r "$MACHINE_HOME/compose.yaml" "$MACHINE_HOME/caddy" "$1"
-	touch "$1"/{postgres,migrate,api,worker}.env "$1/portainer.password"
+	touch "$1"/{postgres,migrate,api,worker}.env
 }
 
 write_stand_ins() {
