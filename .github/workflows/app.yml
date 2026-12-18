@@ -39,7 +39,7 @@ jobs:
       - name: Bundle budget
         run: pnpm --filter @archeion/web budget
 
-  # The unit tests split across runners: the API's three ways (each share starts its own Postgres and storage), the
+  # The unit tests split across runners: the API's four ways (each share starts its own Postgres and storage), the
   # web's two, and the shared package alone. Each share keeps its results and coverage for the merge below.
   tests:
     name: Tests (${{ matrix.package }} ${{ matrix.shard }})
@@ -49,9 +49,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { package: api, folder: apps/api, shard: 1/3 }
-          - { package: api, folder: apps/api, shard: 2/3 }
-          - { package: api, folder: apps/api, shard: 3/3 }
+          - { package: api, folder: apps/api, shard: 1/4 }
+          - { package: api, folder: apps/api, shard: 2/4 }
+          - { package: api, folder: apps/api, shard: 3/4 }
+          - { package: api, folder: apps/api, shard: 4/4 }
           - { package: web, folder: apps/web, shard: 1/2 }
           - { package: web, folder: apps/web, shard: 2/2 }
           - { package: shared, folder: packages/shared, shard: 1/1 }
@@ -130,7 +131,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
