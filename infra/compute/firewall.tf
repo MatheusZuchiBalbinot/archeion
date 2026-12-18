@@ -17,6 +17,7 @@ resource "aws_vpc_security_group_ingress_rule" "api_https" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "api_http" {
+  #checkov:skip=CKV_AWS_260:Caddy answers the certificate challenge and redirects to HTTPS on port 80
   security_group_id = aws_security_group.api.id
   description       = "HTTP to Caddy, for the certificate and the redirect"
   ip_protocol       = "tcp"

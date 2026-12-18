@@ -1,6 +1,10 @@
 # The most any project role can ever do. The Infra workflow can only create or change a role with this boundary on it,
 # so a bad merge cannot make an administrator; its name stays outside the pattern of the roles that workflow touches.
 data "aws_iam_policy_document" "boundary" {
+  #checkov:skip=CKV_AWS_108:a permissions boundary is a ceiling and grants nothing on its own
+  #checkov:skip=CKV_AWS_109:a permissions boundary is a ceiling and grants nothing on its own
+  #checkov:skip=CKV_AWS_111:a permissions boundary is a ceiling and grants nothing on its own
+  #checkov:skip=CKV_AWS_356:a permissions boundary is a ceiling and grants nothing on its own
   statement {
     sid = "MachineAgentsAndServices"
     actions = [

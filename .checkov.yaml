@@ -1,0 +1,26 @@
+# Checks left out for the whole project, each with the reason. A skip for one resource sits next to it instead.
+framework:
+  - terraform
+directory:
+  - infra
+compact: true
+quiet: true
+skip-download: true
+skip-check:
+  # Customer managed KMS keys: the AWS managed keys already encrypt everything, and each key costs a monthly fee.
+  - CKV_AWS_136
+  - CKV_AWS_145
+  - CKV_AWS_158
+  - CKV_AWS_189
+  - CKV_AWS_337
+  # One region on purpose; the nightly backup goes to its own bucket with object lock.
+  - CKV_AWS_144
+  # S3 access logs, event notifications and VPC flow logs: paid logs nobody reads in a project this size.
+  - CKV_AWS_18
+  - CKV2_AWS_62
+  - CKV2_AWS_11
+  # Container logs are kept for weeks, not a year; the security trail lives in the database.
+  - CKV_AWS_338
+  # The machine is a burstable type, EBS optimized by default, and the five minute metrics are enough for its alarms.
+  - CKV_AWS_135
+  - CKV_AWS_126

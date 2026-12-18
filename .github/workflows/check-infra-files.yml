@@ -9,6 +9,7 @@ permissions:
 env:
   TERRAFORM_VERSION: 1.17.3
   TFLINT_VERSION: v0.66.0
+  CHECKOV_VERSION: 3.4.15
 
 jobs:
   infra-files:
@@ -39,6 +40,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: .github/scripts/ci/check-stacks.sh lint
+
+      # Skips for the whole project are in .checkov.yaml; a skip for one resource sits next to it, with its reason.
+      - name: Terraform policies
+        run: pipx run "checkov==$CHECKOV_VERSION" --config-file .checkov.yaml
 
       - name: Shell scripts
         run: .github/scripts/ci/check-shell-scripts.sh

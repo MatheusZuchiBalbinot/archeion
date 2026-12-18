@@ -14,6 +14,7 @@ env:
   VERSION: ${{ github.ref_name }}
   # The names the stacks give them (infra/modules/names).
   API_MACHINE: archeion-api
+  REPOSITORY: archeion-api
   RELEASE_DOCUMENT: archeion-release
   WEB_PARAMETERS: /archeion/web
 
@@ -27,6 +28,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      attestations: read
     env:
       # The release document's own limit (release_timeout_seconds in infra/bootstrap/constants.tf).
       RELEASE_TIMEOUT_SECONDS: 900
@@ -45,6 +47,11 @@ jobs:
         with:
           role-arn: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           region: ${{ env.AWS_REGION }}
+
+      - name: Check the image's build attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/deploy/verify-image.sh
 
       - name: Put the release on the machine
         run: .github/scripts/deploy/release-on-machine.sh
