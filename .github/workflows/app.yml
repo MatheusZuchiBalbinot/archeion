@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Lint, types, tests and build
+  static:
+    name: Lint, types and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -33,23 +33,69 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Tests
-        run: pnpm test:coverage
-
-      - name: Coverage summary
-        if: ${{ !cancelled() }}
-        run: .github/scripts/ci/coverage-summary.sh
-
       - name: Build
         run: pnpm build
 
       - name: Bundle budget
         run: pnpm --filter @archeion/web budget
 
-  e2e:
-    name: Browser tests
+  # Each suite on a runner of its own: side by side on one, they took half the cores each and twice as long.
+  tests:
+    name: Tests (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: api
+            packages: --filter @archeion/api
+          - suite: web and shared
+            packages: --filter @archeion/web --filter @archeion/shared
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/install
+
+      - name: Tests
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        # Unquoted on purpose: the filters are separate words.
+        run: pnpm $PACKAGES --no-bail --no-sort test --coverage
+
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: .github/scripts/ci/coverage-summary.sh
+
+  # The name the main branch requires: it passes only if every part above did.
+  check:
+    name: Lint, types, tests and build
+    if: ${{ always() }}
+    needs: [static, tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "a part ended as $result" >&2
+              exit 1
+            fi
+          done
+
+  e2e-shard:
+    name: Browser tests (${{ matrix.shard }} of ${{ strategy.job-total }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,17 +109,36 @@ jobs:
       - name: Local stack
         run: .github/scripts/ci/start-local-stack.sh
 
-      # Playwright starts `pnpm dev` itself.
+      # Playwright starts `pnpm dev` itself; each runner takes its share of the test files.
       - name: Browser tests
-        run: pnpm test:e2e
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm --filter @archeion/web exec playwright test --shard="$SHARD"
 
       - name: Traces of the failed tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-traces
+          name: playwright-traces-${{ matrix.shard }}
           path: apps/web/test-results
           retention-days: 7
+
+  # The name the main branch requires: it passes only if every shard did.
+  e2e:
+    name: Browser tests
+    if: ${{ always() }}
+    needs: [e2e-shard]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          RESULT: ${{ needs.e2e-shard.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "the browser tests ended as $RESULT" >&2
+            exit 1
+          fi
 
   api-image:
     name: API image builds

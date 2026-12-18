@@ -104,3 +104,18 @@ api_parameter() {
 	aws ssm get-parameter --region "$ARCHEION_REGION" --name "$ARCHEION_API_PARAMETERS/$1" --with-decryption \
 		--query Parameter.Value --output text
 }
+
+# A setting that may not exist: empty when it does not, any other failure stops the caller as api_parameter would.
+optional_api_parameter() {
+	local answer
+
+	if answer=$(api_parameter "$1" 2>&1); then
+		echo "$answer"
+		return
+	fi
+	if [[ $answer == *ParameterNotFound* ]]; then
+		return
+	fi
+	echo "$answer" >&2
+	return 1
+}
