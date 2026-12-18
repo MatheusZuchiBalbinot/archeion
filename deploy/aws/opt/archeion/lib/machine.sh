@@ -17,7 +17,7 @@ readonly MACHINE_LOCK=/run/archeion-release.lock
 
 readonly APP_CREDENTIALS_SERVICE=archeion-app-credentials.service
 # The machine's own services: the metadata guard and the app credentials before Docker, the credentials' refresh, the
-# nightly backup, the morning's security updates and the weekly restore test.
+# nightly backup, the morning's security updates, the weekly restore test and the disks' metrics.
 readonly MACHINE_UNITS=(
 	archeion-metadata-guard.service
 	"$APP_CREDENTIALS_SERVICE"
@@ -25,6 +25,7 @@ readonly MACHINE_UNITS=(
 	archeion-backup.timer
 	archeion-os-updates.timer
 	archeion-restore-check.timer
+	archeion-disk-metrics.timer
 )
 
 # The app role's credentials for the API and the worker (app-credentials.sh), in memory only, and where they see them.

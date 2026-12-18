@@ -22,7 +22,7 @@ describe('request metrics', () => {
 		return testApp.readLogs().filter((line) => line['msg'] === 'request metrics');
 	}
 
-	it('declares the duration and the server errors of each request, by route template and method', async () => {
+	it('declares the duration and the server errors of each request, by route template and method and for the whole API', async () => {
 		await testApp.app.inject({ method: 'GET', url: API_PATHS.health });
 
 		expect(metricLines()).toEqual([
@@ -33,7 +33,7 @@ describe('request metrics', () => {
 				server_errors: 0,
 				_aws: expect.objectContaining({
 					CloudWatchMetrics: [
-						expect.objectContaining({ Namespace: 'Archeion/Api', Dimensions: [['route', 'method']] }),
+						expect.objectContaining({ Namespace: 'Archeion/Api', Dimensions: [['route', 'method'], []] }),
 					],
 				}),
 			}),
