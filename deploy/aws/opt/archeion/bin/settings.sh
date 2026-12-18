@@ -13,17 +13,19 @@ readonly ROOT=root:root
 
 main() {
 	local release=${1:?usage: settings.sh v1.2.3}
-	local origin_secret email_from
+	local origin_secret email_from assistant_key
 
 	# shellcheck source=/dev/null
 	source "$SECRETS"
 	origin_secret=$(api_parameter origin-secret)
 	email_from=$(api_parameter email-from)
+	# The assistant's key on the Claude API, set by hand in Parameter Store: without it the assistant says it is off.
+	assistant_key=$(optional_api_parameter anthropic-api-key)
 
 	write_compose_variables "$release"
 	write_database_settings
 	write_database_access
-	write_app_settings "$email_from" "$origin_secret"
+	write_app_settings "$email_from" "$origin_secret" "$assistant_key"
 	write_front_door_settings "$origin_secret"
 }
 
@@ -71,7 +73,8 @@ write_database_access() {
 
 # Each container gets only what it reads. Single quotes keep compose from reading a `$` in a value.
 write_app_settings() {
-	local email_from=$1 origin_secret=$2
+	local email_from=$1 origin_secret=$2 assistant_key=$3
+	local assistant_settings=()
 	local app_url="postgres://$APP_ROLE:$APP_PASS@$DATABASE_ADDRESS/$DATABASE_NAME"
 	local worker_settings=(
 		NODE_ENV=production
@@ -85,10 +88,14 @@ write_app_settings() {
 		AWS_EC2_METADATA_DISABLED=true
 		"EVENTS_SALT_SECRET=$EVENTS_SALT_SECRET"
 	)
+	if [[ -n $assistant_key ]]; then
+		assistant_settings=("ANTHROPIC_API_KEY=$assistant_key")
+	fi
 	local api_settings=(
 		"${worker_settings[@]}"
 		"PORT=$API_PORT"
 		"ORIGIN_SECRET=$origin_secret"
+		"${assistant_settings[@]}"
 	)
 
 	write_file "$HOME_DIR/worker.env" "$ROOT_ONLY" "$ROOT" "${worker_settings[@]}"
