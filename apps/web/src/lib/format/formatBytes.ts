@@ -6,8 +6,8 @@ import { numberFormat } from './locale';
 // first page that shows a size (four were ~35 ms of a phone's start).
 const UNIT_SYMBOLS = ['kB', 'MB', 'GB'] as const;
 const DECIMAL: Intl.NumberFormatOptions = { maximumFractionDigits: 1 };
-// Bytes alone keep the language's own unit, which is not a symbol ("22 bytes", "22 byte").
-const BYTES: Intl.NumberFormatOptions = { style: 'unit', unit: 'byte', unitDisplay: 'short' };
+// Bytes alone keep the language's own word. The long form: the short one is "22 byte" in English.
+const BYTES: Intl.NumberFormatOptions = { style: 'unit', unit: 'byte', unitDisplay: 'long' };
 
 export function formatBytes(bytes: number, locale: string): string {
 	if (bytes < BYTES_PER_UNIT) {
