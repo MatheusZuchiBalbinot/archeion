@@ -13,7 +13,7 @@ infra/
 │                           infra_role.tf · infra_role_permissions.tf · infra_role_ec2_permissions.tf
 │                           plan_role.tf · plan_role_permissions.tf · deploy_role.tf · deploy_role_permissions.tf
 ├── base/                   constants.tf · network.tf · address.tf · registry.tf · buckets.tf · files.tf · backups.tf
-│                           machine_files.tf · logs.tf
+│                           machine_files.tf · logs.tf · alarms.tf
 │                           machine_role.tf · machine_role_permissions.tf · app_role.tf · app_role_permissions.tf
 ├── edge/                   constants.tf · stacks.tf · origin_secret.tf · files.tf · parameters.tf
 └── compute/                constants.tf · stacks.tf · settings.tf · firewall.tf · machine.tf · data_disk.tf · cloud_init.tf · alarms.tf
@@ -89,4 +89,4 @@ The workflows' logs are public, so nothing is printed that is not meant to be re
 - **Logs:** the API and the worker write to the `/archeion/api` and `/archeion/worker` log groups in CloudWatch. A release's own output is in `/var/log/archeion-release.log`.
 - **Backups:** a `pg_dump` every night at 3 in Brasília, kept for two weeks in the backups bucket, versioned and under an object lock, so not even the machine can write over or delete one before then. `systemctl start archeion-backup` takes one now, and `/opt/archeion/bin/restore.sh` proves the newest one restores: it loads it into a database of its own, `archeion_restore`, lists the rows per table beside the live database's and drops it.
 - **Security updates:** every morning at 4:30 in Brasília, after the backup, `os-updates.sh` installs the security updates of Amazon Linux's newest release, and reboots only when the kernel or a core library changed. Docker brings the containers back after the app credentials are drawn. It holds the release's lock, so it never runs during a release or an update.
-- **Alarms:** a failed system check moves the machine to another host; a failed instance check reboots it.
+- **Alarms:** a failed system check moves the machine to another host; a failed instance check reboots it. Both tell the `archeion-alarms` topic when they fire and when they clear, and so does the machine when its backup or its security updates fail (`notify-failure.sh`, from their `OnFailure=`). The notices reach whoever subscribed to the topic in the SNS console, by hand, so no address lives in the repository; a new subscription waits for its confirmation link.

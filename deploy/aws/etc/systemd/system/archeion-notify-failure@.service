@@ -1,0 +1,8 @@
+[Unit]
+Description=Tell the alarms' topic that %i failed
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/archeion/bin/notify-failure.sh %i
