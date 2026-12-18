@@ -88,14 +88,10 @@ jobs:
             fi
           done
 
-  e2e-shard:
-    name: Browser tests (${{ matrix.shard }} of ${{ strategy.job-total }})
+  browser:
+    name: Browser tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,42 +99,34 @@ jobs:
 
       - uses: $/.github/actions/install
 
+      # The browser download kept between runs, by the Playwright version in the lockfile; the system libraries it needs
+      # still come from apt each time.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter @archeion/web exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
       - name: Chromium
         run: pnpm --filter @archeion/web exec playwright install --with-deps chromium
 
       - name: Local stack
         run: .github/scripts/ci/start-local-stack.sh
 
-      # Playwright starts `pnpm dev` itself; each runner takes its share of the test files.
+      # Playwright starts the app itself.
       - name: Browser tests
-        env:
-          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: pnpm --filter @archeion/web exec playwright test --shard="$SHARD"
+        run: pnpm --filter @archeion/web exec playwright test
 
       - name: Traces of the failed tests
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-traces-${{ matrix.shard }}
+          name: playwright-traces
           path: apps/web/test-results
           retention-days: 7
-
-  # The name the main branch requires: it passes only if every shard did.
-  e2e:
-    name: Browser tests
-    if: ${{ always() }}
-    needs: [e2e-shard]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Every shard passed
-        env:
-          RESULT: ${{ needs.e2e-shard.result }}
-        run: |
-          if [ "$RESULT" != success ]; then
-            echo "the browser tests ended as $RESULT" >&2
-            exit 1
-          fi
 
   api-image:
     name: API image builds
