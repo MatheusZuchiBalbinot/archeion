@@ -27,11 +27,21 @@ jobs:
 
       # The list a vulnerability is checked against later.
       - name: SBOM
-        uses: anchore/sbom-action@43a17d6e7add2b5535efe4dcae9952337c479a93 # v0.20.11
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ env.IMAGE }}
           format: cyclonedx-json
           artifact-name: archeion-api.cdx.json
+
+      # Fails on a high or critical vulnerability that already has a fix.
+      - name: Vulnerabilities
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ env.IMAGE }}
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
 
       # The production images over the development containers, from nothing, with a sign-in to a sample drive.
       - name: Demo stack

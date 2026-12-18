@@ -8,7 +8,7 @@ Everything Archeion runs on in AWS (`us-east-2`), as Terraform. The files the ma
 infra/
 ├── .tflint.hcl             the lint rules of every stack
 ├── modules/names/          the names every stack has to agree on
-├── bootstrap/              constants.tf · account.tf · state.tf · boundary.tf · github_oidc.tf
+├── bootstrap/              constants.tf · account.tf · state.tf · boundary.tf · github_oidc.tf · cost_guardrails.tf
 │                           release_document.tf · machine_update_document.tf
 │                           infra_role.tf · infra_role_permissions.tf · infra_role_ec2_permissions.tf
 │                           plan_role.tf · plan_role_permissions.tf · deploy_role.tf · deploy_role_permissions.tf
@@ -42,12 +42,12 @@ deploy/aws-boot/            the one file Terraform writes to the machine: the sc
 
 Each stack keeps its state in the bucket the bootstrap creates, and reads what it needs from the stacks before it.
 
-| Stack       | What it holds                                                                                                                 | Applied by            |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `bootstrap` | The state bucket, GitHub's OIDC provider, the roles the workflows assume and the ceiling of every project role                | Hand, from a terminal |
-| `base`      | The network, the roles, the image registry, the buckets (site, files, backups, machine files), the address and the log groups | The `Infra` workflow  |
-| `edge`      | How the browser reaches the app: its address, the origin secret, the files' CORS and what the Deploy workflow reads           | The `Infra` workflow  |
-| `compute`   | The API machine, its data disk, its alarms and its settings in Parameter Store                                                | The `Infra` workflow  |
+| Stack       | What it holds                                                                                                                      | Applied by            |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `bootstrap` | The state bucket, GitHub's OIDC provider, the roles the workflows assume, the ceiling of every project role and the monthly budget | Hand, from a terminal |
+| `base`      | The network, the roles, the image registry, the buckets (site, files, backups, machine files), the address and the log groups      | The `Infra` workflow  |
+| `edge`      | How the browser reaches the app: its address, the origin secret, the files' CORS and what the Deploy workflow reads                | The `Infra` workflow  |
+| `compute`   | The API machine, its data disk, its alarms and its settings in Parameter Store                                                     | The `Infra` workflow  |
 
 The order is `base`, `edge`, `compute`. The bootstrap stays out of the workflows on purpose: it holds the roles they assume, so no job can widen its own permissions.
 

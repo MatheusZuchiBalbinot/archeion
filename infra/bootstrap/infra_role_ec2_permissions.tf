@@ -12,6 +12,8 @@ locals {
 }
 
 data "aws_iam_policy_document" "infra_ec2" {
+  #checkov:skip=CKV_AWS_107:ec2:Get* reaches GetPasswordData, which only applies to Windows machines, and the project runs none
+  #checkov:skip=CKV_AWS_356:Describe and Get calls cannot be limited by resource; every write below needs the project tag
   # What Terraform reads before every plan and change.
   statement {
     sid       = "ReadEc2"

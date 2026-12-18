@@ -1,5 +1,8 @@
 # Archeion
 
+[![Checks](https://github.com/MatheusZuchiBalbinot/archeion/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/MatheusZuchiBalbinot/archeion/actions/workflows/checks.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A personal file drive, built to learn AWS: folders, uploads straight from the browser to storage, downloads through signed URLs, a trash, expiring share links, public albums, and an assistant that proposes changes the person confirms.
 
 It runs on AWS, in `us-east-2`: one EC2 machine with the API, the worker and Postgres behind Caddy, the files in S3 and the account emails through SES, all of it built with Terraform and deployed by GitHub Actions without a stored AWS key. Locally the same app runs with stand-ins for those services ([Running locally](#running-locally)). What is done and what is left is in the [roadmap](#roadmap-the-aws-part).
@@ -240,7 +243,11 @@ The diagrams above show the pieces; [infra/README.md](infra/README.md) has how e
 - Browser tests in Playwright run the main flows and check every page with axe, against the WCAG 2.2 AA target.
 - Architecture tests refuse cycles between folders and imports across layers; lint refuses functions above a complexity of 15.
 - A visual comparison catches changes of style in both themes.
-- The CI splits the tests across runners and finishes in about two minutes. Beside it run a secret scan (gitleaks), a dependency audit, a workflow audit (zizmor), Terraform and shell checks (tflint, shellcheck), and a build of the production images, which start from nothing and sign in to a sample drive.
+- The CI splits the tests across runners and finishes in about four minutes. Beside it run a secret scan (gitleaks), a dependency audit, a workflow audit (zizmor), Terraform and shell checks (tflint, shellcheck), and a build of the production images, which start from nothing and sign in to a sample drive.
+- The Terraform goes through Checkov's policies; every exception carries its reason, in `.checkov.yaml` or next to the resource.
+- The API image is scanned with Grype, and a high or critical vulnerability with a fix blocks the pull request.
+- Each release image gets a signed build attestation, and the deploy checks it before the machine runs the image.
+- OpenSSF Scorecard grades the repository every week, with the findings in the Security tab.
 
 ## Roadmap: the AWS part
 
