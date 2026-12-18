@@ -2,7 +2,7 @@
 
 A personal file drive, built to learn AWS: folders, uploads straight from the browser to storage, downloads through signed URLs, a trash, expiring share links, public albums, and an assistant that proposes changes the person confirms.
 
-The whole product runs on one machine today, with stand-ins for the AWS services. Moving it to AWS, one service at a time, is the next part of the project (see [Roadmap](#roadmap-the-aws-part)).
+It runs on AWS, in `us-east-2`: one EC2 machine with the API, the worker and Postgres behind Caddy, the files in S3 and the account emails through SES, all of it built with Terraform and deployed by GitHub Actions without a stored AWS key. Locally the same app runs with stand-ins for those services ([Running locally](#running-locally)). What is done and what is left is in the [roadmap](#roadmap-the-aws-part).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/drive-dark.png">
@@ -33,30 +33,67 @@ The screenshots come from `pnpm readme:screenshots` (and the showcase's from `pn
 
 ## Architecture
 
-The target on AWS, in `us-east-2` ([infra](infra/README.md) has how it is built). Locally, Mailpit plays SES and RustFS plays S3, behind the same interfaces.
+How a request and a file go through AWS ([infra](infra/README.md) has how each piece is built). Locally, Mailpit plays SES and RustFS plays S3, behind the same interfaces.
 
 ```mermaid
 flowchart LR
     U[Browser]
     subgraph AWS["AWS us-east-2"]
-        WEB[(S3: web app)]
-        SES[SES: account emails]
-        subgraph EC2["EC2"]
-            CADDY["Caddy: HTTPS and the site"] -->|"/api/*"| API[Fastify API]
-            API --> PG[(Postgres)]
-            WORKER[Background worker] --> PG
+        subgraph EC2["EC2, one Graviton machine"]
+            CADDY["Caddy<br/>HTTPS, the site, security headers"] -->|"/api/*"| API[Fastify API]
+            API --> PG[("Postgres<br/>on a disk of its own")]
+            WORKER["Worker<br/>indexer, clean-ups, emails"] --> PG
         end
         FILES[("S3: files<br/>pending/ and objects/")]
+        WEB[("S3: the built site")]
+        SES[SES: account emails]
     end
+    CLAUDE["Claude API<br/>(optional)"]
     U -->|"pages and /api"| CADDY
-    WEB -->|"copied at each release"| CADDY
-    WORKER -->|"links to confirm, SES API"| SES
-    U -->|"direct upload, signed POST"| FILES
+    U -->|"upload, signed POST<br/>download, signed URL"| FILES
     API -->|"checks and publishes"| FILES
-    U -->|"download, signed URL"| FILES
+    WEB -->|"copied at each release"| CADDY
+    WORKER --> SES
+    API -->|"summaries, document fields, assistant"| CLAUDE
 ```
 
-CloudFront is parked until AWS verifies the account: then it goes in front of Caddy (phase 4) and serves the downloads (phase 8).
+What the machine does on its own, and who hears about it:
+
+```mermaid
+flowchart LR
+    PARAMS["Parameter Store<br/>settings and secrets"] -->|"read at each release"| M
+    subgraph M["The EC2 machine"]
+        CONTAINERS["Containers<br/>API, worker, Caddy, Postgres"]
+        BACKUP[Nightly backup]
+        UPDATES["Security updates<br/>reboot only when needed"]
+    end
+    BACKUP -->|pg_dump| BACKUPS[("S3: backups<br/>object lock")]
+    CONTAINERS -->|"logs, the machine's status checks"| CW["CloudWatch<br/>logs and alarms"]
+    CW -->|"an alarm fires or clears:<br/>recover or reboot, and tell"| SNS["SNS: archeion-alarms"]
+    BACKUP -->|"failed"| SNS
+    UPDATES -->|"failed"| SNS
+    SNS --> MAIL[Email]
+```
+
+No container reaches the machine's own AWS role: the API and the worker get a narrower one, for the files' bucket and SES only, and the machine answers on ports 80 and 443 alone. CloudFront is parked until AWS verifies the account: then it goes in front of Caddy (phase 4) and serves the downloads (phase 8).
+
+How a change gets there:
+
+```mermaid
+flowchart LR
+    PR[Pull request] --> CI["CI<br/>lint, types, tests, browser tests,<br/>Terraform and script checks, audits"]
+    CI -->|"merge to main"| INFRA["Infra workflow<br/>plan, one approval, apply"]
+    INFRA -->|Terraform| STACKS["base, edge and compute stacks"]
+    INFRA -->|"machine files, in place"| UPDATE["Session Manager<br/>archeion-machine-update"]
+    TAG["v* tag"] --> DEPLOY[Deploy workflow]
+    DEPLOY -->|"API image"| ECR[(ECR)]
+    DEPLOY -->|"site"| WEBS[("S3: the built site")]
+    DEPLOY -->|"release"| RELEASE["Session Manager<br/>archeion-release"]
+    UPDATE --> M[The EC2 machine]
+    RELEASE --> M
+```
+
+Every workflow assumes its role through GitHub's OIDC, each role may do only its own part, and the release on the machine migrates the database and rolls back if the new API does not answer its health check.
 
 The repository is a pnpm workspace:
 
@@ -89,16 +126,16 @@ The reasoning behind each of these, with what was weighed against it, is in the 
 
 Each phase ends with something working, and the AWS code (Terraform, IAM policies, the OIDC workflows) is written by hand to learn it:
 
-0. Account, budget alerts and this repository with green CI
-1. A first deploy by hand on EC2
-2. The same with Terraform and Session Manager
-3. Images in ECR, deployed by GitHub Actions through OIDC
-4. CloudFront in front of the app and the API (parked until the account is verified; Caddy serves HTTPS meanwhile)
-5. Logs and alarms in CloudWatch
-6. Account emails through SES, and Postgres backed up
-7. Uploads straight to S3
-8. Downloads through CloudFront with signed URLs
-9. Public pages with no Referer leaking a token
+- [x] 0. Account, budget alerts and this repository with green CI
+- [x] 1. A first deploy by hand on EC2
+- [x] 2. The same with Terraform and Session Manager
+- [x] 3. Images in ECR, deployed by GitHub Actions through OIDC
+- [ ] 4. CloudFront in front of the app and the API (parked until the account is verified; Caddy serves HTTPS meanwhile)
+- [x] 5. Logs and alarms in CloudWatch, with their notices by email
+- [x] 6. Account emails through SES, and Postgres backed up (SES is still in its sandbox: it waits for a domain of the project's own)
+- [x] 7. Uploads straight to S3
+- [ ] 8. Downloads through CloudFront with signed URLs (parked with phase 4)
+- [x] 9. Public pages with no Referer leaking a token
 
 ## Running locally
 
