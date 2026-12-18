@@ -1,6 +1,8 @@
 #!/bin/bash
-# Proves a backup restores: loads a dump into archeion_restore, beside the live database, and counts each table's rows.
+# Proves a backup restores: loads a dump into archeion_restore, beside the live database, and counts each table's rows
+# in both. The live database only grows apart from the dump with what happened since it was taken.
 #
+#   systemctl start archeion-backup && /opt/archeion/bin/restore.sh  a dump taken now, against the live database
 #   /opt/archeion/bin/restore.sh                                     the newest dump
 #   /opt/archeion/bin/restore.sh archeion-2026-12-20T0600Z.dump      that one
 #
@@ -11,6 +13,17 @@ set -euo pipefail
 source "$(dirname "$0")/../lib/machine.sh"
 
 readonly TARGET="${DATABASE_NAME}_restore"
+readonly COLUMN_SEPARATOR='|'
+readonly MISSING_COUNT='-'
+# The table, its rows in the dump, its rows live.
+readonly ROW_FORMAT='%-32s %12s %12s\n'
+# Exact counts, as `schema.table|rows`: the statistics' estimates would differ between two databases with the same rows.
+readonly ROW_COUNTS_QUERY="
+	select format('%s.%s', table_schema, table_name),
+		(xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I', table_schema, table_name),
+			false, true, '')))[1]::text
+	from information_schema.tables
+	where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema')"
 
 main() {
 	local dump=${1:-$(newest_dump)}
@@ -27,14 +40,29 @@ main() {
 		| postgres pg_restore --username "$DATABASE_SUPERUSER" --dbname "$TARGET" --no-owner --no-privileges \
 			--exit-on-error
 
-	echo "== rows per table"
-	postgres psql --username "$DATABASE_SUPERUSER" --dbname "$TARGET" --quiet --command 'ANALYZE' \
-		--command 'SELECT relname AS "table", n_live_tup AS "rows" FROM pg_stat_user_tables ORDER BY relname'
+	echo "== rows per table: in the dump, live now"
+	compare_row_counts
 
 	if [ "${KEEP:-0}" != 1 ]; then
 		postgres dropdb --username "$DATABASE_SUPERUSER" "$TARGET"
 	fi
 	echo "== $dump restores"
+}
+
+# A table missing on one side shows a dash there.
+compare_row_counts() {
+	local restored live
+	restored=$(row_counts "$TARGET")
+	live=$(row_counts "$DATABASE_NAME")
+
+	LC_ALL=C join -t "$COLUMN_SEPARATOR" -a 1 -a 2 -e "$MISSING_COUNT" -o 0,1.2,2.2 \
+		<(echo "$restored") <(echo "$live") \
+		| awk -F "$COLUMN_SEPARATOR" -v format="$ROW_FORMAT" '{ printf format, $1, $2, $3 }'
+}
+
+row_counts() {
+	postgres psql --username "$DATABASE_SUPERUSER" --dbname "$1" --no-align --tuples-only \
+		--field-separator "$COLUMN_SEPARATOR" --command "$ROW_COUNTS_QUERY" | LC_ALL=C sort
 }
 
 newest_dump() {
