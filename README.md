@@ -241,7 +241,11 @@ The diagrams above show the pieces; [infra/README.md](infra/README.md) has how e
 - Browser tests in Playwright run the main flows and check every page with axe, against the WCAG 2.2 AA target.
 - Architecture tests refuse cycles between folders and imports across layers; lint refuses functions above a complexity of 15.
 - A visual comparison catches changes of style in both themes.
-- The CI splits the tests across runners and finishes in about two minutes. Beside it run a secret scan (gitleaks), a dependency audit, a workflow audit (zizmor), Terraform and shell checks (tflint, shellcheck), and a build of the production images, which start from nothing and sign in to a sample drive.
+- The CI splits the tests across runners and finishes in about four minutes. Beside it run a secret scan (gitleaks), a dependency audit, a workflow audit (zizmor), Terraform and shell checks (tflint, shellcheck), and a build of the production images, which start from nothing and sign in to a sample drive.
+- The Terraform goes through Checkov's policies; every exception carries its reason, in `.checkov.yaml` or next to the resource.
+- The API image is scanned with Grype, and a high or critical vulnerability with a fix blocks the pull request.
+- Each release image gets a signed build attestation, and the deploy checks it before the machine runs the image.
+- OpenSSF Scorecard grades the repository every week, with the findings in the Security tab.
 
 ## Roadmap: the AWS part
 

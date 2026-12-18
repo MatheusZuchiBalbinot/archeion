@@ -10,6 +10,8 @@ locals {
 }
 
 resource "aws_s3_bucket" "project" {
+  #checkov:skip=CKV_AWS_21:versioning is set per bucket in its own file; the site and the image files are rebuilt from Git
+  #checkov:skip=CKV2_AWS_61:lifecycle rules are set per bucket in its own file
   for_each = local.buckets
 
   bucket = each.value

@@ -1,4 +1,5 @@
 data "aws_availability_zones" "available" {
+  #checkov:skip=CKV_AWS_394:only the first two zones are used and the subnets are created once
   state = "available"
 }
 
@@ -37,6 +38,7 @@ resource "aws_internet_gateway" "main" {
 }
 
 resource "aws_subnet" "public" {
+  #checkov:skip=CKV_AWS_130:public on purpose, with no NAT gateway; the firewall only lets 80 and 443 in
   for_each = local.public_subnets
 
   vpc_id                  = aws_vpc.main.id

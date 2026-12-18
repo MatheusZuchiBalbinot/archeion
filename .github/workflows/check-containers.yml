@@ -33,6 +33,16 @@ jobs:
           format: cyclonedx-json
           artifact-name: archeion-api.cdx.json
 
+      # Fails on a high or critical vulnerability that already has a fix.
+      - name: Vulnerabilities
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ env.IMAGE }}
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
+
       # The production images over the development containers, from nothing, with a sign-in to a sample drive.
       - name: Demo stack
         run: .github/scripts/ci/check-demo-stack.sh
