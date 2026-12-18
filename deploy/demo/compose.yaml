@@ -1,99 +1,74 @@
-# The whole app in containers, for trying it out: the same stand-ins as development (Postgres,
-# Mailpit, RustFS) plus the API, the worker and the built web. Every service shares one network namespace, so
-# the addresses in apps/api/.env (127.0.0.1 and localhost) mean the same inside and in the browser.
-# It publishes the development ports, so stop the development stack first. `pnpm demo:up`.
+# The production images over the development containers, to try a version before it ships (`pnpm demo:reset`).
+# Every service shares the postgres service's network, so the development settings work unchanged.
 name: archeion-demo
 
-# The API's whole configuration, for the API and the migrator.
-x-api-env-file: &api-env-file
-  - path: ../../apps/api/.env
-    required: true
-
-x-api: &api
+x-app: &app
   build:
     context: ../..
     dockerfile: apps/api/Dockerfile
   image: archeion-demo-api
   network_mode: service:postgres
+  env_file:
+    - path: ../../apps/api/.env.example
+    - path: ../../apps/api/.env
+      required: false
   environment:
-    # The image runs as production, which refuses the placeholders and plain HTTP of the local setup.
+    # The image defaults to production, which refuses the local placeholders.
     NODE_ENV: development
-  depends_on:
-    migrate:
-      condition: service_completed_successfully
   restart: unless-stopped
 
 services:
   postgres:
-    image: postgres:18.6@sha256:979bccfde35445db618c65107d27d08c6c21339d8dc3ad4c830c6633947be0e4
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: change-me-local-postgres-password
-      POSTGRES_DB: archeion
-    # The namespace every other service joins: its ports are the stack's.
+    extends: { file: ../../compose.yaml, service: postgres }
     ports:
-      - 127.0.0.1:5432:5432
       - 127.0.0.1:1025:1025
       - 127.0.0.1:8025:8025
       - 127.0.0.1:9000:9000
       - 127.0.0.1:5173:5173
-    volumes:
-      - postgres-data:/var/lib/postgresql
-      - ../local/postgres:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: [CMD, pg_isready, --host, 127.0.0.1, --username, postgres, --dbname, archeion]
-      interval: 2s
-      timeout: 2s
-      retries: 15
 
   mail:
-    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    extends: { file: ../../compose.yaml, service: mail }
     network_mode: service:postgres
-    environment:
-      MP_MAX_MESSAGES: 500
-    depends_on: [postgres]
+    ports: !reset []
 
   storage:
-    image: rustfs/rustfs:1.0.4@sha256:ed9210d6411d77ffceb70d94b964a3cb7d225983368bc25bebe01e995293dcc2
+    extends: { file: ../../compose.yaml, service: storage }
     network_mode: service:postgres
-    environment:
-      RUSTFS_ACCESS_KEY: archeion-local
-      RUSTFS_SECRET_KEY: change-me-local-storage-secret
-    volumes:
-      - storage-data:/data
-    depends_on: [postgres]
+    ports: !reset []
 
-  # Once per start, as the role that owns the schema, before the API and the worker read a table.
   migrate:
-    <<: *api
+    <<: *app
     command: [node, dist/migrate.mjs]
-    env_file: *api-env-file
     depends_on:
       postgres:
         condition: service_healthy
     restart: 'no'
 
-  api:
-    <<: *api
-    command: [node, dist/main.mjs]
-    env_file: *api-env-file
+  setup:
+    <<: *app
+    command: [node, dist/setupLocal.mjs, --sample-drives]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage:
+        condition: service_started
+      mail:
+        condition: service_started
+    restart: 'no'
 
-  # Only the settings the worker reads (loadWorkerConfig), taken from apps/api/.env by the --env-file
-  # of the demo scripts: the API's own secrets (origin secret, model key) stay out of it.
+  api:
+    <<: *app
+    command: [node, dist/main.mjs]
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
   worker:
-    <<: *api
+    <<: *app
     command: [node, dist/worker.mjs]
-    environment:
-      NODE_ENV: development
-      DATABASE_URL: ${DATABASE_URL:?}
-      APP_ORIGIN: ${APP_ORIGIN:?}
-      SMTP_URL: ${SMTP_URL:?}
-      EVENTS_SALT_SECRET: ${EVENTS_SALT_SECRET:?}
-      S3_BUCKET: ${S3_BUCKET:?}
-      S3_ENDPOINT: ${S3_ENDPOINT:?}
-      AWS_REGION: ${AWS_REGION:?}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?}
+    depends_on:
+      setup:
+        condition: service_completed_successfully
 
   web:
     build:
