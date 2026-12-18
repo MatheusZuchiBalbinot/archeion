@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { prepareBucket } from '../../infrastructure/storage/prepareBucket';
 import { createS3Client } from '../../infrastructure/storage/s3FileStorage';
 
-// Production's bucket comes from Terraform: locally an endpoint is required.
 const localStorageEnvSchema = z.object({
 	S3_BUCKET: z.string().min(3),
 	S3_ENDPOINT: z.url(),
@@ -16,7 +15,6 @@ const localStorageEnvSchema = z.object({
 const STORAGE_TRIES = 30;
 const TRY_DELAY_MS = 1000;
 
-/** The bucket as production has it (prepareBucket), once the local storage answers. */
 export async function prepareLocalStorage(processEnv: NodeJS.ProcessEnv): Promise<void> {
 	const env = localStorageEnvSchema.parse(processEnv);
 	const client = createS3Client({ bucket: env.S3_BUCKET, endpoint: new URL(env.S3_ENDPOINT), region: env.AWS_REGION });

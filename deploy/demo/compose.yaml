@@ -1,14 +1,7 @@
-# The app as production runs it, on this machine, to try a version before it ships: the API, the worker and the built
-# web from their production images, over the same Postgres, Mailpit and RustFS as development (compose.yaml), with the
-# sample drives of Ana and Bruno. `pnpm demo:reset` starts it from nothing, `pnpm demo:up` with the data kept, and
-# `pnpm demo:down` stops it; without pnpm, `docker compose -f deploy/demo/compose.yaml up -d --build --wait`.
-#
-# Every service shares the network of the postgres service, so 127.0.0.1 and localhost mean the same inside the
-# containers and in the browser, and the settings of development work as they are. It publishes the development
-# ports, so the development stack is stopped first. Its data is its own, apart from development's.
+# The production images over the development containers, to try a version before it ships (`pnpm demo:reset`).
+# Every service shares the postgres service's network, so the development settings work unchanged.
 name: archeion-demo
 
-# The settings of development: apps/api/.env.example, then apps/api/.env when there is one (the model key, say).
 x-app: &app
   build:
     context: ../..
@@ -20,7 +13,7 @@ x-app: &app
     - path: ../../apps/api/.env
       required: false
   environment:
-    # The image runs as production, which refuses the placeholders and plain HTTP of the local setup.
+    # The image defaults to production, which refuses the local placeholders.
     NODE_ENV: development
   restart: unless-stopped
 
@@ -43,8 +36,6 @@ services:
     network_mode: service:postgres
     ports: !reset []
 
-  # Once per start: the migrations, as the role that owns the schema, then the bucket, the accounts and the sample
-  # drives. Both steps can run again.
   migrate:
     <<: *app
     command: [node, dist/migrate.mjs]
@@ -79,7 +70,6 @@ services:
       setup:
         condition: service_completed_successfully
 
-  # nginx with the built web, passing /api to the API as CloudFront does in production.
   web:
     build:
       context: ../..

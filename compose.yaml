@@ -1,7 +1,7 @@
 # Local development only: the database, Mailpit catching the account emails (a
 # web inbox on http://localhost:8025 and an API the e2e reads links from), and
 # RustFS standing in for S3 (it enforces presigned POST policies like S3 does).
-# `pnpm dev` starts it, prepares it and runs the app on top; deploy/demo/compose.yaml reuses these services.
+# `pnpm dev` starts it; deploy/demo/compose.yaml reuses these services.
 name: archeion
 
 services:

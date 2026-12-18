@@ -1,6 +1,5 @@
 #!/bin/bash
-# The stack the browser tests run against, the same as on a laptop: Postgres, Mailpit and RustFS from compose.yaml, then
-# the migrations, the bucket and the test accounts, without the sample drives. The API reads apps/api/.env.example.
+# The containers and accounts the browser tests need, without the sample drives.
 set -euo pipefail
 
 main() {

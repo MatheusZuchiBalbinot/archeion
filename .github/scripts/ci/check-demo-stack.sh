@@ -1,51 +1,91 @@
 #!/bin/bash
-# The app from its production images (deploy/demo/compose.yaml), started with Docker alone from nothing: it builds,
-# comes up, serves the page and the API through the web's nginx, and Ana signs in to a drive that already has her
-# sample files. Mailpit, which catches the account emails, answers too. Prints every container's log when a step fails.
+# Starts deploy/demo from nothing and checks that Ana can sign in to her sample drive.
 set -euo pipefail
 
 readonly COMPOSE_FILE=deploy/demo/compose.yaml
+readonly STARTUP_TIMEOUT_SECONDS=600
+
 readonly APP_ORIGIN=http://localhost:5173
-readonly MAIL_API=http://127.0.0.1:8025/api/v1/messages
-readonly WAIT_SECONDS=600
-# The local account of the seed, with the local password of apps/api/src/infrastructure/seed/localAccounts.ts.
-readonly EMAIL=ana@example.com
-readonly PASSWORD=archeion-local
-readonly TRIES=30
+readonly HOME_PAGE_URL=$APP_ORIGIN/
+readonly HEALTH_URL=$APP_ORIGIN/api/health
+readonly SIGN_IN_URL=$APP_ORIGIN/api/auth/sign-in
+readonly CURRENT_USER_URL=$APP_ORIGIN/api/me
+readonly MAILPIT_MESSAGES_URL=http://127.0.0.1:8025/api/v1/messages
+
+readonly SAMPLE_EMAIL=ana@example.com
+readonly SAMPLE_PASSWORD=archeion-local
+
+readonly HEALTH_TRIES=30
+readonly HEALTH_RETRY_DELAY_SECONDS=2
+
+COOKIE_JAR=$(mktemp)
+readonly COOKIE_JAR
 
 main() {
-	trap print_logs_on_failure EXIT
-	docker compose -f "$COMPOSE_FILE" up -d --build --wait --wait-timeout "$WAIT_SECONDS"
+	trap on_exit EXIT
 
-	local cookies
-	cookies=$(mktemp)
+	start_stack
+	check_home_page
+	check_health
+	check_mailpit
+	sign_in
+	check_sample_drive
 
-	fetch "$APP_ORIGIN/" | grep -q '<div id="root">'
-	# The worker beats a few seconds after it starts; until then the API says it is degraded.
-	curl -fsS --retry "$TRIES" --retry-delay 2 --retry-all-errors "$APP_ORIGIN/api/health" \
-		| jq -e '.status == "ok"' > /dev/null
-	fetch "$MAIL_API" | jq -e 'has("messages")' > /dev/null
-
-	jq -n --arg email "$EMAIL" --arg password "$PASSWORD" '{email: $email, password: $password}' \
-		| fetch --cookie-jar "$cookies" -H "Origin: $APP_ORIGIN" -H 'Content-Type: application/json' \
-			--data-binary @- "$APP_ORIGIN/api/auth/sign-in" > /dev/null
-
-	local root
-	root=$(fetch --cookie "$cookies" "$APP_ORIGIN/api/me" | jq -er '.rootFolderId')
-	fetch --cookie "$cookies" "$APP_ORIGIN/api/folders/$root/children" | jq -e '.items | length > 0' > /dev/null
-
-	rm -f "$cookies"
-	echo 'The demo stack builds, starts and serves a seeded drive'
+	echo 'The demo stack builds, starts and serves the sample drive'
 }
 
-fetch() {
-	curl -fsS "$@"
+start_stack() {
+	docker compose -f "$COMPOSE_FILE" up -d --build --wait --wait-timeout "$STARTUP_TIMEOUT_SECONDS"
 }
 
-print_logs_on_failure() {
-	local status=$?
+check_home_page() {
+	local page
+	page=$(curl -fsS "$HOME_PAGE_URL")
 
-	if ((status == 0)); then
+	grep -q '<div id="root">' <<< "$page"
+}
+
+# The worker starts beating a few seconds after the stack is up.
+check_health() {
+	local retry_options=(--retry "$HEALTH_TRIES" --retry-delay "$HEALTH_RETRY_DELAY_SECONDS" --retry-all-errors)
+	local health
+	health=$(curl -fsS "${retry_options[@]}" "$HEALTH_URL")
+
+	jq -e '.status == "ok"' <<< "$health" > /dev/null
+}
+
+check_mailpit() {
+	local inbox
+	inbox=$(curl -fsS "$MAILPIT_MESSAGES_URL")
+
+	jq -e 'has("messages")' <<< "$inbox" > /dev/null
+}
+
+sign_in() {
+	# shellcheck disable=SC2016 # jq's own variables
+	local credentials_shape='{email: $email, password: $password}'
+	local credentials
+	credentials=$(jq -n --arg email "$SAMPLE_EMAIL" --arg password "$SAMPLE_PASSWORD" "$credentials_shape")
+	local headers=(-H "Origin: $APP_ORIGIN" -H 'Content-Type: application/json')
+
+	curl -fsS --cookie-jar "$COOKIE_JAR" "${headers[@]}" --data "$credentials" "$SIGN_IN_URL" > /dev/null
+}
+
+check_sample_drive() {
+	local current_user root_folder_id children_url children
+	current_user=$(curl -fsS --cookie "$COOKIE_JAR" "$CURRENT_USER_URL")
+	root_folder_id=$(jq -er '.rootFolderId' <<< "$current_user")
+	children_url="$APP_ORIGIN/api/folders/$root_folder_id/children"
+	children=$(curl -fsS --cookie "$COOKIE_JAR" "$children_url")
+
+	jq -e '.items | length > 0' <<< "$children" > /dev/null
+}
+
+on_exit() {
+	local exit_status=$?
+	rm -f "$COOKIE_JAR"
+
+	if ((exit_status == 0)); then
 		return
 	fi
 
