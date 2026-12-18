@@ -42,7 +42,17 @@ jobs:
 
       # Under the local name: the registry's address carries the account id, and the attestation is public.
       - name: Build attestation
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-name: ${{ env.REPOSITORY }}
           subject-digest: ${{ steps.push.outputs.digest }}
+
+      # For the release's page: the same signed provenance, attached by Deploy release assets.
+      - name: Keep the provenance
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-provenance
+          path: ${{ steps.attest.outputs.bundle-path }}
+          if-no-files-found: error
+          retention-days: 1

@@ -248,7 +248,7 @@ The diagrams above show the pieces; [infra/README.md](infra/README.md) has how e
 - The CI splits the tests across runners and finishes in about four minutes. Beside it run a secret scan (gitleaks), a dependency audit, a workflow audit (zizmor), Terraform and shell checks (tflint, shellcheck), and a build of the production images, which start from nothing and sign in to a sample drive.
 - The Terraform goes through Checkov's policies; every exception carries its reason, in `.checkov.yaml` or next to the resource.
 - The API image is scanned with Grype, and a high or critical vulnerability with a fix blocks the pull request.
-- Each release image gets a signed build attestation, and the deploy checks it before the machine runs the image.
+- Each release image gets a signed build attestation, attached to the release's page as `archeion-api.intoto.jsonl`, and the deploy checks it before the machine runs the image.
 - CodeQL's extended security queries run over the TypeScript on every pull request.
 - OpenSSF Scorecard grades the repository every week, with the findings in the Security tab.
 

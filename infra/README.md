@@ -74,7 +74,8 @@ Publishing a release with a `v*` tag runs the `Deploy` workflow, with no approva
 
 1. **Image and web, side by side:** the API image is built on an ARM runner and pushed to ECR under the tag (tags are immutable), and the web app of the same tag is built and synced to the web bucket, where nothing serves it.
 2. **Release:** Session Manager runs the `archeion-release` document on the machine, which runs `/opt/archeion/bin/release.sh <tag>` and nothing else: the Deploy role can send no other command. It writes the settings, pulls the image, runs the migrations and moves the API to the new image; if the new API does not answer its health check with its version, the previous one comes back. Then the version is recorded in Parameter Store, the site is copied from the web bucket for Caddy, and the worker follows.
-3. **Smoke test:** from outside, as a visitor reaches it, the page loads and the API answers with the new version.
+3. **Provenance:** the image's signed build attestation is attached to the release's page as `archeion-api.intoto.jsonl`, and checked with `gh attestation verify` before the machine runs the image.
+4. **Smoke test:** from outside, as a visitor reaches it, the page loads and the API answers with the new version.
 
 The workflows' logs are public, so nothing is printed that is not meant to be read: Terraform's output goes to a file and only a summary of the plan reaches the log (resource addresses and the names of the attributes that change, never their values), the AWS credentials live in a file rather than in the environment every step lists, the site's settings and the registry's address stay in the scripts' own variables, and the machine echoes only its own progress lines. Everything sensitive is masked as well, for a tool that prints it anyway.
 
