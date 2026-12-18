@@ -249,6 +249,7 @@ The diagrams above show the pieces; [infra/README.md](infra/README.md) has how e
 - The Terraform goes through Checkov's policies; every exception carries its reason, in `.checkov.yaml` or next to the resource.
 - The API image is scanned with Grype, and a high or critical vulnerability with a fix blocks the pull request.
 - Each release image gets a signed build attestation, and the deploy checks it before the machine runs the image.
+- CodeQL's extended security queries run over the TypeScript on every pull request.
 - OpenSSF Scorecard grades the repository every week, with the findings in the Security tab.
 
 ## Roadmap: the AWS part
