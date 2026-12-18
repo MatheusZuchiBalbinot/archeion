@@ -2,7 +2,7 @@
 # Build from the repository root: docker build -f apps/api/Dockerfile .
 
 # Pinned by digest: a tag can be moved to a different image, a digest cannot.
-ARG NODE_IMAGE=node:24.22.1-slim@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c
+ARG NODE_IMAGE=node:24.24.0-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /repo
@@ -21,6 +21,13 @@ RUN pnpm --filter @archeion/api build \
 	&& pnpm --filter @archeion/api deploy --prod /prod/api
 
 FROM ${NODE_IMAGE} AS runtime
+# The distribution's security fixes since the base image was built, and no package manager: the API installs nothing
+# while it runs, and the copies of npm, Corepack and Yarn the base image ships bring their own vulnerable packages.
+RUN apt-get update \
+	&& apt-get upgrade --yes --no-install-recommends \
+	&& rm -rf /var/lib/apt/lists/* \
+	&& rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+	&& rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production \
 	HOST=0.0.0.0 \
 	PORT=3000
