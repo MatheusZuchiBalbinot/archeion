@@ -30,8 +30,3 @@ resource "aws_iam_role" "infra" {
   assume_role_policy   = data.aws_iam_policy_document.infra_assume.json
   max_session_duration = local.workflow_session_seconds
 }
-
-resource "aws_iam_role_policy_attachment" "infra_ec2" {
-  role       = aws_iam_role.infra.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2FullAccess"
-}
