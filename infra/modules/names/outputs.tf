@@ -10,6 +10,11 @@ output "project" {
   value       = local.project
 }
 
+output "project_tag" {
+  description = "The key of the tag every stack's provider puts on its resources, with the project as its value."
+  value       = "Project"
+}
+
 output "state_bucket_prefix" {
   description = "The state bucket's name before the account id, which completes it outside the repository."
   value       = "${local.project}-tfstate"

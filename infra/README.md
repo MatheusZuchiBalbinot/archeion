@@ -10,8 +10,8 @@ infra/
 ├── modules/names/          the names every stack has to agree on
 ├── bootstrap/              constants.tf · account.tf · state.tf · boundary.tf · github_oidc.tf
 │                           release_document.tf · machine_update_document.tf
-│                           infra_role.tf · infra_role_permissions.tf · plan_role.tf · plan_role_permissions.tf
-│                           deploy_role.tf · deploy_role_permissions.tf
+│                           infra_role.tf · infra_role_permissions.tf · infra_role_ec2_permissions.tf
+│                           plan_role.tf · plan_role_permissions.tf · deploy_role.tf · deploy_role_permissions.tf
 ├── base/                   constants.tf · network.tf · address.tf · registry.tf · buckets.tf · files.tf · backups.tf
 │                           machine_files.tf · logs.tf
 │                           machine_role.tf · machine_role_permissions.tf · app_role.tf · app_role_permissions.tf
@@ -55,7 +55,7 @@ CloudFront is parked: the account still has to be verified before it may create 
 2. Merge it. The `Infra` workflow starts by itself when the merge touches `infra/`, `deploy/aws/` or its own scripts (or by hand, from the Actions tab). Its `Plan` job plans `base`, `edge` and `compute` in that order and checks whether the machine files changed, with a read-only role that only a job running from `main` may assume; the run's page shows the result. A stack after one with changes is planned again once those exist.
 3. If anything would change, the `Apply` job waits for an approval in the `infra` environment, then applies the stacks in order, publishes the machine files before `compute`, and puts them into effect on the running machine. It refuses a plan that differs from the one approved. Both jobs assume their roles through OIDC: no AWS key is stored anywhere.
 
-The read-only role reads everything but the uploaded files, the backups and the bootstrap's state; its ARN is the `AWS_PLAN_ROLE_ARN` repository secret. The apply role's is the `infra` environment's `AWS_ROLE_ARN`.
+The read-only role reads everything but the uploaded files, the backups and the bootstrap's state; its ARN is the `AWS_PLAN_ROLE_ARN` repository secret. The apply role's is the `infra` environment's `AWS_ROLE_ARN`; in EC2 it reads anything but changes only what carries the `Project` tag every stack puts on its resources, and launches machines from Amazon's images only.
 
 The bootstrap, with a logged-in AWS profile, through its script. It reads the account id from the credentials, so the id never lands in the repository:
 
