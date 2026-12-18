@@ -1,5 +1,8 @@
 # Archeion
 
+[![Checks](https://github.com/MatheusZuchiBalbinot/archeion/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/MatheusZuchiBalbinot/archeion/actions/workflows/checks.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A personal file drive, built to learn AWS: folders, uploads straight from the browser to storage, downloads through signed URLs, a trash, expiring share links, public albums, and an assistant that proposes changes the person confirms.
 
 It runs on AWS, in `us-east-2`: one EC2 machine with the API, the worker and Postgres behind Caddy, the files in S3 and the account emails through SES, all of it built with Terraform and deployed by GitHub Actions without a stored AWS key. Locally the same app runs with stand-ins for those services ([Running locally](#running-locally)). What is done and what is left is in the [roadmap](#roadmap-the-aws-part).

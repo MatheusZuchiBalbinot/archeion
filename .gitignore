@@ -22,6 +22,8 @@ playwright-report
 *.md
 !README.md
 !docs/adr/*.md
+!SECURITY.md
+!.github/pull_request_template.md
 
 # Visual comparison shots: taken and compared on one machine, against the local seed.
 apps/web/e2e/visual/__screenshots__
