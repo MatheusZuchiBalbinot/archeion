@@ -77,13 +77,27 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  # The shares joined: the coverage of each whole suite, held to the floors in its Vitest config.
-  coverage:
-    name: Coverage
-    needs: [tests]
+  # The name the main branch requires: every part above passed, and the shares joined give each whole suite's coverage,
+  # held to the floors in its Vitest config. It runs whatever the parts ended as, so a failure fails it instead of
+  # skipping it (a skipped check would count as passed).
+  check:
+    name: Lint, types, tests and build
+    if: ${{ always() }}
+    needs: [static, tests]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Every part passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "a part ended as $result" >&2
+              exit 1
+            fi
+          done
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -104,25 +118,6 @@ jobs:
       - name: Coverage summary
         if: ${{ !cancelled() }}
         run: .github/scripts/ci/coverage-summary.sh
-
-  # The name the main branch requires: it passes only if every part above did.
-  check:
-    name: Lint, types, tests and build
-    if: ${{ always() }}
-    needs: [static, tests, coverage]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Every part passed
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          for result in $RESULTS; do
-            if [ "$result" != success ]; then
-              echo "a part ended as $result" >&2
-              exit 1
-            fi
-          done
 
   e2e-shard:
     name: Browser tests (${{ matrix.shard }} of ${{ strategy.job-total }})
