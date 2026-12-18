@@ -1,4 +1,4 @@
-name: API image
+name: Containers
 
 on:
   workflow_call:
@@ -7,19 +7,20 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build
+  containers:
+    name: API image and demo stack
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       IMAGE: archeion-api:ci
       DOCKERFILE: apps/api/Dockerfile
+      COMPOSE_FILE: deploy/demo/compose.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Build
+      - name: API image
         env:
           VERSION: ${{ github.sha }}
         run: docker build --file "$DOCKERFILE" --build-arg APP_VERSION="$VERSION" --tag "$IMAGE" .
@@ -31,3 +32,11 @@ jobs:
           image: ${{ env.IMAGE }}
           format: cyclonedx-json
           artifact-name: archeion-api.cdx.json
+
+      # The production images over the development containers, from nothing, with a sign-in to a sample drive.
+      - name: Demo stack
+        run: .github/scripts/ci/check-demo-stack.sh
+
+      - name: Stop the demo stack
+        if: always()
+        run: docker compose down --volumes

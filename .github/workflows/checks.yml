@@ -25,33 +25,17 @@ jobs:
     name: Browser tests
     uses: $/.github/workflows/check-browser-tests.yml
 
-  api-image:
-    name: API image
-    uses: $/.github/workflows/check-api-image.yml
+  containers:
+    name: Containers
+    uses: $/.github/workflows/check-containers.yml
 
-  demo-stack:
-    name: Demo stack
-    uses: $/.github/workflows/check-demo-stack.yml
+  infra-files:
+    name: Infra files
+    uses: $/.github/workflows/check-infra-files.yml
 
-  terraform:
-    name: Terraform
-    uses: $/.github/workflows/check-terraform.yml
-
-  scripts:
-    name: Scripts
-    uses: $/.github/workflows/check-scripts.yml
-
-  dependencies:
-    name: Dependencies
-    uses: $/.github/workflows/check-dependencies.yml
-
-  secrets:
-    name: Secrets
-    uses: $/.github/workflows/check-secrets.yml
-
-  workflows:
-    name: Workflows
-    uses: $/.github/workflows/check-workflows.yml
+  security:
+    name: Security
+    uses: $/.github/workflows/check-security.yml
 
   # The one check the main branch requires.
   all-passed:
@@ -61,13 +45,9 @@ jobs:
       - code
       - unit-tests
       - browser-tests
-      - api-image
-      - demo-stack
-      - terraform
-      - scripts
-      - dependencies
-      - secrets
-      - workflows
+      - containers
+      - infra-files
+      - security
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

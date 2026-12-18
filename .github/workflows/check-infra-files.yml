@@ -1,4 +1,4 @@
-name: Terraform
+name: Infra files
 
 on:
   workflow_call:
@@ -11,8 +11,8 @@ env:
   TFLINT_VERSION: v0.66.0
 
 jobs:
-  stacks:
-    name: Format, validate and lint
+  infra-files:
+    name: Terraform, scripts and machine files
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -29,13 +29,19 @@ jobs:
         with:
           tflint_version: ${{ env.TFLINT_VERSION }}
 
-      - name: Formatting
+      - name: Terraform formatting
         run: .github/scripts/ci/check-stacks.sh format
 
-      - name: Validate
+      - name: Terraform validate
         run: .github/scripts/ci/check-stacks.sh validate
 
-      - name: Lint
+      - name: Terraform lint
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: .github/scripts/ci/check-stacks.sh lint
+
+      - name: Shell scripts
+        run: .github/scripts/ci/check-shell-scripts.sh
+
+      - name: Compose file and Caddyfile
+        run: .github/scripts/ci/check-machine-files.sh

@@ -55,7 +55,7 @@ CloudFront is parked: the account still has to be verified before it may create 
 
 ## Changing the infrastructure
 
-1. Open a pull request. The Terraform and Scripts checks (`check-terraform.yml`, `check-scripts.yml`) check the formatting, validate every stack, run tflint, and check every shell script with shellcheck, the machine's compose file with `docker compose config` and its Caddyfile with `caddy validate`.
+1. Open a pull request. The Infra files check (`check-infra-files.yml`) checks the formatting, validates every stack, runs tflint, and checks every shell script with shellcheck, the machine's compose file with `docker compose config` and its Caddyfile with `caddy validate`.
 2. Merge it. The `Infra` workflow starts by itself when the merge touches `infra/`, `deploy/aws/` or its own scripts (or by hand, from the Actions tab). Its `Plan` job plans `base`, `edge` and `compute` in that order and checks whether the machine files changed, with a read-only role that only a job running from `main` may assume; the run's page shows the result. A stack after one with changes is planned again once those exist.
 3. If anything would change, the `Apply` job waits for an approval in the `infra` environment, then applies the stacks in order, publishes the machine files before `compute`, and puts them into effect on the running machine. It refuses a plan that differs from the one approved. Both jobs assume their roles through OIDC: no AWS key is stored anywhere.
 
