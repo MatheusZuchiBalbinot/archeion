@@ -102,6 +102,26 @@ Each phase ends with something working, and the AWS code (Terraform, IAM policie
 
 ## Running locally
 
+### Just trying it: Docker only
+
+With Docker and nothing else installed, from the repository's folder:
+
+```sh
+docker compose -f deploy/demo/compose.yaml up -d --build --wait
+```
+
+The first run builds the API and the web into images, which takes a few minutes. Then it migrates the database, prepares the bucket and writes the sample drives. The app opens at <http://localhost:5173>: sign in as `ana@example.com` or `bruno@example.com`, both with the password `archeion-local`, or create an account, whose confirmation email lands in Mailpit at <http://localhost:8025>. Everything runs with the same stand-ins as development (Postgres, Mailpit and RustFS as S3), plus the background worker, and nothing reaches AWS.
+
+The settings are written in the compose file, so there is no `.env` to copy. The assistant, the summaries and document reading need a key of your own, given when starting:
+
+```sh
+ANTHROPIC_API_KEY=<your key> docker compose -f deploy/demo/compose.yaml up -d --build --wait
+```
+
+Without one the app still starts, and leaves out whatever would call the model. `docker compose -f deploy/demo/compose.yaml down` stops it with the data kept, and `down --volumes` erases it. It takes the development ports, so stop the development stack first. With pnpm installed, `pnpm demo:up`, `pnpm demo:reset` and `pnpm demo:down` do the same.
+
+### Developing
+
 You need [pnpm](https://pnpm.io) (the version in `package.json`, for example through `corepack enable pnpm`) and Docker. pnpm downloads the Node.js version the project uses.
 
 ```sh
@@ -113,15 +133,11 @@ pnpm local:seed                            # optional: a sample drive for the tw
 pnpm dev
 ```
 
-The web app opens at <http://localhost:5173> and forwards `/api` to the API on port 3000. Sign in as `ana@example.com` or `bruno@example.com`, both with the password `archeion-local`, or create an account: the confirmation email lands in Mailpit, at <http://localhost:8025>. A new, empty drive also offers to start with the sample files.
+The web app opens at <http://localhost:5173> and forwards `/api` to the API on port 3000, with the same users and the same Mailpit. A new, empty drive also offers to start with the sample files.
 
-`pnpm local:seed` also writes what the model would have read from some of the sample files (the fields of eight documents and a few summaries), so the Documents page and the summaries show something without a model. These are fixed sample answers, not live readings.
+The sample drive also carries what the model would have read from some of the sample files (the fields of eight documents and a few summaries), so the Documents page and the summaries show something without a model. These are fixed sample answers, not live readings.
 
 The assistant, the summaries and document reading need `ANTHROPIC_API_KEY` in `apps/api/.env`. Without it the API still starts, and the web leaves out whatever would call the model.
-
-### The whole app in Docker
-
-`pnpm demo:reset` builds the API and the web into images and runs them with the same stand-ins, plus a background worker, then writes the sample drive. The app opens at <http://localhost:5173>, with the same users. It takes the development ports, so it stops the development stack first. Afterwards, `pnpm demo:up` starts it again with the data kept, and `pnpm demo:down` stops it.
 
 ## Checks
 

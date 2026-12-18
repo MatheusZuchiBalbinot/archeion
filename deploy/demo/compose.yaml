@@ -1,13 +1,25 @@
-# The whole app in containers, for trying it out: the same stand-ins as development (Postgres,
-# Mailpit, RustFS) plus the API, the worker and the built web. Every service shares one network namespace, so
-# the addresses in apps/api/.env (127.0.0.1 and localhost) mean the same inside and in the browser.
-# It publishes the development ports, so stop the development stack first. `pnpm demo:up`.
+# The whole app in containers: the same stand-ins as development (Postgres, Mailpit, RustFS) plus the
+# API, the worker and the built web, with the sample drives of Ana and Bruno already in place. Every
+# service shares one network namespace, so 127.0.0.1 and localhost mean the same inside and in the
+# browser. It publishes the development ports, so stop the development stack first. Only Docker is
+# needed: `docker compose -f deploy/demo/compose.yaml up -d --build --wait`, then
+# http://localhost:5173 (ana@example.com, password archeion-local) and the inbox on
+# http://localhost:8025.
 name: archeion-demo
 
-# The API's whole configuration, for the API and the migrator.
-x-api-env-file: &api-env-file
-  - path: ../../apps/api/.env
-    required: true
+# The local settings, the same as apps/api/.env.example: placeholders that only open these
+# containers, and that the API refuses in production.
+x-local-env: &local-env
+  NODE_ENV: development
+  DATABASE_URL: postgres://archeion_app:change-me-local-app-password@127.0.0.1:5432/archeion
+  APP_ORIGIN: http://localhost:5173
+  SMTP_URL: smtp://127.0.0.1:1025
+  EVENTS_SALT_SECRET: change-me-local-events-salt-secret-0000
+  S3_BUCKET: archeion-files-local
+  S3_ENDPOINT: http://127.0.0.1:9000
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: archeion-local
+  AWS_SECRET_ACCESS_KEY: change-me-local-storage-secret
 
 x-api: &api
   build:
@@ -17,9 +29,9 @@ x-api: &api
   network_mode: service:postgres
   environment:
     # The image runs as production, which refuses the placeholders and plain HTTP of the local setup.
-    NODE_ENV: development
+    <<: *local-env
   depends_on:
-    migrate:
+    setup:
       condition: service_completed_successfully
   restart: unless-stopped
 
@@ -67,33 +79,56 @@ services:
   migrate:
     <<: *api
     command: [node, dist/migrate.mjs]
-    env_file: *api-env-file
+    environment:
+      <<: *local-env
+      MIGRATION_DATABASE_URL: postgres://archeion_migrator:change-me-local-migrator-password@127.0.0.1:5432/archeion
     depends_on:
       postgres:
         condition: service_healthy
     restart: 'no'
 
+  # Once per start, after the migration: the bucket with its CORS rule, then the local accounts and
+  # their sample drives. Both can run again: the seed leaves a drive that already has files alone.
+  # From the image's build stage, which keeps the sources and tsx that these scripts run on.
+  setup:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+      target: build
+    image: archeion-demo-setup
+    network_mode: service:postgres
+    working_dir: /repo/apps/api
+    environment: *local-env
+    # RustFS answers a few seconds after its container starts.
+    command:
+      - sh
+      - -c
+      - |
+        for attempt in $$(seq 30); do
+          node_modules/.bin/tsx src/scripts/setupLocalStorage.ts && break
+          [ "$$attempt" = 30 ] && exit 1
+          sleep 1
+        done
+        node_modules/.bin/tsx src/scripts/seedLocalDrive.ts
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage:
+        condition: service_started
+    restart: 'no'
+
+  # The assistant, summaries and document fields only with a key of your own, passed from the shell
+  # (`ANTHROPIC_API_KEY=... docker compose ...`); without one the app says they are off.
   api:
     <<: *api
     command: [node, dist/main.mjs]
-    env_file: *api-env-file
+    environment:
+      <<: *local-env
+      ANTHROPIC_API_KEY:
 
-  # Only the settings the worker reads (loadWorkerConfig), taken from apps/api/.env by the --env-file
-  # of the demo scripts: the API's own secrets (origin secret, model key) stay out of it.
   worker:
     <<: *api
     command: [node, dist/worker.mjs]
-    environment:
-      NODE_ENV: development
-      DATABASE_URL: ${DATABASE_URL:?}
-      APP_ORIGIN: ${APP_ORIGIN:?}
-      SMTP_URL: ${SMTP_URL:?}
-      EVENTS_SALT_SECRET: ${EVENTS_SALT_SECRET:?}
-      S3_BUCKET: ${S3_BUCKET:?}
-      S3_ENDPOINT: ${S3_ENDPOINT:?}
-      AWS_REGION: ${AWS_REGION:?}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?}
 
   web:
     build:
