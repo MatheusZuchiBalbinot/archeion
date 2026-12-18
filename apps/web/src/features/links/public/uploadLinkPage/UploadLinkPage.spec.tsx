@@ -33,7 +33,6 @@ const UPLOAD_PATH = fillPath(API_PATHS.publicUploadLinkUpload, { token: TOKEN, u
 const STORAGE_FAILED = 500;
 // Past the automatic tries of a check that failed for a moment.
 const AUTOMATIC_TRIES_MS = 5_000;
-const HEADING = i18n.t('uploadLinks.public.heading', { name: 'Documentos do contador' });
 
 function linkRoutes(overrides: MockRoutes = {}): MockRoutes {
 	return {
@@ -61,6 +60,11 @@ function hasPassword(body: unknown, password: string): boolean {
 	return typeof body === 'object' && body !== null && 'password' in body && body.password === password;
 }
 
+// Read when a test runs: the messages load in the setup's beforeAll, after this file's top level.
+function pageHeading(): string {
+	return i18n.t('uploadLinks.public.heading', { name: DETAILS.folderName });
+}
+
 // Hidden behind the "Choose files" button, under the same name.
 function fileInput(): HTMLInputElement {
 	return screen.getByLabelText<HTMLInputElement>(i18n.t('uploadLinks.public.choose'));
@@ -84,7 +88,7 @@ describe('UploadLinkPage', () => {
 
 		const user = userEvent.setup();
 
-		expect(await screen.findByRole('heading', { level: 1, name: HEADING })).toBeDefined();
+		expect(await screen.findByRole('heading', { level: 1, name: pageHeading() })).toBeDefined();
 		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
 
 		const row = (await screen.findByText(i18n.t('uploadLinks.public.doneAs', { name: 'recibo (2).pdf' }))).closest(
@@ -122,7 +126,7 @@ describe('UploadLinkPage', () => {
 		await user.type(field, PASSWORD);
 		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.unlock') }));
 
-		const heading = await screen.findByRole('heading', { level: 1, name: HEADING });
+		const heading = await screen.findByRole('heading', { level: 1, name: pageHeading() });
 
 		await vi.waitFor(() => expect(document.activeElement).toBe(heading));
 		await user.upload(fileInput(), pdfNamed('recibo.pdf'));
@@ -179,7 +183,7 @@ describe('UploadLinkPage', () => {
 
 		await user.type(await screen.findByLabelText(i18n.t('shares.public.passwordLabel')), PASSWORD);
 		await user.click(screen.getByRole('button', { name: i18n.t('shares.public.unlock') }));
-		await screen.findByRole('heading', { level: 1, name: HEADING });
+		await screen.findByRole('heading', { level: 1, name: pageHeading() });
 		await user.upload(fileInput(), [pdfNamed('recibo.pdf'), pdfNamed('nota.pdf')]);
 
 		const password = await screen.findByLabelText(i18n.t('uploadLinks.public.passwordLabel'));
