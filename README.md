@@ -22,14 +22,84 @@ It runs on AWS, in `us-east-2`: one EC2 machine with the API, the worker and Pos
 
 The screenshots come from `pnpm readme:screenshots` (and the showcase's from `pnpm showcase:screenshots`), on the sample drives that `pnpm dev` writes. Every name and document in them is made up.
 
+## At a glance
+
+- A product with 132 API endpoints, 29 groups of use cases, a background worker and a React app in two languages, two themes and down to 320 px wide.
+- About 71,000 lines of TypeScript, and 34,000 more of tests: 1,734 unit and HTTP tests (935 in the API, 742 in the web, 57 in the shared package) and 39 browser tests.
+- Postgres as the single source of truth: 33 migrations, full-text search in Portuguese, trigram search for names, and concurrency settled inside the database.
+- On AWS with Terraform written by hand (4 stacks, 59 files), deployed by GitHub Actions through OIDC, with backups, alarms and a release that rolls itself back.
+- 19 [decision records](docs/adr/) explaining what was chosen and what was weighed against it.
+- Every pull request runs lint, types, the whole test suite with coverage floors, the browser tests, Terraform and shell checks, a secret scan and audits, in about two minutes.
+
 ## What it does
 
-- **Files and folders:** upload files and whole folders (or paste them), rename, move by dragging or by keyboard, star, color folders, keep up to 10 versions of a file, and edit text files in place.
-- **Finding things:** search by name and by the words inside files (PDF, Word, Excel, text), recent files, photos by the date they were taken, and a history of what happened to each item.
-- **Sharing:** links to a file with an expiry, a password and an access limit; links for someone without an account to send files into a folder; collections shared as public albums, a folder included.
-- **Accounts:** sign up with an email and a password, confirmed by a link sent to the address; a new password or a new email the same way, and the password typed again before anything that cannot be undone.
-- **Safety nets:** a trash with undo and a 30-day retention, rewinding a folder to a past moment, and a security trail with the open sessions.
-- **AI, when a model is set up:** a summary of a file or folder, the amount, date and counterparty of invoices and contracts, and an assistant that searches the drive and proposes changes as cards. Nothing it proposes runs until the person confirms it, and every call counts against a daily allowance.
+### The drive
+
+- Folders and files with a sidebar, quick access to the files touched last, list and grid views, sorting by name, size or date, grouping by kind, and a details panel that stays open from page to page.
+- Uploads of files and whole folders, by the New menu, by dropping them on the page or by pasting them, straight from the browser to storage. A usage meter shows the same count the API checks each upload against.
+- Rename, move by dragging or by keyboard, copy (a folder of up to 1,000 items is copied in the background), star, color a folder, and act on up to 100 selected items at once.
+- Notes on any item, and the history of what happened to it.
+- Up to 10 versions of each file: download, restore or delete an old one, and compare an old version's text with the current one.
+- Text files edited in place, each save keeping the earlier version.
+- A new, empty drive offers to start with a sample drive, and a shared demonstration account ("Try it") can be turned on, reset by a schedule.
+
+### Opening files
+
+- Preview of PDF (pages, zoom and search, through pdf.js loaded only when needed), Word in a sandboxed frame, Excel, CSV, Markdown, text and images.
+- The preview lives in the address, so Back closes it and a reload opens it again, and the arrows walk through the folder's other files.
+- Markdown and text are drawn as React elements, never as HTML from the file: raw HTML is dropped and only `http(s)` and `mailto` links survive.
+- Files of a type the app does not know can be kept as download only.
+
+### Finding things
+
+- A command palette (Ctrl+K) reaches any page, any action and any file by name, and single-key shortcuts can be turned off.
+- One search, three answers: names that contain the words, names that are close ("Talvez você procure"), and files whose text contains them, with the match highlighted.
+- The text comes from a background indexer that reads PDF, Word, Excel and plain text after each upload.
+- Filters by place, kind, date and size, and pages for recent, starred and shared items, each with counts by kind.
+- Photos grouped by the month they were taken, read from their EXIF data.
+
+### Sharing
+
+- Links to a file with an expiry, an optional limit of openings and an optional password, which can be extended or revoked and show how often they were opened.
+- Links to a folder, to browse it and download its files without an account.
+- Requests for files: a link through which someone without an account sends files into a folder.
+- Collections, which gather files from different folders without moving them, shared as public albums with a cover; a folder can become a collection.
+- One page with everything that is public right now.
+
+### Knowing what is there
+
+- Documents: invoices, receipts, payslips and contracts with the kind, date, amount and counterparty a model read from them, with filters, spending per month and a CSV export.
+- Storage: what fills the space by kind and by folder, the largest files, likely copies (the same content under two names) and files nobody touched in 180 days, with the trash and old versions counted apart.
+- Activity: what happened to the drive, newest first, filtered by kind of event. A file opened through a public link shows up without saying who opened it.
+- Changes made in another tab or device show up live.
+
+### Organizing and safety nets
+
+- Rules: a new file whose name has certain words goes straight to a folder ("nota fiscal" ends up in 2026), with a preview of what a rule would match and the option to apply it to files already there.
+- Trash with undo from the notice, 30 days before anything is gone, and "Delete forever" asking first with the focus on Cancel.
+- Rewind a folder to a moment in the past: the plan is shown first, then a background job moves what was created since to the trash and brings back what was deleted.
+
+### Accounts and security for the person
+
+- Sign-up with email and password, opened only once the address is confirmed by an emailed link; new password and new email the same way.
+- The current password asked again before anything that cannot be undone, and changing it ends every other session.
+- Open sessions that can be named and ended, showing only when each began and was last used, never an address or a device.
+- A security trail with sign-ins, password and email changes, links created and revoked, and permanent deletions.
+- Deleting the account erases the person's data and keeps the trail without anything personal.
+
+### AI, when a model is set up
+
+- A summary of a file or a folder, kept until the content changes.
+- The fields of invoices and contracts, read through a schema: a doubtful field stays empty instead of becoming a guess.
+- An assistant that searches the drive, reads files and answers in a stream, and proposes changes (create a folder or a rule, move, rename, trash) as cards. Nothing it proposes runs until the person confirms it, through the same routes as the pages.
+- A daily allowance per person and a daily budget for the whole service, so a bill cannot run away.
+
+### For everyone, on any screen
+
+- Brazilian Portuguese (the reference) and English, chosen before or after signing in.
+- Light and dark themes from tokens, with the contrast of every text checked by a test in both (WCAG 2.2 AA).
+- From 320 px up without sideways scrolling, a sidebar that becomes a drawer, 44 px targets for a finger, and notices that never cover what a person taps or tabs to.
+- Every page checked with axe in the browser tests, and full keyboard use of menus and dialogs.
 
 ## Architecture
 
@@ -95,32 +165,80 @@ flowchart LR
 
 Every workflow assumes its role through GitHub's OIDC, each role may do only its own part, and the release on the machine migrates the database and rolls back if the new API does not answer its health check.
 
-The repository is a pnpm workspace:
+## The backend
 
-- `apps/api`: Fastify in layers (`interfaces/http` → `application` → `domain` ← `infrastructure`), with Drizzle on Postgres. A worker process runs the content indexer and the clean-ups.
-- `apps/web`: React 19 and Vite, organized by feature, with CSS Modules and TanStack Query.
-- `packages/shared`: the Zod schemas, API paths, error codes and limits both sides use.
+`apps/api` is a Fastify app in layers (`interfaces/http` → `application` → `domain` ← `infrastructure`), with Drizzle on Postgres 18, and a worker process for everything that runs in the background. Architecture tests refuse cycles between folders and imports across layers.
 
-## Decisions, and why
+### How the code is organized
 
-- **The API never touches the bytes.** The browser uploads straight to storage with a signed POST, into `pending/`; the API then checks the content against the extension (a PDF must start like one) before publishing it to `objects/`. Downloads use a signed URL that lasts a few minutes.
-- **A backend for the frontend.** The browser only holds an `HttpOnly`, `__Host-` session cookie, and the session lives in the database. Changing requests check `Origin`.
-- **Accounts that give nothing away.** Sign-up, a new password and a new email answer the same whether the address has an account. Passwords use Argon2id; wrong ones are counted per address, per account and per pair, in the database. An account opens only once its address is confirmed, and the emailed links are single-use, short-lived, kept as a hash, and carry their token in the URL fragment. No link signs anyone in.
-- **One place decides access.** Who reaches an item, and what counts as out of the trash, is written once (`access.ts`), and a test refuses that rule written anywhere else. Someone else's item answers 404, never 403.
-- **Public links keep no secret.** Only the SHA-256 of a link's token is stored, and it is shown once. Passwords use Argon2id, and wrong ones are counted per IP and per link, in the database, so every API instance sees the same count. Behind a password, not even the file's or the folder's name shows before the right one.
-- **The database arbitrates races.** Quotas and limits are checked in the same statement that reserves them, under the owner's row lock, never read and then written.
-- **Deleting is deliberate.** "Move to trash" can be undone; "Delete forever" asks first. Storage objects go through a deletion queue after the commit, so a failure never leaves a row pointing at nothing. Deleting the account erases the person's data and keeps the security trail without anything personal.
-- **The model's words are data.** What the model reads (file names and text) never becomes instructions, and what it proposes runs only through the same confirmed routes as the pages.
-- **Measuring without watching.** Product events go to the logs without names, search terms or emails, and the owner appears as a hash with a daily salt.
+- 29 groups of use cases in `application` (accounts, uploads, shares, trash, rewind, rules, the assistant and so on), each a function built from the ports it needs. The composition root wires every one explicitly, with no container or decorators ([ADR 007](docs/adr/007-registro-explicito.md)).
+- Repositories are interfaces in `application` and Drizzle implementations in `infrastructure` ([ADR 006](docs/adr/006-interfaces-de-repositorio.md)), so a use case is tested against the real database without knowing SQL.
+- `packages/shared` holds the Zod schemas, API paths, error codes and limits that both the API and the web use, so a request the web builds is the one the API validates.
+- The contract is [`apps/api/openapi.json`](apps/api/openapi.json), generated from the routes' own schemas, and a test fails when it is out of date. Another test lists every route and checks that only the intended few answer without a session.
 
-The reasoning behind each of these, with what was weighed against it, is in the [decision records](docs/adr/) (in Portuguese). The API's contract is [`apps/api/openapi.json`](apps/api/openapi.json), generated from the routes' own schemas and checked by a test.
+### Data and Postgres
+
+- Every table that belongs to a person is keyed by owner and id together, so a query cannot reach another person's row by forgetting a filter ([ADR 013](docs/adr/013-posse-por-chave-composta.md)).
+- Who reaches an item, and what counts as out of the trash, is written in one place (`access.ts`), and a test refuses that rule anywhere else ([ADR 003](docs/adr/003-acesso-por-predicado-unico.md)). Someone else's item answers 404, never 403 ([ADR 005](docs/adr/005-404-nunca-403.md)).
+- Races are settled by the database: quotas and limits are checked in the same statement that reserves them, under the owner's row lock, never read and then written ([ADR 002](docs/adr/002-o-banco-arbitra-a-concorrencia.md)). A test makes nested transactions fail.
+- Search in the files' text uses a Portuguese configuration with accents removed before stemming, so "contratos" finds "contrato" and "caucao" finds "caução" ([ADR 015](docs/adr/015-idioma-da-busca.md)); names are matched ignoring accents and case, and close names through trigrams (`pg_trgm`), all on GIN indexes.
+- Lists page through opaque cursors, never offsets.
+- 33 migrations, run by the release as the role that owns the schema; the API connects as a role that can only read and write rows.
+
+### Files
+
+- The API never touches the bytes. The browser uploads straight to storage with a signed POST into `pending/`; the API then checks the content against the extension (a PDF must start like one) before publishing it to `objects/`. Downloads use a signed URL that lasts a few minutes.
+- Storage keys carry no names, and the signer for the browser is separate from the one the worker uses ([ADR 008](docs/adr/008-assinadores-publico-e-interno.md), [ADR 014](docs/adr/014-chaves-no-armazenamento.md)).
+- Objects are deleted through a queue after the commit, so a failure never leaves a row pointing at nothing, and uploads abandoned halfway are released.
+
+### Events, queues and the worker
+
+- A use case publishes what happened as domain events in its own transaction. The history of each item comes from those events in that same transaction, and the rest (emails, product metrics) becomes a durable delivery the worker makes with retries ([ADR 019](docs/adr/019-eventos-de-dominio-e-filas.md)). An account email survives a crash of the mail server or of the process.
+- Every queue (copies, rewinds, deliveries, objects to delete) takes work the same way: claimed with `SKIP LOCKED`, retried with exponential backoff, and given up on after a ceiling of attempts.
+- The worker reads the text of new files (with a deadline per file), runs the copies and rewinds, makes the deliveries, and once a day, under an advisory lock so only one worker does it, empties trash older than 30 days, purges old history and audits that the usage counters match the files.
+- It records a heartbeat, and `/api/health` reports the service as degraded when the worker stops beating.
+- Live changes reach the browser through Server-Sent Events: Postgres `LISTEN/NOTIFY` feeds a hub in the API, which sends each person the changes to their own drive.
+
+### Security
+
+- A backend for the frontend: the browser only holds an `HttpOnly`, `__Host-`, `SameSite=Strict` session cookie, the session lives in the database, and every request that changes something must come from the app's `Origin` ([ADR 018](docs/adr/018-login-proprio.md)).
+- Passwords use Argon2id, common ones are refused, and wrong ones are counted per address, per account and per pair, in the database, so every API process sees the same count.
+- Sign-up, a new password and a new email answer the same whether the address has an account. Emailed links are single-use, short-lived, stored as a hash, carry their token in the URL fragment, and act only after a click on their page, so a mail scanner cannot use them up. No link signs anyone in.
+- Public links store only the SHA-256 of their token and show it once; behind a password, not even the item's name shows before the right one, and wrong passwords are counted per address and per link ([ADR 004](docs/adr/004-politica-comum-de-link-publico.md), [ADR 016](docs/adr/016-senhas-erradas-por-link.md), [ADR 017](docs/adr/017-token-de-link-na-url.md)).
+- Rate limits per route and per key, and load shedding: past what a process can serve in time, it refuses at once instead of letting every request wait in a growing queue, and the heaviest pages take one slot at a time.
+- Security headers on every answer, and behind CloudFront the API accepts only requests carrying the origin's secret header.
+- The model's words are data: file names and text never become instructions, and what it proposes runs only through the confirmed routes.
+- Product events go to the logs without names, search terms or emails, and the owner appears as a hash with a daily salt. Errors in the browser are reported to the API, so they reach the same logs.
+
+## The web app
+
+- `apps/web` is React 19 and Vite, organized by feature (`account`, `drive`, `preview`, `documents`, `assistant` and 15 more) rather than by kind of file ([ADR 010](docs/adr/010-organizacao-por-feature.md)).
+- Server state through TanStack Query, with the live events from the API refreshing what changed; local preferences, like the view and the theme, stay in the browser and never become data.
+- CSS Modules over design tokens, with a fixed order of style sheets ([ADR 009](docs/adr/009-css-modules-e-a-ordem-das-folhas.md)), and a bundle budget the build checks.
+- The preview, with pdf.js and the Word renderer, loads only when a file is opened.
+- i18next with Portuguese and English, and a test that both have the same keys.
+
+## Infrastructure and operations
+
+The diagrams above show the pieces; [infra/README.md](infra/README.md) has how each one is built. What stands out:
+
+- Terraform in four stacks (bootstrap, base, edge, compute), written by hand, with remote state in S3 and checks (fmt, validate, tflint) on every pull request.
+- No AWS key anywhere: each workflow assumes its own role through GitHub's OIDC. The infra role can only act on resources tagged with the project, under a permissions boundary, and the plan runs with a read-only role.
+- The machine is reached through Session Manager, never SSH, and answers only on ports 80 and 443. Its own role stays outside the containers, which get a narrower one (the files' bucket and SES) through a local credentials service.
+- Settings and secrets live in Parameter Store as SecureStrings and are read at each release; none is in the repository or in a log.
+- A release pulls the image from ECR, migrates the database, switches versions, and rolls back by itself if the new API does not answer its health check.
+- Nightly `pg_dump` backups to a bucket with object lock, and a restore test that compares the row count of every table.
+- Daily security updates of the OS, rebooting only when a package needs it.
+- CloudWatch logs and alarms (the machine's status checks recover or reboot it), and an email through SNS when an alarm fires or clears, or when a backup or an update fails.
 
 ## How it is checked
 
-- Unit and HTTP tests run against the real app, with Postgres and S3-compatible storage started by Testcontainers.
-- Browser tests in Playwright run the main flows and check every page with axe; the target is WCAG 2.2 AA.
+- Unit and HTTP tests run against the real app, with Postgres and S3-compatible storage started by Testcontainers; each test file works in its own database cloned from a migrated template.
+- Coverage floors per package (88% of the API's lines, 86% of the web's), checked on every pull request.
+- Browser tests in Playwright run the main flows and check every page with axe, against the WCAG 2.2 AA target.
 - Architecture tests refuse cycles between folders and imports across layers; lint refuses functions above a complexity of 15.
-- A visual comparison catches changes of style, in both themes.
+- A visual comparison catches changes of style in both themes.
+- The CI splits the tests across runners and finishes in about two minutes. Beside it run a secret scan (gitleaks), a dependency audit, a workflow audit (zizmor), Terraform and shell checks (tflint, shellcheck), and a build of the production images, which start from nothing and sign in to a sample drive.
 
 ## Roadmap: the AWS part
 
