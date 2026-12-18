@@ -1,4 +1,5 @@
-# AWS's hardware failed: the machine moves to another host, with its disks and its address.
+# AWS's hardware failed: the machine moves to another host, with its disks and its address. Both alarms also tell the
+# alarms' topic when they fire and when they clear.
 resource "aws_cloudwatch_metric_alarm" "system_check" {
   alarm_name          = "${module.names.api_machine}-system-check"
   alarm_description   = "AWS's side of the API machine failed; it is recovered onto another host"
@@ -10,7 +11,8 @@ resource "aws_cloudwatch_metric_alarm" "system_check" {
   evaluation_periods  = local.system_check_failures
   threshold           = local.status_check_failed
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  alarm_actions       = ["arn:aws:automate:${var.region}:ec2:recover"]
+  alarm_actions       = ["arn:aws:automate:${var.region}:ec2:recover", local.base.alarm_topic_arn]
+  ok_actions          = [local.base.alarm_topic_arn]
 }
 
 # The machine stopped answering (out of memory, a stuck kernel): a reboot.
@@ -25,5 +27,6 @@ resource "aws_cloudwatch_metric_alarm" "instance_check" {
   evaluation_periods  = local.instance_check_failures
   threshold           = local.status_check_failed
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  alarm_actions       = ["arn:aws:automate:${var.region}:ec2:reboot"]
+  alarm_actions       = ["arn:aws:automate:${var.region}:ec2:reboot", local.base.alarm_topic_arn]
+  ok_actions          = [local.base.alarm_topic_arn]
 }
