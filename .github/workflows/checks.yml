@@ -1,0 +1,63 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Code
+    uses: $/.github/workflows/check-code.yml
+
+  unit-tests:
+    name: Unit tests
+    uses: $/.github/workflows/check-unit-tests.yml
+
+  browser-tests:
+    name: Browser tests
+    uses: $/.github/workflows/check-browser-tests.yml
+
+  containers:
+    name: Containers
+    uses: $/.github/workflows/check-containers.yml
+
+  infra-files:
+    name: Infra files
+    uses: $/.github/workflows/check-infra-files.yml
+
+  security:
+    name: Security
+    uses: $/.github/workflows/check-security.yml
+
+  # The one check the main branch requires.
+  all-passed:
+    name: All checks passed
+    if: ${{ always() }}
+    needs:
+      - code
+      - unit-tests
+      - browser-tests
+      - containers
+      - infra-files
+      - security
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "a check ended as $result" >&2
+              exit 1
+            fi
+          done

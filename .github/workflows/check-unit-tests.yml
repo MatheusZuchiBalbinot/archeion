@@ -1,0 +1,38 @@
+name: Unit tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # Each suite on a runner of its own: side by side on one, they took half the cores each and twice as long.
+  suite:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: api
+            packages: --filter @archeion/api
+          - suite: web and shared
+            packages: --filter @archeion/web --filter @archeion/shared
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/install
+
+      - name: Tests
+        env:
+          PACKAGES: ${{ matrix.packages }}
+        # Unquoted on purpose: the filters are separate words.
+        run: pnpm $PACKAGES --no-bail --no-sort test --coverage
+
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: .github/scripts/ci/coverage-summary.sh

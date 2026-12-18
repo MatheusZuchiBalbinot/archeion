@@ -9,16 +9,21 @@ readonly SESSION_NAME=GitHubActions
 readonly SESSION_SECONDS=3600
 readonly PROFILE=github-actions
 readonly CREDENTIALS_FILE="$RUNNER_TEMP/aws-credentials"
+readonly CREDENTIALS_FORMAT='[%s]\naws_access_key_id = %s\naws_secret_access_key = %s\naws_session_token = %s\n'
+readonly CREDENTIALS_QUERY='Credentials.[AccessKeyId, SecretAccessKey, SessionToken]'
 
 main() {
 	local token credentials key secret session account
+	local session_environment
 
 	token=$(github_token)
 	mask "$token"
 	credentials=$(assume_role "$token")
 	read -r key secret session <<< "$credentials"
 	mask "$key" "$secret" "$session"
-	account=$(AWS_ACCESS_KEY_ID=$key AWS_SECRET_ACCESS_KEY=$secret AWS_SESSION_TOKEN=$session account_id)
+	session_environment=(AWS_ACCESS_KEY_ID="$key" AWS_SECRET_ACCESS_KEY="$secret" AWS_SESSION_TOKEN="$session")
+	local account_query=(--region "$REGION" --query Account --output text)
+	account=$(env "${session_environment[@]}" aws sts get-caller-identity "${account_query[@]}")
 	mask "$account"
 
 	write_credentials "$key" "$secret" "$session"
@@ -32,26 +37,29 @@ main() {
 }
 
 github_token() {
-	curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-		"$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$TOKEN_AUDIENCE" | jq -r .value
+	local authorization="Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN"
+	local token_url="$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$TOKEN_AUDIENCE"
+	local response
+	response=$(curl -fsS -H "$authorization" "$token_url")
+
+	jq -r .value <<< "$response"
 }
 
 assume_role() {
-	aws sts assume-role-with-web-identity --region "$REGION" --role-arn "$ROLE_ARN" \
-		--role-session-name "$SESSION_NAME" --web-identity-token "$1" --duration-seconds "$SESSION_SECONDS" \
-		--query 'Credentials.[AccessKeyId, SecretAccessKey, SessionToken]' --output text
+	local web_identity_token=$1
+	local role=(--role-arn "$ROLE_ARN" --role-session-name "$SESSION_NAME")
+	local session=(--web-identity-token "$web_identity_token" --duration-seconds "$SESSION_SECONDS")
+	local output=(--query "$CREDENTIALS_QUERY" --output text)
+
+	aws sts assume-role-with-web-identity --region "$REGION" "${role[@]}" "${session[@]}" "${output[@]}"
 }
 
 write_credentials() {
 	(
 		umask 077
-		printf '[%s]\naws_access_key_id = %s\naws_secret_access_key = %s\naws_session_token = %s\n' \
-			"$PROFILE" "$1" "$2" "$3" > "$CREDENTIALS_FILE"
+		# shellcheck disable=SC2059 # the format is a constant of this script
+		printf "$CREDENTIALS_FORMAT" "$PROFILE" "$1" "$2" "$3" > "$CREDENTIALS_FILE"
 	)
-}
-
-account_id() {
-	aws sts get-caller-identity --region "$REGION" --query Account --output text
 }
 
 mask() {

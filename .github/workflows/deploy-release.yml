@@ -1,0 +1,53 @@
+name: Deploy release
+
+on:
+  workflow_call:
+    secrets:
+      AWS_DEPLOY_ROLE_ARN:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-2
+  VERSION: ${{ github.ref_name }}
+  # The names the stacks give them (infra/modules/names).
+  API_MACHINE: archeion-api
+  RELEASE_DOCUMENT: archeion-release
+  WEB_PARAMETERS: /archeion/web
+
+jobs:
+  release:
+    name: Run on the machine and check
+    runs-on: ubuntu-latest
+    # The machine's fifteen minutes, and the smoke test after them.
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # The release document's own limit (release_timeout_seconds in infra/bootstrap/constants.tf).
+      RELEASE_TIMEOUT_SECONDS: 900
+      PAGE_TRIES: 20
+      HEALTH_TRIES: 5
+      RETRY_DELAY_SECONDS: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/deploy
+            .github/scripts/lib
+
+      - uses: $/.github/actions/aws-session
+        with:
+          role-arn: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          region: ${{ env.AWS_REGION }}
+
+      - name: Put the release on the machine
+        run: .github/scripts/deploy/release-on-machine.sh
+
+      - name: Smoke test
+        run: .github/scripts/deploy/smoke-test.sh

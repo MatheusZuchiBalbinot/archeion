@@ -4,7 +4,12 @@
 set -euo pipefail
 shopt -s nullglob
 
-readonly SUMMARIES=(apps/*/coverage/coverage-summary.json packages/*/coverage/coverage-summary.json)
+readonly SUMMARY_FILE=coverage/coverage-summary.json
+readonly SUMMARIES=(apps/*/"$SUMMARY_FILE" packages/*/"$SUMMARY_FILE")
+# shellcheck disable=SC2016 # jq's own variables
+readonly ROW_FORMAT='
+	[$package, .total.lines.pct, .total.branches.pct, .total.functions.pct]
+	| "| \(.[0]) | \(.[1])% | \(.[2])% | \(.[3])% |"'
 
 main() {
 	{
@@ -17,8 +22,10 @@ main() {
 }
 
 row() {
-	jq -r --arg package "${1%%/coverage/*}" \
-		'"| \($package) | \(.total.lines.pct)% | \(.total.branches.pct)% | \(.total.functions.pct)% |"' "$1"
+	local summary=$1
+	local package=${summary%%/coverage/*}
+
+	jq -r --arg package "$package" "$ROW_FORMAT" "$summary"
 }
 
 main "$@"

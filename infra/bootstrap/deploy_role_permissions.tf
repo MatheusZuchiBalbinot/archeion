@@ -1,5 +1,10 @@
 # What the Deploy workflow may do: push the image, publish the site and send the machine the release.
 
+locals {
+  api_repository_arn  = "${local.ecr_arn_start}:repository/${module.names.api_repository}"
+  web_parameters_arns = "${local.ssm_arn_start}:parameter${module.names.parameter_paths.web}/*"
+}
+
 data "aws_iam_policy_document" "deploy" {
   statement {
     sid       = "RegistryLogin"
@@ -19,7 +24,7 @@ data "aws_iam_policy_document" "deploy" {
       "ecr:PutImage",
       "ecr:UploadLayerPart",
     ]
-    resources = ["arn:aws:ecr:${var.region}:${local.account_id}:repository/${module.names.api_repository}"]
+    resources = [local.api_repository_arn]
   }
 
   statement {
@@ -62,7 +67,7 @@ data "aws_iam_policy_document" "deploy" {
   statement {
     sid       = "SiteParameters"
     actions   = ["ssm:GetParameter", "ssm:GetParameters"]
-    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter${module.names.parameter_paths.web}/*"]
+    resources = [local.web_parameters_arns]
   }
 
   statement {

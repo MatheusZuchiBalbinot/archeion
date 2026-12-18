@@ -4,7 +4,9 @@ resource "random_id" "buckets" {
 }
 
 locals {
-  buckets = { for role, prefix in module.names.bucket_prefixes : role => "${prefix}-${random_id.buckets.hex}" }
+  bucket_suffix   = random_id.buckets.hex
+  bucket_prefixes = module.names.bucket_prefixes
+  buckets         = { for role, prefix in local.bucket_prefixes : role => "${prefix}-${local.bucket_suffix}" }
 }
 
 resource "aws_s3_bucket" "project" {

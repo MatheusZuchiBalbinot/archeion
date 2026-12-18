@@ -53,7 +53,16 @@ run_quietly() {
 
 # Each error's first line and the resource it comes from, without the detail Terraform adds below them.
 print_errors() {
-	sed -nE 's/^│? ?(Error: .*)$/\1/p; s/^│? +(with [^,]+),$/  \1/p' "$OUTPUT" | grep . || echo "terraform failed"
+	local error_line='s/^│? ?(Error: .*)$/\1/p'
+	local resource_line='s/^│? +(with [^,]+),$/  \1/p'
+	local errors
+	errors=$(sed -nE "$error_line; $resource_line" "$OUTPUT")
+
+	if [ -z "$errors" ]; then
+		echo "terraform failed"
+		return
+	fi
+	echo "$errors"
 }
 
 main "$@"

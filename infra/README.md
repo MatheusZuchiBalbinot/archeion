@@ -12,23 +12,27 @@ infra/
 │                           release_document.tf · machine_update_document.tf
 │                           infra_role.tf · infra_role_permissions.tf · infra_role_ec2_permissions.tf
 │                           plan_role.tf · plan_role_permissions.tf · deploy_role.tf · deploy_role_permissions.tf
-├── base/                   constants.tf · network.tf · address.tf · registry.tf · buckets.tf · files.tf · backups.tf
-│                           machine_files.tf · logs.tf · alarms.tf
-│                           machine_role.tf · machine_role_permissions.tf · app_role.tf · app_role_permissions.tf
-├── edge/                   constants.tf · stacks.tf · origin_secret.tf · files.tf · parameters.tf
-└── compute/                constants.tf · stacks.tf · settings.tf · firewall.tf · machine.tf · data_disk.tf · cloud_init.tf · alarms.tf
+├── base/                   constants.tf · network.tf · machine_address.tf · image_registry.tf · container_logs.tf
+│                           buckets.tf · files_bucket.tf · backups_bucket.tf · machine_files_bucket.tf
+│                           alarm_notices.tf
+│                           machine_role.tf · machine_role_{image,release,site,machine_files,backup,alarm,log,
+│                           app_role}_permissions.tf
+│                           app_role.tf · app_role_{files,email}_permissions.tf
+├── edge/                   constants.tf · stacks.tf · origin_secret.tf · files_cors.tf · site_parameters.tf
+└── compute/                constants.tf · stacks.tf · email_sender.tf · firewall.tf · machine.tf · data_disk.tf
+                            cloud_init.tf · machine_alarms.tf
 deploy/aws/                 the machine files, file for file: published as one bundle, fetched by the machine
 ├── etc/systemd/system/     archeion-{backup,app-credentials}.{service,timer} · archeion-metadata-guard.service
 └── opt/archeion/           compose.yaml · caddy/Caddyfile · lib/machine.sh
                             bin/{boot,update,settings,release,backup,restore,guard-metadata,app-credentials}.sh
 deploy/aws-boot/            the one file Terraform writes to the machine: the script that fetches the bundle
 .github/
-├── workflows/              app.yml · security.yml · infra-checks.yml on every pull request; infra.yml · deploy.yml
+├── workflows/              checks.yml · infra.yml · deploy.yml only call the others: check-*, infra-*, deploy-*
 ├── actions/                aws-session (OIDC to AWS credentials, in a file) · install (pnpm and the dependencies)
 └── scripts/                ci/ · infra/ · deploy/: the workflows' steps, one script each · lib/: what they share
 ```
 
-- **The same skeleton in every stack:** `versions.tf` (Terraform, the providers and the tags), `backend.tf`, `variables.tf`, `outputs.tf`, `constants.tf`, and then one file per concern, named after it. Whatever a stack reads from the ones before it is in its `stacks.tf`. A role is two files: `<role>.tf` says who may assume it, `<role>_permissions.tf` what it may do.
+- **The same skeleton in every stack:** `versions.tf` (Terraform, the providers and the tags), `backend.tf`, `variables.tf`, `outputs.tf`, `constants.tf`, and then one file per concern, named after it. Whatever a stack reads from the ones before it is in its `stacks.tf`. A role starts with `<role>.tf`, which says who may assume it; what it may do is in `<role>_<concern>_permissions.tf`, one file per concern (the bootstrap's roles keep a single `<role>_permissions.tf`).
 - **No value without a name:** every size, port, period, count and range a stack uses is a constant in its `constants.tf`, grouped by what it is for, with a comment only where the name does not say it all. The names that cross stacks (the machine's tag, the buckets' prefixes, the paths in Parameter Store, the release document) come from `modules/names`, which each `constants.tf` loads; the workflows and the bootstrap's scripts repeat the few they need and point back to it.
 - **The machine's scripts** share `lib/machine.sh`: its folders, the database's names, the API's port, the dumps' names, and the way in to compose and to Parameter Store. Each script keeps its own waits and sizes as named constants at its top.
 - **Tags:** every resource carries `Project`, `ManagedBy` and `Stack`, so the console tells which folder to change it in.
@@ -51,7 +55,7 @@ CloudFront is parked: the account still has to be verified before it may create 
 
 ## Changing the infrastructure
 
-1. Open a pull request. The `Infra checks` workflow checks the formatting, validates every stack, runs tflint, and checks every shell script with shellcheck, the machine's compose file with `docker compose config` and its Caddyfile with `caddy validate`.
+1. Open a pull request. The Infra files check (`check-infra-files.yml`) checks the formatting, validates every stack, runs tflint, and checks every shell script with shellcheck, the machine's compose file with `docker compose config` and its Caddyfile with `caddy validate`.
 2. Merge it. The `Infra` workflow starts by itself when the merge touches `infra/`, `deploy/aws/` or its own scripts (or by hand, from the Actions tab). Its `Plan` job plans `base`, `edge` and `compute` in that order and checks whether the machine files changed, with a read-only role that only a job running from `main` may assume; the run's page shows the result. A stack after one with changes is planned again once those exist.
 3. If anything would change, the `Apply` job waits for an approval in the `infra` environment, then applies the stacks in order, publishes the machine files before `compute`, and puts them into effect on the running machine. It refuses a plan that differs from the one approved. Both jobs assume their roles through OIDC: no AWS key is stored anywhere.
 

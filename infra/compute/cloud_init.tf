@@ -1,4 +1,6 @@
 locals {
+  machine_files_script_source = "${path.module}/../../deploy/aws-boot${module.names.machine_files_script}"
+
   # boot.env: none of it is a secret.
   boot_settings = {
     ARCHEION_REGION           = var.region
@@ -31,7 +33,7 @@ locals {
       {
         path        = module.names.machine_files_script
         permissions = local.machine_files_script_mode
-        content     = file("${path.module}/../../deploy/aws-boot${module.names.machine_files_script}")
+        content     = file(local.machine_files_script_source)
       },
     ]
     runcmd = [

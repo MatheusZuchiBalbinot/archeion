@@ -1,0 +1,46 @@
+name: Browser tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    name: Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/install
+
+      - name: Playwright version
+        id: playwright
+        run: .github/scripts/ci/playwright-version.sh
+
+      # Only the browser download is kept; the system libraries still come from apt each time.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Chromium
+        run: pnpm --filter @archeion/web exec playwright install --with-deps chromium
+
+      - name: Local stack
+        run: .github/scripts/ci/start-local-stack.sh
+
+      - name: Browser tests
+        run: pnpm --filter @archeion/web exec playwright test
+
+      - name: Traces of the failed tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-traces
+          path: apps/web/test-results
+          retention-days: 7

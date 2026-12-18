@@ -6,9 +6,12 @@ locals {
   # Public only, with no NAT gateway. The second zone is for a managed database later, which asks for two.
   zones = data.aws_availability_zones.available.names
 
+  first_subnet_cidr  = cidrsubnet(local.vpc_cidr, local.subnet_additional_bits, 0)
+  second_subnet_cidr = cidrsubnet(local.vpc_cidr, local.subnet_additional_bits, 1)
+
   public_subnets = {
-    a = { cidr = cidrsubnet(local.vpc_cidr, local.subnet_additional_bits, 0), zone = local.zones[0] }
-    b = { cidr = cidrsubnet(local.vpc_cidr, local.subnet_additional_bits, 1), zone = local.zones[1] }
+    a = { cidr = local.first_subnet_cidr, zone = local.zones[0] }
+    b = { cidr = local.second_subnet_cidr, zone = local.zones[1] }
   }
 }
 

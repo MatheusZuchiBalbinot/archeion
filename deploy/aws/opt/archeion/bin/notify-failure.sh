@@ -17,8 +17,10 @@ main() {
 	subject="Archeion: $unit failed"
 	message="$unit failed on $(hostname) at $failed_at. Its log: journalctl -u $unit"
 
-	aws sns publish --region "$ARCHEION_REGION" --topic-arn "$topic" --subject "$subject" --message "$message" \
-		> /dev/null
+	local destination=(--region "$ARCHEION_REGION" --topic-arn "$topic")
+	local notice=(--subject "$subject" --message "$message")
+
+	aws sns publish "${destination[@]}" "${notice[@]}" > /dev/null
 	echo "the alarms' topic was told that $unit failed"
 }
 

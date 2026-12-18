@@ -115,9 +115,11 @@ starts_as() {
 # Hashed assets first and never deleted, so a page opened before the release still finds its chunks.
 publish_site() {
 	local bucket="s3://$ARCHEION_SITE_BUCKET"
+	local quietly=(--region "$ARCHEION_REGION" --only-show-errors)
+	local everything_but_the_assets=(--exclude 'assets/*' --delete)
 
-	aws s3 sync "$bucket/assets" "$SITE_DIR/assets" --region "$ARCHEION_REGION" --only-show-errors
-	aws s3 sync "$bucket" "$SITE_DIR" --exclude 'assets/*' --delete --region "$ARCHEION_REGION" --only-show-errors
+	aws s3 sync "$bucket/assets" "$SITE_DIR/assets" "${quietly[@]}"
+	aws s3 sync "$bucket" "$SITE_DIR" "${everything_but_the_assets[@]}" "${quietly[@]}"
 }
 
 give_up() {
@@ -144,11 +146,12 @@ roll_back() {
 }
 
 record() {
+	local release=$1
 	local name="$ARCHEION_API_PARAMETERS/$LIVE_RELEASE_PARAMETER"
+	local parameter=(--region "$ARCHEION_REGION" --name "$name" --type String --value "$release" --overwrite)
 
-	if ! aws ssm put-parameter --region "$ARCHEION_REGION" --name "$name" --type String --value "$1" --overwrite \
-		>> "$RELEASE_LOG" 2>&1; then
-		echo "$1 could not be recorded as the live release, so a new machine would boot an older one" >&2
+	if ! aws ssm put-parameter "${parameter[@]}" >> "$RELEASE_LOG" 2>&1; then
+		echo "$release could not be recorded as the live release, so a new machine would boot an older one" >&2
 		exit 1
 	fi
 }

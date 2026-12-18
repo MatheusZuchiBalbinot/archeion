@@ -12,9 +12,10 @@ data "aws_iam_policy_document" "instance_assume" {
 data "aws_caller_identity" "current" {}
 
 locals {
-  account_id         = data.aws_caller_identity.current.account_id
-  account_arn        = "arn:aws:iam::${local.account_id}"
-  api_parameters_arn = "arn:aws:ssm:${var.region}:${local.account_id}:parameter${module.names.parameter_paths.api}"
+  account_id          = data.aws_caller_identity.current.account_id
+  account_arn         = "arn:aws:iam::${local.account_id}"
+  parameter_arn_start = "arn:aws:ssm:${var.region}:${local.account_id}:parameter"
+  api_parameters_arn  = "${local.parameter_arn_start}${module.names.parameter_paths.api}"
 }
 
 resource "aws_iam_role" "instance" {

@@ -1,7 +1,7 @@
 name: Deploy
 
-# A release tag (v1.2.3) builds the API image and the site, then has the machine run them, and checks the app from
-# outside. Only an admin can create a v* tag, and the production environment accepts nothing else.
+# A release tag (v1.2.3): the API image and the site, then the machine runs them. Only an admin can create a v* tag, and
+# the production environment accepts nothing else.
 on:
   push:
     tags:
@@ -14,98 +14,31 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
-env:
-  AWS_REGION: us-east-2
-  VERSION: ${{ github.ref_name }}
-  # The names the stacks give them (infra/modules/names).
-  REPOSITORY: archeion-api
-  API_MACHINE: archeion-api
-  RELEASE_DOCUMENT: archeion-release
-  WEB_PARAMETERS: /archeion/web
-
 jobs:
   image:
     name: Image
-    # The machine is a Graviton: the image is built on ARM rather than emulated.
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
-    environment: production
+    uses: $/.github/workflows/deploy-image.yml
     permissions:
       contents: read
       id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+    secrets:
+      AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
 
-      - uses: $/.github/actions/aws-session
-        with:
-          role-arn: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          region: ${{ env.AWS_REGION }}
-
-      - name: Build and push
-        run: .github/scripts/deploy/build-image.sh
-
-  web:
-    name: Web
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: production
+  site:
+    name: Site
+    uses: $/.github/workflows/deploy-site.yml
     permissions:
       contents: read
       id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # Before the credentials, so no dependency's install script runs with them.
-      - uses: $/.github/actions/install
-        with:
-          filter: '@archeion/web...'
-
-      - uses: $/.github/actions/aws-session
-        with:
-          role-arn: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          region: ${{ env.AWS_REGION }}
-
-      - name: Build
-        run: .github/scripts/deploy/build-site.sh
-
-      - name: Publish
-        run: .github/scripts/deploy/publish-site.sh
+    secrets:
+      AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
 
   release:
     name: Release
-    needs: [image, web]
-    runs-on: ubuntu-latest
-    # The machine's fifteen minutes, and the smoke test after them.
-    timeout-minutes: 20
-    environment: production
+    needs: [image, site]
+    uses: $/.github/workflows/deploy-release.yml
     permissions:
       contents: read
       id-token: write
-    env:
-      # The release document's own limit (release_timeout_seconds in infra/bootstrap/constants.tf).
-      RELEASE_TIMEOUT_SECONDS: 900
-      PAGE_TRIES: 20
-      HEALTH_TRIES: 5
-      RETRY_DELAY_SECONDS: 3
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            .github/scripts/deploy
-            .github/scripts/lib
-
-      - uses: $/.github/actions/aws-session
-        with:
-          role-arn: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          region: ${{ env.AWS_REGION }}
-
-      - name: Put the release on the machine
-        run: .github/scripts/deploy/release-on-machine.sh
-
-      - name: Smoke test
-        run: .github/scripts/deploy/smoke-test.sh
+    secrets:
+      AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}

@@ -35,10 +35,14 @@ main() {
 	echo "== $dump into $TARGET"
 	postgres dropdb --username "$DATABASE_SUPERUSER" --if-exists "$TARGET"
 	postgres createdb --username "$DATABASE_SUPERUSER" "$TARGET"
+	local source="s3://$ARCHEION_BACKUPS_BUCKET/$dump"
+	local download_options=(--region "$ARCHEION_REGION" --only-show-errors)
+	local into_the_target=(--username "$DATABASE_SUPERUSER" --dbname "$TARGET" --exit-on-error)
 	# The roles already exist in this cluster.
-	aws s3 cp "s3://$ARCHEION_BACKUPS_BUCKET/$dump" - --region "$ARCHEION_REGION" --only-show-errors \
-		| postgres pg_restore --username "$DATABASE_SUPERUSER" --dbname "$TARGET" --no-owner --no-privileges \
-			--exit-on-error
+	local without_owners_or_grants=(--no-owner --no-privileges)
+
+	aws s3 cp "$source" - "${download_options[@]}" \
+		| postgres pg_restore "${into_the_target[@]}" "${without_owners_or_grants[@]}"
 
 	echo "== rows per table: in the dump, live now"
 	compare_row_counts
@@ -55,18 +59,29 @@ compare_row_counts() {
 	restored=$(row_counts "$TARGET")
 	live=$(row_counts "$DATABASE_NAME")
 
-	LC_ALL=C join -t "$COLUMN_SEPARATOR" -a 1 -a 2 -e "$MISSING_COUNT" -o 0,1.2,2.2 \
-		<(echo "$restored") <(echo "$live") \
-		| awk -F "$COLUMN_SEPARATOR" -v format="$ROW_FORMAT" '{ printf format, $1, $2, $3 }'
+	local table_and_both_counts='0,1.2,2.2'
+	local both_sides=(-t "$COLUMN_SEPARATOR" -a 1 -a 2 -e "$MISSING_COUNT" -o "$table_and_both_counts")
+	# shellcheck disable=SC2016 # awk's own fields
+	local print_row='{ printf format, $1, $2, $3 }'
+	local joined
+	joined=$(LC_ALL=C join "${both_sides[@]}" <(echo "$restored") <(echo "$live"))
+
+	awk -F "$COLUMN_SEPARATOR" -v format="$ROW_FORMAT" "$print_row" <<< "$joined"
 }
 
 row_counts() {
-	postgres psql --username "$DATABASE_SUPERUSER" --dbname "$1" --no-align --tuples-only \
-		--field-separator "$COLUMN_SEPARATOR" --command "$ROW_COUNTS_QUERY" | LC_ALL=C sort
+	local database=$1
+	local connection=(--username "$DATABASE_SUPERUSER" --dbname "$database")
+	local plain_rows=(--no-align --tuples-only --field-separator "$COLUMN_SEPARATOR")
+
+	postgres psql "${connection[@]}" "${plain_rows[@]}" --command "$ROW_COUNTS_QUERY" | LC_ALL=C sort
 }
 
 newest_dump() {
-	aws s3 ls "s3://$ARCHEION_BACKUPS_BUCKET/" --region "$ARCHEION_REGION" | awk '{ print $4 }' | sort | tail -n 1
+	local listing
+	listing=$(aws s3 ls "s3://$ARCHEION_BACKUPS_BUCKET/" --region "$ARCHEION_REGION")
+
+	awk '{ print $4 }' <<< "$listing" | sort | tail -n 1
 }
 
 postgres() {
