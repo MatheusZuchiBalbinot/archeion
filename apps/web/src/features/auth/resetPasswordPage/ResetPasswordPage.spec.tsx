@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import i18n from 'i18next';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { API_PATHS, MIN_PASSWORD_LENGTH } from '@archeion/shared';
 
@@ -86,7 +86,7 @@ describe('ResetPasswordPage', () => {
 
 		const heading = await screen.findByRole('heading', { level: 1, name: i18n.t('auth.linkInvalid.title') });
 
-		expect(document.activeElement).toBe(heading);
+		await vi.waitFor(() => expect(document.activeElement).toBe(heading));
 		expect(screen.getByRole('link', { name: i18n.t('auth.resetPassword.invalidAction') }).getAttribute('href')).toBe(
 			ROUTES.forgotPassword,
 		);
