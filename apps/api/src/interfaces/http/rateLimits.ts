@@ -138,14 +138,19 @@ type TriesCounter = {
 	readonly rule: TriesRule;
 	// False when none is left.
 	readonly reserve: (key: string) => Promise<boolean>;
+	// A try that ends with no wrong password.
 	readonly end: (key: string) => void;
-	readonly countWrong: (key: string) => Promise<unknown>;
+	// A try that ends with a wrong password: counted in the store, then ended.
+	readonly endWrong: (key: string) => Promise<void>;
 	readonly forget: (key: string) => Promise<void>;
 };
 
 type CountedKey = { readonly counter: TriesCounter; readonly key: string };
 
 type WrongPasswordTest = (error: unknown) => boolean;
+
+// `step` once every step queued before it on the same key is done.
+type InTurn = <T>(key: string, step: () => Promise<T>) => Promise<T>;
 
 /**
  * Applied nowhere by default. A preHandler, after the session hook, so a signed-in person is counted by id and anyone
@@ -225,25 +230,18 @@ async function runCounted<T>(
 			reserved.push(entry);
 		}
 
-		return await runCountingWrong(reserved, isWrongPassword, work);
-	} finally {
-		reserved.forEach(({ counter, key }) => counter.end(key));
-	}
-}
-
-async function runCountingWrong<T>(
-	counted: ReadonlyArray<CountedKey>,
-	isWrongPassword: WrongPasswordTest,
-	work: () => Promise<T>,
-): Promise<T> {
-	try {
 		return await work();
 	} catch (error) {
 		if (isWrongPassword(error)) {
-			await Promise.all(counted.map(({ counter, key }) => counter.countWrong(key)));
+			// Taken out of `reserved`, so the tries counted wrong do not end a second time below.
+			const countedWrong = reserved.splice(0);
+
+			await Promise.all(countedWrong.map(({ counter, key }) => counter.endWrong(key)));
 		}
 
 		throw error;
+	} finally {
+		reserved.forEach(({ counter, key }) => counter.end(key));
 	}
 }
 
@@ -255,13 +253,12 @@ function isWrongAccountPassword(error: unknown): boolean {
 	return error instanceof InvalidCredentialsError;
 }
 
-function createTriesCounter(store: FailedTriesStore, rule: TriesRule): TriesCounter {
-	const running = new Map<string, number>();
-	// One reservation at a time per key: reading the count is a trip to the database, and tries sent at once must not all
-	// read it first.
+// One step at a time per key: reading the count is a trip to the database, and tries sent at once must not all read it
+// first.
+function createTurns(): InTurn {
 	const turns = new Map<string, Promise<void>>();
 
-	async function reserve(key: string): Promise<boolean> {
+	return async function inTurn<T>(key: string, step: () => Promise<T>): Promise<T> {
 		const previous = turns.get(key) ?? Promise.resolve();
 		const { promise: turn, resolve: release } = Promise.withResolvers<void>();
 		const queued = previous.then(() => turn);
@@ -270,7 +267,7 @@ function createTriesCounter(store: FailedTriesStore, rule: TriesRule): TriesCoun
 		await previous;
 
 		try {
-			return await takeTry(key);
+			return await step();
 		} finally {
 			release();
 
@@ -278,6 +275,27 @@ function createTriesCounter(store: FailedTriesStore, rule: TriesRule): TriesCoun
 				turns.delete(key);
 			}
 		}
+	};
+}
+
+function createTriesCounter(store: FailedTriesStore, rule: TriesRule): TriesCounter {
+	const running = new Map<string, number>();
+	const inTurn = createTurns();
+
+	function reserve(key: string): Promise<boolean> {
+		return inTurn(key, () => takeTry(key));
+	}
+
+	// In one turn: between the store counting a try and the try ending, a reservation would see it in both and hold back
+	// one try too many.
+	function endWrong(key: string): Promise<void> {
+		return inTurn(key, async () => {
+			try {
+				await store.add(hashToken(key), rule.windowSeconds);
+			} finally {
+				end(key);
+			}
+		});
 	}
 
 	// A right password costs nothing. Held back once the tries running here take what the window has left.
@@ -309,7 +327,7 @@ function createTriesCounter(store: FailedTriesStore, rule: TriesRule): TriesCoun
 		rule,
 		reserve,
 		end,
-		countWrong: (key) => store.add(hashToken(key), rule.windowSeconds),
+		endWrong,
 		forget: (key) => store.clear(hashToken(key)),
 	};
 }
