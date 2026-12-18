@@ -4,7 +4,7 @@ const WEB_URL = 'http://localhost:5173';
 const SCREEN = { width: 1440, height: 900 };
 
 // The README's screenshots, written into docs/screenshots: the local stack with the seed
-// (`pnpm local:reset && pnpm local:seed`) and the app running (`pnpm dev`), then
+// (`pnpm local:reset`) and the app running (`pnpm dev`), then
 // `pnpm readme:screenshots`.
 export default defineConfig({
 	testDir: './e2e/readme',

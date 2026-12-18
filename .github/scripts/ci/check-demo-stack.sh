@@ -1,5 +1,5 @@
 #!/bin/bash
-# The app in containers as someone trying it out starts it, with Docker alone (deploy/demo/compose.yaml): it builds,
+# The app from its production images (deploy/demo/compose.yaml), started with Docker alone from nothing: it builds,
 # comes up, serves the page and the API through the web's nginx, and Ana signs in to a drive that already has her
 # sample files. Mailpit, which catches the account emails, answers too. Prints every container's log when a step fails.
 set -euo pipefail

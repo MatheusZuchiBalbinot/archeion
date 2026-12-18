@@ -4,7 +4,7 @@ const WEB_URL = 'http://localhost:5173';
 const SCREEN = { width: 1440, height: 900 };
 
 // The showcase's screenshots, written into showcase/screenshots: the local stack with the seed
-// (`pnpm local:reset && pnpm local:seed`) and the app running (`pnpm dev`), then
+// (`pnpm local:reset`) and the app running (`pnpm dev`), then
 // `pnpm showcase:screenshots`. One run, in light: the spec switches to dark or to a phone where a
 // screen is worth seeing that way.
 export default defineConfig({

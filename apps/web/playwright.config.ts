@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const WEB_URL = 'http://localhost:5173';
 const DEV_SERVER = {
-	command: 'pnpm --dir ../.. dev',
+	command: 'pnpm --dir ../.. dev:apps',
 	url: `${WEB_URL}/api/health`,
 	reuseExistingServer: true,
 	timeout: 60_000,

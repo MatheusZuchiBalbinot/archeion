@@ -1,27 +1,27 @@
 import { summaryLanguageSchema, type NodeId } from '@archeion/shared';
 
-import type { AccountMailer } from '../application/auth/accountMailer';
-import { WHOLE_FOLDER } from '../application/nodes/nodeRepository';
-import type { FailureLog } from '../application/shared/failureLog';
-import type { ProductEvents } from '../application/shared/productEvents';
-import { buildAppServices } from '../composition';
-import { buildWorkerTasks } from '../composition/workerTasks';
-import { loadConfig } from '../config';
-import type { StoredFile } from '../domain/nodes/node';
-import { unavailableAssistantModel } from '../infrastructure/ai/unavailableAssistantModel';
-import { createDatabase, createPool } from '../infrastructure/database/database';
-import { createFileContentRepository } from '../infrastructure/database/drizzleFileContentRepository';
-import { createFileFieldsRepository } from '../infrastructure/database/drizzleFileFieldsRepository';
-import { createLocalAccounts } from '../infrastructure/database/drizzleLocalAccounts';
-import { createSummaryCache } from '../infrastructure/database/drizzleSummaryCache';
-import { createArgon2PasswordHasher } from '../infrastructure/security/argon2PasswordHasher';
-import { BRUNO_FILES, SAMPLE_DRIVE, SAMPLE_ROOT_FILES } from '../infrastructure/seed/driveContent';
-import { writeDriveExtras, type ExtrasWriter } from '../infrastructure/seed/driveExtras';
-import { writeFiles, writeFolders } from '../infrastructure/seed/driveWriter';
-import { LOCAL_ACCOUNT_EMAILS, LOCAL_PASSWORD } from '../infrastructure/seed/localAccounts';
-import { SAMPLE_FIELDS, SAMPLE_SUMMARIES } from '../infrastructure/seed/modelReadings';
-import { createS3DownloadUrlSigner } from '../infrastructure/storage/s3DownloadUrlSigner';
-import { createS3Client, createS3FileStorage } from '../infrastructure/storage/s3FileStorage';
+import type { AccountMailer } from '../../application/auth/accountMailer';
+import { WHOLE_FOLDER } from '../../application/nodes/nodeRepository';
+import type { FailureLog } from '../../application/shared/failureLog';
+import type { ProductEvents } from '../../application/shared/productEvents';
+import { buildAppServices } from '../../composition';
+import { buildWorkerTasks } from '../../composition/workerTasks';
+import type { Config } from '../../config';
+import type { StoredFile } from '../../domain/nodes/node';
+import { unavailableAssistantModel } from '../../infrastructure/ai/unavailableAssistantModel';
+import { createDatabase, createPool } from '../../infrastructure/database/database';
+import { createFileContentRepository } from '../../infrastructure/database/drizzleFileContentRepository';
+import { createFileFieldsRepository } from '../../infrastructure/database/drizzleFileFieldsRepository';
+import { createLocalAccounts } from '../../infrastructure/database/drizzleLocalAccounts';
+import { createSummaryCache } from '../../infrastructure/database/drizzleSummaryCache';
+import { createArgon2PasswordHasher } from '../../infrastructure/security/argon2PasswordHasher';
+import { BRUNO_FILES, SAMPLE_DRIVE, SAMPLE_ROOT_FILES } from '../../infrastructure/seed/driveContent';
+import { writeDriveExtras, type ExtrasWriter } from '../../infrastructure/seed/driveExtras';
+import { writeFiles, writeFolders } from '../../infrastructure/seed/driveWriter';
+import { LOCAL_ACCOUNT_EMAILS, LOCAL_PASSWORD } from '../../infrastructure/seed/localAccounts';
+import { SAMPLE_FIELDS, SAMPLE_SUMMARIES } from '../../infrastructure/seed/modelReadings';
+import { createS3DownloadUrlSigner } from '../../infrastructure/storage/s3DownloadUrlSigner';
+import { createS3Client, createS3FileStorage } from '../../infrastructure/storage/s3FileStorage';
 
 const NAME_ORDER = { field: 'name', direction: 'asc' } as const;
 
@@ -38,9 +38,11 @@ const seedFailureLog: FailureLog = {
 	},
 };
 
-/** Through the app's own use cases, so every check runs on the files. */
-async function seed(): Promise<void> {
-	const config = loadConfig(process.env);
+/**
+ * Ana's drive of folders, documents, photos and shares, and Bruno's small one, through the app's own use cases, so
+ * every check runs on the files. Left alone when Ana already has files, so it can run at every start.
+ */
+export async function writeSampleDrives(config: Config): Promise<void> {
 	const pool = createPool(config.databaseUrl);
 	const storageClient = createS3Client(config.storage);
 	const storage = createS3FileStorage(storageClient, config.storage.bucket);
@@ -73,9 +75,7 @@ async function seed(): Promise<void> {
 		});
 
 		if (existing.items.length > 0) {
-			log(
-				'A Ana já tem arquivos: nada foi criado. Para recomeçar do zero, rode pnpm local:reset e depois pnpm local:seed.',
-			);
+			log('Drives de exemplo já estão lá.');
 
 			return;
 		}
@@ -185,11 +185,4 @@ async function keepModelReadings(database: ReturnType<typeof createDatabase>, se
 
 function log(message: string): void {
 	process.stdout.write(`${message}\n`);
-}
-
-try {
-	await seed();
-} catch (error) {
-	process.stderr.write(`O seed falhou: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`);
-	process.exitCode = 1;
 }

@@ -20,7 +20,7 @@ It runs on AWS, in `us-east-2`: one EC2 machine with the API, the worker and Pos
 
 **[See every screen, with what it shows and why it works that way →](showcase/README.md)**
 
-The screenshots come from `pnpm readme:screenshots` (and the showcase's from `pnpm showcase:screenshots`), on the sample drive of `pnpm local:seed`. Every name and document in them is made up.
+The screenshots come from `pnpm readme:screenshots` (and the showcase's from `pnpm showcase:screenshots`), on the sample drives that `pnpm dev` writes. Every name and document in them is made up.
 
 ## What it does
 
@@ -139,42 +139,35 @@ Each phase ends with something working, and the AWS code (Terraform, IAM policie
 
 ## Running locally
 
-### Just trying it: Docker only
-
-With Docker and nothing else installed, from the repository's folder:
-
-```sh
-docker compose -f deploy/demo/compose.yaml up -d --build --wait
-```
-
-The first run builds the API and the web into images, which takes a few minutes. Then it migrates the database, prepares the bucket and writes the sample drives. The app opens at <http://localhost:5173>: sign in as `ana@example.com` or `bruno@example.com`, both with the password `archeion-local`, or create an account, whose confirmation email lands in Mailpit at <http://localhost:8025>. Everything runs with the same stand-ins as development (Postgres, Mailpit and RustFS as S3), plus the background worker, and nothing reaches AWS.
-
-The settings are written in the compose file, so there is no `.env` to copy. The assistant, the summaries and document reading need a key of your own, given when starting:
-
-```sh
-ANTHROPIC_API_KEY=<your key> docker compose -f deploy/demo/compose.yaml up -d --build --wait
-```
-
-Without one the app still starts, and leaves out whatever would call the model. `docker compose -f deploy/demo/compose.yaml down` stops it with the data kept, and `down --volumes` erases it. It takes the development ports, so stop the development stack first. With pnpm installed, `pnpm demo:up`, `pnpm demo:reset` and `pnpm demo:down` do the same.
-
-### Developing
-
-You need [pnpm](https://pnpm.io) (the version in `package.json`, for example through `corepack enable pnpm`) and Docker. pnpm downloads the Node.js version the project uses.
+You need Docker and [pnpm](https://pnpm.io) (the version in `package.json`, for example through `corepack enable pnpm`). pnpm downloads the Node.js version the project uses.
 
 ```sh
 pnpm install
-docker compose up -d                       # Postgres, Mailpit catching the emails, RustFS as S3
-cp apps/api/.env.example apps/api/.env
-pnpm local:setup                           # migrations, the local bucket and the local accounts
-pnpm local:seed                            # optional: a sample drive for the two test users
 pnpm dev
 ```
 
-The web app opens at <http://localhost:5173> and forwards `/api` to the API on port 3000, with the same users and the same Mailpit. A new, empty drive also offers to start with the sample files.
+`pnpm dev` does everything: it starts Postgres, Mailpit (which catches the emails) and RustFS (as S3) in Docker, runs the migrations, prepares the bucket, makes the local accounts and writes the sample drives the first time, then runs the API, the worker and the web with live reload. The app opens at <http://localhost:5173>. Sign in as `ana@example.com` or `bruno@example.com`, both with the password `archeion-local`, or create an account: the confirmation email lands in Mailpit, at <http://localhost:8025>.
 
-The sample drive also carries what the model would have read from some of the sample files (the fields of eight documents and a few summaries), so the Documents page and the summaries show something without a model. These are fixed sample answers, not live readings.
+There is no `.env` to copy: the API reads `apps/api/.env.example`, whose values match the containers. Anything of your own goes in `apps/api/.env`, which overrides it and stays out of git. The assistant, the summaries and document reading need `ANTHROPIC_API_KEY` there; without it the app leaves out whatever would call the model. The sample drives carry what the model would have read from some of their files (the fields of eight documents and a few summaries), so the Documents page and the summaries show something without a key. These are fixed sample answers, not live readings.
 
-The assistant, the summaries and document reading need `ANTHROPIC_API_KEY` in `apps/api/.env`. Without it the API still starts, and the web leaves out whatever would call the model.
+| Command            | What it does                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `pnpm dev`         | The containers, the setup and the app, as above                                      |
+| `pnpm dev:apps`    | Only the API, the worker and the web, with the containers already up                 |
+| `pnpm local:reset` | Erases the local data and starts the containers from nothing, sample drives included |
+| `pnpm local:down`  | Stops the containers, keeping the data                                               |
+
+### Before shipping: the production images
+
+`pnpm demo:reset` runs the app as production does, on this machine: the API and the worker from the production image and the built web behind nginx, which passes `/api` on as the real setup does. It uses the same containers and settings as development, writes the same sample drives, and keeps its data apart from development's. It is the way to try a version before tagging a release. It takes the development ports, so it stops the development containers first, and `pnpm dev` stops it back.
+
+| Command           | What it does                              |
+| ----------------- | ----------------------------------------- |
+| `pnpm demo:reset` | Builds the images and starts from nothing |
+| `pnpm demo:up`    | Builds and starts again, keeping the data |
+| `pnpm demo:down`  | Stops it                                  |
+
+Without pnpm, `docker compose -f deploy/demo/compose.yaml up -d --build --wait` does the same as `pnpm demo:up`. A CI job (Demo stack) starts it from nothing on every change to the app and signs in to a sample drive.
 
 ## Checks
 
@@ -190,10 +183,10 @@ pnpm build
 
 ## Browser tests
 
-`pnpm test:e2e` runs the main flows (sign-in, folders, keyboard use of the dialogs, upload and download, share links, trash and restore) in Chromium with Playwright, and checks each page with axe. They run against the local stack, so start it as in [Running locally](#running-locally) first; Playwright starts `pnpm dev` when it isn't already running. Install the browser once:
+`pnpm test:e2e` runs the main flows (sign-in, folders, keyboard use of the dialogs, upload and download, share links, trash and restore) in Chromium with Playwright, and checks each page with axe. They run against the local containers, so run `pnpm dev` once first (or `docker compose up -d` and `pnpm local:setup`); Playwright starts `pnpm dev:apps` when the app isn't already running. Install the browser once:
 
 ```sh
 pnpm --filter @archeion/web exec playwright install --with-deps chromium
 ```
 
-`--with-deps` installs the system libraries Chromium needs through apt, and asks for root. On a bare Ubuntu or WSL, the headless browser only needs `libnss3` and `libasound2t64` (`sudo apt install -y libnss3 libasound2t64`); `pnpm --filter @archeion/web exec playwright install-deps --dry-run chromium` lists everything Playwright suggests. Without root access, extract them from their packages (`apt-get download` and `dpkg -x`) into a folder of your own and point `LD_LIBRARY_PATH` at it. Set `E2E_EXTERNAL_SERVER=1` when the app is served by something other than `pnpm dev` on this machine.
+`--with-deps` installs the system libraries Chromium needs through apt, and asks for root. On a bare Ubuntu or WSL, the headless browser only needs `libnss3` and `libasound2t64` (`sudo apt install -y libnss3 libasound2t64`); `pnpm --filter @archeion/web exec playwright install-deps --dry-run chromium` lists everything Playwright suggests. Without root access, extract them from their packages (`apt-get download` and `dpkg -x`) into a folder of your own and point `LD_LIBRARY_PATH` at it. Set `E2E_EXTERNAL_SERVER=1` when the app is served by something other than `pnpm dev:apps` on this machine.

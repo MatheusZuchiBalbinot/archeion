@@ -8,8 +8,7 @@ const MODE = process.env['VISUAL_MODE'] ?? 'dev';
 const MAX_DIFF_PIXELS = 150;
 
 // Screenshots of the app's pages in both themes, compared with shots taken before a change on the
-// same machine. Not a CI check: the shots depend on the local seed (`pnpm local:reset && pnpm
-// local:seed`) and stay out of git. `pnpm test:visual --update-snapshots` takes the reference; the
+// same machine. Not a CI check: the shots depend on the local seed (`pnpm local:reset`) and stay out of git. `pnpm test:visual --update-snapshots` takes the reference; the
 // app runs outside (`pnpm dev`, or `vite preview` on port 5173 with the API and the worker).
 export default defineConfig({
 	testDir: './e2e/visual',

@@ -1,6 +1,6 @@
 name: Demo stack
 
-# The app in containers with Docker alone, as the README tells someone to try it: deploy/demo/compose.yaml builds,
+# The app from its production images with Docker alone (deploy/demo/compose.yaml, `pnpm demo:reset`): it builds,
 # migrates, seeds the sample drives and serves them. Only when something it builds or runs changes.
 on:
   push:
