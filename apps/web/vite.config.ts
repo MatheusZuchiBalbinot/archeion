@@ -87,7 +87,12 @@ export default defineConfig({
 		css: { include: [/\.css\?.*raw/] },
 		// Only with --coverage (the CI's run): a few points under what the suite reaches, so a drop
 		// fails the build and the noise of a refactor does not.
-		coverage: { thresholds: { statements: 86, branches: 77, functions: 85, lines: 86 } },
+		coverage: {
+			include: ['src/**'],
+			exclude: ['src/test/**'],
+			reporter: ['text-summary', 'json-summary'],
+			thresholds: { statements: 86, branches: 77, functions: 85, lines: 86 },
+		},
 	},
 });
 

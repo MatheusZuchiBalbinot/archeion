@@ -15,6 +15,9 @@ export default defineConfig({
 	testDir: './e2e',
 	testMatch: '**/*.e2e.ts',
 	workers: 1,
+	// Every test makes the folder or the account it works in, so the CI's shards split the tests
+	// themselves, not whole files: one file holds most of them.
+	fullyParallel: true,
 	// A stray `test.only` would quietly skip the rest in CI.
 	forbidOnly: process.env['CI'] !== undefined,
 	// pt-BR, the app's reference language: the tests read its texts.
