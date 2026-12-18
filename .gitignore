@@ -22,6 +22,7 @@ playwright-report
 *.md
 !README.md
 !docs/adr/*.md
+!docs/runbooks/*.md
 !SECURITY.md
 !.github/pull_request_template.md
 

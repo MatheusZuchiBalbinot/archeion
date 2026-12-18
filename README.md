@@ -1,6 +1,7 @@
 # Archeion
 
 [![Checks](https://github.com/MatheusZuchiBalbinot/archeion/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/MatheusZuchiBalbinot/archeion/actions/workflows/checks.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/MatheusZuchiBalbinot/archeion/badge)](https://scorecard.dev/viewer/?uri=github.com/MatheusZuchiBalbinot/archeion)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A personal file drive, built to learn AWS: folders, uploads straight from the browser to storage, downloads through signed URLs, a trash, expiring share links, public albums, and an assistant that proposes changes the person confirms.
@@ -31,7 +32,7 @@ The screenshots come from `pnpm readme:screenshots` (and the showcase's from `pn
 - About 71,000 lines of TypeScript, and 34,000 more of tests: 1,734 unit and HTTP tests (935 in the API, 742 in the web, 57 in the shared package) and 39 browser tests.
 - Postgres as the single source of truth: 33 migrations, full-text search in Portuguese, trigram search for names, and concurrency settled inside the database.
 - On AWS with Terraform written by hand (4 stacks, 59 files), deployed by GitHub Actions through OIDC, with backups, alarms and a release that rolls itself back.
-- 19 [decision records](docs/adr/) explaining what was chosen and what was weighed against it.
+- 20 [decision records](docs/adr/) explaining what was chosen and what was weighed against it.
 - Every pull request runs lint, types, the whole test suite with coverage floors, the browser tests, Terraform and shell checks, a secret scan and audits, in about two minutes.
 
 ## What it does
@@ -230,9 +231,11 @@ The diagrams above show the pieces; [infra/README.md](infra/README.md) has how e
 - The machine is reached through Session Manager, never SSH, and answers only on ports 80 and 443. Its own role stays outside the containers, which get a narrower one (the files' bucket and SES) through a local credentials service.
 - Settings and secrets live in Parameter Store as SecureStrings and are read at each release; none is in the repository or in a log.
 - A release pulls the image from ECR, migrates the database, switches versions, and rolls back by itself if the new API does not answer its health check.
-- Nightly `pg_dump` backups to a bucket with object lock, and a restore test that compares the row count of every table.
+- Nightly `pg_dump` backups to a bucket with object lock, and a restore test every Sunday that loads the newest dump and compares the row count of every table.
 - Daily security updates of the OS, rebooting only when a package needs it.
 - CloudWatch logs and alarms (the machine's status checks recover or reboot it), and an email through SNS when an alarm fires or clears, or when a backup or an update fails.
+- [Runbooks](docs/runbooks/README.md) for every alarm and notice, which each one links to, with the recovery targets (RPO 24 hours, RTO under an hour) and a postmortem template.
+- A daily drift check: the Infra plan runs with the read-only role, and an issue opens if the account moved away from the Terraform.
 
 ## How it is checked
 

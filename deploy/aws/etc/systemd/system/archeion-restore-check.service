@@ -1,0 +1,8 @@
+[Unit]
+Description=Restore the newest Archeion dump beside the live database and compare them
+After=docker.service
+OnFailure=archeion-notify-failure@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/archeion/bin/restore.sh

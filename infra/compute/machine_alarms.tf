@@ -1,8 +1,13 @@
+locals {
+  system_check_runbook   = "${local.runbooks_url}/archeion-api-system-check.md"
+  instance_check_runbook = "${local.runbooks_url}/archeion-api-instance-check.md"
+}
+
 # AWS's hardware failed: the machine moves to another host, with its disks and its address. Both alarms also tell the
 # alarms' topic when they fire and when they clear.
 resource "aws_cloudwatch_metric_alarm" "system_check" {
   alarm_name          = "${module.names.api_machine}-system-check"
-  alarm_description   = "AWS's side of the API machine failed; it is recovered onto another host"
+  alarm_description   = "AWS's side of the API machine failed; it is recovered onto another host. ${local.system_check_runbook}"
   namespace           = "AWS/EC2"
   metric_name         = "StatusCheckFailed_System"
   dimensions          = { InstanceId = aws_instance.api.id }
@@ -18,7 +23,7 @@ resource "aws_cloudwatch_metric_alarm" "system_check" {
 # The machine stopped answering (out of memory, a stuck kernel): a reboot.
 resource "aws_cloudwatch_metric_alarm" "instance_check" {
   alarm_name          = "${module.names.api_machine}-instance-check"
-  alarm_description   = "The API machine stopped answering its status check; it is rebooted"
+  alarm_description   = "The API machine stopped answering its status check; it is rebooted. ${local.instance_check_runbook}"
   namespace           = "AWS/EC2"
   metric_name         = "StatusCheckFailed_Instance"
   dimensions          = { InstanceId = aws_instance.api.id }

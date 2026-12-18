@@ -1,0 +1,10 @@
+[Unit]
+Description=Prove every Sunday that the newest backup restores
+
+[Timer]
+# Sunday, 5:30 in the morning in Brasília, after the night's backup and the security updates.
+OnCalendar=Sun *-*-* 08:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
