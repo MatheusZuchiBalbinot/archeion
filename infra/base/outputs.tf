@@ -52,3 +52,8 @@ output "machine_bucket" {
   description = "Where the Infra workflow publishes the machine files, for the machine to fetch."
   value       = aws_s3_bucket.project["machine"].bucket
 }
+
+output "alarm_topic_arn" {
+  description = "The topic the alarms notify, when they fire and when they clear."
+  value       = aws_sns_topic.alarms.arn
+}

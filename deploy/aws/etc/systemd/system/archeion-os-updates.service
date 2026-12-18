@@ -2,6 +2,7 @@
 Description=Install the machine's security updates, rebooting only if one needs it
 After=network-online.target
 Wants=network-online.target
+OnFailure=archeion-notify-failure@%n.service
 
 [Service]
 Type=oneshot

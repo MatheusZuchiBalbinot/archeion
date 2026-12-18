@@ -50,6 +50,20 @@ data "aws_iam_policy_document" "instance_backups" {
   }
 }
 
+# A notice to the alarms' topic when a job of its own, such as the backup, fails.
+data "aws_iam_policy_document" "instance_alarms" {
+  statement {
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.alarms.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "instance_alarms" {
+  name   = "alarms"
+  role   = aws_iam_role.instance.id
+  policy = data.aws_iam_policy_document.instance_alarms.json
+}
+
 # The bundle of the machine files, by version, as the machine's update fetches it.
 data "aws_iam_policy_document" "instance_machine_files" {
   statement {
