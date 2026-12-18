@@ -36,6 +36,9 @@ jobs:
       - name: Terraform validate
         run: .github/scripts/ci/check-stacks.sh validate
 
+      - name: Terraform tests
+        run: .github/scripts/ci/check-stacks.sh test
+
       - name: Terraform lint
         env:
           GITHUB_TOKEN: ${{ github.token }}
