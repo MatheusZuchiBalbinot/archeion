@@ -29,6 +29,9 @@ locals {
   system_check_failures       = 2
   instance_check_failures     = 3
 
+  # Each alarm's notice links to its page here (docs/runbooks).
+  runbooks_url = "https://github.com/MatheusZuchiBalbinot/archeion/blob/main/docs/runbooks"
+
   # Until the real sender is set in the console, which this public repository never sees.
   placeholder_email_sender = "Archeion <no-reply@example.com>"
 

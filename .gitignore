@@ -22,6 +22,7 @@ playwright-report
 *.md
 !README.md
 !docs/adr/*.md
+!docs/runbooks/*.md
 
 # Visual comparison shots: taken and compared on one machine, against the local seed.
 apps/web/e2e/visual/__screenshots__

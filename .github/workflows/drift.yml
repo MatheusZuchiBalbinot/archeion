@@ -1,0 +1,46 @@
+name: Drift
+
+# Every morning, the same plan the Infra workflow makes, with its read-only role. Anything to change means the account
+# moved away from the code, or a merge waits for its apply: an issue says so (docs/runbooks/infra-drift.md).
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drift
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    uses: $/.github/workflows/infra-plan.yml
+    permissions:
+      contents: read
+      id-token: write
+    secrets:
+      AWS_PLAN_ROLE_ARN: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+
+  report:
+    name: Report
+    needs: plan
+    if: ${{ needs.plan.outputs.has-changes == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts/infra
+
+      - name: Open or update the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/scripts/infra/report-drift.sh
