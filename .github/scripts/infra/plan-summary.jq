@@ -25,19 +25,35 @@ def attributes:
   (changed_attributes | join(", ")) as $names
   | if $names == "" then "values known after apply" else $names end;
 
+def shows_attributes:
+  . == "update" or . == "replace";
+
+def replacement_cause:
+  forced_by as $forced
+  | if ($forced | length) > 0 then ", forced by \($forced | join(", "))" else "" end;
+
 def describe:
   (.change.actions | verb) as $verb
-  | "\($verb) \(.address)"
-    + (if $verb == "update" or $verb == "replace" then " (\(attributes))" else "" end)
-    + (if $verb == "replace" and (forced_by | length) > 0 then ", forced by \(forced_by | join(", "))" else "" end);
+  | (if $verb | shows_attributes then " (\(attributes))" else "" end) as $what_changes
+  | (if $verb == "replace" then replacement_cause else "" end) as $why_replaced
+  | "\($verb) \(.address)\($what_changes)\($why_replaced)";
+
+def is_a_change:
+  .change.actions != ["no-op"] and .change.actions != ["read"];
 
 def count(action):
   map(select(.change.actions | index(action))) | length;
 
-[.resource_changes[]? | select(.change.actions != ["no-op"] and .change.actions != ["read"])] as $changes
+def count_updates:
+  map(select(.change.actions == ["update"])) | length;
+
+[.resource_changes[]? | select(is_a_change)] as $changes
+| ($changes | count("create")) as $added
+| ($changes | count_updates) as $changed
+| ($changes | count("delete")) as $destroyed
 | if ($changes | length) == 0 then
     "No changes."
   else
     ($changes[] | describe),
-    "Plan: \($changes | count("create")) to add, \($changes | map(select(.change.actions == ["update"])) | length) to change, \($changes | count("delete")) to destroy."
+    "Plan: \($added) to add, \($changed) to change, \($destroyed) to destroy."
   end

@@ -71,8 +71,13 @@ set_modes() {
 
 # Files only, in a fixed order, with no owner and no time: the same files make the same bytes.
 pack() {
-	files_in "$1" | tar --create --directory="$1" --no-recursion --files-from=- --sort=name --mtime=@0 \
-		--owner=0 --group=0 --numeric-owner | gzip -9n > "$BUNDLE"
+	local folder=$1
+	local listed_files_only=(--directory="$folder" --no-recursion --files-from=-)
+	local same_bytes_every_time=(--sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner)
+
+	files_in "$folder" \
+		| tar --create "${listed_files_only[@]}" "${same_bytes_every_time[@]}" \
+		| gzip -9n > "$BUNDLE"
 }
 
 files_in() {

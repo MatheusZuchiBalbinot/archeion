@@ -1,0 +1,26 @@
+name: Demo stack
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  start:
+    name: Start with Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: deploy/demo/compose.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start and check
+        run: .github/scripts/ci/check-demo-stack.sh
+
+      - name: Stop
+        if: always()
+        run: docker compose down --volumes

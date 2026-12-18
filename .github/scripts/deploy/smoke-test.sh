@@ -7,15 +7,21 @@ set -euo pipefail
 source "$(dirname "$0")/parameters.sh"
 
 main() {
-	local app_origin
+	local app_origin page health
 	read_web_parameter app-origin app_origin
 
-	fetch "$PAGE_TRIES" "$app_origin/" | grep -q '<div id="root">'
-	fetch "$HEALTH_TRIES" "$app_origin/api/health" | jq -e --arg version "$VERSION" '.version == $version'
+	page=$(fetch "$PAGE_TRIES" "$app_origin/")
+	grep -q '<div id="root">' <<< "$page"
+
+	health=$(fetch "$HEALTH_TRIES" "$app_origin/api/health")
+	jq -e --arg version "$VERSION" '.version == $version' <<< "$health"
 }
 
 fetch() {
-	curl -fsS --retry "$1" --retry-delay "$RETRY_DELAY_SECONDS" --retry-all-errors "$2"
+	local tries=$1 url=$2
+	local retries=(--retry "$tries" --retry-delay "$RETRY_DELAY_SECONDS" --retry-all-errors)
+
+	curl -fsS "${retries[@]}" "$url"
 }
 
 main "$@"

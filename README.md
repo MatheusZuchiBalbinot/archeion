@@ -285,7 +285,7 @@ There is no `.env` to copy: the API reads `apps/api/.env.example`, whose values 
 | `pnpm demo:up`    | Builds and starts again, keeping the data |
 | `pnpm demo:down`  | Stops it                                  |
 
-Without pnpm, `docker compose -f deploy/demo/compose.yaml up -d --build --wait` does the same as `pnpm demo:up`. A CI job (Demo stack) starts it from nothing on every change to the app and signs in to a sample drive.
+Without pnpm, `docker compose -f deploy/demo/compose.yaml up -d --build --wait` does the same as `pnpm demo:up`. A CI job (Demo stack) starts it from nothing on every pull request and signs in to a sample drive.
 
 ## Checks
 

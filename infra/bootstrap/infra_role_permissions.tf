@@ -1,5 +1,10 @@
 # What the Infra workflow may change: the project's resources, always under the permissions boundary.
 
+locals {
+  project_parameters_arns = "${local.ssm_arn_start}:parameter${module.names.parameter_paths.project}/*"
+  project_log_groups_arns = "${local.logs_arn_start}:log-group:${module.names.log_group_path}/*"
+}
+
 data "aws_iam_policy_document" "infra" {
   statement {
     sid       = "StateList"
@@ -112,7 +117,7 @@ data "aws_iam_policy_document" "infra" {
       "ssm:RemoveTagsFromResource",
       "ssm:ListTagsForResource",
     ]
-    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter${module.names.parameter_paths.project}/*"]
+    resources = [local.project_parameters_arns]
   }
 
   statement {
@@ -124,7 +129,7 @@ data "aws_iam_policy_document" "infra" {
   statement {
     sid       = "ProjectLogs"
     actions   = ["logs:*"]
-    resources = ["arn:aws:logs:${var.region}:${local.account_id}:log-group:${module.names.log_group_path}/*"]
+    resources = [local.project_log_groups_arns]
   }
 
   statement {

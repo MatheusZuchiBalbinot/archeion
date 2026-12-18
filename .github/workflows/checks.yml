@@ -1,0 +1,83 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Code
+    uses: $/.github/workflows/check-code.yml
+
+  unit-tests:
+    name: Unit tests
+    uses: $/.github/workflows/check-unit-tests.yml
+
+  browser-tests:
+    name: Browser tests
+    uses: $/.github/workflows/check-browser-tests.yml
+
+  api-image:
+    name: API image
+    uses: $/.github/workflows/check-api-image.yml
+
+  demo-stack:
+    name: Demo stack
+    uses: $/.github/workflows/check-demo-stack.yml
+
+  terraform:
+    name: Terraform
+    uses: $/.github/workflows/check-terraform.yml
+
+  scripts:
+    name: Scripts
+    uses: $/.github/workflows/check-scripts.yml
+
+  dependencies:
+    name: Dependencies
+    uses: $/.github/workflows/check-dependencies.yml
+
+  secrets:
+    name: Secrets
+    uses: $/.github/workflows/check-secrets.yml
+
+  workflows:
+    name: Workflows
+    uses: $/.github/workflows/check-workflows.yml
+
+  # The one check the main branch requires.
+  all-passed:
+    name: All checks passed
+    if: ${{ always() }}
+    needs:
+      - code
+      - unit-tests
+      - browser-tests
+      - api-image
+      - demo-stack
+      - terraform
+      - scripts
+      - dependencies
+      - secrets
+      - workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "a check ended as $result" >&2
+              exit 1
+            fi
+          done

@@ -42,11 +42,13 @@ main() {
 	fi
 	expiration=${BASH_REMATCH[1]}
 	expiration_seconds=$(date -u -d "$expiration" +%s)
-	early_expiration=$(date -u -d "@$((expiration_seconds - EARLY_EXPIRY_SECONDS))" +"$EXPIRATION_FORMAT")
+	local early_expiration_seconds=$((expiration_seconds - EARLY_EXPIRY_SECONDS))
+	early_expiration=$(date -u -d "@$early_expiration_seconds" +"$EXPIRATION_FORMAT")
 	credentials=${credentials/"$expiration"/"$early_expiration"}
 
-	write_file "$CREDENTIALS_FILE" "$READABLE_BY_THE_CONTAINERS" "$SHARED_WITH_THE_CONTAINERS" "$credentials"
-	write_file "$CONFIG_FILE" "$READABLE_BY_THE_CONTAINERS" "$SHARED_WITH_THE_CONTAINERS" "${sdk_config[@]}"
+	local for_the_containers=("$READABLE_BY_THE_CONTAINERS" "$SHARED_WITH_THE_CONTAINERS")
+	write_file "$CREDENTIALS_FILE" "${for_the_containers[@]}" "$credentials"
+	write_file "$CONFIG_FILE" "${for_the_containers[@]}" "${sdk_config[@]}"
 }
 
 assume_app_role() {

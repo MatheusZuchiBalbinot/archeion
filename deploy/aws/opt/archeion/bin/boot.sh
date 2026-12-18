@@ -158,8 +158,10 @@ database_is_empty() {
 write_roles() {
 	# shellcheck source=/dev/null
 	source "$SECRETS"
-	sed -e "s/$LOCAL_MIGRATOR_PASSWORD/$MIGRATOR_PASS/" -e "s/$LOCAL_APP_PASSWORD/$APP_PASS/" "$ROLES_TEMPLATE" \
-		> "$ROLES_FILE"
+	local set_migrator_password="s/$LOCAL_MIGRATOR_PASSWORD/$MIGRATOR_PASS/"
+	local set_app_password="s/$LOCAL_APP_PASSWORD/$APP_PASS/"
+
+	sed -e "$set_migrator_password" -e "$set_app_password" "$ROLES_TEMPLATE" > "$ROLES_FILE"
 	chown "$POSTGRES_UID:$POSTGRES_UID" "$ROLES_FILE"
 }
 

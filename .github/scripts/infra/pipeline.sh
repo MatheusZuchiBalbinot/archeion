@@ -158,7 +158,10 @@ update_the_machine() {
 # What the run's page shows: addresses, actions and attribute names, never a value.
 report() {
 	local heading=$1 summary=$2
-	printf '### %s\n\n%s\n%s\n%s\n\n' "$heading" "$FENCE" "$summary" "$FENCE" >> "$GITHUB_STEP_SUMMARY"
+	local section_format='### %s\n\n%s\n%s\n%s\n\n'
+
+	# shellcheck disable=SC2059 # the format is a constant of this function
+	printf "$section_format" "$heading" "$FENCE" "$summary" "$FENCE" >> "$GITHUB_STEP_SUMMARY"
 }
 
 digest() {

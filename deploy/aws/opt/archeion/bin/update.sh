@@ -29,13 +29,16 @@ main() {
 }
 
 reload_caddy() {
-	compose exec -T caddy caddy reload --config "$CADDY_CONFIG" --adapter caddyfile >> "$RELEASE_LOG" 2>&1
+	local caddy_reload=(caddy reload --config "$CADDY_CONFIG" --adapter caddyfile)
+
+	compose exec -T caddy "${caddy_reload[@]}" >> "$RELEASE_LOG" 2>&1
 }
 
 reload_postgres() {
 	local reload_statement="select pg_reload_conf()"
-	compose exec -T postgres sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -Atc '$reload_statement'" \
-		>> "$RELEASE_LOG" 2>&1
+	local psql_as_the_superuser="psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -Atc '$reload_statement'"
+
+	compose exec -T postgres sh -c "$psql_as_the_superuser" >> "$RELEASE_LOG" 2>&1
 }
 
 main "$@"

@@ -11,8 +11,10 @@ run_on_machine() {
 	local instance command status
 
 	instance=$(find_machine)
-	command=$(aws ssm send-command --instance-ids "$instance" --document-name "$document" \
-		--timeout-seconds "$timeout_seconds" --parameters "$parameters" --query Command.CommandId --output text)
+	local target=(--instance-ids "$instance" --document-name "$document")
+	local run=(--timeout-seconds "$timeout_seconds" --parameters "$parameters")
+	local output=(--query Command.CommandId --output text)
+	command=$(aws ssm send-command "${target[@]}" "${run[@]}" "${output[@]}")
 	status=$(wait_for "$command" "$instance" "$timeout_seconds")
 	invocation "$command" "$instance" '[StandardOutputContent, StandardErrorContent]'
 	echo "The machine finished with $status"
@@ -20,9 +22,13 @@ run_on_machine() {
 }
 
 find_machine() {
-	aws ec2 describe-instances \
-		--filters "Name=tag:Name,Values=$API_MACHINE" Name=instance-state-name,Values=running \
-		--query 'Reservations[0].Instances[0].InstanceId' --output text
+	local named_the_api_machine="Name=tag:Name,Values=$API_MACHINE"
+	local running=Name=instance-state-name,Values=running
+	local first_instance_id='Reservations[0].Instances[0].InstanceId'
+	local filters=(--filters "$named_the_api_machine" "$running")
+	local output=(--query "$first_instance_id" --output text)
+
+	aws ec2 describe-instances "${filters[@]}" "${output[@]}"
 }
 
 # The CLI's own waiter gives up after 100 seconds, far short of a document's limit.

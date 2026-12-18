@@ -94,15 +94,18 @@ start_machine_units() {
 # `api_answers_as v1.2.3`: the API on the loopback, answering its health check with that version.
 api_answers_as() {
 	local expected="\"version\":\"$1\""
-	local check="until curl -fs $API_HEALTH_URL | grep -qF '$expected'; do sleep $HEALTH_CHECK_INTERVAL_SECONDS; done"
+	local answers_as_expected="curl -fs $API_HEALTH_URL | grep -qF '$expected'"
+	local check="until $answers_as_expected; do sleep $HEALTH_CHECK_INTERVAL_SECONDS; done"
 
 	timeout "$HEALTH_CHECK_SECONDS" bash -c "$check"
 }
 
 # `api_parameter origin-secret`, decrypted.
 api_parameter() {
-	aws ssm get-parameter --region "$ARCHEION_REGION" --name "$ARCHEION_API_PARAMETERS/$1" --with-decryption \
-		--query Parameter.Value --output text
+	local name="$ARCHEION_API_PARAMETERS/$1"
+	local decrypted_value=(--with-decryption --query Parameter.Value --output text)
+
+	aws ssm get-parameter --region "$ARCHEION_REGION" --name "$name" "${decrypted_value[@]}"
 }
 
 # A setting that may not exist: empty when it does not, any other failure stops the caller as api_parameter would.

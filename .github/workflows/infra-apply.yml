@@ -1,0 +1,66 @@
+name: Infra apply
+
+on:
+  workflow_call:
+    inputs:
+      base:
+        type: string
+        required: true
+      edge:
+        type: string
+        required: true
+      compute:
+        type: string
+        required: true
+      machine-files:
+        type: string
+        required: true
+    secrets:
+      AWS_ROLE_ARN:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-2
+  TERRAFORM_VERSION: 1.17.3
+  # The names the stacks give them (infra/modules/names).
+  STATE_BUCKET_PREFIX: archeion-tfstate
+  API_MACHINE: archeion-api
+  MACHINE_UPDATE_DOCUMENT: archeion-machine-update
+  MACHINE_FILES_BUNDLE: current.tar.gz
+  # The update document's own limit (machine_update_timeout_seconds in infra/bootstrap/constants.tf).
+  MACHINE_UPDATE_TIMEOUT_SECONDS: 1200
+
+jobs:
+  apply:
+    name: The approved plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: infra
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      APPROVED_BASE: ${{ inputs.base }}
+      APPROVED_EDGE: ${{ inputs.edge }}
+      APPROVED_COMPUTE: ${{ inputs.compute }}
+      APPROVED_MACHINE_FILES: ${{ inputs.machine-files }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/aws-session
+        with:
+          role-arn: ${{ secrets.AWS_ROLE_ARN }}
+          region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: Apply
+        run: .github/scripts/infra/pipeline.sh apply

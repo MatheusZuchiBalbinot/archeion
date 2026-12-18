@@ -1,0 +1,46 @@
+name: Deploy site
+
+on:
+  workflow_call:
+    secrets:
+      AWS_DEPLOY_ROLE_ARN:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-2
+  VERSION: ${{ github.ref_name }}
+  # The path the stacks give it (infra/modules/names).
+  WEB_PARAMETERS: /archeion/web
+
+jobs:
+  site:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Before the credentials, so no dependency's install script runs with them.
+      - uses: $/.github/actions/install
+        with:
+          filter: '@archeion/web...'
+
+      - uses: $/.github/actions/aws-session
+        with:
+          role-arn: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          region: ${{ env.AWS_REGION }}
+
+      - name: Build
+        run: .github/scripts/deploy/build-site.sh
+
+      - name: Publish
+        run: .github/scripts/deploy/publish-site.sh

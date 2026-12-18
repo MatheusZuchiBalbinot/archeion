@@ -7,8 +7,8 @@ set -euo pipefail
 readonly DOCKERFILE=apps/api/Dockerfile
 readonly OUTPUT="${RUNNER_TEMP:-/tmp}/registry.log"
 readonly LOCAL_IMAGE="$REPOSITORY:$VERSION"
-REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com
-readonly REGISTRY
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+readonly REGISTRY="$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com"
 
 main() {
 	local image="$REGISTRY/$LOCAL_IMAGE"
@@ -20,7 +20,8 @@ main() {
 		echo "$LOCAL_IMAGE is already in the registry"
 		return
 	fi
-	docker build -f "$DOCKERFILE" --build-arg APP_VERSION="$VERSION" -t "$LOCAL_IMAGE" .
+	local build_options=(--file "$DOCKERFILE" --build-arg APP_VERSION="$VERSION" --tag "$LOCAL_IMAGE")
+	docker build "${build_options[@]}" .
 	docker tag "$LOCAL_IMAGE" "$image"
 	quietly docker push "$image"
 	echo "Pushed $LOCAL_IMAGE"
