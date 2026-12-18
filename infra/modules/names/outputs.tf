@@ -25,6 +25,11 @@ output "permissions_boundary" {
   value       = "permissions-boundary-${local.project}"
 }
 
+output "alarm_topic" {
+  description = "The SNS topic the alarms and the machine's failed jobs send their notices to."
+  value       = "${local.project}-alarms"
+}
+
 output "api_machine" {
   description = "The API machine's Name tag: the Deploy workflow finds it by this, and may send a release there only."
   value       = "${local.project}-api"

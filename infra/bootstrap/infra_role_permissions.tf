@@ -139,6 +139,21 @@ data "aws_iam_policy_document" "infra" {
     resources = ["arn:aws:cloudwatch:${var.region}:${local.account_id}:alarm:${local.project}-*"]
   }
 
+  # The topic the alarms and the machine's failed jobs notify; whoever reads them subscribes by hand.
+  statement {
+    sid = "ProjectTopics"
+    actions = [
+      "sns:CreateTopic",
+      "sns:DeleteTopic",
+      "sns:SetTopicAttributes",
+      "sns:Get*",
+      "sns:List*",
+      "sns:TagResource",
+      "sns:UntagResource",
+    ]
+    resources = ["arn:aws:sns:${var.region}:${local.account_id}:${local.project}-*"]
+  }
+
   # The role an alarm reboots or recovers the machine through, which AWS creates the first time.
   statement {
     sid       = "AlarmActionsRole"

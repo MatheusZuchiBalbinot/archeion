@@ -28,6 +28,13 @@ data "aws_iam_policy_document" "boundary" {
     resources = ["arn:aws:iam::${local.account_id}:role/${local.project}-*"]
   }
 
+  # The machine tells the alarms' topic when a job of its own fails.
+  statement {
+    sid       = "PublishToProjectTopics"
+    actions   = ["sns:Publish"]
+    resources = ["arn:aws:sns:${var.region}:${local.account_id}:${local.project}-*"]
+  }
+
   statement {
     sid       = "ProjectBuckets"
     actions   = ["s3:*"]
