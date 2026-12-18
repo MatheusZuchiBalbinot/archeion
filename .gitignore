@@ -25,3 +25,7 @@ playwright-report
 
 # Visual comparison shots: taken and compared on one machine, against the local seed.
 apps/web/e2e/visual/__screenshots__
+
+# The shares of the CI's unit tests (.github/scripts/ci/test-shard.sh)
+.vitest-reports
+.vitest
