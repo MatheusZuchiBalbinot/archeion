@@ -1,5 +1,6 @@
 # The month's spending ceiling, with notices on the alarms' topic, which the base stack creates and lets Budgets publish
 # to. Here rather than in a workflow's stack: an account-wide setting, and the workflow roles never touch billing.
+# No cost allocation tag: the account is linked to a student program's, and only that account may turn tags on.
 resource "aws_budgets_budget" "monthly" {
   name         = "${local.project}-monthly"
   budget_type  = "COST"
@@ -26,10 +27,4 @@ resource "aws_budgets_budget" "monthly" {
     notification_type         = "FORECASTED"
     subscriber_sns_topic_arns = [local.alarm_topic_arn]
   }
-}
-
-# Cost Explorer splits the bill by the tag every stack puts on its resources.
-resource "aws_ce_cost_allocation_tag" "project" {
-  tag_key = module.names.project_tag
-  status  = "Active"
 }
