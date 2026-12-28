@@ -25,7 +25,7 @@ services:
       retries: 15
 
   mail:
-    image: axllent/mailpit:v1.35.0@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     environment:
       # Nothing leaves the machine; the inbox keeps the latest messages only.
       MP_MAX_MESSAGES: 500
@@ -34,7 +34,7 @@ services:
       - 127.0.0.1:8025:8025
 
   storage:
-    image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    image: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
     environment:
       RUSTFS_ACCESS_KEY: archeion-local
       RUSTFS_SECRET_KEY: change-me-local-storage-secret
